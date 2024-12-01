@@ -1,0 +1,59 @@
+@page "/immersive"
+@inject IJSRuntime JSRuntime
+
+<h3>Immersive</h3>
+
+<div class="button-container">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeUp">⬆️</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeDown">⬇️</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeLeft">⬅️</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeRight">➡️</MudButton>
+</div>
+
+
+@code {
+    private IJSObjectReference? module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js");
+            await module.InvokeVoidAsync("initThreeJS");
+        }
+    }
+    
+    private async Task MoveCubeUp()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("moveCube", "up");
+        }
+    }
+    
+    private async Task MoveCubeDown()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("moveCube", "down");
+        }
+    }
+    
+    private async Task MoveCubeLeft()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("moveCube", "left");
+        }
+    }
+    
+    private async Task MoveCubeRight()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("moveCube", "right");
+        }
+    }
+
+    
+}
