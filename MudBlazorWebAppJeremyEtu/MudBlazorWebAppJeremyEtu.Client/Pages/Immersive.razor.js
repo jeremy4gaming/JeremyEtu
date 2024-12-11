@@ -14,11 +14,6 @@ export function initThreeJS() {
         disposeThreeJS();
     }
 
-    // Force landscape orientation on mobile
-    if (window.screen.orientation) {
-        window.screen.orientation.lock('landscape').catch(err => console.log(err));
-    }
-
     // Create a scene
     scene = new THREE.Scene();
 
