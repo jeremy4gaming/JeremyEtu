@@ -1,15 +1,14 @@
 @page "/immersive"
 @inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
 
 <h3>Immersive</h3>
 
-<div class="button-container">
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeUp">⬆️</MudButton>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeDown">⬇️</MudButton>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeLeft">⬅️</MudButton>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="MoveCubeRight">➡️</MudButton>
-</div>
+<div id="threejs-container" style="width: 100%; height: 100vh;"></div>
 
+<div class="button-container">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Jump">Jump</MudButton>
+</div>
 
 @code {
     private IJSObjectReference? module;
@@ -19,41 +18,41 @@
         if (firstRender)
         {
             module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js");
-            await module.InvokeVoidAsync("initThreeJS");
-        }
-    }
-    
-    private async Task MoveCubeUp()
-    {
-        if (module != null)
-        {
-            await module.InvokeVoidAsync("moveCube", "up");
-        }
-    }
-    
-    private async Task MoveCubeDown()
-    {
-        if (module != null)
-        {
-            await module.InvokeVoidAsync("moveCube", "down");
-        }
-    }
-    
-    private async Task MoveCubeLeft()
-    {
-        if (module != null)
-        {
-            await module.InvokeVoidAsync("moveCube", "left");
-        }
-    }
-    
-    private async Task MoveCubeRight()
-    {
-        if (module != null)
-        {
-            await module.InvokeVoidAsync("moveCube", "right");
+            bool instanceExists = await module.InvokeAsync<bool>("checkThreeJSInstance");
+            if (!instanceExists)
+            {
+                await module.InvokeVoidAsync("initThreeJS");
+            }
+
+            Navigation.LocationChanged += OnLocationChanged;
         }
     }
 
-    
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        await DisposeAsync();
+    }
+
+    private async Task Jump()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("jump");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("disposeThreeJS");
+            await module.DisposeAsync();
+            module = null;
+        }
+
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
 }
+
+
+
