@@ -3,10 +3,12 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+	<BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
+	<BlazorWebAssemblyEnableLinking>true</BlazorWebAssemblyEnableLinking>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MudBlazorWebAppJeremyEtu.Client\MudBlazorWebAppJeremyEtu.Client.csproj" />
-	  <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.3" />
+	<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.3" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="wwwroot\Images\" />
