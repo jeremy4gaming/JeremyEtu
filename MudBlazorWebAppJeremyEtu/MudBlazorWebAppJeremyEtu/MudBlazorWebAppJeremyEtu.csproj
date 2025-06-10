@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MudBlazorWebAppJeremyEtu.Client\MudBlazorWebAppJeremyEtu.Client.csproj" />
-	<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.3" />
+	<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.5" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="wwwroot\Images\" />
