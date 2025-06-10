@@ -1,0 +1,94 @@
+﻿@page "/draw"
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<h3>Dessin de Pièce Industrielle</h3>
+
+<!-- Zone de dessin avec canvas Three.js -->
+<div style="width: 100%; height: 600px; border: 1px solid #ccc; position: relative;">
+    <canvas id="drawingCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+</div>
+
+<!-- Boutons de contrôle -->
+<div style="margin-top: 10px;">
+    <button @onclick="ClearDrawing">Effacer</button>
+    <button @onclick="UndoLastPoint">Annuler dernier point</button>
+    <button @onclick="ZoomIn">Zoom +</button>
+    <button @onclick="ZoomOut">Zoom -</button>
+    <button @onclick="ResetZoom">Reset Zoom</button>
+</div>
+
+@code {
+    // Référence au module JavaScript pour les appels d'interopérabilité
+    private IJSObjectReference? module;
+
+    /// <summary>
+    /// Initialisation du composant après le premier rendu
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Import du module JavaScript et initialisation du dessin
+            module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js");
+            await module.InvokeVoidAsync("initDrawing");
+        }
+    }
+
+    /// <summary>
+    /// Effacement complet du dessin
+    /// </summary>
+    private async Task ClearDrawing()
+    {
+        if (module != null)
+            await module.InvokeVoidAsync("clearDrawing");
+    }
+
+    /// <summary>
+    /// Annulation du dernier point créé
+    /// </summary>
+    private async Task UndoLastPoint()
+    {
+        if (module != null)
+            await module.InvokeVoidAsync("undoLastPoint");
+    }
+
+    /// <summary>
+    /// Zoom avant
+    /// </summary>
+    private async Task ZoomIn()
+    {
+        if (module != null)
+            await module.InvokeVoidAsync("zoomIn");
+    }
+
+    /// <summary>
+    /// Zoom arrière
+    /// </summary>
+    private async Task ZoomOut()
+    {
+        if (module != null)
+            await module.InvokeVoidAsync("zoomOut");
+    }
+
+    /// <summary>
+    /// Remise à zéro du zoom
+    /// </summary>
+    private async Task ResetZoom()
+    {
+        if (module != null)
+            await module.InvokeVoidAsync("resetZoom");
+    }
+
+    /// <summary>
+    /// Nettoyage des ressources lors de la destruction du composant
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (module != null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+}

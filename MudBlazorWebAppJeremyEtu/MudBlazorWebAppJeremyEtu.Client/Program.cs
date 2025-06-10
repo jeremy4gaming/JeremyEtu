@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;
+using MudBlazorWebAppJeremyEtu.Client.Services;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
-// Utiliser un HttpClient singleton pour améliorer les performances
+// Utiliser un HttpClient singleton pour amï¿½liorer les performances
 builder.Services.AddSingleton(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
 // Ajouter les services MudBlazor
 builder.Services.AddMudServices();
+builder.Services.AddSingleton<IBlazorReadyService, BlazorReadyService>();
 
 await builder.Build().RunAsync();

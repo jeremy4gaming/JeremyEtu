@@ -1,22 +1,30 @@
 ﻿@page "/counter"
+@inherits BlazorPageBase
+@using MudBlazorWebAppJeremyEtu.Client.Components
 
 <PageTitle>Counter</PageTitle>
 
 <MudText Typo="Typo.h3" GutterBottom="true">Counter</MudText>
 <MudText Class="mb-4">Current count: @currentCount</MudText>
-<MudButton Variant="Variant.Filled" @onclick="IncrementCount">Click me</MudButton>
+
+@if (!IsBlazorReady)
+{
+    <MudButton Variant="Variant.Filled" Disabled="true">
+        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        <span class="ml-2">Chargement...</span>
+    </MudButton>
+}
+else
+{
+    <MudButton Variant="Variant.Filled" @onclick="IncrementCount">Click me</MudButton>
+}
 
 @code {
     private int currentCount = 0;
 
-
-    protected override void OnInitialized()
-    {
-
-    }
-
     private void IncrementCount()
     {
+        if (!IsBlazorReady) return;
         currentCount++;
     }
 }
