@@ -22,17 +22,25 @@
 @code {
     // Référence au module JavaScript pour les appels d'interopérabilité
     private IJSObjectReference? module;
+    private bool _disposed = false;
 
     /// <summary>
     /// Initialisation du composant après le premier rendu
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && !_disposed)
         {
-            // Import du module JavaScript et initialisation du dessin
-            module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js");
-            await module.InvokeVoidAsync("initDrawing");
+            try
+            {
+                // Import du module JavaScript et initialisation du dessin
+                module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js");
+                await module.InvokeVoidAsync("initDrawing");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if component is disposed or connection lost
+            }
         }
     }
 
@@ -41,8 +49,17 @@
     /// </summary>
     private async Task ClearDrawing()
     {
-        if (module != null)
-            await module.InvokeVoidAsync("clearDrawing");
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("clearDrawing");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
     }
 
     /// <summary>
@@ -50,8 +67,17 @@
     /// </summary>
     private async Task UndoLastPoint()
     {
-        if (module != null)
-            await module.InvokeVoidAsync("undoLastPoint");
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("undoLastPoint");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
     }
 
     /// <summary>
@@ -59,8 +85,17 @@
     /// </summary>
     private async Task ZoomIn()
     {
-        if (module != null)
-            await module.InvokeVoidAsync("zoomIn");
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("zoomIn");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
     }
 
     /// <summary>
@@ -68,8 +103,17 @@
     /// </summary>
     private async Task ZoomOut()
     {
-        if (module != null)
-            await module.InvokeVoidAsync("zoomOut");
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("zoomOut");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
     }
 
     /// <summary>
@@ -77,8 +121,17 @@
     /// </summary>
     private async Task ResetZoom()
     {
-        if (module != null)
-            await module.InvokeVoidAsync("resetZoom");
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("resetZoom");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
     }
 
     /// <summary>
@@ -86,9 +139,17 @@
     /// </summary>
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         if (module != null)
         {
-            await module.DisposeAsync();
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (Exception)
+            {
+                // Ignore disposal errors
+            }
         }
     }
 }
