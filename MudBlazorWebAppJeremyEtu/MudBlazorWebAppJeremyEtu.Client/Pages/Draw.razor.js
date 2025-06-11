@@ -38,6 +38,7 @@ let lastCanvasSize = { width: 0, height: 0 }; // Cache de la taille du canvas
  * Performance: Initialise une seule fois tous les objets réutilisables
  */
 export function initDrawing() {
+    console.log("Initialisation du système de dessin...");
     // Initialisation des objets de cache pour optimiser les performances
     initializePerformanceCache();
     startDrawing();
@@ -65,6 +66,8 @@ function startDrawing() {
         console.error("ERREUR: Canvas 'drawingCanvas' non trouvé!");
         return;
     }
+    
+    console.log("Canvas trouvé, initialisation de Three.js...");
     
     // Initialisation de la scène Three.js avec optimisations
     scene = new THREE.Scene();
@@ -108,6 +111,8 @@ function startDrawing() {
     canvas.addEventListener('mouseup', onMouseUp, { passive: true });
     window.addEventListener('resize', throttle(onWindowResize, 100), { passive: true }); // Throttle pour les performances
     canvas.addEventListener('wheel', onMouseWheel, { passive: false });
+    
+    console.log("Three.js initialisé avec succès!");
     
     // Démarrage de la boucle de rendu
     animate();
@@ -170,8 +175,16 @@ function onDoubleClick(event) {
  * @param {THREE.Vector2} target - Vecteur de destination
  */
 function calculateMousePosition(event, target) {
-    target.x = ((event.clientX - canvas.offsetLeft) / lastCanvasSize.width) * 2 - 1;
-    target.y = -((event.clientY - canvas.offsetTop) / lastCanvasSize.height) * 2 + 1;
+    // Utilise getBoundingClientRect pour une position précise
+    const rect = canvas.getBoundingClientRect();
+    
+    // Calcul de la position relative au canvas
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    
+    // Conversion en coordonnées normalisées (-1 à +1)
+    target.x = (x / rect.width) * 2 - 1;
+    target.y = -(y / rect.height) * 2 + 1;
 }
 
 /**
@@ -295,6 +308,37 @@ function onMouseMove(event) {
 }
 
 /**
+ * Gestionnaire optimisé de fin de déplacement d'un point (mouse up)
+ */
+function onMouseUp(event) {
+    if (isDragging) {
+        isDragging = false;
+        draggedPointIndex = -1;
+        canvas.style.cursor = 'default';
+        
+        // Nettoyage des données de sauvegarde
+        originalSegments.length = 0;
+        preservedAngleAtDraggedPoint = null;
+        preservedAngleAtPrevPoint = null;
+    }
+}
+
+/**
+ * Gestionnaire optimisé de redimensionnement de la fenêtre
+ */
+function onWindowResize() {
+    // Mise à jour de la taille du canvas
+    updateCanvasSize();
+    
+    // Mise à jour du renderer
+    renderer.setSize(lastCanvasSize.width * lastCanvasSize.pixelRatio, 
+                     lastCanvasSize.height * lastCanvasSize.pixelRatio, false);
+    
+    // Mise à jour de la caméra
+    updateCameraZoom();
+}
+
+/**
  * Propagation optimisée du déplacement en conservant les distances et angles
  * @param {number} startIndex - Index du point déplacé
  */
@@ -363,28 +407,20 @@ function propagateMovementWithConservation(startIndex) {
  * Mise à jour optimisée de tous les éléments visuels (batch processing)
  */
 function updateAllConnectedElementsOptimized() {
-    // Traitement par lots pour améliorer les performances
-    const linesToUpdate = [];
-    const labelsToUpdate = [];
-    const angleLabelsToUpdate = [];
-    
-    // Collecte des éléments à mettre à jour
-    for (let i = 0; i < lines.length; i++) {
-        linesToUpdate.push({ index: i, startIndex: i, endIndex: i + 1 });
+    // Mise à jour des lignes - chaque ligne connecte le point i au point i+1
+    for (let i = 0; i < lines.length && i < points.length - 1; i++) {
+        updateLineOptimized(i, i, i + 1);
     }
     
-    for (let i = 0; i < labels.length; i++) {
-        labelsToUpdate.push({ index: i, startIndex: i, endIndex: i + 1 });
+    // Mise à jour des labels de distance - chaque label correspond à une ligne
+    for (let i = 0; i < labels.length && i < points.length - 1; i++) {
+        updateDistanceLabelOptimized(i, i, i + 1);
     }
     
-    for (let i = 0; i < angleLabels.length; i++) {
-        angleLabelsToUpdate.push({ index: i, point1Index: i, point2Index: i + 1, point3Index: i + 2 });
+    // Mise à jour des labels d'angle - chaque angle nécessite 3 points consécutifs
+    for (let i = 0; i < angleLabels.length && i + 2 < points.length; i++) {
+        updateAngleLabelOptimized(i, i, i + 1, i + 2);
     }
-    
-    // Mise à jour par lots (plus efficace)
-    linesToUpdate.forEach(item => updateLineOptimized(item.index, item.startIndex, item.endIndex));
-    labelsToUpdate.forEach(item => updateDistanceLabelOptimized(item.index, item.startIndex, item.endIndex));
-    angleLabelsToUpdate.forEach(item => updateAngleLabelOptimized(item.index, item.point1Index, item.point2Index, item.point3Index));
 }
 
 /**
@@ -450,37 +486,183 @@ function updateDistanceLabelOptimized(labelIndex, startIndex, endIndex) {
 /**
  * Création optimisée de texture de distance (réutilise le canvas cache)
  * @param {number} distanceMM - Distance en millimètres
- * @param {THREE.Sprite} sprite - Sprite à mettre à jour
+ * @param {THREE.Sprite} sprite - Sprite à mettre à jour (peut être null pour création)
+ * @returns {THREE.Texture} - Texture créée ou mise à jour
  */
-function createOptimizedDistanceTexture(distanceMM, sprite) {
-    // Réutilise le canvas cache pour éviter les créations répétées
-    canvasCache.width = 160;
-    canvasCache.height = 40;
+function createOptimizedDistanceTexture(distanceMM, sprite = null) {
+    // Crée un canvas temporaire pour cette texture spécifique
+    const tempCanvas = document.createElement('canvas');
+    const tempContext = tempCanvas.getContext('2d');
+    
+    tempCanvas.width = 160;
+    tempCanvas.height = 40;
     
     // Clear optimisé
-    contextCache.clearRect(0, 0, 160, 40);
+    tempContext.clearRect(0, 0, 160, 40);
     
     // Fond avec bordure (optimisé)
-    contextCache.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    contextCache.fillRect(0, 0, 160, 40);
-    contextCache.strokeStyle = 'black';
-    contextCache.lineWidth = 1;
-    contextCache.strokeRect(0, 0, 160, 40);
+    tempContext.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    tempContext.fillRect(0, 0, 160, 40);
+    tempContext.strokeStyle = 'black';
+    tempContext.lineWidth = 1;
+    tempContext.strokeRect(0, 0, 160, 40);
     
     // Texte optimisé
-    contextCache.fillStyle = 'black';
-    contextCache.font = 'bold 16px Arial';
-    contextCache.textAlign = 'center';
-    contextCache.fillText(`${distanceMM}mm`, 80, 25);
+    tempContext.fillStyle = 'black';
+    tempContext.font = 'bold 16px Arial';
+    tempContext.textAlign = 'center';
+    tempContext.fillText(`${distanceMM}mm`, 80, 25);
     
-    // Mise à jour de la texture existante (plus performant que de créer une nouvelle texture)
-    if (sprite.material.map) {
-        sprite.material.map.needsUpdate = true;
-    } else {
-        const texture = new THREE.CanvasTexture(canvasCache);
+    // Création d'une nouvelle texture pour chaque label
+    const texture = new THREE.CanvasTexture(tempCanvas);
+    
+    if (sprite && sprite.material) {
+        // Dispose de l'ancienne texture pour éviter les fuites mémoire
+        if (sprite.material.map) {
+            sprite.material.map.dispose();
+        }
         sprite.material.map = texture;
+        sprite.material.needsUpdate = true;
     }
-    sprite.material.needsUpdate = true;
+    
+    return texture;
+}
+
+/**
+ * Création optimisée du texte d'angle
+ */
+function createOptimizedAngleText(group, angleDegrees, startAngle, angleBetween, isClockwise) {
+    // Crée un canvas temporaire pour cette texture spécifique
+    const tempCanvas = document.createElement('canvas');
+    const tempContext = tempCanvas.getContext('2d');
+    
+    tempCanvas.width = 100;
+    tempCanvas.height = 30;
+    
+    tempContext.clearRect(0, 0, 100, 30);
+    tempContext.fillStyle = 'rgba(255, 255, 0, 0.9)';
+    tempContext.fillRect(0, 0, 100, 30);
+    tempContext.strokeStyle = 'black';
+    tempContext.lineWidth = 1;
+    tempContext.strokeRect(0, 0, 100, 30);
+    
+    tempContext.fillStyle = 'black';
+    tempContext.font = 'bold 14px Arial';
+    tempContext.textAlign = 'center';
+    tempContext.fillText(`${angleDegrees}°`, 50, 20);
+    
+    // Création optimisée du sprite avec texture unique
+    const texture = new THREE.CanvasTexture(tempCanvas);
+    const textMaterial = new THREE.SpriteMaterial({ map: texture });
+    const textSprite = new THREE.Sprite(textMaterial);
+    
+    // Position optimisée du texte
+    const sweepAngle = isClockwise ? -angleBetween : angleBetween;
+    const midAngle = startAngle + sweepAngle / 2;
+    const textRadius = 55; // 30 + 25
+    const textX = Math.cos(midAngle) * textRadius;
+    const textY = Math.sin(midAngle) * textRadius;
+    
+    textSprite.position.set(textX, textY, 0);
+    textSprite.scale.set(40, 12, 1);
+    group.add(textSprite);
+}
+
+/**
+ * Ajout optimisé d'un nouveau point et création des éléments visuels associés
+ * @param {THREE.Vector2} point - Coordonnées du nouveau point
+ */
+function addPoint(point) {
+    console.log(`Ajout du point ${points.length + 1} à la position:`, point.x, point.y);
+    
+    points.push(point);
+    
+    // Création optimisée du marqueur visuel du point
+    const geometry = new THREE.CircleGeometry(5, 12); // Réduit le nombre de segments pour les performances
+    const material = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const circle = new THREE.Mesh(geometry, material);
+    circle.position.set(point.x, point.y, 0);
+    scene.add(circle);
+    pointMeshes.push(circle);
+    
+    // Création optimisée des éléments connectés
+    if (points.length > 1) {
+        const prevPoint = points[points.length - 2];
+        createLineOptimized(prevPoint, point);
+        createDistanceLabelOptimized(prevPoint, point);
+        
+        if (points.length > 2) {
+            const prevPrevPoint = points[points.length - 3];
+            createAngleLabelOptimized(prevPrevPoint, prevPoint, point);
+        }
+    }
+    
+    console.log(`Point ajouté. Total: ${points.length} points`);
+}
+
+/**
+ * Création optimisée d'une ligne entre deux points
+ */
+function createLineOptimized(start, end) {
+    // Création directe du buffer pour de meilleures performances
+    const positions = new Float32Array([
+        start.x, start.y, 0,
+        end.x, end.y, 0
+    ]);
+    
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    
+    const material = new THREE.LineBasicMaterial({ color: 0x0000ff, linewidth: 3 });
+    const line = new THREE.Line(geometry, material);
+    scene.add(line);
+    lines.push(line);
+}
+
+/**
+ * Création optimisée d'un label de distance
+ */
+function createDistanceLabelOptimized(start, end) {
+    // Calculs optimisés
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const distanceMM = Math.round(distance / PIXELS_PER_MM * 10) / 10;
+    
+    // Position optimisée
+    const midX = (start.x + end.x) * 0.5;
+    const midY = (start.y + end.y) * 0.5;
+    const angle = Math.atan2(dy, dx);
+    
+    const perpX = -dy / distance;
+    const perpY = dx / distance;
+    const labelX = midX + perpX * 15;
+    const labelY = midY + perpY * 15;
+    
+    // Création optimisée de la texture (sans passer null comme sprite)
+    const texture = createOptimizedDistanceTexture(distanceMM);
+    const material = new THREE.SpriteMaterial({ map: texture });
+    const sprite = new THREE.Sprite(material);
+    
+    sprite.position.set(labelX, labelY, 0);
+    sprite.scale.set(60, 15, 1);
+    
+    // Orientation optimisée
+    let rotationAngle = angle;
+    if (Math.abs(rotationAngle) > Math.PI / 2) {
+        rotationAngle += Math.PI;
+    }
+    sprite.rotation.z = rotationAngle;
+    
+    scene.add(sprite);
+    labels.push(sprite);
+}
+
+/**
+ * Création optimisée d'un label d'angle
+ */
+function createAngleLabelOptimized(point1, point2, point3) {
+    createAngleLabelAtIndexOptimized(point1, point2, point3, angleLabels.length);
 }
 
 /**
@@ -504,7 +686,7 @@ function updateAngleLabelOptimized(angleLabelIndex, point1Index, point2Index, po
  * Création optimisée d'un label d'angle à un index spécifique
  */
 function createAngleLabelAtIndexOptimized(point1, point2, point3, index) {
-    // Calculs optimisés des vecteurs (réutilise tempVector2)
+    // Calculs optimisés des vecteurs
     const v1x = point1.x - point2.x;
     const v1y = point1.y - point2.y;
     const v1Length = Math.sqrt(v1x * v1x + v1y * v1y);
@@ -569,140 +751,17 @@ function createOptimizedArc(group, startAngle, angleBetween, isClockwise) {
     group.add(arcLine);
 }
 
-/**
- * Création optimisée du texte d'angle
- */
-function createOptimizedAngleText(group, angleDegrees, startAngle, angleBetween, isClockwise) {
-    // Réutilise le canvas cache
-    canvasCache.width = 100;
-    canvasCache.height = 30;
-    
-    contextCache.clearRect(0, 0, 100, 30);
-    contextCache.fillStyle = 'rgba(255, 255, 0, 0.9)';
-    contextCache.fillRect(0, 0, 100, 30);
-    contextCache.strokeStyle = 'black';
-    contextCache.lineWidth = 1;
-    contextCache.strokeRect(0, 0, 100, 30);
-    
-    contextCache.fillStyle = 'black';
-    contextCache.font = 'bold 14px Arial';
-    contextCache.textAlign = 'center';
-    contextCache.fillText(`${angleDegrees}°`, 50, 20);
-    
-    // Création optimisée du sprite
-    const texture = new THREE.CanvasTexture(canvasCache);
-    const textMaterial = new THREE.SpriteMaterial({ map: texture });
-    const textSprite = new THREE.Sprite(textMaterial);
-    
-    // Position optimisée du texte
-    const sweepAngle = isClockwise ? -angleBetween : angleBetween;
-    const midAngle = startAngle + sweepAngle / 2;
-    const textRadius = 55; // 30 + 25
-    const textX = Math.cos(midAngle) * textRadius;
-    const textY = Math.sin(midAngle) * textRadius;
-    
-    textSprite.position.set(textX, textY, 0);
-    textSprite.scale.set(40, 12, 1);
-    group.add(textSprite);
-}
+// ...existing code...
 
 /**
- * Ajout optimisé d'un nouveau point et création des éléments visuels associés
- * @param {THREE.Vector2} point - Coordonnées du nouveau point
+ * Fonction d'animation principale (boucle de rendu)
  */
-function addPoint(point) {
-    points.push(point);
-    
-    // Création optimisée du marqueur visuel du point
-    const geometry = new THREE.CircleGeometry(5, 12); // Réduit le nombre de segments pour les performances
-    const material = new THREE.MeshBasicMaterial({ color: 0xff0000 });
-    const circle = new THREE.Mesh(geometry, material);
-    circle.position.set(point.x, point.y, 0);
-    scene.add(circle);
-    pointMeshes.push(circle);
-    
-    // Création optimisée des éléments connectés
-    if (points.length > 1) {
-        const prevPoint = points[points.length - 2];
-        createLineOptimized(prevPoint, point);
-        createDistanceLabelOptimized(prevPoint, point);
-        
-        if (points.length > 2) {
-            const prevPrevPoint = points[points.length - 3];
-            createAngleLabelOptimized(prevPrevPoint, prevPoint, point);
-        }
-    }
+function animate() {
+    requestAnimationFrame(animate);
+    renderer.render(scene, camera);
 }
 
-/**
- * Création optimisée d'une ligne entre deux points
- */
-function createLineOptimized(start, end) {
-    // Création directe du buffer pour de meilleures performances
-    const positions = new Float32Array([
-        start.x, start.y, 0,
-        end.x, end.y, 0
-    ]);
-    
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    
-    const material = new THREE.LineBasicMaterial({ color: 0x0000ff, linewidth: 3 });
-    const line = new THREE.Line(geometry, material);
-    scene.add(line);
-    lines.push(line);
-}
-
-/**
- * Création optimisée d'un label de distance
- */
-function createDistanceLabelOptimized(start, end) {
-    // Calculs optimisés
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const distanceMM = Math.round(distance / PIXELS_PER_MM * 10) / 10;
-    
-    // Position optimisée
-    const midX = (start.x + end.x) * 0.5;
-    const midY = (start.y + end.y) * 0.5;
-    const angle = Math.atan2(dy, dx);
-    
-    const perpX = -dy / distance;
-    const perpY = dx / distance;
-    const labelX = midX + perpX * 15;
-    const labelY = midY + perpY * 15;
-    
-    // Création optimisée de la texture
-    createOptimizedDistanceTexture(distanceMM, null);
-    const texture = new THREE.CanvasTexture(canvasCache);
-    const material = new THREE.SpriteMaterial({ map: texture });
-    const sprite = new THREE.Sprite(material);
-    
-    sprite.position.set(labelX, labelY, 0);
-    sprite.scale.set(60, 15, 1);
-    
-    // Orientation optimisée
-    let rotationAngle = angle;
-    if (Math.abs(rotationAngle) > Math.PI / 2) {
-        rotationAngle += Math.PI;
-    }
-    sprite.rotation.z = rotationAngle;
-    
-    scene.add(sprite);
-    labels.push(sprite);
-}
-
-/**
- * Création optimisée d'un label d'angle
- */
-function createAngleLabelOptimized(point1, point2, point3) {
-    createAngleLabelAtIndexOptimized(point1, point2, point3, angleLabels.length);
-}
-
-/**
- * Fonction de nettoyage appelée lors de l'effacement du dessin
- */
+// Fonctions exportées pour les boutons
 export function clearDrawing() {
     if (!scene) return;
     
@@ -717,11 +776,10 @@ export function clearDrawing() {
     labels = [];
     angleLabels = [];
     pointMeshes = [];
+    
+    console.log("Dessin effacé");
 }
 
-/**
- * Annulation du dernier point créé
- */
 export function undoLastPoint() {
     if (points.length === 0 || !scene) return;
     
@@ -742,73 +800,24 @@ export function undoLastPoint() {
             scene.remove(angleLabels.pop());
         }
     }
+    
+    console.log("Dernier point annulé");
 }
 
-/**
- * Réinitialisation du dessin (suppression de tous les points, lignes et labels)
- */
-export function resetDrawing() {
-    // Suppression de tous les points
-    for (let i = 0; i < pointMeshes.length; i++) {
-        scene.remove(pointMeshes[i]);
-    }
-    points = [];
-    pointMeshes = [];
-    
-    // Suppression de toutes les lignes
-    for (let i = 0; i < lines.length; i++) {
-        scene.remove(lines[i]);
-    }
-    lines = [];
-    
-    // Suppression de tous les labels de distance
-    for (let i = 0; i < labels.length; i++) {
-        scene.remove(labels[i]);
-    }
-    labels = [];
-    
-    // Suppression de tous les labels d'angle
-    for (let i = 0; i < angleLabels.length; i++) {
-        scene.remove(angleLabels[i]);
-    }
-    angleLabels = [];
-}
-
-/**
- * Réinitialisation de la caméra et du zoom
- */
-export function resetCamera() {
-    // Réinitialisation de la position de la caméra
-    camera.position.set(0, 0, 10);
-    zoomLevel = 1;
-    
-    // Réinitialisation des matrices de projection et de vue
-    camera.updateProjectionMatrix();
-}
-
-/**
- * Zoom avant (augmentation du niveau de zoom)
- */
 export function zoomIn() {
-    zoomLevel *= 0.8; // Réduction de la valeur pour zoomer avant
+    zoomLevel *= 0.8;
     zoomLevel = Math.max(MIN_ZOOM, zoomLevel);
     updateCameraZoom();
 }
 
-/**
- * Zoom arrière (diminution du niveau de zoom)
- */
 export function zoomOut() {
-    zoomLevel *= 1.2; // Augmentation de la valeur pour dézoomer
+    zoomLevel *= 1.2;
     zoomLevel = Math.min(MAX_ZOOM, zoomLevel);
     updateCameraZoom();
 }
 
-/**
- * Retour au zoom initial
- */
 export function resetZoom() {
-    zoomLevel = 0.5; // Retour au zoom initial
+    zoomLevel = 0.5;
     updateCameraZoom();
 }
 
@@ -840,14 +849,6 @@ function updateCameraZoom() {
     camera.top = (height / 2) * zoomLevel;
     camera.bottom = (-height / 2) * zoomLevel;
     camera.updateProjectionMatrix();
-}
-
-/**
- * Fonction d'animation principale (boucle de rendu)
- */
-function animate() {
-    requestAnimationFrame(animate);
-    renderer.render(scene, camera);
 }
 
 // Test au chargement du module
