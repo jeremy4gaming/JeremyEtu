@@ -1,29 +1,38 @@
 ﻿@inherits LayoutComponentBase
 @inject NavigationManager Navigation
+
+<HeadContent>
+    <link href="Css/App.css" rel="stylesheet" />
+</HeadContent>
+
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 <MudLayout>
-    <MudAppBar Elevation="1">
-        <MudGrid Justify="Justify.SpaceBetween" alignitems="AlignItems.Center">
-            <MudItem xs="4">
-                <MudIconButton Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-                <MudIconButton Icon="@Icons.Material.Filled.Home" Edge="Edge.Start" OnClick="@NavigateToHome" />
-            </MudItem>
-            <MudItem xs="4" Class="d-flex justify-center">
-                <MudText Typo="Typo.h5" style="margin-top: 8px">Application</MudText>
-            </MudItem>
-            <MudItem xs="4" Class="d-flex justify-end">
-                <MudIconButton Icon="@(DarkLightModeButtonIcon)" Edge="Edge.End" OnClick="@DarkModeToggle" />
-                <MudIconButton Icon="@Icons.Material.Filled.Search" Edge="Edge.End" />
-            </MudItem>
-        </MudGrid>
-    </MudAppBar>
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
-        <NavMenu />
-    </MudDrawer>
-    <MudMainContent Class="mt-16 pa-4">
+    @if (!IsImmersivePage)
+    {
+        <MudAppBar Elevation="1" Dense="true">
+            <MudGrid Justify="Justify.SpaceBetween" alignitems="AlignItems.Center">
+                <MudItem xs="6" sm="4">
+                    <MudIconButton Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" title="Ouvrir le menu" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Home" Edge="Edge.Start" OnClick="@NavigateToHome" aria-label="Retourner a l'accueil" title="Accueil" />
+                </MudItem>
+                <MudHidden Breakpoint="Breakpoint.SmAndDown">
+                    <MudItem sm="4" Class="d-flex justify-center">
+                        <MudText Typo="Typo.h5" style="margin-top: 8px">Application</MudText>
+                    </MudItem>
+                </MudHidden>
+                <MudItem xs="6" sm="4" Class="d-flex justify-end">
+                    <MudIconButton Icon="@(DarkLightModeButtonIcon)" Edge="Edge.End" OnClick="@DarkModeToggle" aria-label="Basculer entre le theme clair et sombre" title="Changer de theme" />
+                </MudItem>
+            </MudGrid>
+        </MudAppBar>
+        <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" ClipMode="DrawerClipMode.Always" Elevation="2">
+            <NavMenu />
+        </MudDrawer>
+    }
+    <MudMainContent Class="@MainContentClass" Style="@MainContentStyle">
         @Body
     </MudMainContent>
 </MudLayout>
@@ -36,8 +45,18 @@
 
 @code {
     private bool _drawerOpen = false;
-    private bool _isDarkMode = true;
+    private bool _isDarkMode = false;
     private MudTheme _theme = new MudTheme();
+
+    private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("immersive", StringComparison.OrdinalIgnoreCase);
+
+    private string MainContentClass => IsImmersivePage
+        ? "page-content immersive-page"
+        : "page-content pa-3 pa-sm-4 pa-md-6";
+
+    private string? MainContentStyle => IsImmersivePage
+        ? null
+        : "padding-top: 5rem !important;";
 
     protected override void OnInitialized()
     {
@@ -72,58 +91,58 @@
 
     private readonly PaletteLight _lightPalette = new PaletteLight
         {
-            Primary = "#000000", // Noir
-            Black = "#000000", // Noir
-            White = "#FFFFFF", // Blanc
-            AppbarText = "#000000", // Noir
-            AppbarBackground = "#F5F5F5", // Blanc cassé
-            DrawerBackground = "#FFFFFF", // Blanc
-            GrayLight = "#B0B0B0", // Gris clair
-            GrayLighter = "#D0D0D0", // Gris plus clair
-            TextPrimary = "#000000", // Noir
-            TextSecondary = "#4A4A4A", // Gris foncé
-            Background = "#FAFAFA", // Gris très clair
-            Surface = "#FFFFFF", // Blanc
-            ActionDefault = "#333333", // Gris foncé
-            ActionDisabled = "#A0A0A0", // Gris
-            ActionDisabledBackground = "#E5E5E5", // Gris clair
-            Divider = "#B0B0B0", // Gris clair
-            LinesDefault = "#B0B0B0", // Gris clair
-            TableLines = "#C0C0C0", // Gris clair
-            OverlayLight = "#FFFFFF33", // Blanc avec faible opacité
-            Secondary = "#FF5722", // Orange vif pour contraste
-            Info = "#1976D2", // Bleu
-            Success = "#388E3C", // Vert
-            Warning = "#F57C00", // Orange
-            Error = "#D32F2F", // Rouge
+            Primary = "#0F172A",
+            Black = "#020617",
+            White = "#FFFFFF",
+            AppbarText = "#0F172A",
+            AppbarBackground = "#F8FAFC",
+            DrawerBackground = "#FFFFFF",
+            GrayLight = "#94A3B8",
+            GrayLighter = "#CBD5E1",
+            TextPrimary = "#0F172A",
+            TextSecondary = "#334155",
+            Background = "#F8FAFC",
+            Surface = "#FFFFFF",
+            ActionDefault = "#0F172A",
+            ActionDisabled = "#64748B",
+            ActionDisabledBackground = "#E2E8F0",
+            Divider = "#CBD5E1",
+            LinesDefault = "#CBD5E1",
+            TableLines = "#CBD5E1",
+            OverlayLight = "#FFFFFF33",
+            Secondary = "#0F766E",
+            Info = "#0369A1",
+            Success = "#166534",
+            Warning = "#B45309",
+            Error = "#B91C1C",
         };
 
     private readonly PaletteDark _darkPalette = new PaletteDark
         {
-            Primary = "#FFFFFF", // Blanc
-            Black = "#000000", // Noir
-            White = "#FFFFFF", // Blanc
-            AppbarText = "#FFFFFF", // Blanc
-            AppbarBackground = "#1E1E1E", // Noir doux
-            DrawerBackground = "#1E1E1E", // Noir doux
-            GrayLight = "#888888", // Gris clair
-            GrayLighter = "#AAAAAA", // Gris plus clair
-            TextPrimary = "#FFFFFF", // Blanc
-            TextSecondary = "#CCCCCC", // Gris clair
-            Background = "#121212", // Noir très foncé
-            Surface = "#1E1E1E", // Noir doux
-            ActionDefault = "#FFFFFF", // Blanc
-            ActionDisabled = "#888888", // Gris
-            ActionDisabledBackground = "#333333", // Gris foncé
-            Divider = "#555555", // Gris foncé
-            LinesDefault = "#555555", // Gris foncé
-            TableLines = "#666666", // Gris foncé
-            OverlayLight = "#FFFFFF33", // Blanc avec faible opacité
-            Secondary = "#FF5722", // Orange vif pour contraste
-            Info = "#2196F3", // Bleu
-            Success = "#4CAF50", // Vert
-            Warning = "#FFC107", // Jaune
-            Error = "#F44336", // Rouge
+            Primary = "#0369A1",
+            Black = "#020617",
+            White = "#FFFFFF",
+            AppbarText = "#F8FAFC",
+            AppbarBackground = "#0F172A",
+            DrawerBackground = "#111827",
+            GrayLight = "#94A3B8",
+            GrayLighter = "#CBD5E1",
+            TextPrimary = "#F8FAFC",
+            TextSecondary = "#CBD5E1",
+            Background = "#020617",
+            Surface = "#0F172A",
+            ActionDefault = "#F8FAFC",
+            ActionDisabled = "#94A3B8",
+            ActionDisabledBackground = "#1E293B",
+            Divider = "#334155",
+            LinesDefault = "#334155",
+            TableLines = "#475569",
+            OverlayLight = "#FFFFFF33",
+            Secondary = "#5EEAD4",
+            Info = "#0EA5E9",
+            Success = "#166534",
+            Warning = "#B45309",
+            Error = "#B91C1C",
         };
 
     public string DarkLightModeButtonIcon => _isDarkMode switch

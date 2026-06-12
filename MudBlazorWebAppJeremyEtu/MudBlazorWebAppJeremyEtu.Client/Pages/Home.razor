@@ -4,89 +4,82 @@
 
 <PageTitle>Accueil</PageTitle>
 
-<head>
+<HeadContent>
     <link href="Css/Home.css" rel="stylesheet" />
-</head>
+</HeadContent>
 
-<MudContainer MaxWidth="MaxWidth.Medium" style="position: relative; z-index: 1;">
-        <MudGrid>
-            <MudItem xs="12">
-                <MudCard>
-                    <MudCardContent>
-                        <MudText Typo="Typo.h4" GutterBottom>Bienvenue sur mon site</MudText>
-                        <MudText Typo="Typo.body1">
-                            Je suis ravi de vous accueillir. Ce site est un projet expérimental de développement.
-                        </MudText>
-                        <MudText Typo="Typo.body2" class="mt-2">
-                            Je teste de nouvelles technologies et fonctionnalités pour améliorer mes compétences et offrir de meilleures solutions.
-                        </MudText>
-                    </MudCardContent>
-                    <MudCardActions>
-                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Info">En savoir plus</MudButton>
-                    </MudCardActions>
-                </MudCard>
+<MudContainer MaxWidth="MaxWidth.False" Class="home-page">
+    <section class="home-hero" aria-labelledby="home-title">
+        <MudGrid Spacing="3" alignitems="AlignItems.Center" Class="mt-2">
+            <MudItem xs="12" md="7">
+                <h1 id="home-title" class="mud-typography mud-typography-h2 home-title">Bienvenue sur mon site</h1>
+                <MudText Typo="Typo.body1" Class="home-lead mt-4">
+                    Je suis ravi de vous accueillir. Ce site est un projet expérimental de développement.
+                </MudText>
+                <MudText Typo="Typo.body2" Class="mt-2">
+                    Je teste de nouvelles technologies et fonctionnalités pour améliorer mes compétences et offrir de meilleures solutions.
+                </MudText>
+                <div class="stack-row home-actions mt-6">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Info">En savoir plus</MudButton>
+                </div>
             </MudItem>
-            <MudItem xs="12">
-                <MudCard>
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6" GutterBottom>Cette page a été réalisée par Jérémy BOULET</MudText>
-                        <MudText Typo="Typo.body2" class="mt-2">
-                            Jérémy est un développeur passionné par les nouvelles technologies et l'innovation.
-                        </MudText>
-                    </MudCardContent>
-                    <MudCardActions>
-                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Email">Contactez-moi</MudButton>
+            <MudItem xs="12" md="5">
+                <MudPaper Class="home-spotlight" Elevation="0">
+                    <MudText Typo="Typo.h6" GutterBottom>Cette page a été réalisée par Jérémy BOULET</MudText>
+                    <MudText Typo="Typo.body2">
+                        Jérémy est un développeur passionné par les nouvelles technologies et l'innovation.
+                    </MudText>
+                    <MudCardActions Class="px-0 pt-4">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Email">Contactez-moi</MudButton>
                     </MudCardActions>
-                </MudCard>
+                </MudPaper>
             </MudItem>
         </MudGrid>
+    </section>
 
-        <MudText Typo="Typo.h5" GutterBottom>Mes Services</MudText>
-        <MudGrid>
-            <MudItem xs="12" md="4">
-                <MudCard>
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6" GutterBottom>Développement Web</MudText>
-                        <MudText Typo="Typo.body2">
-                            Sites web modernes et réactifs.
-                        </MudText>
-                    </MudCardContent>
-                    <MudCardActions>
-                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Web">Découvrir</MudButton>
-                    </MudCardActions>
-                </MudCard>
-            </MudItem>
-            <MudItem xs="12" md="4">
-                <MudCard>
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6" GutterBottom>Applications Mobiles</MudText>
-                        <MudText Typo="Typo.body2">
-                            Applications intuitives pour Android et iOS.
-                        </MudText>
-                    </MudCardContent>
-                    <MudCardActions>
-                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PhoneIphone">Découvrir</MudButton>
-                    </MudCardActions>
-                </MudCard>
-            </MudItem>
-            <MudItem xs="12" md="4">
-                <MudCard>
-                    <MudCardContent>
-                        <MudText Typo="Typo.h6" GutterBottom>Consulting</MudText>
-                        <MudText Typo="Typo.body2">
-                            Services de consulting pour vos projets technologiques.
-                        </MudText>
-                    </MudCardContent>
-                    <MudCardActions>
-                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Business">Découvrir</MudButton>
-                    </MudCardActions>
-                </MudCard>
-            </MudItem>
-        </MudGrid>
+    <section class="home-section-header" aria-labelledby="services-title">
+        <h2 id="services-title" class="mud-typography mud-typography-h4 section-title">Mes services</h2>
+    </section>
 
+    <MudGrid Spacing="3" Class="home-services">
+        <MudItem xs="12" md="4">
+            <MudCard Class="home-feature-card app-surface-card">
+                <MudCardContent>
+                    <MudText Typo="Typo.h6" GutterBottom>Développement Web</MudText>
+                    <MudText Typo="Typo.body2">
+                        Sites web modernes et réactifs.
+                    </MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Web">Découvrir</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudCard Class="home-feature-card app-surface-card">
+                <MudCardContent>
+                    <MudText Typo="Typo.h6" GutterBottom>Applications Mobiles</MudText>
+                    <MudText Typo="Typo.body2">
+                        Applications intuitives pour Android et iOS.
+                    </MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PhoneIphone">Découvrir</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudCard Class="home-feature-card app-surface-card">
+                <MudCardContent>
+                    <MudText Typo="Typo.h6" GutterBottom>Consulting</MudText>
+                    <MudText Typo="Typo.body2">
+                        Services de consulting pour vos projets technologiques.
+                    </MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Business">Découvrir</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
 </MudContainer>
-
-
-@code {
-    // Ajoutez ici tout code C# nécessaire pour la page
-}

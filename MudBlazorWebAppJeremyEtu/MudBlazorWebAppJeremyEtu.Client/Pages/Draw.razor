@@ -3,21 +3,25 @@
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
-<h3>Dessin de Pièce Industrielle</h3>
+<PageTitle>Draw</PageTitle>
 
-<!-- Zone de dessin avec canvas Three.js -->
-<div style="width: 100%; height: 600px; border: 1px solid #ccc; position: relative;">
-    <canvas id="drawingCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
-</div>
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+    <MudPaper Class="app-surface-card pa-4">
+        <MudText Typo="Typo.h3" GutterBottom>Dessin de piece industrielle</MudText>
 
-<!-- Boutons de contrôle -->
-<div style="margin-top: 10px;">
-    <button @onclick="ClearDrawing">Effacer</button>
-    <button @onclick="UndoLastPoint">Annuler dernier point</button>
-    <button @onclick="ZoomIn">Zoom +</button>
-    <button @onclick="ZoomOut">Zoom -</button>
-    <button @onclick="ResetZoom">Reset Zoom</button>
-</div>
+        <MudPaper Elevation="0" Outlined="true" Class="draw-canvas-shell">
+            <canvas id="drawingCanvas" class="draw-canvas"></canvas>
+        </MudPaper>
+
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="draw-toolbar mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="ClearDrawing">Effacer</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler dernier point</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.ZoomIn" OnClick="ZoomIn">Zoom +</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.ZoomOut" OnClick="ZoomOut">Zoom -</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.CenterFocusStrong" OnClick="ResetZoom">Reset zoom</MudButton>
+        </MudStack>
+    </MudPaper>
+</MudContainer>
 
 @code {
     // Référence au module JavaScript pour les appels d'interopérabilité

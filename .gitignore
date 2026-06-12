@@ -258,6 +258,11 @@ paket-files/
 
 # Python Tools for Visual Studio (PTVS)
 __pycache__/
+
+# Runtime game data
+MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/auth/
+MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/profiles/
+MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/scores/
 *.pyc
 
 *.DS_Store
