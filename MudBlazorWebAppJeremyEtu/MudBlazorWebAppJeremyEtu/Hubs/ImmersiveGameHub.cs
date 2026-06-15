@@ -48,6 +48,7 @@ public sealed class ImmersiveGameHub : Hub
 
         await Clients.Caller.SendAsync("ReceivePlayers", currentPlayers);
         await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerJoined", presence);
+        await BroadcastLevelPresence();
     }
 
     public async Task UpdatePlayer(PlayerPresenceDto player)
@@ -58,6 +59,7 @@ public sealed class ImmersiveGameHub : Hub
             await JoinLevel(levelId, player.PlayerName, player.Color);
         }
 
+        Players.TryGetValue(Context.ConnectionId, out var previousPresence);
         var presence = player with
         {
             ConnectionId = Context.ConnectionId,
@@ -72,18 +74,40 @@ public sealed class ImmersiveGameHub : Hub
 
         Players[Context.ConnectionId] = presence;
         await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerUpdated", presence);
+        if (PresenceAffectsCount(previousPresence) != PresenceAffectsCount(presence) || previousPresence?.LevelId != presence.LevelId)
+        {
+            await BroadcastLevelPresence();
+        }
     }
+
+    public Task RequestLevelPresence() => Clients.Caller.SendAsync("ReceiveLevelPresence", GetLevelPresence());
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        Players.TryRemove(Context.ConnectionId, out _);
+        var affectedPresence = Players.TryRemove(Context.ConnectionId, out var removedPresence) ? removedPresence : null;
         if (ConnectionLevels.TryRemove(Context.ConnectionId, out var levelId))
         {
             await Clients.Group(GroupName(levelId)).SendAsync("ReceivePlayerLeft", Context.ConnectionId);
         }
 
+        if (PresenceAffectsCount(affectedPresence))
+        {
+            await BroadcastLevelPresence();
+        }
+
         await base.OnDisconnectedAsync(exception);
     }
+
+    private Task BroadcastLevelPresence() => Clients.All.SendAsync("ReceiveLevelPresence", GetLevelPresence());
+
+    private static LevelPresenceDto[] GetLevelPresence() => Players.Values
+        .Where(PresenceAffectsCount)
+        .GroupBy(player => player.LevelId)
+        .Select(group => new LevelPresenceDto(group.Key, group.Count()))
+        .ToArray();
+
+    private static bool PresenceAffectsCount(PlayerPresenceDto? player) =>
+        player is { IsAlive: true, IsLevelComplete: false } && !string.Equals(player.Mode, "editor", StringComparison.OrdinalIgnoreCase);
 
     private static string GroupName(string levelId) => $"level:{levelId}";
 

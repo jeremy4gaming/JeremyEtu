@@ -101,3 +101,5 @@ public sealed record PlayerPresenceDto(
     int Attempts,
     string Color,
     DateTimeOffset UpdatedAtUtc);
+
+public sealed record LevelPresenceDto(string LevelId, int PlayerCount);

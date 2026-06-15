@@ -3,25 +3,23 @@
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
-<PageTitle>Draw</PageTitle>
+<div class="draw-page pa-0">
+    <section class="app-surface-card pa-4">
+        <h1 class="mud-typography mud-typography-h3 mud-typography-gutterbottom">Dessin de piece industrielle</h1>
 
-<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
-    <MudPaper Class="app-surface-card pa-4">
-        <MudText Typo="Typo.h3" GutterBottom>Dessin de piece industrielle</MudText>
-
-        <MudPaper Elevation="0" Outlined="true" Class="draw-canvas-shell">
+        <div class="draw-canvas-shell">
             <canvas id="drawingCanvas" class="draw-canvas"></canvas>
-        </MudPaper>
+        </div>
 
-        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="draw-toolbar mt-4">
-            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="ClearDrawing">Effacer</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler dernier point</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.ZoomIn" OnClick="ZoomIn">Zoom +</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.ZoomOut" OnClick="ZoomOut">Zoom -</MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.CenterFocusStrong" OnClick="ResetZoom">Reset zoom</MudButton>
-        </MudStack>
-    </MudPaper>
-</MudContainer>
+        <div class="draw-toolbar mt-4">
+            <button type="button" class="draw-tool-button primary" @onclick="ClearDrawing">Effacer</button>
+            <button type="button" class="draw-tool-button" @onclick="UndoLastPoint">Annuler dernier point</button>
+            <button type="button" class="draw-tool-button" @onclick="ZoomIn">Zoom +</button>
+            <button type="button" class="draw-tool-button" @onclick="ZoomOut">Zoom -</button>
+            <button type="button" class="draw-tool-button subtle" @onclick="ResetZoom">Reset zoom</button>
+        </div>
+    </section>
+</div>
 
 @code {
     // Référence au module JavaScript pour les appels d'interopérabilité
@@ -38,7 +36,7 @@
             try
             {
                 // Import du module JavaScript et initialisation du dessin
-                module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js");
+                module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js?v=20260615-draw-console-info");
                 await module.InvokeVoidAsync("initDrawing");
             }
             catch (Exception)

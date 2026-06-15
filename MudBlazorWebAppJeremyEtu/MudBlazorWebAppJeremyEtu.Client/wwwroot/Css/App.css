@@ -112,8 +112,43 @@ a:focus-visible {
 }
 
 .draw-toolbar .mud-button-root,
+.draw-tool-button,
 .home-page .mud-button-root {
     min-height: 44px;
+}
+
+.draw-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.draw-tool-button {
+    border: 1px solid color-mix(in srgb, var(--mud-palette-info) 42%, var(--mud-palette-divider));
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    background: transparent;
+    color: var(--mud-palette-info);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.draw-tool-button.primary {
+    border-color: var(--mud-palette-error);
+    background: var(--mud-palette-error);
+    color: var(--mud-palette-error-text);
+}
+
+.draw-tool-button.subtle {
+    border-color: transparent;
+    color: var(--mud-palette-secondary);
+}
+
+.draw-tool-button:hover,
+.draw-tool-button:focus-visible {
+    filter: brightness(0.96);
+    outline: none;
 }
 
 .draw-canvas-shell {

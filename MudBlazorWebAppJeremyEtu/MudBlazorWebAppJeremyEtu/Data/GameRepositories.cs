@@ -28,7 +28,8 @@ public sealed class LevelRepository
                 level.Metadata.Theme,
                 level.Metadata.IsPublished,
                 level.Metadata.UpdatedAtUtc))
-            .OrderByDescending(level => level.UpdatedAtUtc)
+            .OrderBy(level => level.Difficulty)
+            .ThenBy(level => level.Name)
             .ToArray();
     }
 

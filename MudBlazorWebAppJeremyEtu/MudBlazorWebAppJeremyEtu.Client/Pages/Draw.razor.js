@@ -63,7 +63,7 @@ function startDrawing() {
     canvas = document.getElementById('drawingCanvas');
     
     if (!canvas) {
-        console.error("ERREUR: Canvas 'drawingCanvas' non trouvé!");
+        console.log("Canvas 'drawingCanvas' non trouvé, initialisation du dessin ignorée.");
         return;
     }
     

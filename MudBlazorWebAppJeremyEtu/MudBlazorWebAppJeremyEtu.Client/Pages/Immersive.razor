@@ -2,13 +2,15 @@
 @implements IAsyncDisposable
 @using System.Text.Json
 @using System.Text.Json.Serialization
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
 @inject IJSRuntime JSRuntime
 @inject NavigationManager Navigation
 
 <PageTitle>Immersive</PageTitle>
 
 <HeadContent>
-    <link rel="stylesheet" href="Css/Immersive.css" />
+    <link rel="stylesheet" href="Css/Immersive.css?v=20260615-coin-shop" />
 </HeadContent>
 
 <div class="immersive-root @(_showStartOverlay ? "showing-overlay" : "playing") @(_sidebarOpen ? "settings-open" : string.Empty)">
@@ -24,17 +26,45 @@
                 <div class="start-highlights">
                     <span>@_hud.Progress% progression</span>
                     <span>@_hud.Attempts tentative(s)</span>
-                    <span>@ActiveRemotePlayerCountText</span>
+                    <span>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel grosses pieces</span>
                 </div>
                 @if (_levels.Count > 0)
                 {
                     <div class="start-level-picker" aria-label="Choisir un niveau">
-                        @foreach (var level in _levels)
-                        {
-                            <button type="button" class="start-level-choice @GetStartLevelChoiceClass(level.Id)" @onclick="() => LoadLevelAsync(level.Id)">
-                                <span>@level.Name</span>
-                            </button>
-                        }
+                        <div class="world-selector" aria-label="Choisir un monde">
+                            @foreach (var category in LevelCategories)
+                            {
+                                var categoryLevels = GetLevelsForCategory(category).ToArray();
+                                if (categoryLevels.Length > 0)
+                                {
+                                    <button type="button" class="world-choice @GetWorldChoiceClass(category)" @onclick="() => SelectWorld(category.Key)" aria-pressed="@(IsWorldSelected(category) ? "true" : "false")">
+                                        <span class="world-choice-mark" aria-hidden="true"></span>
+                                        <span class="world-choice-main">
+                                            <span>@category.Label</span>
+                                            <span class="world-choice-meta">
+                                                <strong>@categoryLevels.Length niveaux</strong>
+                                                <strong>@GetWorldPlayerCountText(category)</strong>
+                                            </span>
+                                        </span>
+                                    </button>
+                                }
+                            }
+                        </div>
+                        <div class="level-category">
+                            <div class="level-category-header">
+                                <span>@SelectedWorld.Label</span>
+                                <strong>@GetLevelsForCategory(SelectedWorld).Count() niveaux</strong>
+                            </div>
+                            <div class="level-choice-grid">
+                                @foreach (var level in GetLevelsForCategory(SelectedWorld))
+                                {
+                                    <button type="button" class="start-level-choice @GetStartLevelChoiceClass(level.Id)" @onclick="() => LoadLevelAsync(level.Id)" aria-label="@GetLevelChoiceLabel(level)">
+                                        <span class="level-choice-name">@level.Name</span>
+                                        <span class="level-choice-count">@GetLevelPlayerCountText(level.Id)</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
                     </div>
                 }
                 else
@@ -80,6 +110,10 @@
                 <span>En ligne</span>
                 <strong>@ActiveRemotePlayerCount</strong>
             </div>
+            <div>
+                <span>Pieces</span>
+                <strong>@_economy.Balance</strong>
+            </div>
         </div>
         <div class="topbar-actions">
             <MudButton Class="immersive-cta-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
@@ -124,10 +158,19 @@
 
         <div class="sidebar-section settings-cube-section">
             <div class="section-title">Cube</div>
-            <div class="color-swatch-grid" aria-label="Couleur du cube">
-                @foreach (var color in PlayerColors)
+            <div class="coin-wallet">
+                <span>Grosses pieces</span>
+                <strong>@_economy.Balance disponibles</strong>
+                <small>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel sur ce niveau</small>
+            </div>
+            <div class="color-shop-grid" aria-label="Boutique couleur du cube">
+                @foreach (var item in _economy.Shop)
                 {
-                    <button type="button" class="color-swatch @GetPlayerColorClass(color)" style="background:@color" title="Couleur @color" aria-label="Couleur @color" @onclick="() => OnPlayerColorChanged(color)"></button>
+                    <button type="button" class="color-shop-item @GetPlayerColorClass(item)" style="--shop-color:@item.Color" title="@GetColorShopTitle(item)" aria-label="@GetColorShopTitle(item)" @onclick="() => OnPlayerColorChanged(item.Color)">
+                        <span class="color-swatch" aria-hidden="true"></span>
+                        <span>@item.Name</span>
+                        <strong>@GetColorShopPriceLabel(item)</strong>
+                    </button>
                 }
             </div>
         </div>
@@ -137,10 +180,19 @@
             <label class="settings-field">
                 <span>Niveau</span>
                 <select value="@_selectedLevelId" @onchange="OnLevelSelectChanged">
-                @foreach (var level in _levels)
-                {
-                    <option value="@level.Id">@level.Name</option>
-                }
+                    @foreach (var category in LevelCategories)
+                    {
+                        var categoryLevels = GetLevelsForCategory(category).ToArray();
+                        if (categoryLevels.Length > 0)
+                        {
+                            <optgroup label="@category.Label">
+                                @foreach (var level in categoryLevels)
+                                {
+                                    <option value="@level.Id">@level.Name</option>
+                                }
+                            </optgroup>
+                        }
+                    }
                 </select>
             </label>
             <div class="stack-row">
@@ -225,12 +277,19 @@
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly string[] PlayerColors = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#fb7185", "#c084fc"];
+    private static readonly ColorShopItem[] DefaultColorShop = [new() { Color = "#22d3ee", Name = "Cyan", Price = 0, Owned = true, Selected = true, Affordable = true }];
+    private static readonly LevelCategory[] LevelCategories =
+    [
+        new("easy", "Facile", 1, 3),
+        new("medium", "Moyen", 4, 6),
+        new("hard", "Difficile", 7, 10)
+    ];
 
     private readonly HudState _hud = new();
     private readonly List<LevelListItem> _levels = [];
     private readonly List<ScoreState> _scores = [];
     private readonly List<OnlinePlayerState> _onlinePlayers = [];
+    private readonly Dictionary<string, int> _levelPresence = new(StringComparer.OrdinalIgnoreCase);
 
     private IJSObjectReference? _module;
     private DotNetObjectReference<Immersive>? _dotNetRef;
@@ -241,9 +300,11 @@
     private bool _isLevelComplete;
     private string _selectedLevelId = string.Empty;
     private string _userName = string.Empty;
-    private string _playerColor = PlayerColors[0];
+    private string _playerColor = DefaultColorShop[0].Color;
+    private EconomyState _economy = new() { Shop = [.. DefaultColorShop] };
     private bool _soundEnabled = true;
     private int _soundVolume = 70;
+    private string _selectedWorldKey = LevelCategories[0].Key;
 
     private IReadOnlyList<OnlinePlayerState> ActiveRemotePlayers => _onlinePlayers
         .Where(player => !player.IsLocal && player.IsAlive && !player.IsPaused && !player.IsLevelComplete)
@@ -253,7 +314,11 @@
 
     private string ActiveRemotePlayerCountText => ActiveRemotePlayerCount == 1 ? "1 joueur" : $"{ActiveRemotePlayerCount} joueurs";
 
-    private string GetPlayerColorClass(string color) => string.Equals(_playerColor, color, StringComparison.OrdinalIgnoreCase) ? "selected" : string.Empty;
+    private string GetPlayerColorClass(ColorShopItem item) => $"{(item.Selected ? "selected" : string.Empty)} {(item.Owned ? "owned" : string.Empty)} {(!item.Owned && !item.Affordable ? "locked" : string.Empty)}";
+
+    private static string GetColorShopPriceLabel(ColorShopItem item) => item.Owned ? "OK" : $"{item.Price} pieces";
+
+    private static string GetColorShopTitle(ColorShopItem item) => item.Owned ? $"Utiliser {item.Name}" : $"Acheter {item.Name} pour {item.Price} grosses pieces";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -262,7 +327,7 @@
             return;
         }
 
-        _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js");
+        _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js?v=20260615-lower-jump");
         _dotNetRef = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("initializeImmersiveGame", _dotNetRef);
         await _module.InvokeVoidAsync("setPlayerColor", _playerColor);
@@ -298,17 +363,26 @@
         if (string.IsNullOrWhiteSpace(_selectedLevelId) && _levels.Count > 0)
         {
             _selectedLevelId = _levels[0].Id;
+            SyncSelectedWorld(_selectedLevelId);
         }
         else if (_levels.Any(level => level.Id == state.Hud.LevelId))
         {
             _selectedLevelId = state.Hud.LevelId;
+            SyncSelectedWorld(_selectedLevelId);
         }
 
         _scores.Clear();
         _scores.AddRange(state.Leaderboard);
         _onlinePlayers.Clear();
         _onlinePlayers.AddRange(state.OnlinePlayers);
+        _levelPresence.Clear();
+        foreach (var presence in state.LevelPresence)
+        {
+            _levelPresence[presence.Key] = Math.Max(0, presence.Value);
+        }
         _profile = state.Profile;
+        _economy = state.Economy ?? new EconomyState { Shop = [.. DefaultColorShop] };
+        _playerColor = _economy.Shop.FirstOrDefault(item => item.Selected)?.Color ?? _playerColor;
         if (!string.IsNullOrWhiteSpace(_profile?.DisplayName) && string.IsNullOrWhiteSpace(_userName))
         {
             _userName = _profile.DisplayName;
@@ -390,6 +464,58 @@
 
     private string GetStartLevelChoiceClass(string levelId) => _selectedLevelId == levelId ? "selected" : string.Empty;
 
+    private LevelCategory SelectedWorld => LevelCategories.FirstOrDefault(category => category.Key == _selectedWorldKey) ?? LevelCategories[0];
+
+    private bool IsWorldSelected(LevelCategory category) => string.Equals(_selectedWorldKey, category.Key, StringComparison.OrdinalIgnoreCase);
+
+    private string GetWorldChoiceClass(LevelCategory category) => $"world-{category.Key} {(IsWorldSelected(category) ? "selected" : string.Empty)}";
+
+    private int GetWorldPlayerCount(LevelCategory category) => GetLevelsForCategory(category).Sum(level => GetLevelPlayerCount(level.Id));
+
+    private string GetWorldPlayerCountText(LevelCategory category)
+    {
+        var count = GetWorldPlayerCount(category);
+        return count == 1 ? "1 joueur" : $"{count} joueurs";
+    }
+
+    private void SelectWorld(string worldKey)
+    {
+        if (LevelCategories.Any(category => category.Key == worldKey))
+        {
+            _selectedWorldKey = worldKey;
+        }
+    }
+
+    private void SyncSelectedWorld(string levelId)
+    {
+        var level = _levels.FirstOrDefault(level => level.Id == levelId);
+        if (level is null)
+        {
+            return;
+        }
+
+        var category = LevelCategories.FirstOrDefault(category => level.Difficulty >= category.MinDifficulty && level.Difficulty <= category.MaxDifficulty);
+        if (category is not null)
+        {
+            _selectedWorldKey = category.Key;
+        }
+    }
+
+    private IEnumerable<LevelListItem> GetLevelsForCategory(LevelCategory category) => _levels
+        .Where(level => level.Difficulty >= category.MinDifficulty && level.Difficulty <= category.MaxDifficulty)
+        .OrderBy(level => level.Difficulty)
+        .ThenBy(level => level.Name);
+
+    private int GetLevelPlayerCount(string levelId) => _levelPresence.TryGetValue(levelId, out var count) ? count : 0;
+
+    private string GetLevelPlayerCountText(string levelId)
+    {
+        var count = GetLevelPlayerCount(levelId);
+        return count == 1 ? "1 joueur en ligne" : $"{count} joueurs en ligne";
+    }
+
+    private string GetLevelChoiceLabel(LevelListItem level) => $"{level.Name}, {GetLevelPlayerCountText(level.Id)}";
+
     private Task OnLevelSelectChanged(ChangeEventArgs args) => LoadLevelAsync(args.Value?.ToString() ?? string.Empty);
 
     private Task OnPlayerNameInputChanged(ChangeEventArgs args) => OnPlayerNameChanged(args.Value?.ToString() ?? string.Empty);
@@ -406,10 +532,9 @@
 
     private async Task OnPlayerColorChanged(string color)
     {
-        _playerColor = color;
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("setPlayerColor", _playerColor);
+            await _module.InvokeAsync<bool>("buyCubeColor", color);
         }
     }
 
@@ -485,9 +610,54 @@
         [JsonPropertyName("onlinePlayers")]
         public List<OnlinePlayerState> OnlinePlayers { get; set; } = [];
 
+        [JsonPropertyName("levelPresence")]
+        public Dictionary<string, int> LevelPresence { get; set; } = [];
+
         [JsonPropertyName("profile")]
         public ProfileState? Profile { get; set; }
 
+        [JsonPropertyName("economy")]
+        public EconomyState? Economy { get; set; }
+
+    }
+
+    private sealed class EconomyState
+    {
+        [JsonPropertyName("totalBigCoins")]
+        public int TotalBigCoins { get; set; }
+
+        [JsonPropertyName("currentLevelBigCoins")]
+        public int CurrentLevelBigCoins { get; set; }
+
+        [JsonPropertyName("maxBigCoinsPerLevel")]
+        public int MaxBigCoinsPerLevel { get; set; } = 3;
+
+        [JsonPropertyName("balance")]
+        public int Balance { get; set; }
+
+        [JsonPropertyName("shop")]
+        public List<ColorShopItem> Shop { get; set; } = [];
+    }
+
+    private sealed class ColorShopItem
+    {
+        [JsonPropertyName("color")]
+        public string Color { get; set; } = "#22d3ee";
+
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = "Cyan";
+
+        [JsonPropertyName("price")]
+        public int Price { get; set; }
+
+        [JsonPropertyName("owned")]
+        public bool Owned { get; set; }
+
+        [JsonPropertyName("selected")]
+        public bool Selected { get; set; }
+
+        [JsonPropertyName("affordable")]
+        public bool Affordable { get; set; }
     }
 
     private sealed class HudState
@@ -531,6 +701,8 @@
         [JsonPropertyName("difficulty")]
         public int Difficulty { get; set; }
     }
+
+    private sealed record LevelCategory(string Key, string Label, int MinDifficulty, int MaxDifficulty);
 
     private sealed class ScoreState
     {
