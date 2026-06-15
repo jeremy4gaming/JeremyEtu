@@ -85,3 +85,19 @@ public sealed record AuthResponseDto(string Token, ProfileDto Profile);
 public sealed record CreateLevelRequestDto(string Name, string Theme, int Difficulty, bool IsPublished, LevelDto Level);
 public sealed record UpsertProfileRequestDto(string DisplayName, string? Bio);
 public sealed record SubmitScoreRequestDto(string PlayerId, string PlayerName, string LevelId, string LevelName, int Attempts, int Accuracy, int Percentage, int Stars);
+
+public sealed record PlayerPresenceDto(
+    string ConnectionId,
+    string PlayerName,
+    string LevelId,
+    double X,
+    double Y,
+    double Rotation,
+    bool IsAlive,
+    bool IsPaused,
+    bool IsLevelComplete,
+    string Mode,
+    int Progress,
+    int Attempts,
+    string Color,
+    DateTimeOffset UpdatedAtUtc);

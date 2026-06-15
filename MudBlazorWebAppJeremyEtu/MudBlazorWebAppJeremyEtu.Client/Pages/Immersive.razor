@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="Css/Immersive.css" />
 </HeadContent>
 
-<div class="immersive-root @(_showStartOverlay ? "showing-overlay" : "playing")">
+<div class="immersive-root @(_showStartOverlay ? "showing-overlay" : "playing") @(_sidebarOpen ? "settings-open" : string.Empty)">
     <div id="threejs-container" class="immersive-canvas"></div>
 
     @if (_showStartOverlay)
@@ -20,17 +20,36 @@
             <div class="immersive-start-card glass-panel">
                 <div class="eyebrow">@(_isLevelComplete ? "Victoire" : _isGameOver ? "Fin de tentative" : "Mode simple")</div>
                 <h1>@(_hud.LevelName == "Chargement" ? "Immersive" : _hud.LevelName)</h1>
-                <p class="start-copy">@(_isLevelComplete ? $"{_hud.Message}. Tu peux relancer pour améliorer ton essai ou revenir a l'accueil." : _isGameOver ? $"{_hud.Message}. Tu peux relancer tout de suite ou rester sur le menu." : "Un runner simple: clic, espace ou le bouton pour sauter. Ouvre les options seulement si tu veux un compte ou l'editeur.")</p>
+                <p class="start-copy">@(_isLevelComplete ? $"{_hud.Message}. Relance pour améliorer ton essai ou reviens a l'accueil." : _isGameOver ? $"{_hud.Message}. Relance quand tu es pret." : "Prepare ta run, suis les autres joueurs et garde le rythme jusqu'a l'arrivee.")</p>
                 <div class="start-highlights">
                     <span>@_hud.Progress% progression</span>
                     <span>@_hud.Attempts tentative(s)</span>
-                    <span>@(_isEditorMode ? "Editeur" : "Jeu")</span>
+                    <span>@ActiveRemotePlayerCountText</span>
                 </div>
+                @if (_levels.Count > 0)
+                {
+                    <div class="start-level-picker" aria-label="Choisir un niveau">
+                        @foreach (var level in _levels)
+                        {
+                            <button type="button" class="start-level-choice @GetStartLevelChoiceClass(level.Id)" @onclick="() => LoadLevelAsync(level.Id)">
+                                <span>@level.Name</span>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="start-level-picker loading" aria-hidden="true">
+                        @for (var index = 0; index < 6; index++)
+                        {
+                            <span class="start-level-choice placeholder"></span>
+                        }
+                    </div>
+                }
                 <div class="stack-row start-actions">
-                    <MudButton Class="immersive-cta-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="StartGameAsync">@(_isGameOver || _isLevelComplete ? "Relancer" : "Jouer maintenant")</MudButton>
-                    <MudButton Class="immersive-secondary-button" Variant="Variant.Outlined" Color="Color.Default" OnClick="GoHome">Retour a l'accueil</MudButton>
-                    <MudButton Class="immersive-secondary-button" Variant="Variant.Outlined" OnClick="ShowOptions">Compte et options</MudButton>
-                    <MudButton Class="immersive-ghost-button" Variant="Variant.Text" OnClick="StartEditorAsync">Editeur</MudButton>
+                    <button type="button" class="start-action-button immersive-cta-button" @onclick="StartGameAsync">@(_isGameOver || _isLevelComplete ? "Relancer" : "Jouer maintenant")</button>
+                    <button type="button" class="start-action-button immersive-secondary-button" @onclick="GoHome">Retour a l'accueil</button>
+                    <button type="button" class="start-action-button immersive-secondary-button" @onclick="ShowOptions">Reglages</button>
                 </div>
             </div>
         </div>
@@ -38,7 +57,7 @@
 
     <div class="immersive-topbar glass-panel">
         <div class="immersive-brand">
-            <MudButton Class="immersive-nav-button" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Home" OnClick="GoHome">Accueil</MudButton>
+            <MudIconButton Class="immersive-nav-button" Icon="@Icons.Material.Filled.Home" OnClick="GoHome" aria-label="Accueil" title="Accueil" />
             <div>
                 <div class="eyebrow">Geometry Dash Blazor</div>
                 <div class="headline">@_hud.LevelName</div>
@@ -54,60 +73,118 @@
                 <strong>@_hud.Attempts</strong>
             </div>
             <div>
-                <span>Mode</span>
-                <strong>@(_isEditorMode ? "Editeur" : "Jeu")</strong>
+                <span>Niveau</span>
+                <strong>@_levels.Count</strong>
+            </div>
+            <div>
+                <span>En ligne</span>
+                <strong>@ActiveRemotePlayerCount</strong>
             </div>
         </div>
         <div class="topbar-actions">
             <MudButton Class="immersive-cta-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
-            <MudButton Class="immersive-secondary-button" Variant="Variant.Outlined" OnClick="RestartLevelAsync">Recommencer</MudButton>
-            <MudButton Class="immersive-secondary-button" Variant="Variant.Outlined" OnClick="TogglePauseAsync">@(_hud.IsPaused ? "Reprendre" : "Pause")</MudButton>
-            <MudIconButton Icon="@Icons.Material.Filled.Tune" OnClick="ToggleSidebar" aria-label="Ouvrir les options du jeu" title="Options du jeu" />
+            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
+            <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
+            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebar" aria-label="Reglages du jeu" title="Reglages du jeu" />
         </div>
     </div>
 
     <div class="immersive-sidebar @(_sidebarOpen ? "open" : string.Empty) glass-panel">
         <div class="sidebar-header">
             <div>
-                <div class="eyebrow">Control Center</div>
-                <h2>Immersive</h2>
+                <div class="eyebrow">Centre de jeu</div>
+                <h2>Reglages</h2>
             </div>
-            <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="ToggleSidebar" aria-label="Fermer les options du jeu" title="Fermer les options" />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="ToggleSidebar" aria-label="Fermer les reglages du jeu" title="Fermer les reglages" />
         </div>
 
-        <div class="sidebar-section">
-            <div class="section-title">Session</div>
+        <div class="sidebar-section settings-player-section">
+            <div class="section-title">Joueur</div>
             <div class="status-text">@_hud.Message</div>
             <div class="session-grid">
-                <MudTextField @bind-Value="_userName" Label="Pseudo" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="_password" Label="Mot de passe" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            </div>
-            <div class="stack-row">
-                <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="RegisterAsync">Creer un compte</MudButton>
-                <MudButton Variant="Variant.Outlined" OnClick="LoginAsync">Connexion</MudButton>
-            </div>
-            <div class="profile-card">
-                <strong>@(_profile?.DisplayName ?? "Invite")</strong>
-                <span>@(_profile?.Bio ?? "Session locale")</span>
+                <label class="settings-field">
+                    <span>Nom du joueur</span>
+                    <input type="text" value="@_userName" placeholder="Invite" maxlength="24" @oninput="OnPlayerNameInputChanged" />
+                </label>
             </div>
         </div>
 
-        <div class="sidebar-section">
+        <div class="sidebar-section settings-sound-section">
+            <div class="section-title">Son</div>
+            <label class="settings-toggle">
+                <input type="checkbox" checked="@_soundEnabled" @onchange="OnSoundEnabledChanged" />
+                <span>Musique et effets</span>
+            </label>
+            <label class="settings-range">
+                <span>Volume</span>
+                <input type="range" min="0" max="100" value="@_soundVolume" @oninput="OnSoundVolumeChanged" disabled="@(!_soundEnabled)" />
+                <strong>@_soundVolume%</strong>
+            </label>
+        </div>
+
+        <div class="sidebar-section settings-cube-section">
+            <div class="section-title">Cube</div>
+            <div class="color-swatch-grid" aria-label="Couleur du cube">
+                @foreach (var color in PlayerColors)
+                {
+                    <button type="button" class="color-swatch @GetPlayerColorClass(color)" style="background:@color" title="Couleur @color" aria-label="Couleur @color" @onclick="() => OnPlayerColorChanged(color)"></button>
+                }
+            </div>
+        </div>
+
+        <div class="sidebar-section settings-level-section">
             <div class="section-title">Niveaux</div>
-            <MudSelect T="string" Value="@_selectedLevelId" ValueChanged="LoadLevelAsync" Label="Niveau" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <label class="settings-field">
+                <span>Niveau</span>
+                <select value="@_selectedLevelId" @onchange="OnLevelSelectChanged">
                 @foreach (var level in _levels)
                 {
-                    <MudSelectItem T="string" Value="@level.Id">@level.Name (@level.DifficultyLabel)</MudSelectItem>
+                    <option value="@level.Id">@level.Name</option>
                 }
-            </MudSelect>
+                </select>
+            </label>
             <div class="stack-row">
                 <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="() => SetModeAsync(false)">Jouer</MudButton>
-                <MudButton Variant="Variant.Outlined" OnClick="() => SetModeAsync(true)">Editeur</MudButton>
                 <MudButton Variant="Variant.Outlined" OnClick="RefreshAsync">Actualiser</MudButton>
             </div>
         </div>
 
-        <div class="sidebar-section">
+        <div class="sidebar-section settings-online-section">
+            <div class="section-title">Joueurs sur ce niveau</div>
+            <div class="online-player-list">
+                @if (ActiveRemotePlayers.Count == 0)
+                {
+                    <div class="leaderboard-empty">Aucun autre joueur en train de jouer ce niveau.</div>
+                }
+                else
+                {
+                    @foreach (var player in ActiveRemotePlayers.Take(8))
+                    {
+                        <div class="online-player-item">
+                            <div class="online-player-main">
+                                <span class="player-color-dot" style="background:@player.Color"></span>
+                                <div>
+                                    <strong>@player.DisplayName</strong>
+                                    <span>@player.StatusLabel</span>
+                                </div>
+                            </div>
+                            <div class="online-player-stats">
+                                <div>
+                                    <span>Progression</span>
+                                    <strong>@player.Progress%</strong>
+                                </div>
+                                <div>
+                                    <span>Tentatives</span>
+                                    <strong>@player.Attempts</strong>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="sidebar-section settings-leaderboard-section">
             <div class="section-title">Classement</div>
             <div class="leaderboard-list">
                 @if (_scores.Count == 0)
@@ -132,40 +209,13 @@
                 }
             </div>
         </div>
-
-        <div class="sidebar-section">
-            <div class="section-title">Editeur</div>
-            <div class="status-text">@_editor.ObjectCount objet(s) • grille @_editor.GridSize.ToString("0.##")</div>
-            <MudSelect T="string" Value="@_editorObjectType" ValueChanged="OnEditorObjectTypeChanged" Label="Objet" Variant="Variant.Outlined" Margin="Margin.Dense">
-                @foreach (var tool in _editorTools)
-                {
-                    <MudSelectItem T="string" Value="@tool">@tool</MudSelectItem>
-                }
-            </MudSelect>
-            <div class="editor-grid">
-                <MudNumericField T="double" @bind-Value="_editorX" Label="X" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField T="double" @bind-Value="_editorY" Label="Y" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField T="double" @bind-Value="_editorWidth" Label="Largeur" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField T="double" @bind-Value="_editorHeight" Label="Hauteur" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField T="double" @bind-Value="_editorRotation" Label="Rotation" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="_editorPayload" Label="Payload" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="_editorColor" Label="Couleur" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudSwitch @bind-Value="_editorSolid" Label="Solide" Color="Color.Primary" />
-            </div>
-            <div class="stack-row">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddEditorObjectAsync">Ajouter</MudButton>
-                <MudButton Variant="Variant.Outlined" OnClick="ClearEditorLevelAsync">Vider</MudButton>
-            </div>
-            <MudTextField @bind-Value="_editorLevelName" Label="Nom du niveau" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudTextField @bind-Value="_editorTheme" Label="Theme" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudNumericField T="int" @bind-Value="_editorDifficulty" Label="Difficulte" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="10" />
-            <MudSwitch @bind-Value="_editorPublished" Label="Publier" Color="Color.Success" />
-            <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="SaveEditorLevelAsync">Sauvegarder le niveau</MudButton>
-        </div>
     </div>
 
     <div class="immersive-mobile-controls glass-panel">
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="HandlePrimaryAction">Toucher pour sauter</MudButton>
+        <MudButton Class="immersive-cta-button mobile-jump-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
+        <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
+        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
+        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebar" aria-label="Reglages du jeu" title="Reglages du jeu" />
     </div>
 </div>
 
@@ -175,11 +225,12 @@
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly string[] _editorTools = ["Block", "Spike", "Saw", "Pad", "Ring", "Portal", "Coin", "Decoration"];
+    private static readonly string[] PlayerColors = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#fb7185", "#c084fc"];
+
     private readonly HudState _hud = new();
-    private readonly EditorState _editor = new();
     private readonly List<LevelListItem> _levels = [];
     private readonly List<ScoreState> _scores = [];
+    private readonly List<OnlinePlayerState> _onlinePlayers = [];
 
     private IJSObjectReference? _module;
     private DotNetObjectReference<Immersive>? _dotNetRef;
@@ -188,23 +239,21 @@
     private bool _showStartOverlay = true;
     private bool _isGameOver;
     private bool _isLevelComplete;
-    private bool _isEditorMode;
     private string _selectedLevelId = string.Empty;
     private string _userName = string.Empty;
-    private string _password = string.Empty;
-    private string _editorObjectType = "Block";
-    private string _editorPayload = string.Empty;
-    private string _editorColor = "#5eead4";
-    private string _editorLevelName = "Nebula Run";
-    private string _editorTheme = "Neon";
-    private double _editorX = 12;
-    private double _editorY = 1;
-    private double _editorWidth = 2;
-    private double _editorHeight = 2;
-    private double _editorRotation;
-    private bool _editorSolid = true;
-    private bool _editorPublished = true;
-    private int _editorDifficulty = 5;
+    private string _playerColor = PlayerColors[0];
+    private bool _soundEnabled = true;
+    private int _soundVolume = 70;
+
+    private IReadOnlyList<OnlinePlayerState> ActiveRemotePlayers => _onlinePlayers
+        .Where(player => !player.IsLocal && player.IsAlive && !player.IsPaused && !player.IsLevelComplete)
+        .ToArray();
+
+    private int ActiveRemotePlayerCount => ActiveRemotePlayers.Count;
+
+    private string ActiveRemotePlayerCountText => ActiveRemotePlayerCount == 1 ? "1 joueur" : $"{ActiveRemotePlayerCount} joueurs";
+
+    private string GetPlayerColorClass(string color) => string.Equals(_playerColor, color, StringComparison.OrdinalIgnoreCase) ? "selected" : string.Empty;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -216,7 +265,9 @@
         _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js");
         _dotNetRef = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("initializeImmersiveGame", _dotNetRef);
-        await _module.InvokeVoidAsync("setSelectedTool", JsonSerializer.Serialize(BuildEditorTool()));
+        await _module.InvokeVoidAsync("setPlayerColor", _playerColor);
+        await _module.InvokeVoidAsync("setSoundEnabled", _soundEnabled);
+        await _module.InvokeVoidAsync("setSoundVolume", _soundVolume / 100d);
         Navigation.LocationChanged += OnLocationChanged;
     }
 
@@ -236,16 +287,11 @@
         _hud.Message = state.Hud.Message;
         _isGameOver = state.Hud.IsGameOver;
         _isLevelComplete = state.Hud.IsLevelComplete;
-        _isEditorMode = string.Equals(state.Hud.Mode, "editor", StringComparison.OrdinalIgnoreCase);
-
         if (_isGameOver || _isLevelComplete)
         {
             _showStartOverlay = true;
             _sidebarOpen = false;
         }
-
-        _editor.ObjectCount = state.Editor.ObjectCount;
-        _editor.GridSize = state.Editor.GridSize;
 
         _levels.Clear();
         _levels.AddRange(state.Levels);
@@ -260,7 +306,13 @@
 
         _scores.Clear();
         _scores.AddRange(state.Leaderboard);
+        _onlinePlayers.Clear();
+        _onlinePlayers.AddRange(state.OnlinePlayers);
         _profile = state.Profile;
+        if (!string.IsNullOrWhiteSpace(_profile?.DisplayName) && string.IsNullOrWhiteSpace(_userName))
+        {
+            _userName = _profile.DisplayName;
+        }
 
         await InvokeAsync(StateHasChanged);
     }
@@ -313,13 +365,6 @@
         }
     }
 
-    private async Task StartEditorAsync()
-    {
-        _showStartOverlay = false;
-        _sidebarOpen = true;
-        await SetModeAsync(true);
-    }
-
     private void ShowOptions()
     {
         _showStartOverlay = false;
@@ -343,85 +388,52 @@
         }
     }
 
-    private async Task LoginAsync()
-    {
-        await AuthenticateAsync("login");
-    }
+    private string GetStartLevelChoiceClass(string levelId) => _selectedLevelId == levelId ? "selected" : string.Empty;
 
-    private async Task RegisterAsync()
-    {
-        await AuthenticateAsync("register");
-    }
+    private Task OnLevelSelectChanged(ChangeEventArgs args) => LoadLevelAsync(args.Value?.ToString() ?? string.Empty);
 
-    private async Task AuthenticateAsync(string mode)
-    {
-        if (_module is null || string.IsNullOrWhiteSpace(_userName) || string.IsNullOrWhiteSpace(_password))
-        {
-            return;
-        }
+    private Task OnPlayerNameInputChanged(ChangeEventArgs args) => OnPlayerNameChanged(args.Value?.ToString() ?? string.Empty);
 
-        var payload = JsonSerializer.Serialize(new { mode, userName = _userName, password = _password });
-        await _module.InvokeVoidAsync("authenticate", payload);
-    }
-
-    private async Task OnEditorObjectTypeChanged(string value)
+    private async Task OnPlayerNameChanged(string value)
     {
-        _editorObjectType = value;
+        _userName = value;
+
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("setSelectedTool", JsonSerializer.Serialize(BuildEditorTool()));
+            await _module.InvokeVoidAsync("setPlayerName", _userName);
         }
     }
 
-    private async Task AddEditorObjectAsync()
+    private async Task OnPlayerColorChanged(string color)
     {
-        if (_module is null)
-        {
-            return;
-        }
-
-        await _module.InvokeVoidAsync("addEditorObject", JsonSerializer.Serialize(BuildEditorTool()));
-    }
-
-    private async Task ClearEditorLevelAsync()
-    {
+        _playerColor = color;
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("clearEditorLevel");
+            await _module.InvokeVoidAsync("setPlayerColor", _playerColor);
         }
     }
 
-    private async Task SaveEditorLevelAsync()
+    private async Task OnSoundEnabledChanged(ChangeEventArgs args)
     {
-        if (_module is null)
+        _soundEnabled = args.Value is bool value && value;
+        if (_module is not null)
         {
-            return;
+            await _module.InvokeVoidAsync("setSoundEnabled", _soundEnabled);
         }
-
-        var payload = JsonSerializer.Serialize(new
-        {
-            name = _editorLevelName,
-            theme = _editorTheme,
-            difficulty = _editorDifficulty,
-            isPublished = _editorPublished,
-            author = _profile?.DisplayName ?? _userName ?? "Guest"
-        });
-
-        await _module.InvokeVoidAsync("saveEditorLevel", payload);
     }
 
-    private object BuildEditorTool() => new
+    private async Task OnSoundVolumeChanged(ChangeEventArgs args)
     {
-        type = _editorObjectType,
-        x = _editorX,
-        y = _editorY,
-        width = _editorWidth,
-        height = _editorHeight,
-        rotation = _editorRotation,
-        payload = _editorPayload,
-        color = _editorColor,
-        solid = _editorSolid
-    };
+        if (int.TryParse(args.Value?.ToString(), out var volume))
+        {
+            _soundVolume = Math.Clamp(volume, 0, 100);
+        }
+
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("setSoundVolume", _soundVolume / 100d);
+        }
+    }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
@@ -470,11 +482,12 @@
         [JsonPropertyName("leaderboard")]
         public List<ScoreState> Leaderboard { get; set; } = [];
 
+        [JsonPropertyName("onlinePlayers")]
+        public List<OnlinePlayerState> OnlinePlayers { get; set; } = [];
+
         [JsonPropertyName("profile")]
         public ProfileState? Profile { get; set; }
 
-        [JsonPropertyName("editor")]
-        public EditorState Editor { get; set; } = new();
     }
 
     private sealed class HudState
@@ -507,15 +520,6 @@
         public string Message { get; set; } = "Initialisation du niveau...";
     }
 
-    private sealed class EditorState
-    {
-        [JsonPropertyName("objectCount")]
-        public int ObjectCount { get; set; }
-
-        [JsonPropertyName("gridSize")]
-        public double GridSize { get; set; } = 1;
-    }
-
     private sealed class LevelListItem
     {
         [JsonPropertyName("id")]
@@ -526,8 +530,6 @@
 
         [JsonPropertyName("difficulty")]
         public int Difficulty { get; set; }
-
-        public string DifficultyLabel => $"{Difficulty}/10";
     }
 
     private sealed class ScoreState
@@ -543,6 +545,46 @@
 
         [JsonPropertyName("attempts")]
         public int Attempts { get; set; }
+    }
+
+    private sealed class OnlinePlayerState
+    {
+        [JsonPropertyName("playerName")]
+        public string PlayerName { get; set; } = "Invite";
+
+        [JsonPropertyName("progress")]
+        public int Progress { get; set; }
+
+        [JsonPropertyName("attempts")]
+        public int Attempts { get; set; }
+
+        [JsonPropertyName("isAlive")]
+        public bool IsAlive { get; set; } = true;
+
+        [JsonPropertyName("isPaused")]
+        public bool IsPaused { get; set; }
+
+        [JsonPropertyName("isLevelComplete")]
+        public bool IsLevelComplete { get; set; }
+
+        [JsonPropertyName("mode")]
+        public string Mode { get; set; } = "play";
+
+        [JsonPropertyName("color")]
+        public string Color { get; set; } = "#22d3ee";
+
+        [JsonPropertyName("isLocal")]
+        public bool IsLocal { get; set; }
+
+        public string DisplayName => IsLocal ? $"{PlayerName} (toi)" : PlayerName;
+
+        public string StatusLabel => IsLevelComplete
+            ? "Niveau termine"
+            : !IsAlive
+                ? "Elimine"
+                : IsPaused
+                    ? "En pause"
+                    : "En jeu";
     }
 
     private sealed class ProfileState

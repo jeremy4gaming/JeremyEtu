@@ -2,12 +2,14 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
 using MudBlazorWebAppJeremyEtu.Client.Services;
 using MudBlazorWebAppJeremyEtu.Components;
 using MudBlazorWebAppJeremyEtu.Data;
 using MudBlazorWebAppJeremyEtu.Endpoints;
+using MudBlazorWebAppJeremyEtu.Hubs;
 using MudBlazorWebAppJeremyEtu.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +18,17 @@ builder.Services.AddMudServices();
 builder.Services.AddSingleton<IBlazorReadyService, BlazorReadyService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
+builder.Services.AddSignalR();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([
+        "application/octet-stream",
+        "application/wasm",
+        "application/javascript",
+        "text/css"
+    ]);
+});
 
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {
@@ -78,8 +91,15 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseResponseCompression();
 app.UseBlazorFrameworkFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+    }
+});
 app.UseRouting();
 app.UseAntiforgery();
 app.UseCookiePolicy();
@@ -94,5 +114,6 @@ app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(MudBlazorWebAppJeremyEtu.Client._Imports).Assembly);
 
 app.MapGameApi();
+app.MapHub<ImmersiveGameHub>("/hubs/immersive");
 
 app.Run();

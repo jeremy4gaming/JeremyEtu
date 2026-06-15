@@ -15,16 +15,24 @@
 }
 
 .immersive-page {
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     padding: 0;
+    overflow: hidden;
 }
 
 .immersive-root {
     position: relative;
-    min-height: 100vh;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     overflow: hidden;
     background: var(--immersive-bg);
     color: var(--immersive-text);
+    overscroll-behavior: none;
+    touch-action: manipulation;
 }
 
 .immersive-canvas {
@@ -40,13 +48,26 @@
     place-items: center;
     padding: 1rem;
     background: linear-gradient(180deg, rgba(2, 6, 23, 0.18), rgba(2, 6, 23, 0.48));
+    pointer-events: none;
+}
+
+.immersive-root.showing-overlay .immersive-topbar {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.immersive-root.showing-overlay .immersive-canvas {
+    pointer-events: none;
 }
 
 .immersive-start-card {
+    position: relative;
+    z-index: 1;
     width: min(38rem, 100%);
     padding: 1.5rem;
-    border-radius: 28px;
+    border-radius: 12px;
     background: linear-gradient(180deg, rgba(7, 14, 27, 0.88), rgba(11, 21, 38, 0.94));
+    pointer-events: auto;
 }
 
 .immersive-start-card h1 {
@@ -70,15 +91,97 @@
 
 .start-highlights span {
     padding: 0.55rem 0.8rem;
-    border-radius: 999px;
+    border-radius: 8px;
     background: rgba(11, 21, 38, 0.82);
     border: 1px solid rgba(103, 232, 249, 0.16);
     color: var(--immersive-text);
     font-size: 0.9rem;
 }
 
-.start-actions {
+.stack-row.start-actions {
     margin-top: 1.1rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    align-items: stretch;
+}
+
+.start-action-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.8rem;
+    font: inherit;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1.15;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.start-level-picker {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-top: 1rem;
+}
+
+.start-level-choice {
+    display: grid;
+    gap: 0.15rem;
+    align-content: center;
+    min-height: 3.1rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.48);
+    color: var(--immersive-text);
+    font: inherit;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.start-level-choice:hover,
+.start-level-choice:focus-visible {
+    background: rgba(30, 41, 59, 0.74);
+    border-color: rgba(94, 234, 212, 0.58);
+    outline: none;
+}
+
+.start-level-choice.selected {
+    background: linear-gradient(135deg, #0f766e, #2563eb);
+    border-color: rgba(94, 234, 212, 0.82);
+    box-shadow: 0 10px 24px rgba(14, 116, 144, 0.24);
+}
+
+.start-level-picker.loading {
+    pointer-events: none;
+}
+
+.start-level-choice.placeholder {
+    display: block;
+    opacity: 0.28;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.35), rgba(103, 232, 249, 0.18), rgba(15, 23, 42, 0.35));
+}
+
+.start-level-choice span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stack-row.start-actions .mud-button-root {
+    width: 100%;
+    min-width: 0 !important;
+}
+
+.stack-row.start-actions .mud-button-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .glass-panel {
@@ -95,11 +198,11 @@
     right: 1rem;
     z-index: 20;
     display: grid;
-    grid-template-columns: 1.2fr 1fr auto;
-    gap: 1rem;
+    grid-template-columns: minmax(12rem, 1.2fr) minmax(18rem, 1fr) auto;
+    gap: 0.85rem;
     align-items: center;
-    padding: 1rem 1.25rem;
-    border-radius: 24px;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
     background: linear-gradient(180deg, rgba(7, 14, 27, 0.84), rgba(8, 15, 31, 0.72));
 }
 
@@ -118,23 +221,28 @@
 }
 
 .headline {
-    font-size: clamp(1.4rem, 2vw, 2rem);
+    font-size: clamp(1.1rem, 1.6vw, 1.55rem);
     font-weight: 800;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.immersive-nav-button,
 .immersive-ghost-button,
 .immersive-secondary-button,
 .immersive-cta-button {
-    border-radius: 999px !important;
+    border-radius: 8px !important;
 }
 
 .immersive-nav-button {
     color: var(--immersive-text) !important;
     background: rgba(103, 232, 249, 0.1) !important;
     border: 1px solid rgba(103, 232, 249, 0.2) !important;
-    padding-inline: 0.9rem !important;
-    min-width: 0;
+    border-radius: 8px !important;
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+    min-width: 2.6rem !important;
 }
 
 .immersive-nav-button:hover {
@@ -162,6 +270,20 @@
     background: rgba(20, 37, 63, 0.88) !important;
 }
 
+.immersive-tool-button {
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+    min-width: 2.6rem !important;
+    border-radius: 8px !important;
+    color: var(--immersive-text) !important;
+    background: rgba(11, 21, 38, 0.68) !important;
+    border: 1px solid rgba(103, 232, 249, 0.2) !important;
+}
+
+.immersive-tool-button:hover {
+    background: rgba(20, 37, 63, 0.9) !important;
+}
+
 .immersive-ghost-button {
     color: var(--immersive-muted) !important;
 }
@@ -172,13 +294,14 @@
 }
 
 .hud-stats {
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
 }
 
 .hud-stats div,
 .leaderboard-meta,
+.online-player-stats,
 .profile-card,
 .status-text {
     display: flex;
@@ -187,31 +310,52 @@
 
 .hud-stats span,
 .leaderboard-item span,
+.online-player-item span,
 .profile-card span,
 .status-text {
     color: var(--immersive-muted);
     font-size: 0.86rem;
 }
 
+.hud-stats div {
+    min-width: 0;
+    padding: 0.5rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(11, 21, 38, 0.56);
+    border: 1px solid rgba(103, 232, 249, 0.1);
+}
+
+.hud-stats strong {
+    font-size: 1rem;
+    line-height: 1.1;
+}
+
 .topbar-actions,
 .stack-row {
     display: flex;
-    gap: 0.75rem;
+    gap: 0.55rem;
     flex-wrap: wrap;
 }
 
+.topbar-actions {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+}
+
 .immersive-sidebar {
-    position: absolute;
+    position: fixed;
     top: 7rem;
     right: 1rem;
     bottom: 1rem;
     width: min(28rem, calc(100vw - 2rem));
     z-index: 20;
     padding: 1rem;
-    border-radius: 28px;
+    border-radius: 12px;
     transform: translateX(calc(100% + 1rem));
     transition: transform 220ms ease;
     overflow-y: auto;
+    max-height: calc(100dvh - 8rem);
+    overscroll-behavior: contain;
 }
 
 .immersive-sidebar.open {
@@ -219,7 +363,9 @@
 }
 
 .sidebar-header,
-.leaderboard-item {
+.leaderboard-item,
+.online-player-main,
+.online-player-stats {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
@@ -228,31 +374,117 @@
 .sidebar-section {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
-    padding-top: 1rem;
-    margin-top: 1rem;
+    gap: 0.7rem;
+    padding-top: 0.85rem;
+    margin-top: 0.85rem;
     border-top: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .section-title {
     font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.12em;
     color: var(--immersive-accent);
 }
 
 .session-grid,
 .editor-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
+}
+
+.settings-toggle,
+.settings-range,
+.settings-field {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 8px;
+    background: rgba(11, 21, 38, 0.72);
+    border: 1px solid rgba(103, 232, 249, 0.12);
+    color: var(--immersive-text);
+}
+
+.settings-field span {
+    color: var(--immersive-muted);
+    font-size: 0.78rem;
+    line-height: 1;
+}
+
+.settings-field input,
+.settings-field select {
+    width: 100%;
+    min-width: 0;
+    height: 2.7rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--immersive-field-border);
+    border-radius: 8px;
+    background: var(--immersive-field-bg);
+    color: var(--immersive-field-text);
+    font: inherit;
+    outline: none;
+}
+
+.settings-field input:focus,
+.settings-field select:focus {
+    border-color: var(--immersive-accent);
+    box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.24);
+}
+
+.settings-toggle {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+}
+
+.settings-toggle input {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--immersive-accent);
+}
+
+.settings-range {
+    grid-template-columns: auto minmax(0, 1fr) 3.1rem;
+    align-items: center;
+}
+
+.settings-range input {
+    width: 100%;
+    accent-color: var(--immersive-accent);
+}
+
+.settings-range strong {
+    text-align: right;
+}
+
+.color-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.color-swatch {
+    aspect-ratio: 1;
+    min-height: 2.35rem;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(2, 6, 23, 0.45), 0 10px 20px rgba(2, 6, 23, 0.2);
+}
+
+.color-swatch.selected,
+.color-swatch:focus-visible {
+    border-color: #ffffff;
+    outline: 2px solid rgba(94, 234, 212, 0.7);
+    outline-offset: 2px;
 }
 
 .profile-card,
 .leaderboard-item,
+.online-player-item,
 .leaderboard-empty {
-    padding: 0.9rem 1rem;
-    border-radius: 18px;
+    padding: 0.75rem 0.85rem;
+    border-radius: 8px;
     background: rgba(11, 21, 38, 0.72);
     border: 1px solid rgba(103, 232, 249, 0.12);
 }
@@ -281,7 +513,7 @@
 
 .immersive-root .mud-input-slot {
     background: var(--immersive-field-bg) !important;
-    border-radius: 14px;
+    border-radius: 8px;
     padding-inline: 0.25rem;
 }
 
@@ -300,6 +532,44 @@
     gap: 0.65rem;
 }
 
+.online-player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.online-player-item {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.online-player-main {
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.player-color-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: 0 0 0.75rem;
+    border-radius: 999px;
+    box-shadow: 0 0 16px currentColor;
+}
+
+.online-player-stats {
+    flex-direction: row;
+}
+
+.online-player-stats div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.online-player-stats strong {
+    font-size: 1rem;
+}
+
 .immersive-mobile-controls {
     position: absolute;
     left: 1rem;
@@ -307,13 +577,19 @@
     bottom: 1rem;
     z-index: 15;
     display: none;
-    padding: 0.75rem;
-    border-radius: 20px;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 2.75rem);
+    gap: 0.45rem;
+    padding: 0.5rem;
+    border-radius: 12px;
+}
+
+.mobile-jump-button {
+    min-height: 2.75rem !important;
 }
 
 @media (max-width: 1100px) {
     .immersive-topbar {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(10rem, 1fr) minmax(16rem, 1.2fr) auto;
     }
 
     .hud-stats {
@@ -326,25 +602,81 @@
 }
 
 @media (max-width: 720px) {
-    .immersive-start-card {
-        padding: 1.15rem;
+    .immersive-start-shell {
+        place-items: center;
+        padding: 0.75rem;
     }
 
-    .start-actions > * {
-        flex: 1 1 100%;
+    .immersive-start-card {
+        padding: 0.9rem;
+        max-height: calc(100vh - 1.5rem);
+        max-height: calc(100dvh - 1.5rem);
+        overflow-y: auto;
+    }
+
+    .immersive-start-card h1 {
+        font-size: clamp(1.65rem, 8vw, 2.2rem);
+        margin: 0.2rem 0 0.35rem;
+    }
+
+    .start-copy {
+        line-height: 1.45;
+    }
+
+    .start-highlights {
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+    }
+
+    .start-highlights span {
+        padding: 0.42rem 0.55rem;
+        font-size: 0.8rem;
+    }
+
+    .stack-row.start-actions {
+        margin-top: 0.75rem;
+    }
+
+    .start-level-picker {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+    }
+
+    .start-level-choice {
+        min-height: 2.85rem;
+    }
+
+    .stack-row.start-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
+    }
+
+    .stack-row.start-actions .mud-button-root {
+        width: 100%;
     }
 
     .immersive-topbar {
         top: 0.75rem;
         left: 0.75rem;
         right: 0.75rem;
-        padding: 0.9rem;
+        padding: 0.65rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hud-stats {
+        grid-column: 1 / -1;
     }
 
     .immersive-brand {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0.55rem;
+        align-items: center;
+        flex-direction: row;
+        gap: 0.5rem;
+    }
+
+    .immersive-brand .eyebrow {
+        display: none;
     }
 
     .topbar-actions {
@@ -352,36 +684,46 @@
     }
 
     .immersive-root.playing .immersive-topbar {
-        gap: 0.7rem;
-        padding: 0.75rem;
-        border-radius: 20px;
+        gap: 0.5rem;
+        padding: 0.55rem;
+        border-radius: 10px;
     }
 
     .immersive-root.playing .headline {
-        font-size: clamp(1rem, 4vw, 1.2rem);
+        font-size: clamp(0.95rem, 4vw, 1.1rem);
     }
 
     .immersive-root.playing .hud-stats {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.5rem;
+        grid-template-columns: repeat(4, minmax(4.25rem, 1fr));
+        gap: 0.35rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .immersive-root.playing .hud-stats::-webkit-scrollbar {
+        display: none;
     }
 
     .immersive-root.playing .hud-stats div {
-        padding: 0.45rem 0.55rem;
-        border-radius: 14px;
+        padding: 0.35rem 0.45rem;
+        border-radius: 8px;
         background: rgba(11, 21, 38, 0.72);
     }
 
+    .immersive-root.playing .hud-stats strong {
+        font-size: 0.9rem;
+    }
+
     .immersive-root.playing .hud-stats span {
-        font-size: 0.72rem;
+        font-size: 0.65rem;
     }
 
     .immersive-sidebar {
-        top: 5.6rem;
+        top: 6rem;
         right: 0.75rem;
         bottom: 5.25rem;
         width: calc(100vw - 1.5rem);
+        padding: 0.75rem;
     }
 
     .session-grid,
@@ -390,51 +732,106 @@
     }
 
     .immersive-mobile-controls {
-        display: block;
+        display: none;
     }
 
     .immersive-root.playing .immersive-mobile-controls {
+        display: grid;
         left: 0.75rem;
         right: 0.75rem;
         bottom: 0.75rem;
-        padding: 0.5rem;
     }
 
-    .immersive-root.playing .immersive-mobile-controls .mud-button-root {
-        min-height: 52px !important;
+    .immersive-root.playing .immersive-mobile-controls .mud-icon-button-root,
+    .immersive-root.playing .immersive-mobile-controls .immersive-tool-button {
+        width: 2.75rem !important;
+        height: 2.75rem !important;
+        min-width: 2.75rem !important;
     }
 }
 
 @media (max-height: 520px) {
     .immersive-start-shell {
-        place-items: start center;
-        overflow-y: auto;
-        padding: 0.75rem;
+        place-items: center;
+        overflow: hidden;
+        padding: 0.5rem;
     }
 
     .immersive-start-card {
-        width: min(34rem, 100%);
-        margin-top: 0.25rem;
+        width: min(48rem, calc(100vw - 1rem));
+        max-height: calc(100dvh - 1rem);
+        margin-top: 0;
+        padding: 0.65rem;
+        overflow: hidden;
+    }
+
+    .immersive-start-card h1 {
+        font-size: 1.45rem;
+        margin: 0.12rem 0 0.2rem;
+    }
+
+    .immersive-start-card .eyebrow {
+        font-size: 0.58rem;
+        letter-spacing: 0.18em;
+    }
+
+    .start-copy {
+        font-size: 0.78rem;
+        line-height: 1.25;
+    }
+
+    .start-highlights {
+        margin-top: 0.45rem;
+        gap: 0.35rem;
+    }
+
+    .start-highlights span {
+        padding: 0.28rem 0.45rem;
+        font-size: 0.72rem;
+    }
+
+    .start-level-picker {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.45rem;
+    }
+
+    .start-level-choice {
+        min-height: 2.1rem;
+        padding: 0.25rem 0.35rem;
+        font-size: 0.72rem;
+    }
+
+    .stack-row.start-actions {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+    }
+
+    .start-action-button {
+        min-height: 2.15rem;
+        padding: 0.42rem 0.45rem;
+        font-size: 0.72rem;
     }
 
     .immersive-topbar {
         top: 0.5rem;
         left: 0.5rem;
-        right: 0.5rem;
+        right: auto;
+        width: min(29rem, calc(100vw - 1rem));
         gap: 0.45rem;
-        padding: 0.5rem 0.65rem;
-        border-radius: 16px;
+        padding: 0.35rem;
+        border-radius: 12px;
     }
 
     .immersive-root.playing .immersive-topbar {
-        grid-template-columns: auto 1fr;
-        align-items: start;
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        align-items: stretch;
     }
 
     .immersive-root.playing .immersive-brand {
-        align-items: center;
-        flex-direction: row;
-        gap: 0.45rem;
+        display: block;
+        min-width: 0;
     }
 
     .immersive-root.playing .eyebrow {
@@ -447,9 +844,7 @@
     }
 
     .immersive-root.playing .immersive-brand > div {
-        display: flex;
-        align-items: center;
-        min-width: 0;
+        display: none;
     }
 
     .immersive-root.playing .topbar-actions {
@@ -457,23 +852,18 @@
     }
 
     .immersive-root.playing .hud-stats {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 0.3rem;
+        grid-column: auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.25rem;
         justify-content: flex-start;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .immersive-root.playing .hud-stats::-webkit-scrollbar {
-        display: none;
+        overflow: hidden;
     }
 
     .immersive-root.playing .hud-stats div {
         min-width: 0;
-        padding: 0.2rem 0.35rem;
-        border-radius: 10px;
+        padding: 0.22rem 0.32rem;
+        border-radius: 8px;
         background: rgba(11, 21, 38, 0.52);
     }
 
@@ -488,37 +878,108 @@
     }
 
     .immersive-root.playing .immersive-nav-button {
-        padding-inline: 0.65rem !important;
-        min-width: 2.3rem;
-        font-size: 0.72rem !important;
-    }
-
-    .immersive-root.playing .immersive-nav-button .mud-button-label {
-        gap: 0.3rem;
+        width: 2.25rem !important;
+        height: 100% !important;
+        min-width: 2.25rem !important;
+        min-height: 2.25rem !important;
+        border-radius: 8px !important;
     }
 
     .immersive-root.playing .immersive-nav-button .mud-icon-root {
-        margin: 0 !important;
         font-size: 1rem !important;
     }
 
     .immersive-sidebar {
-        top: 4.5rem;
+        top: 0.5rem;
         right: 0.5rem;
-        bottom: 4.25rem;
-        width: min(24rem, calc(100vw - 1rem));
+        bottom: 0.5rem;
+        width: min(19.5rem, calc(48vw - 0.75rem));
+        z-index: 40;
+        max-height: calc(100dvh - 1rem);
+        padding: 0.65rem;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .sidebar-header {
+        align-items: center;
+    }
+
+    .sidebar-header .eyebrow {
+        display: none;
+    }
+
+    .sidebar-header h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        line-height: 1.1;
+    }
+
+    .sidebar-section {
+        gap: 0.34rem;
+        padding-top: 0.45rem;
+        margin-top: 0.45rem;
+    }
+
+    .settings-level-section,
+    .settings-online-section,
+    .settings-leaderboard-section {
+        display: none;
+    }
+
+    .section-title {
+        font-size: 0.68rem;
+        letter-spacing: 0.18em;
+    }
+
+    .status-text {
+        display: none;
+    }
+
+    .settings-toggle,
+    .settings-range,
+    .settings-field {
+        gap: 0.3rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .settings-field input,
+    .settings-field select {
+        height: 2rem;
+        padding-inline: 0.55rem;
+    }
+
+    .settings-range {
+        grid-template-columns: auto minmax(0, 1fr) 2.35rem;
+    }
+
+    .color-swatch-grid {
+        gap: 0.4rem;
+    }
+
+    .color-swatch {
+        min-height: 1.55rem;
     }
 
     .immersive-mobile-controls {
-        display: block;
+        display: none;
         left: auto;
         right: 0.5rem;
         bottom: 0.5rem;
-        width: min(15rem, calc(100vw - 1rem));
+        width: min(18rem, calc(100vw - 1rem));
         padding: 0.35rem;
+        z-index: 18;
     }
 
-    .immersive-root.playing .immersive-mobile-controls .mud-button-root {
+    .immersive-root.playing .immersive-mobile-controls {
+        display: grid;
+    }
+
+    .immersive-root.settings-open .immersive-mobile-controls {
+        display: none;
+    }
+
+    .immersive-root.playing .immersive-mobile-controls .mobile-jump-button {
         min-height: 48px !important;
     }
 }

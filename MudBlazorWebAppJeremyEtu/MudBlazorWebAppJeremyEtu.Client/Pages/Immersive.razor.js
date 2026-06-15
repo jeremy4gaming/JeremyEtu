@@ -1,6 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js';
+import * as signalR from 'https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/+esm';
 
 const API_BASE = '/api/game';
+const HUB_URL = '/hubs/immersive';
 const WORLD = {
     gravity: -34,
     baseJump: 16.5,
@@ -62,11 +64,14 @@ const state = {
     keyDownHandler: null,
     keyUpHandler: null,
     player: null,
-    playerTrail: null,
+    playerBody: null,
+    playerCore: null,
+    remotePlayers: new Map(),
     particles: [],
     lights: [],
     stars: null,
     groundLine: null,
+    finishGate: null,
     levelMeshes: [],
     levelObjects: [],
     levels: [],
@@ -75,8 +80,14 @@ const state = {
     currentLevelId: null,
     profile: null,
     token: null,
+    realtime: {
+        connection: null,
+        color: '#22d3ee',
+        lastBroadcastAt: 0,
+        broadcastIntervalMs: 80
+    },
     mode: 'play',
-        runStarted: false,
+    runStarted: false,
     paused: false,
     levelCompleted: false,
     attempts: 0,
@@ -119,11 +130,20 @@ const state = {
     hudSync: {
         lastProgress: -1,
         lastSyncAt: 0
+    },
+    audio: {
+        context: null,
+        master: null,
+        enabled: true,
+        volume: 0.18,
+        musicTimer: 0,
+        beat: 0,
+        currentLevelId: null
     }
 };
 
 export async function initializeImmersiveGame(dotNetRef) {
-    disposeImmersiveGame();
+    await disposeImmersiveGame();
     state.dotNet = dotNetRef;
     state.container = document.getElementById('threejs-container');
     if (!state.container) {
@@ -134,6 +154,7 @@ export async function initializeImmersiveGame(dotNetRef) {
     registerEvents();
     await restoreSession();
     await refreshGameData();
+    await initializeRealtime();
     animate();
 }
 
@@ -176,6 +197,97 @@ function initializeScene() {
     createPlayer();
 }
 
+async function initializeRealtime() {
+    state.realtime.color = pickPlayerColor();
+    state.realtime.connection = new signalR.HubConnectionBuilder()
+        .withUrl(HUB_URL)
+        .withAutomaticReconnect()
+        .build();
+
+    state.realtime.connection.on('ReceivePlayers', players => {
+        clearRemotePlayers();
+        if (Array.isArray(players)) {
+            for (const player of players) {
+                upsertRemotePlayer(player);
+            }
+        }
+    });
+    state.realtime.connection.on('ReceivePlayerJoined', player => upsertRemotePlayer(player));
+    state.realtime.connection.on('ReceivePlayerUpdated', player => upsertRemotePlayer(player));
+    state.realtime.connection.on('ReceivePlayerLeft', connectionId => removeRemotePlayer(connectionId));
+    state.realtime.connection.onreconnected(() => joinRealtimeLevel(true));
+    state.realtime.connection.onclose(() => clearRemotePlayers());
+
+    try {
+        await state.realtime.connection.start();
+        await joinRealtimeLevel(true);
+    } catch {
+        state.message = 'Multijoueur indisponible';
+        await sendState();
+    }
+}
+
+async function joinRealtimeLevel(forceBroadcast = false) {
+    if (!state.realtime.connection || state.realtime.connection.state !== signalR.HubConnectionState.Connected || !state.currentLevelId) {
+        return;
+    }
+
+    try {
+        await state.realtime.connection.invoke('JoinLevel', state.currentLevelId, getPlayerName(), state.realtime.color);
+        broadcastLocalPresence(forceBroadcast);
+    } catch {
+        state.message = 'Connexion multijoueur perdue';
+        await sendState();
+    }
+}
+
+function broadcastLocalPresence(force = false) {
+    const connection = state.realtime.connection;
+    if (!connection || connection.state !== signalR.HubConnectionState.Connected || !state.currentLevelId) {
+        return;
+    }
+
+    const now = performance.now();
+    if (!force && now - state.realtime.lastBroadcastAt < state.realtime.broadcastIntervalMs) {
+        return;
+    }
+
+    state.realtime.lastBroadcastAt = now;
+    connection.send('UpdatePlayer', {
+        connectionId: '',
+        playerName: getPlayerName(),
+        levelId: state.currentLevelId,
+        x: state.physics.x,
+        y: state.physics.y,
+        rotation: state.playerRotationZ,
+        isAlive: state.physics.alive,
+        isPaused: state.paused || !state.runStarted,
+        isLevelComplete: state.levelCompleted,
+        mode: state.mode,
+        progress: state.progress,
+        attempts: state.attempts,
+        color: state.realtime.color,
+        updatedAtUtc: new Date().toISOString()
+    }).catch(() => {
+        state.message = 'Synchronisation multijoueur interrompue';
+        sendState();
+    });
+}
+
+async function stopRealtime() {
+    clearRemotePlayers();
+    const connection = state.realtime.connection;
+    state.realtime.connection = null;
+    if (!connection) {
+        return;
+    }
+
+    try {
+        await connection.stop();
+    } catch {
+    }
+}
+
 function createBackground() {
     const starGeometry = new THREE.BufferGeometry();
     const count = 1200;
@@ -201,10 +313,12 @@ function createGroundGuide() {
 
 function createPlayer() {
     const group = new THREE.Group();
+    state.realtime.color = state.realtime.color || pickPlayerColor();
+    const playerColor = new THREE.Color(state.realtime.color);
     const bodyGeometry = new THREE.BoxGeometry(WORLD.playerSize, WORLD.playerSize, WORLD.playerSize);
     const bodyMaterial = new THREE.MeshStandardMaterial({
         color: 0xf8fafc,
-        emissive: 0x38bdf8,
+        emissive: playerColor,
         emissiveIntensity: 0.45,
         metalness: 0.18,
         roughness: 0.32
@@ -213,20 +327,383 @@ function createPlayer() {
     group.add(body);
 
     const coreGeometry = new THREE.BoxGeometry(0.45, 0.45, 0.45);
-    const coreMaterial = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x5eead4, emissiveIntensity: 1.2 });
+    const coreMaterial = new THREE.MeshStandardMaterial({ color: playerColor, emissive: playerColor, emissiveIntensity: 1.2 });
     const core = new THREE.Mesh(coreGeometry, coreMaterial);
     group.add(core);
-
-    const trailMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22 });
-    const trailGeometry = new THREE.PlaneGeometry(2.2, 0.25);
-    const trail = new THREE.Mesh(trailGeometry, trailMaterial);
-    trail.position.set(-1.3, -0.1, 0);
-    group.add(trail);
 
     group.position.set(state.physics.x, state.physics.y, 0);
     state.scene.add(group);
     state.player = group;
-    state.playerTrail = trail;
+    state.playerBody = body;
+    state.playerCore = core;
+}
+
+function upsertRemotePlayer(player) {
+    if (!player?.connectionId || player.connectionId === state.realtime.connection?.connectionId) {
+        return;
+    }
+
+    let remote = state.remotePlayers.get(player.connectionId);
+    if (!remote) {
+        remote = createRemotePlayer(player);
+        state.remotePlayers.set(player.connectionId, remote);
+        state.scene?.add(remote.group);
+    }
+
+    remote.presence = player;
+    remote.target.set(Number(player.x) || 0, Number(player.y) || 0, 0);
+    remote.rotation = Number(player.rotation) || 0;
+    remote.group.visible = player.isAlive !== false && player.mode !== 'editor';
+    updateRemoteLabel(remote, player.playerName || 'Invite');
+}
+
+function createRemotePlayer(player) {
+    const color = new THREE.Color(player.color || '#22d3ee');
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(WORLD.playerSize, WORLD.playerSize, WORLD.playerSize),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.75, transparent: true, opacity: 0.42 })
+    );
+    const outline = new THREE.Mesh(
+        new THREE.BoxGeometry(WORLD.playerSize * 1.08, WORLD.playerSize * 1.08, WORLD.playerSize * 1.08),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, wireframe: true })
+    );
+    const label = createPlayerLabel(player.playerName || 'Invite', color);
+
+    group.add(outline, body, label);
+    group.position.set(Number(player.x) || 0, Number(player.y) || 0, -0.2);
+    return {
+        group,
+        label,
+        labelText: trimLabel(player.playerName || 'Invite'),
+        presence: player,
+        target: group.position.clone(),
+        rotation: Number(player.rotation) || 0
+    };
+}
+
+function createPlayerLabel(name, color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 72;
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    context.strokeStyle = `#${color.getHexString()}`;
+    context.lineWidth = 4;
+    context.roundRect(8, 10, 240, 48, 14);
+    context.fill();
+    context.stroke();
+    context.fillStyle = '#f8fafc';
+    context.font = '600 24px system-ui, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(trimLabel(name), 128, 35, 214);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
+    sprite.position.set(0, 1.35, 0);
+    sprite.scale.set(2.4, 0.68, 1);
+    return sprite;
+}
+
+function updateRemoteLabel(remote, name) {
+    const labelText = trimLabel(name);
+    if (remote.labelText === labelText) {
+        return;
+    }
+
+    remote.group.remove(remote.label);
+    disposeMesh(remote.label);
+    remote.label = createPlayerLabel(labelText, new THREE.Color(remote.presence.color || '#22d3ee'));
+    remote.labelText = labelText;
+    remote.group.add(remote.label);
+}
+
+function updateRemotePlayers(delta) {
+    for (const remote of state.remotePlayers.values()) {
+        remote.group.position.lerp(remote.target, Math.min(1, delta * 14));
+        remote.group.rotation.z = THREE.MathUtils.lerp(remote.group.rotation.z, remote.rotation, Math.min(1, delta * 14));
+    }
+}
+
+function removeRemotePlayer(connectionId) {
+    const remote = state.remotePlayers.get(connectionId);
+    if (!remote) {
+        return;
+    }
+
+    state.scene?.remove(remote.group);
+    remote.group.traverse(child => {
+        if (child.isMesh || child.isSprite) {
+            disposeMesh(child);
+        }
+    });
+    state.remotePlayers.delete(connectionId);
+}
+
+function clearRemotePlayers() {
+    for (const connectionId of [...state.remotePlayers.keys()]) {
+        removeRemotePlayer(connectionId);
+    }
+}
+
+function getPlayerName() {
+    return state.profile?.displayName || 'Invite';
+}
+
+function normalizePlayerName(name) {
+    const value = `${name || ''}`.trim();
+    return value.length > 0 ? value.slice(0, 32) : 'Invite';
+}
+
+function getAudioProfile() {
+    const theme = `${state.currentLevel?.metadata?.theme || ''}`.toLowerCase();
+    if (theme.includes('coast')) {
+        return { tempo: 124, waveform: 'triangle', bass: 98, scale: [0, 3, 5, 7, 10, 12], accent: '#38bdf8' };
+    }
+    if (theme.includes('garden')) {
+        return { tempo: 112, waveform: 'sine', bass: 130.81, scale: [0, 2, 4, 7, 9, 12], accent: '#84cc16' };
+    }
+    if (theme.includes('circuit')) {
+        return { tempo: 132, waveform: 'square', bass: 110, scale: [0, 2, 3, 7, 9, 12], accent: '#22d3ee' };
+    }
+    if (theme.includes('crystal')) {
+        return { tempo: 118, waveform: 'sine', bass: 146.83, scale: [0, 2, 5, 7, 11, 12], accent: '#93c5fd' };
+    }
+    if (theme.includes('sunrise')) {
+        return { tempo: 108, waveform: 'triangle', bass: 123.47, scale: [0, 4, 5, 7, 11, 12], accent: '#fbbf24' };
+    }
+
+    return { tempo: 126, waveform: 'sawtooth', bass: 116.54, scale: [0, 2, 5, 7, 9, 12], accent: '#22d3ee' };
+}
+
+function ensureAudio() {
+    if (!state.audio.enabled) {
+        return null;
+    }
+
+    if (state.audio.context) {
+        if (state.audio.context.state === 'suspended') {
+            state.audio.context.resume();
+        }
+        if (state.audio.master) {
+            state.audio.master.gain.value = state.audio.volume;
+        }
+        return state.audio.context;
+    }
+
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) {
+        return null;
+    }
+
+    const context = new AudioContext();
+    const master = context.createGain();
+    master.gain.value = state.audio.volume;
+    master.connect(context.destination);
+    state.audio.context = context;
+    state.audio.master = master;
+    return context;
+}
+
+function noteFrequency(root, semitone) {
+    return root * Math.pow(2, semitone / 12);
+}
+
+function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0) {
+    const context = ensureAudio();
+    if (!context || !state.audio.master) {
+        return;
+    }
+
+    const start = when || context.currentTime;
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(gain, start + 0.015);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(envelope);
+    envelope.connect(state.audio.master);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+}
+
+function playNoise(duration = 0.08, gain = 0.05, when = 0) {
+    const context = ensureAudio();
+    if (!context || !state.audio.master) {
+        return;
+    }
+
+    const start = when || context.currentTime;
+    const buffer = context.createBuffer(1, Math.max(1, context.sampleRate * duration), context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let index = 0; index < data.length; index += 1) {
+        data[index] = Math.random() * 2 - 1;
+    }
+
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    source.buffer = buffer;
+    filter.type = 'highpass';
+    filter.frequency.value = 900;
+    envelope.gain.setValueAtTime(gain, start);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(state.audio.master);
+    source.start(start);
+    source.stop(start + duration);
+}
+
+function playSound(kind) {
+    const profile = getAudioProfile();
+    const root = profile.bass;
+    switch (kind) {
+        case 'start':
+            playTone(noteFrequency(root, 12), 0.12, profile.waveform, 0.1);
+            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, state.audio.context?.currentTime + 0.08);
+            break;
+        case 'jump':
+            playTone(noteFrequency(root, 12), 0.11, 'triangle', 0.08);
+            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, state.audio.context?.currentTime + 0.04);
+            break;
+        case 'pad':
+            playTone(noteFrequency(root, 7), 0.16, 'square', 0.09);
+            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, state.audio.context?.currentTime + 0.05);
+            break;
+        case 'ring':
+            playTone(noteFrequency(root, 16), 0.08, 'sine', 0.09);
+            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, state.audio.context?.currentTime + 0.06);
+            break;
+        case 'coin':
+            playTone(noteFrequency(root, 24), 0.07, 'triangle', 0.08);
+            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, state.audio.context?.currentTime + 0.05);
+            break;
+        case 'portal':
+            playTone(noteFrequency(root, 5), 0.2, 'sawtooth', 0.07);
+            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, state.audio.context?.currentTime + 0.09);
+            break;
+        case 'death':
+            playTone(noteFrequency(root, 5), 0.22, 'sawtooth', 0.1);
+            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, state.audio.context?.currentTime + 0.08);
+            playNoise(0.18, 0.06);
+            break;
+        case 'win':
+            [12, 16, 19, 24].forEach((note, index) => playTone(noteFrequency(root, note), 0.18, 'triangle', 0.08, (state.audio.context?.currentTime || 0) + index * 0.09));
+            playNoise(0.24, 0.035, (state.audio.context?.currentTime || 0) + 0.18);
+            break;
+    }
+}
+
+function stopMusic() {
+    if (state.audio.musicTimer) {
+        window.clearInterval(state.audio.musicTimer);
+        state.audio.musicTimer = 0;
+    }
+}
+
+function scheduleMusicBeat() {
+    const context = ensureAudio();
+    if (!context) {
+        return;
+    }
+
+    const profile = getAudioProfile();
+    const beat = state.audio.beat;
+    const semitone = profile.scale[beat % profile.scale.length];
+    const start = context.currentTime + 0.015;
+    playTone(noteFrequency(profile.bass, beat % 4 === 0 ? -12 : -5), 0.09, 'sine', 0.055, start);
+    if (beat % 2 === 0) {
+        playTone(noteFrequency(profile.bass, semitone + 12), 0.12, profile.waveform, 0.045, start + 0.02);
+    }
+    if (beat % 4 === 2) {
+        playNoise(0.045, 0.022, start + 0.03);
+    }
+    state.audio.beat += 1;
+}
+
+function startMusicForLevel(force = false) {
+    const context = ensureAudio();
+    if (!context || !state.currentLevelId) {
+        return;
+    }
+
+    const profile = getAudioProfile();
+    const beatMs = Math.round(60000 / profile.tempo);
+    if (!force && state.audio.musicTimer && state.audio.currentLevelId === state.currentLevelId) {
+        return;
+    }
+
+    stopMusic();
+    state.audio.currentLevelId = state.currentLevelId;
+    state.audio.beat = 0;
+    scheduleMusicBeat();
+    state.audio.musicTimer = window.setInterval(() => {
+        if (!state.paused && state.runStarted && state.physics.alive && !state.levelCompleted) {
+            scheduleMusicBeat();
+        }
+    }, beatMs);
+}
+
+function pickPlayerColor() {
+    const stored = sessionStorage.getItem('immersive-player-color');
+    if (stored) {
+        return stored;
+    }
+
+    const colors = ['#22d3ee', '#f472b6', '#a3e635', '#facc15', '#fb7185', '#c084fc'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    sessionStorage.setItem('immersive-player-color', color);
+    return color;
+}
+
+function applyPlayerColor(color) {
+    const safeColor = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#22d3ee';
+    state.realtime.color = safeColor;
+    sessionStorage.setItem('immersive-player-color', safeColor);
+    const threeColor = new THREE.Color(safeColor);
+    if (state.playerBody?.material) {
+        state.playerBody.material.emissive?.copy(threeColor);
+    }
+    if (state.playerCore?.material) {
+        state.playerCore.material.color?.copy(threeColor);
+        state.playerCore.material.emissive?.copy(threeColor);
+    }
+}
+
+function trimLabel(value) {
+    const label = String(value || 'Invite').trim();
+    return label.length <= 18 ? label : `${label.slice(0, 17)}...`;
+}
+
+function getOnlinePlayers() {
+    const players = [{
+        connectionId: state.realtime.connection?.connectionId || 'local',
+        playerName: getPlayerName(),
+        levelId: state.currentLevelId || '',
+        x: state.physics.x,
+        y: state.physics.y,
+        rotation: state.playerRotationZ,
+        isAlive: state.physics.alive,
+        isPaused: state.paused || !state.runStarted,
+        isLevelComplete: state.levelCompleted,
+        mode: state.mode,
+        progress: state.progress,
+        attempts: state.attempts,
+        color: state.realtime.color,
+        isLocal: true
+    }];
+
+    for (const remote of state.remotePlayers.values()) {
+        players.push({ ...remote.presence, isLocal: false });
+    }
+
+    return players.sort((left, right) => (right.progress || 0) - (left.progress || 0));
 }
 
 function registerEvents() {
@@ -316,6 +793,7 @@ export async function loadLevel(levelId, resetAttempts = true) {
     rebuildLevel();
     await loadLeaderboard();
     resetRun(resetAttempts, false);
+    await joinRealtimeLevel(true);
     state.message = `${state.currentLevel.metadata.name} charge.`;
     await sendState();
 }
@@ -339,6 +817,7 @@ function rebuildLevel() {
     state.levelMeshes = [];
     state.levelObjects = [];
     state.editor.objectCount = 0;
+    state.finishGate = null;
 
     if (!state.currentLevel?.objects) {
         return;
@@ -356,7 +835,37 @@ function rebuildLevel() {
         state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
     }
 
+    addFinishGate();
     state.editor.objectCount = state.levelObjects.length;
+}
+
+function addFinishGate() {
+    const levelLength = state.currentLevel?.metadata?.length || computeLevelLength();
+    const themeColor = new THREE.Color(getAudioProfile().accent);
+    const group = new THREE.Group();
+
+    const postGeometry = new THREE.BoxGeometry(0.35, 5.2, 0.8);
+    const postMaterial = new THREE.MeshStandardMaterial({ color: themeColor, emissive: themeColor, emissiveIntensity: 0.75, metalness: 0.25, roughness: 0.25 });
+    const leftPost = new THREE.Mesh(postGeometry, postMaterial.clone());
+    const rightPost = new THREE.Mesh(postGeometry, postMaterial.clone());
+    leftPost.position.set(levelLength, 2.4, 0);
+    rightPost.position.set(levelLength + 2.2, 2.4, 0);
+
+    const bannerGeometry = new THREE.BoxGeometry(2.8, 0.35, 0.7);
+    const bannerMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: themeColor, emissiveIntensity: 0.45 });
+    const banner = new THREE.Mesh(bannerGeometry, bannerMaterial);
+    banner.position.set(levelLength + 1.1, 4.8, 0);
+
+    const ringGeometry = new THREE.TorusGeometry(1.05, 0.08, 12, 48);
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: themeColor, transparent: true, opacity: 0.65 });
+    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+    ring.position.set(levelLength + 1.1, 2.55, 0.05);
+
+    group.add(leftPost, rightPost, banner, ring);
+    group.userData = { type: 'FinishGate' };
+    state.scene.add(group);
+    state.finishGate = group;
+    state.levelMeshes.push(group);
 }
 
 function buildMeshForObject(object) {
@@ -456,6 +965,7 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     state.message = startImmediately ? 'C est parti' : 'Touchez pour sauter';
     state.hudSync.lastProgress = -1;
     state.hudSync.lastSyncAt = 0;
+    state.realtime.lastBroadcastAt = 0;
     if (state.player) {
         state.player.rotation.set(0, 0, 0);
     }
@@ -467,6 +977,13 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     }
 
     syncPlayerTransform();
+    if (startImmediately) {
+        startMusicForLevel(true);
+        playSound('start');
+    } else {
+        stopMusic();
+    }
+    broadcastLocalPresence(true);
 }
 
 function animate() {
@@ -482,6 +999,7 @@ function animate() {
     }
 
     updateDecorations(delta);
+    updateRemotePlayers(delta);
     updateCamera(delta);
     state.renderer.render(state.scene, state.camera);
 }
@@ -507,6 +1025,7 @@ function updateGameplay(delta) {
     checkOutOfBounds();
     syncPlayerTransform(delta);
     updateProgress();
+    broadcastLocalPresence();
     maybeSyncHud();
     checkCompletion();
 }
@@ -571,12 +1090,14 @@ function applyTriggers(previousX) {
         if (data.type === 'Pad') {
             const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 3);
             state.physics.velocityY = boost * state.physics.gravityDirection;
+            playSound('pad');
             spawnPulse(mesh.position, data.color || '#22c55e');
         } else if (data.type === 'Ring') {
             if (!state.physics.usedRings.has(data.id)) {
                 const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 2);
                 state.physics.velocityY = boost * state.physics.gravityDirection;
                 state.physics.usedRings.add(data.id);
+                playSound('ring');
                 spawnPulse(mesh.position, data.color || '#fde047');
             }
         } else if (data.type === 'Portal') {
@@ -591,6 +1112,7 @@ function applyTriggers(previousX) {
             if (!state.physics.collectedCoins.has(data.id)) {
                 state.physics.collectedCoins.add(data.id);
                 mesh.visible = false;
+                playSound('coin');
                 spawnPulse(mesh.position, data.color || '#facc15');
             }
         }
@@ -604,6 +1126,7 @@ function applyPortal(object, position) {
     if (portalType === 'GravityFlip') {
         state.physics.gravityDirection *= -1;
         state.physics.velocityY = 0;
+        playSound('portal');
         spawnPulse(position, object.color || '#38bdf8');
         state.message = 'Gravite inversee';
         return;
@@ -611,6 +1134,7 @@ function applyPortal(object, position) {
 
     if (portalType === 'Speed') {
         state.physics.speed = payload.speed || WORLD.runSpeed * 1.35;
+        playSound('portal');
         spawnPulse(position, object.color || '#a78bfa');
         state.message = 'Acceleration';
         return;
@@ -621,6 +1145,7 @@ function applyPortal(object, position) {
         state.physics.width = size;
         state.physics.height = size;
         state.player.scale.setScalar(size / WORLD.playerSize);
+        playSound('portal');
         spawnPulse(position, object.color || '#f472b6');
         state.message = 'Taille modifiee';
     }
@@ -655,7 +1180,11 @@ function checkCompletion() {
     state.progress = 100;
     state.paused = true;
     state.levelCompleted = true;
-    state.message = 'Bravo ! Niveau termine';
+    state.message = 'Arrivee franchie ! Niveau termine';
+    playSound('win');
+    stopMusic();
+    spawnFinishCelebration();
+    broadcastLocalPresence(true);
     submitScore();
     sendState();
 }
@@ -692,13 +1221,24 @@ function killPlayer(message) {
     state.paused = true;
     state.levelCompleted = false;
     state.message = message;
+    playSound('death');
+    stopMusic();
     spawnBurst(state.player.position.clone(), '#fb7185');
+    broadcastLocalPresence(true);
     window.setTimeout(() => {
         sendState();
     }, 520);
 }
 
 function updateDecorations(delta) {
+    if (state.finishGate) {
+        const ring = state.finishGate.children[3];
+        if (ring) {
+            ring.rotation.z -= delta * 1.8;
+            ring.scale.setScalar(1 + Math.sin(performance.now() / 180) * 0.035);
+        }
+    }
+
     if (state.stars) {
         state.stars.position.x -= delta * 1.5;
         if (state.stars.position.x < -20) {
@@ -769,10 +1309,6 @@ function syncPlayerTransform(delta = 0.016) {
     state.player.rotation.y = 0;
     state.player.rotation.z = state.playerRotationZ;
     state.player.scale.y = state.physics.gravityDirection === 1 ? 1 : -1;
-    if (state.playerTrail) {
-        state.playerTrail.material.opacity = state.physics.grounded ? 0.18 : 0.38;
-        state.playerTrail.scale.x = THREE.MathUtils.lerp(state.playerTrail.scale.x, state.physics.speed / WORLD.runSpeed, 0.08);
-    }
 }
 
 function getPlayerBounds() {
@@ -809,6 +1345,23 @@ function spawnBurst(position, color) {
     }
 }
 
+function spawnFinishCelebration() {
+    const levelLength = state.currentLevel?.metadata?.length || state.physics.x;
+    const basePosition = new THREE.Vector3(levelLength + 1.1, 2.7, 0);
+    const colors = ['#22d3ee', '#facc15', '#fb7185', '#a3e635', '#c084fc', '#ffffff'];
+    for (let index = 0; index < 36; index += 1) {
+        const geometry = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+        const material = new THREE.MeshBasicMaterial({ color: colors[index % colors.length], transparent: true, opacity: 0.95 });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.copy(basePosition);
+        state.scene.add(mesh);
+        const angle = (index / 36) * Math.PI * 2;
+        const speed = THREE.MathUtils.randFloat(2.5, 6.5);
+        const direction = new THREE.Vector3(Math.cos(angle) * speed, Math.sin(angle) * speed + 1.2, 0);
+        state.particles.push({ mesh, life: 1.3, maxLife: 1.3, velocity: direction });
+    }
+}
+
 export function performPrimaryAction() {
     if (state.mode === 'editor') {
         addEditorObject(JSON.stringify(state.selectedTool));
@@ -820,6 +1373,8 @@ export function performPrimaryAction() {
     }
 
     if (!state.runStarted) {
+        startMusicForLevel(true);
+        playSound('start');
         state.runStarted = true;
         state.message = 'C est parti';
     }
@@ -828,8 +1383,10 @@ export function performPrimaryAction() {
         state.physics.velocityY = WORLD.baseJump * state.physics.gravityDirection;
         state.physics.grounded = false;
         state.input.jumpConsumed = true;
+        playSound('jump');
         spawnPulse(state.player.position.clone(), '#22d3ee');
         state.message = 'Saut';
+        broadcastLocalPresence(true);
         sendState();
     }
 }
@@ -838,12 +1395,17 @@ export function restartLevel() {
     resetRun(true, true);
     state.paused = false;
     state.message = 'Nouvelle tentative';
+    broadcastLocalPresence(true);
     sendState();
 }
 
 export function togglePause() {
     state.paused = !state.paused;
     state.message = state.paused ? 'Pause' : 'Reprise';
+    if (!state.paused && state.runStarted && state.physics.alive && !state.levelCompleted) {
+        startMusicForLevel();
+    }
+    broadcastLocalPresence(true);
     sendState();
 }
 
@@ -857,6 +1419,7 @@ export function setMode(mode) {
         state.runStarted = true;
         state.message = 'Mode jeu';
     }
+    broadcastLocalPresence(true);
     sendState();
 }
 
@@ -982,7 +1545,53 @@ export async function authenticate(payload) {
     } catch {
     }
     state.message = `${mode === 'login' ? 'Connecte' : 'Compte cree'}: ${auth.profile.displayName}`;
+    joinRealtimeLevel(true);
     await sendState();
+}
+
+export async function setPlayerName(name) {
+    const displayName = normalizePlayerName(name);
+    state.token = null;
+    state.profile = {
+        id: displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest',
+        displayName,
+        bio: 'Session locale'
+    };
+
+    try {
+        sessionStorage.removeItem('immersive-token');
+        sessionStorage.setItem('immersive-profile', JSON.stringify(state.profile));
+    } catch {
+    }
+
+    state.message = `Nom du joueur: ${displayName}`;
+    await joinRealtimeLevel(true);
+    await broadcastLocalPresence(true);
+    await sendState();
+}
+
+export async function setPlayerColor(color) {
+    applyPlayerColor(color);
+    await joinRealtimeLevel(true);
+    await broadcastLocalPresence(true);
+    await sendState();
+}
+
+export function setSoundEnabled(enabled) {
+    state.audio.enabled = enabled === true;
+    if (!state.audio.enabled) {
+        stopMusic();
+    } else if (state.runStarted && !state.paused && state.physics.alive && !state.levelCompleted) {
+        startMusicForLevel(true);
+    }
+}
+
+export function setSoundVolume(volume) {
+    const value = Math.max(0, Math.min(1, Number(volume) || 0));
+    state.audio.volume = value;
+    if (state.audio.master) {
+        state.audio.master.gain.value = value;
+    }
 }
 
 function computeLevelLength() {
@@ -1043,6 +1652,7 @@ async function sendState() {
         },
         levels: state.levels.map(level => ({ id: level.id, name: level.name, difficulty: level.difficulty })),
         leaderboard: state.leaderboard,
+        onlinePlayers: getOnlinePlayers(),
         profile: state.profile,
         editor: {
             objectCount: state.editor.objectCount,
@@ -1070,19 +1680,29 @@ function handleResize() {
 }
 
 function disposeMesh(mesh) {
+    if (mesh.children?.length) {
+        for (const child of mesh.children) {
+            disposeMesh(child);
+        }
+    }
     if (mesh.geometry) {
         mesh.geometry.dispose();
     }
     if (Array.isArray(mesh.material)) {
         for (const material of mesh.material) {
+            material.map?.dispose();
             material.dispose();
         }
     } else if (mesh.material) {
+        mesh.material.map?.dispose();
         mesh.material.dispose();
     }
 }
 
-export function disposeImmersiveGame() {
+export async function disposeImmersiveGame() {
+    await stopRealtime();
+    stopMusic();
+
     if (state.animationFrameId) {
         window.cancelAnimationFrame(state.animationFrameId);
         state.animationFrameId = 0;
@@ -1106,6 +1726,7 @@ export function disposeImmersiveGame() {
     }
     state.levelMeshes = [];
     state.levelObjects = [];
+    state.finishGate = null;
 
     for (const particle of state.particles) {
         disposeMesh(particle.mesh);
