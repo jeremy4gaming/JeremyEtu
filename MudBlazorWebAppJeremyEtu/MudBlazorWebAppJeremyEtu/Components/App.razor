@@ -7,17 +7,19 @@
     <meta name="description" content="Site expérimental Blazor de Jérémy avec pages interactives, dessin 3D et jeu immersif multijoueur." />
     <meta name="theme-color" content="#07111d" />
     <base href="/" />
+    <link rel="icon" href="favicon.svg?v=20260717-jb" type="image/svg+xml" sizes="any" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
-    <link href="Css/App.css" rel="stylesheet" />
+    <link href="Css/App.css?v=20260717-layout-fix" rel="stylesheet" />
+    <link href="Css/Home.css?v=20260717-lighthouse" rel="stylesheet" />
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 
 <body>
     <Routes @rendermode="InteractiveServer" />
+    <script src="js/app.js?v=20260717-drawer-sync"></script>
     <script src="_framework/blazor.web.js" async></script>
     <script src="_content/MudBlazor/MudBlazor.min.js" async></script>
 </body>

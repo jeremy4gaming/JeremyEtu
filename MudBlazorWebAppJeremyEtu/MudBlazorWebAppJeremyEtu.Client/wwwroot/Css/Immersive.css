@@ -1,13 +1,13 @@
 :root {
-    --immersive-bg: radial-gradient(circle at top left, rgba(103, 232, 249, 0.16), transparent 28%), radial-gradient(circle at top right, rgba(251, 191, 36, 0.12), transparent 24%), linear-gradient(145deg, #06101c 0%, #0c1829 42%, #07111d 100%);
+    --immersive-bg: radial-gradient(circle at 78% 12%, rgba(255, 184, 77, 0.2), transparent 23%), radial-gradient(circle at top left, rgba(255, 79, 163, 0.2), transparent 30%), linear-gradient(145deg, #090611 0%, #1b0c2b 45%, #091321 100%);
     --immersive-panel: rgba(7, 14, 27, 0.84);
     --immersive-panel-strong: rgba(11, 21, 38, 0.92);
     --immersive-border: rgba(103, 232, 249, 0.16);
     --immersive-text: #ecf7ff;
     --immersive-muted: #97a9bf;
-    --immersive-accent: #67e8f9;
-    --immersive-accent-2: #fbbf24;
-    --immersive-accent-strong: #22d3ee;
+    --immersive-accent: #ff69b4;
+    --immersive-accent-2: #ffbf69;
+    --immersive-accent-strong: #ff4fa3;
     --immersive-button-text: #082032;
     --immersive-field-bg: rgba(241, 245, 249, 0.96);
     --immersive-field-text: #0f172a;
@@ -63,16 +63,192 @@
 .immersive-start-card {
     position: relative;
     z-index: 1;
-    width: min(38rem, 100%);
+    width: min(58rem, 100%);
     padding: 1.5rem;
-    border-radius: 12px;
+    border-radius: 20px;
     background: linear-gradient(180deg, rgba(7, 14, 27, 0.88), rgba(11, 21, 38, 0.94));
     pointer-events: auto;
+}
+
+.start-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.start-home-button {
+    display: grid;
+    width: 2.7rem;
+    height: 2.7rem;
+    flex: 0 0 2.7rem;
+    place-items: center;
+    border: 1px solid var(--immersive-border);
+    border-radius: 10px;
+    color: var(--immersive-text);
+    background: rgba(11, 21, 38, 0.66);
+    cursor: pointer;
+}
+
+.start-layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 0.72fr) minmax(0, 1.55fr);
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.start-player-panel,
+.start-course-panel {
+    min-width: 0;
+    padding: 0.85rem;
+    border: 1px solid rgba(103, 232, 249, 0.12);
+    border-radius: 12px;
+    background: rgba(4, 10, 22, 0.46);
+}
+
+.start-player-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.start-panel-title {
+    color: var(--immersive-muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+.start-name-field {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--immersive-field-border);
+    border-radius: 10px;
+    background: var(--immersive-field-bg);
+}
+
+.start-name-field input {
+    width: 100%;
+    min-width: 0;
+    height: 2.35rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: var(--immersive-field-text);
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+}
+
+.start-name-field:focus-within {
+    box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.22);
+}
+
+.start-profile-meta,
+.selected-level-meta span,
+.start-controls-hint {
+    display: flex;
+    align-items: center;
+}
+
+.start-profile-meta {
+    gap: 0.45rem;
+    color: var(--immersive-muted);
+    font-size: 0.74rem;
+}
+
+.online-status-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80;
+}
+
+.selected-level-card {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.2rem;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(255, 79, 163, 0.13), rgba(255, 191, 105, 0.07));
+}
+
+.selected-level-card > strong {
+    overflow: hidden;
+    font-size: 1.1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.selected-level-meta {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.selected-level-meta span {
+    gap: 0.4rem;
+    color: var(--immersive-muted);
+    font-size: 0.72rem;
+}
+
+.selected-level-meta .mud-icon-root {
+    color: var(--immersive-accent-2) !important;
+    font-size: 0.95rem !important;
+}
+
+.run-result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.run-result-grid div {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: rgba(11, 21, 38, 0.72);
+}
+
+.run-result-grid span {
+    color: var(--immersive-muted);
+    font-size: 0.62rem;
+}
+
+.run-result-grid strong {
+    font-size: 0.92rem;
+}
+
+.start-controls-hint {
+    gap: 0.55rem;
+    margin-top: auto;
+    color: var(--immersive-muted);
+    font-size: 0.7rem;
+}
+
+.start-controls-hint kbd {
+    padding: 0.28rem 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    color: var(--immersive-text);
+    background: rgba(255, 255, 255, 0.08);
+    font: inherit;
+    font-weight: 800;
 }
 
 .immersive-start-card h1 {
     margin: 0.35rem 0 0.5rem;
     font-size: clamp(2rem, 5vw, 3rem);
+    font-family: "Archivo Black", sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
 }
 
 .start-copy {
@@ -101,7 +277,7 @@
 .stack-row.start-actions {
     margin-top: 1.1rem;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(9rem, 0.65fr);
     gap: 0.65rem;
     align-items: stretch;
 }
@@ -121,11 +297,22 @@
     white-space: nowrap;
 }
 
+.start-action-button:disabled {
+    cursor: wait;
+    opacity: 0.58;
+    filter: saturate(0.5);
+}
+
+.start-action-button .mud-icon-root {
+    margin-right: 0.35rem;
+    vertical-align: middle;
+}
+
 .start-level-picker {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin-top: 1rem;
+    margin-top: 0;
     overflow: visible;
 }
 
@@ -143,7 +330,7 @@
     align-items: center;
     gap: 0.55rem;
     min-width: 0;
-    min-height: 3.25rem;
+    min-height: 3rem;
     padding: 0.5rem 0.65rem;
     border: 1px solid color-mix(in srgb, var(--world-primary) 38%, rgba(148, 163, 184, 0.34));
     border-radius: 8px;
@@ -252,7 +439,7 @@
     display: grid;
     gap: 0.2rem;
     align-content: center;
-    min-height: 3.55rem;
+    min-height: 3.35rem;
     padding: 0.45rem 0.6rem;
     border: 1px solid rgba(148, 163, 184, 0.34);
     border-radius: 8px;
@@ -332,12 +519,51 @@
     right: 1rem;
     z-index: 20;
     display: grid;
-    grid-template-columns: minmax(12rem, 1.2fr) minmax(18rem, 1fr) auto;
+    grid-template-columns: minmax(12rem, 1fr) minmax(15rem, 1.15fr) auto auto;
     gap: 0.85rem;
     align-items: center;
     padding: 0.75rem 0.9rem;
-    border-radius: 12px;
+    border-radius: 16px;
     background: linear-gradient(180deg, rgba(7, 14, 27, 0.84), rgba(8, 15, 31, 0.72));
+}
+
+.hud-progress {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.hud-progress-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--immersive-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.hud-progress-label strong {
+    color: var(--immersive-text);
+    font-size: 0.8rem;
+}
+
+.hud-progress-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.hud-progress-track span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--immersive-accent), var(--immersive-accent-2));
+    box-shadow: 0 0 14px rgba(255, 105, 180, 0.55);
+    transition: width 160ms linear;
 }
 
 .immersive-brand {
@@ -361,6 +587,85 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.race-tracker {
+    position: absolute;
+    top: 7rem;
+    left: 1rem;
+    z-index: 18;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 0.75rem;
+    border-radius: 14px;
+}
+
+.race-tracker-header,
+.race-player-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.race-tracker-header {
+    margin-bottom: 0.6rem;
+    color: var(--immersive-muted);
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.race-tracker-header strong {
+    color: var(--immersive-accent-2);
+}
+
+.race-tracker-list {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.race-player {
+    display: grid;
+    gap: 0.28rem;
+    opacity: 0.72;
+}
+
+.race-player.local {
+    opacity: 1;
+}
+
+.race-player-label {
+    justify-content: flex-start;
+    gap: 0.4rem;
+    min-width: 0;
+    font-size: 0.7rem;
+}
+
+.race-player-label strong {
+    overflow: hidden;
+    flex: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.race-player-label > span:last-child {
+    color: var(--immersive-muted);
+}
+
+.race-progress {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.race-progress span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: inherit;
+    box-shadow: 0 0 8px currentColor;
+    transition: width 180ms linear;
 }
 
 .immersive-ghost-button,
@@ -429,7 +734,7 @@
 
 .hud-stats {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.45rem;
 }
 
@@ -589,6 +894,18 @@
 
 .settings-range strong {
     text-align: right;
+}
+
+.settings-display-section .mud-button-root {
+    width: 100%;
+    color: var(--immersive-text) !important;
+    border-color: var(--immersive-field-border) !important;
+}
+
+.settings-hint {
+    color: var(--immersive-muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
 }
 
 .coin-wallet {
@@ -773,7 +1090,7 @@
 
 @media (max-width: 1100px) {
     .immersive-topbar {
-        grid-template-columns: minmax(10rem, 1fr) minmax(16rem, 1.2fr) auto;
+        grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 1fr) auto auto;
     }
 
     .hud-stats {
@@ -796,6 +1113,22 @@
         max-height: calc(100vh - 1.5rem);
         max-height: calc(100dvh - 1.5rem);
         overflow-y: auto;
+    }
+
+    .start-layout {
+        grid-template-columns: 1fr;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+    }
+
+    .start-player-panel,
+    .start-course-panel {
+        padding: 0.7rem;
+    }
+
+    .selected-level-card,
+    .start-controls-hint {
+        display: none;
     }
 
     .immersive-start-card h1 {
@@ -870,6 +1203,10 @@
         grid-column: 1 / -1;
     }
 
+    .hud-progress {
+        grid-column: 1 / -1;
+    }
+
     .immersive-brand {
         align-items: center;
         flex-direction: row;
@@ -895,7 +1232,7 @@
     }
 
     .immersive-root.playing .hud-stats {
-        grid-template-columns: repeat(4, minmax(4.25rem, 1fr));
+        grid-template-columns: repeat(3, minmax(4.25rem, 1fr));
         gap: 0.35rem;
         overflow-x: auto;
         scrollbar-width: none;
@@ -927,6 +1264,17 @@
         padding: 0.75rem;
     }
 
+    .race-tracker {
+        top: 8.9rem;
+        left: 0.75rem;
+        width: min(13rem, calc(100vw - 1.5rem));
+        padding: 0.55rem;
+    }
+
+    .race-player:nth-child(n + 4) {
+        display: none;
+    }
+
     .session-grid,
     .editor-grid {
         grid-template-columns: 1fr;
@@ -951,7 +1299,7 @@
     }
 }
 
-@media (max-height: 520px) {
+@media (max-height: 520px) and (orientation: landscape) {
     .immersive-start-shell {
         place-items: center;
         overflow: hidden;
@@ -959,7 +1307,7 @@
     }
 
     .immersive-start-card {
-        width: min(48rem, calc(100vw - 1rem));
+        width: min(60rem, calc(100vw - 1rem));
         max-height: calc(100dvh - 1rem);
         margin-top: 0;
         padding: 0.65rem;
@@ -980,13 +1328,85 @@
         display: none;
     }
 
-    .start-highlights {
+    .start-header {
+        align-items: center;
+    }
+
+    .start-home-button {
+        width: 2.15rem;
+        height: 2.15rem;
+        flex-basis: 2.15rem;
+    }
+
+    .start-layout {
+        grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.65fr);
+        gap: 0.5rem;
+        margin-top: 0.4rem;
+    }
+
+    .start-player-panel,
+    .start-course-panel {
+        padding: 0.5rem;
+        border-radius: 9px;
+    }
+
+    .start-player-panel {
+        gap: 0.38rem;
+    }
+
+    .start-name-field {
+        padding: 0.16rem 0.5rem;
+    }
+
+    .start-name-field input {
+        height: 1.75rem;
+        font-size: 0.78rem;
+    }
+
+    .start-profile-meta {
+        font-size: 0.6rem;
+    }
+
+    .selected-level-card {
+        gap: 0.25rem;
+        margin: 0;
+        padding: 0.4rem;
+    }
+
+    .selected-level-card > strong {
+        font-size: 0.82rem;
+    }
+
+    .selected-level-meta {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.2rem;
+    }
+
+    .selected-level-meta span {
+        gap: 0.2rem;
+        font-size: 0.56rem;
+        white-space: nowrap;
+    }
+
+    .selected-level-meta .mud-icon-root {
         display: none;
+    }
+
+    .start-controls-hint {
+        display: none;
+    }
+
+    .run-result-grid {
+        gap: 0.25rem;
+    }
+
+    .run-result-grid div {
+        padding: 0.3rem;
     }
 
     .start-level-picker {
         gap: 0.35rem;
-        margin-top: 0.45rem;
+        margin-top: 0;
     }
 
     .world-selector {
@@ -1033,7 +1453,7 @@
     }
 
     .stack-row.start-actions {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 2fr) minmax(8rem, 0.6fr);
         gap: 0.35rem;
         margin-top: 0.5rem;
     }
@@ -1055,12 +1475,12 @@
     }
 
     .immersive-root.playing .immersive-topbar {
-        grid-template-columns: 2.25rem minmax(0, 1fr);
+        grid-template-columns: 2.25rem minmax(8rem, 1.2fr) minmax(10rem, 1.6fr) auto;
         align-items: stretch;
     }
 
     .immersive-root.playing .immersive-brand {
-        display: block;
+        display: contents;
         min-width: 0;
     }
 
@@ -1074,20 +1494,30 @@
     }
 
     .immersive-root.playing .immersive-brand > div {
-        display: none;
+        display: block;
+        align-self: center;
     }
 
     .immersive-root.playing .topbar-actions {
         display: none;
     }
 
+    .immersive-root.playing .hud-progress {
+        grid-column: auto;
+        align-self: center;
+    }
+
     .immersive-root.playing .hud-stats {
         grid-column: auto;
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.25rem;
         justify-content: flex-start;
         overflow: hidden;
+    }
+
+    .immersive-root.playing .hud-coins {
+        display: none;
     }
 
     .immersive-root.playing .hud-stats div {
@@ -1123,12 +1553,23 @@
         top: 0.5rem;
         right: 0.5rem;
         bottom: 0.5rem;
-        width: min(19.5rem, calc(48vw - 0.75rem));
+        width: min(23rem, calc(55vw - 0.75rem));
         z-index: 40;
         max-height: calc(100dvh - 1rem);
         padding: 0.65rem;
         border-radius: 10px;
-        overflow: hidden;
+        overflow-y: auto;
+    }
+
+    .race-tracker {
+        top: 3.5rem;
+        left: 0.5rem;
+        width: min(12rem, 38vw);
+        padding: 0.45rem;
+    }
+
+    .race-player:nth-child(n + 3) {
+        display: none;
     }
 
     .sidebar-header {
@@ -1151,7 +1592,6 @@
         margin-top: 0.45rem;
     }
 
-    .settings-level-section,
     .settings-online-section,
     .settings-leaderboard-section {
         display: none;
@@ -1196,7 +1636,7 @@
         left: auto;
         right: 0.5rem;
         bottom: 0.5rem;
-        width: min(18rem, calc(100vw - 1rem));
+        width: min(20rem, 42vw);
         padding: 0.35rem;
         z-index: 18;
     }
@@ -1211,5 +1651,11 @@
 
     .immersive-root.playing .immersive-mobile-controls .mobile-jump-button {
         min-height: 48px !important;
+    }
+
+    .immersive-root.playing .immersive-mobile-controls .immersive-tool-button {
+        width: 48px !important;
+        height: 48px !important;
+        min-width: 48px !important;
     }
 }

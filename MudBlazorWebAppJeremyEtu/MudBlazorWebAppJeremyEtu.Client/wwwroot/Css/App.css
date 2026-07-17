@@ -1,23 +1,127 @@
 :root {
     color-scheme: light;
+    --app-display-font: "Archivo Black", sans-serif;
+    --app-body-font: "Space Grotesk", sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+}
+
+h1[tabindex="-1"]:focus {
+    outline: none;
 }
 
 body {
+    margin: 0;
     color: var(--mud-palette-text-primary);
     background: var(--mud-palette-background);
+    font-family: var(--app-body-font);
+    background-image: radial-gradient(circle at 85% 5%, color-mix(in srgb, var(--mud-palette-primary) 9%, transparent), transparent 30%);
+    overflow-wrap: break-word;
 }
 
-.mud-appbar {
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.mud-typography,
+.mud-button-root,
+.mud-nav-link,
+.mud-table-root,
+.mud-input-root {
+    font-family: var(--app-body-font) !important;
+}
+
+.app-header.mud-appbar {
+    min-height: 4.5rem;
+    padding: 0.65rem clamp(0.75rem, 2vw, 1.5rem);
     border-bottom: 1px solid var(--mud-palette-divider);
+    background: color-mix(in srgb, var(--mud-palette-appbar-background) 86%, transparent);
+    backdrop-filter: blur(18px);
 }
 
-.mud-drawer {
+.app-header-button {
+    border: 1px solid var(--mud-palette-divider) !important;
+    border-radius: 999px !important;
+}
+
+.app-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.app-brand-mark {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    border-radius: 0.75rem;
+    color: #1d0c22;
+    background: linear-gradient(135deg, #ffca76, #ff4fa3);
+    font-family: var(--app-display-font);
+    font-size: 0.8rem;
+    transform: rotate(-4deg);
+}
+
+.app-brand-copy {
+    display: grid;
+    line-height: 1.1;
+}
+
+.app-brand-copy strong {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.app-brand-copy small {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.app-play-button {
+    margin-right: 0.5rem !important;
+    border-radius: 999px !important;
+    color: #1d0c22 !important;
+    background: linear-gradient(135deg, #ffca76, #ff4fa3) !important;
+}
+
+.app-drawer.mud-drawer {
     border-right: 1px solid var(--mud-palette-divider);
+    padding-top: 4.8rem;
+}
+
+.drawer-intro {
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--mud-palette-primary) 7%, var(--mud-palette-surface));
+}
+
+.drawer-intro small {
+    color: var(--mud-palette-text-secondary);
+    line-height: 1.35;
 }
 
 .mud-nav-link {
-    border-radius: 14px;
-    margin: 0.125rem 0.5rem;
+    border-radius: 12px;
+    margin: 0.3rem 0.75rem;
     min-height: 44px !important;
     align-items: center;
 }
@@ -25,8 +129,8 @@ body {
 .mud-nav-link.active {
     font-weight: 700;
     color: var(--mud-palette-text-primary) !important;
-    background: color-mix(in srgb, var(--mud-palette-info) 18%, var(--mud-palette-surface));
-    border: 1px solid color-mix(in srgb, var(--mud-palette-info) 28%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-primary) 16%, var(--mud-palette-surface));
+    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 30%, transparent);
 }
 
 .mud-nav-link.active .mud-nav-link-text,
@@ -100,15 +204,113 @@ a:focus-visible {
     background: color-mix(in srgb, var(--mud-palette-info) 8%, var(--mud-palette-surface));
 }
 
+.weather-table.mud-table {
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-table-lines);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--mud-palette-surface) 96%, transparent);
+}
+
+.weather-table .mud-table-root {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.weather-table .mud-table-pagination {
+    border-top: 1px solid var(--mud-palette-table-lines);
+}
+
 .page-content {
+    width: 100%;
     min-height: 100vh;
+    min-width: 0;
+    overflow-x: clip;
+}
+
+.standard-page {
+    padding-top: calc(6rem + env(safe-area-inset-top, 0px)) !important;
+}
+
+.standard-page > :first-child {
+    position: relative;
+    z-index: 0;
+}
+
+.page-kicker {
+    color: var(--mud-palette-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+}
+
+.content-page {
+    width: min(100%, 80rem);
+    margin: 0 auto;
+}
+
+.compact-page {
+    width: min(100%, 48rem);
+}
+
+.page-heading {
+    margin: 0.65rem 0 0;
+    font-family: var(--app-display-font);
+    font-size: clamp(2.6rem, 7vw, 6rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.mud-grid-item,
+.mud-card,
+.mud-paper,
+.mud-table-container {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.mud-table-container {
+    overflow-x: auto;
+}
+
+.page-intro {
+    max-width: 48rem;
+    margin-top: 1rem !important;
+    color: var(--mud-palette-text-secondary);
+    font-size: 1.08rem;
 }
 
 .app-surface-card {
     border: 1px solid var(--mud-palette-divider);
-    border-radius: 24px;
+    border-radius: 20px;
     background: color-mix(in srgb, var(--mud-palette-surface) 96%, transparent);
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 18px 50px rgba(15, 8, 25, 0.1);
+}
+
+.counter-stage {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    margin-top: 2.5rem;
+    padding: clamp(2rem, 7vw, 5rem);
+    text-align: center;
+}
+
+.counter-stage > span {
+    color: var(--mud-palette-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.counter-stage > strong {
+    font-family: var(--app-display-font);
+    font-size: clamp(5rem, 18vw, 10rem);
+    line-height: 0.8;
+    color: var(--mud-palette-primary);
 }
 
 .draw-toolbar .mud-button-root,
@@ -152,23 +354,72 @@ a:focus-visible {
 }
 
 .draw-canvas-shell {
+    position: relative;
     min-height: 600px;
+    margin-top: 2rem;
     border-radius: 20px;
     border-color: var(--mud-palette-divider) !important;
     background: color-mix(in srgb, var(--mud-palette-surface) 92%, transparent);
     overflow: hidden;
 }
 
+.draw-loading-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    color: var(--mud-palette-text-primary);
+    background: color-mix(in srgb, var(--mud-palette-surface) 92%, transparent);
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.draw-loading-panel > .mud-icon-root {
+    font-size: 2.5rem;
+}
+
+.draw-loading-panel span {
+    max-width: 30rem;
+    color: var(--mud-palette-text-secondary);
+}
+
 .draw-canvas {
     display: block;
     width: 100%;
     height: 600px;
+    touch-action: none;
 }
 
 .mud-button-root:hover,
 .mud-icon-button:hover,
 .mud-nav-link:hover {
     filter: brightness(0.98);
+}
+
+@media (max-width: 600px) {
+    .standard-page {
+        padding-top: calc(5.75rem + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    .app-brand-copy,
+    .app-play-button {
+        display: none !important;
+    }
+
+    .page-heading {
+        font-size: clamp(2.1rem, 12vw, 3.5rem);
+        letter-spacing: -0.065em;
+    }
+
+    .draw-canvas-shell,
+    .draw-canvas {
+        min-height: 440px;
+        height: 440px;
+    }
 }
 
 .sr-only {

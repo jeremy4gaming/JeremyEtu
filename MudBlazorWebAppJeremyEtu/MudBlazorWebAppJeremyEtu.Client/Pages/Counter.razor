@@ -2,22 +2,28 @@
 @inherits BlazorPageBase
 @using MudBlazorWebAppJeremyEtu.Client.Components
 
-<PageTitle>Counter</PageTitle>
+<PageTitle>Compteur</PageTitle>
 
-<MudText Typo="Typo.h3" GutterBottom="true">Counter</MudText>
-<MudText Class="mb-4">Current count: @currentCount</MudText>
-
-@if (!IsBlazorReady)
-{
-    <MudButton Variant="Variant.Filled" Disabled="true">
-        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-        <span class="ml-2">Chargement...</span>
-    </MudButton>
-}
-else
-{
-    <MudButton Variant="Variant.Filled" @onclick="IncrementCount">Click me</MudButton>
-}
+<section class="content-page compact-page">
+    <div class="page-kicker">Micro experience</div>
+    <h1 class="page-heading">Compteur interactif</h1>
+    <MudText Class="page-intro">Un composant Blazor simple, reactif et sans rechargement de page.</MudText>
+    <MudPaper Class="counter-stage app-surface-card" Elevation="0">
+        <span>Valeur actuelle</span>
+        <strong>@currentCount</strong>
+        @if (!IsBlazorReady)
+        {
+            <MudButton Variant="Variant.Filled" Disabled="true">
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                <span class="ml-2">Chargement...</span>
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" @onclick="IncrementCount">Incrementer</MudButton>
+        }
+    </MudPaper>
+</section>
 
 @code {
     private int currentCount = 0;

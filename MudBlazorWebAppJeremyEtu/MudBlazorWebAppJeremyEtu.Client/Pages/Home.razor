@@ -4,82 +4,77 @@
 
 <PageTitle>Accueil</PageTitle>
 
-<HeadContent>
-    <link href="Css/Home.css" rel="stylesheet" />
-</HeadContent>
-
 <MudContainer MaxWidth="MaxWidth.False" Class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
-        <MudGrid Spacing="3" alignitems="AlignItems.Center" Class="mt-2">
-            <MudItem xs="12" md="7">
-                <h1 id="home-title" class="mud-typography mud-typography-h2 home-title">Bienvenue sur mon site</h1>
-                <MudText Typo="Typo.body1" Class="home-lead mt-4">
-                    Je suis ravi de vous accueillir. Ce site est un projet expérimental de développement.
+        <div class="home-sun" aria-hidden="true"></div>
+        <MudGrid Spacing="4" alignitems="AlignItems.End" Class="home-hero-grid">
+            <MudItem xs="12" md="8">
+                <div class="page-kicker home-kicker">Portfolio experimental / 2026</div>
+                <h1 id="home-title" class="home-title">Je construis des experiences qui se jouent autant qu'elles se visitent.</h1>
+                <MudText HtmlTag="p" Class="home-lead mt-5">
+                    Developpeur creatif, j'explore Blazor, la 3D et le temps reel pour transformer des idees techniques en experiences memorables.
                 </MudText>
-                <MudText Typo="Typo.body2" Class="mt-2">
-                    Je teste de nouvelles technologies et fonctionnalités pour améliorer mes compétences et offrir de meilleures solutions.
-                </MudText>
-                <div class="stack-row home-actions mt-6">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Info">En savoir plus</MudButton>
+                <div class="home-actions mt-7">
+                    <MudButton Class="home-primary-action" Href="immersive" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow">Lancer Immersive</MudButton>
+                    <MudButton Href="#experiences" Variant="Variant.Outlined" Color="Color.Inherit" EndIcon="@Icons.Material.Filled.ArrowForward">Voir les projets</MudButton>
                 </div>
             </MudItem>
-            <MudItem xs="12" md="5">
+            <MudItem xs="12" md="4">
                 <MudPaper Class="home-spotlight" Elevation="0">
-                    <h2 class="mud-typography mud-typography-h5 mud-typography-gutterbottom">Cette page a été réalisée par Jérémy BOULET</h2>
-                    <MudText Typo="Typo.body2">
-                        Jérémy est un développeur passionné par les nouvelles technologies et l'innovation.
-                    </MudText>
-                    <MudCardActions Class="px-0 pt-4">
-                        <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Email">Contactez-moi</MudButton>
-                    </MudCardActions>
+                    <div class="spotlight-number">01</div>
+                    <div class="page-kicker">Projet phare</div>
+                    <h2>Immersive</h2>
+                    <MudText>Un runner 3D multijoueur avec niveaux, classement, economie et avatars en temps reel.</MudText>
+                    <div class="spotlight-status"><span></span> Experience jouable</div>
                 </MudPaper>
             </MudItem>
         </MudGrid>
+        <div class="home-scroll-cue" aria-hidden="true"><span></span> Decouvrir</div>
     </section>
 
-    <section class="home-section-header" aria-labelledby="services-title">
-        <h2 id="services-title" class="mud-typography mud-typography-h4 section-title">Mes services</h2>
+    <section id="experiences" class="home-section-header" aria-labelledby="services-title">
+        <div>
+            <div class="page-kicker">Selection</div>
+            <h2 id="services-title" class="section-title">Experiences du lab</h2>
+        </div>
+        <MudText Class="section-subtitle">Chaque projet teste une interaction, une technologie ou une idee visuelle differente.</MudText>
     </section>
 
     <MudGrid Spacing="3" Class="home-services">
-        <MudItem xs="12" md="4">
-            <MudCard Class="home-feature-card app-surface-card">
+        <MudItem xs="12" md="7">
+            <MudCard Class="home-feature-card home-feature-main app-surface-card">
+                <div class="feature-visual feature-visual-immersive" aria-hidden="true">
+                    <span class="feature-cube"></span>
+                    <span class="feature-track"></span>
+                </div>
                 <MudCardContent>
-                    <h3 class="mud-typography mud-typography-h6 mud-typography-gutterbottom">Développement Web</h3>
-                    <MudText Typo="Typo.body2">
-                        Sites web modernes et réactifs.
-                    </MudText>
+                    <span class="feature-index">01 / Jeu temps reel</span>
+                    <h3>Immersive</h3>
+                    <MudText>Traverse des mondes, recupere les pieces rares et mesure-toi aux autres joueurs en direct.</MudText>
                 </MudCardContent>
                 <MudCardActions>
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Web">Découvrir</MudButton>
+                    <MudButton Href="immersive" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Entrer dans le jeu</MudButton>
                 </MudCardActions>
             </MudCard>
         </MudItem>
-        <MudItem xs="12" md="4">
+        <MudItem xs="12" md="5">
             <MudCard Class="home-feature-card app-surface-card">
+                <div class="feature-visual feature-visual-draw" aria-hidden="true"><span></span></div>
                 <MudCardContent>
-                    <h3 class="mud-typography mud-typography-h6 mud-typography-gutterbottom">Applications Mobiles</h3>
-                    <MudText Typo="Typo.body2">
-                        Applications intuitives pour Android et iOS.
-                    </MudText>
+                    <span class="feature-index">02 / Outil creatif</span>
+                    <h3>Atelier dessin</h3>
+                    <MudText>Un espace de dessin technique interactif pour esquisser, corriger et explorer.</MudText>
                 </MudCardContent>
                 <MudCardActions>
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PhoneIphone">Découvrir</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-        <MudItem xs="12" md="4">
-            <MudCard Class="home-feature-card app-surface-card">
-                <MudCardContent>
-                    <h3 class="mud-typography mud-typography-h6 mud-typography-gutterbottom">Consulting</h3>
-                    <MudText Typo="Typo.body2">
-                        Services de consulting pour vos projets technologiques.
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Business">Découvrir</MudButton>
+                    <MudButton Href="draw" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Ouvrir l'atelier</MudButton>
                 </MudCardActions>
             </MudCard>
         </MudItem>
     </MudGrid>
+
+    <MudPaper Class="home-manifesto" Elevation="0">
+        <div class="page-kicker">A propos</div>
+        <p>Un terrain de jeu numerique imagine et developpe par <strong>Jeremy Boulet</strong>, avec une attention particuliere portee au mouvement, au detail et au plaisir d'utilisation.</p>
+        <MudIcon Icon="@Icons.Material.Filled.Bolt" />
+    </MudPaper>
 </MudContainer>

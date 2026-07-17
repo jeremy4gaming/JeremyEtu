@@ -7,6 +7,10 @@ let lines = [];           // Tableau des lignes entre points
 let labels = [];          // Tableau des labels de distance
 let angleLabels = [];     // Tableau des labels d'angle
 let canvas;
+let animationFrameId = 0;
+let resizeObserver = null;
+let resizeHandler = null;
+let initializationId = 0;
 
 // Configuration pour la conversion pixels vers millimètres
 const PIXELS_PER_MM = 2;
@@ -37,11 +41,32 @@ let lastCanvasSize = { width: 0, height: 0 }; // Cache de la taille du canvas
  * Fonction principale d'initialisation du système de dessin
  * Performance: Initialise une seule fois tous les objets réutilisables
  */
-export function initDrawing() {
-    console.log("Initialisation du système de dessin...");
-    // Initialisation des objets de cache pour optimiser les performances
+export async function initDrawing(canvasElement) {
+    disposeDrawing();
+    const currentInitializationId = initializationId;
+    canvas = canvasElement;
+    if (!canvas?.isConnected) {
+        throw new Error("Canvas de dessin indisponible.");
+    }
+
+    points = [];
+    lines = [];
+    labels = [];
+    angleLabels = [];
+    pointMeshes = [];
+    isDragging = false;
+    draggedPointIndex = -1;
+    zoomLevel = 0.5;
     initializePerformanceCache();
+    await waitForLayout();
+    if (currentInitializationId !== initializationId || canvas !== canvasElement || !canvasElement.isConnected) {
+        throw new Error("Initialisation du dessin annulee pendant la navigation.");
+    }
     startDrawing();
+}
+
+function waitForLayout() {
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
 /**
@@ -60,11 +85,9 @@ function initializePerformanceCache() {
  * Configuration et démarrage de Three.js optimisé
  */
 function startDrawing() {
-    canvas = document.getElementById('drawingCanvas');
-    
-    if (!canvas) {
-        console.log("Canvas 'drawingCanvas' non trouvé, initialisation du dessin ignorée.");
-        return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+        throw new Error("La zone de dessin n'a pas de dimensions valides.");
     }
     
     console.log("Canvas trouvé, initialisation de Three.js...");
@@ -95,9 +118,8 @@ function startDrawing() {
         powerPreference: "high-performance", // Utilise le GPU dédié si disponible
         preserveDrawingBuffer: false // Optimisation mémoire
     });
-    renderer.setSize(lastCanvasSize.width * lastCanvasSize.pixelRatio, 
-                     lastCanvasSize.height * lastCanvasSize.pixelRatio, false);
-    renderer.setPixelRatio(1); // Géré manuellement pour éviter les problèmes
+    renderer.setPixelRatio(lastCanvasSize.pixelRatio);
+    renderer.setSize(lastCanvasSize.width, lastCanvasSize.height, false);
     
     // Outils pour la détection de clics optimisés
     raycaster = new THREE.Raycaster();
@@ -109,7 +131,10 @@ function startDrawing() {
     canvas.addEventListener('mousedown', onMouseDown, { passive: true });
     canvas.addEventListener('mousemove', onMouseMove, { passive: true });
     canvas.addEventListener('mouseup', onMouseUp, { passive: true });
-    window.addEventListener('resize', throttle(onWindowResize, 100), { passive: true }); // Throttle pour les performances
+    resizeHandler = throttle(onWindowResize, 100);
+    window.addEventListener('resize', resizeHandler, { passive: true });
+    resizeObserver = new ResizeObserver(() => onWindowResize());
+    resizeObserver.observe(canvas.parentElement || canvas);
     canvas.addEventListener('wheel', onMouseWheel, { passive: false });
     
     console.log("Three.js initialisé avec succès!");
@@ -139,7 +164,7 @@ function throttle(func, delay) {
  */
 function updateCanvasSize() {
     const rect = canvas.getBoundingClientRect();
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     
     lastCanvasSize = {
         width: rect.width,
@@ -147,11 +172,6 @@ function updateCanvasSize() {
         pixelRatio: pixelRatio
     };
     
-    // Configuration optimisée du canvas
-    canvas.width = lastCanvasSize.width * pixelRatio;
-    canvas.height = lastCanvasSize.height * pixelRatio;
-    canvas.style.width = lastCanvasSize.width + 'px';
-    canvas.style.height = lastCanvasSize.height + 'px';
 }
 
 /**
@@ -327,12 +347,19 @@ function onMouseUp(event) {
  * Gestionnaire optimisé de redimensionnement de la fenêtre
  */
 function onWindowResize() {
+    if (!canvas?.isConnected || !renderer || !camera) {
+        return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+        return;
+    }
     // Mise à jour de la taille du canvas
     updateCanvasSize();
     
     // Mise à jour du renderer
-    renderer.setSize(lastCanvasSize.width * lastCanvasSize.pixelRatio, 
-                     lastCanvasSize.height * lastCanvasSize.pixelRatio, false);
+    renderer.setPixelRatio(lastCanvasSize.pixelRatio);
+    renderer.setSize(lastCanvasSize.width, lastCanvasSize.height, false);
     
     // Mise à jour de la caméra
     updateCameraZoom();
@@ -581,7 +608,7 @@ function addPoint(point) {
     const geometry = new THREE.CircleGeometry(5, 12); // Réduit le nombre de segments pour les performances
     const material = new THREE.MeshBasicMaterial({ color: 0xff0000 });
     const circle = new THREE.Mesh(geometry, material);
-    circle.position.set(point.x, point.y, 0);
+    circle.position.set(point.x, point.y, 0.2);
     scene.add(circle);
     pointMeshes.push(circle);
     
@@ -757,8 +784,52 @@ function createOptimizedArc(group, startAngle, angleBetween, isClockwise) {
  * Fonction d'animation principale (boucle de rendu)
  */
 function animate() {
-    requestAnimationFrame(animate);
-    renderer.render(scene, camera);
+    animationFrameId = requestAnimationFrame(animate);
+    if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+    }
+}
+
+export function disposeDrawing() {
+    initializationId += 1;
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+    }
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    if (resizeHandler) {
+        window.removeEventListener('resize', resizeHandler);
+        resizeHandler = null;
+    }
+    if (canvas) {
+        canvas.removeEventListener('dblclick', onDoubleClick);
+        canvas.removeEventListener('mousedown', onMouseDown);
+        canvas.removeEventListener('mousemove', onMouseMove);
+        canvas.removeEventListener('mouseup', onMouseUp);
+        canvas.removeEventListener('wheel', onMouseWheel);
+    }
+    if (scene) {
+        scene.traverse(object => {
+            object.geometry?.dispose();
+            if (Array.isArray(object.material)) {
+                object.material.forEach(material => {
+                    material.map?.dispose();
+                    material.dispose();
+                });
+            } else {
+                object.material?.map?.dispose();
+                object.material?.dispose();
+            }
+        });
+    }
+    renderer?.dispose();
+    renderer = null;
+    scene = null;
+    camera = null;
+    raycaster = null;
+    mouse = null;
+    canvas = null;
 }
 
 // Fonctions exportées pour les boutons
@@ -840,6 +911,7 @@ function onMouseWheel(event) {
  * Mise à jour du zoom de la caméra
  */
 function updateCameraZoom() {
+    if (!canvas || !camera) return;
     const rect = canvas.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;

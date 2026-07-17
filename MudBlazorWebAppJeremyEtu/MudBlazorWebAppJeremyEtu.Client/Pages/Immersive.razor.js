@@ -34,6 +34,7 @@ const COLOR_SHOP = [
     { color: '#ef4444', name: 'Rouge neon', price: 12 }
 ];
 const DEFAULT_CUBE_COLOR = COLOR_SHOP[0].color;
+const SETTINGS_STORAGE_KEY = 'immersive-settings-v1';
 
 function getViewportProfile() {
     const width = window.innerWidth || 0;
@@ -80,8 +81,10 @@ const state = {
     animationFrameId: 0,
     resizeHandler: null,
     pointerHandler: null,
+    pointerReleaseHandler: null,
     keyDownHandler: null,
     keyUpHandler: null,
+    fullscreenHandler: null,
     player: null,
     playerBody: null,
     playerCore: null,
@@ -126,7 +129,9 @@ const state = {
         solid: true
     },
     input: {
-        pressed: false,
+        keyboardPressed: false,
+        pointerPressed: false,
+        activePointerId: null,
         jumpConsumed: false
     },
     physics: {
@@ -140,6 +145,7 @@ const state = {
         speed: WORLD.runSpeed,
         alive: true,
         usedRings: new Set(),
+        usedPads: new Set(),
         collectedCoins: new Set(),
         portalTouches: new Map()
     },
@@ -154,12 +160,23 @@ const state = {
     audio: {
         context: null,
         master: null,
+        compressor: null,
+        musicGain: null,
+        sfxGain: null,
         enabled: true,
-        volume: 0.18,
+        musicVolume: 0.62,
+        sfxVolume: 0.82,
         musicTimer: 0,
+        nextBeatTime: 0,
+        routingBus: 'sfx',
         beat: 0,
         currentLevelId: null
     },
+    settings: {
+        quality: 'balanced',
+        reducedEffects: false
+    },
+    lifecycleVersion: 0,
     economy: {
         bigCoinsByLevel: {},
         ownedColors: new Set([DEFAULT_CUBE_COLOR]),
@@ -169,18 +186,27 @@ const state = {
 
 export async function initializeImmersiveGame(dotNetRef) {
     await disposeImmersiveGame();
+    const lifecycleVersion = state.lifecycleVersion;
     state.dotNet = dotNetRef;
     state.container = document.getElementById('threejs-container');
     if (!state.container) {
-        return;
+        return getSettingsSnapshot();
     }
 
+    restoreGameSettings();
     initializeScene();
     registerEvents();
     await restoreSession();
     await refreshGameData();
+    if (lifecycleVersion !== state.lifecycleVersion) {
+        return getSettingsSnapshot();
+    }
     await initializeRealtime();
+    if (lifecycleVersion !== state.lifecycleVersion) {
+        return getSettingsSnapshot();
+    }
     animate();
+    return getSettingsSnapshot();
 }
 
 function initializeScene() {
@@ -202,13 +228,13 @@ function initializeScene() {
     state.camera.position.set(6, WORLD.cameraHeight, WORLD.cameraDistance);
     state.camera.lookAt(6, 1, 0);
 
-    state.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    state.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    state.renderer = new THREE.WebGLRenderer({ antialias: state.settings.quality !== 'performance', alpha: true, powerPreference: 'high-performance' });
+    applyRendererQuality();
     state.renderer.setSize(width, height);
     state.renderer.outputColorSpace = THREE.SRGBColorSpace;
     state.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     state.renderer.toneMappingExposure = 1.12;
-    state.renderer.shadowMap.enabled = true;
+    state.renderer.shadowMap.enabled = state.settings.quality !== 'performance';
     state.renderer.shadowMap.type = THREE.PCFShadowMap;
     state.container.innerHTML = '';
     state.container.appendChild(state.renderer.domElement);
@@ -234,12 +260,13 @@ function initializeScene() {
 
 async function initializeRealtime() {
     state.realtime.color = pickPlayerColor();
-    state.realtime.connection = new signalR.HubConnectionBuilder()
+    const connection = new signalR.HubConnectionBuilder()
         .withUrl(HUB_URL)
         .withAutomaticReconnect()
         .build();
+    state.realtime.connection = connection;
 
-    state.realtime.connection.on('ReceivePlayers', players => {
+    connection.on('ReceivePlayers', players => {
         clearRemotePlayers();
         if (Array.isArray(players)) {
             for (const player of players) {
@@ -247,16 +274,20 @@ async function initializeRealtime() {
             }
         }
     });
-    state.realtime.connection.on('ReceivePlayerJoined', player => upsertRemotePlayer(player));
-    state.realtime.connection.on('ReceivePlayerUpdated', player => upsertRemotePlayer(player));
-    state.realtime.connection.on('ReceivePlayerLeft', connectionId => removeRemotePlayer(connectionId));
-    state.realtime.connection.on('ReceiveLevelPresence', presence => updateLevelPresence(presence));
-    state.realtime.connection.onreconnected(() => joinRealtimeLevel(true));
-    state.realtime.connection.onclose(() => clearRemotePlayers());
+    connection.on('ReceivePlayerJoined', player => upsertRemotePlayer(player));
+    connection.on('ReceivePlayerUpdated', player => upsertRemotePlayer(player));
+    connection.on('ReceivePlayerLeft', connectionId => removeRemotePlayer(connectionId));
+    connection.on('ReceiveLevelPresence', presence => updateLevelPresence(presence));
+    connection.onreconnected(() => joinRealtimeLevel(true));
+    connection.onclose(() => clearRemotePlayers());
 
     try {
-        await state.realtime.connection.start();
-        await state.realtime.connection.invoke('RequestLevelPresence');
+        await connection.start();
+        if (state.realtime.connection !== connection) {
+            await connection.stop();
+            return;
+        }
+        await connection.invoke('RequestLevelPresence');
         await joinRealtimeLevel(true);
     } catch {
         state.message = 'Multijoueur indisponible';
@@ -311,7 +342,7 @@ function broadcastLocalPresence(force = false) {
     });
 }
 
-async function stopRealtime() {
+function stopRealtime() {
     clearRemotePlayers();
     const connection = state.realtime.connection;
     state.realtime.connection = null;
@@ -319,15 +350,12 @@ async function stopRealtime() {
         return;
     }
 
-    try {
-        await connection.stop();
-    } catch {
-    }
+    connection.stop().catch(() => {});
 }
 
 function createBackground() {
     const starGeometry = new THREE.BufferGeometry();
-    const count = 1200;
+    const count = state.settings.quality === 'high' ? 1500 : state.settings.quality === 'performance' ? 420 : 900;
     const positions = new Float32Array(count * 3);
     for (let index = 0; index < count; index += 1) {
         positions[index * 3] = THREE.MathUtils.randFloat(-40, 220);
@@ -387,10 +415,14 @@ function upsertRemotePlayer(player) {
         state.scene?.add(remote.group);
     }
 
+    const previousColor = remote.presence?.color;
     remote.presence = player;
     remote.target.set(Number(player.x) || 0, Number(player.y) || 0, 0);
     remote.rotation = Number(player.rotation) || 0;
     remote.group.visible = player.isAlive !== false && player.mode !== 'editor';
+    if (previousColor !== player.color) {
+        updateRemoteAppearance(remote, player.color);
+    }
     updateRemoteLabel(remote, player.playerName || 'Invite');
 }
 
@@ -411,12 +443,23 @@ function createRemotePlayer(player) {
     group.position.set(Number(player.x) || 0, Number(player.y) || 0, -0.2);
     return {
         group,
+        body,
         label,
         labelText: trimLabel(player.playerName || 'Invite'),
         presence: player,
         target: group.position.clone(),
         rotation: Number(player.rotation) || 0
     };
+}
+
+function updateRemoteAppearance(remote, colorValue) {
+    const color = new THREE.Color(colorValue || '#22d3ee');
+    remote.body?.material?.color?.copy(color);
+    remote.body?.material?.emissive?.copy(color);
+    remote.group.remove(remote.label);
+    disposeMesh(remote.label);
+    remote.label = createPlayerLabel(remote.labelText, color);
+    remote.group.add(remote.label);
 }
 
 function createPlayerLabel(name, color) {
@@ -618,9 +661,7 @@ function ensureAudio() {
         if (state.audio.context.state === 'suspended') {
             state.audio.context.resume();
         }
-        if (state.audio.master) {
-            state.audio.master.gain.value = state.audio.volume;
-        }
+        applyAudioMix();
         return state.audio.context;
     }
 
@@ -631,11 +672,39 @@ function ensureAudio() {
 
     const context = new AudioContext();
     const master = context.createGain();
-    master.gain.value = state.audio.volume;
-    master.connect(context.destination);
+    const compressor = context.createDynamicsCompressor();
+    const musicGain = context.createGain();
+    const sfxGain = context.createGain();
+    master.gain.value = 0.82;
+    compressor.threshold.value = -14;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 5;
+    compressor.attack.value = 0.006;
+    compressor.release.value = 0.2;
+    musicGain.connect(master);
+    sfxGain.connect(master);
+    master.connect(compressor);
+    compressor.connect(context.destination);
     state.audio.context = context;
     state.audio.master = master;
+    state.audio.compressor = compressor;
+    state.audio.musicGain = musicGain;
+    state.audio.sfxGain = sfxGain;
+    applyAudioMix();
     return context;
+}
+
+function applyAudioMix() {
+    if (state.audio.musicGain) {
+        state.audio.musicGain.gain.value = state.audio.enabled ? state.audio.musicVolume : 0;
+    }
+    if (state.audio.sfxGain) {
+        state.audio.sfxGain.gain.value = state.audio.enabled ? state.audio.sfxVolume : 0;
+    }
+}
+
+function getAudioDestination() {
+    return state.audio.routingBus === 'music' ? state.audio.musicGain : state.audio.sfxGain;
 }
 
 function noteFrequency(root, semitone) {
@@ -644,7 +713,7 @@ function noteFrequency(root, semitone) {
 
 function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0, options = {}) {
     const context = ensureAudio();
-    if (!context || !state.audio.master) {
+    if (!context || !getAudioDestination()) {
         return;
     }
 
@@ -682,7 +751,7 @@ function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when =
     }
 
     oscillator.connect(envelope);
-    output.connect(state.audio.master);
+    output.connect(getAudioDestination());
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
 }
@@ -730,7 +799,7 @@ function playSidechainChord(root, chord, transpose, start, step, groove, wavefor
 
 function playNoise(duration = 0.08, gain = 0.05, when = 0, filterType = 'highpass', frequency = 900) {
     const context = ensureAudio();
-    if (!context || !state.audio.master) {
+    if (!context || !getAudioDestination()) {
         return;
     }
 
@@ -751,14 +820,14 @@ function playNoise(duration = 0.08, gain = 0.05, when = 0, filterType = 'highpas
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(state.audio.master);
+    envelope.connect(getAudioDestination());
     source.start(start);
     source.stop(start + duration);
 }
 
 function playPercussion(kind, when = 0) {
     const context = ensureAudio();
-    if (!context || !state.audio.master) {
+    if (!context || !getAudioDestination()) {
         return;
     }
 
@@ -772,7 +841,7 @@ function playPercussion(kind, when = 0) {
         envelope.gain.setValueAtTime(0.09, start);
         envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
         oscillator.connect(envelope);
-        envelope.connect(state.audio.master);
+        envelope.connect(getAudioDestination());
         oscillator.start(start);
         oscillator.stop(start + 0.16);
         return;
@@ -787,7 +856,7 @@ function playPercussion(kind, when = 0) {
         envelope.gain.setValueAtTime(0.12, start);
         envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
         oscillator.connect(envelope);
-        envelope.connect(state.audio.master);
+        envelope.connect(getAudioDestination());
         oscillator.start(start);
         oscillator.stop(start + 0.24);
         playNoise(0.025, 0.018, start, 'lowpass', 180);
@@ -821,6 +890,7 @@ function playPercussion(kind, when = 0) {
 }
 
 function playSound(kind) {
+    state.audio.routingBus = 'sfx';
     const profile = getAudioProfile();
     const root = profile.bass;
     switch (kind) {
@@ -873,6 +943,7 @@ function stopMusic() {
 }
 
 function scheduleMusicBeat() {
+    state.audio.routingBus = 'music';
     const context = ensureAudio();
     if (!context) {
         return;
@@ -881,7 +952,7 @@ function scheduleMusicBeat() {
     const profile = getAudioProfile();
     const beat = state.audio.beat;
     const beatDuration = 60 / profile.tempo;
-    const start = context.currentTime + 0.015;
+    const start = Math.max(context.currentTime + 0.04, state.audio.nextBeatTime || 0);
     const step = beatDuration / 4;
     const barBeat = beat % 16;
     const phrase = Math.floor(beat / 16) % 4;
@@ -896,6 +967,7 @@ function scheduleMusicBeat() {
     scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, step);
 
     state.audio.beat += 1;
+    state.audio.nextBeatTime = start + beatDuration;
 }
 
 function getGrooveSettings(beat) {
@@ -1056,6 +1128,7 @@ function scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, 
 }
 
 function startMusicForLevel(force = false) {
+    state.audio.routingBus = 'music';
     const context = ensureAudio();
     if (!context || !state.currentLevelId) {
         return;
@@ -1070,12 +1143,15 @@ function startMusicForLevel(force = false) {
     stopMusic();
     state.audio.currentLevelId = state.currentLevelId;
     state.audio.beat = 0;
+    state.audio.nextBeatTime = context.currentTime + 0.06;
     scheduleMusicBeat();
     state.audio.musicTimer = window.setInterval(() => {
         if (!state.paused && state.runStarted && state.physics.alive && !state.levelCompleted) {
-            scheduleMusicBeat();
+            while (state.audio.nextBeatTime < context.currentTime + 0.18) {
+                scheduleMusicBeat();
+            }
         }
-    }, beatMs);
+    }, Math.min(50, Math.max(25, beatMs / 8)));
 }
 
 function pickPlayerColor() {
@@ -1137,12 +1213,31 @@ function getOnlinePlayers() {
 function registerEvents() {
     state.resizeHandler = () => handleResize();
     state.pointerHandler = event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) {
+            return;
+        }
+
         event.preventDefault();
+        state.input.pointerPressed = true;
+        state.input.activePointerId = event.pointerId;
         performPrimaryAction();
     };
+    state.pointerReleaseHandler = event => {
+        if (state.input.activePointerId !== null && event.pointerId !== state.input.activePointerId) {
+            return;
+        }
+
+        state.input.pointerPressed = false;
+        state.input.activePointerId = null;
+        state.input.jumpConsumed = false;
+    };
     state.keyDownHandler = event => {
+        if (isEditableTarget(event.target)) {
+            return;
+        }
+
         if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-            state.input.pressed = true;
+            state.input.keyboardPressed = true;
             if (!event.repeat) {
                 performPrimaryAction();
             }
@@ -1159,17 +1254,31 @@ function registerEvents() {
         }
     };
     state.keyUpHandler = event => {
+        if (isEditableTarget(event.target)) {
+            return;
+        }
+
         if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-            state.input.pressed = false;
+            state.input.keyboardPressed = false;
             state.input.jumpConsumed = false;
             event.preventDefault();
         }
+    };
+    state.fullscreenHandler = () => {
+        state.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement));
     };
 
     window.addEventListener('resize', state.resizeHandler);
     window.addEventListener('keydown', state.keyDownHandler);
     window.addEventListener('keyup', state.keyUpHandler);
+    window.addEventListener('pointerup', state.pointerReleaseHandler);
+    window.addEventListener('pointercancel', state.pointerReleaseHandler);
+    document.addEventListener('fullscreenchange', state.fullscreenHandler);
     state.container.addEventListener('pointerdown', state.pointerHandler, { passive: false });
+}
+
+function isEditableTarget(target) {
+    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
 }
 
 async function restoreSession() {
@@ -1199,6 +1308,65 @@ function restoreEconomy() {
         applyPlayerColor(DEFAULT_CUBE_COLOR);
     }
     updateTotalBigCoins();
+}
+
+function restoreGameSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+        state.audio.enabled = saved.soundEnabled !== false;
+        state.audio.musicVolume = clampUnit(saved.musicVolume, 0.62);
+        state.audio.sfxVolume = clampUnit(saved.sfxVolume, 0.82);
+        state.settings.quality = ['performance', 'balanced', 'high'].includes(saved.quality) ? saved.quality : 'balanced';
+        state.settings.reducedEffects = saved.reducedEffects === true;
+    } catch {
+        state.audio.enabled = true;
+        state.audio.musicVolume = 0.62;
+        state.audio.sfxVolume = 0.82;
+        state.settings.quality = 'balanced';
+        state.settings.reducedEffects = false;
+    }
+}
+
+function saveGameSettings() {
+    try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+            soundEnabled: state.audio.enabled,
+            musicVolume: state.audio.musicVolume,
+            sfxVolume: state.audio.sfxVolume,
+            quality: state.settings.quality,
+            reducedEffects: state.settings.reducedEffects
+        }));
+    } catch {
+    }
+}
+
+function getSettingsSnapshot() {
+    return {
+        soundEnabled: state.audio.enabled,
+        musicVolume: Math.round(state.audio.musicVolume * 100),
+        sfxVolume: Math.round(state.audio.sfxVolume * 100),
+        quality: state.settings.quality,
+        reducedEffects: state.settings.reducedEffects,
+        isFullscreen: Boolean(document.fullscreenElement)
+    };
+}
+
+export function getGameSettings() {
+    return getSettingsSnapshot();
+}
+
+function clampUnit(value, fallback = 0) {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : fallback;
+}
+
+function applyRendererQuality() {
+    if (!state.renderer) {
+        return;
+    }
+    const ratioCap = state.settings.quality === 'high' ? 2 : state.settings.quality === 'performance' ? 1 : 1.5;
+    state.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
+    state.renderer.shadowMap.enabled = state.settings.quality !== 'performance';
 }
 
 function saveEconomy() {
@@ -1282,9 +1450,12 @@ export async function loadLevel(levelId, resetAttempts = true) {
 
     state.currentLevel = await response.json();
     state.currentLevelId = state.currentLevel.metadata.id;
+    if (resetAttempts) {
+        state.attempts = 0;
+    }
     rebuildLevel();
     await loadLeaderboard();
-    resetRun(resetAttempts, false);
+    resetRun(false, false);
     await joinRealtimeLevel(true);
     state.message = `${state.currentLevel.metadata.name} charge.`;
     await sendState();
@@ -1344,7 +1515,7 @@ function getLevelPlayLength() {
 
 function getLevelTargetDurationSeconds() {
     const difficulty = Math.max(1, Math.min(10, Number(state.currentLevel?.metadata?.difficulty) || 1));
-    return Math.max(LEVEL_DURATION.minSeconds, Math.min(LEVEL_DURATION.maxSeconds, 28 + difficulty * 6));
+    return Math.max(LEVEL_DURATION.minSeconds, Math.min(60, 27 + difficulty * 3.3));
 }
 
 function addDurationExtensionGround() {
@@ -1412,10 +1583,12 @@ function addDurationExtensionGameplay() {
     const pits = getGeneratedPits(levelLength);
     let sequence = 0;
 
+    let lastPattern = -1;
     for (let x = startX; x < endX; x += spacing) {
         const challengeEnd = Math.min(endX, x + spacing);
         if (!overlapsPit(x, challengeEnd, pits)) {
-            addGeneratedChallenge(sequence, x, challengeEnd, difficulty, profile, seed);
+            const isBreather = sequence > 0 && sequence % (difficulty >= 7 ? 4 : 3) === 0;
+            lastPattern = addGeneratedChallenge(sequence, x, challengeEnd, difficulty, profile, seed, lastPattern, isBreather);
         }
         sequence += 1;
     }
@@ -1472,13 +1645,19 @@ function addGeneratedPitChallenge(index, pit, difficulty, profile) {
     }
 }
 
-function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed) {
+function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed, lastPattern = -1, isBreather = false) {
     const width = Math.max(7, endX - startX);
-    let pattern = (sequence + seed + difficulty) % 6;
+    let pattern = Math.abs((seed * 31 + sequence * 17 + difficulty * 13) % 6);
     if (difficulty <= 2) {
         pattern = [0, 1, 4, 5][(sequence + seed) % 4];
     } else if (difficulty <= 3) {
         pattern = [0, 1, 2, 4, 5][(sequence + seed) % 5];
+    }
+    if (pattern === lastPattern) {
+        pattern = (pattern + 1 + (seed % 3)) % 6;
+    }
+    if (isBreather) {
+        pattern = 5;
     }
     const accent = sequence % 2 === 0 ? profile.accent : profile.secondary;
     const hazard = difficulty >= 7 ? '#fb7185' : '#ef4444';
@@ -1495,7 +1674,7 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
             addGeneratedLevelObject({ id: `${baseId}-spike-b`, type: 'Spike', x: startX + 4.2, y: 1, width: 1.2, height: 1.2, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
         }
         addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + width * 0.55, y: 3.4, width: 0.8, height: 0.8, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return;
+        return pattern;
     }
 
     if (pattern === 1) {
@@ -1505,7 +1684,7 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
         addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - spikeOffset, y: 1, width: difficulty <= 3 ? 1.08 : 1.3, height: difficulty <= 3 ? 1.08 : 1.3, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
         addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + 3.4, y: 4.7, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
         addGeneratedLevelObject({ id: `${baseId}-coin-b`, type: 'Coin', x: startX + 5.1, y: 4.7, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return;
+        return pattern;
     }
 
     if (pattern === 2) {
@@ -1513,7 +1692,7 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
         addGeneratedLevelObject({ id: `${baseId}-ring`, type: 'Ring', x: startX + Math.min(6, width * 0.48), y: 3.7, width: 1.25, height: 1.25, rotation: 0, color: '#fde047', solid: false, payload: '{"boost":18}', zIndex: 3 });
         addGeneratedLevelObject({ id: `${baseId}-landing`, type: 'Block', x: startX + width - 6.2, y: 2.55, width: difficulty <= 3 ? 5.6 : 4.4, height: 0.75, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
         addGeneratedLevelObject({ id: `${baseId}-coin`, type: 'Coin', x: startX + width - 3.2, y: 4.1, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return;
+        return pattern;
     }
 
     if (pattern === 3) {
@@ -1521,9 +1700,9 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
         addGeneratedLevelObject({ id: `${baseId}-platform-b`, type: 'Block', x: startX + width - 5, y: 3.45, width: 3.6, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
         addGeneratedLevelObject({ id: `${baseId}-spike-a`, type: 'Spike', x: startX + 7.1, y: 1, width: 1.15, height: 1.15, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
         if (difficulty >= 6) {
-            addGeneratedLevelObject({ id: `${baseId}-saw`, type: 'Saw', x: startX + width * 0.55, y: 3.15, width: 1.2, height: 1.2, rotation: 0, color: '#e5e7eb', solid: true, payload: '', zIndex: 3 });
+            addGeneratedLevelObject({ id: `${baseId}-saw`, type: 'Saw', x: startX + width - 2.5, y: 4.35, width: 1.2, height: 1.2, rotation: 0, color: '#e5e7eb', solid: true, payload: '', zIndex: 3 });
         }
-        return;
+        return pattern;
     }
 
     if (pattern === 5) {
@@ -1534,15 +1713,16 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
         if (difficulty >= 6) {
             addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - 3.5, y: 1, width: 1.15, height: 1.15, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
         }
-        return;
+        return pattern;
     }
 
     addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + 2.5, y: 3.2, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
     addGeneratedLevelObject({ id: `${baseId}-coin-b`, type: 'Coin', x: startX + 4.2, y: 3.9, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
     addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - (difficulty <= 6 ? 6.2 : 4.8), y: 1, width: 1.35, height: 1.35, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
     if (difficulty >= 8) {
-        addGeneratedLevelObject({ id: `${baseId}-spike-b`, type: 'Spike', x: startX + width - 5.2, y: 1, width: 1.2, height: 1.2, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
+        addGeneratedLevelObject({ id: `${baseId}-spike-b`, type: 'Spike', x: startX + width - 3.25, y: 1, width: 1.2, height: 1.2, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
     }
+    return pattern;
 }
 
 function addGeneratedLevelObject(object) {
@@ -1563,7 +1743,7 @@ function addBigCoinsForLevel() {
     const collected = getCollectedBigCoinSet(state.currentLevelId);
 
     [0.28, 0.58, 0.84].forEach((ratio, index) => {
-        const offset = ((seed >> (index * 4)) % 9 - 4) * 0.75;
+        const offset = (((seed >>> (index * 4)) % 9) - 4) * 0.75;
         const object = {
             id: `big-coin-${index + 1}`,
             type: 'Coin',
@@ -1645,8 +1825,9 @@ function addThemeScenery() {
     const accentLine = createLineMesh(-8, levelLength + 12, 0.08, new THREE.Color(profile.accent), 0.42, -3.2);
     group.add(accentLine);
 
-    for (let index = 0; index < 12; index += 1) {
-        const x = 4 + index * (levelLength / 11);
+    const sceneryCount = state.settings.quality === 'high' ? 16 : state.settings.quality === 'performance' ? 7 : 12;
+    for (let index = 0; index < sceneryCount; index += 1) {
+        const x = 4 + index * (levelLength / Math.max(1, sceneryCount - 1));
         group.add(createSceneryElement(profile, x, index));
     }
 
@@ -1958,12 +2139,25 @@ function buildDecorationMesh(object, color, profile) {
 }
 
 function computeBounds(object) {
-    return {
+    const bounds = {
         left: object.x,
         right: object.x + object.width,
         bottom: object.y,
         top: object.y + object.height
     };
+    if (object.type === 'Spike') {
+        const inset = object.width * 0.18;
+        bounds.left += inset;
+        bounds.right -= inset;
+        bounds.top -= object.height * 0.08;
+    } else if (object.type === 'Saw') {
+        const inset = object.width * 0.1;
+        bounds.left += inset;
+        bounds.right -= inset;
+        bounds.bottom += inset;
+        bounds.top -= inset;
+    }
+    return bounds;
 }
 
 function resetRun(resetAttempts = true, startImmediately = false) {
@@ -1985,6 +2179,7 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     state.physics.speed = WORLD.runSpeed;
     state.physics.alive = true;
     state.physics.usedRings = new Set();
+    state.physics.usedPads = new Set();
     state.physics.collectedCoins = new Set();
     state.physics.portalTouches = new Map();
     state.input.jumpConsumed = false;
@@ -1995,11 +2190,12 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     state.realtime.lastBroadcastAt = 0;
     if (state.player) {
         state.player.rotation.set(0, 0, 0);
+        state.player.scale.set(1, 1, 1);
     }
 
     for (const object of state.levelObjects) {
         if (object.data.type === 'Coin') {
-            object.mesh.visible = true;
+            object.mesh.visible = !isBigCoin(object.data) || !getCollectedBigCoinSet(state.currentLevelId).has(getBigCoinIndex(object.data));
         }
     }
 
@@ -2110,7 +2306,7 @@ function applyCollisions(previousBottom, previousTop) {
 }
 
 function triggerHeldJumpIfReady() {
-    if (state.input.pressed && state.runStarted && state.physics.alive) {
+    if ((state.input.keyboardPressed || state.input.pointerPressed) && state.runStarted && state.physics.alive) {
         performJump();
     }
 }
@@ -2124,8 +2320,13 @@ function applyTriggers(previousX) {
         }
 
         if (data.type === 'Pad') {
+            if (state.physics.usedPads.has(data.id)) {
+                continue;
+            }
+
             const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 3);
             state.physics.velocityY = boost * state.physics.gravityDirection;
+            state.physics.usedPads.add(data.id);
             playSound('pad');
             spawnPulse(mesh.position, data.color || '#22c55e');
         } else if (data.type === 'Ring') {
@@ -2396,7 +2597,8 @@ function syncPlayerTransform(delta = 0.016) {
     state.player.rotation.x = 0;
     state.player.rotation.y = 0;
     state.player.rotation.z = state.playerRotationZ;
-    state.player.scale.y = state.physics.gravityDirection === 1 ? 1 : -1;
+    const sizeScale = state.physics.width / WORLD.playerSize;
+    state.player.scale.set(sizeScale, sizeScale * state.physics.gravityDirection, sizeScale);
 }
 
 function getPlayerBounds() {
@@ -2413,6 +2615,9 @@ function intersects(left, right) {
 }
 
 function spawnPulse(position, color) {
+    if (state.settings.reducedEffects || state.particles.length >= getParticleLimit()) {
+        return;
+    }
     const geometry = new THREE.RingGeometry(0.5, 0.62, 32);
     const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geometry, material);
@@ -2422,7 +2627,11 @@ function spawnPulse(position, color) {
 }
 
 function spawnBurst(position, color) {
-    for (let index = 0; index < 12; index += 1) {
+    if (state.settings.reducedEffects) {
+        return;
+    }
+    const count = state.settings.quality === 'high' ? 16 : state.settings.quality === 'performance' ? 6 : 10;
+    for (let index = 0; index < count; index += 1) {
         const geometry = new THREE.BoxGeometry(0.18, 0.18, 0.18);
         const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
         const mesh = new THREE.Mesh(geometry, material);
@@ -2437,17 +2646,22 @@ function spawnFinishCelebration() {
     const levelLength = getLevelPlayLength();
     const basePosition = new THREE.Vector3(levelLength + 1.1, 2.7, 0);
     const colors = ['#22d3ee', '#facc15', '#fb7185', '#a3e635', '#c084fc', '#ffffff'];
-    for (let index = 0; index < 36; index += 1) {
+    const count = state.settings.reducedEffects ? 10 : state.settings.quality === 'high' ? 44 : state.settings.quality === 'performance' ? 16 : 30;
+    for (let index = 0; index < count; index += 1) {
         const geometry = new THREE.BoxGeometry(0.16, 0.16, 0.16);
         const material = new THREE.MeshBasicMaterial({ color: colors[index % colors.length], transparent: true, opacity: 0.95 });
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.copy(basePosition);
         state.scene.add(mesh);
-        const angle = (index / 36) * Math.PI * 2;
+        const angle = (index / count) * Math.PI * 2;
         const speed = THREE.MathUtils.randFloat(2.5, 6.5);
         const direction = new THREE.Vector3(Math.cos(angle) * speed, Math.sin(angle) * speed + 1.2, 0);
         state.particles.push({ mesh, life: 1.3, maxLife: 1.3, velocity: direction });
     }
+}
+
+function getParticleLimit() {
+    return state.settings.quality === 'high' ? 180 : state.settings.quality === 'performance' ? 45 : 100;
 }
 
 export function performPrimaryAction() {
@@ -2465,6 +2679,7 @@ export function performPrimaryAction() {
         playSound('start');
         state.runStarted = true;
         state.message = 'C est parti';
+        state.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
     }
 
     performJump();
@@ -2712,6 +2927,8 @@ function getShopItem(color) {
 
 export function setSoundEnabled(enabled) {
     state.audio.enabled = enabled === true;
+    applyAudioMix();
+    saveGameSettings();
     if (!state.audio.enabled) {
         stopMusic();
     } else if (state.runStarted && !state.paused && state.physics.alive && !state.levelCompleted) {
@@ -2719,12 +2936,43 @@ export function setSoundEnabled(enabled) {
     }
 }
 
-export function setSoundVolume(volume) {
-    const value = Math.max(0, Math.min(1, Number(volume) || 0));
-    state.audio.volume = value;
-    if (state.audio.master) {
-        state.audio.master.gain.value = value;
+export function setMusicVolume(volume) {
+    state.audio.musicVolume = clampUnit(volume, state.audio.musicVolume);
+    applyAudioMix();
+    saveGameSettings();
+}
+
+export function setSfxVolume(volume) {
+    state.audio.sfxVolume = clampUnit(volume, state.audio.sfxVolume);
+    applyAudioMix();
+    saveGameSettings();
+}
+
+export function setQuality(quality) {
+    state.settings.quality = ['performance', 'balanced', 'high'].includes(quality) ? quality : 'balanced';
+    applyRendererQuality();
+    saveGameSettings();
+    if (state.currentLevel) {
+        rebuildLevel();
+        resetRun(false, false);
     }
+}
+
+export function setReducedEffects(enabled) {
+    state.settings.reducedEffects = enabled === true;
+    saveGameSettings();
+}
+
+export async function toggleFullscreen() {
+    try {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else {
+            await document.documentElement.requestFullscreen();
+        }
+    } catch {
+    }
+    return Boolean(document.fullscreenElement);
 }
 
 function computeLevelLength() {
@@ -2835,7 +3083,9 @@ function disposeMesh(mesh) {
 }
 
 export async function disposeImmersiveGame() {
-    await stopRealtime();
+    state.lifecycleVersion += 1;
+    state.dotNet = null;
+    stopRealtime();
     stopMusic();
 
     if (state.animationFrameId) {
@@ -2846,6 +3096,10 @@ export async function disposeImmersiveGame() {
     if (state.container && state.pointerHandler) {
         state.container.removeEventListener('pointerdown', state.pointerHandler);
     }
+    if (state.pointerReleaseHandler) {
+        window.removeEventListener('pointerup', state.pointerReleaseHandler);
+        window.removeEventListener('pointercancel', state.pointerReleaseHandler);
+    }
     if (state.resizeHandler) {
         window.removeEventListener('resize', state.resizeHandler);
     }
@@ -2854,6 +3108,13 @@ export async function disposeImmersiveGame() {
     }
     if (state.keyUpHandler) {
         window.removeEventListener('keyup', state.keyUpHandler);
+    }
+    state.input.keyboardPressed = false;
+    state.input.pointerPressed = false;
+    state.input.activePointerId = null;
+    if (state.fullscreenHandler) {
+        document.removeEventListener('fullscreenchange', state.fullscreenHandler);
+        state.fullscreenHandler = null;
     }
 
     for (const mesh of state.levelMeshes) {
@@ -2888,6 +3149,18 @@ export async function disposeImmersiveGame() {
         state.renderer.dispose();
         state.renderer.domElement.remove();
         state.renderer = null;
+    }
+
+    if (state.audio.context) {
+        try {
+            await state.audio.context.close();
+        } catch {
+        }
+        state.audio.context = null;
+        state.audio.master = null;
+        state.audio.compressor = null;
+        state.audio.musicGain = null;
+        state.audio.sfxGain = null;
     }
 
     state.scene = null;

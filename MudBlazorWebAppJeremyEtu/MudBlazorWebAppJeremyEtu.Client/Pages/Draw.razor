@@ -4,44 +4,98 @@
 @implements IAsyncDisposable
 
 <div class="draw-page pa-0">
-    <section class="app-surface-card pa-4">
-        <h1 class="mud-typography mud-typography-h3 mud-typography-gutterbottom">Dessin de piece industrielle</h1>
+    <section class="content-page draw-content">
+        <div class="page-kicker">Outil creatif</div>
+        <h1 class="page-heading">Dessin de piece industrielle</h1>
+        <MudText Class="page-intro mb-6">Place tes points, ajuste le cadrage et construis ton esquisse directement dans le navigateur.</MudText>
 
-        <div class="draw-canvas-shell">
-            <canvas id="drawingCanvas" class="draw-canvas"></canvas>
+        <div class="draw-canvas-shell @(_isReady ? "ready" : "loading")">
+            <canvas @ref="_canvas" id="drawingCanvas" class="draw-canvas" aria-label="Zone de dessin technique" aria-busy="@_isInitializing"></canvas>
+            @if (!_isReady)
+            {
+                <div class="draw-loading-panel" role="status">
+                    @if (_initializationError is null)
+                    {
+                        <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                        <strong>Preparation de l'atelier...</strong>
+                        <span>Le moteur 3D termine son chargement.</span>
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" />
+                        <strong>Le moteur de dessin n'a pas demarre.</strong>
+                        <span>@_initializationError</span>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="InitializeDrawingAsync">Reessayer</MudButton>
+                    }
+                </div>
+            }
         </div>
 
         <div class="draw-toolbar mt-4">
-            <button type="button" class="draw-tool-button primary" @onclick="ClearDrawing">Effacer</button>
-            <button type="button" class="draw-tool-button" @onclick="UndoLastPoint">Annuler dernier point</button>
-            <button type="button" class="draw-tool-button" @onclick="ZoomIn">Zoom +</button>
-            <button type="button" class="draw-tool-button" @onclick="ZoomOut">Zoom -</button>
-            <button type="button" class="draw-tool-button subtle" @onclick="ResetZoom">Reset zoom</button>
+            <MudButton Disabled="@(!_isReady)" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="ClearDrawing">Effacer</MudButton>
+            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler le point</MudButton>
+            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" OnClick="ZoomIn">Zoom +</MudButton>
+            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" OnClick="ZoomOut">Zoom -</MudButton>
+            <MudButton Disabled="@(!_isReady)" Variant="Variant.Text" OnClick="ResetZoom">Reinitialiser</MudButton>
         </div>
     </section>
 </div>
 
 @code {
-    // Référence au module JavaScript pour les appels d'interopérabilité
+    private ElementReference _canvas;
     private IJSObjectReference? module;
-    private bool _disposed = false;
+    private bool _disposed;
+    private bool _isInitializing = true;
+    private bool _isReady;
+    private string? _initializationError;
 
     /// <summary>
     /// Initialisation du composant après le premier rendu
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && !_disposed)
+        if (firstRender)
         {
-            try
+            await InitializeDrawingAsync();
+        }
+    }
+
+    private async Task InitializeDrawingAsync()
+    {
+        if (_disposed || _isReady)
+        {
+            return;
+        }
+
+        _isInitializing = true;
+        _initializationError = null;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js?v=20260717-spa-init");
+            if (_disposed)
             {
-                // Import du module JavaScript et initialisation du dessin
-                module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js?v=20260615-draw-console-info");
-                await module.InvokeVoidAsync("initDrawing");
+                return;
             }
-            catch (Exception)
+
+            await module.InvokeVoidAsync("initDrawing", _canvas);
+            if (!_disposed)
             {
-                // Ignore errors if component is disposed or connection lost
+                _isReady = true;
+            }
+        }
+        catch (Exception exception) when (!_disposed)
+        {
+            _initializationError = "Verifie la connexion puis relance l'initialisation.";
+            Console.Error.WriteLine($"Draw initialization failed: {exception.Message}");
+        }
+        finally
+        {
+            _isInitializing = false;
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
             }
         }
     }
@@ -141,16 +195,23 @@
     /// </summary>
     public async ValueTask DisposeAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
-        if (module != null)
+        var moduleToDispose = module;
+        module = null;
+        if (moduleToDispose != null)
         {
             try
             {
-                await module.DisposeAsync();
+                await moduleToDispose.InvokeVoidAsync("disposeDrawing");
+                await moduleToDispose.DisposeAsync();
             }
-            catch (Exception)
+            catch (JSDisconnectedException)
             {
-                // Ignore disposal errors
             }
         }
     }

@@ -1,9 +1,6 @@
 ﻿@inherits LayoutComponentBase
 @inject NavigationManager Navigation
-
-<HeadContent>
-    <link href="Css/App.css" rel="stylesheet" />
-</HeadContent>
+@implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
@@ -12,27 +9,29 @@
 <MudLayout>
     @if (!IsImmersivePage)
     {
-        <MudAppBar Elevation="1" Dense="true">
-            <MudGrid Justify="Justify.SpaceBetween" alignitems="AlignItems.Center">
-                <MudItem xs="6" sm="4">
-                    <MudIconButton Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" title="Ouvrir le menu" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Home" Edge="Edge.Start" OnClick="@NavigateToHome" aria-label="Retourner a l'accueil" title="Accueil" />
-                </MudItem>
-                <MudHidden Breakpoint="Breakpoint.SmAndDown">
-                    <MudItem sm="4" Class="d-flex justify-center">
-                        <MudText Typo="Typo.h5" style="margin-top: 8px">Application</MudText>
-                    </MudItem>
-                </MudHidden>
-                <MudItem xs="6" sm="4" Class="d-flex justify-end">
-                    <MudIconButton Icon="@(DarkLightModeButtonIcon)" Edge="Edge.End" OnClick="@DarkModeToggle" aria-label="Basculer entre le theme clair et sombre" title="Changer de theme" />
-                </MudItem>
-            </MudGrid>
+        <MudAppBar Class="app-header" Elevation="0">
+            <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@_drawerOpen" title="Ouvrir le menu" />
+            <button type="button" class="app-brand" @onclick="NavigateToHome" title="Retourner a l'accueil">
+                <span class="app-brand-mark">JB</span>
+                <span class="app-brand-copy">
+                    <strong>Jeremy Lab</strong>
+                    <small>Creative developer</small>
+                </span>
+            </button>
+            <MudSpacer />
+            <MudButton Class="app-play-button" Href="immersive" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PlayArrow">Jouer</MudButton>
+            <MudIconButton Class="app-header-button" Icon="@(DarkLightModeButtonIcon)" Edge="Edge.End" OnClick="@DarkModeToggle" aria-label="Basculer entre le theme clair et sombre" title="Changer de theme" />
         </MudAppBar>
-        <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" ClipMode="DrawerClipMode.Always" Elevation="2">
+        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" ClipMode="DrawerClipMode.Always" Elevation="0">
+            <div class="drawer-intro">
+                <span class="page-kicker">Navigation</span>
+                <strong>Explorer le lab</strong>
+                <small>Projets, prototypes et experiences interactives.</small>
+            </div>
             <NavMenu />
         </MudDrawer>
     }
-    <MudMainContent Class="@MainContentClass" Style="@MainContentStyle">
+    <MudMainContent Class="@MainContentClass" role="main">
         @Body
     </MudMainContent>
 </MudLayout>
@@ -45,23 +44,34 @@
 
 @code {
     private bool _drawerOpen = false;
-    private bool _isDarkMode = false;
+    private bool _isDarkMode;
     private MudTheme _theme = new MudTheme();
 
-    private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("immersive", StringComparison.OrdinalIgnoreCase);
+    private bool IsImmersivePage => string.Equals(
+        Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0],
+        "immersive",
+        StringComparison.OrdinalIgnoreCase);
 
     private string MainContentClass => IsImmersivePage
         ? "page-content immersive-page"
-        : "page-content pa-3 pa-sm-4 pa-md-6";
-
-    private string? MainContentStyle => IsImmersivePage
-        ? null
-        : "padding-top: 5rem !important;";
+        : "page-content standard-page pa-3 pa-sm-4 pa-md-6";
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        Navigation.LocationChanged += OnLayoutLocationChanged;
         UpdateTheme();
+    }
+
+    private void OnLayoutLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _drawerOpen = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLayoutLocationChanged;
     }
 
     private void DrawerToggle()
@@ -91,27 +101,27 @@
 
     private readonly PaletteLight _lightPalette = new PaletteLight
         {
-            Primary = "#0F172A",
-            Black = "#020617",
+            Primary = "#7C3AED",
+            Black = "#111018",
             White = "#FFFFFF",
-            AppbarText = "#0F172A",
-            AppbarBackground = "#F8FAFC",
-            DrawerBackground = "#FFFFFF",
+            AppbarText = "#17131F",
+            AppbarBackground = "#FFF8F2",
+            DrawerBackground = "#FFF8F2",
             GrayLight = "#94A3B8",
             GrayLighter = "#CBD5E1",
-            TextPrimary = "#0F172A",
-            TextSecondary = "#334155",
-            Background = "#F8FAFC",
+            TextPrimary = "#17131F",
+            TextSecondary = "#5E566B",
+            Background = "#FFF8F2",
             Surface = "#FFFFFF",
-            ActionDefault = "#0F172A",
+            ActionDefault = "#17131F",
             ActionDisabled = "#64748B",
             ActionDisabledBackground = "#E2E8F0",
             Divider = "#CBD5E1",
             LinesDefault = "#CBD5E1",
             TableLines = "#CBD5E1",
             OverlayLight = "#FFFFFF33",
-            Secondary = "#0F766E",
-            Info = "#0369A1",
+            Secondary = "#F43F8C",
+            Info = "#0EA5E9",
             Success = "#166534",
             Warning = "#B45309",
             Error = "#B91C1C",
@@ -119,18 +129,18 @@
 
     private readonly PaletteDark _darkPalette = new PaletteDark
         {
-            Primary = "#0369A1",
-            Black = "#020617",
+            Primary = "#FF4FA3",
+            Black = "#08070C",
             White = "#FFFFFF",
             AppbarText = "#F8FAFC",
-            AppbarBackground = "#0F172A",
-            DrawerBackground = "#111827",
+            AppbarBackground = "#0D0B12",
+            DrawerBackground = "#0D0B12",
             GrayLight = "#94A3B8",
             GrayLighter = "#CBD5E1",
             TextPrimary = "#F8FAFC",
             TextSecondary = "#CBD5E1",
-            Background = "#020617",
-            Surface = "#0F172A",
+            Background = "#08070C",
+            Surface = "#121019",
             ActionDefault = "#F8FAFC",
             ActionDisabled = "#94A3B8",
             ActionDisabledBackground = "#1E293B",
@@ -138,8 +148,8 @@
             LinesDefault = "#334155",
             TableLines = "#475569",
             OverlayLight = "#FFFFFF33",
-            Secondary = "#5EEAD4",
-            Info = "#0EA5E9",
+            Secondary = "#FFB84D",
+            Info = "#8B5CF6",
             Success = "#166534",
             Warning = "#B45309",
             Error = "#B91C1C",

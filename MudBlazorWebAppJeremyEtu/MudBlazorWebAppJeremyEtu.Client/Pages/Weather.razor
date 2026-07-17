@@ -2,10 +2,12 @@
 
 
 
-<PageTitle>Weather</PageTitle>
+<PageTitle>Meteo</PageTitle>
 
-<MudText Typo="Typo.h3" GutterBottom="true">Weather forecast</MudText>
-<MudText Class="mb-8">This component demonstrates fetching data from the server.</MudText>
+<section class="content-page">
+<div class="page-kicker">Donnees en direct</div>
+<h1 class="page-heading">Previsions meteo</h1>
+<MudText Class="page-intro mb-8">Cette page illustre le chargement asynchrone de donnees dans Blazor.</MudText>
 
 @if (forecasts == null)
 {
@@ -13,12 +15,12 @@
 }
 else
 {
-  <MudTable Items="forecasts" Hover="true" SortLabel="Sort By" Elevation="0" AllowUnsorted="false">
+  <MudTable Class="weather-table" Items="forecasts" Hover="true" SortLabel="Trier par" Elevation="0" AllowUnsorted="false">
         <HeaderContent>
             <MudTh><MudTableSortLabel InitialDirection="SortDirection.Ascending" SortBy="new Func<WeatherForecast, object>(x=>x.Date)">Date</MudTableSortLabel></MudTh>
             <MudTh><MudTableSortLabel SortBy="new Func<WeatherForecast, object>(x=>x.TemperatureC)">Temp. (C)</MudTableSortLabel></MudTh>
             <MudTh><MudTableSortLabel SortBy="new Func<WeatherForecast, object>(x=>x.TemperatureF)">Temp. (F)</MudTableSortLabel></MudTh>
-            <MudTh><MudTableSortLabel SortBy="new Func<WeatherForecast, object>(x=>x.Summary!)">Summary</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<WeatherForecast, object>(x=>x.Summary!)">Conditions</MudTableSortLabel></MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Date">@context.Date</MudTd>
@@ -31,6 +33,7 @@ else
         </PagerContent>
     </MudTable>
 }
+</section>
 
 @code {
     private WeatherForecast[]? forecasts;
