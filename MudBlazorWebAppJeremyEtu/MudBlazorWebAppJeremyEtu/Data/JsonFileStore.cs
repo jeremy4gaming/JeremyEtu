@@ -22,7 +22,7 @@ public sealed class JsonFileStore
 
     public JsonFileStore(IWebHostEnvironment environment, IOptions<GameStorageOptions> options)
     {
-        _rootPath = Path.Combine(environment.ContentRootPath, options.Value.RootPath);
+        _rootPath = Path.GetFullPath(Path.Combine(environment.ContentRootPath, options.Value.RootPath));
         Directory.CreateDirectory(_rootPath);
     }
 
@@ -34,7 +34,7 @@ public sealed class JsonFileStore
             return default;
         }
 
-        await using var stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using var stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         return await JsonSerializer.DeserializeAsync<T>(stream, Options, cancellationToken);
     }
 
@@ -43,8 +43,23 @@ public sealed class JsonFileStore
         var fullPath = GetFullPath(relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
 
-        await using var stream = File.Open(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        await JsonSerializer.SerializeAsync(stream, value, Options, cancellationToken);
+        // Publish a complete document atomically: concurrent readers see the old
+        // or the new version, never a partially written JSON file.
+        var temporaryPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = File.Open(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await JsonSerializer.SerializeAsync(stream, value, Options, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
     }
 
     public async Task<IReadOnlyList<T>> ReadFolderAsync<T>(string relativeFolder, CancellationToken cancellationToken = default)
@@ -58,7 +73,7 @@ public sealed class JsonFileStore
         var results = new List<T>();
         foreach (var file in Directory.EnumerateFiles(folderPath, "*.json", SearchOption.TopDirectoryOnly))
         {
-            await using var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+            await using var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             var item = await JsonSerializer.DeserializeAsync<T>(stream, Options, cancellationToken);
             if (item is not null)
             {
@@ -71,7 +86,22 @@ public sealed class JsonFileStore
 
     private string GetFullPath(string relativePath)
     {
-        var safeRelativePath = relativePath.Replace('/', Path.DirectorySeparatorChar);
-        return Path.Combine(_rootPath, safeRelativePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        // Normalize both separators so Windows traversal is rejected on macOS too.
+        var safeRelativePath = relativePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+        if (Path.IsPathRooted(safeRelativePath))
+        {
+            throw new ArgumentException("Storage paths must be relative.", nameof(relativePath));
+        }
+
+        var fullPath = Path.GetFullPath(Path.Combine(_rootPath, safeRelativePath));
+        var resolvedRelativePath = Path.GetRelativePath(_rootPath, fullPath);
+        if (resolvedRelativePath == ".." || resolvedRelativePath.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
+            Path.IsPathRooted(resolvedRelativePath))
+        {
+            throw new ArgumentException("Storage paths must stay inside the configured root.", nameof(relativePath));
+        }
+
+        return fullPath;
     }
 }

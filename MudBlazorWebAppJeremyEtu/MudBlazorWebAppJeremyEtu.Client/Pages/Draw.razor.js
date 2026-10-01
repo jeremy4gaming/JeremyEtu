@@ -1,4 +1,4 @@
-﻿import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js';
+﻿import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
 
 // Variables globales pour Three.js et l'état de l'application
 let scene, camera, renderer, raycaster, mouse;
@@ -28,7 +28,6 @@ let pointMeshes = []; // Stockage des références des objets 3D des points
 // Variables pour conserver les mesures lors du déplacement
 let originalSegments = []; // Segments avec distance, angle absolu et direction
 let preservedAngleAtDraggedPoint = null; // Angle au point déplacé à conserver (si point intermédiaire)
-let preservedAngleAtPrevPoint = null; // Angle au point précédent à conserver
 
 // Variables d'optimisation des performances
 let canvasCache = null; // Cache du canvas pour les textures
@@ -66,7 +65,25 @@ export async function initDrawing(canvasElement) {
 }
 
 function waitForLayout() {
-    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return new Promise(resolve => {
+        let firstFrame = 0;
+        let secondFrame = 0;
+        let settled = false;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            cancelAnimationFrame(firstFrame);
+            cancelAnimationFrame(secondFrame);
+            clearTimeout(timeout);
+            resolve();
+        };
+        // Background tabs suspend animation frames. Still finish initialization
+        // instead of exhausting Blazor's JS interop timeout while the tab is hidden.
+        const timeout = setTimeout(finish, 100);
+        firstFrame = requestAnimationFrame(() => {
+            secondFrame = requestAnimationFrame(finish);
+        });
+    });
 }
 
 /**
@@ -239,7 +256,6 @@ function storeOriginalMeasurements(startIndex) {
     // Réinitialisation rapide des arrays (plus performant que = [])
     originalSegments.length = 0;
     preservedAngleAtDraggedPoint = null;
-    preservedAngleAtPrevPoint = null;
 
     // Calcul optimisé des segments avec réutilisation de vecteurs temporaires
     for (let i = startIndex; i < points.length - 1; i++) {
@@ -287,20 +303,6 @@ function storeOriginalMeasurements(startIndex) {
         preservedAngleAtDraggedPoint = angle;
     }
 
-    // Calcul optimisé de l'angle au point précédent
-    if (startIndex > 1) {
-        const p_prevprev = points[startIndex - 2];
-        const p_prev = points[startIndex - 1];
-        const p_curr = points[startIndex];
-
-        const angleIn = Math.atan2(p_prev.y - p_prevprev.y, p_prev.x - p_prevprev.x);
-        const angleOut = Math.atan2(p_curr.y - p_prev.y, p_curr.x - p_prev.x);
-        
-        let angle = angleOut - angleIn;
-        while (angle > Math.PI) angle -= 2 * Math.PI;
-        while (angle < -Math.PI) angle += 2 * Math.PI;
-        preservedAngleAtPrevPoint = angle;
-    }
 }
 
 /**
@@ -339,7 +341,6 @@ function onMouseUp(event) {
         // Nettoyage des données de sauvegarde
         originalSegments.length = 0;
         preservedAngleAtDraggedPoint = null;
-        preservedAngleAtPrevPoint = null;
     }
 }
 
@@ -728,7 +729,6 @@ function createAngleLabelAtIndexOptimized(point1, point2, point3, index) {
     
     // Calculs optimisés des angles
     const angle1 = Math.atan2(v1NormY, v1NormX);
-    const angle2 = Math.atan2(v2NormY, v2NormX);
     
     const dotProduct = Math.max(-1, Math.min(1, v1NormX * v2NormX + v1NormY * v2NormY));
     let angleBetween = Math.acos(dotProduct);

@@ -1,5 +1,14 @@
 {
+  "type": "module",
+  "scripts": {
+    "lint": "eslint Pages wwwroot/js tests tools --max-warnings 0",
+    "versions:journey": "node tools/journey-versions.mjs",
+    "test:draw": "node --test tests/draw-lifecycle.test.mjs",
+    "test:journey": "node --test tests/journey-core.test.mjs tests/journey-combo.test.mjs tests/journey-music.test.mjs tests/journey-sfx.test.mjs tests/journey-particles.test.mjs tests/journey-levels.test.mjs tests/journey-world.test.mjs tests/journey-settings.test.mjs tests/journey-meta.test.mjs tests/journey-environment.test.mjs tests/journey-features.test.mjs tests/journey-sequence.test.mjs tests/journey-story.test.mjs tests/journey-weather.test.mjs tests/journey-wildlife.test.mjs tests/journey-cosmetics.test.mjs tests/journey-terrain.test.mjs tests/journey-flow.test.mjs tests/journey-storm.test.mjs tests/journey-camera.test.mjs tests/journey-progression.test.mjs tests/journey-ghost.test.mjs tests/journey-imports.test.mjs"
+  },
   "devDependencies": {
-    "eslint": "^9.16.0"
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.16.0",
+    "globals": "^17.13.0"
   }
 }

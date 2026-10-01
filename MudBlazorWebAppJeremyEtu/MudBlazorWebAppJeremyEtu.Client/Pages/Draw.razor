@@ -3,6 +3,8 @@
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
+<PageTitle>Atelier de dessin — Jeremy Lab</PageTitle>
+
 <div class="draw-page pa-0">
     <section class="content-page draw-content">
         <div class="page-kicker">Outil creatif</div>
@@ -73,7 +75,7 @@
 
         try
         {
-            module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js?v=20260717-spa-init");
+            module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Draw.razor.js?v=20261001-layout-safe");
             if (_disposed)
             {
                 return;

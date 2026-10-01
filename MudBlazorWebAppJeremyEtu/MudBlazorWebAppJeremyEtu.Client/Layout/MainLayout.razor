@@ -47,10 +47,7 @@
     private bool _isDarkMode;
     private MudTheme _theme = new MudTheme();
 
-    private bool IsImmersivePage => string.Equals(
-        Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0],
-        "immersive",
-        StringComparison.OrdinalIgnoreCase);
+    private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0] is "immersive" or "journey";
 
     private string MainContentClass => IsImmersivePage
         ? "page-content immersive-page"

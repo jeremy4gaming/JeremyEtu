@@ -15,7 +15,7 @@
                     Developpeur creatif, j'explore Blazor, la 3D et le temps reel pour transformer des idees techniques en experiences memorables.
                 </MudText>
                 <div class="home-actions mt-7">
-                    <MudButton Class="home-primary-action" Href="immersive" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow">Lancer Immersive</MudButton>
+                    <MudButton Class="home-primary-action" Href="journey" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow">Découvrir Horizons</MudButton>
                     <MudButton Href="#experiences" Variant="Variant.Outlined" Color="Color.Inherit" EndIcon="@Icons.Material.Filled.ArrowForward">Voir les projets</MudButton>
                 </div>
             </MudItem>
@@ -41,6 +41,13 @@
     </section>
 
     <MudGrid Spacing="3" Class="home-services">
+        <MudItem xs="12">
+            <MudCard Class="home-feature-card app-surface-card">
+                <div class="feature-visual" style="background:linear-gradient(180deg,#344b7c,#f3ad9d 57%,#ab655e 58%,#694c5e); min-height:190px" aria-hidden="true"><span style="display:block;width:90px;height:90px;border-radius:50%;background:#ffe5b1;position:absolute;left:70%;top:16%;box-shadow:0 0 90px #ffe5b1"></span></div>
+                <MudCardContent><span class="feature-index">NOUVEAU / GLISSE MULTIJOUEUR</span><h3>Horizons</h3><MudText>Une aventure de glisse entre dunes, canyon et oasis. Prenez votre élan, réalisez des figures et partagez le paysage en direct.</MudText></MudCardContent>
+                <MudCardActions><MudButton Href="journey" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Commencer le voyage</MudButton></MudCardActions>
+            </MudCard>
+        </MudItem>
         <MudItem xs="12" md="7">
             <MudCard Class="home-feature-card home-feature-main app-surface-card">
                 <div class="feature-visual feature-visual-immersive" aria-hidden="true">

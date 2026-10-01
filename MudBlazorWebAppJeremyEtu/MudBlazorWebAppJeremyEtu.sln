@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MudBlazorWebAppJeremyEtu", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MudBlazorWebAppJeremyEtu.Client", "MudBlazorWebAppJeremyEtu.Client\MudBlazorWebAppJeremyEtu.Client.csproj", "{0C09E652-C7A9-97B3-1889-BA7FE34F2452}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MudBlazorWebAppJeremyEtu.Tests", "MudBlazorWebAppJeremyEtu.Tests\MudBlazorWebAppJeremyEtu.Tests.csproj", "{CD4F66C8-7819-4BCE-A87C-CDF2D9EC47D8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,6 +22,10 @@ Global
 		{0C09E652-C7A9-97B3-1889-BA7FE34F2452}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0C09E652-C7A9-97B3-1889-BA7FE34F2452}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0C09E652-C7A9-97B3-1889-BA7FE34F2452}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD4F66C8-7819-4BCE-A87C-CDF2D9EC47D8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CD4F66C8-7819-4BCE-A87C-CDF2D9EC47D8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD4F66C8-7819-4BCE-A87C-CDF2D9EC47D8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CD4F66C8-7819-4BCE-A87C-CDF2D9EC47D8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

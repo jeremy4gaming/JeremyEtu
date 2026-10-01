@@ -266,3 +266,7 @@ MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/scores/
 *.pyc
 
 *.DS_Store
+
+# Local browser captures and source backups (keep them out of commits)
+.playwright-cli/
+*.orig

@@ -13,6 +13,11 @@ public sealed class GameTokenOptions
 {
     public string Issuer { get; set; } = "MudBlazorWebAppJeremyEtu";
     public string Audience { get; set; } = "MudBlazorWebAppJeremyEtu";
-    public string SigningKey { get; set; } = "replace-this-development-key-with-a-long-secret-for-production";
+    public string SigningKey { get; set; } = string.Empty;
     public int TokenMinutes { get; set; } = 240;
+
+    public bool HasValidSigningKey(bool isDevelopment) =>
+        !string.IsNullOrWhiteSpace(SigningKey) && System.Text.Encoding.UTF8.GetByteCount(SigningKey) >= 32 &&
+        (isDevelopment || (!SigningKey.StartsWith("development-", StringComparison.OrdinalIgnoreCase) &&
+                           !SigningKey.StartsWith("replace-", StringComparison.OrdinalIgnoreCase)));
 }

@@ -281,7 +281,7 @@
                 </select>
             </label>
             <div class="stack-row">
-                <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="() => SetModeAsync(false)">Jouer</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="StartGameAsync">Jouer</MudButton>
                 <MudButton Variant="Variant.Outlined" OnClick="RefreshAsync">Actualiser</MudButton>
             </div>
         </div>
@@ -449,7 +449,7 @@
 
         try
         {
-            var module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js?v=20260717-hold-to-jump");
+            var module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Pages/Immersive.razor.js?v=20260923-no-editor");
             if (_disposed)
             {
                 await module.DisposeAsync();
@@ -589,18 +589,6 @@
         {
             await _module.InvokeVoidAsync("togglePause");
         }
-    }
-
-    private async Task SetModeAsync(bool editor)
-    {
-        if (_module is null)
-        {
-            return;
-        }
-
-        _showStartOverlay = false;
-        _sidebarOpen = false;
-        await _module.InvokeVoidAsync("setMode", editor ? "editor" : "play");
     }
 
     private async Task StartGameAsync()

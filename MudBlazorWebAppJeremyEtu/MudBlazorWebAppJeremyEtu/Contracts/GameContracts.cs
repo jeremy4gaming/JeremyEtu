@@ -82,7 +82,6 @@ public sealed record ScoreDto(
 
 public sealed record AuthRequestDto(string UserName, string Password);
 public sealed record AuthResponseDto(string Token, ProfileDto Profile);
-public sealed record CreateLevelRequestDto(string Name, string Theme, int Difficulty, bool IsPublished, LevelDto Level);
 public sealed record UpsertProfileRequestDto(string DisplayName, string? Bio);
 public sealed record SubmitScoreRequestDto(string PlayerId, string PlayerName, string LevelId, string LevelName, int Attempts, int Accuracy, int Percentage, int Stars);
 

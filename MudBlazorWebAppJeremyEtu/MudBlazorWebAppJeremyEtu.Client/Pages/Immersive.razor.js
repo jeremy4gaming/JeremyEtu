@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
 import * as signalR from 'https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/+esm';
 
 const API_BASE = '/api/game';
@@ -13,7 +13,6 @@ const WORLD = {
     cameraHeight: 5.8,
     cameraDistance: 11,
     levelPadding: 12,
-    editorGrid: 1
 };
 
 const LEVEL_DURATION = {
@@ -117,17 +116,6 @@ const state = {
     progress: 0,
     playerRotationZ: 0,
     message: 'Chargement...',
-    selectedTool: {
-        type: 'Block',
-        x: 12,
-        y: 1,
-        width: 2,
-        height: 2,
-        rotation: 0,
-        payload: '',
-        color: '#5eead4',
-        solid: true
-    },
     input: {
         keyboardPressed: false,
         pointerPressed: false,
@@ -148,10 +136,6 @@ const state = {
         usedPads: new Set(),
         collectedCoins: new Set(),
         portalTouches: new Map()
-    },
-    editor: {
-        objectCount: 0,
-        gridSize: WORLD.editorGrid
     },
     hudSync: {
         lastProgress: -1,
@@ -1479,7 +1463,6 @@ function rebuildLevel() {
 
     state.levelMeshes = [];
     state.levelObjects = [];
-    state.editor.objectCount = 0;
     state.finishGate = null;
 
     if (!state.currentLevel?.objects) {
@@ -1503,7 +1486,6 @@ function rebuildLevel() {
     addBigCoinsForLevel();
     addThemeScenery();
     addFinishGate();
-    state.editor.objectCount = state.levelObjects.length;
 }
 
 function getLevelPlayLength() {
@@ -2234,7 +2216,6 @@ function updateGameplay(delta) {
         return;
     }
 
-    const previousY = physics.y;
     const previousX = physics.x;
     const previousBottom = physics.y - physics.height / 2;
     const previousTop = physics.y + physics.height / 2;
@@ -2665,11 +2646,6 @@ function getParticleLimit() {
 }
 
 export function performPrimaryAction() {
-    if (state.mode === 'editor') {
-        addEditorObject(JSON.stringify(state.selectedTool));
-        return;
-    }
-
     if (state.paused || !state.physics.alive) {
         return;
     }
@@ -2717,117 +2693,6 @@ export function togglePause() {
     }
     broadcastLocalPresence(true);
     sendState();
-}
-
-export function setMode(mode) {
-    state.mode = mode === 'editor' ? 'editor' : 'play';
-    state.paused = state.mode === 'editor';
-    if (state.mode === 'editor') {
-        state.runStarted = false;
-        state.message = 'Mode editeur';
-    } else {
-        state.runStarted = true;
-        state.message = 'Mode jeu';
-    }
-    broadcastLocalPresence(true);
-    sendState();
-}
-
-export function setSelectedTool(payload) {
-    try {
-        const tool = JSON.parse(payload);
-        state.selectedTool = { ...state.selectedTool, ...tool };
-    } catch {
-        state.selectedTool = { ...state.selectedTool };
-    }
-}
-
-export function addEditorObject(payload) {
-    if (!state.currentLevel) {
-        return;
-    }
-
-    const tool = payload ? JSON.parse(payload) : state.selectedTool;
-    const grid = state.editor.gridSize;
-    const object = {
-        id: `editor-${crypto.randomUUID()}`,
-        type: tool.type,
-        x: snapToGrid(tool.x, grid),
-        y: snapToGrid(tool.y, grid),
-        width: Math.max(grid, snapToGrid(tool.width, grid)),
-        height: Math.max(grid * 0.5, snapToGrid(tool.height, grid)),
-        rotation: tool.rotation || 0,
-        color: tool.color || '#5eead4',
-        solid: tool.solid !== false,
-        payload: tool.payload || '',
-        zIndex: tool.type === 'Decoration' ? -1 : 1
-    };
-
-    state.currentLevel.objects.push(object);
-    rebuildLevel();
-    state.message = `${tool.type} ajoute`;
-    sendState();
-}
-
-export function clearEditorLevel() {
-    if (!state.currentLevel) {
-        return;
-    }
-
-    state.currentLevel.objects = [];
-    rebuildLevel();
-    state.message = 'Niveau vide';
-    sendState();
-}
-
-export async function saveEditorLevel(payload) {
-    if (!state.currentLevel) {
-        return;
-    }
-
-    const options = JSON.parse(payload);
-    const levelId = slugify(options.name || state.currentLevel.metadata.name || 'custom-level');
-    const level = {
-        metadata: {
-            id: levelId,
-            name: options.name || state.currentLevel.metadata.name,
-            author: options.author || state.profile?.displayName || 'Guest',
-            version: '1.0.0',
-            difficulty: options.difficulty || state.currentLevel.metadata.difficulty || 1,
-            length: computeLevelLength(),
-            theme: options.theme || state.currentLevel.metadata.theme || 'Neon',
-            isPublished: options.isPublished ?? true,
-            updatedAtUtc: new Date().toISOString()
-        },
-        objects: state.currentLevel.objects
-    };
-
-    const response = await fetch(`${API_BASE}/levels`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            ...createAuthHeaders()
-        },
-        body: JSON.stringify({
-            name: level.metadata.name,
-            theme: level.metadata.theme,
-            difficulty: level.metadata.difficulty,
-            isPublished: level.metadata.isPublished,
-            level
-        })
-    });
-
-    if (response.ok) {
-        state.currentLevel = await response.json();
-        state.currentLevelId = state.currentLevel.metadata.id;
-        await loadLevelIndex();
-        await loadLeaderboard();
-        state.message = 'Niveau sauvegarde';
-    } else {
-        state.message = 'Echec de sauvegarde';
-    }
-
-    await sendState();
 }
 
 export async function authenticate(payload) {
@@ -2979,10 +2844,6 @@ function computeLevelLength() {
     return Math.max(...state.currentLevel.objects.map(object => object.x + object.width), 30) + WORLD.levelPadding;
 }
 
-function snapToGrid(value, grid) {
-    return Math.round((Number(value) || 0) / grid) * grid;
-}
-
 function parsePayload(payload) {
     if (!payload) {
         return {};
@@ -3003,15 +2864,6 @@ function readPayloadNumber(payload, key, fallback) {
 
 function createAuthHeaders() {
     return state.token ? { Authorization: `Bearer ${state.token}` } : {};
-}
-
-function slugify(value) {
-    return String(value || 'level')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'level';
 }
 
 async function sendState() {
@@ -3037,10 +2889,6 @@ async function sendState() {
         levelPresence: state.levelPresence,
         profile: state.profile,
         economy: getEconomyState(),
-        editor: {
-            objectCount: state.editor.objectCount,
-            gridSize: state.editor.gridSize
-        }
     };
 
     await state.dotNet.invokeMethodAsync('OnGameStateChanged', JSON.stringify(payload));

@@ -93,6 +93,7 @@ public sealed class AuthRepository
 {
     private readonly JsonFileStore _store;
     private readonly GameStorageOptions _options;
+    private readonly SemaphoreSlim _usersLock = new(1, 1);
 
     public AuthRepository(JsonFileStore store, IOptions<GameStorageOptions> options)
     {
@@ -104,5 +105,40 @@ public sealed class AuthRepository
         => _store.ReadAsync<Dictionary<string, string>>(Path.Combine(_options.AuthFolder, "users.json"), cancellationToken);
 
     public Task SaveUsersAsync(Dictionary<string, string> users, CancellationToken cancellationToken = default)
-        => _store.WriteAsync(Path.Combine(_options.AuthFolder, "users.json"), users);
+        => _store.WriteAsync(Path.Combine(_options.AuthFolder, "users.json"), users, cancellationToken);
+
+    public async Task<bool> TryRegisterAsync(string userName, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        await _usersLock.WaitAsync(cancellationToken);
+        try
+        {
+            var users = await GetUsersAsync(cancellationToken) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (users.ContainsKey(userName)) return false;
+            users[userName] = passwordHash;
+            await SaveUsersAsync(users, cancellationToken);
+            return true;
+        }
+        finally
+        {
+            _usersLock.Release();
+        }
+    }
+
+    public async Task UpdatePasswordHashAsync(string userName, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        await _usersLock.WaitAsync(cancellationToken);
+        try
+        {
+            // Re-read under the lock; upgrading an old password must not overwrite
+            // a user registered since the login first read this document.
+            var users = await GetUsersAsync(cancellationToken);
+            if (users is null || !users.ContainsKey(userName)) return;
+            users[userName] = passwordHash;
+            await SaveUsersAsync(users, cancellationToken);
+        }
+        finally
+        {
+            _usersLock.Release();
+        }
+    }
 }

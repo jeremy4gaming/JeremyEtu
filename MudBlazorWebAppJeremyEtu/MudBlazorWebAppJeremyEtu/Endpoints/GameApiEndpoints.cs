@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazorWebAppJeremyEtu.Contracts;
@@ -23,26 +24,9 @@ public static class GameApiEndpoints
 
         api.MapGet("/levels/{id}", async (string id, LevelRepository repository, CancellationToken cancellationToken) =>
         {
+            if (!GameInputValidation.IsValidId(id)) return Results.BadRequest();
             var level = await repository.GetByIdAsync(id, cancellationToken);
             return level is null ? Results.NotFound() : Results.Ok(level);
-        });
-
-        api.MapPost("/levels", async (CreateLevelRequestDto request, LevelRepository repository, CancellationToken cancellationToken) =>
-        {
-            var level = request.Level with
-            {
-                Metadata = request.Level.Metadata with
-                {
-                    Name = request.Name,
-                    Theme = request.Theme,
-                    Difficulty = request.Difficulty,
-                    IsPublished = request.IsPublished,
-                    UpdatedAtUtc = DateTimeOffset.UtcNow
-                }
-            };
-
-            await repository.SaveAsync(level, cancellationToken);
-            return Results.Ok(level);
         });
 
         api.MapGet("/profiles", async (ProfileRepository repository, CancellationToken cancellationToken) =>
@@ -53,12 +37,18 @@ public static class GameApiEndpoints
 
         api.MapGet("/profiles/{id}", async (string id, ProfileRepository repository, CancellationToken cancellationToken) =>
         {
+            if (!GameInputValidation.IsValidId(id)) return Results.BadRequest();
             var profile = await repository.GetByIdAsync(id, cancellationToken);
             return profile is null ? Results.NotFound() : Results.Ok(profile);
         });
 
         api.MapPost("/profiles", async (UpsertProfileRequestDto request, ProfileRepository repository, CancellationToken cancellationToken) =>
         {
+            if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Length > 32 || request.Bio?.Length > 2048)
+            {
+                return Results.BadRequest();
+            }
+
             var profile = new ProfileDto(
                 Guid.NewGuid().ToString("N"),
                 request.DisplayName,
@@ -85,6 +75,16 @@ public static class GameApiEndpoints
 
         api.MapPost("/scores", async (SubmitScoreRequestDto request, ScoreRepository repository, CancellationToken cancellationToken) =>
         {
+            if (!GameInputValidation.IsValidId(request.LevelId) ||
+                string.IsNullOrWhiteSpace(request.PlayerName) || request.PlayerName.Length > 32 ||
+                string.IsNullOrWhiteSpace(request.PlayerId) || request.PlayerId.Length > 64 ||
+                string.IsNullOrWhiteSpace(request.LevelName) || request.LevelName.Length > 128 ||
+                request.Attempts is < 0 or > 10000 || request.Accuracy is < 0 or > 100 ||
+                request.Percentage is < 0 or > 100 || request.Stars is < 0 or > 10)
+            {
+                return Results.BadRequest();
+            }
+
             var score = new ScoreDto(
                 Guid.NewGuid().ToString("N"),
                 request.PlayerId,
@@ -96,7 +96,7 @@ public static class GameApiEndpoints
                 request.Percentage,
                 request.Stars,
                 DateTimeOffset.UtcNow,
-                true);
+                false);
 
             await repository.SaveAsync(score, cancellationToken);
             return Results.Ok(score);
@@ -104,14 +104,11 @@ public static class GameApiEndpoints
 
         api.MapPost("/auth/register", async (AuthRequestDto request, AuthRepository authRepository, ProfileRepository profileRepository, IOptions<GameTokenOptions> tokenOptions, CancellationToken cancellationToken) =>
         {
-            var users = await authRepository.GetUsersAsync(cancellationToken) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (users.ContainsKey(request.UserName))
+            if (!GameInputValidation.IsValidAuthRequest(request, registering: true)) return Results.BadRequest();
+            if (!await authRepository.TryRegisterAsync(request.UserName, GamePasswordHasher.Hash(request.UserName, request.Password), cancellationToken))
             {
                 return Results.Conflict(new { message = "User already exists." });
             }
-
-            users[request.UserName] = PasswordHash(request.Password);
-            await authRepository.SaveUsersAsync(users, cancellationToken);
 
             var profile = new ProfileDto(
                 Guid.NewGuid().ToString("N"),
@@ -126,10 +123,18 @@ public static class GameApiEndpoints
 
         api.MapPost("/auth/login", async (AuthRequestDto request, AuthRepository authRepository, ProfileRepository profileRepository, IOptions<GameTokenOptions> tokenOptions, CancellationToken cancellationToken) =>
         {
+            if (!GameInputValidation.IsValidAuthRequest(request, registering: false)) return Results.BadRequest();
             var users = await authRepository.GetUsersAsync(cancellationToken) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (!users.TryGetValue(request.UserName, out var storedHash) || storedHash != PasswordHash(request.Password))
+            if (!users.TryGetValue(request.UserName, out var storedHash))
             {
                 return Results.Unauthorized();
+            }
+
+            var verification = GamePasswordHasher.Verify(request.UserName, storedHash, request.Password);
+            if (verification == PasswordVerificationResult.Failed) return Results.Unauthorized();
+            if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                await authRepository.UpdatePasswordHashAsync(request.UserName, GamePasswordHasher.Hash(request.UserName, request.Password), cancellationToken);
             }
 
             var profiles = await profileRepository.GetAllAsync(cancellationToken);
@@ -165,9 +170,4 @@ public static class GameApiEndpoints
         return new AuthResponseDto(tokenHandler.WriteToken(token), profile);
     }
 
-    private static string PasswordHash(string password)
-    {
-        var bytes = Encoding.UTF8.GetBytes(password);
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
-    }
 }
