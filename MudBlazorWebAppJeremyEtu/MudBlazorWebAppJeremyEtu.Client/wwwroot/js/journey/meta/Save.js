@@ -313,7 +313,7 @@ export function readLegacyBests(storage, levelIds = ORIGINAL_LEVEL_IDS) {
     if (!storage) return bests;
     for (const id of levelIds ?? []) {
         if (!safeLevelId(id)) continue;
-        let raw = null;
+        let raw;
         try { raw = storage.getItem(LEGACY_BEST_PREFIX + id); } catch { continue; }
         const meters = int(raw, 0, MAX_DISTANCE, 0);
         if (raw !== null && meters > 0) bests[id] = meters;

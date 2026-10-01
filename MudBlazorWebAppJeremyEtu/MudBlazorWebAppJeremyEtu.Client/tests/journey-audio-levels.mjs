@@ -339,7 +339,7 @@ async function musicRun(biome, { speed, level, seconds = 12, extra = null, flow 
     for (const [index, envelope] of context.nodes.entries()) {
         if (envelope.kind !== 'gain' || !envelope.gain.events.length) continue;
         const next = envelope.outputs[0];
-        let timbre = null, factor = 0, volume = 0, pan = 0;
+        let timbre, factor, volume = 0, pan = 0;
         const input = envelope.inputs[0];
         if (next?.kind === 'panner' && input?.kind === 'buffer' && tags.has(input.buffer)) {
             const tag = tags.get(input.buffer);

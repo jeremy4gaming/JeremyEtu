@@ -1,5 +1,5 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
-import * as signalR from 'https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/+esm';
+import * as THREE from 'three';
+import * as signalR from '@microsoft/signalr';
 
 const API_BASE = '/api/game';
 const HUB_URL = '/hubs/immersive';

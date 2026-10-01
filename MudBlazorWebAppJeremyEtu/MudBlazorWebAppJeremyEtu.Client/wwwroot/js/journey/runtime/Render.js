@@ -4,14 +4,14 @@ import * as THREE from 'three/webgpu';
 import { pass, saturation, uniform, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { createRenderQuality, maximumPixelRatio, measureRenderQuality, resolveEffectsTier, hasDrawRange } from '../RenderQuality.js?v=5f9b35e5';
-import { step } from './Simulation.js?v=359613bd';
-import { createCamera, followRider, frustumViewHeight } from './Camera.js?v=ad5365c8';
+import { step } from './Simulation.js?v=865a67f1';
+import { createCamera, followRider, frustumViewHeight } from './Camera.js?v=a263e645';
 import { animateWorld, updateEnvironment, createPipelineKeepers } from './World.js?v=d7b7044f';
 import { updateWildlife } from './Wildlife.js?v=37abd339';
-import { updateFeedback } from './Feedback.js?v=983ea4e7';
-import { updateRemotes, broadcast } from './Network.js?v=e25e025d';
+import { updateFeedback } from './Feedback.js?v=48d56c0e';
+import { updateRemotes, broadcast } from './Network.js?v=aa7f5388';
 import { updateAmbient, updateMusic } from './Audio.js?v=60376ffa';
-import { updateHud } from './Hud.js?v=56cb8146';
+import { updateHud } from './Hud.js?v=ea4d982a';
 
 const FIXED_STEP = 1 / 120;
 

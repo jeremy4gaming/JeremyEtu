@@ -61,20 +61,20 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     [InlineData("/api/journey/levels/name.json")]
     public async Task InvalidIdsReturnBadRequest(string url)
     {
-        using var response = await fixture.Client.GetAsync(url);
+        using var response = await fixture.Client.GetAsync(url, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
     public async Task JourneyDiscoversValidLevelsAndSkipsMalformedFiles()
     {
-        var levels = await fixture.Client.GetFromJsonAsync<JsonElement[]>("/api/journey/levels");
+        var levels = await fixture.Client.GetFromJsonAsync<JsonElement[]>("/api/journey/levels", TestContext.Current.CancellationToken);
         Assert.NotNull(levels);
         Assert.Contains(levels, level => level.GetProperty("id").GetString() == "aube-des-dunes");
         Assert.DoesNotContain(levels, level => level.GetProperty("id").GetString() == "broken-level");
-        using var detail = await fixture.Client.GetAsync("/api/journey/levels/aube-des-dunes");
+        using var detail = await fixture.Client.GetAsync("/api/journey/levels/aube-des-dunes", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        using var invalidDetail = await fixture.Client.GetAsync("/api/journey/levels/broken-level");
+        using var invalidDetail = await fixture.Client.GetAsync("/api/journey/levels/broken-level", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, invalidDetail.StatusCode);
     }
 
@@ -85,7 +85,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     [InlineData("login", "", "password123")]
     public async Task MalformedAuthenticationReturnsBadRequest(string action, string? userName, string? password)
     {
-        using var response = await fixture.Client.PostAsJsonAsync($"/api/game/auth/{action}", new { userName, password });
+        using var response = await fixture.Client.PostAsJsonAsync($"/api/game/auth/{action}", new { userName, password }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -94,20 +94,20 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     {
         const string userName = "roundtrip-player";
         const string password = "password123";
-        using var registration = await fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(userName, password));
+        using var registration = await fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(userName, password), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, registration.StatusCode);
-        var auth = await registration.Content.ReadFromJsonAsync<AuthResponseDto>();
+        var auth = await registration.Content.ReadFromJsonAsync<AuthResponseDto>(TestContext.Current.CancellationToken);
         Assert.NotNull(auth);
         Assert.False(string.IsNullOrWhiteSpace(auth.Token));
 
-        using var duplicate = await fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(userName, password));
+        using var duplicate = await fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(userName, password), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-        using var login = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, password));
+        using var login = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, password), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        using var incorrect = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, "incorrect"));
+        using var incorrect = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, "incorrect"), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, incorrect.StatusCode);
 
-        var users = await fixture.Factory.Services.GetRequiredService<AuthRepository>().GetUsersAsync();
+        var users = await fixture.Factory.Services.GetRequiredService<AuthRepository>().GetUsersAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(users);
         Assert.Equal(PasswordVerificationResult.Success, GamePasswordHasher.Verify(userName, users[userName], password));
     }
@@ -119,10 +119,10 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
         const string password = "short";
         var repository = fixture.Factory.Services.GetRequiredService<AuthRepository>();
         var legacyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)));
-        Assert.True(await repository.TryRegisterAsync(userName, legacyHash));
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, password));
+        Assert.True(await repository.TryRegisterAsync(userName, legacyHash, TestContext.Current.CancellationToken));
+        using var response = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, password), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var users = await repository.GetUsersAsync();
+        var users = await repository.GetUsersAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(users);
         Assert.NotEqual(legacyHash, users[userName]);
         Assert.Equal(PasswordVerificationResult.Success, GamePasswordHasher.Verify(userName, users[userName], password));
@@ -133,12 +133,12 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     {
         var names = Enumerable.Range(0, 6).Select(index => $"parallel-player-{index}").ToArray();
         var responses = await Task.WhenAll(names.Select(name =>
-            fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(name, "password123"))));
+            fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto(name, "password123"), TestContext.Current.CancellationToken)));
         foreach (var response in responses)
         {
             using (response) Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
-        var users = await fixture.Factory.Services.GetRequiredService<AuthRepository>().GetUsersAsync();
+        var users = await fixture.Factory.Services.GetRequiredService<AuthRepository>().GetUsersAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(users);
         Assert.All(names, name => Assert.True(users.ContainsKey(name)));
     }
@@ -147,19 +147,19 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     public async Task GuestScoresRemainAcceptedButAreNeverMarkedVerified()
     {
         var request = new SubmitScoreRequestDto("guest", "Voyageur", "nebula-run", "Nebula Run", 1, 100, 100, 3);
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores", request);
+        using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var score = await response.Content.ReadFromJsonAsync<ScoreDto>();
+        var score = await response.Content.ReadFromJsonAsync<ScoreDto>(TestContext.Current.CancellationToken);
         Assert.NotNull(score);
         Assert.False(score.IsVerified);
-        using var invalid = await fixture.Client.PostAsJsonAsync("/api/game/scores", request with { Stars = 100 });
+        using var invalid = await fixture.Client.PostAsJsonAsync("/api/game/scores", request with { Stars = 100 }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
     [Fact]
     public async Task MalformedProfilesReturnBadRequest()
     {
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/profiles", new { displayName = (string?)null, bio = "test" });
+        using var response = await fixture.Client.PostAsJsonAsync("/api/game/profiles", new { displayName = (string?)null, bio = "test" }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 

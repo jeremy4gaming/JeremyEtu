@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      aspnet-core:
+        patterns:
+          - Microsoft.AspNetCore.*
+      identity-model:
+        patterns:
+          - Microsoft.IdentityModel.*
+          - System.IdentityModel.Tokens.Jwt
+    ignore:
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: npm
+    directory: /MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client
+    schedule:
+      interval: weekly
+    groups:
+      lint-tools:
+        patterns:
+          - oxlint
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

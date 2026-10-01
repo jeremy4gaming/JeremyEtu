@@ -28,7 +28,7 @@ import { createBurstPool, createFlowRibbon, BURST } from '../Particles.js?v=7f9e
 import { vfxTier, VFX_CAPACITY, speedStreakCount, flowVisual, FLOW_WARM } from '../VfxRules.js?v=36a5a2ab';
 import { ACT_LENGTH, actLayout } from '../WorldSequence.js?v=67ab31b6';
 import { createStormFx, updateStormFx, startEngulf, stormGust } from './StormFx.js?v=b826955f';
-import { prefersReducedMotion } from './Settings.js?v=23eb8bec';
+import { prefersReducedMotion } from './Settings.js?v=838df9ef';
 import { course, terrainHeight, pathHeight } from './Track.js?v=af4155a8';
 
 // Created right after the world (scene child order is preserved).

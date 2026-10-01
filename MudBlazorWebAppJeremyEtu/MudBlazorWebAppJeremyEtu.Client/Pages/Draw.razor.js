@@ -1,4 +1,4 @@
-﻿import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
+﻿import * as THREE from 'three';
 
 // Variables globales pour Three.js et l'état de l'application
 let scene, camera, renderer, raycaster, mouse;

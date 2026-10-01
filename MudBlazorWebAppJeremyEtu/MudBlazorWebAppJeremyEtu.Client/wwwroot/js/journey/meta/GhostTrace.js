@@ -193,7 +193,7 @@ export function saveGhostText(storage, levelId, text) {
 export function loadGhost(storage, levelId) {
     const key = ghostKey(levelId);
     if (!key || typeof storage?.getItem !== 'function') return null;
-    let text = null;
+    let text;
     try { text = storage.getItem(key); } catch { return null; }
     const ghost = decodeGhost(text);
     return ghost && (!ghost.levelId || ghost.levelId === levelId) ? ghost : null;

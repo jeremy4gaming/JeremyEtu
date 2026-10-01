@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Reject older installed runtimes instead of silently running net10.0
+         on an unpatched host. Later servicing patches remain compatible. -->
+    <RuntimeFrameworkVersion>$(AspNetCoreVersion)</RuntimeFrameworkVersion>
+  </PropertyGroup>
+</Project>

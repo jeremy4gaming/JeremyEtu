@@ -111,7 +111,7 @@ function defaultStorage() {
 // Never throws: disabled or full storage yields defaults.
 export function loadSettings(storage = defaultStorage()) {
     if (!storage) return defaultSettings();
-    let stored = null;
+    let stored;
     try { stored = storage.getItem(SETTINGS_KEY); } catch { return defaultSettings(); }
     if (stored !== null) {
         try { return normalizeSettings(JSON.parse(stored)); } catch { return defaultSettings(); }

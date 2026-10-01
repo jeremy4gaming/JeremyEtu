@@ -1,7 +1,7 @@
 // SignalR presence (not authoritative): join per level, broadcast the local
 // rider, mirror remote riders. Everything degrades silently to offline play.
 import * as THREE from 'three/webgpu';
-import * as signalR from 'https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/+esm';
+import * as signalR from '@microsoft/signalr';
 import { createRider } from '../Rider.js?v=65b2e5a4';
 
 export async function connect(state) {

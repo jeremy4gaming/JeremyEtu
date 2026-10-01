@@ -9,8 +9,8 @@
 // the storage wrapper never writes, so a corrupt save is not backed up twice
 // and nothing races the bridge's throttled writes.
 import { achievementById, chapterById, missionById, MEDAL_NAMES, biomeById, starRewards } from '../meta/Catalog.js?v=8f4ff6b9';
-import { achievementList, cosmeticList, createModel, levelRecord } from '../meta/Progression.js?v=e75669f6';
-import { loadSave } from '../meta/Save.js?v=63848b65';
+import { achievementList, cosmeticList, createModel, levelRecord } from '../meta/Progression.js?v=8f82f890';
+import { loadSave } from '../meta/Save.js?v=0df0d919';
 
 export const SLOT_LABELS = Object.freeze({ outfit: 'Tenues', board: 'Planches', scarf: 'Écharpes', trail: 'Traînées' });
 

@@ -160,7 +160,7 @@ export function createSequence(segments, levelsById) {
     // incoming segment with probability w(x + lead). Outside zones: the owner.
     function pickAt(x, key, lead = 0) {
         const probe = x + lead, i = indexAt(probe), segment = list[i];
-        let a = null, b = null, w = 0;
+        let a, b, w;
         if (i + 1 < count && probe > segment.end - TRANSITION_HALF) {
             a = segment; b = list[i + 1];
             w = smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);

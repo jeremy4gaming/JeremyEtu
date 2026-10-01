@@ -7,24 +7,37 @@
     <meta name="description" content="Site expérimental Blazor de Jérémy avec pages interactives, dessin 3D et jeu immersif multijoueur." />
     <meta name="theme-color" content="#07111d" />
     <base href="/" />
-    <link rel="icon" href="favicon.svg?v=20260717-jb" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="@Assets["favicon.svg"]" type="image/svg+xml" sizes="any" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
-    <link href="Css/App.css?v=20260717-layout-fix" rel="stylesheet" />
-    <link href="Css/Home.css?v=20260717-lighthouse" rel="stylesheet" />
-    <script type="importmap">
-        {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.core.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js","three/addons/tsl/display/BloomNode.js":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/tsl/display/BloomNode.js","three/addons/loaders/GLTFLoader.js":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/loaders/GLTFLoader.js"}}
-    </script>
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
+    <link href="@Assets["Css/App.css"]" rel="stylesheet" />
+    <link href="@Assets["Css/Home.css"]" rel="stylesheet" />
+    <ImportMap ImportMapDefinition="@BrowserImportMap.For(Assets)" />
+    <HeadOutlet @rendermode="@PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
-    <script src="js/app.js?v=20260717-drawer-sync"></script>
-    <script src="_framework/blazor.web.js" async></script>
-    <script src="_content/MudBlazor/MudBlazor.min.js" async></script>
+    @if (PageRenderMode is not null)
+    {
+        <Routes @rendermode="InteractiveAuto" />
+    }
+    else
+    {
+        <StaticRoutes />
+    }
+    <script src="@Assets["js/app.js"]"></script>
+    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveAuto : null;
+}

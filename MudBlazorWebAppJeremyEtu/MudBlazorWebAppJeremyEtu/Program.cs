@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
-using MudBlazorWebAppJeremyEtu.Client.Services;
 using MudBlazorWebAppJeremyEtu.Components;
 using MudBlazorWebAppJeremyEtu.Data;
 using MudBlazorWebAppJeremyEtu.Endpoints;
@@ -16,7 +15,6 @@ using MudBlazorWebAppJeremyEtu.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMudServices();
-builder.Services.AddSingleton<IBlazorReadyService, BlazorReadyService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
@@ -95,23 +93,19 @@ else
 }
 
 app.UseResponseCompression();
-app.UseBlazorFrameworkFiles();
-app.UseStaticFiles(new StaticFileOptions
-{
-    OnPrepareResponse = context =>
-    {
-        // Module imports, GLSL sources and CSS use stable URLs between deployments.
-        // They must be revalidated or clients can keep incompatible versions for a year.
-        context.Context.Response.Headers.CacheControl = "no-cache";
-    }
-});
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") &&
+    !context.Request.Path.StartsWithSegments("/hubs") &&
+    context.Request.GetTypedHeaders().Accept?.Any(media => media.MediaType == "text/html" && media.Quality != 0) == true,
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 app.UseRouting();
 app.UseCookiePolicy();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapStaticAssets();
+// .NET 10 serves fingerprinted assets with precompressed Brotli/Gzip variants.
+// Stable module URLs are revalidated with ETags instead of bypassing these endpoints.
+app.MapStaticAssets().ShortCircuit();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

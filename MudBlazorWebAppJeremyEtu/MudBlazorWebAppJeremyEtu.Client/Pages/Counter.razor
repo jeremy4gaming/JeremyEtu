@@ -1,6 +1,4 @@
 ﻿@page "/counter"
-@inherits BlazorPageBase
-@using MudBlazorWebAppJeremyEtu.Client.Components
 
 <PageTitle>Compteur</PageTitle>
 
@@ -11,7 +9,7 @@
     <MudPaper Class="counter-stage app-surface-card" Elevation="0">
         <span>Valeur actuelle</span>
         <strong>@currentCount</strong>
-        @if (!IsBlazorReady)
+        @if (!RendererInfo.IsInteractive)
         {
             <MudButton Variant="Variant.Filled" Disabled="true">
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" />
@@ -20,7 +18,7 @@
         }
         else
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" @onclick="IncrementCount">Incrementer</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="IncrementCount">Incrementer</MudButton>
         }
     </MudPaper>
 </section>
@@ -30,7 +28,6 @@
 
     private void IncrementCount()
     {
-        if (!IsBlazorReady) return;
         currentCount++;
     }
 }

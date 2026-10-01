@@ -13,7 +13,7 @@
 // `OnPhotoMode(active)` (to hide / restore the pause dialog and return focus).
 // `.journey[data-photo]` (set here, never rendered by Razor) hides the HUD and
 // the header through CSS on the same frame.
-import { photoLimits, clampPhotoView, zoomPhotoView, skyViewHeight, loadedRange, restoreCameraPose, layoutClass, playZoom } from './Camera.js?v=ad5365c8';
+import { photoLimits, clampPhotoView, zoomPhotoView, skyViewHeight, loadedRange, restoreCameraPose, layoutClass, playZoom } from './Camera.js?v=a263e645';
 import { isTextEntry, isTyping, resetInput } from './Input.js?v=f0c3092d';
 import { CHUNK_SIZE } from './State.js?v=aed3b8f9';
 

@@ -9,26 +9,26 @@ import { createState } from '../js/journey/runtime/State.js?v=aed3b8f9';
 import { installDiagnostics, removeDiagnostics } from '../js/journey/runtime/Diagnostics.js?v=07b98c4c';
 import { loadLevels, loadLevelsById, fetchJson, levelUrl, isCompleteLevel } from '../js/journey/runtime/Levels.js?v=50731a7d';
 import { press as pressInput, cancelInput as cancelOwnedInput, resetInput, attachInput, detachInput } from '../js/journey/runtime/Input.js?v=f0c3092d';
-import { createRenderer, resize, startRenderLoop, disposeRenderer } from '../js/journey/runtime/Render.js?v=ac7bffda';
+import { createRenderer, resize, startRenderLoop, disposeRenderer } from '../js/journey/runtime/Render.js?v=0e8320b7';
 import { createLevelScene, clearScene, setArtSetting as applyArtSetting } from '../js/journey/runtime/World.js?v=d7b7044f';
-import { createFeedback, announce } from '../js/journey/runtime/Feedback.js?v=983ea4e7';
-import { frameLevelPreview, snapCameraToSpawn } from '../js/journey/runtime/Camera.js?v=ad5365c8';
-import { resetPlayer, jump, releaseInAir, bankLiveCombo } from '../js/journey/runtime/Simulation.js?v=359613bd';
-import { updateHud, saveBest, mountHud, unmountHud } from '../js/journey/runtime/Hud.js?v=56cb8146';
-import { loadSettings, updateSettings, applySettings as applySettingsToRuntime } from '../js/journey/runtime/Settings.js?v=23eb8bec';
-import { collectionView } from '../js/journey/runtime/MetaView.js?v=46795d61';
+import { createFeedback, announce } from '../js/journey/runtime/Feedback.js?v=48d56c0e';
+import { frameLevelPreview, snapCameraToSpawn } from '../js/journey/runtime/Camera.js?v=a263e645';
+import { resetPlayer, jump, releaseInAir, bankLiveCombo } from '../js/journey/runtime/Simulation.js?v=865a67f1';
+import { updateHud, saveBest, mountHud, unmountHud } from '../js/journey/runtime/Hud.js?v=ea4d982a';
+import { loadSettings, updateSettings, applySettings as applySettingsToRuntime } from '../js/journey/runtime/Settings.js?v=838df9ef';
+import { collectionView } from '../js/journey/runtime/MetaView.js?v=0e88aa40';
 import { enterPhoto as enterPhotoMode, exitPhoto as exitPhotoMode, capturePhoto as capturePhotoMode,
-    setPhotoOption as setPhotoOptionMode, disposePhoto } from '../js/journey/runtime/PhotoMode.js?v=eb5c3883';
+    setPhotoOption as setPhotoOptionMode, disposePhoto } from '../js/journey/runtime/PhotoMode.js?v=97c9dcdd';
 import { initAudio, updateAmbient, playSfx, setAudioBiome, disposeAudio, musicResolve,
     setSound as applySound, setVolume as applyVolume } from '../js/journey/runtime/Audio.js?v=60376ffa';
-import { connect, join, broadcast, clearRemotes, disconnect } from '../js/journey/runtime/Network.js?v=e25e025d';
+import { connect, join, broadcast, clearRemotes, disconnect } from '../js/journey/runtime/Network.js?v=aa7f5388';
 import { createWildlife, disposeWildlife } from '../js/journey/runtime/Wildlife.js?v=37abd339';
 import { applyCosmetics } from '../js/journey/runtime/Cosmetics.js?v=e2456fcf';
 import { CHAPTERS } from '../js/journey/meta/Catalog.js?v=8f4ff6b9';
-import { createSequence, segmentsFromChapters } from '../js/journey/Sequence.js?v=18267e8e';
+import { createSequence, segmentsFromChapters } from '../js/journey/Sequence.js?v=8072e6d1';
 import { seededLevel } from '../js/journey/Terrain.js?v=19a53cf4';
-import { createMetaBridge, createEventBus } from '../js/journey/runtime/MetaBridge.js?v=ba321da0';
-import { setupGhost, updateGhost, disposeGhost, prepareGhostWarmup } from '../js/journey/runtime/Ghost.js?v=9063a857';
+import { createMetaBridge, createEventBus } from '../js/journey/runtime/MetaBridge.js?v=34f28a90';
+import { setupGhost, updateGhost, disposeGhost, prepareGhostWarmup } from '../js/journey/runtime/Ghost.js?v=4a5b9323';
 
 const state = createState();
 // Meta event bus (R2 contract): Simulation emits, MetaBridge/Hud/Audio listen.

@@ -330,7 +330,8 @@ test('obstacles: readable ground, never on landing zones, near chasms or the for
                 const lands = layout.phrases.filter(p => p.land !== undefined && p.type !== 'chasm');
                 for (let i = 0; i < layout.rocks.length; i++) {
                     const rock = layout.rocks[i], label = `${id} ${seed} act ${act} ${rock.kind} ${rock.x}`;
-                    rock.kind === 'pillar' ? pillars++ : rocks++;
+                    if (rock.kind === 'pillar') pillars++;
+                    else rocks++;
                     if (i > 0) assert.ok(rock.x - layout.rocks[i - 1].x >= 36 && rock.id > layout.rocks[i - 1].id, `${label}: spacing`);
                     assert.ok(rock.x - base >= 24 && rock.x - base <= 216, `${label}: act seams`);
                     for (const phrase of lands) {
@@ -388,9 +389,9 @@ test('obstacles (runtime): riding into one is a wipeout (Libre) or a stumble (Vo
     const hit = makeRun(libre);
     place(hit, rock.x0 - 3, 14);
     hit.obstacleCursor = rock.id - 1;
-    let hitSpeed = null, before = 14;
+    let hitSpeed = null;
     for (let i = 0; i < 120 && hit.x < rock.x1 + 2; i++) {
-        before = hit.speed;
+        const before = hit.speed;
         step(hit, DT);
         if (hitSpeed === null && hit.obstacleHits) hitSpeed = { before, after: hit.speed };
     }

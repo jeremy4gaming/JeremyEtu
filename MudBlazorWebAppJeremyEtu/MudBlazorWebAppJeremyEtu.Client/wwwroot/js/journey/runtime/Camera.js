@@ -29,7 +29,7 @@
 import * as THREE from 'three/webgpu';
 import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt, gapAt, actLayout, skywayHeight, skywayProfileHeight, airGravity,
     nextTravelSpeed, travelProfile, landingRoute } from '../WorldSequence.js?v=67ab31b6';
-import { prefersReducedMotion } from './Settings.js?v=23eb8bec';
+import { prefersReducedMotion } from './Settings.js?v=838df9ef';
 import { course, terrainHeight } from './Track.js?v=af4155a8';
 import { GRAB_TAP } from '../Features.js?v=de64439f';
 import { stormDanger } from '../VfxRules.js?v=36a5a2ab';

@@ -25,19 +25,19 @@ public sealed class JsonFileStoreTests : IDisposable
     [InlineData("/outside.json")]
     public async Task ReadsAndWritesCannotEscapeTheStorageRoot(string path)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _store.ReadAsync<object>(path));
-        await Assert.ThrowsAsync<ArgumentException>(() => _store.WriteAsync(path, new { value = 1 }));
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.ReadAsync<object>(path, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.WriteAsync(path, new { value = 1 }, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task CancelledWritesKeepThePreviousDocumentAndLeaveNoTemporaryFiles()
     {
-        await _store.WriteAsync("profiles/player.json", new { value = 1 });
-        using var cancellation = new CancellationTokenSource();
+        await _store.WriteAsync("profiles/player.json", new { value = 1 }, TestContext.Current.CancellationToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             _store.WriteAsync("profiles/player.json", new { value = 2 }, cancellation.Token));
-        var document = await _store.ReadAsync<JsonElement>("profiles/player.json");
+        var document = await _store.ReadAsync<JsonElement>("profiles/player.json", TestContext.Current.CancellationToken);
         Assert.Equal(1, document.GetProperty("value").GetInt32());
         Assert.Empty(Directory.EnumerateFiles(_root, "*.tmp", SearchOption.AllDirectories));
     }
@@ -45,12 +45,12 @@ public sealed class JsonFileStoreTests : IDisposable
     [Fact]
     public async Task ConcurrentReadersOnlySeeCompleteDocuments()
     {
-        await _store.WriteAsync("profiles/player.json", new { value = 0, text = new string('a', 8192) });
+        await _store.WriteAsync("profiles/player.json", new { value = 0, text = new string('a', 8192) }, TestContext.Current.CancellationToken);
         var writers = Enumerable.Range(1, 30).Select(value =>
-            _store.WriteAsync("profiles/player.json", new { value, text = new string('a', 8192) }));
+            _store.WriteAsync("profiles/player.json", new { value, text = new string('a', 8192) }, TestContext.Current.CancellationToken));
         var readers = Enumerable.Range(0, 30).Select(async _ =>
         {
-            var document = await _store.ReadAsync<JsonElement>("profiles/player.json");
+            var document = await _store.ReadAsync<JsonElement>("profiles/player.json", TestContext.Current.CancellationToken);
             Assert.InRange(document.GetProperty("value").GetInt32(), 0, 30);
             Assert.Equal(8192, document.GetProperty("text").GetString()!.Length);
         });

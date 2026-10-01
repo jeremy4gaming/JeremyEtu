@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @using System.Text.Json
+@using System.Diagnostics.CodeAnalysis
 
 <PageTitle>Horizons — une aventure en mouvement</PageTitle>
 <HeadContent><link rel="stylesheet" href="Css/Journey.css?v=34" /></HeadContent>
@@ -1250,7 +1251,7 @@
         _loadError = null;
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Journey.razor.js?v=5f27edcb");
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Journey.razor.js?v=15ed2ad6");
             if (_disposed) { await _module.DisposeAsync(); return; }
             // One call replaces the former 4 localStorage reads + 4 setVolume calls.
             try { _settings = await _module.InvokeAsync<JourneySettings>("getSettings") ?? new(); }
@@ -1743,7 +1744,7 @@
         if (!_disposed) await InvokeAsync(StateHasChanged);
     }
 
-    private async Task<T?> TryCall<T>(string identifier, params object?[] args)
+    private async Task<T?> TryCall<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] T>(string identifier, params object?[] args)
     {
         if (_module is null || _disposed) return default;
         try { return await _module.InvokeAsync<T>(identifier, args); }

@@ -16,14 +16,24 @@
     <link href="Css/Immersive.css" rel="stylesheet" />
     <link href="Css/Journey.css" rel="stylesheet" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23263f69'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='white' font-size='26'%3EJ%3C/text%3E%3C/svg%3E" />
-    <script type="importmap">
-        {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.core.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js","three/addons/tsl/display/BloomNode.js":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/tsl/display/BloomNode.js","three/addons/loaders/GLTFLoader.js":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/loaders/GLTFLoader.js"}}
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
+    <script type="importmap" id="browser-imports">
+        {
+          "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.js",
+            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+            "@microsoft/signalr": "https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.11/+esm"
+          }
+        }
     </script>
     <title>MudBlazorWebAppJeremyEtu</title>
 </head>
 <body>
     <div id="app">Chargement...</div>
-    <script src="_framework/blazor.webassembly.js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 </html>

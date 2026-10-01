@@ -1,16 +1,31 @@
+using System.Runtime.InteropServices.JavaScript;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;
-using MudBlazorWebAppJeremyEtu.Client.Services;
+using MudBlazorWebAppJeremyEtu.Client.Interop;
 
-var builder = WebAssemblyHostBuilder.CreateDefault(args);
+namespace MudBlazorWebAppJeremyEtu.Client;
 
-builder.RootComponents.Add<MudBlazorWebAppJeremyEtu.Client.Routes>("#app");
+internal static class Program
+{
+    public static async Task Main(string[] args)
+    {
+        var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
-// Utiliser un HttpClient singleton pour am�liorer les performances
-builder.Services.AddSingleton(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+        if (OperatingSystem.IsBrowser())
+        {
+            var bootstrapUrl = new Uri(new Uri(builder.HostEnvironment.BaseAddress), "js/blazor-host.js").AbsoluteUri;
+            await JSHost.ImportAsync("blazor-host", bootstrapUrl);
+            if (BrowserHosting.IsStandalone())
+            {
+                builder.RootComponents.Add<Routes>("#app");
+                builder.RootComponents.Add<HeadOutlet>("head::after");
+            }
+        }
 
-// Ajouter les services MudBlazor
-builder.Services.AddMudServices();
-builder.Services.AddSingleton<IBlazorReadyService, BlazorReadyService>();
+        builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+        builder.Services.AddMudServices();
 
-await builder.Build().RunAsync();
+        await builder.Build().RunAsync();
+    }
+}

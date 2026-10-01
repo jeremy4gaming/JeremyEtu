@@ -18,9 +18,9 @@
 // Recording: every Libre run fills state.ghostRecorder (x, y, board angle of the
 // rendered rider at GHOST_INTERVAL of run time; typed arrays, no allocation).
 import * as THREE from 'three/webgpu';
-import { createGhostRecorder, resetGhostRecorder, recordGhost, ghostPoseAt } from '../meta/GhostTrace.js?v=49eef348';
+import { createGhostRecorder, resetGhostRecorder, recordGhost, ghostPoseAt } from '../meta/GhostTrace.js?v=5b160b5d';
 import { terrainHeight } from './Track.js?v=af4155a8';
-import { announce } from './Feedback.js?v=983ea4e7';
+import { announce } from './Feedback.js?v=48d56c0e';
 
 export const GHOST_OPACITY = 0.34;
 const GHOST_Z = 0.82;           // just behind the rider (z 1)

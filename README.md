@@ -8,11 +8,52 @@ Le projet sert de base à un site personnel et expérimental. Il combine une pag
 
 ## Technologies
 
-- .NET 10
-- Blazor Web App
+- .NET / ASP.NET Core 10.0.12, SDK 10.0.401
+- C# 14, nullable et analyseurs .NET 10 activés
+- Blazor Web App en Interactive Auto (serveur au premier chargement, WebAssembly après mise en cache)
 - Blazor WebAssembly
-- MudBlazor 9.5.0
-- Three.js 0.186.0
+- MudBlazor 9.11.0
+- Three.js 0.186.1 (WebGL, WebGPU et TSL sur la même version)
+- SignalR JavaScript 10.0.11
+- Oxlint 1.86.0 pour le lint JavaScript natif
+
+Versions stables vérifiées auprès de Microsoft, NuGet et npm le **1er octobre 2026**.
+Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
+
+## Configuration et maintien à jour
+
+- `global.json` sélectionne le SDK 10.0.401 ou un correctif ultérieur de sa bande 10.0.4xx,
+  sans autoriser les préversions, et active le runner Microsoft.Testing.Platform de .NET 10.
+- `Directory.Build.props` partage `net10.0`, C# 14, nullable, les analyseurs et les avertissements
+  traités comme erreurs entre les trois projets. `Directory.Build.targets` exige un runtime
+  .NET / ASP.NET Core **10.0.12 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
+- `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
+  `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
+- Les versions Three.js et SignalR viennent uniquement du `package.json` du Client.
+  `npm run versions:browser` génère `wwwroot/importmap.json` (embarqué par le serveur) et
+  l'import map du client autonome. `npm run test:stack` détecte les divergences entre ces fichiers.
+- Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
+  empreintes de contenu, ETags, préchargement du framework et compression statique Brotli/Gzip.
+  Les anciens middlewares qui contournaient ces optimisations ont été retirés.
+- Le client utilise le trimming **partiel recommandé par Blazor**, avec analyse activée.
+  Le contrat JSON Immersive possède des métadonnées générées à la compilation. Le trimming complet
+  n'est pas pris en charge par Blazor ; l'AOT n'est pas activé arbitrairement, car les calculs du jeu
+  sont en JavaScript et son surcoût de téléchargement doit être mesuré avant adoption.
+- Les pages serveur d'erreur restent en SSR ; les 404 utilisent `Router.NotFoundPage` et la
+  réexécution avec une portée dédiée de .NET 10, sans transformer les réponses API en HTML.
+- `.github/workflows/ci.yml` vérifie compilation, tests, formatage, lint, audits et publication.
+  Un contrôle hebdomadaire `npm run check:updates` compare les versions aux registres officiels.
+  Dependabot propose des mises à jour, qui restent à valider avant fusion.
+- `npm run lint` utilise **uniquement Oxlint**, avec les règles portées et ses contrôles de
+  correction. ESLint et ses dépendances ont été retirés. Les règles `no-undef` et
+  `no-useless-assignment`, encore classées *nursery* par Oxlint, sont activées individuellement
+  et vérifiées par des tests de régression sur de vrais fichiers fautifs. Aucun plugin JavaScript
+  alpha ni ensemble expérimental complet n'est activé. Le parseur ES modules impose déjà le
+  mode strict pour les arguments dupliqués et l'octal ancien.
+
+Après une mise à jour npm, régénérer les import maps avec `npm run versions:browser`.
+Après une mise à jour NuGet, régénérer les verrous avec
+`dotnet restore MudBlazorWebAppJeremyEtu.sln --force-evaluate`, puis exécuter les validations ci-dessous.
 
 ## Horizons — nouveau jeu de glisse
 
@@ -63,6 +104,10 @@ l'appareil testé, pas une garantie de performances sur tous les smartphones.
 
 ## Démarrage
 
+Prérequis : **SDK .NET 10.0.401 ou correctif compatible** et Node.js 24 LTS ou supérieur
+pour les outils JavaScript. L'hébergement nécessite les runtimes .NET et ASP.NET Core 10.0.12
+ou un correctif de maintenance ultérieur de .NET 10.
+
 Depuis la racine du dépôt, lance le projet serveur pour démarrer l'application complète :
 
 ```sh
@@ -85,22 +130,32 @@ dotnet run --project MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/Mu
 ## Notes
 
 - Le certificat HTTPS de développement peut être approuvé localement avec `dotnet dev-certs https --trust` si nécessaire.
-- La solution cible .NET 10 et a été validée avec le SDK 10.0.301.
+- La solution cible .NET 10 et utilise le SDK sélectionné par `global.json`.
 
 ## Publication Azure
 
 L'application est publiée sur l'App Service Windows `jeremyetu`, dans le groupe `jeremyetu_group`, avec .NET 10 et WebSockets activés.
+L'offre F1 utilise un worker 32 bits. Le profil `AzureWindows` produit un package autonome
+Windows x86 avec .NET / ASP.NET Core 10.0.12, même si le correctif disponible sur la plateforme
+Azure est plus ancien. Aucune modification payante de l'offre n'est nécessaire.
+
+Au 2 octobre 2026, Azure n'est pas relié à GitHub : un commit/push déclenche la CI de validation,
+**pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
 
 ### Vérifications avant publication
 
 ```sh
-dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --warnaserror
-dotnet test MudBlazorWebAppJeremyEtu.sln -c Release --no-build
+dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
+dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
+dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
 dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
 npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run lint
+npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:stack
 npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey
 npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:draw
+npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client audit
+npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run check:updates
 ```
 
 Après modification d'un module Journey, exécuter `npm run versions:journey` dans le Client
@@ -133,10 +188,11 @@ az login --use-device-code
 Publication Release du serveur depuis la racine du dépôt, dans un **dossier de sortie neuf** :
 
 ```sh
-dotnet publish MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release -p:UseAppHost=false -o artifacts/azure-publish
+dotnet publish MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
 ```
 
-`UseAppHost=false` produit une DLL et un `web.config` compatible IIS, même depuis macOS.
+Le profil produit un exécutable Windows et un `web.config` IIS pointant vers cet exécutable,
+même depuis macOS. Le runtime embarqué évite de dépendre du calendrier de maintenance d'Azure.
 Les niveaux Immersive et Journey sont inclus automatiquement. Vérifier que le package ne
 contient ni `App_Data/auth`, ni `App_Data/profiles`, ni `App_Data/scores`, ni configuration
 de développement. Ne pas réutiliser un ancien dossier qui contiendrait ces fichiers.

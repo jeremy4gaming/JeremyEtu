@@ -16,7 +16,7 @@ import { ACHIEVEMENTS, BIOMES, CHAPTERS, COSMETICS, COSMETIC_SLOTS, DISTANCE_XP_
     cosmeticById, enabledTrickKinds, featuresAllow, isMechanicMission, levelForXp, missionById, resolveFeatures,
     starsForXp, tierForLevel, titleFor, xpForLevel, xpToReachLevel,
     MEDALS, MEDAL_NAMES, medalForScore, RECORD_XP, CHALLENGE_XP, CHALLENGE_SET_XP, starRewards } from './Catalog.js?v=8f4ff6b9';
-import { createDefaultSave, sanitizeSave, emptyRecord } from './Save.js?v=63848b65';
+import { createDefaultSave, sanitizeSave, emptyRecord } from './Save.js?v=0df0d919';
 import { challengeById, CHALLENGE_COUNT } from './Challenges.js?v=b74546d4';
 
 export { xpForLevel, xpToReachLevel, levelForXp, starsForXp, tierForLevel } from './Catalog.js?v=8f4ff6b9';

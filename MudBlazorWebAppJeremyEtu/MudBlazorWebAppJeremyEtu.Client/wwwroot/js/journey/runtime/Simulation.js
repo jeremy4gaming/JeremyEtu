@@ -91,9 +91,9 @@ import { resetInput } from './Input.js?v=f0c3092d';
 import { updateChunks, disposeObject } from './World.js?v=d7b7044f';
 import { updateRider } from './RiderPose.js?v=75760393';
 import { landingFeedback, pickupFeedback, announce, noticeFree, grindFeedback, cadenceFeedback, grabFeedback,
-    glideFeedback } from './Feedback.js?v=983ea4e7';
+    glideFeedback } from './Feedback.js?v=48d56c0e';
 import { playSfx, musicSting, musicAccent } from './Audio.js?v=60376ffa';
-import { saveBest } from './Hud.js?v=56cb8146';
+import { saveBest } from './Hud.js?v=ea4d982a';
 import { voyageChapters, buildStory, memoryReach } from '../Story.js?v=585c032b';
 import { CHAPTERS } from '../meta/Catalog.js?v=8f4ff6b9';
 import { drawChallenges, createChallengeRun, challengeEvent, challengeTick, challengeText } from '../meta/Challenges.js?v=b74546d4';
