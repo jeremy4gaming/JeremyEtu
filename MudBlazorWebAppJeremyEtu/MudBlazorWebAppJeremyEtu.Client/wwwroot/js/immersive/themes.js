@@ -1,3 +1,12 @@
+export function themeKeyFor(theme) {
+    const value = `${theme || ''}`.toLowerCase();
+    const keys = [
+        ['volcan', 'volcanic'], ['forest', 'forest'], ['orbit', 'orbit'], ['storm', 'storm'], ['metro', 'metro'],
+        ['frost', 'frost'], ['coast', 'coast'], ['garden', 'garden'], ['circuit', 'circuit'], ['crystal', 'crystal'], ['sunrise', 'sunrise']
+    ];
+    return keys.find(([fragment]) => value.includes(fragment))?.[1] ?? 'neon';
+}
+
 export function audioProfileFor(themeKey) {
     switch (themeKey) {
         case 'coast':

@@ -2,18 +2,19 @@ import { completeRace } from './race-transitions.js';
 import { WORLD } from './config.js';
 import { intersects, isBigCoin, readPayloadNumber } from './util.js';
 
-export function getPlayerBounds(state) {
+export function getPlayerBounds(physics) {
     return {
-        left: state.physics.x - state.physics.width / 2,
-        right: state.physics.x + state.physics.width / 2,
-        bottom: state.physics.y - state.physics.height / 2,
-        top: state.physics.y + state.physics.height / 2
+        left: physics.x - physics.width / 2,
+        right: physics.x + physics.width / 2,
+        bottom: physics.y - physics.height / 2,
+        top: physics.y + physics.height / 2
     };
 }
 
-export function applyCollisions(state, fx, previousBottom, previousTop) {
-    const playerBounds = getPlayerBounds(state);
-    for (const object of state.levelObjects) {
+export function applyCollisions(race, objects, fx, previousBottom, previousTop) {
+    const physics = race.physics;
+    const playerBounds = getPlayerBounds(physics);
+    for (const object of objects) {
         const { data, bounds } = object;
         if (!intersects(playerBounds, bounds)) {
             continue;
@@ -28,7 +29,7 @@ export function applyCollisions(state, fx, previousBottom, previousTop) {
             continue;
         }
 
-        const gravityDirection = state.physics.gravityDirection;
+        const gravityDirection = physics.gravityDirection;
         const overlapX = Math.min(playerBounds.right, bounds.right) - Math.max(playerBounds.left, bounds.left);
         const overlapY = Math.min(playerBounds.top, bounds.top) - Math.max(playerBounds.bottom, bounds.bottom);
 
@@ -36,25 +37,25 @@ export function applyCollisions(state, fx, previousBottom, previousTop) {
             continue;
         }
 
-        if (gravityDirection === 1 && previousBottom >= bounds.top - 0.15 && state.physics.velocityY <= 0) {
-            state.physics.y = bounds.top + state.physics.height / 2;
-            state.physics.velocityY = 0;
-            state.physics.grounded = true;
-            state.input.jumpConsumed = false;
+        if (gravityDirection === 1 && previousBottom >= bounds.top - 0.15 && physics.velocityY <= 0) {
+            physics.y = bounds.top + physics.height / 2;
+            physics.velocityY = 0;
+            physics.grounded = true;
+            race.input.jumpConsumed = false;
             fx.triggerHeldJumpIfReady();
-        } else if (gravityDirection === -1 && previousTop <= bounds.bottom + 0.15 && state.physics.velocityY >= 0) {
-            state.physics.y = bounds.bottom - state.physics.height / 2;
-            state.physics.velocityY = 0;
-            state.physics.grounded = true;
-            state.input.jumpConsumed = false;
+        } else if (gravityDirection === -1 && previousTop <= bounds.bottom + 0.15 && physics.velocityY >= 0) {
+            physics.y = bounds.bottom - physics.height / 2;
+            physics.velocityY = 0;
+            physics.grounded = true;
+            race.input.jumpConsumed = false;
             fx.triggerHeldJumpIfReady();
         } else if (overlapY < overlapX) {
             if (playerBounds.left < bounds.left) {
-                state.physics.x = bounds.left - state.physics.width / 2 - 0.01;
+                physics.x = bounds.left - physics.width / 2 - 0.01;
             } else {
-                state.physics.x = bounds.right + state.physics.width / 2 + 0.01;
+                physics.x = bounds.right + physics.width / 2 + 0.01;
             }
-            state.physics.velocityY = Math.min(state.physics.velocityY, 0);
+            physics.velocityY = Math.min(physics.velocityY, 0);
         } else {
             fx.killPlayer('Ecrasement');
             return;
@@ -62,43 +63,44 @@ export function applyCollisions(state, fx, previousBottom, previousTop) {
     }
 }
 
-export function applyTriggers(state, fx, previousX) {
-    const playerBounds = getPlayerBounds(state);
-    for (const object of state.levelObjects) {
+export function applyTriggers(race, objects, fx, previousX) {
+    const physics = race.physics;
+    const playerBounds = getPlayerBounds(physics);
+    for (const object of objects) {
         const { data, bounds, mesh } = object;
         if (!intersects(playerBounds, bounds)) {
             continue;
         }
 
         if (data.type === 'Pad') {
-            if (state.physics.usedPads.has(data.id)) {
+            if (physics.usedPads.has(data.id)) {
                 continue;
             }
 
             const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 3);
-            state.physics.velocityY = boost * state.physics.gravityDirection;
-            state.physics.usedPads.add(data.id);
+            physics.velocityY = boost * physics.gravityDirection;
+            physics.usedPads.add(data.id);
             fx.playSound('pad');
             fx.spawnPulse(mesh.position, data.color || '#22c55e');
         } else if (data.type === 'Ring') {
-            if (!state.physics.usedRings.has(data.id)) {
+            if (!physics.usedRings.has(data.id)) {
                 const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 2);
-                state.physics.velocityY = boost * state.physics.gravityDirection;
-                state.physics.usedRings.add(data.id);
+                physics.velocityY = boost * physics.gravityDirection;
+                physics.usedRings.add(data.id);
                 fx.playSound('ring');
                 fx.spawnPulse(mesh.position, data.color || '#fde047');
             }
         } else if (data.type === 'Portal') {
-            const lastTouch = state.physics.portalTouches.get(data.id) ?? -1000;
-            if (Math.abs(state.physics.x - previousX) < 0.02 || performance.now() - lastTouch < 350) {
+            const lastTouch = physics.portalTouches.get(data.id) ?? -1000;
+            if (Math.abs(physics.x - previousX) < 0.02 || performance.now() - lastTouch < 350) {
                 continue;
             }
 
-            state.physics.portalTouches.set(data.id, performance.now());
+            physics.portalTouches.set(data.id, performance.now());
             fx.applyPortal(data, mesh.position);
         } else if (data.type === 'Coin') {
-            if (!state.physics.collectedCoins.has(data.id)) {
-                state.physics.collectedCoins.add(data.id);
+            if (!physics.collectedCoins.has(data.id)) {
+                physics.collectedCoins.add(data.id);
                 mesh.visible = false;
                 if (isBigCoin(data)) {
                     fx.collectBigCoin(data);
@@ -113,14 +115,14 @@ export function applyTriggers(state, fx, previousX) {
     }
 }
 
-export function checkCompletion(state, fx, levelLength) {
-    if (state.physics.x < levelLength) {
+export function checkCompletion(race, fx, levelLength) {
+    if (race.physics.x < levelLength) {
         return;
     }
 
-    state.progress = 100;
-    completeRace(state);
-    state.message = 'Arrivee franchie ! Niveau termine';
+    race.progress = 100;
+    completeRace(race);
+    fx.setMessage('Arrivee franchie ! Niveau termine');
     fx.playSound('win');
     fx.stopMusic();
     fx.spawnFinishCelebration();

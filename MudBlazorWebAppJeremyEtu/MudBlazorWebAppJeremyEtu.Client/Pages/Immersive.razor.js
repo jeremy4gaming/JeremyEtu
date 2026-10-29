@@ -1,141 +1,97 @@
-import * as THREE from 'three';
-import { AudioEngine } from '/js/immersive/audio-engine.js';
-import { reportIgnoredError } from '/js/immersive/util.js';
+import { clampUnit, reportIgnoredError, computeBounds, getBigCoinIndex, getShopItem, isBigCoin, isEditableTarget, normalizePlayerName, parsePayload } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
-import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
+import { audioProfileFor, visualProfileFor, themeKeyFor } from '/js/immersive/themes.js';
 import { applyCollisions, applyTriggers, checkCompletion as checkLevelCompletion } from '/js/immersive/gameplay.js';
-import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
+import { isOutOfBounds, progressPercent } from '/js/immersive/progress.js';
 import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
 import { parseEconomy, parseGameSettings, serializeGameSettings } from '/js/immersive/storage.js';
 import { authHeaders, buildScorePayload } from '/js/immersive/api.js';
 import { localProfile, readStoredSession } from '/js/immersive/session.js';
-import { isRaceRunning } from '/js/immersive/race-phase.js';
-import { resetRace, startRace, resumeRace, togglePauseRace, crashRace } from '/js/immersive/race-transitions.js';
-import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
-import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
-import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
-
-function getViewportProfile() {
-    const width = window.innerWidth || 0;
-    const height = window.innerHeight || 0;
-    const isMobile = width <= 900;
-    const isPortrait = height >= width;
-
-    if (isMobile && isPortrait) {
-        return {
-            playerLead: 2.7,
-            lookAhead: 2.4,
-            verticalBias: 0.9,
-            verticalFrustumScale: 1.18,
-            horizontalFrustumScale: 0.9
-        };
-    }
-
-    if (isMobile) {
-        return {
-            playerLead: 3.8,
-            lookAhead: 3.1,
-            verticalBias: 0.45,
-            verticalFrustumScale: 0.98,
-            horizontalFrustumScale: 1.02
-        };
-    }
-
-    return {
-        playerLead: WORLD.cameraDistance * 0.45,
-        lookAhead: 4,
-        verticalBias: 0.35,
-        verticalFrustumScale: 1,
-        horizontalFrustumScale: 1
-    };
-}
-
-const audioEngine = new AudioEngine();
-
-const gameplayEffects = {
-    killPlayer,
-    triggerHeldJumpIfReady,
-    collectBigCoin,
-    applyPortal,
-    playSound,
-    sendState,
-    spawnPulse,
-    broadcastLocalPresence,
-    stopMusic,
-    spawnFinishCelebration,
-    submitScore
-};
+import { acceptsInput, isAlive, isFinished, isRaceRunning, hasStarted } from '/js/immersive/race-phase.js';
+import { crashRace, resetRace, resumeRace, startRace, togglePauseRace } from '/js/immersive/race-transitions.js';
+import { authFailureMessage, authSuccessMessage, colorPurchaseStatus, persistAccount, persistLocalProfile, requestAuth } from '/js/immersive/account.js';
+import { applyRendererQuality, createGroundGuide, createPlayerRig, createScene, createStarField, disposeStars, paintPlayerRig, resizeScene, viewportProfile } from '/js/immersive/scene.js';
+import { animateDecorations } from '/js/immersive/decor.js';
+import { createParticles } from '/js/immersive/effects.js';
+import { collectedCoinSet, countTotalBigCoins, economyBalance, economyView } from '/js/immersive/economy.js';
+import { clearRemotes, levelPresenceCounts, removeRemote, sortedOnlinePlayers, updateRemotes, upsertRemote } from '/js/immersive/presence.js';
+import { buildLevelLayout, levelPlayLength } from '/js/immersive/level-builder.js';
+import { applyAudioMix, bindAudioMix, closeAudio, playSfx, prepareAudio, scheduleMusicBeat } from '/js/immersive/sound.js';
+import { createResources } from '/js/immersive/resources.js';
+import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
+import { disposeMesh, buildMeshForObject } from '/js/immersive/meshes.js';
 
 const state = {
-    dotNet: null,
-    container: null,
-    scene: null,
-    camera: null,
-    renderer: null,
-    timer: null,
-    animationFrameId: 0,
-    resizeHandler: null,
-    pointerHandler: null,
-    pointerReleaseHandler: null,
-    keyDownHandler: null,
-    keyUpHandler: null,
-    fullscreenHandler: null,
-    player: null,
-    playerBody: null,
-    playerCore: null,
-    remotePlayers: new Map(),
-    levelPresence: {},
-    particles: [],
-    lights: [],
-    stars: null,
-    groundLine: null,
-    finishGate: null,
-    levelMeshes: [],
-    levelObjects: [],
-    levels: [],
-    leaderboard: [],
-    currentLevel: null,
-    currentLevelId: null,
-    profile: null,
-    token: null,
-    realtime: {
+    bridge: {
+        dotNet: null,
+        lifecycleVersion: 0
+    },
+    runtime: createResources(window),
+    view: {
+        container: null,
+        scene: null,
+        camera: null,
+        renderer: null,
+        timer: null,
+        stars: null,
+        groundLine: null,
+        player: null,
+        particles: null
+    },
+    level: {
+        current: null,
+        id: null,
+        catalog: [],
+        leaderboard: [],
+        meshes: [],
+        objects: [],
+        finishGate: null,
+        presence: {}
+    },
+    race: {
+        phase: 'lobby',
+        mode: 'play',
+        attempts: 0,
+        progress: 0,
+        rotationZ: 0,
+        physics: {
+            x: WORLD.startX,
+            y: WORLD.groundTop + WORLD.playerSize / 2,
+            width: WORLD.playerSize,
+            height: WORLD.playerSize,
+            velocityY: 0,
+            grounded: false,
+            gravityDirection: 1,
+            speed: WORLD.runSpeed,
+            usedRings: new Set(),
+            usedPads: new Set(),
+            collectedCoins: new Set(),
+            portalTouches: new Map()
+        },
+        input: {
+            keyboardPressed: false,
+            pointerPressed: false,
+            activePointerId: null,
+            jumpConsumed: false
+        },
+        sync: {
+            lastProgress: -1,
+            lastSyncAt: 0
+        }
+    },
+    hud: {
+        message: 'Chargement...'
+    },
+    presence: {
         connection: null,
         color: '#22d3ee',
         lastBroadcastAt: 0,
-        broadcastIntervalMs: 80
+        broadcastIntervalMs: 80,
+        remotePlayers: new Map()
     },
-    mode: 'play',
-    runStarted: false,
-    paused: false,
-    levelCompleted: false,
-    attempts: 0,
-    progress: 0,
-    playerRotationZ: 0,
-    message: 'Chargement...',
-    input: {
-        keyboardPressed: false,
-        pointerPressed: false,
-        activePointerId: null,
-        jumpConsumed: false
-    },
-    physics: {
-        x: WORLD.startX,
-        y: WORLD.groundTop + WORLD.playerSize / 2,
-        width: WORLD.playerSize,
-        height: WORLD.playerSize,
-        velocityY: 0,
-        grounded: false,
-        gravityDirection: 1,
-        speed: WORLD.runSpeed,
-        alive: true,
-        usedRings: new Set(),
-        usedPads: new Set(),
-        collectedCoins: new Set(),
-        portalTouches: new Map()
-    },
-    hudSync: {
-        lastProgress: -1,
-        lastSyncAt: 0
+    session: {
+        token: null,
+        profile: null
     },
     audio: {
         enabled: true,
@@ -150,7 +106,6 @@ const state = {
         quality: 'balanced',
         reducedEffects: false
     },
-    lifecycleVersion: 0,
     economy: {
         bigCoinsByLevel: {},
         ownedColors: new Set([DEFAULT_CUBE_COLOR]),
@@ -158,12 +113,31 @@ const state = {
     }
 };
 
+bindAudioMix(state.audio);
+
+const gameplayEffects = {
+    killPlayer,
+    triggerHeldJumpIfReady,
+    collectBigCoin,
+    applyPortal,
+    playSound,
+    sendState,
+    spawnPulse,
+    broadcastLocalPresence,
+    stopMusic,
+    spawnFinishCelebration,
+    submitScore,
+    setMessage: text => {
+        state.hud.message = text;
+    }
+};
+
 export async function initializeImmersiveGame(dotNetRef) {
     await disposeImmersiveGame();
-    const lifecycleVersion = state.lifecycleVersion;
-    state.dotNet = dotNetRef;
-    state.container = document.getElementById('threejs-container');
-    if (!state.container) {
+    const lifecycleVersion = state.bridge.lifecycleVersion;
+    state.bridge.dotNet = dotNetRef;
+    state.view.container = document.getElementById('threejs-container');
+    if (!state.view.container) {
         return getSettingsSnapshot();
     }
 
@@ -172,11 +146,11 @@ export async function initializeImmersiveGame(dotNetRef) {
     registerEvents();
     await restoreSession();
     await refreshGameData();
-    if (lifecycleVersion !== state.lifecycleVersion) {
+    if (lifecycleVersion !== state.bridge.lifecycleVersion) {
         return getSettingsSnapshot();
     }
     await initializeRealtime();
-    if (lifecycleVersion !== state.lifecycleVersion) {
+    if (lifecycleVersion !== state.bridge.lifecycleVersion) {
         return getSettingsSnapshot();
     }
     animate();
@@ -184,56 +158,22 @@ export async function initializeImmersiveGame(dotNetRef) {
 }
 
 function initializeScene() {
-    state.scene = new THREE.Scene();
-    state.scene.fog = new THREE.FogExp2(0x030712, 0.025);
-    state.timer = new THREE.Timer();
-
-    const width = state.container.clientWidth || window.innerWidth;
-    const height = state.container.clientHeight || window.innerHeight;
-    const viewport = getViewportProfile();
-    state.camera = new THREE.OrthographicCamera(
-        (width * viewport.horizontalFrustumScale) / -90,
-        (width * viewport.horizontalFrustumScale) / 90,
-        (height * viewport.verticalFrustumScale) / 90,
-        (height * viewport.verticalFrustumScale) / -90,
-        0.1,
-        200
-    );
-    state.camera.position.set(6, WORLD.cameraHeight, WORLD.cameraDistance);
-    state.camera.lookAt(6, 1, 0);
-
-    state.renderer = new THREE.WebGLRenderer({ antialias: state.settings.quality !== 'performance', alpha: true, powerPreference: 'high-performance' });
-    applyRendererQuality();
-    state.renderer.setSize(width, height);
-    state.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    state.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    state.renderer.toneMappingExposure = 1.12;
-    state.renderer.shadowMap.enabled = state.settings.quality !== 'performance';
-    state.renderer.shadowMap.type = THREE.PCFShadowMap;
-    state.container.innerHTML = '';
-    state.container.appendChild(state.renderer.domElement);
-
-    const ambient = new THREE.AmbientLight(0xa5f3fc, 0.8);
-    const key = new THREE.DirectionalLight(0xffffff, 1.8);
-    key.position.set(12, 16, 8);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.camera.left = -24;
-    key.shadow.camera.right = 24;
-    key.shadow.camera.top = 18;
-    key.shadow.camera.bottom = -8;
-    const rim = new THREE.PointLight(0x38bdf8, 18, 50, 2);
-    rim.position.set(-6, 8, 4);
-    state.scene.add(ambient, key, rim);
-    state.lights = [ambient, key, rim];
-
-    createBackground();
-    createGroundGuide();
+    const { scene, timer, camera, renderer } = createScene(state.view.container, state.settings.quality);
+    Object.assign(state.view, { scene, timer, camera, renderer });
+    state.view.particles = createParticles(scene, state.settings);
+    state.view.stars = createStarField(scene, state.settings.quality);
+    state.view.groundLine = createGroundGuide(scene);
     createPlayer();
 }
 
+function createPlayer() {
+    state.presence.color = state.presence.color || pickPlayerColor();
+    const { x, y } = state.race.physics;
+    state.view.player = createPlayerRig(state.view.scene, state.presence.color, x, y);
+}
+
 async function initializeRealtime() {
-    state.realtime.color = pickPlayerColor();
+    state.presence.color = pickPlayerColor();
     const connection = createImmersiveConnection(HUB_URL, {
         onPlayers: players => {
             clearRemotePlayers();
@@ -250,11 +190,11 @@ async function initializeRealtime() {
         onReconnected: () => joinRealtimeLevel(true),
         onClose: () => clearRemotePlayers()
     });
-    state.realtime.connection = connection;
+    state.presence.connection = connection;
 
     try {
         await connection.start();
-        if (state.realtime.connection !== connection) {
+        if (state.presence.connection !== connection) {
             await connection.stop();
             return;
         }
@@ -262,63 +202,70 @@ async function initializeRealtime() {
         await joinRealtimeLevel(true);
     } catch (error) {
         reportIgnoredError('realtime.restore', error);
-        state.message = 'Multijoueur indisponible';
+        state.hud.message = 'Multijoueur indisponible';
         await sendState();
     }
 }
 
 async function joinRealtimeLevel(forceBroadcast = false) {
-    if (!isConnected(state.realtime.connection) || !state.currentLevelId) {
+    if (!isConnected(state.presence.connection) || !state.level.id) {
         return;
     }
 
     try {
-        await state.realtime.connection.invoke('JoinLevel', state.currentLevelId, getPlayerName(), state.realtime.color);
+        await state.presence.connection.invoke('JoinLevel', state.level.id, getPlayerName(), state.presence.color);
         broadcastLocalPresence(forceBroadcast);
     } catch (error) {
         reportIgnoredError('realtime.join', error);
-        state.message = 'Connexion multijoueur perdue';
+        state.hud.message = 'Connexion multijoueur perdue';
         await sendState();
     }
 }
 
+function presenceFields() {
+    const race = state.race;
+    return {
+        playerName: getPlayerName(),
+        levelId: state.level.id || '',
+        x: race.physics.x,
+        y: race.physics.y,
+        rotation: race.rotationZ,
+        isAlive: isAlive(race),
+        isPaused: !isRaceRunning(race),
+        isLevelComplete: isFinished(race),
+        mode: race.mode,
+        progress: race.progress,
+        attempts: race.attempts,
+        color: state.presence.color
+    };
+}
+
 function broadcastLocalPresence(force = false) {
-    const connection = state.realtime.connection;
-    if (!isConnected(connection) || !state.currentLevelId) {
+    const connection = state.presence.connection;
+    if (!isConnected(connection) || !state.level.id) {
         return;
     }
 
     const now = performance.now();
-    if (!force && now - state.realtime.lastBroadcastAt < state.realtime.broadcastIntervalMs) {
+    if (!force && now - state.presence.lastBroadcastAt < state.presence.broadcastIntervalMs) {
         return;
     }
 
-    state.realtime.lastBroadcastAt = now;
+    state.presence.lastBroadcastAt = now;
     connection.send('UpdatePlayer', {
         connectionId: '',
-        playerName: getPlayerName(),
-        levelId: state.currentLevelId,
-        x: state.physics.x,
-        y: state.physics.y,
-        rotation: state.playerRotationZ,
-        isAlive: state.physics.alive,
-        isPaused: state.paused || !state.runStarted,
-        isLevelComplete: state.levelCompleted,
-        mode: state.mode,
-        progress: state.progress,
-        attempts: state.attempts,
-        color: state.realtime.color,
+        ...presenceFields(),
         updatedAtUtc: new Date().toISOString()
     }).catch(() => {
-        state.message = 'Synchronisation multijoueur interrompue';
+        state.hud.message = 'Synchronisation multijoueur interrompue';
         sendState();
     });
 }
 
 function stopRealtime() {
     clearRemotePlayers();
-    const connection = state.realtime.connection;
-    state.realtime.connection = null;
+    const connection = state.presence.connection;
+    state.presence.connection = null;
     if (!connection) {
         return;
     }
@@ -326,126 +273,29 @@ function stopRealtime() {
     connection.stop().catch(() => {});
 }
 
-function createBackground() {
-    const starGeometry = new THREE.BufferGeometry();
-    const count = state.settings.quality === 'high' ? 1500 : state.settings.quality === 'performance' ? 420 : 900;
-    const positions = new Float32Array(count * 3);
-    for (let index = 0; index < count; index += 1) {
-        positions[index * 3] = THREE.MathUtils.randFloat(-40, 220);
-        positions[index * 3 + 1] = THREE.MathUtils.randFloat(-18, 20);
-        positions[index * 3 + 2] = THREE.MathUtils.randFloat(-12, -2);
-    }
-    starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const starMaterial = new THREE.PointsMaterial({ color: 0xdbeafe, size: 0.08, transparent: true, opacity: 0.9 });
-    state.stars = new THREE.Points(starGeometry, starMaterial);
-    state.scene.add(state.stars);
-}
-
-function createGroundGuide() {
-    const material = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 });
-    const points = [new THREE.Vector3(-200, 0, 0), new THREE.Vector3(400, 0, 0)];
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    state.groundLine = new THREE.Line(geometry, material);
-    state.scene.add(state.groundLine);
-}
-
-function createPlayer() {
-    const group = new THREE.Group();
-    state.realtime.color = state.realtime.color || pickPlayerColor();
-    const playerColor = new THREE.Color(state.realtime.color);
-    const bodyGeometry = new THREE.BoxGeometry(WORLD.playerSize, WORLD.playerSize, WORLD.playerSize);
-    const bodyMaterial = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        emissive: playerColor,
-        emissiveIntensity: 0.45,
-        metalness: 0.18,
-        roughness: 0.32
-    });
-    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-    group.add(body);
-
-    const coreGeometry = new THREE.BoxGeometry(0.45, 0.45, 0.45);
-    const coreMaterial = new THREE.MeshStandardMaterial({ color: playerColor, emissive: playerColor, emissiveIntensity: 1.2 });
-    const core = new THREE.Mesh(coreGeometry, coreMaterial);
-    group.add(core);
-
-    group.position.set(state.physics.x, state.physics.y, 0);
-    state.scene.add(group);
-    state.player = group;
-    state.playerBody = body;
-    state.playerCore = core;
-}
-
 function upsertRemotePlayer(player) {
-    if (!player?.connectionId || player.connectionId === state.realtime.connection?.connectionId) {
-        return;
-    }
-
-    let remote = state.remotePlayers.get(player.connectionId);
-    if (!remote) {
-        remote = createRemotePlayer(player);
-        state.remotePlayers.set(player.connectionId, remote);
-        state.scene?.add(remote.group);
-    }
-
-    const previousColor = remote.presence?.color;
-    remote.presence = player;
-    remote.target.set(Number(player.x) || 0, Number(player.y) || 0, 0);
-    remote.rotation = Number(player.rotation) || 0;
-    remote.group.visible = player.isAlive !== false && player.mode !== 'editor';
-    if (previousColor !== player.color) {
-        updateRemoteAppearance(remote, player.color);
-    }
-    updateRemoteLabel(remote, player.playerName || 'Invite');
+    upsertRemote(state.presence.remotePlayers, state.view.scene, player, state.presence.connection?.connectionId);
 }
 
 function updateRemotePlayers(delta) {
-    for (const remote of state.remotePlayers.values()) {
-        remote.group.position.lerp(remote.target, Math.min(1, delta * 14));
-        remote.group.rotation.z = THREE.MathUtils.lerp(remote.group.rotation.z, remote.rotation, Math.min(1, delta * 14));
-    }
+    updateRemotes(state.presence.remotePlayers, delta);
 }
 
 function removeRemotePlayer(connectionId) {
-    const remote = state.remotePlayers.get(connectionId);
-    if (!remote) {
-        return;
-    }
-
-    state.scene?.remove(remote.group);
-    remote.group.traverse(child => {
-        if (child.isMesh || child.isSprite) {
-            disposeMesh(child);
-        }
-    });
-    state.remotePlayers.delete(connectionId);
+    removeRemote(state.presence.remotePlayers, state.view.scene, connectionId);
 }
 
 function clearRemotePlayers() {
-    for (const connectionId of [...state.remotePlayers.keys()]) {
-        removeRemotePlayer(connectionId);
-    }
+    clearRemotes(state.presence.remotePlayers, state.view.scene);
 }
 
 function updateLevelPresence(presence) {
-    const counts = {};
-    if (Array.isArray(presence)) {
-        for (const item of presence) {
-            const levelId = item?.levelId || item?.LevelId;
-            if (!levelId) {
-                continue;
-            }
-
-            counts[levelId] = Number(item.playerCount ?? item.PlayerCount ?? 0) || 0;
-        }
-    }
-
-    state.levelPresence = counts;
+    state.level.presence = levelPresenceCounts(presence);
     sendState();
 }
 
 function getPlayerName() {
-    return state.profile?.displayName || 'Invite';
+    return state.session.profile?.displayName || 'Invite';
 }
 
 function getAudioProfile() {
@@ -457,489 +307,41 @@ function getVisualProfile() {
 }
 
 function getThemeKey() {
-    const theme = `${state.currentLevel?.metadata?.theme || ''}`.toLowerCase();
-    if (theme.includes('volcan')) {
-        return 'volcanic';
-    }
-    if (theme.includes('forest')) {
-        return 'forest';
-    }
-    if (theme.includes('orbit')) {
-        return 'orbit';
-    }
-    if (theme.includes('storm')) {
-        return 'storm';
-    }
-    if (theme.includes('metro')) {
-        return 'metro';
-    }
-    if (theme.includes('frost')) {
-        return 'frost';
-    }
-    if (theme.includes('coast')) {
-        return 'coast';
-    }
-    if (theme.includes('garden')) {
-        return 'garden';
-    }
-    if (theme.includes('circuit')) {
-        return 'circuit';
-    }
-    if (theme.includes('crystal')) {
-        return 'crystal';
-    }
-    if (theme.includes('sunrise')) {
-        return 'sunrise';
-    }
-    return 'neon';
-}
-
-function ensureAudio() {
-    return audioEngine.ensure(state.audio);
-}
-
-function applyAudioMix() {
-    audioEngine.applyMix(state.audio);
-}
-
-function getAudioDestination() {
-    return audioEngine.destination();
-}
-
-function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0, options = {}) {
-    const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
-        return;
-    }
-
-    const start = when || context.currentTime;
-    const oscillator = context.createOscillator();
-    const envelope = context.createGain();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, start);
-    if (options.detune) {
-        oscillator.detune.setValueAtTime(options.detune, start);
-    }
-
-    envelope.gain.setValueAtTime(0.0001, start);
-    envelope.gain.exponentialRampToValueAtTime(gain, start + (options.attack ?? 0.015));
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-    let output = envelope;
-    if (options.filterFrequency) {
-        const filter = context.createBiquadFilter();
-        filter.type = options.filterType || 'lowpass';
-        filter.frequency.setValueAtTime(options.filterFrequency, start);
-        if (options.filterEndFrequency) {
-            filter.frequency.exponentialRampToValueAtTime(Math.max(20, options.filterEndFrequency), start + duration);
-        }
-        filter.Q.value = options.q ?? 0.8;
-        envelope.connect(filter);
-        output = filter;
-    }
-
-    if (typeof options.pan === 'number' && context.createStereoPanner) {
-        const panner = context.createStereoPanner();
-        panner.pan.setValueAtTime(options.pan, start);
-        output.connect(panner);
-        output = panner;
-    }
-
-    oscillator.connect(envelope);
-    output.connect(getAudioDestination());
-    oscillator.start(start);
-    oscillator.stop(start + duration + 0.02);
-}
-
-function playLayeredTone(frequency, duration, type, gain, when, options = {}) {
-    playTone(frequency, duration, type, gain, when, options);
-    if (options.spread) {
-        playTone(frequency, duration * 0.94, type, gain * 0.42, when + 0.006, { ...options, detune: (options.detune || 0) - options.spread, pan: -0.18 });
-        playTone(frequency, duration * 0.98, type, gain * 0.38, when + 0.01, { ...options, detune: (options.detune || 0) + options.spread, pan: 0.18 });
-    }
-}
-
-function playPluck(frequency, when, gain, type = 'sawtooth', pan = 0, filter = 3400) {
-    playLayeredTone(frequency, 0.11, type, gain, when, {
-        attack: 0.004,
-        filterFrequency: filter,
-        filterEndFrequency: filter * 0.38,
-        q: 1.4,
-        spread: 9,
-        pan
-    });
-}
-
-function playSidechainChord(root, chord, transpose, start, step, groove, waveform = 'sawtooth') {
-    chord.forEach((note, index) => {
-        const pan = [-0.24, 0.08, 0.28][index % 3];
-        const duck = index === 0 ? 0.18 : 0.12;
-        playLayeredTone(noteFrequency(root, note + transpose), step * 1.15, waveform, groove.chordGain * 1.35, start + step * 0.72 + index * 0.01, {
-            attack: 0.012,
-            filterFrequency: groove.filter * 1.4,
-            filterEndFrequency: groove.filter * 0.72,
-            q: 0.9,
-            spread: groove.spread + 4,
-            pan
-        });
-        playLayeredTone(noteFrequency(root, note + transpose), step * 0.9, 'triangle', groove.chordGain * 0.62, start + step * 2.55 + duck, {
-            attack: 0.015,
-            filterFrequency: groove.filter,
-            filterEndFrequency: groove.filter * 0.52,
-            spread: groove.spread,
-            pan: -pan * 0.7
-        });
-    });
-}
-
-function playNoise(duration = 0.08, gain = 0.05, when = 0, filterType = 'highpass', frequency = 900) {
-    const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
-        return;
-    }
-
-    const start = when || context.currentTime;
-    const buffer = context.createBuffer(1, Math.max(1, context.sampleRate * duration), context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let index = 0; index < data.length; index += 1) {
-        data[index] = Math.random() * 2 - 1;
-    }
-
-    const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    const envelope = context.createGain();
-    source.buffer = buffer;
-    filter.type = filterType;
-    filter.frequency.value = frequency;
-    envelope.gain.setValueAtTime(gain, start);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    source.connect(filter);
-    filter.connect(envelope);
-    envelope.connect(getAudioDestination());
-    source.start(start);
-    source.stop(start + duration);
-}
-
-function playPercussion(kind, when = 0) {
-    const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
-        return;
-    }
-
-    const start = when || context.currentTime;
-    if (kind === 'kick') {
-        const oscillator = context.createOscillator();
-        const envelope = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(120, start);
-        oscillator.frequency.exponentialRampToValueAtTime(44, start + 0.12);
-        envelope.gain.setValueAtTime(0.09, start);
-        envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
-        oscillator.connect(envelope);
-        envelope.connect(getAudioDestination());
-        oscillator.start(start);
-        oscillator.stop(start + 0.16);
-        return;
-    }
-
-    if (kind === 'deepKick') {
-        const oscillator = context.createOscillator();
-        const envelope = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(150, start);
-        oscillator.frequency.exponentialRampToValueAtTime(38, start + 0.18);
-        envelope.gain.setValueAtTime(0.12, start);
-        envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
-        oscillator.connect(envelope);
-        envelope.connect(getAudioDestination());
-        oscillator.start(start);
-        oscillator.stop(start + 0.24);
-        playNoise(0.025, 0.018, start, 'lowpass', 180);
-        return;
-    }
-
-    if (kind === 'hat') {
-        playNoise(0.035, 0.018, start, 'highpass', 5200);
-        return;
-    }
-
-    if (kind === 'openHat') {
-        playNoise(0.11, 0.018, start, 'highpass', 4200);
-        return;
-    }
-
-    if (kind === 'clap') {
-        playNoise(0.045, 0.022, start, 'bandpass', 1700);
-        playNoise(0.055, 0.018, start + 0.018, 'bandpass', 1900);
-        return;
-    }
-
-    if (kind === 'impact') {
-        playNoise(0.18, 0.036, start, 'lowpass', 520);
-        playNoise(0.08, 0.024, start, 'bandpass', 2100);
-        playTone(58, 0.22, 'sine', 0.06, start, { attack: 0.003, filterFrequency: 220, filterType: 'lowpass' });
-        return;
-    }
-
-    playNoise(0.075, 0.034, start, 'bandpass', 1300);
+    return themeKeyFor(state.level.current?.metadata?.theme);
 }
 
 function playSound(kind) {
-    audioEngine.routingBus = 'sfx';
-    const profile = getAudioProfile();
-    const root = profile.bass;
-    switch (kind) {
-        case 'start':
-            playTone(noteFrequency(root, 12), 0.12, profile.waveform, 0.1);
-            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, audioEngine.context?.currentTime + 0.08);
-            break;
-        case 'jump':
-            playTone(noteFrequency(root, 12), 0.11, 'triangle', 0.08);
-            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, audioEngine.context?.currentTime + 0.04);
-            break;
-        case 'pad':
-            playTone(noteFrequency(root, 7), 0.16, 'square', 0.09);
-            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, audioEngine.context?.currentTime + 0.05);
-            break;
-        case 'ring':
-            playTone(noteFrequency(root, 16), 0.08, 'sine', 0.09);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, audioEngine.context?.currentTime + 0.06);
-            break;
-        case 'coin':
-            playTone(noteFrequency(root, 24), 0.07, 'triangle', 0.08);
-            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, audioEngine.context?.currentTime + 0.05);
-            break;
-        case 'bigCoin':
-            playTone(noteFrequency(root, 19), 0.1, 'triangle', 0.1);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.08, audioEngine.context?.currentTime + 0.05);
-            playTone(noteFrequency(root, 31), 0.18, 'triangle', 0.06, audioEngine.context?.currentTime + 0.11);
-            break;
-        case 'portal':
-            playTone(noteFrequency(root, 5), 0.2, 'sawtooth', 0.07);
-            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, audioEngine.context?.currentTime + 0.09);
-            break;
-        case 'death':
-            playTone(noteFrequency(root, 5), 0.22, 'sawtooth', 0.1);
-            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, audioEngine.context?.currentTime + 0.08);
-            playNoise(0.18, 0.06);
-            break;
-        case 'win':
-            [12, 16, 19, 24].forEach((note, index) => playTone(noteFrequency(root, note), 0.18, 'triangle', 0.08, (audioEngine.context?.currentTime || 0) + index * 0.09));
-            playNoise(0.24, 0.035, (audioEngine.context?.currentTime || 0) + 0.18);
-            break;
-    }
+    playSfx(kind, getAudioProfile());
 }
 
 function stopMusic() {
     if (state.audio.musicTimer) {
-        window.clearInterval(state.audio.musicTimer);
+        state.runtime.clearTimer(state.audio.musicTimer);
         state.audio.musicTimer = 0;
     }
 }
 
-function scheduleMusicBeat() {
-    audioEngine.routingBus = 'music';
-    const context = ensureAudio();
-    if (!context) {
-        return;
-    }
-
-    const profile = getAudioProfile();
-    const beat = state.audio.beat;
-    const beatDuration = 60 / profile.tempo;
-    const start = Math.max(context.currentTime + 0.04, state.audio.nextBeatTime || 0);
-    const step = beatDuration / 4;
-    const barBeat = beat % 16;
-    const phrase = Math.floor(beat / 16) % 4;
-    const sectionBeat = beat % 64;
-    const groove = getGrooveSettings(profile.beat);
-
-    scheduleDrums(groove, barBeat, sectionBeat, start, step);
-    scheduleBassLine(profile, groove, barBeat, phrase, sectionBeat, start, step);
-    scheduleHarmony(profile, groove, barBeat, phrase, sectionBeat, start, step);
-    scheduleLead(profile, groove, barBeat, phrase, sectionBeat, start, step);
-    scheduleArpeggio(profile, groove, barBeat, phrase, sectionBeat, start, step);
-    scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, step);
-
-    state.audio.beat += 1;
-    state.audio.nextBeatTime = start + beatDuration;
-}
-
-function getGrooveSettings(beat) {
-    switch (beat) {
-        case 'soft':
-            return { kick: 'kick', snare: 'clap', density: 0.62, bassGain: 0.036, leadGain: 0.034, chordGain: 0.017, arpGain: 0.025, swing: 0.018, filter: 2100, spread: 5, dropLift: 1.04 };
-        case 'sparkle':
-            return { kick: 'kick', snare: 'snare', density: 0.84, bassGain: 0.042, leadGain: 0.041, chordGain: 0.019, arpGain: 0.032, swing: 0.012, filter: 3000, spread: 9, dropLift: 1.08 };
-        case 'warm':
-            return { kick: 'kick', snare: 'clap', density: 0.72, bassGain: 0.04, leadGain: 0.037, chordGain: 0.021, arpGain: 0.028, swing: 0.018, filter: 2500, spread: 7, dropLift: 1.06 };
-        case 'rolling':
-            return { kick: 'kick', snare: 'snare', density: 0.9, bassGain: 0.047, leadGain: 0.041, chordGain: 0.019, arpGain: 0.032, swing: 0.01, filter: 2850, spread: 10, dropLift: 1.1 };
-        case 'drive':
-            return { kick: 'deepKick', snare: 'snare', density: 1, bassGain: 0.058, leadGain: 0.048, chordGain: 0.019, arpGain: 0.037, swing: 0.006, filter: 3800, spread: 12, dropLift: 1.18 };
-        default:
-            return { kick: 'kick', snare: 'snare', density: 0.94, bassGain: 0.05, leadGain: 0.045, chordGain: 0.019, arpGain: 0.035, swing: 0.012, filter: 3400, spread: 11, dropLift: 1.14 };
-    }
-}
-
-function scheduleDrums(groove, barBeat, sectionBeat, start, step) {
-    const isDrop = sectionBeat >= 32;
-    const isBuild = sectionBeat >= 24 && sectionBeat < 32;
-    if (barBeat % 4 === 0 || (groove.density > 0.95 && barBeat % 8 === 6)) {
-        playPercussion(groove.kick, start);
-    }
-    if (isDrop && barBeat % 4 === 2 && groove.density > 0.88) {
-        playPercussion(groove.kick, start + step * 1.9);
-    }
-    if (barBeat % 8 === 4 || (groove.density > 0.9 && barBeat % 16 === 14)) {
-        playPercussion(groove.snare, start + step * 0.1);
-    }
-    if (barBeat % 2 === 1 || groove.density > 0.85) {
-        playPercussion('hat', start + step * (barBeat % 2 === 0 ? 2 : 1.45));
-    }
-    if (isBuild && barBeat >= 8) {
-        playPercussion('hat', start + step * 0.9);
-        playPercussion('hat', start + step * 2.45);
-    }
-    if (barBeat % 8 === 7 && groove.density > 0.65) {
-        playPercussion('openHat', start + step * 2.6);
-    }
-    if (sectionBeat === 32 || sectionBeat === 48) {
-        playPercussion('impact', start);
-    }
-}
-
-function scheduleBassLine(profile, groove, barBeat, phrase, sectionBeat, start, step) {
-    const isDrop = sectionBeat >= 32;
-    const progression = getChordProgression(phrase);
-    const transpose = progression[Math.floor(barBeat / 4) % progression.length];
-    const pattern = isDrop
-        ? [0, 0, 12, 7, 0, 5, 7, 12, 0, 0, 12, 7, 5, 0, 7, phrase % 2 === 0 ? 12 : 10]
-        : [0, 0, 7, 0, 5, 0, 7, 10, 0, 12, 7, 5, 0, 5, 7, phrase % 2 === 0 ? 10 : 12];
-    const note = pattern[barBeat % pattern.length];
-    const octave = barBeat % 4 === 0 ? -12 : -5;
-    const gain = groove.bassGain * (isDrop ? groove.dropLift : 1);
-    playTone(noteFrequency(profile.bass, note + transpose + octave), step * (isDrop ? 1.9 : 2.4), 'sine', gain, start, { attack: 0.006, filterFrequency: isDrop ? 540 : 420, filterType: 'lowpass' });
-    if (isDrop && barBeat % 2 === 0) {
-        playTone(noteFrequency(profile.bass, note + transpose), step * 0.9, 'sawtooth', gain * 0.34, start + step * 1.75, { attack: 0.004, filterFrequency: 760, filterEndFrequency: 360, filterType: 'lowpass' });
-    }
-    if (barBeat % 4 === 3 && groove.density > 0.7) {
-        playTone(noteFrequency(profile.bass, pattern[(barBeat + 1) % pattern.length] + transpose - 5), step * 0.9, 'triangle', groove.bassGain * 0.52, start + step * 2.85, { attack: 0.006, filterFrequency: 720, filterType: 'lowpass' });
-    }
-}
-
-function scheduleHarmony(profile, groove, barBeat, phrase, sectionBeat, start, step) {
-    if (barBeat % 4 !== 0) {
-        if (sectionBeat >= 32 && barBeat % 4 === 2) {
-            const progression = getChordProgression(phrase);
-            const transpose = progression[Math.floor(barBeat / 4) % progression.length] + 12;
-            playSidechainChord(profile.bass, profile.chord, transpose, start, step, groove, profile.waveform);
-        }
-        return;
-    }
-
-    const progression = getChordProgression(phrase);
-    const inversion = progression[Math.floor(barBeat / 4) % progression.length] + (phrase % 2 === 0 ? 12 : 7);
-    profile.chord.forEach((note, index) => {
-        const pan = index === 0 ? -0.18 : index === 1 ? 0.12 : 0.22;
-        playLayeredTone(noteFrequency(profile.bass, note + inversion), step * 3.4, 'triangle', groove.chordGain, start + index * 0.018, {
-            attack: 0.03,
-            filterFrequency: groove.filter,
-            filterEndFrequency: groove.filter * 0.55,
-            spread: groove.spread,
-            pan
-        });
-    });
-}
-
-function scheduleLead(profile, groove, barBeat, phrase, sectionBeat, start, step) {
-    const isDrop = sectionBeat >= 32;
-    const melodyOffset = phrase * 2 + (isDrop ? 1 : 0);
-    const shouldPlay = barBeat % 2 === 0 || (groove.density > 0.8 && barBeat % 4 === 3) || (isDrop && barBeat % 4 === 1);
-    if (!shouldPlay) {
-        return;
-    }
-
-    const melodyIndex = (barBeat + melodyOffset) % profile.melody.length;
-    const semitone = profile.melody[melodyIndex] + (phrase === 3 && barBeat > 8 ? 12 : 0) + (isDrop && barBeat > 7 ? 12 : 0);
-    const when = start + (barBeat % 2 === 0 ? step * 0.45 : step * 2.4 + groove.swing);
-    playLayeredTone(noteFrequency(profile.bass, semitone), step * (isDrop ? 1.08 : 1.35), profile.waveform, groove.leadGain * (isDrop ? 1.18 : 1), when, {
-        attack: 0.01,
-        filterFrequency: groove.filter * (isDrop ? 1.7 : 1.25),
-        filterEndFrequency: groove.filter * 0.85,
-        spread: groove.spread,
-        pan: barBeat % 4 === 0 ? -0.16 : 0.16
-    });
-
-    if (barBeat % 8 === 6 || profile.beat === 'sparkle' || (isDrop && barBeat % 4 === 1)) {
-        const scaleNote = profile.scale[(barBeat + phrase) % profile.scale.length];
-        playTone(noteFrequency(profile.bass, scaleNote + 24), step * 0.95, 'sine', groove.leadGain * 0.72, start + step * 2.2, { attack: 0.004, pan: 0.22 });
-    }
-}
-
-function scheduleArpeggio(profile, groove, barBeat, phrase, sectionBeat, start, step) {
-    const isDrop = sectionBeat >= 32;
-    const isBuild = sectionBeat >= 24 && sectionBeat < 32;
-    if (!isDrop && !isBuild && profile.beat !== 'sparkle' && profile.beat !== 'neon') {
-        return;
-    }
-
-    const progression = getChordProgression(phrase);
-    const transpose = progression[Math.floor(barBeat / 4) % progression.length];
-    const arpeggio = [0, 7, 12, 19, 24, 19, 12, 7];
-    const hits = isDrop ? 4 : 2;
-    for (let index = 0; index < hits; index += 1) {
-        const note = arpeggio[(barBeat + index + phrase) % arpeggio.length] + transpose;
-        const pan = index % 2 === 0 ? -0.2 : 0.2;
-        playPluck(noteFrequency(profile.bass, note), start + step * (0.35 + index * 0.75), groove.arpGain * (isDrop ? 1.18 : 0.82), profile.waveform, pan, groove.filter * (isDrop ? 1.9 : 1.35));
-    }
-}
-
-function scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, step) {
-    if (barBeat === 15) {
-        for (let index = 0; index < 4; index += 1) {
-            const note = profile.scale[(index + phrase) % profile.scale.length] + 24;
-            playTone(noteFrequency(profile.bass, note), step * 0.7, 'sine', groove.leadGain * 0.42, start + step * (index * 0.72), { attack: 0.004, pan: index % 2 === 0 ? -0.22 : 0.22 });
-        }
-    }
-
-    if (sectionBeat >= 28 && sectionBeat < 32) {
-        const riseIndex = sectionBeat - 28;
-        playNoise(step * (1.6 + riseIndex * 0.35), 0.012 + riseIndex * 0.004, start + step * 1.2, 'highpass', 2600 + riseIndex * 950);
-        playTone(noteFrequency(profile.bass, 24 + riseIndex * 2), step * 0.75, 'sine', groove.leadGain * 0.35, start + step * 2.4, { attack: 0.004, pan: riseIndex % 2 === 0 ? -0.2 : 0.2 });
-    }
-
-    if ((profile.beat === 'drive' || profile.beat === 'neon') && barBeat % 8 === 3) {
-        playNoise(step * 1.4, 0.014, start + step * 2.1, 'bandpass', 2400);
-    }
-
-    if (sectionBeat === 31 || sectionBeat === 63) {
-        playNoise(step * 2.2, 0.026, start + step * 1.4, 'highpass', 5200);
-    }
-}
-
 function startMusicForLevel(force = false) {
-    audioEngine.routingBus = 'music';
-    const context = ensureAudio();
-    if (!context || !state.currentLevelId) {
+    const context = prepareAudio('music');
+    if (!context || !state.level.id) {
         return;
     }
 
     const profile = getAudioProfile();
     const beatMs = Math.round(60000 / profile.tempo);
-    if (!force && state.audio.musicTimer && state.audio.currentLevelId === state.currentLevelId) {
+    if (!force && state.audio.musicTimer && state.audio.currentLevelId === state.level.id) {
         return;
     }
 
     stopMusic();
-    state.audio.currentLevelId = state.currentLevelId;
+    state.audio.currentLevelId = state.level.id;
     state.audio.beat = 0;
     state.audio.nextBeatTime = context.currentTime + 0.06;
-    scheduleMusicBeat();
-    state.audio.musicTimer = window.setInterval(() => {
-        if (isRaceRunning(state)) {
+    scheduleMusicBeat(profile);
+    state.audio.musicTimer = state.runtime.interval(() => {
+        if (isRaceRunning(state.race)) {
             while (state.audio.nextBeatTime < context.currentTime + 0.18) {
-                scheduleMusicBeat();
+                scheduleMusicBeat(getAudioProfile());
             }
         }
     }, Math.min(50, Math.max(25, beatMs / 8)));
@@ -959,119 +361,96 @@ function pickPlayerColor() {
 
 function applyPlayerColor(color) {
     const safeColor = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#22d3ee';
-    state.realtime.color = safeColor;
+    state.presence.color = safeColor;
     sessionStorage.setItem('immersive-player-color', safeColor);
-    const threeColor = new THREE.Color(safeColor);
-    if (state.playerBody?.material) {
-        state.playerBody.material.emissive?.copy(threeColor);
-    }
-    if (state.playerCore?.material) {
-        state.playerCore.material.color?.copy(threeColor);
-        state.playerCore.material.emissive?.copy(threeColor);
-    }
+    paintPlayerRig(state.view.player, safeColor);
 }
 
 function getOnlinePlayers() {
-    const players = [{
-        connectionId: state.realtime.connection?.connectionId || 'local',
-        playerName: getPlayerName(),
-        levelId: state.currentLevelId || '',
-        x: state.physics.x,
-        y: state.physics.y,
-        rotation: state.playerRotationZ,
-        isAlive: state.physics.alive,
-        isPaused: state.paused || !state.runStarted,
-        isLevelComplete: state.levelCompleted,
-        mode: state.mode,
-        progress: state.progress,
-        attempts: state.attempts,
-        color: state.realtime.color,
+    return sortedOnlinePlayers({
+        connectionId: state.presence.connection?.connectionId || 'local',
+        ...presenceFields(),
         isLocal: true
-    }];
-
-    for (const remote of state.remotePlayers.values()) {
-        players.push({ ...remote.presence, isLocal: false });
-    }
-
-    return players.sort((left, right) => (right.progress || 0) - (left.progress || 0));
+    }, state.presence.remotePlayers);
 }
 
 function registerEvents() {
-    state.resizeHandler = () => handleResize();
-    state.pointerHandler = event => {
+    const { runtime } = state;
+    runtime.listen(window, 'resize', () => handleResize());
+    runtime.listen(state.view.container, 'pointerdown', event => {
         if (event.pointerType === 'mouse' && event.button !== 0) {
             return;
         }
 
         event.preventDefault();
-        state.input.pointerPressed = true;
-        state.input.activePointerId = event.pointerId;
+        state.race.input.pointerPressed = true;
+        state.race.input.activePointerId = event.pointerId;
         performPrimaryAction();
-    };
-    state.pointerReleaseHandler = event => {
-        if (state.input.activePointerId !== null && event.pointerId !== state.input.activePointerId) {
-            return;
-        }
+    }, { passive: false });
+    runtime.listen(window, 'pointerup', releasePointer);
+    runtime.listen(window, 'pointercancel', releasePointer);
+    runtime.listen(window, 'keydown', onKeyDown);
+    runtime.listen(window, 'keyup', onKeyUp);
+    runtime.listen(document, 'fullscreenchange', () => {
+        state.bridge.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement));
+    });
+}
 
-        state.input.pointerPressed = false;
-        state.input.activePointerId = null;
-        state.input.jumpConsumed = false;
-    };
-    state.keyDownHandler = event => {
-        if (isEditableTarget(event.target)) {
-            return;
-        }
+function releasePointer(event) {
+    const input = state.race.input;
+    if (input.activePointerId !== null && event.pointerId !== input.activePointerId) {
+        return;
+    }
 
-        if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-            state.input.keyboardPressed = true;
-            if (!event.repeat) {
-                performPrimaryAction();
-            }
-            event.preventDefault();
-            return;
-        }
+    input.pointerPressed = false;
+    input.activePointerId = null;
+    input.jumpConsumed = false;
+}
 
-        if (event.code === 'KeyP') {
-            togglePause();
-        }
+function onKeyDown(event) {
+    if (isEditableTarget(event.target)) {
+        return;
+    }
 
-        if (event.code === 'KeyR') {
-            restartLevel();
+    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
+        state.race.input.keyboardPressed = true;
+        if (!event.repeat) {
+            performPrimaryAction();
         }
-    };
-    state.keyUpHandler = event => {
-        if (isEditableTarget(event.target)) {
-            return;
-        }
+        event.preventDefault();
+        return;
+    }
 
-        if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-            state.input.keyboardPressed = false;
-            state.input.jumpConsumed = false;
-            event.preventDefault();
-        }
-    };
-    state.fullscreenHandler = () => {
-        state.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement));
-    };
+    if (event.code === 'KeyP') {
+        togglePause();
+    }
 
-    window.addEventListener('resize', state.resizeHandler);
-    window.addEventListener('keydown', state.keyDownHandler);
-    window.addEventListener('keyup', state.keyUpHandler);
-    window.addEventListener('pointerup', state.pointerReleaseHandler);
-    window.addEventListener('pointercancel', state.pointerReleaseHandler);
-    document.addEventListener('fullscreenchange', state.fullscreenHandler);
-    state.container.addEventListener('pointerdown', state.pointerHandler, { passive: false });
+    if (event.code === 'KeyR') {
+        restartLevel();
+    }
+}
+
+function onKeyUp(event) {
+    if (isEditableTarget(event.target)) {
+        return;
+    }
+
+    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
+        state.race.input.keyboardPressed = false;
+        state.race.input.jumpConsumed = false;
+        event.preventDefault();
+    }
 }
 
 async function restoreSession() {
     try {
         const session = readStoredSession(sessionStorage);
-        state.token = session.token;
-        state.profile = session.profile;
+        state.session.token = session.token;
+        state.session.profile = session.profile;
     } catch (error) {
         reportIgnoredError('session.restore', error);
-        state.token = null;
-        state.profile = null;
+        state.session.token = null;
+        state.session.profile = null;
     }
     restoreEconomy();
 }
@@ -1138,63 +517,38 @@ export function getGameSettings() {
     return getSettingsSnapshot();
 }
 
-function applyRendererQuality() {
-    if (!state.renderer) {
-        return;
-    }
-    const ratioCap = state.settings.quality === 'high' ? 2 : state.settings.quality === 'performance' ? 1 : 1.5;
-    state.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
-    state.renderer.shadowMap.enabled = state.settings.quality !== 'performance';
-}
-
 function saveEconomy() {
     updateTotalBigCoins();
     localStorage.setItem('immersive-economy', JSON.stringify({
         bigCoinsByLevel: state.economy.bigCoinsByLevel,
         ownedColors: [...state.economy.ownedColors],
-        selectedColor: state.realtime.color
+        selectedColor: state.presence.color
     }));
 }
 
 function updateTotalBigCoins() {
-    state.economy.totalBigCoins = Object.values(state.economy.bigCoinsByLevel).reduce((total, coins) => {
-        return total + Math.min(BIG_COIN_COUNT_PER_LEVEL, Array.isArray(coins) ? new Set(coins.map(String)).size : 0);
-    }, 0);
+    state.economy.totalBigCoins = countTotalBigCoins(state.economy.bigCoinsByLevel);
 }
 
 function getCollectedBigCoinSet(levelId) {
-    const coins = state.economy.bigCoinsByLevel[levelId || ''] || [];
-    return new Set(Array.isArray(coins) ? coins.map(String) : []);
+    return collectedCoinSet(state.economy.bigCoinsByLevel, levelId);
 }
 
 function getEconomyBalance() {
-    const spent = COLOR_SHOP.reduce((total, item) => total + (state.economy.ownedColors.has(item.color) ? item.price : 0), 0);
-    return Math.max(0, state.economy.totalBigCoins - spent);
+    return economyBalance(state.economy);
 }
 
 function getEconomyState() {
-    const balance = getEconomyBalance();
-    return {
-        totalBigCoins: state.economy.totalBigCoins,
-        currentLevelBigCoins: getCollectedBigCoinSet(state.currentLevelId).size,
-        maxBigCoinsPerLevel: BIG_COIN_COUNT_PER_LEVEL,
-        balance,
-        shop: COLOR_SHOP.map(item => ({
-            ...item,
-            owned: state.economy.ownedColors.has(item.color),
-            selected: state.realtime.color.toLowerCase() === item.color.toLowerCase(),
-            affordable: balance >= item.price
-        }))
-    };
+    return economyView(state.economy, state.level.id, state.presence.color);
 }
 
 export async function refreshGameData() {
     await loadLevelIndex();
-    if (!state.currentLevelId && state.levels.length > 0) {
-        state.currentLevelId = state.levels[0].id;
+    if (!state.level.id && state.level.catalog.length > 0) {
+        state.level.id = state.level.catalog[0].id;
     }
-    if (state.currentLevelId) {
-        await loadLevel(state.currentLevelId, false);
+    if (state.level.id) {
+        await loadLevel(state.level.id, false);
     }
     await sendState();
 }
@@ -1202,12 +556,12 @@ export async function refreshGameData() {
 async function loadLevelIndex() {
     const response = await fetch(`${API_BASE}/levels`, { headers: createAuthHeaders() });
     if (!response.ok) {
-        state.message = 'Impossible de charger les niveaux.';
+        state.hud.message = 'Impossible de charger les niveaux.';
         return;
     }
 
     const levels = await response.json();
-    state.levels = Array.isArray(levels) ? levels : [];
+    state.level.catalog = Array.isArray(levels) ? levels : [];
 }
 
 export async function loadLevel(levelId, resetAttempts = true) {
@@ -1217,426 +571,123 @@ export async function loadLevel(levelId, resetAttempts = true) {
 
     const response = await fetch(`${API_BASE}/levels/${levelId}`, { headers: createAuthHeaders() });
     if (!response.ok) {
-        state.message = 'Niveau introuvable.';
+        state.hud.message = 'Niveau introuvable.';
         await sendState();
         return;
     }
 
-    state.currentLevel = await response.json();
-    state.currentLevelId = state.currentLevel.metadata.id;
+    state.level.current = await response.json();
+    state.level.id = state.level.current.metadata.id;
     if (resetAttempts) {
-        state.attempts = 0;
+        state.race.attempts = 0;
     }
     rebuildLevel();
     await loadLeaderboard();
     resetRun(false, false);
     await joinRealtimeLevel(true);
-    state.message = `${state.currentLevel.metadata.name} charge.`;
+    state.hud.message = `${state.level.current.metadata.name} charge.`;
     await sendState();
 }
 
 async function loadLeaderboard() {
-    if (!state.currentLevelId) {
-        state.leaderboard = [];
+    if (!state.level.id) {
+        state.level.leaderboard = [];
         return;
     }
 
-    const response = await fetch(`${API_BASE}/scores/level/${state.currentLevelId}`, { headers: createAuthHeaders() });
-    state.leaderboard = response.ok ? await response.json() : [];
+    const response = await fetch(`${API_BASE}/scores/level/${state.level.id}`, { headers: createAuthHeaders() });
+    state.level.leaderboard = response.ok ? await response.json() : [];
 }
 
 function rebuildLevel() {
-    for (const mesh of state.levelMeshes) {
-        state.scene.remove(mesh);
+    const { level, view } = state;
+    for (const mesh of level.meshes) {
+        view.scene.remove(mesh);
         disposeMesh(mesh);
     }
 
-    state.levelMeshes = [];
-    state.levelObjects = [];
-    state.finishGate = null;
+    level.meshes = [];
+    level.objects = [];
+    level.finishGate = null;
 
-    if (!state.currentLevel?.objects) {
+    if (!level.current?.objects) {
         return;
     }
 
-    const sortedObjects = [...state.currentLevel.objects].sort((left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0));
-    for (const object of sortedObjects) {
-        const mesh = buildMeshForObject(object, getVisualProfile());
-        if (!mesh) {
-            continue;
-        }
+    const visual = getVisualProfile();
+    const layout = buildLevelLayout(level.current, {
+        levelId: level.id,
+        visual,
+        accent: getAudioProfile().accent,
+        quality: state.settings.quality,
+        collected: getCollectedBigCoinSet(level.id)
+    });
 
-        state.scene.add(mesh);
-        state.levelMeshes.push(mesh);
-        state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
+    for (const entry of layout.objects) {
+        addLevelObject(entry.object, entry.hidden, visual);
+    }
+    view.scene.fog = layout.fog;
+    addLevelMesh(layout.scenery);
+    addLevelMesh(layout.finishGate);
+    level.finishGate = layout.finishGate;
+}
+
+function addLevelObject(object, hidden, visual) {
+    const mesh = buildMeshForObject(object, visual);
+    if (!mesh) {
+        return;
     }
 
-    addDurationExtensionGround();
-    addDurationExtensionGameplay();
-    addBigCoinsForLevel();
-    addThemeScenery();
-    addFinishGate();
+    mesh.visible = !hidden;
+    state.view.scene.add(mesh);
+    state.level.meshes.push(mesh);
+    state.level.objects.push({ data: object, mesh, bounds: computeBounds(object) });
+}
+
+function addLevelMesh(group) {
+    state.view.scene.add(group);
+    state.level.meshes.push(group);
 }
 
 function getLevelPlayLength() {
-    return playLength(state.currentLevel?.metadata?.length, computeLevelLength(), state.currentLevel?.metadata?.difficulty);
-}
-
-function addDurationExtensionGround() {
-    const levelLength = getLevelPlayLength();
-    const groundEnd = getAuthoredGroundEnd();
-    if (levelLength <= groundEnd + 4) {
-        return;
-    }
-
-    const profile = getVisualProfile();
-    const pits = getGeneratedPits(levelLength);
-    let cursor = groundEnd;
-    let segmentIndex = 0;
-
-    for (const pit of pits) {
-        addExtensionGroundSegment(segmentIndex, cursor, pit.x - cursor, profile.horizon);
-        addGeneratedLevelObject({ id: `duration-pit-${segmentIndex}-marker`, type: 'Decoration', x: pit.x - 1.6, y: 2.45, width: 1.2, height: 1.2, rotation: 45, color: '#fbbf24', solid: false, payload: 'warning', zIndex: -1 });
-        cursor = pit.x + pit.width;
-        segmentIndex += 1;
-    }
-
-    addExtensionGroundSegment(segmentIndex, cursor, levelLength + WORLD.levelPadding - cursor, profile.horizon);
-}
-
-function addExtensionGroundSegment(index, x, width, color) {
-    if (width <= 0.5) {
-        return;
-    }
-
-    const object = {
-        id: `duration-extension-ground-${index}`,
-        type: 'Block',
-        x,
-        y: -1,
-        width,
-        height: 2,
-        rotation: 0,
-        color,
-        solid: true,
-        payload: '',
-        zIndex: -2
-    };
-    const mesh = buildMeshForObject(object, getVisualProfile());
-    if (!mesh) {
-        return;
-    }
-
-    state.scene.add(mesh);
-    state.levelMeshes.push(mesh);
-    state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
-}
-
-function addDurationExtensionGameplay() {
-    const levelLength = getLevelPlayLength();
-    const startX = Math.max(getAuthoredGroundEnd() + 8, computeLevelLength() + 2);
-    const endX = levelLength - 14;
-    if (endX <= startX + 12) {
-        return;
-    }
-
-    const profile = getVisualProfile();
-    const difficulty = Math.max(1, Math.min(10, Number(state.currentLevel?.metadata?.difficulty) || 1));
-    const seed = hashText(state.currentLevel?.metadata?.id || state.currentLevelId || 'level');
-    const spacing = difficulty <= 3 ? 23 - difficulty * 1.5 : Math.max(11.5, 18 - difficulty * 0.55);
-    const pits = getGeneratedPits(levelLength);
-    let sequence = 0;
-
-    let lastPattern = -1;
-    for (let x = startX; x < endX; x += spacing) {
-        const challengeEnd = Math.min(endX, x + spacing);
-        if (!overlapsPit(x, challengeEnd, pits)) {
-            const isBreather = sequence > 0 && sequence % (difficulty >= 7 ? 4 : 3) === 0;
-            lastPattern = addGeneratedChallenge(sequence, x, challengeEnd, difficulty, profile, seed, lastPattern, isBreather);
-        }
-        sequence += 1;
-    }
-
-    pits.forEach((pit, index) => addGeneratedPitChallenge(index, pit, difficulty, profile));
-}
-
-function getGeneratedPits(levelLength) {
-    const difficulty = Math.max(1, Math.min(10, Number(state.currentLevel?.metadata?.difficulty) || 1));
-    const groundEnd = getAuthoredGroundEnd();
-    const startX = Math.max(groundEnd + 22, computeLevelLength() + 16);
-    const endX = levelLength - 22;
-    const available = endX - startX;
-    if (available < 55) {
-        return [];
-    }
-
-    const seed = hashText(state.currentLevel?.metadata?.id || state.currentLevelId || 'level');
-    const pitWidth = difficulty <= 2 ? 1.85 : difficulty <= 3 ? 2.15 : difficulty <= 6 ? 2.65 : 3.05;
-    const desiredCount = difficulty <= 3 ? 2 : difficulty <= 6 ? 3 : 4;
-    const count = Math.max(1, Math.min(desiredCount, Math.floor(available / 44)));
-    const interval = available / (count + 1);
-
-    return Array.from({ length: count }, (_, index) => {
-        const wiggle = (((seed >> (index * 3)) & 7) - 3) * 0.45;
-        return {
-            x: Math.round((startX + interval * (index + 1) + wiggle) * 10) / 10,
-            width: pitWidth
-        };
-    });
-}
-
-function addGeneratedPitChallenge(index, pit, difficulty, profile) {
-    const baseId = `duration-pit-${index}`;
-    const platformColor = difficulty >= 7 ? profile.accent : profile.horizon;
-    const gapCenter = pit.x + pit.width / 2;
-
-    addGeneratedLevelObject({ id: `${baseId}-coin`, type: 'Coin', x: gapCenter - 0.4, y: difficulty <= 3 ? 3.6 : 4.15, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-
-    if (difficulty <= 3) {
-        addGeneratedLevelObject({ id: `${baseId}-step-after`, type: 'Block', x: pit.x + pit.width + 2.4, y: 0.45, width: 5.6, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        return;
-    }
-
-    addGeneratedLevelObject({ id: `${baseId}-step-before`, type: 'Block', x: pit.x - 5.3, y: 2.15, width: 3.8, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-    addGeneratedLevelObject({ id: `${baseId}-step-after`, type: 'Block', x: pit.x + pit.width + 1.8, y: difficulty <= 6 ? 2.85 : 3.25, width: 4.2, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-
-    if (difficulty >= 7) {
-        addGeneratedLevelObject({ id: `${baseId}-upper-coin`, type: 'Coin', x: pit.x + pit.width + 3.2, y: 4.65, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-    }
-}
-
-function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed, lastPattern = -1, isBreather = false) {
-    const width = Math.max(7, endX - startX);
-    let pattern = Math.abs((seed * 31 + sequence * 17 + difficulty * 13) % 6);
-    if (difficulty <= 2) {
-        pattern = [0, 1, 4, 5][(sequence + seed) % 4];
-    } else if (difficulty <= 3) {
-        pattern = [0, 1, 2, 4, 5][(sequence + seed) % 5];
-    }
-    if (pattern === lastPattern) {
-        pattern = (pattern + 1 + (seed % 3)) % 6;
-    }
-    if (isBreather) {
-        pattern = 5;
-    }
-    const accent = sequence % 2 === 0 ? profile.accent : profile.secondary;
-    const hazard = difficulty >= 7 ? '#fb7185' : '#ef4444';
-    const platformColor = difficulty >= 7 ? profile.accent : profile.horizon;
-    const baseId = `duration-${sequence}`;
-
-    addGeneratedLevelObject({ id: `${baseId}-marker`, type: 'Decoration', x: startX + 1, y: 2.35, width: 1, height: 1, rotation: 45, color: accent, solid: false, payload: 'warning', zIndex: -1 });
-
-    if (pattern === 0) {
-        const spikeSize = difficulty <= 3 ? 1.08 : 1.25;
-        const spikeX = difficulty <= 3 ? startX + 4.2 : startX + 2.4;
-        addGeneratedLevelObject({ id: `${baseId}-spike-a`, type: 'Spike', x: spikeX, y: 1, width: spikeSize, height: spikeSize, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-        if (difficulty >= 4) {
-            addGeneratedLevelObject({ id: `${baseId}-spike-b`, type: 'Spike', x: startX + 4.2, y: 1, width: 1.2, height: 1.2, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-        }
-        addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + width * 0.55, y: 3.4, width: 0.8, height: 0.8, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return pattern;
-    }
-
-    if (pattern === 1) {
-        const platformWidth = difficulty <= 3 ? Math.min(5.6, width - 7) : Math.min(4.4, width - 4);
-        const spikeOffset = difficulty <= 3 ? 7.2 : difficulty <= 6 ? 5.6 : 4.4;
-        addGeneratedLevelObject({ id: `${baseId}-platform`, type: 'Block', x: startX + 3, y: difficulty <= 3 ? 2.7 : 3, width: platformWidth, height: 0.75, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - spikeOffset, y: 1, width: difficulty <= 3 ? 1.08 : 1.3, height: difficulty <= 3 ? 1.08 : 1.3, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-        addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + 3.4, y: 4.7, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        addGeneratedLevelObject({ id: `${baseId}-coin-b`, type: 'Coin', x: startX + 5.1, y: 4.7, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return pattern;
-    }
-
-    if (pattern === 2) {
-        addGeneratedLevelObject({ id: `${baseId}-pad`, type: 'Pad', x: startX + 2.3, y: 1, width: 1.65, height: 0.35, rotation: 0, color: '#22c55e', solid: false, payload: '{"boost":19}', zIndex: 3 });
-        addGeneratedLevelObject({ id: `${baseId}-ring`, type: 'Ring', x: startX + Math.min(6, width * 0.48), y: 3.7, width: 1.25, height: 1.25, rotation: 0, color: '#fde047', solid: false, payload: '{"boost":18}', zIndex: 3 });
-        addGeneratedLevelObject({ id: `${baseId}-landing`, type: 'Block', x: startX + width - 6.2, y: 2.55, width: difficulty <= 3 ? 5.6 : 4.4, height: 0.75, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-coin`, type: 'Coin', x: startX + width - 3.2, y: 4.1, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        return pattern;
-    }
-
-    if (pattern === 3) {
-        addGeneratedLevelObject({ id: `${baseId}-platform-a`, type: 'Block', x: startX + 1.6, y: 2.75, width: 3, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-platform-b`, type: 'Block', x: startX + width - 5, y: 3.45, width: 3.6, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-spike-a`, type: 'Spike', x: startX + 7.1, y: 1, width: 1.15, height: 1.15, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-        if (difficulty >= 6) {
-            addGeneratedLevelObject({ id: `${baseId}-saw`, type: 'Saw', x: startX + width - 2.5, y: 4.35, width: 1.2, height: 1.2, rotation: 0, color: '#e5e7eb', solid: true, payload: '', zIndex: 3 });
-        }
-        return pattern;
-    }
-
-    if (pattern === 5) {
-        addGeneratedLevelObject({ id: `${baseId}-stair-low`, type: 'Block', x: startX + 2.4, y: 2.05, width: difficulty <= 3 ? 5.2 : 4.2, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-stair-high`, type: 'Block', x: startX + Math.min(width - 6, 8.4), y: difficulty <= 3 ? 2.85 : 3.35, width: difficulty <= 3 ? 5 : 4, height: 0.65, rotation: 0, color: platformColor, solid: true, payload: '', zIndex: 1 });
-        addGeneratedLevelObject({ id: `${baseId}-coin-low`, type: 'Coin', x: startX + 3.9, y: 3.2, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        addGeneratedLevelObject({ id: `${baseId}-coin-high`, type: 'Coin', x: startX + Math.min(width - 4.2, 10.2), y: difficulty <= 3 ? 4.1 : 4.65, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-        if (difficulty >= 6) {
-            addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - 3.5, y: 1, width: 1.15, height: 1.15, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-        }
-        return pattern;
-    }
-
-    addGeneratedLevelObject({ id: `${baseId}-coin-a`, type: 'Coin', x: startX + 2.5, y: 3.2, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-    addGeneratedLevelObject({ id: `${baseId}-coin-b`, type: 'Coin', x: startX + 4.2, y: 3.9, width: 0.78, height: 0.78, rotation: 0, color: '#facc15', solid: false, payload: '', zIndex: 4 });
-    addGeneratedLevelObject({ id: `${baseId}-spike`, type: 'Spike', x: startX + width - (difficulty <= 6 ? 6.2 : 4.8), y: 1, width: 1.35, height: 1.35, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-    if (difficulty >= 8) {
-        addGeneratedLevelObject({ id: `${baseId}-spike-b`, type: 'Spike', x: startX + width - 3.25, y: 1, width: 1.2, height: 1.2, rotation: 0, color: hazard, solid: true, payload: '', zIndex: 2 });
-    }
-    return pattern;
-}
-
-function addGeneratedLevelObject(object) {
-    const mesh = buildMeshForObject(object, getVisualProfile());
-    if (!mesh) {
-        return;
-    }
-
-    state.scene.add(mesh);
-    state.levelMeshes.push(mesh);
-    state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
-}
-
-function addBigCoinsForLevel() {
-    const levelLength = getLevelPlayLength();
-    const difficulty = Math.max(1, Math.min(10, Number(state.currentLevel?.metadata?.difficulty) || 1));
-    const seed = hashText(state.currentLevel?.metadata?.id || state.currentLevelId || 'level');
-    const collected = getCollectedBigCoinSet(state.currentLevelId);
-
-    [0.28, 0.58, 0.84].forEach((ratio, index) => {
-        const offset = (((seed >>> (index * 4)) % 9) - 4) * 0.75;
-        const object = {
-            id: `big-coin-${index + 1}`,
-            type: 'Coin',
-            x: Math.max(12, Math.min(levelLength - 18, levelLength * ratio + offset)),
-            y: getBigCoinY(index, difficulty, seed),
-            width: 1.45,
-            height: 1.45,
-            rotation: 0,
-            color: '#fbbf24',
-            solid: false,
-            payload: JSON.stringify({ bigCoin: true, index: index + 1 }),
-            zIndex: 5
-        };
-        const mesh = buildMeshForObject(object, getVisualProfile());
-        if (!mesh) {
-            return;
-        }
-
-        mesh.visible = !collected.has(String(index + 1));
-        state.scene.add(mesh);
-        state.levelMeshes.push(mesh);
-        state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
-    });
-}
-
-function getAuthoredGroundEnd() {
-    const groundBlocks = state.currentLevel.objects
-        .filter(object => object.type === 'Block' && object.solid !== false && Math.abs(object.y + object.height - WORLD.groundTop) <= 0.25 && object.x >= -1)
-        .sort((left, right) => left.x - right.x);
-
-    let groundEnd = 0;
-    for (const object of groundBlocks) {
-        if (object.x > groundEnd + 1.5) {
-            continue;
-        }
-        groundEnd = Math.max(groundEnd, object.x + object.width);
-    }
-
-    return Math.max(groundEnd, computeLevelLength() - WORLD.levelPadding);
-}
-
-function addThemeScenery() {
-    const profile = getVisualProfile();
-    state.scene.fog = new THREE.FogExp2(profile.fog, 0.018);
-    const levelLength = getLevelPlayLength();
-    const group = new THREE.Group();
-    group.userData = { type: 'ThemeScenery', kind: profile.kind };
-
-    const skyMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(profile.sky), transparent: true, opacity: 0.34, depthWrite: false });
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(levelLength + 60, 22), skyMaterial);
-    sky.position.set(levelLength / 2, 5.6, -9.5);
-    group.add(sky);
-
-    const horizonMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(profile.horizon), transparent: true, opacity: 0.28, depthWrite: false });
-    const horizon = new THREE.Mesh(new THREE.PlaneGeometry(levelLength + 60, 4.5), horizonMaterial);
-    horizon.position.set(levelLength / 2, -0.35, -8.8);
-    group.add(horizon);
-
-    const accentLine = createLineMesh(-8, levelLength + 12, 0.08, new THREE.Color(profile.accent), 0.42, -3.2);
-    group.add(accentLine);
-
-    const sceneryCount = state.settings.quality === 'high' ? 16 : state.settings.quality === 'performance' ? 7 : 12;
-    for (let index = 0; index < sceneryCount; index += 1) {
-        const x = 4 + index * (levelLength / Math.max(1, sceneryCount - 1));
-        group.add(createSceneryElement(profile, x, index));
-    }
-
-    state.scene.add(group);
-    state.levelMeshes.push(group);
-}
-
-function addFinishGate() {
-    const levelLength = getLevelPlayLength();
-    const themeColor = new THREE.Color(getAudioProfile().accent);
-    const group = new THREE.Group();
-
-    const postGeometry = new THREE.BoxGeometry(0.35, 5.2, 0.8);
-    const postMaterial = new THREE.MeshStandardMaterial({ color: themeColor, emissive: themeColor, emissiveIntensity: 0.75, metalness: 0.25, roughness: 0.25 });
-    const leftPost = new THREE.Mesh(postGeometry, postMaterial.clone());
-    const rightPost = new THREE.Mesh(postGeometry, postMaterial.clone());
-    leftPost.position.set(levelLength, 2.4, 0);
-    rightPost.position.set(levelLength + 2.2, 2.4, 0);
-
-    const bannerGeometry = new THREE.BoxGeometry(2.8, 0.35, 0.7);
-    const bannerMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: themeColor, emissiveIntensity: 0.45 });
-    const banner = new THREE.Mesh(bannerGeometry, bannerMaterial);
-    banner.position.set(levelLength + 1.1, 4.8, 0);
-
-    const ringGeometry = new THREE.TorusGeometry(1.05, 0.08, 12, 48);
-    const ringMaterial = new THREE.MeshBasicMaterial({ color: themeColor, transparent: true, opacity: 0.65 });
-    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
-    ring.position.set(levelLength + 1.1, 2.55, 0.05);
-
-    group.add(leftPost, rightPost, banner, ring);
-    group.userData = { type: 'FinishGate' };
-    state.scene.add(group);
-    state.finishGate = group;
-    state.levelMeshes.push(group);
+    return levelPlayLength(state.level.current);
 }
 
 function resetRun(resetAttempts = true, startImmediately = false) {
+    const { race, level, view } = state;
     if (resetAttempts) {
-        state.attempts += 1;
+        race.attempts += 1;
     }
 
-    resetRace(state, startImmediately);
-    state.progress = 0;
-    state.physics.x = WORLD.startX;
-    state.physics.y = WORLD.groundTop + state.physics.height / 2;
-    state.physics.width = WORLD.playerSize;
-    state.physics.height = WORLD.playerSize;
-    state.physics.velocityY = 0;
-    state.physics.grounded = true;
-    state.physics.gravityDirection = 1;
-    state.physics.speed = WORLD.runSpeed;
-    state.physics.usedRings = new Set();
-    state.physics.usedPads = new Set();
-    state.physics.collectedCoins = new Set();
-    state.physics.portalTouches = new Map();
-    state.input.jumpConsumed = false;
-    state.playerRotationZ = 0;
-    state.message = startImmediately ? 'C est parti' : 'Touchez pour sauter';
-    state.hudSync.lastProgress = -1;
-    state.hudSync.lastSyncAt = 0;
-    state.realtime.lastBroadcastAt = 0;
-    if (state.player) {
-        state.player.rotation.set(0, 0, 0);
-        state.player.scale.set(1, 1, 1);
+    resetRace(race, startImmediately);
+    race.progress = 0;
+    const physics = race.physics;
+    physics.x = WORLD.startX;
+    physics.y = WORLD.groundTop + physics.height / 2;
+    physics.width = WORLD.playerSize;
+    physics.height = WORLD.playerSize;
+    physics.velocityY = 0;
+    physics.grounded = true;
+    physics.gravityDirection = 1;
+    physics.speed = WORLD.runSpeed;
+    physics.usedRings = new Set();
+    physics.usedPads = new Set();
+    physics.collectedCoins = new Set();
+    physics.portalTouches = new Map();
+    race.input.jumpConsumed = false;
+    race.rotationZ = 0;
+    state.hud.message = startImmediately ? 'C est parti' : 'Touchez pour sauter';
+    race.sync.lastProgress = -1;
+    race.sync.lastSyncAt = 0;
+    state.presence.lastBroadcastAt = 0;
+    if (view.player) {
+        view.player.group.rotation.set(0, 0, 0);
+        view.player.group.scale.set(1, 1, 1);
     }
 
-    for (const object of state.levelObjects) {
+    for (const object of level.objects) {
         if (object.data.type === 'Coin') {
-            object.mesh.visible = !isBigCoin(object.data) || !getCollectedBigCoinSet(state.currentLevelId).has(getBigCoinIndex(object.data));
+            object.mesh.visible = !isBigCoin(object.data) || !getCollectedBigCoinSet(level.id).has(getBigCoinIndex(object.data));
         }
     }
 
@@ -1651,27 +702,29 @@ function resetRun(resetAttempts = true, startImmediately = false) {
 }
 
 function animate(timestamp) {
-    if (!state.renderer || !state.scene || !state.camera) {
+    const { view, race } = state;
+    if (!view.renderer || !view.scene || !view.camera) {
         return;
     }
 
-    state.animationFrameId = window.requestAnimationFrame(animate);
-    state.timer?.update(timestamp);
-    const delta = Math.min(state.timer?.getDelta() ?? 0.016, 0.032);
+    state.runtime.frame(animate);
+    view.timer?.update(timestamp);
+    const delta = Math.min(view.timer?.getDelta() ?? 0.016, 0.032);
 
-    if (!state.paused && state.mode === 'play' && state.currentLevel && state.runStarted) {
+    if (isRaceRunning(race) && race.mode === 'play' && state.level.current) {
         updateGameplay(delta);
     }
 
     updateDecorations(delta);
     updateRemotePlayers(delta);
     updateCamera(delta);
-    state.renderer.render(state.scene, state.camera);
+    view.renderer.render(view.scene, view.camera);
 }
 
 function updateGameplay(delta) {
-    const physics = state.physics;
-    if (!physics.alive) {
+    const { race, level } = state;
+    const physics = race.physics;
+    if (!isAlive(race)) {
         return;
     }
 
@@ -1684,8 +737,8 @@ function updateGameplay(delta) {
     physics.y += physics.velocityY * delta;
     physics.grounded = false;
 
-    applyCollisions(state, gameplayEffects, previousBottom, previousTop);
-    applyTriggers(state, gameplayEffects, previousX);
+    applyCollisions(race, level.objects, gameplayEffects, previousBottom, previousTop);
+    applyTriggers(race, level.objects, gameplayEffects, previousX);
     checkOutOfBounds();
     syncPlayerTransform(delta);
     updateProgress();
@@ -1695,89 +748,92 @@ function updateGameplay(delta) {
 }
 
 function triggerHeldJumpIfReady() {
-    if ((state.input.keyboardPressed || state.input.pointerPressed) && state.runStarted && state.physics.alive) {
+    const input = state.race.input;
+    if ((input.keyboardPressed || input.pointerPressed) && hasStarted(state.race) && isAlive(state.race)) {
         performJump();
     }
 }
 
 function collectBigCoin(object) {
-    if (!state.currentLevelId) {
+    if (!state.level.id) {
         return;
     }
 
     const index = getBigCoinIndex(object);
-    const collected = getCollectedBigCoinSet(state.currentLevelId);
+    const collected = getCollectedBigCoinSet(state.level.id);
     if (collected.has(index)) {
         return;
     }
 
     collected.add(index);
-    state.economy.bigCoinsByLevel[state.currentLevelId] = [...collected].sort();
-    state.message = `Grosse piece ${collected.size}/${BIG_COIN_COUNT_PER_LEVEL} recuperee`;
+    state.economy.bigCoinsByLevel[state.level.id] = [...collected].sort();
+    state.hud.message = `Grosse piece ${collected.size}/${BIG_COIN_COUNT_PER_LEVEL} recuperee`;
     saveEconomy();
 }
 
 function applyPortal(object, position) {
     const payload = parsePayload(object.payload);
     const portalType = payload.portalType || 'GravityFlip';
+    const physics = state.race.physics;
 
     if (portalType === 'GravityFlip') {
-        state.physics.gravityDirection *= -1;
-        state.physics.velocityY = 0;
+        physics.gravityDirection *= -1;
+        physics.velocityY = 0;
         playSound('portal');
         spawnPulse(position, object.color || '#38bdf8');
-        state.message = 'Gravite inversee';
+        state.hud.message = 'Gravite inversee';
         return;
     }
 
     if (portalType === 'Speed') {
-        state.physics.speed = payload.speed || WORLD.runSpeed * 1.35;
+        physics.speed = payload.speed || WORLD.runSpeed * 1.35;
         playSound('portal');
         spawnPulse(position, object.color || '#a78bfa');
-        state.message = 'Acceleration';
+        state.hud.message = 'Acceleration';
         return;
     }
 
     if (portalType === 'Size') {
         const size = payload.size || 0.8;
-        state.physics.width = size;
-        state.physics.height = size;
-        state.player.scale.setScalar(size / WORLD.playerSize);
+        physics.width = size;
+        physics.height = size;
+        state.view.player.group.scale.setScalar(size / WORLD.playerSize);
         playSound('portal');
         spawnPulse(position, object.color || '#f472b6');
-        state.message = 'Taille modifiee';
+        state.hud.message = 'Taille modifiee';
     }
 }
 
 function checkOutOfBounds() {
-    if (isOutOfBounds(state.physics.y)) {
+    if (isOutOfBounds(state.race.physics.y)) {
         killPlayer('Chute hors limite');
     }
 }
 
 function updateProgress() {
-    state.progress = progressPercent(state.physics.x, getLevelPlayLength());
+    state.race.progress = progressPercent(state.race.physics.x, getLevelPlayLength());
 }
 
 function maybeSyncHud() {
+    const { race } = state;
     const now = performance.now();
-    if (state.progress !== state.hudSync.lastProgress || now - state.hudSync.lastSyncAt > 600) {
-        state.hudSync.lastProgress = state.progress;
-        state.hudSync.lastSyncAt = now;
+    if (race.progress !== race.sync.lastProgress || now - race.sync.lastSyncAt > 600) {
+        race.sync.lastProgress = race.progress;
+        race.sync.lastSyncAt = now;
         sendState();
     }
 }
 
 function checkCompletion() {
-    checkLevelCompletion(state, gameplayEffects, getLevelPlayLength());
+    checkLevelCompletion(state.race, gameplayEffects, getLevelPlayLength());
 }
 
 async function submitScore() {
     const payload = buildScorePayload({
-        profile: state.profile,
-        level: state.currentLevel,
-        attempts: state.attempts,
-        progress: state.progress
+        profile: state.session.profile,
+        level: state.level.current,
+        attempts: state.race.attempts,
+        progress: state.race.progress
     });
 
     const response = await fetch(`${API_BASE}/scores`, {
@@ -1795,189 +851,96 @@ async function submitScore() {
 }
 
 function killPlayer(message) {
-    crashRace(state);
-    state.message = message;
+    crashRace(state.race);
+    state.hud.message = message;
     playSound('death');
     stopMusic();
-    spawnBurst(state.player.position.clone(), '#fb7185');
+    spawnBurst(state.view.player.group.position.clone(), '#fb7185');
     broadcastLocalPresence(true);
-    window.setTimeout(() => {
+    state.runtime.timeout(() => {
         sendState();
     }, 520);
 }
 
 function updateDecorations(delta) {
-    if (state.finishGate) {
-        const ring = state.finishGate.children[3];
-        if (ring) {
-            ring.rotation.z -= delta * 1.8;
-            ring.scale.setScalar(1 + Math.sin(performance.now() / 180) * 0.035);
-        }
-    }
-
-    if (state.stars) {
-        state.stars.position.x -= delta * 1.5;
-        if (state.stars.position.x < -20) {
-            state.stars.position.x = 0;
-        }
-    }
-
-    for (const object of state.levelObjects) {
-        if (!object.mesh.visible) {
-            continue;
-        }
-
-        if (object.data.type === 'Saw' || object.data.type === 'Coin' || object.data.type === 'Ring' || object.data.type === 'Portal') {
-            object.mesh.rotation.z += delta * (object.data.type === 'Portal' ? -2.2 : 3.8);
-        }
-
-        if (object.mesh.userData?.pulse) {
-            const pulse = 1 + Math.sin(performance.now() / 170 + object.mesh.position.x) * object.mesh.userData.pulse * 0.035;
-            object.mesh.scale.set(pulse, pulse, pulse);
-        }
-
-        if (object.data.type === 'Decoration') {
-            object.mesh.rotation.x += delta * 0.45;
-            object.mesh.rotation.y += delta * 0.6;
-        }
-    }
-
-    for (const mesh of state.levelMeshes) {
-        if (mesh.userData?.type !== 'ThemeScenery') {
-            continue;
-        }
-
-        for (const child of mesh.children) {
-            if (!child.userData?.kind) {
-                continue;
-            }
-
-            child.rotation.z += delta * child.userData.spin;
-            const pulse = 1 + Math.sin(performance.now() / 360 + child.position.x) * child.userData.pulse * 0.08;
-            child.scale.setScalar(pulse);
-        }
-    }
-
-    for (let index = state.particles.length - 1; index >= 0; index -= 1) {
-        const particle = state.particles[index];
-        particle.life -= delta;
-        particle.mesh.material.opacity = Math.max(particle.life / particle.maxLife, 0);
-        particle.mesh.scale.addScalar(delta * 2.5);
-        if (particle.velocity) {
-            particle.mesh.position.addScaledVector(particle.velocity, delta);
-        }
-        if (particle.life <= 0) {
-            state.scene.remove(particle.mesh);
-            disposeMesh(particle.mesh);
-            state.particles.splice(index, 1);
-        }
-    }
+    const { view, level } = state;
+    animateDecorations({ finishGate: level.finishGate, stars: view.stars, objects: level.objects, meshes: level.meshes }, delta);
+    view.particles.update(delta);
 }
 
 function updateCamera(delta) {
-    const viewport = getViewportProfile();
-    const target = cameraTarget(state.physics, viewport);
-    state.camera.position.x = smoothCameraAxis(state.camera.position.x, target.x, delta);
-    state.camera.position.y = smoothCameraAxis(state.camera.position.y, target.y, delta);
-    state.camera.lookAt(state.camera.position.x + viewport.lookAhead, state.physics.y, 0);
+    const viewport = viewportProfile();
+    const { camera } = state.view;
+    const target = cameraTarget(state.race.physics, viewport);
+    camera.position.x = smoothCameraAxis(camera.position.x, target.x, delta);
+    camera.position.y = smoothCameraAxis(camera.position.y, target.y, delta);
+    camera.lookAt(camera.position.x + viewport.lookAhead, state.race.physics.y, 0);
 }
 
 function syncPlayerTransform(delta = 0.016) {
-    if (!state.player) {
+    const player = state.view.player?.group;
+    if (!player) {
         return;
     }
 
-    state.playerRotationZ = nextPlayerRotation(state.playerRotationZ, {
-        runStarted: state.runStarted,
-        alive: state.physics.alive,
-        grounded: state.physics.grounded
+    const { race } = state;
+    const physics = race.physics;
+    race.rotationZ = nextPlayerRotation(race.rotationZ, {
+        runStarted: hasStarted(race),
+        alive: isAlive(race),
+        grounded: physics.grounded
     }, delta);
 
-    state.player.position.set(state.physics.x, state.physics.y, 0);
-    state.player.rotation.x = 0;
-    state.player.rotation.y = 0;
-    state.player.rotation.z = state.playerRotationZ;
-    const sizeScale = state.physics.width / WORLD.playerSize;
-    state.player.scale.set(sizeScale, sizeScale * state.physics.gravityDirection, sizeScale);
+    player.position.set(physics.x, physics.y, 0);
+    player.rotation.x = 0;
+    player.rotation.y = 0;
+    player.rotation.z = race.rotationZ;
+    const sizeScale = physics.width / WORLD.playerSize;
+    player.scale.set(sizeScale, sizeScale * physics.gravityDirection, sizeScale);
 }
 
 function spawnPulse(position, color) {
-    if (state.settings.reducedEffects || state.particles.length >= getParticleLimit()) {
-        return;
-    }
-    const geometry = new THREE.RingGeometry(0.5, 0.62, 32);
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.copy(position);
-    state.scene.add(mesh);
-    state.particles.push({ mesh, life: 0.45, maxLife: 0.45 });
+    state.view.particles.pulse(position, color);
 }
 
 function spawnBurst(position, color) {
-    if (state.settings.reducedEffects) {
-        return;
-    }
-    const count = state.settings.quality === 'high' ? 16 : state.settings.quality === 'performance' ? 6 : 10;
-    for (let index = 0; index < count; index += 1) {
-        const geometry = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-        const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.copy(position);
-        state.scene.add(mesh);
-        const direction = new THREE.Vector3(THREE.MathUtils.randFloatSpread(5), THREE.MathUtils.randFloatSpread(5), 0);
-        state.particles.push({ mesh, life: 0.8, maxLife: 0.8, velocity: direction });
-    }
+    state.view.particles.burst(position, color);
 }
 
 function spawnFinishCelebration() {
-    const levelLength = getLevelPlayLength();
-    const basePosition = new THREE.Vector3(levelLength + 1.1, 2.7, 0);
-    const colors = ['#22d3ee', '#facc15', '#fb7185', '#a3e635', '#c084fc', '#ffffff'];
-    const count = state.settings.reducedEffects ? 10 : state.settings.quality === 'high' ? 44 : state.settings.quality === 'performance' ? 16 : 30;
-    for (let index = 0; index < count; index += 1) {
-        const geometry = new THREE.BoxGeometry(0.16, 0.16, 0.16);
-        const material = new THREE.MeshBasicMaterial({ color: colors[index % colors.length], transparent: true, opacity: 0.95 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.copy(basePosition);
-        state.scene.add(mesh);
-        const angle = (index / count) * Math.PI * 2;
-        const speed = THREE.MathUtils.randFloat(2.5, 6.5);
-        const direction = new THREE.Vector3(Math.cos(angle) * speed, Math.sin(angle) * speed + 1.2, 0);
-        state.particles.push({ mesh, life: 1.3, maxLife: 1.3, velocity: direction });
-    }
-}
-
-function getParticleLimit() {
-    return state.settings.quality === 'high' ? 180 : state.settings.quality === 'performance' ? 45 : 100;
+    state.view.particles.celebration(getLevelPlayLength());
 }
 
 export function performPrimaryAction() {
-    if (state.paused || !state.physics.alive) {
+    const { race } = state;
+    if (!acceptsInput(race)) {
         return;
     }
 
-    if (!state.runStarted) {
+    if (race.phase === 'lobby') {
         startMusicForLevel(true);
         playSound('start');
-        startRace(state);
-        state.message = 'C est parti';
-        state.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
+        startRace(race);
+        state.hud.message = 'C est parti';
+        state.bridge.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
     }
 
     performJump();
 }
 
 function performJump() {
-    if (!state.physics.grounded || state.input.jumpConsumed) {
+    const { race } = state;
+    const physics = race.physics;
+    if (!physics.grounded || race.input.jumpConsumed) {
         return false;
     }
 
-    state.physics.velocityY = WORLD.baseJump * state.physics.gravityDirection;
-    state.physics.grounded = false;
-    state.input.jumpConsumed = true;
+    physics.velocityY = WORLD.baseJump * physics.gravityDirection;
+    physics.grounded = false;
+    race.input.jumpConsumed = true;
     playSound('jump');
-    spawnPulse(state.player.position.clone(), '#22d3ee');
-    state.message = 'Saut';
+    spawnPulse(state.view.player.group.position.clone(), '#22d3ee');
+    state.hud.message = 'Saut';
     broadcastLocalPresence(true);
     sendState();
     return true;
@@ -1985,16 +948,16 @@ function performJump() {
 
 export function restartLevel() {
     resetRun(true, true);
-    resumeRace(state);
-    state.message = 'Nouvelle tentative';
+    resumeRace(state.race);
+    state.hud.message = 'Nouvelle tentative';
     broadcastLocalPresence(true);
     sendState();
 }
 
 export function togglePause() {
-    togglePauseRace(state);
-    state.message = state.paused ? 'Pause' : 'Reprise';
-    if (isRaceRunning(state)) {
+    togglePauseRace(state.race);
+    state.hud.message = state.race.phase === 'paused' ? 'Pause' : 'Reprise';
+    if (isRaceRunning(state.race)) {
         startMusicForLevel();
     }
     broadcastLocalPresence(true);
@@ -2003,47 +966,27 @@ export function togglePause() {
 
 export async function authenticate(payload) {
     const { mode, userName, password } = JSON.parse(payload);
-    const response = await fetch(`${API_BASE}/auth/${mode}`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ userName, password })
-    });
-
-    if (!response.ok) {
-        state.message = mode === 'login' ? 'Connexion refusee' : 'Inscription impossible';
+    const auth = await requestAuth(mode, userName, password);
+    if (!auth) {
+        state.hud.message = authFailureMessage(mode);
         await sendState();
         return;
     }
 
-    const auth = await response.json();
-    state.token = auth.token;
-    state.profile = auth.profile;
-    try {
-        sessionStorage.setItem('immersive-token', state.token);
-        sessionStorage.setItem('immersive-profile', JSON.stringify(state.profile));
-    } catch (error) {
-        reportIgnoredError('session.save', error);
-    }
-    state.message = `${mode === 'login' ? 'Connecte' : 'Compte cree'}: ${auth.profile.displayName}`;
+    state.session.token = auth.token;
+    state.session.profile = auth.profile;
+    persistAccount(sessionStorage, auth.token, auth.profile);
+    state.hud.message = authSuccessMessage(mode, auth.profile.displayName);
     joinRealtimeLevel(true);
     await sendState();
 }
 
 export async function setPlayerName(name) {
     const displayName = normalizePlayerName(name);
-    state.token = null;
-    state.profile = localProfile(displayName);
-
-    try {
-        sessionStorage.removeItem('immersive-token');
-        sessionStorage.setItem('immersive-profile', JSON.stringify(state.profile));
-    } catch (error) {
-        reportIgnoredError('session.clear', error);
-    }
-
-    state.message = `Nom du joueur: ${displayName}`;
+    state.session.token = null;
+    state.session.profile = localProfile(displayName);
+    persistLocalProfile(sessionStorage, state.session.profile);
+    state.hud.message = `Nom du joueur: ${displayName}`;
     await joinRealtimeLevel(true);
     await broadcastLocalPresence(true);
     await sendState();
@@ -2056,11 +999,7 @@ export async function setPlayerColor(color) {
         return;
     }
 
-    applyPlayerColor(item?.color || color);
-    saveEconomy();
-    await joinRealtimeLevel(true);
-    await broadcastLocalPresence(true);
-    await sendState();
+    await selectCubeColor(item?.color || color);
 }
 
 export async function buyCubeColor(color) {
@@ -2069,25 +1008,29 @@ export async function buyCubeColor(color) {
         return false;
     }
 
-    if (!state.economy.ownedColors.has(item.color)) {
-        const balance = getEconomyBalance();
-        if (balance < item.price) {
-            state.message = 'Pas assez de grosses pieces';
-            await sendState();
-            return false;
-        }
-
-        state.economy.ownedColors.add(item.color);
-        saveEconomy();
-        state.message = `${item.name} debloquee`;
+    const status = colorPurchaseStatus(item, state.economy.ownedColors, getEconomyBalance());
+    if (status === 'insufficient') {
+        state.hud.message = 'Pas assez de grosses pieces';
+        await sendState();
+        return false;
     }
 
-    applyPlayerColor(item.color);
+    if (status === 'affordable') {
+        state.economy.ownedColors.add(item.color);
+        saveEconomy();
+        state.hud.message = `${item.name} debloquee`;
+    }
+
+    await selectCubeColor(item.color);
+    return true;
+}
+
+async function selectCubeColor(color) {
+    applyPlayerColor(color);
     saveEconomy();
     await joinRealtimeLevel(true);
     await broadcastLocalPresence(true);
     await sendState();
-    return true;
 }
 
 export function setSoundEnabled(enabled) {
@@ -2096,7 +1039,7 @@ export function setSoundEnabled(enabled) {
     saveGameSettings();
     if (!state.audio.enabled) {
         stopMusic();
-    } else if (isRaceRunning(state)) {
+    } else if (isRaceRunning(state.race)) {
         startMusicForLevel(true);
     }
 }
@@ -2115,9 +1058,11 @@ export function setSfxVolume(volume) {
 
 export function setQuality(quality) {
     state.settings.quality = ['performance', 'balanced', 'high'].includes(quality) ? quality : 'balanced';
-    applyRendererQuality();
+    if (state.view.renderer) {
+        applyRendererQuality(state.view.renderer, state.settings.quality);
+    }
     saveGameSettings();
-    if (state.currentLevel) {
+    if (state.level.current) {
         rebuildLevel();
         resetRun(false, false);
     }
@@ -2141,131 +1086,96 @@ export async function toggleFullscreen() {
     return Boolean(document.fullscreenElement);
 }
 
-function computeLevelLength() {
-    return Math.max(...state.currentLevel.objects.map(object => object.x + object.width), 30) + WORLD.levelPadding;
-}
-
 function createAuthHeaders() {
-    return authHeaders(state.token);
+    return authHeaders(state.session.token);
 }
 
 async function sendState() {
-    if (!state.dotNet) {
+    if (!state.bridge.dotNet) {
         return;
     }
 
+    const { race, level, hud } = state;
     const payload = {
         hud: {
-            levelId: state.currentLevel?.metadata?.id || '',
-            levelName: state.currentLevel?.metadata?.name || 'Aucun niveau',
-            progress: state.progress,
-            attempts: state.attempts,
-            isPaused: state.paused,
-            isGameOver: !state.physics.alive,
-            isLevelComplete: state.levelCompleted,
-            mode: state.mode,
-            message: state.message
+            levelId: level.current?.metadata?.id || '',
+            levelName: level.current?.metadata?.name || 'Aucun niveau',
+            progress: race.progress,
+            attempts: race.attempts,
+            isPaused: !acceptsInput(race),
+            isGameOver: !isAlive(race),
+            isLevelComplete: isFinished(race),
+            mode: race.mode,
+            message: hud.message
         },
-        levels: state.levels.map(level => ({ id: level.id, name: level.name, difficulty: level.difficulty })),
-        leaderboard: state.leaderboard,
+        levels: level.catalog.map(entry => ({ id: entry.id, name: entry.name, difficulty: entry.difficulty })),
+        leaderboard: level.leaderboard,
         onlinePlayers: getOnlinePlayers(),
-        levelPresence: state.levelPresence,
-        profile: state.profile,
-        economy: getEconomyState(),
+        levelPresence: level.presence,
+        profile: state.session.profile,
+        economy: getEconomyState()
     };
 
-    await state.dotNet.invokeMethodAsync('OnGameStateChanged', JSON.stringify(payload));
+    await state.bridge.dotNet.invokeMethodAsync('OnGameStateChanged', JSON.stringify(payload));
 }
 
 function handleResize() {
-    if (!state.camera || !state.renderer || !state.container) {
+    const { camera, renderer } = state.view;
+    if (!camera || !renderer || !state.view.container) {
         return;
     }
 
-    const width = state.container.clientWidth || window.innerWidth;
-    const height = state.container.clientHeight || window.innerHeight;
-    const viewport = getViewportProfile();
-    state.camera.left = (width * viewport.horizontalFrustumScale) / -90;
-    state.camera.right = (width * viewport.horizontalFrustumScale) / 90;
-    state.camera.top = (height * viewport.verticalFrustumScale) / 90;
-    state.camera.bottom = (height * viewport.verticalFrustumScale) / -90;
-    state.camera.updateProjectionMatrix();
-    state.renderer.setSize(width, height);
+    resizeScene(state.view, state.view.container);
 }
 
 export async function disposeImmersiveGame() {
-    state.lifecycleVersion += 1;
-    state.dotNet = null;
+    const { bridge, view, level, race } = state;
+    bridge.lifecycleVersion += 1;
+    bridge.dotNet = null;
     stopRealtime();
     stopMusic();
+    state.runtime.release();
+    state.runtime = createResources(window);
 
-    if (state.animationFrameId) {
-        window.cancelAnimationFrame(state.animationFrameId);
-        state.animationFrameId = 0;
-    }
+    race.input.keyboardPressed = false;
+    race.input.pointerPressed = false;
+    race.input.activePointerId = null;
 
-    if (state.container && state.pointerHandler) {
-        state.container.removeEventListener('pointerdown', state.pointerHandler);
-    }
-    if (state.pointerReleaseHandler) {
-        window.removeEventListener('pointerup', state.pointerReleaseHandler);
-        window.removeEventListener('pointercancel', state.pointerReleaseHandler);
-    }
-    if (state.resizeHandler) {
-        window.removeEventListener('resize', state.resizeHandler);
-    }
-    if (state.keyDownHandler) {
-        window.removeEventListener('keydown', state.keyDownHandler);
-    }
-    if (state.keyUpHandler) {
-        window.removeEventListener('keyup', state.keyUpHandler);
-    }
-    state.input.keyboardPressed = false;
-    state.input.pointerPressed = false;
-    state.input.activePointerId = null;
-    if (state.fullscreenHandler) {
-        document.removeEventListener('fullscreenchange', state.fullscreenHandler);
-        state.fullscreenHandler = null;
-    }
-
-    for (const mesh of state.levelMeshes) {
+    for (const mesh of level.meshes) {
         disposeMesh(mesh);
     }
-    state.levelMeshes = [];
-    state.levelObjects = [];
-    state.finishGate = null;
+    level.meshes = [];
+    level.objects = [];
+    level.finishGate = null;
 
-    for (const particle of state.particles) {
-        disposeMesh(particle.mesh);
-    }
-    state.particles = [];
+    view.particles?.clear();
+    view.particles = null;
 
-    if (state.stars) {
-        state.stars.geometry.dispose();
-        state.stars.material.dispose();
-        state.stars = null;
+    if (view.stars) {
+        disposeStars(view.stars);
+        view.stars = null;
     }
 
-    if (state.player) {
-        state.player.traverse(child => {
+    if (view.player) {
+        view.player.group.traverse(child => {
             if (child.isMesh) {
                 disposeMesh(child);
             }
         });
-        state.scene?.remove(state.player);
-        state.player = null;
+        view.scene?.remove(view.player.group);
+        view.player = null;
     }
 
-    if (state.renderer) {
-        state.renderer.dispose();
-        state.renderer.domElement.remove();
-        state.renderer = null;
+    if (view.renderer) {
+        view.renderer.dispose();
+        view.renderer.domElement.remove();
+        view.renderer = null;
     }
 
-    await audioEngine.close();
+    await closeAudio();
 
-    state.scene = null;
-    state.camera = null;
-    state.timer = null;
-    state.container = null;
+    view.scene = null;
+    view.camera = null;
+    view.timer = null;
+    view.container = null;
 }

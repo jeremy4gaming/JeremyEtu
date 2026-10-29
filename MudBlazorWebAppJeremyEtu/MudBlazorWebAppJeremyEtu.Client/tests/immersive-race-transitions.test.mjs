@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getRacePhase } from '../wwwroot/js/immersive/race-phase.js';
+import { getRacePhase, isRaceRunning } from '../wwwroot/js/immersive/race-phase.js';
 import { completeRace, crashRace, resetRace, resumeRace, startRace, togglePauseRace } from '../wwwroot/js/immersive/race-transitions.js';
 
-const fresh = () => ({ runStarted: false, paused: false, levelCompleted: false, physics: { alive: true } });
+const fresh = () => ({ phase: 'lobby' });
 
 test('reset to a waiting run leaves the lobby phase', () => {
     const race = fresh();
@@ -17,6 +17,7 @@ test('start then pause toggle then resume walks lobby → running → paused →
     assert.equal(getRacePhase(race), 'running');
     togglePauseRace(race);
     assert.equal(getRacePhase(race), 'paused');
+    assert.equal(isRaceRunning(race), false);
     resumeRace(race);
     assert.equal(getRacePhase(race), 'running');
 });
