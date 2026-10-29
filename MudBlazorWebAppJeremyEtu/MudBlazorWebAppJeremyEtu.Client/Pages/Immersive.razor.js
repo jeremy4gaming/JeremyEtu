@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as signalR from '@microsoft/signalr';
 import { AudioEngine } from '/js/immersive/audio-engine.js';
+import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber, trimLabel } from '/js/immersive/util.js';
 
@@ -1039,7 +1040,7 @@ function startMusicForLevel(force = false) {
     state.audio.nextBeatTime = context.currentTime + 0.06;
     scheduleMusicBeat();
     state.audio.musicTimer = window.setInterval(() => {
-        if (!state.paused && state.runStarted && state.physics.alive && !state.levelCompleted) {
+        if (isRaceRunning(state)) {
             while (state.audio.nextBeatTime < context.currentTime + 0.18) {
                 scheduleMusicBeat();
             }
@@ -2521,7 +2522,7 @@ export function restartLevel() {
 export function togglePause() {
     state.paused = !state.paused;
     state.message = state.paused ? 'Pause' : 'Reprise';
-    if (!state.paused && state.runStarted && state.physics.alive && !state.levelCompleted) {
+    if (isRaceRunning(state)) {
         startMusicForLevel();
     }
     broadcastLocalPresence(true);
@@ -2625,7 +2626,7 @@ export function setSoundEnabled(enabled) {
     saveGameSettings();
     if (!state.audio.enabled) {
         stopMusic();
-    } else if (state.runStarted && !state.paused && state.physics.alive && !state.levelCompleted) {
+    } else if (isRaceRunning(state)) {
         startMusicForLevel(true);
     }
 }
