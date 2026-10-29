@@ -1,39 +1,7 @@
 import * as THREE from 'three';
 import * as signalR from '@microsoft/signalr';
-
-const API_BASE = '/api/game';
-const HUB_URL = '/hubs/immersive';
-const WORLD = {
-    gravity: -34,
-    baseJump: 15.25,
-    runSpeed: 8.5,
-    startX: 0,
-    playerSize: 1.2,
-    groundTop: 1,
-    cameraHeight: 5.8,
-    cameraDistance: 11,
-    levelPadding: 12,
-};
-
-const LEVEL_DURATION = {
-    minSeconds: 30,
-    maxSeconds: 90
-};
-
-const BIG_COIN_COUNT_PER_LEVEL = 3;
-const COLOR_SHOP = [
-    { color: '#22d3ee', name: 'Cyan', price: 0 },
-    { color: '#f472b6', name: 'Rose', price: 2 },
-    { color: '#a3e635', name: 'Lime', price: 3 },
-    { color: '#facc15', name: 'Or', price: 4 },
-    { color: '#fb7185', name: 'Corail', price: 5 },
-    { color: '#c084fc', name: 'Violet', price: 6 },
-    { color: '#ffffff', name: 'Chrome', price: 8 },
-    { color: '#38bdf8', name: 'Azur', price: 10 },
-    { color: '#ef4444', name: 'Rouge neon', price: 12 }
-];
-const DEFAULT_CUBE_COLOR = COLOR_SHOP[0].color;
-const SETTINGS_STORAGE_KEY = 'immersive-settings-v1';
+import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
+import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber, trimLabel } from '/js/immersive/util.js';
 
 function getViewportProfile() {
     const width = window.innerWidth || 0;
@@ -534,11 +502,6 @@ function getPlayerName() {
     return state.profile?.displayName || 'Invite';
 }
 
-function normalizePlayerName(name) {
-    const value = `${name || ''}`.trim();
-    return value.length > 0 ? value.slice(0, 32) : 'Invite';
-}
-
 function getThemeKey() {
     const theme = `${state.currentLevel?.metadata?.theme || ''}`.toLowerCase();
     if (theme.includes('volcan')) {
@@ -689,10 +652,6 @@ function applyAudioMix() {
 
 function getAudioDestination() {
     return state.audio.routingBus === 'music' ? state.audio.musicGain : state.audio.sfxGain;
-}
-
-function noteFrequency(root, semitone) {
-    return root * Math.pow(2, semitone / 12);
 }
 
 function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0, options = {}) {
@@ -1017,10 +976,6 @@ function scheduleBassLine(profile, groove, barBeat, phrase, sectionBeat, start, 
     }
 }
 
-function getChordProgression(phrase) {
-    return phrase % 2 === 0 ? [0, -5, -8, -3] : [0, -3, -7, -5];
-}
-
 function scheduleHarmony(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     if (barBeat % 4 !== 0) {
         if (sectionBeat >= 32 && barBeat % 4 === 2) {
@@ -1164,11 +1119,6 @@ function applyPlayerColor(color) {
     }
 }
 
-function trimLabel(value) {
-    const label = String(value || 'Invite').trim();
-    return label.length <= 18 ? label : `${label.slice(0, 17)}...`;
-}
-
 function getOnlinePlayers() {
     const players = [{
         connectionId: state.realtime.connection?.connectionId || 'local',
@@ -1261,10 +1211,6 @@ function registerEvents() {
     state.container.addEventListener('pointerdown', state.pointerHandler, { passive: false });
 }
 
-function isEditableTarget(target) {
-    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
-}
-
 async function restoreSession() {
     try {
         state.token = sessionStorage.getItem('immersive-token');
@@ -1339,11 +1285,6 @@ export function getGameSettings() {
     return getSettingsSnapshot();
 }
 
-function clampUnit(value, fallback = 0) {
-    const numeric = Number(value);
-    return Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : fallback;
-}
-
 function applyRendererQuality() {
     if (!state.renderer) {
         return;
@@ -1366,10 +1307,6 @@ function updateTotalBigCoins() {
     state.economy.totalBigCoins = Object.values(state.economy.bigCoinsByLevel).reduce((total, coins) => {
         return total + Math.min(BIG_COIN_COUNT_PER_LEVEL, Array.isArray(coins) ? new Set(coins.map(String)).size : 0);
     }, 0);
-}
-
-function isShopColor(color) {
-    return COLOR_SHOP.some(item => item.color.toLowerCase() === String(color || '').toLowerCase());
 }
 
 function getCollectedBigCoinSet(levelId) {
@@ -1603,10 +1540,6 @@ function getGeneratedPits(levelLength) {
     });
 }
 
-function overlapsPit(startX, endX, pits) {
-    return pits.some(pit => startX < pit.x + pit.width + 4 && endX > pit.x - 4);
-}
-
 function addGeneratedPitChallenge(index, pit, difficulty, profile) {
     const baseId = `duration-pit-${index}`;
     const platformColor = difficulty >= 7 ? profile.accent : profile.horizon;
@@ -1749,26 +1682,6 @@ function addBigCoinsForLevel() {
         state.levelMeshes.push(mesh);
         state.levelObjects.push({ data: object, mesh, bounds: computeBounds(object) });
     });
-}
-
-function getBigCoinY(index, difficulty, seed) {
-    if (difficulty <= 3) {
-        return [2.55, 3.45, 3.05][index];
-    }
-
-    if (difficulty <= 6) {
-        return [3.4, 4.35, 3.9][(index + seed) % 3];
-    }
-
-    return [4.2, 5.05, 3.7][(index + seed) % 3];
-}
-
-function hashText(text) {
-    let hash = 0;
-    for (let index = 0; index < text.length; index += 1) {
-        hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
-    }
-    return hash;
 }
 
 function getAuthoredGroundEnd() {
@@ -2120,28 +2033,6 @@ function buildDecorationMesh(object, color, profile) {
     return mesh;
 }
 
-function computeBounds(object) {
-    const bounds = {
-        left: object.x,
-        right: object.x + object.width,
-        bottom: object.y,
-        top: object.y + object.height
-    };
-    if (object.type === 'Spike') {
-        const inset = object.width * 0.18;
-        bounds.left += inset;
-        bounds.right -= inset;
-        bounds.top -= object.height * 0.08;
-    } else if (object.type === 'Saw') {
-        const inset = object.width * 0.1;
-        bounds.left += inset;
-        bounds.right -= inset;
-        bounds.bottom += inset;
-        bounds.top -= inset;
-    }
-    return bounds;
-}
-
 function resetRun(resetAttempts = true, startImmediately = false) {
     if (resetAttempts) {
         state.attempts += 1;
@@ -2341,14 +2232,6 @@ function applyTriggers(previousX) {
             }
         }
     }
-}
-
-function isBigCoin(object) {
-    return parsePayload(object.payload).bigCoin === true;
-}
-
-function getBigCoinIndex(object) {
-    return String(Math.max(1, Math.min(BIG_COIN_COUNT_PER_LEVEL, Number(parsePayload(object.payload).index) || 1)));
 }
 
 function collectBigCoin(object) {
@@ -2591,10 +2474,6 @@ function getPlayerBounds() {
     };
 }
 
-function intersects(left, right) {
-    return left.left < right.right && left.right > right.left && left.bottom < right.top && left.top > right.bottom;
-}
-
 function spawnPulse(position, color) {
     if (state.settings.reducedEffects || state.particles.length >= getParticleLimit()) {
         return;
@@ -2786,10 +2665,6 @@ export async function buyCubeColor(color) {
     return true;
 }
 
-function getShopItem(color) {
-    return COLOR_SHOP.find(item => item.color.toLowerCase() === String(color || '').toLowerCase());
-}
-
 export function setSoundEnabled(enabled) {
     state.audio.enabled = enabled === true;
     applyAudioMix();
@@ -2842,24 +2717,6 @@ export async function toggleFullscreen() {
 
 function computeLevelLength() {
     return Math.max(...state.currentLevel.objects.map(object => object.x + object.width), 30) + WORLD.levelPadding;
-}
-
-function parsePayload(payload) {
-    if (!payload) {
-        return {};
-    }
-
-    try {
-        return JSON.parse(payload);
-    } catch {
-        return {};
-    }
-}
-
-function readPayloadNumber(payload, key, fallback) {
-    const parsed = parsePayload(payload);
-    const value = Number(parsed[key]);
-    return Number.isFinite(value) ? value : fallback;
 }
 
 function createAuthHeaders() {
