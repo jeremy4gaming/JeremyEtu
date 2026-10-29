@@ -5,6 +5,7 @@ import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.j
 import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
 import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
 import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
+import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
@@ -1888,10 +1889,9 @@ function updateDecorations(delta) {
 
 function updateCamera(delta) {
     const viewport = getViewportProfile();
-    const targetX = state.physics.x + viewport.playerLead;
-    const targetY = state.physics.y + WORLD.cameraHeight * viewport.verticalBias * state.physics.gravityDirection;
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, 1 - Math.pow(0.001, delta));
-    state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, 1 - Math.pow(0.001, delta));
+    const target = cameraTarget(state.physics, viewport);
+    state.camera.position.x = smoothCameraAxis(state.camera.position.x, target.x, delta);
+    state.camera.position.y = smoothCameraAxis(state.camera.position.y, target.y, delta);
     state.camera.lookAt(state.camera.position.x + viewport.lookAhead, state.physics.y, 0);
 }
 
@@ -1900,18 +1900,11 @@ function syncPlayerTransform(delta = 0.016) {
         return;
     }
 
-    if (!state.runStarted || !state.physics.alive) {
-        state.playerRotationZ = 0;
-    } else if (!state.physics.grounded) {
-        state.playerRotationZ += delta * 7.2;
-    } else {
-        const quarterTurn = Math.PI / 2;
-        const snappedRotation = Math.round(state.playerRotationZ / quarterTurn) * quarterTurn;
-        state.playerRotationZ = THREE.MathUtils.lerp(state.playerRotationZ, snappedRotation, Math.min(1, delta * 18));
-        if (Math.abs(state.playerRotationZ - snappedRotation) < 0.01) {
-            state.playerRotationZ = snappedRotation;
-        }
-    }
+    state.playerRotationZ = nextPlayerRotation(state.playerRotationZ, {
+        runStarted: state.runStarted,
+        alive: state.physics.alive,
+        grounded: state.physics.grounded
+    }, delta);
 
     state.player.position.set(state.physics.x, state.physics.y, 0);
     state.player.rotation.x = 0;
