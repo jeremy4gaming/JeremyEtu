@@ -1,96 +1,71 @@
-using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
+using MudBlazorWebAppJeremyEtu.Application.Presence;
 using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Hubs;
 
-public sealed class ImmersiveGameHub : Hub
+public sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProvider time) : Hub
 {
-    private static readonly ConcurrentDictionary<string, PlayerPresenceDto> Players = new();
-    private static readonly ConcurrentDictionary<string, string> ConnectionLevels = new();
-
     public async Task JoinLevel(string levelId, string playerName, string color)
     {
-        levelId = NormalizeLevelId(levelId);
-        playerName = NormalizePlayerName(playerName);
-        color = NormalizeColor(color);
+        levelId = PresenceRules.NormalizeLevelId(levelId);
+        var connectionId = Context.ConnectionId;
+        var presenceRecord = PresenceRules.NewPresence(connectionId, levelId, playerName, color, time.GetUtcNow());
+        var joined = presence.Join(connectionId, presenceRecord);
 
-        if (ConnectionLevels.TryGetValue(Context.ConnectionId, out var previousLevelId) && previousLevelId != levelId)
+        if (joined.PreviousLevelId is { } previousLevelId)
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(previousLevelId));
-            await Clients.Group(GroupName(previousLevelId)).SendAsync("ReceivePlayerLeft", Context.ConnectionId);
+            await Groups.RemoveFromGroupAsync(connectionId, GroupName(previousLevelId));
+            await Clients.Group(GroupName(previousLevelId)).SendAsync("ReceivePlayerLeft", connectionId);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(levelId));
-        ConnectionLevels[Context.ConnectionId] = levelId;
-
-        var presence = new PlayerPresenceDto(
-            Context.ConnectionId,
-            playerName,
-            levelId,
-            0,
-            0,
-            0,
-            true,
-            false,
-            false,
-            "play",
-            0,
-            0,
-            color,
-            DateTimeOffset.UtcNow);
-
-        Players[Context.ConnectionId] = presence;
-
-        var currentPlayers = Players.Values
-            .Where(player => player.LevelId == levelId && player.ConnectionId != Context.ConnectionId)
-            .ToArray();
-
-        await Clients.Caller.SendAsync("ReceivePlayers", currentPlayers);
-        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerJoined", presence);
+        await Groups.AddToGroupAsync(connectionId, GroupName(levelId));
+        await Clients.Caller.SendAsync("ReceivePlayers", joined.OtherPlayers);
+        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerJoined", presenceRecord);
         await BroadcastLevelPresence();
     }
 
     public async Task UpdatePlayer(PlayerPresenceDto player)
     {
-        var levelId = NormalizeLevelId(player.LevelId);
-        if (!ConnectionLevels.TryGetValue(Context.ConnectionId, out var currentLevelId) || currentLevelId != levelId)
+        var connectionId = Context.ConnectionId;
+        var levelId = PresenceRules.NormalizeLevelId(player.LevelId);
+        if (presence.LevelOf(connectionId) != levelId)
         {
             await JoinLevel(levelId, player.PlayerName, player.Color);
         }
 
-        Players.TryGetValue(Context.ConnectionId, out var previousPresence);
-        var presence = player with
+        var previous = presence.Find(connectionId);
+        var updated = player with
         {
-            ConnectionId = Context.ConnectionId,
-            PlayerName = NormalizePlayerName(player.PlayerName),
+            ConnectionId = connectionId,
+            PlayerName = PresenceRules.NormalizePlayerName(player.PlayerName),
             LevelId = levelId,
             Mode = string.IsNullOrWhiteSpace(player.Mode) ? "play" : player.Mode,
             Progress = Math.Clamp(player.Progress, 0, 100),
             Attempts = Math.Max(0, player.Attempts),
-            Color = NormalizeColor(player.Color),
-            UpdatedAtUtc = DateTimeOffset.UtcNow
+            Color = PresenceRules.NormalizeColor(player.Color),
+            UpdatedAtUtc = time.GetUtcNow()
         };
 
-        Players[Context.ConnectionId] = presence;
-        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerUpdated", presence);
-        if (PresenceAffectsCount(previousPresence) != PresenceAffectsCount(presence) || previousPresence?.LevelId != presence.LevelId)
+        presence.Update(connectionId, updated);
+        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerUpdated", updated);
+        if (PresenceRules.AffectsCount(previous) != PresenceRules.AffectsCount(updated) || previous?.LevelId != updated.LevelId)
         {
             await BroadcastLevelPresence();
         }
     }
 
-    public Task RequestLevelPresence() => Clients.Caller.SendAsync("ReceiveLevelPresence", GetLevelPresence());
+    public Task RequestLevelPresence() => Clients.Caller.SendAsync("ReceiveLevelPresence", presence.LevelPresence());
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var affectedPresence = Players.TryRemove(Context.ConnectionId, out var removedPresence) ? removedPresence : null;
-        if (ConnectionLevels.TryRemove(Context.ConnectionId, out var levelId))
+        var removal = presence.Remove(Context.ConnectionId);
+        if (removal.LevelId is { } levelId)
         {
             await Clients.Group(GroupName(levelId)).SendAsync("ReceivePlayerLeft", Context.ConnectionId);
         }
 
-        if (PresenceAffectsCount(affectedPresence))
+        if (PresenceRules.AffectsCount(removal.Player))
         {
             await BroadcastLevelPresence();
         }
@@ -98,34 +73,7 @@ public sealed class ImmersiveGameHub : Hub
         await base.OnDisconnectedAsync(exception);
     }
 
-    private Task BroadcastLevelPresence() => Clients.All.SendAsync("ReceiveLevelPresence", GetLevelPresence());
-
-    private static LevelPresenceDto[] GetLevelPresence() => Players.Values
-        .Where(PresenceAffectsCount)
-        .GroupBy(player => player.LevelId)
-        .Select(group => new LevelPresenceDto(group.Key, group.Count()))
-        .ToArray();
-
-    private static bool PresenceAffectsCount(PlayerPresenceDto? player) =>
-        player is { IsAlive: true, IsLevelComplete: false } && !string.Equals(player.Mode, "editor", StringComparison.OrdinalIgnoreCase);
+    private Task BroadcastLevelPresence() => Clients.All.SendAsync("ReceiveLevelPresence", presence.LevelPresence());
 
     private static string GroupName(string levelId) => $"level:{levelId}";
-
-    private static string NormalizeLevelId(string levelId) => string.IsNullOrWhiteSpace(levelId) ? "unknown" : levelId.Trim();
-
-    private static string NormalizePlayerName(string playerName)
-    {
-        playerName = string.IsNullOrWhiteSpace(playerName) ? "Invite" : playerName.Trim();
-        return playerName.Length <= 32 ? playerName : playerName[..32];
-    }
-
-    private static string NormalizeColor(string color)
-    {
-        if (string.IsNullOrWhiteSpace(color) || color.Length > 16)
-        {
-            return "#22d3ee";
-        }
-
-        return color.Trim();
-    }
 }

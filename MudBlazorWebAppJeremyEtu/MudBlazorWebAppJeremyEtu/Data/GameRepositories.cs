@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Options;
+using MudBlazorWebAppJeremyEtu.Application;
 using MudBlazorWebAppJeremyEtu.Contracts;
+using MudBlazorWebAppJeremyEtu.Domain.Profiles;
+using MudBlazorWebAppJeremyEtu.Domain.Scores;
 using MudBlazorWebAppJeremyEtu.Models;
 
 namespace MudBlazorWebAppJeremyEtu.Data;
 
-public sealed class LevelRepository
+public sealed class LevelRepository : ILevelCatalog
 {
     private readonly JsonFileStore _store;
     private readonly GameStorageOptions _options;
@@ -44,7 +47,7 @@ public sealed class LevelRepository
     }
 }
 
-public sealed class ProfileRepository
+public sealed class ProfileRepository : IProfileStore
 {
     private readonly JsonFileStore _store;
     private readonly GameStorageOptions _options;
@@ -55,17 +58,23 @@ public sealed class ProfileRepository
         _options = options.Value;
     }
 
-    public Task<IReadOnlyList<ProfileDto>> GetAllAsync(CancellationToken cancellationToken = default)
-        => _store.ReadFolderAsync<ProfileDto>(_options.ProfilesFolder, cancellationToken);
+    public async Task<IReadOnlyList<Profile>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var profiles = await _store.ReadFolderAsync<ProfileDto>(_options.ProfilesFolder, cancellationToken);
+        return profiles.Select(profile => profile.ToDomain()).ToArray();
+    }
 
-    public Task<ProfileDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
-        => _store.ReadAsync<ProfileDto>(Path.Combine(_options.ProfilesFolder, $"{id}.json"), cancellationToken);
+    public async Task<Profile?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var profile = await _store.ReadAsync<ProfileDto>(Path.Combine(_options.ProfilesFolder, $"{id}.json"), cancellationToken);
+        return profile?.ToDomain();
+    }
 
-    public Task SaveAsync(ProfileDto profile, CancellationToken cancellationToken = default)
-        => _store.WriteAsync(Path.Combine(_options.ProfilesFolder, $"{profile.Id}.json"), profile, cancellationToken);
+    public Task SaveAsync(Profile profile, CancellationToken cancellationToken = default)
+        => _store.WriteAsync(Path.Combine(_options.ProfilesFolder, $"{profile.Id}.json"), profile.ToDto(), cancellationToken);
 }
 
-public sealed class ScoreRepository
+public sealed class ScoreRepository : IScoreStore
 {
     private readonly JsonFileStore _store;
     private readonly GameStorageOptions _options;
@@ -76,20 +85,17 @@ public sealed class ScoreRepository
         _options = options.Value;
     }
 
-    public Task<IReadOnlyList<ScoreDto>> GetAllAsync(CancellationToken cancellationToken = default)
-        => _store.ReadFolderAsync<ScoreDto>(_options.ScoresFolder, cancellationToken);
-
-    public async Task<IReadOnlyList<ScoreDto>> GetByLevelAsync(string levelId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Score>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var allScores = await GetAllAsync(cancellationToken);
-        return allScores.Where(score => score.LevelId == levelId).OrderByDescending(score => score.Percentage).ThenBy(score => score.Attempts).ToArray();
+        var scores = await _store.ReadFolderAsync<ScoreDto>(_options.ScoresFolder, cancellationToken);
+        return scores.Select(score => score.ToDomain()).ToArray();
     }
 
-    public Task SaveAsync(ScoreDto score, CancellationToken cancellationToken = default)
-        => _store.WriteAsync(Path.Combine(_options.ScoresFolder, $"{score.Id}.json"), score, cancellationToken);
+    public Task SaveAsync(Score score, CancellationToken cancellationToken = default)
+        => _store.WriteAsync(Path.Combine(_options.ScoresFolder, $"{score.Id}.json"), score.ToDto(), cancellationToken);
 }
 
-public sealed class AuthRepository
+public sealed class AuthRepository : IUserCredentialStore
 {
     private readonly JsonFileStore _store;
     private readonly GameStorageOptions _options;
@@ -106,6 +112,18 @@ public sealed class AuthRepository
 
     public Task SaveUsersAsync(Dictionary<string, string> users, CancellationToken cancellationToken = default)
         => _store.WriteAsync(Path.Combine(_options.AuthFolder, "users.json"), users, cancellationToken);
+
+    public async Task<string?> FindPasswordHashAsync(string userName, CancellationToken cancellationToken = default)
+    {
+        var users = await GetUsersAsync(cancellationToken) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        return users.TryGetValue(userName, out var passwordHash) ? passwordHash : null;
+    }
+
+    Task<bool> IUserCredentialStore.TryRegisterAsync(string userName, string passwordHash, CancellationToken cancellationToken)
+        => TryRegisterAsync(userName, passwordHash, cancellationToken);
+
+    Task IUserCredentialStore.UpdatePasswordHashAsync(string userName, string passwordHash, CancellationToken cancellationToken)
+        => UpdatePasswordHashAsync(userName, passwordHash, cancellationToken);
 
     public async Task<bool> TryRegisterAsync(string userName, string passwordHash, CancellationToken cancellationToken = default)
     {

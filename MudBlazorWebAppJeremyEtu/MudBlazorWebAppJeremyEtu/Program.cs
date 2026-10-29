@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
+using MudBlazorWebAppJeremyEtu.Application;
 using MudBlazorWebAppJeremyEtu.Components;
 using MudBlazorWebAppJeremyEtu.Data;
 using MudBlazorWebAppJeremyEtu.Endpoints;
@@ -69,11 +70,9 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<JsonFileStore>();
-builder.Services.AddSingleton<LevelRepository>();
-builder.Services.AddSingleton<ProfileRepository>();
-builder.Services.AddSingleton<ScoreRepository>();
-builder.Services.AddSingleton<AuthRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddGameStorage();
+builder.Services.AddGameApplication();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
