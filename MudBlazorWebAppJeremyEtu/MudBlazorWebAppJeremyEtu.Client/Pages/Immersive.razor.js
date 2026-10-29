@@ -4,9 +4,10 @@ import { reportIgnoredError } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
 import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
 import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
+import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
-import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
+import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
 import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
 
@@ -1273,15 +1274,7 @@ function rebuildLevel() {
 }
 
 function getLevelPlayLength() {
-    const authoredLength = Math.max(Number(state.currentLevel?.metadata?.length) || 0, computeLevelLength());
-    const minLength = WORLD.runSpeed * getLevelTargetDurationSeconds();
-    const maxLength = WORLD.runSpeed * LEVEL_DURATION.maxSeconds;
-    return Math.min(Math.max(authoredLength, minLength), maxLength);
-}
-
-function getLevelTargetDurationSeconds() {
-    const difficulty = Math.max(1, Math.min(10, Number(state.currentLevel?.metadata?.difficulty) || 1));
-    return Math.max(LEVEL_DURATION.minSeconds, Math.min(60, 27 + difficulty * 3.3));
+    return playLength(state.currentLevel?.metadata?.length, computeLevelLength(), state.currentLevel?.metadata?.difficulty);
 }
 
 function addDurationExtensionGround() {
@@ -1752,14 +1745,13 @@ function applyPortal(object, position) {
 }
 
 function checkOutOfBounds() {
-    if (state.physics.y < -15 || state.physics.y > 20) {
+    if (isOutOfBounds(state.physics.y)) {
         killPlayer('Chute hors limite');
     }
 }
 
 function updateProgress() {
-    const levelLength = Math.max(getLevelPlayLength(), 1);
-    state.progress = Math.min(100, Math.round((state.physics.x / levelLength) * 100));
+    state.progress = progressPercent(state.physics.x, getLevelPlayLength());
 }
 
 function maybeSyncHud() {
