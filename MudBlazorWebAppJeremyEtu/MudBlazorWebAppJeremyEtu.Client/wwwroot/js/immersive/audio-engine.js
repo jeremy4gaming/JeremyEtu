@@ -1,3 +1,5 @@
+import { reportIgnoredError } from './util.js';
+
 // Graphe Web Audio du jeu Immersive : contexte, bus de routage et compresseur.
 // Les réglages (activation, volumes) et le planificateur musical restent côté jeu.
 
@@ -73,7 +75,8 @@ export class AudioEngine {
 
         try {
             await this.context.close();
-        } catch {
+        } catch (error) {
+            reportIgnoredError('audio.close', error);
         }
         this.context = null;
         this.master = null;

@@ -70,7 +70,8 @@ export function parsePayload(payload) {
 
     try {
         return JSON.parse(payload);
-    } catch {
+    } catch (error) {
+        reportIgnoredError('util.parse', error);
         return {};
     }
 }
@@ -109,4 +110,8 @@ export function getChordProgression(phrase) {
 
 export function noteFrequency(root, semitone) {
     return root * Math.pow(2, semitone / 12);
+}
+
+export function reportIgnoredError(scope, error) {
+    console.debug(`[immersive] ${scope} ignoré :`, error);
 }

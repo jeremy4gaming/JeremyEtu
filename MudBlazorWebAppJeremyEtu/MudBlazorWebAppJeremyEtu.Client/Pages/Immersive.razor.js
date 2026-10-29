@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as signalR from '@microsoft/signalr';
 import { AudioEngine } from '/js/immersive/audio-engine.js';
+import { reportIgnoredError } from '/js/immersive/util.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber, trimLabel } from '/js/immersive/util.js';
@@ -239,7 +240,8 @@ async function initializeRealtime() {
         }
         await connection.invoke('RequestLevelPresence');
         await joinRealtimeLevel(true);
-    } catch {
+    } catch (error) {
+        reportIgnoredError('realtime.restore', error);
         state.message = 'Multijoueur indisponible';
         await sendState();
     }
@@ -253,7 +255,8 @@ async function joinRealtimeLevel(forceBroadcast = false) {
     try {
         await state.realtime.connection.invoke('JoinLevel', state.currentLevelId, getPlayerName(), state.realtime.color);
         broadcastLocalPresence(forceBroadcast);
-    } catch {
+    } catch (error) {
+        reportIgnoredError('realtime.join', error);
         state.message = 'Connexion multijoueur perdue';
         await sendState();
     }
@@ -1171,7 +1174,8 @@ async function restoreSession() {
         state.token = sessionStorage.getItem('immersive-token');
         const profile = sessionStorage.getItem('immersive-profile');
         state.profile = profile ? JSON.parse(profile) : null;
-    } catch {
+    } catch (error) {
+        reportIgnoredError('session.restore', error);
         state.token = null;
         state.profile = null;
     }
@@ -1187,7 +1191,8 @@ function restoreEconomy() {
         state.economy.ownedColors.add(DEFAULT_CUBE_COLOR);
         const selectedColor = isShopColor(saved.selectedColor) && state.economy.ownedColors.has(saved.selectedColor) ? saved.selectedColor : DEFAULT_CUBE_COLOR;
         applyPlayerColor(selectedColor);
-    } catch {
+    } catch (error) {
+        reportIgnoredError('economy.restore', error);
         state.economy.bigCoinsByLevel = {};
         state.economy.ownedColors = new Set([DEFAULT_CUBE_COLOR]);
         applyPlayerColor(DEFAULT_CUBE_COLOR);
@@ -1203,7 +1208,8 @@ function restoreGameSettings() {
         state.audio.sfxVolume = clampUnit(saved.sfxVolume, 0.82);
         state.settings.quality = ['performance', 'balanced', 'high'].includes(saved.quality) ? saved.quality : 'balanced';
         state.settings.reducedEffects = saved.reducedEffects === true;
-    } catch {
+    } catch (error) {
+        reportIgnoredError('settings.restore', error);
         state.audio.enabled = true;
         state.audio.musicVolume = 0.62;
         state.audio.sfxVolume = 0.82;
@@ -1221,7 +1227,8 @@ function saveGameSettings() {
             quality: state.settings.quality,
             reducedEffects: state.settings.reducedEffects
         }));
-    } catch {
+    } catch (error) {
+        reportIgnoredError('settings.save', error);
     }
 }
 
@@ -2551,7 +2558,8 @@ export async function authenticate(payload) {
     try {
         sessionStorage.setItem('immersive-token', state.token);
         sessionStorage.setItem('immersive-profile', JSON.stringify(state.profile));
-    } catch {
+    } catch (error) {
+        reportIgnoredError('session.save', error);
     }
     state.message = `${mode === 'login' ? 'Connecte' : 'Compte cree'}: ${auth.profile.displayName}`;
     joinRealtimeLevel(true);
@@ -2570,7 +2578,8 @@ export async function setPlayerName(name) {
     try {
         sessionStorage.removeItem('immersive-token');
         sessionStorage.setItem('immersive-profile', JSON.stringify(state.profile));
-    } catch {
+    } catch (error) {
+        reportIgnoredError('session.clear', error);
     }
 
     state.message = `Nom du joueur: ${displayName}`;
@@ -2665,7 +2674,8 @@ export async function toggleFullscreen() {
         } else {
             await document.documentElement.requestFullscreen();
         }
-    } catch {
+    } catch (error) {
+        reportIgnoredError('fullscreen.toggle', error);
     }
     return Boolean(document.fullscreenElement);
 }
