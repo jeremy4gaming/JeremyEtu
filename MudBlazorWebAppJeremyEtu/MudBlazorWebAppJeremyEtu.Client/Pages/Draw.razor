@@ -5,11 +5,15 @@
 
 <PageTitle>Atelier de dessin — Jeremy Lab</PageTitle>
 
-<div class="draw-page pa-0">
+<div class="draw-page">
     <section class="content-page draw-content">
-        <div class="page-kicker">Outil creatif</div>
-        <h1 class="page-heading">Dessin de piece industrielle</h1>
-        <MudText Class="page-intro mb-6">Place tes points, ajuste le cadrage et construis ton esquisse directement dans le navigateur.</MudText>
+        <header class="page-header">
+            <span class="page-kicker">Outil créatif</span>
+            <h1 class="page-heading">Dessin de pièce industrielle</h1>
+            <p class="page-intro">
+                Placez vos points, ajustez le cadrage et construisez votre esquisse directement dans le navigateur.
+            </p>
+        </header>
 
         <div class="draw-canvas-shell @(_isReady ? "ready" : "loading")">
             <canvas @ref="_canvas" id="drawingCanvas" class="draw-canvas" aria-label="Zone de dessin technique" aria-busy="@_isInitializing"></canvas>
@@ -19,26 +23,26 @@
                     @if (_initializationError is null)
                     {
                         <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
-                        <strong>Preparation de l'atelier...</strong>
+                        <strong>Préparation de l'atelier…</strong>
                         <span>Le moteur 3D termine son chargement.</span>
                     }
                     else
                     {
                         <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" />
-                        <strong>Le moteur de dessin n'a pas demarre.</strong>
+                        <strong>Le moteur de dessin n'a pas démarré.</strong>
                         <span>@_initializationError</span>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="InitializeDrawingAsync">Reessayer</MudButton>
+                        <MudButton Class="rc-btn-primary" Variant="Variant.Filled" OnClick="InitializeDrawingAsync">Réessayer</MudButton>
                     }
                 </div>
             }
         </div>
 
-        <div class="draw-toolbar mt-4">
-            <MudButton Disabled="@(!_isReady)" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="ClearDrawing">Effacer</MudButton>
-            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler le point</MudButton>
-            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" OnClick="ZoomIn">Zoom +</MudButton>
-            <MudButton Disabled="@(!_isReady)" Variant="Variant.Outlined" OnClick="ZoomOut">Zoom -</MudButton>
-            <MudButton Disabled="@(!_isReady)" Variant="Variant.Text" OnClick="ResetZoom">Reinitialiser</MudButton>
+        <div class="draw-toolbar">
+            <MudButton Class="rc-btn-ghost is-danger" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Delete" OnClick="ClearDrawing">Effacer</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler le point</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ZoomIn" OnClick="ZoomIn">Zoom +</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ZoomOut" OnClick="ZoomOut">Zoom −</MudButton>
+            <MudButton Class="rc-btn-plain" Disabled="@(!_isReady)" Variant="Variant.Text" OnClick="ResetZoom">Réinitialiser</MudButton>
         </div>
     </section>
 </div>

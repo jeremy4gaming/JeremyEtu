@@ -1,36 +1,44 @@
 ﻿@inherits LayoutComponentBase
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 @implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
-<MudLayout>
+<MudLayout Class="@ShellClass">
     @if (!IsImmersivePage)
     {
         <MudAppBar Class="app-header" Elevation="0">
-            <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@_drawerOpen" title="Ouvrir le menu" />
-            <button type="button" class="app-brand" @onclick="NavigateToHome" title="Retourner a l'accueil">
-                <span class="app-brand-mark">JB</span>
-                <span class="app-brand-copy">
-                    <strong>Jeremy Lab</strong>
-                    <small>Creative developer</small>
-                </span>
-            </button>
-            <MudSpacer />
-            <MudButton Class="app-play-button" Href="immersive" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PlayArrow">Jouer</MudButton>
-            <MudIconButton Class="app-header-button" Icon="@(DarkLightModeButtonIcon)" Edge="Edge.End" OnClick="@DarkModeToggle" aria-label="Basculer entre le theme clair et sombre" title="Changer de theme" />
+            <div class="app-header-inner">
+                <button type="button" class="app-brand" @onclick="NavigateToHome" title="Retourner à l'accueil">
+                    <span class="app-brand-mark" aria-hidden="true">JB</span>
+                    <span class="app-brand-copy">
+                        <strong>Jeremy Lab</strong>
+                        <small>Creative developer</small>
+                    </span>
+                </button>
+
+                <NavMenu Class="app-nav-inline" Compact="true" />
+
+                <div class="app-header-actions">
+                    <MudIconButton Class="app-header-button" Icon="@ThemeButtonIcon" OnClick="DarkModeToggle" aria-label="@ThemeButtonLabel" title="@ThemeButtonLabel" />
+                    <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@_drawerOpen" title="Ouvrir le menu" />
+                </div>
+            </div>
         </MudAppBar>
-        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" ClipMode="DrawerClipMode.Always" Elevation="0">
+
+        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Lg" ClipMode="DrawerClipMode.Always" Elevation="0">
             <div class="drawer-intro">
                 <span class="page-kicker">Navigation</span>
                 <strong>Explorer le lab</strong>
-                <small>Projets, prototypes et experiences interactives.</small>
+                <small>Trois jeux et un atelier, dans une seule application Blazor.</small>
             </div>
             <NavMenu />
         </MudDrawer>
     }
+
     <MudMainContent Class="@MainContentClass" role="main">
         @Body
     </MudMainContent>
@@ -43,21 +51,114 @@
 </div>
 
 @code {
-    private bool _drawerOpen = false;
-    private bool _isDarkMode;
-    private MudTheme _theme = new MudTheme();
+    private static readonly MudTheme Theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#d93a3f",
+            Secondary = "#0b6e99",
+            Black = "#121316",
+            White = "#ffffff",
+            AppbarText = "#121316",
+            AppbarBackground = "#f6f6f7",
+            DrawerBackground = "#ffffff",
+            Background = "#f6f6f7",
+            Surface = "#ffffff",
+            TextPrimary = "#121316",
+            TextSecondary = "#5c5f68",
+            GrayLight = "#a3a5ad",
+            GrayLighter = "#c7c9ce",
+            ActionDefault = "#121316",
+            ActionDisabled = "#8b8d96",
+            ActionDisabledBackground = "#e7e7ea",
+            Divider = "#00000014",
+            LinesDefault = "#00000016",
+            LinesInputs = "#00000026",
+            TableLines = "#00000014",
+            OverlayLight = "#ffffffaa",
+            Info = "#0b6e99",
+            Success = "#157f3c",
+            Warning = "#8a5a00",
+            Error = "#c22f35",
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#ff6363",
+            Secondary = "#59c2ff",
+            Black = "#07080a",
+            White = "#ffffff",
+            AppbarText = "#f4f5f7",
+            AppbarBackground = "#07080a",
+            DrawerBackground = "#0a0b0d",
+            Background = "#07080a",
+            Surface = "#101114",
+            TextPrimary = "#f4f5f7",
+            TextSecondary = "#a2a4ab",
+            GrayLight = "#8b8d96",
+            GrayLighter = "#b9bbc2",
+            ActionDefault = "#d6d7db",
+            ActionDisabled = "#6b6d75",
+            ActionDisabledBackground = "#1a1c20",
+            Divider = "#ffffff17",
+            LinesDefault = "#ffffff1a",
+            LinesInputs = "#ffffff2b",
+            TableLines = "#ffffff1a",
+            OverlayLight = "#ffffff14",
+            Info = "#59c2ff",
+            Success = "#6fd68a",
+            Warning = "#f5c451",
+            Error = "#ff6363",
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "12px",
+            AppbarHeight = "4.25rem",
+            DrawerWidthLeft = "17rem",
+        },
+    };
+
+    private bool _drawerOpen;
+    private bool _isDarkMode = true;
+    private MudTheme _theme = Theme;
 
     private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0] is "immersive" or "journey";
 
+    private string ShellClass => $"app-shell {(_isDarkMode ? "is-dark" : "is-light")}";
+
     private string MainContentClass => IsImmersivePage
         ? "page-content immersive-page"
-        : "page-content standard-page pa-3 pa-sm-4 pa-md-6";
+        : "page-content standard-page";
+
+    private string ThemeButtonIcon => _isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode;
+
+    private string ThemeButtonLabel => _isDarkMode ? "Activer le thème clair" : "Activer le thème sombre";
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         Navigation.LocationChanged += OnLayoutLocationChanged;
-        UpdateTheme();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = await JS.InvokeAsync<string?>("jlTheme.get");
+            if (stored is "light" or "dark" && (stored == "light") == _isDarkMode)
+            {
+                _isDarkMode = stored != "light";
+                StateHasChanged();
+            }
+        }
+        catch (JSException)
+        {
+            // Storage unavailable (private mode, blocked cookies): keep the default theme.
+        }
     }
 
     private void OnLayoutLocationChanged(object? sender, LocationChangedEventArgs args)
@@ -79,82 +180,24 @@
     private void DarkModeToggle()
     {
         _isDarkMode = !_isDarkMode;
-        UpdateTheme();
+        _ = PersistThemeAsync(_isDarkMode ? "dark" : "light");
+        StateHasChanged();
+    }
+
+    private async Task PersistThemeAsync(string value)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("jlTheme.set", value);
+        }
+        catch (JSException)
+        {
+            // Persistence is optional: the in-memory theme still switches.
+        }
     }
 
     private void NavigateToHome()
     {
         Navigation.NavigateTo("/");
     }
-
-    private void UpdateTheme()
-    {
-        _theme = new MudTheme
-            {
-                PaletteLight = _lightPalette,
-                PaletteDark = _darkPalette
-            };
-    }
-
-    private readonly PaletteLight _lightPalette = new PaletteLight
-        {
-            Primary = "#7C3AED",
-            Black = "#111018",
-            White = "#FFFFFF",
-            AppbarText = "#17131F",
-            AppbarBackground = "#FFF8F2",
-            DrawerBackground = "#FFF8F2",
-            GrayLight = "#94A3B8",
-            GrayLighter = "#CBD5E1",
-            TextPrimary = "#17131F",
-            TextSecondary = "#5E566B",
-            Background = "#FFF8F2",
-            Surface = "#FFFFFF",
-            ActionDefault = "#17131F",
-            ActionDisabled = "#64748B",
-            ActionDisabledBackground = "#E2E8F0",
-            Divider = "#CBD5E1",
-            LinesDefault = "#CBD5E1",
-            TableLines = "#CBD5E1",
-            OverlayLight = "#FFFFFF33",
-            Secondary = "#F43F8C",
-            Info = "#0EA5E9",
-            Success = "#166534",
-            Warning = "#B45309",
-            Error = "#B91C1C",
-        };
-
-    private readonly PaletteDark _darkPalette = new PaletteDark
-        {
-            Primary = "#FF4FA3",
-            Black = "#08070C",
-            White = "#FFFFFF",
-            AppbarText = "#F8FAFC",
-            AppbarBackground = "#0D0B12",
-            DrawerBackground = "#0D0B12",
-            GrayLight = "#94A3B8",
-            GrayLighter = "#CBD5E1",
-            TextPrimary = "#F8FAFC",
-            TextSecondary = "#CBD5E1",
-            Background = "#08070C",
-            Surface = "#121019",
-            ActionDefault = "#F8FAFC",
-            ActionDisabled = "#94A3B8",
-            ActionDisabledBackground = "#1E293B",
-            Divider = "#334155",
-            LinesDefault = "#334155",
-            TableLines = "#475569",
-            OverlayLight = "#FFFFFF33",
-            Secondary = "#FFB84D",
-            Info = "#8B5CF6",
-            Success = "#166534",
-            Warning = "#B45309",
-            Error = "#B91C1C",
-        };
-
-    public string DarkLightModeButtonIcon => _isDarkMode switch
-    {
-        true => Icons.Material.Outlined.DarkMode,
-        false => Icons.Material.Outlined.LightMode,
-    };
 }
