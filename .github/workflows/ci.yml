@@ -37,6 +37,7 @@ jobs:
       - run: npm --prefix "$CLIENT" run lint
       - run: npm --prefix "$CLIENT" run test:stack
       - run: npm --prefix "$CLIENT" run test:journey
+      - run: npm --prefix "$CLIENT" run test:journey-next
       - run: npm --prefix "$CLIENT" run test:draw
       - run: npm --prefix "$CLIENT" audit
       - run: dotnet publish MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish

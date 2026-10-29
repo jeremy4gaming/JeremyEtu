@@ -12,6 +12,8 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/draw")]
     [InlineData("/immersive")]
     [InlineData("/journey")]
+    [InlineData("/journey-next")]
+    [InlineData("/journey-next/maquettes")]
     public async Task PagesPrerenderWithTheSharedBrowserImportMap(string path)
     {
         using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
@@ -36,6 +38,14 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/Pages/Draw.razor.js")]
     [InlineData("/Pages/Immersive.razor.js")]
     [InlineData("/Pages/Journey.razor.js")]
+    [InlineData("/Pages/JourneyNext.razor.js")]
+    [InlineData("/Css/JourneyNext.css")]
+    [InlineData("/js/journey-next/Prototype.js")]
+    [InlineData("/journey-next/index.html")]
+    [InlineData("/journey-next/game.html")]
+    [InlineData("/Css/JourneyNextGame.css")]
+    [InlineData("/js/journey-next/game/Game.js")]
+    [InlineData("/journey-next/art/archipel.svg")]
     [InlineData("/js/blazor-host.js")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.css")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.js")]

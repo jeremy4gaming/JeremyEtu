@@ -1,5 +1,86 @@
 # EnvironmentAgent
 
+## R6 — Blender backdrop layers `jardins` + `galerie` (offline-rendered, 2026-10-02)
+
+**Task:** brief-render.md. Blender as an offline renderer for the 7 backdrop layers per theme (no terrain pictures). No game JS touched.
+- Files: `tools/blender/bd_common.py` (shared pipeline), `bd_jardins.py`, `bd_galerie.py`. Output `wwwroot/img/journey-next/<theme>/{backdrop.json, bd_sky|far|midfar|mid|near|light|fg.webp, _sheet.png, _mock1/2.png}`.
+- JSON: period 48 m, height 30 m, ref camera y 2.2. Layers: sky (opaque), far, midfar, mid, near, light (additive), fg (parallax 1.3, hugs the top edge). Per-layer `pxPerMetre` (32 to 72) and `height` overrides are in the JSON.
+- Seamless X: props are instanced at x−P, x, x+P, shadow-only copies sit to the left, the compositor runs on a 4 m wider render and the margins are cropped. Checked by eye (each layer shown tiled in a browser page) and numerically (seam error ≈ 1 neighbour-pixel).
+- Engine: EEVEE Next (GI, soft shadows, SSS and translucent leaves, Kuwahara, bloom, grade); god rays and dust in jardins are a periodic numpy ray-march; the galerie floor is a glossy transparent plane (reflections only). Full pipeline 65 s (jardins) and about 2 min (galerie) at final size, deterministic.
+- Size: 1.5 MB webp for jardins, 2.7 MB for galerie; decoded RGBA ≈ 100 MB per theme.
+- Tests: `npm run test:journey`, `dotnet build -c Release` and `node tools/journey-versions.mjs` unchanged and green.
+
+---
+## R5 — Blender environment kits `jardins` + `galerie` (2026-10-02)
+
+**Task:** model the terrain kit and backdrop props of two themes with scripted Blender (Journey Next "Échos", brief-blender.md). No game JS touched; the lead integrates.
+
+### Deliverables (Client `wwwroot/models/journey-next/`, scripts in `tools/blender/`)
+- `env_jardins.glb/.json` (`env_jardins.py`, 34 nodes, 38.8k tris, 1.4 MB) and `env_galerie.glb/.json` (`env_galerie.py`, 20 nodes, 27.4k tris, 1.0 MB). `env_galerie.py` imports the shared framework from `env_jardins.py` (`__main__` guard). Re-runnable, deterministic (same md5 twice), about 2 s per file.
+- Both scripts end with `check_kit()`: exact node names, tile widths (1.0 / 0.6), tops flat, terrain ≤ 1.5k tris, props ≤ 5k, file ≤ 40k; it raises if violated.
+- JSON per node: `width, height, depth, pivot, note, tris, min, max` (game axes) and for skinned nodes `clip`, `bones`.
+
+### Terrain kit (identical names in both themes)
+`GroundMid_A/B/C`, `GroundEndL/R` (0.6 m), `LedgeMid_A/B`, `LedgeEndL/R`.
+- Origin: top centre of the BACK face. Spans game z 0..~2.1 (front lip ≈ +2.0), walking surface exactly y=0. Tufts/flowers (jardins only) rise ≤ 0.27 m above y=0.
+- Mid pieces: exactly 1.0 m, same canonical cross-section and the same seam colours at x=±0.5 for all variants, so any A/B/C order tiles. Ends: 0.6 m rounded cap (whole width), joined to a Mid on the inner side.
+- Ground body 6.5 m deep (+ roots/tassels to ~8 m); ledge 0.38 m slab + belly to ~0.9 m. Decor stays inside ±0.5 / ±0.3.
+- Budgets: jardins 1.40–1.44k per ground piece, ledges 0.52–0.59k; galerie 1.43–1.48k, ledges 0.59–0.67k.
+
+### Backdrop props
+- jardins: `Trunk_A/B/C` (base centre, 26 m, flat-ish back), `Canopy_A/B/C` (origin top centre, mass hangs ≈ 6–8 m), `Vine_A/B` (skinned, 8 bones, top attachment), `Fern_A/B/C`, `Bush_A/B`, `Rock_A/B/C`, `Mushroom_A/B` (glow material), `Flower_A/B`, `GrassTuft`, `Lilypad` (tilted 29° toward the camera), `GodRay` (blend material, use AdditiveBlending), `Leaf_Fg_A/B`.
+- galerie: `Column_A/B` (12 m), `Arch_A` (9.5 m wide, 8.8 m tall), `Lamp_A` (skinned, top attachment), `Drape_A` (skinned, top of cloth), `Chandelier_A`, `Pedestal_B`, `Bookshelf_A`, `Window_A` (emissive moonlit panes), `Plant_A`, plus `Halo` (alpha glow disc for lamps/windows).
+- Animation: every skinned node has its own clip `Sway_<Node>` and the merged `Sway` (all nodes, 90 f, 30 fps, seamless loop). Instantiating one node with the merged clip logs "No target node" warnings; use `Sway_<Node>`.
+
+### Measurements (no benchmark run, strict test budget)
+- Textures: 0 (vertex colours only). Materials: jardins 4 (`Env_Jardins`, `Env_GlowWarm`, `Env_GlowCyan`, `Env_Ray`), galerie 7 (one solid, glow/glass, 3 moon panes, ray). Terrain pieces use one material each → instance them (9 geometries = 9 draw calls for the whole kit).
+- Real renderer, 1440×810 at 45 px/m: jardins composite (22 terrain pieces + 3 trunks + 4 canopies + ~16 props) = 62 calls / 69k tris with nothing merged; galerie composite = 57 calls / 61k tris. Both are far richer than the extruded canvas ground it replaces (baseline rendered side by side).
+
+### Tests
+`npm run test:journey` 437/437, `dotnet build -c Release` OK, `node tools/journey-versions.mjs` up to date. Shots: `T/opencode/shots/envA-*.png`.
+
+### Weaknesses / notes
+- Bushes and canopies are layered flat plates: read well at game scale, faceted when zoomed. Trunk bark is soft relief at 45 px/m; knots are painted discs.
+- Terrain face is a single hue ramp per theme with 3 variants: a long run shows repeats of the same stone positions every 3 tiles.
+- Lamp/drape sway is small by design (3–4°); sway axis is the camera axis (visible in X).
+
+---
+## Journey Next R5 — lit 3D terrain and layered scenery (2026-10-02)
+
+**Task:** build `wwwroot/js/journey-next/game/Scenery3D.js` (Client project) for the lit-3D move. Exports `createScenery(level, { theme, palette, reduced })` → `{ root, layers: [{ object, parallax }], platformMesh(platform), update({ time, cameraX, cameraY, viewW, viewH, reduced }), dispose() }`. Also `buildPlatformGeometries` (pure) and a few seeded helpers. Test: `tests/scenery3d.test.mjs`.
+
+### What changed
+- **Terrain:** one merged, vertex-coloured mesh per platform, or per 24 m chunk for floors wider than 24 m.
+  - Pivot is the top centre. The top is flat at y = 0 and the body is exactly `platform.w` wide; decoration is clamped to 0.1 m sideways and about 0.3 m up.
+  - The front face sits at z ≈ 2, and there is a hidden back wall for shadows.
+  - Normals come from the relief function, so chunks join without seams.
+  - Ground: a ragged 6.5 m mass with strata, cracks and ambient-occlusion colours. The lip is grass, frost, sand or gold trim depending on theme, with a ragged drip line, blades, embedded stones, roots and flowers, shells or crystals.
+  - Ledge: 0.38 m slab with a thicker organic underside and hanging roots. Plank: 0.6 m wood.
+- **Layers:** sky, far, mid, near, foreground per theme, plus alpha mist veils and pollen/dust motes.
+  - Each layer is built once for one period, as 3 shared-geometry copies that `update` snaps by `cameraX × parallax`, so it never runs out.
+  - `update` also sets each layer's `object.position.y` (vertical parallax) and the foreground edge anchors. The lead only sets `object.position.x`.
+- **Materials:** 14 shared, all disposed. Lit standard materials share one program with a small shader patch for sway/bob and per-vertex glow. Unlit ones are for far silhouettes, haze, additive glow, stars and sea.
+- **Textures:** 4–5 procedural maps, about 3.5 MB with mip-maps: paint, leaf atlas, soft dot, shimmer, and a masonry paint for the gallery.
+
+### Measured (headless Chrome, 1440×900, ortho, brief light rig + key shadow)
+| scene | main-pass calls | tris | with shadow pass |
+|---|---|---|---|
+| jardins | 35 | 55–62 k | 39–47 / 76–87 k |
+| marees | 32 | 46 k | 41–49 / 71–76 k |
+| orage | 29 | 35 k | 35 / 53–59 k |
+| galerie hub | 31 | 46 k | 38 / 70 k |
+
+Build: layers 20–30 ms, all platforms of a level 40–60 ms.
+
+### Tests
+- `npm run test:journey`: 437/437. `npm run test:journey-next`: 69/69. `tests/scenery3d.test.mjs`: 4/4. Lint clean. `dotnet build -c Release` OK. `node tools/journey-versions.mjs`: up to date.
+- Browser captures only (no benchmark sweep). Shots are in `…/opencode/shots/scenery3d-*.png`.
+
+### Potential regressions / limits
+- Nothing is wired into `WorldView.js` yet. `tests/scenery3d.test.mjs` is not in a `package.json` script.
+- Mobile: terrain is about 10 k triangles per 30 m of ground, and the shadow pass redraws it. Disable `castShadow` on platform meshes on phones. No quality knob yet.
+- The hub floor is 140 m: 6 chunks, 2–3 visible.
+
 ## R4 — ArtDirection proposals P1/P2/P3/P6 (2026-09-25)
 
 **Task:** apply the GameDirector-approved subset of `art-direction.md` R4 (P1, P2, P3, P4 if safe, P6). No other changes.

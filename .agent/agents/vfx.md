@@ -1,5 +1,13 @@
 # VfxAgent
 
+## Journey-next runtime effects: FxArt + FxRenderer + FxEvents (2026-10-02)
+- **API.** `Particles.createParticles({capacity: 320, seed})` (pool, seeded, priority recycle, ambient cap 26); `FxArt.createAtlas()` paints 20 painterly/toon cells (leaves, petals, sparkles, glow, dot, puffs, rings, streak, impact star, bubble, chips) into one 1024² canvas texture, `layoutAtlas`/`paintSprite` pure; `FxRenderer.createFxRenderer({capacity})` → 1 instanced draw per blend mode (add z40, normal z41, depth off, z≈5.2), zero per-frame allocs, ortho culling, `stats`; `FxEvents.fxForEvent(event, player, particles, {reduced, theme})` → count for all 27 sim events + `fxContinuous` (run dust, wall-run streaks, glide trail, charge gather, pound/speed lines, themed ambient motes). Reduced motion: ×0.4 counts, slower, calm — focal piece always kept.
+- **Effect list.** land/jump/wall-jump/wall-vault/wall-run dust+foliage; pickup/memory gold (star+glow+rings); charged/portal/respawn mint gather; attack/heavy slash; pound streaks + pound-land/shockwave/boss-slam ground rings; enemy-hit/boss-hit burst+flare+sparks; guard/stagger sky-blue; spring/crumble leaf+chip; checkpoint/finish gold; hurt coral; perfect-timing ring.
+- **Cost (source-level, not measured).** ≤320 instances, 2 draws worst case; atlas 1 texture upload once; per frame ≈ items×(look+4×4 floats). No browser/GPU benchmark per testing budget.
+- **Integration (GameDirector).** NOT wired: WorldView still uses dots mesh + inline `effect()`; swap to `fx.update(particles, camera)` + `fxForEvent`/`fxContinuous` in render, remove dots, pass `level.theme` + `reducedMotion`. `regrow`/`chapter` intentionally effect-less (UiAgent territory).
+- **Weaknesses.** No browser/screenshot pass (budget rule); audio-file lint failures pre-exist in `journey-next-audio` (7, untouched); fresh-spawn alpha is 0 on frame 0 (needs `particles.update` before `fx.update`); shared `context` object is not reentrant.
+- **Tests.** New `tests/fx.test.mjs` 6/6; `test:journey` 437/437; game suite 48/48; `test:journey-next` green except pre-existing audio 7; oxlint clean on owned files (repo-wide lint still flags `MusicPreview.js`); `journey-versions` ok; `dotnet build -c Release` 0/0.
+
 ## Horizons 3.0 — wave V6 storm polish (done by CameraAgent with storm VFX authority, 2026-09-26)
 The full report is in `camera.md` (V6). This section is the VFX-side contract.
 - **`VfxRules.stormDanger(storm)`** is the single danger for storm visuals and framing:
