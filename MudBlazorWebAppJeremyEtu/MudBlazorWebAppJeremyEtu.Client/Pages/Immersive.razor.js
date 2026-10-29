@@ -3,13 +3,13 @@ import { AudioEngine } from '/js/immersive/audio-engine.js';
 import { reportIgnoredError } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
 import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
-import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
+import { applyCollisions, applyTriggers, checkCompletion as checkLevelCompletion } from '/js/immersive/gameplay.js';
 import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
 import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
 import { parseEconomy, parseGameSettings, serializeGameSettings } from '/js/immersive/storage.js';
 import { authHeaders, buildScorePayload } from '/js/immersive/api.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
-import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
+import { resetRace, startRace, resumeRace, togglePauseRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
 import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
@@ -58,7 +58,11 @@ const gameplayEffects = {
     applyPortal,
     playSound,
     sendState,
-    spawnPulse
+    spawnPulse,
+    broadcastLocalPresence,
+    stopMusic,
+    spawnFinishCelebration,
+    submitScore
 };
 
 const state = {
@@ -1764,20 +1768,7 @@ function maybeSyncHud() {
 }
 
 function checkCompletion() {
-    const levelLength = getLevelPlayLength();
-    if (state.physics.x < levelLength) {
-        return;
-    }
-
-    state.progress = 100;
-    completeRace(state);
-    state.message = 'Arrivee franchie ! Niveau termine';
-    playSound('win');
-    stopMusic();
-    spawnFinishCelebration();
-    broadcastLocalPresence(true);
-    submitScore();
-    sendState();
+    checkLevelCompletion(state, gameplayEffects, getLevelPlayLength());
 }
 
 async function submitScore() {
