@@ -6,6 +6,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazorWebAppJeremyEtu.Contracts;
 using MudBlazorWebAppJeremyEtu.Data;
+using MudBlazorWebAppJeremyEtu.Domain;
+using MudBlazorWebAppJeremyEtu.Domain.Profiles;
+using MudBlazorWebAppJeremyEtu.Domain.Scores;
 using MudBlazorWebAppJeremyEtu.Models;
 
 namespace MudBlazorWebAppJeremyEtu.Endpoints;
@@ -44,21 +47,18 @@ public static class GameApiEndpoints
 
         api.MapPost("/profiles", async (UpsertProfileRequestDto request, ProfileRepository repository, CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Length > 32 || request.Bio?.Length > 2048)
+            Profile profile;
+            try
+            {
+                profile = Profile.Create(Guid.NewGuid().ToString("N"), request.DisplayName, request.Bio, DateTimeOffset.UtcNow);
+            }
+            catch (DomainRuleException)
             {
                 return Results.BadRequest();
             }
 
-            var profile = new ProfileDto(
-                Guid.NewGuid().ToString("N"),
-                request.DisplayName,
-                request.Bio,
-                0,
-                0,
-                DateTimeOffset.UtcNow);
-
-            await repository.SaveAsync(profile, cancellationToken);
-            return Results.Ok(profile);
+            await repository.SaveAsync(profile.ToDto(), cancellationToken);
+            return Results.Ok(profile.ToDto());
         });
 
         api.MapGet("/scores", async (ScoreRepository repository, CancellationToken cancellationToken) =>
@@ -75,31 +75,28 @@ public static class GameApiEndpoints
 
         api.MapPost("/scores", async (SubmitScoreRequestDto request, ScoreRepository repository, CancellationToken cancellationToken) =>
         {
-            if (!GameInputValidation.IsValidId(request.LevelId) ||
-                string.IsNullOrWhiteSpace(request.PlayerName) || request.PlayerName.Length > 32 ||
-                string.IsNullOrWhiteSpace(request.PlayerId) || request.PlayerId.Length > 64 ||
-                string.IsNullOrWhiteSpace(request.LevelName) || request.LevelName.Length > 128 ||
-                request.Attempts is < 0 or > 10000 || request.Accuracy is < 0 or > 100 ||
-                request.Percentage is < 0 or > 100 || request.Stars is < 0 or > 10)
+            Score score;
+            try
+            {
+                score = Score.Record(
+                    Guid.NewGuid().ToString("N"),
+                    request.PlayerId,
+                    request.PlayerName,
+                    request.LevelId,
+                    request.LevelName,
+                    request.Attempts,
+                    request.Accuracy,
+                    request.Percentage,
+                    request.Stars,
+                    DateTimeOffset.UtcNow);
+            }
+            catch (DomainRuleException)
             {
                 return Results.BadRequest();
             }
 
-            var score = new ScoreDto(
-                Guid.NewGuid().ToString("N"),
-                request.PlayerId,
-                request.PlayerName,
-                request.LevelId,
-                request.LevelName,
-                request.Attempts,
-                request.Accuracy,
-                request.Percentage,
-                request.Stars,
-                DateTimeOffset.UtcNow,
-                false);
-
-            await repository.SaveAsync(score, cancellationToken);
-            return Results.Ok(score);
+            await repository.SaveAsync(score.ToDto(), cancellationToken);
+            return Results.Ok(score.ToDto());
         });
 
         api.MapPost("/auth/register", async (AuthRequestDto request, AuthRepository authRepository, ProfileRepository profileRepository, IOptions<GameTokenOptions> tokenOptions, CancellationToken cancellationToken) =>
@@ -110,13 +107,7 @@ public static class GameApiEndpoints
                 return Results.Conflict(new { message = "User already exists." });
             }
 
-            var profile = new ProfileDto(
-                Guid.NewGuid().ToString("N"),
-                request.UserName,
-                null,
-                0,
-                0,
-                DateTimeOffset.UtcNow);
+            var profile = Profile.Create(Guid.NewGuid().ToString("N"), request.UserName, null, DateTimeOffset.UtcNow).ToDto();
             await profileRepository.SaveAsync(profile, cancellationToken);
             return Results.Ok(CreateAuthResponse(request.UserName, profile, tokenOptions.Value));
         });
