@@ -23,7 +23,7 @@ import bmesh
 from mathutils import Vector, Matrix, Euler, Quaternion
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'journey-next')
+IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'echo')
 TMP = '/private/var/folders/kf/cqw7c6bs04n20twj9_xwlt6w0000gn/T/opencode/bdB'
 TAU = math.tau
 CAM_Y = -150.0

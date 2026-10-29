@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createParticles, PARTICLE_KINDS, AMBIENT_KINDS } from '../wwwroot/js/journey-next/game/Particles.js';
-import { SPRITES, ATLAS_SIZE, layoutAtlas, paintSprite } from '../wwwroot/js/journey-next/game/FxArt.js';
-import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../wwwroot/js/journey-next/game/FxEvents.js';
-import { createFxRenderer } from '../wwwroot/js/journey-next/game/FxRenderer.js';
+import { createParticles, PARTICLE_KINDS, AMBIENT_KINDS } from '../wwwroot/js/echo/game/Particles.js';
+import { SPRITES, ATLAS_SIZE, layoutAtlas, paintSprite } from '../wwwroot/js/echo/game/FxArt.js';
+import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../wwwroot/js/echo/game/FxEvents.js';
+import { createFxRenderer } from '../wwwroot/js/echo/game/FxRenderer.js';
 
 // A canvas stand-in that absorbs every paint call; gradients only need addColorStop.
 function makeCtx() {

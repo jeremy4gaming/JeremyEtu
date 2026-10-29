@@ -1,7 +1,7 @@
 """Journey Next / Echos - BACKDROP LAYERS for `jardins` (jade forest, amber light), rendered offline in Blender.
 
     tools/blender/run.sh tools/blender/bd_jardins.py -- [layer ...] [--scale 0.3] [--engine eevee|cycles]
-    -> wwwroot/img/journey-next/jardins/backdrop.json + bd_<layer>.webp + _sheet.png
+    -> wwwroot/img/echo/jardins/backdrop.json + bd_<layer>.webp + _sheet.png
 
 Design (original): a towering jade forest seen through a luminous golden-teal canopy opening. Giant mossy trunks with
 arching buttress roots, layered leaf canopies that let sun shafts through, hanging vines, ferns, glowing mushrooms,

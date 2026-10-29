@@ -1,0 +1,143 @@
+@page "/echo"
+@page "/echo/maquettes"
+@layout Layout.EchoLayout
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsAtelier ? "Echo — les maquettes" : "Echo — la galerie jouable")</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="Css/Echo.css?v=20261002-maquettes-1" />
+    <link rel="stylesheet" href="Css/EchoGame.css?v=20261002-legends-2" />
+</HeadContent>
+
+<div class="jn-host">
+    @* Empty and unconditional: the instance owns its descendants. Blazor only
+       owns the separate loading/error region, never the renderer's DOM. *@
+    <div @ref="_mount"></div>
+    @if (!_ready)
+    {
+        <section class="jn-loading" aria-labelledby="jn-loading-title" aria-busy="@_initializing">
+            <span>Echo · @(IsAtelier ? "carnet des maquettes" : "galerie jouable")</span>
+            <h1 id="jn-loading-title">Echo, les îles qui chantent.</h1>
+            @if (_error is null)
+            {
+                <p role="status">@(IsAtelier ? "Préparation de l’atelier visuel indépendant…" : "Ouverture de la galerie et de ses trois tableaux…")</p>
+            }
+            else
+            {
+                <p role="alert">@_error</p>
+                <button type="button" @onclick="InitializeAsync" disabled="@_initializing">Réessayer l’atelier</button>
+            }
+            <a href="/echo/index.html">Ouvrir les maquettes HTML sans Blazor</a>
+            <a href="/echo/game.html">Ouvrir la galerie jouable sans Blazor</a>
+            <a href="/journey">Retrouver Horizons, le jeu existant</a>
+        </section>
+    }
+</div>
+
+@code {
+    private ElementReference _mount;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _instance;
+    private bool _ready;
+    private bool _initializing;
+    private bool _disposed;
+    private string? _error;
+    private bool IsAtelier => Navigation.Uri.Contains("/echo/maquettes", StringComparison.Ordinal) || Navigation.Uri.Contains("maquette=", StringComparison.Ordinal);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeAsync();
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        if (_disposed || _initializing || _ready)
+        {
+            return;
+        }
+
+        _initializing = true;
+        _error = null;
+        try
+        {
+            var module = _module ?? await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Echo.razor.js?v=20261002-galerie-1");
+            if (_disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            _module = module;
+            var instance = await module.InvokeAsync<IJSObjectReference>("mount", _mount);
+            if (_disposed)
+            {
+                await instance.InvokeVoidAsync("dispose");
+                await instance.DisposeAsync();
+                return;
+            }
+
+            _instance = instance;
+            _ready = true;
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed)
+            {
+                _error = "L’atelier n’a pas pu démarrer. Réessayez ou ouvrez les maquettes HTML autonomes.";
+                Console.Error.WriteLine($"Echo mockup initialization failed: {exception.Message}");
+            }
+        }
+        finally
+        {
+            _initializing = false;
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        var instance = _instance;
+        var module = _module;
+        _instance = null;
+        _module = null;
+        if (instance is not null)
+        {
+            try
+            {
+                await instance.InvokeVoidAsync("dispose");
+                await instance.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+        }
+
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

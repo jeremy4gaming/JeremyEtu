@@ -1,7 +1,7 @@
 """Journey Next / Echos - BACKDROP LAYERS for `galerie` (warm dark gallery hall, gold, moonlight), rendered offline in Blender.
 
     tools/blender/run.sh tools/blender/bd_galerie.py -- [layer ...] [sheet] [--scale 0.4] [--final]
-    -> wwwroot/img/journey-next/galerie/backdrop.json + bd_<layer>.webp + _sheet.png + _mock1/2.png
+    -> wwwroot/img/echo/galerie/backdrop.json + bd_<layer>.webp + _sheet.png + _mock1/2.png
 
 Design (original): a long, dim, warm hall of the Echoes museum. Polished umber-marble columns with gold capitals carry stepped
 archivolts; a gilded colonnade recedes into haze; crimson velvet drapes with gold tassels hang between the piers; chandeliers and

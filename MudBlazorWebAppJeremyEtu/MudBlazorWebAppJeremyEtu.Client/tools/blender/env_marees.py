@@ -1,4 +1,4 @@
-"""Environment kit "Marees" (copper, terracotta and turquoise harbour) -> wwwroot/models/journey-next/env_marees.glb + .json
+"""Environment kit "Marees" (copper, terracotta and turquoise harbour) -> wwwroot/models/echo/env_marees.glb + .json
 
 Design notes (original work, no franchise reference):
   * Terrain is a salt-worn harbour wall: sun-baked terracotta and sandstone ashlar courses (puffy, chamfered blocks laid in

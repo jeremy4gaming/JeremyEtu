@@ -1,7 +1,7 @@
 """Journey Next / Echos - ENVIRONMENT KIT for the theme `galerie` (warm dark gallery hall, gold frames, moonlit windows).
 
     ~/Applications/BlenderLTS/Blender.app/Contents/MacOS/Blender --background --python tools/blender/env_galerie.py
-    -> wwwroot/models/journey-next/env_galerie.glb + env_galerie.json   (deterministic)
+    -> wwwroot/models/echo/env_galerie.glb + env_galerie.json   (deterministic)
 
 Design notes (all original):
   * TERRAIN KIT - same node names, sizes, pivots and tiling rules as env_jardins.py (built by the same framework

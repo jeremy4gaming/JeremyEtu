@@ -30,7 +30,7 @@ import bmesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLIENT = os.path.abspath(os.path.join(HERE, '..', '..'))
-IMG_ROOT = os.path.join(CLIENT, 'wwwroot', 'img', 'journey-next')
+IMG_ROOT = os.path.join(CLIENT, 'wwwroot', 'img', 'echo')
 TMP = '/private/var/folders/kf/cqw7c6bs04n20twj9_xwlt6w0000gn/T/opencode/trA'
 PX = 128            # pixels per metre of the shipped pictures
 EDGE = 1.25         # variant decorations stay this far from the periodic seams

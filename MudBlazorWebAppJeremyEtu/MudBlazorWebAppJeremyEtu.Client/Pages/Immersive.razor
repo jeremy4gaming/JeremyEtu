@@ -24,11 +24,11 @@
                         <div class="eyebrow">@(_isLevelComplete ? "Victoire" : _isGameOver ? "Fin de tentative" : "Course multijoueur")</div>
                         <h1>@(_hud.LevelName == "Chargement" ? "Immersive" : _hud.LevelName)</h1>
                     </div>
-                    <a href="/" data-enhance-nav="false" class="start-home-button" aria-label="Retourner a l'accueil" title="Retour a l'accueil">
+                    <a href="/" data-enhance-nav="false" class="start-home-button" aria-label="Retourner à l'accueil" title="Retour à l'accueil">
                         <MudIcon Icon="@Icons.Material.Filled.Home" />
                     </a>
                 </div>
-                <p class="start-copy">@(_isLevelComplete ? $"{_hud.Message}. Tu peux ameliorer ton score ou choisir une nouvelle course." : _isGameOver ? $"{_hud.Message}. Reessaie ou choisis un autre niveau." : "Choisis ton nom, ton niveau, puis entre dans la course.")</p>
+                <p class="start-copy">@(_isLevelComplete ? $"{_hud.Message}. Tu peux améliorer ton score ou choisir une nouvelle course." : _isGameOver ? $"{_hud.Message}. Réessaie ou choisis un autre niveau." : "Choisis ton nom, ton niveau, puis entre dans la course.")</p>
 
                 <div class="start-layout">
                     <aside class="start-player-panel">
@@ -43,7 +43,7 @@
                         </div>
 
                         <div class="selected-level-card">
-                            <div class="start-panel-title">Course selectionnee</div>
+                            <div class="start-panel-title">Course sélectionnée</div>
                             <strong>@SelectedLevelName</strong>
                             <div class="selected-level-meta">
                                 <span><MudIcon Icon="@Icons.Material.Filled.Speed" /> @SelectedLevelDifficultyLabel</span>
@@ -57,12 +57,12 @@
                             <div class="run-result-grid">
                                 <div><span>Progression</span><strong>@_hud.Progress%</strong></div>
                                 <div><span>Essais</span><strong>@_hud.Attempts</strong></div>
-                                <div><span>Pieces</span><strong>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel</strong></div>
+                                <div><span>Pièces</span><strong>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel</strong></div>
                             </div>
                         }
                         else
                         {
-                            <div class="start-controls-hint"><kbd>Espace</kbd><span>maintiens la touche, le clic ou l'ecran pour sauter en continu</span></div>
+                            <div class="start-controls-hint"><kbd>Espace</kbd><span>maintiens la touche, le clic ou l'écran pour sauter en continu</span></div>
                         }
                     </aside>
 
@@ -116,7 +116,7 @@
                 </div>
                 <div class="stack-row start-actions">
                     <button type="button" class="start-action-button immersive-cta-button" disabled="@(_levels.Count == 0)" @onclick="StartGameAsync"><MudIcon Icon="@Icons.Material.Filled.PlayArrow" /> @(_levels.Count == 0 ? "Chargement des courses" : _isGameOver || _isLevelComplete ? "Relancer la course" : "Lancer la course")</button>
-                    <button type="button" class="start-action-button immersive-secondary-button" @onclick="ShowOptions">Reglages</button>
+                    <button type="button" class="start-action-button immersive-secondary-button" @onclick="ShowOptions">Réglages</button>
                 </div>
             </div>
         </div>
@@ -147,7 +147,7 @@
                 <strong>@ActiveRemotePlayerCount</strong>
             </div>
             <div class="hud-coins">
-                <span>Pieces</span>
+                <span>Pièces</span>
                 <strong>@_economy.Balance</strong>
             </div>
         </div>
@@ -155,7 +155,7 @@
             <MudButton Class="immersive-cta-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
             <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
             <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
-            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Reglages du jeu" title="Reglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
+            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Réglages du jeu" title="Réglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
         </div>
     </div>
 
@@ -186,7 +186,7 @@
         <div class="sidebar-header">
             <div>
                 <div class="eyebrow">Centre de jeu</div>
-                <h2>Reglages</h2>
+                <h2>Réglages</h2>
             </div>
             <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="ToggleSidebarAsync" aria-label="Fermer les reglages du jeu" title="Fermer les reglages" />
         </div>
@@ -223,27 +223,27 @@
         <div class="sidebar-section settings-display-section">
             <div class="section-title">Affichage</div>
             <label class="settings-field">
-                <span>Qualite graphique</span>
+                <span>Qualité graphique</span>
                 <select value="@_quality" @onchange="OnQualityChanged">
                     <option value="performance">Performance</option>
-                    <option value="balanced">Equilibree</option>
-                    <option value="high">Elevee</option>
+                    <option value="balanced">Équilibrée</option>
+                    <option value="high">Élevée</option>
                 </select>
             </label>
             <label class="settings-toggle">
                 <input type="checkbox" checked="@_reducedEffects" @onchange="OnReducedEffectsChanged" />
-                <span>Reduire les effets visuels</span>
+                <span>Réduire les effets visuels</span>
             </label>
             <MudButton Variant="Variant.Outlined" StartIcon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)" OnClick="ToggleFullscreenAsync">
-                @(_isFullscreen ? "Quitter le plein ecran" : "Plein ecran")
+                @(_isFullscreen ? "Quitter le plein écran" : "Plein écran")
             </MudButton>
-            <small class="settings-hint">Les reglages sont sauvegardes automatiquement sur cet appareil.</small>
+            <small class="settings-hint">Les reglages sont sauvegardés automatiquement sur cet appareil.</small>
         </div>
 
         <div class="sidebar-section settings-cube-section">
             <div class="section-title">Cube</div>
             <div class="coin-wallet">
-                <span>Grosses pieces</span>
+                <span>Grosses pièces</span>
                 <strong>@_economy.Balance disponibles</strong>
                 <small>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel sur ce niveau</small>
             </div>
@@ -351,7 +351,7 @@
         <MudButton Class="immersive-cta-button mobile-jump-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
         <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
         <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
-        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Reglages du jeu" title="Reglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
+        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Réglages du jeu" title="Réglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
     </div>
 </div>
 
@@ -417,7 +417,7 @@
 
     private LevelListItem? SelectedLevel => _levels.FirstOrDefault(level => level.Id == _selectedLevelId);
 
-    private string SelectedLevelName => SelectedLevel?.Name ?? (_hud.LevelName == "Chargement" ? "Selection en cours" : _hud.LevelName);
+    private string SelectedLevelName => SelectedLevel?.Name ?? (_hud.LevelName == "Chargement" ? "Sélection en cours" : _hud.LevelName);
 
     private int SelectedLevelDuration => SelectedLevel is null ? 30 : Math.Clamp((int)Math.Round(27 + SelectedLevel.Difficulty * 3.3), 30, 60);
 
@@ -430,9 +430,9 @@
 
     private string GetPlayerColorClass(ColorShopItem item) => $"{(item.Selected ? "selected" : string.Empty)} {(item.Owned ? "owned" : string.Empty)} {(!item.Owned && !item.Affordable ? "locked" : string.Empty)}";
 
-    private static string GetColorShopPriceLabel(ColorShopItem item) => item.Owned ? "OK" : $"{item.Price} pieces";
+    private static string GetColorShopPriceLabel(ColorShopItem item) => item.Owned ? "OK" : $"{item.Price} pièces";
 
-    private static string GetColorShopTitle(ColorShopItem item) => item.Owned ? $"Utiliser {item.Name}" : $"Acheter {item.Name} pour {item.Price} grosses pieces";
+    private static string GetColorShopTitle(ColorShopItem item) => item.Owned ? $"Utiliser {item.Name}" : $"Acheter {item.Name} pour {item.Price} grosses pièces";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

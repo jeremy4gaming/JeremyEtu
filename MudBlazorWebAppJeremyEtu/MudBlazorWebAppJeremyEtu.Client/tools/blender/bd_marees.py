@@ -6,7 +6,7 @@ blur, water reflections, foam) and the Blender compositor (anisotropic Kuwahara 
 Everything is deterministic (fixed seeds), no external image.  Original design: a sun-baked copper-and-terracotta harbour at dusk.
 
 usage: tools/blender/run.sh tools/blender/bd_marees.py -- [--layers sky,far,...] [--q prev|final] [--engine EEVEE|CYCLES] [--scale 0.4]
-Output: wwwroot/img/journey-next/marees/ (final) or <scratch>/prev/marees (preview).
+Output: wwwroot/img/echo/marees/ (final) or <scratch>/prev/marees (preview).
 """
 import math
 import os

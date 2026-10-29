@@ -43,7 +43,7 @@ test('level pickups offer grounded early rewards and optional elevated rewards i
     const collectionHeight = 1.25;
     for (const fileName of levelFiles) {
         const level = JSON.parse(await readFile(new URL(fileName, levelDirectory), 'utf8'));
-        assert.equal(level.pickups.length, 8, `${level.id}: keep the authored reward count`);
+        assert.equal(level.pickups.length, level.id === 'arches-de-lune' ? 9 : 11, `${level.id}: route rewards + elevated secrets`);
         assert.ok(level.pickups.every(({ x, y }) => x > 0 && x < level.length && y >= 0),
             `${level.id}: authored pickups must remain inside a lap`);
         assert.ok(level.pickups.every((pickup, index) => index === 0 || pickup.x > level.pickups[index - 1].x),
@@ -611,7 +611,7 @@ test('arches-de-lune: early and grounded rewards are collected by an unjumped lo
     for (const lap of [0, 1, 12, 13]) {
         const numbers = level.pickups.map((_, number) => number).filter(number => collected.has(`${lap}:${number}`));
         assert.deepEqual(numbers.slice(0, 2), [0, 1], `lap ${lap}: the first two relics need no jump`);
-        assert.deepEqual(numbers, [0, 1, 3, 4, 7], `lap ${lap}: grounded relics only, elevated ones need a jump`);
+        assert.deepEqual(numbers, [0, 1, 4, 5, 8], `lap ${lap}: grounded relics only, elevated ones need a jump`);
     }
 });
 
@@ -619,7 +619,7 @@ test('arches-de-lune: every elevated relic is reachable by a lower-line jump at 
     const level = await readLevel('arches-de-lune.json');
     const ground = x => terrainHeight(level, x);
     const elevated = level.pickups.filter(pickup => pickup.y * .43 + .35 - .45 > 1.25);
-    assert.deepEqual(elevated.map(pickup => pickup.x), [85.5, 149.5, 171.5]);
+    assert.deepEqual(elevated.map(pickup => pickup.x), [65.5, 85.5, 149.5, 171.5]);
     for (const pickup of elevated) {
         const edge = RUINS_STEP_EDGES.find(x => x > pickup.x);
         assert.equal(edge - pickup.x, 2.5, 'elevated relics sit 2.5 units before a step edge');

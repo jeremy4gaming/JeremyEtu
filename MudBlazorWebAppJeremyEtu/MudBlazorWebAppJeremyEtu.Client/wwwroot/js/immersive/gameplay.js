@@ -57,7 +57,7 @@ export function applyCollisions(race, objects, fx, previousBottom, previousTop) 
             }
             physics.velocityY = Math.min(physics.velocityY, 0);
         } else {
-            fx.killPlayer('Ecrasement');
+            fx.killPlayer('Écrasement');
             return;
         }
     }
@@ -122,7 +122,7 @@ export function checkCompletion(race, fx, levelLength) {
 
     race.progress = 100;
     completeRace(race);
-    fx.setMessage('Arrivee franchie ! Niveau termine');
+    fx.setMessage('Arrivée franchie ! Niveau terminé');
     fx.playSound('win');
     fx.stopMusic();
     fx.spawnFinishCelebration();

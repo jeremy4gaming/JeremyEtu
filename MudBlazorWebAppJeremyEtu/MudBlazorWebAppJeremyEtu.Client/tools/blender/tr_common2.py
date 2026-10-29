@@ -27,7 +27,7 @@ from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'journey-next')
+IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'echo')
 PXM = 128                      # final pixels per metre
 SCRATCH = '/private/var/folders/kf/cqw7c6bs04n20twj9_xwlt6w0000gn/T/opencode/trB'
 

@@ -14,7 +14,7 @@ import struct
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = os.path.join(ROOT, 'wwwroot', 'models', 'journey-next')
+OUT = os.path.join(ROOT, 'wwwroot', 'models', 'echo')
 FPS = 30.0
 
 # name -> (tri budget, box (w, h) or None, {clip: (frames, loop)})

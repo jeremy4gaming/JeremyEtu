@@ -7,7 +7,7 @@ flowers) rolls over the lip; under it a dark groove with hanging rootlets and vi
 (humus -> amber clay -> rust -> sand -> slate -> deep teal) with rounded hard layers, embedded mossy stones, draped roots,
 moss on every upward facing ledge, a ragged rooted bottom that fades into the dark teal of the forest depth.
 Light: warm key upper-left-front, lime rim from behind (translucent grass glows), teal sky fill, ambient occlusion from
-raytracing.  Painterly finish: Kuwahara + soft glow + grade.  Output: wwwroot/img/journey-next/jardins/*.webp + terrain.json
+raytracing.  Painterly finish: Kuwahara + soft glow + grade.  Output: wwwroot/img/echo/jardins/*.webp + terrain.json
 """
 import os
 import sys

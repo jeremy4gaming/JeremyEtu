@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as Props from '../wwwroot/js/journey-next/game/Props3D.js';
+import * as Props from '../wwwroot/js/echo/game/Props3D.js';
 
 const { GEOMETRY, ARCH, thornLayout, springSquash, pickupPop, hashSeed, createRandom, loft } = Props;
 

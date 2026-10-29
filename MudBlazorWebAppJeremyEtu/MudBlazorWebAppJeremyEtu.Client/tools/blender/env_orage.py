@@ -1,4 +1,4 @@
-"""Environment kit "Orage" (night-blue basalt, frost glass and cold crystal light) -> wwwroot/models/journey-next/env_orage.glb + .json
+"""Environment kit "Orage" (night-blue basalt, frost glass and cold crystal light) -> wwwroot/models/echo/env_orage.glb + .json
 
 Design notes (original work, no franchise reference):
   * Terrain is a basalt cliff of fluted columns: stacked drums with chamfered joints, slate blue fading to indigo, a pale frosty

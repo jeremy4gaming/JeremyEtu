@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Structural checks of the Blender-built level props v2
-// (tools/blender/props_try.py -> models/journey-next/props.glb + props.json):
+// (tools/blender/props_try.py -> models/echo/props.glb + props.json):
 // textured like Sile (2 atlases at 2048^2: baseColor+alpha, normal, ORM-half, emissive-half),
 // glTF PBR with WebP, extras.noOutline on glow/shell materials (Look.js skips their outline).
-const DIR = new URL('../wwwroot/models/journey-next/', import.meta.url);
+const DIR = new URL('../wwwroot/models/echo/', import.meta.url);
 const buffer = readFileSync(new URL('props.glb', DIR));
 const manifest = JSON.parse(readFileSync(new URL('props.json', DIR), 'utf8'));
 const jsonLength = buffer.readUInt32LE(12);

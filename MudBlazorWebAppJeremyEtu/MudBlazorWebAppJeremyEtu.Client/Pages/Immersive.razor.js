@@ -676,7 +676,7 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     physics.portalTouches = new Map();
     race.input.jumpConsumed = false;
     race.rotationZ = 0;
-    state.hud.message = startImmediately ? 'C est parti' : 'Touchez pour sauter';
+    state.hud.message = startImmediately ? "C'est parti" : 'Touchez pour sauter';
     race.sync.lastProgress = -1;
     race.sync.lastSyncAt = 0;
     state.presence.lastBroadcastAt = 0;
@@ -767,7 +767,7 @@ function collectBigCoin(object) {
 
     collected.add(index);
     state.economy.bigCoinsByLevel[state.level.id] = [...collected].sort();
-    state.hud.message = `Grosse piece ${collected.size}/${BIG_COIN_COUNT_PER_LEVEL} recuperee`;
+    state.hud.message = `Grosse piece ${collected.size}/${BIG_COIN_COUNT_PER_LEVEL} récupérée`;
     saveEconomy();
 }
 
@@ -781,7 +781,7 @@ function applyPortal(object, position) {
         physics.velocityY = 0;
         playSound('portal');
         spawnPulse(position, object.color || '#38bdf8');
-        state.hud.message = 'Gravite inversee';
+        state.hud.message = 'Gravité inversée';
         return;
     }
 
@@ -789,7 +789,7 @@ function applyPortal(object, position) {
         physics.speed = payload.speed || WORLD.runSpeed * 1.35;
         playSound('portal');
         spawnPulse(position, object.color || '#a78bfa');
-        state.hud.message = 'Acceleration';
+        state.hud.message = 'Accélération';
         return;
     }
 
@@ -800,7 +800,7 @@ function applyPortal(object, position) {
         state.view.player.group.scale.setScalar(size / WORLD.playerSize);
         playSound('portal');
         spawnPulse(position, object.color || '#f472b6');
-        state.hud.message = 'Taille modifiee';
+        state.hud.message = 'Taille modifiée';
     }
 }
 
@@ -921,7 +921,7 @@ export function performPrimaryAction() {
         startMusicForLevel(true);
         playSound('start');
         startRace(race);
-        state.hud.message = 'C est parti';
+        state.hud.message = "C'est parti";
         state.bridge.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
     }
 
@@ -1010,7 +1010,7 @@ export async function buyCubeColor(color) {
 
     const status = colorPurchaseStatus(item, state.economy.ownedColors, getEconomyBalance());
     if (status === 'insufficient') {
-        state.hud.message = 'Pas assez de grosses pieces';
+        state.hud.message = 'Pas assez de grosses pièces';
         await sendState();
         return false;
     }
@@ -1018,7 +1018,7 @@ export async function buyCubeColor(color) {
     if (status === 'affordable') {
         state.economy.ownedColors.add(item.color);
         saveEconomy();
-        state.hud.message = `${item.name} debloquee`;
+        state.hud.message = `${item.name} débloquée`;
     }
 
     await selectCubeColor(item.color);
