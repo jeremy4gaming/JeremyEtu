@@ -4,6 +4,7 @@ import { reportIgnoredError } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
 import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
+import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber } from '/js/immersive/util.js';
 import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
@@ -1599,10 +1600,8 @@ function resetRun(resetAttempts = true, startImmediately = false) {
         state.attempts += 1;
     }
 
-    state.runStarted = startImmediately;
-    state.levelCompleted = false;
+    resetRace(state, startImmediately);
     state.progress = 0;
-    state.paused = false;
     state.physics.x = WORLD.startX;
     state.physics.y = WORLD.groundTop + state.physics.height / 2;
     state.physics.width = WORLD.playerSize;
@@ -1611,7 +1610,6 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     state.physics.grounded = true;
     state.physics.gravityDirection = 1;
     state.physics.speed = WORLD.runSpeed;
-    state.physics.alive = true;
     state.physics.usedRings = new Set();
     state.physics.usedPads = new Set();
     state.physics.collectedCoins = new Set();
@@ -1871,8 +1869,7 @@ function checkCompletion() {
     }
 
     state.progress = 100;
-    state.paused = true;
-    state.levelCompleted = true;
+    completeRace(state);
     state.message = 'Arrivee franchie ! Niveau termine';
     playSound('win');
     stopMusic();
@@ -1909,10 +1906,7 @@ async function submitScore() {
 }
 
 function killPlayer(message) {
-    state.physics.alive = false;
-    state.runStarted = false;
-    state.paused = true;
-    state.levelCompleted = false;
+    crashRace(state);
     state.message = message;
     playSound('death');
     stopMusic();
@@ -2093,7 +2087,7 @@ export function performPrimaryAction() {
     if (!state.runStarted) {
         startMusicForLevel(true);
         playSound('start');
-        state.runStarted = true;
+        startRace(state);
         state.message = 'C est parti';
         state.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
     }
@@ -2119,14 +2113,14 @@ function performJump() {
 
 export function restartLevel() {
     resetRun(true, true);
-    state.paused = false;
+    resumeRace(state);
     state.message = 'Nouvelle tentative';
     broadcastLocalPresence(true);
     sendState();
 }
 
 export function togglePause() {
-    state.paused = !state.paused;
+    togglePauseRace(state);
     state.message = state.paused ? 'Pause' : 'Reprise';
     if (isRaceRunning(state)) {
         startMusicForLevel();
