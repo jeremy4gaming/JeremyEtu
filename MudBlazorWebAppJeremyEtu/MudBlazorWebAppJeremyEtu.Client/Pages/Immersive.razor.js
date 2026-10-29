@@ -7,6 +7,7 @@ import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
 import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
 import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
 import { parseEconomy, parseGameSettings, serializeGameSettings } from '/js/immersive/storage.js';
+import { authHeaders, buildScorePayload } from '/js/immersive/api.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
@@ -1780,16 +1781,12 @@ function checkCompletion() {
 }
 
 async function submitScore() {
-    const payload = {
-        playerId: state.profile?.id || 'guest',
-        playerName: state.profile?.displayName || 'Guest',
-        levelId: state.currentLevel?.metadata?.id || 'unknown',
-        levelName: state.currentLevel?.metadata?.name || 'Unknown',
+    const payload = buildScorePayload({
+        profile: state.profile,
+        level: state.currentLevel,
         attempts: state.attempts,
-        accuracy: Math.max(0, 100 - (state.attempts - 1) * 5),
-        percentage: state.progress,
-        stars: Math.max(1, state.currentLevel?.metadata?.difficulty || 1)
-    };
+        progress: state.progress
+    });
 
     const response = await fetch(`${API_BASE}/scores`, {
         method: 'POST',
@@ -2161,7 +2158,7 @@ function computeLevelLength() {
 }
 
 function createAuthHeaders() {
-    return state.token ? { Authorization: `Bearer ${state.token}` } : {};
+    return authHeaders(state.token);
 }
 
 async function sendState() {
