@@ -8,6 +8,7 @@ import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progre
 import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
 import { parseEconomy, parseGameSettings, serializeGameSettings } from '/js/immersive/storage.js';
 import { authHeaders, buildScorePayload } from '/js/immersive/api.js';
+import { localProfile, readStoredSession } from '/js/immersive/session.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
@@ -1064,9 +1065,9 @@ function registerEvents() {
 
 async function restoreSession() {
     try {
-        state.token = sessionStorage.getItem('immersive-token');
-        const profile = sessionStorage.getItem('immersive-profile');
-        state.profile = profile ? JSON.parse(profile) : null;
+        const session = readStoredSession(sessionStorage);
+        state.token = session.token;
+        state.profile = session.profile;
     } catch (error) {
         reportIgnoredError('session.restore', error);
         state.token = null;
@@ -2033,11 +2034,7 @@ export async function authenticate(payload) {
 export async function setPlayerName(name) {
     const displayName = normalizePlayerName(name);
     state.token = null;
-    state.profile = {
-        id: displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest',
-        displayName,
-        bio: 'Session locale'
-    };
+    state.profile = localProfile(displayName);
 
     try {
         sessionStorage.removeItem('immersive-token');
