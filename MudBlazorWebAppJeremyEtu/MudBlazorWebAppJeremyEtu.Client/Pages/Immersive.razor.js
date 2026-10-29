@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { AudioEngine } from '/js/immersive/audio-engine.js';
 import { reportIgnoredError } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
+import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber } from '/js/immersive/util.js';
-import { addBigCoinGlow, addBlockDepth, addHazardGlow, addObjectAccent, addSpikeFace, buildDecorationMesh, createLineMesh, createRemotePlayer, createSceneryElement, createSpikeGeometry, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
+import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
 
 function getViewportProfile() {
     const width = window.innerWidth || 0;
@@ -426,6 +427,14 @@ function getPlayerName() {
     return state.profile?.displayName || 'Invite';
 }
 
+function getAudioProfile() {
+    return audioProfileFor(getThemeKey());
+}
+
+function getVisualProfile() {
+    return visualProfileFor(getThemeKey());
+}
+
 function getThemeKey() {
     const theme = `${state.currentLevel?.metadata?.theme || ''}`.toLowerCase();
     if (theme.includes('volcan')) {
@@ -462,65 +471,6 @@ function getThemeKey() {
         return 'sunrise';
     }
     return 'neon';
-}
-
-function getAudioProfile() {
-    switch (getThemeKey()) {
-        case 'coast':
-            return { tempo: 124, waveform: 'triangle', bass: 98, scale: [0, 3, 5, 7, 10, 12], melody: [12, 15, 19, 17, 15, 10, 12, 7], chord: [0, 7, 10], accent: '#38bdf8', secondary: '#fbbf24', beat: 'rolling' };
-        case 'garden':
-            return { tempo: 112, waveform: 'sine', bass: 130.81, scale: [0, 2, 4, 7, 9, 12], melody: [12, 16, 14, 19, 16, 12, 9, 7], chord: [0, 4, 7], accent: '#84cc16', secondary: '#f9a8d4', beat: 'soft' };
-        case 'circuit':
-            return { tempo: 132, waveform: 'square', bass: 110, scale: [0, 2, 3, 7, 9, 12], melody: [12, 15, 14, 19, 12, 15, 21, 19], chord: [0, 3, 7], accent: '#22d3ee', secondary: '#a3e635', beat: 'drive' };
-        case 'crystal':
-            return { tempo: 118, waveform: 'sine', bass: 146.83, scale: [0, 2, 5, 7, 11, 12], melody: [12, 19, 17, 23, 19, 14, 16, 12], chord: [0, 7, 11], accent: '#93c5fd', secondary: '#67e8f9', beat: 'sparkle' };
-        case 'sunrise':
-            return { tempo: 108, waveform: 'triangle', bass: 123.47, scale: [0, 4, 5, 7, 11, 12], melody: [12, 16, 19, 23, 19, 16, 12, 7], chord: [0, 4, 7], accent: '#fbbf24', secondary: '#fb7185', beat: 'warm' };
-        case 'forest':
-            return { tempo: 116, waveform: 'sine', bass: 103.83, scale: [0, 2, 4, 7, 9, 12], melody: [12, 14, 16, 19, 16, 14, 9, 7], chord: [0, 4, 9], accent: '#22c55e', secondary: '#facc15', beat: 'soft' };
-        case 'frost':
-            return { tempo: 122, waveform: 'triangle', bass: 138.59, scale: [0, 2, 5, 7, 10, 12], melody: [12, 17, 19, 22, 17, 14, 12, 10], chord: [0, 5, 10], accent: '#7dd3fc', secondary: '#c4b5fd', beat: 'sparkle' };
-        case 'metro':
-            return { tempo: 136, waveform: 'square', bass: 92.5, scale: [0, 3, 5, 7, 10, 12], melody: [12, 15, 17, 19, 22, 19, 15, 10], chord: [0, 3, 10], accent: '#f97316', secondary: '#22d3ee', beat: 'drive' };
-        case 'orbit':
-            return { tempo: 128, waveform: 'sawtooth', bass: 110, scale: [0, 2, 5, 7, 11, 12], melody: [12, 19, 23, 19, 17, 14, 11, 7], chord: [0, 7, 11], accent: '#a78bfa', secondary: '#38bdf8', beat: 'neon' };
-        case 'storm':
-            return { tempo: 142, waveform: 'square', bass: 87.31, scale: [0, 2, 3, 7, 8, 12], melody: [12, 15, 20, 19, 15, 12, 8, 7], chord: [0, 3, 8], accent: '#60a5fa', secondary: '#f43f5e', beat: 'drive' };
-        case 'volcanic':
-            return { tempo: 148, waveform: 'sawtooth', bass: 82.41, scale: [0, 1, 5, 7, 8, 12], melody: [12, 13, 17, 20, 19, 17, 13, 8], chord: [0, 5, 8], accent: '#f97316', secondary: '#ef4444', beat: 'drive' };
-        default:
-            return { tempo: 126, waveform: 'sawtooth', bass: 116.54, scale: [0, 2, 5, 7, 9, 12], melody: [12, 14, 17, 21, 19, 17, 14, 9], chord: [0, 5, 9], accent: '#22d3ee', secondary: '#c084fc', beat: 'neon' };
-    }
-}
-
-function getVisualProfile() {
-    const audio = getAudioProfile();
-    switch (getThemeKey()) {
-        case 'coast':
-            return { kind: 'coast', sky: '#075985', horizon: '#0e7490', accent: audio.accent, secondary: audio.secondary, fog: 0x082f49 };
-        case 'garden':
-            return { kind: 'garden', sky: '#14532d', horizon: '#166534', accent: audio.accent, secondary: audio.secondary, fog: 0x052e16 };
-        case 'circuit':
-            return { kind: 'circuit', sky: '#111827', horizon: '#334155', accent: audio.accent, secondary: audio.secondary, fog: 0x020617 };
-        case 'crystal':
-            return { kind: 'crystal', sky: '#1e3a8a', horizon: '#312e81', accent: audio.accent, secondary: audio.secondary, fog: 0x172554 };
-        case 'sunrise':
-            return { kind: 'sunrise', sky: '#7c2d12', horizon: '#0f766e', accent: audio.accent, secondary: audio.secondary, fog: 0x431407 };
-        case 'forest':
-            return { kind: 'forest', sky: '#064e3b', horizon: '#14532d', accent: audio.accent, secondary: audio.secondary, fog: 0x022c22 };
-        case 'frost':
-            return { kind: 'frost', sky: '#0c4a6e', horizon: '#1e3a8a', accent: audio.accent, secondary: audio.secondary, fog: 0x082f49 };
-        case 'metro':
-            return { kind: 'metro', sky: '#18181b', horizon: '#312e81', accent: audio.accent, secondary: audio.secondary, fog: 0x09090b };
-        case 'orbit':
-            return { kind: 'orbit', sky: '#1e1b4b', horizon: '#0f172a', accent: audio.accent, secondary: audio.secondary, fog: 0x0f172a };
-        case 'storm':
-            return { kind: 'storm', sky: '#0f172a', horizon: '#1e293b', accent: audio.accent, secondary: audio.secondary, fog: 0x020617 };
-        case 'volcanic':
-            return { kind: 'volcanic', sky: '#3b0a0a', horizon: '#7f1d1d', accent: audio.accent, secondary: audio.secondary, fog: 0x1c0707 };
-        default:
-            return { kind: 'neon', sky: '#111827', horizon: '#0f766e', accent: audio.accent, secondary: audio.secondary, fog: 0x030712 };
-    }
 }
 
 function ensureAudio() {
@@ -1293,7 +1243,7 @@ function rebuildLevel() {
 
     const sortedObjects = [...state.currentLevel.objects].sort((left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0));
     for (const object of sortedObjects) {
-        const mesh = buildMeshForObject(object);
+        const mesh = buildMeshForObject(object, getVisualProfile());
         if (!mesh) {
             continue;
         }
@@ -1362,7 +1312,7 @@ function addExtensionGroundSegment(index, x, width, color) {
         payload: '',
         zIndex: -2
     };
-    const mesh = buildMeshForObject(object);
+    const mesh = buildMeshForObject(object, getVisualProfile());
     if (!mesh) {
         return;
     }
@@ -1526,7 +1476,7 @@ function addGeneratedChallenge(sequence, startX, endX, difficulty, profile, seed
 }
 
 function addGeneratedLevelObject(object) {
-    const mesh = buildMeshForObject(object);
+    const mesh = buildMeshForObject(object, getVisualProfile());
     if (!mesh) {
         return;
     }
@@ -1557,7 +1507,7 @@ function addBigCoinsForLevel() {
             payload: JSON.stringify({ bigCoin: true, index: index + 1 }),
             zIndex: 5
         };
-        const mesh = buildMeshForObject(object);
+        const mesh = buildMeshForObject(object, getVisualProfile());
         if (!mesh) {
             return;
         }
@@ -1642,83 +1592,6 @@ function addFinishGate() {
     state.scene.add(group);
     state.finishGate = group;
     state.levelMeshes.push(group);
-}
-
-function buildMeshForObject(object) {
-    const color = new THREE.Color(object.color || '#38bdf8');
-    const profile = getVisualProfile();
-    let geometry;
-    let material;
-    let mesh;
-
-    switch (object.type) {
-        case 'Block':
-            geometry = new THREE.BoxGeometry(object.width, object.height, 1.2);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.24, metalness: 0.28, roughness: 0.38 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            addBlockDepth(mesh, object, color, profile);
-            addObjectAccent(mesh, object, color, profile);
-            break;
-        case 'Spike':
-            geometry = createSpikeGeometry(object.width, object.height);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.48, metalness: 0.18, roughness: 0.28 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            addSpikeFace(mesh, object, color);
-            addHazardGlow(mesh, object, color);
-            break;
-        case 'Saw':
-            geometry = new THREE.CylinderGeometry(object.width * 0.45, object.width * 0.45, 0.45, 20, 1, false);
-            material = new THREE.MeshStandardMaterial({ color, emissive: 0xffffff, emissiveIntensity: 0.15, metalness: 0.85, roughness: 0.22 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            mesh.rotation.x = Math.PI / 2;
-            addHazardGlow(mesh, object, color);
-            break;
-        case 'Pad':
-            geometry = new THREE.BoxGeometry(object.width, object.height, 1);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, metalness: 0.35, roughness: 0.2 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            mesh.userData.pulse = 0.5;
-            break;
-        case 'Ring':
-            geometry = new THREE.TorusGeometry(object.width * 0.45, 0.12, 12, 40);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.25, metalness: 0.2, roughness: 0.18 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.castShadow = true;
-            mesh.userData.pulse = 0.8;
-            break;
-        case 'Portal':
-            geometry = new THREE.TorusGeometry(object.width * 0.4, 0.18, 16, 60);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.55, transparent: true, opacity: 0.92, metalness: 0.2, roughness: 0.14 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.scale.y = object.height / Math.max(object.width, 0.01);
-            mesh.userData.pulse = 1;
-            break;
-        case 'Coin':
-            geometry = new THREE.CylinderGeometry(object.width * 0.5, object.width * 0.5, isBigCoin(object) ? 0.42 : 0.28, 32);
-            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: isBigCoin(object) ? 1.85 : 1.2, metalness: 0.75, roughness: 0.22 });
-            mesh = new THREE.Mesh(geometry, material);
-            mesh.rotation.x = Math.PI / 2;
-            mesh.userData.pulse = isBigCoin(object) ? 1.15 : 0.65;
-            if (isBigCoin(object)) {
-                addBigCoinGlow(mesh, object, color);
-            }
-            break;
-        case 'Decoration':
-            mesh = buildDecorationMesh(object, color, profile);
-            break;
-        default:
-            return null;
-    }
-
-    mesh.position.set(object.x + object.width / 2, object.y + object.height / 2, 0);
-    mesh.rotation.z += THREE.MathUtils.degToRad(object.rotation || 0);
-    mesh.userData = { ...mesh.userData, type: object.type, id: object.id };
-    return mesh;
 }
 
 function resetRun(resetAttempts = true, startImmediately = false) {
