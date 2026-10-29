@@ -1,15 +1,13 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
+using MudBlazorWebAppJeremyEtu.Application;
+using MudBlazorWebAppJeremyEtu.Application.Auth;
+using MudBlazorWebAppJeremyEtu.Application.Levels;
+using MudBlazorWebAppJeremyEtu.Application.Profiles;
+using MudBlazorWebAppJeremyEtu.Application.Scores;
 using MudBlazorWebAppJeremyEtu.Contracts;
 using MudBlazorWebAppJeremyEtu.Data;
 using MudBlazorWebAppJeremyEtu.Domain;
 using MudBlazorWebAppJeremyEtu.Domain.Profiles;
 using MudBlazorWebAppJeremyEtu.Domain.Scores;
-using MudBlazorWebAppJeremyEtu.Models;
 
 namespace MudBlazorWebAppJeremyEtu.Endpoints;
 
@@ -19,67 +17,59 @@ public static class GameApiEndpoints
     {
         var api = endpoints.MapGroup("/api/game");
 
-        api.MapGet("/levels", async (LevelRepository repository, CancellationToken cancellationToken) =>
-        {
-            var levels = await repository.GetAllAsync(cancellationToken);
-            return Results.Ok(levels);
-        });
+        api.MapGet("/levels", async (IQueryHandler<GetLevelsQuery, IReadOnlyList<LevelSummaryDto>> handler, CancellationToken cancellationToken) =>
+            Results.Ok(await handler.HandleAsync(new GetLevelsQuery(), cancellationToken)));
 
-        api.MapGet("/levels/{id}", async (string id, LevelRepository repository, CancellationToken cancellationToken) =>
+        api.MapGet("/levels/{id}", async (string id, IQueryHandler<GetLevelQuery, LevelDto?> handler, CancellationToken cancellationToken) =>
         {
-            if (!GameInputValidation.IsValidId(id)) return Results.BadRequest();
-            var level = await repository.GetByIdAsync(id, cancellationToken);
+            if (!GameId.IsValid(id)) return Results.BadRequest();
+            var level = await handler.HandleAsync(new GetLevelQuery(id), cancellationToken);
             return level is null ? Results.NotFound() : Results.Ok(level);
         });
 
-        api.MapGet("/profiles", async (ProfileRepository repository, CancellationToken cancellationToken) =>
+        api.MapGet("/profiles", async (IQueryHandler<GetProfilesQuery, IReadOnlyList<Profile>> handler, CancellationToken cancellationToken) =>
         {
-            var profiles = await repository.GetAllAsync(cancellationToken);
-            return Results.Ok(profiles);
+            var profiles = await handler.HandleAsync(new GetProfilesQuery(), cancellationToken);
+            return Results.Ok(profiles.Select(profile => profile.ToDto()));
         });
 
-        api.MapGet("/profiles/{id}", async (string id, ProfileRepository repository, CancellationToken cancellationToken) =>
+        api.MapGet("/profiles/{id}", async (string id, IQueryHandler<GetProfileQuery, Profile?> handler, CancellationToken cancellationToken) =>
         {
-            if (!GameInputValidation.IsValidId(id)) return Results.BadRequest();
-            var profile = await repository.GetByIdAsync(id, cancellationToken);
-            return profile is null ? Results.NotFound() : Results.Ok(profile);
+            if (!GameId.IsValid(id)) return Results.BadRequest();
+            var profile = await handler.HandleAsync(new GetProfileQuery(id), cancellationToken);
+            return profile is null ? Results.NotFound() : Results.Ok(profile.ToDto());
         });
 
-        api.MapPost("/profiles", async (UpsertProfileRequestDto request, ProfileRepository repository, CancellationToken cancellationToken) =>
+        api.MapPost("/profiles", async (UpsertProfileRequestDto request, ICommandHandler<CreateProfileCommand, Profile> handler, CancellationToken cancellationToken) =>
         {
-            Profile profile;
             try
             {
-                profile = Profile.Create(Guid.NewGuid().ToString("N"), request.DisplayName, request.Bio, DateTimeOffset.UtcNow);
+                var profile = await handler.HandleAsync(new CreateProfileCommand(request.DisplayName, request.Bio), cancellationToken);
+                return Results.Ok(profile.ToDto());
             }
             catch (DomainRuleException)
             {
                 return Results.BadRequest();
             }
-
-            await repository.SaveAsync(profile.ToDto(), cancellationToken);
-            return Results.Ok(profile.ToDto());
         });
 
-        api.MapGet("/scores", async (ScoreRepository repository, CancellationToken cancellationToken) =>
+        api.MapGet("/scores", async (IQueryHandler<GetScoresQuery, IReadOnlyList<Score>> handler, CancellationToken cancellationToken) =>
         {
-            var scores = await repository.GetAllAsync(cancellationToken);
-            return Results.Ok(scores);
+            var scores = await handler.HandleAsync(new GetScoresQuery(), cancellationToken);
+            return Results.Ok(scores.Select(score => score.ToDto()));
         });
 
-        api.MapGet("/scores/level/{levelId}", async (string levelId, ScoreRepository repository, CancellationToken cancellationToken) =>
+        api.MapGet("/scores/level/{levelId}", async (string levelId, IQueryHandler<GetLevelScoresQuery, IReadOnlyList<Score>> handler, CancellationToken cancellationToken) =>
         {
-            var scores = await repository.GetByLevelAsync(levelId, cancellationToken);
-            return Results.Ok(scores);
+            var scores = await handler.HandleAsync(new GetLevelScoresQuery(levelId), cancellationToken);
+            return Results.Ok(scores.Select(score => score.ToDto()));
         });
 
-        api.MapPost("/scores", async (SubmitScoreRequestDto request, ScoreRepository repository, CancellationToken cancellationToken) =>
+        api.MapPost("/scores", async (SubmitScoreRequestDto request, ICommandHandler<SubmitScoreCommand, Score> handler, CancellationToken cancellationToken) =>
         {
-            Score score;
             try
             {
-                score = Score.Record(
-                    Guid.NewGuid().ToString("N"),
+                var score = await handler.HandleAsync(new SubmitScoreCommand(
                     request.PlayerId,
                     request.PlayerName,
                     request.LevelId,
@@ -87,78 +77,36 @@ public static class GameApiEndpoints
                     request.Attempts,
                     request.Accuracy,
                     request.Percentage,
-                    request.Stars,
-                    DateTimeOffset.UtcNow);
+                    request.Stars), cancellationToken);
+                return Results.Ok(score.ToDto());
             }
             catch (DomainRuleException)
             {
                 return Results.BadRequest();
             }
-
-            await repository.SaveAsync(score.ToDto(), cancellationToken);
-            return Results.Ok(score.ToDto());
         });
 
-        api.MapPost("/auth/register", async (AuthRequestDto request, AuthRepository authRepository, ProfileRepository profileRepository, IOptions<GameTokenOptions> tokenOptions, CancellationToken cancellationToken) =>
+        api.MapPost("/auth/register", async (AuthRequestDto request, ICommandHandler<RegisterCommand, AuthResult> handler, CancellationToken cancellationToken) =>
         {
             if (!GameInputValidation.IsValidAuthRequest(request, registering: true)) return Results.BadRequest();
-            if (!await authRepository.TryRegisterAsync(request.UserName, GamePasswordHasher.Hash(request.UserName, request.Password), cancellationToken))
-            {
-                return Results.Conflict(new { message = "User already exists." });
-            }
-
-            var profile = Profile.Create(Guid.NewGuid().ToString("N"), request.UserName, null, DateTimeOffset.UtcNow).ToDto();
-            await profileRepository.SaveAsync(profile, cancellationToken);
-            return Results.Ok(CreateAuthResponse(request.UserName, profile, tokenOptions.Value));
+            var result = await handler.HandleAsync(new RegisterCommand(request.UserName, request.Password), cancellationToken);
+            return ToAuthHttpResult(result);
         });
 
-        api.MapPost("/auth/login", async (AuthRequestDto request, AuthRepository authRepository, ProfileRepository profileRepository, IOptions<GameTokenOptions> tokenOptions, CancellationToken cancellationToken) =>
+        api.MapPost("/auth/login", async (AuthRequestDto request, ICommandHandler<LoginCommand, AuthResult> handler, CancellationToken cancellationToken) =>
         {
             if (!GameInputValidation.IsValidAuthRequest(request, registering: false)) return Results.BadRequest();
-            var users = await authRepository.GetUsersAsync(cancellationToken) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (!users.TryGetValue(request.UserName, out var storedHash))
-            {
-                return Results.Unauthorized();
-            }
-
-            var verification = GamePasswordHasher.Verify(request.UserName, storedHash, request.Password);
-            if (verification == PasswordVerificationResult.Failed) return Results.Unauthorized();
-            if (verification == PasswordVerificationResult.SuccessRehashNeeded)
-            {
-                await authRepository.UpdatePasswordHashAsync(request.UserName, GamePasswordHasher.Hash(request.UserName, request.Password), cancellationToken);
-            }
-
-            var profiles = await profileRepository.GetAllAsync(cancellationToken);
-            var profile = profiles.FirstOrDefault(profile => profile.DisplayName.Equals(request.UserName, StringComparison.OrdinalIgnoreCase))
-                ?? new ProfileDto(Guid.NewGuid().ToString("N"), request.UserName, null, 0, 0, DateTimeOffset.UtcNow);
-
-            return Results.Ok(CreateAuthResponse(request.UserName, profile, tokenOptions.Value));
+            var result = await handler.HandleAsync(new LoginCommand(request.UserName, request.Password), cancellationToken);
+            return ToAuthHttpResult(result);
         });
 
         return endpoints;
     }
 
-    private static AuthResponseDto CreateAuthResponse(string userName, ProfileDto profile, GameTokenOptions options)
+    private static IResult ToAuthHttpResult(AuthResult result) => result.Status switch
     {
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, profile.Id),
-            new Claim(ClaimTypes.Name, userName),
-            new Claim("display_name", profile.DisplayName)
-        };
-
-        var token = tokenHandler.CreateJwtSecurityToken(
-            issuer: options.Issuer,
-            audience: options.Audience,
-            subject: new ClaimsIdentity(claims),
-            notBefore: DateTime.UtcNow,
-            expires: DateTime.UtcNow.AddMinutes(options.TokenMinutes),
-            signingCredentials: credentials);
-
-        return new AuthResponseDto(tokenHandler.WriteToken(token), profile);
-    }
-
+        AuthStatus.Succeeded => Results.Ok(new AuthResponseDto(result.Token!, result.Profile!.ToDto())),
+        AuthStatus.UserExists => Results.Conflict(new { message = "User already exists." }),
+        _ => Results.Unauthorized()
+    };
 }
