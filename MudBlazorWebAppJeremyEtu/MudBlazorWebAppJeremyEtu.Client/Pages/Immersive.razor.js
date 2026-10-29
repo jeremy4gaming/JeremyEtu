@@ -3,10 +3,11 @@ import { AudioEngine } from '/js/immersive/audio-engine.js';
 import { reportIgnoredError } from '/js/immersive/util.js';
 import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
 import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
+import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
-import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber } from '/js/immersive/util.js';
+import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
 import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
 
 function getViewportProfile() {
@@ -45,6 +46,16 @@ function getViewportProfile() {
 }
 
 const audioEngine = new AudioEngine();
+
+const gameplayEffects = {
+    killPlayer,
+    triggerHeldJumpIfReady,
+    collectBigCoin,
+    applyPortal,
+    playSound,
+    sendState,
+    spawnPulse
+};
 
 const state = {
     dotNet: null,
@@ -1675,8 +1686,8 @@ function updateGameplay(delta) {
     physics.y += physics.velocityY * delta;
     physics.grounded = false;
 
-    applyCollisions(previousBottom, previousTop);
-    applyTriggers(previousX);
+    applyCollisions(state, gameplayEffects, previousBottom, previousTop);
+    applyTriggers(state, gameplayEffects, previousX);
     checkOutOfBounds();
     syncPlayerTransform(delta);
     updateProgress();
@@ -1685,111 +1696,9 @@ function updateGameplay(delta) {
     checkCompletion();
 }
 
-function applyCollisions(previousBottom, previousTop) {
-    const playerBounds = getPlayerBounds();
-    for (const object of state.levelObjects) {
-        const { data, bounds } = object;
-        if (!intersects(playerBounds, bounds)) {
-            continue;
-        }
-
-        if (data.type === 'Spike' || data.type === 'Saw') {
-            killPlayer('Collision fatale');
-            return;
-        }
-
-        if (data.type !== 'Block' || data.solid === false) {
-            continue;
-        }
-
-        const gravityDirection = state.physics.gravityDirection;
-        const overlapX = Math.min(playerBounds.right, bounds.right) - Math.max(playerBounds.left, bounds.left);
-        const overlapY = Math.min(playerBounds.top, bounds.top) - Math.max(playerBounds.bottom, bounds.bottom);
-
-        if (overlapX <= 0 || overlapY <= 0) {
-            continue;
-        }
-
-        if (gravityDirection === 1 && previousBottom >= bounds.top - 0.15 && state.physics.velocityY <= 0) {
-            state.physics.y = bounds.top + state.physics.height / 2;
-            state.physics.velocityY = 0;
-            state.physics.grounded = true;
-            state.input.jumpConsumed = false;
-            triggerHeldJumpIfReady();
-        } else if (gravityDirection === -1 && previousTop <= bounds.bottom + 0.15 && state.physics.velocityY >= 0) {
-            state.physics.y = bounds.bottom - state.physics.height / 2;
-            state.physics.velocityY = 0;
-            state.physics.grounded = true;
-            state.input.jumpConsumed = false;
-            triggerHeldJumpIfReady();
-        } else if (overlapY < overlapX) {
-            if (playerBounds.left < bounds.left) {
-                state.physics.x = bounds.left - state.physics.width / 2 - 0.01;
-            } else {
-                state.physics.x = bounds.right + state.physics.width / 2 + 0.01;
-            }
-            state.physics.velocityY = Math.min(state.physics.velocityY, 0);
-        } else {
-            killPlayer('Ecrasement');
-            return;
-        }
-    }
-}
-
 function triggerHeldJumpIfReady() {
     if ((state.input.keyboardPressed || state.input.pointerPressed) && state.runStarted && state.physics.alive) {
         performJump();
-    }
-}
-
-function applyTriggers(previousX) {
-    const playerBounds = getPlayerBounds();
-    for (const object of state.levelObjects) {
-        const { data, bounds, mesh } = object;
-        if (!intersects(playerBounds, bounds)) {
-            continue;
-        }
-
-        if (data.type === 'Pad') {
-            if (state.physics.usedPads.has(data.id)) {
-                continue;
-            }
-
-            const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 3);
-            state.physics.velocityY = boost * state.physics.gravityDirection;
-            state.physics.usedPads.add(data.id);
-            playSound('pad');
-            spawnPulse(mesh.position, data.color || '#22c55e');
-        } else if (data.type === 'Ring') {
-            if (!state.physics.usedRings.has(data.id)) {
-                const boost = readPayloadNumber(data.payload, 'boost', WORLD.baseJump + 2);
-                state.physics.velocityY = boost * state.physics.gravityDirection;
-                state.physics.usedRings.add(data.id);
-                playSound('ring');
-                spawnPulse(mesh.position, data.color || '#fde047');
-            }
-        } else if (data.type === 'Portal') {
-            const lastTouch = state.physics.portalTouches.get(data.id) ?? -1000;
-            if (Math.abs(state.physics.x - previousX) < 0.02 || performance.now() - lastTouch < 350) {
-                continue;
-            }
-
-            state.physics.portalTouches.set(data.id, performance.now());
-            applyPortal(data, mesh.position);
-        } else if (data.type === 'Coin') {
-            if (!state.physics.collectedCoins.has(data.id)) {
-                state.physics.collectedCoins.add(data.id);
-                mesh.visible = false;
-                if (isBigCoin(data)) {
-                    collectBigCoin(data);
-                    playSound('bigCoin');
-                } else {
-                    playSound('coin');
-                }
-                spawnPulse(mesh.position, data.color || '#facc15');
-                sendState();
-            }
-        }
     }
 }
 
@@ -2018,15 +1927,6 @@ function syncPlayerTransform(delta = 0.016) {
     state.player.rotation.z = state.playerRotationZ;
     const sizeScale = state.physics.width / WORLD.playerSize;
     state.player.scale.set(sizeScale, sizeScale * state.physics.gravityDirection, sizeScale);
-}
-
-function getPlayerBounds() {
-    return {
-        left: state.physics.x - state.physics.width / 2,
-        right: state.physics.x + state.physics.width / 2,
-        bottom: state.physics.y - state.physics.height / 2,
-        top: state.physics.y + state.physics.height / 2
-    };
 }
 
 function spawnPulse(position, color) {
