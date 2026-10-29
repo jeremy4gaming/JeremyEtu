@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import * as signalR from '@microsoft/signalr';
 import { AudioEngine } from '/js/immersive/audio-engine.js';
 import { reportIgnoredError } from '/js/immersive/util.js';
+import { createImmersiveConnection, isConnected } from '/js/immersive/realtime.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber, trimLabel } from '/js/immersive/util.js';
@@ -211,26 +211,23 @@ function initializeScene() {
 
 async function initializeRealtime() {
     state.realtime.color = pickPlayerColor();
-    const connection = new signalR.HubConnectionBuilder()
-        .withUrl(HUB_URL)
-        .withAutomaticReconnect()
-        .build();
-    state.realtime.connection = connection;
-
-    connection.on('ReceivePlayers', players => {
-        clearRemotePlayers();
-        if (Array.isArray(players)) {
-            for (const player of players) {
-                upsertRemotePlayer(player);
+    const connection = createImmersiveConnection(HUB_URL, {
+        onPlayers: players => {
+            clearRemotePlayers();
+            if (Array.isArray(players)) {
+                for (const player of players) {
+                    upsertRemotePlayer(player);
+                }
             }
-        }
+        },
+        onPlayerJoined: player => upsertRemotePlayer(player),
+        onPlayerUpdated: player => upsertRemotePlayer(player),
+        onPlayerLeft: connectionId => removeRemotePlayer(connectionId),
+        onLevelPresence: presence => updateLevelPresence(presence),
+        onReconnected: () => joinRealtimeLevel(true),
+        onClose: () => clearRemotePlayers()
     });
-    connection.on('ReceivePlayerJoined', player => upsertRemotePlayer(player));
-    connection.on('ReceivePlayerUpdated', player => upsertRemotePlayer(player));
-    connection.on('ReceivePlayerLeft', connectionId => removeRemotePlayer(connectionId));
-    connection.on('ReceiveLevelPresence', presence => updateLevelPresence(presence));
-    connection.onreconnected(() => joinRealtimeLevel(true));
-    connection.onclose(() => clearRemotePlayers());
+    state.realtime.connection = connection;
 
     try {
         await connection.start();
@@ -248,7 +245,7 @@ async function initializeRealtime() {
 }
 
 async function joinRealtimeLevel(forceBroadcast = false) {
-    if (!state.realtime.connection || state.realtime.connection.state !== signalR.HubConnectionState.Connected || !state.currentLevelId) {
+    if (!isConnected(state.realtime.connection) || !state.currentLevelId) {
         return;
     }
 
@@ -264,7 +261,7 @@ async function joinRealtimeLevel(forceBroadcast = false) {
 
 function broadcastLocalPresence(force = false) {
     const connection = state.realtime.connection;
-    if (!connection || connection.state !== signalR.HubConnectionState.Connected || !state.currentLevelId) {
+    if (!isConnected(connection) || !state.currentLevelId) {
         return;
     }
 
