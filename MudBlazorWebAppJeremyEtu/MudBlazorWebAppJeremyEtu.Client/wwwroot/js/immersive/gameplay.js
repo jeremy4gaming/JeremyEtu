@@ -1,3 +1,4 @@
+import { completeRace } from './race-transitions.js';
 import { WORLD } from './config.js';
 import { intersects, isBigCoin, readPayloadNumber } from './util.js';
 
@@ -110,4 +111,20 @@ export function applyTriggers(state, fx, previousX) {
             }
         }
     }
+}
+
+export function checkCompletion(state, fx, levelLength) {
+    if (state.physics.x < levelLength) {
+        return;
+    }
+
+    state.progress = 100;
+    completeRace(state);
+    state.message = 'Arrivee franchie ! Niveau termine';
+    fx.playSound('win');
+    fx.stopMusic();
+    fx.spawnFinishCelebration();
+    fx.broadcastLocalPresence(true);
+    fx.submitScore();
+    fx.sendState();
 }
