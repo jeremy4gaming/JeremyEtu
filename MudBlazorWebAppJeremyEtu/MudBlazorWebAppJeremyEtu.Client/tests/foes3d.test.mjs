@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { FOE_BOXES, FOE3D_KINDS, createFoe3D, createShot3D, countTriangles, damp, flashLevel, blinkAmount, yawFor, windUp, gardienPose, disposeFoes3DCache, foes3DCacheSize } from '../wwwroot/js/journey-next/game/Foes3D.js';
+import { FOE_BOXES, FOE3D_KINDS, createFoe3D, createShot3D, countTriangles, damp, flashLevel, blinkAmount, yawFor, windUp, gardienPose, disposeFoes3DCache, foes3DCacheSize } from '../wwwroot/js/echo/game/Foes3D.js';
 
 const foeData = (extra = {}) => ({ facing: 1, alive: true, phase: 'idle', telegraph: 0, exposed: 0, guardAt: -1, hurtAt: -1, hp: 5, maxHp: 5, clock: 0, x: 3, y: 0, ...extra });
 

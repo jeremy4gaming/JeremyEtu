@@ -4,7 +4,7 @@ Run (Client project root):
     ~/Applications/BlenderLTS/Blender.app/Contents/MacOS/Blender --background --python tools/blender/props.py
     ... --python tools/blender/props.py -- --only Spring,Arch --out props_test.glb     (subset, scratch file)
 
-Output: wwwroot/models/journey-next/props.glb and props.json (name -> size / pivot / clips / meshes).
+Output: wwwroot/models/echo/props.glb and props.json (name -> size / pivot / clips / meshes).
 
 ORIGINAL DESIGN NOTES (everything below is invented for this game, nothing is copied from another franchise):
   * Shard        faceted amber gem split at the waist by a glowing "core belt" (two halves + emissive hex disc).

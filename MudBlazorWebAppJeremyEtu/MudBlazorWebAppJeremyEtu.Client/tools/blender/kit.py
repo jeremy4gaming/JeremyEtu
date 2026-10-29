@@ -19,7 +19,7 @@ from mathutils import Vector, Euler, Matrix
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = os.path.join(ROOT, 'wwwroot', 'models', 'journey-next')
+OUT = os.path.join(ROOT, 'wwwroot', 'models', 'echo')
 
 
 def srgb(hex_color, alpha=1.0):

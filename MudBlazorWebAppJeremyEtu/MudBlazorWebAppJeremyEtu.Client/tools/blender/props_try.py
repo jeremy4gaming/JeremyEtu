@@ -1,7 +1,7 @@
 """Level props for Journey Next "Echos" v2: ONE glTF (13 top-level prop nodes) + a JSON manifest, textured like Sile.
 
 Run (Client project root, heavy: use the lock):
-    tools/blender/run.sh tools/blender/props.py                        # everything -> wwwroot/models/journey-next/props.glb + props.json
+    tools/blender/run.sh tools/blender/props.py                        # everything -> wwwroot/models/echo/props.glb + props.json
     tools/blender/run.sh tools/blender/props.py -- --only Spring,Shard --out props_test.glb      # subset, scratch file
     PROPS_AO=0 (skip the AO bake) PROPS_SIZE=1024 (half-size atlases) PROPS_WEBP=86 PROPS_DUMP=/tmp/dir (write atlas PNGs)
 

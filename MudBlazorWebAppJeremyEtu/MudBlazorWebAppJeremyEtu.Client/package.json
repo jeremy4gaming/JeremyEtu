@@ -13,7 +13,7 @@
     "versions:journey": "node tools/journey-versions.mjs",
     "test:draw": "node --test tests/draw-lifecycle.test.mjs",
     "test:immersive": "node --test tests/immersive-*.test.mjs tests/lint-config.test.mjs",
-    "test:journey-next": "node --test tests/journey-next.test.mjs tests/journey-next-audio.test.mjs tests/journey-next-game.test.mjs tests/fx.test.mjs tests/hero3d.test.mjs tests/props3d.test.mjs tests/scenery3d.test.mjs tests/postfx.test.mjs tests/foes3d.test.mjs tests/journey-props-asset.test.mjs",
+    "test:echo": "node --test tests/echo.test.mjs tests/echo-audio.test.mjs tests/echo-game.test.mjs tests/fx.test.mjs tests/hero3d.test.mjs tests/props3d.test.mjs tests/scenery3d.test.mjs tests/postfx.test.mjs tests/foes3d.test.mjs tests/journey-props-asset.test.mjs",
     "test:journey": "node --test tests/journey-core.test.mjs tests/journey-combo.test.mjs tests/journey-music.test.mjs tests/journey-sfx.test.mjs tests/journey-particles.test.mjs tests/journey-levels.test.mjs tests/journey-world.test.mjs tests/journey-settings.test.mjs tests/journey-meta.test.mjs tests/journey-environment.test.mjs tests/journey-features.test.mjs tests/journey-sequence.test.mjs tests/journey-story.test.mjs tests/journey-weather.test.mjs tests/journey-wildlife.test.mjs tests/journey-cosmetics.test.mjs tests/journey-terrain.test.mjs tests/journey-flow.test.mjs tests/journey-storm.test.mjs tests/journey-camera.test.mjs tests/journey-progression.test.mjs tests/journey-ghost.test.mjs tests/journey-imports.test.mjs"
   },
   "dependencies": {

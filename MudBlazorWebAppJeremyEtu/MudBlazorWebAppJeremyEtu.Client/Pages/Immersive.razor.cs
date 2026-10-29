@@ -187,9 +187,9 @@ public partial class Immersive
         public string DisplayName => IsLocal ? $"{PlayerName} (toi)" : PlayerName;
 
         public string StatusLabel => IsLevelComplete
-            ? "Niveau termine"
+            ? "Niveau terminé"
             : !IsAlive
-                ? "Elimine"
+                ? "Éliminé"
                 : IsPaused
                     ? "En pause"
                     : "En jeu";

@@ -22,7 +22,7 @@ import bmesh
 from mathutils import Vector, Matrix, Euler
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'journey-next')
+IMG_ROOT = os.path.join(ROOT, 'wwwroot', 'img', 'echo')
 TMP = '/private/var/folders/kf/cqw7c6bs04n20twj9_xwlt6w0000gn/T/opencode/bdA'
 KEY_DIR = Vector((0.68, 0.48, -0.55)).normalized()      # light travel direction: from upper-left-front, going right/back/down
 RIM_DIR = Vector((-0.55, -0.55, -0.25)).normalized()    # cool rim from the back-right (travels left/towards camera)

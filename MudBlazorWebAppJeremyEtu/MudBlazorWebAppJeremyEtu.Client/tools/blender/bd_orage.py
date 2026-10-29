@@ -6,7 +6,7 @@ post-processed with numpy (stars, aurora, mist banks, depth haze, calm zone) and
 filter, bloom) and graded.  Deterministic (fixed seeds), no external image.  Original design: a crystal archipelago under an aurora.
 
 usage: tools/blender/run.sh tools/blender/bd_orage.py -- [--layers sky,far,...] [--q prev|final] [--engine EEVEE|CYCLES] [--scale 0.4]
-Output: wwwroot/img/journey-next/orage/ (final) or <scratch>/prev/orage (preview).
+Output: wwwroot/img/echo/orage/ (final) or <scratch>/prev/orage (preview).
 """
 import math
 import os

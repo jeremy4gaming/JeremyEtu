@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlatformGeometries, hashString, makeRandom, noise2, periodicNoise, clamp, smooth } from '../wwwroot/js/journey-next/game/Scenery3D.js';
+import { buildPlatformGeometries, hashString, makeRandom, noise2, periodicNoise, clamp, smooth } from '../wwwroot/js/echo/game/Scenery3D.js';
 
 const THEMES = ['jardins', 'marees', 'orage', 'galerie'];
 const PLATFORMS = [

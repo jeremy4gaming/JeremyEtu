@@ -218,6 +218,7 @@ body {
 .app-nav-inline .mud-nav-link {
     display: flex;
     align-items: center;
+    justify-content: center;
     margin: 0;
     padding: 0 0.62rem;
     border: 1px solid transparent;
@@ -231,6 +232,11 @@ body {
 
 .app-nav-inline .mud-nav-link-icon {
     display: none;
+}
+
+.app-nav-inline .mud-nav-link-text {
+    margin: 0;
+    padding: 0;
 }
 
 .app-nav-inline .mud-nav-link:hover {
@@ -254,33 +260,15 @@ body {
     background: var(--mud-palette-drawer-background);
 }
 
-.drawer-intro {
-    display: grid;
-    gap: 0.35rem;
-    margin: 1rem 0.75rem 0.5rem;
-    padding: 1rem;
-    border: 1px solid var(--app-hairline);
-    border-radius: var(--app-radius-lg);
-    background: var(--app-card-bg);
-    box-shadow: var(--app-card-shadow);
-}
-
-.drawer-intro strong {
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-}
-
-.drawer-intro small {
-    color: var(--app-muted);
-    font-size: 0.8125rem;
-    line-height: 1.45;
+.app-drawer .app-nav-menu {
+    padding-top: 1.25rem;
 }
 
 .app-nav-menu .mud-nav-link {
     min-height: 2.75rem !important;
     margin: 0.15rem 0.6rem;
     padding: 0 0.85rem;
+    align-items: center;
     border: 1px solid transparent;
     border-radius: var(--app-radius-sm);
     color: var(--app-muted);
@@ -558,7 +546,10 @@ a:focus-visible {
     position: absolute;
     right: 0.85rem;
     bottom: 0.75rem;
-    color: rgba(255, 255, 255, 0.32);
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    background: rgba(8, 10, 14, 0.72);
+    color: rgba(255, 255, 255, 0.85);
     font-family: var(--app-mono);
     font-size: 0.65rem;
     letter-spacing: 0.1em;

@@ -16,11 +16,11 @@ export async function requestAuth(mode, userName, password) {
 }
 
 export function authFailureMessage(mode) {
-    return mode === 'login' ? 'Connexion refusee' : 'Inscription impossible';
+    return mode === 'login' ? 'Connexion refusée' : 'Inscription impossible';
 }
 
 export function authSuccessMessage(mode, displayName) {
-    return `${mode === 'login' ? 'Connecte' : 'Compte cree'}: ${displayName}`;
+    return `${mode === 'login' ? 'Connecté' : 'Compte créé'}: ${displayName}`;
 }
 
 export function persistAccount(storage, token, profile) {

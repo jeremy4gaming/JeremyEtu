@@ -13,10 +13,10 @@ test('a purchase is owned, affordable or insufficient, and owning a colour wins 
 });
 
 test('auth messages describe login and sign-up outcomes', () => {
-    assert.equal(authFailureMessage('login'), 'Connexion refusee');
+    assert.equal(authFailureMessage('login'), 'Connexion refusée');
     assert.equal(authFailureMessage('register'), 'Inscription impossible');
-    assert.equal(authSuccessMessage('login', 'Ada'), 'Connecte: Ada');
-    assert.equal(authSuccessMessage('register', 'Ada'), 'Compte cree: Ada');
+    assert.equal(authSuccessMessage('login', 'Ada'), 'Connecté: Ada');
+    assert.equal(authSuccessMessage('register', 'Ada'), 'Compte créé: Ada');
 });
 
 test('persisting an account stores the token and profile, and a local profile clears the token', () => {

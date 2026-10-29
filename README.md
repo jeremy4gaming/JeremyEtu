@@ -98,7 +98,7 @@ l'appareil testé, pas une garantie de performances sur tous les smartphones.
 
 ### Échos — Journey Next, jeu de plateforme indépendant
 
-La page **`/journey-next`** ouvre une **galerie jouable** : on y marche jusqu'à trois tableaux,
+La page **`/echo`** ouvre une **galerie jouable** : on y marche jusqu'à trois tableaux,
  puis on **saute dans une peinture** pour entrer dans son long parcours (plusieurs minutes chacun).
  Les autres expériences (dérive infinie, récit, courses rythmées) restent jouables par adresse directe. Horizons reste sur `/journey`,
 sans remplacement de ses systèmes, niveaux ou sauvegardes.
@@ -117,17 +117,17 @@ sans remplacement de ses systèmes, niveaux ou sauvegardes.
   multitouch, boutons Saut et Frappe, portrait et paysage.
 - Décors, personnages et ennemis dessinés localement, inspirés des principes de Rayman Legends
   (mouvement, lisibilité, rythme) sans en reprendre aucun asset, personnage, niveau ni musique.
-  La [parité de gameplay](docs/journey-next/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
-- Le carnet des sept maquettes reste sur `/journey-next/maquettes`. Sans Blazor : `/journey-next/game.html`
-  (galerie) et `/journey-next/index.html` (maquettes), en servant le `wwwroot` Client, par exemple
+  La [parité de gameplay](docs/echo/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
+- Le carnet des sept maquettes reste sur `/echo/maquettes`. Sans Blazor : `/echo/game.html`
+  (galerie) et `/echo/index.html` (maquettes), en servant le `wwwroot` Client, par exemple
   `python3 -m http.server 5182 --directory MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
-- Tests dédiés : `npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey-next`.
+- Tests dédiés : `npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:echo`.
 
-La [galerie jouable](docs/journey-next/gallery.md) décrit le contenu, la validation et les limites.
-La [parité de gameplay avec Rayman Legends](docs/journey-next/legends-parity.md) liste chaque mécanique,
-ses tests et ses limites. L'[audit](docs/journey-next/audit.md), les [références vérifiées](docs/journey-next/references.md),
-le [carnet de direction](docs/journey-next/design.md), les [étapes du vrai jeu](docs/journey-next/roadmap.md)
-et l'[étude des vidéos et captures réelles](docs/journey-next/video-study.md) complètent le dossier.
+La [galerie jouable](docs/echo/gallery.md) décrit le contenu, la validation et les limites.
+La [parité de gameplay avec Rayman Legends](docs/echo/legends-parity.md) liste chaque mécanique,
+ses tests et ses limites. L'[audit](docs/echo/audit.md), les [références vérifiées](docs/echo/references.md),
+le [carnet de direction](docs/echo/design.md), les [étapes du vrai jeu](docs/echo/roadmap.md)
+et l'[étude des vidéos et captures réelles](docs/echo/video-study.md) complètent le dossier.
 
 - Interface construite avec MudBlazor
 - Navigation entre plusieurs pages

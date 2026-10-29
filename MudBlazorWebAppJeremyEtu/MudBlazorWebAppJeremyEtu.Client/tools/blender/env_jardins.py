@@ -1,7 +1,7 @@
 """Journey Next / Echos - ENVIRONMENT KIT for the theme `jardins` (jade forest, amber light).
 
     ~/Applications/BlenderLTS/Blender.app/Contents/MacOS/Blender --background --python tools/blender/env_jardins.py
-    -> wwwroot/models/journey-next/env_jardins.glb + env_jardins.json   (deterministic: fixed seeds, no randomness)
+    -> wwwroot/models/echo/env_jardins.glb + env_jardins.json   (deterministic: fixed seeds, no randomness)
 
 Design notes (all original):
   * TERRAIN KIT - modular, tileable pieces along X, exactly 1.0 m wide (ends 0.6 m), walking surface FLAT at Z=0,

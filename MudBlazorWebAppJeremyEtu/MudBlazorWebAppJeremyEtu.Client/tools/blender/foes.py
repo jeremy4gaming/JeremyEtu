@@ -22,7 +22,7 @@ Clips are authored in WORLD axes (degrees) and keyed from frame 0 so a clip star
 Rare "popper" parts (flash stars, orbs, veins, dizzy sparkles) are authored at 1/60 size around their bone head and scaled x60 by
 that bone only inside the clips that need them.
 
-OUTPUT (wwwroot/models/journey-next, 30 fps, +X forward, origin = centre of the feet):
+OUTPUT (wwwroot/models/echo, 30 fps, +X forward, origin = centre of the feet):
   ronceur.glb  bones root body jaw legL legR eyeL eyeR browL browR crest1 crest2 crest3        clips Idle Walk Hurt
   carapace.glb bones (ronceur) + plate flash stars                                              clips Idle Walk Guard Stagger
   tireur.glb   bones root stem1 stem2 bulb nozzle eyeL eyeR browL browR leafA leafB glow flash veins   clips Idle Telegraph Fire

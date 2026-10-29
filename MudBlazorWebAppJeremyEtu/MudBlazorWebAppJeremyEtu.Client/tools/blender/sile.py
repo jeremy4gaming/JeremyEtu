@@ -18,7 +18,7 @@ PIPELINE (deterministic, fixed seeds, no external images):
      warm, red-ish shadow tint (cheap "subsurface" warmth, no directional light is baked);
   5. parts are weighted by hand (smooth blends along bone chains), joined per material, skinned, 13+ clips are baked from a
      small pose solver (FK + analytic two-bone leg IK with rolling-foot contact, arm stretch for the punches);
-  6. exported as glTF 2.0 PBR with WebP textures (EXT_texture_webp) to wwwroot/models/journey-next/sile.glb.
+  6. exported as glTF 2.0 PBR with WebP textures (EXT_texture_webp) to wwwroot/models/echo/sile.glb.
 
 Run:  tools/blender/run.sh tools/blender/sile.py        (SILE_AO=0 skips the AO bake, SILE_SIZE=1024 halves the atlases)
 """
