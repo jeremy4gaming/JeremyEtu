@@ -1,33 +1,53 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getRacePhase, isRaceRunning } from '../wwwroot/js/immersive/race-phase.js';
+import { acceptsInput, getRacePhase, hasStarted, isAlive, isFinished, isRaceRunning } from '../wwwroot/js/immersive/race-phase.js';
+import { completeRace, resumeRace, startRace, togglePauseRace } from '../wwwroot/js/immersive/race-transitions.js';
 
-const fresh = (overrides = {}) => ({
-    runStarted: true,
-    paused: false,
-    levelCompleted: false,
-    physics: { alive: true },
-    ...overrides
-});
+const inPhase = phase => ({ phase });
 
-test('a started, alive, unpaused race is running', () => {
-    assert.equal(getRacePhase(fresh()), 'running');
-    assert.equal(isRaceRunning(fresh()), true);
+test('a started, unpaused race is running and accepts input', () => {
+    assert.equal(getRacePhase(inPhase('running')), 'running');
+    assert.equal(isRaceRunning(inPhase('running')), true);
+    assert.equal(acceptsInput(inPhase('running')), true);
 });
 
 test('pausing a started race leaves it paused, not running', () => {
-    assert.equal(getRacePhase(fresh({ paused: true })), 'paused');
-    assert.equal(isRaceRunning(fresh({ paused: true })), false);
+    assert.equal(isRaceRunning(inPhase('paused')), false);
+    assert.equal(acceptsInput(inPhase('paused')), false);
+    assert.equal(hasStarted(inPhase('paused')), true);
 });
 
-test('a race that was never started is in the lobby', () => {
-    assert.equal(getRacePhase(fresh({ runStarted: false })), 'lobby');
+test('a race that was never started is in the lobby and accepts the first tap', () => {
+    assert.equal(getRacePhase(inPhase('lobby')), 'lobby');
+    assert.equal(acceptsInput(inPhase('lobby')), true);
+    assert.equal(hasStarted(inPhase('lobby')), false);
 });
 
-test('a dead player is crashed even when unpaused', () => {
-    assert.equal(getRacePhase(fresh({ physics: { alive: false } })), 'crashed');
+test('a crashed player is not alive, never accepts input and has not started a live run', () => {
+    assert.equal(isAlive(inPhase('crashed')), false);
+    assert.equal(acceptsInput(inPhase('crashed')), false);
+    assert.equal(hasStarted(inPhase('crashed')), false);
 });
 
-test('completion wins over every other flag', () => {
-    assert.equal(getRacePhase(fresh({ levelCompleted: true, physics: { alive: false }, paused: true })), 'finished');
+test('a finished race is finished, still alive and no longer accepts input', () => {
+    assert.equal(isFinished(inPhase('finished')), true);
+    assert.equal(isAlive(inPhase('finished')), true);
+    assert.equal(acceptsInput(inPhase('finished')), false);
+});
+
+test('pausing from the lobby is ignored: the first tap still starts the race', () => {
+    const race = { phase: 'lobby' };
+    togglePauseRace(race);
+    assert.equal(getRacePhase(race), 'lobby');
+    startRace(race);
+    assert.equal(getRacePhase(race), 'running');
+});
+
+test('transitions write one phase and ignore moves that are not allowed', () => {
+    const race = { phase: 'running' };
+    resumeRace(race);
+    assert.equal(getRacePhase(race), 'running');
+    completeRace(race);
+    togglePauseRace(race);
+    assert.equal(getRacePhase(race), 'finished');
 });

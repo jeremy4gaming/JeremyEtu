@@ -1,33 +1,34 @@
-// Transitions de la course Immersive. Chaque fonction nomme une transition et
-// écrit exactement les mêmes drapeaux qu'avant ; la phase reste lue par race-phase.js.
+// Transitions de la phase de course Immersive. Chaque fonction écrit une seule phase,
+// et ne change rien si la transition n'est pas permise depuis la phase courante.
 
 export function resetRace(race, startImmediately) {
-    race.runStarted = startImmediately;
-    race.levelCompleted = false;
-    race.paused = false;
-    race.physics.alive = true;
+    race.phase = startImmediately ? 'running' : 'lobby';
 }
 
 export function startRace(race) {
-    race.runStarted = true;
+    if (race.phase === 'lobby') {
+        race.phase = 'running';
+    }
 }
 
 export function resumeRace(race) {
-    race.paused = false;
+    if (race.phase === 'paused') {
+        race.phase = 'running';
+    }
 }
 
 export function togglePauseRace(race) {
-    race.paused = !race.paused;
+    if (race.phase === 'running') {
+        race.phase = 'paused';
+    } else if (race.phase === 'paused') {
+        race.phase = 'running';
+    }
 }
 
 export function completeRace(race) {
-    race.paused = true;
-    race.levelCompleted = true;
+    race.phase = 'finished';
 }
 
 export function crashRace(race) {
-    race.physics.alive = false;
-    race.runStarted = false;
-    race.paused = true;
-    race.levelCompleted = false;
+    race.phase = 'crashed';
 }

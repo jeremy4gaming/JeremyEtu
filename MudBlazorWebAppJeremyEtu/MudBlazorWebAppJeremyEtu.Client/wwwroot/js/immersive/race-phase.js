@@ -1,22 +1,26 @@
-// Phase de course dérivée des drapeaux de l'état Immersive.
-// Ne modifie rien : sert uniquement à centraliser les règles de transition lues.
+// Phase de course unique d'Immersive : lobby, en cours, pause, éliminé ou terminé.
+// Les transitions l'écrivent (race-transitions.js) ; ce module ne fait que la lire.
 
 export function getRacePhase(race) {
-    if (race.levelCompleted) {
-        return 'finished';
-    }
-    if (!race.physics.alive) {
-        return 'crashed';
-    }
-    if (!race.runStarted) {
-        return 'lobby';
-    }
-    if (race.paused) {
-        return 'paused';
-    }
-    return 'running';
+    return race.phase;
 }
 
 export function isRaceRunning(race) {
-    return getRacePhase(race) === 'running';
+    return race.phase === 'running';
+}
+
+export function acceptsInput(race) {
+    return race.phase === 'lobby' || race.phase === 'running';
+}
+
+export function isAlive(race) {
+    return race.phase !== 'crashed';
+}
+
+export function isFinished(race) {
+    return race.phase === 'finished';
+}
+
+export function hasStarted(race) {
+    return race.phase === 'running' || race.phase === 'paused' || race.phase === 'finished';
 }

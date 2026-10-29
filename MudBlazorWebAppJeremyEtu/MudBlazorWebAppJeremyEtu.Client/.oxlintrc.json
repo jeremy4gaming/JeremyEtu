@@ -75,6 +75,20 @@
     {
       "files": ["tests/**/*.mjs", "tools/**/*.mjs"],
       "env": { "browser": true, "node": true }
+    },
+    {
+      "files": ["wwwroot/js/immersive/**/*.js"],
+      "rules": {
+        "max-lines": ["error", { "max": 500, "skipBlankLines": false, "skipComments": false }],
+        "max-lines-per-function": ["error", { "max": 90, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": ["Pages/Immersive.razor.js"],
+      "rules": {
+        "max-lines": ["error", { "max": 1200, "skipBlankLines": false, "skipComments": false }],
+        "max-lines-per-function": ["error", { "max": 90, "skipBlankLines": true, "skipComments": true }]
+      }
     }
   ]
 }
