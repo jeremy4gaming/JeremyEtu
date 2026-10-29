@@ -6,10 +6,11 @@ import { audioProfileFor, visualProfileFor } from '/js/immersive/themes.js';
 import { applyCollisions, applyTriggers } from '/js/immersive/gameplay.js';
 import { isOutOfBounds, playLength, progressPercent } from '/js/immersive/progress.js';
 import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '/js/immersive/motion.js';
+import { parseEconomy, parseGameSettings, serializeGameSettings } from '/js/immersive/storage.js';
 import { isRaceRunning } from '/js/immersive/race-phase.js';
 import { resetRace, startRace, resumeRace, togglePauseRace, completeRace, crashRace } from '/js/immersive/race-transitions.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
-import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
+import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, isBigCoin, isEditableTarget, normalizePlayerName, noteFrequency, overlapsPit, parsePayload } from '/js/immersive/util.js';
 import { buildMeshForObject, createLineMesh, createRemotePlayer, createSceneryElement, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from '/js/immersive/meshes.js';
 
 function getViewportProfile() {
@@ -1071,13 +1072,10 @@ async function restoreSession() {
 
 function restoreEconomy() {
     try {
-        const saved = JSON.parse(localStorage.getItem('immersive-economy') || '{}');
-        state.economy.bigCoinsByLevel = saved.bigCoinsByLevel && typeof saved.bigCoinsByLevel === 'object' ? saved.bigCoinsByLevel : {};
-        const ownedColors = Array.isArray(saved.ownedColors) ? saved.ownedColors : [DEFAULT_CUBE_COLOR];
-        state.economy.ownedColors = new Set(ownedColors.filter(isShopColor));
-        state.economy.ownedColors.add(DEFAULT_CUBE_COLOR);
-        const selectedColor = isShopColor(saved.selectedColor) && state.economy.ownedColors.has(saved.selectedColor) ? saved.selectedColor : DEFAULT_CUBE_COLOR;
-        applyPlayerColor(selectedColor);
+        const economy = parseEconomy(localStorage.getItem('immersive-economy'));
+        state.economy.bigCoinsByLevel = economy.bigCoinsByLevel;
+        state.economy.ownedColors = economy.ownedColors;
+        applyPlayerColor(economy.selectedColor);
     } catch (error) {
         reportIgnoredError('economy.restore', error);
         state.economy.bigCoinsByLevel = {};
@@ -1089,12 +1087,12 @@ function restoreEconomy() {
 
 function restoreGameSettings() {
     try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-        state.audio.enabled = saved.soundEnabled !== false;
-        state.audio.musicVolume = clampUnit(saved.musicVolume, 0.62);
-        state.audio.sfxVolume = clampUnit(saved.sfxVolume, 0.82);
-        state.settings.quality = ['performance', 'balanced', 'high'].includes(saved.quality) ? saved.quality : 'balanced';
-        state.settings.reducedEffects = saved.reducedEffects === true;
+        const settings = parseGameSettings(localStorage.getItem(SETTINGS_STORAGE_KEY));
+        state.audio.enabled = settings.enabled;
+        state.audio.musicVolume = settings.musicVolume;
+        state.audio.sfxVolume = settings.sfxVolume;
+        state.settings.quality = settings.quality;
+        state.settings.reducedEffects = settings.reducedEffects;
     } catch (error) {
         reportIgnoredError('settings.restore', error);
         state.audio.enabled = true;
@@ -1107,8 +1105,8 @@ function restoreGameSettings() {
 
 function saveGameSettings() {
     try {
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
-            soundEnabled: state.audio.enabled,
+        localStorage.setItem(SETTINGS_STORAGE_KEY, serializeGameSettings({
+            enabled: state.audio.enabled,
             musicVolume: state.audio.musicVolume,
             sfxVolume: state.audio.sfxVolume,
             quality: state.settings.quality,
