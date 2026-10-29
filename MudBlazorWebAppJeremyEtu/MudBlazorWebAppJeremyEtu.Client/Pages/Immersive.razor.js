@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as signalR from '@microsoft/signalr';
+import { AudioEngine } from '/js/immersive/audio-engine.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP, DEFAULT_CUBE_COLOR, HUB_URL, LEVEL_DURATION, SETTINGS_STORAGE_KEY, WORLD } from '/js/immersive/config.js';
 import { clampUnit, computeBounds, getBigCoinIndex, getBigCoinY, getChordProgression, getShopItem, hashText, intersects, isBigCoin, isEditableTarget, isShopColor, normalizePlayerName, noteFrequency, overlapsPit, parsePayload, readPayloadNumber, trimLabel } from '/js/immersive/util.js';
 
@@ -37,6 +38,8 @@ function getViewportProfile() {
         horizontalFrustumScale: 1
     };
 }
+
+const audioEngine = new AudioEngine();
 
 const state = {
     dotNet: null,
@@ -110,17 +113,11 @@ const state = {
         lastSyncAt: 0
     },
     audio: {
-        context: null,
-        master: null,
-        compressor: null,
-        musicGain: null,
-        sfxGain: null,
         enabled: true,
         musicVolume: 0.62,
         sfxVolume: 0.82,
         musicTimer: 0,
         nextBeatTime: 0,
-        routingBus: 'sfx',
         beat: 0,
         currentLevelId: null
     },
@@ -600,58 +597,15 @@ function getVisualProfile() {
 }
 
 function ensureAudio() {
-    if (!state.audio.enabled) {
-        return null;
-    }
-
-    if (state.audio.context) {
-        if (state.audio.context.state === 'suspended') {
-            state.audio.context.resume();
-        }
-        applyAudioMix();
-        return state.audio.context;
-    }
-
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
-        return null;
-    }
-
-    const context = new AudioContext();
-    const master = context.createGain();
-    const compressor = context.createDynamicsCompressor();
-    const musicGain = context.createGain();
-    const sfxGain = context.createGain();
-    master.gain.value = 0.82;
-    compressor.threshold.value = -14;
-    compressor.knee.value = 16;
-    compressor.ratio.value = 5;
-    compressor.attack.value = 0.006;
-    compressor.release.value = 0.2;
-    musicGain.connect(master);
-    sfxGain.connect(master);
-    master.connect(compressor);
-    compressor.connect(context.destination);
-    state.audio.context = context;
-    state.audio.master = master;
-    state.audio.compressor = compressor;
-    state.audio.musicGain = musicGain;
-    state.audio.sfxGain = sfxGain;
-    applyAudioMix();
-    return context;
+    return audioEngine.ensure(state.audio);
 }
 
 function applyAudioMix() {
-    if (state.audio.musicGain) {
-        state.audio.musicGain.gain.value = state.audio.enabled ? state.audio.musicVolume : 0;
-    }
-    if (state.audio.sfxGain) {
-        state.audio.sfxGain.gain.value = state.audio.enabled ? state.audio.sfxVolume : 0;
-    }
+    audioEngine.applyMix(state.audio);
 }
 
 function getAudioDestination() {
-    return state.audio.routingBus === 'music' ? state.audio.musicGain : state.audio.sfxGain;
+    return audioEngine.destination();
 }
 
 function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0, options = {}) {
@@ -833,47 +787,47 @@ function playPercussion(kind, when = 0) {
 }
 
 function playSound(kind) {
-    state.audio.routingBus = 'sfx';
+    audioEngine.routingBus = 'sfx';
     const profile = getAudioProfile();
     const root = profile.bass;
     switch (kind) {
         case 'start':
             playTone(noteFrequency(root, 12), 0.12, profile.waveform, 0.1);
-            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, state.audio.context?.currentTime + 0.08);
+            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, audioEngine.context?.currentTime + 0.08);
             break;
         case 'jump':
             playTone(noteFrequency(root, 12), 0.11, 'triangle', 0.08);
-            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, state.audio.context?.currentTime + 0.04);
+            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, audioEngine.context?.currentTime + 0.04);
             break;
         case 'pad':
             playTone(noteFrequency(root, 7), 0.16, 'square', 0.09);
-            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, state.audio.context?.currentTime + 0.05);
+            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, audioEngine.context?.currentTime + 0.05);
             break;
         case 'ring':
             playTone(noteFrequency(root, 16), 0.08, 'sine', 0.09);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, state.audio.context?.currentTime + 0.06);
+            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, audioEngine.context?.currentTime + 0.06);
             break;
         case 'coin':
             playTone(noteFrequency(root, 24), 0.07, 'triangle', 0.08);
-            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, state.audio.context?.currentTime + 0.05);
+            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, audioEngine.context?.currentTime + 0.05);
             break;
         case 'bigCoin':
             playTone(noteFrequency(root, 19), 0.1, 'triangle', 0.1);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.08, state.audio.context?.currentTime + 0.05);
-            playTone(noteFrequency(root, 31), 0.18, 'triangle', 0.06, state.audio.context?.currentTime + 0.11);
+            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.08, audioEngine.context?.currentTime + 0.05);
+            playTone(noteFrequency(root, 31), 0.18, 'triangle', 0.06, audioEngine.context?.currentTime + 0.11);
             break;
         case 'portal':
             playTone(noteFrequency(root, 5), 0.2, 'sawtooth', 0.07);
-            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, state.audio.context?.currentTime + 0.09);
+            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, audioEngine.context?.currentTime + 0.09);
             break;
         case 'death':
             playTone(noteFrequency(root, 5), 0.22, 'sawtooth', 0.1);
-            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, state.audio.context?.currentTime + 0.08);
+            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, audioEngine.context?.currentTime + 0.08);
             playNoise(0.18, 0.06);
             break;
         case 'win':
-            [12, 16, 19, 24].forEach((note, index) => playTone(noteFrequency(root, note), 0.18, 'triangle', 0.08, (state.audio.context?.currentTime || 0) + index * 0.09));
-            playNoise(0.24, 0.035, (state.audio.context?.currentTime || 0) + 0.18);
+            [12, 16, 19, 24].forEach((note, index) => playTone(noteFrequency(root, note), 0.18, 'triangle', 0.08, (audioEngine.context?.currentTime || 0) + index * 0.09));
+            playNoise(0.24, 0.035, (audioEngine.context?.currentTime || 0) + 0.18);
             break;
     }
 }
@@ -886,7 +840,7 @@ function stopMusic() {
 }
 
 function scheduleMusicBeat() {
-    state.audio.routingBus = 'music';
+    audioEngine.routingBus = 'music';
     const context = ensureAudio();
     if (!context) {
         return;
@@ -1067,7 +1021,7 @@ function scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, 
 }
 
 function startMusicForLevel(force = false) {
-    state.audio.routingBus = 'music';
+    audioEngine.routingBus = 'music';
     const context = ensureAudio();
     if (!context || !state.currentLevelId) {
         return;
@@ -2856,17 +2810,7 @@ export async function disposeImmersiveGame() {
         state.renderer = null;
     }
 
-    if (state.audio.context) {
-        try {
-            await state.audio.context.close();
-        } catch {
-        }
-        state.audio.context = null;
-        state.audio.master = null;
-        state.audio.compressor = null;
-        state.audio.musicGain = null;
-        state.audio.sfxGain = null;
-    }
+    await audioEngine.close();
 
     state.scene = null;
     state.camera = null;
