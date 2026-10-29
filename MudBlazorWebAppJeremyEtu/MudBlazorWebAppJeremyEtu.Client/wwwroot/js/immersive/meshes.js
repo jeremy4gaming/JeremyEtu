@@ -1,3 +1,4 @@
+import { isBigCoin } from './util.js';
 import * as THREE from 'three';
 import { WORLD } from './config.js';
 import { trimLabel } from './util.js';
@@ -292,4 +293,80 @@ export function updateRemoteLabel(remote, name) {
     remote.label = createPlayerLabel(labelText, new THREE.Color(remote.presence.color || '#22d3ee'));
     remote.labelText = labelText;
     remote.group.add(remote.label);
+}
+
+export function buildMeshForObject(object, profile) {
+    const color = new THREE.Color(object.color || '#38bdf8');
+    let geometry;
+    let material;
+    let mesh;
+
+    switch (object.type) {
+        case 'Block':
+            geometry = new THREE.BoxGeometry(object.width, object.height, 1.2);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.24, metalness: 0.28, roughness: 0.38 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            addBlockDepth(mesh, object, color, profile);
+            addObjectAccent(mesh, object, color, profile);
+            break;
+        case 'Spike':
+            geometry = createSpikeGeometry(object.width, object.height);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.48, metalness: 0.18, roughness: 0.28 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            addSpikeFace(mesh, object, color);
+            addHazardGlow(mesh, object, color);
+            break;
+        case 'Saw':
+            geometry = new THREE.CylinderGeometry(object.width * 0.45, object.width * 0.45, 0.45, 20, 1, false);
+            material = new THREE.MeshStandardMaterial({ color, emissive: 0xffffff, emissiveIntensity: 0.15, metalness: 0.85, roughness: 0.22 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.rotation.x = Math.PI / 2;
+            addHazardGlow(mesh, object, color);
+            break;
+        case 'Pad':
+            geometry = new THREE.BoxGeometry(object.width, object.height, 1);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, metalness: 0.35, roughness: 0.2 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.userData.pulse = 0.5;
+            break;
+        case 'Ring':
+            geometry = new THREE.TorusGeometry(object.width * 0.45, 0.12, 12, 40);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.25, metalness: 0.2, roughness: 0.18 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.userData.pulse = 0.8;
+            break;
+        case 'Portal':
+            geometry = new THREE.TorusGeometry(object.width * 0.4, 0.18, 16, 60);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.55, transparent: true, opacity: 0.92, metalness: 0.2, roughness: 0.14 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.scale.y = object.height / Math.max(object.width, 0.01);
+            mesh.userData.pulse = 1;
+            break;
+        case 'Coin':
+            geometry = new THREE.CylinderGeometry(object.width * 0.5, object.width * 0.5, isBigCoin(object) ? 0.42 : 0.28, 32);
+            material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: isBigCoin(object) ? 1.85 : 1.2, metalness: 0.75, roughness: 0.22 });
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.rotation.x = Math.PI / 2;
+            mesh.userData.pulse = isBigCoin(object) ? 1.15 : 0.65;
+            if (isBigCoin(object)) {
+                addBigCoinGlow(mesh, object, color);
+            }
+            break;
+        case 'Decoration':
+            mesh = buildDecorationMesh(object, color, profile);
+            break;
+        default:
+            return null;
+    }
+
+    mesh.position.set(object.x + object.width / 2, object.y + object.height / 2, 0);
+    mesh.rotation.z += THREE.MathUtils.degToRad(object.rotation || 0);
+    mesh.userData = { ...mesh.userData, type: object.type, id: object.id };
+    return mesh;
 }
