@@ -368,3 +368,12 @@ Results: `npm run test:journey` passes 215/215, and `journey-versions --check` i
 
 # R3 — setMood shapes the score (weather)
 See `.agent/agents/audio.md` § R3: `moodShape` (neutral 0.5/0.5 is unchanged; dark → lazy low-pass + lead −6 dB at .12; sparse → softer counter/shaker/fills + wetter room; full → calm-intensity harp arpeggio). Driven by `runtime/Audio.js` from `state.weather`. Tests in `journey-music.test.mjs`.
+
+# journey-next soundtrack to shippable (2026-10-02)
+Scores: 7 original Web-Audio-only compositions in MusicScores.js — jardins/marees/orage 32 bars·5 sections (96/112/12-8/128 BPM), galerie 16·4, 3 cadences 16·4 with 1-bar count-in matching Score.js LEAD_IN=4. 4 intensity layers, sections, deterministic hash humanisation, validateMusicScore() clean.
+Instruments: pure-DSP kit (Karplus-Strong pluck, modal marimba/kalimba/bell, pad, bass, breath flute, 7 synth drums, generated stereo IR + dotted-8th delay, compressor + independent buses); filtered-noise beds (wind/water/night/hall); in-key SFX + pickup ladder; caps 56 voices/10 FX, safe disposal.
+Fixes: exported hash() (MusicPreview import was broken), removed redundant bed onended, dropped unused midiHz import. Game.js/WorldView/Simulation untouched; public API unchanged.
+Tests: rewrote journey-next-audio mock (+createConvolver/createDelay/createStereoPanner/createPeriodicWave/real buffers); 15 tests incl. scheduling determinism, layers, cap, disposal, near-key FX, intensity/mood/stingers. `npm run lint` clean; `test:journey-next` 80/80; `test:journey` 437/437; `dotnet build -c Release` ok; journey-versions ok.
+Loudness (static DSP only — no browser session per testing budget): worst one-shot peak −0.9 dBFS pre-mix (kick/tom), in-mix lower via strip/velocity scaling + limiter (−10 dB, ratio 12). Per-track full-mix peak/RMS NOT measured — needs OfflineAudioContext render (port 5335, session music2).
+Lead: no integration needed; optional calls: music.setIntensity(0..1) with flow, music.stinger(checkpoint|memory|boss-start|boss-defeated|finish|respawn) on events, music.setMood('gallery') in hub.
+Weaknesses: no listening QA or in-browser calibration; pause suspend deferred 90 ms; SFX scoop means near-key (±1 semitone) not exact in tests.

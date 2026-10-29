@@ -96,6 +96,39 @@ l'appareil testé, pas une garantie de performances sur tous les smartphones.
 
 ## Fonctionnalités
 
+### Échos — Journey Next, jeu de plateforme indépendant
+
+La page **`/journey-next`** ouvre une **galerie jouable** : on y marche jusqu'à trois tableaux,
+ puis on **saute dans une peinture** pour entrer dans son long parcours (plusieurs minutes chacun).
+ Les autres expériences (dérive infinie, récit, courses rythmées) restent jouables par adresse directe. Horizons reste sur `/journey`,
+sans remplacement de ses systèmes, niveaux ou sauvegardes.
+
+- Moteur de plateforme réel à 120 Hz : course, saut variable, plané, rebond au mur, **course sur les parois
+  marquées**, **frappe chargée** (maintenir), plongeon avec **onde de choc**, arrêt sur impact, collisions,
+  points de vie, jalons, score et bilan calculés. Pas d'élan ni de dash.
+- Trois longs parcours (4 à 6 minutes chacun) : Jardins, Marées, Orage — ressorts (dont **méga-rebond**
+  en plongeant), **cages** de ronces à libérer, **fonceurs** qui chargent, **cœurs** (+1 PV), tunnels bas au
+  **coup lourd**, grands vides à planer, **fuite** sur pont à usage unique, verglas, Carapaces, Tireurs,
+  Lucioles, **boss** Gardien-racine.
+- La dérive infinie, le récit et les trois **courses rythmées** (96 / 112 / 128 BPM, musique maîtresse,
+  jugement « sur le temps ») restent disponibles par adresse directe (`?level=`).
+- Desktop : ZQSD, Espace pour le saut/plané, **F ou clic gauche pour frapper**, Maj pour courir,
+  S pour le plongeon, Échap pour la pause ; **touches remappables**. Mobile : **joystick virtuel**
+  multitouch, boutons Saut et Frappe, portrait et paysage.
+- Décors, personnages et ennemis dessinés localement, inspirés des principes de Rayman Legends
+  (mouvement, lisibilité, rythme) sans en reprendre aucun asset, personnage, niveau ni musique.
+  La [parité de gameplay](docs/journey-next/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
+- Le carnet des sept maquettes reste sur `/journey-next/maquettes`. Sans Blazor : `/journey-next/game.html`
+  (galerie) et `/journey-next/index.html` (maquettes), en servant le `wwwroot` Client, par exemple
+  `python3 -m http.server 5182 --directory MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
+- Tests dédiés : `npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey-next`.
+
+La [galerie jouable](docs/journey-next/gallery.md) décrit le contenu, la validation et les limites.
+La [parité de gameplay avec Rayman Legends](docs/journey-next/legends-parity.md) liste chaque mécanique,
+ses tests et ses limites. L'[audit](docs/journey-next/audit.md), les [références vérifiées](docs/journey-next/references.md),
+le [carnet de direction](docs/journey-next/design.md), les [étapes du vrai jeu](docs/journey-next/roadmap.md)
+et l'[étude des vidéos et captures réelles](docs/journey-next/video-study.md) complètent le dossier.
+
 - Interface construite avec MudBlazor
 - Navigation entre plusieurs pages
 - Scènes interactives Three.js

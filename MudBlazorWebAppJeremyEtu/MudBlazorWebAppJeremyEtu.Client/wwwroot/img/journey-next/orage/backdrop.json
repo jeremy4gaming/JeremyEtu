@@ -1,0 +1,96 @@
+{
+ "theme": "orage",
+ "period": 48.0,
+ "height": 30.0,
+ "refCameraY": 2.2,
+ "layers": [
+  {
+   "name": "sky",
+   "file": "bd_sky.webp",
+   "parallax": 0.05,
+   "py": 0.15,
+   "z": -40,
+   "order": 0,
+   "yBottom": -8.0,
+   "opaque": true,
+   "blend": "normal",
+   "pxPerMetre": 40,
+   "height": 26.0
+  },
+  {
+   "name": "far",
+   "file": "bd_far.webp",
+   "parallax": 0.15,
+   "py": 0.3,
+   "z": -30,
+   "order": 1,
+   "yBottom": -8.0,
+   "opaque": false,
+   "blend": "normal",
+   "pxPerMetre": 48,
+   "height": 22.0
+  },
+  {
+   "name": "midfar",
+   "file": "bd_midfar.webp",
+   "parallax": 0.3,
+   "py": 0.45,
+   "z": -18,
+   "order": 2,
+   "yBottom": -6.0,
+   "opaque": false,
+   "blend": "normal",
+   "pxPerMetre": 52
+  },
+  {
+   "name": "mid",
+   "file": "bd_mid.webp",
+   "parallax": 0.5,
+   "py": 0.6,
+   "z": -10,
+   "order": 3,
+   "yBottom": -8.0,
+   "opaque": false,
+   "blend": "normal",
+   "pxPerMetre": 72,
+   "height": 26.0
+  },
+  {
+   "name": "near",
+   "file": "bd_near.webp",
+   "parallax": 0.78,
+   "py": 0.9,
+   "z": -4,
+   "order": 4,
+   "yBottom": -6.0,
+   "opaque": false,
+   "blend": "normal",
+   "height": 24.0
+  },
+  {
+   "name": "light",
+   "file": "bd_light.webp",
+   "parallax": 0.4,
+   "py": 0.55,
+   "z": -8,
+   "order": 5,
+   "yBottom": -8.0,
+   "opaque": false,
+   "blend": "additive",
+   "pxPerMetre": 40,
+   "height": 24.0
+  },
+  {
+   "name": "fg",
+   "file": "bd_fg.webp",
+   "parallax": 1.3,
+   "py": 0.1,
+   "z": 8,
+   "order": 6,
+   "yBottom": 3.2,
+   "opaque": false,
+   "blend": "normal",
+   "height": 7.2
+  }
+ ]
+}

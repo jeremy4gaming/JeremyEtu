@@ -1,5 +1,19 @@
 # ArtDirectionAgent
 
+## Blender foes: Ronceur, Carapace, Tireur, Luciole, Gardien-racine, shots (2026-10-02)
+
+**Task:** model and animate the five enemies and the two projectiles as real GLBs (`tools/blender/foes.py` -> `wwwroot/models/journey-next/*.glb`). Original designs only (script header documents them).
+
+**Audit before changing:** the 2D `Art.js` foes carry the concepts (slate-blue shell + coral crest, domed studded shield, seed-pod trumpet, thorned amber orb, bark golem). Palettes kept: slate/coral/amber/cream-gold, warm = threat accents (eyes, crest, studs, nozzle), cool = bodies. Readability test at 45 px/m on forest green and night navy (`foes-45px.png`): all five read by silhouette.
+
+**Decisions:** painted lit gradients + deterministic AO in vertex colours; 2-5 draw calls per creature; "popper" parts (spark star, charge orb, veins, dizzy sparkles) are authored at 1/60 and scaled by their bone only inside the clip that needs them. Telegraph/guard/stun states are unmistakable by shape change (inflated bulb + glowing orb, gold spark burst, drooping shield + orbiting sparkles, arms overhead + blazing eyes, slumped + closed eyes + sparkles), not by colour alone.
+
+**Files:** `foes.py` (build), `foes_check.py` (pure-Python GLB sanity checks: clip names/lengths, closed loops, rotation jumps, budgets, box fit).
+**Tests:** `python3 tools/blender/foes_check.py` OK; `npm run test:journey`, `dotnet build -c Release`, `node tools/journey-versions.mjs` run by this agent (see final report). Triangles: ronceur 2376, carapace 3494, tireur 3178, luciole 2058, gardien 9590, shots 1364.
+**Caveats:** Raise/Slam arms exceed the 3.1 m box by design (telegraph pose); `Slam` fists reach x = +1.7; Wave/Seed origin = centre of their box.
+
+---
+
 ## R4 polish: cohesion review of the 5 biomes, weather, wildlife and interactives (2026-09-25)
 
 **Task:** review how the five biomes (dunes, canyon, oasis, ruins, aube-retrouvée), weather, wildlife, rails, thermals and memory bells read against the rider and route. The rule is **warm = interactive, cool = decor**. Fix what I own (`Scenery.js`, `Landmarks.js`, `Rider.js` colour/material only) and skip the ridge copies when `environment.parallaxMeshes` is set. For files I don't own, give concrete proposals.
@@ -251,3 +265,38 @@ Screenshots are in `$TMPDIR/opencode/art-shots/`:
 ## Previous: procedural sky depth (2026-09-24)
 
 Replaced the faint cloud bands in the TSL sky with two slanted, drifting stroke scales. The shade comes from the palette's `skyTop` (up to 32%) and the edge from `skyBottom` (7.5%). The strokes are masked to the mid-sky, kept clear of the sun and faded at night. No new draws, textures or uniforms. `Environment.js` (sky nodes only) was modified. `node --check` passed and 26/26 tests passed at the time. Pending then: device screenshots for all biomes and times of day, and GPU profiling on mobile.
+
+## Foes HD rebuild: tireur + luciole + shots + gardien v2 (2026-10-02)
+
+Rebuilt the four remaining v1 (vertex-colour) enemies in the Sile-style textured pipeline
+(`tools/blender/foes.py` + `foes_lib.py`: bmesh parts, packed 1024² atlas — 2048² gardien,
+procedural baseColor/height→normal/ORM/emissive, Cycles AO with warm shadow tint, glTF PBR
+WebP, `extras.noOutline` on eyes/glow/wings). Ronceur/carapace (previous session) untouched.
+Every existing node/bone/clip name and length kept; only ADDED luciole antL/antR + gardien
+toadstools/teeth/chin. Fixed the three known weaknesses: gardien got a protruding
+muzzle + open mouth disc + upper/lower teeth + chin; tireur rosette is now 12 broad cupped
+leaves in two tiers + sprouts; the Wave is a closed solid horn (slim blade + echo + hot
+crest tube) that reads as a crescent face-on, edge-on and from behind.
+
+**Files (all in `wwwroot/models/journey-next/`):** tireur.glb 641 KB / 12 046 tris
+(bones root stem1 stem2 bulb nozzle eyeL eyeR browL browR leafA leafB glow flash veins;
+Idle 36 / Telegraph 18 / Fire 1–11), luciole.glb 560 KB / 8 596 tris (+antL antR,
+translucent veined wing membranes; Idle 12), shots.glb 210 KB / 4 076 tris (nodes
+Seed/Wave; Spin 20 / Ripple 24), gardien.glb 1.82 MB / 32 126 tris (20 bones;
+Walk 36 / Raise 24 / Slam 1–13 / Stun 30 / Idle 48). Budgets: ≤18k small, ≤45k gardien,
+≤6k shots; ≤2.5 MB (gardien ≤4.5 MB). `foes_check.py` SPEC updated to v2 (budgets +
+textured-PBR checks instead of COLOR_0); `foes_lib.py` gained static group joins +
+node-level `obj_loop`/`export_static` for shots.
+
+**Validated in the real renderer** (Models.js instantiate + Look.js toon/outline/rim,
+port 5332, session foes2, sheets `foes2-{tireur,luciole,seed,wave,gardien}*.png`):
+bulb ribs/freckles, trumpet + throat, inflation + orb-in-bell telegraph, starburst fire,
+furry orb + flapping membranes + lantern, molten seed, crescent wave, bark/moss/seams/
+crown/toadstools, burning slit eyes, fangs, slam/stun/sparkles all read. `foes_check.py`:
+FOES CHECK OK (6/6). Game JS/CSS untouched — no GameDirector import bumps needed;
+FoeActor clip names unchanged, shots.glb still unwired (GameDirector wires when ready).
+
+**Honest weaknesses:** gardien bark is dark chocolate (lifted once; toon ramp crushes
+shadows — rim light carries it); back-facing spines go navy under the blue rim (physically
+consistent, slightly toy-like); luciole wings arc high in front view (correct from the
+side/gameplay yaw); wave edge-on is a thin fin (unavoidable, still crescent-like).
