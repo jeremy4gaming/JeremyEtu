@@ -8,7 +8,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
 {
     [Theory]
     [InlineData("/")]
-    [InlineData("/counter")]
+    [InlineData("/a-propos")]
     [InlineData("/draw")]
     [InlineData("/immersive")]
     [InlineData("/journey")]

@@ -1,10 +1,19 @@
 ﻿
-<MudNavMenu Class="app-nav-menu">
+<MudNavMenu Class="@($"app-nav-menu {Class}")">
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Accueil</MudNavLink>
     <MudNavLink Href="immersive" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.ViewInAr">Immersive</MudNavLink>
-    <MudNavLink Href="journey" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Landscape">Horizons · V2</MudNavLink>
-    <MudNavLink Href="journey-next" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.MusicNote">Échos · galerie jouable</MudNavLink>
-    <MudNavLink Href="draw" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Draw">Atelier dessin</MudNavLink>
-    <MudNavLink Href="weather" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Cyclone">Meteo</MudNavLink>
-    <MudNavLink Href="counter" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Add">Compteur</MudNavLink>
+    <MudNavLink Href="journey" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Landscape">@(Compact ? "Horizons" : "Horizons · V2")</MudNavLink>
+    <MudNavLink Href="journey-next" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.MusicNote">@(Compact ? "Échos" : "Échos · galerie jouable")</MudNavLink>
+    <MudNavLink Href="draw" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Draw">@(Compact ? "Atelier" : "Atelier dessin")</MudNavLink>
+    <MudNavLink Href="a-propos" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.Info">À propos</MudNavLink>
 </MudNavMenu>
+
+@code {
+    /// <summary>Extra classes, used to render the same menu horizontally in the header.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>Shorter labels for the horizontal header variant.</summary>
+    [Parameter]
+    public bool Compact { get; set; }
+}
