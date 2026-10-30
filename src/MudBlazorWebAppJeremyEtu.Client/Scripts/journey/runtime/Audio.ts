@@ -414,11 +414,12 @@ export function updateAmbient(state: AudioState) {
 // about 0.1 s in, hold, 0.25 s back) so the cue reads clearly. Only when the
 // cue really played (rate limits, voice cap) and the score is running and
 // unmuted; frequent cues (pickups, landings, joints) never duck.
-export const MUSIC_DUCKS = Object.freeze({ __proto__: null,
-    wipeout: Object.freeze([-3, 0.45]), // tumble: the thud and sand slide over the score's sigh
-    act: Object.freeze([-2, 0.8]), // chapter / act arrival ("Nouvel horizon"): the swell blooms
-    rareEvent: Object.freeze([-3, 1.2]), // a leviathan, cranes, a mirage...: soft, long gestures
-    stormCaught: Object.freeze([-4, 1.5]) // Flow V4: the storm engulfs the rider (the run ends)
+export type MusicDuck = readonly [db: number, hold: number]
+export const MUSIC_DUCKS: Readonly<Record<'wipeout' | 'act' | 'rareEvent' | 'stormCaught', MusicDuck>> = Object.freeze({ __proto__: null,
+    wipeout: Object.freeze<MusicDuck>([-3, 0.45]), // tumble: the thud and sand slide over the score's sigh
+    act: Object.freeze<MusicDuck>([-2, 0.8]), // chapter / act arrival ("Nouvel horizon"): the swell blooms
+    rareEvent: Object.freeze<MusicDuck>([-3, 1.2]), // a leviathan, cranes, a mirage...: soft, long gestures
+    stormCaught: Object.freeze<MusicDuck>([-4, 1.5]) // Flow V4: the storm engulfs the rider (the run ends)
 });
 
 export function playSfx(state: AudioState, name: string, params?: Parameters<NonNullable<AudioState['sfx']>['play']>[1]) {

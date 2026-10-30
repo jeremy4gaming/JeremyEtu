@@ -66,7 +66,7 @@ const num = (value: number | null) => {
 const actLayout = (source: LayoutSource, act: number) => {
     const layout = W.actLayout(source, act);
     assert.ok(layout);
-    return layout as unknown as TerrainLayout;
+    return layout as TerrainLayout;
 };
 const seededLevel = (level: JourneyLevel, seed?: number, mode?: string) => {
     const seeded = T.seededLevel(level, seed, mode);

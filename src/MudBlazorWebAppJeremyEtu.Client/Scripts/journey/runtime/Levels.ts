@@ -29,7 +29,7 @@ export async function loadLevels(state: JourneyState): Promise<Partial<JourneyLe
         return levels;
     }
     state.usesServerApi = false;
-    // Standalone client: discover levels from the static manifest (kept in sync by tests/journey-levels.test.mjs).
+    // Standalone client: discover levels from the static manifest (generated from the server App_Data by tools/sync-journey-levels.ts).
     const manifest = await fetchJson('/journey-levels/index.json') as { levels?: string[] } | null;
     if (!Array.isArray(manifest?.levels) || manifest.levels.length === 0) {
         throw new Error('Le manifeste des niveaux statiques est vide ou invalide.');

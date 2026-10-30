@@ -13,7 +13,7 @@ public sealed record JourneyLevel(
 
 /// <summary>
 /// Schema rules for Journey level files. Mirrored by the client test
-/// <c>tests/journey-levels.test.mjs</c>; keep both in sync.
+/// <c>tests/journey/journey-levels.test.ts</c>; keep both in sync.
 /// </summary>
 public static partial class JourneyLevelSchema
 {

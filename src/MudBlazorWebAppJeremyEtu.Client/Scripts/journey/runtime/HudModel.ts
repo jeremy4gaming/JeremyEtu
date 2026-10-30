@@ -10,7 +10,7 @@ export interface FlowInput { enabled?: boolean, active?: boolean, level?: number
 export interface FlowView { on: boolean, active: boolean, level: number, bar: number, label: string, time: string, ready: boolean }
 export interface StormInput { enabled?: boolean, active?: boolean, lastChance?: boolean, warn?: number, danger?: number, gap?: number, params?: { grace?: number } }
 export interface StormView { on: boolean, warn: number, danger: number, gap: number, clock?: number, latched?: boolean, riseUntil?: number, active: boolean, rising: boolean, label: string }
-export interface CalloutInput { text?: string, t?: number, points?: number }
+export interface CalloutInput { text?: string | null, t?: number, points?: number }
 export interface CalloutView { tags: string[], dup: boolean, on: boolean, key: number | undefined, name: string, points: string }
 export interface LaunchInput { perfect?: boolean, t?: number }
 export interface BadgeView { close: boolean, on: boolean, kind: '' | 'close' | 'perfect', text: string, detail: string, key: string }

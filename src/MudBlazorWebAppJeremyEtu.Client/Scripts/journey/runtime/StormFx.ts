@@ -31,7 +31,6 @@ import { STORM_LAYERS, STORM_STREAK_Z, stormLayerExtent, stormVignette, stormPul
 import type { StormPlume, vfxTier } from '../VfxRules.ts';
 import type { BURST, createBurstPool } from '../Particles.ts';
 import { terrainHeight } from './Track.ts';
-import type { CameraFrame } from './Camera.ts';
 import type { JourneyState } from './State.ts';
 
 type Camera = THREE.OrthographicCamera
@@ -286,7 +285,7 @@ export function updateStormFx(state: JourneyState, fx: StormFx | null | undefine
     const roll = fx.engulfT >= 0 ? Math.min(ROLL_MAX, fx.engulfT * Math.max(5, storm.speed) * 0.6) : 0;
     const frontX = storm.x + roll;
     const riderOffset = state.x - left;
-    const layout = (state.cameraFrame as CameraFrame | null)?.layout ?? 'desktop';
+    const layout = state.cameraFrame?.layout ?? 'desktop';
     const plume = stormPlume(danger, layout, viewW, riderOffset, fx.plume);
     const plumeOn = !state.photo?.active && (plume.strength > 0.005 || plume.front.strength > 0.005);
 

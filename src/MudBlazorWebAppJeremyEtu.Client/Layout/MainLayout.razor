@@ -26,7 +26,7 @@
 
                 <div class="app-header-actions">
                     <MudIconButton Class="app-header-button" Icon="@ThemeButtonIcon" OnClick="DarkModeToggle" aria-label="@ThemeButtonLabel" title="@ThemeButtonLabel" />
-                    <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@_drawerOpen" title="Ouvrir le menu" />
+                    <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@(_drawerOpen ? "true" : "false")" title="Ouvrir le menu" />
                 </div>
             </div>
         </MudAppBar>

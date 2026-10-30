@@ -1727,7 +1727,7 @@ test('playSfx ducks the score only for wipeout, act, rareEvent and the storm cat
         const duck = state.scoreMusic.duck;
         state.scoreMusic.duck = (db?: number, hold?: number) => { ducks.push([db, hold]); return duck(db, hold); };
         assert.deepEqual(Object.keys(MUSIC_DUCKS).sort(), ['act', 'rareEvent', 'stormCaught', 'wipeout']);
-        for (const [db, hold] of Object.values(MUSIC_DUCKS) as (readonly [number, number])[]) assert.ok(db >= -4 && db <= -2 && hold > 0 && hold <= 1.5);
+        for (const [db, hold] of Object.values(MUSIC_DUCKS)) assert.ok(db >= -4 && db <= -2 && hold > 0 && hold <= 1.5);
         for (const name of ['pickup', 'jump', 'landClean', 'comboBank', 'grindJoint', 'milestone', 'glideOpen',
             'spin', 'boost', 'chain', 'closeCall', 'gapClear', 'rockHit', 'flowStart', 'stormWarn']) playSfx(state, name);
         assert.equal(ducks.length, 0, 'frequent and ordinary cues never duck');

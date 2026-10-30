@@ -200,7 +200,7 @@ test('features: lower rails are latchable from ground jumps, charged or not, at 
 function makeRun(id = 'aube-des-dunes', mode: RunMode = 'libre') {
     sink.__sfx = [];
     sink.__feedback = [];
-    const state = createState() as unknown as SimState;
+    const state = createState() as SimState;
     state.level = levels[id];
     state.mode = mode;
     state.events = createEventBus({ onError: error => { throw error; } });
@@ -586,7 +586,7 @@ test('onboarding: a known trick or a later Zen run shows nothing; doing it first
     const quiet = (mode: RunMode) => {
         sink.__sfx = [];
         sink.__feedback = [];
-        const state = createState() as unknown as SimState;
+        const state = createState() as SimState;
         state.level = levels['aube-des-dunes'];
         state.mode = mode;
         state.metaBridge = { model: { save: { stats: { runs: 1, trickKinds: ['grind', 'grab'] } } } } as unknown as SimState['metaBridge'];

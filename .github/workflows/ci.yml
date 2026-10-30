@@ -51,7 +51,7 @@ jobs:
         run: |
           rate=$(grep -ho 'line-rate="[0-9.]*"' artifacts/coverage/*.cobertura.xml | head -1 | grep -o '[0-9.]*')
           echo "Line coverage: $rate"
-          awk -v r="$rate" 'BEGIN { exit (r >= 0.40) ? 0 : 1 }' || { echo "Line coverage fell below 40%."; exit 1; }
+          awk -v r="$rate" 'BEGIN { exit (r >= 0.47) ? 0 : 1 }' || { echo "Line coverage fell below 47%."; exit 1; }
       - run: dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
       - run: dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
 

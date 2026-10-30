@@ -17,22 +17,23 @@
   <ItemGroup>
     <Content Remove="**/*.orig;**/*.rej" />
     <Content Remove="wwwroot/dist/**" />
+    <Content Remove="wwwroot/journey-levels/**" />
     <None Remove="**/*.orig;**/*.rej" />
     <Content Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
     <None Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
   </ItemGroup>
   <ItemGroup>
-    <ScriptInputs Include="Scripts/**/*.ts;vite.config.ts;package.json;package-lock.json" />
+    <ScriptInputs Include="Scripts/**/*.ts;vite.config.ts;package.json;package-lock.json;tools/sync-journey-levels.ts;../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/*.json" />
   </ItemGroup>
-  <!-- Bundles Scripts/ into wwwroot/dist (Vite). Skipped when up to date or when SkipScriptBuild=true. -->
-  <Target Name="BuildScripts" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets" Inputs="@(ScriptInputs)" Outputs="wwwroot/dist/journey.js"
+  <!-- Bundles Scripts/ into wwwroot/dist (Vite); `npm run build` first copies the server App_Data/journey-levels into wwwroot/journey-levels. Skipped when up to date or when SkipScriptBuild=true. -->
+  <Target Name="BuildScripts" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets" Inputs="@(ScriptInputs)" Outputs="wwwroot/dist/journey.js;wwwroot/journey-levels/index.json"
           Condition="'$(SkipScriptBuild)' != 'true'">
     <Exec Command="npm ci --ignore-scripts" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)/node_modules')" />
     <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
   <Target Name="IncludeScriptBundles" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" DependsOnTargets="BuildScripts">
     <ItemGroup>
-      <Content Include="wwwroot/dist/**" Exclude="@(Content)" />
+      <Content Include="wwwroot/dist/**;wwwroot/journey-levels/**" Exclude="@(Content)" />
     </ItemGroup>
   </Target>
 </Project>

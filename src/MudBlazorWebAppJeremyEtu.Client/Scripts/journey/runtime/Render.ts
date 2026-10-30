@@ -12,9 +12,7 @@ import { updateFeedback } from './Feedback.ts';
 import { updateRemotes, broadcast } from './Network.ts';
 import { updateAmbient, updateMusic } from './Audio.ts';
 import { updateHud } from './Hud.ts';
-import type { createWeatherParticles } from '../Particles.ts';
 import type { JourneyLevel, JourneyState } from './State.ts';
-import type { WildlifeSystem } from './Wildlife.ts';
 
 const FIXED_STEP = 1 / 120;
 
@@ -29,7 +27,7 @@ export interface PipelineWarmup {
     ms: number
     programs: number
     keepers: THREE.Group | null
-    keeperMeshes: THREE.Object3D[]
+    keeperMeshes: THREE.Mesh[]
     queue: THREE.Object3D[]
     cursor: number
     batchEnd: number
@@ -39,18 +37,18 @@ export interface PipelineWarmup {
     previousTarget: THREE.RenderTarget | null
     previousMRT: THREE.MRTNode | null
 }
-type ScenePass = ReturnType<typeof pass>;
+export type ScenePass = ReturnType<typeof pass>;
 export type StagedQuality = JourneyState['performance'] & { stageWidth?: number };
 
-const warmupOf = (state: JourneyState) => state.pipelineWarmup as PipelineWarmup | null;
-const scenePassOf = (state: JourneyState) => state.scenePass as ScenePass | null;
+const warmupOf = (state: JourneyState) => state.pipelineWarmup;
+const scenePassOf = (state: JourneyState) => state.scenePass;
 const qualityOf = (state: JourneyState): StagedQuality => state.performance;
-const wildlifeOf = (state: JourneyState) => state.wildlife as WildlifeSystem | null;
-const weatherParticlesOf = (state: JourneyState) => state.weatherParticles as ReturnType<typeof createWeatherParticles> | null;
-const stormWallOf = (state: JourneyState) => state.stormWall as { wall: THREE.Object3D, streaks: THREE.Object3D } | null;
-const featureMeshesOf = (state: JourneyState) => state.featureMeshes as { rails: THREE.Object3D, thermals: THREE.Object3D, hazards: THREE.Object3D } | null;
-const chunkInstancesOf = (state: JourneyState) => state.chunkInstances as { piers: { mesh: THREE.Object3D } | null } | null;
-const sparkPoolOf = (state: JourneyState) => state.sparkPool as { mesh: THREE.Object3D } | null;
+const wildlifeOf = (state: JourneyState) => state.wildlife;
+const weatherParticlesOf = (state: JourneyState) => state.weatherParticles;
+const stormWallOf = (state: JourneyState) => state.stormWall;
+const featureMeshesOf = (state: JourneyState) => state.featureMeshes;
+const chunkInstancesOf = (state: JourneyState) => state.chunkInstances;
+const sparkPoolOf = (state: JourneyState) => state.sparkPool;
 
 // A runtime-state slot that must be set by the time the render loop runs.
 function required<T>(value: T | null | undefined, what: string): T {
@@ -290,7 +288,7 @@ function startPipelineWarmup(state: JourneyState) {
             root.traverse(object => { object.frustumCulled = saved[cursor++]; });
         }
     }
-    warmup.keeperMeshes = [...keepers.children];
+    warmup.keeperMeshes = [...keepers.children] as THREE.Mesh[];
     warmup.queue = [...warmup.keeperMeshes, ...transients];
     keepers.clear();
     compile.catch(error => { warmup.error = String(error?.message ?? error); }).then(() => {

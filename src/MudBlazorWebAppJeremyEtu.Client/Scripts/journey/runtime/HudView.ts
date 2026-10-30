@@ -10,9 +10,9 @@ import type { SettingsRuntime } from './Settings.ts';
 export type StoryItem = { kind: 'card', numeral: string, title: string, time: string, ms: number, text: string } | { kind: 'line', text: string, ms: number }
 export interface Story { queue: StoryItem[], active: StoryItem | null, until: number, memory: string | null, memoryUntil: number, beatUntil: number, beats: number, chapter: string | null, found: Map<string, Set<number>>, mask: number, pausedAt: number }
 export interface StoryBeat { id?: string, kind?: string, text?: string, line?: string }
-export interface StoryChapter { id: string, numeral?: string, title?: string, time?: string, memories?: number, beats?: readonly StoryBeat[], arrival?: string, ending?: boolean }
+export interface StoryChapter { id: string, numeral?: string, title?: string, time?: string, memories?: number, beats?: readonly StoryBeat[], arrival?: string | null, ending?: boolean }
 export type SavedMemories = (chapterId: string) => readonly boolean[] | null | undefined
-export interface StoryPayload { chapterId?: string, beat?: StoryBeat | string | null, arrival?: string, index?: number, text?: unknown }
+export interface StoryPayload { chapterId?: string | null, beat?: StoryBeat | string | null, arrival?: string, index?: number, text?: unknown, memories?: readonly boolean[], seconds?: number, memoryId?: string | number }
 export interface LiveState { pending: string | null, priority: number, last: number, lastRoute: string | null, comboOpen: boolean, flow?: boolean, stormRise?: boolean }
 export interface Hud {
     root: HTMLElement
@@ -322,7 +322,7 @@ export function storyEnterChapter(story: Story, chapter: StoryChapter | null | u
 
 // Bus events → story state. Discrete and cheap (no DOM): safe inside step().
 export function storyEvent(story: Story, type: string, payload: StoryPayload | null | undefined, now: number, chapters: readonly StoryChapter[], saved: SavedMemories | null = null) {
-    const find = (id: string | undefined) => chapters.find(c => c.id === id) ?? null;
+    const find = (id: string | null | undefined) => chapters.find(c => c.id === id) ?? null;
     switch (type) {
         case 'chapter:beat': {
             const chapter = find(payload?.chapterId);

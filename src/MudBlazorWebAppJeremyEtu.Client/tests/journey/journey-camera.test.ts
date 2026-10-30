@@ -9,7 +9,7 @@ import { Cam, bots, SCREENS, fakeCamera, attach, view, syntheticLevel, scriptedS
     from './journey-camera-rig.ts';
 import type { RigState, ScreenSpec } from './journey-camera-rig.ts';
 import type { BotState } from './journey-bots.ts';
-import type { CameraFrame, CourseSource, Landing } from '../../Scripts/journey/runtime/Camera.ts';
+import type { CourseSource, Landing } from '../../Scripts/journey/runtime/Camera.ts';
 import type { OrthographicCamera, Object3D, Group } from 'three/webgpu';
 import type { JourneyAssets } from '../../Scripts/journey/Assets.ts';
 import type { JourneyLevel } from '../../Scripts/journey/runtime/State.ts';
@@ -19,7 +19,6 @@ import { skyPlaneScale, shadowHalfWidth, SHADOW_HALF_WIDTH, parallaxLayout, PARA
 
 const FRAME = 1 / 60;
 const boundsOf = (w: number, h: number) => Cam.viewBounds(Cam.layoutClass(w, h), Cam.frustumViewHeight(w), h);
-const frameOf = (state: { cameraFrame: unknown }) => state.cameraFrame as CameraFrame;
 const PORTRAIT = [390, 844] as const, DESKTOP = [1280, 720] as const;
 
 test('zoom bounds: base / max per layout, readability floor, frustum and sky base agree', () => {
@@ -52,7 +51,7 @@ test('zoom stays inside its bounds on real runs (every layout), and the zoom mat
         const state = botRun('les-falaises-roses', 4, w, h);
         let low = Infinity, high = 0;
         rideBot(state, 'tricks', 40, s => {
-            const frame = frameOf(s), height = view(s).height;
+            const frame = s.cameraFrame!, height = view(s).height;
             low = Math.min(low, height);
             high = Math.max(high, height);
             assert.ok(Math.abs(height - frame.viewHeight) < 1e-3, `${name}: ${height} vs ${frame.viewHeight}`);
@@ -74,10 +73,10 @@ test('damping: speed wobble and bumps never make the frame breathe; the follow s
     for (const [name, w, h] of SCREENS) {
         const state = scriptedState(bumpy, w, h);
         Cam.snapCameraToSpawn(state);
-        let low = Infinity, high = -Infinity, step = 0, last = frameOf(state).viewHeight;
+        let low = Infinity, high = -Infinity, step = 0, last = state.cameraFrame!.viewHeight;
         // ±3 u/s at 1 Hz + ±1.5 u/s at 2.7 Hz around 24 u/s (pumping over bumps).
         rideScripted(state, 30, t => 24 + 3 * Math.sin(2 * Math.PI * t) + 1.5 * Math.sin(2 * Math.PI * 2.7 * t), (s, t) => {
-            const height = frameOf(s).viewHeight;
+            const height = s.cameraFrame!.viewHeight;
             step = Math.max(step, Math.abs(height - last));
             last = height;
             if (t > 12) { low = Math.min(low, height); high = Math.max(high, height); }
@@ -102,9 +101,9 @@ test('damping: speed wobble and bumps never make the frame breathe; the follow s
         let flips = 0, seconds = 0, jump = 0;
         for (const id of bots.IDS) {
             const state = botRun(id, 3, w, h);
-            let direction = 0, extreme = frameOf(state).viewHeight, last = extreme;
+            let direction = 0, extreme = state.cameraFrame!.viewHeight, last = extreme;
             rideBot(state, 'hold', 60, s => {
-                const height = frameOf(s).viewHeight;
+                const height = s.cameraFrame!.viewHeight;
                 seconds += FRAME;
                 jump = Math.max(jump, Math.abs(height - last));
                 last = height;
@@ -134,7 +133,7 @@ test('big airs on seeded terrain: rider always in frame, landing zone in frame b
             let air: { poses: { right: number, camY: number, height: number }[], falls: number | undefined } | null = null;
             rideBot(state, 'tricks', 75, s => {
                 const v = view(s);
-                const band = Cam.FRAME_PROFILES[frameOf(s).layout].band;
+                const band = Cam.FRAME_PROFILES[s.cameraFrame!.layout].band;
                 if (!s.grounded && !s.rail) {
                     air ??= { poses: [], falls: s.chasmFalls };
                     const rider = v.fy(s.y);
@@ -246,7 +245,7 @@ test('hazards: seen in frame as early as the zoom bounds allow, telegraphed ≥ 
             let seen = null as number | null, told = null as number | null;
             rideScripted(state, (rock.x0 - 2) / speed + 0.2, speed, s => {
                 if (s.x >= rock.x0) return;
-                const lead = (rock.x0 - s.x) / speed, hazard = frameOf(s).hazard;
+                const lead = (rock.x0 - s.x) / speed, hazard = s.cameraFrame!.hazard;
                 if (seen === null && view(s).right >= rock.x0) seen = lead;
                 if (told === null && ((hazard.kind === 'rock' && hazard.inView) || (hazard.cue && hazard.cueKind === 'rock'))) told = lead;
             });
@@ -272,7 +271,7 @@ test('hazard telegraph on real terrain names real hazards and precedes every roc
     let told = 0, reached = 0, lastKind: number | null = null;
     const early = new Map();
     rideBot(state, 'crest', 90, s => {
-        const hazard = frameOf(s).hazard;
+        const hazard = s.cameraFrame!.hazard;
         if (hazard.kind && hazard.kind !== 'deck') {
             assert.ok(bots.W.hazardAt(s.level, hazard.x + 0.02), `hazard at ${hazard.x} exists`);
             if (hazard.inView && !early.has(hazard.x)) early.set(hazard.x, hazard.distance / Math.max(1, s.speed));
@@ -310,7 +309,7 @@ function stormRun(w: number, h: number, reducedMotion: ReducedMotionMode) {
     const state = botRun('aube-des-dunes', 3, w, h, { storm: true, reducedMotion });
     const log = { offset: 0, punch: 0, lastChance: 0, wall: 0, storm: 0 };
     const result = rideBot(state, 'passive', 400, s => {
-        const frame = frameOf(s);
+        const frame = s.cameraFrame!;
         log.offset = Math.max(log.offset, Math.hypot(frame.offX, frame.offY));
         log.punch = Math.max(log.punch, frame.punch);
         log.storm = Math.max(log.storm, frame.storm);
@@ -340,7 +339,7 @@ test('storm framing: danger backs off to show the wall, last chance punches and 
 test('storm catch: the camera holds for the engulf, then eases (slowly) to the results pose', () => {
     for (const reducedMotion of ['off', 'on'] as const) {
         const { state } = stormRun(...DESKTOP, reducedMotion);
-        const frame = frameOf(state);
+        const frame = state.cameraFrame!;
         const baseX = state.camera!.position.x - frame.offX, baseY = state.camera!.position.y - frame.offY;
         state.playing = false;   // Journey.razor.js endRun('storm')
         state.finished = true;
@@ -378,8 +377,8 @@ test('chasm respawn: a fast ease instead of a cut (reduced motion: a cut); no la
             px = state.camera!.position.x; py = state.camera!.position.y;
             if (fellAt > 0 && frames - fellAt < 60) {
                 biggest = Math.max(biggest, move);
-                if (settledAt < 0 && frameOf(state).respawnT >= 1) settledAt = frames - fellAt;
-                assert.equal(frameOf(state).kick, 0, 'the respawn is not a landing');
+                if (settledAt < 0 && state.cameraFrame!.respawnT >= 1) settledAt = frames - fellAt;
+                assert.equal(state.cameraFrame!.kick, 0, 'the respawn is not a landing');
             }
         }
         assert.ok(fellAt > 0, 'the passive rider fell');
@@ -397,23 +396,23 @@ test('landing kick on big airs only, bounded; Flow pulls the frame back slightly
     const state = scriptedState(syntheticLevel(), ...DESKTOP);
     Cam.snapCameraToSpawn(state);
     rideScripted(state, 12, 20);
-    const settled = frameOf(state).viewHeight;
+    const settled = state.cameraFrame!.viewHeight;
     // A 2.5 s air falling at −24 u/s: kick; a hop: none.
     for (const [vy, air, expectKick] of [[-24, 2.5, true], [-4, 0.4, false]] as [number, number, boolean][]) {
         state.grounded = false; state.vy = vy; state.airTime = air; state.y = 3;
         Cam.followRider(state, FRAME, FRAME);
         state.grounded = true; state.vy = 0; state.y = 0.45;
         let peak = 0;
-        for (let i = 0; i < 40; i++) { Cam.followRider(state, FRAME, FRAME); peak = Math.min(peak, frameOf(state).kick); }
+        for (let i = 0; i < 40; i++) { Cam.followRider(state, FRAME, FRAME); peak = Math.min(peak, state.cameraFrame!.kick); }
         if (expectKick) assert.ok(peak < -0.15 && peak > -0.6, `kick ${peak}`);
         else assert.ok(peak > -0.02, `no kick on a hop (${peak})`);
         for (let i = 0; i < 60; i++) Cam.followRider(state, FRAME, FRAME);
-        assert.ok(Math.abs(frameOf(state).kick) < 1e-3, 'the kick settles');
+        assert.ok(Math.abs(state.cameraFrame!.kick) < 1e-3, 'the kick settles');
     }
     assert.ok(Cam.kickSeverity(-30, 3) === 1 && Cam.kickSeverity(-3, 0.3) === 0);
     state.flow = { active: true } as unknown as RigState['flow'];
     rideScripted(state, 12, 20);
-    const flowing = frameOf(state).viewHeight;
+    const flowing = state.cameraFrame!.viewHeight;
     assert.ok(flowing / settled > 1 + Cam.FLOW_ZOOM * 0.8 && flowing / settled < 1 + Cam.FLOW_ZOOM * 1.2, `${flowing / settled}`);
 });
 
@@ -421,18 +420,18 @@ test('menus and photo mode: the zoom eases back to rest, previews reset, photo e
     const state = scriptedState(syntheticLevel(), ...DESKTOP);
     Cam.snapCameraToSpawn(state);
     rideScripted(state, 6, 40);
-    const zoomed = frameOf(state).viewHeight;
+    const zoomed = state.cameraFrame!.viewHeight;
     assert.ok(zoomed > 24);
     // Photo: entry / restore keep the zoomed pose; the follow resumes from it.
     const pose = { x: state.camera!.position.x, y: state.camera!.position.y, zoom: state.camera!.zoom };
     state.camera!.zoom = 1.6;
     Cam.restoreCameraPose(state, pose);
-    assert.ok(Math.abs(frameOf(state).viewHeight - zoomed) < 1e-9 && state.camera!.zoom === pose.zoom);
+    assert.ok(Math.abs(state.cameraFrame!.viewHeight - zoomed) < 1e-9 && state.camera!.zoom === pose.zoom);
     // Results: eases toward the resting frustum (zoom 1), a cut with reduced motion.
     state.playing = false; state.finished = true;
     state.stage!.parentElement!.dataset.screen = 'results';
     Cam.followRider(state, FRAME, 0);
-    assert.ok(frameOf(state).viewHeight < zoomed && frameOf(state).viewHeight > 18);
+    assert.ok(state.cameraFrame!.viewHeight < zoomed && state.cameraFrame!.viewHeight > 18);
     for (let i = 0; i < 400; i++) Cam.followRider(state, FRAME, 0);
     assert.equal(state.camera!.zoom, 1);
     const still = scriptedState(syntheticLevel(), ...DESKTOP, 'on');
@@ -444,7 +443,7 @@ test('menus and photo mode: the zoom eases back to rest, previews reset, photo e
     assert.equal(still.camera!.zoom, 1, 'reduced motion: a cut');
     Cam.frameLevelPreview(state);
     assert.deepEqual([state.camera!.zoom, state.camera!.position.x, state.camera!.position.y], [1, 9, 7]);
-    assert.equal(frameOf(state).offX, 0);
+    assert.equal(state.cameraFrame!.offX, 0);
 });
 
 test('sky plane, parallax strips and sun shadow cover the view at every zoom', () => {
@@ -476,10 +475,10 @@ test('camera frame is reset per run: snap clears storm, kick, respawn and filter
     const state = scriptedState(syntheticLevel(), ...PORTRAIT);
     attach(state, ...PORTRAIT);
     Cam.snapCameraToSpawn(state);
-    Object.assign(frameOf(state), { storm: 1, shake: 1, punch: 0.05, kick: -0.3, respawnT: 0.2, caughtTime: 1 });
+    Object.assign(state.cameraFrame!, { storm: 1, shake: 1, punch: 0.05, kick: -0.3, respawnT: 0.2, caughtTime: 1 });
     state.speed = 30;
     Cam.snapCameraToSpawn(state);
-    const frame = frameOf(state);
+    const frame = state.cameraFrame!;
     assert.deepEqual([frame.storm, frame.shake, frame.punch, frame.kick, frame.respawnT, frame.caughtTime, frame.speed], [0, 0, 0, 0, 1, 0, 30]);
     assert.ok(frame.viewHeight >= 17.25 && frame.viewHeight <= 23);
 });
@@ -505,7 +504,7 @@ function stormHeld(w: number, h: number, danger: number, speed: number, { active
 function presence(state: RigState) {
     const v = view(state), px = state.stage!.clientWidth / v.width;
     const wall = Math.max(0, state.storm!.x + Rules.stormLayerExtent(BODY_LAYER!) - v.left) * px;
-    const plume = Rules.stormPlume(Rules.stormDanger(state.storm), frameOf(state).layout, v.width, state.x - v.left);
+    const plume = Rules.stormPlume(Rules.stormDanger(state.storm), state.cameraFrame!.layout, v.width, state.x - v.left);
     return { wall, plume: plume.strength > 0.5 ? Math.max(0, plume.edge) * px : 0, total: Math.max(wall, plume.strength > 0.5 ? plume.edge * px : 0),
         fx: v.fx(state.x), ahead: v.right - state.x, plumeData: plume, px };
 }
@@ -556,10 +555,10 @@ test('V6 grace period (storm.active false) reads as danger 0 for the framing', (
     for (const [w, h] of [PORTRAIT, DESKTOP]) {
         const calm = stormHeld(w, h, 0.3, 20);
         const grace = stormHeld(w, h, 0.95, 20, { active: false });
-        assert.equal(frameOf(grace).storm, 0);
-        assert.equal(frameOf(grace).punch, 0);
+        assert.equal(grace.cameraFrame!.storm, 0);
+        assert.equal(grace.cameraFrame!.punch, 0);
         assert.ok(Math.abs(view(grace).fx(grace.x) - view(calm).fx(calm.x)) < 1e-6);
-        assert.ok(Math.abs(frameOf(grace).viewHeight - frameOf(calm).viewHeight) < 1e-6);
+        assert.ok(Math.abs(grace.cameraFrame!.viewHeight - calm.cameraFrame!.viewHeight) < 1e-6);
     }
 });
 

@@ -76,7 +76,7 @@ function photoOf(state: JourneyState | null | undefined) {
 }
 
 function gradeOf(state: JourneyState) {
-    return (state.grade ?? null) as GradeUniforms | null;
+    return state.grade;
 }
 
 // Original grades, built only from cheap uniforms: exposure (renderer

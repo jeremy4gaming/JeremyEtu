@@ -6,11 +6,9 @@ import type { Settings, SettingsRuntime } from '../../Scripts/journey/runtime/Se
 import type { InputOwner, InputState } from '../../Scripts/journey/runtime/Input.ts';
 import type { CameraState } from '../../Scripts/journey/runtime/Camera.ts';
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
-import type { Hud, StoryChapter, StoryItem, StoryPayload } from '../../Scripts/journey/runtime/HudView.ts';
+import type { Hud, StoryChapter, StoryItem } from '../../Scripts/journey/runtime/HudView.ts';
 import type { CalloutInput, StormInput, StormView } from '../../Scripts/journey/runtime/HudModel.ts';
 import type { LayoutSource } from '../../Scripts/journey/WorldSequence.ts';
-import type { BotState } from './journey-bots.ts';
-import type { SimExtra } from '../../Scripts/journey/runtime/Simulation.ts';
 
 function memoryStorage(entries: Record<string, string> = {}) {
     const map = new Map<string, string>(Object.entries(entries));
@@ -252,8 +250,7 @@ test('R2b camera: premise frames like the title, the Voyage ending like the resu
 const { createStory, storyEvent, storyTick, storyEnterChapter, storyPause, storyResume, beatText, STORY_MS } =
     await import('../../Scripts/journey/runtime/HudView.ts');
 const { CHAPTERS: CATALOG_CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.ts');
-const CHAPTERS = CATALOG_CHAPTERS as readonly unknown[] as readonly StoryChapter[];
-const payload = (value: StoryPayload & Record<string, unknown>): StoryPayload => value;
+const CHAPTERS: readonly StoryChapter[] = CATALOG_CHAPTERS;
 function cardOf(item: StoryItem | null | undefined) {
     assert.equal(item?.kind, 'card');
     return item as Extract<StoryItem, { kind: 'card' }>;
@@ -275,7 +272,7 @@ test('R2b story layer: wordless beats, one arrival line then the next chapter ca
     story.queue.length = 0;
     storyTick(story, STORY_MS.card + 1);
     assert.equal(story.active, null);
-    storyEvent(story, 'chapter:end', payload({ chapterId: 'ch1', memories: [true, false, false], seconds: 90 }), 5000, CHAPTERS);
+    storyEvent(story, 'chapter:end', { chapterId: 'ch1', memories: [true, false, false], seconds: 90 }, 5000, CHAPTERS);
     assert.equal(storyTick(story, 5000)?.text, CHAPTERS[0].arrival);
     assert.equal(story.chapter, 'ch2');
     const card = cardOf(storyTick(story, 5000 + STORY_MS.line + 601));
@@ -290,7 +287,7 @@ test('R2b story layer: memory cue counts saved + this run, pause freezes timers'
     const saved = (id: string) => (id === 'ch2' ? [false, false, true] : null);
     storyEnterChapter(story, CHAPTERS[1], saved, false);
     assert.equal(story.mask, 4);
-    storyEvent(story, 'memory:found', payload({ chapterId: 'ch2', index: 0, memoryId: 'ch2:m0' }), 1000, CHAPTERS, saved);
+    storyEvent(story, 'memory:found', { chapterId: 'ch2', index: 0, memoryId: 'ch2:m0' }, 1000, CHAPTERS, saved);
     assert.equal(story.memory, 'Souvenir 2/3');
     assert.equal(story.mask, 5);
     storyPause(story, 1500);
@@ -715,7 +712,6 @@ test('Flow V4 HUD: renderHud writes the callout, hides the duplicate notice, dri
 // Flow V4 UI onboarding hooks (runtime/Simulation.js): back flip, Flow, storm —
 // words only, once per run, silenced by the save like the R4 hints. Real step()
 // through the bots harness (presentation stubbed; announce records notices).
-type OnboardState = BotState & Pick<SimExtra, 'onboardFlow'>;
 
 test('Flow V4 onboarding: Flow, storm and back-flip hints show once, on a free notice line, never after the run limit', async () => {
     const { makeRun, Sim, DT } = await import('./journey-bots.ts');
@@ -731,7 +727,7 @@ test('Flow V4 onboarding: Flow, storm and back-flip hints show once, on a free n
     const bag = globalThis as unknown as { __notices?: string[] };
     const hints = () => (bag.__notices ?? []).filter(message => texts.includes(message));
     bag.__notices = [];
-    const state = makeRun('aube-des-dunes', 11, 'libre') as OnboardState;
+    const state = makeRun('aube-des-dunes', 11, 'libre');
     assert.equal(state.onboardFlow, 0, 'a fresh save teaches');
     assert.ok(state.flow && state.storm && state.achievement);
     state.flow.gauge = 0.5;
@@ -753,7 +749,7 @@ test('Flow V4 onboarding: Flow, storm and back-flip hints show once, on a free n
     assert.equal(state.onboardFlow, ONBOARD_FLOW_ALL);
     // Voyage: no storm hint; a back spin found alone silences its hint.
     bag.__notices = [];
-    const voyage = makeRun('aube-des-dunes', 11, 'voyage') as OnboardState;
+    const voyage = makeRun('aube-des-dunes', 11, 'voyage');
     voyage.runSeconds = 40;
     voyage.spinDir = 1;
     Sim.step(voyage, DT);
@@ -761,7 +757,7 @@ test('Flow V4 onboarding: Flow, storm and back-flip hints show once, on a free n
     assert.equal(voyage.onboardFlow & ONBOARD_FLOW.back, ONBOARD_FLOW.back);
     // Libre after the run limit: nothing.
     bag.__notices = [];
-    const veteran = makeRun('aube-des-dunes', 11, 'libre') as OnboardState;
+    const veteran = makeRun('aube-des-dunes', 11, 'libre');
     veteran.onboardFlow = onboardingFlowMask({ stats: { runs: ONBOARD_RUN_LIMIT } }, 'libre');
     assert.ok(veteran.flow);
     veteran.flow.gauge = 0.9;

@@ -14,7 +14,6 @@ import { WIPEOUT_DURATION } from '../Combo.ts';
 import { grabAmount, GRAB_POSE } from '../Features.ts';
 import { trickPoseTargets, easeToward } from '../VfxRules.ts';
 import { pathHeight } from './Track.ts';
-import type { Rail } from '../Features.ts';
 import type { JourneyState as BaseJourneyState } from './State.ts';
 
 const RAIL_CROUCH = 0.45;     // charge-equivalent crouch while riding stone
@@ -109,7 +108,7 @@ export function updateRider(state: JourneyState, delta: number) {
             false, 0, 0, delta);
         return;
     }
-    const rail = (state.rail ?? null) as Rail | null;
+    const rail = state.rail;
     const lean = gustLean(state.weather, state.mode, state.grounded && !rail);
     state.windLean = delta === 0 ? lean
         : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);
