@@ -420,15 +420,16 @@ export function updateAmbient(state) {
         // gusts swell and brighten it (400 -> ~1400 Hz sweep).
         ramp(layers.windTone, Math.min(2200, windTone + breeze * 140 + sandstorm * 260 + gust * 900 - mist * 90),
             now, 0.15, 0.4);
-        // (The sandstorm's share is 3 dB lower than R3: it was the one weather
-        // more than 6 dB above the others at equal intensity.)
-        ramp(layers.windLevel, (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.012
+        // (The sandstorm's share is 4 dB lower than R3: it was the one weather
+        // more than 6 dB above the others at equal intensity, and 3 dB was not
+        // enough margin: it still sat at +5.98 dB against the 6 dB tolerance.)
+        ramp(layers.windLevel, (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107
             + gust * (0.012 + sandstorm * 0.01)) * AMBIENT_TRIM, now, 0.15, 0.45);
         ramp(layers.patter, drizzle * 0.013 * (0.85 + flutter * 0.15) * AMBIENT_TRIM, now, 0.6);
         if (drizzle > 0) ramp(layers.patterTone, 1100 * (1 + drift * 0.12), now, 0.8);
         ramp(layers.drizzle, drizzle * 0.0018 * AMBIENT_TRIM, now, 0.6);
         // Storm: sand hiss, plus a distant muffled roar while a front approaches.
-        ramp(layers.storm, (sandstorm * (0.012 + gust * 0.008) + front * (1 - sandstorm) * 0.007) * AMBIENT_TRIM, now, 0.6);
+        ramp(layers.storm, (sandstorm * (0.0107 + gust * 0.008) + front * (1 - sandstorm) * 0.007) * AMBIENT_TRIM, now, 0.6);
         if (sandstorm > 0 || front > 0) ramp(layers.stormTone, (sandstorm > front ? 950 : 520) * (1 + drift * 0.18), now, 0.8);
         ramp(layers.mist, mist * 0.004 * AMBIENT_TRIM, now, 0.8);
         const biome = state.scoreMusic?.getBiome?.() ?? state.level?.id;
