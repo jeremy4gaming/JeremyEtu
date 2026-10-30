@@ -8,21 +8,21 @@ Le projet sert de base à un site personnel et expérimental. Il combine une pag
 
 ## Technologies
 
-- .NET / ASP.NET Core 10.0.12, SDK 10.0.401
+- .NET / ASP.NET Core 10.0.12, SDK 10.0.403
 - C# 14, nullable et analyseurs .NET 10 activés
 - Blazor Web App en Interactive Auto (serveur au premier chargement, WebAssembly après mise en cache)
 - Blazor WebAssembly
-- MudBlazor 9.11.0
+- MudBlazor 9.12.0
 - Three.js 0.186.1 (WebGL, WebGPU et TSL sur la même version)
 - SignalR JavaScript 10.0.11
-- Oxlint 1.86.0 pour le lint JavaScript natif
+- Oxlint 1.90.0 pour le lint JavaScript natif
 
 Versions stables vérifiées auprès de Microsoft, NuGet et npm le **1er octobre 2026**.
 Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
 
 ## Configuration et maintien à jour
 
-- `global.json` sélectionne le SDK 10.0.401 ou un correctif ultérieur de sa bande 10.0.4xx,
+- `global.json` sélectionne le SDK 10.0.403 ou un correctif ultérieur de sa bande 10.0.4xx,
   sans autoriser les préversions, et active le runner Microsoft.Testing.Platform de .NET 10.
 - `Directory.Build.props` partage `net10.0`, C# 14, nullable, les analyseurs et les avertissements
   traités comme erreurs entre les trois projets. `Directory.Build.targets` exige un runtime
@@ -137,7 +137,7 @@ et l'[étude des vidéos et captures réelles](docs/echo/video-study.md) complè
 
 ## Démarrage
 
-Prérequis : **SDK .NET 10.0.401 ou correctif compatible** et Node.js 24 LTS ou supérieur
+Prérequis : **SDK .NET 10.0.403 ou correctif compatible** et Node.js 24 LTS ou supérieur
 pour les outils JavaScript. L'hébergement nécessite les runtimes .NET et ASP.NET Core 10.0.12
 ou un correctif de maintenance ultérieur de .NET 10.
 
