@@ -10,7 +10,7 @@ Date : 2 octobre 2026. Périmètre de cette première étape : audit, recherche 
 | Client WebAssembly autonome | `MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/Program.cs`, `wwwroot/index.html` | La nouvelle page doit aussi fonctionner sans API Journey, compte ou SignalR. |
 | Routage par composants | Client `Routes.razor`, directives `@page` dans `Pages/` | Ajouter `Pages/Echo.razor`, sans remplacer ni rediriger `/journey`. |
 | Layout courant | Client `Layout/MainLayout.razor` | Il masque le chrome pour `/journey` et `/immersive`. Utiliser un **layout dédié** pour Next plutôt que modifier cette condition partagée. |
-| Bibliothèque UI | MudBlazor 9.11.0, fontes Archivo Black / Space Grotesk | Réutiliser la navigation MudBlazor et les fontes ; HTML sémantique local pour l'interface de jeu. |
+| Bibliothèque UI | MudBlazor 9.12.0, fontes Archivo Black / Space Grotesk | Réutiliser la navigation MudBlazor et les fontes ; HTML sémantique local pour l'interface de jeu. |
 | Dépendances navigateur | Client `package.json`, `wwwroot/importmap.json`, serveur `Components/BrowserImportMap.cs` | Réutiliser `three` 0.186.1 via l'import map. Ne pas ajouter un second moteur/CDN versionné dans les modules. |
 | Horizons existant | Client `Pages/Journey.razor`, `Pages/Journey.razor.js`, `wwwroot/js/journey/`, `wwwroot/Css/Journey.css` | Jeu de glisse complet, terrain déterministe, progression, audio, présence multijoueur. **Ne pas toucher à ces systèmes.** |
 | Autre jeu existant | `/immersive`, `Pages/Immersive.razor*` | Conserver route, API, commandes, modèles et économie. |
