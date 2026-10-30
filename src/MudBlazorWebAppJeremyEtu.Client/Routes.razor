@@ -1,0 +1,12 @@
+﻿@using System.Diagnostics.CodeAnalysis
+@* The framework's Type-valued Router parameter is bound through reflection.
+   Its value is statically known, and partial trimming preserves application types.
+   See https://github.com/dotnet/aspnetcore/issues/63951. *@
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "Router.NotFoundPage is always typeof(Pages.NotFound); partial trimming preserves the application component.")]
+
+<Router AppAssembly="@typeof(Routes).Assembly" NotFoundPage="@typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

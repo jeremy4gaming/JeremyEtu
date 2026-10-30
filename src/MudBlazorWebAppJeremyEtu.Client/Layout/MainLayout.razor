@@ -1,0 +1,215 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IServiceProvider Services
+@inject PersistentComponentState PersistedState
+@implements IDisposable
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudLayout Class="@ShellClass">
+    @if (!IsImmersivePage)
+    {
+        <MudAppBar Class="app-header" Elevation="0">
+            <div class="app-header-inner">
+                <button type="button" class="app-brand" @onclick="NavigateToHome" title="Retourner à l'accueil">
+                    <span class="app-brand-mark" aria-hidden="true">JB</span>
+                    <span class="app-brand-copy">
+                        <strong>Jeremy Lab</strong>
+                        <small>Creative developer</small>
+                    </span>
+                </button>
+
+                <NavMenu Class="app-nav-inline" Compact="true" />
+
+                <div class="app-header-actions">
+                    <MudIconButton Class="app-header-button" Icon="@ThemeButtonIcon" OnClick="DarkModeToggle" aria-label="@ThemeButtonLabel" title="@ThemeButtonLabel" />
+                    <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@(_drawerOpen ? "true" : "false")" title="Ouvrir le menu" />
+                </div>
+            </div>
+        </MudAppBar>
+
+        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Temporary" ClipMode="DrawerClipMode.Always" Elevation="0">
+            <NavMenu />
+        </MudDrawer>
+    }
+
+    <MudMainContent Class="@MainContentClass" role="main">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui">
+    Une erreur est survenue.
+    <a href="" class="reload">Recharger</a>
+    <a class="dismiss" aria-label="Fermer">🗙</a>
+</div>
+
+@code {
+    private static readonly MudTheme Theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#d93a3f",
+            Secondary = "#0b6e99",
+            Black = "#121316",
+            White = "#ffffff",
+            AppbarText = "#121316",
+            AppbarBackground = "#f6f6f7",
+            DrawerBackground = "#ffffff",
+            Background = "#f6f6f7",
+            Surface = "#ffffff",
+            TextPrimary = "#121316",
+            TextSecondary = "#5c5f68",
+            GrayLight = "#a3a5ad",
+            GrayLighter = "#c7c9ce",
+            ActionDefault = "#121316",
+            ActionDisabled = "#8b8d96",
+            ActionDisabledBackground = "#e7e7ea",
+            Divider = "#00000014",
+            LinesDefault = "#00000016",
+            LinesInputs = "#00000026",
+            TableLines = "#00000014",
+            OverlayLight = "#ffffffaa",
+            Info = "#0b6e99",
+            Success = "#157f3c",
+            Warning = "#8a5a00",
+            Error = "#c22f35",
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#ff6363",
+            Secondary = "#59c2ff",
+            Black = "#07080a",
+            White = "#ffffff",
+            AppbarText = "#f4f5f7",
+            AppbarBackground = "#07080a",
+            DrawerBackground = "#0a0b0d",
+            Background = "#07080a",
+            Surface = "#101114",
+            TextPrimary = "#f4f5f7",
+            TextSecondary = "#a2a4ab",
+            GrayLight = "#8b8d96",
+            GrayLighter = "#b9bbc2",
+            ActionDefault = "#d6d7db",
+            ActionDisabled = "#6b6d75",
+            ActionDisabledBackground = "#1a1c20",
+            Divider = "#ffffff17",
+            LinesDefault = "#ffffff1a",
+            LinesInputs = "#ffffff2b",
+            TableLines = "#ffffff1a",
+            OverlayLight = "#ffffff14",
+            Info = "#59c2ff",
+            Success = "#6fd68a",
+            Warning = "#f5c451",
+            Error = "#ff6363",
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "12px",
+            AppbarHeight = "4.25rem",
+            DrawerWidthLeft = "17rem",
+        },
+    };
+
+    private const string ThemeStateKey = "jl-initial-theme";
+    private bool _drawerOpen;
+    private bool _isDarkMode = true;
+    private PersistingComponentStateSubscription _persistingSubscription;
+    private MudTheme _theme = Theme;
+
+    private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0] is "immersive" or "journey";
+
+    private string ShellClass => $"app-shell {(_isDarkMode ? "is-dark" : "is-light")}";
+
+    private string MainContentClass => IsImmersivePage
+        ? "page-content immersive-page"
+        : "page-content standard-page";
+
+    private string ThemeButtonIcon => _isDarkMode ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode;
+
+    private string ThemeButtonLabel => _isDarkMode ? "Activer le thème clair" : "Activer le thème sombre";
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only a string is serialized, which needs no trimmed members.")]
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (!PersistedState.TryTakeFromJson<string>(ThemeStateKey, out var theme))
+        {
+            theme = Services.GetService<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme>()?.GetTheme();
+            _persistingSubscription = PersistedState.RegisterOnPersisting(() =>
+            {
+                PersistedState.PersistAsJson(ThemeStateKey, theme);
+                return Task.CompletedTask;
+            }, InteractiveAuto);
+        }
+
+        _isDarkMode = theme != "light";
+        Navigation.LocationChanged += OnLayoutLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = await JS.InvokeAsync<string?>("jlTheme.get");
+            if (stored is "light" or "dark" && (stored == "light") == _isDarkMode)
+            {
+                _isDarkMode = stored != "light";
+                StateHasChanged();
+            }
+        }
+        catch (JSException)
+        {
+            // Storage unavailable (private mode, blocked cookies): keep the default theme.
+        }
+    }
+
+    private void OnLayoutLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _drawerOpen = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _persistingSubscription.Dispose();
+        Navigation.LocationChanged -= OnLayoutLocationChanged;
+    }
+
+    private void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    private void DarkModeToggle()
+    {
+        _isDarkMode = !_isDarkMode;
+        _ = PersistThemeAsync(_isDarkMode ? "dark" : "light");
+        StateHasChanged();
+    }
+
+    private async Task PersistThemeAsync(string value)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("jlTheme.set", value);
+        }
+        catch (JSException)
+        {
+            // Persistence is optional: the in-memory theme still switches.
+        }
+    }
+
+    private void NavigateToHome()
+    {
+        Navigation.NavigateTo("/");
+    }
+}

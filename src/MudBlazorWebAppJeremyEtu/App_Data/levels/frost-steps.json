@@ -1,0 +1,18 @@
+{
+  "metadata": { "id": "frost-steps", "name": "Frost Steps", "author": "JeremyEtu", "version": "1.0.0", "difficulty": 4, "length": 106, "theme": "Frost", "isPublished": true, "updatedAtUtc": "2026-06-15T12:02:00+00:00" },
+  "objects": [
+    { "id": "ground-01", "type": "Block", "x": 0, "y": -1, "width": 30, "height": 2, "rotation": 0, "color": "#0ea5e9", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "ground-02", "type": "Block", "x": 30, "y": -1, "width": 30, "height": 2, "rotation": 0, "color": "#0284c7", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "ground-03", "type": "Block", "x": 60, "y": -1, "width": 48, "height": 2, "rotation": 0, "color": "#0369a1", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "platform-01", "type": "Block", "x": 20, "y": 2.8, "width": 4.4, "height": 0.75, "rotation": 0, "color": "#7dd3fc", "solid": true, "payload": "", "zIndex": 1 },
+    { "id": "platform-02", "type": "Block", "x": 43, "y": 3.7, "width": 4.2, "height": 0.75, "rotation": 0, "color": "#93c5fd", "solid": true, "payload": "", "zIndex": 1 },
+    { "id": "platform-03", "type": "Block", "x": 72, "y": 3, "width": 5, "height": 0.75, "rotation": 0, "color": "#7dd3fc", "solid": true, "payload": "", "zIndex": 1 },
+    { "id": "spike-01", "type": "Spike", "x": 32, "y": 1, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#e11d48", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "spike-02", "type": "Spike", "x": 55, "y": 1, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#e11d48", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "ring-01", "type": "Ring", "x": 66, "y": 2.6, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#c4b5fd", "solid": false, "payload": "{\"boost\":16.5}", "zIndex": 3 },
+    { "id": "coin-01", "type": "Coin", "x": 21.6, "y": 4, "width": 0.9, "height": 0.9, "rotation": 0, "color": "#fde68a", "solid": false, "payload": "", "zIndex": 4 },
+    { "id": "coin-02", "type": "Coin", "x": 73.2, "y": 4.2, "width": 0.9, "height": 0.9, "rotation": 0, "color": "#fde68a", "solid": false, "payload": "", "zIndex": 4 },
+    { "id": "decor-01", "type": "Decoration", "x": 14, "y": 4.8, "width": 1.9, "height": 1.9, "rotation": 0, "color": "#bfdbfe", "solid": false, "payload": "ice", "zIndex": -1 },
+    { "id": "decor-02", "type": "Decoration", "x": 86, "y": 4.7, "width": 1.9, "height": 1.9, "rotation": 20, "color": "#67e8f9", "solid": false, "payload": "ice", "zIndex": -1 }
+  ]
+}

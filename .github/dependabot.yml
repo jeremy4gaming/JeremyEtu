@@ -1,0 +1,51 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      aspnet-core:
+        patterns:
+          - Microsoft.AspNetCore.*
+      identity-model:
+        patterns:
+          - Microsoft.IdentityModel.*
+      mudblazor:
+        patterns:
+          - MudBlazor*
+      xunit:
+        patterns:
+          - xunit*
+      entity-framework:
+        patterns:
+          - Microsoft.EntityFrameworkCore.*
+          - Microsoft.AspNetCore.Identity.EntityFrameworkCore
+          - Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore
+    ignore:
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: npm
+    directory: /src/MudBlazorWebAppJeremyEtu.Client
+    schedule:
+      interval: weekly
+    groups:
+      build-and-lint-tools:
+        patterns:
+          - oxlint
+          - vite
+          - typescript
+          - "@types/*"
+      browser-runtime:
+        patterns:
+          - three
+          - "@microsoft/signalr"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly

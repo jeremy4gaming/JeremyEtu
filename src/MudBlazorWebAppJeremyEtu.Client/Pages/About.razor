@@ -1,0 +1,73 @@
+@page "/a-propos"
+@using MudBlazor
+
+<PageTitle>À propos — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Jérémy Boulet, développeur .NET et web : interfaces, 3D temps réel et applications Blazor." />
+</HeadContent>
+
+<div class="about-page">
+    <div class="home-hero-glow page-glow" aria-hidden="true"></div>
+    <section class="about-hero" aria-labelledby="about-title">
+        <header class="page-header about-hero-copy">
+            <span class="page-kicker home-rise" style="--d: 0">À propos</span>
+            <h1 id="about-title" class="page-heading home-rise" style="--d: 1">Jérémy Boulet</h1>
+            <p class="page-intro home-rise" style="--d: 2">
+                Développeur .NET et web. Interfaces, 3D temps réel et applications Blazor.
+            </p>
+            <div class="about-actions home-rise" style="--d: 3">
+                <MudButton Class="rc-btn-primary" Href="projets" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">Projets</MudButton>
+                <MudButton Class="rc-btn-ghost" Href="https://github.com/jeremy4gaming" Target="_blank" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.NorthEast">GitHub</MudButton>
+            </div>
+        </header>
+
+        <aside class="rc-card about-id home-rise" style="--d: 2" aria-label="Fiche de présentation">
+            <div class="about-id-head">
+                <span class="about-avatar" aria-hidden="true">JB</span>
+                <div class="about-id-name">
+                    <strong>Jérémy Boulet</strong>
+                    <small>Développeur créatif</small>
+                </div>
+            </div>
+                        <dl class="about-id-facts">
+                <div>
+                    <dt>Stack</dt>
+                    <dd>.NET · Blazor · Three.js</dd>
+                </div>
+            </dl>
+            <a class="about-id-link" href="https://github.com/jeremy4gaming" target="_blank" rel="noreferrer">
+                <MudIcon Icon="@Icons.Material.Filled.Code" />
+                <span>github.com/jeremy4gaming</span>
+                <MudIcon Icon="@Icons.Material.Filled.NorthEast" />
+            </a>
+        </aside>
+    </section>
+
+    <section class="about-section" aria-labelledby="about-focus-title">
+        <header class="about-section-head" data-reveal>
+            <div>
+                <h2 id="about-focus-title" class="about-section-title">Compétences</h2>
+            </div>
+        </header>
+
+        <div class="about-grid">
+            <article class="rc-card about-card home-tilt-card" data-reveal data-tilt-card>
+                <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.Dashboard" /></span>
+                <h3>Interfaces produit</h3>
+                <p>Design system, thèmes clair et sombre, accessibilité.</p>
+            </article>
+            <article class="rc-card about-card home-tilt-card" data-reveal data-tilt-card>
+                <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.ViewInAr" /></span>
+                <h3>Expériences 3D</h3>
+                <p>Three.js, WebGPU, boucles de jeu.</p>
+            </article>
+            <article class="rc-card about-card home-tilt-card" data-reveal data-tilt-card>
+                <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.Layers" /></span>
+                <h3>Architecture web</h3>
+                <p>Blazor WebAssembly, .NET 10, SignalR.</p>
+            </article>
+        </div>
+    </section>
+
+    <SiteFooter />
+</div>
