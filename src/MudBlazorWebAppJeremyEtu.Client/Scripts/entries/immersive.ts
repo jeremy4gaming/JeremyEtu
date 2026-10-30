@@ -61,6 +61,11 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef) {
 
     restoreGameSettings();
     initializeScene(container);
+    // WebGPURenderer must be initialised (device request) before its first render.
+    await state.view.renderer?.init();
+    if (lifecycleVersion !== state.bridge.lifecycleVersion) {
+        return getSettingsSnapshot();
+    }
     registerEvents(container);
     await restoreSession();
     await refreshGameData();

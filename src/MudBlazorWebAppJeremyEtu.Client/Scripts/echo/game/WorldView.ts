@@ -1,3 +1,6 @@
+import { disposeLook } from './Look.ts';
+import { watchGpuLoss } from '../../shared/GpuLoss.ts';
+import { WebGPURenderer } from 'three/webgpu';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WORLD_PALETTES, backdrop, terrainPainting, portraitPainting, spriteCanvas, drawSile, foePainting, shotPainting, draftPainting, foregroundPainting, canvasTexture } from './Art.ts';
@@ -46,7 +49,7 @@ const modelsTask = createLoadTask(async report => {
     const push = () => report(keys.reduce((sum, key) => sum + MODEL_WEIGHTS[key] * done[key], 0) / totalWeight);
     await withTimeout(Promise.all(keys.map(async key => { try { MODELS[key] = await loadModel(`${key}.glb`, fraction => { done[key] = fraction; push(); }); } catch { /* painted fallback */ } })), 45000);
 });
-export function prepareModels(onProgress?: (fraction: number) => void) {
+function prepareModels(onProgress?: (fraction: number) => void) {
     const off = onProgress ? modelsTask.subscribe(onProgress) : null;
     return modelsTask.start().finally(() => off?.());
 }
@@ -74,11 +77,11 @@ function themeTask(theme: string) {
     if (!task) { task = createThemeTask(theme); THEME_TASKS.set(theme, task); }
     return task;
 }
-export function prepareTheme(theme: string, onProgress?: (fraction: number) => void) {
+function prepareTheme(theme: string, onProgress?: (fraction: number) => void) {
     const task = themeTask(theme); const off = onProgress ? task.subscribe(onProgress) : null;
     return task.start().catch(() => { const empty: ThemePictures = { backdrop: null, terrain: null }; THEME_READY.set(theme, empty); return empty; }).finally(() => off?.());
 }
-export const themeReady = (theme: string) => THEME_READY.has(theme);
+const themeReady = (theme: string) => THEME_READY.has(theme);
 const frame = () => new Promise<void>(resolve => { requestAnimationFrame(() => resolve()); setTimeout(resolve, 60); });
 import { configureRenderer, createLightRig, createPostFx, createQualityGovernor } from './PostFx.ts';
 import { platformTop } from './Levels.ts';
@@ -455,8 +458,11 @@ function createWorld(level: Level, reuse: { backdrop2d: Backdrop2DView | null, h
 }
 
 export async function createWorldView(host: HTMLElement) {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    configureRenderer(renderer); renderer.info.autoReset = false;
+    // Anti-aliasing is the scene pass's MSAA (PostFx), not the canvas'.
+    const renderer = new WebGPURenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+    configureRenderer(renderer); renderer.info.autoReset = false; watchGpuLoss(renderer);
+    // The device is requested once; nothing can be drawn or compiled before it resolves.
+    await renderer.init();
     renderer.domElement.setAttribute('aria-hidden', 'true'); host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-16, 16, 9, -9, 0.1, 95);
@@ -682,6 +688,6 @@ export async function createWorldView(host: HTMLElement) {
         // QA only: lets a browser check inspect what is in the scene.
         get scene() { return scene; },
         snapshot: () => ({ width, height, viewW, viewH, cameraX, cameraY, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
-        dispose() { if (disposed) return; disposed = true; observer.disconnect(); world?.dispose(); scene.remove(wispRoot); scene.clear(); renderer.renderLists.dispose(); renderer.dispose(); fx.dispose(); post.dispose(); rig.dispose(); renderer.domElement.remove(); renderer.forceContextLoss(); }
+        dispose() { if (disposed) return; disposed = true; observer.disconnect(); world?.dispose(); scene.remove(wispRoot); scene.clear(); disposeLook(); renderer.dispose(); fx.dispose(); post.dispose(); rig.dispose(); renderer.domElement.remove(); }
     };
 }

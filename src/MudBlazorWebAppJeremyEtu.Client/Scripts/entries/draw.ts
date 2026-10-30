@@ -1,4 +1,6 @@
-﻿import * as THREE from 'three';
+﻿import { watchGpuLoss } from '../shared/GpuLoss.ts';
+import * as THREE from 'three';
+import { WebGPURenderer } from 'three/webgpu';
 
 // Variables globales pour Three.js et l'état de l'application
 export interface Segment {
@@ -14,7 +16,7 @@ export type Disposable = THREE.Object3D & { geometry?: THREE.BufferGeometry, mat
 
 let scene: THREE.Scene | null = null;
 let camera: THREE.OrthographicCamera | null = null;
-let renderer: THREE.WebGLRenderer | null = null;
+let renderer: WebGPURenderer | null = null;
 let raycaster: THREE.Raycaster | null = null;
 let mouse: THREE.Vector2 | null = null;
 let points: THREE.Vector2[] = [];          // Tableau des points créés
@@ -37,6 +39,10 @@ const MAX_ZOOM = 10;
 
 // Variables pour le déplacement des points (drag & drop)
 let isDragging = false;
+// Déplacement de la vue : appui prolongé sur le fond (hors d'un point) puis glisser.
+let isPanning = false;
+let panLastX = 0;
+let panLastY = 0;
 let draggedPointIndex = -1;
 let pointMeshes: THREE.Object3D[] = []; // Stockage des références des objets 3D des points
 
@@ -69,6 +75,7 @@ export async function initDrawing(canvasElement: HTMLCanvasElement) {
     angleLabels = [];
     pointMeshes = [];
     isDragging = false;
+    isPanning = false;
     draggedPointIndex = -1;
     zoomLevel = 0.5;
     initializePerformanceCache();
@@ -76,7 +83,7 @@ export async function initDrawing(canvasElement: HTMLCanvasElement) {
     if (currentInitializationId !== initializationId || canvas !== canvasElement || !canvasElement.isConnected) {
         throw new Error("Initialisation du dessin annulee pendant la navigation.");
     }
-    startDrawing(canvasElement);
+    await startDrawing(canvasElement, currentInitializationId);
 }
 
 function waitForLayout(): Promise<void> {
@@ -122,7 +129,7 @@ function initializePerformanceCache() {
 /**
  * Configuration et démarrage de Three.js optimisé
  */
-function startDrawing(canvas: HTMLCanvasElement) {
+async function startDrawing(canvas: HTMLCanvasElement, currentInitializationId: number) {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
         throw new Error("La zone de dessin n'a pas de dimensions valides.");
@@ -150,14 +157,17 @@ function startDrawing(canvas: HTMLCanvasElement) {
     zoomLevel = initialZoom;
     
     // Configuration du renderer avec optimisations de performance
-    renderer = new THREE.WebGLRenderer({ 
+    renderer = new WebGPURenderer({ 
         canvas: canvas, 
         antialias: true,
-        powerPreference: "high-performance", // Utilise le GPU dédié si disponible
-        preserveDrawingBuffer: false // Optimisation mémoire
+        powerPreference: "high-performance" // Utilise le GPU dédié si disponible
     });
+    watchGpuLoss(renderer);
     renderer.setPixelRatio(lastCanvasSize.pixelRatio ?? 1);
     renderer.setSize(lastCanvasSize.width, lastCanvasSize.height, false);
+    // WebGPURenderer must be initialised (device request) before its first render.
+    await renderer.init();
+    if (currentInitializationId !== initializationId) return;
     
     // Outils pour la détection de clics optimisés
     raycaster = new THREE.Raycaster();
@@ -171,6 +181,8 @@ function startDrawing(canvas: HTMLCanvasElement) {
     canvas.addEventListener('mouseup', onMouseUp, { passive: true });
     resizeHandler = throttle(onWindowResize, 100);
     window.addEventListener('resize', resizeHandler, { passive: true });
+    window.addEventListener('mousemove', onWindowMouseMove, { passive: true });
+    window.addEventListener('mouseup', endPan, { passive: true });
     resizeObserver = new ResizeObserver(() => onWindowResize());
     resizeObserver.observe(canvas.parentElement || canvas);
     canvas.addEventListener('wheel', onMouseWheel, { passive: false });
@@ -270,7 +282,42 @@ function onMouseDown(event: MouseEvent) {
         
         // Sauvegarde optimisée des mesures originales
         storeOriginalMeasurements(draggedPointIndex);
+    } else if (event.button === 0) {
+        // Clic sur le fond : la vue suit la souris tant que le bouton reste enfoncé.
+        isPanning = true;
+        panLastX = event.clientX;
+        panLastY = event.clientY;
+        canvas.style.cursor = 'grabbing';
     }
+}
+
+/**
+ * Déplacement de la caméra (unités monde) pour un glissement de la souris en pixels :
+ * le dessin suit le curseur, donc la caméra va dans le sens opposé.
+ */
+export function panDelta(dxPixels: number, dyPixels: number, viewWidth: number, viewHeight: number, canvasWidth: number, canvasHeight: number) {
+    if (!(canvasWidth > 0) || !(canvasHeight > 0)) return { x: 0, y: 0 };
+    return { x: -dxPixels * (viewWidth / canvasWidth), y: dyPixels * (viewHeight / canvasHeight) };
+}
+
+function onWindowMouseMove(event: MouseEvent) {
+    if (!isPanning || !camera || !canvas) return;
+    if ((event.buttons & 1) === 0) {
+        endPan();
+        return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const move = panDelta(event.clientX - panLastX, event.clientY - panLastY, camera.right - camera.left, camera.top - camera.bottom, rect.width, rect.height);
+    camera.position.x += move.x;
+    camera.position.y += move.y;
+    panLastX = event.clientX;
+    panLastY = event.clientY;
+}
+
+function endPan() {
+    if (!isPanning) return;
+    isPanning = false;
+    if (canvas) canvas.style.cursor = 'default';
 }
 
 /**
@@ -832,6 +879,8 @@ export function disposeDrawing() {
     resizeObserver = null;
     if (resizeHandler) {
         window.removeEventListener('resize', resizeHandler);
+        window.removeEventListener('mousemove', onWindowMouseMove);
+        window.removeEventListener('mouseup', endPan);
         resizeHandler = null;
     }
     if (canvas) {
@@ -926,6 +975,8 @@ export function zoomOut() {
 
 export function resetZoom() {
     zoomLevel = 0.5;
+    // Recentre aussi la vue déplacée à la souris.
+    camera?.position.set(0, 0, camera.position.z);
     updateCameraZoom();
 }
 

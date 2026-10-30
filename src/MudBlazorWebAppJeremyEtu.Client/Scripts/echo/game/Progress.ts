@@ -4,7 +4,7 @@
 // the gallery stays open, stars only reward replays.
 //
 // One star per finished level, one for all its memories, one for no checkpoint return.
-export const PROGRESS_KEY = 'journey-next:progress:v1';
+const PROGRESS_KEY = 'journey-next:progress:v1';
 
 export interface BestResult { score: number, time: number, memories: number, deaths: number, wins: number, letters: string }
 export interface ProgressEntry { best: BestResult, stars: number }

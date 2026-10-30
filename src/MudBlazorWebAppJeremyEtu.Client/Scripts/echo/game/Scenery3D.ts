@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
+import { attribute, diffuseColor, float, materialColor, materialEmissive, positionGeometry, positionLocal, sin, uniform, vec3, vec4 } from 'three/tsl';
 import { WORLD_PALETTES } from './Art.ts';
 import type { WorldPalette } from './Art.ts';
 
@@ -61,8 +64,8 @@ export function noise2(x: number, y: number, seed = 0): number {
     const ix = Math.floor(x); const iy = Math.floor(y); const fx = x - ix; const fy = y - iy; const u = fx * fx * (3 - 2 * fx); const v = fy * fy * (3 - 2 * fy);
     return mix(mix(lattice(ix, iy, seed), lattice(ix + 1, iy, seed), u), mix(lattice(ix, iy + 1, seed), lattice(ix + 1, iy + 1, seed), u), v);
 }
-export const noise1 = (x: number, seed = 0): number => noise2(x, 7.31, seed);
-export function fbm2(x: number, y: number, seed = 0, octaves = 3): number {
+const noise1 = (x: number, seed = 0): number => noise2(x, 7.31, seed);
+function fbm2(x: number, y: number, seed = 0, octaves = 3): number {
     let sum = 0; let amp = 0.5; let norm = 0;
     for (let i = 0; i < octaves; i++) { sum += amp * noise2(x, y, seed + i * 17); norm += amp; x *= 2.03; y *= 2.03; amp *= 0.5; }
     return sum / norm;
@@ -306,48 +309,40 @@ function shimmerTexture() {
 // ---------------------------------------------------------------------------------------------
 // Materials: a few shared programs with wind sway / bobbing / twinkle and per-vertex glow driven by the aFx attribute.
 // ---------------------------------------------------------------------------------------------
-function patchLit(material: THREE.Material, uniforms: SceneryUniforms, { sway = 0, bob = 0, glow = 1.15 }: { sway?: number, bob?: number, glow?: number } = {}): void {
-    const u = { sway: { value: sway }, bob: { value: bob }, glow: { value: glow } }; material.userData.fx = u;
-    material.onBeforeCompile = shader => {
-        shader.uniforms.uTime = uniforms.time; shader.uniforms.uSway = u.sway; shader.uniforms.uBob = u.bob; shader.uniforms.uGlow = u.glow;
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nattribute vec3 aFx;\nuniform float uTime;\nuniform float uSway;\nuniform float uBob;\nvarying float vGlow;')
-            .replace('#include <begin_vertex>', `#include <begin_vertex>
-float ph = aFx.z * 6.2831853;
-transformed.x += aFx.x * uSway * (sin(uTime * 1.25 + ph + transformed.y * 0.22) + 0.45 * sin(uTime * 2.9 + ph * 1.7));
-transformed.y += aFx.x * uBob * sin(uTime * 0.55 + ph);
-vGlow = aFx.y;`);
-        shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uGlow;\nvarying float vGlow;')
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * uGlow;');
-    };
-    material.customProgramCacheKey = () => 'scn3d-lit';
+// Wind sway / bob run on the vertex stage from the per-vertex aFx attribute (x: weight, y: glow, z: phase), pre-instancing
+// (these meshes are merged, not instanced). The time uniform is shared by every material of a scenery.
+function patchLit(material: MeshStandardNodeMaterial, uniforms: SceneryUniforms, { sway = 0, bob = 0, glow = 1.15 }: { sway?: number, bob?: number, glow?: number } = {}): void {
+    material.userData.fx = { sway: { value: sway }, bob: { value: bob }, glow: { value: glow } };
+    const aFx = attribute('aFx', 'vec3'); const time = uniforms.time as unknown as Node<'float'>;
+    const phase = aFx.z.mul(6.2831853);
+    const p = positionLocal;
+    const dx = sway ? aFx.x.mul(sway).mul(sin(time.mul(1.25).add(phase).add(p.y.mul(0.22))).add(sin(time.mul(2.9).add(phase.mul(1.7))).mul(0.45))) : float(0);
+    const dy = bob ? aFx.x.mul(bob).mul(sin(time.mul(0.55).add(phase))) : float(0);
+    material.positionNode = p.add(vec3(dx, dy, 0));
+    material.emissiveNode = materialEmissive.add(diffuseColor.rgb.mul(aFx.y.mul(glow)));
 }
-function patchFlat(material: THREE.Material, uniforms: SceneryUniforms, { sway = 0, bob = 0, twinkle = 0 }: { sway?: number, bob?: number, twinkle?: number } = {}): void {
-    const u = { sway: { value: sway }, bob: { value: bob }, twinkle: { value: twinkle } }; material.userData.fx = u;
-    material.onBeforeCompile = shader => {
-        shader.uniforms.uTime = uniforms.time; shader.uniforms.uSway = u.sway; shader.uniforms.uBob = u.bob; shader.uniforms.uTwinkle = u.twinkle;
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nattribute vec3 aFx;\nuniform float uTime;\nuniform float uSway;\nuniform float uBob;\nuniform float uTwinkle;')
-            .replace('#include <color_vertex>', `#include <color_vertex>
-vColor.rgb *= 1.0 - uTwinkle * (0.5 + 0.5 * sin(uTime * (1.4 + aFx.x * 3.0) + aFx.z * 40.0));`)
-            .replace('#include <begin_vertex>', `#include <begin_vertex>
-float ph = aFx.z * 6.2831853;
-transformed.x += aFx.x * uSway * sin(uTime * 0.7 + ph + position.x * 0.12);
-transformed.y += aFx.x * uBob * sin(uTime * 0.55 + ph);`);
-    };
-    material.customProgramCacheKey = () => 'scn3d-flat';
+function patchFlat(material: MeshBasicNodeMaterial, uniforms: SceneryUniforms, { sway = 0, bob = 0, twinkle = 0 }: { sway?: number, bob?: number, twinkle?: number } = {}): void {
+    material.userData.fx = { sway: { value: sway }, bob: { value: bob }, twinkle: { value: twinkle } };
+    const aFx = attribute('aFx', 'vec3'); const time = uniforms.time as unknown as Node<'float'>;
+    const phase = aFx.z.mul(6.2831853);
+    const dx = sway ? aFx.x.mul(sway).mul(sin(time.mul(0.7).add(phase).add(positionGeometry.x.mul(0.12)))) : float(0);
+    const dy = bob ? aFx.x.mul(bob).mul(sin(time.mul(0.55).add(phase))) : float(0);
+    if (sway || bob) material.positionNode = positionLocal.add(vec3(dx, dy, 0));
+    if (twinkle) {
+        const shade = float(1).sub(float(twinkle).mul(sin(time.mul(aFx.x.mul(3).add(1.4)).add(aFx.z.mul(40))).mul(0.5).add(0.5)));
+        material.colorNode = materialColor.mul(vec4(shade, shade, shade, 1));
+    }
 }
 
 function createMaterials(theme: string, uniforms: SceneryUniforms) {
     const paint = paintTexture(theme); const ground = theme === 'galerie' ? paintTexture(theme, true) : paint; const atlas = leafAtlas(); const dot = dotTexture(); const shimmer = shimmerTexture();
-    const lit = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, ...extra });
+    const lit = (extra: THREE.MeshStandardMaterialParameters) => new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, ...extra });
     const terrain = lit({ map: ground }); patchLit(terrain, uniforms, { sway: 0.05 });
     const solid = lit({ map: paint, fog: false }); patchLit(solid, uniforms, { sway: 0.2 });
     const leaf = lit({ map: atlas, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true, roughness: 0.78, fog: false }); patchLit(leaf, uniforms, { sway: 0.26 });
     const floating = lit({ map: paint, fog: false }); patchLit(floating, uniforms, { bob: 0.32 });
     const glass = lit({ roughness: 0.3, metalness: 0.1, fog: false }); patchLit(glass, uniforms, { sway: 0, bob: 0.22, glow: 1.5 });
-    const unlit = (extra: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, ...extra });
+    const unlit = (extra: THREE.MeshBasicMaterialParameters) => new MeshBasicNodeMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, ...extra });
     const flat = unlit({}); patchFlat(flat, uniforms);
     const haze = unlit({ transparent: true, depthWrite: false }); patchFlat(haze, uniforms);
     const glow = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); patchFlat(glow, uniforms);
@@ -1141,7 +1136,7 @@ const _mat = new THREE.Matrix4(); const _pos = new THREE.Vector3(); const _quat 
 
 export function createScenery(level: { theme?: string } | null | undefined, { theme, palette, reduced = false }: { theme?: string, palette?: WorldPalette, reduced?: boolean } = {}) {
     const themeId = theme ?? level?.theme ?? 'jardins'; const resolved = THEME_BUILDERS[themeId] ? themeId : 'jardins'; const pal = palette ?? WORLD_PALETTES[resolved] ?? WORLD_PALETTES.jardins;
-    const uniforms = { time: { value: 0 } }; const mats = createMaterials(resolved, uniforms); const kit = new Kit(resolved, pal, mats);
+    const uniforms = { time: uniform(0) }; const mats = createMaterials(resolved, uniforms); const kit = new Kit(resolved, pal, mats);
     THEME_BUILDERS[resolved](kit);
     const root = new THREE.Group(); root.name = 'scenery3d';
     for (const layer of kit.layers) root.add(layer.object);

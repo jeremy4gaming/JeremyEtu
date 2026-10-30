@@ -111,7 +111,7 @@ dans la console du navigateur.
 ## Données runtime
 
 - Les comptes, profils et scores sont dans la base SQLite `game.db`, dans `GameStorage:DataPath`.
-- Les niveaux de `App_Data/levels` et `App_Data/journey-levels` sont versionnés et publiés (`GameStorage:ContentPath`).
+- Les niveaux sont dans la base SQLite. Les fichiers `App_Data/levels` et `App_Data/journey-levels` (publiés, `GameStorage:ContentPath`) ne servent qu'à l'import initial : un niveau déjà en base n'est jamais réimporté.
 - La base `App_Data/*.db*` et les anciens dossiers `App_Data/auth`, `profiles`, `scores` sont exclus de Git **et de la publication**.
 - Après un changement de modèle EF Core : `dotnet tool restore` puis
   `dotnet ef migrations add <Nom> --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --output-dir Infrastructure/Persistence/Migrations`.

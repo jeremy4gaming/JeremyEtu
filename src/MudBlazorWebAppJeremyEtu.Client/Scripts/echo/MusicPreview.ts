@@ -123,7 +123,7 @@ const EFFECT_ALIASES: Record<string, string> = {
     wallRun: 'wallRun', pickup: 'pickup', memory: 'memory', spring: 'spring', hurt: 'hurt', guard: 'guard', stagger: 'guard', bossSlam: 'bossSlam', crumble: 'crumble'
 };
 const camel = (text: unknown) => String(text).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-export const effectName = (kind: string) => EFFECT_ALIASES[camel(kind)] ?? 'jump';
+const effectName = (kind: string) => EFFECT_ALIASES[camel(kind)] ?? 'jump';
 
 // Stingers: short figures on the current chord. Each entry is [instrument, pitch, delay in
 // seconds, velocity, duration]; pitches are `r` root, `t` third, `f` fifth plus an octave offset.
@@ -548,18 +548,3 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
     };
 }
 
-// Renders a stretch of a composition into any (Offline)AudioContext, with every layer at a
-// fixed intensity. Used to measure loudness and balance without listening; the engine's own
-// scheduler is not involved, so there is no voice cap here.
-export function scheduleScoreOffline(context: BaseAudioContext, { track, mood = 'level', intensity = 0.5, fromStep = 0, steps, volumes = { master: 100, music: 100, effects: 100, ambient: 100 } }: { track: PreviewTrack, mood?: string, intensity?: number, fromStep?: number, steps: number, volumes?: Record<BusName, number> }) {
-    const score = scoreOf(track, mood);
-    const graph = createGraph(context, score.bpm);
-    for (const name of BUS_NAMES) graph[name].gain.value = volumes[name] / 100;
-    const weights = layerWeights(intensity);
-    const levels = [1, weights[1], weights[2], weights[3]];
-    for (let step = fromStep; step < fromStep + steps; step++) {
-        scheduleStep(graph.kit, score, step, (step - fromStep) * score.stepSeconds, levels, { resume: step === fromStep, sink: () => {}, now: -1 });
-    }
-    graph.kit.ambientBed(score.ambient, { when: 0, level: (score.ambientLevel ?? 1) * (volumes.ambient > 0 ? 1 : 0) });
-    return { graph, score, seconds: steps * score.stepSeconds };
-}

@@ -11,45 +11,42 @@
 // their speed; fades, grow and twinkle come from `particleLook`. The buffers are filled in place, so a frame
 // allocates nothing; instances outside the (orthographic) view are skipped.
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
+import { cos, instancedBufferAttribute, positionGeometry, pow, sin, texture as tslTexture, vec2, vec3, vec4 } from 'three/tsl';
 import { particleLook } from './Particles.ts';
 import type { Particle } from './Particles.ts';
 import { createAtlas } from './FxArt.ts';
 import type { AtlasRect } from './FxArt.ts';
 
-export const FX_Z = 5.2;
+const FX_Z = 5.2;
 const MIN_ALPHA = 0.004;
 
-export type FxLayer = { mesh: THREE.Mesh, geometry: THREE.InstancedBufferGeometry, material: THREE.ShaderMaterial,
+export type FxLayer = { mesh: THREE.Mesh, geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial,
     pos: THREE.InstancedBufferAttribute, uv: THREE.InstancedBufferAttribute, col: THREE.InstancedBufferAttribute,
     rot: THREE.InstancedBufferAttribute, count: number };
 export type FxParticleSource = { items: readonly Particle[] };
 export type FxAtlas = { texture: THREE.Texture, rects: Record<string, AtlasRect>, dispose?: () => void };
 
-const VERTEX = /* glsl */ `
-attribute vec4 iPos;
-attribute vec4 iUv;
-attribute vec4 iCol;
-attribute float iRot;
-varying vec2 vUv;
-varying vec4 vCol;
-void main() {
-    float c = cos(iRot); float s = sin(iRot);
-    vec2 q = position.xy * iPos.zw;
-    vec2 p = iPos.xy + vec2(c * q.x - s * q.y, s * q.x + c * q.y);
-    vUv = iUv.xy + (position.xy + 0.5) * iUv.zw;
-    // colours are authored in sRGB; the working space is linear
-    vCol = vec4(pow(iCol.rgb, vec3(2.2)), iCol.a);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
-}`;
-const FRAGMENT = /* glsl */ `
-uniform sampler2D uMap;
-varying vec2 vUv;
-varying vec4 vCol;
-void main() {
-    vec4 texel = texture2D(uMap, vUv);
-    gl_FragColor = vec4(texel.rgb * vCol.rgb * vCol.a, texel.a * vCol.a);
-    #include <colorspace_fragment>
-}`;
+// Instanced quads: per-instance position/size (iPos), atlas rect (iUv), colour + alpha (iCol, authored in sRGB) and rotation (iRot).
+// The atlas is uploaded premultiplied, so the shader emits premultiplied colour and both blends use explicit factors.
+function createLayerMaterial(texture: THREE.Texture, additive: boolean, pos: THREE.InstancedBufferAttribute, uv: THREE.InstancedBufferAttribute,
+    col: THREE.InstancedBufferAttribute, rot: THREE.InstancedBufferAttribute) {
+    const iPos = instancedBufferAttribute(pos) as unknown as Node<'vec4'>; const iUv = instancedBufferAttribute(uv) as unknown as Node<'vec4'>;
+    const iCol = instancedBufferAttribute(col) as unknown as Node<'vec4'>; const iRot = instancedBufferAttribute(rot) as unknown as Node<'float'>;
+    const c = cos(iRot); const s = sin(iRot);
+    const q = positionGeometry.xy.mul(iPos.zw);
+    const material = new MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+    material.positionNode = vec3(iPos.xy.add(vec2(c.mul(q.x).sub(s.mul(q.y)), s.mul(q.x).add(c.mul(q.y)))), 0);
+    const texel = tslTexture(texture, iUv.xy.add(positionGeometry.xy.add(0.5).mul(iUv.zw)));
+    const color = vec4(pow(iCol.rgb, vec3(2.2)), iCol.a);
+    material.fragmentNode = vec4(texel.rgb.mul(color.rgb).mul(color.a), texel.a.mul(color.a));
+    material.blending = THREE.CustomBlending;
+    material.blendEquation = THREE.AddEquation;
+    material.blendSrc = THREE.OneFactor;
+    material.blendDst = additive ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
+    return material;
+}
 
 function createLayer(capacity: number, texture: THREE.Texture, additive: boolean, order: number): FxLayer {
     const geometry = new THREE.InstancedBufferGeometry();
@@ -59,12 +56,7 @@ function createLayer(capacity: number, texture: THREE.Texture, additive: boolean
     const pos = instanced(4); const uv = instanced(4); const col = instanced(4); const rot = instanced(1);
     geometry.setAttribute('iPos', pos); geometry.setAttribute('iUv', uv); geometry.setAttribute('iCol', col); geometry.setAttribute('iRot', rot);
     geometry.instanceCount = 0;
-    // Premultiplied alpha: the atlas is uploaded premultiplied, so edges stay clean for both blend modes.
-    const material = new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: texture } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
-        transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, toneMapped: false,
-        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
-    });
+    const material = createLayerMaterial(texture, additive, pos, uv, col, rot);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; mesh.name = additive ? 'fx-additive' : 'fx-normal';
     return { mesh, geometry, material, pos, uv, col, rot, count: 0 };

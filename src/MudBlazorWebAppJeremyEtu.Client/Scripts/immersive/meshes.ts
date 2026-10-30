@@ -94,7 +94,7 @@ export function createSceneryElement(profile: SceneryProfile, x: number, index: 
     return group;
 }
 
-export function addBigCoinGlow(mesh: THREE.Object3D, object: { width: number }, color: THREE.ColorRepresentation) {
+function addBigCoinGlow(mesh: THREE.Object3D, object: { width: number }, color: THREE.ColorRepresentation) {
     const ring = new THREE.Mesh(
         new THREE.TorusGeometry(object.width * 0.58, 0.045, 10, 40),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 })
@@ -103,7 +103,7 @@ export function addBigCoinGlow(mesh: THREE.Object3D, object: { width: number }, 
     mesh.add(ring);
 }
 
-export function addBlockDepth(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.Color, profile: { accent: string }) {
+function addBlockDepth(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.Color, profile: { accent: string }) {
     const top = new THREE.Mesh(
         new THREE.BoxGeometry(Math.max(0.08, object.width - 0.08), 0.1, 1.24),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(profile.accent).lerp(color, 0.35), transparent: true, opacity: 0.42 })
@@ -119,7 +119,7 @@ export function addBlockDepth(mesh: THREE.Object3D, object: { width: number, hei
     mesh.add(side, top);
 }
 
-export function createSpikeGeometry(width: number, height: number) {
+function createSpikeGeometry(width: number, height: number) {
     const halfWidth = width / 2;
     const halfHeight = height / 2;
     const halfDepth = 0.58;
@@ -149,7 +149,7 @@ export function createSpikeGeometry(width: number, height: number) {
     return geometry;
 }
 
-export function addSpikeFace(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.Color) {
+function addSpikeFace(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.Color) {
     const face = new THREE.Mesh(
         createSpikeGeometry(object.width * 0.68, object.height * 0.68),
         new THREE.MeshBasicMaterial({ color: color.clone().lerp(new THREE.Color(0xffffff), 0.38), transparent: true, opacity: 0.34 })
@@ -164,7 +164,7 @@ export function addSpikeFace(mesh: THREE.Object3D, object: { width: number, heig
     mesh.add(edge);
 }
 
-export function addObjectAccent(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.ColorRepresentation, profile: { accent: string }) {
+function addObjectAccent(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.ColorRepresentation, profile: { accent: string }) {
     if (object.height > 1.1) {
         const edge = new THREE.Mesh(
             new THREE.BoxGeometry(Math.max(0.08, object.width - 0.18), 0.08, 1.26),
@@ -182,7 +182,7 @@ export function addObjectAccent(mesh: THREE.Object3D, object: { width: number, h
     mesh.add(inset);
 }
 
-export function addHazardGlow(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.ColorRepresentation) {
+function addHazardGlow(mesh: THREE.Object3D, object: { width: number, height: number }, color: THREE.ColorRepresentation) {
     const glow = new THREE.Mesh(
         new THREE.CircleGeometry(Math.max(object.width, object.height) * 0.52, 24),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false })
@@ -191,7 +191,7 @@ export function addHazardGlow(mesh: THREE.Object3D, object: { width: number, hei
     mesh.add(glow);
 }
 
-export function buildDecorationMesh(object: MeshObjectData, color: THREE.ColorRepresentation, profile: { kind: string }) {
+function buildDecorationMesh(object: MeshObjectData, color: THREE.ColorRepresentation, profile: { kind: string }) {
     let geometry;
     if (profile.kind === 'garden') {
         geometry = object.payload?.includes('flower') ? new THREE.IcosahedronGeometry(object.width * 0.45, 1) : new THREE.TetrahedronGeometry(object.width * 0.5, 0);
@@ -269,7 +269,7 @@ export function updateRemoteAppearance(remote: RemotePlayer, colorValue: THREE.C
     remote.group.add(remote.label);
 }
 
-export function createPlayerLabel(name: unknown, color: THREE.Color) {
+function createPlayerLabel(name: unknown, color: THREE.Color) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 72;

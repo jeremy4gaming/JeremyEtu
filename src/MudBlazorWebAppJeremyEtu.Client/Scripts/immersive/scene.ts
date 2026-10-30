@@ -1,12 +1,14 @@
 // Scène Three.js d'Immersive : caméra orthographique, rendu, lumières, fond étoilé et joueur.
 // Ce module crée et met à jour les objets visuels ; le jeu décide quand les appeler.
 
+import { watchGpuLoss } from '../shared/GpuLoss.ts';
+import { WebGPURenderer } from 'three/webgpu';
 import * as THREE from 'three';
 import { WORLD } from './config.ts';
 import type { Quality } from './storage.ts';
 
 export interface ViewportProfile { playerLead: number, lookAhead: number, verticalBias: number, verticalFrustumScale: number, horizontalFrustumScale: number }
-export interface SceneView { scene: THREE.Scene, timer: THREE.Timer, camera: THREE.OrthographicCamera, renderer: THREE.WebGLRenderer }
+export interface SceneView { scene: THREE.Scene, timer: THREE.Timer, camera: THREE.OrthographicCamera, renderer: WebGPURenderer }
 export interface PlayerRig { group: THREE.Group, body: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>, core: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> }
 export type StarField = THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>
 
@@ -61,7 +63,7 @@ function frustum(width: number, height: number, viewport: ViewportProfile) {
     };
 }
 
-export function applyRendererQuality(renderer: THREE.WebGLRenderer, quality: Quality) {
+export function applyRendererQuality(renderer: WebGPURenderer, quality: Quality) {
     const ratioCap = quality === 'high' ? 2 : quality === 'performance' ? 1 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
     renderer.shadowMap.enabled = quality !== 'performance';
@@ -78,7 +80,8 @@ export function createScene(container: HTMLElement, quality: Quality): SceneView
     camera.position.set(6, WORLD.cameraHeight, WORLD.cameraDistance);
     camera.lookAt(6, 1, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'performance', alpha: true, powerPreference: 'high-performance' });
+    const renderer = new WebGPURenderer({ antialias: quality !== 'performance', alpha: true, powerPreference: 'high-performance' });
+    watchGpuLoss(renderer);
     applyRendererQuality(renderer, quality);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;

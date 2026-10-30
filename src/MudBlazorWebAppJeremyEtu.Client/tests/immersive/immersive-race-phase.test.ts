@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { acceptsInput, getRacePhase, hasStarted, isAlive, isFinished, isRaceRunning } from '../../Scripts/immersive/race-phase.ts';
+import { acceptsInput, hasStarted, isAlive, isFinished, isRaceRunning } from '../../Scripts/immersive/race-phase.ts';
 import { completeRace, resumeRace, startRace, togglePauseRace } from '../../Scripts/immersive/race-transitions.ts';
 
 const inPhase = (phase: string) => ({ phase });
 
 test('a started, unpaused race is running and accepts input', () => {
-    assert.equal(getRacePhase(inPhase('running')), 'running');
+    assert.equal(inPhase('running').phase, 'running');
     assert.equal(isRaceRunning(inPhase('running')), true);
     assert.equal(acceptsInput(inPhase('running')), true);
 });
@@ -18,7 +18,7 @@ test('pausing a started race leaves it paused, not running', () => {
 });
 
 test('a race that was never started is in the lobby and accepts the first tap', () => {
-    assert.equal(getRacePhase(inPhase('lobby')), 'lobby');
+    assert.equal(inPhase('lobby').phase, 'lobby');
     assert.equal(acceptsInput(inPhase('lobby')), true);
     assert.equal(hasStarted(inPhase('lobby')), false);
 });
@@ -38,16 +38,16 @@ test('a finished race is finished, still alive and no longer accepts input', () 
 test('pausing from the lobby is ignored: the first tap still starts the race', () => {
     const race = { phase: 'lobby' };
     togglePauseRace(race);
-    assert.equal(getRacePhase(race), 'lobby');
+    assert.equal(race.phase, 'lobby');
     startRace(race);
-    assert.equal(getRacePhase(race), 'running');
+    assert.equal(race.phase, 'running');
 });
 
 test('transitions write one phase and ignore moves that are not allowed', () => {
     const race = { phase: 'running' };
     resumeRace(race);
-    assert.equal(getRacePhase(race), 'running');
+    assert.equal(race.phase, 'running');
     completeRace(race);
     togglePauseRace(race);
-    assert.equal(getRacePhase(race), 'finished');
+    assert.equal(race.phase, 'finished');
 });

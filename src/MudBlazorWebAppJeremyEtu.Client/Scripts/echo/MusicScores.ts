@@ -48,7 +48,7 @@ export type ScoreEvent = ScoreEventFields & { part: string, layer: number, vel: 
 
 const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-export function noteNumber(name: string): number | null {
+function noteNumber(name: string): number | null {
     const match = /^([A-G])([#b]?)(-?\d)$/.exec(name);
     if (!match) return null;
     return (Number(match[3]) + 1) * 12 + PC[match[1]] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0);
@@ -60,7 +60,7 @@ const QUALITY: Record<string, number[]> = {
     sus4: [0, 5, 7, 10], sus2: [0, 2, 7, 12], add9: [0, 4, 7, 14], 6: [0, 4, 7, 9], m9: [0, 3, 7, 14]
 };
 
-export function parseChord(symbol: string): Chord {
+function parseChord(symbol: string): Chord {
     const match = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(symbol);
     if (!match || !(match[3] in QUALITY)) throw new Error(`Unknown chord ${symbol}`);
     const root = (PC[match[1]] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0) + 12) % 12;
@@ -69,7 +69,7 @@ export function parseChord(symbol: string): Chord {
     return { symbol, root, bass, intervals, tones: intervals.map(interval => (root + interval) % 12) };
 }
 
-export const bassMidi = (pc: number): number => (pc < 9 ? 36 + pc : 24 + pc);
+const bassMidi = (pc: number): number => (pc < 9 ? 36 + pc : 24 + pc);
 const nearest = (pc: number, target: number): number => target + ((((pc - target) % 12) + 18) % 12) - 6;
 
 function voicePad(chord: Chord, previous: number[] | null): number[] {
@@ -351,7 +351,7 @@ const CADENCE_VERRE: ScoreData = {
     ]
 };
 
-export const SCORE_DATA: readonly ScoreData[] = Object.freeze([JARDINS, MAREES, ORAGE, GALERIE, CADENCE_AUBE, CADENCE_CUIVRE, CADENCE_VERRE]);
+const SCORE_DATA: readonly ScoreData[] = Object.freeze([JARDINS, MAREES, ORAGE, GALERIE, CADENCE_AUBE, CADENCE_CUIVRE, CADENCE_VERRE]);
 export const SCORE_IDS = Object.freeze(SCORE_DATA.map(score => score.id));
 
 // ---------------------------------------------------------------------------------
@@ -542,7 +542,7 @@ export function position(score: MusicScore, step: number) {
 }
 
 // Where a pad chord that started on an earlier bar still has to sound (after a seek or a start).
-export function padHold(score: MusicScore, loopBar: number) {
+function padHold(score: MusicScore, loopBar: number) {
     let start = loopBar;
     while (start > 0 && score.chords[start - 1].symbol === score.chords[loopBar].symbol) start--;
     let end = loopBar + 1;
@@ -596,4 +596,3 @@ export function validateMusicScore(score: MusicScore): string[] {
     return issues;
 }
 
-export const stepsOf = (score: MusicScore): { intro: number, loop: number, bar: number } => ({ intro: score.introSteps, loop: score.loopSteps, bar: score.grid });

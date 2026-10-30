@@ -13,11 +13,9 @@ La V1 reste accessible sur `/immersive`.
   relâchez pour décoller, puis maintenez en l'air pour effectuer une rotation.
 - Sur téléphone : mêmes gestes avec le bouton **Sauter** ou en touchant le paysage.
 - Le record de distance par biome est conservé dans le navigateur, sans compte.
-- Le projet serveur charge les niveaux via `/api/journey/levels` et active le multijoueur.
-  Lancé seul, le projet Client charge les cinq mêmes fichiers depuis `/journey-levels/` et fonctionne en solo.
-  Source unique : `App_Data/journey-levels/` du serveur. `tools/sync-journey-levels.ts` (lancé par
-  `npm run build` et `npm run test:journey`) en génère la copie `wwwroot/journey-levels/` du Client
-  (ignorée par git, `index.json` compris).
+- Les niveaux sont stockés en base SQLite et servis par `/api/journey/levels` : le serveur est
+  requis (le mode Client seul sans API a été supprimé). Les fichiers de `App_Data/journey-levels/`
+  ne sont que la source de l'import initial de la base.
 - Le pipeline graphique est organisé sous `Scripts/journey/` et `wwwroot/shaders/journey/` :
   shaders procéduraux séparés pour le sable, le ciel et la poussière, avec paramètres partagés
   pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.
@@ -35,7 +33,7 @@ Ces contrôles reprennent les principes de séparation des systèmes, simulation
 QA navigateur de [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills),
 adaptés à l'hébergement Blazor existant. Le compteur de FPS du navigateur est une mesure sur
 l'appareil testé, pas une garantie de performances sur tous les smartphones.
-- Chaque niveau V2 est un fichier JSON dans `src/MudBlazorWebAppJeremyEtu/App_Data/journey-levels/`.
+- Chaque niveau V2 est une ligne de la table `JourneyLevels` (import initial depuis `src/MudBlazorWebAppJeremyEtu/App_Data/journey-levels/*.json`).
   Les points `terrain` (`x`, `y`) définissent le profil continu du sol ; les positions de
   `pickups` sont relatives au sol. Le relief et les éclats se répètent de manière continue
   au-delà de `length` : le début et la fin du terrain doivent se rejoindre sans cassure.
@@ -65,13 +63,12 @@ sans remplacement de ses systèmes, niveaux ou sauvegardes.
 - Décors, personnages et ennemis dessinés localement, inspirés des principes de Rayman Legends
   (mouvement, lisibilité, rythme) sans en reprendre aucun asset, personnage, niveau ni musique.
   La [parité de gameplay](echo/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
-- Le carnet des sept maquettes reste sur `/echo/maquettes`. Sans Blazor : `/echo/game.html`
-  (galerie) et `/echo/index.html` (maquettes), en servant le `wwwroot` Client, par exemple
+- Sans Blazor : `/echo/game.html`, en servant le `wwwroot` Client, par exemple
   `python3 -m http.server 5182 --directory src/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
 - Tests dédiés : `npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:echo`.
 
 La [galerie jouable](echo/gallery.md) décrit le contenu, la validation et les limites.
 La [parité de gameplay avec Rayman Legends](echo/legends-parity.md) liste chaque mécanique,
-ses tests et ses limites. L'[audit](echo/audit.md), les [références vérifiées](echo/references.md),
-le [carnet de direction](echo/design.md), les [étapes du vrai jeu](echo/roadmap.md)
+ses tests et ses limites. Les [références vérifiées](echo/references.md),
+les [étapes du vrai jeu](echo/roadmap.md)
 et l'[étude des vidéos et captures réelles](echo/video-study.md) complètent le dossier.

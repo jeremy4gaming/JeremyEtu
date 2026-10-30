@@ -1,5 +1,6 @@
 import type { HubConnection } from '@microsoft/signalr';
-import type { Object3D, OrthographicCamera, Scene, Timer, WebGLRenderer } from 'three';
+import type { Object3D, OrthographicCamera, Scene, Timer } from 'three';
+import type { WebGPURenderer } from 'three/webgpu';
 import type { Economy } from './economy.ts';
 import type { LevelObject, Physics } from './gameplay.ts';
 import type { LevelData } from './level-builder.ts';
@@ -37,7 +38,7 @@ export interface ImmersiveState {
         container: HTMLElement | null
         scene: Scene | null
         camera: OrthographicCamera | null
-        renderer: WebGLRenderer | null
+        renderer: WebGPURenderer | null
         timer: Timer | null
         stars: StarField | null
         groundLine: ReturnType<typeof createGroundGuide> | null
