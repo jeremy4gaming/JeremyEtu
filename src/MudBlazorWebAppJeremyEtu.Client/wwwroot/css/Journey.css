@@ -562,9 +562,7 @@
 .journey-mode.active::before { content: ''; position: absolute; top: -5px; left: 22px; width: 9px; height: 9px; border-radius: 50%; background: var(--journey-accent); }
 .journey-mode.is-locked { border-style: dashed; background: rgb(15 26 46 / .4); color: var(--hz-locked); cursor: default; }
 .journey-mode.is-locked > .hz-icon { color: var(--hz-locked); }
-.journey-mode .journey-level-selected, .journey-badge { position: absolute; top: 10px; right: 10px; margin: 0; }
-.journey-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px dashed var(--hz-locked); border-radius: 10px; font-size: calc(11px * var(--hz-ts)); font-style: normal; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.journey-badge .hz-icon { width: 14px; height: 14px; }
+.journey-mode .journey-level-selected { position: absolute; top: 10px; right: 10px; margin: 0; }
 
 /* Biome select (Libre / Zen): lock icon + hint text, difficulty dots + words. */
 .journey-biomes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
@@ -623,12 +621,6 @@
 .journey-achievements .is-locked { border-style: dashed; color: var(--hz-locked); }
 .journey-achievements .is-locked small { color: var(--hz-paper); }
 .journey-achievement-state { font-size: calc(12px * var(--hz-ts)); font-weight: 700; white-space: nowrap; }
-
-/* Mastery (results + missions): ✓ / ring icons plus « réussi / à faire ». */
-.journey-mastery-summary { display: flex; flex-wrap: wrap; gap: 7px 10px; margin: 0; padding: 0; list-style: none; font-size: calc(12px * var(--hz-ts)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.journey-mastery-summary li { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #fff8e766; border-radius: 6px; background: rgb(15 26 46 / .45); }
-.journey-mastery-summary .complete { color: var(--hz-ok); border-color: var(--hz-ok); }
-.journey-mastery-summary .remaining, .journey-mastery-summary.is-list li { border-style: dashed; }
 .journey-mastery-state { font-weight: 600; letter-spacing: .04em; text-transform: none; opacity: .85; }
 .journey-mastery-state::before { content: '· '; }
 
@@ -636,10 +628,6 @@
    keyframes, so a stage that has not appeared yet cannot be clicked or focused;
    .is-skipped (any input) shows everything at once. */
 .journey-results-catch { position: absolute; inset: 0; pointer-events: auto; }
-.journey-results-distance { display: grid; gap: 8px; }
-.journey-results-distance strong { font-family: var(--hz-display); font-weight: 400; font-size: calc(clamp(36px, 4vw, 52px) * var(--hz-ts-lg)); line-height: 1; font-variant-numeric: tabular-nums; }
-.journey-results-distance small { font-size: calc(12px * var(--hz-ts)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-.journey-results-distance .journey-new { justify-self: start; }
 .journey-score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .journey-score > div { padding: 8px 10px; border: 1px solid var(--hz-line); border-radius: 8px; background: rgb(15 26 46 / .45); }
 .journey-score dt { font-size: calc(11px * var(--hz-ts)); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .88; }
@@ -909,7 +897,6 @@
 .journey[data-contrast="high"] .journey-menu-scrim { background: rgb(15 26 46 / .45); }
 .journey[data-contrast="high"] .journey-pause-overlay { background: rgb(15 26 46 / .92); }
 .journey[data-contrast="high"] :is(.journey-lede, .journey-tip, .journey-card p, .journey-hold, .journey-premise-text p, .journey-mode-desc, .journey-choice-note, .hz-photo-help, .hz-photo-status) { color: var(--hz-paper); }
-.journey[data-contrast="high"] :is(.journey-mode > span, .journey-mode small, .journey-level small, .journey-chapter-meta, .journey-profile small, .journey-score dt, .journey-results-distance small, .journey-achievements small, .journey-mission-hint, .journey-tile small, .journey-value, .journey-tabs [role="tab"], .journey-biome) { opacity: 1; }
 .journey[data-contrast="high"] :is(.journey-mode, .journey-level, .journey-chapter, .journey-mission, .journey-tile > button, .journey-tile-body, .journey-achievements li, .journey-score > div, .journey-secondary, .journey-icon-button, .journey-choice button, .hz-photo button) { border-color: var(--hz-paper); }
 .journey[data-contrast="high"] .journey-header .journey-back { text-shadow: none; padding-inline: 10px; border-radius: 44px; background: var(--hz-panel-strong); }
 
@@ -917,9 +904,6 @@
    « Défier mon record », Carnet › Records. Medals carry their word and a star
    icon (never colour alone); colours are tints of the existing paper/panel. */
 .journey { --hz-medal-1: #d9a27a; --hz-medal-2: #d6dbe4; --hz-medal-3: #ffcf6b; --hz-medal-4: #ffe9c2; }
-.journey-results-points > strong small { font-size: .42em; font-weight: 600; opacity: .78; letter-spacing: .04em; }
-.journey-results-points .journey-record { justify-self: start; background: var(--hz-medal-3); }
-.journey-results-points .journey-medal-next { opacity: .82; }
 .journey-medal { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 2px 10px 2px 6px; border-radius: 12px;
     border: 1px solid currentColor; color: var(--hz-medal-2); background: rgb(15 26 46 / .38);
     font-size: calc(12px * var(--hz-ts)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -930,7 +914,6 @@
 .journey-medal[data-medal="4"] { color: var(--hz-medal-4); box-shadow: 0 0 0 2px rgb(255 233 194 / .25); }
 .journey-medal.is-small { padding: 0 8px 0 4px; font-size: calc(10.5px * var(--hz-ts)); }
 .journey-score > div.is-record dd { color: var(--hz-new); }
-.journey-challenges .journey-mastery-state { white-space: nowrap; }
 .journey-level-record { display: block; }
 .journey-level .journey-medal { margin-top: 4px; }
 .journey-results-keys { margin-top: 2px; }
@@ -941,7 +924,6 @@
 .journey-records li small { grid-column: 1 / -1; opacity: .8; }
 .journey-score.is-lifetime { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .journey[data-contrast="high"] :is(.journey-medal, .journey-records li) { border-color: var(--hz-paper); background: var(--hz-panel-strong); }
-.journey[data-contrast="high"] :is(.journey-records li small, .journey-medal-scale, .journey-title-record, .journey-results-points .journey-medal-next) { opacity: 1; }
 /* end V4 progression */
 
 /* ---------- V6 results (ISS-037, UiAgent) ----------
@@ -952,7 +934,6 @@
    medal pops after it, a new record pill follows; skip / reduced motion = final. */
 .journey-results { gap: 12px; }
 .journey-results-title { font-size: calc(clamp(22px, 2.2vw, 30px) * var(--hz-ts-lg)); line-height: 1.15; }
-.journey-results.is-zen .journey-results-title { font-size: calc(clamp(26px, 2.8vw, 36px) * var(--hz-ts-lg)); }
 .journey-results-hero { display: grid; gap: 8px; }
 .journey-results-hero .journey-horizon { margin-bottom: 4px; }
 .journey-results-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -1036,3 +1017,5 @@
 .journey[data-contrast="high"] :is(.journey-results-stats dt, .journey-results-keys, .journey-results-held, .journey-medal-next small, .journey-results-challenges .remaining) { opacity: 1; color: var(--hz-paper); }
 .journey[data-contrast="high"] .journey-results-stats > div { border-bottom-color: var(--hz-paper); }
 /* end V6 results */
+.journey[data-contrast="high"] :is(.journey-mode > span, .journey-mode small, .journey-level small, .journey-chapter-meta, .journey-profile small, .journey-score dt, .journey-achievements small, .journey-mission-hint, .journey-tile small, .journey-value, .journey-tabs [role="tab"], .journey-biome) { opacity: 1; }
+.journey[data-contrast="high"] :is(.journey-records li small, .journey-medal-scale, .journey-title-record) { opacity: 1; }

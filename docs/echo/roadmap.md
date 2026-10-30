@@ -2,48 +2,30 @@
 
 ## État livré
 
-- **Étape 0 (maquettes)** : sept planches, conservées sur `/echo/maquettes`.
+- **Étape 0 (maquettes)** : sept planches, retirées depuis (le jeu les a remplacées).
 - **Étapes 1, 2, 4, 5, 6 en version prototype** : hub jouable, moteur de plateforme, quatre parcours conçus et le mode infini, décrits dans [gallery.md](gallery.md). Les modules `game/` (Simulation, Levels, WorldView, Art, Game, ShellView) remplacent l'architecture cible ci-dessous pour ces points.
 - **Ajouté ensuite** : parois à escalader, frappe chargée, onde de choc, arrêt sur impact, ennemis variés et boss, ressorts / courants d'air / planches friables, trois courses rythmées sur horloge audio, particules et avant-scène. Voir [legends-parity.md](legends-parity.md).
 - **Encore à faire** : sauvegarde de progression et déverrouillage, partitions musicales composées et mixées, eau et cordes, tests sur appareils réels (étapes 7–8).
 
-Historique : la première livraison ne contenait qu'un atelier. `PreviewScene.js`, `MusicPreview.js` et `Prototype.js` restent le renderer et le contrôleur **des maquettes**.
+Historique : la première livraison ne contenait qu'un atelier de maquettes (`/echo/maquettes`), supprimé depuis.
 
-## Architecture cible
-
+## Architecture actuelle
 ```text
 Pages/Echo/Echo.razor                   hébergement / erreurs / cycle de vie
-Layout/EchoLayout.razor            layout indépendant
-wwwroot/css/Echo.css               styles exclusivement Next
-wwwroot/js/echo/
-  Catalog.js                             direction, expériences, maquettes
-  Settings.js                            réglages propres à Next
-  PreviewInput.js                        intentions ZQSD / joystick / manette et remappage
-  BeatClock.js                           transport testable sans Three.js
-  Prototype.js                           navigation de l'atelier
-  PreviewScene.js                         scènes artistiques originales
-  PreviewArt.js                           sculpture organique, textures et décors peints locaux
-  Choreography.js                         enchaînement scénarisé, pas une physique
-  MusicPreview.js                         esquisses originales et mixeurs
-  Standalone.js                           chargement de l'atelier HTML seul
-  [futurs modules, non implémentés]
-  game/Game.js                           orchestration par instance
-  game/Simulation.js                     pas fixe 120 Hz, sans DOM/Three
-  game/Collision.js                      volumes XY et balayages continus
-  game/PlayerController.js               course, saut, frappe, plané, rebond et plongeon
-  game/Enemies.js                        patrouilles, états de combat et réactions
-  game/Input.js                          clavier/manette/tactile → intentions
-  game/Camera.js                         anticipation, amortissement, limites
-  game/LevelDirector.js                   événements/checkpoints en beats
-  game/Audio.js                          transport Web Audio maître
-  game/World.js                          rendu séparé des colliders
-  game/Infinite.js                       segments seedés, fenêtre bornée
-  game/Progress.js                       sauvegarde Next versionnée
-  game/Hud.js                            état à faible fréquence, sans interop par frame
-wwwroot/echo/levels/              futurs niveaux / partitions JSON
+Layout/EchoLayout.razor                 layout indépendant
+wwwroot/css/Echo.css                    hôte et état de chargement
+wwwroot/css/EchoGame.css                styles du jeu
+Scripts/echo/
+  Catalog.ts                            expériences jouables
+  Settings.ts                           réglages propres à Echo
+  PreviewInput.ts                       intentions ZQSD / joystick / manette et remappage
+  BeatClock.ts                          transport testable sans Three.js
+  MusicPreview.ts, MusicScores.ts, Instruments.ts   musique synthétisée
+  Standalone.ts                         démarrage de /echo/game.html sans Blazor
+  game/                                 Game, Simulation, Levels, WorldView, PostFx (TSL), Art, ShellView...
 ```
 
-Le runtime de jeu sera importé à la demande, sans démarrer l'atelier ou Horizons en parallèle. La route `/echo/maquettes` conservera les planches consultables. L'import map partagée reste l'unique définition de Three.js. Aucun appel à l'API, au hub, aux sauvegardes ou aux objets de scène Journey.
+Le runtime de jeu est importé à la demande, sans démarrer Horizons en parallèle. L'import map partagée reste l'unique définition de Three.js. Aucun appel à l'API, au hub, aux sauvegardes ou aux objets de scène Journey.
 
 ## Contrats à stabiliser avec le premier niveau
 

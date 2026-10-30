@@ -1,15 +1,13 @@
 @page "/echo"
 @namespace MudBlazorWebAppJeremyEtu.Client.Pages
-@page "/echo/maquettes"
 @layout Layout.EchoLayout
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@inject NavigationManager Navigation
 
-<PageTitle>@(IsAtelier ? "Echo, les maquettes — Jeremy Lab" : "Echo — Jeremy Lab")</PageTitle>
+<PageTitle>Echo — Jeremy Lab</PageTitle>
 <HeadContent>
     <meta name="description" content="Echo : une galerie de tableaux jouables, à parcourir et à traverser." />
-    <link rel="stylesheet" href="css/Echo.css?v=20261002-maquettes-1" />
+    <link rel="stylesheet" href="css/Echo.css?v=20261030-host-1" />
     <link rel="stylesheet" href="css/EchoGame.css?v=20261002-legends-2" />
 </HeadContent>
 
@@ -20,20 +18,17 @@
     @if (!_ready)
     {
         <section class="jn-loading" aria-labelledby="jn-loading-title" aria-busy="@_initializing">
-            <span>Echo · @(IsAtelier ? "carnet des maquettes" : "galerie jouable")</span>
-            <h1 id="jn-loading-title">Echo, les îles qui chantent.</h1>
+            <h1 id="jn-loading-title">Echo</h1>
             @if (_error is null)
             {
-                <p role="status">@(IsAtelier ? "Préparation de l’atelier visuel indépendant…" : "Ouverture de la galerie et de ses trois tableaux…")</p>
+                <p role="status">Ouverture de la galerie…</p>
             }
             else
             {
                 <p role="alert">@_error</p>
-                <button type="button" @onclick="InitializeAsync" disabled="@_initializing">Réessayer l’atelier</button>
+                <button type="button" @onclick="InitializeAsync" disabled="@_initializing">Réessayer</button>
+                <a href="/journey">Retrouver Horizons</a>
             }
-            <a href="/echo/index.html">Ouvrir les maquettes HTML sans Blazor</a>
-            <a href="/echo/game.html">Ouvrir la galerie jouable sans Blazor</a>
-            <a href="/journey">Retrouver Horizons, le jeu existant</a>
         </section>
     }
 </div>
@@ -46,7 +41,6 @@
     private bool _initializing;
     private bool _disposed;
     private string? _error;
-    private bool IsAtelier => Navigation.Uri.Contains("/echo/maquettes", StringComparison.Ordinal) || Navigation.Uri.Contains("maquette=", StringComparison.Ordinal);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -90,8 +84,8 @@
         {
             if (!_disposed)
             {
-                _error = "L’atelier n’a pas pu démarrer. Réessayez ou ouvrez les maquettes HTML autonomes.";
-                Console.Error.WriteLine($"Echo mockup initialization failed: {exception.Message}");
+                _error = "La galerie n’a pas pu démarrer. Réessayez ou ouvrez la version autonome.";
+                Console.Error.WriteLine($"Echo initialization failed: {exception.Message}");
             }
         }
         finally

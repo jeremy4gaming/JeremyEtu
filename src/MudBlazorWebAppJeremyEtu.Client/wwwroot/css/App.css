@@ -132,7 +132,6 @@ body {
 .page-kicker,
 .app-brand-copy small,
 .rc-kbd,
-.feature-index,
 .home-meta {
     font-family: var(--app-mono);
 }
@@ -663,20 +662,6 @@ a:focus-visible {
     line-height: 0.85;
 }
 
-/* ---------- Utilities ---------- */
-
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
 .mud-grid-item,
 .mud-card,
 .mud-paper,
@@ -811,10 +796,6 @@ a:focus-visible {
 
 .home-actions .mud-button-root {
     min-height: 44px;
-}
-
-.home-actions .home-link {
-    padding-inline: 0.55rem;
 }
 
 .home-meta {
@@ -997,10 +978,6 @@ a:focus-visible {
     border-color: var(--app-hairline-strong);
 }
 
-.home-card--feature {
-    grid-column: span 4;
-}
-
 .home-card--immersive {
     grid-column: span 2;
 }
@@ -1134,7 +1111,7 @@ a:focus-visible {
         max-width: none;
     }
 
-    .home-card--feature,
+    
     .home-card--immersive {
         grid-column: span 6;
     }
@@ -1160,7 +1137,6 @@ a:focus-visible {
     }
 
     .home-card,
-    .home-card--feature,
     .home-card--immersive {
         grid-column: span 1;
     }
@@ -1701,7 +1677,6 @@ html:not(.intro-done) .home-rise {
     font-size: 0.9375rem;
     line-height: 1.65;
 }
-
 
 .home-bento--even .home-card {
     grid-column: span 2;

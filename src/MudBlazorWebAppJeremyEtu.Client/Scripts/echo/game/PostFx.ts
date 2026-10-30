@@ -1,18 +1,16 @@
-// Lighting rig and post-processing for the lit Journey Next renderer.
+// Lighting rig and post-processing for the lit Journey Next renderer (WebGPURenderer, TSL).
 //   configureRenderer(renderer)       tone mapping, colour space, shadows, pixel ratio
 //   createLightRig(scene, { theme })  hemisphere + shadow-casting key + rim, retinted per theme
 //   createPostFx(renderer, scene, camera, { quality, theme })
-//       scene -> bloom -> grade (split tone, S-curve, vignette, tilt-shift) -> tone map + sRGB
+//       scene -> bloom -> grade (split tone, S-curve, vignette, tilt-shift) -> tone map + sRGB (RenderPipeline)
 //   autoQuality / createQualityGovernor   pure frame-time driven quality steps
-// Everything except the WebGL objects is plain data, so the tables and the helpers are unit-tested in node.
+// Everything except the GPU objects is plain data, so the tables and the helpers are unit-tested in node.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import type { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import type { Camera, Color, Vector2, Scene, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { RenderPipeline } from 'three/webgpu';
+import type { Node, TextureNode, WebGPURenderer } from 'three/webgpu';
+import { Fn, abs, dot, float, fract, length, max, min, mix, pass, pow, select, sin, smoothstep, sqrt, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import type { Camera, Scene } from 'three';
 
 export type PostFxThemes = typeof POSTFX_THEMES
 export type ThemeName = keyof PostFxThemes
@@ -21,22 +19,12 @@ export type ParamKey = 'bloomStrength' | 'bloomThreshold' | 'bloomRadius' | 'blo
 export type ThemeParams = Record<ParamKey, number>
 export interface Vec3 { x: number, y: number, z: number }
 export interface LightBasis { right: Vec3, up: Vec3 }
-export interface HighPassUniforms { tDiffuse: { value: Texture | null }, luminosityThreshold: { value: number }, smoothWidth: { value: number } }
-// UnrealBloomPass members three's typings do not declare
-export interface BloomInternals {
-    _fsQuad: FullScreenQuad
-    _oldClearColor: Color
-    _oldClearAlpha: number
-    highPassUniforms: HighPassUniforms
-}
-export type BloomPass = FoldedBloomPass & BloomInternals
-
 const freeze = <T>(value: T): T => {
     if (value && typeof value === 'object') { for (const item of Object.values(value)) freeze(item); Object.freeze(value); }
     return value;
 };
 
-export const POSTFX_QUALITIES = Object.freeze(['high', 'medium', 'low', 'off']);
+const POSTFX_QUALITIES = Object.freeze(['high', 'medium', 'low', 'off']);
 const AUTO_LEVELS = ['high', 'medium', 'low'];
 const DEFAULT_THEME = 'jardins';
 
@@ -100,7 +88,15 @@ export function mixParams(current: ThemeParams, target: ThemeParams, k: number) 
     return moving;
 }
 
-export function configureRenderer(renderer: WebGLRenderer) {
+export interface ConfigurableRenderer {
+    outputColorSpace: string
+    toneMapping: THREE.ToneMapping
+    toneMappingExposure: number
+    shadowMap: { enabled: boolean, type: THREE.ShadowMapType }
+    setPixelRatio(value: number): void
+}
+
+export function configureRenderer<T extends ConfigurableRenderer>(renderer: T): T {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral keeps the painted pictures' colours (they are already display-referred) while still rolling highlights off.
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -226,230 +222,114 @@ export function createLightRig(scene: Scene, { theme = DEFAULT_THEME, shadowQual
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Grade pass: tilt-shift softening -> saturation -> S-curve -> split tone -> gamma -> vignette (linear HDR, before OutputPass)
+// Grade: tilt-shift softening -> bloom -> saturation -> S-curve -> split tone -> gamma -> vignette (linear HDR), then the
+// RenderPipeline applies tone mapping + sRGB.
 // ---------------------------------------------------------------------------------------------------------------------
 
-const GRADE_SHADER = {
-    name: 'JourneyGrade',
-    uniforms: {
-        tDiffuse: { value: null }, tBloom: { value: null }, uBloomOn: { value: 0 },
-        uLift: { value: new THREE.Vector3(0, 0, 0) },
-        uGain: { value: new THREE.Vector3(1, 1, 1) },
-        uGamma: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 0 }, uVignette: { value: 0 },
-        uBlur: { value: 0 }, uBand: { value: 0.5 }, uAspect: { value: 1.6 }, uGrain: { value: 0 }, uTime: { value: 0 }
-    },
-    vertexShader: /* glsl */`
-        varying vec2 vUv;
-        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`
-        uniform sampler2D tDiffuse;
-        uniform sampler2D tBloom;
-        uniform float uBloomOn;
-        uniform vec3 uLift;
-        uniform vec3 uGain;
-        uniform float uGamma;
-        uniform float uSat;
-        uniform float uContrast;
-        uniform float uVignette;
-        uniform float uBlur;
-        uniform float uBand;
-        uniform float uAspect;
-        uniform float uGrain;
-        uniform float uTime;
-        varying vec2 vUv;
-
-        const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-        // 8 taps on a golden-angle spiral (unit disc), plus the centre tap.
-        const vec2 TAPS[8] = vec2[8](
-            vec2(0.2500, 0.0000), vec2(-0.3193, 0.2925), vec2(0.0489, -0.5569), vec2(0.4024, 0.5249),
-            vec2(-0.7385, -0.1306), vec2(0.6996, -0.4450), vec2(-0.2340, 0.8705), vec2(-0.4463, -0.8593));
-
-        vec3 sceneColor(out float alpha) {
-            vec4 centre = texture2D(tDiffuse, vUv);
-            alpha = centre.a;
-            // Tilt-shift feel: the screen centre stays crisp, the top and bottom edges soften.
-            float edge = smoothstep(uBand, 1.0, abs(vUv.y - 0.5) * 2.0);
-            float radius = uBlur * edge * edge;
-            if (radius < 0.00012) return centre.rgb;
-            vec3 sum = centre.rgb;
-            for (int i = 0; i < 8; i++) sum += texture2D(tDiffuse, vUv + TAPS[i] * vec2(radius / uAspect, radius)).rgb;
-            return sum / 9.0;
-        }
-
-        void main() {
-            float alpha;
-            vec3 c = sceneColor(alpha);
-            if (uBloomOn > 0.5) c += texture2D(tBloom, vUv).rgb;
-            c = max(c, vec3(0.0));
-            float l = dot(c, LUMA);
-            c = mix(vec3(l), c, uSat);
-            // Gentle S-curve on perceptual luminance (hue preserving, highlights above 1.0 untouched).
-            float p = sqrt(l);
-            float t = min(p, 1.0);
-            float p2 = p + (t * t * (3.0 - 2.0 * t) - t) * uContrast;
-            c *= (p2 * p2) / max(l, 0.0001);
-            // Split tone: cool lift in the shadows, warm gain in the highlights.
-            l = dot(c, LUMA);
-            c += uLift * (1.0 - smoothstep(0.0, 0.25, l));
-            c *= mix(vec3(1.0), uGain, smoothstep(0.25, 1.2, l));
-            c = pow(max(c, vec3(0.0)), vec3(1.0 / uGamma));
-            // Soft oval vignette.
-            vec2 q = (vUv - 0.5) * vec2(2.0, 1.8);
-            c *= 1.0 - uVignette * smoothstep(0.45, 1.1, length(q) * 0.7071);
-            if (uGrain > 0.0) c *= 1.0 + (fract(sin(dot(vUv * vec2(1731.7, 913.3) + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;
-            gl_FragColor = vec4(c, alpha);
-        }`
-};
-
-// Replaces the stock luminosity high-pass: only the part of a pixel above the threshold feeds the bloom (soft knee).
-const BRIGHT_PASS = /* glsl */`
-    uniform sampler2D tDiffuse;
-    uniform float luminosityThreshold;
-    uniform float smoothWidth;
-    varying vec2 vUv;
-    void main() {
-        vec3 c = texture2D(tDiffuse, vUv).rgb;
-        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        float knee = max(smoothWidth, 0.0001);
-        float soft = clamp(l - luminosityThreshold + knee, 0.0, 2.0 * knee);
-        soft = soft * soft / (4.0 * knee);
-        gl_FragColor = vec4(c * (max(soft, l - luminosityThreshold) / max(l, 0.0001)), 1.0);
-    }`;
-
-// UnrealBloomPass that stops after compositing the mips: the glow stays in `texture` and the grade pass adds it. The stock pass
-// blends it additively back over the (multisampled, half-float) scene target, which costs a full-screen blend plus a second MSAA resolve.
-class FoldedBloomPass extends UnrealBloomPass {
-    get texture() { return this.renderTargetsHorizontal[0].texture; }
-
-    override render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, readBuffer: WebGLRenderTarget) {
-        const self = this as this & BloomInternals;
-        const blurDirection = UnrealBloomPass as typeof UnrealBloomPass & { BlurDirectionX: Vector2, BlurDirectionY: Vector2 };
-        renderer.getClearColor(self._oldClearColor);
-        self._oldClearAlpha = renderer.getClearAlpha();
-        const oldAutoClear = renderer.autoClear;
-        renderer.autoClear = false;
-        renderer.setClearColor(self.clearColor, 0);
-        self.highPassUniforms.tDiffuse.value = readBuffer.texture;
-        self.highPassUniforms.luminosityThreshold.value = self.threshold;
-        self._fsQuad.material = self.materialHighPassFilter;
-        renderer.setRenderTarget(self.renderTargetBright);
-        renderer.clear();
-        self._fsQuad.render(renderer);
-        let input = self.renderTargetBright;
-        for (let index = 0; index < self.nMips; index++) {
-            const material = self.separableBlurMaterials[index];
-            self._fsQuad.material = material;
-            material.uniforms.colorTexture.value = input.texture;
-            material.uniforms.direction.value = blurDirection.BlurDirectionX;
-            renderer.setRenderTarget(self.renderTargetsHorizontal[index]);
-            renderer.clear();
-            self._fsQuad.render(renderer);
-            material.uniforms.colorTexture.value = self.renderTargetsHorizontal[index].texture;
-            material.uniforms.direction.value = blurDirection.BlurDirectionY;
-            renderer.setRenderTarget(self.renderTargetsVertical[index]);
-            renderer.clear();
-            self._fsQuad.render(renderer);
-            input = self.renderTargetsVertical[index];
-        }
-        self._fsQuad.material = self.compositeMaterial;
-        self.compositeMaterial.uniforms.bloomStrength.value = self.strength;
-        self.compositeMaterial.uniforms.bloomRadius.value = self.radius;
-        self.compositeMaterial.uniforms.bloomTintColors.value = self.bloomTintColors;
-        renderer.setRenderTarget(self.renderTargetsHorizontal[0]);
-        renderer.clear();
-        self._fsQuad.render(renderer);
-        renderer.setClearColor(self._oldClearColor, self._oldClearAlpha);
-        renderer.autoClear = oldAutoClear;
-    }
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Post chain
-// ---------------------------------------------------------------------------------------------------------------------
+// 8 taps on a golden-angle spiral (unit disc), plus the centre tap.
+const TAPS: readonly (readonly [number, number])[] = [
+    [0.25, 0], [-0.3193, 0.2925], [0.0489, -0.5569], [0.4024, 0.5249], [-0.7385, -0.1306], [0.6996, -0.445], [-0.234, 0.8705], [-0.4463, -0.8593]];
+const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 // Samples of the scene target: dense screens (pixel ratio >= 1.5) need fewer, and each level costs ~1.5 ms per 4 MP on a fast GPU.
 export const msaaSamples = (level: string, pixelRatio: number) => (level === 'high' ? (pixelRatio < 1.5 ? 4 : 2) : level === 'medium' ? (pixelRatio < 1.5 ? 2 : 0) : 0);
 const BREATH = { rate: 1.3, depth: 0.05 };
 
-export function createPostFx(renderer: WebGLRenderer, scene: Scene, camera: Camera, { quality = 'high', theme = DEFAULT_THEME }: { quality?: string, theme?: string } = {}) {
+export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Camera, { quality = 'high', theme = DEFAULT_THEME }: { quality?: string, theme?: string } = {}) {
     let level = POSTFX_QUALITIES.includes(quality) ? quality : 'high';
     const size = renderer.getSize(new THREE.Vector2());
     let cssWidth = Math.max(1, size.x); let cssHeight = Math.max(1, size.y);
-    let composer: EffectComposer | null = null;
-    let renderPass: RenderPass | null = null;
-    let bloomPass: BloomPass | null = null;
-    let gradePass: ShaderPass | null = null;
-    let outputPass: OutputPass | null = null;
-    let sceneTarget: WebGLRenderTarget | null = null;
-    let failed = false; let disposed = false; let reduced = false; let time = 0; let grain = 0; let pixelRatio = renderer.getPixelRatio();
+    let pipeline: RenderPipeline | null = null;
+    let bloomNode: ReturnType<typeof bloom> | null = null;
+    let samples = -1;
+    let failed = false; let disposed = false; let reduced = false; let time = 0; let grain = 0;
     const current = themeParams(theme); const target = themeParams(theme);
 
-    // Every part is created together by build() (before applyQuality / resize / writeUniforms run) and cleared together by teardown().
-    const built = <T>(part: T | null): T => {
-        if (part === null) throw new TypeError('PostFx chain is not built');
-        return part;
+    // Uniforms are shared by every pipeline build, so a quality change only rebuilds the node graph.
+    const u = {
+        lift: uniform(new THREE.Vector3(0, 0, 0)), gain: uniform(new THREE.Vector3(1, 1, 1)), gamma: uniform(1), sat: uniform(1), contrast: uniform(0),
+        vignette: uniform(0), blur: uniform(0), band: uniform(0.5), aspect: uniform(1.6), grain: uniform(0), time: uniform(0),
+        bloomStrength: uniform(0.5), bloomRadius: uniform(0.6), bloomThreshold: uniform(0.92), bloomKnee: uniform(0.35)
     };
 
-    const resize = () => {
-        if (!composer) return;
-        const ratio = renderer.getPixelRatio();
-        if (ratio !== pixelRatio) { pixelRatio = ratio; composer.setPixelRatio(ratio); }
-        composer.setSize(cssWidth, cssHeight);
-        // Medium: bloom works at half the composer resolution (a quarter of the pixels internally).
-        if (level === 'medium') built(bloomPass).setSize(Math.max(2, Math.round(cssWidth * ratio * 0.5)), Math.max(2, Math.round(cssHeight * ratio * 0.5)));
-        built(gradePass).uniforms.uAspect.value = cssWidth / cssHeight;
-    };
+    const grade = (scene: TextureNode, glow: Node<'vec4'> | null, blurred: boolean) => Fn(() => {
+        const coords = uv();
+        const centre = vec4(scene.sample(coords));
+        let colour: Node<'vec3'> = centre.rgb;
+        if (blurred) {
+            // Tilt-shift feel: the screen centre stays crisp, the top and bottom edges soften.
+            const edge = smoothstep(u.band, 1, abs(coords.y.sub(0.5)).mul(2));
+            const radius = u.blur.mul(edge).mul(edge);
+            let sum: Node<'vec3'> = centre.rgb;
+            for (const [x, y] of TAPS) sum = sum.add(scene.sample(coords.add(vec2(float(x).mul(radius).div(u.aspect), float(y).mul(radius)))).rgb);
+            colour = select(radius.lessThan(0.00012), centre.rgb, sum.div(9));
+        }
+        const c = colour.toVar();
+        if (glow) c.addAssign(glow.rgb);
+        c.assign(max(c, vec3(0)));
+        const l = dot(c, LUMA).toVar();
+        c.assign(mix(vec3(l), c, u.sat));
+        // Gentle S-curve on perceptual luminance (hue preserving, highlights above 1.0 untouched).
+        const p = sqrt(l);
+        const t = min(p, 1);
+        const p2 = p.add(t.mul(t).mul(float(3).sub(t.mul(2))).sub(t).mul(u.contrast));
+        c.mulAssign(p2.mul(p2).div(max(l, 0.0001)));
+        // Split tone: cool lift in the shadows, warm gain in the highlights.
+        l.assign(dot(c, LUMA));
+        c.addAssign(u.lift.mul(float(1).sub(smoothstep(0, 0.25, l))));
+        c.mulAssign(mix(vec3(1), u.gain, smoothstep(0.25, 1.2, l)));
+        c.assign(pow(max(c, vec3(0)), vec3(float(1).div(u.gamma))));
+        // Soft oval vignette.
+        const q = coords.sub(0.5).mul(vec2(2, 1.8));
+        c.mulAssign(float(1).sub(u.vignette.mul(smoothstep(0.45, 1.1, length(q).mul(0.7071)))));
+        const noise = fract(sin(dot(coords.mul(vec2(1731.7, 913.3)).add(u.time), vec2(12.9898, 78.233))).mul(43758.5453));
+        c.mulAssign(float(1).add(noise.sub(0.5).mul(u.grain)));
+        return vec4(c, centre.a);
+    })();
 
-    const applyQuality = () => {
-        if (!composer) return;
-        const samples = Math.min(msaaSamples(level, renderer.getPixelRatio()), renderer.capabilities.maxSamples || 0);
-        const scene2 = built(sceneTarget);
-        if (scene2.samples !== samples) { scene2.samples = samples; scene2.dispose(); }
-        built(bloomPass).enabled = level === 'high' || level === 'medium';
-        resize();
-    };
-
-    const build = (): EffectComposer => {
-        // The scene colour lives in a half-float target (HDR before tone mapping); only the target RenderPass draws into is multisampled.
-        const base = new THREE.WebGLRenderTarget(cssWidth, cssHeight, { type: THREE.HalfFloatType });
-        composer = new EffectComposer(renderer, base);
-        pixelRatio = renderer.getPixelRatio();
-        sceneTarget = composer.renderTarget2;
-        renderPass = new RenderPass(scene, camera);
-        bloomPass = new FoldedBloomPass(new THREE.Vector2(cssWidth, cssHeight), current.bloomStrength, current.bloomRadius, current.bloomThreshold) as BloomPass;
-        bloomPass.materialHighPassFilter.fragmentShader = BRIGHT_PASS;
-        bloomPass.materialHighPassFilter.needsUpdate = true;
-        gradePass = new ShaderPass(GRADE_SHADER);
-        gradePass.uniforms.tBloom.value = bloomPass.texture;
-        outputPass = new OutputPass();
-        composer.addPass(renderPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(outputPass);
-        applyQuality();
-        return composer;
+    const build = (): RenderPipeline => {
+        samples = Math.min(msaaSamples(level, renderer.getPixelRatio()), 4);
+        const scenePass = pass(scene, camera, { samples });
+        const sceneTexture = scenePass.getTextureNode('output') as unknown as TextureNode;
+        let glow: Node<'vec4'> | null = null;
+        bloomNode = null;
+        if (level === 'high' || level === 'medium') {
+            // Only the part of a pixel above the threshold feeds the bloom (soft knee); the glow stays separate and the grade adds it.
+            const c = sceneTexture.sample(uv()).rgb;
+            const l = dot(c, LUMA);
+            const knee = max(u.bloomKnee, 0.0001);
+            const soft = pow(min(max(l.sub(u.bloomThreshold).add(knee), 0), knee.mul(2)), 2).div(knee.mul(4));
+            const bright = vec4(c.mul(max(soft, l.sub(u.bloomThreshold)).div(max(l, 0.0001))), 1);
+            bloomNode = bloom(bright, u.bloomStrength, u.bloomRadius, 0);
+            // UnrealBloom ran its first mip at half the composer resolution; medium halves that again.
+            bloomNode.setResolutionScale(level === 'high' ? 0.5 : 0.25);
+            glow = bloomNode as unknown as Node<'vec4'>;
+        }
+        const next = new RenderPipeline(renderer);
+        next.outputNode = grade(sceneTexture, glow, level !== 'low');
+        return next;
     };
 
     const teardown = () => {
-        if (!composer) return;
-        for (const pass of [renderPass, bloomPass, gradePass, outputPass]) pass?.dispose?.();
-        composer.dispose();
-        composer = renderPass = bloomPass = gradePass = outputPass = sceneTarget = null;
+        pipeline?.dispose();
+        pipeline = null; bloomNode = null; samples = -1;
     };
 
     const plain = () => { renderer.setRenderTarget(null); renderer.render(scene, camera); };
 
     const writeUniforms = () => {
-        const bloom = built(bloomPass), grade = built(gradePass);
         const breath = reduced ? 1 : 1 + BREATH.depth * Math.sin(time * BREATH.rate);
-        bloom.strength = current.bloomStrength * breath;
-        bloom.radius = current.bloomRadius;
-        bloom.threshold = current.bloomThreshold;
-        bloom.highPassUniforms.smoothWidth.value = current.bloomKnee;
-        const u = grade.uniforms;
-        u.uLift.value.set(current.liftR, current.liftG, current.liftB);
-        u.uGain.value.set(current.gainR, current.gainG, current.gainB);
-        u.uGamma.value = current.gamma; u.uSat.value = current.saturation; u.uContrast.value = current.contrast;
-        u.uVignette.value = current.vignette; u.uBand.value = current.band;
-        u.uBlur.value = level === 'low' ? 0 : current.blur; u.uBloomOn.value = bloom.enabled ? 1 : 0;
-        u.uGrain.value = grain; u.uTime.value = reduced ? 0 : time % 64;
+        u.bloomStrength.value = current.bloomStrength * breath;
+        u.bloomRadius.value = current.bloomRadius;
+        u.bloomThreshold.value = current.bloomThreshold;
+        u.bloomKnee.value = current.bloomKnee;
+        u.lift.value.set(current.liftR, current.liftG, current.liftB);
+        u.gain.value.set(current.gainR, current.gainG, current.gainB);
+        u.gamma.value = current.gamma; u.sat.value = current.saturation; u.contrast.value = current.contrast;
+        u.vignette.value = current.vignette; u.band.value = current.band;
+        u.blur.value = level === 'low' ? 0 : current.blur;
+        u.aspect.value = cssWidth / cssHeight;
+        u.grain.value = grain; u.time.value = reduced ? 0 : time % 64;
     };
 
     return {
@@ -458,13 +338,14 @@ export function createPostFx(renderer: WebGLRenderer, scene: Scene, camera: Came
             if (disposed) return false;
             if (level === 'off' || failed) { plain(); return false; }
             try {
-                const chain = composer ?? build();
+                // MSAA depends on the pixel ratio, which the renderer can change between frames.
+                if (pipeline && samples !== Math.min(msaaSamples(level, renderer.getPixelRatio()), 4)) teardown();
+                pipeline ??= build();
                 dt = Math.min(Math.max(dt, 0), 0.1);
                 time += dt;
                 mixParams(current, target, reduced ? 1 : 1 - Math.exp(-dt * 3.5));
                 writeUniforms();
-                if (chain.readBuffer !== sceneTarget) chain.swapBuffers();
-                chain.render(dt);
+                pipeline.render();
                 return true;
             } catch {
                 failed = true; teardown();
@@ -472,17 +353,15 @@ export function createPostFx(renderer: WebGLRenderer, scene: Scene, camera: Came
                 return false;
             }
         },
-        // CSS pixels; also sizes the renderer (updateStyle = false) and rebuilds the targets at the renderer's pixel ratio.
+        // CSS pixels; also sizes the renderer (updateStyle = false); the pass targets follow the drawing buffer.
         setSize(width: number, height: number) {
             cssWidth = Math.max(1, width); cssHeight = Math.max(1, height);
             renderer.setSize(cssWidth, cssHeight, false);
-            try { applyQuality(); } catch { failed = true; teardown(); }
         },
         setQuality(next: string) {
             if (!POSTFX_QUALITIES.includes(next) || next === level) return;
             level = next;
-            if (level === 'off') { teardown(); return; }
-            try { applyQuality(); } catch { failed = true; teardown(); }
+            teardown();
         },
         setTheme(next: string, snap: boolean = false) {
             themeParams(next, target);
@@ -491,8 +370,8 @@ export function createPostFx(renderer: WebGLRenderer, scene: Scene, camera: Came
         setReducedMotion(value: unknown) { reduced = Boolean(value); },
         // Optional static/animated film grain, 0 (default) .. ~0.08; animation stops under reduced motion.
         setGrain(amount: unknown) { grain = Math.max(0, Math.min(0.15, Number(amount) || 0)); },
-        // Diagnostics: the live composer and passes (null until the first non-'off' frame).
-        inspect() { return { composer, renderPass, bloomPass, gradePass, outputPass, sceneTarget }; },
+        // Diagnostics: the live pipeline (null until the first non-'off' frame).
+        inspect() { return { pipeline, bloomNode, samples }; },
         get quality() { return level; },
         get failed() { return failed; },
         dispose() { if (disposed) return; disposed = true; teardown(); }

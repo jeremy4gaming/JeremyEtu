@@ -13,7 +13,6 @@
 import { getExperience } from '../Catalog.ts';
 
 export const SCORE_UNIT = 3;
-export const TOKENS = '.osfjJtm';
 const LEAD_IN = 4;
 // A target stands this far past its beat line: a punch pressed on the line connects about
 // 55 ms later, and a player up to ~70 ms late still strikes before touching it.

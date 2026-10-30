@@ -10,7 +10,7 @@ const BASE = new URL(/* @vite-ignore */ '/models/echo/', import.meta.url);
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<GLTF>>();
 
-export function modelUrl(name: string) { return new URL(name, BASE).href; }
+function modelUrl(name: string) { return new URL(name, BASE).href; }
 
 // Byte progress per file, readable by anyone who joins an in-flight load.
 const fractions = new Map<string, number>();

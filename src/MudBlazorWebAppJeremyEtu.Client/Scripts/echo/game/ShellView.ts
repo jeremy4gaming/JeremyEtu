@@ -1,4 +1,4 @@
-import { icon } from '../Views.ts';
+import { icon } from './Icons.ts';
 import { BINDING_LABELS, DEFAULT_BINDINGS, keyLabel } from '../Settings.ts';
 import type { BindingAction } from '../Settings.ts';
 

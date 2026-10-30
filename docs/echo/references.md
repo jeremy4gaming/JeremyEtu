@@ -38,4 +38,4 @@ Retold n'est **pas encore sorti** à la date de consultation : ne pas présenter
 - À créer : Sile (graine de céramique articulée), îles de basalte végétal, roseaux-instruments, portes-résonateurs, mélodies et partitions de Journey Next.
 - Réutilisations internes : routage Blazor, navigation MudBlazor, fontes du site, dépendance Three.js et conventions de tests. Aucun import du runtime Horizons.
 
-Voir [design.md](design.md) pour la direction retenue et [roadmap.md](roadmap.md) pour la traduction en systèmes jouables.
+Voir [roadmap.md](roadmap.md) pour la traduction en systèmes jouables.

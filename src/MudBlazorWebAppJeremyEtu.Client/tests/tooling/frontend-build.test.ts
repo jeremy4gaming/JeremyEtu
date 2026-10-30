@@ -64,7 +64,7 @@ test('application modules use one bundled Three.js and never import from a CDN',
     for (const file of files) {
         assert.doesNotMatch(readFileSync(file, 'utf8'), /from\s+['"]https?:\/\//, `${file.pathname} imports from a URL instead of an npm package.`);
     }
-    for (const html of ['wwwroot/index.html', 'wwwroot/echo/index.html', 'wwwroot/echo/game.html']) {
+    for (const html of ['wwwroot/index.html', 'wwwroot/echo/game.html']) {
         assert.doesNotMatch(read(html), /type="importmap" id="browser-imports"|cdn\.jsdelivr\.net/, html);
     }
 });

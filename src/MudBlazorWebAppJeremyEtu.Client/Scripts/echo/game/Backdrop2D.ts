@@ -25,9 +25,9 @@ const BASE = new URL(/* @vite-ignore */ '/img/echo/', import.meta.url);
 const loader = new THREE.TextureLoader();
 const manifests = new Map<string, Promise<BackdropManifest | null>>();
 
-export function backdropUrl(folder: string, file: string) { return new URL(`${folder}/${file}`, BASE).href; }
+function backdropUrl(folder: string, file: string) { return new URL(`${folder}/${file}`, BASE).href; }
 
-export async function loadBackdropManifest(folder: string): Promise<BackdropManifest | null> {
+async function loadBackdropManifest(folder: string): Promise<BackdropManifest | null> {
     if (!manifests.has(folder)) {
         manifests.set(folder, fetch(backdropUrl(folder, 'backdrop.json'), { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null));
     }

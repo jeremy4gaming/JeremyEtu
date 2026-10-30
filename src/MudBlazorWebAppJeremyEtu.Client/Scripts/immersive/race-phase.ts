@@ -3,10 +3,6 @@
 
 export type RaceState = { phase: string }
 
-export function getRacePhase(race: RaceState) {
-    return race.phase;
-}
-
 export function isRaceRunning(race: RaceState) {
     return race.phase === 'running';
 }

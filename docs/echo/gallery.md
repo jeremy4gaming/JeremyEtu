@@ -1,12 +1,11 @@
 # Galerie jouable — hub, niveaux et validation
 
-Date : 2 octobre 2026. Cette étape remplace la sélection par cartes par un **hub jouable**. Les maquettes restent consultables séparément. La [parité de gameplay](legends-parity.md) détaille les mécaniques ajoutées ensuite (parois, frappe chargée, boss, courses rythmées…).
+Date : 2 octobre 2026. Cette étape remplace la sélection par cartes par un **hub jouable**. La [parité de gameplay](legends-parity.md) détaille les mécaniques ajoutées ensuite (parois, frappe chargée, boss, courses rythmées…).
 
 ## Accès
 
 - `/echo` : la galerie jouable, l’entrée par défaut.
 - `/echo?level=jardins` (ou `marees`, `orage`, `infini`, `histoire`, `cadence-aube`, `cadence-cuivre`, `cadence-verre`) : accès direct à un parcours, utile pour les tests. Avec `&debug&x=146`, le parcours démarre près de cette position.
-- `/echo/maquettes` : le carnet des sept maquettes, inchangé.
 - `/echo/game.html` : la même galerie sans Blazor, depuis le `wwwroot` Client servi en statique.
 - `/journey` : Horizons, inchangé.
 
@@ -85,7 +84,7 @@ Le test navigateur couvre :
 - en **844 × 390**, la disposition paysage ;
 - l’absence de débordement, un seul canvas, aucune requête vers l’ancien jeu et aucune erreur.
 
-Pour la régression, Horizons a démarré, sauté (charge puis relâchement) et s’est mis en pause. Le retour vers la galerie détruit bien le diagnostic d’Horizons. La route `/echo/maquettes` affiche toujours ses sept planches.
+Pour la régression, Horizons a démarré, sauté (charge puis relâchement) et s’est mis en pause. Le retour vers la galerie détruit bien le diagnostic d’Horizons.
 
 Défauts corrigés pendant la vérification :
 

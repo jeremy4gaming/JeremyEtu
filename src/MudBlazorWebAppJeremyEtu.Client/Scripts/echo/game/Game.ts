@@ -1,4 +1,6 @@
 import { gameShell } from './ShellView.ts';
+import { createFramePacer, paceFrame } from '../../shared/FramePacer.ts';
+import { blendPose, captureBeforeStep, createInterpolation, restorePose } from '../../shared/Interpolation.ts';
 import { createSimulation, stepSimulation, enterCourse, returnToHub, placePlayer, FIXED_STEP } from './Simulation.ts';
 import { hubLevel, courseLevel } from './Levels.ts';
 import { SCORES, getScore, scoreTrack } from './Score.ts';
@@ -10,7 +12,7 @@ import { EXPERIENCES, getExperience } from '../Catalog.ts';
 import { createPreviewInput, keyAction, keyToken, joystickVector } from '../PreviewInput.ts';
 import { DEFAULT_SETTINGS, DEFAULT_BINDINGS, BINDING_LABELS, CONTROL_PRESETS, loadSettings, saveSettings, keyLabel, isBindingKey, bindingConflict } from '../Settings.ts';
 import { createMusicPreview } from '../MusicPreview.ts';
-import { icon } from '../Views.ts';
+import { icon } from './Icons.ts';
 import type { SimState, SimEvent, Level, Portal } from './Simulation.ts';
 import type { CourseLevel } from './Levels.ts';
 import type { Progress } from './Progress.ts';
@@ -49,7 +51,7 @@ export function createGame(mount: HTMLElement) {
     if (directLevel && query.has('debug') && Number.isFinite(Number(query.get('x')))) placePlayer(state, Number(query.get('x')));
     let progress: Progress = blankProgress();
     let view: WorldViewHandle | null = null; let disposed = false;
-    let frame: number | null = null; let previousTime = 0; let accumulator = 0;
+    let frame: number | null = null; let previousTime = 0; let accumulator = 0; const interpolation = createInterpolation(); const pacer = createFramePacer();
     let transition: { id: string, elapsed: number } | null = null;
     let loaderTimer: number | undefined;
     let slowTimer: number | undefined;
@@ -285,7 +287,7 @@ export function createGame(mount: HTMLElement) {
     }
     function tick(time: number) {
         frame = null; if (disposed) return;
-        const delta = previousTime ? Math.min(0.12, (time - previousTime) / 1000) : 0; previousTime = time;
+        const delta = previousTime ? Math.min(0.12, paceFrame(pacer, (time - previousTime) / 1000)) : 0; previousTime = time;
         if (!blocked()) {
             if (transition) {
                 transition.elapsed += delta;
@@ -301,6 +303,7 @@ export function createGame(mount: HTMLElement) {
                 if (held.downHeld && !downWasHeld) pending.downPressed = true; downWasHeld = held.downHeld;
                 accumulator += delta;
                 while (accumulator >= FIXED_STEP && !blocked() && !transition) {
+                    captureBeforeStep(interpolation, state.player);
                     stepSimulation(state, { ...held, ...pending });
                     for (const name of Object.keys(pending) as PendingKey[]) pending[name] = false;
                     for (const event of state.events) eventFeedback(event);
@@ -310,7 +313,9 @@ export function createGame(mount: HTMLElement) {
             }
         }
         pulseBeat();
-        view?.render(state, blocked() ? 0 : delta);
+        // The hero is drawn between the last two fixed steps so 144/240 Hz displays move evenly.
+        const blended = !transition && blendPose(interpolation, state.player, accumulator / FIXED_STEP);
+        try { view?.render(state, blocked() ? 0 : delta); } finally { if (blended) restorePose(interpolation, state.player); }
         if (time - lastHud > 180) { lastHud = time; updateHud(); }
         if (!document.hidden) frame = requestAnimationFrame(tick);
     }

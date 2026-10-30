@@ -79,7 +79,6 @@
 .jn-game .jg-touch-buttons span { font-size:9px; }
 .jn-game .jg-touch-buttons .is-pressed { transform:scale(.95); }
 .jn-game .jg-hub-return { position:absolute; top:82px; right:24px; display:flex; align-items:center; gap:7px; font-size:9px; background:#18362cce; }
-.jn-game .jg-build-label { position:absolute; right:12px; bottom:4px; padding:2px 5px; font-size:6px; letter-spacing:.13em; color:#dfd4b2; background:#1d353bb3; pointer-events:none; }
 .jn-game .jg-notice { position:absolute; top:40%; left:50%; transform:translateX(-50%); width:max-content; max-width:80%; background:#203b33ed; border:1px solid #e2d29c84; border-radius:8px; padding:10px 15px; font-size:11px; opacity:0; transition:opacity .15s; pointer-events:none; }
 .jn-game .jg-notice.is-visible { opacity:1; }
 .jn-game .jg-transition { position:absolute; inset:0; z-index:9; background:#132c31; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:14px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s, visibility 0s .22s; }

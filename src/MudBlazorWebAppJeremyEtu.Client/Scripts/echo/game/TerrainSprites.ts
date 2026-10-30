@@ -15,9 +15,9 @@ export type TerrainKindName = 'ground' | 'ledge' | 'plank';
 
 const manifests = new Map<string, Promise<TerrainManifest | null>>();
 
-export const terrainUrl = (folder: string, file: string) => new URL(`${folder}/${file}`, BASE).href;
+const terrainUrl = (folder: string, file: string) => new URL(`${folder}/${file}`, BASE).href;
 
-export async function loadTerrainManifest(folder: string) {
+async function loadTerrainManifest(folder: string) {
     if (!manifests.has(folder)) manifests.set(folder, fetch(terrainUrl(folder, 'terrain.json'), { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null));
     return manifests.get(folder) as Promise<TerrainManifest | null>;
 }

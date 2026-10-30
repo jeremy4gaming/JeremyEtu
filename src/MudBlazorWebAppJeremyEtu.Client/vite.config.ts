@@ -15,7 +15,7 @@ export default defineConfig({
         outDir: 'wwwroot/dist',
         emptyOutDir: true,
         target: 'es2022',
-        chunkSizeWarningLimit: 2500,
+        chunkSizeWarningLimit: 1300,
         rollupOptions: {
             input: {
                 journey: source('Scripts/entries/journey.ts'),

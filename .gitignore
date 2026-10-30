@@ -280,4 +280,3 @@ src/MudBlazorWebAppJeremyEtu/App_Data/*.db-*
 *.orig
 
 src/MudBlazorWebAppJeremyEtu.Client/wwwroot/dist/
-src/MudBlazorWebAppJeremyEtu.Client/wwwroot/journey-levels/

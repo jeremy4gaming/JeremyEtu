@@ -710,9 +710,6 @@
         </span>
     };
 
-    private static string RecordTag(RecordLine? line, string unit) =>
-        line is { IsNew: true, First: false } ? $" · record +{((int)line.Delta).ToString("N0", French)}{unit}" : "";
-
     // « Rejouer cette graine »: the last Libre / Zen run's seed (report, else none).
     private long? ReplaySeed => _report is { Seed: > 0 } report ? report.Seed : null;
 
@@ -721,16 +718,6 @@
 
     private string CosmeticName(string id) => _collection?.Cosmetics.FirstOrDefault(c => c.Id == id)?.Name ?? "un nouvel objet";
     private string AchievementName(string id) => _collection?.Achievements.FirstOrDefault(a => a.Id == id)?.Name ?? "un nouveau succès";
-
-    // Completion is carried by the icon and the words, not by colour alone.
-    private RenderFragment MasteryItem(int flag, string label) => __builder =>
-    {
-        var done = (_mastery & flag) != 0;
-        <li class="@(done ? "complete" : "remaining")">
-            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@(done ? "#hz-i-check" : "#hz-i-ring")"></use></svg>
-            <span>@label</span>@(" ")<span class="journey-mastery-state">@(done ? "réussi" : "à faire")</span>
-        </li>
-    };
 
     private RenderFragment SettingsView => __builder =>
     {

@@ -14,11 +14,11 @@ export interface LayoutEntry { object: LevelObjectData, hidden: boolean }
 export interface LayoutContext { level: LevelData, levelId: string, visual: VisualProfile, accent: string, quality: string, collected: Set<string>, add: (object: LevelObjectData, hidden?: boolean) => number }
 export interface Pit { x: number, width: number }
 
-export function difficultyOf(level: LevelData | null | undefined) {
+function difficultyOf(level: LevelData | null | undefined) {
     return Math.max(1, Math.min(10, Number(level?.metadata?.difficulty) || 1));
 }
 
-export function computeLevelLength(level: LevelData) {
+function computeLevelLength(level: LevelData) {
     return Math.max(...level.objects.map(object => object.x + object.width), 30) + WORLD.levelPadding;
 }
 

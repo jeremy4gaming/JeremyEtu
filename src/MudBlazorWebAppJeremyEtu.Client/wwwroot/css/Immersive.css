@@ -258,22 +258,6 @@
     line-height: 1.6;
 }
 
-.start-highlights {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-top: 1rem;
-}
-
-.start-highlights span {
-    padding: 0.55rem 0.8rem;
-    border-radius: 8px;
-    background: rgba(11, 21, 38, 0.82);
-    border: 1px solid rgba(103, 232, 249, 0.16);
-    color: var(--immersive-text);
-    font-size: 0.9rem;
-}
-
 .stack-row.start-actions {
     margin-top: 1.1rem;
     display: grid;
@@ -340,21 +324,6 @@
     line-height: 1.1;
     cursor: pointer;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 22px rgba(2, 6, 23, 0.22);
-}
-
-.world-easy {
-    --world-primary: #22c55e;
-    --world-secondary: #67e8f9;
-}
-
-.world-medium {
-    --world-primary: #f59e0b;
-    --world-secondary: #38bdf8;
-}
-
-.world-hard {
-    --world-primary: #fb7185;
-    --world-secondary: #a78bfa;
 }
 
 .world-choice-mark {
@@ -676,7 +645,6 @@
     transition: width 180ms linear;
 }
 
-.immersive-ghost-button,
 .immersive-secondary-button,
 .immersive-cta-button {
     border-radius: 8px !important;
@@ -731,15 +699,6 @@
     background: rgba(20, 37, 63, 0.9) !important;
 }
 
-.immersive-ghost-button {
-    color: var(--immersive-muted) !important;
-}
-
-.immersive-ghost-button:hover {
-    color: var(--immersive-text) !important;
-    background: rgba(103, 232, 249, 0.08) !important;
-}
-
 .hud-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -749,7 +708,6 @@
 .hud-stats div,
 .leaderboard-meta,
 .online-player-stats,
-.profile-card,
 .status-text {
     display: flex;
     flex-direction: column;
@@ -758,7 +716,6 @@
 .hud-stats span,
 .leaderboard-item span,
 .online-player-item span,
-.profile-card span,
 .status-text {
     color: var(--immersive-muted);
     font-size: 0.86rem;
@@ -834,8 +791,7 @@
     color: var(--immersive-accent);
 }
 
-.session-grid,
-.editor-grid {
+.session-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
@@ -988,7 +944,6 @@
     opacity: 0.54;
 }
 
-.profile-card,
 .leaderboard-item,
 .online-player-item,
 .leaderboard-empty {
@@ -1148,16 +1103,6 @@
         line-height: 1.45;
     }
 
-    .start-highlights {
-        gap: 0.45rem;
-        margin-top: 0.75rem;
-    }
-
-    .start-highlights span {
-        padding: 0.42rem 0.55rem;
-        font-size: 0.8rem;
-    }
-
     .stack-row.start-actions {
         margin-top: 0.75rem;
     }
@@ -1283,8 +1228,7 @@
         display: none;
     }
 
-    .session-grid,
-    .editor-grid {
+    .session-grid {
         grid-template-columns: 1fr;
     }
 
@@ -1629,10 +1573,6 @@
 
     .settings-range {
         grid-template-columns: auto minmax(0, 1fr) 2.35rem;
-    }
-
-    .color-swatch-grid {
-        gap: 0.4rem;
     }
 
     .color-swatch {

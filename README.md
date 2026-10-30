@@ -10,7 +10,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Auto-512BD4?style=flat-square&logo=blazor&logoColor=white)
 ![MudBlazor](https://img.shields.io/badge/MudBlazor-9.12-594AE2?style=flat-square)
-![Three.js](https://img.shields.io/badge/Three.js-0.186-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=flat-square&logo=threedotjs&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-App%20Service-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)
 
 [**Voir le site en ligne**](https://jeremyetu.azurewebsites.net/) ·
@@ -63,7 +63,7 @@ tierce n'est copiée.
 | --- | --- |
 | **Application** | .NET 10, C# 14, Blazor Web App en Interactive Auto (serveur puis WebAssembly) |
 | **Interface** | MudBlazor 9.12, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
-| **3D** | Three.js 0.186 : WebGL, WebGPU et TSL |
+| **3D** | Three.js 0.187 : WebGL, WebGPU et TSL |
 | **Temps réel** | SignalR (multijoueur d'Immersive) |
 | **Qualité** | xUnit v3, `node --test`, Oxlint, `dotnet format`, analyseurs .NET |
 | **Hébergement** | Azure App Service (Windows, offre F1), déploiement par Zip Deploy |
@@ -137,7 +137,7 @@ leur code.
 | [docs/jeux.md](docs/jeux.md) | Horizons et Echo : commandes, niveaux, moteur, limites |
 | [docs/deploiement.md](docs/deploiement.md) | Publication Azure, sauvegarde des données, retours d'expérience F1 |
 | [docs/maintenance.md](docs/maintenance.md) | Versions, verrous, build Vite, validation complète |
-| [docs/echo/](docs/echo) | Audit, références, direction artistique et parité de gameplay d'Echo |
+| [docs/echo/](docs/echo) | Références, étapes du jeu, galerie jouable et parité de gameplay d'Echo |
 
 ## Déploiement
 

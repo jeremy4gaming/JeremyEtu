@@ -57,7 +57,7 @@ export interface CompletionFx {
     sendState: () => void
 }
 
-export function getPlayerBounds(physics: Physics): Bounds {
+function getPlayerBounds(physics: Physics): Bounds {
     return {
         left: physics.x - physics.width / 2,
         right: physics.x + physics.width / 2,

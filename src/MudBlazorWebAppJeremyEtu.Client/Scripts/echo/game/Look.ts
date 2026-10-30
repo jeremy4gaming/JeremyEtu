@@ -2,12 +2,14 @@
 // and an inverted-hull outline, so they sit naturally on top of the pre-rendered,
 // painterly backdrop and terrain pictures. Works on skinned and plain meshes.
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
+import { dot, float, materialEmissive, normalLocal, normalView, diffuseColor, positionLocal, positionViewDirection, pow, saturate, vec3 } from 'three/tsl';
 
 export type ToonSource = THREE.MeshStandardMaterial & { isMeshToonMaterial?: boolean }
 
 let ramp: THREE.DataTexture | null = null;
 const toonCache: WeakMap<object, Map<string, THREE.Material>> = new WeakMap();
-const outlineCache: Map<string, THREE.MeshBasicMaterial> = new Map();
+const outlineCache: Map<string, MeshBasicNodeMaterial> = new Map();
 
 function rampTexture() {
     if (ramp) return ramp;
@@ -24,12 +26,12 @@ const RIM = new THREE.Color('#bfe6ff');
 
 // MeshToonMaterial with the source's maps, vertex colours and emissive, plus a fresnel rim.
 export function toonMaterial(source: ToonSource, { rim = 0.5, lift = 0 }: { rim?: number, lift?: number } = {}): THREE.Material {
-    if (!source || source.isMeshToonMaterial) return source;
+    if (!source || source.isMeshToonMaterial || (source as { isMeshToonNodeMaterial?: boolean }).isMeshToonNodeMaterial) return source;
     const variants: Map<string, THREE.Material> = toonCache.get(source) ?? new Map(); toonCache.set(source, variants);
     const cacheKey = `${rim}/${lift}`;
     const cached = variants.get(cacheKey);
     if (cached) return cached;
-    const material = new THREE.MeshToonMaterial({
+    const material = new MeshToonNodeMaterial({
         color: source.color?.clone() ?? new THREE.Color('#ffffff'), map: source.map ?? null, vertexColors: !!source.vertexColors,
         emissive: source.emissive?.clone() ?? new THREE.Color('#000000'), emissiveMap: source.emissiveMap ?? null, emissiveIntensity: source.emissiveIntensity ?? 1,
         normalMap: source.normalMap ?? null, alphaMap: source.alphaMap ?? null, transparent: !!source.transparent, opacity: source.opacity ?? 1, side: source.side, alphaTest: source.alphaTest ?? 0,
@@ -37,19 +39,15 @@ export function toonMaterial(source: ToonSource, { rim = 0.5, lift = 0 }: { rim?
     });
     if (source.normalScale) material.normalScale.copy(source.normalScale);
     material.name = source.name;
-    material.onBeforeCompile = shader => {
-        shader.uniforms.rimColor = { value: RIM }; shader.uniforms.rimAmount = { value: rim }; shader.uniforms.liftAmount = { value: lift };
-        shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform vec3 rimColor;\nuniform float rimAmount;\nuniform float liftAmount;')
-            .replace('#include <opaque_fragment>', `
-                vec3 rimView = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
-                float rimFresnel = pow(1.0 - saturate(dot(normalize(normal), rimView)), 2.6);
-                // A little self-lit colour so a hero never turns grey against a busy, saturated backdrop.
-                outgoingLight += diffuseColor.rgb * liftAmount;
-                outgoingLight += rimColor * rimFresnel * rimAmount * (0.35 + 0.65 * saturate(dot(normalize(normal), normalize(vec3(0.35, 0.55, 0.75)))));
-                #include <opaque_fragment>`);
-    };
-    material.customProgramCacheKey = () => `toon-${rim}-${lift}`;
+    // A little self-lit colour so a hero never turns grey against a busy, saturated backdrop, plus a fresnel rim that
+    // is strongest on the side the scene's rim light lands. Both are added to the emissive term (viewed through the
+    // orthographic camera positionViewDirection is (0, 0, 1)).
+    const normal = normalView.normalize();
+    const fresnel = pow(float(1).sub(saturate(dot(normal, positionViewDirection))), 2.6);
+    const rimLight = saturate(dot(normal, vec3(0.35, 0.55, 0.75).normalize()));
+    material.emissiveNode = materialEmissive
+        .add(diffuseColor.rgb.mul(lift))
+        .add(vec3(RIM.r, RIM.g, RIM.b).mul(fresnel).mul(rim).mul(rimLight.mul(0.65).add(0.35)));
     variants.set(cacheKey, material);
     return material;
 }
@@ -58,19 +56,9 @@ function outlineMaterial(color: string, thickness: number) {
     const key = `${color}/${thickness}`;
     const cached = outlineCache.get(key);
     if (cached) return cached;
-    const material = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, toneMapped: false });
-    material.onBeforeCompile = shader => {
-        shader.uniforms.outlineWidth = { value: thickness };
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nuniform float outlineWidth;')
-            .replace('#include <skinning_vertex>', `#include <skinning_vertex>
-                #ifdef USE_SKINNING
-                    transformed += normalize(objectNormal) * outlineWidth;
-                #else
-                    transformed += normalize(normal) * outlineWidth;
-                #endif`);
-    };
-    material.customProgramCacheKey = () => `outline-${thickness}`;
+    const material = new MeshBasicNodeMaterial({ color, side: THREE.BackSide, toneMapped: false });
+    // Inverted hull: pushed out along the (skinned) normal; TSL applies skinning before positionNode.
+    material.positionNode = positionLocal.add(normalLocal.normalize().mul(thickness));
     outlineCache.set(key, material);
     return material;
 }

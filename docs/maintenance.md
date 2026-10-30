@@ -9,7 +9,10 @@ Retour au [README](../README.md).
 - Blazor Web App en Interactive Auto (serveur au premier chargement, WebAssembly après mise en cache)
 - Blazor WebAssembly
 - MudBlazor 9.12.0
-- Three.js 0.186.1 (WebGL, WebGPU et TSL sur la même version)
+- Three.js 0.187.0 (WebGL, WebGPU et TSL sur la même version). `WebGPURenderer` (repli WebGL2
+  automatique) pour toutes les pages 3D : Horizons, Echo, Immersive et Draw. Les
+  matériaux et le post-traitement d'Echo sont écrits en TSL (`RenderPipeline`, bloom, étalonnage,
+  tilt-shift) ; il n'y a plus de GLSL ni de `onBeforeCompile` dans le code
 - SignalR JavaScript 10.0.11
 - Oxlint 1.90.0 pour le lint JavaScript natif
 
@@ -81,9 +84,11 @@ npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
 
 ## Notes de version
 
-- **three.js 0.187.0** n'est pas adopté : il provoque des erreurs de validation WebGPU en continu
-  dans Horizons (texture `output` lue et écrite dans la même passe). Rester sur 0.186.1 jusqu'à
-  une version corrigée, puis retester Horizons avec la console ouverte.
+- **three.js 0.187.0** est adopté. Les erreurs de validation WebGPU (texture `output` lue et écrite
+  dans la même passe) venaient du préchauffage de Horizons, qui forçait la cible de rendu de la
+  passe de scène pendant `compileAsync()`. Depuis la r187, `compileAsync()` partage ses shaders avec
+  la passe de scène : `Render.ts` ne touche plus à la cible du renderer. Après chaque montée de
+  version, retester Horizons avec la console ouverte (aucun avertissement attendu).
 
 ## Performances (Lighthouse mobile simulé, version Release)
 

@@ -331,14 +331,6 @@ export function draftPainting() {
     const map = canvasTexture(image); map.wrapT = THREE.RepeatWrapping; map.wrapS = THREE.RepeatWrapping; return map;
 }
 
-// Soft round sprite shared by every particle; additive blending makes it a glow.
-export function softDotPainting() {
-    const image = makeCanvas(64, 64); const ctx = context2d(image);
-    const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.35, '#ffffffaa'); glow.addColorStop(1, '#ffffff00');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, 64, 64);
-    return canvasTexture(image);
-}
-
 // Foreground framing: big dark leaves along the lower and upper edges only, so depth is
 // felt at the screen's rim while the playing field stays clear.
 export function foregroundPainting(theme: string) {
