@@ -148,8 +148,21 @@
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
     <script>
         (function () {
+            var root = document.documentElement;
+            var ambient = function () { root.classList.add('ambient'); };
             var start = function () {
-                document.documentElement.classList.add('intro-done');
+                root.classList.add('intro-done');
+                // Looping animations only start once Blazor has replaced the prerendered DOM, otherwise they restart.
+                var swap = new MutationObserver(function (mutations) {
+                    var added = 0;
+                    mutations.forEach(function (m) { added += m.addedNodes.length; });
+                    if (added > 40) {
+                        swap.disconnect();
+                        requestAnimationFrame(ambient);
+                    }
+                });
+                swap.observe(document.body, { childList: true, subtree: true });
+                setTimeout(function () { swap.disconnect(); ambient(); }, 5000);
                 Blazor.start();
             };
             if (/^\/(immersive|journey|echo|draw)(\/|$)/.test(location.pathname)) {
