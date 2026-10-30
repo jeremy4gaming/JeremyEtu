@@ -41,11 +41,8 @@ est requis sur la machine qui publie. Les noms de fichiers sont empreints par la
   clé invalide les anciens JWT et impose une reconnexion.
 - La clé locale est uniquement dans `appsettings.Development.json`, qui n'est pas publié.
 - Les comptes sont gérés par **ASP.NET Core Identity** (PBKDF2 avec sel, verrouillage après échecs répétés).
-  Un ancien hash SHA-256 est migré à la prochaine connexion réussie, sans changer le mot de passe.
-- Les comptes, profils et scores sont dans une base **SQLite** (`game.db`). Au premier démarrage, l'application
-  applique les migrations EF Core, puis importe une seule fois les anciens fichiers JSON
-  (`auth/users.json`, `profiles/*.json`, `scores/*.json`) s'ils existent et que la base est vide.
-  Les fichiers JSON ne sont ni modifiés ni supprimés : ils servent de sauvegarde.
+- Les comptes, profils et scores sont dans une base **SQLite** (`game.db`). Au démarrage, l'application
+  applique les migrations EF Core.
 - **Définir `GameStorage__DataPath`** sur un dossier hors du package, par exemple `D:\home\data`
   (la base y sera créée). `GameStorage__ContentPath` reste `App_Data` : il contient les niveaux publiés.
   Pour reprendre les anciennes données, copier `auth/`, `profiles/` et `scores/` dans le dossier de données

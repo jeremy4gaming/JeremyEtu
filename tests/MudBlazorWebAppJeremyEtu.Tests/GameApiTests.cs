@@ -121,35 +121,6 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     }
 
     [Fact]
-    public async Task LegacyLoginUpgradesTheHashWithoutResettingThePassword()
-    {
-        const string userName = "legacy-player";
-        const string password = "short";
-        var legacyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)));
-        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
-            db.Users.Add(new AppUser
-            {
-                UserName = userName,
-                NormalizedUserName = userName.ToUpperInvariant(),
-                PasswordHash = legacyHash,
-                SecurityStamp = Guid.NewGuid().ToString(),
-                LockoutEnabled = true
-            });
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/auth/login", new AuthRequestDto(userName, password), TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        await using var verification = fixture.Factory.Services.CreateAsyncScope();
-        var stored = (await verification.ServiceProvider.GetRequiredService<UserManager<AppUser>>().FindByNameAsync(userName))!.PasswordHash;
-        Assert.NotEqual(legacyHash, stored);
-        Assert.NotEqual(64, stored!.Length);
-    }
-
-    [Fact]
     public async Task ConcurrentRegistrationsDoNotLoseUsers()
     {
         var names = Enumerable.Range(0, 6).Select(index => $"parallel-player-{index}").ToArray();
