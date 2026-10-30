@@ -97,4 +97,61 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         Assert.Contains("An error occurred while processing your request.", html);
         Assert.DoesNotContain("\"type\":\"auto\"", html);
     }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/journey")]
+    [InlineData("/api/game/levels")]
+    [InlineData("/css/App.css")]
+    public async Task ResponsesCarryTheSecurityHeaders(string path)
+    {
+        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Contains("microphone=()", response.Headers.GetValues("Permissions-Policy").Single());
+        var policy = OwnPolicy(response);
+        Assert.Contains("object-src 'none'", policy);
+        Assert.Contains("frame-ancestors 'none'", policy);
+        Assert.Contains("connect-src 'self' blob:", policy);
+        Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);
+        Assert.DoesNotContain("://", policy);
+    }
+
+    [Fact]
+    public async Task EveryInlineScriptCarriesTheNonceOfTheCurrentResponse()
+    {
+        using var first = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
+        using var second = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
+        var nonce = NonceOf(first);
+        Assert.NotEqual(nonce, NonceOf(second));
+
+        var html = await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var inlineScripts = System.Text.RegularExpressions.Regex.Matches(html, "<script(?![^>]*\\ssrc=)[^>]*>");
+        Assert.NotEmpty(inlineScripts);
+        Assert.All(inlineScripts, script => Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value)));
+    }
+
+    // Blazor adds its own frame-ancestors-only policy on interactive pages; ours is the one with a script-src.
+    private static string OwnPolicy(HttpResponseMessage response) =>
+        response.Headers.GetValues("Content-Security-Policy").Single(policy => policy.Contains("script-src", StringComparison.Ordinal));
+
+    private static string NonceOf(HttpResponseMessage response)
+    {
+        var policy = OwnPolicy(response);
+        var start = policy.IndexOf("'nonce-", StringComparison.Ordinal) + "'nonce-".Length;
+        return policy[start..policy.IndexOf('\'', start)];
+    }
+
+    [Theory]
+    [InlineData("/echo/index.html")]
+    [InlineData("/echo/game.html")]
+    public async Task StaticEchoPagesLoadNoExternalResources(string path)
+    {
+        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("googleapis", html);
+        Assert.DoesNotContain("gstatic", html);
+        Assert.DoesNotMatch("(src|href)=\"https?://", html);
+    }
 }

@@ -20,7 +20,7 @@
     <meta name="twitter:description" content="Jeux et outils web développés en .NET, Blazor et Three.js : Horizons, Immersive, Echo et un atelier de dessin." />
     <meta name="twitter:image" content="https://jeremyetu.azurewebsites.net/og-image.png" />
     <base href="/" />
-    <script>
+    <script nonce="@Nonce">
         (function () {
             var key = 'jl-theme';
             // The cookie lets the server prerender the right theme on the very first paint.
@@ -54,7 +54,7 @@
     <link rel="preload" href="fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
     <link href="@Assets["css/App.css"]" rel="stylesheet" />
-    <ImportMap />
+    <ImportMap nonce="@Nonce" />
     <HeadOutlet @rendermode="@PageRenderMode" />
 </head>
 
@@ -69,7 +69,7 @@
     }
     <script src="@Assets["js/app.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
-    <script>
+    <script nonce="@Nonce">
         (function () {
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 return;
@@ -145,7 +145,7 @@
         })();
     </script>
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
-    <script>
+    <script nonce="@Nonce">
         (function () {
             var root = document.documentElement;
             var ambient = function () { root.classList.add('ambient'); };
@@ -202,6 +202,8 @@
 @code {
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+    private string Nonce => HttpContext.GetCspNonce();
 
     private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveAuto : null;
 }

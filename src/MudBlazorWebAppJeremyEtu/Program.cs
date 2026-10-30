@@ -32,6 +32,8 @@ builder.Services.AddRazorComponents()
 
 var app = builder.Build();
 
+app.UseSecurityHeaders(builder.Configuration.GetValue("Security:ContentSecurityPolicy:Enabled", true));
+
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
@@ -61,7 +63,7 @@ app.UseAntiforgery();
 app.MapStaticAssets().ShortCircuit();
 
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode()
+    .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = "'none'")
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(MudBlazorWebAppJeremyEtu.Client._Imports).Assembly);
 
