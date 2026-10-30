@@ -281,8 +281,9 @@ test('new page and HTML atelier are independent; old route/entry/layout are not 
         assert.doesNotMatch(text, /window\.__|document\.body\.(?:style|classList)|\/api\/journey|\/hubs\//, file);
         assert.doesNotMatch(text, /fetch\([^)]*(?:ubisoft|rayman|\.mp3|\.glb)/i, file);
     }
-    assert.match(source('Layout/NavMenu.razor'), /Href="echo"/);
-    assert.match(source('Pages/Home.razor'), /Href="journey"/);
+    assert.match(source('Layout/NavMenu.razor'), /Href="jeux"/);
+    assert.match(source('Pages/Games.razor'), /Href="echo"/);
+    assert.match(source('Pages/Home.razor'), /href="journey"/);
 });
 
 test('CSS remains scoped and has accessible touch, contrast and reduced-motion variants', () => {
