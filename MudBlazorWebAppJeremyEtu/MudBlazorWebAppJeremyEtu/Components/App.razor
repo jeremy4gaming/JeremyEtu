@@ -159,7 +159,7 @@
             // Blazor replaces the prerendered DOM when it starts: wait for the intro animation to finish
             // so it plays once, then start without replaying it.
             window.addEventListener('load', function () {
-                setTimeout(start, Math.max(0, 1100 - performance.now()));
+                setTimeout(start, Math.max(0, 1250 - performance.now()));
             });
         })();
     </script>
