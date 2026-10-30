@@ -4,7 +4,9 @@ Retour au [README](../README.md).
 
 ## Publication Azure
 
-L'application est publiée sur l'App Service Windows `jeremyetu`, dans le groupe `jeremyetu_group`, avec .NET 10 et WebSockets activés.
+L'application est publiée sur un App Service Windows, avec .NET 10 et WebSockets activés.
+Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
+(ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
 L'offre F1 utilise un worker 32 bits. Le profil `AzureWindows` produit un package autonome
 Windows x86 avec .NET / ASP.NET Core 10.0.12, même si le correctif disponible sur la plateforme
 Azure est plus ancien. Aucune modification payante de l'offre n'est nécessaire.
@@ -88,13 +90,13 @@ même en cas d'échec, pour remettre le site en ligne. Ne jamais supprimer un fi
 de maintenance préexistant sans en vérifier l'origine.
 
 ```sh
-az webapp deploy --resource-group jeremyetu_group --name jeremyetu --src-path artifacts/azure-publish.zip --type zip --clean false
+az webapp deploy --resource-group <groupe-de-ressources> --name <nom-app> --src-path artifacts/azure-publish.zip --type zip --clean false
 ```
 
 Vérification rapide :
 
 ```sh
-az webapp show --resource-group jeremyetu_group --name jeremyetu --query "{state:state, defaultHostName:defaultHostName, httpsOnly:httpsOnly}"
+az webapp show --resource-group <groupe-de-ressources> --name <nom-app> --query "{state:state, defaultHostName:defaultHostName, httpsOnly:httpsOnly}"
 ```
 
 Tester aussi `/`, `/journey`, `/immersive`, `/draw` et `/api/journey/levels` ; vérifier le
@@ -114,7 +116,7 @@ dans la console du navigateur.
   télécharger de sauvegarde complète du site ni lancer de tests navigateur lourds sur le site en ligne ;
   tester sur un serveur local.
 - **Sauvegarde minimale** : seul `App_Data` compte (quelques dizaines de Ko). Via Kudu :
-  `GET https://<site>.scm.azurewebsites.net/api/zip/site/wwwroot/App_Data/` avec un jeton
+  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/site/wwwroot/App_Data/` avec un jeton
   `az account get-access-token --resource https://management.azure.com/`.
 - **Verrou des DLL** : sur Windows, un déploiement échoue en moins d'une seconde si le site tourne.
   Déposer un `app_offline.htm` (`PUT .../api/vfs/site/wwwroot/app_offline.htm`), attendre quelques
