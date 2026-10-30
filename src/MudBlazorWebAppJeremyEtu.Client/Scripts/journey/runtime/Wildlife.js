@@ -1,3 +1,4 @@
+// @ts-check
 // Living world (R3): fauna and rare events on screen. Schedule: ../Wildlife.js
 // (pure, deterministic from runSeed / act / biome / weather). This module only
 // renders and animates it.
@@ -31,6 +32,82 @@ import { WILDLIFE_CAPACITY, RARE_EVENTS, EVENT_WINDOW, createConditions, createF
 import { levelAt, terrainHeight } from './Track.js';
 import { playSfx } from './Audio.js';
 
+/**
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {{ r: number, g: number, b: number }} Ink
+ * @typedef {keyof typeof PALETTE_HEX} PaletteKey
+ * @typedef {'bird' | 'crane' | 'fur' | 'skink' | 'whale' | 'walker' | 'stem' | 'petal' | 'temp'} InkKey
+ * @typedef {import('../Wildlife.js').Conditions} Conditions
+ * @typedef {import('../Wildlife.js').FaunaPlan} FaunaPlan
+ * @typedef {{ camX: number, camY: number, camZ: number, halfW: number, halfH: number,
+ *   upX: number, upY: number, upZ: number }} WildlifeFrame
+ * @typedef {object} WildlifePool
+ * @property {import('three/webgpu').InstancedMesh} mesh
+ * @property {import('three/webgpu').InstancedMesh['instanceMatrix']['array']} matrices
+ * @property {Float32Array} colors
+ * @property {number} capacity
+ * @property {number} cursor
+ * @property {number} anchor
+ * @property {boolean} active
+ * @typedef {object} WildlifeSystem
+ * @property {import('three/webgpu').InstancedMesh[]} meshes
+ * @property {WildlifePool} birds
+ * @property {WildlifePool} motes
+ * @property {WildlifePool} figures
+ * @property {WildlifePool[]} pools
+ * @property {import('three/webgpu').BufferGeometry[]} geometries
+ * @property {import('three/webgpu').Material[]} materials
+ * @property {Record<PaletteKey, Ink>} palette
+ * @property {boolean} disposed
+ * @property {number} time
+ * @property {number} lastX
+ * @property {number} seed
+ * @property {Conditions} conditions
+ * @property {FaunaPlan} plan
+ * @property {string} planWeather
+ * @property {number} stormW
+ * @property {number} mistW
+ * @property {number} drizzleW
+ * @property {number} dayW
+ * @property {number} haze
+ * @property {string[]} memory
+ * @property {Int32Array} memoryTag
+ * @property {WildlifeFrame} frame
+ * @property {number} flockLive
+ * @property {number} perchGround
+ * @property {{ active: boolean, act: number, x: number, y: number, count: number, start: number }} flush
+ * @property {{ phase: number, act: number, x: number, start: number, speed: number, stride: number }} fennec
+ * @property {Float32Array} skinkGround
+ * @property {Float32Array} skinkDart
+ * @property {Float64Array} moteKey
+ * @property {Float32Array} moteGround
+ * @property {number} moteSpacing
+ * @property {string | null} event
+ * @property {number} eventAct
+ * @property {number} eventAge
+ * @property {number} eventSeconds
+ * @property {number} eventVariant
+ * @property {number} eventCamX
+ * @property {number} eventX
+ * @property {string | null} lastEvent
+ * @property {number} sightings
+ * @property {number} checkedAct
+ * @property {{ kind: string }} sfx
+ * @property {Float32Array} flowerX
+ * @property {Float32Array} flowerY
+ * @property {Float32Array} flowerZ
+ * @property {number} instances
+ * @property {number} draws
+ * @property {number} density
+ * @property {Record<InkKey, Ink>} inks
+ */
+
+/** @type {Readonly<Record<string, { readonly seconds: number, readonly name: string }>>} */
+const RARE = RARE_EVENTS;
+
+/** @param {JourneyState} state @returns {WildlifeSystem | null} */
+const wildlifeOf = state => /** @type {WildlifeSystem | null} */ (state.wildlife);
+
 const TAU = Math.PI * 2;
 // Depths (world z). The rider is at z 1, the playfield band ends at -3.6.
 const Z = Object.freeze({ skink: -4.9, flowers: -5.2, motes: -5.4, fennec: -6, perch: -6.2, caravan: -12.5,
@@ -46,6 +123,7 @@ const MAX_SKINKS = 4;
 // Per-slot jitter (module constant, computed once).
 const JITTER = new Float32Array(64 * 4);
 for (let index = 0; index < JITTER.length; index++) JITTER[index] = hash(index >> 2, 900 + (index & 3));
+/** @param {number} slot @param {number} channel */
 function jitter(slot, channel) { return JITTER[((slot & 63) << 2) | channel]; }
 
 // Linear-space palette ({ r, g, b }, filled from THREE.Color at creation).
@@ -59,6 +137,13 @@ const PALETTE_HEX = Object.freeze({
 });
 const FALLBACK_FOG = { r: 0.6, g: 0.62, b: 0.66 };
 
+/**
+ * @param {import('three/webgpu').BufferGeometry} geometry
+ * @param {import('three/webgpu').Material} material
+ * @param {number} capacity
+ * @param {string} name
+ * @returns {WildlifePool}
+ */
 function createPool(geometry, material, capacity, name) {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.name = name;
@@ -77,6 +162,7 @@ function createPool(geometry, material, capacity, name) {
     return { mesh, matrices, colors, capacity, cursor: 0, anchor: 0, active: false };
 }
 
+/** @param {WildlifePool} pool @param {number} anchor */
 function beginPool(pool, anchor) {
     pool.cursor = 0;
     pool.anchor = anchor;
@@ -84,6 +170,7 @@ function beginPool(pool, anchor) {
 }
 
 // Instance = T(x, y, z) · Rz(angle) · S(sx, sy, sz), colour (r, g, b).
+/** @param {WildlifePool} pool @param {number} x @param {number} y @param {number} z @param {number} angle @param {number} sx @param {number} sy @param {number} sz @param {number} r @param {number} g @param {number} b */
 function put(pool, x, y, z, angle, sx, sy, sz, r, g, b) {
     const index = pool.cursor;
     if (index >= pool.capacity) return;
@@ -99,10 +186,17 @@ function put(pool, x, y, z, angle, sx, sy, sz, r, g, b) {
 }
 
 // A part at local offset (ox, oy) of a body at (cx, cy) rotated by (c, s).
+/**
+ * @param {WildlifePool} pool
+ * @param {Ink} ink
+ * @param {number} cx @param {number} cy @param {number} z @param {number} c @param {number} s @param {number} angle
+ * @param {number} ox @param {number} oy @param {number} extra @param {number} sx @param {number} sy @param {number} sz
+ */
 function putPart(pool, ink, cx, cy, z, c, s, angle, ox, oy, extra, sx, sy, sz) {
     put(pool, cx + ox * c - oy * s, cy + ox * s + oy * c, z, angle + extra, sx, sy, sz, ink.r, ink.g, ink.b);
 }
 
+/** @param {WildlifePool} pool */
 function finishPool(pool) {
     const mesh = pool.mesh;
     if (pool.cursor === 0) {
@@ -118,7 +212,7 @@ function finishPool(pool) {
     mesh.count = pool.cursor;
     mesh.visible = true;
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
 // Bird: a thin V (two triangles, 4 vertices) in the XY plane; the instance's
@@ -131,21 +225,26 @@ function createBirdGeometry() {
     return geometry;
 }
 
+/** @param {number} hex @returns {Ink} */
 function colour(hex) {
     const value = new THREE.Color(hex);
     return { r: value.r, g: value.g, b: value.b };
 }
 
+/** @returns {Ink} */
 function ink() { return { r: 0, g: 0, b: 0 }; }
 
+/** @param {Ink} out @param {Ink} a @param {Ink} b @param {number} t @returns {Ink} */
 function mixInk(out, a, b, t) {
     out.r = a.r + (b.r - a.r) * t; out.g = a.g + (b.g - a.g) * t; out.b = a.b + (b.b - a.b) * t;
     return out;
 }
 
+/** @param {JourneyState} state @returns {WildlifeSystem | null} */
 export function createWildlife(state) {
     if (state.wildlife) disposeWildlife(state);
-    if (!state.scene) return null;
+    const scene = state.scene;
+    if (!scene) return null;
     const birdGeometry = createBirdGeometry();
     const birdMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
     const moteGeometry = new THREE.PlaneGeometry(1, 1);
@@ -159,9 +258,10 @@ export function createWildlife(state) {
     const birds = createPool(birdGeometry, birdMaterial, WILDLIFE_CAPACITY.birds, 'JourneyWildlifeBirds');
     const motes = createPool(moteGeometry, moteMaterial, WILDLIFE_CAPACITY.motes, 'JourneyWildlifeMotes');
     const figures = createPool(figureGeometry, figureMaterial, WILDLIFE_CAPACITY.figures, 'JourneyWildlifeFigures');
-    const palette = {};
-    for (const [name, hex] of Object.entries(PALETTE_HEX)) palette[name] = colour(hex);
+    const palette = /** @type {Record<PaletteKey, Ink>} */ ({});
+    for (const [name, hex] of /** @type {[PaletteKey, number][]} */ (Object.entries(PALETTE_HEX))) palette[name] = colour(hex);
     const moteCells = WILDLIFE_CAPACITY.motes;
+    /** @type {WildlifeSystem} */
     const wildlife = {
         meshes: [birds.mesh, motes.mesh, figures.mesh],
         birds, motes, figures, pools: [birds, motes, figures],
@@ -187,13 +287,14 @@ export function createWildlife(state) {
         inks: { bird: ink(), crane: ink(), fur: ink(), skink: ink(), whale: ink(), walker: ink(), stem: ink(),
             petal: ink(), temp: ink() }
     };
-    for (const pool of wildlife.pools) state.scene.add(pool.mesh);
+    for (const pool of wildlife.pools) scene.add(pool.mesh);
     state.wildlife = wildlife;
     return wildlife;
 }
 
+/** @param {JourneyState} state */
 export function disposeWildlife(state) {
-    const wildlife = state.wildlife;
+    const wildlife = wildlifeOf(state);
     if (!wildlife) return;
     wildlife.disposed = true;
     for (const pool of wildlife.pools) {
@@ -205,6 +306,7 @@ export function disposeWildlife(state) {
     state.wildlife = null;
 }
 
+/** @param {WildlifeSystem} wildlife */
 function resetTransient(wildlife) {
     wildlife.event = null;
     wildlife.eventAct = -1;
@@ -219,6 +321,7 @@ function resetTransient(wildlife) {
     wildlife.memoryTag.fill(-1);
 }
 
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {number} act */
 function readConditions(state, wildlife, act) {
     const c = wildlife.conditions, weather = state.weather ?? null;
     const clock = state.environment?.clock;
@@ -226,7 +329,7 @@ function readConditions(state, wildlife, act) {
     c.sunset = clock?.sunset ?? 0;
     c.dawn = clock?.dawn ?? 0;
     c.weather = dominantWeather(weather);
-    c.visibility = Number.isFinite(weather?.visibility) ? weather.visibility : 1;
+    c.visibility = weather && Number.isFinite(weather.visibility) ? weather.visibility : 1;
     const slot = (act - 1) & 7;
     c.previous = act > 0 && wildlife.memoryTag[slot] === act - 1 ? wildlife.memory[slot] : 'clear';
     wildlife.stormW = weatherWeight(weather, 'sandstorm');
@@ -237,6 +340,7 @@ function readConditions(state, wildlife, act) {
 }
 
 // The dominant weather in the middle of each act, for "after the rain" events.
+/** @param {WildlifeSystem} wildlife @param {number} act @param {number} local */
 function recordWeather(wildlife, act, local) {
     const slot = act & 7;
     if (local >= ACT_LENGTH / 2 && wildlife.memoryTag[slot] !== act) {
@@ -245,15 +349,17 @@ function recordWeather(wildlife, act, local) {
     }
 }
 
+/** @param {JourneyState} state @param {import('./State.js').JourneyLevel} level @param {number} x */
 function moodAt(state, level, x) {
     if (state.sequence?.actAt) return state.sequence.actAt(x).name ?? '';
     return worldAct(level.id, x).name;
 }
 
-function planAct(state, wildlife, seed, act) {
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {number} seed @param {number} act @param {import('./State.js').JourneyLevel} fallback */
+function planAct(state, wildlife, seed, act, fallback) {
     const plan = wildlife.plan, c = wildlife.conditions;
     const mid = act * ACT_LENGTH + ACT_LENGTH / 2;
-    const level = levelAt(state, mid) ?? state.level;
+    const level = levelAt(state, mid) ?? fallback;
     const fresh = plan.act !== act || wildlife.seed !== seed;
     c.mood = moodAt(state, level, mid);
     faunaPlan(seed, biomeKind(level.id), act, c, plan);
@@ -267,14 +373,17 @@ function planAct(state, wildlife, seed, act) {
 }
 
 // A planned count at a density (0..1]: at least one when any was planned.
+/** @param {number} count @param {number} density */
 function scaled(count, density) {
     return density >= 1 || count <= 0 ? count : Math.max(1, Math.round(count * density));
 }
 
+/** @param {FaunaPlan} plan @param {number} index */
 function skinkX(plan, index) { return plan.skinkX + index * 3.1 + jitter(index + 20, 0) * 1.2; }
 
-function readFrame(state, wildlife) {
-    const camera = state.camera, frame = wildlife.frame, zoom = camera.zoom || 1;
+/** @param {import('three/webgpu').OrthographicCamera} camera @param {WildlifeSystem} wildlife @returns {WildlifeFrame} */
+function readFrame(camera, wildlife) {
+    const frame = wildlife.frame, zoom = camera.zoom || 1;
     frame.camX = camera.position.x;
     frame.camY = camera.position.y;
     frame.camZ = camera.position.z;
@@ -290,21 +399,25 @@ function readFrame(state, wildlife) {
 
 // World y that shows at screen height v (fraction of the half view, 0 = centre,
 // +1 = top) for a point at (x, z): accounts for the camera pitch.
+/** @param {WildlifeFrame} frame @param {number} x @param {number} v @param {number} z */
 function skyY(frame, x, v, z) {
     return frame.camY + (v * frame.halfH - (x - frame.camX) * frame.upX - (z - frame.camZ) * frame.upZ) / frame.upY;
 }
 
+/** @param {WildlifeFrame} frame @param {number} x @param {number} margin */
 function onScreen(frame, x, margin) { return x > frame.camX - frame.halfW - margin && x < frame.camX + frame.halfW + margin; }
 
 // Silhouette ink: base -> dark by `dark`, then toward the fog colour by `haze`.
+/** @param {Ink} out @param {Ink} fog @param {Ink} base @param {Ink} dark @param {number} darkness @param {number} haze @returns {Ink} */
 function shade(out, fog, base, dark, darkness, haze) {
     mixInk(out, base, dark, Math.max(0, Math.min(1, darkness)));
     return mixInk(out, out, fog, Math.max(0, Math.min(0.97, haze)));
 }
 
+/** @param {JourneyState} state @param {number} delta */
 export function updateWildlife(state, delta) {
-    const wildlife = state.wildlife;
-    if (!wildlife || wildlife.disposed || !state.camera || !state.level) return;
+    const wildlife = wildlifeOf(state), camera = state.camera, level = state.level;
+    if (!wildlife || wildlife.disposed || !camera || !level) return;
     const dt = state.paused ? 0 : Math.max(0, Math.min(Number(delta) || 0, 0.05));
     wildlife.time += dt;
     const density = state.performance?.tier?.wildlife;
@@ -320,8 +433,8 @@ export function updateWildlife(state, delta) {
     // Re-plan when the act or seed changes, and once more if the weather cell
     // settled on another kind after the boundary ramp (act-local 48).
     if (act !== wildlife.plan.act || seed !== wildlife.seed
-        || (local >= 48 && wildlife.conditions.weather !== wildlife.planWeather)) planAct(state, wildlife, seed, act);
-    const frame = readFrame(state, wildlife);
+        || (local >= 48 && wildlife.conditions.weather !== wildlife.planWeather)) planAct(state, wildlife, seed, act, level);
+    const frame = readFrame(camera, wildlife);
     triggerEvent(state, wildlife, seed, act, local, frame);
     advanceEvent(wildlife, dt);
 
@@ -340,12 +453,13 @@ export function updateWildlife(state, delta) {
     finishPool(wildlife.motes);
     finishPool(wildlife.figures);
     wildlife.instances = wildlife.birds.cursor + wildlife.motes.cursor + wildlife.figures.cursor;
-    wildlife.draws = (wildlife.birds.cursor > 0) + (wildlife.motes.cursor > 0) + (wildlife.figures.cursor > 0);
+    wildlife.draws = Number(wildlife.birds.cursor > 0) + Number(wildlife.motes.cursor > 0) + Number(wildlife.figures.cursor > 0);
 }
 
 // ---------------------------------------------------------------------------
 // Rare events
 
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {number} seed @param {number} act @param {number} local @param {WildlifeFrame} frame */
 function triggerEvent(state, wildlife, seed, act, local, frame) {
     if (!state.playing || state.finished || state.paused || wildlife.checkedAct === act) return;
     if (local < EVENT_WINDOW.start || local >= EVENT_WINDOW.end) return;
@@ -353,10 +467,10 @@ function triggerEvent(state, wildlife, seed, act, local, frame) {
     if (wildlife.event) return;
     const id = eventPlan(seed, wildlife.plan.biome, act, wildlife.conditions);
     if (!id) return;
-    wildlife.event = RARE_EVENTS[id].seconds > 0 ? id : null;
+    wildlife.event = RARE[id].seconds > 0 ? id : null;
     wildlife.eventAct = act;
     wildlife.eventAge = 0;
-    wildlife.eventSeconds = RARE_EVENTS[id].seconds;
+    wildlife.eventSeconds = RARE[id].seconds;
     wildlife.eventVariant = eventVariant(seed, act);
     wildlife.eventCamX = frame.camX;
     wildlife.eventX = state.x;
@@ -374,12 +488,14 @@ function triggerEvent(state, wildlife, seed, act, local, frame) {
     playSfx(state, 'rareEvent', wildlife.sfx);
 }
 
+/** @param {WildlifeSystem} wildlife @param {number} dt */
 function advanceEvent(wildlife, dt) {
     if (!wildlife.event) return;
     wildlife.eventAge += dt;
     if (wildlife.eventAge >= wildlife.eventSeconds) wildlife.event = null;
 }
 
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} x */
 function drawEvent(state, wildlife, frame, fog, x) {
     const env = eventEnvelope(wildlife.eventAge, wildlife.eventSeconds);
     switch (wildlife.event) {
@@ -396,6 +512,7 @@ function drawEvent(state, wildlife, frame, fog, x) {
 
 // Les baleines de sable: 2-3 whales breach twice each far behind the dunes,
 // sand pouring off their backs and a plume at the crest of each arc.
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} env */
 function drawLeviathans(wildlife, frame, fog, env) {
     const p = wildlife.palette, age = wildlife.eventAge, motes = wildlife.motes;
     const count = wildlife.eventVariant > 0.55 ? 3 : 2;
@@ -434,6 +551,7 @@ function drawLeviathans(wildlife, frame, fog, env) {
 }
 
 // Migration des grues: two "<" formations crossing the far sky, right to left.
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} env */
 function drawCranes(wildlife, frame, fog, env) {
     const p = wildlife.palette, t = wildlife.time, age = wildlife.eventAge, seconds = wildlife.eventSeconds;
     const crane = shade(wildlife.inks.crane, fog, p.crane, p.birdNight, wildlife.conditions.night * 0.7,
@@ -456,6 +574,7 @@ function drawCranes(wildlife, frame, fog, env) {
 
 // Arc de brume: a pale white bow of overlapping soft streaks, camera-anchored
 // (anti-solar, so it travels with the viewer).
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {number} env */
 function drawFogbow(wildlife, frame, env) {
     const p = wildlife.palette.fogbow;
     const cx = frame.camX + 0.18 * frame.halfW, radius = 1.05 * frame.halfH;
@@ -469,6 +588,7 @@ function drawFogbow(wildlife, frame, env) {
 }
 
 // Caravane de lanternes: walkers on the backdrop ground ahead, lanterns swinging.
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} env */
 function drawCaravan(state, wildlife, frame, fog, env) {
     const p = wildlife.palette, t = wildlife.time, age = wildlife.eventAge;
     const walker = shade(wildlife.inks.walker, fog, p.walker, p.birdNight, wildlife.conditions.night * 0.3,
@@ -495,6 +615,7 @@ function drawCaravan(state, wildlife, frame, fog, env) {
 }
 
 // Floraison: after the rain, flowers open on the backdrop as the rider nears.
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} x */
 function drawBloom(wildlife, frame, fog, x) {
     const p = wildlife.palette, t = wildlife.time;
     const stem = shade(wildlife.inks.stem, fog, p.stem, p.birdNight, wildlife.conditions.night * 0.5, 0.1 + wildlife.haze);
@@ -518,6 +639,7 @@ function drawBloom(wildlife, frame, fog, x) {
 }
 
 // Voile de lune: slow pale curtains of violet and teal light.
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {number} env */
 function drawMoonVeil(wildlife, frame, env) {
     const p = wildlife.palette, t = wildlife.time;
     for (let index = 0; index < 7; index++) {
@@ -534,6 +656,7 @@ function drawMoonVeil(wildlife, frame, env) {
 const STARS = Object.freeze([-1, 0, -0.71, 0.71, 0, 1, 0.71, 0.71, 1, 0, -0.2, -0.38, 0.25, -0.28]);
 const LINES = Object.freeze([0, 1, 1, 2, 2, 3, 3, 4, 5, 6]);
 
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {number} env */
 function drawConstellation(wildlife, frame, env) {
     const p = wildlife.palette.star, t = wildlife.time, age = wildlife.eventAge;
     const cx = frame.camX + 0.3 * frame.halfW, radius = 0.28 * frame.halfH;
@@ -561,9 +684,11 @@ function drawConstellation(wildlife, frame, env) {
 // ---------------------------------------------------------------------------
 // Fauna
 
+/** @type {Readonly<Record<string, number>>} */
 const FLAP_RATE = Object.freeze({ desert: 10, canyon: 13, oasis: 11, ruins: 7 });
 
 // A far flock on the mid-ridge layer, drifting on a Lissajous path.
+/** @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} dt */
 function drawFlock(wildlife, frame, fog, dt) {
     const plan = wildlife.plan, t = wildlife.time;
     const target = plan.flock * wildlife.dayW * (1 - wildlife.stormW) * wildlife.density;
@@ -595,6 +720,7 @@ function drawFlock(wildlife, frame, fog, dt) {
 }
 
 // A perched group on the backdrop that bursts up and away when the rider nears.
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} x */
 function drawPerch(state, wildlife, frame, fog, x) {
     const plan = wildlife.plan, flush = wildlife.flush, t = wildlife.time, p = wildlife.palette;
     const bird = shade(wildlife.inks.temp, fog, p.bird, p.birdNight, wildlife.conditions.night, 0.12 + wildlife.haze);
@@ -632,6 +758,7 @@ function drawPerch(state, wildlife, frame, fog, x) {
 
 // Fennec: watches from a crest behind the lane, trots ahead of the rider for
 // 2.4 s (never closer than 2.5 u on screen), then dives behind a dune.
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} x @param {number} dt */
 function drawFennec(state, wildlife, frame, fog, x, dt) {
     const plan = wildlife.plan, fennec = wildlife.fennec, c = wildlife.conditions, t = wildlife.time;
     if (fennec.phase === 0 && plan.fennec && fennec.act !== plan.act) {
@@ -699,6 +826,7 @@ function drawFennec(state, wildlife, frame, fog, x, dt) {
 }
 
 // Skinks: small lizards on the backdrop edge that dart away within 6 u.
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {Ink} fog @param {number} x */
 function drawSkinks(state, wildlife, frame, fog, x) {
     const plan = wildlife.plan, t = wildlife.time;
     if (plan.skinks === 0 || wildlife.dayW < 0.5 || wildlife.stormW > 0.3) return;
@@ -720,6 +848,7 @@ function drawSkinks(state, wildlife, frame, fog, x) {
 
 // Fireflies (oasis, dusk/night or mist) and glass moths (ruins, near lanterns):
 // world-locked cells across the view, so a scrolling cell always shows the same mote.
+/** @param {JourneyState} state @param {WildlifeSystem} wildlife @param {WildlifeFrame} frame @param {number} x */
 function drawMotes(state, wildlife, frame, x) {
     const plan = wildlife.plan, c = wildlife.conditions, t = wildlife.time;
     if (plan.motes === 'none' || plan.moteCount === 0) return;

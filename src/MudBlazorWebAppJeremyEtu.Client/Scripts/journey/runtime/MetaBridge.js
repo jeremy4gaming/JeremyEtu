@@ -1,3 +1,4 @@
+// @ts-check
 // Horizons 2.0 meta bridge (R2, ProgressionAgent). Wires the pure meta layer
 // (meta/Progression.js + meta/Save.js) to the runtime: it listens to
 // `state.events` ('*'), feeds `applyEvent`, and owns every meta side effect.
@@ -60,9 +61,43 @@ export const NOTICE_QUEUE = 3;
 // Flow V4: the V3 back flip is mapped (trick direction 'back' → kind 'reverse').
 export const LIVE_FEATURES = Object.freeze({ grind: true, grab: true, glide: true, voyage: true, obstacles: true, reverse: true });
 
+/**
+ * @typedef {ReturnType<typeof setTimeout>} TimerHandle
+ * @typedef {import('../meta/Progression.js').Effect} MetaEffect
+ * @typedef {import('../meta/Progression.js').Payload} MetaPayload
+ * @typedef {import('../meta/Progression.js').RunSummary} RunSummary
+ * @typedef {import('../meta/Progression.js').RunReport} RunReport
+ * @typedef {{ name: string, points: number, turns: number }} BestTrick
+ * @typedef {{ bestTrick?: BestTrick | null, perfects?: number }} RunStatsView
+ * @typedef {{ addEventListener?: (type: string, listener: () => void) => void,
+ *   removeEventListener?: (type: string, listener: () => void) => void,
+ *   document?: { hidden?: boolean, addEventListener?: (type: string, listener: () => void) => void,
+ *     removeEventListener?: (type: string, listener: () => void) => void } }} MetaTarget
+ * @typedef {object} MetaBridgeOptions
+ * @property {((snapshot: unknown) => unknown) | null} [onMeta]
+ * @property {((message: string) => void) | null} [onNotice]
+ * @property {ReturnType<typeof resolveStorage>} [storage]
+ * @property {Record<string, boolean>} [features]
+ * @property {string[]} [levelIds]
+ * @property {() => number} [now]
+ * @property {() => number} [clock]
+ * @property {() => number} [random]
+ * @property {((handler: () => void, ms: number) => TimerHandle) | undefined} [setTimeout]
+ * @property {((handle: TimerHandle) => void) | undefined} [clearTimeout]
+ * @property {MetaTarget | null} [target]
+ */
+
+/** @param {string} name @returns {name is keyof typeof DEFAULT_FEATURES} */
+const isFeatureName = name => Object.hasOwn(DEFAULT_FEATURES, name);
+
 const IMPORTANT = new Set(['missionComplete', 'achievement', 'unlock', 'memory', 'chapterComplete', 'biome', 'epilogue']);
 
 // Start chapter of a Voyage run: explicit id/index, else the orchestrator's state.
+/**
+ * @param {import('./State.js').JourneyState} state
+ * @param {string | number | null | undefined} chapterId
+ * @returns {string | number | null}
+ */
 export function voyageChapter(state, chapterId) {
     if (chapterId !== undefined && chapterId !== null) return chapterId;
     const voyage = state.voyage;
@@ -79,24 +114,29 @@ function defaultNow() {
 // `quiet`: the player's « notices discrètes » option. `words`: Voyage / Zen show
 // words only, never numbers (ISS-030). Memories and chapter ends are voiced by
 // Simulation / the HUD story layer in Voyage, so the bridge stays silent on them.
+/**
+ * @param {MetaEffect} effect
+ * @param {{ quiet?: boolean, words?: boolean }} [flags]
+ * @returns {string | null}
+ */
 export function noticeFor(effect, { quiet = false, words = false } = {}) {
     switch (effect.kind) {
         case 'missionComplete': {
             const label = effect.echo ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
-            return words || !(effect.xp > 0) ? label : `${label} · +${effect.xp} XP`;
+            return words || !(typeof effect.xp === 'number' && effect.xp > 0) ? label : `${label} · +${effect.xp} XP`;
         }
         case 'achievement':
             return quiet ? null : `SUCCÈS · ${String(effect.name).toUpperCase()}`;
         case 'unlock': {
             if (quiet) return null;
-            const item = cosmeticById(effect.id);
+            const item = typeof effect.id === 'string' ? cosmeticById(effect.id) : null;
             return item ? `NOUVEL OBJET · ${item.name.toUpperCase()}` : null;
         }
         case 'epilogue':
             return 'TOUS LES SOUVENIRS · ÉPILOGUE';
         case 'biome': {
             if (quiet) return null;
-            const biome = biomeById(effect.levelId);
+            const biome = typeof effect.levelId === 'string' ? biomeById(effect.levelId) : null;
             return biome ? `UN HORIZON S'OUVRE · ${biome.name.toUpperCase()}` : "UN HORIZON S'OUVRE";
         }
         default:
@@ -106,9 +146,7 @@ export function noticeFor(effect, { quiet = false, words = false } = {}) {
 
 /**
  * @param {import('./State.js').JourneyState} state
- * @param {object} [options]
- * @param {((snapshot: unknown) => unknown) | null} [options.onMeta]
- * @param {((message: string) => void) | null} [options.onNotice]
+ * @param {MetaBridgeOptions} [options]
  */
 export function createMetaBridge(state, {
     onMeta = null, onNotice = null, storage, features, levelIds,
@@ -128,10 +166,18 @@ export function createMetaBridge(state, {
     let mode = 'libre';
     let selfEmit = false;
     let disposed = false;
+    /** @type {RunReport | null} */
     let lastReport = null;          // report of a run finished by an external `run:end`
-    let lastSave = -Infinity, saveTimer = null;
-    let lastMeta = -Infinity, metaTimer = null, metaDirty = false;
-    let lastNotice = -Infinity, noticeTimer = null;
+    /** @type {TimerHandle | null} */
+    let saveTimer = null;
+    /** @type {TimerHandle | null} */
+    let metaTimer = null;
+    /** @type {TimerHandle | null} */
+    let noticeTimer = null;
+    let lastSave = -Infinity;
+    let lastMeta = -Infinity, metaDirty = false;
+    let lastNotice = -Infinity;
+    /** @type {string[]} */
     const notices = [];
 
     // ------------------------------------------------------------ persistence
@@ -155,11 +201,11 @@ export function createMetaBridge(state, {
 
     // ------------------------------------------------------------ meta push
     function snapshot() {
-        const snap = metaSnapshot(model);
-        snap.mode = mode;
-        snap.features = { ...model.features };
-        snap.save = { status: saveStatus, readOnly };
-        return snap;
+        return Object.assign(metaSnapshot(model), {
+            mode,
+            features: { ...model.features },
+            save: { status: saveStatus, readOnly }
+        });
     }
 
     function sendMeta() {
@@ -185,12 +231,13 @@ export function createMetaBridge(state, {
     function showNext() {
         noticeTimer = null;
         if (disposed || !notices.length) return;
-        const message = notices.shift();
+        const message = /** @type {string} */ (notices.shift());
         lastNotice = now();
         try { onNotice?.(message); } catch (error) { console.error('[meta] onNotice failed', error); }
         if (notices.length && setTimer) noticeTimer = setTimer(showNext, NOTICE_INTERVAL);
     }
 
+    /** @param {string | null} message */
     function queueNotice(message) {
         if (!message || typeof onNotice !== 'function') return;
         if (notices.length >= NOTICE_QUEUE) notices.shift();   // keep the freshest
@@ -207,13 +254,14 @@ export function createMetaBridge(state, {
     }
 
     // ------------------------------------------------------------ events
+    /** @param {readonly MetaEffect[]} effects */
     function handleEffects(effects) {
         let important = false;
         const quiet = model.save.options.quietNotices === true;
         const words = model.run?.mode === 'voyage' || model.run?.mode === 'zen';
         for (let i = 0; i < effects.length; i++) {
             const effect = effects[i];
-            if (effect.kind === 'runReport') { lastReport = effect.report; continue; }
+            if (effect.kind === 'runReport') { lastReport = /** @type {RunReport} */ (effect.report); continue; }
             if (IMPORTANT.has(effect.kind)) important = true;
             if (model.run) queueNotice(noticeFor(effect, { quiet, words }));
         }
@@ -222,30 +270,37 @@ export function createMetaBridge(state, {
     }
 
     const off = bus.on('*', (payload, type) => {
+        // The bus carries unvalidated payloads; the Progression reducer treats them as partial records.
+        const data = /** @type {MetaPayload | null | undefined} */ (payload);
         if (selfEmit || disposed) return;
         if (type === 'run:start') {
             // Only when nobody called startRun (tests, future Simulation-driven runs).
             if (!model.run) {
                 lastReport = null;
                 beginRun(model, { mode, levelId: state.level?.id ?? null, chapterId: voyageChapter(state, null), x: state.x, t: 0,
-                    ...payload });
+                    ...data });
                 pushMeta();
             }
             return;
         }
         if (type === 'run:end') {
-            if (model.run) finish(finishRun(model, payload));
+            if (model.run) finish(finishRun(model, /** @type {RunSummary | undefined} */ (payload)));
             return;
         }
-        const effects = applyEvent(model, type, payload);
+        const effects = applyEvent(model, type, data);
         if (effects.length) handleEffects(effects);
     });
 
+    /**
+     * @param {string} type
+     * @param {unknown} payload
+     */
     function emit(type, payload) {
         selfEmit = true;
         try { bus.emit(type, payload); } finally { selfEmit = false; }
     }
 
+    /** @param {RunReport | null} report */
     function finish(report) {
         lastReport = report;
         clearNotices();
@@ -255,12 +310,18 @@ export function createMetaBridge(state, {
     }
 
     // ------------------------------------------------------------ lifecycle
+    /**
+     * @param {string} [runMode]
+     * @param {string | null} [levelId]
+     * @param {string | number | null} [chapterId]
+     */
     function startRun(runMode = state.mode ?? 'libre', levelId = state.level?.id ?? null, chapterId) {
         if (disposed) return null;
         if (model.run) endRun('dispose');
         mode = MODES.includes(runMode) ? runMode : 'libre';
         lastReport = null;
         clearNotices();
+        /** @type {{ mode: string, levelId: string | null, chapterId: string | number | null, t: number, x: number }} */
         const payload = { mode, levelId, chapterId: mode === 'voyage' ? voyageChapter(state, chapterId) : null,
             t: 0, x: Number(state.x) || 0 };
         const run = beginRun(model, payload);
@@ -272,6 +333,7 @@ export function createMetaBridge(state, {
         return { mode, levelId: run.levelId, chapterId: run.chapterId };
     }
 
+    /** @param {string} reason */
     function runSummary(reason) {
         const seconds = Number.isFinite(state.runSeconds) ? state.runSeconds : 0;
         // The orchestrator ends every run with 'quit'; a Voyage arrival flag upgrades it.
@@ -294,6 +356,7 @@ export function createMetaBridge(state, {
     }
 
     // -> report (see Progression.finishRun), or null when no run was active.
+    /** @param {string} [reason] */
     function endRun(reason = 'quit') {
         if (!model.run) {
             const report = lastReport;
@@ -310,6 +373,7 @@ export function createMetaBridge(state, {
     }
 
     // Flow V4: the trace of a new score record (Libre) becomes the level's ghost.
+    /** @param {RunReport | null} report */
     function storeGhost(report) {
         if (!report?.recordRun || !report.levelId || !(report.seed > 0) || readOnly) return false;
         const text = encodeGhost(state.ghostRecorder, { seed: report.seed, levelId: report.levelId,
@@ -321,9 +385,14 @@ export function createMetaBridge(state, {
 
     // At start() (Libre): the flag at the best distance, and on the record seed the
     // record-run ghost with its own distance. -> { ghost | null, flagX, flag: 'best' | 'record' | null, record }
+    /**
+     * @param {string} levelId
+     * @param {number} seed
+     */
     function ghostPlan(levelId, seed) {
         const record = levelRecord(model, levelId);
         const best = Math.max(record?.distance ?? 0, model.save.libre.best[levelId] ?? 0);
+        /** @type {{ ghost: import('../meta/GhostTrace.js').Ghost | null, flagX: number | null, flag: 'best' | 'record' | null, record: ReturnType<typeof levelRecord> }} */
         const plan = { ghost: null, flagX: best > 0 ? best : null, flag: best > 0 ? 'best' : null, record };
         if (record && record.ghost && record.seed > 0 && (seed >>> 0) === record.seed) {
             const ghost = loadGhost(store, levelId);
@@ -336,27 +405,37 @@ export function createMetaBridge(state, {
         return plan;
     }
 
+    /** @param {string} levelId */
     const record = levelId => levelRecord(model, levelId);
 
     // ------------------------------------------------------------ commands (menu)
     // `id`: mission id ('M07') or slot index. Never mid-run (Progression rule).
+    /** @param {string | number} id */
     function swapMission(id) {
         const active = model.save.missions.active;
-        const slot = Number.isInteger(id) ? id : active.findIndex(entry => entry?.id === id);
+        const slot = Number.isInteger(id) ? /** @type {number} */ (id) : active.findIndex(entry => entry?.id === id);
         if (slot < 0) return { ok: false, id: null };
         const result = swapSlot(model, slot);
         if (result.ok) { scheduleSave(); pushMeta(true); }
         return result;
     }
 
+    /**
+     * @param {string} slot
+     * @param {string} id
+     */
     function equip(slot, id) {
         const ok = equipItem(model, slot, id);
         if (ok) { scheduleSave(); pushMeta(true); }
         return ok;
     }
 
+    /**
+     * @param {string} name
+     * @param {boolean} on
+     */
     function setFlag(name, on) {
-        if (!Object.hasOwn(DEFAULT_FEATURES, name) || typeof on !== 'boolean') return false;
+        if (!isFeatureName(name) || typeof on !== 'boolean') return false;
         if (model.features[name] === on) return true;
         const ok = setFeatures(model, { ...model.features, [name]: on });
         if (ok) { scheduleSave(); pushMeta(true); }
@@ -376,6 +455,7 @@ export function createMetaBridge(state, {
         return ok;
     }
 
+    /** @param {string} id */
     const isChapterUnlocked = id => chapterUnlocked(model, id);
 
     const onPageHide = () => flush();

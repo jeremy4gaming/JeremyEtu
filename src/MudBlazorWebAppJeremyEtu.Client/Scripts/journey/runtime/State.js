@@ -44,7 +44,7 @@ export const CHUNK_SIZE = 48;
  * @property {number} lastDrawCalls
  * @property {import('three/webgpu').Object3D | null} terrain
  * @property {import('three/webgpu').Object3D[]} scenery
- * @property {import('three/webgpu').Object3D[]} collectibles
+ * @property {import('./World.js').ChunkPickup[]} collectibles
  * @property {ReturnType<typeof import('../Rider.js').createRider> | null} rider
  * @property {import('three/webgpu').Object3D | null} shadow
  * @property {import('three/webgpu').Object3D | null} dust
@@ -59,7 +59,7 @@ export const CHUNK_SIZE = 48;
  * @property {number} lastBroadcast
  * @property {number} lastHud
  * @property {boolean} sound
- * @property {{ context: AudioContext } & Record<string, unknown> | null} audio
+ * @property {import("./Audio.js").AudioGraph | null} audio
  * @property {ReturnType<typeof import('../Music.js').createMusic> | null} scoreMusic
  * @property {{ master: number, music: number, sfx: number, ambient: number }} volumes
  * @property {boolean} disposed
@@ -67,7 +67,7 @@ export const CHUNK_SIZE = 48;
  * @property {boolean} playing
  * @property {boolean} finished
  * @property {boolean} pressed
- * @property {string | null} inputOwner
+ * @property {string | number | null} inputOwner
  * @property {boolean} levelReady
  * @property {boolean} userPaused
  * @property {string} playerName
@@ -162,7 +162,7 @@ export const CHUNK_SIZE = 48;
  * @property {number} difficultyTier
  * @property {ReturnType<typeof import('../FlowMode.js').createFlow> | null} flow
  * @property {ReturnType<typeof import('../Storm.js').createStorm> | null} storm
- * @property {{ endReason?: string, flows?: number } | null} runStats
+ * @property {{ bestTrick?: { name: string, kind?: string, turns?: number, points: number } | null, endReason?: string | null, tricks?: number, maxMultiplier?: number, closeCalls?: number, hazardClears?: number, perfects?: number, flows?: number } | null} runStats
  * @property {unknown} trickCallout
  * @property {(() => void) | null} onStormCaught
  * @property {import("./Feedback.js").FeedbackVfx | null} vfx
@@ -174,7 +174,7 @@ export const CHUNK_SIZE = 48;
  * @property {ReturnType<typeof import('./HudView.js').mountHudView> | null} hud
  * @property {import('./Settings.js').Settings | null} settings
  * @property {unknown} grade
- * @property {unknown[] | null} challenges
+ * @property {import('../meta/Challenges.js').ChallengeItem[] | null} challenges
  * @property {unknown} challengeRun
  * @property {unknown} challengeText
  * @property {number} challengeVersion

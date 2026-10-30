@@ -1,3 +1,4 @@
+// @ts-check
 // Gameplay simulation: run reset, jump, 120 Hz fixed step (travel, air
 // rotation, landing classification, route changes, pickups, combo tick,
 // milestones and acts) and wipeout. Presentation calls go to Feedback/Audio/Hud.
@@ -98,7 +99,30 @@ import { voyageChapters, buildStory, memoryReach } from '../Story.js';
 import { CHAPTERS } from '../meta/Catalog.js';
 import { drawChallenges, createChallengeRun, challengeEvent, challengeTick, challengeText } from '../meta/Challenges.js';
 
+/** @typedef {import('./State.js').JourneyState} JourneyState */
+/**
+ * @typedef {import('../Features.js').Rail} Rail
+ * @typedef {import('../WorldSequence.js').Chasm} Chasm
+ * @typedef {import('../meta/Challenges.js').ChallengeRun} ChallengeRun
+ * @typedef {{ tricks: number, bestTrick: { name: string, kind: string, turns: number, points: number } | null, flows: number, maxMultiplier: number, closeCalls: number, hazardClears: number, perfects: number, endReason: string | null }} SimRunStats
+ * @typedef {{ text: string | null, t: number, points: number }} SimCallout
+ * @typedef {{ t: number, x: number, speed: number, vy: number, face: number, charge: number, perfect: boolean, route: import('./State.js').TrackRoute }} SimLaunch
+ * @typedef {{ skyway: boolean, skywayTricks: number, highTaken: number, lowTaken: number }} ActStats
+ * @typedef {{ onboard: number, onboardAct: number, onboardFlow: number, rail: Rail | null, railJoint: number, railStartX: number,
+ *   pressAir: boolean, pressAirTime: number, pressAngle: number, pressRotation: number, pressWing: boolean, diving: boolean, pressGround: number,
+ *   grabRewind: number, grabRewindRate: number, grabHand: number, grabRewindDir: number, stretchGrabs: number, grabPoseTotal: number,
+ *   wingTime: number, wingStartX: number, wingTarget: number, wingLift: number, glideLoopAt: number, thermalCue: number,
+ *   forkAct: number, lastDistanceMark: number, speedTier: number, windLean: number, rollOff: boolean,
+ *   achievement: { flips: number }, audio: import('./Audio.js').AudioState['audio'],
+ *   obstacleHit: number, obstacleOver: number, obstacleMargin: number, gapCue: number, rockCue: number, rockCues: number,
+ *   gapOver: Chasm | null, gapMargin: number, gapCleared: Chasm | null, flowEndPending: string | null,
+ *   trickCallout: SimCallout, lastLaunch: SimLaunch, challengeRun: ChallengeRun | null,
+ *   actStats: ActStats, pendingMastery: number[], challengeSetPaid: boolean, challengeNotice: string | null }} SimExtra
+ * @typedef {Omit<JourneyState, keyof SimExtra> & SimExtra} SimState
+ */
+
 const TAU = Math.PI * 2;
+const FLOW_GAIN_BY = /** @type {Readonly<Record<string, number | undefined>>} */ (FLOW_GAIN);
 const SPEED_PEAKS = Object.freeze([16, 20, 24]);
 const HIGH_PER_ACT = 5, LOW_PER_ACT = 3;   // World.buildChunk reward lines per act
 const GLIDE_LOOP_INTERVAL = 0.6;
@@ -147,6 +171,11 @@ const DIVE_STEP = 1 / 120;
 
 // Wind acceleration (u/s², negative = slowing) for a grounded rider on sand.
 // Pure and bounded: a missing/partial weather object or Zen gives 0.
+/**
+ * @param {{ headwind?: unknown } | null | undefined} weather
+ * @param {import('./State.js').RunMode} mode
+ * @param {boolean} grounded
+ */
 export function windAcceleration(weather, mode, grounded) {
     if (!grounded || mode === 'zen' || !weather) return 0;
     const headwind = weather.headwind;
@@ -157,6 +186,17 @@ export function windAcceleration(weather, mode, grounded) {
 // Applies the wind to a travel speed; never pushes below the floor or above the cap
 // (a speed already outside them, e.g. the floor itself, is left as it is).
 // floor / cap: the run's travel profile (default: Libre / Voyage).
+/**
+ * @param {JourneyState} state
+ * @returns {SimRunStats | null}
+ */
+function runStatsOf(state) { return /** @type {SimRunStats | null} */ (state.runStats); }
+
+/**
+ * @param {number} speed
+ * @param {number} acceleration
+ * @param {number} delta
+ */
 export function windSpeed(speed, acceleration, delta, floor = FLOW.floor, cap = FLOW.cap) {
     if (acceleration === 0) return speed;
     const next = speed + acceleration * delta;
@@ -164,11 +204,18 @@ export function windSpeed(speed, acceleration, delta, floor = FLOW.floor, cap = 
 }
 
 // ISS-030: Voyage and Zen hide numbers (HUD and notices); Libre is unchanged.
+/**
+ * @param {import('./State.js').RunMode} mode
+ */
 export function quietNumbers(mode) {
     return mode === 'zen' || mode === 'voyage';
 }
 
 // Notice score suffix: « · +P ×M » (chain), « · +P » (direct), '' when quiet.
+/**
+ * @param {import('./State.js').RunMode} mode
+ * @param {number} points
+ */
 export function noticePoints(mode, points, multiplier = 0) {
     if (quietNumbers(mode)) return '';
     return multiplier > 0 ? ` · +${points} ×${multiplier}` : ` · +${points}`;
@@ -200,6 +247,7 @@ export const ONBOARD_TEXT = Object.freeze({
 export const ONBOARD_RUN_LIMIT = 6;
 export const ONBOARD_GRAB_ACT = 2;
 const ONBOARD_INTRO = ONBOARD.rail | ONBOARD.grab | ONBOARD.thermal | ONBOARD.pump;   // one new verb per act
+/** @type {readonly (readonly [string, number])[]} */
 const ONBOARD_TRICKS = Object.freeze([['grind', ONBOARD.rail], ['cadence', ONBOARD.cadence], ['grab', ONBOARD.grab]]);
 const ONBOARD_HOLD = 1300, ONBOARD_SHOW = 2600;   // ms (a pickup cannot wipe it before it is read)
 const RAIL_TELEGRAPH_TIME = 2, RAIL_TELEGRAPH_MIN = 20;   // s / u ahead of a rail start
@@ -221,10 +269,19 @@ export const ONBOARD_FLOW_TEXT = Object.freeze({
 });
 const FLOW_HINT_GAUGE = 0.45, STORM_HINT_LEAD = 6;   // gauge share / s before the chase
 
+/**
+ * @param {{ stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined} save
+ * @param {import('./State.js').RunMode} mode
+ */
 export function onboardingFlowMask(save, mode) {
     return onboardingMask(save, mode) === ONBOARD_ALL ? ONBOARD_FLOW_ALL : 0;
 }
 
+/**
+ * @param {SimState} state
+ * @param {number} bit
+ * @param {string} text
+ */
 function teachFlow(state, bit, text) {
     if (((state.onboardFlow ?? ONBOARD_FLOW_ALL) & bit) || !noticeFree(state, 1)) return false;
     state.onboardFlow |= bit;
@@ -232,6 +289,9 @@ function teachFlow(state, bit, text) {
     return true;
 }
 
+/**
+ * @param {SimState} state
+ */
 function onboardFlowScan(state) {
     if ((state.onboardFlow ?? ONBOARD_FLOW_ALL) === ONBOARD_FLOW_ALL || state.wipeout > 0) return;
     if (state.spinDir > 0) state.onboardFlow |= ONBOARD_FLOW.back;   // found it alone: no hint
@@ -248,6 +308,10 @@ function onboardFlowScan(state) {
 }
 
 // Bits already known (never hinted) from a save (meta/Save.js shape) and the mode. Pure.
+/**
+ * @param {{ stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined} save
+ * @param {import('./State.js').RunMode} mode
+ */
 export function onboardingMask(save, mode) {
     const stats = save?.stats;
     if (!stats || typeof stats !== 'object') return 0;
@@ -259,6 +323,11 @@ export function onboardingMask(save, mode) {
     return mask;
 }
 
+/**
+ * @param {SimState} state
+ * @param {number} bit
+ * @param {string} text
+ */
 function teach(state, bit, text) {
     if (state.onboard & bit) return false;
     const intro = (bit & ONBOARD_INTRO) !== 0;
@@ -273,6 +342,9 @@ function teach(state, bit, text) {
 
 // Telegraphs, once per step until shown: the next rail start on the rider's
 // route, or the next thermal column, within about 2 s / 1.5 s ahead.
+/**
+ * @param {SimState} state
+ */
 function onboardScan(state) {
     const pending = ~state.onboard & (ONBOARD.rail | ONBOARD.thermal);
     if (!pending || state.rail || state.wipeout > 0) return;
@@ -308,6 +380,10 @@ function onboardScan(state) {
 
 // Flow V1, act 0 only (grounded on sand): the first real descent names the dive,
 // then the first climb taken while diving names the crest release.
+/**
+ * @param {SimState} state
+ * @param {number} slope
+ */
 function teachPump(state, slope) {
     if (state.x >= ACT_LENGTH) {
         state.onboard |= ONBOARD.pump | ONBOARD.crest;   // past act 0: never shown mid-run
@@ -321,13 +397,21 @@ function teachPump(state, slope) {
 }
 
 // On the first rail: while there is time left to read it before the window.
+/**
+ * @param {SimState} state
+ */
 function teachCadence(state) {
     const rail = state.rail;
+    if (!rail) return;
     if ((rail.x1 - state.x) - cadenceWindow(state.speed) < CADENCE_HINT_LEAD * state.speed) return;
     teach(state, ONBOARD.cadence, ONBOARD_TEXT.cadence);
 }
 
-export function resetPlayer(state) {
+/**
+ * @param {JourneyState} base
+ */
+export function resetPlayer(base) {
+    const state = /** @type {SimState} */ (base);
     state.x = 2;
     state.y = terrainHeight(state, state.x) + 0.45;
     state.vy = 0;
@@ -345,7 +429,7 @@ export function resetPlayer(state) {
     state.pumping = false;
     state.speedCapBonus = 0;
     state.lastLandingBoost = 0;
-    const launch = state.lastLaunch ??= {};
+    const launch = state.lastLaunch ??= /** @type {SimLaunch} */ ({});
     launch.t = -1;
     launch.x = 0;
     launch.speed = 0;
@@ -433,7 +517,7 @@ export function resetPlayer(state) {
     // (« Encore une »); StormFx / Feedback also clear theirs on run:start.
     state.stormHold = 0;
     if (state.trickPose) state.trickPose.tuck = state.trickPose.layout = state.trickPose.stretch = 0;
-    const stats = state.runStats ??= {};
+    const stats = /** @type {SimRunStats} */ (state.runStats ??= {});
     stats.tricks = 0;
     stats.bestTrick = null;
     stats.flows = 0;
@@ -442,7 +526,7 @@ export function resetPlayer(state) {
     stats.hazardClears = 0;
     stats.perfects = 0;
     stats.endReason = null;
-    const callout = state.trickCallout ??= {};
+    const callout = state.trickCallout ??= /** @type {SimCallout} */ ({});
     callout.text = null;
     callout.t = -10;
     callout.points = 0;
@@ -479,15 +563,27 @@ export function resetPlayer(state) {
     for (const chunk of state.chunks.values()) {
         for (const pickup of chunk.userData.pickups) pickup.mesh.visible = true;
     }
-    for (const pickup of state.collectibles) pickup.mesh.visible = true;
+    for (const pickup of pickupsOf(state)) pickup.mesh.visible = true;
     updateRider(state, 0);
 }
 
+/**
+ * @param {JourneyState} state
+ * @returns {import('./World.js').ChunkPickup[]}
+ */
+function pickupsOf(state) { return state.collectibles; }
+
+/**
+ * @param {SimState} state
+ */
 function isZen(state) {
     return state.mode === 'zen';
 }
 
 // --- Voyage story (Story.js layout, built once per run) ---
+/**
+ * @param {SimState} state
+ */
 function resetStory(state) {
     state.voyageArrived = false;
     state.storyChapter = 0;
@@ -497,28 +593,33 @@ function resetStory(state) {
     state.storyFound = null;
     if (state.mode !== 'voyage' || !state.sequence) return;
     const voyage = state.voyage;
-    const entries = voyageChapters(state.sequence.segments, CHAPTERS,
+    const entries = voyageChapters(/** @type {Parameters<typeof voyageChapters>[0]} */ (/** @type {unknown} */ (state.sequence.segments)), CHAPTERS,
         voyage?.startChapter ?? voyage?.chapterIndex ?? state.chapterId ?? null);
     const world = {
-        ground: x => terrainHeight(state, x),
-        deck: x => skywayHeight(course(state), x, terrainHeight(state, x)),
-        features: act => actFeatures(course(state), act),
-        fork: act => actLayout(course(state), act)?.fork ?? null
+        ground: (/** @type {number} */ x) => terrainHeight(state, x),
+        deck: (/** @type {number} */ x) => skywayHeight(course(state), x, terrainHeight(state, x)),
+        features: (/** @type {number} */ act) => actFeatures(course(state), act),
+        fork: (/** @type {number} */ act) => actLayout(course(state), act)?.fork ?? null
     };
     state.story = buildStory(entries, world);
     state.storyFound = new Uint8Array(state.story.slots);
 }
 
 // Memories of the current and next chapter: route-aware proximity like shards.
+/**
+ * @param {SimState} state
+ */
 function collectMemories(state) {
-    const chapters = state.story.chapters;
+    const story = state.story, found = state.storyFound;
+    if (!story || !found) return;
+    const chapters = story.chapters;
     const last = Math.min(chapters.length - 1, state.storyChapter + 1);
     for (let c = state.storyChapter; c <= last; c++) {
         const chapter = chapters[c], memories = chapter.memories;
         for (let m = 0; m < memories.length; m++) {
             const memory = memories[m];
-            if (state.storyFound[memory.slot] || !memoryReach(memory, state.x, state.y, state.route)) continue;
-            state.storyFound[memory.slot] = 1;
+            if (found[memory.slot] || !memoryReach(memory, state.x, state.y, state.route)) continue;
+            found[memory.slot] = 1;
             pickupFeedback(state, memory);
             // Voyage only (quiet): the HUD story layer shows the count itself.
             announce(state, 'SOUVENIR RETROUVÉ', 1);
@@ -530,8 +631,13 @@ function collectMemories(state) {
 }
 
 // Beat crossings, chapter ends (memories found, seconds in the chapter), arrival.
+/**
+ * @param {SimState} state
+ */
 function storyEvents(state) {
-    const story = state.story, beats = story.beats, chapters = story.chapters;
+    const story = state.story, found = state.storyFound;
+    if (!story || !found) return;
+    const beats = story.beats, chapters = story.chapters;
     while (state.storyBeat < beats.length && state.x >= beats[state.storyBeat].x) {
         const beat = beats[state.storyBeat++];
         emit(state, 'chapter:beat', { chapterId: beat.chapterId, beat: beat.beat, kind: beat.kind });
@@ -539,7 +645,7 @@ function storyEvents(state) {
     while (!state.voyageArrived && state.storyChapter < chapters.length && state.x >= chapters[state.storyChapter].end) {
         const chapter = chapters[state.storyChapter];
         const memories = [false, false, false];
-        for (const memory of chapter.memories) memories[memory.index] = state.storyFound[memory.slot] === 1;
+        for (const memory of chapter.memories) memories[memory.index] = found[memory.slot] === 1;
         emit(state, 'chapter:end', { chapterId: chapter.id, memories,
             seconds: Math.max(0, state.runSeconds - state.storyChapterT) });
         state.storyChapterT = state.runSeconds;
@@ -549,6 +655,11 @@ function storyEvents(state) {
 }
 
 // Contract v1: every payload carries t (run seconds) and x. Discrete events only.
+/**
+ * @param {SimState} state
+ * @param {string} type
+ * @param {Record<string, unknown>} payload
+ */
 function emit(state, type, payload) {
     const bus = state.events;
     payload.t = state.runSeconds ?? 0;
@@ -563,6 +674,9 @@ function emit(state, type, payload) {
 }
 
 // --- Flow V4: run challenges (Libre) ---
+/**
+ * @param {SimState} state
+ */
 function resetChallenges(state) {
     state.challengeSetPaid = false;
     state.challengeNotice = null;
@@ -583,8 +697,13 @@ function resetChallenges(state) {
 }
 
 // Completed slots (bitmask): bonus, legacy bit, deferred mastery:complete, one notice.
+/**
+ * @param {SimState} state
+ * @param {number} mask
+ */
 function challengeDone(state, mask) {
     const run = state.challengeRun;
+    if (!run) return;
     let bonus = 0, label = '', count = 0;
     for (let i = 0; i < run.items.length; i++) {
         if (!(mask & (1 << i))) continue;
@@ -608,15 +727,22 @@ function challengeDone(state, mask) {
     state.lastHud = 0;
 }
 
+/**
+ * @param {SimState} state
+ */
 function syncChallengeText(state) {
     const run = state.challengeRun;
+    if (!run) return;
     if (run.version === state.challengeVersion) return;
     state.challengeVersion = run.version;
     state.challengeText = challengeText(run);
 }
 
+/**
+ * @param {SimState} state
+ */
 function tickChallenges(state) {
-    const done = challengeTick(state.challengeRun, state);
+    const done = challengeTick(state.challengeRun, /** @type {import('../meta/Challenges.js').ChallengeSample} */ (/** @type {unknown} */ (state)));
     if (done) challengeDone(state, done);
     else syncChallengeText(state);
     if (state.challengeNotice) {
@@ -625,10 +751,16 @@ function tickChallenges(state) {
     }
 }
 
+/**
+ * @param {number} rotation
+ */
 function alignmentOf(rotation) {
     return Math.abs(Math.atan2(Math.sin(rotation), Math.cos(rotation)));
 }
 
+/**
+ * @param {SimState} state
+ */
 function clearAirTricks(state) {
     state.grabs = 0;
     state.grabPose = 0;
@@ -638,7 +770,11 @@ function clearAirTricks(state) {
     state.stretchGrabs = 0;
 }
 
-export function jump(state) {
+/**
+ * @param {JourneyState} base
+ */
+export function jump(base) {
+    const state = /** @type {SimState} */ (base);
     if ((!state.grounded && state.coyote <= 0) || state.wipeout > 0) return;
     if (state.rail) {
         hopOffRail(state);
@@ -680,8 +816,9 @@ export function jump(state) {
         launch.route = launchRoute;
     }
     // Flow V3: the pump rhythm feeds the chain, the gauge and the storm.
-    if (perfect && state.runStats) {
-        state.runStats.perfects++;
+    const runStats = runStatsOf(state);
+    if (perfect && runStats) {
+        runStats.perfects++;
         creditStyle(state, 'perfect');
     }
     state.charge = 0;
@@ -700,7 +837,11 @@ export function jump(state) {
 // Orchestrator hook (optional): a release while airborne, before resetInput.
 // Evaluates a grab tap / wing fold at once, so a tap shorter than one fixed
 // step still counts. Without it the next step sees the release edge instead.
-export function releaseInAir(state) {
+/**
+ * @param {JourneyState} base
+ */
+export function releaseInAir(base) {
+    const state = /** @type {SimState} */ (base);
     if (state.grounded || state.rail || !state.playing || state.finished) return;
     if (state.holdTime === 0) {
         if (!state.pressed) return;
@@ -709,6 +850,11 @@ export function releaseInAir(state) {
     endPress(state);
 }
 
+/**
+ * @param {SimState} state
+ * @param {number} x
+ * @param {import('./State.js').TrackRoute} route
+ */
 function launchSlope(state, x, route) {
     if (route === 'skyway') return (pathHeight(state, x + .25, route) - pathHeight(state, x - .25, route)) * 2;
     // Flow V2: a chasm's void is no ground to climb (its far wall would read as
@@ -718,11 +864,20 @@ function launchSlope(state, x, route) {
 
 // --- Flow V1 launch helpers (pure reads of the route profile) ---
 // Live speed cap for this run (profile cap + the later Flow-mode bonus).
+/**
+ * @param {SimState} state
+ */
 function liveCap(state) {
     return speedCap(travelProfile(state.mode), state.speedCapBonus ?? 0);
 }
 
 // Steepest climb over the last FACE_LOOKBACK s: the up-face carried by a release.
+/**
+ * @param {SimState} state
+ * @param {number} x
+ * @param {number} speed
+ * @param {import('./State.js').TrackRoute} route
+ */
 function faceSlope(state, x, speed, route, slope = launchSlope(state, x, route)) {
     const back = speed * FACE_LOOKBACK;
     return Math.max(0, slope, launchSlope(state, x - back * .5, route), launchSlope(state, x - back, route));
@@ -731,12 +886,23 @@ function faceSlope(state, x, speed, route, slope = launchSlope(state, x, route))
 // True while a release now would be « parfait »: a crest within CREST_EARLY s
 // ahead or CREST_LATE s behind on the rider's route. Exported for bots, tests
 // and later feedback (a « now » cue); allocation-free.
-export function crestWindow(state, x = state.x, speed = state.speed, route = state.route) {
+/**
+ * @param {JourneyState} base
+ * @param {number} [x]
+ * @param {number} [speed]
+ * @param {import('./State.js').TrackRoute} [route]
+ */
+export function crestWindow(base, x = base.x, speed = base.speed, route = base.route) {
+    const state = /** @type {SimState} */ (base);
     return isCrestRelease(launchSlope(state, x - speed * CREST_LATE, route),
         launchSlope(state, x + speed * CREST_EARLY, route));
 }
 
 // --- Press grammar (mechanics.md §2.1) ---
+/**
+ * @param {SimState} state
+ * @param {number} delta
+ */
 function trackPress(state, delta) {
     if (state.pressed) {
         if (state.holdTime === 0) beginPress(state, true);
@@ -746,6 +912,10 @@ function trackPress(state, delta) {
     }
 }
 
+/**
+ * @param {SimState} state
+ * @param {boolean} allowWing
+ */
 function beginPress(state, allowWing) {
     state.pressAir = !state.grounded;
     state.pressWing = false;
@@ -773,6 +943,9 @@ function beginPress(state, allowWing) {
 
 // V6: a press held from the ground into the air without a jump (roll-off) is
 // judged like an air press made now: a dive when touchdown is under DIVE_WINDOW.
+/**
+ * @param {SimState} state
+ */
 function carriedDive(state) {
     if (state.pressed) state.diving = timeToGround(state, DIVE_WINDOW) < DIVE_WINDOW;
 }
@@ -780,6 +953,10 @@ function carriedDive(state) {
 // V6: seconds until the current ballistic arc touches the surface under the
 // rider (ground, or the deck it is above), or Infinity beyond `limit` s. Once
 // per air press (≤ 90 terrain samples), never per step.
+/**
+ * @param {SimState} state
+ * @param {number} limit
+ */
 function timeToGround(state, limit) {
     const source = course(state);
     let x = state.x, y = state.y, vy = state.vy;
@@ -799,6 +976,9 @@ function timeToGround(state, limit) {
     return Infinity;
 }
 
+/**
+ * @param {SimState} state
+ */
 function endPress(state) {
     const held = state.holdTime;
     state.holdTime = 0;
@@ -812,6 +992,9 @@ function endPress(state) {
     if (!state.pressWing && state.grabs < GRAB_MAX && isGrabTap(state.pressAirTime, state.pressAngle, held)) startGrab(state);
 }
 
+/**
+ * @param {SimState} state
+ */
 function startGrab(state) {
     state.onboard |= ONBOARD.grab;
     state.grabs++;
@@ -834,6 +1017,10 @@ function startGrab(state) {
 }
 
 // --- Thermals and the wing ---
+/**
+ * @param {SimState} state
+ * @param {number} tolerance
+ */
 function thermalNear(state, tolerance) {
     const act = Math.floor(state.x / ACT_LENGTH);
     const thermals = actFeatures(course(state), act).thermals;
@@ -843,6 +1030,10 @@ function thermalNear(state, tolerance) {
     return null;
 }
 
+/**
+ * @param {SimState} state
+ * @param {import('../Features.js').Thermal} thermal
+ */
 function openWing(state, thermal) {
     state.wing = true;
     state.wingTime = 0;
@@ -866,6 +1057,9 @@ function openWing(state, thermal) {
 }
 
 // Folds the wing; returns the glide:end payload for the caller to emit in order.
+/**
+ * @param {SimState} state
+ */
 function closeWing(state) {
     state.wing = false;
     state.onboard |= ONBOARD.wing;
@@ -873,6 +1067,9 @@ function closeWing(state) {
     return { seconds: state.wingTime, distance: Math.max(0, state.x - state.wingStartX) };
 }
 
+/**
+ * @param {SimState} state
+ */
 function cueThermal(state) {
     const act = Math.floor(state.x / ACT_LENGTH);
     const reach = thermalTelegraph(state.speed);
@@ -891,6 +1088,11 @@ function cueThermal(state) {
 }
 
 // --- Rails ---
+/**
+ * @param {SimState} state
+ * @param {number} previousX
+ * @param {number} previousY
+ */
 function latchRail(state, previousX, previousY) {
     const act = Math.floor(state.x / ACT_LENGTH);
     const rails = actFeatures(course(state), act).rails;
@@ -905,6 +1107,11 @@ function latchRail(state, previousX, previousY) {
     return false;
 }
 
+/**
+ * @param {SimState} state
+ * @param {Rail} rail
+ * @param {number} alignment
+ */
 function enterRail(state, rail, alignment) {
     const zen = isZen(state);
     const turns = Math.floor((state.airRotation + 0.5) / TAU);
@@ -922,8 +1129,8 @@ function enterRail(state, rail, alignment) {
     state.rail = rail;
     state.railJoint = jointIndex(rail, state.x);
     state.railStartX = state.x;
-    state.route = rail.route;
-    state.lastLandingRoute = rail.route;
+    state.route = /** @type {import('./State.js').TrackRoute} */ (rail.route);
+    state.lastLandingRoute = state.route;
     if (rail.route === 'skyway') state.actStats.skyway = true;
     state.charge = 0;
     emit(state, 'grind:start', { railId: rail.id, surface: rail.surface, fromAir: !passive });
@@ -944,7 +1151,7 @@ function enterRail(state, rail, alignment) {
         }
     } else {
         grind = zen ? null : comboTrick(state.combo, 'grind', { railId: rail.id, scale: flowScale(state) });
-        if (zen || grind.trick) {
+        if (zen || grind?.trick) {
             emitTrick(state, 'grind', 0, grind?.points ?? 0, grind?.multiplier ?? 0, trickName('grind'));
             creditTrick(state, 'grind', 0, grind?.points ?? 0, trickName('grind'));
             if (!summary) setCallout(state, 'CHANT DE PIERRE', grind?.points ?? 0);
@@ -970,8 +1177,13 @@ function enterRail(state, rail, alignment) {
     if (!(state.onboard & ONBOARD.cadence)) teachCadence(state);
 }
 
+/**
+ * @param {SimState} state
+ * @param {number} delta
+ */
 function rideRail(state, delta) {
     const rail = state.rail;
+    if (!rail) return;
     if (state.x >= rail.x1) {
         leaveRailAtEnd(state);
         return;
@@ -989,8 +1201,12 @@ function rideRail(state, delta) {
 }
 
 // Late hop past the end: just the automatic exit (no coyote hop from a rail).
+/**
+ * @param {SimState} state
+ */
 function leaveRailAtEnd(state) {
     const rail = state.rail;
+    if (!rail) return;
     state.y = railY(rail, rail.x1) + RIDER_FOOT;
     state.grounded = false;
     state.vy = railExitVelocity(rail, state.speed);
@@ -1007,8 +1223,12 @@ function leaveRailAtEnd(state) {
         length: Math.max(0, rail.x1 - state.railStartX), cadence: false, exit: 'end' });
 }
 
+/**
+ * @param {SimState} state
+ */
 function hopOffRail(state) {
     const rail = state.rail, charge = state.charge, zen = isZen(state);
+    if (!rail) return;
     const cadence = inCadenceWindow(rail, state.x, state.speed);
     state.grounded = false;
     state.coyote = 0;
@@ -1024,11 +1244,11 @@ function hopOffRail(state) {
     if (cadence) {
         state.onboard |= ONBOARD.cadence;
         const result = zen ? null : comboTrick(state.combo, 'cadence', { railId: rail.id, scale: flowScale(state) });
-        if (zen || result.trick) {
+        if (zen || result?.trick) {
             emitTrick(state, 'cadence', 0, result?.points ?? 0, result?.multiplier ?? 0, trickName('cadence'));
             creditTrick(state, 'cadence', 0, result?.points ?? 0, trickName('cadence'));
             setCallout(state, 'CADENCE', result?.points ?? 0);
-            announce(state, zen ? 'CADENCE' : `CADENCE${noticePoints(state.mode, result.points, result.multiplier)}`, 2);
+            announce(state, zen ? 'CADENCE' : `CADENCE${noticePoints(state.mode, result?.points ?? 0, result?.multiplier ?? 0)}`, 2);
         }
         cadenceFeedback(state);
         playSfx(state, 'cadence', { railId: rail.id });
@@ -1044,9 +1264,20 @@ function hopOffRail(state) {
 // --- Scoring helpers ---
 // Flow V3: `extra` (optional) adds direction ('front' | 'back'), name and
 // variant ('stretch') to the contract fields; kind stays in the v1 set.
+/**
+ * @param {SimState} state
+ * @param {string} kind
+ * @param {number} turns
+ * @param {number} points
+ * @param {number} multiplier
+ * @param {string | null} [name]
+ * @param {string | null} [direction]
+ * @param {string | null} [variant]
+ */
 function emitTrick(state, kind, turns, points, multiplier, name = null, direction = null, variant = null) {
     const fork = forkAt(course(state), state.x);
     if (state.route === 'skyway') state.actStats.skywayTricks++;
+    /** @type {Record<string, unknown>} */
     const payload = { kind, turns, route: state.route,
         inPassage: fork !== null && state.x >= fork.start && state.x <= fork.end, points, multiplier };
     if (name) payload.name = name;
@@ -1059,6 +1290,11 @@ const QUIET_GRABS = Object.freeze(['', 'SAISIE', 'DOUBLE SAISIE', 'TRIPLE SAISIE
 
 // Flow V3 named label of one air (upper case). back: the spin turned backward;
 // stretches: grabs of the air that were « tendues ». Voyage / Zen: words only.
+/**
+ * @param {number} turns
+ * @param {number} grabs
+ * @param {import('./State.js').RunMode} mode
+ */
 export function trickLabel(turns, grabs, mode, back = false, stretches = 0) {
     const quiet = quietNumbers(mode);
     if (turns > 0) {
@@ -1073,10 +1309,19 @@ export function trickLabel(turns, grabs, mode, back = false, stretches = 0) {
 }
 
 // Flow V3: the storm's push / surge table (Storm.STORM, or a tuning copy).
+/**
+ * @param {SimState} state
+ */
 function stormPush(state) { return (state.storm?.params ?? STORM).push; }
+/**
+ * @param {SimState} state
+ */
 function stormSurge(state) { return (state.storm?.params ?? STORM).surge; }
 
 // Flow V3: trick points × 2 during Flow in Libre (FLOW_RULES score), else × 1.
+/**
+ * @param {SimState} state
+ */
 function flowScale(state) {
     const flow = state.flow;
     return flow?.active ? flowRules(state.mode).score : 1;
@@ -1084,11 +1329,18 @@ function flowScale(state) {
 
 // Flow V3: a landed trick feeds the gauge, pushes the storm back, counts in
 // the run stats (best trick by points) and becomes the HUD callout.
+/**
+ * @param {SimState} state
+ * @param {string} kind
+ * @param {number} turns
+ * @param {number} points
+ * @param {string} name
+ */
 function creditTrick(state, kind, turns, points, name) {
     const extra = Math.max(0, turns - 1);
-    if (state.flow) flowGain(state.flow, (FLOW_GAIN[kind] ?? 0) + extra * FLOW_GAIN.turn);
+    if (state.flow) flowGain(state.flow, (FLOW_GAIN_BY[kind] ?? 0) + extra * FLOW_GAIN.turn);
     if (state.storm) pushStorm(state.storm, stormPush(state).trick + extra * stormPush(state).turn, state.x, state.runSeconds);
-    const stats = state.runStats;
+    const stats = runStatsOf(state);
     if (!stats) return;
     stats.tricks++;
     const best = stats.bestTrick;
@@ -1100,6 +1352,10 @@ function creditTrick(state, kind, turns, points, name) {
 // Flow V3: a style source (Combo.STYLE: perfect / boost / hazard / close). A
 // live chain takes a capped style link; outside a chain hazards score
 // directly (Libre / Voyage), the rest only feeds the gauge and the storm.
+/**
+ * @param {SimState} state
+ * @param {'perfect' | 'boost' | 'hazard' | 'close'} source
+ */
 function creditStyle(state, source) {
     if (isZen(state)) return 0;
     const scale = flowScale(state);
@@ -1108,11 +1364,16 @@ function creditStyle(state, source) {
         state.score += Math.round(STYLE[source].points * scale);
         multiplier = 0;
     }
-    if (state.flow) flowGain(state.flow, FLOW_GAIN[source] ?? 0);
-    if (state.storm) pushStorm(state.storm, stormPush(state)[source] ?? 0, state.x, state.runSeconds);
+    if (state.flow) flowGain(state.flow, FLOW_GAIN_BY[source] ?? 0);
+    if (state.storm) pushStorm(state.storm, (/** @type {Readonly<Record<string, number | undefined>>} */ (stormPush(state)))[source] ?? 0, state.x, state.runSeconds);
     return multiplier;
 }
 
+/**
+ * @param {SimState} state
+ * @param {string} text
+ * @param {number} points
+ */
 function setCallout(state, text, points) {
     const callout = state.trickCallout;
     if (!callout || !text) return;
@@ -1125,6 +1386,12 @@ function setCallout(state, text, points) {
 // link rides on exactly one trick). Emits one `trick` per scored trick.
 // Flow V3: direction (state.spinDir), « tendue » grabs, the « saisi » bonus,
 // named chains, Flow scale, gauge / storm credit and the HUD callout.
+/**
+ * @param {SimState} state
+ * @param {number} turns
+ * @param {number} grabs
+ * @param {boolean} skyway
+ */
 function scoreAirTricks(state, turns, grabs, skyway) {
     const zen = isZen(state), combo = state.combo;
     const live = comboActive(combo);
@@ -1179,7 +1446,12 @@ function scoreAirTricks(state, turns, grabs, skyway) {
     return { points, label, multiplier: zen ? 0 : comboMultiplier(combo) };
 }
 
-export function step(state, delta) {
+/**
+ * @param {JourneyState} base
+ * @param {number} delta
+ */
+export function step(base, delta) {
+    const state = /** @type {SimState} */ (base);
     if (!state.playing || state.finished || !state.level) return;
     // Flow V3: once the storm caught the rider the run is over (the render loop
     // calls state.onStormCaught → endRun('storm')); nothing moves meanwhile.
@@ -1280,7 +1552,7 @@ export function step(state, delta) {
             fallIntoChasm(state, fall);
         } else if (landing) {
             const ground = landing === 'skyway'
-                ? skywayHeight(course(state), state.x, lower - .45) + .45 : lower;
+                ? (skywayHeight(course(state), state.x, lower - .45) ?? 0) + .45 : lower;
             const enteredSkyway = landing === 'skyway' && state.route !== 'skyway';
             const fallVy = state.vy;
             state.y = ground;
@@ -1410,11 +1682,11 @@ export function step(state, delta) {
     if (!state.rail) obstacleContact(state);
     if (state.gapCleared) clearGap(state);
     updateRider(state, delta);
-    state.trailPool?.update(delta, state.x, state.rail ? state.y - RIDER_FOOT : state.track.pathHeight);
+    state.trailPool?.update(delta, state.x, state.rail ? state.y - RIDER_FOOT : /** @type {NonNullable<JourneyState['track']>} */ (state.track).pathHeight);
     // Flow V3: relics are slightly magnetized during Flow.
     const magnet = state.flow?.active && flowRules(state.mode).magnet;
     const reachX = magnet ? MAGNET_X : .7, reachY = magnet ? MAGNET_Y : 1.25;
-    for (const pickup of state.collectibles) {
+    for (const pickup of pickupsOf(state)) {
         if (state.collected.has(pickup.id) || Math.abs(pickup.x - state.x) > reachX
             || Math.abs(pickup.y - state.y) > reachY
             || (state.grounded && pickup.route && state.route !== pickup.route)) continue;
@@ -1522,6 +1794,10 @@ export function step(state, delta) {
 }
 
 // route:enter once per act: the ramp, a landing on the deck, or the fork kept low.
+/**
+ * @param {SimState} state
+ * @param {string | null} via
+ */
 function routeEvents(state, via) {
     const act = Math.floor(state.x / ACT_LENGTH);
     if (via) {
@@ -1538,6 +1814,9 @@ function routeEvents(state, via) {
     }
 }
 
+/**
+ * @param {SimState} state
+ */
 function speedEvents(state) {
     const tier = state.speedTier;
     if (tier < SPEED_PEAKS.length && state.speed >= SPEED_PEAKS[tier]) {
@@ -1548,6 +1827,11 @@ function speedEvents(state) {
     }
 }
 
+/**
+ * @param {SimState} state
+ * @param {number} flag
+ * @param {number} bonus
+ */
 function completeMastery(state, flag, bonus) {
     // Flow V4: in Libre the run challenges own the three bits.
     if (isZen(state) || state.challengeRun || (state.mastery & flag)) return 0;
@@ -1558,10 +1842,14 @@ function completeMastery(state, flag, bonus) {
     return bonus;
 }
 
+/**
+ * @param {SimState} state
+ */
 function flushMastery(state) {
     const pending = state.pendingMastery;
     if (!pending?.length) return;
     for (let i = 0; i < pending.length; i += 2) {
+        /** @type {Record<string, unknown>} */
         const payload = { flag: pending[i], bonus: pending[i + 1] };
         // Flow V4: the challenge behind a Libre bit.
         const item = state.challengeRun?.items[31 - Math.clz32(pending[i])];
@@ -1578,6 +1866,12 @@ function flushMastery(state) {
 // tumble stays, nothing is lost.
 // Flow V2: hazards pass `keep` (speed × keep, never under the run's floor) and
 // a `cause` ('chasm' | 'rock' | 'pillar', added to the wipeout payload).
+/**
+ * @param {SimState} state
+ * @param {number} ground
+ * @param {number | null} [keep]
+ * @param {string | null} [cause]
+ */
 function startWipeout(state, ground, keep = null, cause = null) {
     const zen = isZen(state);
     const lost = zen ? { points: 0, multiplier: 1, links: 0 } : loseCombo(state.combo);
@@ -1595,6 +1889,7 @@ function startWipeout(state, ground, keep = null, cause = null) {
     // The wipeout cue already carries the loss; no separate comboLost on this step.
     playSfx(state, 'wipeout', cause ? { cause } : undefined); // Flow V4 audio: rock / chasm impacts
     musicSting(state, 'wipeout');
+    /** @type {Record<string, unknown>} */
     const payload = { lost: { points: lost.points, multiplier: lost.multiplier, links: lost.links } };
     if (cause) payload.cause = cause;
     emit(state, 'wipeout', payload);
@@ -1631,11 +1926,18 @@ export const HAZARD = Object.freeze({
 });
 
 // V6: a Libre hazard in the forgiving opening (Voyage has its own gentle rules).
+/**
+ * @param {SimState} state
+ */
 function softHazard(state) {
     return state.mode === 'libre' && state.x < HAZARD.softUntil;
 }
 
 // Crossing the far lip of the previous step's chasm from under it.
+/**
+ * @param {SimState} state
+ * @param {number} previousX
+ */
 function farWallHit(state, previousX) {
     const gap = gapAt(course(state), previousX);
     if (!gap || state.x < gap.x1) return null;
@@ -1643,6 +1945,10 @@ function farWallHit(state, previousX) {
 }
 
 // Fall into a chasm: wipeout, then back on the far side (no game over).
+/**
+ * @param {SimState} state
+ * @param {Chasm} gap
+ */
 function fallIntoChasm(state, gap) {
     const glide = state.wing ? closeWing(state) : null;
     if (glide) emit(state, 'glide:end', glide);
@@ -1667,6 +1973,9 @@ function fallIntoChasm(state, gap) {
 
 // Obstacles of the act under the rider: hit (feet under the top inside the
 // 80 % hitbox, not rising at the front face) or cleared once passed.
+/**
+ * @param {SimState} state
+ */
 function obstacleContact(state) {
     const rocks = actLayout(course(state), Math.floor(state.x / ACT_LENGTH))?.rocks;
     if (!rocks?.length) return;
@@ -1701,6 +2010,10 @@ function obstacleContact(state) {
     }
 }
 
+/**
+ * @param {SimState} state
+ * @param {import('../WorldSequence.js').Obstacle} rock
+ */
 function hitObstacle(state, rock) {
     state.obstacleHit = rock.id;
     state.obstacleHits++;
@@ -1734,6 +2047,9 @@ function hitObstacle(state, rock) {
 
 // One notice per chasm (and for the first few obstacles of a run), 1.6 s /
 // 24 u ahead, only when the notice line is free. Words only (all modes).
+/**
+ * @param {SimState} state
+ */
 function telegraphHazards(state) {
     const reach = Math.max(HAZARD.telegraphMin, HAZARD.telegraphTime * state.speed);
     const act = Math.floor(state.x / ACT_LENGTH);
@@ -1766,8 +2082,12 @@ function telegraphHazards(state) {
 // --- Flow V3: hazards cleared, Flow and the storm ----------------------------
 // A chasm flown over and landed past: gap:clear, a style link (« au ras » when
 // the far lip was crossed low or the touchdown was just past it).
+/**
+ * @param {SimState} state
+ */
 function clearGap(state) {
     const gap = state.gapCleared;
+    if (!gap) return;
     state.gapCleared = null;
     const margin = Number.isFinite(state.gapMargin) ? state.gapMargin : 0;
     const close = margin < CLOSE_GAP || state.x - gap.x1 < CLOSE_GAP_LANDING;
@@ -1777,10 +2097,16 @@ function clearGap(state) {
     clearedHazard(state, close, 'RAVIN');
 }
 
+/**
+ * @param {SimState} state
+ * @param {boolean} close
+ * @param {string} what
+ */
 function clearedHazard(state, close, what) {
-    if (state.runStats) {
-        state.runStats.hazardClears++;
-        if (close) state.runStats.closeCalls++;
+    const runStats = runStatsOf(state);
+    if (runStats) {
+        runStats.hazardClears++;
+        if (close) runStats.closeCalls++;
     }
     const multiplier = creditStyle(state, close ? 'close' : 'hazard');
     if (!close) return;
@@ -1790,11 +2116,16 @@ function clearedHazard(state, close, what) {
 }
 
 // Flow gauge / mode, once per step: triggers, time, effects, events.
+/**
+ * @param {SimState} state
+ * @param {number} delta
+ */
 function flowStep(state, delta) {
     const flow = state.flow;
     if (!flow) return;
     const multiplier = comboActive(state.combo) ? comboMultiplier(state.combo) : 0;
-    if (state.runStats && multiplier > state.runStats.maxMultiplier) state.runStats.maxMultiplier = multiplier;
+    const runStats = runStatsOf(state);
+    if (runStats && multiplier > runStats.maxMultiplier) runStats.maxMultiplier = multiplier;
     if (state.flowEndPending) {
         emit(state, 'flow:end', { reason: state.flowEndPending, seconds: flow.seconds, count: flow.count });
         state.flowEndPending = null;
@@ -1806,7 +2137,8 @@ function flowStep(state, delta) {
     const rules = flowRules(state.mode);
     state.speedCapBonus = flowCapBonus(flow, rules);
     if (edge === 'start') {
-        if (state.runStats) state.runStats.flows = flow.count;
+        const runStats = runStatsOf(state);
+        if (runStats) runStats.flows = flow.count;
         if (state.storm) pushStorm(state.storm, stormPush(state).flowStart, state.x, state.runSeconds);
         announce(state, rules.score > 1 && !quietNumbers(state.mode) ? `FLOW · POINTS ×${rules.score}` : 'FLOW', 2);
         // Flow V4 audio: the rising sting and Flow layer play from Audio.js (flow:start).
@@ -1822,6 +2154,10 @@ function flowStep(state, delta) {
 // Libre storm, once per step: advance, telegraph, catch.
 const STORM_TEXT = Object.freeze(['', 'LA TEMPÊTE APPROCHE', 'LA TEMPÊTE GAGNE DU TERRAIN · FIGURES !']);
 
+/**
+ * @param {SimState} state
+ * @param {number} delta
+ */
 function stormStep(state, delta) {
     const storm = state.storm;
     if (!storm?.enabled) return;
@@ -1829,7 +2165,8 @@ function stormStep(state, delta) {
         state.flow?.active === true);
     if (code === STORM_EVENT.none) return;
     if (code === STORM_EVENT.caught) {
-        if (state.runStats) state.runStats.endReason = 'storm';
+        const runStats = runStatsOf(state);
+        if (runStats) runStats.endReason = 'storm';
         announce(state, 'LA TEMPÊTE T\u2019A RATTRAPÉE', 2);
         // Flow V4 audio: the engulf cue plays from Audio.js (storm:caught).
         emit(state, 'storm:caught', { seconds: state.runSeconds, distance: Math.floor(state.x) });
@@ -1846,6 +2183,9 @@ function stormStep(state, delta) {
 }
 
 // Difficulty of the act under the rider (hooks for the storm / HUD waves).
+/**
+ * @param {SimState} state
+ */
 function updateDifficulty(state) {
     const layout = state.level ? actLayout(course(state), Math.max(0, Math.floor(state.x / ACT_LENGTH))) : null;
     state.difficulty = layout?.difficulty ?? 0;
@@ -1854,6 +2194,9 @@ function updateDifficulty(state) {
 
 // Past the entrance of the act's own fork (or no fork): the lower-line
 // decision (skipSkywayRamp) is over.
+/**
+ * @param {SimState} state
+ */
 function pastForkEntrance(state) {
     const fork = forkAt(course(state), state.x);
     return !fork || state.x >= fork.start + 4;
@@ -1861,7 +2204,11 @@ function pastForkEntrance(state) {
 
 // Ending a run commits a live chain; a recovery ends quietly. The result card
 // shows what was banked (state.finalCombo -> Update payload).
-export function bankLiveCombo(state) {
+/**
+ * @param {JourneyState} base
+ */
+export function bankLiveCombo(base) {
+    const state = /** @type {SimState} */ (base);
     if (comboActive(state.combo)) {
         const tricks = state.combo.tricks;
         const banked = bankCombo(state.combo);

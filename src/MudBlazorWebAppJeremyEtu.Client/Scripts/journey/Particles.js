@@ -1,5 +1,13 @@
+// @ts-check
 import * as THREE from 'three/webgpu';
 import { uniform, uv, length, vec2, vec3, smoothstep, attribute, fract, mix, step, abs, float, clamp } from 'three/tsl';
+
+/** @typedef {typeof import('three/webgpu')} ThreeLib */
+/** @typedef {{ r: number, g: number, b: number }} RgbColor */
+/** @typedef {{ life: number, size0: number, size1: number, stretch: number, gravity: number, drag: number, alpha: number, r: number, g: number, b: number, shape: number, align: number }} BurstPreset */
+/** @typedef {{ thin: number, drizzle: number, sandstorm: number, breeze: number, dusty: number, mist: number }} WeatherFx */
+/** @typedef {{ gust?: number, headwind?: number }} WeatherSample */
+/** @typedef {{ camX: number, camY: number, viewW: number, viewH: number, delta: number, ground: number, weather?: WeatherSample | null, fx?: WeatherFx | null, colors: { rain: import('three').Color, dust: import('three').Color, haze: import('three').Color } }} WeatherFrame */
 
 // Rider dust: 72 soft discs trailing the board, one draw call.
 // V4 (VfxAgent audit): the matrices are written straight into the instance array
@@ -8,6 +16,10 @@ import { uniform, uv, length, vec2, vec3, smoothstep, attribute, fract, mix, ste
 export const DUST_COUNT = 72;
 const DUST_SWAY = Float64Array.from({ length: DUST_COUNT }, (_, index) => Math.sin(index * 12.1));
 
+/**
+ * @param {{ accentColor: import('three').ColorRepresentation }} level
+ * @param {ThreeLib} [three]
+ */
 export function createParticles(level, three = THREE) {
     const count = DUST_COUNT;
     const geometry = new three.PlaneGeometry(1, 1);
@@ -22,6 +34,14 @@ export function createParticles(level, three = THREE) {
     matrices.fill(0);
     for (let index = 0; index < count; index++) matrices[index * 16 + 15] = 1;
     const clock = new Float64Array(1);   // no boxed closure double per frame
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} deltaTime
+     * @param {number} speed
+     * @param {boolean} airborne
+     * @param {number} nightFactor
+     */
     function update(x, y, deltaTime, speed, airborne, nightFactor) {
         clock[0] += deltaTime * (airborne ? 0.4 : 1.0);
         const origin = clock[0];
@@ -54,6 +74,11 @@ export const TRAIL = Object.freeze({
 /**
  * Pooled rider trail rendered as one InstancedMesh (one draw call, zero per-frame allocations, no scene add/remove).
  * The pool owns the spawn timer. Geometry and material stay owned by the caller (not disposed here).
+ * @param {ThreeLib} THREE
+ * @param {import('three').Object3D | null | undefined} scene
+ * @param {import('three').BufferGeometry} geometry
+ * @param {import('three').Material} material
+ * @param {number} [capacity]
  * update(delta, x, ground, active = true):
  *   x      – rider x (the fleck spawns at x - 0.8, like the original);
  *   ground – ground height number, or a function (x) => height evaluated only on a spawn step (pass pathHeight);
@@ -111,6 +136,12 @@ export function createTrailPool(THREE, scene, geometry, material, capacity = TRA
         mesh.instanceMatrix.needsUpdate = true;
     }
 
+    /**
+     * @param {number} delta
+     * @param {number} x
+     * @param {number | ((x: number) => number)} ground
+     * @param {boolean} [active]
+     */
     function update(delta, x, ground, active = true) {
         if (disposed) return;
         if (active) {
@@ -157,6 +188,10 @@ export function createTrailPool(THREE, scene, geometry, material, capacity = TRA
         get count() { return live; },
         get timer() { return clock[0]; },
         // Test/diagnostic helper: world-space fleck i (0 = oldest), written into out.
+        /**
+         * @param {number} index
+         * @param {{ x: number, y: number, z: number, life: number, scale: number }} out
+         */
         fleckAt(index, out) {
             const slot = (head + index) % capacity;
             out.x = fleckX[slot]; out.y = fleckY[slot]; out.z = z;
@@ -185,6 +220,10 @@ export const WEATHER_PARTICLES = Object.freeze({
 });
 
 // Deterministic per-quad seed in [0, 1).
+/**
+ * @param {number} index
+ * @param {number} salt
+ */
 function quadSeed(index, salt) {
     let value = (Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) >>> 0;
     value = Math.imul(value ^ value >>> 16, 0x7feb352d);
@@ -192,6 +231,11 @@ function quadSeed(index, salt) {
     return ((value ^ value >>> 16) >>> 0) / 4294967296;
 }
 
+/**
+ * @param {ThreeLib} THREE
+ * @param {number} count
+ * @param {number} salt
+ */
 function quadGeometry(THREE, count, salt) {
     const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 12);
@@ -218,19 +262,31 @@ function quadGeometry(THREE, count, salt) {
     return geometry;
 }
 
-// Wrapped scroll phase in [0, 1) of a world-anchored layer (float64 on the CPU).
+/**
+ * Wrapped scroll phase in [0, 1) of a world-anchored layer (float64 on the CPU).
+ * @param {number} velocity
+ * @param {number} time
+ * @param {number} camera
+ * @param {number} factor
+ * @param {number} box
+ */
 export function scrollPhase(velocity, time, camera, factor, box) {
     const phase = ((velocity * time - camera) * factor) / box;
     const wrapped = phase - Math.floor(phase);
     return wrapped >= 1 ? 0 : wrapped;
 }
 
-// Live quads for an amount 0..1 (rounded, clamped to the capacity).
+/**
+ * Live quads for an amount 0..1 (rounded, clamped to the capacity).
+ * @param {number} capacity
+ * @param {number} amount
+ */
 export function weatherCount(capacity, amount) {
     if (!(amount > 0)) return 0;
     return Math.min(capacity, Math.round(capacity * Math.min(1, amount)));
 }
 
+/** @type {(a: number, b: number, t: number) => number} */
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
@@ -241,6 +297,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * frame (reused by the caller): { camX, camY, viewW, viewH, delta, ground, weather, fx, colors: { rain, dust, haze } }
  * `fx` is Weather.createWeatherFx (null hides everything); colours are THREE.Colors
  * from the environment (fog-aware, darkened at night).
+ * @param {ThreeLib} THREE
+ * @param {{ streaks?: number, banks?: number }} [options]
  */
 export function createWeatherParticles(THREE, options = {}) {
     const streakCapacity = Math.max(1, Math.floor(options.streaks ?? WEATHER_PARTICLES.streaks));
@@ -298,17 +356,29 @@ export function createWeatherParticles(THREE, options = {}) {
     let time = 0, bankGround = NaN, disposed = false;
     let streakLimit = streakCapacity, bankLimit = bankCapacity;
 
+    /**
+     * @param {number} streakCount
+     * @param {number} bankCount
+     */
     function setLimits(streakCount, bankCount) {
         streakLimit = streakCount >= 1 ? Math.min(streakCapacity, Math.floor(streakCount)) : streakCapacity;
         bankLimit = bankCount >= 1 ? Math.min(bankCapacity, Math.floor(bankCount)) : bankCapacity;
     }
 
+    /**
+     * @param {import('three').Mesh} mesh
+     * @param {import('three').BufferGeometry} geometry
+     */
     function hide(mesh, geometry) {
         if (!mesh.visible) return;
         mesh.visible = false;
         geometry.setDrawRange(0, 0);
     }
 
+    /**
+     * @param {WeatherFrame} frame
+     * @param {WeatherFx} fx
+     */
     function updateStreaks(frame, fx) {
         const thin = fx.thin, weather = frame.weather;
         const gust = weather?.gust ?? 0;
@@ -340,6 +410,10 @@ export function createWeatherParticles(THREE, options = {}) {
         streaks.visible = true;
     }
 
+    /**
+     * @param {WeatherFrame} frame
+     * @param {WeatherFx} fx
+     */
     function updateBanks(frame, fx) {
         const thin = fx.thin;
         const mist = fx.mist * thin, sand = fx.sandstorm * thin, rain = fx.drizzle * thin * 0.5;
@@ -365,6 +439,7 @@ export function createWeatherParticles(THREE, options = {}) {
         banks.visible = true;
     }
 
+    /** @param {WeatherFrame | null | undefined} frame */
     function update(frame) {
         if (disposed) return;
         const fx = frame?.fx;
@@ -405,6 +480,10 @@ export function createWeatherParticles(THREE, options = {}) {
 //   life (s), size0 → size1 (u, ease-out), stretch (length / width), gravity
 //   (u/s², negative rises), drag (1/s), alpha, shape, colour, align (1 = the long
 //   axis follows the velocity).
+/**
+ * @param {Omit<BurstPreset, 'stretch' | 'gravity' | 'drag' | 'shape' | 'align'> & Partial<BurstPreset>} values
+ * @returns {Readonly<BurstPreset>}
+ */
 const preset = (values) => Object.freeze({ stretch: 1, gravity: 0, drag: 0, shape: 0, align: 0, ...values });
 export const BURST = Object.freeze({
     dust: preset({ life: 0.55, size0: 0.32, size1: 0.95, gravity: -0.5, drag: 2.4, alpha: 0.5, r: 0.93, g: 0.8, b: 0.62 }),
@@ -422,6 +501,10 @@ export const BURST = Object.freeze({
     flowGlow: preset({ life: 0.35, size0: 0.9, size1: 2.0, alpha: 0.32, r: 2.0, g: 1.4, b: 0.7 })
 });
 
+/**
+ * @param {ThreeLib} three
+ * @param {number} [capacity]
+ */
 export function createBurstPool(three, capacity = 64) {
     const cap = Math.max(1, Math.floor(capacity));
     const geometry = new three.BufferGeometry();
@@ -437,6 +520,7 @@ export function createBurstPool(three, capacity = 64) {
         indices[o] = b; indices[o + 1] = b + 1; indices[o + 2] = b + 2;
         indices[o + 3] = b; indices[o + 4] = b + 2; indices[o + 5] = b + 3;
     }
+    /** @param {import('three').BufferAttribute} attribute */
     const dynamic = attribute => {
         if (three.DynamicDrawUsage !== undefined) attribute.setUsage?.(three.DynamicDrawUsage);
         return attribute;
@@ -476,6 +560,7 @@ export function createBurstPool(three, capacity = 64) {
     counters[2] = cap;
     let disposed = false;
 
+    /** @param {number} count */
     function setLimit(count) {
         counters[2] = count >= 1 ? Math.min(cap, Math.floor(count)) : cap;
         if (counters[0] >= counters[2]) counters[0] = 0;
@@ -483,7 +568,7 @@ export function createBurstPool(three, capacity = 64) {
 
     // spawn(preset, x, y, z, vx, vy, scale = 1, stretch = NaN (preset), color = null {r,g,b}, angle = 0)
     /**
-     * @param {{ life: number, size0: number, size1: number, stretch: number, gravity: number, drag: number, alpha: number, r: number, g: number, b: number, shape: number, align: number } | null | undefined} p
+     * @param {BurstPreset | null | undefined} p
      * @param {number} x
      * @param {number} y
      * @param {number} z
@@ -510,6 +595,11 @@ export function createBurstPool(three, capacity = 64) {
         return slot;
     }
 
+    /**
+     * @param {number} delta
+     * @param {number} anchorX
+     * @param {number} anchorY
+     */
     function update(delta, anchorX, anchorY) {
         if (disposed) return 0;
         const dt = delta > 0 ? delta : 0;
@@ -593,6 +683,10 @@ export function createBurstPool(three, capacity = 64) {
 // cornerX, cornerY, mode): mode 0 ribbon (soft across the width), 1 aura (soft disc).
 export const RIBBON = Object.freeze({ spacing: 0.28, life: 0.5, z: 0.45, auraZ: 0.4, auraSize: 1.25 });
 
+/**
+ * @param {ThreeLib} three
+ * @param {number} [capacity]
+ */
 export function createFlowRibbon(three, capacity = 40) {
     const cap = Math.max(3, Math.floor(capacity));
     const vertexCount = 4 + cap * 2;
@@ -640,10 +734,19 @@ export function createFlowRibbon(three, capacity = 40) {
     state[2] = cap;
     let disposed = false;
 
+    /** @param {number} count */
     function setLimit(count) { state[2] = count >= 3 ? Math.min(cap, Math.floor(count)) : cap; }
 
     // update(delta, x, y, ribbonAlpha, halfWidth, auraAlpha): pushes (x, y) while
     // ribbonAlpha > 0, ages the points and rewrites the strip. Returns the live point count.
+    /**
+     * @param {number} delta
+     * @param {number} riderX
+     * @param {number} riderY
+     * @param {number} ribbonAlpha
+     * @param {number} halfWidth
+     * @param {number} auraAlpha
+     */
     function update(delta, riderX, riderY, ribbonAlpha, halfWidth, auraAlpha) {
         if (disposed) return 0;
         live[0] = riderX; live[1] = riderY;

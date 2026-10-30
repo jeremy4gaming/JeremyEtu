@@ -1,3 +1,4 @@
+// @ts-check
 // Draws the particles: ONE instanced draw call per blend mode (additive, then normal), in front of the
 // action (z 5.2) and over everything else (depth test off, high render order).
 //
@@ -16,6 +17,14 @@ import { createAtlas } from './FxArt.js';
 
 export const FX_Z = 5.2;
 const MIN_ALPHA = 0.004;
+
+/**
+ * @typedef {{ mesh: THREE.Mesh, geometry: THREE.InstancedBufferGeometry, material: THREE.ShaderMaterial,
+ *   pos: THREE.InstancedBufferAttribute, uv: THREE.InstancedBufferAttribute, col: THREE.InstancedBufferAttribute,
+ *   rot: THREE.InstancedBufferAttribute, count: number }} FxLayer
+ * @typedef {{ items: readonly import('./Particles.js').Particle[] }} FxParticleSource
+ * @typedef {{ texture: THREE.Texture, rects: Record<string, import('./FxArt.js').AtlasRect>, dispose?: () => void }} FxAtlas
+ */
 
 const VERTEX = /* glsl */ `
 attribute vec4 iPos;
@@ -43,10 +52,18 @@ void main() {
     #include <colorspace_fragment>
 }`;
 
+/**
+ * @param {number} capacity
+ * @param {THREE.Texture} texture
+ * @param {boolean} additive
+ * @param {number} order
+ * @returns {FxLayer}
+ */
 function createLayer(capacity, texture, additive, order) {
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    /** @param {number} size */
     const instanced = size => { const attribute = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size); attribute.setUsage(THREE.DynamicDrawUsage); return attribute; };
     const pos = instanced(4); const uv = instanced(4); const col = instanced(4); const rot = instanced(1);
     geometry.setAttribute('iPos', pos); geometry.setAttribute('iUv', uv); geometry.setAttribute('iCol', col); geometry.setAttribute('iRot', rot);
@@ -62,12 +79,14 @@ function createLayer(capacity, texture, additive, order) {
     return { mesh, geometry, material, pos, uv, col, rot, count: 0 };
 }
 
+/** @param {FxLayer} layer */
 function flush(layer) {
     const count = layer.count;
     layer.geometry.instanceCount = count; layer.mesh.visible = count > 0;
     for (const attribute of [layer.pos, layer.uv, layer.col, layer.rot]) { attribute.clearUpdateRanges(); attribute.addUpdateRange(0, count * attribute.itemSize); attribute.needsUpdate = true; }
 }
 
+/** @param {{ capacity?: number, atlas?: FxAtlas | null, order?: number }} [options] */
 export function createFxRenderer({ capacity = 320, atlas = null, order = 40 } = {}) {
     const art = atlas ?? createAtlas();
     // Light first, painted shapes on top: an outlined impact star keeps its silhouette over the glow behind it.
@@ -80,11 +99,15 @@ export function createFxRenderer({ capacity = 320, atlas = null, order = 40 } = 
     let disposed = false;
     return {
         object, stats,
+        /**
+         * @param {FxParticleSource} particles
+         * @param {THREE.OrthographicCamera | THREE.PerspectiveCamera | null} [camera]
+         */
         update(particles, camera = null) {
             if (disposed) return;
             const items = particles.items; const rects = art.rects;
             let ortho = false; let minX = 0; let maxX = 0; let minY = 0; let maxY = 0;
-            if (camera && camera.isOrthographicCamera) {
+            if (camera && 'isOrthographicCamera' in camera && camera.isOrthographicCamera) {
                 const halfW = (camera.right - camera.left) / (2 * camera.zoom); const halfH = (camera.top - camera.bottom) / (2 * camera.zoom);
                 minX = camera.position.x - halfW; maxX = camera.position.x + halfW; minY = camera.position.y - halfH; maxY = camera.position.y + halfH; ortho = true;
             }

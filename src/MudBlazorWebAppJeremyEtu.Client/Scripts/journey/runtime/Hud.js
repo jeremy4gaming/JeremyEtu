@@ -1,3 +1,4 @@
+// @ts-check
 // In-run HUD: assembles the model from runtime state and writes it to the
 // JS-owned DOM (HudView.js) at the Render loop's ~210 ms cadence, plus the
 // per-level distance best in localStorage.
@@ -16,12 +17,31 @@ import { mountHudView, unmountHudView, renderHud, setPhase, setLayout, setMode,
 import { speedMs, flowView, stormView, calloutView, badgeView, challengeRows, challengesDone, hazardView,
     visibleAhead, routeHintText } from './HudModel.js';
 
+/**
+ * @typedef {typeof CHAPTERS[number]} Chapter
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {import('./HudView.js').HudRenderModel} HudRenderModel
+ * @typedef {{ chapter: Chapter | null, progress: number }} VoyageWhere
+ * @typedef {{ -readonly [K in keyof HudRenderModel]: HudRenderModel[K] } & { mastery: number, flowOn: boolean, flowGauge: number, flowActive: boolean, flowLevel: number, stormOn: boolean, stormGap: number, stormDanger: number, stormWarn: number, trick: string | null | undefined, trickKey: number | undefined }} HudModelData
+ * @typedef {import('./HudView.js').Hud & { model?: HudModelData, voyage?: VoyageWhere }} HudState
+ * @typedef {import('./Camera.js').CameraFrame | null} HudFrame
+ * @typedef {{ bestTrick?: { name: string, points: number } | null, endReason?: string | null, tricks?: number, maxMultiplier?: number, closeCalls?: number, hazardClears?: number, perfects?: number, flows?: number }} HudRunStats
+ * @typedef {{ chapters?: Record<string, { memories?: readonly boolean[] } | undefined> }} HudStorySave
+ */
+
+/**
+ * @param {JourneyState} state
+ */
 export function getBest(state) {
     try { return Number(localStorage.getItem(`journey-best-${state.level?.id}`)) || 0; }
     catch { return 0; }
 }
 
+/**
+ * @param {JourneyState} state
+ */
 export function saveBest(state) {
+    if (!state.level) return;
     try {
         const key = `journey-best-${state.level.id}`;
         localStorage.setItem(key, String(Math.max(getBest(state), Math.floor(state.x))));
@@ -30,6 +50,10 @@ export function saveBest(state) {
 
 // Called by the orchestrator in initialize (before attachInput, which binds the
 // touch button created here) with Razor's empty `.journey-hud-root` element.
+/**
+ * @param {JourneyState} state
+ * @param {HTMLElement | null | undefined} root
+ */
 export function mountHud(state, root) {
     unmountHud(state);
     state.hud = mountHudView(state, root);
@@ -38,6 +62,9 @@ export function mountHud(state, root) {
     subscribeStory(state);
 }
 
+/**
+ * @param {JourneyState} state
+ */
 export function unmountHud(state) {
     if (!state.hud) return;
     for (const off of state.hud.storyOff ?? []) off?.();
@@ -49,34 +76,66 @@ export function unmountHud(state) {
 // Listens to the bus (`state.events`, contracts-r2b.md) for the three story
 // events. Listeners only update plain story state (no DOM, no Simulation calls);
 // HudView renders it at the next HUD update.
+/**
+ * @param {Chapter | null} chapter
+ * @returns {import('./HudView.js').StoryChapter | null}
+ */
+function storyChapter(chapter) { return /** @type {import('./HudView.js').StoryChapter | null} */ (chapter); }
+
+const STORY_CHAPTERS = /** @type {readonly import('./HudView.js').StoryChapter[]} */ (CHAPTERS);
 const STORY_EVENTS = ['chapter:beat', 'chapter:end', 'memory:found'];
 
 // Saved memory slots of a chapter (MetaBridge model), read on rare events only.
+/**
+ * @param {JourneyState} state
+ */
 function savedMemories(state) {
-    return chapterId => state.metaBridge?.model?.save?.story?.chapters?.[chapterId]?.memories ?? null;
+    return /** @param {string} chapterId */ chapterId => /** @type {HudStorySave | undefined} */ (state.metaBridge?.model?.save?.story)?.chapters?.[chapterId]?.memories ?? null;
 }
 
+/**
+ * @param {JourneyState} state
+ */
 function subscribeStory(state) {
     const hud = state.hud;
     const bus = state.events;
+    if (!hud) return;
     hud.storyOff = [];
     if (!bus || typeof bus.on !== 'function') return;
     const saved = savedMemories(state);
     for (const type of STORY_EVENTS) {
         hud.storyOff.push(bus.on(type, payload => {
             if (state.hud !== hud || runMode(state) !== 'voyage') return;
-            storyEvent(hud.story, type, payload, performance.now(), CHAPTERS, saved);
+            storyEvent(hud.story, type, /** @type {import('./HudView.js').StoryPayload} */ (payload), performance.now(), STORY_CHAPTERS, saved);
         }));
     }
 }
 
+/**
+ * @param {JourneyState} state
+ * @returns {HudFrame}
+ */
+function frameOf(state) { return /** @type {HudFrame} */ (state.cameraFrame); }
+
+/**
+ * @param {JourneyState} state
+ * @returns {HudRunStats | null}
+ */
+function statsOf(state) { return state.runStats; }
+
+/**
+ * @param {unknown} ref
+ */
 function chapterByRef(ref) {
     if (typeof ref === 'string') return CHAPTERS.find(c => c.id === ref) ?? null;
-    if (Number.isInteger(ref)) return CHAPTERS[ref] ?? null;
+    if (typeof ref === 'number' && Number.isInteger(ref)) return CHAPTERS[ref] ?? null;
     return null;
 }
 
 // Chapter a Voyage run starts at: orchestrator's `state.voyage`, else the level.
+/**
+ * @param {JourneyState} state
+ */
 export function voyageStartChapter(state) {
     const voyage = state.voyage;
     return chapterByRef(voyage?.startChapter) ?? chapterByRef(voyage?.chapterIndex) ?? chapterByRef(state.chapterId)
@@ -85,8 +144,14 @@ export function voyageStartChapter(state) {
 
 // Chapter under the rider and the progress along it (0..1): the sequence
 // segment when there is one (chapters have distinct levels), else the story.
+/**
+ * @param {JourneyState} state
+ * @param {VoyageWhere} out
+ * @returns {VoyageWhere}
+ */
 function voyageChapter(state, out) {
     const segment = state.sequence?.segmentAt?.(state.x);
+    /** @type {Chapter | null} */
     let chapter = null;
     out.progress = 0;
     if (segment) {
@@ -95,7 +160,7 @@ function voyageChapter(state, out) {
         const span = segment.end - segment.start;
         if (Number.isFinite(span) && span > 0) out.progress = Math.max(0, Math.min(1, (state.x - segment.start) / span));
     }
-    chapter ??= chapterByRef(state.hud.story.chapter) ?? voyageStartChapter(state);
+    chapter ??= chapterByRef(state.hud?.story.chapter) ?? voyageStartChapter(state);
     if (!segment && chapter) out.progress = Math.max(0, Math.min(1, state.x / (chapter.acts * ACT_LENGTH)));
     out.chapter = chapter;
     return out;
@@ -104,6 +169,9 @@ function voyageChapter(state, out) {
 // Bridge notices the story layer already shows in Voyage (memory cue, arrival line).
 const STORY_NOTICE = /^(SOUVENIR RETROUVÉ|CHAPITRE ACCOMPLI)/;
 
+/**
+ * @param {JourneyState} state
+ */
 export function runPhase(state) {
     if (state.finished) return 'finished';
     if (!state.playing) return 'idle';
@@ -111,10 +179,19 @@ export function runPhase(state) {
 }
 
 // Run mode (`state.mode`, set by the orchestrator's setMode before start).
+/**
+ * @param {JourneyState} state
+ * @returns {import('./State.js').RunMode}
+ */
 export function runMode(state) {
     return state.mode === 'zen' || state.mode === 'voyage' ? state.mode : 'libre';
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {boolean} [short]
+ * @returns {string | null}
+ */
 export function routeHint(state, short = false) {
     // Flow V2: the act's own fork (forks move per act; some acts have none).
     const fork = state.level ? forkAt(course(state), state.x) : null;
@@ -125,9 +202,12 @@ export function routeHint(state, short = false) {
     // (HudModel.routeHintText / ROUTE_HINTS).
     const phase = x >= fork.start - 32 && x < fork.start ? 'before'
         : x >= fork.start && x < fork.end ? (state.route === 'skyway' ? 'high' : 'low') : null;
-    return routeHintText(phase, runMode(state) !== 'libre', short);
+    return routeHintText(phase, runMode(state) !== 'libre', short) ?? null;
 }
 
+/**
+ * @param {JourneyState} state
+ */
 function masteryText(state) {
     const done = ((state.mastery & 1) + ((state.mastery >> 1) & 1) + ((state.mastery >> 2) & 1));
     const next = (state.mastery & 1) === 0 ? 'une figure propre'
@@ -137,6 +217,9 @@ function masteryText(state) {
 }
 
 // Same shape as masteryText (« Défis 1/3 · next »), from the challenge rows.
+/**
+ * @param {import('./HudModel.js').ChallengeRow[]} rows
+ */
 function challengeText(rows) {
     let total = 0, next = null;
     for (const row of rows) {
@@ -148,10 +231,17 @@ function challengeText(rows) {
 }
 
 // Reused model object: no per-update allocation besides changed strings.
-function hudModel(state, now) {
-    const model = state.hud.model ??= {};
+/**
+ * @param {JourneyState} state
+ * @param {HudState} hud
+ * @param {NonNullable<JourneyState['level']>} level
+ * @param {number} now
+ * @returns {HudModelData}
+ */
+function hudModel(state, hud, level, now) {
+    const model = hud.model ??= /** @type {HudModelData} */ ({});
     const comboLive = comboActive(state.combo) && !state.finished;
-    model.biome = state.level.biome ?? '';
+    model.biome = level.biome ?? '';
     model.distance = Math.floor(state.x);
     model.coins = state.coins;
     model.score = state.score;
@@ -162,7 +252,7 @@ function hudModel(state, now) {
     model.masteryText = masteryText(state);
     // Flow V4: three challenge rows (ProgressionAgent's state.challenges when
     // present, else the three run challenges); the dots follow the same rows.
-    model.challenges = challengeRows(state.challenges, state.mastery, state.highPickups, model.challenges);
+    model.challenges = challengeRows(/** @type {import('./HudModel.js').ChallengeInput[] | null} */ (state.challenges), state.mastery, state.highPickups, model.challenges);
     if (Array.isArray(state.challenges) && state.challenges.length) {
         model.masteryText = typeof state.challengeText === 'string' && state.challengeText ? state.challengeText : challengeText(model.challenges);
     }
@@ -171,20 +261,20 @@ function hudModel(state, now) {
     model.comboGrace = comboLive ? Math.max(0, Math.min(1, state.combo.grace / COMBO_GRACE)) : 0;
     // Best multiplier reached this run, for the results card (sampled at the
     // HUD cadence; a chain lasts longer than 210 ms, and the final bank is added).
-    if (model.comboMultiplier > state.hud.bestCombo) state.hud.bestCombo = model.comboMultiplier;
+    if (model.comboMultiplier > hud.bestCombo) hud.bestCombo = model.comboMultiplier;
     model.notice = now < state.noticeUntil ? state.notice : null;
     if (runMode(state) === 'voyage') {
-        const where = voyageChapter(state, state.hud.voyage ??= { chapter: null, progress: 0 });
+        const where = voyageChapter(state, hud.voyage ??= { chapter: null, progress: 0 });
         const chapter = where.chapter;
         // Chapter label + destination thread instead of the 500 m milestone line.
         if (chapter) model.biome = `${chapter.numeral} · ${chapter.title}`;
         model.milestone = where.progress;
         if (model.notice !== null && STORY_NOTICE.test(model.notice)) model.notice = null;
-        if (chapter && state.hud.story.chapter === null) storyEnterChapter(state.hud.story, chapter, savedMemories(state), false);
+        if (chapter && hud.story.chapter === null) storyEnterChapter(hud.story, storyChapter(chapter), savedMemories(state), false);
     }
     model.noticeUntil = state.noticeUntil;
     model.noticePriority = state.noticePriority;
-    model.routeHint = routeHint(state, state.cameraFrame?.layout === 'portrait');
+    model.routeHint = routeHint(state, frameOf(state)?.layout === 'portrait');
     model.showControls = state.x < 200;
     // Flow V3 → V4 (UiAgent): Flow gauge (level, time left), storm meter (warn
     // word + pips + metres), one trick callout (the duplicate notice is hidden),
@@ -194,13 +284,13 @@ function hudModel(state, now) {
     model.stormV = stormView(state.storm, mode, model.stormV, state.runSeconds);
     const noticeOn = model.notice !== null;
     const quiet = mode !== 'libre';
-    model.callout = calloutView(state.trickCallout, state.runSeconds, model.notice, noticeOn, quiet, model.callout);
+    model.callout = calloutView(/** @type {import('./HudModel.js').CalloutInput | null} */ (state.trickCallout), state.runSeconds, model.notice, noticeOn, quiet, model.callout);
     model.badge = badgeView(state.lastLaunch, state.runSeconds, model.notice, noticeOn, model.noticeUntil, model.badge);
     model.noticeHidden = model.callout.dup || model.badge.close;
-    const frame = state.cameraFrame;
+    const frame = frameOf(state);
     const width = state.stage?.clientWidth ?? 0;
     const route = state.grounded ? state.route : state.lastLandingRoute ?? state.route;
-    model.hazard = hazardView(state.level ? course(state) : null, state.x, state.speed, visibleAhead(frame, width),
+    model.hazard = hazardView(level ? course(state) : null, state.x, state.speed, visibleAhead(frame, width),
         route, mode, model.hazard);
     // Marker at rider height (a little above the board), clear of the header and the touch button.
     const height = state.stage?.clientHeight ?? 0;
@@ -210,14 +300,14 @@ function hudModel(state, now) {
     model.air = !state.grounded && !state.rail;
     // Legacy V3 fields (diagnostics / other readers).
     model.flowOn = model.flowV.on;
-    model.flowGauge = model.flowV.on ? Math.max(0, Math.min(1, state.flow.gauge)) : 0;
+    model.flowGauge = model.flowV.on ? Math.max(0, Math.min(1, state.flow?.gauge ?? 0)) : 0;
     model.flowActive = model.flowV.active;
     model.flowLevel = model.flowV.level;
     model.stormOn = model.stormV.on && model.stormV.active;
     model.stormGap = model.stormV.gap;
     model.stormDanger = model.stormV.danger;
     model.stormWarn = model.stormV.warn;
-    model.trick = model.callout.on ? state.trickCallout.text : null;
+    model.trick = model.callout.on ? /** @type {import('./HudModel.js').CalloutInput} */ (state.trickCallout).text : null;
     model.trickKey = model.callout.key;
     return model;
 }
@@ -227,8 +317,11 @@ function hudModel(state, now) {
 // Flow V3 run summary block (also used by tests): best trick, time survived,
 // Flow count and seconds, end reason, close calls. Plain data, no allocation
 // beyond the returned object (called on phase changes only).
+/**
+ * @param {JourneyState} state
+ */
 export function runSummaryStats(state) {
-    const stats = state.runStats;
+    const stats = statsOf(state);
     const best = stats?.bestTrick ?? null;
     return {
         seconds: Math.max(0, Math.round((state.runSeconds ?? 0) * 10) / 10),
@@ -250,9 +343,13 @@ export function runSummaryStats(state) {
 // progression run report (MetaBridge.endRun(), stored by the orchestrator as
 // `state.metaReport`); if it lands after the first 'finished' summary, the
 // summary is sent once more with it (still no traffic during play).
+/**
+ * @param {JourneyState} state
+ * @param {string} phase
+ */
 function pushSummary(state, phase) {
-    const meta = phase === 'finished' ? state.metaReport ?? null : null;
-    const hud = state.hud;
+    const meta = phase === 'finished' ? /** @type {{ reason?: string } | null} */ (state.metaReport ?? null) : null;
+    const hud = /** @type {HudState | null} */ (state.hud);
     if (state.lastHudPayload === phase && (!hud || hud.summaryMeta === meta)) return;
     state.lastHudPayload = phase;
     if (hud) hud.summaryMeta = meta;
@@ -261,7 +358,7 @@ function pushSummary(state, phase) {
     const finalMultiplier = state.finished ? state.finalCombo?.multiplier ?? 0 : 0;
     const voyage = runMode(state) === 'voyage';
     const chapter = voyage && hud ? voyageChapter(state, hud.voyage ??= { chapter: null, progress: 0 }).chapter : null;
-    const mask = chapter && hud.story.chapter === chapter.id ? hud.story.mask : 0;
+    const mask = chapter && hud && hud.story.chapter === chapter.id ? hud.story.mask : 0;
     const run = runSummaryStats(state);
     state.dotnet.invokeMethodAsync('OnRunSummary', {
         phase, mode: runMode(state),
@@ -286,6 +383,9 @@ function pushSummary(state, phase) {
     }).catch(() => {});
 }
 
+/**
+ * @param {JourneyState} state
+ */
 export function updateHud(state) {
     if (!state.level || state.disposed) return;
     const now = performance.now();
@@ -297,20 +397,21 @@ export function updateHud(state) {
         announce(state, state.pendingMilestone, 1);
     }
     const phase = runPhase(state);
-    const hud = state.hud;
+    const hud = /** @type {HudState | null} */ (state.hud);
     if (hud) {
         // A new run starts from idle/finished: reset the per-run best combo and
         // the story layer (Voyage opens on its chapter title card).
         if (phase === 'playing' && (hud.phase === 'idle' || hud.phase === 'finished' || hud.phase === '')) {
             hud.bestCombo = 0;
             clearStory(hud);
-            if (runMode(state) === 'voyage') storyEnterChapter(hud.story, voyageStartChapter(state), savedMemories(state));
+            if (runMode(state) === 'voyage') storyEnterChapter(hud.story, storyChapter(voyageStartChapter(state)), savedMemories(state));
         }
         setPhase(hud, phase, now);
         setMode(hud, runMode(state));
-        if (state.cameraFrame) setLayout(hud, state.cameraFrame.layout);
+        const frame = frameOf(state);
+        if (frame) setLayout(hud, frame.layout);
         if (phase === 'playing') {
-            const model = hudModel(state, now);
+            const model = hudModel(state, hud, state.level, now);
             if (hud.mode === 'voyage') renderStory(hud, now);
             renderHud(hud, model, now);
         }
@@ -321,37 +422,44 @@ export function updateHud(state) {
 // `/journey?debug`: window.__JOURNEY_DIAGNOSTICS__.hud() reports the rider box
 // (camera play-frame) and every visible HUD rect, with overlaps, for the
 // automated safe-zone benchmark (presentation.md §8 B4). Additive key only.
+/**
+ * @param {JourneyState} state
+ */
 function installHudDiagnostics(state) {
     const diagnostics = typeof window !== 'undefined' ? window.__JOURNEY_DIAGNOSTICS__ : null;
-    if (!diagnostics) return;
-    diagnostics.hud = () => {
-        const rider = state.cameraFrame?.riderScreen;
+    if (!diagnostics || typeof diagnostics !== 'object') return;
+    /** @type {{ hud?: () => unknown }} */ (diagnostics).hud = () => {
+        const frame = frameOf(state);
+        const rider = frame?.riderScreen;
         const root = state.hud?.root;
-        if (!rider || !root) return null;
+        if (!frame || !rider || !root) return null;
         const unit = rider.pxPerUnit;
         // Rider box: ±1.5 u horizontally, 2.5 u above and 1 u below (presentation.md §3.6).
         const box = { left: rider.x - 1.5 * unit, right: rider.x + 1.5 * unit, top: rider.y - 2.5 * unit, bottom: rider.y + unit };
         // Look-ahead: the next 1.5–7 u of route, from 1 u below to 4 u above the rider.
         const ahead = { left: rider.x + 1.5 * unit, right: rider.x + 7 * unit, top: rider.y - 4 * unit, bottom: rider.y + unit };
+        /** @type {Record<string, { left: number, top: number, right: number, bottom: number }>} */
         const rects = {};
+        /** @type {string[]} */
         const overlaps = [];
         const selectors = ['.hz-zone-a', '.hz-card', '.hz-caption', '.hz-memory', '.hz-combo', '.hz-notice', '.hz-route', '.hz-controls',
             '.hz-flow', '.hz-storm', '.hz-trick', '.hz-hazard', '.journey-touch'];
         for (const selector of selectors) {
-            const element = root.querySelector(selector);
+            const element = /** @type {HTMLElement | null} */ (root.querySelector(selector));
             if (!element || element.hidden || element.offsetParent === null) continue;
             // Flow V4: the callout and the combo row keep their box while idle (opacity 0).
             if (element.dataset.on === 'off' || element.dataset.live === 'off') continue;
             const r = element.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) continue;
             rects[selector] = { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) };
-            for (const [name, zone] of [['rider', box], ['ahead', ahead]]) {
+            for (const [name, zone] of /** @type {[string, typeof box][]} */ ([['rider', box], ['ahead', ahead]])) {
                 if (r.left < zone.right && r.right > zone.left && r.top < zone.bottom && r.bottom > zone.top) overlaps.push(`${selector}∩${name}`);
             }
         }
+        /** @param {{ left: number, top: number, right: number, bottom: number }} zone */
         const round = zone => ({ left: Math.round(zone.left), top: Math.round(zone.top), right: Math.round(zone.right), bottom: Math.round(zone.bottom) });
         return {
-            layout: state.cameraFrame.layout, zoom: state.cameraFrame.zoom, forkLook: state.cameraFrame.look,
+            layout: frame.layout, zoom: frame.zoom, forkLook: frame.look,
             rider: { x: Math.round(rider.x), y: Math.round(rider.y), fx: +(rider.x / root.clientWidth).toFixed(3), fy: +(rider.y / root.clientHeight).toFixed(3) },
             riderBox: round(box), ahead: round(ahead), rects, overlaps
         };

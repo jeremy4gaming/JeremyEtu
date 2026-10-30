@@ -1,3 +1,4 @@
+// @ts-check
 // Horizons 3.0 V4 (VfxAgent): the Libre sandstorm front, which replaces the V3 flat plane.
 //  - body: one merged mesh of layered billboards (VfxRules.STORM_LAYERS, drawn back
 //    to front). Its TSL material uses two octaves of 2D Perlin noise that roll inside
@@ -30,9 +31,49 @@ import { STORM_LAYERS, STORM_STREAK_Z, stormLayerExtent, stormVignette, stormPul
     stormOvertakeCount, STORM_OVERTAKE } from '../VfxRules.js';
 import { terrainHeight } from './Track.js';
 
+/**
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {import('three/webgpu').OrthographicCamera} Camera
+ * @typedef {import('../VfxRules.js').StormPlume} StormPlume
+ * @typedef {ReturnType<typeof import('../Particles.js').createBurstPool>} BurstPool
+ * @typedef {typeof import('../Particles.js').BURST.lift} BurstPreset
+ * @typedef {ReturnType<typeof import('../VfxRules.js').vfxTier>} VfxTier
+ * @typedef {{ name: string, kind: number, z: number, x0: number, y0: number, y1: number, front: number, lean: number,
+ *   wobble: number, soft: number, shade: number, scroll: number, seed: number, plume?: false }} WallLayer
+ * @typedef {{ name: string, plume: true, kind: number, z: number, shade: number, scroll: number }} PlumeQuad
+ * @typedef {WallLayer | PlumeQuad} StormQuad
+ * @typedef {ReturnType<typeof createUniforms>} StormUniforms
+ * @typedef {object} StormFx
+ * @property {import('three/webgpu').Mesh<import('three/webgpu').BufferGeometry, import('three/webgpu').MeshBasicNodeMaterial>} body
+ * @property {import('three/webgpu').InstancedMesh<import('three/webgpu').PlaneGeometry, import('three/webgpu').MeshBasicMaterial>} streaks
+ * @property {import('three/webgpu').Mesh<import('three/webgpu').PlaneGeometry, import('three/webgpu').MeshBasicNodeMaterial>} overlay
+ * @property {StormUniforms} uniforms
+ * @property {number} capacity
+ * @property {number} baseY
+ * @property {number} engulfT
+ * @property {number} seed
+ * @property {import('three/webgpu').Color} streakColor
+ * @property {number} liftClock
+ * @property {number} warnLevel
+ * @property {StormPlume} plume
+ * @property {boolean} plumeShown
+ */
+
 const STORM_DARK = 0x2c1c11, STORM_LIGHT = 0xb27b49, STORM_RIM = 0xffb36b, STORM_OCHRE = 0x6a4527;
 const STREAK_COLOR = new THREE.Color(0xc9a27a);
 const PARK_X = -10000;
+
+/**
+ * A runtime-state slot that must be set by the time this code runs.
+ * @template T
+ * @param {T | null | undefined} value
+ * @param {string} what
+ * @returns {T}
+ */
+function required(value, what) {
+    if (value === null || value === undefined) throw new TypeError(`Journey ${what} is not ready`);
+    return value;
+}
 const ROLL_MAX = 7;   // u the front rolls on past the caught rider
 
 // Quads of the body mesh, back to front (one draw, blended in this order): the
@@ -40,9 +81,12 @@ const ROLL_MAX = 7;   // u the front rolls on past the caught rider
 // rewritten every frame (positions, stormA.x = edge, stormC).
 const PLUME_BACK = Object.freeze({ name: 'plumeBack', plume: true, kind: 0, z: STORM_PLUME.backZ, shade: 0.86, scroll: 0.8 });
 const PLUME_FRONT = Object.freeze({ name: 'plumeFront', plume: true, kind: 1, z: STORM_PLUME.frontZ, shade: 1, scroll: 1.4 });
-export const STORM_QUADS = Object.freeze([...STORM_LAYERS, PLUME_BACK, PLUME_FRONT].sort((a, b) => a.z - b.z));
+/** @type {StormQuad[]} */
+const QUADS = [...STORM_LAYERS, PLUME_BACK, PLUME_FRONT];
+export const STORM_QUADS = Object.freeze(QUADS.sort((a, b) => a.z - b.z));
 const BACK_QUAD = STORM_QUADS.indexOf(PLUME_BACK), FRONT_QUAD = STORM_QUADS.indexOf(PLUME_FRONT);
 
+/** @returns {import('three/webgpu').BufferGeometry} */
 function bodyGeometry() {
     const count = STORM_QUADS.length;
     const positions = new Float32Array(count * 12), a = new Float32Array(count * 16), b = new Float32Array(count * 16);
@@ -69,6 +113,7 @@ function bodyGeometry() {
         indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
     });
     const geometry = new THREE.BufferGeometry();
+    /** @param {Float32Array} array */
     const dynamic = array => {
         const attribute = new THREE.BufferAttribute(array, array === positions ? 3 : 4);
         if (THREE.DynamicDrawUsage !== undefined) attribute.setUsage?.(THREE.DynamicDrawUsage);
@@ -83,6 +128,7 @@ function bodyGeometry() {
     return geometry;
 }
 
+/** @param {StormUniforms} u */
 function bodyMaterial(u) {
     const A = attribute('stormA', 'vec4'), B = attribute('stormB', 'vec4'), C = attribute('stormC', 'vec4');
     const p = positionLocal;
@@ -115,6 +161,7 @@ function bodyMaterial(u) {
     return material;
 }
 
+/** @param {StormUniforms} u */
 function overlayMaterial(u) {
     const coord = uv();
     const sx = coord.x.mul(u.span), sy = coord.y;
@@ -131,13 +178,18 @@ function overlayMaterial(u) {
 
 // Created with the feedback objects (once per level); scene children, so
 // World.clearScene disposes them. Returns the meshes for the warm-up.
-export function createStormFx(state, streakCapacity) {
-    const u = {
+function createUniforms() {
+    return {
         time: uniform(0), detail: uniform(1), opacity: uniform(0.92), pulse: uniform(0), tint: uniform(1),
         dark: uniform(new THREE.Color(STORM_DARK)), light: uniform(new THREE.Color(STORM_LIGHT)), rim: uniform(new THREE.Color(STORM_RIM)),
         ochre: uniform(new THREE.Color(STORM_OCHRE)),
         vignette: uniform(0), engulf: uniform(0), sweep: uniform(1), span: uniform(0.5), clear: uniform(0.46)
     };
+}
+
+/** @param {JourneyState} state @param {number} streakCapacity @returns {StormFx} */
+export function createStormFx(state, streakCapacity) {
+    const u = createUniforms();
     const body = new THREE.Mesh(bodyGeometry(), bodyMaterial(u));
     body.name = 'JourneyStormWall';
     body.frustumCulled = false;
@@ -161,7 +213,7 @@ export function createStormFx(state, streakCapacity) {
     overlay.visible = false;
     overlay.renderOrder = 60;
     overlay.position.set(PARK_X, 0, 0);
-    state.scene.add(body, streaks, overlay);
+    required(state.scene, 'scene').add(body, streaks, overlay);
     const fx = { body, streaks, overlay, uniforms: u, capacity: streakCapacity, baseY: NaN, engulfT: -1, seed: 1,
         streakColor: STREAK_COLOR.clone(), liftClock: 0, warnLevel: 0,
         plume: stormPlume(0, 'desktop', 1, 0), plumeShown: false };
@@ -169,12 +221,14 @@ export function createStormFx(state, streakCapacity) {
 }
 
 // Tiny deterministic LCG in [0, 1) (visual jitter only; no Math.random, no allocation).
+/** @param {StormFx} fx */
 function rand(fx) {
     fx.seed = (Math.imul(fx.seed, 1664525) + 1013904223) >>> 0;
     return fx.seed / 4294967296;
 }
 
 // storm:caught → the engulf starts and the results wait ENGULF_TIME (state.stormHold).
+/** @param {JourneyState} state @param {StormFx | null | undefined} fx */
 export function startEngulf(state, fx) {
     if (!fx || fx.engulfT >= 0) return;
     fx.engulfT = 0;
@@ -182,10 +236,18 @@ export function startEngulf(state, fx) {
 }
 
 // A warning level going up (storm:warn): a gust of lifted sand from the left edge.
+/**
+ * @param {JourneyState} state
+ * @param {StormFx | null | undefined} fx
+ * @param {BurstPool | null | undefined} pool
+ * @param {BurstPreset} preset
+ * @param {number} level
+ */
 export function stormGust(state, fx, pool, preset, level) {
-    if (!fx || !pool || !state.camera || !(level > fx.warnLevel)) { if (fx) fx.warnLevel = level ?? 0; return; }
+    const camera = state.camera;
+    if (!fx || !pool || !camera || !(level > fx.warnLevel)) { if (fx) fx.warnLevel = level ?? 0; return; }
     fx.warnLevel = level;
-    const camera = state.camera, zoom = camera.zoom || 1;
+    const zoom = camera.zoom || 1;
     const left = camera.position.x + camera.left / zoom;
     const ground = state.level ? terrainHeight(state, left + 2) : state.y;
     for (let i = 0; i < 4 + level * 2; i++) {
@@ -196,6 +258,16 @@ export function stormGust(state, fx, pool, preset, level) {
 
 // Per rendered frame. `tier` is VfxRules.vfxTier, and `motion` true = reduced motion.
 // `pool` / `lift` are the burst pool and its 'lift' preset (ground sand at the front).
+/**
+ * @param {JourneyState} state
+ * @param {StormFx | null | undefined} fx
+ * @param {number} delta
+ * @param {number} timestamp
+ * @param {VfxTier} tier
+ * @param {boolean} motion
+ * @param {BurstPool | null | undefined} pool
+ * @param {BurstPreset | null | undefined} lift
+ */
 export function updateStormFx(state, fx, delta, timestamp, tier, motion, pool, lift) {
     if (!fx) return;
     const storm = state.storm, camera = state.camera, u = fx.uniforms;
@@ -223,7 +295,7 @@ export function updateStormFx(state, fx, delta, timestamp, tier, motion, pool, l
     const roll = fx.engulfT >= 0 ? Math.min(ROLL_MAX, fx.engulfT * Math.max(5, storm.speed) * 0.6) : 0;
     const frontX = storm.x + roll;
     const riderOffset = state.x - left;
-    const layout = state.cameraFrame?.layout ?? 'desktop';
+    const layout = /** @type {import('./Camera.js').CameraFrame | null} */ (state.cameraFrame)?.layout ?? 'desktop';
     const plume = stormPlume(danger, layout, viewW, riderOffset, fx.plume);
     const plumeOn = !state.photo?.active && (plume.strength > 0.005 || plume.front.strength > 0.005);
 
@@ -331,6 +403,14 @@ export function updateStormFx(state, fx, delta, timestamp, tier, motion, pool, l
 
 // Rewrites the two plume quads of the body mesh (mesh-local: body at (bodyX,
 // baseY, 0)); `plume` null collapses them (strength 0, no area). Allocation-free.
+/**
+ * @param {JourneyState} state
+ * @param {StormFx} fx
+ * @param {StormPlume | null} plume
+ * @param {number} left
+ * @param {Camera} camera
+ * @param {number} bodyX
+ */
 function writePlume(state, fx, plume, left, camera, bodyX) {
     const geometry = fx.body.geometry;
     const pos = geometry.attributes.position.array, a = geometry.attributes.stormA.array, c = geometry.attributes.stormC.array;
@@ -342,6 +422,7 @@ function writePlume(state, fx, plume, left, camera, bodyX) {
     const edgeGround = state.level ? terrainHeight(state, Math.max(left, Math.min(state.x - 1, left + 2))) : state.y - 0.45;
     const top = camera.position.y + camera.top / zoom + 2;
     const x0 = left - 2 - bodyX, gy = edgeGround - baseY;
+    /** @param {number} index @param {number} x1 @param {number} y0 @param {number} y1 @param {number} edge @param {number} lean @param {number} wobble @param {number} soft @param {number} strength @param {number} height */
     const quad = (index, x1, y0, y1, edge, lean, wobble, soft, strength, height) => {
         const p = index * 12, o = index * 16;
         const right = shown && strength > 0 ? x1 : x0;
@@ -367,11 +448,13 @@ function writePlume(state, fx, plume, left, camera, bodyX) {
     geometry.attributes.stormC.needsUpdate = true;
 }
 
+/** @param {number} value */
 function smooth01(value) {
     const t = value > 0 ? (value < 1 ? value : 1) : 0;
     return t * t * (3 - 2 * t);
 }
 
+/** @param {StormFx} fx */
 function hide(fx) {
     fx.body.visible = false;
     fx.streaks.visible = false;
@@ -381,6 +464,7 @@ function hide(fx) {
 
 // A screen quad 1 u in front of the orthographic camera, covering the left `span`
 // of the view (the whole view during the engulf). Camera basis from matrixWorld.
+/** @param {StormFx['overlay']} overlay @param {Camera} camera @param {number} span */
 function placeOverlay(overlay, camera, span) {
     camera.updateMatrixWorld();
     const e = camera.matrixWorld.elements, zoom = camera.zoom || 1;

@@ -1,3 +1,4 @@
+// @ts-check
 import { EXPERIENCES, PALETTES, STORY, getBoard, getExperience, planSegments } from './Catalog.js';
 import { createBeatClock } from './BeatClock.js';
 import { createMusicPreview } from './MusicPreview.js';
@@ -5,28 +6,49 @@ import { DEFAULT_SETTINGS, loadSettings, normalizeSettings, saveSettings, DEFAUL
 import { createPreviewInput, joystickVector, keyToken, keyAction } from './PreviewInput.js';
 import { labView, menuView, gameplayView, musicView, infiniteView, storyView, resultsView, variantsView, interactionView, annotationsView, icon } from './Views.js';
 
+/**
+ * @typedef {import('./Settings.js').BindingAction} BindingAction
+ * @typedef {import('./Settings.js').Settings} Settings
+ * @typedef {import('./Views.js').ViewModel} ViewModel
+ * @typedef {ReturnType<typeof import('./PreviewScene.js').createPreviewScene>} PreviewScene
+ */
+
+/**
+ * @param {Event} event
+ * @param {string} selector
+ * @returns {HTMLElement | null}
+ */
+function closestTo(event, selector) {
+    return event.target instanceof Element ? /** @type {HTMLElement | null} */ (event.target.closest(selector)) : null;
+}
+
 // One instance per Blazor page / standalone host. DOM work never targets Journey,
 // body styles, shared storage or a window-level game singleton.
+/** @param {HTMLElement} mount */
 export function createPrototype(mount) {
     mount.innerHTML = labView();
-    const root = mount.querySelector('.jn-lab');
+    const root = /** @type {HTMLElement} */ (mount.querySelector('.jn-lab'));
+    /** @param {string} selector */
+    const pick = selector => /** @type {HTMLElement} */ (root.querySelector(selector));
     const abort = new AbortController();
     const signal = abort.signal;
-    const stage = root.querySelector('.jn-scene');
-    const canvasHost = root.querySelector('.jn-canvas-host');
-    const screen = root.querySelector('.jn-screen');
-    const feedback = root.querySelector('.jn-feedback');
-    const live = root.querySelector('.jn-live');
-    const bind = name => root.querySelector(`[data-bind="${name}"]`);
+    const stage = pick('.jn-scene');
+    const canvasHost = pick('.jn-canvas-host');
+    const screen = pick('.jn-screen');
+    const feedback = pick('.jn-feedback');
+    const live = pick('.jn-live');
+    /** @param {string} name */
+    const bind = name => pick(`[data-bind="${name}"]`);
+    /** @type {Storage | null} */
     let storage;
     try { storage = globalThis.localStorage; } catch { storage = null; }
     const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
     let settings = loadSettings(storage, motionQuery.matches);
     const query = new URL(globalThis.location.href).searchParams;
-    const initialBoard = getBoard(query.get('maquette')).id;
+    const initialBoard = getBoard(query.get('maquette') ?? '').id;
     const model = {
         board: initialBoard,
-        experience: getExperience(query.get('ile')).id,
+        experience: getExperience(query.get('ile') ?? '').id,
         orientation: query.get('orientation') === 'landscape' ? 'landscape' : 'portrait',
         story: Math.min(STORY.length - 1, Math.max(0, Math.trunc(Number(query.get('chapitre')) || 0))),
         result: query.get('etat') === 'fin' ? 'fin' : 'pause',
@@ -37,28 +59,42 @@ export function createPrototype(mount) {
     if (initialBoard === 'histoire') model.experience = 'histoire';
     if (initialBoard === 'musical' && getExperience(model.experience).kind !== 'musical') model.experience = 'jardins';
     const clock = createBeatClock({ bpm: getExperience(model.experience).bpm });
+    /** @type {PreviewScene | null} */
     let scene = null;
     let disposed = false;
     let rendererGeneration = 0;
     let rendererLoading = false;
+    /** @type {typeof import('./PreviewScene.js') | null} */
     let sceneModule = null;
+    /** @type {number | null} */
     let frame = null;
     let lastFrame = 0;
     let frames = 0;
     let lastStats = 0;
+    /** @type {ReturnType<typeof setTimeout> | null} */
     let noticeTimer = null;
     let lastInteractiveBoard = ['menu', 'bilan'].includes(initialBoard) ? 'desktop' : initialBoard;
     const input = createPreviewInput(settings.bindings);
+    /** @type {Map<number, HTMLElement>} */
     const pointers = new Map();
+    /** @type {Record<string, boolean>} */
     const padPrevious = { jump: false, attack: false, pause: false };
+    /** @type {number | null} */
     let joystickPointer = null;
+    /** @type {HTMLElement | null} */
     let joystickElement = null;
+    /** @type {DOMRect | null} */
     let joystickBounds = null;
     let downHeld = false;
+    /** @type {BindingAction | null} */
     let capturingBinding = null;
+    /** @type {HTMLElement[]} */
     let rhythmNodes = [];
+    /** @type {HTMLElement | null} */
     let rhythmBar = null;
+    /** @type {HTMLElement | null} */
     let rhythmBeat = null;
+    /** @type {HTMLElement | null} */
     let rhythmPlayhead = null;
     let currentStep = -1;
     let soundGeneration = 0;
@@ -73,6 +109,10 @@ export function createPrototype(mount) {
         }
     });
 
+    /**
+     * @param {string} message
+     * @param {boolean} [visible]
+     */
     function announce(message, visible = true) {
         if (disposed) return;
         live.textContent = message;
@@ -96,7 +136,7 @@ export function createPrototype(mount) {
 
     function updateSound() {
         root.dataset.audio = model.sound ? music.snapshot().playing ? 'playing' : 'paused' : 'muted';
-        for (const button of root.querySelectorAll('[data-action="sound"]')) {
+        for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-action="sound"]'))) {
             button.setAttribute('aria-pressed', String(model.sound));
             button.setAttribute('aria-label', model.sound ? 'Couper l’esquisse musicale' : 'Écouter l’esquisse musicale originale');
             const glyph = button.querySelector('.jn-icon');
@@ -140,6 +180,9 @@ export function createPrototype(mount) {
         startFrames();
     }
 
+    /** @param {HTMLElement} element */
+    const knobOf = element => /** @type {HTMLElement} */ (element.querySelector('.jn-joystick-knob'));
+
     function clearInputs() {
         input.reset();
         downHeld = false;
@@ -148,31 +191,35 @@ export function createPrototype(mount) {
             if (button.hasPointerCapture?.(id)) button.releasePointerCapture(id);
         }
         pointers.clear();
-        if (joystickElement?.hasPointerCapture?.(joystickPointer)) joystickElement.releasePointerCapture(joystickPointer);
+        if (joystickElement && joystickPointer !== null && joystickElement.hasPointerCapture?.(joystickPointer)) joystickElement.releasePointerCapture(joystickPointer);
         joystickPointer = null;
         joystickBounds = null;
         if (joystickElement) {
             joystickElement.classList.remove('is-pressed');
-            joystickElement.querySelector('.jn-joystick-knob').style.transform = 'translate(0, 0)';
+            knobOf(joystickElement).style.transform = 'translate(0, 0)';
         }
         joystickElement = null;
         root.dataset.stick = '0,0';
         for (const name of Object.keys(padPrevious)) padPrevious[name] = false;
     }
 
+    /**
+     * @param {unknown} next
+     * @param {boolean} [persist]
+     */
     function updateSettings(next, persist = true) {
         settings = persist ? saveSettings(next, storage) : normalizeSettings(next, motionQuery.matches);
         input.setBindings(settings.bindings);
         root.dataset.motion = settings.reducedMotion ? 'reduced' : 'full';
         root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
         root.dataset.guides = String(settings.guides);
-        root.querySelector('[data-action="guides"]').setAttribute('aria-pressed', String(settings.guides));
-        for (const input of root.querySelectorAll('[data-setting]')) {
-            const name = input.dataset.setting;
-            if (input.type === 'checkbox') input.checked = settings[name];
+        pick('[data-action="guides"]').setAttribute('aria-pressed', String(settings.guides));
+        for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll('[data-setting]'))) {
+            const name = /** @type {keyof Settings} */ (input.dataset.setting);
+            if (input.type === 'checkbox') input.checked = !!settings[name];
             else input.value = String(settings[name]);
         }
-        for (const output of root.querySelectorAll('[data-value]')) output.textContent = `${settings[output.dataset.value]} %`;
+        for (const output of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-value]'))) output.textContent = `${settings[/** @type {keyof Settings} */ (output.dataset.value)]} %`;
         scene?.setSettings(settings);
         scene?.update(0, activeBeat(), false);
         music.setVolumes(settings);
@@ -180,18 +227,19 @@ export function createPrototype(mount) {
     }
 
     function updateBindingLabels() {
-        for (const button of root.querySelectorAll('[data-binding]')) {
-            const action = button.dataset.binding;
+        for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-binding]'))) {
+            const action = /** @type {BindingAction} */ (button.dataset.binding);
             button.textContent = capturingBinding === action ? 'Appuyez sur une touche…' : keyLabel(settings.bindings[action]);
             button.setAttribute('aria-pressed', String(capturingBinding === action));
         }
         root.dataset.capture = capturingBinding ?? 'none';
-        const hints = root.querySelectorAll('[data-key-hint]');
-        for (const hint of hints) hint.textContent = keyLabel(settings.bindings[hint.dataset.keyHint]);
-        for (const hint of root.querySelectorAll('.jn-mouse-hint')) hint.hidden = !settings.mouseAttack;
+        const hints = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-key-hint]'));
+        for (const hint of hints) hint.textContent = keyLabel(settings.bindings[/** @type {BindingAction} */ (hint.dataset.keyHint)]);
+        for (const hint of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.jn-mouse-hint'))) hint.hidden = !settings.mouseAttack;
         stage.setAttribute('aria-label', `Scène de démonstration : ${keyLabel(settings.bindings.left)} / ${keyLabel(settings.bindings.right)} pour se déplacer, ${keyLabel(settings.bindings.jump)} pour sauter et planer, ${keyLabel(settings.bindings.attack)}${settings.mouseAttack ? ' ou clic gauche' : ''} pour frapper, ${keyLabel(settings.bindings.run)} pour courir. Collisions non finalisées.`);
     }
 
+    /** @param {BindingAction | null} action */
     function captureBinding(action) {
         capturingBinding = action;
         updateBindingLabels();
@@ -228,7 +276,7 @@ export function createPrototype(mount) {
         if (disposed) return;
         const board = getBoard(model.board);
         const experience = getExperience(model.experience);
-        const palette = PALETTES[experience.theme];
+        const palette = PALETTES[/** @type {keyof typeof PALETTES} */ (experience.theme)];
         root.dataset.board = board.id;
         root.dataset.experience = experience.id;
         root.dataset.frozen = String(model.frozen);
@@ -239,25 +287,26 @@ export function createPrototype(mount) {
         bind('board-description').textContent = board.description;
         bind('board-label').textContent = board.label;
         bind('board-number').innerHTML = `${board.number}<span>/ 07</span>`;
-        for (const button of root.querySelectorAll('.jn-board-nav [data-board]')) button.setAttribute('aria-current', button.dataset.board === board.id ? 'page' : 'false');
+        for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.jn-board-nav [data-board]'))) button.setAttribute('aria-current', button.dataset.board === board.id ? 'page' : 'false');
         bind('variants').innerHTML = variantsView(model);
+        /** @type {Record<string, (model: ViewModel) => string>} */
         const views = { menu: menuView, desktop: gameplayView, mobile: gameplayView, musical: musicView, infini: infiniteView, histoire: storyView, bilan: resultsView };
         bind('screen').innerHTML = views[board.id](model);
         bind('annotations').innerHTML = annotationsView(board.id, model.orientation);
         bind('interaction').innerHTML = interactionView(model);
         bind('notes').innerHTML = board.notes.map(([title, text], index) => `<article><span>0${index + 1}</span><div><h2>${title}</h2><p>${text}</p></div></article>`).join('');
-        bind('palette').innerHTML = ['stone', 'leaf', 'moss', 'horizon', 'light', 'accent', 'danger'].map(name => `<span style="background:${palette[name]}" title="${name} · ${palette[name]}"></span>`).join('');
+        bind('palette').innerHTML = /** @type {(keyof typeof palette)[]} */ (['stone', 'leaf', 'moss', 'horizon', 'light', 'accent', 'danger']).map(name => `<span style="background:${palette[name]}" title="${name} · ${palette[name]}"></span>`).join('');
         bind('palette-label').textContent = palette.label;
         screen.dataset.format = board.id === 'mobile' ? model.orientation : 'desktop';
         screen.setAttribute('aria-label', `${board.label}, maquette visuelle interactive`);
-        const motion = root.querySelector('[data-action="motion"]');
+        const motion = pick('[data-action="motion"]');
         motion.setAttribute('aria-pressed', String(model.frozen));
         motion.setAttribute('aria-label', model.frozen ? 'Reprendre l’animation de la prévisualisation' : 'Figer l’animation de la prévisualisation');
         motion.innerHTML = `${icon(model.frozen ? 'play' : 'pause')}<span>${model.frozen ? 'Animer' : 'Figer'}</span>`;
-        rhythmNodes = [...root.querySelectorAll('[data-step]')];
+        rhythmNodes = [.../** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-step]'))];
         rhythmBar = bind('bar-count');
         rhythmBeat = bind('beat-count');
-        rhythmPlayhead = root.querySelector('.jn-rhythm-playhead');
+        rhythmPlayhead = /** @type {HTMLElement | null} */ (root.querySelector('.jn-rhythm-playhead'));
         currentStep = -1;
         music.setTrack(getExperience(experience.theme));
         clock.setTempo(experience.bpm);
@@ -271,6 +320,10 @@ export function createPrototype(mount) {
         if (focus) bind('board-title').focus({ preventScroll: true });
     }
 
+    /**
+     * @param {string} id
+     * @param {boolean} [focus]
+     */
     function setBoard(id, focus = true) {
         const next = getBoard(id).id;
         if (!['menu', 'bilan'].includes(model.board)) lastInteractiveBoard = model.board;
@@ -288,12 +341,16 @@ export function createPrototype(mount) {
         setBoard(experience.kind === 'musical' ? 'musical' : experience.kind);
     }
 
+    /**
+     * @param {string} kind
+     * @param {boolean} [focus]
+     */
     function previewInput(kind, focus = false) {
         if (disposed || !['desktop', 'mobile', 'musical', 'infini', 'histoire'].includes(model.board) || root.querySelector('dialog[open]')) return;
         if (model.frozen) {
             model.frozen = false;
             root.dataset.frozen = 'false';
-            const motion = root.querySelector('[data-action="motion"]');
+            const motion = pick('[data-action="motion"]');
             motion.setAttribute('aria-pressed', 'false');
             motion.setAttribute('aria-label', 'Figer l’animation de la prévisualisation');
             motion.innerHTML = `${icon('pause')}<span>Figer</span>`;
@@ -302,6 +359,7 @@ export function createPrototype(mount) {
         scene?.action(kind);
         music.effect(kind);
         root.dataset.lastInput = kind;
+        /** @type {Record<string, string>} */
         const labels = { jump: 'Saut · maintenez pour prévisualiser le plané.', attack: 'Frappe · anticipation, contact et réaction du Ronceur.', sequence: 'Course → frappe → sauts → plané → réception. Chorégraphie de démonstration.', wallJump: 'Rebond au mur · aperçu de pose ; contacts muraux à développer.', groundPound: 'Attaque plongeante · aperçu de pose et d’impact.' };
         announce(labels[kind] ?? 'Déplacement · aperçu de mouvement.');
         if (focus) stage.focus({ preventScroll: true });
@@ -309,11 +367,13 @@ export function createPrototype(mount) {
 
     function readGamepad() {
         if (document.activeElement !== stage || !navigator.getGamepads || !['desktop', 'mobile', 'musical', 'infini', 'histoire'].includes(model.board)) { input.setGamepad(null); return; }
+        /** @type {Gamepad | null | undefined} */
         let pad;
         try { pad = [...navigator.getGamepads()].find(item => item?.connected && item.mapping === 'standard'); }
         catch { return; }
         if (!pad) { input.setGamepad(null); return; }
         const buttons = pad.buttons;
+        /** @type {Record<string, boolean>} */
         const pressed = {
             jump: !!buttons[0]?.pressed,
             attack: !!buttons[2]?.pressed,
@@ -330,6 +390,7 @@ export function createPrototype(mount) {
         }
     }
 
+    /** @param {number} time */
     function tick(time) {
         frame = null;
         if (disposed || document.hidden) return;
@@ -343,7 +404,7 @@ export function createPrototype(mount) {
         downHeld = intent.downHeld;
         scene?.setInput(intent);
         scene?.update(dt, beat, !stopped);
-        if (rhythmNodes.length) {
+        if (rhythmNodes.length && rhythmBar && rhythmBeat && rhythmPlayhead) {
             const step = Math.floor(beat.beats) % 8;
             if (step !== currentStep) {
                 if (currentStep >= 0) rhythmNodes[currentStep]?.classList.remove('is-active');
@@ -364,7 +425,7 @@ export function createPrototype(mount) {
         rendererLoading = true;
         const generation = ++rendererGeneration;
         bind('renderer-status').textContent = 'Préparation de la scène 3D…';
-        root.querySelector('[data-action="retry-renderer"]').hidden = true;
+        pick('[data-action="retry-renderer"]').hidden = true;
         try {
             sceneModule ??= await import('./PreviewScene.js');
             const { createPreviewScene } = sceneModule;
@@ -377,7 +438,7 @@ export function createPrototype(mount) {
             scene.update(0, activeBeat(), false);
             root.dataset.renderer = 'webgl';
             bind('renderer-status').textContent = 'Scène Three.js · éclairage & personnage articulé';
-            const canvas = canvasHost.querySelector('canvas');
+            const canvas = /** @type {HTMLCanvasElement} */ (canvasHost.querySelector('canvas'));
             canvas.addEventListener('webglcontextlost', event => {
                 if (disposed || generation !== rendererGeneration) return;
                 event.preventDefault();
@@ -385,7 +446,7 @@ export function createPrototype(mount) {
                 scene = null;
                 root.dataset.renderer = 'svg';
                 bind('renderer-status').textContent = 'Contexte 3D interrompu · illustration originale disponible';
-                root.querySelector('[data-action="retry-renderer"]').hidden = false;
+                pick('[data-action="retry-renderer"]').hidden = false;
                 announce('La 3D s’est interrompue. Les interfaces restent consultables ; vous pouvez réessayer.');
             }, { signal });
             updateStats();
@@ -394,7 +455,7 @@ export function createPrototype(mount) {
             if (disposed || generation !== rendererGeneration) return;
             root.dataset.renderer = 'svg';
             bind('renderer-status').textContent = 'Mode illustré · WebGL ou dépendance réseau indisponible';
-            root.querySelector('[data-action="retry-renderer"]').hidden = false;
+            pick('[data-action="retry-renderer"]').hidden = false;
             // Only the local, fixed error description is announced. Network error
             // details are not inserted into markup or displayed as instructions.
             announce(error instanceof Error ? 'La scène 3D n’a pas démarré. Les maquettes illustrées restent utilisables.' : 'Prévisualisation illustrée active.');
@@ -403,18 +464,20 @@ export function createPrototype(mount) {
         }
     }
 
+    /** @param {string} selector */
     function openDialog(selector) {
         clearInputs();
-        root.querySelector(selector).showModal();
+        /** @type {HTMLDialogElement} */ (root.querySelector(selector)).showModal();
         syncTransport();
     }
 
+    /** @param {HTMLElement} button */
     async function handleAction(button) {
         const action = button.dataset.action;
-        if (action === 'board') { setBoard(button.dataset.board); return; }
-        if (action === 'experience') { model.experience = getExperience(button.dataset.experience).id; render(); return; }
+        if (action === 'board') { setBoard(button.dataset.board ?? ''); return; }
+        if (action === 'experience') { model.experience = getExperience(button.dataset.experience ?? '').id; render(); return; }
         if (action === 'preview') { previewSelected(); return; }
-        if (action === 'track') { model.experience = getExperience(button.dataset.experience).id; render(); return; }
+        if (action === 'track') { model.experience = getExperience(button.dataset.experience ?? '').id; render(); return; }
         if (action === 'orientation') { model.orientation = button.dataset.orientation === 'landscape' ? 'landscape' : 'portrait'; render(); return; }
         if (action === 'tier') { model.tier = Math.min(2, Math.max(0, Number(button.dataset.tier) || 0)); render(); return; }
         if (action === 'seed') { model.seed = (model.seed + 7919) >>> 0; render(); return; }
@@ -424,15 +487,15 @@ export function createPrototype(mount) {
         if (action === 'settings') { openDialog('.jn-settings'); return; }
         if (action === 'references') { openDialog('.jn-references'); return; }
         if (action === 'reset-settings') { captureBinding(null); updateSettings({ ...DEFAULT_SETTINGS, reducedMotion: motionQuery.matches }); return; }
-        if (action === 'rebind') { captureBinding(capturingBinding === button.dataset.binding ? null : button.dataset.binding); return; }
-        if (action === 'bindings-preset') { captureBinding(null); updateSettings({ ...settings, bindings: CONTROL_PRESETS[button.dataset.preset] ?? DEFAULT_BINDINGS }); return; }
+        if (action === 'rebind') { captureBinding(capturingBinding === button.dataset.binding ? null : /** @type {BindingAction} */ (button.dataset.binding)); return; }
+        if (action === 'bindings-preset') { captureBinding(null); updateSettings({ ...settings, bindings: CONTROL_PRESETS[/** @type {keyof typeof CONTROL_PRESETS} */ (button.dataset.preset)] ?? DEFAULT_BINDINGS }); return; }
         if (action === 'guides') { updateSettings({ ...settings, guides: !settings.guides }); return; }
         if (action === 'immersion') {
             clearInputs();
             model.immersion = !model.immersion;
             root.dataset.immersion = String(model.immersion);
-            root.querySelector('.jn-immersion-exit').hidden = !model.immersion;
-            root.querySelector('.jn-toolbar [data-action="immersion"]').setAttribute('aria-pressed', String(model.immersion));
+            pick('.jn-immersion-exit').hidden = !model.immersion;
+            pick('.jn-toolbar [data-action="immersion"]').setAttribute('aria-pressed', String(model.immersion));
             if (model.immersion && model.board === 'mobile') {
                 model.orientation = innerWidth > innerHeight ? 'landscape' : 'portrait';
                 render();
@@ -488,7 +551,7 @@ export function createPrototype(mount) {
                 await navigator.clipboard.writeText(url);
                 announce('Lien de la maquette copié.');
             } catch {
-                const input = root.querySelector('.jn-share-fallback');
+                const input = /** @type {HTMLInputElement} */ (root.querySelector('.jn-share-fallback'));
                 input.hidden = false;
                 input.value = url;
                 input.focus();
@@ -499,7 +562,7 @@ export function createPrototype(mount) {
     }
 
     root.addEventListener('click', event => {
-        const button = event.target.closest('button[data-action], button[data-input]');
+        const button = closestTo(event, 'button[data-action], button[data-input]');
         if (!button || !root.contains(button)) return;
         if (button.dataset.input) {
             // Pointer gestures already fired on pointerdown. This branch is for
@@ -510,12 +573,12 @@ export function createPrototype(mount) {
         handleAction(button).catch(() => announce('Cette action n’a pas abouti. Réessayez sans quitter les maquettes.'));
     }, { signal });
     root.addEventListener('input', event => {
-        const input = event.target.closest('[data-setting]');
+        const input = /** @type {HTMLInputElement | null} */ (closestTo(event, '[data-setting]'));
         if (!input || !root.contains(input)) return;
-        updateSettings({ ...settings, [input.dataset.setting]: input.type === 'checkbox' ? input.checked : Number(input.value) });
+        updateSettings({ ...settings, [/** @type {string} */ (input.dataset.setting)]: input.type === 'checkbox' ? input.checked : Number(input.value) });
     }, { signal });
     root.addEventListener('pointerdown', event => {
-        const joystick = event.target.closest('[data-joystick]');
+        const joystick = closestTo(event, '[data-joystick]');
         if (joystick && root.contains(joystick)) {
             if (joystickPointer !== null) return;
             event.preventDefault();
@@ -527,25 +590,27 @@ export function createPrototype(mount) {
             updateJoystick(event);
             return;
         }
-        const button = event.target.closest('button[data-input]');
+        const button = closestTo(event, 'button[data-input]');
         if (!button || !root.contains(button)) return;
         event.preventDefault();
         button.setPointerCapture?.(event.pointerId);
         pointers.set(event.pointerId, button);
-        input.setButton(button.dataset.input, true);
+        input.setButton(button.dataset.input ?? '', true);
         button.classList.add('is-pressed');
-        previewInput(button.dataset.input);
+        previewInput(button.dataset.input ?? '');
     }, { signal });
+    /** @param {PointerEvent} event */
     function updateJoystick(event) {
         if (event.pointerId !== joystickPointer || !joystickBounds || !joystickElement) return;
         const radius = Math.min(joystickBounds.width, joystickBounds.height) * 0.31;
         const vector = joystickVector(event.clientX - joystickBounds.left - joystickBounds.width / 2, event.clientY - joystickBounds.top - joystickBounds.height / 2, radius);
         input.setStick(vector.x, vector.y);
-        joystickElement.querySelector('.jn-joystick-knob').style.transform = `translate(${vector.visualX * radius}px, ${vector.visualY * radius}px)`;
+        knobOf(joystickElement).style.transform = `translate(${vector.visualX * radius}px, ${vector.visualY * radius}px)`;
         root.dataset.stick = `${vector.x.toFixed(2)},${vector.y.toFixed(2)}`;
         root.dataset.lastInput = Math.hypot(vector.x, vector.y) > 0.88 ? 'run' : 'move';
     }
     root.addEventListener('pointermove', updateJoystick, { signal });
+    /** @param {PointerEvent} event */
     const releasePointer = event => {
         if (event.pointerId === joystickPointer) {
             const element = joystickElement;
@@ -556,7 +621,7 @@ export function createPrototype(mount) {
             root.dataset.stick = '0,0';
             element?.classList.remove('is-pressed');
             if (element) {
-                element.querySelector('.jn-joystick-knob').style.transform = 'translate(0, 0)';
+                knobOf(element).style.transform = 'translate(0, 0)';
                 if (element.hasPointerCapture?.(event.pointerId)) element.releasePointerCapture(event.pointerId);
             }
             return;
@@ -564,13 +629,14 @@ export function createPrototype(mount) {
         const button = pointers.get(event.pointerId);
         if (!button) return;
         pointers.delete(event.pointerId);
-        input.setButton(button.dataset.input, false);
+        input.setButton(button.dataset.input ?? '', false);
         button.classList.remove('is-pressed');
         if (button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId);
     };
     root.addEventListener('pointerup', releasePointer, { signal });
     root.addEventListener('pointercancel', releasePointer, { signal });
     root.addEventListener('lostpointercapture', releasePointer, { signal });
+    /** @param {KeyboardEvent} event */
     const gameKeyDown = event => {
         if (event.code === 'Escape') {
             event.preventDefault();
@@ -594,8 +660,8 @@ export function createPrototype(mount) {
         stage.focus({ preventScroll: true });
         if (event.button === 0 && settings.mouseAttack) previewInput('attack');
     }, { signal });
-    root.addEventListener('keydown', event => { if (event.target.closest('[data-joystick]')) gameKeyDown(event); }, { signal });
-    root.addEventListener('keyup', event => { if (event.target.closest('[data-joystick]')) input.releaseKey(event); }, { signal });
+    root.addEventListener('keydown', event => { if (closestTo(event, '[data-joystick]')) gameKeyDown(event); }, { signal });
+    root.addEventListener('keyup', event => { if (closestTo(event, '[data-joystick]')) input.releaseKey(event); }, { signal });
     root.addEventListener('keydown', event => {
         if (!capturingBinding || !root.querySelector('.jn-settings[open]')) return;
         if (event.key === 'Tab') return;
@@ -603,7 +669,7 @@ export function createPrototype(mount) {
         event.stopPropagation();
         if (event.key === 'Escape') { captureBinding(null); return; }
         const token = keyToken(event);
-        const message = root.querySelector('.jn-binding-message');
+        const message = pick('.jn-binding-message');
         if (!isBindingKey(token)) { message.textContent = 'Cette touche est réservée au navigateur. Choisissez une lettre, une flèche ou un modificateur.'; return; }
         const conflict = bindingConflict(settings.bindings, capturingBinding, token);
         if (conflict) { message.textContent = `${keyLabel(token)} est déjà attribuée à « ${BINDING_LABELS[conflict]} ». Choisissez une autre touche ou appuyez sur Échap.`; return; }
@@ -619,7 +685,7 @@ export function createPrototype(mount) {
             setBoard(lastInteractiveBoard);
         }
     }, { signal });
-    for (const dialog of root.querySelectorAll('dialog')) {
+    for (const dialog of /** @type {NodeListOf<HTMLDialogElement>} */ (root.querySelectorAll('dialog'))) {
         dialog.addEventListener('close', () => { captureBinding(null); syncTransport(); }, { signal });
         dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); }, { signal });
     }
@@ -651,7 +717,7 @@ export function createPrototype(mount) {
             frame = null;
             if (noticeTimer !== null) clearTimeout(noticeTimer);
             clearInputs();
-            for (const dialog of root.querySelectorAll('dialog[open]')) dialog.close();
+            for (const dialog of /** @type {NodeListOf<HTMLDialogElement>} */ (root.querySelectorAll('dialog[open]'))) dialog.close();
             scene?.dispose();
             scene = null;
             await music.dispose();

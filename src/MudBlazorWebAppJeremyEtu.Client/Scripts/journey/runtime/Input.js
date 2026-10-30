@@ -1,25 +1,47 @@
+// @ts-check
 // Jump input ownership (one key or pointer at a time) and DOM listeners,
 // including the on-screen SAUTER button (pointer events, no Blazor round trip).
 // Leaf module: gameplay reactions (release-to-jump guard, pause) are supplied by
 // the orchestrator through `actions`, so this file never imports the simulation.
 
+/**
+ * @typedef {number | string} InputOwner
+ * @typedef {{ owner: InputOwner, x: number, y: number, done: boolean, timer: ReturnType<typeof setTimeout> | 0 }} TitleHold
+ * @typedef {{ button: HTMLElement, down: (event: PointerEvent) => void, up: (event: PointerEvent) => void,
+ *   cancel: (event: PointerEvent) => void, menu: (event: Event) => void }} TouchInput
+ * @typedef {Omit<import('./State.js').JourneyState, 'inputOwner'> & { inputOwner: InputOwner | null,
+ *   pointerMove?: ((event: PointerEvent) => void) | null, touchInput?: TouchInput | null, titleHold?: TitleHold | null }} InputState
+ * @typedef {{ release: (owner: InputOwner) => void, togglePause: () => void, enterPhoto?: () => void }} InputActions
+ */
+
 // Jump keys: ignored on any control (Space would also activate a focused
 // button); the touch button is exempted at the call sites.
+/** @param {EventTarget | null | undefined} element */
 export function isTyping(element) {
     return element instanceof HTMLElement && (element.isContentEditable
         || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(element.tagName)
         || element.closest('[role="button"]') !== null);
 }
 
+/** @param {EventTarget | null} target */
+function isTouchButton(target) {
+    return target instanceof Element && target.classList.contains('journey-touch');
+}
+
 const NON_TEXT_INPUTS = ['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image'];
 
 // Escape / Backquote: ignored only where the key can be typed or consumed by the control.
+/** @param {EventTarget | null | undefined} element */
 export function isTextEntry(element) {
     if (!(element instanceof HTMLElement)) return false;
     if (element.isContentEditable || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return true;
-    return element.tagName === 'INPUT' && !NON_TEXT_INPUTS.includes(element.type);
+    return element.tagName === 'INPUT' && !NON_TEXT_INPUTS.includes(/** @type {HTMLInputElement} */ (element).type);
 }
 
+/**
+ * @param {InputState} state
+ * @param {InputOwner} owner
+ */
 export function press(state, owner) {
     if (!state.playing || state.finished || state.paused || state.disposed || state.inputOwner !== null) return false;
     // During a wipeout recovery the press is refused outright, so a held key or
@@ -38,12 +60,18 @@ export function press(state, owner) {
 // cancel still only reset (resetInput): a cancel never launches (ISS-002).
 export const TOGGLE_OWNER = 'toggle';
 
+/** @param {InputState} state */
 export function jumpToggles(state) {
     return state.settings?.jumpMode === 'toggle';
 }
 
 // Toggle-mode press: arms, or releases what is armed. Returns 'press' |
 // 'release' | null (refused: not playing, paused, wipeout…).
+/**
+ * @param {InputState} state
+ * @param {(owner: InputOwner) => void} release
+ * @returns {'press' | 'release' | null}
+ */
 export function togglePress(state, release) {
     if (state.inputOwner === TOGGLE_OWNER) {
         release(TOGGLE_OWNER);
@@ -52,10 +80,12 @@ export function togglePress(state, release) {
     return press(state, TOGGLE_OWNER) ? 'press' : null;
 }
 
+/** @param {InputState} state */
 export function cancelInput(state) {
     if (state.inputOwner === 'touch') resetInput(state);
 }
 
+/** @param {InputState} state */
 export function resetInput(state) {
     const pointerId = state.inputOwner;
     state.inputOwner = null;
@@ -84,26 +114,33 @@ export function resetInput(state) {
 export const TITLE_HOLD_MS = 600;
 export const TITLE_HOLD_SLOP = 12; // px of pointer travel that cancels (scrolling, R8)
 
+/** @param {InputState} state */
 function titleHost(state) {
     return state.stage?.parentElement ?? null;
 }
 
+/** @param {InputState} state */
 export function titleHoldAvailable(state) {
     const host = titleHost(state);
     return !!host && host.dataset.screen === 'title' && host.dataset.busy !== 'true'
         && !state.playing && state.levelReady && !state.disposed && !!state.dotnet;
 }
 
+/**
+ * @param {InputState} state
+ * @param {InputOwner} owner
+ */
 export function beginTitleHold(state, owner, x = 0, y = 0) {
-    if (state.titleHold || !titleHoldAvailable(state)) return false;
     const host = titleHost(state);
+    if (state.titleHold || !host || !titleHoldAvailable(state)) return false;
+    /** @type {TitleHold} */
     const hold = { owner, x, y, done: false, timer: 0 };
     hold.timer = setTimeout(() => {
         if (state.titleHold !== hold) return;
         hold.done = true;
         if (!titleHoldAvailable(state)) { cancelTitleHold(state); return; }
         host.dataset.hold = 'done';
-        state.dotnet.invokeMethodAsync('OnTitleHold').catch(() => {});
+        state.dotnet?.invokeMethodAsync('OnTitleHold').catch(() => {});
     }, TITLE_HOLD_MS);
     state.titleHold = hold;
     host.dataset.hold = 'on';
@@ -111,6 +148,10 @@ export function beginTitleHold(state, owner, x = 0, y = 0) {
 }
 
 // Release before completion, pointer travel, blur, Escape or teardown.
+/**
+ * @param {InputState} state
+ * @param {InputOwner} [owner]
+ */
 export function cancelTitleHold(state, owner) {
     const hold = state.titleHold;
     if (!hold || (owner !== undefined && hold.owner !== owner)) return false;
@@ -125,9 +166,13 @@ export function cancelTitleHold(state, owner) {
 // Handled entirely in JS (H2-007): no Blazor round trip on press or release.
 // The pointer is captured, so a finger drifting off the button keeps charging;
 // only pointercancel / lost capture (OS gesture, blur) cancel without launching.
+/**
+ * @param {InputState} state
+ * @param {HTMLElement} button
+ * @param {InputActions} actions
+ */
 function attachTouchButton(state, button, actions) {
-    const touch = { button, down: null, up: null, cancel: null, menu: null };
-    touch.down = event => {
+    const down = /** @param {PointerEvent} event */ event => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         // No focus move, text selection, long-press callout or emulated mouse events.
         event.preventDefault();
@@ -140,13 +185,13 @@ function attachTouchButton(state, button, actions) {
         try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
         button.dataset.pressed = 'true';
     };
-    touch.up = event => {
+    const up = /** @param {PointerEvent} event */ event => {
         if (state.inputOwner !== event.pointerId) return;
         event.preventDefault();
         actions.release(event.pointerId);
         delete button.dataset.pressed;
     };
-    touch.cancel = event => {
+    const cancel = /** @param {PointerEvent} event */ event => {
         if (state.inputOwner === TOGGLE_OWNER) {
             if (event.type === 'pointercancel') resetInput(state);   // OS gesture: drop the charge
             return;
@@ -154,7 +199,9 @@ function attachTouchButton(state, button, actions) {
         if (state.inputOwner === event.pointerId) resetInput(state);
         delete button.dataset.pressed;
     };
-    touch.menu = event => event.preventDefault();
+    const menu = /** @param {Event} event */ event => event.preventDefault();
+    /** @type {TouchInput} */
+    const touch = { button, down, up, cancel, menu };
     button.addEventListener('pointerdown', touch.down);
     button.addEventListener('pointerup', touch.up);
     button.addEventListener('pointercancel', touch.cancel);
@@ -163,6 +210,7 @@ function attachTouchButton(state, button, actions) {
     state.touchInput = touch;
 }
 
+/** @param {InputState} state */
 function detachTouchButton(state) {
     const touch = state.touchInput;
     if (!touch) return;
@@ -176,6 +224,10 @@ function detachTouchButton(state) {
 }
 
 // P while paused opens photo mode (presentation.md §4.11); no modifier, not in text entry.
+/**
+ * @param {InputState} state
+ * @param {KeyboardEvent} event
+ */
 export function isPhotoKey(state, event) {
     return event.code === 'KeyP' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey
         && !isTextEntry(event.target) && state.playing && state.userPaused && !state.finished && !state.photo?.active;
@@ -184,6 +236,11 @@ export function isPhotoKey(state, event) {
 // actions: { release(owner), togglePause(), enterPhoto?() } — the public page-module exports.
 // While photo mode is active, PhotoMode.js owns the keyboard and the stage
 // pointers (its own listeners): every handler here stands aside.
+/**
+ * @param {InputState} state
+ * @param {HTMLElement} stage
+ * @param {InputActions} actions
+ */
 export function attachInput(state, stage, actions) {
     state.keyDown = event => {
         if (state.photo?.active) return;
@@ -210,7 +267,7 @@ export function attachInput(state, stage, actions) {
             return;
         }
         if (!['Space', 'ArrowUp', 'KeyW'].includes(event.code)
-            || (isTyping(event.target) && !event.target?.classList?.contains('journey-touch'))) return;
+            || (isTyping(event.target) && !isTouchButton(event.target))) return;
         event.preventDefault();
         if (event.repeat) return;
         if (!state.playing) { beginTitleHold(state, event.code); return; }
@@ -221,7 +278,7 @@ export function attachInput(state, stage, actions) {
         if (state.photo?.active || !['Space', 'ArrowUp', 'KeyW'].includes(event.code)) return;
         cancelTitleHold(state, event.code);
         if (state.inputOwner === TOGGLE_OWNER) { event.preventDefault(); return; }
-        if (isTyping(event.target) && !event.target?.classList?.contains('journey-touch')
+        if (isTyping(event.target) && !isTouchButton(event.target)
             && state.inputOwner !== event.code) return;
         event.preventDefault();
         actions.release(event.code);
@@ -270,6 +327,7 @@ export function attachInput(state, stage, actions) {
     if (button) attachTouchButton(state, button, actions);
 }
 
+/** @param {InputState} state */
 export function detachInput(state) {
     cancelTitleHold(state);
     if (state.stage && state.pointerMove) state.stage.removeEventListener('pointermove', state.pointerMove);
@@ -279,8 +337,10 @@ export function detachInput(state) {
     if (state.stage && state.pointerDown) state.stage.removeEventListener('pointerdown', state.pointerDown);
     if (state.stage && state.pointerUp) {
         state.stage.removeEventListener('pointerup', state.pointerUp);
-        state.stage.removeEventListener('pointercancel', state.pointerCancel);
-        state.stage.removeEventListener('lostpointercapture', state.pointerCancel);
+        if (state.pointerCancel) {
+            state.stage.removeEventListener('pointercancel', state.pointerCancel);
+            state.stage.removeEventListener('lostpointercapture', state.pointerCancel);
+        }
     }
     detachTouchButton(state);
 }

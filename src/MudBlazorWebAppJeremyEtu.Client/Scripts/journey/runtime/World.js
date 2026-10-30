@@ -297,6 +297,7 @@ const PIER_CAPACITY = 30;
 function createChunkInstances(state, level) {
     const assets = required(state.assets, 'assets'), scene = required(state.scene, 'scene');
     const pebble = required(assets.scenery.getObjectByName('Pebble'), 'pebble asset').children[0];
+    if (!isMesh(pebble)) throw new TypeError('Journey pebble asset is not ready');
     const pebbles = createChunkInstancePool(pebble, LIVE_CHUNKS * PEBBLES_PER_CHUNK, 'Journey_pebbles', 'pebbleMatrices');
     // Piers exist only in ruins chunks (Scenery.js createSceneryChunk).
     const ruins = state.sequence ? state.sequence.segments.some(segment => biomeKind(segment.levelId) === 'ruins')
@@ -914,7 +915,7 @@ export function animateWorld(state, delta) {
     animateScenery(state.chunks.values(), state.environment?.shared.time.value ?? 0, state.photo?.active ? null : state.camera);
     const camera = required(state.camera, 'camera');
     for (const layer of /** @type {Array<{ mesh: Object3D, factor: number }>} */ (/** @type {unknown} */ (state.scenery))) layer.mesh.position.x = camera.position.x * layer.factor;
-    for (const pickup of /** @type {ChunkPickup[]} */ (/** @type {unknown} */ (state.collectibles))) {
+    for (const pickup of state.collectibles) {
         if (pickup.mesh.visible) pickup.mesh.rotation.y += delta * 1.8;
     }
 }
@@ -1017,8 +1018,9 @@ function stormWeather(state, fx) {
 }
 
 // Reused frame for the weather particles (no allocation per frame).
-/** @type {{ camX: number, camY: number, viewW: number, viewH: number, delta: number, ground: number, weather: JourneyState['weather'], fx: import('../Weather.js').WeatherFx | null, colors: NonNullable<JourneyState['environment']>['weatherColors'] | null }} */
-const weatherFrame = { camX: 0, camY: 0, viewW: 32, viewH: 18, delta: 0, ground: 0, weather: null, fx: null, colors: null };
+/** @type {{ camX: number, camY: number, viewW: number, viewH: number, delta: number, ground: number, weather: JourneyState['weather'], fx: import('../Weather.js').WeatherFx | null, colors: NonNullable<JourneyState['environment']>['weatherColors'] }} */
+const weatherFrame = { camX: 0, camY: 0, viewW: 32, viewH: 18, delta: 0, ground: 0, weather: null, fx: null,
+    colors: { rain: new THREE.Color(), dust: new THREE.Color(), haze: new THREE.Color() } };
 
 /** @param {JourneyState} state @param {number} delta @param {import('../Weather.js').WeatherFx | null} fx */
 function updateWeatherParticles(state, delta, fx) {

@@ -1,3 +1,4 @@
+// @ts-check
 // Lighting rig and post-processing for the lit Journey Next renderer.
 //   configureRenderer(renderer)       tone mapping, colour space, shadows, pixel ratio
 //   createLightRig(scene, { theme })  hemisphere + shadow-casting key + rim, retinted per theme
@@ -12,6 +13,30 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+/**
+ * @typedef {typeof POSTFX_THEMES} PostFxThemes
+ * @typedef {keyof PostFxThemes} ThemeName
+ * @typedef {'bloomStrength' | 'bloomThreshold' | 'bloomRadius' | 'bloomKnee' | 'liftR' | 'liftG' | 'liftB' | 'gainR' | 'gainG' | 'gainB'
+ *   | 'gamma' | 'saturation' | 'contrast' | 'vignette' | 'blur' | 'band'} ParamKey
+ * @typedef {Record<ParamKey, number>} ThemeParams
+ * @typedef {{ x: number, y: number, z: number }} Vec3
+ * @typedef {{ right: Vec3, up: Vec3 }} LightBasis
+ * @typedef {import('three').WebGLRenderer} WebGLRenderer
+ * @typedef {import('three').WebGLRenderTarget} WebGLRenderTarget
+ * @typedef {{ tDiffuse: { value: import('three').Texture | null }, luminosityThreshold: { value: number }, smoothWidth: { value: number } }} HighPassUniforms
+ * @typedef {object} BloomInternals UnrealBloomPass members three's typings do not declare
+ * @property {import('three/addons/postprocessing/Pass.js').FullScreenQuad} _fsQuad
+ * @property {import('three').Color} _oldClearColor
+ * @property {number} _oldClearAlpha
+ * @property {HighPassUniforms} highPassUniforms
+ * @typedef {FoldedBloomPass & BloomInternals} BloomPass
+ */
+
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 const freeze = value => {
     if (value && typeof value === 'object') { for (const item of Object.values(value)) freeze(item); Object.freeze(value); }
     return value;
@@ -56,12 +81,15 @@ export const LIGHT_THEMES = freeze({
     galerie: { hemi: { sky: '#e0b985', ground: '#3b2619', intensity: 1.45 }, key: { color: '#ffcf8c', intensity: 2.4 }, rim: { color: '#ffd9a8', intensity: 1.0 } }
 });
 
-const themeName = theme => (POSTFX_THEMES[theme] ? theme : DEFAULT_THEME);
+/** @param {unknown} theme @returns {ThemeName} */
+const themeName = theme => (typeof theme === 'string' && /** @type {Record<string, unknown>} */ (POSTFX_THEMES)[theme] ? /** @type {ThemeName} */ (theme) : DEFAULT_THEME);
 
 // Flat numeric view of a theme so two themes can be blended without allocating.
+/** @type {ParamKey[]} */
 const PARAM_KEYS = ['bloomStrength', 'bloomThreshold', 'bloomRadius', 'bloomKnee', 'liftR', 'liftG', 'liftB', 'gainR', 'gainG', 'gainB', 'gamma', 'saturation', 'contrast', 'vignette', 'blur', 'band'];
 
-export function themeParams(theme, out = {}) {
+/** @param {unknown} theme @param {ThemeParams} [out] @returns {ThemeParams} */
+export function themeParams(theme, out = /** @type {ThemeParams} */ ({})) {
     const { bloom, grade, vignette, blur, band } = POSTFX_THEMES[themeName(theme)];
     out.bloomStrength = bloom.strength; out.bloomThreshold = bloom.threshold; out.bloomRadius = bloom.radius; out.bloomKnee = bloom.knee;
     out.liftR = grade.lift[0]; out.liftG = grade.lift[1]; out.liftB = grade.lift[2];
@@ -72,6 +100,7 @@ export function themeParams(theme, out = {}) {
 }
 
 // Moves `current` toward `target` by fraction k (0..1); snaps when close. Returns true while still moving.
+/** @param {ThemeParams} current @param {ThemeParams} target @param {number} k */
 export function mixParams(current, target, k) {
     let moving = false;
     for (const key of PARAM_KEYS) {
@@ -81,6 +110,7 @@ export function mixParams(current, target, k) {
     return moving;
 }
 
+/** @param {WebGLRenderer} renderer */
 export function configureRenderer(renderer) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral keeps the painted pictures' colours (they are already display-referred) while still rolling highlights off.
@@ -102,6 +132,7 @@ export const SHADOW = Object.freeze({ width: 40, height: 24, near: 1, far: 48, b
 const THEME_FADE = 0.8;
 
 // Light-space right/up axes of a directional light looking along `forward` (world up is +Y).
+/** @param {Vec3} forward @returns {LightBasis} */
 export function lightBasis(forward) {
     const length = Math.hypot(forward.x, forward.y, forward.z) || 1;
     const f = { x: forward.x / length, y: forward.y / length, z: forward.z / length };
@@ -113,6 +144,7 @@ export function lightBasis(forward) {
 }
 
 // Snaps a shadow-camera target to the shadow texel grid in light space so shadow edges do not crawl while the camera scrolls.
+/** @param {Vec3} point @param {LightBasis} basis @param {number} texelX @param {number} texelY @param {Vec3} [out] */
 export function snapToTexel(point, basis, texelX, texelY, out = { x: 0, y: 0, z: 0 }) {
     const { right, up } = basis;
     const px = point.x * right.x + point.y * right.y + point.z * right.z;
@@ -125,6 +157,7 @@ export function snapToTexel(point, basis, texelX, texelY, out = { x: 0, y: 0, z:
     return out;
 }
 
+/** @param {import('three').Scene} scene @param {{ theme?: string, shadowQuality?: string }} [options] */
 export function createLightRig(scene, { theme = DEFAULT_THEME, shadowQuality = 'high' } = {}) {
     const hemi = new THREE.HemisphereLight('#fbefc5', '#385764', 1.6);
     const key = new THREE.DirectionalLight('#ffedc6', 2.4);
@@ -157,6 +190,7 @@ export function createLightRig(scene, { theme = DEFAULT_THEME, shadowQuality = '
         for (let index = 0; index < colors.length; index++) colors[index].lerpColors(fromColors[index], toColors[index], eased);
         for (let index = 0; index < lights.length; index++) lights[index].intensity = fromIntensity[index] + (toIntensity[index] - fromIntensity[index]) * eased;
     };
+    /** @param {ThemeName} next @param {boolean} snap */
     const retint = (next, snap) => {
         const t = LIGHT_THEMES[next];
         name = next;
@@ -169,8 +203,9 @@ export function createLightRig(scene, { theme = DEFAULT_THEME, shadowQuality = '
     };
     retint(name, true);
 
+    /** @param {string} quality */
     const setShadowQuality = quality => {
-        const size = SHADOW.maps[quality];
+        const size = /** @type {Readonly<Record<string, number | undefined>>} */ (SHADOW.maps)[quality];
         key.castShadow = quality !== 'off' && Boolean(size);
         if (!size || shadow.mapSize.x === size) return;
         shadow.mapSize.set(size, size);
@@ -182,7 +217,8 @@ export function createLightRig(scene, { theme = DEFAULT_THEME, shadowQuality = '
     return {
         hemi, key, rim,
         // cameraX/cameraY: the point the camera looks at. The shadow frustum follows it, snapped to the shadow texel grid.
-        update({ cameraX = 0, cameraY = 0, time } = {}) {
+        /** @param {{ cameraX?: number, cameraY?: number, time?: number }} [options] */
+        update({ cameraX = 0, cameraY = 0, time = NaN } = {}) {
             focus.x = cameraX; focus.y = cameraY; focus.z = 0;
             snapToTexel(focus, basis, texel, texelY, snapped);
             key.target.position.set(snapped.x, snapped.y, snapped.z);
@@ -195,6 +231,7 @@ export function createLightRig(scene, { theme = DEFAULT_THEME, shadowQuality = '
             if (Number.isFinite(time)) lastTime = time;
         },
         // Fades to the theme's light colours (snap = true applies them at once).
+        /** @param {string} next @param {boolean} [snap] */
         setTheme(next, snap = false) { const target = themeName(next); if (target !== name || progress < 1) retint(target, snap); },
         // 'high' 2048, 'medium' / 'low' 1024, 'off' no shadows.
         setShadowQuality,
@@ -302,42 +339,45 @@ const BRIGHT_PASS = /* glsl */`
 class FoldedBloomPass extends UnrealBloomPass {
     get texture() { return this.renderTargetsHorizontal[0].texture; }
 
+    /** @param {WebGLRenderer} renderer @param {WebGLRenderTarget} writeBuffer @param {WebGLRenderTarget} readBuffer */
     render(renderer, writeBuffer, readBuffer) {
-        renderer.getClearColor(this._oldClearColor);
-        this._oldClearAlpha = renderer.getClearAlpha();
+        const self = /** @type {this & BloomInternals} */ (this);
+        const blurDirection = /** @type {typeof UnrealBloomPass & { BlurDirectionX: import('three').Vector2, BlurDirectionY: import('three').Vector2 }} */ (UnrealBloomPass);
+        renderer.getClearColor(self._oldClearColor);
+        self._oldClearAlpha = renderer.getClearAlpha();
         const oldAutoClear = renderer.autoClear;
         renderer.autoClear = false;
-        renderer.setClearColor(this.clearColor, 0);
-        this.highPassUniforms.tDiffuse.value = readBuffer.texture;
-        this.highPassUniforms.luminosityThreshold.value = this.threshold;
-        this._fsQuad.material = this.materialHighPassFilter;
-        renderer.setRenderTarget(this.renderTargetBright);
+        renderer.setClearColor(self.clearColor, 0);
+        self.highPassUniforms.tDiffuse.value = readBuffer.texture;
+        self.highPassUniforms.luminosityThreshold.value = self.threshold;
+        self._fsQuad.material = self.materialHighPassFilter;
+        renderer.setRenderTarget(self.renderTargetBright);
         renderer.clear();
-        this._fsQuad.render(renderer);
-        let input = this.renderTargetBright;
-        for (let index = 0; index < this.nMips; index++) {
-            const material = this.separableBlurMaterials[index];
-            this._fsQuad.material = material;
+        self._fsQuad.render(renderer);
+        let input = self.renderTargetBright;
+        for (let index = 0; index < self.nMips; index++) {
+            const material = self.separableBlurMaterials[index];
+            self._fsQuad.material = material;
             material.uniforms.colorTexture.value = input.texture;
-            material.uniforms.direction.value = UnrealBloomPass.BlurDirectionX;
-            renderer.setRenderTarget(this.renderTargetsHorizontal[index]);
+            material.uniforms.direction.value = blurDirection.BlurDirectionX;
+            renderer.setRenderTarget(self.renderTargetsHorizontal[index]);
             renderer.clear();
-            this._fsQuad.render(renderer);
-            material.uniforms.colorTexture.value = this.renderTargetsHorizontal[index].texture;
-            material.uniforms.direction.value = UnrealBloomPass.BlurDirectionY;
-            renderer.setRenderTarget(this.renderTargetsVertical[index]);
+            self._fsQuad.render(renderer);
+            material.uniforms.colorTexture.value = self.renderTargetsHorizontal[index].texture;
+            material.uniforms.direction.value = blurDirection.BlurDirectionY;
+            renderer.setRenderTarget(self.renderTargetsVertical[index]);
             renderer.clear();
-            this._fsQuad.render(renderer);
-            input = this.renderTargetsVertical[index];
+            self._fsQuad.render(renderer);
+            input = self.renderTargetsVertical[index];
         }
-        this._fsQuad.material = this.compositeMaterial;
-        this.compositeMaterial.uniforms.bloomStrength.value = this.strength;
-        this.compositeMaterial.uniforms.bloomRadius.value = this.radius;
-        this.compositeMaterial.uniforms.bloomTintColors.value = this.bloomTintColors;
-        renderer.setRenderTarget(this.renderTargetsHorizontal[0]);
+        self._fsQuad.material = self.compositeMaterial;
+        self.compositeMaterial.uniforms.bloomStrength.value = self.strength;
+        self.compositeMaterial.uniforms.bloomRadius.value = self.radius;
+        self.compositeMaterial.uniforms.bloomTintColors.value = self.bloomTintColors;
+        renderer.setRenderTarget(self.renderTargetsHorizontal[0]);
         renderer.clear();
-        this._fsQuad.render(renderer);
-        renderer.setClearColor(this._oldClearColor, this._oldClearAlpha);
+        self._fsQuad.render(renderer);
+        renderer.setClearColor(self._oldClearColor, self._oldClearAlpha);
         renderer.autoClear = oldAutoClear;
     }
 }
@@ -347,16 +387,40 @@ class FoldedBloomPass extends UnrealBloomPass {
 // ---------------------------------------------------------------------------------------------------------------------
 
 // Samples of the scene target: dense screens (pixel ratio >= 1.5) need fewer, and each level costs ~1.5 ms per 4 MP on a fast GPU.
+/** @param {string} level @param {number} pixelRatio */
 export const msaaSamples = (level, pixelRatio) => (level === 'high' ? (pixelRatio < 1.5 ? 4 : 2) : level === 'medium' ? (pixelRatio < 1.5 ? 2 : 0) : 0);
 const BREATH = { rate: 1.3, depth: 0.05 };
 
+/** @param {WebGLRenderer} renderer @param {import('three').Scene} scene @param {import('three').Camera} camera @param {{ quality?: string, theme?: string }} [options] */
 export function createPostFx(renderer, scene, camera, { quality = 'high', theme = DEFAULT_THEME } = {}) {
     let level = POSTFX_QUALITIES.includes(quality) ? quality : 'high';
     const size = renderer.getSize(new THREE.Vector2());
     let cssWidth = Math.max(1, size.x); let cssHeight = Math.max(1, size.y);
-    let composer = null; let renderPass = null; let bloomPass = null; let gradePass = null; let outputPass = null; let sceneTarget = null;
+    /** @type {EffectComposer | null} */
+    let composer = null;
+    /** @type {RenderPass | null} */
+    let renderPass = null;
+    /** @type {BloomPass | null} */
+    let bloomPass = null;
+    /** @type {ShaderPass | null} */
+    let gradePass = null;
+    /** @type {OutputPass | null} */
+    let outputPass = null;
+    /** @type {WebGLRenderTarget | null} */
+    let sceneTarget = null;
     let failed = false; let disposed = false; let reduced = false; let time = 0; let grain = 0; let pixelRatio = renderer.getPixelRatio();
     const current = themeParams(theme); const target = themeParams(theme);
+
+    // Every part is created together by build() (before applyQuality / resize / writeUniforms run) and cleared together by teardown().
+    /**
+     * @template T
+     * @param {T | null} part
+     * @returns {T}
+     */
+    const built = part => {
+        if (part === null) throw new TypeError('PostFx chain is not built');
+        return part;
+    };
 
     const resize = () => {
         if (!composer) return;
@@ -364,18 +428,20 @@ export function createPostFx(renderer, scene, camera, { quality = 'high', theme 
         if (ratio !== pixelRatio) { pixelRatio = ratio; composer.setPixelRatio(ratio); }
         composer.setSize(cssWidth, cssHeight);
         // Medium: bloom works at half the composer resolution (a quarter of the pixels internally).
-        if (level === 'medium') bloomPass.setSize(Math.max(2, Math.round(cssWidth * ratio * 0.5)), Math.max(2, Math.round(cssHeight * ratio * 0.5)));
-        gradePass.uniforms.uAspect.value = cssWidth / cssHeight;
+        if (level === 'medium') built(bloomPass).setSize(Math.max(2, Math.round(cssWidth * ratio * 0.5)), Math.max(2, Math.round(cssHeight * ratio * 0.5)));
+        built(gradePass).uniforms.uAspect.value = cssWidth / cssHeight;
     };
 
     const applyQuality = () => {
         if (!composer) return;
         const samples = Math.min(msaaSamples(level, renderer.getPixelRatio()), renderer.capabilities.maxSamples || 0);
-        if (sceneTarget.samples !== samples) { sceneTarget.samples = samples; sceneTarget.dispose(); }
-        bloomPass.enabled = level === 'high' || level === 'medium';
+        const scene2 = built(sceneTarget);
+        if (scene2.samples !== samples) { scene2.samples = samples; scene2.dispose(); }
+        built(bloomPass).enabled = level === 'high' || level === 'medium';
         resize();
     };
 
+    /** @returns {EffectComposer} */
     const build = () => {
         // The scene colour lives in a half-float target (HDR before tone mapping); only the target RenderPass draws into is multisampled.
         const base = new THREE.WebGLRenderTarget(cssWidth, cssHeight, { type: THREE.HalfFloatType });
@@ -383,7 +449,7 @@ export function createPostFx(renderer, scene, camera, { quality = 'high', theme 
         pixelRatio = renderer.getPixelRatio();
         sceneTarget = composer.renderTarget2;
         renderPass = new RenderPass(scene, camera);
-        bloomPass = new FoldedBloomPass(new THREE.Vector2(cssWidth, cssHeight), current.bloomStrength, current.bloomRadius, current.bloomThreshold);
+        bloomPass = /** @type {BloomPass} */ (new FoldedBloomPass(new THREE.Vector2(cssWidth, cssHeight), current.bloomStrength, current.bloomRadius, current.bloomThreshold));
         bloomPass.materialHighPassFilter.fragmentShader = BRIGHT_PASS;
         bloomPass.materialHighPassFilter.needsUpdate = true;
         gradePass = new ShaderPass(GRADE_SHADER);
@@ -391,6 +457,7 @@ export function createPostFx(renderer, scene, camera, { quality = 'high', theme 
         outputPass = new OutputPass();
         composer.addPass(renderPass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(outputPass);
         applyQuality();
+        return composer;
     };
 
     const teardown = () => {
@@ -403,33 +470,35 @@ export function createPostFx(renderer, scene, camera, { quality = 'high', theme 
     const plain = () => { renderer.setRenderTarget(null); renderer.render(scene, camera); };
 
     const writeUniforms = () => {
+        const bloom = built(bloomPass), grade = built(gradePass);
         const breath = reduced ? 1 : 1 + BREATH.depth * Math.sin(time * BREATH.rate);
-        bloomPass.strength = current.bloomStrength * breath;
-        bloomPass.radius = current.bloomRadius;
-        bloomPass.threshold = current.bloomThreshold;
-        bloomPass.highPassUniforms.smoothWidth.value = current.bloomKnee;
-        const u = gradePass.uniforms;
+        bloom.strength = current.bloomStrength * breath;
+        bloom.radius = current.bloomRadius;
+        bloom.threshold = current.bloomThreshold;
+        bloom.highPassUniforms.smoothWidth.value = current.bloomKnee;
+        const u = grade.uniforms;
         u.uLift.value.set(current.liftR, current.liftG, current.liftB);
         u.uGain.value.set(current.gainR, current.gainG, current.gainB);
         u.uGamma.value = current.gamma; u.uSat.value = current.saturation; u.uContrast.value = current.contrast;
         u.uVignette.value = current.vignette; u.uBand.value = current.band;
-        u.uBlur.value = level === 'low' ? 0 : current.blur; u.uBloomOn.value = bloomPass.enabled ? 1 : 0;
+        u.uBlur.value = level === 'low' ? 0 : current.blur; u.uBloomOn.value = bloom.enabled ? 1 : 0;
         u.uGrain.value = grain; u.uTime.value = reduced ? 0 : time % 64;
     };
 
     return {
         // dt in seconds. Returns true when the post chain drew the frame, false for the plain fallback render.
+        /** @param {number} [dt] */
         render(dt = 1 / 60) {
             if (disposed) return false;
             if (level === 'off' || failed) { plain(); return false; }
             try {
-                if (!composer) build();
+                const chain = composer ?? build();
                 dt = Math.min(Math.max(dt, 0), 0.1);
                 time += dt;
                 mixParams(current, target, reduced ? 1 : 1 - Math.exp(-dt * 3.5));
                 writeUniforms();
-                if (composer.readBuffer !== sceneTarget) composer.swapBuffers();
-                composer.render(dt);
+                if (chain.readBuffer !== sceneTarget) chain.swapBuffers();
+                chain.render(dt);
                 return true;
             } catch {
                 failed = true; teardown();
@@ -438,23 +507,28 @@ export function createPostFx(renderer, scene, camera, { quality = 'high', theme 
             }
         },
         // CSS pixels; also sizes the renderer (updateStyle = false) and rebuilds the targets at the renderer's pixel ratio.
+        /** @param {number} width @param {number} height */
         setSize(width, height) {
             cssWidth = Math.max(1, width); cssHeight = Math.max(1, height);
             renderer.setSize(cssWidth, cssHeight, false);
             try { applyQuality(); } catch { failed = true; teardown(); }
         },
+        /** @param {string} next */
         setQuality(next) {
             if (!POSTFX_QUALITIES.includes(next) || next === level) return;
             level = next;
             if (level === 'off') { teardown(); return; }
             try { applyQuality(); } catch { failed = true; teardown(); }
         },
+        /** @param {string} next @param {boolean} [snap] */
         setTheme(next, snap = false) {
             themeParams(next, target);
             if (snap) themeParams(next, current);
         },
+        /** @param {unknown} value */
         setReducedMotion(value) { reduced = Boolean(value); },
         // Optional static/animated film grain, 0 (default) .. ~0.08; animation stops under reduced motion.
+        /** @param {unknown} amount */
         setGrain(amount) { grain = Math.max(0, Math.min(0.15, Number(amount) || 0)); },
         // Diagnostics: the live composer and passes (null until the first non-'off' frame).
         inspect() { return { composer, renderPass, bloomPass, gradePass, outputPass, sceneTarget }; },
@@ -473,6 +547,7 @@ const sorted = new Float64Array(AUTO_QUALITY.downFrames);
 
 // Pure. `frameMs` = recent frame times, oldest first. Steps down one level when the median of the last 30 frames is above
 // 22 ms, up one level only after 120 consecutive frames under 12 ms. Never goes to 'off', never leaves 'off', clamps at high/low.
+/** @param {{ current: string, frameMs?: ArrayLike<number> | null }} options @returns {string} */
 export function autoQuality({ current, frameMs }) {
     const index = AUTO_LEVELS.indexOf(current);
     if (index < 0 || !frameMs) return current;
@@ -494,13 +569,16 @@ export function autoQuality({ current, frameMs }) {
 
 // Stateful wrapper that makes autoQuality flap-proof: the window is cleared after every change (decisions need fresh frames),
 // stalls are capped at 250 ms, and a step up that has to be undone soon after blocks further steps up for longer each time.
+/** @param {{ quality?: string, onChange?: (quality: string) => void }} [options] */
 export function createQualityGovernor({ quality = 'high', onChange } = {}) {
     let current = AUTO_LEVELS.includes(quality) ? quality : 'high';
+    /** @type {number[]} */
     const frames = [];
     let pushes = 0; let lastUp = -Infinity; let blockedUntil = 0; let failures = 0;
     return {
         get quality() { return current; },
         // Feed one frame time (ms); returns the (possibly new) quality.
+        /** @param {number} ms */
         push(ms) {
             if (!Number.isFinite(ms) || ms <= 0) return current;
             frames.push(Math.min(ms, 250));
@@ -517,6 +595,7 @@ export function createQualityGovernor({ quality = 'high', onChange } = {}) {
             onChange?.(current);
             return current;
         },
+        /** @param {string} next */
         reset(next) { if (AUTO_LEVELS.includes(next)) current = next; frames.length = 0; }
     };
 }

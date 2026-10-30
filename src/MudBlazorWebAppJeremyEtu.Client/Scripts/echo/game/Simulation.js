@@ -15,7 +15,7 @@ import { FOES, makeFoe, foeBox, resetBoss, thinkFoe } from './Foes.js';
  * @property {boolean} [slick]
  * @property {number} [face]
  * @property {{ amplitude: number, period: number, phase: number } | null} [motion]
- * @property {{ delay: number, regrow: number }} [crumble]
+ * @property {{ delay: number, regrow?: number }} [crumble]
  * @property {boolean} [broken]
  * @property {boolean} [armed]
  * @property {number} [timer]

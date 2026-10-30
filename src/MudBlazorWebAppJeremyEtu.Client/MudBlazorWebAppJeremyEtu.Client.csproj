@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Remove="**/*.orig;**/*.rej" />
+    <Content Remove="wwwroot/dist/**" />
     <None Remove="**/*.orig;**/*.rej" />
     <Content Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
     <None Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
