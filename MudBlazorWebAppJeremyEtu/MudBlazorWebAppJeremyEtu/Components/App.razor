@@ -23,10 +23,15 @@
     <script>
         (function () {
             var key = 'jl-theme';
+            // The cookie lets the server prerender the right theme on the very first paint.
+            function writeCookie(value) {
+                document.cookie = key + '=' + value + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+            }
             try {
                 var stored = localStorage.getItem(key);
                 if (stored === 'light' || stored === 'dark') {
                     document.documentElement.dataset.theme = stored;
+                    if (document.cookie.indexOf(key + '=') === -1) { writeCookie(stored); }
                 }
             } catch (error) { /* storage blocked: keep the default theme */ }
             window.jlTheme = {
@@ -35,6 +40,7 @@
                 },
                 set: function (value) {
                     try { localStorage.setItem(key, value); } catch (error) { /* optional */ }
+                    writeCookie(value);
                     document.documentElement.dataset.theme = value;
                 }
             };

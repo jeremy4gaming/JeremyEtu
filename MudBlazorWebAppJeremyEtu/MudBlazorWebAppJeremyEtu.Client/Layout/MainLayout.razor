@@ -1,6 +1,8 @@
 ﻿@inherits LayoutComponentBase
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject IServiceProvider Services
+@inject PersistentComponentState PersistedState
 @implements IDisposable
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
@@ -112,8 +114,10 @@
         },
     };
 
+    private const string ThemeStateKey = "jl-initial-theme";
     private bool _drawerOpen;
     private bool _isDarkMode = true;
+    private PersistingComponentStateSubscription _persistingSubscription;
     private MudTheme _theme = Theme;
 
     private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0] is "immersive" or "journey";
@@ -128,9 +132,21 @@
 
     private string ThemeButtonLabel => _isDarkMode ? "Activer le thème clair" : "Activer le thème sombre";
 
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only a string is serialized, which needs no trimmed members.")]
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        if (!PersistedState.TryTakeFromJson<string>(ThemeStateKey, out var theme))
+        {
+            theme = Services.GetService<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme>()?.Get();
+            _persistingSubscription = PersistedState.RegisterOnPersisting(() =>
+            {
+                PersistedState.PersistAsJson(ThemeStateKey, theme);
+                return Task.CompletedTask;
+            }, InteractiveAuto);
+        }
+
+        _isDarkMode = theme != "light";
         Navigation.LocationChanged += OnLayoutLocationChanged;
     }
 
@@ -164,6 +180,7 @@
 
     public void Dispose()
     {
+        _persistingSubscription.Dispose();
         Navigation.LocationChanged -= OnLayoutLocationChanged;
     }
 
