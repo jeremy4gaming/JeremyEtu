@@ -17,7 +17,7 @@ export type Painter = (x: number, y: number, z: number, nx: number, ny: number, 
 export type RampExtra = (c: THREE.Color, x: number, y: number, z: number, nx: number, ny: number, nz: number) => void
 export interface Foe3DInput { x: number, facing: number, hurtAt: number, guardAt: number, alive: boolean, exposed: number, telegraph: number, hp: number, phase: string }
 export type Foe3DState = { time?: number, reduced?: boolean } | null | undefined
-export interface Shot3DInput { vx: number }
+export interface Shot3DInput { x?: number, y?: number, vx: number, vy?: number }
 export type FoeUpdate = (foe: Foe3DInput, state: Foe3DState, dt: number) => void
 export interface Foe3DHandle { root: THREE.Group, update: FoeUpdate, dispose: () => void, reduced: boolean }
 export interface Shot3DHandle { root: THREE.Group, update: (shot: Shot3DInput, state: Foe3DState, dt: number) => void, dispose: () => void, reduced: boolean }

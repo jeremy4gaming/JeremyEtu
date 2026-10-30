@@ -577,9 +577,8 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
         const heightAt = (at: number) => evalKnots(typed, count, at);
         const rocks = placeRocks(act, A, d, random, fork, gaps, lands, rockSpots, heightAt);
         const relics = placeRelics(act, A, fork, rocks, relicSpots, heightAt);
-        // Relic.route is null on the upper route; WorldSequence's Relic typedef says string.
         const layout = Object.freeze({ act, start: A, procedural: true, difficulty: d, tier, fork,
-            gaps: freezeList(gaps), rocks, relics: relics as Layout['relics'], phrases: freezeList(phrases.map(phrase => Object.freeze(phrase))) });
+            gaps: freezeList(gaps), rocks, relics, phrases: freezeList(phrases.map(phrase => Object.freeze(phrase))) });
         return { act, layout, knots: typed, count };
     }
 

@@ -67,7 +67,7 @@ export const TRAIL = Object.freeze({
  *   ground – ground height number, or a function (x) => height evaluated only on a spawn step (pass pathHeight);
  *   active – false skips timer/spawn but keeps ageing existing flecks.
  */
-export function createTrailPool(THREE: ThreeLib, scene: Object3D | null | undefined, geometry: BufferGeometry, material: Material, capacity = TRAIL.capacity) {
+export function createTrailPool(THREE: ThreeLib, scene: Object3D | null | undefined, geometry: BufferGeometry, material: Material, capacity: number = TRAIL.capacity) {
     const { interval, life, rise, minScale, scalePerLife, backX, liftY, z } = TRAIL;
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.name = 'JourneyTrail';

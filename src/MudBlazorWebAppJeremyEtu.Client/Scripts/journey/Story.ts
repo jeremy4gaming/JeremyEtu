@@ -341,8 +341,8 @@ export function beatPositions(chapter: StoryChapterSpec, start: number): BeatPos
 // Maps Sequence segments ([{ levelId, acts, start?, end?, chapterId? }]) onto catalog
 // chapters. startChapter: chapter id or catalog index of segments[0] (optional).
 export function voyageChapters(
-    segments: { levelId?: string, acts?: number, start?: number, end?: number, chapterId?: string | null }[] | null | undefined,
-    catalog: StoryChapterSpec[], startChapter: string | number | null = null): VoyageEntry[] {
+    segments: readonly { levelId?: string, acts?: number, start?: number, end?: number, chapterId?: string | null }[] | null | undefined,
+    catalog: readonly StoryChapterSpec[], startChapter: string | number | null = null): VoyageEntry[] {
     let startIndex = -1;
     if (typeof startChapter === 'number') startIndex = startChapter;
     else if (typeof startChapter === 'string') startIndex = catalog.findIndex(chapter => chapter.id === startChapter);

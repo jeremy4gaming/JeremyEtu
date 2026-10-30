@@ -10,7 +10,7 @@
 import type { JourneyState, RunMode } from './State.ts';
 import type { Hud, HudRenderModel, StoryChapter, StoryPayload } from './HudView.ts';
 import type { CameraFrame } from './Camera.ts';
-import type { CalloutInput, ChallengeInput, ChallengeRow } from './HudModel.ts';
+import type { ChallengeInput, ChallengeRow } from './HudModel.ts';
 import { ACT_LENGTH, forkAt } from '../WorldSequence.ts';
 import { course } from './Track.ts';
 import { comboActive, comboMultiplier, COMBO_GRACE } from '../Combo.ts';
@@ -63,9 +63,7 @@ export function unmountHud(state: JourneyState) {
 // Listens to the bus (`state.events`, contracts-r2b.md) for the three story
 // events. Listeners only update plain story state (no DOM, no Simulation calls);
 // HudView renders it at the next HUD update.
-function storyChapter(chapter: Chapter | null): StoryChapter | null { return chapter as StoryChapter | null; }
-
-const STORY_CHAPTERS = CHAPTERS as readonly StoryChapter[];
+const STORY_CHAPTERS: readonly StoryChapter[] = CHAPTERS;
 const STORY_EVENTS = ['chapter:beat', 'chapter:end', 'memory:found'];
 
 // Saved memory slots of a chapter (MetaBridge model), read on rare events only.
@@ -88,7 +86,7 @@ function subscribeStory(state: JourneyState) {
     }
 }
 
-function frameOf(state: JourneyState): HudFrame { return state.cameraFrame as HudFrame; }
+function frameOf(state: JourneyState): HudFrame { return state.cameraFrame; }
 
 function statsOf(state: JourneyState): HudRunStats | null { return state.runStats; }
 
@@ -202,7 +200,7 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
         if (chapter) model.biome = `${chapter.numeral} · ${chapter.title}`;
         model.milestone = where.progress;
         if (model.notice !== null && STORY_NOTICE.test(model.notice)) model.notice = null;
-        if (chapter && hud.story.chapter === null) storyEnterChapter(hud.story, storyChapter(chapter), savedMemories(state), false);
+        if (chapter && hud.story.chapter === null) storyEnterChapter(hud.story, chapter, savedMemories(state), false);
     }
     model.noticeUntil = state.noticeUntil;
     model.noticePriority = state.noticePriority;
@@ -216,7 +214,7 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
     model.stormV = stormView(state.storm, mode, model.stormV, state.runSeconds);
     const noticeOn = model.notice !== null;
     const quiet = mode !== 'libre';
-    model.callout = calloutView(state.trickCallout as CalloutInput | null, state.runSeconds, model.notice, noticeOn, quiet, model.callout);
+    model.callout = calloutView(state.trickCallout, state.runSeconds, model.notice, noticeOn, quiet, model.callout);
     model.badge = badgeView(state.lastLaunch, state.runSeconds, model.notice, noticeOn, model.noticeUntil, model.badge);
     model.noticeHidden = model.callout.dup || model.badge.close;
     const frame = frameOf(state);
@@ -239,7 +237,7 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
     model.stormGap = model.stormV.gap;
     model.stormDanger = model.stormV.danger;
     model.stormWarn = model.stormV.warn;
-    model.trick = model.callout.on ? (state.trickCallout as CalloutInput).text : null;
+    model.trick = model.callout.on ? state.trickCallout?.text ?? null : null;
     model.trickKey = model.callout.key;
     return model;
 }
@@ -273,7 +271,7 @@ export function runSummaryStats(state: JourneyState) {
 // `state.metaReport`); if it lands after the first 'finished' summary, the
 // summary is sent once more with it (still no traffic during play).
 function pushSummary(state: JourneyState, phase: string) {
-    const meta = phase === 'finished' ? (state.metaReport ?? null) as { reason?: string } | null : null;
+    const meta = phase === 'finished' ? state.metaReport : null;
     const hud = state.hud as HudState | null;
     if (state.lastHudPayload === phase && (!hud || hud.summaryMeta === meta)) return;
     state.lastHudPayload = phase;
@@ -326,7 +324,7 @@ export function updateHud(state: JourneyState) {
         if (phase === 'playing' && (hud.phase === 'idle' || hud.phase === 'finished' || hud.phase === '')) {
             hud.bestCombo = 0;
             clearStory(hud);
-            if (runMode(state) === 'voyage') storyEnterChapter(hud.story, storyChapter(voyageStartChapter(state)), savedMemories(state));
+            if (runMode(state) === 'voyage') storyEnterChapter(hud.story, voyageStartChapter(state), savedMemories(state));
         }
         setPhase(hud, phase, now);
         setMode(hud, runMode(state));

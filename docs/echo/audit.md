@@ -14,7 +14,7 @@ Date : 2 octobre 2026. Périmètre de cette première étape : audit, recherche 
 | Dépendances navigateur | Client `package.json`, `wwwroot/importmap.json`, serveur `Components/BrowserImportMap.cs` | Réutiliser `three` 0.186.1 via l'import map. Ne pas ajouter un second moteur/CDN versionné dans les modules. |
 | Horizons existant | Client `Pages/Journey/Journey.razor`, `Pages/Journey/Journey.razor.js`, `wwwroot/js/journey/`, `wwwroot/css/Journey.css` | Jeu de glisse complet, terrain déterministe, progression, audio, présence multijoueur. **Ne pas toucher à ces systèmes.** |
 | Autre jeu existant | `/immersive`, `Pages/Immersive/Immersive.razor*` | Conserver route, API, commandes, modèles et économie. |
-| Niveaux actuels | Serveur `App_Data/journey-levels/` + Client `wwwroot/journey-levels/` | Les copies restent identiques. Next a son propre catalogue, sans réutiliser leur schéma de glisse. |
+| Niveaux actuels | Serveur `App_Data/journey-levels/` + Client `wwwroot/journey-levels/` | La copie client est générée depuis le serveur. Next a son propre catalogue, sans réutiliser leur schéma de glisse. |
 | Ressources actuelles | Client `wwwroot/models/journey/`, `wwwroot/audio/journey/` | Les modèles sont générés ; les échantillons instrumentaux sont attribués CC BY 3.0. Aucune copie nécessaire pour les maquettes originales. |
 | Tests | Client `tests/` (Node), projet `MudBlazorWebAppJeremyEtu.Tests` (.NET) | Étendre les tests de routes/ressources et ajouter des tests Next ; conserver la suite Journey. |
 

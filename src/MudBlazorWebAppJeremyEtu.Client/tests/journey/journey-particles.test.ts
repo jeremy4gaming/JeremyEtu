@@ -135,7 +135,7 @@ const THREE = { Mesh, InstancedMesh, Object3D, Vector3, DynamicDrawUsage: 35048 
 const geometry = fakeResource<BufferGeometry>();
 const material = fakeResource<Material>();
 const trailPool = (scene: Scene, trailGeometry: BufferGeometry, trailMaterial: Material, capacity?: number) =>
-    createTrailPool(THREE as unknown as ThreeLib, scene as unknown as ThreeObject3D, trailGeometry, trailMaterial, capacity as typeof TRAIL.capacity | undefined);
+    createTrailPool(THREE as unknown as ThreeLib, scene as unknown as ThreeObject3D, trailGeometry, trailMaterial, capacity);
 const asMock = (mesh: unknown) => mesh as InstancedMesh;
 
 // Verbatim port of the original Journey.razor.js step() trail block.

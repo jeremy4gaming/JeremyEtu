@@ -1,12 +1,13 @@
 // Deterministic visual acts: each five-act phrase visits every mood once.
 // Pure functions keep distant chunks identical regardless of loading order.
+import type { ChasmGap } from './Terrain.ts';
 export type BiomeKind = 'desert' | 'canyon' | 'oasis' | 'ruins'
 export type DeckGap = { x0: number, x1: number }
 export type Fork = { act: number, start: number, end: number, ramp: number, arch: number, skew: number, gaps: readonly DeckGap[] }
 export type Chasm = { id: number, x0: number, x1: number, lipY0: number, lipY1: number, depth: number }
 export type Obstacle = { id: number, kind: 'rock' | 'pillar', x: number, x0: number, x1: number, height: number, top: number, width: number, ground: number }
-export type Relic = { id: number, kind: string, x: number, y: number, route: string, points: number }
-export type TerrainPhrase = { type: string, x0: number, x1: number, [key: string]: unknown }
+export type Relic = { id: number, kind: string, x: number, y: number, route: string | null, points: number }
+export type TerrainPhrase = { type: string, x0: number, x1: number, lip?: number, edge?: number, land?: number, crest?: number, [key: string]: unknown }
 export interface Layout {
     act: number
     start: number
@@ -14,7 +15,7 @@ export interface Layout {
     difficulty: number
     tier: number
     fork: Fork | null
-    gaps: readonly Chasm[]
+    gaps: readonly ChasmGap[]
     rocks: readonly Obstacle[]
     relics: readonly Relic[] | null
     phrases: readonly TerrainPhrase[]

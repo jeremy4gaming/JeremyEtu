@@ -517,7 +517,7 @@ function resetStory(state: SimState) {
     state.storyFound = null;
     if (state.mode !== 'voyage' || !state.sequence) return;
     const voyage = state.voyage;
-    const entries = voyageChapters([...state.sequence.segments], CHAPTERS,
+    const entries = voyageChapters(state.sequence.segments, CHAPTERS,
         voyage?.startChapter ?? voyage?.chapterIndex ?? state.chapterId ?? null);
     const world = {
         ground: (x: number) => terrainHeight(state, x),

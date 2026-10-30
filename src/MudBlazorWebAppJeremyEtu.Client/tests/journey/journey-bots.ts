@@ -23,7 +23,7 @@ import type { SimExtra } from '../../Scripts/journey/runtime/Simulation.ts';
 
 export type Policy = 'passive' | 'hold' | 'crest' | 'tricks' | 'singles' | 'human';
 export type RecordedEvent = [type: string, payload: Record<string, unknown>];
-export type BotState = JourneyState & Pick<SimExtra, 'onboard' | 'diving' | 'rail'> & { recorded: RecordedEvent[] };
+export type BotState = JourneyState & Pick<SimExtra, 'onboard' | 'onboardFlow' | 'diving' | 'rail'> & { recorded: RecordedEvent[] };
 type RunStats = NonNullable<JourneyState['runStats']>;
 export type StepObserver = ((state: BotState) => void) | null;
 export interface RideOptions { stopOnCatch?: boolean, onStep?: StepObserver }
@@ -78,7 +78,7 @@ const FOOT = 0.45;
 // A playing state on seeded terrain, with every event validated and recorded.
 export function makeRun(id: string, seed: number, mode: RunMode = 'libre', { strict = true }: MakeRunOptions = {}): BotState {
     const state = createState() as BotState;
-    state.level = mode === 'voyage' ? RAW[id] : T.seededLevel(RAW[id], seed, mode) as unknown as JourneyLevel;
+    state.level = mode === 'voyage' ? RAW[id] : T.seededLevel(RAW[id], seed, mode);
     state.mode = mode;
     state.events = createEventBus({ onError: error => { throw error; } });
     const events: RecordedEvent[] = [];

@@ -10,7 +10,7 @@ import type { RemoteRider } from './Network.ts';
 import type { Level } from '../Terrain.ts';
 import type { createSequence } from '../Sequence.ts';
 import type { createCamera } from './Camera.ts';
-import type { ChunkPickup } from './World.ts';
+import type { ChunkInstances, ChunkPickup, FeatureMeshes } from './World.ts';
 import type { createRider } from '../Rider.ts';
 import type { createEnvironment } from '../Environment.ts';
 import type { createParticles, createTrailPool } from '../Particles.ts';
@@ -26,7 +26,14 @@ import type { createFlow } from '../FlowMode.ts';
 import type { createStorm } from '../Storm.ts';
 import type { mountHudView } from './HudView.ts';
 import type { Settings } from './Settings.ts';
-import type { ChallengeItem } from '../meta/Challenges.ts';
+import type { ChallengeItem, ChallengeRun } from '../meta/Challenges.ts';
+import type { Rail } from '../Features.ts';
+import type { createWeatherParticles } from '../Particles.ts';
+import type { CameraFrame } from './Camera.ts';
+import type { GradeUniforms } from './PhotoMode.ts';
+import type { PipelineWarmup, ScenePass } from './Render.ts';
+import type { SimCallout } from './Simulation.ts';
+import type { WildlifeSystem } from './Wildlife.ts';
 import type { GhostView } from './Ghost.ts';
 import type { GhostRecorder } from '../meta/GhostTrace.ts';
 
@@ -106,7 +113,7 @@ export interface JourneyState {
     lastLandingRoute: TrackRoute
     coins: number
     score: number
-    collected: Set<unknown>
+    collected: Set<string>
     mastery: number
     highPickups: number
     highPickupAct: number
@@ -116,7 +123,7 @@ export interface JourneyState {
     noticeHoldUntil: number
     pendingMilestone: string | null
     pendingReward: string | null
-    lastHudPayload: unknown
+    lastHudPayload: string | null
     charge: number
     coyote: number
     airTime: number
@@ -151,19 +158,19 @@ export interface JourneyState {
     mode: RunMode
     events: ReturnType<typeof createEventBus> | null
     metaBridge: ReturnType<typeof createMetaBridge> | null
-    metaReport: unknown
+    metaReport: ReturnType<ReturnType<typeof createMetaBridge>['endRun']> | null
     runSeconds: number
-    rail: unknown
+    rail: Rail | null
     wing: boolean
     wingAmount: number
     grabs: number
     grabPose: number
     holdTime: number
-    featureMeshes: unknown
-    sparkPool: unknown
-    chunkInstances: unknown
-    pipelineWarmup: unknown
-    scenePass: unknown
+    featureMeshes: FeatureMeshes | null
+    sparkPool: { mesh: Object3D } | null
+    chunkInstances: ChunkInstances | null
+    pipelineWarmup: PipelineWarmup | null
+    scenePass: ScenePass | null
     sequence: JourneySequence | null
     voyage: VoyageProgress | null
     chapterId: string | null
@@ -177,8 +184,8 @@ export interface JourneyState {
     onArrival: (() => void) | null
     runSeed: number
     weather: ReturnType<typeof createWeatherState> | null
-    weatherParticles: unknown
-    wildlife: unknown
+    weatherParticles: ReturnType<typeof createWeatherParticles> | null
+    wildlife: WildlifeSystem | null
     photo: { active: boolean } | null
     baseLevel: JourneyLevel | null
     terrainSeed: number
@@ -187,20 +194,20 @@ export interface JourneyState {
     flow: ReturnType<typeof createFlow> | null
     storm: ReturnType<typeof createStorm> | null
     runStats: { bestTrick?: { name: string, kind?: string, turns?: number, points: number } | null, endReason?: string | null, tricks?: number, maxMultiplier?: number, closeCalls?: number, hazardClears?: number, perfects?: number, flows?: number } | null
-    trickCallout: unknown
+    trickCallout: SimCallout | null
     onStormCaught: (() => void) | null
     vfx: FeedbackVfx | null
     vfxOff: (() => void) | null
-    stormWall: unknown
+    stormWall: { wall: Object3D, streaks: Object3D } | null
     stormHold: number
     trickPose: { tuck: number, layout: number, stretch: number } | null
-    cameraFrame: unknown
+    cameraFrame: CameraFrame | null
     hud: ReturnType<typeof mountHudView> | null
     settings: Settings | null
-    grade: unknown
+    grade: GradeUniforms | null
     challenges: ChallengeItem[] | null
-    challengeRun: unknown
-    challengeText: unknown
+    challengeRun: ChallengeRun | null
+    challengeText: string | null
     challengeVersion: number
     ghostView: GhostView | null
     ghostRecorder: GhostRecorder | null

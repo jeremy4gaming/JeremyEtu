@@ -98,7 +98,7 @@ test('at least one level exists on client and server', () => {
     assert.ok(serverFiles.length > 0, 'no server levels');
 });
 
-test('client and server expose exactly the same level files', () => {
+test('client levels are generated from the shared server JSON (tools/sync-journey-levels.ts)', () => {
     assert.deepEqual(clientFiles, serverFiles);
 });
 
@@ -110,7 +110,7 @@ for (const fileName of clientFiles) {
         assert.deepEqual(errors, [], `${fileName}:\n  ${errors.join('\n  ')}`);
     });
 
-    test(`${fileName}: byte-identical to server App_Data copy`, async () => {
+    test(`${fileName}: is the generated copy of the server App_Data file`, async () => {
         const client = await readFile(new URL(fileName, clientDirectory));
         let server: Buffer;
         try {

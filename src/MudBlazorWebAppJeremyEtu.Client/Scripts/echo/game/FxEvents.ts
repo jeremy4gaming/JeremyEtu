@@ -28,7 +28,7 @@ export interface ParticleSink {
 // Anchored simulation event handed to a handler.
 export interface FxEvent { type: string, x: number, y: number, radius?: number, direction?: number, heavy?: boolean, perfect?: boolean }
 // Simulation event; x / y are absent on player-anchored events.
-export type FxEventInput = Omit<FxEvent, 'x' | 'y'> & { x?: number, y?: number }
+export type FxEventInput = Omit<FxEvent, 'x' | 'y'> & { x?: number, y?: number, id?: string | number, count?: number, charge?: number, reason?: string, kind?: string, error?: number, hp?: number, max?: number }
 export interface FxPlayer { x: number, y: number, vx: number, facing: number, wallDir: number, grounded: boolean, wallRun: boolean, gliding: boolean, charging: boolean, charge: number, pounding: boolean }
 export interface FxView { x: number, y: number, w: number, h: number }
 

@@ -105,7 +105,7 @@ export interface WildlifeSystem {
 
 const RARE: Readonly<Record<string, { readonly seconds: number, readonly name: string }>> = RARE_EVENTS;
 
-const wildlifeOf = (state: JourneyState) => state.wildlife as WildlifeSystem | null;
+const wildlifeOf = (state: JourneyState) => state.wildlife;
 
 const TAU = Math.PI * 2;
 // Depths (world z). The rider is at z 1, the playfield band ends at -3.6.

@@ -66,8 +66,8 @@ export type PipelineWarmup = { keepers?: Group | null, keeperMeshes?: Mesh[] };
 export type ChunkPickup = { mesh: Object3D, x: number, y: number, id: string, route: string | null, points: number };
 export type AddPickup = (x: number, y: number, id: string, route: string | null, points?: number) => void;
 
-const featureMeshesOf = (state: JourneyState) => state.featureMeshes as FeatureMeshes | null;
-const chunkInstancesOf = (state: JourneyState) => state.chunkInstances as ChunkInstances | null;
+const featureMeshesOf = (state: JourneyState) => state.featureMeshes;
+const chunkInstancesOf = (state: JourneyState) => state.chunkInstances;
 
 function required<T>(value: T | null | undefined, what: string): T {
     if (value === null || value === undefined) throw new TypeError(`Journey ${what} is not ready`);
@@ -76,7 +76,7 @@ function required<T>(value: T | null | undefined, what: string): T {
 
 const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object && object.isMesh === true;
 
-const weatherParticlesOf = (state: JourneyState) => state.weatherParticles as ReturnType<typeof createWeatherParticles> | null;
+const weatherParticlesOf = (state: JourneyState) => state.weatherParticles;
 
 function settingUniform(environment: NonNullable<JourneyState['environment']>, name: string): { value: number } | undefined {
     return (environment.settings as Record<string, { value: number } | undefined>)[name];
@@ -803,7 +803,7 @@ export function clearScene(state: JourneyState) {
     state.vfxOff = null;
     state.vfx = null;
     state.stormHold = 0;
-    disposePipelineKeepers(state.pipelineWarmup as PipelineWarmup | null);
+    disposePipelineKeepers(state.pipelineWarmup);
     const sharedSand = state.environment?.sandMaterial;
     const sharedWall = state.environment?.sandWallMaterial;
     const sharedSkyway = state.environment?.skywayMaterial;

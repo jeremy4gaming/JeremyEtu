@@ -15,8 +15,9 @@ La V1 reste accessible sur `/immersive`.
 - Le record de distance par biome est conservé dans le navigateur, sans compte.
 - Le projet serveur charge les niveaux via `/api/journey/levels` et active le multijoueur.
   Lancé seul, le projet Client charge les cinq mêmes fichiers depuis `/journey-levels/` et fonctionne en solo.
-  Les fichiers du Client sous `wwwroot/journey-levels/` doivent rester identiques aux fichiers
-  `App_Data/journey-levels/` du serveur ; `npm run test:journey` vérifie cette correspondance.
+  Source unique : `App_Data/journey-levels/` du serveur. `tools/sync-journey-levels.ts` (lancé par
+  `npm run build` et `npm run test:journey`) en génère la copie `wwwroot/journey-levels/` du Client
+  (ignorée par git, `index.json` compris).
 - Le pipeline graphique est organisé sous `Scripts/journey/` et `wwwroot/shaders/journey/` :
   shaders procéduraux séparés pour le sable, le ciel et la poussière, avec paramètres partagés
   pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.

@@ -321,7 +321,7 @@ function frameState(state: CameraState): CameraFrame {
             hazardBeyond: { x: Infinity, kind: null, distance: Infinity } };
         state.cameraFrame = created;
     }
-    return state.cameraFrame as CameraFrame;
+    return state.cameraFrame;
 }
 
 // Horizontal lead (world units) that puts the rider at the profile x fraction.
