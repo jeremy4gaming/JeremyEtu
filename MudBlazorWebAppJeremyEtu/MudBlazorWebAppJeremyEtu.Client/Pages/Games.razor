@@ -1,0 +1,59 @@
+@page "/jeux"
+
+<PageTitle>Jeux — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Horizons, Immersive et Echo : trois jeux jouables directement dans le navigateur." />
+</HeadContent>
+
+<div class="about-page">
+    <header class="page-header">
+        <h1 class="page-heading">Jeux</h1>
+        <p class="page-intro">Jouables directement dans le navigateur.</p>
+    </header>
+
+    <div class="projects-grid">
+        <a class="rc-card home-card" href="journey">
+            <div class="home-media">
+                <img src="images/previews/horizons.webp" srcset="images/previews/horizons-800.webp 800w, images/previews/horizons.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Horizons" width="1280" height="800" fetchpriority="high" />
+            </div>
+            <div class="home-card-body">
+                <h2>Horizons</h2>
+                <p>Jeu de glisse en 3D dans un désert de dunes.</p>
+            </div>
+            <div class="home-card-foot">
+                <span class="home-card-link">Jouer <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
+                <span class="home-card-tag">Jeu · 3D</span>
+            </div>
+        </a>
+
+        <a class="rc-card home-card" href="immersive">
+            <div class="home-media">
+                <img src="images/previews/immersive.webp" srcset="images/previews/immersive-800.webp 800w, images/previews/immersive.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Immersive" width="1280" height="800" loading="lazy" />
+            </div>
+            <div class="home-card-body">
+                <h2>Immersive</h2>
+                <p>Course multijoueur en temps réel.</p>
+            </div>
+            <div class="home-card-foot">
+                <span class="home-card-link">Jouer <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
+                <span class="home-card-tag">Jeu · Multijoueur</span>
+            </div>
+        </a>
+
+        <a class="rc-card home-card" href="echo">
+            <div class="home-media">
+                <img src="images/previews/echos.webp" srcset="images/previews/echos-800.webp 800w, images/previews/echos.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Echo" width="1280" height="800" loading="lazy" />
+            </div>
+            <div class="home-card-body">
+                <h2>Echo</h2>
+                <p>Galerie de tableaux jouables.</p>
+            </div>
+            <div class="home-card-foot">
+                <span class="home-card-link">Ouvrir <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
+                <span class="home-card-tag">Jeu · Galerie</span>
+            </div>
+        </a>
+    </div>
+
+    <SiteFooter />
+</div>

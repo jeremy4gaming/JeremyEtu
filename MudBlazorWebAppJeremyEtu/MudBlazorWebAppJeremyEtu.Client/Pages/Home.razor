@@ -2,26 +2,28 @@
 @page "/home"
 @using MudBlazor
 
-<PageTitle>Jeremy Lab — expériences Blazor, 3D et temps réel</PageTitle>
+<PageTitle>Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Jeux et outils web développés en .NET, Blazor et Three.js : Horizons, Immersive, Echo et un atelier de dessin." />
+</HeadContent>
 
 <div class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
         <div class="home-hero-glow" aria-hidden="true"></div>
 
         <div class="home-hero-copy">
-            <span class="page-kicker home-rise" style="--d: 0">Portfolio expérimental · 2026</span>
-            <h1 id="home-title" class="home-title home-rise" style="--d: 1">Des expériences qui se jouent autant qu'elles se visitent.</h1>
+            <span class="page-kicker home-rise" style="--d: 0">Jeremy Lab</span>
+            <h1 id="home-title" class="home-title home-rise" style="--d: 1">Jeux et outils web en Blazor et Three.js.</h1>
             <p class="home-lead home-rise" style="--d: 2">
-                Développeur créatif, j'explore Blazor, la 3D et le temps réel pour transformer des idées
-                techniques en expériences mémorables.
+                Des jeux et des outils, développés en .NET 10.
             </p>
             <div class="home-actions home-rise" style="--d: 3">
-                <MudButton Class="rc-btn-primary" Href="journey" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">Découvrir Horizons</MudButton>
-                <MudButton Class="rc-btn-ghost" Href="#experiences" Variant="Variant.Outlined">Voir les projets</MudButton>
+                <MudButton Class="rc-btn-primary" Href="jeux" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">Voir les jeux</MudButton>
+                <MudButton Class="rc-btn-ghost" Href="projets" Variant="Variant.Outlined">Projets</MudButton>
             </div>
-            <ul class="home-meta home-rise" style="--d: 4" aria-label="Le lab en un coup d'œil">
-                <li><strong>3</strong> jeux jouables</li>
-                <li><strong>1</strong> atelier</li>
+            <ul class="home-meta home-rise" style="--d: 4" aria-label="Résumé">
+                <li><strong>3</strong> jeux</li>
+                <li><strong>1</strong> outil</li>
                 <li><strong>.NET 10</strong> · Blazor · MudBlazor</li>
             </ul>
         </div>
@@ -35,10 +37,10 @@
                         <span class="rc-window-tag">Jeu · 3D</span>
                     </div>
                     <div class="rc-window-shot">
-                        <img src="images/previews/horizons.jpg" alt="" width="1280" height="800" fetchpriority="high" />
+                        <img src="images/previews/horizons.webp" srcset="images/previews/horizons-800.webp 800w, images/previews/horizons.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="" width="1280" height="800" fetchpriority="high" />
                     </div>
                     <div class="rc-window-foot">
-                        <span>Jeu en direct</span>
+                        <span>Jeu</span>
                         <span>Blazor · Three.js</span>
                     </div>
                 </div>
@@ -46,33 +48,27 @@
         </div>
     </section>
 
-    <section id="experiences" class="home-section" aria-labelledby="experiences-title">
+    <section id="jeux" class="home-section" aria-labelledby="jeux-title">
         <header class="home-section-head" data-reveal>
             <div>
-                <span class="page-kicker">Sélection</span>
-                <h2 id="experiences-title" class="home-section-title">Les expériences du lab</h2>
+                <h2 id="jeux-title" class="home-section-title">Jeux</h2>
             </div>
-            <p class="home-section-sub">
-                Chaque projet teste une interaction, une technologie ou une idée visuelle différente.
-            </p>
+            <a class="home-foot-link" href="jeux">Tous les jeux</a>
         </header>
 
-        <div class="home-bento">
-            <a class="rc-card home-card home-card--feature home-tilt-card" href="journey" data-reveal data-tilt-card>
+        <div class="home-bento home-bento--even">
+            <a class="rc-card home-card home-tilt-card" href="journey" data-reveal data-tilt-card>
                 <div class="home-media">
-                    <img src="images/previews/horizons.jpg" alt="Aperçu du jeu Horizons : un glisseur sur une crête de sable" width="1280" height="800" loading="lazy" />
-                    <span class="home-media-badge">Nouveau</span>
+                    <img src="images/previews/horizons.webp" srcset="images/previews/horizons-800.webp 800w, images/previews/horizons.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu du jeu Horizons : un glisseur sur une crête de sable" width="1280" height="800" loading="lazy" />
+                    
                 </div>
                 <div class="home-card-body">
                     <h3>Horizons</h3>
-                    <p>
-                        Une aventure de glisse entre dunes, canyon et oasis. Prenez votre élan, réalisez des
-                        figures et traversez le paysage.
-                    </p>
+                    <p>Jeu de glisse en 3D dans un désert de dunes.</p>
                 </div>
                 <div class="home-card-foot">
                     <span class="home-card-link">
-                        Commencer le voyage
+                        Jouer
                         <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
                     </span>
                     <span class="home-card-tag">Jeu · 3D</span>
@@ -81,18 +77,15 @@
 
             <a class="rc-card home-card home-card--immersive home-tilt-card" href="immersive" data-reveal data-tilt-card>
                 <div class="home-media">
-                    <img src="images/previews/immersive.jpg" alt="Aperçu du jeu Immersive : le lobby de la course Nebula Run" width="1280" height="800" loading="lazy" />
+                    <img src="images/previews/immersive.webp" srcset="images/previews/immersive-800.webp 800w, images/previews/immersive.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu du jeu Immersive : le lobby de la course Nebula Run" width="1280" height="800" loading="lazy" />
                 </div>
                 <div class="home-card-body">
                     <h3>Immersive</h3>
-                    <p>
-                        Traversez des mondes en course, choisissez votre niveau et mesurez-vous aux autres
-                        joueurs en direct.
-                    </p>
+                    <p>Course multijoueur en temps réel.</p>
                 </div>
                 <div class="home-card-foot">
                     <span class="home-card-link">
-                        Entrer dans le jeu
+                        Jouer
                         <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
                     </span>
                 </div>
@@ -100,75 +93,47 @@
 
             <a class="rc-card home-card home-card--echos home-tilt-card" href="echo" data-reveal data-tilt-card>
                 <div class="home-media">
-                    <img src="images/previews/echos.jpg" alt="Aperçu de la galerie Echo : un tableau de jardins suspendus" width="1280" height="800" loading="lazy" />
+                    <img src="images/previews/echos.webp" srcset="images/previews/echos-800.webp 800w, images/previews/echos.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de la galerie Echo : un tableau de jardins suspendus" width="1280" height="800" loading="lazy" />
                 </div>
                 <div class="home-card-body">
                     <h3>Echo</h3>
-                    <p>
-                        Une galerie jouable : trois tableaux à parcourir, trois longues traversées à sauter
-                        à l'intérieur.
-                    </p>
+                    <p>Galerie de tableaux jouables.</p>
                 </div>
                 <div class="home-card-foot">
                     <span class="home-card-link">
-                        Ouvrir la galerie
+                        Ouvrir
                         <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
                     </span>
                 </div>
             </a>
+        </div>
+    </section>
 
+    <section id="projets" class="home-section" aria-labelledby="projets-title">
+        <header class="home-section-head" data-reveal>
+            <div>
+                <h2 id="projets-title" class="home-section-title">Projets</h2>
+            </div>
+            <a class="home-foot-link" href="projets">Tous les projets</a>
+        </header>
+
+        <div class="home-bento home-bento--even">
             <a class="rc-card home-card home-card--atelier home-tilt-card" href="draw" data-reveal data-tilt-card>
                 <div class="home-card-body">
                     <span class="home-card-icon"><MudIcon Icon="@Icons.Material.Filled.Draw" /></span>
                     <h3>Atelier dessin</h3>
-                    <p>
-                        Un espace de dessin technique interactif pour esquisser, corriger et explorer une
-                        pièce directement dans le navigateur.
-                    </p>
+                    <p>Outil de dessin technique dans le navigateur.</p>
                 </div>
                 <div class="home-card-foot">
                     <span class="home-card-link">
-                        Ouvrir l'atelier
+                        Ouvrir
                         <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
                     </span>
                     <span class="home-card-tag">Outil · 3D</span>
                 </div>
             </a>
         </div>
-
-        <div class="rc-panel home-steps" data-reveal>
-            <article class="home-step">
-                <span class="home-step-index">01 / Comprendre</span>
-                <h3>Un problème réel</h3>
-                <p>Chaque expérience part d'une contrainte concrète : mouvement, lisibilité, performance.</p>
-            </article>
-            <article class="home-step">
-                <span class="home-step-index">02 / Prototyper</span>
-                <h3>Une version jouable</h3>
-                <p>Le prototype arrive vite, se teste dans le navigateur et se corrige au contact du réel.</p>
-            </article>
-            <article class="home-step">
-                <span class="home-step-index">03 / Affiner</span>
-                <h3>Le détail compte</h3>
-                <p>Jusqu'au dernier état de survol, le rendu doit rester rapide, lisible et accessible.</p>
-            </article>
-        </div>
     </section>
 
-    <section class="rc-panel home-cta" aria-labelledby="home-cta-title" data-reveal>
-        <span class="page-kicker">Entrer</span>
-        <h2 id="home-cta-title">Prêt à parcourir le lab ?</h2>
-        <p>
-            Trois jeux et un atelier, dans une seule application Blazor, sans rechargement de page.
-        </p>
-        <div class="home-actions">
-            <MudButton Class="rc-btn-primary" Href="immersive" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PlayArrow">Jouer maintenant</MudButton>
-            <MudButton Class="rc-btn-ghost" Href="echo" Variant="Variant.Outlined">Découvrir Echo</MudButton>
-        </div>
-    </section>
-
-    <footer class="home-foot">
-        <span>Conçu et développé par <a class="home-foot-link" href="a-propos">Jérémy Boulet</a></span>
-        <span>Blazor · MudBlazor · .NET 10</span>
-    </footer>
+    <SiteFooter />
 </div>

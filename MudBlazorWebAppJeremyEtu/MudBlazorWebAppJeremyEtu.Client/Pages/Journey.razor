@@ -4,8 +4,9 @@
 @using System.Text.Json
 @using System.Diagnostics.CodeAnalysis
 
-<PageTitle>Horizons — une aventure en mouvement</PageTitle>
-<HeadContent><link rel="stylesheet" href="Css/Journey.css?v=34" /></HeadContent>
+<PageTitle>Horizons — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Horizons : jeu de glisse en 3D dans un désert de dunes." /><link rel="stylesheet" href="Css/Journey.css?v=34" /></HeadContent>
 
 @* Original 24 px line icons (1.5 px stroke, currentColor), replacing font glyphs
    that rendered differently per OS (research/presentation.md §3.4). Used by the
@@ -43,7 +44,7 @@
    data-jump (hold / toggle hints; Input.js reads the setting itself). *@
 <div class="journey" style="--journey-accent:@_accent" data-screen="@ScreenName" data-busy="@(Busy ? "true" : "false")" data-motion="@_settings.ReducedMotion"
      data-text="@_settings.TextSize" data-contrast="@_settings.HudContrast" data-palette="@_settings.Palette" data-subs="@_settings.SubtitleSize" data-jump="@_settings.JumpMode">
-    <div class="journey-stage" @ref="_stage" tabindex="-1" aria-label="Paysage du niveau @_levelName"></div>
+    <div class="journey-stage" @ref="_stage" role="img" tabindex="-1" aria-label="Paysage du niveau @_levelName"></div>
     <div class="journey-vignette" aria-hidden="true"></div>
     <div id="journey-art-panel" class="journey-art-panel" hidden>
         <strong>ART STUDIO · ` POUR FERMER</strong>

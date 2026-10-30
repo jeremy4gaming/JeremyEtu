@@ -2,13 +2,19 @@
 @attribute [ExcludeFromInteractiveRouting]
 
 <PageTitle>Page introuvable — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Cette adresse ne correspond à aucune page de Jeremy Lab." />
+</HeadContent>
 
 <section class="content-page compact-page notfound">
     <p class="notfound-code" aria-hidden="true">404</p>
     <header class="page-header">
         <span class="page-kicker">Erreur</span>
         <h1 class="page-heading">Page introuvable</h1>
-        <p class="page-intro">Cette adresse ne correspond à aucune page du lab.</p>
+        <p class="page-intro">Cette adresse ne correspond à aucune page.</p>
     </header>
-    <MudButton Class="rc-btn-primary mt-6" Href="/" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Home">Retour à l'accueil</MudButton>
+    <div class="home-actions mt-6">
+        <MudButton Class="rc-btn-primary" Href="/" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Home">Retour à l'accueil</MudButton>
+        <MudButton Class="rc-btn-ghost" Href="projets" Variant="Variant.Outlined">Voir les projets</MudButton>
+    </div>
 </section>

@@ -2,19 +2,21 @@
 @using MudBlazor
 
 <PageTitle>À propos — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Jérémy Boulet, développeur .NET et web : interfaces, 3D temps réel et applications Blazor." />
+</HeadContent>
 
 <div class="about-page">
     <section class="about-hero" aria-labelledby="about-title">
         <header class="page-header about-hero-copy">
             <span class="page-kicker">À propos</span>
-            <h1 id="about-title" class="page-heading">Je construis des expériences web qui tiennent dans la durée.</h1>
+            <h1 id="about-title" class="page-heading">Jérémy Boulet</h1>
             <p class="page-intro">
-                Je m'appelle Jérémy Boulet. Je conçois et développe des applications où l'interface,
-                la 3D et la performance forment un seul produit — pas trois couches posées l'une sur l'autre.
+                Développeur .NET et web. Interfaces, 3D temps réel et applications Blazor.
             </p>
             <div class="about-actions">
-                <MudButton Class="rc-btn-primary" Href="journey" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">Explorer le lab</MudButton>
-                <MudButton Class="rc-btn-ghost" Href="https://github.com/jeremy4gaming" Target="_blank" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.NorthEast">Voir le code</MudButton>
+                <MudButton Class="rc-btn-primary" Href="journey" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">Projets</MudButton>
+                <MudButton Class="rc-btn-ghost" Href="https://github.com/jeremy4gaming" Target="_blank" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.NorthEast">GitHub</MudButton>
             </div>
         </header>
 
@@ -26,23 +28,10 @@
                     <small>Développeur créatif</small>
                 </div>
             </div>
-            <p class="about-status"><i aria-hidden="true"></i> Le lab est ouvert</p>
-            <dl class="about-id-facts">
-                <div>
-                    <dt>Approche</dt>
-                    <dd>Produit d'abord</dd>
-                </div>
+                        <dl class="about-id-facts">
                 <div>
                     <dt>Stack</dt>
                     <dd>.NET · Blazor · Three.js</dd>
-                </div>
-                <div>
-                    <dt>Terrain</dt>
-                    <dd>Web, 3D, temps réel</dd>
-                </div>
-                <div>
-                    <dt>Année</dt>
-                    <dd>2026</dd>
                 </div>
             </dl>
             <a class="about-id-link" href="https://github.com/jeremy4gaming" target="_blank" rel="noreferrer">
@@ -56,114 +45,28 @@
     <section class="about-section" aria-labelledby="about-focus-title">
         <header class="about-section-head">
             <div>
-                <span class="page-kicker">Savoir-faire</span>
-                <h2 id="about-focus-title" class="about-section-title">Ce que je fais</h2>
+                <h2 id="about-focus-title" class="about-section-title">Compétences</h2>
             </div>
-            <p class="about-section-sub">
-                Trois disciplines qui se répondent dans chaque projet, du premier croquis au dernier réglage.
-            </p>
         </header>
 
         <div class="about-grid">
             <article class="rc-card about-card">
                 <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.Dashboard" /></span>
                 <h3>Interfaces produit</h3>
-                <p>
-                    Design systems sobres, navigation claire, états de focus visibles et thèmes persistants.
-                    Le détail graphique sert la lisibilité, jamais l'inverse.
-                </p>
+                <p>Design system, thèmes clair et sombre, accessibilité.</p>
             </article>
             <article class="rc-card about-card">
                 <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.ViewInAr" /></span>
                 <h3>Expériences 3D</h3>
-                <p>
-                    Scènes Three.js et WebGPU, boucles de jeu stables, effets mesurés : le rendu doit rester
-                    fluide sur un laptop ordinaire, pas seulement sur une machine de démonstration.
-                </p>
+                <p>Three.js, WebGPU, boucles de jeu.</p>
             </article>
             <article class="rc-card about-card">
                 <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.Layers" /></span>
                 <h3>Architecture web</h3>
-                <p>
-                    Blazor WebAssembly, .NET 10, SignalR et rendu hybride. Une base simple à faire évoluer,
-                    rapide à charger et couverte par des tests qui protègent l'essentiel.
-                </p>
+                <p>Blazor WebAssembly, .NET 10, SignalR.</p>
             </article>
         </div>
     </section>
 
-    <section class="about-section" aria-labelledby="about-principles-title">
-        <header class="about-section-head">
-            <div>
-                <span class="page-kicker">Méthode</span>
-                <h2 id="about-principles-title" class="about-section-title">Quatre principes</h2>
-            </div>
-            <p class="about-section-sub">
-                Ce sont les règles que je vérifie avant de considérer une page terminée.
-            </p>
-        </header>
-
-        <ol class="rc-panel about-principles">
-            <li>
-                <span class="about-principle-index">01</span>
-                <div>
-                    <h3>La contrainte avant l'effet</h3>
-                    <p>Chaque animation, chaque ombre, chaque état existe pour aider à comprendre, pas pour décorer.</p>
-                </div>
-            </li>
-            <li>
-                <span class="about-principle-index">02</span>
-                <div>
-                    <h3>Le détail est le produit</h3>
-                    <p>Un focus visible, un contraste juste, un texte qui ne saute pas : c'est là que se joue la qualité perçue.</p>
-                </div>
-            </li>
-            <li>
-                <span class="about-principle-index">03</span>
-                <div>
-                    <h3>La performance fait partie du design</h3>
-                    <p>Un premier écran rapide et un rendu fluide comptent autant que la palette de couleurs.</p>
-                </div>
-            </li>
-            <li>
-                <span class="about-principle-index">04</span>
-                <div>
-                    <h3>Le code doit rester lisible</h3>
-                    <p>Des composants nommés simplement, des styles organisés par tokens, des tests qui protègent le comportement.</p>
-                </div>
-            </li>
-        </ol>
-    </section>
-
-    <section class="rc-panel about-stats" aria-label="Le lab en chiffres">
-        <div>
-            <strong>3</strong>
-            <span>jeux jouables</span>
-        </div>
-        <div>
-            <strong>1</strong>
-            <span>atelier de dessin</span>
-        </div>
-        <div>
-            <strong>100&nbsp;%</strong>
-            <span>Blazor, sans rechargement</span>
-        </div>
-        <div>
-            <strong>.NET&nbsp;10</strong>
-            <span>MudBlazor 9 · Three.js</span>
-        </div>
-    </section>
-
-    <section class="rc-panel about-cta" aria-labelledby="about-cta-title">
-        <span class="page-kicker">Continuer</span>
-        <h2 id="about-cta-title">Le meilleur moyen de me connaître, c'est de jouer.</h2>
-        <p>
-            Le lab est fait de prototypes réels : un jeu de glisse, une galerie jouable et un atelier de dessin.
-            Tout est ouvert, tout se teste directement dans le navigateur.
-        </p>
-        <div class="about-actions">
-            <MudButton Class="rc-btn-primary" Href="immersive" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PlayArrow">Jouer maintenant</MudButton>
-            <MudButton Class="rc-btn-ghost" Href="echo" Variant="Variant.Outlined">Découvrir Echo</MudButton>
-        </div>
-    </section>
+    <SiteFooter />
 </div>
