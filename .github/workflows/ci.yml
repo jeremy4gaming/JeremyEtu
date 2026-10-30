@@ -35,6 +35,7 @@ jobs:
           cache-dependency-path: src/MudBlazorWebAppJeremyEtu.Client/package-lock.json
       - run: npm --prefix "$CLIENT" ci --ignore-scripts
       - run: npm --prefix "$CLIENT" run lint
+      - run: npm --prefix "$CLIENT" run typecheck
       - run: npm --prefix "$CLIENT" run test:stack
       - run: npm --prefix "$CLIENT" run test:journey
       - run: npm --prefix "$CLIENT" run test:draw
@@ -45,7 +46,12 @@ jobs:
       - run: dotnet tool restore
       - run: dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
       - run: dotnet ef migrations has-pending-model-changes --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --no-build --configuration Release
-      - run: dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
+      - run: dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
+      - name: Coverage floor
+        run: |
+          rate=$(grep -ho 'line-rate="[0-9.]*"' artifacts/coverage/*.cobertura.xml | head -1 | grep -o '[0-9.]*')
+          echo "Line coverage: $rate"
+          awk -v r="$rate" 'BEGIN { exit (r >= 0.40) ? 0 : 1 }' || { echo "Line coverage fell below 40%."; exit 1; }
       - run: dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
       - run: dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
 
