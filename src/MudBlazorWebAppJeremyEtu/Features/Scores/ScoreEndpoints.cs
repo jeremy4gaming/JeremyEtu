@@ -19,21 +19,26 @@ public static class ScoreEndpoints
         return endpoints;
     }
 
-    private static async Task<Ok<List<ScoreDto>>> GetAll(GameDbContext db, CancellationToken cancellationToken)
-    {
-        var scores = await db.Scores.AsNoTracking().ToListAsync(cancellationToken);
-        return TypedResults.Ok(scores.ConvertAll(score => score.ToDto()));
-    }
+    private const int DefaultPageSize = 50;
+    private const int MaxPageSize = 200;
 
-    private static async Task<Ok<List<ScoreDto>>> GetForLevel(string levelId, GameDbContext db, CancellationToken cancellationToken)
-    {
-        var scores = await db.Scores.AsNoTracking()
-            .Where(score => score.LevelId == levelId)
+    private static async Task<Ok<List<ScoreDto>>> GetAll(GameDbContext db, CancellationToken cancellationToken, int? take = null, int? skip = null) =>
+        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking(), take, skip, cancellationToken));
+
+    private static async Task<Ok<List<ScoreDto>>> GetForLevel(string levelId, GameDbContext db, CancellationToken cancellationToken, int? take = null, int? skip = null) =>
+        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking().Where(score => score.LevelId == levelId), take, skip, cancellationToken));
+
+    private static Task<List<ScoreDto>> RankedScores(IQueryable<Score> scores, int? take, int? skip, CancellationToken cancellationToken) =>
+        scores
             .OrderByDescending(score => score.Percentage)
             .ThenBy(score => score.Attempts)
+            .ThenBy(score => score.Id)
+            .Skip(Math.Max(skip ?? 0, 0))
+            .Take(Math.Clamp(take ?? DefaultPageSize, 1, MaxPageSize))
+            .Select(score => new ScoreDto(
+                score.Id, score.PlayerId, score.PlayerName, score.LevelId, score.LevelName, score.Attempts,
+                score.Accuracy, score.Percentage, score.Stars, score.CompletedAtUtc, score.IsVerified))
             .ToListAsync(cancellationToken);
-        return TypedResults.Ok(scores.ConvertAll(score => score.ToDto()));
-    }
 
     private static async Task<Ok<ScoreDto>> Submit(SubmitScoreRequestDto request, GameDbContext db, TimeProvider time, CancellationToken cancellationToken)
     {

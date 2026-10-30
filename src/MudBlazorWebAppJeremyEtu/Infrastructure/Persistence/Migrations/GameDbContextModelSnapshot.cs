@@ -14,6 +14,7 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
+#pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -144,6 +145,208 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyLevelEntity", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccentColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Biome")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DistantColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GroundColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Length")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("MidColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SkyBottom")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SkyTop")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Subtitle")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Difficulty", "Id");
+
+                    b.ToTable("JourneyLevels", (string)null);
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyPickupPoint", b =>
+                {
+                    b.Property<string>("LevelId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("X")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("LevelId", "Position");
+
+                    b.ToTable("JourneyPickupPoints", (string)null);
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyTerrainPoint", b =>
+                {
+                    b.Property<string>("LevelId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("X")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("LevelId", "Position");
+
+                    b.ToTable("JourneyTerrainPoints", (string)null);
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Levels.Level", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Length")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Difficulty", "Name");
+
+                    b.ToTable("Levels");
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Levels.LevelObject", b =>
+                {
+                    b.Property<string>("LevelId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<float>("Height")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("ObjectId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payload")
+                        .HasMaxLength(1024)
+                        .HasColumnType("TEXT");
+
+                    b.Property<float>("Rotation")
+                        .HasColumnType("REAL");
+
+                    b.Property<bool>("Solid")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<float>("Width")
+                        .HasColumnType("REAL");
+
+                    b.Property<float>("X")
+                        .HasColumnType("REAL");
+
+                    b.Property<float>("Y")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("ZIndex")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("LevelId", "Position");
+
+                    b.ToTable("LevelObjects");
+                });
+
             modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Profiles.Profile", b =>
                 {
                     b.Property<string>("Id")
@@ -173,6 +376,8 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TotalStars");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -226,7 +431,9 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LevelId");
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("LevelId", "Percentage", "Attempts");
 
                     b.ToTable("Scores");
                 });
@@ -258,6 +465,33 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyPickupPoint", b =>
+                {
+                    b.HasOne("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyLevelEntity", null)
+                        .WithMany("Pickups")
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyTerrainPoint", b =>
+                {
+                    b.HasOne("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyLevelEntity", null)
+                        .WithMany("Terrain")
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Levels.LevelObject", b =>
+                {
+                    b.HasOne("MudBlazorWebAppJeremyEtu.Features.Levels.Level", null)
+                        .WithMany("Objects")
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Profiles.Profile", b =>
                 {
                     b.HasOne("MudBlazorWebAppJeremyEtu.Features.Auth.AppUser", null)
@@ -265,6 +499,19 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MudBlazorWebAppJeremyEtu.Features.Profiles.Profile", "UserId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Journey.JourneyLevelEntity", b =>
+                {
+                    b.Navigation("Pickups");
+
+                    b.Navigation("Terrain");
+                });
+
+            modelBuilder.Entity("MudBlazorWebAppJeremyEtu.Features.Levels.Level", b =>
+                {
+                    b.Navigation("Objects");
+                });
+#pragma warning restore 612, 618
         }
     }
 }

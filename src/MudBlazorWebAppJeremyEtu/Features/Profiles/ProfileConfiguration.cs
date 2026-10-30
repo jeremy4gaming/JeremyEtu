@@ -14,6 +14,7 @@ public sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.Property(profile => profile.Bio).HasMaxLength(Profile.MaxBioLength);
         builder.Property(profile => profile.UserId).HasMaxLength(450);
         builder.HasIndex(profile => profile.UserId).IsUnique();
+        builder.HasIndex(profile => profile.TotalStars);
         builder.HasOne<AppUser>().WithOne().HasForeignKey<Profile>(profile => profile.UserId).OnDelete(DeleteBehavior.SetNull);
     }
 }

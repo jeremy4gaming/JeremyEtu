@@ -85,7 +85,7 @@ public static class AuthEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var profile = await db.Profiles.FirstOrDefaultAsync(candidate => candidate.UserId == user.Id, cancellationToken);
+        var profile = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.UserId == user.Id, cancellationToken);
         if (profile is null)
         {
             profile = Profile.Create(user.UserName!, null, time.GetUtcNow(), user.Id);

@@ -14,6 +14,7 @@ public static class PersistenceServiceExtensions
         services.AddSingleton<GameStoragePaths>();
         services.AddDbContext<GameDbContext>((provider, options) =>
             options.UseSqlite($"Data Source={provider.GetRequiredService<GameStoragePaths>().DatabasePath}"));
+        services.AddSingleton<GameContentSeeder>();
         services.AddHostedService<DatabaseInitializer>();
         return services;
     }
