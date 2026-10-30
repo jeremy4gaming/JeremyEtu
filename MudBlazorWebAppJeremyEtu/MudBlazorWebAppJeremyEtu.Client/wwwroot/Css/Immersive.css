@@ -468,6 +468,14 @@
     pointer-events: none;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    min-height: 246px;
+}
+
+@media (min-width: 700px) {
+    .start-level-picker.loading {
+        min-height: 198px;
+    }
 }
 
 .start-level-choice.placeholder {
