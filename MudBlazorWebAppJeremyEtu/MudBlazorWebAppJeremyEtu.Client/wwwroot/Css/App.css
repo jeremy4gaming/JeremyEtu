@@ -1181,6 +1181,9 @@ a:focus-visible {
     height: 100%;
     object-fit: cover;
     transform: scale(1.04);
+}
+
+.intro-done .rc-window-shot img {
     animation: home-pan 20s ease-in-out infinite alternate;
 }
 
@@ -1199,7 +1202,7 @@ a:focus-visible {
     will-change: transform;
 }
 
-.home-tilt .rc-window {
+.intro-done .home-tilt .rc-window {
     animation: home-float 8s ease-in-out infinite;
 }
 
@@ -1291,16 +1294,16 @@ a:focus-visible {
 
 /* ---------- Animations ---------- */
 
-.home-hero-glow {
+.intro-done .home-hero-glow {
     animation: home-aurora 26s linear infinite;
 }
 
-.home-rise {
-    animation: home-rise 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--d, 0) * 110ms + 80ms);
+html:not(.intro-done) .home-rise {
+    animation: home-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 70ms + 40ms);
 }
 
-.js-motion [data-reveal]:not(.is-visible) {
+.js-motion [data-reveal].is-hidden {
     opacity: 0;
     transform: translate3d(0, 32px, 0);
 }
