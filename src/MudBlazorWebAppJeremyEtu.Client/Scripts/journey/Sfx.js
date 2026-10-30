@@ -9,6 +9,41 @@
 // itself if the calls stop (pause, missed glideClose). Renewals are throttled
 // and allocate nothing.
 
+/** @typedef {{ priority: number, level: number, gap: number, queue: number, max: number }} SfxSpec */
+/** @typedef {'leviathan' | 'cranes' | 'mirage' | 'caravan' | 'constellation' | 'moonVeil' | 'archChoir' | 'shimmer'} RareKind */
+/**
+ * Parameters accepted by `play` (each event reads its own subset).
+ * @typedef {{ charge?: number, turns?: number, cause?: string, chainIndex?: number, index?: number,
+ *   noteIndex?: number, lift?: number, speed?: number, pump?: boolean | number, perfect?: boolean,
+ *   multiplier?: number, stretch?: boolean, amount?: number, turn?: number, back?: boolean,
+ *   direction?: string, count?: number, special?: unknown, width?: number, close?: boolean,
+ *   kind?: string, level?: number, [key: string]: unknown }} SfxParams
+ */
+/** glideLoop and carve also accept a bare number (lift / speed). @typedef {SfxParams | number | null | undefined} SfxInput */
+/** @typedef {SfxParams & { step: number, index: number, lift: number }} BuildParams */
+/** @typedef {{ speed: number, band: number, body: number, high: number, grit: number, grain: number, rate: number }} CarveTargets */
+/**
+ * @typedef {object} Voice
+ * @property {string} name
+ * @property {number} priority
+ * @property {number} start
+ * @property {number} end
+ * @property {GainNode} out
+ * @property {AudioNode[]} nodes
+ * @property {(AudioBufferSourceNode | OscillatorNode)[]} sources
+ * @property {number} live
+ * @property {boolean} done
+ * @property {boolean} stolen
+ */
+/** @typedef {(voice: Voice, at: number, params: BuildParams) => void} BuildFn */
+/** @typedef {(voice: Voice, at: number, turn: number) => void} RareFn */
+/**
+ * @typedef {object} SfxOptions
+ * @property {number} [maxVoices]
+ * @property {number} [root]
+ * @property {number} [level]
+ */
+
 const SILENT = 0.0001;
 
 // Tonic (MIDI) per biome, one octave above each theme's first chord root in
@@ -16,6 +51,7 @@ const SILENT = 0.0001;
 // Every cue is built from major intervals (ladder, 16 = major tenth), so the
 // A-minor 'arches-de-lune' uses its relative major C (60). C major pentatonic
 // has the same notes as A minor pentatonic, so there is no C# or F# clash.
+/** @type {Readonly<Record<string, number>>} */
 export const BIOME_ROOTS = Object.freeze({ 'aube-des-dunes': 62, 'les-falaises-roses': 58, 'jardins-du-ciel': 64,
     'arches-de-lune': 60, 'aube-retrouvee': 55 });
 
@@ -36,6 +72,7 @@ export const PICKUP_CHAIN_WINDOW = 1.8;
 // .opencode/notes/agents/audio.md § R4): pickup -3 dB (was 8 dB above the other
 // frequent cues), grab +4 dB, glideOpen +5.4 dB, glideClose +6.8 dB (8-12 dB
 // under their roles), thermalNear +3 dB (a telegraph 24 dB under the score).
+/** @type {Record<string, SfxSpec>} */
 const EVENTS = {
     jump: { priority: 1, level: 0.45, gap: 0.09, queue: 0, max: 2 },
     landOrdinary: { priority: 1, level: 0.6, gap: 0.08, queue: 0, max: 2 },
@@ -85,6 +122,7 @@ export const SFX_EVENTS = Object.freeze(Object.keys(EVENTS));
 // generic shimmer.
 export const RARE_EVENT_KINDS = Object.freeze(['leviathan', 'cranes', 'mirage', 'caravan', 'constellation',
     'moonVeil', 'archChoir', 'shimmer']);
+/** @type {Readonly<Record<string, RareKind>>} */
 const RARE_ALIASES = Object.freeze({ leviathan: 'leviathan', leviathans: 'leviathan', sandwhales: 'leviathan',
     whales: 'leviathan', baleines: 'leviathan', baleinesdesable: 'leviathan', cranes: 'cranes', crane: 'cranes',
     migration: 'cranes', migrationdesgrues: 'cranes', grues: 'cranes', mirage: 'mirage', caravan: 'caravan',
@@ -92,6 +130,10 @@ const RARE_ALIASES = Object.freeze({ leviathan: 'leviathan', leviathans: 'leviat
     constellation: 'constellation', constellationduveilleur: 'constellation', moonveil: 'moonVeil',
     voiledelune: 'moonVeil', veil: 'moonVeil', archchoir: 'archChoir', choeurdesarches: 'archChoir',
     choir: 'archChoir' });
+/**
+ * @param {unknown} kind
+ * @returns {RareKind}
+ */
 export function rareEventKind(kind) {
     if (typeof kind !== 'string' || kind.length > 40) return 'shimmer';
     return RARE_ALIASES[kind.toLowerCase().replace(/[\s_-]/g, '')] ?? 'shimmer';
@@ -127,6 +169,7 @@ export const SPIN_STEPS = Object.freeze([7, 12, 16, 19, 24]);
 // Perfect-launch chime pairs, rotated so a pumping rhythm never repeats one figure.
 const PERFECT_CHIMES = Object.freeze([[24, 31], [28, 31], [24, 28]]);
 const FLOW_SHIMMER = Object.freeze([12, 19, 24, 28, 31]);
+/** @type {Readonly<SfxParams>} */
 const NO_PARAMS = Object.freeze({});
 
 // Board carve (Flow V4): a managed loop like the wing. Renewed at most every
@@ -139,7 +182,13 @@ const CARVE_FADE = 0.06;
 const CARVE_UPDATE = 0.1;
 const CARVE_SPEED_STEP = 1.5;
 export const CARVE_SPEED = Object.freeze({ min: 5, max: 52 });
-export function carveTargets(speed, pump, out = {}) {
+/**
+ * @param {unknown} speed
+ * @param {unknown} pump
+ * @param {CarveTargets} [out]
+ * @returns {CarveTargets}
+ */
+export function carveTargets(speed, pump, out = /** @type {CarveTargets} */ ({})) {
     const s = clamp((finite(speed, CARVE_SPEED.min) - CARVE_SPEED.min) / (CARVE_SPEED.max - CARVE_SPEED.min), 0, 1);
     const p = pump ? 1 : 0;
     out.speed = s;
@@ -152,14 +201,27 @@ export function carveTargets(speed, pump, out = {}) {
     return out;
 }
 
+/** @param {number} midi */
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ */
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const finite = (value, fallback) => (Number.isFinite(value) ? value : fallback);
+/**
+ * @param {unknown} value
+ * @param {number} fallback
+ * @returns {number}
+ */
+const finite = (value, fallback) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
 // glideLoop accepts { lift } or a bare number; missing lift is a neutral 0.5.
+/** @param {SfxInput} params */
 const liftOf = params => clamp(finite(typeof params === 'number' ? params : params?.lift, 0.5), 0, 1);
 
 // Ladder step for a chain position: rises through the scale, then gently
 // alternates between the two top notes instead of repeating a single pitch.
+/** @param {unknown} chainIndex */
 export function pickupStep(chainIndex) {
     const index = Math.max(0, Math.floor(finite(chainIndex, 0)));
     const top = PICKUP_LADDER.length - 1;
@@ -167,26 +229,40 @@ export function pickupStep(chainIndex) {
     return (index - top) % 2 === 0 ? top : top - 1;
 }
 
+/** @param {unknown} chainIndex */
 export function pickupSemitone(chainIndex) {
     return PICKUP_LADDER[pickupStep(chainIndex)];
 }
 
+/**
+ * @param {BaseAudioContext} context
+ * @param {AudioNode} destination
+ * @param {() => number} [random]
+ * @param {SfxOptions} [options]
+ */
 export function createSfx(context, destination, random = Math.random, options = {}) {
     const maxVoices = Math.max(1, Math.floor(finite(options.maxVoices, DEFAULT_MAX_VOICES)));
     let root = finite(options.root, BIOME_ROOTS['aube-des-dunes']);
     let disposed = false;
+    /** @type {GainNode | null} */
     let bus = null;
+    /** @type {AudioBuffer | null} */
     let noiseBuffer = null;
+    /** @type {Set<Voice>} */
     const voices = new Set();
+    /** @type {Map<string, number>} */
     const lastStart = new Map();
     const chain = { index: -1, time: -Infinity };
     const grind = { index: -1 };
     // Live glide loop (null fields when no loop is open).
+    /** @type {{ voice: Voice | null, band: BiquadFilterNode | null, body: GainNode | null, air: GainNode | null, lift: number, updated: number, phase: number, blockedUntil: number }} */
     const glide = { voice: null, band: null, body: null, air: null, lift: 0.5, updated: -Infinity, phase: 0,
         blockedUntil: -Infinity };
     // Live board carve loop (Flow V4), same lease model as the glide.
+    /** @type {{ voice: Voice | null, band: BiquadFilterNode | null, body: GainNode | null, grit: GainNode | null, depth: GainNode | null, lfo: OscillatorNode | null, low: AudioBufferSourceNode | null, high: BiquadFilterNode | null, speed: number, pump: number, updated: number, blockedUntil: number, targets: CarveTargets }} */
     const carve = { voice: null, band: null, body: null, grit: null, depth: null, lfo: null, low: null, high: null,
-        speed: 0, pump: 0, updated: -Infinity, blockedUntil: -Infinity, targets: {} };
+        speed: 0, pump: 0, updated: -Infinity, blockedUntil: -Infinity,
+        targets: { speed: 0, band: 0, body: 0, high: 0, grit: 0, grain: 0, rate: 0 } };
     let perfectTurn = 0;
     const counters = { played: 0, dropped: 0, stolen: 0 };
     try {
@@ -201,11 +277,14 @@ export function createSfx(context, destination, random = Math.random, options = 
         const value = Number(random());
         return Number.isFinite(value) ? clamp(value, 0, 1) : 0.5;
     };
+    /** @param {number} amount */
     const spread = amount => (rand() * 2 - 1) * amount;
+    /** @param {number} amount */
     const cents = amount => 2 ** (spread(amount) / 1200);
 
     // One shared buffer for every noisy sound. Filled with a fixed LCG so it
     // never consumes the injected variation random (keeps plays deterministic).
+    /** @returns {AudioBuffer} */
     function noise() {
         if (noiseBuffer) return noiseBuffer;
         const length = Math.max(1, Math.floor(finite(context.sampleRate, 44100) * 1.5));
@@ -225,6 +304,14 @@ export function createSfx(context, destination, random = Math.random, options = 
         try { noise(); } catch { noiseBuffer = null; }
     }
 
+    /**
+     * @param {AudioParam} param
+     * @param {number} at
+     * @param {number} attack
+     * @param {number} hold
+     * @param {number} decay
+     * @param {number} peak
+     */
     function envelope(param, at, attack, hold, decay, peak) {
         const top = Math.max(peak, SILENT * 2);
         param.setValueAtTime(SILENT, at);
@@ -233,6 +320,13 @@ export function createSfx(context, destination, random = Math.random, options = 
         param.exponentialRampToValueAtTime(SILENT, at + attack + hold + decay);
     }
 
+    /**
+     * @param {Voice} voice
+     * @param {AudioBufferSourceNode | OscillatorNode} source
+     * @param {number} at
+     * @param {number} stopAt
+     * @param {number} [offset] buffer sources only
+     */
     function track(voice, source, at, stopAt, offset) {
         voice.sources.push(source);
         voice.live++;
@@ -242,11 +336,11 @@ export function createSfx(context, destination, random = Math.random, options = 
             if (voice.live <= 0) release(voice);
         };
         if (offset === undefined) source.start(at);
-        else source.start(at, offset);
+        else /** @type {AudioBufferSourceNode} */ (source).start(at, offset);
         source.stop(stopAt);
     }
 
-    /** @param {*} voice @param {{ type?: string, freq: number, to?: number, glide?: number, at: number, attack?: number, hold?: number, decay: number, peak: number, into?: * }} options */
+    /** @param {Voice} voice @param {{ type?: OscillatorType, freq: number, to?: number, glide?: number, at: number, attack?: number, hold?: number, decay: number, peak: number, into?: AudioNode }} options */
     function tone(voice, { type = 'sine', freq, to, glide, at, attack = 0.01, hold = 0, decay, peak, into }) {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
@@ -260,7 +354,7 @@ export function createSfx(context, destination, random = Math.random, options = 
         track(voice, oscillator, at, at + attack + hold + decay + 0.03);
     }
 
-    /** @param {*} voice @param {{ at: number, attack?: number, hold?: number, decay: number, peak: number, type?: string, freq: number, to?: number, q?: number, rate?: number, into?: * }} options */
+    /** @param {Voice} voice @param {{ at: number, attack?: number, hold?: number, decay: number, peak: number, type?: BiquadFilterType, freq: number, to?: number, q?: number, rate?: number, into?: AudioNode }} options */
     function hiss(voice, { at, attack = 0.005, hold = 0, decay, peak, type = 'bandpass', freq, to, q = 0.8, rate = 1, into }) {
         const buffer = noise();
         const source = context.createBufferSource();
@@ -285,6 +379,13 @@ export function createSfx(context, destination, random = Math.random, options = 
     // Struck stone (lithophone-like): a sine body plus two fast-damped
     // inharmonic partials that stretch slightly on every strike. Soft, woody,
     // no metallic ring, so it is not the glass pickup chime.
+    /**
+     * @param {Voice} voice
+     * @param {number} at
+     * @param {number} freq
+     * @param {number} peak
+     * @param {number} decay
+     */
     function stone(voice, at, freq, peak, decay) {
         const stretch = 1 + spread(0.005);
         tone(voice, { freq, at, attack: 0.004, decay, peak });
@@ -293,23 +394,36 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // One cloth flap: a very short band of noise (a sail catching air).
+    /**
+     * @param {Voice} voice
+     * @param {number} at
+     * @param {number} freq
+     * @param {number} peak
+     * @param {number} [decay]
+     */
     function flap(voice, at, freq, peak, decay = 0.045) {
         hiss(voice, { at, attack: 0.002, decay, peak, freq: freq * (1 + spread(0.1)), to: freq * 0.7, q: 1.6 });
     }
 
     // Glide loop targets (lift 0..1) and lease renewal. `first` is the build
     // call, whose initial automation must not be cancelled.
+    /**
+     * @param {number} now
+     * @param {number} lift
+     * @param {boolean} first
+     */
     function applyGlide(now, lift, first) {
-        const voice = glide.voice;
+        const { voice, band, body: bodyNode, air: airNode } = glide;
+        if (!voice || !band || !bodyNode || !airNode) return;
         glide.phase += clamp(now - glide.updated, 0, 0.3) * 1.3;
         glide.updated = now;
         glide.lift = lift;
         // Slow wander of the air band so a long glide never sounds like a loop.
         const wander = 1 + Math.sin(glide.phase) * 0.12 + spread(0.03);
-        glide.band.frequency.setTargetAtTime((380 + lift * 1150) * wander, now, 0.2);
+        band.frequency.setTargetAtTime((380 + lift * 1150) * wander, now, 0.2);
         const end = now + GLIDE_LEASE;
-        const body = glide.body.gain;
-        const air = glide.air.gain;
+        const body = bodyNode.gain;
+        const air = airNode.gain;
         if (!first) {
             body.cancelScheduledValues(now);
             air.cancelScheduledValues(now);
@@ -333,6 +447,11 @@ export function createSfx(context, destination, random = Math.random, options = 
 
     // Fast path for the repeated glideLoop call: 1 = renewed, 0 = ignored,
     // -1 = no live loop, so the caller starts one through the normal voice path.
+    /**
+     * @param {SfxInput} params
+     * @param {number} now
+     * @returns {-1 | 0 | 1}
+     */
     function renewGlide(params, now) {
         const voice = glide.voice;
         if (voice && (voice.done || voice.stolen)) clearGlide();
@@ -343,11 +462,12 @@ export function createSfx(context, destination, random = Math.random, options = 
         return 1;
     }
 
+    /** @param {number} now */
     function closeGlide(now) {
         glide.blockedUntil = now + GLIDE_CLOSE_GUARD;
         const voice = glide.voice;
         if (!voice) return;
-        if (!voice.done && !voice.stolen) {
+        if (!voice.done && !voice.stolen && glide.body && glide.air) {
             const stopAt = now + 0.45;
             try {
                 for (const param of [glide.body.gain, glide.air.gain]) {
@@ -362,25 +482,37 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // --- Flow V4 board carve (managed loop) ---------------------------------
-    const pumpOf = params => (params && typeof params === 'object' && (params.pump === true || params.pump > 0.5)) ? 1 : 0;
+    /**
+     * @param {SfxInput} params
+     * @returns {0 | 1}
+     */
+    const pumpOf = params => (params && typeof params === 'object' && (params.pump === true || (typeof params.pump === 'number' && params.pump > 0.5))) ? 1 : 0;
+    /** @param {SfxInput} params */
     const speedOf = params => finite(params && typeof params === 'object' ? params.speed : params, CARVE_SPEED.min);
 
     // Retarget the live carve and extend its lease. `first`: the build call.
+    /**
+     * @param {number} now
+     * @param {number} speed
+     * @param {number} pump
+     * @param {boolean} first
+     */
     function applyCarve(now, speed, pump, first) {
-        const voice = carve.voice;
+        const { voice, band, body: bodyNode, grit: gritNode, depth: depthNode, lfo, low, high } = carve;
+        if (!voice || !band || !bodyNode || !gritNode || !depthNode || !lfo || !low || !high) return;
         const t = carveTargets(speed, pump, carve.targets);
         carve.updated = now;
         carve.speed = speed;
         carve.pump = pump;
         const glideTau = first ? 0.05 : 0.12;
-        carve.band.frequency.setTargetAtTime(t.band * (1 + spread(0.04)), now, glideTau);
-        carve.high.frequency.setTargetAtTime(t.high, now, glideTau);
-        carve.lfo.frequency.setTargetAtTime(t.grain, now, glideTau);
-        if (carve.low.playbackRate) carve.low.playbackRate.setTargetAtTime(t.rate, now, 0.2);
+        band.frequency.setTargetAtTime(t.band * (1 + spread(0.04)), now, glideTau);
+        high.frequency.setTargetAtTime(t.high, now, glideTau);
+        lfo.frequency.setTargetAtTime(t.grain, now, glideTau);
+        if (low.playbackRate) low.playbackRate.setTargetAtTime(t.rate, now, 0.2);
         const end = now + CARVE_LEASE;
-        const body = carve.body.gain;
-        const grit = carve.grit.gain;
-        const depth = carve.depth.gain;
+        const body = bodyNode.gain;
+        const grit = gritNode.gain;
+        const depth = depthNode.gain;
         if (!first) {
             body.cancelScheduledValues(now);
             grit.cancelScheduledValues(now);
@@ -403,6 +535,11 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // 1 = renewed, 0 = ignored, -1 = no live carve (build through the voice path).
+    /**
+     * @param {SfxInput} params
+     * @param {number} now
+     * @returns {-1 | 0 | 1}
+     */
     function renewCarve(params, now) {
         const voice = carve.voice;
         // A voice past its own stop time is finishing: never re-stop a stopped source.
@@ -416,10 +553,14 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // Quiet fade of the carve (take-off, rail, wipeout, pause). Cheap no-op without one.
+    /**
+     * @param {number} now
+     * @param {number} [tau]
+     */
     function hushCarve(now, tau = 0.03) {
         const voice = carve.voice;
         if (!voice) return;
-        if (!voice.done && !voice.stolen && now < voice.end) {
+        if (!voice.done && !voice.stolen && now < voice.end && carve.body && carve.grit && carve.depth) {
             try {
                 for (const param of [carve.body.gain, carve.grit.gain, carve.depth.gain]) {
                     param.cancelScheduledValues(now);
@@ -434,6 +575,11 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // Shared rock layers: board-on-stone thud, crack and scattering debris.
+    /**
+     * @param {Voice} voice
+     * @param {number} at
+     * @param {string | undefined} kind
+     */
     function rockLayers(voice, at, kind) {
         const heavy = kind === 'pillar' ? 1 : 0;
         const body = (78 - heavy * 16) * (1 + spread(0.06));
@@ -451,7 +597,13 @@ export function createSfx(context, destination, random = Math.random, options = 
     }
 
     // A near miss whooshing past, panned across (doppler-like rise then fall).
+    /**
+     * @param {Voice} voice
+     * @param {number} at
+     * @param {number} [peak]
+     */
     function whooshBy(voice, at, peak = 0.1) {
+        /** @type {AudioNode} */
         let into = voice.out;
         if (typeof context.createStereoPanner === 'function') {
             const sweep = context.createStereoPanner();
@@ -468,6 +620,7 @@ export function createSfx(context, destination, random = Math.random, options = 
 
     // Timbres: soft sines/triangles for pitched cues, filtered sand hiss for
     // contact. Airy, restrained, short tails; everything is in the score's key.
+    /** @type {Record<string, BuildFn>} */
     const BUILD = {
         jump(voice, at, params) {
             const charge = clamp(finite(params.charge, 0), 0, 1);
@@ -670,7 +823,7 @@ export function createSfx(context, destination, random = Math.random, options = 
                 gain.value = SILENT;
                 gain.setValueAtTime(SILENT, at);
             }
-            for (const [source, rate] of [[low, 0.86], [hush, 1.17]]) {
+            for (const [source, rate] of /** @type {[AudioBufferSourceNode, number][]} */ ([[low, 0.86], [hush, 1.17]])) {
                 source.buffer = buffer;
                 source.loop = true;
                 if (source.playbackRate) source.playbackRate.value = rate * (1 + spread(0.04));
@@ -749,7 +902,7 @@ export function createSfx(context, destination, random = Math.random, options = 
             }
             depth.gain.value = 0;
             depth.gain.setValueAtTime(0, at);
-            for (const [source, rate] of [[low, t.rate], [grain, 1.21]]) {
+            for (const [source, rate] of /** @type {[AudioBufferSourceNode, number][]} */ ([[low, t.rate], [grain, 1.21]])) {
                 source.buffer = buffer;
                 source.loop = true;
                 if (source.playbackRate) source.playbackRate.value = rate * (1 + spread(0.04));
@@ -776,7 +929,7 @@ export function createSfx(context, destination, random = Math.random, options = 
             carve.lfo = lfo;
             carve.low = low;
             carve.high = high;
-            applyCarve(at, params.speed, params.pump, true);
+            applyCarve(at, speedOf(params), pumpOf(params), true);
         },
         // Perfect release at the crest: a singing (high-Q) air band sweeping up
         // from the fifth to the upper fifth, then a small two-note chime. The
@@ -921,6 +1074,7 @@ export function createSfx(context, destination, random = Math.random, options = 
     };
 
     let rareTurn = 0;
+    /** @type {Record<RareKind, RareFn>} */
     const RARE = {
         // Sand leviathans: a slow sub swell on the low tonic, the fifth below,
         // a blowhole exhale, then sand pouring off their backs. (R4: the sub
@@ -1005,22 +1159,32 @@ export function createSfx(context, destination, random = Math.random, options = 
         }
     };
 
+    /**
+     * @param {string} name
+     * @param {SfxSpec} spec
+     * @param {number} at
+     * @returns {Voice}
+     */
     function createVoice(name, spec, at) {
+        const destinationBus = bus;
+        if (!destinationBus) throw new Error('Sfx bus unavailable');
         const out = context.createGain();
         out.gain.value = spec.level * (1 + spread(0.08));
+        /** @type {Voice} */
         const voice = { name, priority: spec.priority, start: at, end: at, out, nodes: [out], sources: [], live: 0, done: false, stolen: false };
         if (typeof context.createStereoPanner === 'function') {
             const panner = context.createStereoPanner();
             panner.pan.value = spread(0.18);
             out.connect(panner);
-            panner.connect(bus);
+            panner.connect(destinationBus);
             voice.nodes.push(panner);
         } else {
-            out.connect(bus);
+            out.connect(destinationBus);
         }
         return voice;
     }
 
+    /** @param {Voice} voice */
     function release(voice) {
         if (voice.done) return;
         voice.done = true;
@@ -1034,6 +1198,10 @@ export function createSfx(context, destination, random = Math.random, options = 
         voice.sources.length = 0;
     }
 
+    /**
+     * @param {Voice} voice
+     * @param {number} now
+     */
     function steal(voice, now) {
         voice.stolen = true;
         counters.stolen++;
@@ -1048,13 +1216,20 @@ export function createSfx(context, destination, random = Math.random, options = 
         voice.end = Math.min(voice.end, stopAt);
     }
 
+    /** @param {number} now */
     const audible = now => [...voices].filter(voice => !voice.stolen && voice.end > now);
 
     // Fallback for voices whose onended never arrived (context suspended mid-tail).
+    /** @param {number} now */
     function prune(now) {
         for (const voice of voices) if (voice.end + 0.5 < now) release(voice);
     }
 
+    /**
+     * @param {string} name
+     * @param {SfxSpec} spec
+     * @param {number} now
+     */
     function admit(name, spec, now) {
         const live = audible(now);
         const same = live.filter(voice => voice.name === name).sort((a, b) => a.start - b.start);
@@ -1070,9 +1245,14 @@ export function createSfx(context, destination, random = Math.random, options = 
         return true;
     }
 
+    /**
+     * @param {SfxParams} params
+     * @param {number} now
+     */
     function nextChain(params, now) {
-        const explicit = Number.isFinite(params.chainIndex);
-        chain.index = explicit ? Math.max(0, Math.floor(params.chainIndex))
+        const chainIndex = finite(params.chainIndex, NaN);
+        const explicit = Number.isFinite(chainIndex);
+        chain.index = explicit ? Math.max(0, Math.floor(chainIndex))
             : (now - chain.time > PICKUP_CHAIN_WINDOW ? 0 : chain.index + 1);
         chain.time = now;
         return pickupStep(chain.index);
@@ -1080,11 +1260,19 @@ export function createSfx(context, destination, random = Math.random, options = 
 
     // Joint number (explicit `index` or the next after grindStart) and ladder
     // step (explicit `noteIndex`, else the joint number).
+    /** @param {SfxParams} params */
     function nextJoint(params) {
-        grind.index = Number.isFinite(params.index) ? Math.max(0, Math.floor(params.index)) : grind.index + 1;
-        return pickupStep(Number.isFinite(params.noteIndex) ? params.noteIndex : grind.index);
+        const index = finite(params.index, NaN);
+        grind.index = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : grind.index + 1;
+        const noteIndex = finite(params.noteIndex, NaN);
+        return pickupStep(Number.isFinite(noteIndex) ? noteIndex : grind.index);
     }
 
+    /**
+     * @param {string} name
+     * @param {SfxInput} [params]
+     * @returns {boolean}
+     */
     function play(name, params) {
         if (disposed || !Object.hasOwn(EVENTS, name)) return false;
         const spec = EVENTS[name];
@@ -1128,6 +1316,7 @@ export function createSfx(context, destination, random = Math.random, options = 
                 return false;
             }
             lastStart.set(name, at);
+            /** @type {BuildParams} */
             const values = { ...input, step, index: grind.index, lift: liftOf(params) };
             if (name === 'carve') {
                 values.speed = speedOf(params);
@@ -1155,10 +1344,12 @@ export function createSfx(context, destination, random = Math.random, options = 
         }
     }
 
+    /** @param {string} id */
     function setBiome(id) {
         if (Object.hasOwn(BIOME_ROOTS, id)) root = BIOME_ROOTS[id];
     }
 
+    /** @param {number} midi */
     function setKey(midi) {
         if (Number.isFinite(midi)) root = clamp(Math.round(midi), 40, 84);
     }
@@ -1166,6 +1357,7 @@ export function createSfx(context, destination, random = Math.random, options = 
     // Quiet fade of the managed loops without their cues (pause, end of run,
     // menus): no name = every loop; 'carve' or 'glideLoop' = that one only
     // (take-off / rail / wipeout hush the carve). Cheap no-op when none is open.
+    /** @param {string} [name] */
     function hush(name) {
         if (disposed) return;
         if (name !== 'glideLoop' && carve.voice) {
@@ -1177,7 +1369,7 @@ export function createSfx(context, destination, random = Math.random, options = 
         const voice = glide.voice;
         let now = 0;
         try { now = finite(context.currentTime, 0); } catch { /* Closed context. */ }
-        if (!voice.done && !voice.stolen) {
+        if (!voice.done && !voice.stolen && glide.body && glide.air) {
             try {
                 for (const param of [glide.body.gain, glide.air.gain]) {
                     param.cancelScheduledValues(now);

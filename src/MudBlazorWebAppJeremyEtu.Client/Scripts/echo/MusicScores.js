@@ -10,8 +10,51 @@
 //   0 pad + bass + motif   1 plucks / arpeggios   2 drums   3 lead + counter-melody
 // Cadence scores add a one-off count-in bar (the level's 4-beat lead-in) before the loop.
 
+/**
+ * @typedef {'motif' | 'lead' | 'counter'} LinePart
+ * @typedef {{ name: string, chords: string, bass?: string | string[], pluck?: string | string[], drums?: string | null, fill?: boolean,
+ *   motif?: (string | null)[], lead?: (string | null)[], counter?: (string | null)[] }} ScoreSection
+ * @typedef {{ bass: Record<string, string>, pluck: Record<string, string>, drums: Record<string, Record<string, string>> }} ScorePatterns
+ * @typedef {object} ScoreData
+ * @property {string} id
+ * @property {string} title
+ * @property {number} bpm
+ * @property {number} grid
+ * @property {number} introBars
+ * @property {number} tonic
+ * @property {boolean} minor
+ * @property {string} ambient
+ * @property {number} [ambientLevel]
+ * @property {number} defaultIntensity
+ * @property {number[]} scale
+ * @property {number[]} [extra]
+ * @property {number} arpBase
+ * @property {number} [swing]
+ * @property {Record<string, number>} [layers]
+ * @property {Record<string, number>} [mix]
+ * @property {Record<string, string>} instruments
+ * @property {{ chord: string, accent: number }} [count]
+ * @property {ScorePatterns} patterns
+ * @property {ScoreSection[]} sections
+ * @typedef {{ step: number, midi: number, dur: number }} LineNote
+ * @typedef {{ step: number, token: string, dur: number }} PatternNote
+ * @typedef {{ symbol: string, root: number, bass: number, intervals: number[], tones: number[] }} Chord
+ * @typedef {{ name: string, startBar: number, bars: number, source: ScoreSection,
+ *   lines: Partial<Record<LinePart, (LineNote[] | null)[]>>, drums: Record<string, PatternNote[]> | null }} CompiledSection
+ * @typedef {Omit<ScoreData, 'sections'> & { sections: CompiledSection[], chords: Chord[], sectionOfBar: number[], voicings: number[][],
+ *   parsed: { bass: Record<string, PatternNote[]>, pluck: Record<string, PatternNote[]> }, bars: number, layerOf: Record<string, number>,
+ *   stepsPerBeat: number, stepSeconds: number, introSteps: number, loopSteps: number }} MusicScore
+ * @typedef {{ midi?: number, dur?: number, vel?: number, token?: string, accent?: boolean, notes?: number[], count?: boolean, resumed?: boolean }} ScoreEventFields
+ * @typedef {ScoreEventFields & { part: string, layer: number, vel: number, delay: number }} ScoreEvent
+ */
+
+/** @type {Record<string, number>} */
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
+/**
+ * @param {string} name
+ * @returns {number | null}
+ */
 export function noteNumber(name) {
     const match = /^([A-G])([#b]?)(-?\d)$/.exec(name);
     if (!match) return null;
@@ -19,11 +62,16 @@ export function noteNumber(name) {
 }
 
 // Four tones per chord: root, third, fifth, colour (7th, 6th, 9th or 4th).
+/** @type {Record<string, number[]>} */
 const QUALITY = {
     '': [0, 4, 7, 14], m: [0, 3, 7, 14], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10],
     sus4: [0, 5, 7, 10], sus2: [0, 2, 7, 12], add9: [0, 4, 7, 14], 6: [0, 4, 7, 9], m9: [0, 3, 7, 14]
 };
 
+/**
+ * @param {string} symbol
+ * @returns {Chord}
+ */
 export function parseChord(symbol) {
     const match = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(symbol);
     if (!match || !(match[3] in QUALITY)) throw new Error(`Unknown chord ${symbol}`);
@@ -33,12 +81,20 @@ export function parseChord(symbol) {
     return { symbol, root, bass, intervals, tones: intervals.map(interval => (root + interval) % 12) };
 }
 
+/** @type {(pc: number) => number} */
 export const bassMidi = pc => (pc < 9 ? 36 + pc : 24 + pc);
+/** @type {(pc: number, target: number) => number} */
 const nearest = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
 
+/**
+ * @param {Chord} chord
+ * @param {number[] | null} previous
+ * @returns {number[]}
+ */
 function voicePad(chord, previous) {
     const targets = [57, 62, 67, 72];
     const base = chord.tones.map((pc, index) => nearest(pc, targets[index]));
+    /** @type {number[] | null} */
     let best = null;
     let bestCost = Infinity;
     for (let mask = 0; mask < 81; mask++) {
@@ -60,7 +116,13 @@ function voicePad(chord, previous) {
 // else starts a note (bass: r 5 8 3 · arpeggio: digit = chord-tone index, 4+ is the octave
 // above · drums: x normal, X accent, o ghost). A line is written in note names with a
 // duration in steps: "C5:2 D5:4 r:10".
+/**
+ * @param {string} text
+ * @param {number} grid
+ * @returns {LineNote[]}
+ */
 function parseLine(text, grid) {
+    /** @type {LineNote[]} */
     const notes = [];
     let step = 0;
     for (const token of text.trim().split(/\s+/)) {
@@ -78,8 +140,14 @@ function parseLine(text, grid) {
     return notes;
 }
 
+/**
+ * @param {string} text
+ * @param {number} grid
+ * @returns {PatternNote[]}
+ */
 function parsePattern(text, grid) {
     if (text.length !== grid) throw new Error(`Pattern "${text}" has ${text.length} steps, expected ${grid}`);
+    /** @type {PatternNote[]} */
     const notes = [];
     for (let step = 0; step < grid; step++) {
         const token = text[step];
@@ -95,10 +163,14 @@ function parsePattern(text, grid) {
 // ---------------------------------------------------------------------------------
 // The compositions
 // ---------------------------------------------------------------------------------
+/** @type {Record<string, number>} */
+/** @type {LinePart[]} */
+const LINE_PARTS = ['motif', 'lead', 'counter'];
 const LAYER_DEFAULT = { pad: 0, bass: 0, motif: 0, pluck: 1, lead: 3, counter: 3, kick: 2, snare: 2, hat: 2, shaker: 2, wood: 2, tom: 2 };
 
 // Jardins: F major, warm and open, a dawn that slowly lifts. 96 BPM. 32 bars:
 // intro 4 · A 8 · B 8 · bridge 4 · A' 8. Plucked strings and breath.
+/** @type {ScoreData} */
 const JARDINS = {
     id: 'jardins', title: 'Les jardins suspendus', bpm: 96, grid: 16, introBars: 0, tonic: 53, minor: false, ambient: 'wind', defaultIntensity: 0.3,
     scale: [5, 7, 9, 10, 0, 2, 4], arpBase: 57,
@@ -133,6 +205,7 @@ const JARDINS = {
 
 // Marées: D dorian, a rolling 12/8 groove at 112 BPM (12 triplet steps per bar).
 // 32 bars: intro 4 · A 8 · B 8 · bridge 4 · A' 8. Mallets and soft brass-like breath.
+/** @type {ScoreData} */
 const MAREES = {
     id: 'marees', title: 'La fabrique des marées', bpm: 112, grid: 12, introBars: 0, tonic: 50, minor: true, ambient: 'water', defaultIntensity: 0.3,
     scale: [2, 4, 5, 7, 9, 11, 0], arpBase: 57,
@@ -167,6 +240,7 @@ const MAREES = {
 
 // Orage: A minor, glassy arpeggios and a driving pulse at 128 BPM.
 // 32 bars: intro 4 · A 8 · B 8 · bridge 4 · A' 8. The E chord keeps the leading tone.
+/** @type {ScoreData} */
 const ORAGE = {
     id: 'orage', title: 'La constellation d’orage', bpm: 128, grid: 16, introBars: 0, tonic: 57, minor: true, ambient: 'night', defaultIntensity: 0.3,
     scale: [9, 11, 0, 2, 4, 5, 7], extra: [8], arpBase: 60,
@@ -201,6 +275,7 @@ const ORAGE = {
 
 // La galerie: G major, almost nothing. A music box over a soft pad, no pulse to follow.
 // 16 bars: intro 4 · A 4 · B 4 · A' 4. It loops, and the intensity only adds breath.
+/** @type {ScoreData} */
 const GALERIE = {
     id: 'galerie', title: 'La galerie des voix', bpm: 96, grid: 16, introBars: 0, tonic: 55, minor: false, ambient: 'hall', defaultIntensity: 0.25,
     scale: [7, 9, 11, 0, 2, 4, 6], arpBase: 59,
@@ -233,6 +308,7 @@ const aubeDrums = {
     pulse: { kick: 'X...x...X...x...', wood: '..x...x...x...x.' },
     groove: { kick: 'X...x...X...x...', wood: '..x...x...x...x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', shaker: '.o.o.o.o.o.o.o.o' }
 };
+/** @type {ScoreData} */
 const CADENCE_AUBE = {
     id: 'cadence-aube', title: 'Cadence d’aube', bpm: 96, grid: 16, introBars: 1, tonic: 53, minor: false, ambient: 'wind', ambientLevel: 0.6, defaultIntensity: 0.55,
     scale: [5, 7, 9, 10, 0, 2, 4], arpBase: 57, layers: CADENCE_LAYERS,
@@ -258,6 +334,7 @@ const CADENCE_AUBE = {
     ]
 };
 
+/** @type {ScoreData} */
 const CADENCE_CUIVRE = {
     id: 'cadence-cuivre', title: 'Cadence de cuivre', bpm: 112, grid: 16, introBars: 1, tonic: 50, minor: true, ambient: 'water', ambientLevel: 0.6, defaultIntensity: 0.55, swing: 0.14,
     scale: [2, 4, 5, 7, 9, 11, 0], arpBase: 57, layers: CADENCE_LAYERS,
@@ -286,6 +363,7 @@ const CADENCE_CUIVRE = {
     ]
 };
 
+/** @type {ScoreData} */
 const CADENCE_VERRE = {
     id: 'cadence-verre', title: 'Cadence de verre', bpm: 128, grid: 16, introBars: 1, tonic: 57, minor: true, ambient: 'night', ambientLevel: 0.6, defaultIntensity: 0.55,
     scale: [9, 11, 0, 2, 4, 5, 7], extra: [8], arpBase: 60, layers: CADENCE_LAYERS,
@@ -314,28 +392,45 @@ const CADENCE_VERRE = {
     ]
 };
 
+/** @type {readonly ScoreData[]} */
 export const SCORE_DATA = Object.freeze([JARDINS, MAREES, ORAGE, GALERIE, CADENCE_AUBE, CADENCE_CUIVRE, CADENCE_VERRE]);
 export const SCORE_IDS = Object.freeze(SCORE_DATA.map(score => score.id));
 
 // ---------------------------------------------------------------------------------
 // Compilation
 // ---------------------------------------------------------------------------------
+/** @type {Map<string, MusicScore>} */
 const compiled = new Map();
+/**
+ * @template T
+ * @param {T | T[] | null | undefined} spec
+ * @param {number} index
+ * @returns {T | null}
+ */
 const pick = (spec, index) => (spec === null || spec === undefined ? null : Array.isArray(spec) ? spec[index % spec.length] : spec);
 
+/**
+ * @param {ScoreData} data
+ * @returns {MusicScore}
+ */
 function compile(data) {
     const { grid } = data;
+    /** @type {CompiledSection[]} */
     const sections = [];
+    /** @type {Chord[]} */
     const chords = [];
+    /** @type {number[]} */
     const sectionOfBar = [];
     let bar = 0;
     for (const section of data.sections) {
         const names = section.chords.trim().split(/\s+/);
+        /** @type {CompiledSection['lines']} */
         const lines = {};
-        for (const part of ['motif', 'lead', 'counter']) {
-            if (!section[part]) continue;
-            if (section[part].length !== names.length) throw new Error(`${data.id}/${section.name}: ${part} has ${section[part].length} bars, expected ${names.length}`);
-            lines[part] = section[part].map(text => (text ? parseLine(text, grid) : null));
+        for (const part of LINE_PARTS) {
+            const source = section[part];
+            if (!source) continue;
+            if (source.length !== names.length) throw new Error(`${data.id}/${section.name}: ${part} has ${source.length} bars, expected ${names.length}`);
+            lines[part] = source.map(text => (text ? parseLine(text, grid) : null));
         }
         const drums = section.drums ? Object.fromEntries(Object.entries(data.patterns.drums[section.drums]).map(([voice, text]) => [voice, parsePattern(text, grid)])) : null;
         sections.push({ name: section.name, startBar: bar, bars: names.length, source: section, lines, drums });
@@ -343,11 +438,14 @@ function compile(data) {
         bar += names.length;
     }
     // Voice-led pad voicings, settled over two passes so the loop point is smooth too.
+    /** @type {number[][]} */
     const voicings = [];
+    /** @type {number[] | null} */
     let previous = null;
     for (let pass = 0; pass < 2; pass++) for (let index = 0; index < chords.length; index++) { voicings[index] = voicePad(chords[index], previous); previous = voicings[index]; }
+    /** @type {MusicScore['parsed']} */
     const patterns = { bass: {}, pluck: {} };
-    for (const kind of ['bass', 'pluck']) for (const [name, text] of Object.entries(data.patterns[kind])) patterns[kind][name] = parsePattern(text, grid);
+    for (const kind of /** @type {('bass' | 'pluck')[]} */ (['bass', 'pluck'])) for (const [name, text] of Object.entries(data.patterns[kind])) patterns[kind][name] = parsePattern(text, grid);
     return {
         ...data, sections, chords, sectionOfBar, voicings, parsed: patterns, bars: chords.length,
         layerOf: { ...LAYER_DEFAULT, ...(data.layers ?? {}) },
@@ -355,26 +453,42 @@ function compile(data) {
     };
 }
 
+/**
+ * @param {string} id
+ * @returns {MusicScore | null}
+ */
 export function getMusicScore(id) {
-    if (!compiled.has(id)) {
-        const data = SCORE_DATA.find(score => score.id === id);
+    let score = compiled.get(id);
+    if (!score) {
+        const data = SCORE_DATA.find(entry => entry.id === id);
         if (!data) return null;
-        compiled.set(id, compile(data));
+        score = compile(data);
+        compiled.set(id, score);
     }
-    return compiled.get(id);
+    return score;
 }
 
 // Which composition plays for a track. Cadences have their own, histoire and infini use
 // their theme, and the gallery mood always plays the quiet music box.
+/**
+ * @param {{ id?: string, theme?: string } | null | undefined} track
+ * @param {string} [mood]
+ * @returns {string}
+ */
 export function resolveScoreId(track, mood = 'level') {
     if (mood === 'gallery') return 'galerie';
-    if (track && SCORE_IDS.includes(track.id) && track.id !== 'galerie') return track.id;
-    if (track && SCORE_IDS.includes(track.theme) && track.theme !== 'galerie') return track.theme;
+    if (track?.id !== undefined && SCORE_IDS.includes(track.id) && track.id !== 'galerie') return track.id;
+    if (track?.theme !== undefined && SCORE_IDS.includes(track.theme) && track.theme !== 'galerie') return track.theme;
     return 'jardins';
 }
 
+/**
+ * @param {number} intensity
+ * @returns {number[]}
+ */
 export function layerWeights(intensity) {
     const value = Number.isFinite(intensity) ? Math.min(1, Math.max(0, intensity)) : 0;
+    /** @type {(from: number, to: number) => number} */
     const smooth = (from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
     return [1, smooth(0.12, 0.36), smooth(0.38, 0.62), smooth(0.64, 0.88)];
 }
@@ -382,22 +496,43 @@ export function layerWeights(intensity) {
 // ---------------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------------
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} c
+ * @returns {number}
+ */
 export function hash(a, b, c) {
     let h = (Math.imul(a + 1, 374761393) + Math.imul(b + 7, 668265263) + Math.imul(c + 13, 2147483647)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** @type {Record<string, number>} */
 const BASE_VELOCITY = { pad: 0.55, bass: 0.85, motif: 0.62, pluck: 0.5, lead: 0.66, counter: 0.44, kick: 0.9, snare: 0.55, hat: 0.34, shaker: 0.3, wood: 0.5, tom: 0.75 };
+/** @type {string[]} */
 const PART_ORDER = ['pad', 'bass', 'motif', 'pluck', 'lead', 'counter', 'kick', 'snare', 'hat', 'shaker', 'wood', 'tom'];
 // Timing offsets only ever delay (never before the grid) and stay tiny: the level plays on the beat.
+/** @type {Record<string, number>} */
 const TIMING = { pad: 0.004, bass: 0.002, motif: 0.008, pluck: 0.006, lead: 0.007, counter: 0.007, kick: 0.0015, snare: 0.003, hat: 0.004, shaker: 0.004, wood: 0.0015, tom: 0.002 };
 
+/**
+ * @param {MusicScore} score
+ * @param {Chord} chord
+ * @param {number} digit
+ * @param {number} [octaveShift]
+ * @returns {number}
+ */
 function arpNote(score, chord, digit, octaveShift = 0) {
     const root = nearest(chord.root, score.arpBase);
     return root + chord.intervals[digit % 4] + 12 * Math.floor(digit / 4) + octaveShift;
 }
 
+/**
+ * @param {Chord} chord
+ * @param {string} token
+ * @returns {number}
+ */
 function bassNote(chord, token) {
     const root = bassMidi(chord.bass);
     if (token === 'r') return root;
@@ -408,17 +543,27 @@ function bassNote(chord, token) {
     return root;
 }
 
+/** @type {Map<string, ScoreEvent[][]>} */
 const barCache = new Map();
 
 // Pure: all events that start in one bar of the loop, grouped by step. Deterministic.
+/**
+ * @param {MusicScore} score
+ * @param {number} loopBar
+ * @param {number} [pass]
+ * @returns {ScoreEvent[][]}
+ */
 export function barEvents(score, loopBar, pass = 0) {
     const key = `${score.id}|${loopBar}|${pass}`;
-    if (barCache.has(key)) return barCache.get(key);
+    const cached = barCache.get(key);
+    if (cached) return cached;
     const grid = score.grid;
     const chord = score.chords[loopBar];
     const section = score.sections[score.sectionOfBar[loopBar]];
     const barInSection = loopBar - section.startBar;
+    /** @type {ScoreEvent[][]} */
     const byStep = Array.from({ length: grid }, () => []);
+    /** @type {(part: string, step: number, fields: ScoreEventFields) => void} */
     const add = (part, step, fields) => {
         const jitter = hash(loopBar, step * 16 + PART_ORDER.indexOf(part), pass) ;
         const feel = step % score.stepsPerBeat === 0 ? 1 : 0.84;
@@ -440,7 +585,7 @@ export function barEvents(score, loopBar, pass = 0) {
     }
 
     // Melodic lines, with deterministic variation per pass (octaves, thinning, echoes).
-    for (const part of ['motif', 'lead', 'counter']) {
+    for (const part of LINE_PARTS) {
         const line = section.lines[part]?.[barInSection];
         if (!line) continue;
         const lift = part === 'lead' && pass % 4 === 2 && barInSection % 4 === 3 ? 12 : 0;
@@ -472,13 +617,21 @@ export function barEvents(score, loopBar, pass = 0) {
         }
     }
     barCache.set(key, byStep);
-    if (barCache.size > 400) barCache.delete(barCache.keys().next().value);
+    if (barCache.size > 400) {
+        const oldest = barCache.keys().next().value;
+        if (oldest !== undefined) barCache.delete(oldest);
+    }
     return byStep;
 }
 
 // The one-off count-in bar of a cadence: four clear wood-block beats, a quiet pad swell
 // and a rising noise sweep that lands on the downbeat of the level.
+/**
+ * @param {MusicScore} score
+ * @returns {ScoreEvent[][]}
+ */
 function countEvents(score) {
+    /** @type {ScoreEvent[][]} */
     const byStep = Array.from({ length: score.grid }, () => []);
     const per = score.stepsPerBeat;
     for (let beat = 0; beat < 4; beat++) {
@@ -490,6 +643,10 @@ function countEvents(score) {
     return byStep;
 }
 
+/**
+ * @param {MusicScore} score
+ * @param {number} step
+ */
 export function position(score, step) {
     if (step < score.introSteps) return { counting: true, pass: -1, loopBar: 0, barStep: step % score.grid, bar: Math.floor(step / score.grid) };
     const local = step - score.introSteps;
@@ -498,6 +655,10 @@ export function position(score, step) {
 }
 
 // Where a pad chord that started on an earlier bar still has to sound (after a seek or a start).
+/**
+ * @param {MusicScore} score
+ * @param {number} loopBar
+ */
 export function padHold(score, loopBar) {
     let start = loopBar;
     while (start > 0 && score.chords[start - 1].symbol === score.chords[loopBar].symbol) start--;
@@ -506,6 +667,12 @@ export function padHold(score, loopBar) {
     return { startBar: start, endBar: end };
 }
 
+/**
+ * @param {MusicScore} score
+ * @param {number} step
+ * @param {{ resume?: boolean }} [options]
+ * @returns {ScoreEvent[]}
+ */
 export function stepEvents(score, step, { resume = false } = {}) {
     const at = position(score, Math.max(0, Math.trunc(step)));
     if (at.counting) return countEvents(score)[at.barStep];
@@ -520,6 +687,10 @@ export function stepEvents(score, step, { resume = false } = {}) {
 }
 
 // The harmony at a transport step: what the effects and stingers use to stay in key.
+/**
+ * @param {MusicScore} score
+ * @param {number} step
+ */
 export function harmonyAt(score, step) {
     const at = position(score, Math.max(0, Math.trunc(step)));
     const chord = score.chords[at.loopBar];
@@ -531,11 +702,16 @@ export function harmonyAt(score, step) {
 }
 
 // Objective writing checks, used by the tests (and by anyone adding a score).
+/**
+ * @param {MusicScore} score
+ * @returns {string[]}
+ */
 export function validateMusicScore(score) {
+    /** @type {string[]} */
     const issues = [];
     const scale = new Set([...score.scale, ...(score.extra ?? [])]);
     score.sections.forEach(section => {
-        for (const part of ['motif', 'lead', 'counter']) {
+        for (const part of LINE_PARTS) {
             section.lines[part]?.forEach((line, index) => {
                 if (!line) return;
                 const chord = score.chords[section.startBar + index];
@@ -552,4 +728,5 @@ export function validateMusicScore(score) {
     return issues;
 }
 
+/** @type {(score: MusicScore) => { intro: number, loop: number, bar: number }} */
 export const stepsOf = score => ({ intro: score.introSteps, loop: score.loopSteps, bar: score.grid });

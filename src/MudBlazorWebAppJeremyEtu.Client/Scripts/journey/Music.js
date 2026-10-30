@@ -2,8 +2,30 @@
 // An adaptive score played by a small Web Audio ensemble. All voices are
 // scheduled on the audio clock (not the render clock) to keep the rhythm tight.
 import { loadInstrumentSamples, nearestSample } from './InstrumentSamples.js';
+
+/**
+ * @typedef {{ lead: string, counter: string, tempo: number, chords: number[][], melody: (number | null)[],
+ *   answer: (number | null)[], bass: number[], offbeat: number[] }} Theme
+ * @typedef {(id: string, time: number) => void} SwitchHook
+ * @typedef {{ to: Theme | null, toId: string | null, begin: number, switchStep: number, thinFrom: number, peak: number,
+ *   tempoFrom: number, tempoTo: number, span: number, onSwitch: SwitchHook | null }} Transition
+ * @typedef {{ buffer: AudioBuffer, root: number }} Sample
+ * @typedef {{ note: number, length: number, timbre: string, volume: number, pan: number, sample: Sample | null }} Continuation
+ * @typedef {Continuation & { elapsed: number }} HeldVoice
+ * @typedef {{ sources: (AudioBufferSourceNode | OscillatorNode)[], gain: AudioParam, at: number, end?: number,
+ *   continuation?: Continuation, coda: boolean, silenced?: boolean }} Voice
+ * @typedef {{ step: number, time: number, level: number, levelStep: number, direction: number, urgent: boolean,
+ *   mixPulse: number, mixBright: number, mixDrums: number, mixArp: number, mixPad: number, mixOstinato: number,
+ *   mixHeart: number, theme: Theme, biomeId: string, origin: number, transition: Transition | null,
+ *   sounding: Theme, local: number }} PendingStep
+ * @typedef {{ level: number, gentle: boolean, drums: number, thumps: number, arp: number, pad: number }} FlowShape
+ * @typedef {{ danger: number, tone: number, lead: number, ostinato: number, heartbeat: number }} StormShapeValues
+ * @typedef {{ lead: number, sparse: number, arpeggio: number, room: number, tone: number }} MoodShape
+ */
+
 // Original eight-bar themes with syncopated call-and-response. Offsets are
 // relative to each bar's root; nulls leave space for the rhythm section.
+/** @type {Record<string, Theme>} */
 export const THEMES = {
     'aube-des-dunes': {
         lead: 'trumpet', counter: 'flute', tempo: 144,
@@ -103,6 +125,11 @@ export const FALL_GRACE_STEPS = 8; // a lower request must hold for a bar
 // for the old 28 cap) and leaves under 17.5, so a steady dive holds it and a
 // passive ride never does.
 export const INTENSITY_SPEED = Object.freeze({ enter: 21, exit: 17.5 });
+/**
+ * @param {number} speed
+ * @param {number} [comboMultiplier]
+ * @param {number} [previous]
+ */
 export function intensityLevel(speed, comboMultiplier = 1, previous = 0) {
     if (comboMultiplier >= 2) return 2;
     return speed >= (previous >= 1 ? INTENSITY_SPEED.exit : INTENSITY_SPEED.enter) ? 1 : 0;
@@ -114,7 +141,13 @@ export function intensityLevel(speed, comboMultiplier = 1, previous = 0) {
 // pad. `gentle` (Voyage) softens every tier and drops the thumps. Targets
 // only; the scheduler glides each tier in over half a bar and out over a bar.
 export const FLOW_LEVELS = 3;
-export function flowShape(level, gentle = false, out = {}) {
+/**
+ * @param {number} level
+ * @param {boolean} [gentle]
+ * @param {FlowShape} [out]
+ * @returns {FlowShape}
+ */
+export function flowShape(level, gentle = false, out = /** @type {FlowShape} */ ({})) {
     const depth = Number.isFinite(level) ? Math.max(0, Math.min(FLOW_LEVELS, Math.floor(level))) : 0;
     const scale = gentle ? 0.6 : 1;
     out.level = depth;
@@ -137,7 +170,13 @@ const FLOW_PAD_PANS = [-0.72, 0.08, 0.72];
 // and optional voices dip (-3.7 dB at contact). tension 1 (warn 2) adds a
 // low cello ostinato (3+3+2 accents), 2 (« dernière chance ») a heartbeat.
 export const STORM_SHAPE = Object.freeze({ from: 0.4, tone: 1500, lead: 0.35 });
-export function stormShape(danger, tension = 0, out = {}) {
+/**
+ * @param {number} danger
+ * @param {number} [tension]
+ * @param {StormShapeValues} [out]
+ * @returns {StormShapeValues}
+ */
+export function stormShape(danger, tension = 0, out = /** @type {StormShapeValues} */ ({})) {
     const d = Number.isFinite(danger) ? Math.max(0, Math.min(1, danger)) : 0;
     const s = Math.max(0, (d - STORM_SHAPE.from) / (1 - STORM_SHAPE.from));
     const level = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;
@@ -149,6 +188,11 @@ export function stormShape(danger, tension = 0, out = {}) {
     return out;
 }
 
+/**
+ * @param {Theme} theme
+ * @param {number} step
+ * @param {number} speed
+ */
 export function scoreAt(theme, step, speed) {
     const bar = Math.floor(step / 8);
     const beat = step % 8;
@@ -173,17 +217,26 @@ export function scoreAt(theme, step, speed) {
             ? chord[beat % 2 ? 3 : 4] + 12 : null
     };
 }
+/** @param {number} note */
 const midi = note => 440 * 2 ** ((note - 69) / 12);
 
 // True when `note` is within transposition reach of a recorded pitch of the
 // timbre (the loader's 10-semitone rule), whether or not it has decoded yet.
 const ANY_SAMPLE = { get: () => true };
-export const inSampleRange = (timbre, note) => nearestSample(timbre, note, ANY_SAMPLE) !== null;
+/**
+ * @param {string} timbre
+ * @param {number} note
+ */
+export const inSampleRange = (timbre, note) => nearestSample(timbre, note, /** @type {Map<string, AudioBuffer>} */ (/** @type {unknown} */ (ANY_SAMPLE))) !== null;
 
 // The combo-bank sting plays chord tones 1-4 at +12 on the counter instrument.
 // On low chords (for example F, Dm and E with a flute counter) part of that
 // figure would drop to the synth fallback, mixing two timbres in one gesture.
 // In that case the whole figure moves up an octave when it fits there.
+/**
+ * @param {string} timbre
+ * @param {number[]} chord
+ */
 export function stingLift(timbre, chord) {
     const figure = chord.slice(1, 5).map(note => note + 12);
     return !figure.every(note => inSampleRange(timbre, note))
@@ -198,7 +251,9 @@ export function stingLift(timbre, chord) {
 export const TRANSITION_BARS = 2;
 const MAX_TRANSITION_BARS = 8;
 const MIN_THIN_STEPS = 4; // at least half a bar of thinning before a switch
+/** @param {string} id */
 const biomeOf = id => Object.hasOwn(THEMES, id) ? id : 'aube-des-dunes';
+/** @param {number} value */
 const clamp01 = value => value > 0 ? value < 1 ? value : 1 : 0;
 
 // Weather mood (R3). 0.5/0.5 is neutral and leaves the arrangement exactly as
@@ -210,7 +265,13 @@ const clamp01 = value => value > 0 ? value < 1 ? value : 1 : 0;
 // slow parameter glides, so a mood change never cuts or clicks.
 const TONE_OPEN = 20000;
 const TONE_DARK = 1800;
-export function moodShape(brightness, density, out = {}) {
+/**
+ * @param {number} brightness
+ * @param {number} density
+ * @param {MoodShape} [out]
+ * @returns {MoodShape}
+ */
+export function moodShape(brightness, density, out = /** @type {MoodShape} */ ({})) {
     out.lead = brightness < 0.5 ? 1 - (0.5 - brightness) * 1.3 : 1;
     out.sparse = density < 0.5 ? 1 - (0.5 - density) * 1.2 : 1;
     out.arpeggio = density > 0.5 ? (density - 0.5) * 1.2 : 0;
@@ -220,12 +281,20 @@ export function moodShape(brightness, density, out = {}) {
 }
 
 // Thinness (0 = full arrangement, 1 = pads only) of a transition at `step`.
+/**
+ * @param {Transition} transition
+ * @param {number} step
+ */
 function thinAt(transition, step) {
     const { begin, switchStep, thinFrom, peak, span } = transition;
     if (step < switchStep) return thinFrom + (1 - thinFrom) * clamp01((step - begin + 1) / (switchStep - begin));
     return peak * clamp01(1 - (step - switchStep) / span);
 }
 // Base tempo (before the speed bonus): held while thinning, then glides.
+/**
+ * @param {Transition} transition
+ * @param {number} step
+ */
 function tempoAt(transition, step) {
     const { switchStep, tempoFrom, tempoTo, span } = transition;
     return step < switchStep ? tempoFrom : tempoFrom + (tempoTo - tempoFrom) * clamp01((step - switchStep) / span);
@@ -244,6 +313,11 @@ const BASS_DOWNBEAT = 0.104;
 const BASS_OFFBEAT = 0.067;
 const DESCANT_VOLUME = 0.026;
 
+/**
+ * @param {AudioContext} context
+ * @param {AudioNode} destination
+ * @param {string} [biome]
+ */
 export function createMusic(context, destination, biome = 'aube-des-dunes') {
     let biomeId = biomeOf(biome);
     let theme = THEMES[biomeId];
@@ -261,6 +335,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // the end of the chain. Created (open) the first time a darker mood asks
     // for it, so the neutral graph stays exactly as it was.
     const toneOpen = TONE_OPEN;
+    /** @type {BiquadFilterNode | null} */
     let toneFilter = null;
     function tone() {
         if (toneFilter) return toneFilter;
@@ -304,6 +379,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     const noiseData = noiseBuffer.getChannelData(0);
     for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
 
+    /** @type {Set<Voice>} */
     const voices = new Set();
     let nextTime = 0;
     let step = 0;
@@ -311,7 +387,9 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     let paused = false;
     let wasMuted = false;
     let remaining = 0;
+    /** @type {PendingStep[]} */
     const pending = [];
+    /** @type {HeldVoice[]} */
     const heldVoices = [];
     // Intensity: `requested` is the caller's wish; `level` is committed by the
     // scheduler on a musical boundary; mixes ramp per step toward the level.
@@ -330,7 +408,9 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // the phrase's first step) is snapshotted per pending step, so a pause
     // replays unsounded transition decisions exactly once. Transition objects
     // are immutable: a new request replaces them.
+    /** @type {{ id: string, bars: number, onSwitch: SwitchHook | null }} */
     let wanted = { id: biomeId, bars: TRANSITION_BARS, onSwitch: null };
+    /** @type {Transition | null} */
     let transition = null;
     let origin = 0;
     let cueThin = 0;
@@ -364,6 +444,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         mixDrums = mixArp = mixPad = mixOstinato = mixHeart = 0;
     }
 
+    /**
+     * @param {number} mix
+     * @param {number} target
+     */
     const approach = (mix, target) => target > mix ? Math.min(target, mix + LAYER_RISE)
         : Math.max(target, mix - LAYER_FALL);
 
@@ -435,7 +519,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
             // The one downbeat where the theme, key and phrase change. The old
             // theme's step here is never scheduled, so there is no double downbeat.
             theme = active.to;
-            biomeId = active.toId;
+            biomeId = /** @type {string} */ (active.toId);
             origin = step;
             try { active.onSwitch?.(biomeId, nextTime); }
             catch { /* A caller's hook must never stop the score. */ }
@@ -444,11 +528,14 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         cueTempo = tempoAt(active, step);
     }
 
+    /** @param {boolean} active */
     function setMix(active) {
         const now = context.currentTime;
         duckDepth = 0;
         duckEnd = -Infinity;
-        for (const [control, level] of [[bus.gain, BUS_LEVEL], [wet.gain, 0.1], [roomWet.gain, shape.room]]) {
+        /** @type {[AudioParam, number][]} */
+        const controls = [[bus.gain, BUS_LEVEL], [wet.gain, 0.1], [roomWet.gain, shape.room]];
+        for (const [control, level] of controls) {
             control.cancelScheduledValues(now);
             control.setTargetAtTime(active ? level : 0, now, active ? 0.035 : 0.015);
         }
@@ -460,6 +547,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // Silence *each* scheduled voice, not just the bus: a future attack must
     // not wake up after a quick resume and play on top of the new phrase.
     // `keepCoda` spares the arrival coda (used by stop() right after resolve()).
+    /** @param {boolean} [keepCoda] */
     function silenceVoices(keepCoda = false) {
         const now = context.currentTime;
         for (const voice of voices) {
@@ -476,7 +564,16 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         }
     }
 
+    /**
+     * @param {(AudioBufferSourceNode | OscillatorNode)[]} sources
+     * @param {AudioParam} gain
+     * @param {AudioNode[]} nodes
+     * @param {number} at
+     * @param {number} [end]
+     * @param {Continuation} [continuation]
+     */
     function track(sources, gain, nodes, at, end, continuation) {
+        /** @type {Voice} */
         const voice = { sources, gain, at, end, continuation, coda: marking };
         voices.add(voice);
         let left = sources.length;
@@ -491,6 +588,15 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         }
     }
 
+    /**
+     * @param {number} note
+     * @param {number} at
+     * @param {number} length
+     * @param {string} timbre
+     * @param {number} volume
+     * @param {number} [pan]
+     * @param {HeldVoice | null} [resumed]
+     */
     function play(note, at, length, timbre, volume, pan = 0, resumed = null) {
         if (!Number.isFinite(note)) return;
         // Keep the same arrangement while the recordings load, then switch
@@ -516,7 +622,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
             const end = sustain + release;
             if (resumed) {
                 const fade = Math.min(0.025, (end - elapsed) / 2);
-                const levelAt = t => t < peakAt ? 0.0001 + (volume * 1.7 - 0.0001) * t / peakAt
+                const levelAt = (/** @type {number} */ t) => t < peakAt ? 0.0001 + (volume * 1.7 - 0.0001) * t / peakAt
                     : t < sustain ? volume * 1.7
                         : volume * 1.25 * Math.max(0, 1 - (t - sustain) / release);
                 envelope.gain.setValueAtTime(0, at);
@@ -552,7 +658,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         const end = length + release;
         if (resumed) {
             const fade = Math.min(0.025, (end - elapsed) / 2);
-            const levelAt = t => t < peakAt ? 0.0001 + (volume - 0.0001) * t / peakAt
+            const levelAt = (/** @type {number} */ t) => t < peakAt ? 0.0001 + (volume - 0.0001) * t / peakAt
                 : t < length ? volume : volume * 0.8 * (0.0001 / (volume * 0.8)) ** ((t - length) / release);
             envelope.gain.setValueAtTime(0, at);
             envelope.gain.linearRampToValueAtTime(levelAt(elapsed + fade), at + fade);
@@ -586,6 +692,11 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         track(oscillators, envelope.gain, [...partials, filter, envelope, stereo], at, at + end - elapsed, continuation);
     }
 
+    /**
+     * @param {number} at
+     * @param {string} kind
+     * @param {number} volume
+     */
     function percussion(at, kind, volume) {
         const source = context.createBufferSource();
         source.buffer = noiseBuffer;
@@ -605,6 +716,11 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
 
     // Flow V4: a short low sine thump (kit kick / heartbeat), pitch falling
     // from `from` Hz to about 45 Hz. Below the key register, so never out of key.
+    /**
+     * @param {number} at
+     * @param {number} volume
+     * @param {number} [from]
+     */
     function thump(at, volume, from = 116) {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
@@ -674,7 +790,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         // downbeat would play twice.
         if (!wasMuted) for (const voice of voices) {
             if (!voice.silenced && (voice.continuation?.timbre === 'strings' || voice.continuation?.timbre === 'cello')
-                && voice.at < now && voice.end > now) {
+                && voice.at < now && voice.end !== undefined && voice.end > now) {
                 heldVoices.push({ ...voice.continuation, elapsed: now - voice.at });
             }
         }
@@ -698,6 +814,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
 
     // Immediate switch for level selection before a run (menu): cuts every
     // voice and restarts at bar 1. Also cancels any transition in progress.
+    /** @param {string} id */
     function setBiome(id) {
         coda = false; // a resolved score starts over too
         silenceVoices();
@@ -730,6 +847,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // audioTime)` runs when the switch downbeat is scheduled (about 0.17 s
     // ahead, for example to call `Sfx.setBiome`); a pause may replay it, so it
     // must be idempotent. When the score is not running, this is `setBiome`.
+    /**
+     * @param {string} id
+     * @param {{ bars?: number, onSwitch?: SwitchHook | null }} [options]
+     */
     function transitionTo(id, { bars = TRANSITION_BARS, onSwitch = null } = {}) {
         const target = biomeOf(id);
         if (!running) {
@@ -745,6 +866,11 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         return true;
     }
 
+    /**
+     * @param {number} speed
+     * @param {boolean} airborne
+     * @param {boolean} muted
+     */
     function update(speed, airborne, muted) {
         if (!running || paused) return;
         if (muted && !wasMuted) silenceVoices();
@@ -753,6 +879,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         if (nextTime < context.currentTime - 0.2) nextTime = context.currentTime + 0.02;
         while (pending.length && pending[0].time < context.currentTime) pending.shift();
         while (nextTime < context.currentTime + 0.17) {
+            /** @type {PendingStep} */
             const entry = { step, time: nextTime, level, levelStep, direction, urgent, mixPulse, mixBright,
                 mixDrums, mixArp, mixPad, mixOstinato, mixHeart,
                 theme, biomeId, origin, transition, sounding: theme, local: 0 };
@@ -862,6 +989,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
 
     // Cheap and idempotent: safe to call every frame or HUD tick. Only records
     // the wish; the scheduler commits it on the next suitable beat or bar.
+    /** @param {number} value */
     function setIntensity(value) {
         const next = value >= 2 ? 2 : value >= 1 ? 1 : 0;
         if (next === requested) return;
@@ -872,6 +1000,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
 
     // Short in-key reactions placed on the next scheduled eighth. No ducking:
     // they sit in the free upper register over the running score.
+    /** @param {string} kind */
     function sting(kind) {
         if (kind !== 'comboBank' && kind !== 'wipeout' && kind !== 'flow') return false;
         if (kind === 'wipeout' && (requested !== 0 || level !== 0)) {
@@ -885,9 +1014,9 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         if (now - lastSting < 0.3) return false;
         let at = nextTime;
         // The next unscheduled step: a queued switch there already belongs to the new theme.
-        const switching = transition !== null && transition.to !== null && step === transition.switchStep;
-        let atTheme = switching ? transition.to : theme;
-        let atStep = switching ? 0 : step - origin;
+        const switchTo = transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
+        let atTheme = switchTo ?? theme;
+        let atStep = switchTo ? 0 : step - origin;
         for (const entry of pending) {
             if (entry.time >= now + 0.012) { at = entry.time; atTheme = entry.sounding; atStep = entry.local; break; }
         }
@@ -935,8 +1064,8 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
         if (!running || paused || wasMuted || coda) return false;
         const now = context.currentTime;
         while (pending.length && pending[0].time < now) pending.shift();
-        const switching = transition !== null && transition.to !== null && step === transition.switchStep;
-        const home = switching ? transition.to : theme;
+        const switchTo = transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
+        const home = switchTo ?? theme;
         const chord = home.chords[0];
         // The first unscheduled step, at most one eighth past the look-ahead.
         const pulse = lastPulse;
@@ -964,6 +1093,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // overlapping duck keeps the deeper depth and the later end. A no-op
     // (false) when stopped, paused, muted or resolved; pause/resume/stop reset
     // the bus as before, so a duck can never stick.
+    /**
+     * @param {number} [db]
+     * @param {number} [hold]
+     */
     function duck(db = -3, hold = 0.4) {
         if (!running || paused || wasMuted || coda) return false;
         const depth = Number.isFinite(db) ? Math.max(DUCK_LIMITS.min, Math.min(0, db)) : 0;
@@ -1008,6 +1141,7 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // safe every frame. See moodShape for what each axis does. Note volumes
     // follow from the next scheduled step; the tone low-pass and the room
     // glide slowly (about a second), never while paused or stopped.
+    /** @param {{ brightness?: number, density?: number }} [options] */
     function setMood({ brightness = mood.brightness, density = mood.density } = {}) {
         const nextBrightness = Number.isFinite(brightness) ? clamp01(brightness) : mood.brightness;
         const nextDensity = Number.isFinite(density) ? clamp01(density) : mood.density;
@@ -1021,6 +1155,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     }
 
     // The tone low-pass follows the darker of the weather mood and the storm.
+    /**
+     * @param {number} now
+     * @param {number} tau
+     */
     function applyTone(now, tau) {
         const target = Math.min(toneOpen, shape.tone, stormTarget.tone);
         if (toneFilter || target < toneOpen) tone().frequency.setTargetAtTime(target, now, tau);
@@ -1029,6 +1167,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
     // Flow V4: Flow mode layer, 0 (off) or 1..3 (FLOW_LEVELS), gentle for
     // Voyage. Cheap and idempotent (safe every frame): it only sets targets;
     // the scheduler glides each tier in on the grid and out over a bar.
+    /**
+     * @param {number} value
+     * @param {boolean} [gentle]
+     */
     function setFlow(value, gentle = false) {
         const depth = Number.isFinite(value) ? Math.max(0, Math.min(FLOW_LEVELS, Math.floor(value))) : 0;
         if (depth === flowTarget.level && (gentle === true) === flowTarget.gentle) return;
@@ -1037,6 +1179,10 @@ export function createMusic(context, destination, biome = 'aube-des-dunes') {
 
     // Flow V4: storm pressure (danger 0..1, tension 0..2). Idempotent; the
     // tone glides (0.5 s), note volumes follow from the next scheduled step.
+    /**
+     * @param {number} danger
+     * @param {number} [tension]
+     */
     function setStorm(danger, tension = 0) {
         const d = Number.isFinite(danger) ? Math.max(0, Math.min(1, danger)) : 0;
         const level = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;

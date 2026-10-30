@@ -12,6 +12,21 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/**
+ * @typedef {{ armUp: number, armDown: number, lean: number, drop: number, stretch: number, eyes: number, glow: number, closed: number, limp: number }} Pose
+ * @typedef {'armUp' | 'armDown' | 'lean' | 'drop' | 'stretch' | 'closed' | 'limp'} PoseKey
+ * @typedef {(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color) => number | void} Painter
+ * @typedef {(c: THREE.Color, x: number, y: number, z: number, nx: number, ny: number, nz: number) => void} RampExtra
+ * @typedef {{ x: number, facing: number, hurtAt: number, guardAt: number, alive: boolean, exposed: number, telegraph: number, hp: number, phase: string }} Foe3DInput
+ * @typedef {{ time?: number, reduced?: boolean } | null | undefined} Foe3DState
+ * @typedef {{ vx: number }} Shot3DInput
+ * @typedef {(foe: Foe3DInput, state: Foe3DState, dt: number) => void} FoeUpdate
+ * @typedef {{ root: THREE.Group, update: FoeUpdate, dispose: () => void, reduced: boolean }} Foe3DHandle
+ * @typedef {{ root: THREE.Group, update: (shot: Shot3DInput, state: Foe3DState, dt: number) => void, dispose: () => void, reduced: boolean }} Shot3DHandle
+ * @typedef {{ value: Record<string, unknown>, refs: number }} CacheEntry
+ * @typedef {ReturnType<typeof createRig>} Rig
+ */
+
 export const FOE_BOXES = Object.freeze({
     ronceur: Object.freeze({ w: 0.88, h: 1.35 }),
     carapace: Object.freeze({ w: 1.0, h: 1.4 }),
@@ -23,21 +38,37 @@ export const FOE3D_KINDS = Object.freeze(Object.keys(FOE_BOXES));
 export const SHOT3D_KINDS = Object.freeze(['seed', 'wave']);
 
 const TAU = Math.PI * 2;
+/** @param {number} value */
 const clamp01 = value => Math.max(0, Math.min(1, value));
+/** @type {(a: number, b: number, t: number) => number} */
 const lerp = (a, b, t) => a + (b - a) * t;
+/** @type {(a: number, b: number, value: number) => number} */
 const smooth = (a, b, value) => { const t = clamp01((value - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // ---- pure helpers (unit tested) -----------------------------------------------------------------
+/** @type {(current: number, target: number, rate: number, dt: number) => number} */
 export const damp = (current, target, rate, dt) => target + (current - target) * Math.exp(-rate * Math.max(0, dt));
 // 1 right after `at`, falling linearly to 0 after `span` seconds; 0 before `at` or when never set.
+/**
+ * @param {number} time
+ * @param {number} at
+ * @param {number} [span]
+ */
 export function flashLevel(time, at, span = 0.15) { const age = time - at; return at >= 0 && age >= 0 && age < span ? 1 - age / span : 0; }
 // 0..1 eyelid closure: one quick blink every 3.6 s, offset per creature.
+/**
+ * @param {number} t
+ * @param {number} [seed]
+ */
 export function blinkAmount(t, seed = 0) { const p = ((t + seed * 1.37) % 3.6 + 3.6) % 3.6; return p < 3.4 ? 0 : Math.sin(Math.PI * (p - 3.4) / 0.2); }
 // Body yaw: the creature turns toward the way it faces.
+/** @type {(facing: number, spread: number) => number} */
 export const yawFor = (facing, spread) => (facing < 0 ? -1 : 1) * spread;
 // How far a shooter is into its wind-up (0 at the start, 1 when it fires).
+/** @type {(remaining: number, total: number) => number} */
 export const windUp = (remaining, total) => total > 0 ? clamp01(1 - remaining / total) : 0;
 // Target pose of the root golem per phase (angles in radians, offsets in metres); shared, never mutated.
+/** @type {Readonly<Record<string, Readonly<Pose>>>} */
 const POSES = Object.freeze({
     idle: Object.freeze({ armUp: 0, armDown: 0, lean: 0.1, drop: -0.04, stretch: 1, eyes: 0.28, glow: 0, closed: 0, limp: 0 }),
     walk: Object.freeze({ armUp: 0, armDown: 0, lean: 0.04, drop: 0, stretch: 1, eyes: 1, glow: 0, closed: 0, limp: 0 }),
@@ -46,6 +77,7 @@ const POSES = Object.freeze({
     slam: Object.freeze({ armUp: 0, armDown: 1, lean: 0.3, drop: -0.2, stretch: 0.94, eyes: 1.2, glow: 0.5, closed: 0, limp: 0 }),
     stun: Object.freeze({ armUp: 0, armDown: 0, lean: 0.34, drop: -0.34, stretch: 0.93, eyes: 0, glow: 0, closed: 1, limp: 1 })
 });
+/** @type {(phase: string, enraged?: boolean) => Readonly<Pose>} */
 export const gardienPose = (phase, enraged = false) => (phase === 'walk' && enraged ? POSES.rage : POSES[phase] ?? POSES.idle);
 
 // ---- geometry kit -------------------------------------------------------------------------------
@@ -54,14 +86,32 @@ const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
+/**
+ * @param {[number, number][]} points
+ * @param {number} seg
+ */
 function lathe(points, seg) { return new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg); }
 // Revolved solid along +Y from y=0 to len, radius(u) for u in 0..1 (0 at both poles for a closed shape).
+/**
+ * @param {number} len
+ * @param {(u: number) => number} radius
+ * @param {number} [seg]
+ * @param {number} [rings]
+ */
 function revolve(len, radius, seg = 16, rings = 10) {
+    /** @type {[number, number][]} */
     const points = []; for (let i = 0; i <= rings; i++) { const u = i / rings; points.push([Math.max(0, radius(u)), u * len]); }
     return lathe(points, seg);
 }
 // Unit-sphere sampled by angle (even rings), optionally pumpkin-ridged around the vertical axis.
+/**
+ * @param {number} rx
+ * @param {number} ry
+ * @param {number} rz
+ * @param {{ seg?: number, rings?: number, ridge?: number, amp?: number, bumpy?: number }} [options]
+ */
 function ellipsoid(rx, ry, rz, { seg = 14, rings = 9, ridge = 0, amp = 0, bumpy = 0 } = {}) {
+    /** @type {[number, number][]} */
     const points = []; for (let i = 0; i <= rings; i++) { const a = Math.PI * i / rings; points.push([Math.sin(a), -Math.cos(a)]); }
     const geo = lathe(points, seg);
     if (ridge || bumpy) mutate(geo, p => {
@@ -71,30 +121,63 @@ function ellipsoid(rx, ry, rz, { seg = 14, rings = 9, ridge = 0, amp = 0, bumpy 
     return geo.scale(rx, ry, rz);
 }
 // Rounded limb/cylinder from y=0 (radius r0) to y=len (radius r1).
+/**
+ * @param {number} len
+ * @param {number} r0
+ * @param {number} r1
+ * @param {number} [seg]
+ * @param {number} [rings]
+ */
 function limb(len, r0, r1, seg = 12, rings = 6) {
     const cap = Math.min(r0, r1) * 0.9 / len;
     return revolve(len, u => lerp(r0, r1, u) * (u < cap ? Math.sqrt(Math.max(0, 1 - ((cap - u) / cap) ** 2)) : u > 1 - cap ? Math.sqrt(Math.max(0, 1 - ((u - 1 + cap) / cap) ** 2)) : 1), seg, rings);
 }
 // A pointed leaf growing along +Y from the origin: lens-shaped, a little bent along +X.
+/**
+ * @param {number} len
+ * @param {number} width
+ * @param {number} thick
+ * @param {number} [bend]
+ * @param {number} [seg]
+ * @param {number} [rings]
+ */
 function leaf(len, width, thick, bend = 0.1, seg = 8, rings = 8) {
     const geo = revolve(len, u => Math.sin(Math.PI * Math.pow(u, 0.78)) * 0.5, seg, rings);
     mutate(geo, p => { const u = p.y / len; p.x *= width; p.z *= thick / 0.5 * 0.5; p.x += bend * len * u * u; });
     return geo;
 }
 // A small cone with its base at the origin pointing +Y.
+/** @type {(radius: number, height: number, seg?: number) => THREE.ConeGeometry} */
 const spike = (radius, height, seg = 6) => new THREE.ConeGeometry(radius, height, seg, 1).translate(0, height / 2, 0);
 // Orient a +Y-pointing geometry along `dir` and move it to `pos`.
+/**
+ * @param {THREE.BufferGeometry} geo
+ * @param {THREE.Vector3} dir
+ * @param {THREE.Vector3} pos
+ */
 function aim(geo, dir, pos) { _q.setFromUnitVectors(Y_AXIS, _v.copy(dir).normalize()); return geo.applyQuaternion(_q).translate(pos.x, pos.y, pos.z); }
+/**
+ * @template {THREE.BufferGeometry} G
+ * @param {G} geo
+ * @param {(p: THREE.Vector3) => void} fn
+ * @returns {G}
+ */
 function mutate(geo, fn) {
     const position = geo.attributes.position; const p = new THREE.Vector3();
     for (let i = 0; i < position.count; i++) { p.fromBufferAttribute(position, i); fn(p); position.setXYZ(i, p.x, p.y, p.z); }
     return geo;
 }
 // Weld seams and recompute smooth normals; only positions survive, colours are painted afterwards.
+/** @param {THREE.BufferGeometry} source */
 function clean(source) {
     source.deleteAttribute('uv'); source.deleteAttribute('normal');
     const welded = mergeVertices(source, 1e-4); welded.computeVertexNormals(); source.dispose(); return welded;
 }
+/**
+ * @param {THREE.BufferGeometry} geo
+ * @param {Painter} painter
+ * @param {boolean} [alpha]
+ */
 function paint(geo, painter, alpha = false) {
     const position = geo.attributes.position; const normal = geo.attributes.normal; const size = alpha ? 4 : 3;
     const data = new Float32Array(position.count * size);
@@ -105,8 +188,18 @@ function paint(geo, painter, alpha = false) {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(data, size)); return geo;
 }
+/** @type {(geo: THREE.BufferGeometry, painter: Painter, alpha?: boolean) => THREE.BufferGeometry} */
 const solid = (geo, painter, alpha = false) => paint(clean(geo), painter, alpha);
 // Vertical colour ramp with a soft baked shade on downward faces (a cheap ambient occlusion).
+/**
+ * @param {THREE.ColorRepresentation} low
+ * @param {THREE.ColorRepresentation} high
+ * @param {number} y0
+ * @param {number} y1
+ * @param {number} [bake]
+ * @param {RampExtra | null} [extra]
+ * @returns {Painter}
+ */
 function ramp(low, high, y0, y1, bake = 0.3, extra = null) {
     const lo = new THREE.Color(low); const hi = new THREE.Color(high); const span = (y1 - y0) || 1;
     return (x, y, z, nx, ny, nz, c) => {
@@ -114,18 +207,23 @@ function ramp(low, high, y0, y1, bake = 0.3, extra = null) {
         if (extra) extra(c, x, y, z, nx, ny, nz);
     };
 }
+/** @type {(hex: THREE.ColorRepresentation, bake?: number) => Painter} */
 const flat = (hex, bake = 0.25) => ramp(hex, hex, 0, 1, bake);
+/** @param {THREE.BufferGeometry[]} parts */
 function merge(parts) {
     const list = parts.map(part => part.index ? part.toNonIndexed() : part);
     const merged = mergeGeometries(list, false); for (const part of parts) part.dispose(); for (const part of list) part.dispose(); return merged;
 }
+/** @param {THREE.BufferGeometry} geo */
 const triangles = geo => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
 
 // Glossy cartoon eyes (unlit, so they always glow): sclera + iris + pupil + highlight. One geometry per pair.
+/** @param {{ x: number, y?: number, z?: number, r: number, sclera?: string, iris?: string | null, pupil?: string, pupilScale?: number, tilt?: number, look?: number }} options */
 function eyePair({ x, y = 0, z = 0, r, sclera = '#ffe19b', iris = null, pupil = '#2b2430', pupilScale = 1, tilt = 0, look = 0 }) {
     const parts = [];
     for (const side of [-1, 1]) {
         const cx = side * x; const rot = side * tilt;
+        /** @type {(geo: THREE.BufferGeometry, dx: number, dy: number, dz: number) => THREE.BufferGeometry} */
         const at = (geo, dx, dy, dz) => geo.rotateZ(rot).translate(cx + dx, y + dy, z + dz);
         parts.push(solid(at(ellipsoid(r, r * 1.2, r * 0.8, { seg: 10, rings: 7 }), 0, 0, 0), flat(sclera, 0)));
         let zz = r * 0.5;
@@ -136,11 +234,23 @@ function eyePair({ x, y = 0, z = 0, r, sclera = '#ffe19b', iris = null, pupil = 
     return merge(parts);
 }
 // Soft additive glow disc facing +Z (alpha falls off from the centre), painted in one colour.
+/**
+ * @param {number} radius
+ * @param {THREE.ColorRepresentation} hex
+ * @param {number} [power]
+ * @param {number} [seg]
+ */
 function glowDisc(radius, hex, power = 2, seg = 24) {
     const geo = new THREE.RingGeometry(0, radius, seg, 5); const color = new THREE.Color(hex);
     return solid(geo, (x, y, z, nx, ny, nz, c) => { c.copy(color); return Math.pow(1 - clamp01(Math.hypot(x, y) / radius), power); }, true);
 }
 // Small floating diamonds that orbit when a creature is dazed.
+/**
+ * @param {number} count
+ * @param {number} radius
+ * @param {number} size
+ * @param {string} [hex]
+ */
 function sparkGeometry(count, radius, size, hex = '#ffe19b') {
     const parts = [];
     for (let i = 0; i < count; i++) {
@@ -150,13 +260,25 @@ function sparkGeometry(count, radius, size, hex = '#ffe19b') {
     return merge(parts);
 }
 // ---- resource cache ----------------------------------------------------------------------------
+/** @type {Map<string, CacheEntry>} */
 const cache = new Map();
+/**
+ * @template {Record<string, unknown>} T
+ * @param {string} key
+ * @param {() => T} build
+ * @returns {{ value: T, refs: number }}
+ */
 function acquire(key, build) {
     let entry = cache.get(key);
     if (!entry) { entry = { value: build(), refs: 0 }; cache.set(key, entry); }
-    entry.refs++; return entry;
+    entry.refs++; return /** @type {{ value: T, refs: number }} */ (entry);
 }
-const disposeValue = value => { for (const item of Object.values(value)) if (item?.dispose) item.dispose(); };
+/** @param {Record<string, unknown>} value */
+const disposeValue = value => { for (const item of Object.values(value)) if (item && typeof item === 'object' && 'dispose' in item && typeof item.dispose === 'function') item.dispose(); };
+/**
+ * @param {string} key
+ * @param {CacheEntry} entry
+ */
 function release(key, entry) {
     entry.refs--;
     if (entry.refs <= 0 && cache.get(key) === entry) { disposeValue(entry.value); cache.delete(key); }
@@ -171,6 +293,7 @@ export function foes3DCacheSize() { return cache.size; }
 // lit material therefore adds a soft albedo-proportional fill plus a faint cool fresnel rim to its
 // emissive term; the injected code is constant, so all instances share one GPU program.
 const FILL = 'totalEmissiveRadiance += diffuseColor.rgb * 0.3 + vec3(0.36, 0.62, 0.78) * 0.2 * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.4);';
+/** @param {THREE.MeshStandardMaterialParameters} [extra] */
 function litMaterial(extra = {}) {
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...extra });
     material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FILL}`); };
@@ -180,32 +303,77 @@ function litMaterial(extra = {}) {
 
 const TINT_HURT = [1, 0.2, 0.1];
 
+/**
+ * @template {Record<string, unknown>} T
+ * @param {string} kind
+ * @param {string} key
+ * @param {() => T} build
+ */
 function createRig(kind, key, build) {
     const entry = acquire(key, build); const g = entry.value;
     const root = new THREE.Group(); root.name = `foe3d-${kind}`;
     const pivot = new THREE.Group(); root.add(pivot);
-    const owned = new Set(); const lit = [];
+    /** @type {Set<THREE.Material>} */
+    const owned = new Set();
+    /** @type {THREE.MeshStandardMaterial[]} */
+    const lit = [];
+    /** @type {<M extends THREE.Material>(material: M) => M} */
     const own = material => { owned.add(material); return material; };
     // Per-instance lit material (cloned parameters, so the GPU program is shared) that can be tinted.
+    /** @param {THREE.MeshStandardMaterialParameters} [extra] */
     const body = (extra = {}) => { const m = own(litMaterial(extra)); lit.push(m); return m; };
+    /** @param {THREE.MeshBasicMaterialParameters} [extra] */
     const basic = (extra = {}) => own(new THREE.MeshBasicMaterial({ vertexColors: true, ...extra }));
+    /** @param {THREE.MeshBasicMaterialParameters} [extra] */
     const glow = (extra = {}) => own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, ...extra }));
+/**
+     * @template {THREE.Material} M
+     * @param {THREE.BufferGeometry} geo
+     * @param {M} material
+     * @param {THREE.Object3D} [parent]
+     * @param {boolean} [cast]
+     */
     const mesh = (geo, material, parent = pivot, cast = true) => { const m = new THREE.Mesh(geo, material); m.castShadow = cast; parent.add(m); return m; };
     // Effects (glows, sparks, rings) are not part of the creature's body and are ignored by the box checks.
+/**
+     * @template {THREE.Material} M
+     * @param {THREE.BufferGeometry} geo
+     * @param {M} material
+     * @param {THREE.Object3D} [parent]
+     */
     const fx = (geo, material, parent = pivot) => { const m = mesh(geo, material, parent, false); m.userData.fx = true; return m; };
-    const rig = { kind, root, pivot, g, lit, own, body, basic, glow, mesh, fx, reduced: false, disposed: false, state: { t: 0, ready: false, lastX: 0, since: 0, speed: 0, yaw: 0, dir: -1, offset: 0 }, frame: { time: 0, speed: 0, facing: 1, hurt: 0, guard: 0, calm: true } };
-    rig.release = () => { if (rig.disposed) return; rig.disposed = true; for (const m of owned) m.dispose(); root.removeFromParent(); release(key, entry); };
+    const rig = { kind, root, pivot, g, lit, own, body, basic, glow, mesh, fx, reduced: false, disposed: false, release() { if (rig.disposed) return; rig.disposed = true; for (const m of owned) m.dispose(); root.removeFromParent(); release(key, entry); }, state: { t: 0, ready: false, lastX: 0, since: 0, speed: 0, yaw: 0, dir: -1, offset: 0 }, frame: { time: 0, speed: 0, facing: 1, hurt: 0, guard: 0, calm: true } };
     return rig;
 }
 // Emissive tint (hurt/guard flashes, telegraph glow) and a washed-out grey for dazed foes.
+/**
+ * @param {THREE.MeshStandardMaterial[]} list
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @param {number} grey
+ * @param {number} [hurt]
+ */
 function applyTint(list, r, g, b, grey, hurt = 0) {
     const base = 1 - 0.34 * grey;
     for (const m of list) { m.emissive.setRGB(r + 0.2 * grey, g + 0.21 * grey, b + 0.3 * grey); m.color.setRGB(base - 0.3 * hurt, (base - 0.5 * hurt) * 1.0, (base - 0.5 * hurt) * 1.04); }
 }
 // Public handle shared by the rigs; `reduced` (reduced motion) can be toggled at any time.
+/**
+ * @param {Rig} rig
+ * @param {FoeUpdate} update
+ */
 function handle(rig, update) {
     return { root: rig.root, update, dispose: rig.release, set reduced(value) { rig.reduced = !!value; }, get reduced() { return rig.reduced; } };
 }
+/**
+ * @param {Rig} rig
+ * @param {Foe3DInput} foe
+ * @param {Foe3DState} state
+ * @param {number} dt
+ * @param {number} spread
+ * @param {boolean} [tracksMotion]
+ */
 function begin(rig, foe, state, dt, spread, tracksMotion = false) {
     const s = rig.state; const f = rig.frame; const time = state?.time ?? 0; const x = foe.x ?? 0;
     if (!s.ready) { s.offset = Math.abs(x) * 1.7 % TAU; s.lastX = x; s.dir = foe.facing < 0 ? -1 : 1; }
@@ -224,12 +392,17 @@ function begin(rig, foe, state, dt, spread, tracksMotion = false) {
 }
 
 // ---- Ronceur / Carapace (the walkers) -----------------------------------------------------------
+/**
+ * @param {string} stub
+ * @param {string} foot
+ */
 function legGeometry(stub, foot) {
     return merge([
         solid(limb(0.15, 0.08, 0.09, 10, 4).translate(0, -0.15, 0), flat(stub, 0.3)),
         solid(ellipsoid(0.11, 0.062, 0.145, { seg: 10, rings: 6 }).translate(0, -0.138, 0.05), flat(foot, 0.3))
     ]);
 }
+/** @param {string} kind */
 function walkerGeometry(kind) {
     const armored = kind === 'carapace';
     const shellPaint = armored
@@ -272,6 +445,10 @@ function plateGeometry() {
     return merge(parts);
 }
 
+/**
+ * @param {string} kind
+ * @returns {Foe3DHandle}
+ */
 function createWalker(kind) {
     const armored = kind === 'carapace';
     const rig = createRig(kind, `walker/${kind}`, () => walkerGeometry(kind)); const { g, pivot } = rig;
@@ -282,16 +459,17 @@ function createWalker(kind) {
     const eyesMesh = rig.mesh(g.eyes, eyeMat, rock, false); const eyeY = armored ? 0.46 : 0.56; eyesMesh.position.set(0, eyeY - 0.22, armored ? 0.37 : 0.42);
     const crest = rig.mesh(g.crest, crestMat, rock, false); crest.position.set(0, (armored ? 1.06 : 0.84) - 0.22, armored ? 0.05 : -0.02);
     const legs = [-1, 1].map(side => { const m = rig.mesh(g.leg, legMat, pivot); m.position.set(side * (armored ? 0.2 : 0.19), 0.2, 0.02); return m; });
-    let plateMat = null; let plateGroup = null;
+    /** @type {THREE.MeshStandardMaterial | null} */ let plateMat = null; /** @type {THREE.Group | null} */ let plateGroup = null;
     if (armored) {
         // The crest rides on the plate so that it wobbles with it.
         plateMat = rig.body({ roughness: 0.42 });
         plateGroup = new THREE.Group(); plateGroup.position.set(0, 0.3, 0.03); rock.add(plateGroup);
-        rig.mesh(g.plate, plateMat, plateGroup);
+        rig.mesh(/** @type {THREE.BufferGeometry} */ (g.plate), plateMat, plateGroup);
         plateGroup.add(crest); crest.position.set(0, 0.5, 0);
     }
     const stars = rig.fx(g.stars, rig.basic(), rock); stars.visible = false; stars.position.y = (armored ? 1.24 : 1.08) - 0.22;
-    const s = rig.state; s.walk = 0; s.phase = 0; s.dazed = 0;
+    const s = Object.assign(rig.state, { walk: 0, phase: 0, dazed: 0 });
+    /** @type {FoeUpdate} */
     const update = (foe, state, dt) => {
         if (rig.disposed) return;
         const f = begin(rig, foe, state, dt, 0.72, true);
@@ -311,7 +489,7 @@ function createWalker(kind) {
         let r = 0; let gr = 0; let b = 0;
         if (f.hurt > 0) { r += TINT_HURT[0] * f.hurt * 0.75; gr += TINT_HURT[1] * f.hurt * 0.75; b += TINT_HURT[2] * f.hurt * 0.75; }
         applyTint(rig.lit, r, gr, b, 0, f.hurt);
-        if (armored) {
+        if (armored && plateGroup && plateMat) {
             // Guarded hits flash the plate white; a dazed Carapace loses its colour and wobbles its plate off-centre.
             const wobble = f.calm ? Math.sin(t * 30) : 0.4; const w = s.dazed;
             plateGroup.position.set(0.03 * wobble * w, 0.3 + 0.07 * w + Math.abs(wobble) * 0.02 * w, 0.03 + 0.05 * w);
@@ -366,6 +544,7 @@ function tireurGeometry() {
     };
 }
 
+/** @returns {Foe3DHandle} */
 function createTireur() {
     const rig = createRig('tireur', 'tireur', tireurGeometry); const { g, pivot } = rig;
     const baseMat = rig.body({ roughness: 0.7 }); const bulbMat = rig.body({ roughness: 0.42 }); const nozzleMat = rig.body({ roughness: 0.45 });
@@ -375,8 +554,9 @@ function createTireur() {
     const eyesMesh = rig.mesh(g.eyes, rig.basic(), head, false); eyesMesh.position.set(0, 0.2, 0.082);
     const flare = rig.fx(g.glow, rig.glow(), rig.root); const halo = rig.fx(g.halo, rig.glow(), rig.root);
     flare.visible = halo.visible = false; flare.renderOrder = halo.renderOrder = 4;
-    const s = rig.state; s.prev = 0; s.total = 0.6; s.recoil = 0;
+    const s = Object.assign(rig.state, { prev: 0, total: 0.6, recoil: 0 });
     const baseOnly = [baseMat];
+    /** @type {FoeUpdate} */
     const update = (foe, state, dt) => {
         if (rig.disposed) return;
         const f = begin(rig, foe, state, dt, 0.95, false);
@@ -433,11 +613,14 @@ function lucioleGeometry() {
         solid(ellipsoid(0.066, 0.085, 0.04, { seg: 8, rings: 6 }).translate(0, -0.01, 0.115), flat('#2c2833', 0)),
         solid(ellipsoid(0.026, 0.03, 0.02, { seg: 6, rings: 4 }).translate(0.04, 0.05, 0.14), flat('#ffffff', 0))
     ]);
+    /** @type {(len: number, width: number, tilt: number, dx: number, dy: number) => THREE.BufferGeometry} */
     const wing = (len, width, tilt, dx, dy) => solid(leaf(len, width, 0.012, 0.06, 8, 7).rotateZ(tilt).rotateX(-0.12).translate(dx, dy, 0), (x, y, z, nx, ny, nz, c) => { c.set('#e6fff4').lerp(_c.set('#7fd8d0'), clamp01(Math.hypot(x, y) / 0.34)); return 0.85 - 0.3 * clamp01(Math.hypot(x, y) / 0.34); }, true);
+    /** @param {number} side */
     const wings = side => merge([wing(0.34, 0.22, side * -0.2, 0, 0), wing(0.26, 0.17, side * -1.1, 0, -0.02)]);
     return { body: merge(parts), eye, wingL: wings(-1), wingR: wings(1), halo: glowDisc(0.52, '#ffc65c', 2.3) };
 }
 
+/** @returns {Foe3DHandle} */
 function createLuciole() {
     const rig = createRig('luciole', 'luciole', lucioleGeometry); const { g, pivot } = rig;
     const bodyMat = rig.body({ roughness: 0.5 }); bodyMat.emissive.setRGB(0.2, 0.09, 0.02);
@@ -450,7 +633,8 @@ function createLuciole() {
     rig.mesh(g.wingL, wingMat, wingL, false); rig.mesh(g.wingR, wingMat, wingR, false);
     const halo = rig.fx(g.halo, haloMat, rig.root); halo.position.set(0, 0.43, -0.25); halo.renderOrder = 3;
     wingL.children[0].renderOrder = wingR.children[0].renderOrder = 5;
-    const s = rig.state; s.flap = 0;
+    const s = Object.assign(rig.state, { flap: 0 });
+    /** @type {FoeUpdate} */
     const update = (foe, state, dt) => {
         if (rig.disposed) return;
         const f = begin(rig, foe, state, dt, 0.8, false);
@@ -472,6 +656,7 @@ function createLuciole() {
 
 // ---- Gardien-racine -------------------------------------------------------------------------------
 const MOSS_DARK = new THREE.Color('#3f6f38'); const MOSS_LIGHT = new THREE.Color('#79a64a'); const MOSS_TMP = new THREE.Color();
+/** @type {(low: THREE.ColorRepresentation, high: THREE.ColorRepresentation, mossAmount?: number) => Painter} */
 const barkPaint = (low, high, mossAmount = 1) => {
     const lo = new THREE.Color(low); const hi = new THREE.Color(high);
     return (x, y, z, nx, ny, nz, c) => {
@@ -501,6 +686,7 @@ function gardienGeometry() {
     head.push(solid(aim(spike(0.07, 0.17, 6), new THREE.Vector3(0, -0.25, 1), new THREE.Vector3(0, -0.08, 0.42)), flat('#4a3722', 0.2)));
     head.push(solid(ellipsoid(0.3, 0.025, 0.012, { seg: 10, rings: 4 }).translate(0, -0.22, 0.43), flat('#0e0905', 0)));
     head.push(solid(ellipsoid(0.22, 0.09, 0.2, { seg: 10, rings: 6, bumpy: 0.1 }).translate(-0.12, 0.38, 0.0), flat('#4d7d3a', 0.3)));
+    /** @type {THREE.BufferGeometry[]} */
     const crown = []; const angles = [-1.0, -0.6, -0.2, 0.2, 0.6, 1.0]; const lens = [0.34, 0.44, 0.5, 0.5, 0.44, 0.34];
     angles.forEach((a, i) => crown.push(solid(leaf(lens[i], 0.1, 0.035, a * -0.14, 7, 6).rotateZ(a).rotateX(i % 2 ? 0.14 : -0.1), ramp('#255c36', '#86c156', 0, lens[i], 0.25))));
     const limbPaint = barkPaint('#241a12', '#6b4a2e', 0.5);
@@ -527,7 +713,9 @@ function ringGeometry() {
     return solid(geo, (x, y, z, nx, ny, nz, c) => { c.copy(color); const r = Math.hypot(x, y); return Math.sin(clamp01((r - 0.65) / 0.35) * Math.PI) * 0.9; }, true);
 }
 
+/** @type {readonly PoseKey[]} */
 const POSE_KEYS = Object.freeze(['armUp', 'armDown', 'lean', 'drop', 'stretch', 'closed', 'limp']);
+/** @returns {Foe3DHandle} */
 function createGardien() {
     const rig = createRig('gardien', 'gardien', gardienGeometry); const { g, pivot } = rig;
     const barkMat = rig.body({ roughness: 0.88 }); const limbMat = rig.body({ roughness: 0.88 });
@@ -550,7 +738,8 @@ function createGardien() {
     const legs = [-1, 1].map(side => { const hip = new THREE.Group(); hip.position.set(side * 0.5, 1.05, 0); pivot.add(hip); rig.mesh(g.leg, limbMat, hip); return { hip, side }; });
     const halo = rig.fx(g.halo, haloMat, rig.root); halo.position.set(0, 2.0, -0.4); halo.visible = false; halo.renderOrder = 2;
     const ring = [-1, 1].map(side => { const m = rig.fx(g.ring, ringMat, rig.root); m.position.set(side * 0.9, 0.08, 0.7); m.visible = false; m.renderOrder = 6; return m; });
-    const s = rig.state; Object.assign(s, { armUp: 0, armDown: 0, lean: 0, drop: 0, stretch: 1, eyeGlow: 0.3, glowAmt: 0, closed: 0, limp: 0, step: 0, walk: 0, phase: '', impact: 0 });
+    const s = Object.assign(rig.state, { armUp: 0, armDown: 0, lean: 0, drop: 0, stretch: 1, eyeGlow: 0.3, glowAmt: 0, closed: 0, limp: 0, step: 0, walk: 0, phase: '', impact: 0 });
+    /** @type {FoeUpdate} */
     const update = (foe, state, dt) => {
         if (rig.disposed) return;
         const f = begin(rig, foe, state, dt, 0.3, false);
@@ -609,20 +798,25 @@ function createGardien() {
 }
 
 // ---- Foe factory --------------------------------------------------------------------------------
+/** @type {Record<string, () => Foe3DHandle>} */
 const BUILDERS = { ronceur: () => createWalker('ronceur'), carapace: () => createWalker('carapace'), tireur: createTireur, luciole: createLuciole, gardien: createGardien };
 
+/** @param {string} kind */
 export function createFoe3D(kind) {
     const build = BUILDERS[kind] ?? BUILDERS.ronceur;
     return build();
 }
 // Triangles drawn by one instance of a foe or shot (for budgets and tests).
-export function countTriangles(object3d) { let count = 0; object3d.traverse(child => { if (child.isMesh) count += triangles(child.geometry); }); return count; }
+/** @param {THREE.Object3D} object3d */
+export function countTriangles(object3d) { let count = 0; object3d.traverse(child => { const mesh = /** @type {THREE.Mesh} */ (child); if (mesh.isMesh) count += triangles(mesh.geometry); }); return count; }
 
 // ---- Shots --------------------------------------------------------------------------------------
 // Shots share their geometry AND their materials (nothing is tinted per shot), all ref-counted.
+/** @type {(opacity: number) => THREE.MeshBasicMaterial} */
 const glowMaterial = opacity => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity });
 function seedGeometry() {
     const coreR = 0.115; const parts = [solid(ellipsoid(coreR, coreR, coreR, { seg: 14, rings: 9 }), ramp('#7a1f3c', '#e45a52', -coreR, coreR, 0.25))];
+    /** @type {[number, number, number][]} */
     const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0.7, 0.7, 0], [-0.7, 0.7, 0.3], [0.7, -0.7, 0.3], [-0.7, -0.7, 0], [0.5, 0.2, 0.8], [-0.5, -0.2, -0.8]];
     for (const d of dirs) { const dir = new THREE.Vector3(...d).normalize(); parts.push(solid(aim(spike(0.036, 0.1, 5), dir, dir.clone().multiplyScalar(coreR * 0.88)), ramp('#5a1c38', '#ffd88e', 0, 0.1, 0.05))); }
     parts.push(solid(ellipsoid(0.04, 0.04, 0.03, { seg: 8, rings: 6 }).translate(-0.04, 0.05, 0.1), flat('#ffe8b0', 0)));
@@ -637,8 +831,16 @@ function seedGeometry() {
     };
 }
 // A crescent profile, x in [-0.5, 0.5], y in [-0.35, 0.35]: low and long behind, a tall curled prow in front.
+/**
+ * @param {number} [scale]
+ * @param {number} [ox]
+ */
 function crescent(scale = 1, ox = 0) {
-    const shape = new THREE.Shape(); const k = scale; const x = v => ox + v * k; const y = v => -0.35 + (v + 0.35) * k;
+    const shape = new THREE.Shape(); const k = scale;
+    /** @param {number} v */
+    const x = v => ox + v * k;
+    /** @param {number} v */
+    const y = v => -0.35 + (v + 0.35) * k;
     shape.moveTo(x(-0.5), y(-0.35)); shape.lineTo(x(0.5), y(-0.35));
     shape.quadraticCurveTo(x(0.56), y(0.0), x(0.36), y(0.36));
     shape.quadraticCurveTo(x(0.2), y(0.1), x(-0.06), y(0.0));
@@ -652,6 +854,7 @@ function waveGeometry() {
     const outline = clean(outer.clone());
     const shell = solid(outer, ramp('#9a3a24', '#f08a3a', -0.35, 0.36, 0.25, (c, x, y, z, nx, ny, nz) => { c.lerp(MOSS_TMP.set('#ffb25a'), 0.55 * smooth(0.0, 0.5, x)); if (nz > 0.5) c.multiplyScalar(1.12); }));
     const core = solid(inner, ramp('#ffb455', '#fff3cf', -0.35, 0.3, 0.1));
+    /** @type {THREE.BufferGeometry[]} */
     const teeth = [];
     // Root-like spikes along the back of the crest (a point on the curve from the prow tip toward the tail).
     for (let i = 0; i < 5; i++) {
@@ -671,14 +874,29 @@ function waveGeometry() {
     };
 }
 
+/**
+ * @param {string} kind
+ * @returns {Shot3DHandle}
+ */
 export function createShot3D(kind) {
     const wave = kind === 'wave';
-    const key = wave ? 'shot/wave' : 'shot/seed'; const entry = acquire(key, wave ? waveGeometry : seedGeometry); const g = entry.value;
+    const key = wave ? 'shot/wave' : 'shot/seed'; /** @type {CacheEntry} */
+    const entry = wave ? acquire(key, waveGeometry) : acquire(key, seedGeometry);
     const root = new THREE.Group(); root.name = `shot3d-${wave ? 'wave' : 'seed'}`;
     const spin = new THREE.Group(); root.add(spin);
+/**
+     * @param {THREE.BufferGeometry} geo
+     * @param {THREE.Material} mat
+     * @param {THREE.Object3D} parent
+     * @param {boolean} [cast]
+     * @param {boolean} [effect]
+     */
     const add = (geo, mat, parent, cast = false, effect = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.userData.fx = effect; parent.add(m); return m; };
-    let t = 0; let disposed = false; let reduced = false; let update;
+    let t = 0; let disposed = false; let reduced = false;
+    /** @type {Shot3DHandle['update']} */
+    let update;
     if (wave) {
+        const g = /** @type {ReturnType<typeof waveGeometry>} */ (entry.value);
         const body = add(g.body, g.bodyMat, spin, true); const outline = add(g.outline, g.outlineMat, spin); outline.scale.set(1.06, 1.08, 1.1); outline.position.y = 0.028;
         const tail = add(g.tail, g.glowMat, spin, false, true); tail.renderOrder = 5; const halo = add(g.halo, g.glowMat, root, false, true); halo.position.set(-0.1, -0.05, -0.3); halo.renderOrder = 4; halo.scale.set(1.3, 0.8, 1);
         update = (shot, state, dt) => {
@@ -690,6 +908,7 @@ export function createShot3D(kind) {
             tail.scale.set(1 + 0.12 * pulse, 1, 1);
         };
     } else {
+        const g = /** @type {ReturnType<typeof seedGeometry>} */ (entry.value);
         const core = add(g.body, g.coreMat, spin, true); const tail = add(g.tail, g.glowMat, root, false, true); tail.renderOrder = 5; const halo = add(g.halo, g.glowMat, root, false, true); halo.renderOrder = 4; halo.position.z = -0.1;
         update = (shot, state, dt) => {
             if (disposed) return; t += dt;

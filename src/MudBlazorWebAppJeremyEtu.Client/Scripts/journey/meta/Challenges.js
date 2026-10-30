@@ -17,18 +17,40 @@
 // (progression.md « Benchmark »).
 import { featuresAllow, tierForLevel } from './Catalog.js';
 
+/**
+ * @typedef {string | number | boolean | null | unknown[] | { min?: number, max?: number }} Condition
+ * @typedef {Record<string, Condition>} Where
+ * @typedef {{ type: string, where?: Where }} SequenceStep
+ * @typedef {{ on: string | string[], where?: Where, eval: 'count', sum?: string, target: number, tick?: undefined, steps?: undefined, within?: undefined }} CountGoal
+ * @typedef {{ eval: 'sequence', steps: SequenceStep[], within: number, target: number, tick?: undefined, on?: undefined, where?: undefined, sum?: undefined }} SequenceGoal
+ * @typedef {{ tick: 'time' | 'speed' | 'clean' | 'score' | 'perfects', target: number, eval?: undefined, on?: undefined, where?: undefined, sum?: undefined, steps?: undefined, within?: undefined }} TickGoal
+ * @typedef {{ id: string, type: string, tier: number, label: string, requires?: string[], goal: CountGoal | SequenceGoal | TickGoal }} ChallengeDef
+ * @typedef {{ id: string, label: string, type: string, tier: number, progress: number, target: number, done: boolean, bonus: number, unit: string }} ChallengeItem
+ * @typedef {{ def: ChallengeDef, value: number, cursor: number, t0: number }} ChallengeGoalState
+ * @typedef {{ items: ChallengeItem[], goals: ChallengeGoalState[], done: number, allDone: boolean, setBonus: number, faultX: number, version: number }} ChallengeRun
+ * @typedef {{ x?: number, t?: number, [key: string]: unknown }} ChallengePayload
+ * @typedef {{ runSeconds?: number, speed?: number, x?: number, score?: number, runStats?: { perfects?: number } }} ChallengeSample
+ */
+
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 function deepFreeze(value) {
     if (value && typeof value === 'object' && !Object.isFrozen(value)) {
         Object.freeze(value);
-        for (const key of Object.keys(value)) deepFreeze(value[key]);
+        for (const key of Object.keys(value)) deepFreeze(/** @type {Record<string, unknown>} */ (value)[key]);
     }
     return value;
 }
 
 export const CHALLENGE_COUNT = 3;
 // In-run score bonus per challenge tier (never scaled by Flow) and the set bonus ratio.
+/** @type {Readonly<Record<number, number>>} */
 export const CHALLENGE_BONUS = deepFreeze({ 1: 400, 2: 1000, 3: 3000, 4: 8000 });
 export const CHALLENGE_SET_RATIO = 0.5;
+/** @type {Readonly<Record<string, string>>} */
 export const CHALLENGE_FAMILIES = deepFreeze({
     flip: 'air', back: 'air', tricks: 'air', grab: 'air', grind: 'air',
     flow: 'flow', speed: 'flow', perfect: 'flow', combo: 'flow',
@@ -41,7 +63,8 @@ const FLIP = { kind: 'flip' };
 // Goal shapes: event goals { on (type | [types]), where, eval: 'count', sum?, target }
 // or { eval: 'sequence', steps, within }; tick goals { tick: 'time' | 'speed' |
 // 'clean' | 'score' | 'perfects', target }.
-export const CHALLENGES = deepFreeze([
+/** @type {ReadonlyArray<ChallengeDef>} */
+export const CHALLENGES = deepFreeze(/** @type {ChallengeDef[]} */ ([
     // air — flips (front or back), back flips, trick volume, grabs, rails
     { id: 'C01', type: 'flip', tier: 1, label: 'Réussis 3 saltos', goal: { on: 'trick', where: FLIP, eval: 'count', target: 3 } },
     { id: 'C02', type: 'flip', tier: 2, label: 'Réussis un double salto', goal: { on: 'trick', where: { kind: 'flip', turns: { min: 2 } }, eval: 'count', target: 1 } },
@@ -107,20 +130,23 @@ export const CHALLENGES = deepFreeze([
     { id: 'C49', type: 'score', tier: 2, label: 'Score 20 000', goal: { tick: 'score', target: 20000 } },
     { id: 'C50', type: 'score', tier: 3, label: 'Score 60 000', goal: { tick: 'score', target: 60000 } },
     { id: 'C51', type: 'score', tier: 4, label: 'Score 200 000', goal: { tick: 'score', target: 200000 } }
-]);
+]));
 
 const BY_ID = new Map(CHALLENGES.map(def => [def.id, def]));
+/** @param {string} id @returns {ChallengeDef | null} */
 export function challengeById(id) {
     return BY_ID.get(id) ?? null;
 }
 
 // Challenge progress shown as a time (seconds) rather than a count.
+/** @param {ChallengeDef | null | undefined} def */
 export function challengeUnit(def) {
     const tick = def?.goal?.tick;
     return tick === 'time' ? 's' : tick === 'speed' ? 'm/s' : tick === 'clean' ? 'm' : tick === 'score' ? 'pts' : '';
 }
 
 // ---------------------------------------------------------------- draw
+/** @param {number} a @param {number} b */
 function hash32(a, b) {
     let h = ((a >>> 0) ^ Math.imul((b + 0x9e3779b9) | 0, 0x85ebca6b)) >>> 0;
     h ^= h >>> 16; h = Math.imul(h, 0x7feb352d);
@@ -133,6 +159,7 @@ function hash32(a, b) {
 // tier under the player's highest is the most likely, the highest and two under
 // follow, the level's difficulty (1 easy … 5 hardest) leans toward the highest,
 // and tier 1 stays possible (extra weight in the easiest biome).
+/** @param {number} tier @param {number} maxTier @param {number} [difficulty] */
 export function challengeWeight(tier, maxTier, difficulty = 1) {
     const gap = maxTier - tier;
     let weight = gap <= 0 ? 2 : gap === 1 ? 3 : gap === 2 ? 2 : 1;
@@ -143,10 +170,17 @@ export function challengeWeight(tier, maxTier, difficulty = 1) {
 
 // -> frozen list of CHALLENGE_COUNT definitions (distinct types, ≤ 2 per family).
 // seed: the run seed; level: player level (1..20); difficulty: the level's (1..5).
+/**
+ * @param {number} seed
+ * @param {{ level?: number, difficulty?: number, features?: Record<string, boolean> | null, count?: number }} [options]
+ * @returns {readonly ChallengeDef[]}
+ */
 export function drawChallenges(seed, { level = 1, difficulty = 1, features = null, count = CHALLENGE_COUNT } = {}) {
     const maxTier = tierForLevel(Math.max(1, Math.floor(Number(level)) || 1));
     const pool = CHALLENGES.filter(def => def.tier <= maxTier && (!features || featuresAllow(def.requires, features)));
+    /** @type {ChallengeDef[]} */
     const picked = [];
+    /** @type {Record<string, number>} */
     const families = {};
     for (let slot = 0; slot < count; slot++) {
         let candidates = pool.filter(def => !picked.some(p => p.type === def.type)
@@ -172,11 +206,13 @@ export function drawChallenges(seed, { level = 1, difficulty = 1, features = nul
     return Object.freeze(picked);
 }
 
+/** @param {ChallengeDef | null | undefined} def */
 export function challengeBonus(def) {
-    return CHALLENGE_BONUS[def?.tier] ?? 0;
+    return def ? CHALLENGE_BONUS[def.tier] ?? 0 : 0;
 }
 
 // ---------------------------------------------------------------- evaluation
+/** @param {ChallengePayload | null | undefined} payload @param {Where | null | undefined} where */
 export function matches(payload, where) {
     if (!where) return true;
     if (!payload) return false;
@@ -196,12 +232,16 @@ export function matches(payload, where) {
     return true;
 }
 
+/** @param {string | string[] | undefined} on @param {string} type */
 const onType = (on, type) => on === type || (Array.isArray(on) && on.includes(type));
 
 // Items are the HUD channel (`state.challenges`, UiAgent reads it):
 // { id, label, type, tier, progress (integer shown), target, done, bonus, unit }.
+/** @param {readonly ChallengeDef[] | null | undefined} defs @param {{ startX?: number }} [options] @returns {ChallengeRun} */
 export function createChallengeRun(defs, { startX = 0 } = {}) {
+    /** @type {ChallengeItem[]} */
     const items = [];
+    /** @type {ChallengeGoalState[]} */
     const goals = [];
     for (const def of defs ?? []) {
         if (!def?.goal) continue;
@@ -212,6 +252,7 @@ export function createChallengeRun(defs, { startX = 0 } = {}) {
     return { items, goals, done: 0, allDone: false, setBonus: 0, faultX: startX, version: 0 };
 }
 
+/** @param {ChallengeRun} run @param {number} index @param {number} value */
 function advance(run, index, value) {
     const goal = run.goals[index];
     const item = run.items[index];
@@ -234,9 +275,10 @@ function advance(run, index, value) {
 }
 
 // One bus event. Returns a bitmask of the challenges completed by it (0 = none). No allocation.
+/** @param {ChallengeRun | null | undefined} run @param {string} type @param {ChallengePayload} [payload] */
 export function challengeEvent(run, type, payload) {
     if (!run || run.allDone) return 0;
-    if (type === 'wipeout') run.faultX = Number.isFinite(payload?.x) ? payload.x : run.faultX;
+    if (type === 'wipeout') { const x = payload?.x; run.faultX = typeof x === 'number' && Number.isFinite(x) ? x : run.faultX; }
     let completed = 0;
     for (let i = 0; i < run.goals.length; i++) {
         if (run.items[i].done) continue;
@@ -270,6 +312,7 @@ export function challengeEvent(run, type, payload) {
 
 // Continuous goals, once per simulation step. `sample` is duck-typed on the
 // runtime state: runSeconds, x, speed, score, runStats.perfects. No allocation.
+/** @param {ChallengeRun | null | undefined} run @param {ChallengeSample | null | undefined} sample */
 export function challengeTick(run, sample) {
     if (!run || run.allDone || !sample) return 0;
     let completed = 0;
@@ -293,16 +336,20 @@ export function challengeTick(run, sample) {
 
 // HUD line (masteryText replacement): « Défis 1/3 · Enchaîne ×4 » or the progress
 // of the next open challenge. Built only when `run.version` changes.
+/** @param {ChallengeRun | null | undefined} run */
 export function challengeText(run) {
     if (!run || !run.items.length) return '';
     if (run.allDone) return `Défis ${run.done}/${run.items.length} · tous réussis`;
     const next = run.items.find(item => !item.done);
+    if (!next) return '';
     const progress = next.target > 1 ? ` · ${formatProgress(next)}` : '';
     return `Défis ${run.done}/${run.items.length} · ${next.label}${progress}`;
 }
 
+/** @param {ChallengeItem} item */
 export function formatProgress(item) {
     if (item.unit === 's') {
+        /** @param {number} s */
         const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
         return `${clock(item.progress)}/${clock(item.target)}`;
     }

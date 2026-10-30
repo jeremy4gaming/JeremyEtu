@@ -8,20 +8,38 @@ import { createLineMesh, createSceneryElement } from './meshes.js';
 import { playLength } from './progress.js';
 import { getBigCoinY, hashText, overlapsPit } from './util.js';
 
+/**
+ * @typedef {{ id: string, type: string, x: number, y: number, width: number, height: number, rotation?: number, color?: string, solid?: boolean, payload?: string, zIndex?: number }} LevelObjectData
+ * @typedef {{ metadata?: { id?: string, name?: string, difficulty?: number, length?: number }, objects: LevelObjectData[] }} LevelData
+ * @typedef {{ kind: string, sky: string, horizon: string, accent: string, secondary: string, fog: number }} VisualProfile
+ * @typedef {{ object: LevelObjectData, hidden: boolean }} LayoutEntry
+ * @typedef {{ level: LevelData, levelId: string, visual: VisualProfile, accent: string, quality: string, collected: Set<string>, add: (object: LevelObjectData, hidden?: boolean) => number }} LayoutContext
+ * @typedef {{ x: number, width: number }} Pit
+ */
+
+/** @param {LevelData | null | undefined} level */
 export function difficultyOf(level) {
     return Math.max(1, Math.min(10, Number(level?.metadata?.difficulty) || 1));
 }
 
+/** @param {LevelData} level */
 export function computeLevelLength(level) {
     return Math.max(...level.objects.map(object => object.x + object.width), 30) + WORLD.levelPadding;
 }
 
+/** @param {LevelData} level */
 export function levelPlayLength(level) {
     return playLength(level?.metadata?.length, computeLevelLength(level), level?.metadata?.difficulty);
 }
 
+/**
+ * @param {LevelData} level
+ * @param {{ levelId: string, visual: VisualProfile, accent: string, quality: string, collected: Set<string> }} options
+ */
 export function buildLevelLayout(level, { levelId, visual, accent, quality, collected }) {
+    /** @type {LayoutEntry[]} */
     const entries = [];
+    /** @type {LayoutContext} */
     const ctx = {
         level,
         levelId,
@@ -29,7 +47,7 @@ export function buildLevelLayout(level, { levelId, visual, accent, quality, coll
         accent,
         quality,
         collected,
-        add: (object, hidden = false) => entries.push({ object, hidden })
+        add: (/** @type {LevelObjectData} */ object, hidden = false) => entries.push({ object, hidden })
     };
 
     const sortedObjects = [...level.objects].sort((left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0));
@@ -46,10 +64,12 @@ export function buildLevelLayout(level, { levelId, visual, accent, quality, coll
     return { objects: entries, scenery, finishGate, fog: new THREE.FogExp2(visual.fog, 0.018) };
 }
 
+/** @param {LayoutContext} ctx */
 function levelSeed(ctx) {
     return hashText(ctx.level.metadata?.id || ctx.levelId || 'level');
 }
 
+/** @param {LevelData} level */
 function authoredGroundEnd(level) {
     const groundBlocks = level.objects
         .filter(object => object.type === 'Block' && object.solid !== false && Math.abs(object.y + object.height - WORLD.groundTop) <= 0.25 && object.x >= -1)
@@ -66,6 +86,7 @@ function authoredGroundEnd(level) {
     return Math.max(groundEnd, computeLevelLength(level) - WORLD.levelPadding);
 }
 
+/** @param {LayoutContext} ctx */
 function addDurationExtensionGround(ctx) {
     const levelLength = levelPlayLength(ctx.level);
     const groundEnd = authoredGroundEnd(ctx.level);
@@ -87,6 +108,7 @@ function addDurationExtensionGround(ctx) {
     addExtensionGroundSegment(ctx, segmentIndex, cursor, levelLength + WORLD.levelPadding - cursor);
 }
 
+/** @param {LayoutContext} ctx @param {number} index @param {number} x @param {number} width */
 function addExtensionGroundSegment(ctx, index, x, width) {
     if (width <= 0.5) {
         return;
@@ -107,6 +129,7 @@ function addExtensionGroundSegment(ctx, index, x, width) {
     });
 }
 
+/** @param {LayoutContext} ctx */
 function addDurationExtensionGameplay(ctx) {
     const levelLength = levelPlayLength(ctx.level);
     const startX = Math.max(authoredGroundEnd(ctx.level) + 8, computeLevelLength(ctx.level) + 2);
@@ -134,6 +157,7 @@ function addDurationExtensionGameplay(ctx) {
     pits.forEach((pit, index) => addGeneratedPitChallenge(ctx, index, pit, difficulty));
 }
 
+/** @param {LayoutContext} ctx @param {number} levelLength @returns {Pit[]} */
 function generatedPits(ctx, levelLength) {
     const difficulty = difficultyOf(ctx.level);
     const groundEnd = authoredGroundEnd(ctx.level);
@@ -159,6 +183,7 @@ function generatedPits(ctx, levelLength) {
     });
 }
 
+/** @param {LayoutContext} ctx @param {number} index @param {Pit} pit @param {number} difficulty */
 function addGeneratedPitChallenge(ctx, index, pit, difficulty) {
     const baseId = `duration-pit-${index}`;
     const platformColor = difficulty >= 7 ? ctx.visual.accent : ctx.visual.horizon;
@@ -179,6 +204,7 @@ function addGeneratedPitChallenge(ctx, index, pit, difficulty) {
     }
 }
 
+/** @param {LayoutContext} ctx @param {number} sequence @param {number} startX @param {number} endX @param {number} difficulty @param {number} seed @param {number} [lastPattern] @param {boolean} [isBreather] */
 function addGeneratedChallenge(ctx, sequence, startX, endX, difficulty, seed, lastPattern = -1, isBreather = false) {
     const profile = ctx.visual;
     const add = ctx.add;
@@ -261,6 +287,7 @@ function addGeneratedChallenge(ctx, sequence, startX, endX, difficulty, seed, la
     return pattern;
 }
 
+/** @param {LayoutContext} ctx */
 function addBigCoins(ctx) {
     const levelLength = levelPlayLength(ctx.level);
     const difficulty = difficultyOf(ctx.level);
@@ -284,6 +311,7 @@ function addBigCoins(ctx) {
     });
 }
 
+/** @param {LayoutContext} ctx */
 function addThemeScenery(ctx) {
     const profile = ctx.visual;
     const levelLength = levelPlayLength(ctx.level);
@@ -312,6 +340,7 @@ function addThemeScenery(ctx) {
     return group;
 }
 
+/** @param {LayoutContext} ctx */
 function addFinishGate(ctx) {
     const levelLength = levelPlayLength(ctx.level);
     const themeColor = new THREE.Color(ctx.accent);

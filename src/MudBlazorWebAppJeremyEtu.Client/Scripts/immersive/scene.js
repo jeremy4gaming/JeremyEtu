@@ -5,6 +5,15 @@
 import * as THREE from 'three';
 import { WORLD } from './config.js';
 
+/**
+ * @typedef {import('./storage.js').Quality} Quality
+ * @typedef {{ playerLead: number, lookAhead: number, verticalBias: number, verticalFrustumScale: number, horizontalFrustumScale: number }} ViewportProfile
+ * @typedef {{ scene: THREE.Scene, timer: THREE.Timer, camera: THREE.OrthographicCamera, renderer: THREE.WebGLRenderer }} SceneView
+ * @typedef {{ group: THREE.Group, body: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>, core: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> }} PlayerRig
+ * @typedef {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>} StarField
+ */
+
+/** @returns {ViewportProfile} */
 export function viewportProfile() {
     const width = window.innerWidth || 0;
     const height = window.innerHeight || 0;
@@ -40,6 +49,7 @@ export function viewportProfile() {
     };
 }
 
+/** @param {HTMLElement} container */
 function containerSize(container) {
     return {
         width: container.clientWidth || window.innerWidth,
@@ -47,6 +57,11 @@ function containerSize(container) {
     };
 }
 
+/**
+ * @param {number} width
+ * @param {number} height
+ * @param {ViewportProfile} viewport
+ */
 function frustum(width, height, viewport) {
     return {
         left: (width * viewport.horizontalFrustumScale) / -90,
@@ -56,12 +71,21 @@ function frustum(width, height, viewport) {
     };
 }
 
+/**
+ * @param {THREE.WebGLRenderer} renderer
+ * @param {Quality} quality
+ */
 export function applyRendererQuality(renderer, quality) {
     const ratioCap = quality === 'high' ? 2 : quality === 'performance' ? 1 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
     renderer.shadowMap.enabled = quality !== 'performance';
 }
 
+/**
+ * @param {HTMLElement} container
+ * @param {Quality} quality
+ * @returns {SceneView}
+ */
 export function createScene(container, quality) {
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x030712, 0.025);
@@ -87,6 +111,7 @@ export function createScene(container, quality) {
     return { scene, timer, camera, renderer };
 }
 
+/** @param {THREE.Scene} scene */
 function addLights(scene) {
     const ambient = new THREE.AmbientLight(0xa5f3fc, 0.8);
     const key = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -102,6 +127,10 @@ function addLights(scene) {
     scene.add(ambient, key, rim);
 }
 
+/**
+ * @param {SceneView} view
+ * @param {HTMLElement} container
+ */
 export function resizeScene(view, container) {
     const { width, height } = containerSize(container);
     const { left, right, top, bottom } = frustum(width, height, viewportProfile());
@@ -113,6 +142,11 @@ export function resizeScene(view, container) {
     view.renderer.setSize(width, height);
 }
 
+/**
+ * @param {THREE.Scene} scene
+ * @param {Quality} quality
+ * @returns {StarField}
+ */
 export function createStarField(scene, quality) {
     const starGeometry = new THREE.BufferGeometry();
     const count = quality === 'high' ? 1500 : quality === 'performance' ? 420 : 900;
@@ -129,6 +163,10 @@ export function createStarField(scene, quality) {
     return stars;
 }
 
+/**
+ * @param {StarField} stars
+ * @param {number} delta
+ */
 export function scrollStars(stars, delta) {
     stars.position.x -= delta * 1.5;
     if (stars.position.x < -20) {
@@ -136,11 +174,13 @@ export function scrollStars(stars, delta) {
     }
 }
 
+/** @param {StarField} stars */
 export function disposeStars(stars) {
     stars.geometry.dispose();
     stars.material.dispose();
 }
 
+/** @param {THREE.Scene} scene */
 export function createGroundGuide(scene) {
     const material = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 });
     const points = [new THREE.Vector3(-200, 0, 0), new THREE.Vector3(400, 0, 0)];
@@ -150,6 +190,13 @@ export function createGroundGuide(scene) {
     return line;
 }
 
+/**
+ * @param {THREE.Scene} scene
+ * @param {THREE.ColorRepresentation} color
+ * @param {number} x
+ * @param {number} y
+ * @returns {PlayerRig}
+ */
 export function createPlayerRig(scene, color, x, y) {
     const group = new THREE.Group();
     const playerColor = new THREE.Color(color);
@@ -174,6 +221,10 @@ export function createPlayerRig(scene, color, x, y) {
     return { group, body, core };
 }
 
+/**
+ * @param {PlayerRig | null | undefined} rig
+ * @param {THREE.ColorRepresentation} color
+ */
 export function paintPlayerRig(rig, color) {
     const threeColor = new THREE.Color(color);
     if (rig?.body?.material) {

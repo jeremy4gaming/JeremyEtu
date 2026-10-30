@@ -22,20 +22,57 @@ const GUST_LEAN_HEAD = 0.085; // rad forward at a full headwind gust
 const GUST_LEAN_TAIL = 0.045; // rad back at a full tailwind gust
 const GUST_LEAN_EASE = 4;     // 1/s
 
-// Target lean (rad, rotation.z) for the current weather; 0 in the air, on rails, in Zen.
+/**
+ * @typedef {object} TrickPose
+ * @property {number} tuck
+ * @property {number} layout
+ * @property {number} stretch
+ */
+
+/**
+ * @typedef {object} RiderWeather
+ * @property {number} [gust]
+ * @property {number} [headwind]
+ */
+
+/**
+ * @typedef {object} RiderHooks
+ * @property {(open: boolean, amount: number) => void} [setWing]
+ * @property {(amount: number) => void} [setGrab]
+ * @property {(tuck: number, layout: number, stretch: number) => void} [setTrick]
+ * @property {(time: number, speed: number, grounded: boolean, crouch: number, vy: number, delta: number) => void} [animate]
+ */
+
+/**
+ * State fields written by the simulation that State.js does not declare yet.
+ * @typedef {import('./State.js').JourneyState & { spinDir?: number, grabPoseTotal?: number, windLean?: number }} JourneyState
+ */
+
+/**
+ * Target lean (rad, rotation.z) for the current weather; 0 in the air, on rails, in Zen.
+ * @param {RiderWeather | null | undefined} weather
+ * @param {string | undefined} mode
+ * @param {boolean} onSand
+ */
 export function gustLean(weather, mode, onSand) {
     if (!onSand || mode === 'zen' || !weather) return 0;
     const gust = weather.gust, headwind = weather.headwind;
-    if (!(gust > 0)) return 0;
+    if (gust === undefined || !(gust > 0)) return 0;
     const amount = Math.min(1, gust);
-    return headwind < 0 ? GUST_LEAN_TAIL * amount : -GUST_LEAN_HEAD * amount;
+    return (headwind ?? 0) < 0 ? GUST_LEAN_TAIL * amount : -GUST_LEAN_HEAD * amount;
 }
 
 // Reused input / target objects (no allocation per step).
 const poseInput = { grounded: true, wing: false, pressed: false, spinDir: 0, wipeout: 0, grab: 0, grabTotal: GRAB_POSE, grabBase: GRAB_POSE };
 const poseTarget = { tuck: 0, layout: 0, stretch: 0 };
 
-// Eased trick pose weights in state.trickPose { tuck, layout, stretch } (delta 0 snaps).
+/**
+ * Eased trick pose weights in state.trickPose { tuck, layout, stretch } (delta 0 snaps).
+ * @param {JourneyState} state
+ * @param {number} delta
+ * @param {number} grab
+ * @returns {TrickPose}
+ */
 export function updateTrickPose(state, delta, grab) {
     const pose = state.trickPose ??= { tuck: 0, layout: 0, stretch: 0 };
     poseInput.grounded = !!state.grounded || !!state.rail;
@@ -56,6 +93,10 @@ export function updateTrickPose(state, delta, grab) {
     return pose;
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {number} delta
+ */
 export function updateRider(state, delta) {
     if (!state.rider) return;
     const riderScale = 1.35;
@@ -87,7 +128,7 @@ export function updateRider(state, delta) {
             false, 0, 0, delta);
         return;
     }
-    const rail = state.rail ?? null;
+    const rail = /** @type {import('../Features.js').Rail | null} */ (state.rail ?? null);
     const lean = gustLean(state.weather, state.mode, state.grounded && !rail);
     state.windLean = delta === 0 ? lean
         : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);

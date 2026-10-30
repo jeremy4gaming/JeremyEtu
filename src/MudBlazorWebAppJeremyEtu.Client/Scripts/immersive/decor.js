@@ -4,6 +4,14 @@
 
 import { scrollStars } from './scene.js';
 
+/**
+ * @typedef {{ mesh: import('three').Object3D, data: { type: string } }} DecorObject
+ */
+
+/**
+ * @param {{ finishGate: import('three').Object3D | null | undefined, stars: import('./scene.js').StarField | null | undefined, objects: DecorObject[], meshes: import('three').Object3D[] }} decor
+ * @param {number} delta
+ */
 export function animateDecorations({ finishGate, stars, objects, meshes }, delta) {
     if (finishGate) {
         const ring = finishGate.children[3];

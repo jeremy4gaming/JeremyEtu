@@ -181,7 +181,7 @@ function gardens() {
     arc(pickups, 'lum-garland', 300, 6.2, 12, 0.7, 0.6);
     for (const [prefix, x, y] of [['hop-fern', 5.2, 2.4], ['hop-grove', 45.2, 2.8], ['hop-valley', 115.2, 2.6], ['hop-deep', 190.2, 2.7], ['hop-canyon', 370.2, 2.7], ['hop-last', 445.2, 2.7]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     pickups.push({ id: 'heart-grove', x: 212, y: 2.8, kind: 'heart' }, { id: 'heart-boss', x: 444.2, y: 1.3, kind: 'heart' }, { id: 'heart-void', x: 430.5, y: 1.3, kind: 'heart' }, { id: 'heart-rush', x: 401.2, y: 6.6, kind: 'heart' }, { id: 'heart-sky', x: 120.8, y: 8.0, kind: 'heart' });
-    for (const [letter, x, y] of [['S', 17, 1.8], ['I', 100, 2.2], ['L', 212, 2.8]]) pickups.push({ id: `letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
+    for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 17, 1.8], ['I', 100, 2.2], ['L', 212, 2.8]])) pickups.push({ id: `letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     // E sur les deux voies (sol et route haute des canons) : chaque route épelle SILE.
     pickups.push({ id: 'letter-e-low', x: 361.5, y: 2.4, kind: 'letter', letter: 'E' }, { id: 'letter-e-high', x: 364, y: 4.3, kind: 'letter', letter: 'E' });
     pickups.push({ id: 'secret-grove', x: 36, y: 9.8, kind: 'memory' }, { id: 'secret-canopy', x: 96, y: 5.5, kind: 'memory' }, { id: 'last-song', x: 159.5, y: 3.6, kind: 'memory' });
@@ -252,7 +252,7 @@ function tides() {
     arc(pickups, 'surge-blast', 248, 2.6, 6, 0.7, 1.6);
     arc(pickups, 'great-surge', 318, 1.6, 10, 0.85, 2.2);
     pickups.push({ id: 'heart-tide', x: 206, y: 1.6, kind: 'heart' });
-    for (const [letter, x, y] of [['S', 26, 1.5], ['I', 100, 1.7], ['L', 210, 1.6], ['E', 340, 1.6]]) pickups.push({ id: `tide-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
+    for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 26, 1.5], ['I', 100, 1.7], ['L', 210, 1.6], ['E', 340, 1.6]])) pickups.push({ id: `tide-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     pickups.push({ id: 'copper-memory', x: 25, y: 4.35, kind: 'memory' }, { id: 'wheel-memory', x: 58, y: 4.2, kind: 'memory' }, { id: 'loft-memory', x: 110, y: 3.4, kind: 'memory' });
     for (const [prefix, x, y] of [['hop-spray', 6.2, 2.4], ['hop-dock', 102.2, 2.5], ['hop-reef', 134.2, 2.7], ['hop-far', 234.2, 2.9], ['hop-surge', 330.2, 2.7]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     const tideGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage']);
@@ -294,7 +294,7 @@ function storm() {
     arc(pickups, 'far-notes', 199, 4.4, 8, 0.7, 0.5);
     arc(pickups, 'chasm-notes', 260, 2.8, 7, 0.7, 1.8);
     pickups.push({ id: 'heart-storm', x: 235, y: 6.1, kind: 'heart' });
-    for (const [letter, x, y] of [['S', 24, 1.6], ['I', 130, 1.4], ['L', 200, 2.2], ['E', 320, 1.4]]) pickups.push({ id: `storm-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
+    for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 24, 1.6], ['I', 130, 1.4], ['L', 200, 2.2], ['E', 320, 1.4]])) pickups.push({ id: `storm-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     pickups.push({ id: 'star-memory', x: 18, y: 4.4, kind: 'memory' }, { id: 'glass-memory', x: 97, y: 5.8, kind: 'memory' }, { id: 'storm-memory', x: 145, y: 1.15, kind: 'memory' });
     for (const [prefix, x, y] of [['hop-star', 4.2, 2.4], ['hop-dune', 110.2, 2.5], ['hop-ridge', 168.2, 2.8], ['hop-vale', 252.2, 3.0]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     const stormGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage', 'gardien']);

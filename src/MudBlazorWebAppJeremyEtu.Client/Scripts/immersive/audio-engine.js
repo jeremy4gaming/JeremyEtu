@@ -4,6 +4,8 @@ import { reportIgnoredError } from './util.js';
 // Graphe Web Audio du jeu Immersive : contexte, bus de routage et compresseur.
 // Les réglages (activation, volumes) et le planificateur musical restent côté jeu.
 
+/** @typedef {{ enabled: boolean, musicVolume: number, sfxVolume: number }} AudioSettings */
+
 export class AudioEngine {
     constructor() {
         this.context = null;
@@ -14,6 +16,7 @@ export class AudioEngine {
         this.routingBus = 'sfx';
     }
 
+    /** @param {AudioSettings} settings */
     ensure(settings) {
         if (!settings.enabled) {
             return null;
@@ -56,6 +59,7 @@ export class AudioEngine {
         return context;
     }
 
+    /** @param {AudioSettings} settings */
     applyMix(settings) {
         if (this.musicGain) {
             this.musicGain.gain.value = settings.enabled ? settings.musicVolume : 0;

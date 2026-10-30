@@ -21,98 +21,18 @@ import { applyAudioMix, bindAudioMix, closeAudio, playSfx, prepareAudio, schedul
 import { createResources } from '../immersive/resources.js';
 import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '../immersive/config.js';
 import { disposeMesh, buildMeshForObject } from '../immersive/meshes.js';
+import { createImmersiveState } from '../immersive/state.js';
 
-const state = {
-    bridge: {
-        dotNet: null,
-        lifecycleVersion: 0
-    },
-    runtime: createResources(window),
-    view: {
-        container: null,
-        scene: null,
-        camera: null,
-        renderer: null,
-        timer: null,
-        stars: null,
-        groundLine: null,
-        player: null,
-        particles: null
-    },
-    level: {
-        current: null,
-        id: null,
-        catalog: [],
-        leaderboard: [],
-        meshes: [],
-        objects: [],
-        finishGate: null,
-        presence: {}
-    },
-    race: {
-        phase: 'lobby',
-        mode: 'play',
-        attempts: 0,
-        progress: 0,
-        rotationZ: 0,
-        physics: {
-            x: WORLD.startX,
-            y: WORLD.groundTop + WORLD.playerSize / 2,
-            width: WORLD.playerSize,
-            height: WORLD.playerSize,
-            velocityY: 0,
-            grounded: false,
-            gravityDirection: 1,
-            speed: WORLD.runSpeed,
-            usedRings: new Set(),
-            usedPads: new Set(),
-            collectedCoins: new Set(),
-            portalTouches: new Map()
-        },
-        input: {
-            keyboardPressed: false,
-            pointerPressed: false,
-            activePointerId: null,
-            jumpConsumed: false
-        },
-        sync: {
-            lastProgress: -1,
-            lastSyncAt: 0
-        }
-    },
-    hud: {
-        message: 'Chargement...'
-    },
-    presence: {
-        connection: null,
-        color: '#22d3ee',
-        lastBroadcastAt: 0,
-        broadcastIntervalMs: 80,
-        remotePlayers: new Map()
-    },
-    session: {
-        token: null,
-        profile: null
-    },
-    audio: {
-        enabled: true,
-        musicVolume: 0.62,
-        sfxVolume: 0.82,
-        musicTimer: 0,
-        nextBeatTime: 0,
-        beat: 0,
-        currentLevelId: null
-    },
-    settings: {
-        quality: 'balanced',
-        reducedEffects: false
-    },
-    economy: {
-        bigCoinsByLevel: {},
-        ownedColors: new Set([DEFAULT_CUBE_COLOR]),
-        totalBigCoins: 0
-    }
-};
+/**
+ * @typedef {import('../immersive/state.js').ImmersiveState} ImmersiveState
+ * @typedef {import('../immersive/state.js').LoadedLevel} LoadedLevel
+ * @typedef {import('../immersive/state.js').LevelCatalogEntry} LevelCatalogEntry
+ * @typedef {import('../immersive/state.js').SessionProfile} SessionProfile
+ * @typedef {import('../immersive/state.js').DotNetRef} DotNetRef
+ * @typedef {import('../immersive/state.js').Quality} Quality
+ */
+
+const state = createImmersiveState();
 
 bindAudioMix(state.audio);
 
@@ -128,23 +48,26 @@ const gameplayEffects = {
     stopMusic,
     spawnFinishCelebration,
     submitScore,
+    /** @param {string} text */
     setMessage: text => {
         state.hud.message = text;
     }
 };
 
+/** @param {DotNetRef} dotNetRef */
 export async function initializeImmersiveGame(dotNetRef) {
     await disposeImmersiveGame();
     const lifecycleVersion = state.bridge.lifecycleVersion;
     state.bridge.dotNet = dotNetRef;
-    state.view.container = document.getElementById('threejs-container');
-    if (!state.view.container) {
+    const container = document.getElementById('threejs-container');
+    state.view.container = container;
+    if (!container) {
         return getSettingsSnapshot();
     }
 
     restoreGameSettings();
-    initializeScene();
-    registerEvents();
+    initializeScene(container);
+    registerEvents(container);
     await restoreSession();
     await refreshGameData();
     if (lifecycleVersion !== state.bridge.lifecycleVersion) {
@@ -158,19 +81,21 @@ export async function initializeImmersiveGame(dotNetRef) {
     return getSettingsSnapshot();
 }
 
-function initializeScene() {
-    const { scene, timer, camera, renderer } = createScene(state.view.container, state.settings.quality);
+/** @param {HTMLElement} container */
+function initializeScene(container) {
+    const { scene, timer, camera, renderer } = createScene(container, state.settings.quality);
     Object.assign(state.view, { scene, timer, camera, renderer });
     state.view.particles = createParticles(scene, state.settings);
     state.view.stars = createStarField(scene, state.settings.quality);
     state.view.groundLine = createGroundGuide(scene);
-    createPlayer();
+    createPlayer(scene);
 }
 
-function createPlayer() {
+/** @param {import('three').Scene} scene */
+function createPlayer(scene) {
     state.presence.color = state.presence.color || pickPlayerColor();
     const { x, y } = state.race.physics;
-    state.view.player = createPlayerRig(state.view.scene, state.presence.color, x, y);
+    state.view.player = createPlayerRig(scene, state.presence.color, x, y);
 }
 
 async function initializeRealtime() {
@@ -208,13 +133,15 @@ async function initializeRealtime() {
     }
 }
 
+/** @param {boolean} [forceBroadcast] */
 async function joinRealtimeLevel(forceBroadcast = false) {
-    if (!isConnected(state.presence.connection) || !state.level.id) {
+    const connection = state.presence.connection;
+    if (!connection || !isConnected(connection) || !state.level.id) {
         return;
     }
 
     try {
-        await state.presence.connection.invoke('JoinLevel', state.level.id, getPlayerName(), state.presence.color);
+        await connection.invoke('JoinLevel', state.level.id, getPlayerName(), state.presence.color);
         broadcastLocalPresence(forceBroadcast);
     } catch (error) {
         reportIgnoredError('realtime.join', error);
@@ -241,9 +168,10 @@ function presenceFields() {
     };
 }
 
+/** @param {boolean} [force] */
 function broadcastLocalPresence(force = false) {
     const connection = state.presence.connection;
-    if (!isConnected(connection) || !state.level.id) {
+    if (!connection || !isConnected(connection) || !state.level.id) {
         return;
     }
 
@@ -274,22 +202,26 @@ function stopRealtime() {
     connection.stop().catch(() => {});
 }
 
+/** @param {unknown} player server payload; upsertRemote ignores entries without a connectionId */
 function upsertRemotePlayer(player) {
-    upsertRemote(state.presence.remotePlayers, state.view.scene, player, state.presence.connection?.connectionId);
+    upsertRemote(state.presence.remotePlayers, state.view.scene, /** @type {import('../immersive/meshes.js').PresenceData | null | undefined} */ (player), state.presence.connection?.connectionId);
 }
 
+/** @param {number} delta */
 function updateRemotePlayers(delta) {
     updateRemotes(state.presence.remotePlayers, delta);
 }
 
+/** @param {unknown} connectionId server payload */
 function removeRemotePlayer(connectionId) {
-    removeRemote(state.presence.remotePlayers, state.view.scene, connectionId);
+    removeRemote(state.presence.remotePlayers, state.view.scene, /** @type {string} */ (connectionId));
 }
 
 function clearRemotePlayers() {
     clearRemotes(state.presence.remotePlayers, state.view.scene);
 }
 
+/** @param {unknown} presence */
 function updateLevelPresence(presence) {
     state.level.presence = levelPresenceCounts(presence);
     sendState();
@@ -311,6 +243,7 @@ function getThemeKey() {
     return themeKeyFor(state.level.current?.metadata?.theme);
 }
 
+/** @param {string} kind */
 function playSound(kind) {
     playSfx(kind, getAudioProfile());
 }
@@ -322,6 +255,7 @@ function stopMusic() {
     }
 }
 
+/** @param {boolean} [force] */
 function startMusicForLevel(force = false) {
     const context = prepareAudio('music');
     if (!context || !state.level.id) {
@@ -360,8 +294,9 @@ function pickPlayerColor() {
     return color;
 }
 
+/** @param {string | null | undefined} color */
 function applyPlayerColor(color) {
-    const safeColor = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#22d3ee';
+    const safeColor = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#22d3ee';
     state.presence.color = safeColor;
     sessionStorage.setItem('immersive-player-color', safeColor);
     paintPlayerRig(state.view.player, safeColor);
@@ -375,10 +310,12 @@ function getOnlinePlayers() {
     }, state.presence.remotePlayers);
 }
 
-function registerEvents() {
+/** @param {HTMLElement} container */
+function registerEvents(container) {
     const { runtime } = state;
     runtime.listen(window, 'resize', () => handleResize());
-    runtime.listen(state.view.container, 'pointerdown', event => {
+    runtime.listen(container, 'pointerdown', rawEvent => {
+        const event = /** @type {PointerEvent} */ (rawEvent);
         if (event.pointerType === 'mouse' && event.button !== 0) {
             return;
         }
@@ -397,7 +334,9 @@ function registerEvents() {
     });
 }
 
-function releasePointer(event) {
+/** @param {Event} rawEvent a pointerup / pointercancel event */
+function releasePointer(rawEvent) {
+    const event = /** @type {PointerEvent} */ (rawEvent);
     const input = state.race.input;
     if (input.activePointerId !== null && event.pointerId !== input.activePointerId) {
         return;
@@ -408,7 +347,9 @@ function releasePointer(event) {
     input.jumpConsumed = false;
 }
 
-function onKeyDown(event) {
+/** @param {Event} rawEvent a keydown event */
+function onKeyDown(rawEvent) {
+    const event = /** @type {KeyboardEvent} */ (rawEvent);
     if (isEditableTarget(event.target)) {
         return;
     }
@@ -431,7 +372,9 @@ function onKeyDown(event) {
     }
 }
 
-function onKeyUp(event) {
+/** @param {Event} rawEvent a keyup event */
+function onKeyUp(rawEvent) {
+    const event = /** @type {KeyboardEvent} */ (rawEvent);
     if (isEditableTarget(event.target)) {
         return;
     }
@@ -531,6 +474,7 @@ function updateTotalBigCoins() {
     state.economy.totalBigCoins = countTotalBigCoins(state.economy.bigCoinsByLevel);
 }
 
+/** @param {string | null | undefined} levelId */
 function getCollectedBigCoinSet(levelId) {
     return collectedCoinSet(state.economy.bigCoinsByLevel, levelId);
 }
@@ -565,6 +509,7 @@ async function loadLevelIndex() {
     state.level.catalog = Array.isArray(levels) ? levels : [];
 }
 
+/** @param {string | null | undefined} levelId @param {boolean} [resetAttempts] */
 export async function loadLevel(levelId, resetAttempts = true) {
     if (!levelId) {
         return;
@@ -577,8 +522,10 @@ export async function loadLevel(levelId, resetAttempts = true) {
         return;
     }
 
-    state.level.current = await response.json();
-    state.level.id = state.level.current.metadata.id;
+    /** @type {LoadedLevel} */
+    const loaded = await response.json();
+    state.level.current = loaded;
+    state.level.id = loaded.metadata.id ?? null;
     if (resetAttempts) {
         state.race.attempts = 0;
     }
@@ -586,7 +533,7 @@ export async function loadLevel(levelId, resetAttempts = true) {
     await loadLeaderboard();
     resetRun(false, false);
     await joinRealtimeLevel(true);
-    state.hud.message = `${state.level.current.metadata.name} charge.`;
+    state.hud.message = `${loaded.metadata.name} charge.`;
     await sendState();
 }
 
@@ -602,8 +549,13 @@ async function loadLeaderboard() {
 
 function rebuildLevel() {
     const { level, view } = state;
+    const scene = view.scene;
+    if (!scene) {
+        return;
+    }
+
     for (const mesh of level.meshes) {
-        view.scene.remove(mesh);
+        scene.remove(mesh);
         disposeMesh(mesh);
     }
 
@@ -617,7 +569,7 @@ function rebuildLevel() {
 
     const visual = getVisualProfile();
     const layout = buildLevelLayout(level.current, {
-        levelId: level.id,
+        levelId: level.id ?? '',
         visual,
         accent: getAudioProfile().accent,
         quality: state.settings.quality,
@@ -627,12 +579,13 @@ function rebuildLevel() {
     for (const entry of layout.objects) {
         addLevelObject(entry.object, entry.hidden, visual);
     }
-    view.scene.fog = layout.fog;
+    scene.fog = layout.fog;
     addLevelMesh(layout.scenery);
     addLevelMesh(layout.finishGate);
     level.finishGate = layout.finishGate;
 }
 
+/** @param {import('../immersive/level-builder.js').LevelObjectData} object @param {boolean} hidden @param {import('../immersive/level-builder.js').VisualProfile} visual */
 function addLevelObject(object, hidden, visual) {
     const mesh = buildMeshForObject(object, visual);
     if (!mesh) {
@@ -640,18 +593,19 @@ function addLevelObject(object, hidden, visual) {
     }
 
     mesh.visible = !hidden;
-    state.view.scene.add(mesh);
+    state.view.scene?.add(mesh);
     state.level.meshes.push(mesh);
     state.level.objects.push({ data: object, mesh, bounds: computeBounds(object) });
 }
 
+/** @param {import('three').Object3D} group */
 function addLevelMesh(group) {
-    state.view.scene.add(group);
+    state.view.scene?.add(group);
     state.level.meshes.push(group);
 }
 
 function getLevelPlayLength() {
-    return levelPlayLength(state.level.current);
+    return state.level.current ? levelPlayLength(state.level.current) : 0;
 }
 
 function resetRun(resetAttempts = true, startImmediately = false) {
@@ -702,6 +656,7 @@ function resetRun(resetAttempts = true, startImmediately = false) {
     broadcastLocalPresence(true);
 }
 
+/** @param {number} [timestamp] */
 function animate(timestamp) {
     const { view, race } = state;
     if (!view.renderer || !view.scene || !view.camera) {
@@ -722,6 +677,7 @@ function animate(timestamp) {
     view.renderer.render(view.scene, view.camera);
 }
 
+/** @param {number} delta */
 function updateGameplay(delta) {
     const { race, level } = state;
     const physics = race.physics;
@@ -755,6 +711,7 @@ function triggerHeldJumpIfReady() {
     }
 }
 
+/** @param {import('../immersive/gameplay.js').ObjectData} object */
 function collectBigCoin(object) {
     if (!state.level.id) {
         return;
@@ -772,6 +729,7 @@ function collectBigCoin(object) {
     saveEconomy();
 }
 
+/** @param {import('../immersive/gameplay.js').ObjectData} object @param {import('three').Vector3} position */
 function applyPortal(object, position) {
     const payload = parsePayload(object.payload);
     const portalType = payload.portalType || 'GravityFlip';
@@ -787,7 +745,7 @@ function applyPortal(object, position) {
     }
 
     if (portalType === 'Speed') {
-        physics.speed = payload.speed || WORLD.runSpeed * 1.35;
+        physics.speed = Number(payload.speed) || WORLD.runSpeed * 1.35;
         playSound('portal');
         spawnPulse(position, object.color || '#a78bfa');
         state.hud.message = 'Accélération';
@@ -795,10 +753,10 @@ function applyPortal(object, position) {
     }
 
     if (portalType === 'Size') {
-        const size = payload.size || 0.8;
+        const size = Number(payload.size) || 0.8;
         physics.width = size;
         physics.height = size;
-        state.view.player.group.scale.setScalar(size / WORLD.playerSize);
+        state.view.player?.group.scale.setScalar(size / WORLD.playerSize);
         playSound('portal');
         spawnPulse(position, object.color || '#f472b6');
         state.hud.message = 'Taille modifiée';
@@ -851,33 +809,43 @@ async function submitScore() {
     }
 }
 
+/** @param {string} message */
 function killPlayer(message) {
     crashRace(state.race);
     state.hud.message = message;
     playSound('death');
     stopMusic();
-    spawnBurst(state.view.player.group.position.clone(), '#fb7185');
+    if (state.view.player) {
+        spawnBurst(state.view.player.group.position.clone(), '#fb7185');
+    }
     broadcastLocalPresence(true);
     state.runtime.timeout(() => {
         sendState();
     }, 520);
 }
 
+/** @param {number} delta */
 function updateDecorations(delta) {
     const { view, level } = state;
     animateDecorations({ finishGate: level.finishGate, stars: view.stars, objects: level.objects, meshes: level.meshes }, delta);
-    view.particles.update(delta);
+    view.particles?.update(delta);
 }
 
+/** @param {number} delta */
 function updateCamera(delta) {
     const viewport = viewportProfile();
     const { camera } = state.view;
+    if (!camera) {
+        return;
+    }
+
     const target = cameraTarget(state.race.physics, viewport);
     camera.position.x = smoothCameraAxis(camera.position.x, target.x, delta);
     camera.position.y = smoothCameraAxis(camera.position.y, target.y, delta);
     camera.lookAt(camera.position.x + viewport.lookAhead, state.race.physics.y, 0);
 }
 
+/** @param {number} [delta] */
 function syncPlayerTransform(delta = 0.016) {
     const player = state.view.player?.group;
     if (!player) {
@@ -900,16 +868,18 @@ function syncPlayerTransform(delta = 0.016) {
     player.scale.set(sizeScale, sizeScale * physics.gravityDirection, sizeScale);
 }
 
+/** @param {import('three').Vector3} position @param {import('three').ColorRepresentation} color */
 function spawnPulse(position, color) {
-    state.view.particles.pulse(position, color);
+    state.view.particles?.pulse(position, color);
 }
 
+/** @param {import('three').Vector3} position @param {import('three').ColorRepresentation} color */
 function spawnBurst(position, color) {
-    state.view.particles.burst(position, color);
+    state.view.particles?.burst(position, color);
 }
 
 function spawnFinishCelebration() {
-    state.view.particles.celebration(getLevelPlayLength());
+    state.view.particles?.celebration(getLevelPlayLength());
 }
 
 export function performPrimaryAction() {
@@ -940,7 +910,9 @@ function performJump() {
     physics.grounded = false;
     race.input.jumpConsumed = true;
     playSound('jump');
-    spawnPulse(state.view.player.group.position.clone(), '#22d3ee');
+    if (state.view.player) {
+        spawnPulse(state.view.player.group.position.clone(), '#22d3ee');
+    }
     state.hud.message = 'Saut';
     broadcastLocalPresence(true);
     sendState();
@@ -965,6 +937,7 @@ export function togglePause() {
     sendState();
 }
 
+/** @param {string} payload JSON `{ mode, userName, password }` */
 export async function authenticate(payload) {
     const { mode, userName, password } = JSON.parse(payload);
     const auth = await requestAuth(mode, userName, password);
@@ -982,6 +955,7 @@ export async function authenticate(payload) {
     await sendState();
 }
 
+/** @param {unknown} name */
 export async function setPlayerName(name) {
     const displayName = normalizePlayerName(name);
     state.session.token = null;
@@ -993,6 +967,7 @@ export async function setPlayerName(name) {
     await sendState();
 }
 
+/** @param {string} color */
 export async function setPlayerColor(color) {
     const item = getShopItem(color);
     if (item && !state.economy.ownedColors.has(item.color)) {
@@ -1003,6 +978,7 @@ export async function setPlayerColor(color) {
     await selectCubeColor(item?.color || color);
 }
 
+/** @param {string} color */
 export async function buyCubeColor(color) {
     const item = getShopItem(color);
     if (!item) {
@@ -1026,6 +1002,7 @@ export async function buyCubeColor(color) {
     return true;
 }
 
+/** @param {string} color */
 async function selectCubeColor(color) {
     applyPlayerColor(color);
     saveEconomy();
@@ -1034,6 +1011,7 @@ async function selectCubeColor(color) {
     await sendState();
 }
 
+/** @param {unknown} enabled */
 export function setSoundEnabled(enabled) {
     state.audio.enabled = enabled === true;
     applyAudioMix();
@@ -1045,20 +1023,25 @@ export function setSoundEnabled(enabled) {
     }
 }
 
+/** @param {unknown} volume */
 export function setMusicVolume(volume) {
     state.audio.musicVolume = clampUnit(volume, state.audio.musicVolume);
     applyAudioMix();
     saveGameSettings();
 }
 
+/** @param {unknown} volume */
 export function setSfxVolume(volume) {
     state.audio.sfxVolume = clampUnit(volume, state.audio.sfxVolume);
     applyAudioMix();
     saveGameSettings();
 }
 
+/** @param {string} quality */
 export function setQuality(quality) {
-    state.settings.quality = ['performance', 'balanced', 'high'].includes(quality) ? quality : 'balanced';
+    /** @type {Quality[]} */
+    const qualities = ['performance', 'balanced', 'high'];
+    state.settings.quality = qualities.find(candidate => candidate === quality) ?? 'balanced';
     if (state.view.renderer) {
         applyRendererQuality(state.view.renderer, state.settings.quality);
     }
@@ -1069,6 +1052,7 @@ export function setQuality(quality) {
     }
 }
 
+/** @param {unknown} enabled */
 export function setReducedEffects(enabled) {
     state.settings.reducedEffects = enabled === true;
     saveGameSettings();
@@ -1121,12 +1105,12 @@ async function sendState() {
 }
 
 function handleResize() {
-    const { camera, renderer } = state.view;
-    if (!camera || !renderer || !state.view.container) {
+    const { scene, timer, camera, renderer, container } = state.view;
+    if (!scene || !timer || !camera || !renderer || !container) {
         return;
     }
 
-    resizeScene(state.view, state.view.container);
+    resizeScene({ scene, timer, camera, renderer }, container);
 }
 
 export async function disposeImmersiveGame() {
@@ -1159,7 +1143,7 @@ export async function disposeImmersiveGame() {
 
     if (view.player) {
         view.player.group.traverse(child => {
-            if (child.isMesh) {
+            if (/** @type {{ isMesh?: boolean }} */ (child).isMesh) {
                 disposeMesh(child);
             }
         });

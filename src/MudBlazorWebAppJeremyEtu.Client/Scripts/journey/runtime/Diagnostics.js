@@ -4,6 +4,7 @@
 import { worldAct } from '../WorldSequence.js';
 import { comboActive, comboMultiplier, comboValue } from '../Combo.js';
 
+/** @param {import('./State.js').JourneyState} state */
 export function installDiagnostics(state) {
     if (!new URLSearchParams(window.location.search).has('debug')) return;
     window.__JOURNEY_DIAGNOSTICS__ = {

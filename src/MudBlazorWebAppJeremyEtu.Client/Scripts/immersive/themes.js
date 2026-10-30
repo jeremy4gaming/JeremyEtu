@@ -1,4 +1,5 @@
 // @ts-check
+/** @param {string | null | undefined} theme */
 export function themeKeyFor(theme) {
     const value = `${theme || ''}`.toLowerCase();
     const keys = [
@@ -8,6 +9,7 @@ export function themeKeyFor(theme) {
     return keys.find(([fragment]) => value.includes(fragment))?.[1] ?? 'neon';
 }
 
+/** @param {string} themeKey */
 export function audioProfileFor(themeKey) {
     switch (themeKey) {
         case 'coast':
@@ -37,6 +39,7 @@ export function audioProfileFor(themeKey) {
     }
 }
 
+/** @param {string} themeKey */
 export function visualProfileFor(themeKey) {
     const audio = audioProfileFor(themeKey);
     switch (themeKey) {

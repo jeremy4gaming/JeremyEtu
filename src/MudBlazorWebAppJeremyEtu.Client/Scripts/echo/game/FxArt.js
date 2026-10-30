@@ -10,26 +10,66 @@
 //   createAtlas({ size })    browser only: -> { texture, rects, size, dispose() }
 import * as THREE from 'three';
 
+/**
+ * @typedef {CanvasRenderingContext2D} Ctx
+ * @typedef {{ w: number, h: number }} CellSize
+ * @typedef {{ x: number, y: number, w: number, h: number, u0: number, v0: number, du: number, dv: number, ax: number, ay: number }} AtlasRect
+ * @typedef {{ name: string, w: number, h: number, draw: (ctx: Ctx, rect: CellSize) => void }} Sprite
+ * @typedef {[number, number, number]} GradientStop
+ */
+
 export const ATLAS_SIZE = 1024;
 const TAU = Math.PI * 2;
 const MARGIN = 14;
+/**
+ * @param {number} value
+ * @param {number} [alpha]
+ */
 const grey = (value, alpha = 1) => { const channel = Math.round(Math.max(0, Math.min(1, value)) * 255); return `rgba(${channel},${channel},${channel},${alpha})`; };
+/** @param {number} seed */
 const rng = seed => { let value = seed >>> 0 || 1; return () => { value ^= value << 13; value ^= value >>> 17; value ^= value << 5; return (value >>> 0) / 4294967296; }; };
 
 // Paints in unit space (the cell's inscribed circle has radius 1) around the centre of the cell.
+/**
+ * @param {Ctx} ctx
+ * @param {CellSize} rect
+ * @param {(ctx: Ctx, radius: number) => void} draw
+ */
 function inUnits(ctx, rect, draw) {
     const radius = Math.min(rect.w, rect.h) / 2 - MARGIN;
     ctx.save(); ctx.scale(radius, radius); draw(ctx, radius); ctx.restore();
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ */
 const circle = (ctx, x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
+/**
+ * @param {Ctx} ctx
+ * @param {number} r
+ * @param {GradientStop[]} stops
+ */
 function radialFill(ctx, r, stops) {
     const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
     for (const [at, value, alpha] of stops) gradient.addColorStop(at, grey(value, alpha));
     ctx.fillStyle = gradient; circle(ctx, 0, 0, r); ctx.fill();
 }
 // A gaussian-ish falloff as gradient stops: smooth, no visible rim.
-const falloff = (sigma, steps = 14) => Array.from({ length: steps + 1 }, (_, index) => { const at = index / steps; return [at, 1, Math.max(0, Math.exp(-((at / sigma) ** 2)) - 0.004 * at)]; });
+/**
+ * @param {number} sigma
+ * @param {number} [steps]
+ * @returns {GradientStop[]}
+ */
+const falloff = (sigma, steps = 14) => Array.from({ length: steps + 1 }, (_, index) => { const at = index / steps; return /** @type {GradientStop} */ ([at, 1, Math.max(0, Math.exp(-((at / sigma) ** 2)) - 0.004 * at)]); });
 // A thin kite from the centre to a tip: the arm of a sparkle.
+/**
+ * @param {Ctx} ctx
+ * @param {number} angle
+ * @param {number} length
+ * @param {number} width
+ */
 function spike(ctx, angle, length, width) {
     const c = Math.cos(angle); const s = Math.sin(angle); const px = -s; const py = c;
     ctx.moveTo(px * width, py * width);
@@ -39,6 +79,11 @@ function spike(ctx, angle, length, width) {
 }
 
 // --- leaves and petals --------------------------------------------------------------------------------------------
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ * @param {{ bulge: number, lower: number, tip?: number, seed: number }} options
+ */
 function leaf(ctx, radius, { bulge, lower, tip = -0.92, seed }) {
     const random = rng(seed);
     const shape = () => {
@@ -68,6 +113,11 @@ function leaf(ctx, radius, { bulge, lower, tip = -0.92, seed }) {
     shape(); ctx.strokeStyle = grey(0.36); ctx.lineWidth = 0.075; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, 0.8); ctx.lineTo(0.03, 0.98); ctx.lineCap = 'round'; ctx.lineWidth = 0.075; ctx.stroke();
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ * @param {{ wide: number, notch: boolean }} options
+ */
 function petal(ctx, radius, { wide, notch }) {
     const shape = () => {
         ctx.beginPath(); ctx.moveTo(0, 0.86);
@@ -88,6 +138,10 @@ function petal(ctx, radius, { wide, notch }) {
 }
 
 // --- light: sparkles, glows, rings --------------------------------------------------------------------------------
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ */
 function sparkle(ctx, radius) {
     radialFill(ctx, 0.78, falloff(0.28).map(([at, value, alpha]) => [at, value, alpha * 0.55]));
     ctx.shadowColor = grey(1, 0.9); ctx.shadowBlur = radius * 0.07;
@@ -97,6 +151,10 @@ function sparkle(ctx, radius) {
     ctx.shadowBlur = 0;
     radialFill(ctx, 0.24, [[0, 1, 1], [0.6, 1, 0.9], [1, 1, 0]]);
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ */
 function twinkle(ctx, radius) {
     radialFill(ctx, 0.6, falloff(0.24).map(([at, value, alpha]) => [at, value, alpha * 0.5]));
     ctx.shadowColor = grey(1, 0.8); ctx.shadowBlur = radius * 0.05;
@@ -107,11 +165,14 @@ function twinkle(ctx, radius) {
     ctx.shadowBlur = 0;
     radialFill(ctx, 0.14, [[0, 1, 1], [1, 1, 0]]);
 }
+/** @param {Ctx} ctx */
 function glow(ctx) { radialFill(ctx, 1, falloff(0.36)); }
+/** @param {Ctx} ctx */
 function dot(ctx) {
     radialFill(ctx, 1, falloff(0.5).map(([at, value, alpha]) => [at, value, alpha * 0.28]));
     radialFill(ctx, 0.5, [[0, 1, 1], [0.55, 1, 0.95], [0.82, 1, 0.45], [1, 1, 0]]);
 }
+/** @param {Ctx} ctx */
 function ring(ctx) {
     const halo = ctx.createRadialGradient(0, 0, 0.62, 0, 0, 1);
     halo.addColorStop(0, grey(1, 0)); halo.addColorStop(0.45, grey(1, 0.34)); halo.addColorStop(1, grey(1, 0));
@@ -122,12 +183,17 @@ function ring(ctx) {
     ctx.strokeStyle = grey(1); ctx.lineWidth = 0.055; circle(ctx, 0, 0, 0.86); ctx.stroke();
     ctx.strokeStyle = grey(1, 0.42); ctx.lineWidth = 0.02; circle(ctx, 0, 0, 0.76); ctx.stroke();
 }
+/** @param {Ctx} ctx */
 function ringSoft(ctx) {
     const band = ctx.createRadialGradient(0, 0, 0.45, 0, 0, 1);
     for (const [at, alpha] of [[0, 0], [0.35, 0.3], [0.62, 0.95], [0.8, 0.4], [1, 0]]) band.addColorStop(at, grey(1, alpha));
     ctx.fillStyle = band; circle(ctx, 0, 0, 1); ctx.fill();
     ctx.strokeStyle = grey(1, 0.75); ctx.lineWidth = 0.028; circle(ctx, 0, 0, 0.84); ctx.stroke();
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ */
 function flare(ctx, radius) {
     radialFill(ctx, 0.62, falloff(0.3).map(([at, value, alpha]) => [at, value, alpha * 0.7]));
     ctx.shadowColor = grey(1, 0.8); ctx.shadowBlur = radius * 0.06;
@@ -138,6 +204,10 @@ function flare(ctx, radius) {
     ctx.shadowBlur = 0;
     radialFill(ctx, 0.3, [[0, 1, 1], [0.5, 1, 0.8], [1, 1, 0]]);
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ */
 function slash(ctx, radius) {
     ctx.translate(-0.3, 0);
     ctx.shadowColor = grey(1, 0.8); ctx.shadowBlur = radius * 0.08;
@@ -149,11 +219,22 @@ function slash(ctx, radius) {
 }
 
 // --- body: puffs, impact star, chips, bubble ----------------------------------------------------------------------
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ * @param {number} seed
+ */
 function puff(ctx, radius, seed) {
     const random = rng(seed);
     ctx.scale(0.86, 0.86);
+    /** @type {{ x: number, y: number, r: number }[]} */
     const lobes = [{ x: 0, y: 0.04, r: 0.56 }];
     for (let index = 0; index < 6; index++) { const a = index / 6 * TAU + random() * 0.5; const d = 0.5 + random() * 0.1; lobes.push({ x: Math.cos(a) * d * 1.08, y: Math.sin(a) * d * 0.78 + 0.06, r: 0.34 + random() * 0.1 }); }
+    /**
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} k
+     */
     const union = (dx, dy, k) => { ctx.beginPath(); for (const lobe of lobes) { ctx.moveTo(lobe.x + dx + lobe.r * k, lobe.y + dy); ctx.arc(lobe.x + dx, lobe.y + dy, lobe.r * k, 0, TAU); } };
     ctx.lineJoin = 'round';
     // painted edge: a darker outline around the whole cloud, then a flat shade, a lit side, a highlight
@@ -166,12 +247,20 @@ function puff(ctx, radius, seed) {
     for (let index = 0; index < 3; index++) { const lobe = lobes[1 + index * 2]; ctx.beginPath(); ctx.arc(lobe.x * 0.6, lobe.y * 0.6 + 0.04, lobe.r * 0.72, 0.4 + index, 1.5 + index); ctx.stroke(); }
     ctx.globalCompositeOperation = 'source-over';
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ * @param {number} seed
+ */
 function burst(ctx, radius, seed) {
-    const random = rng(seed); const spikes = 10; const points = [];
+    /** @type {[number, number][]} */
+    const points = [];
+    const random = rng(seed); const spikes = 10;
     for (let index = 0; index < spikes * 2; index++) {
         const a = index * Math.PI / spikes - Math.PI / 2 + (random() - 0.5) * 0.12; const r = index % 2 ? 0.5 + random() * 0.07 : 0.98 - random() * 0.2;
         points.push([Math.cos(a) * r, Math.sin(a) * r]);
     }
+    /** @param {number} scale */
     const trace = scale => { ctx.beginPath(); points.forEach(([x, y], index) => index ? ctx.lineTo(x * scale, y * scale) : ctx.moveTo(x * scale, y * scale)); ctx.closePath(); };
     ctx.lineJoin = 'round';
     ctx.strokeStyle = grey(0.36); ctx.lineWidth = 0.11; trace(0.94); ctx.stroke();
@@ -179,14 +268,22 @@ function burst(ctx, radius, seed) {
     ctx.fillStyle = grey(1); trace(0.66); ctx.fill();
     ctx.fillStyle = grey(0.92); circle(ctx, 0, 0, 0.17); ctx.fill();
 }
+/**
+ * @param {Ctx} ctx
+ * @param {number} radius
+ * @param {number} seed
+ */
 function chip(ctx, radius, seed) {
-    const random = rng(seed); const points = [];
+    /** @type {[number, number][]} */
+    const points = [];
+    const random = rng(seed);
     for (let index = 0; index < 6; index++) { const a = index / 6 * TAU + random() * 0.5; const r = 0.55 + random() * 0.4; points.push([Math.cos(a) * r, Math.sin(a) * r]); }
     const trace = () => { ctx.beginPath(); points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
     trace(); ctx.fillStyle = grey(0.78); ctx.fill();
     ctx.fillStyle = grey(1); ctx.beginPath(); ctx.moveTo(points[0][0] * 0.9, points[0][1] * 0.9); ctx.lineTo(points[1][0] * 0.9, points[1][1] * 0.9); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
     trace(); ctx.strokeStyle = grey(0.4); ctx.lineWidth = 0.13; ctx.lineJoin = 'round'; ctx.stroke();
 }
+/** @param {Ctx} ctx */
 function bubble(ctx) {
     const film = ctx.createRadialGradient(0, 0, 0.3, 0, 0, 0.9);
     film.addColorStop(0, grey(1, 0.04)); film.addColorStop(0.75, grey(1, 0.2)); film.addColorStop(1, grey(1, 0.42));
@@ -199,6 +296,10 @@ function bubble(ctx) {
 }
 
 // --- long thin sprites, drawn along +x with the head on the right --------------------------------------------------
+/**
+ * @param {Ctx} ctx
+ * @param {CellSize} rect
+ */
 function streak(ctx, rect) {
     const length = rect.w - MARGIN * 2; const half = (rect.h / 2 - MARGIN) * 0.8;
     ctx.translate(-rect.w / 2 + MARGIN, 0);
@@ -209,6 +310,10 @@ function streak(ctx, rect) {
     core.addColorStop(0, grey(1, 0)); core.addColorStop(1, grey(1, 1));
     ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(length * 0.3, 0); ctx.quadraticCurveTo(length * 0.78, -half * 0.7, length, 0); ctx.quadraticCurveTo(length * 0.78, half * 0.7, length * 0.3, 0); ctx.fill();
 }
+/**
+ * @param {Ctx} ctx
+ * @param {CellSize} rect
+ */
 function spark(ctx, rect) {
     const length = rect.w - MARGIN * 2; const half = (rect.h / 2 - MARGIN) * 0.95;
     ctx.translate(-rect.w / 2 + MARGIN, 0);
@@ -221,6 +326,7 @@ function spark(ctx, rect) {
 }
 
 const square = 192;
+/** @type {readonly Sprite[]} */
 export const SPRITES = Object.freeze([
     { name: 'leafA', w: square, h: square, draw: (ctx, rect) => inUnits(ctx, rect, (c, r) => leaf(c, r, { bulge: 0.6, lower: 0.34, seed: 11 })) },
     { name: 'leafB', w: square, h: square, draw: (ctx, rect) => inUnits(ctx, rect, (c, r) => leaf(c, r, { bulge: 0.36, lower: 0.3, tip: -0.96, seed: 23 })) },
@@ -246,7 +352,12 @@ export const SPRITES = Object.freeze([
 
 // Shelf packing, left to right. Pure, so it can be checked without a canvas. `v0` is measured from the
 // bottom because the canvas texture is flipped when uploaded.
+/**
+ * @param {readonly Sprite[]} [sprites]
+ * @param {number} [size]
+ */
 export function layoutAtlas(sprites = SPRITES, size = ATLAS_SIZE) {
+    /** @type {Record<string, AtlasRect>} */
     const rects = {}; let x = 0; let y = 0; let row = 0;
     for (const sprite of sprites) {
         if (x + sprite.w > size) { y += row; x = 0; row = 0; }
@@ -257,6 +368,11 @@ export function layoutAtlas(sprites = SPRITES, size = ATLAS_SIZE) {
     return { size, rects };
 }
 
+/**
+ * @param {Ctx} ctx
+ * @param {AtlasRect} rect
+ * @param {Sprite} sprite
+ */
 export function paintSprite(ctx, rect, sprite) {
     ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
     ctx.translate(rect.x + rect.w / 2, rect.y + rect.h / 2);
@@ -264,10 +380,12 @@ export function paintSprite(ctx, rect, sprite) {
     ctx.restore();
 }
 
+/** @param {{ size?: number }} [options] */
 export function createAtlas({ size = ATLAS_SIZE } = {}) {
     const layout = layoutAtlas(SPRITES, size);
     const image = document.createElement('canvas'); image.width = image.height = size;
     const ctx = image.getContext('2d');
+    if (!ctx) throw new Error('FxArt: canvas 2D context unavailable');
     for (const sprite of SPRITES) paintSprite(ctx, layout.rects[sprite.name], sprite);
     const texture = new THREE.CanvasTexture(image);
     // Premultiplied so the soft edges never pick up a dark fringe; mipmapped so tiny motes stay smooth.

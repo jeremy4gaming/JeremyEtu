@@ -11,6 +11,13 @@
 // Size cap: GHOST_MAX_BYTES for the whole string. When the recorder reaches
 // GHOST_MAX_SAMPLES it keeps every other sample and doubles its interval, so a
 // run of any length fits (15 min at 10 Hz is 9 000 samples ≈ 60 KB).
+/**
+ * @typedef {{ interval: number, capacity: number, count: number, next: number, x: Float32Array, y: Float32Array, a: Float32Array }} GhostRecorder
+ * @typedef {{ seed?: number, levelId?: unknown, score?: unknown, distance?: unknown, seconds?: unknown }} GhostMeta
+ * @typedef {{ v: number, seed: number, levelId: string, score: number, distance: number, seconds: number, dt: number, n: number, x: Float32Array, y: Float32Array, a: Float32Array }} Ghost
+ * @typedef {{ x: number, y: number, angle: number, done: boolean }} GhostPose
+ * @typedef {{ getItem?: Storage['getItem'], setItem?: Storage['setItem'] }} GhostStorage
+ */
 export const GHOST_VERSION = 1;
 export const GHOST_INTERVAL = 0.1;
 export const GHOST_MAX_BYTES = 60 * 1024;
@@ -21,6 +28,10 @@ export const GHOST_MAX_SAMPLES = Math.floor(((GHOST_MAX_BYTES - HEADER_BUDGET) *
 const TAU = Math.PI * 2;
 const LEVEL_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
+/**
+ * @param {{ interval?: number, maxSamples?: number }} [options]
+ * @returns {GhostRecorder}
+ */
 export function createGhostRecorder({ interval = GHOST_INTERVAL, maxSamples = GHOST_MAX_SAMPLES } = {}) {
     const capacity = Math.max(8, maxSamples | 0);
     return {
@@ -29,6 +40,7 @@ export function createGhostRecorder({ interval = GHOST_INTERVAL, maxSamples = GH
     };
 }
 
+/** @param {GhostRecorder} recorder @param {number} [interval] */
 export function resetGhostRecorder(recorder, interval = GHOST_INTERVAL) {
     recorder.interval = interval;
     recorder.count = 0;
@@ -36,6 +48,7 @@ export function resetGhostRecorder(recorder, interval = GHOST_INTERVAL) {
     return recorder;
 }
 
+/** @param {GhostRecorder} recorder */
 function decimate(recorder) {
     const half = recorder.count >> 1;
     for (let i = 0; i < half; i++) {
@@ -49,6 +62,7 @@ function decimate(recorder) {
 }
 
 // Records while t crosses the next sample time (call it every frame or step). No allocation.
+/** @param {GhostRecorder | null | undefined} recorder @param {number} t @param {number} x @param {number} y @param {number} angle */
 export function recordGhost(recorder, t, x, y, angle) {
     if (!recorder || !(t >= recorder.next) || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (recorder.count >= recorder.capacity) decimate(recorder);
@@ -65,6 +79,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 const LOOKUP = new Int16Array(128).fill(-1);
 for (let i = 0; i < ALPHABET.length; i++) LOOKUP[ALPHABET.charCodeAt(i)] = i;
 
+/** @param {Uint8Array} bytes */
 function toBase64(bytes) {
     let out = '';
     let i = 0;
@@ -83,6 +98,7 @@ function toBase64(bytes) {
     return out;
 }
 
+/** @param {string} text */
 function fromBase64(text) {
     const clean = text.replace(/=+$/, '');
     const bytes = new Uint8Array(Math.floor(clean.length * 3 / 4));
@@ -101,10 +117,12 @@ function fromBase64(text) {
     return bytes;
 }
 
+/** @param {number} value @param {number} min @param {number} max */
 const clampInt = (value, min, max) => Math.max(min, Math.min(max, Math.round(value)));
 
 // -> string ≤ GHOST_MAX_BYTES (or null when there is nothing to store).
 // meta: { seed, levelId, score, distance, seconds }.
+/** @param {GhostRecorder | null | undefined} recorder @param {GhostMeta} [meta] @returns {string | null} */
 export function encodeGhost(recorder, meta = {}) {
     if (!recorder || recorder.count < 2) return null;
     const count = recorder.count;
@@ -124,7 +142,7 @@ export function encodeGhost(recorder, meta = {}) {
     }
     const header = {
         v: GHOST_VERSION,
-        seed: Number.isFinite(meta.seed) ? meta.seed >>> 0 : 0,
+        seed: typeof meta.seed === 'number' && Number.isFinite(meta.seed) ? meta.seed >>> 0 : 0,
         levelId: typeof meta.levelId === 'string' && LEVEL_ID.test(meta.levelId) ? meta.levelId : '',
         score: Math.max(0, Math.floor(Number(meta.score) || 0)),
         distance: Math.max(0, Math.floor(Number(meta.distance) || 0)),
@@ -136,6 +154,7 @@ export function encodeGhost(recorder, meta = {}) {
 }
 
 // -> { v, seed, levelId, score, distance, seconds, dt, n, x, y, a (Float32Array) } | null (never throws).
+/** @param {unknown} text @returns {Ghost | null} */
 export function decodeGhost(text) {
     try {
         if (typeof text !== 'string' || text.length > GHOST_MAX_BYTES) return null;
@@ -164,6 +183,7 @@ export function decodeGhost(text) {
 }
 
 // Interpolated pose at run time t into `out` ({x, y, angle, done}); no allocation.
+/** @param {Ghost} ghost @param {number} t @param {GhostPose} out */
 export function ghostPoseAt(ghost, t, out) {
     const last = ghost.n - 1;
     const f = Math.max(0, t) / ghost.dt;
@@ -181,16 +201,19 @@ export function ghostPoseAt(ghost, t, out) {
 }
 
 // ---------------------------------------------------------------- storage (injected Web Storage)
+/** @param {unknown} levelId @returns {string | null} */
 export function ghostKey(levelId) {
     return typeof levelId === 'string' && LEVEL_ID.test(levelId) ? GHOST_KEY_PREFIX + levelId : null;
 }
 
+/** @param {GhostStorage | null | undefined} storage @param {unknown} levelId @param {unknown} text */
 export function saveGhostText(storage, levelId, text) {
     const key = ghostKey(levelId);
     if (!key || typeof text !== 'string' || text.length > GHOST_MAX_BYTES || typeof storage?.setItem !== 'function') return false;
     try { storage.setItem(key, text); return true; } catch { return false; }
 }
 
+/** @param {GhostStorage | null | undefined} storage @param {unknown} levelId @returns {Ghost | null} */
 export function loadGhost(storage, levelId) {
     const key = ghostKey(levelId);
     if (!key || typeof storage?.getItem !== 'function') return null;

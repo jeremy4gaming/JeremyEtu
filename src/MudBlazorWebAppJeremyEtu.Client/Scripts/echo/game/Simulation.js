@@ -2,6 +2,210 @@
 import { hubLevel, courseLevel, platformTop, appendInfinite } from './Levels.js';
 import { FOES, makeFoe, foeBox, resetBoss, thinkFoe } from './Foes.js';
 
+/**
+ * @typedef {object} Platform
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {string} kind
+ * @property {boolean} [oneWay]
+ * @property {boolean} [runnable]
+ * @property {boolean} [slick]
+ * @property {number} [face]
+ * @property {{ amplitude: number, period: number, phase: number } | null} [motion]
+ * @property {{ delay: number, regrow: number }} [crumble]
+ * @property {boolean} [broken]
+ * @property {boolean} [armed]
+ * @property {number} [timer]
+ * @property {number} [regrow]
+ *
+ * @typedef {object} Pickup
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {string} kind
+ * @property {string} [letter]
+ * @property {boolean} [collected]
+ *
+ * @typedef {object} Hazard
+ * @property {string} [id]
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {{ on: number, off: number, phase?: number }} [jet]
+ *
+ * @typedef {object} Spring
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} power
+ * @property {number} [angle]
+ * @property {number} [at]
+ *
+ * @typedef {object} Updraft
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {number} lift
+ * @property {number} [cap]
+ *
+ * @typedef {object} Gate
+ * @property {string} id
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ * @property {string[]} foes
+ * @property {boolean} [open]
+ *
+ * @typedef {{ id: string, from: number, to: number, speed: number, lead: number }} ChaseZone
+ * @typedef {{ id: string, x: number, y: number, w: number, h: number }} Portal
+ * @typedef {{ x: number, text: string, hint: string }} LevelEvent
+ * @typedef {{ x: number, y: number, time?: number }} Checkpoint
+ * @typedef {import('./Foes.js').FoeSpec} FoeSeed
+ *
+ * @typedef {object} Level
+ * @property {string} id
+ * @property {string} title
+ * @property {string} theme
+ * @property {string} kind
+ * @property {number} length
+ * @property {{ x: number, y: number }} spawn
+ * @property {Platform[]} platforms
+ * @property {FoeSeed[]} enemies
+ * @property {Hazard[]} hazards
+ * @property {Pickup[]} pickups
+ * @property {Checkpoint[]} checkpoints
+ * @property {LevelEvent[]} events
+ * @property {Spring[]} [springs]
+ * @property {Updraft[]} [updrafts]
+ * @property {Gate[]} [gates]
+ * @property {ChaseZone[]} [chases]
+ * @property {Portal[]} portals
+ * @property {{ speed: number, bpm: number }} [autoRun]
+ * @property {number} [bpm]
+ * @property {number} [gateX]
+ * @property {number} revision
+ * @property {number} [seed]
+ * @property {number} [firstChunk]
+ * @property {number} [lastChunk]
+ *
+ * @typedef {import('./Foes.js').Foe & { launch?: { dir: number, power: number } }} Foe
+ *
+ * @typedef {object} Shot
+ * @property {number} id
+ * @property {boolean} alive
+ * @property {string} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} w
+ * @property {number} h
+ * @property {number} life
+ * @property {boolean} [solid]
+ *
+ * @typedef {object} SimEvent
+ * @property {string} type
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {number} [radius]
+ * @property {number} [direction]
+ * @property {number} [count]
+ * @property {number} [charge]
+ * @property {number} [hp]
+ * @property {number} [max]
+ * @property {number} [error]
+ * @property {boolean} [heavy]
+ * @property {boolean} [perfect]
+ * @property {string} [id]
+ * @property {string} [kind]
+ * @property {string} [source]
+ * @property {string} [reason]
+ * @property {string} [letter]
+ * @property {string} [text]
+ * @property {string} [hint]
+ *
+ * @typedef {object} PlayerState
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} facing
+ * @property {boolean} grounded
+ * @property {number} wall
+ * @property {boolean} wallRunnable
+ * @property {boolean} wallRun
+ * @property {number} wallDir
+ * @property {number} wallRunTime
+ * @property {number} coyote
+ * @property {number} jumpBuffer
+ * @property {boolean} jumpArmed
+ * @property {boolean} jumpCut
+ * @property {boolean} jumpHeld
+ * @property {number} momentum
+ * @property {boolean} gliding
+ * @property {boolean} pounding
+ * @property {number} attack
+ * @property {'light' | 'heavy'} attackKind
+ * @property {number} attackId
+ * @property {number} attackBuffer
+ * @property {boolean} charging
+ * @property {number} charge
+ * @property {number} invulnerable
+ * @property {number} hurt
+ * @property {number} health
+ * @property {number} landing
+ *
+ * @typedef {object} SimState
+ * @property {Level} level
+ * @property {number} time
+ * @property {number} tick
+ * @property {number} hitstop
+ * @property {PlayerState} player
+ * @property {Checkpoint} checkpoint
+ * @property {number} score
+ * @property {number} shards
+ * @property {number} memories
+ * @property {string[]} letters
+ * @property {number} combo
+ * @property {number} comboTime
+ * @property {number} bestCombo
+ * @property {number} deaths
+ * @property {boolean} finished
+ * @property {string | null} entering
+ * @property {string | null} nearPortal
+ * @property {number} chapter
+ * @property {SimEvent[]} events
+ * @property {{ x: number, y: number }} previous
+ * @property {{ id: string, x: number, speed: number, from: number, to: number } | null} chase
+ * @property {Foe[]} foes
+ * @property {Shot[]} shots
+ * @property {number} shotId
+ * @property {Foe | null} boss
+ * @property {{ total: number, perfect: number }} timing
+ * @property {number} lastHubX
+ * @property {string | null} endReason
+ *
+ * @typedef {object} Intent
+ * @property {number} [x]
+ * @property {boolean} [run]
+ * @property {boolean} [jumpPressed]
+ * @property {boolean} [jumpHeld]
+ * @property {boolean} [attackPressed]
+ * @property {boolean} [attackHeld]
+ * @property {boolean} [downPressed]
+ *
+ * @typedef {import('./Foes.js').FoeKind} FoeKind
+ * @typedef {{ x: number, y: number, w: number, h: number }} Rect
+ */
+
 export const FIXED_STEP = 1 / 120;
 export const PLAYER = Object.freeze({ width: 0.76, height: 1.8, walk: 6.8, run: 10.6, jump: 13, gravity: 30, coyote: 0.12, buffer: 0.14, rampTime: 0.4, airAccel: 40, apexHang: 0.85, apexBand: 2.2 });
 // Move data is separate from the step so it can be tuned (and tested) in one place.
@@ -15,11 +219,18 @@ export const MOVES = Object.freeze({
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07
 });
+/** @param {number} value @param {number} min @param {number} max */
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+/** @param {number} value @param {number} target @param {number} amount */
 const approach = (value, target, amount) => value < target ? Math.min(target, value + amount) : Math.max(target, value - amount);
+/** @param {Rect} a @param {Rect} b */
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+/** @param {string} kind @returns {FoeKind} */
+const specOf = kind => FOES[kind] ?? FOES.ronceur;
+/** @param {{ x: number, y: number }} player @returns {Rect} */
 const box = player => ({ x: player.x - PLAYER.width / 2, y: player.y, w: PLAYER.width, h: PLAYER.height });
 
+/** @param {Level} [level] @returns {SimState} */
 export function createSimulation(level = hubLevel()) {
     return {
         level, time: 0, tick: 0, hitstop: 0, player: { x: level.spawn.x, y: level.spawn.y, vx: 0, vy: 0, facing: 1, grounded: true, wall: 0, wallRunnable: false, wallRun: false, wallDir: 0, wallRunTime: 0, coyote: PLAYER.coyote, jumpBuffer: 0, jumpArmed: false, jumpCut: false, jumpHeld: false, momentum: 0, gliding: false, pounding: false, attack: -1, attackKind: 'light', attackId: 0, attackBuffer: 0, charging: false, charge: 0, invulnerable: 0, hurt: 0, health: 3, landing: 0 },
@@ -31,6 +242,7 @@ export function createSimulation(level = hubLevel()) {
 }
 
 // Development helper behind ?debug&x=…: stand on the surface at x, with the last checkpoint behind it.
+/** @param {SimState} state @param {number} x */
 export function placePlayer(state, x) {
     const player = state.player;
     const support = state.level.platforms.filter(item => !item.oneWay && x >= item.x && x <= item.x + item.w).map(item => platformTop(item, 0));
@@ -42,22 +254,27 @@ export function placePlayer(state, x) {
     return state;
 }
 
+/** @param {SimState} state @param {string} id */
 export function enterCourse(state, id) {
     const next = createSimulation(courseLevel(id));
     next.lastHubX = state.player.x;
     return next;
 }
 
+/** @param {SimState} state */
 export function returnToHub(state) {
     return createSimulation(hubLevel((state.lastHubX ?? 3) - 2));
 }
 
+/** @param {SimState} state @param {string} type @param {Omit<SimEvent, 'type'>} [detail] */
 function emit(state, type, detail = {}) { state.events.push({ type, ...detail }); }
 
 // A freeze would pull the simulation off the music, so musical levels never use one.
+/** @param {SimState} state @param {number} seconds */
 function stopTime(state, seconds) { if (!state.level.autoRun) state.hitstop = Math.max(state.hitstop, seconds); }
 
 // In a musical level, report how close an action fell to the nearest beat. It only ever scores.
+/** @param {SimState} state @param {string} kind */
 function timing(state, kind) {
     const auto = state.level.autoRun;
     if (!auto) return;
@@ -69,8 +286,10 @@ function timing(state, kind) {
     emit(state, 'timing', { kind, perfect, error });
 }
 
+/** @param {PlayerState} player */
 function endWallRun(player) { player.wallRun = false; player.wallDir = 0; }
 
+/** @param {SimState} state @param {string} reason */
 function respawn(state, reason) {
     const player = state.player;
     player.x = state.checkpoint.x;
@@ -97,7 +316,7 @@ function respawn(state, reason) {
     if (state.checkpoint.time !== undefined) state.time = state.checkpoint.time;
     state.shots.length = 0;
     state.chase = null;
-    for (const foe of state.foes) if (foe.alive && FOES[foe.kind]?.boss) resetBoss(foe);
+    for (const foe of state.foes) if (foe.alive && specOf(foe.kind).boss) resetBoss(foe);
     state.combo = 0;
     state.comboTime = 0;
     state.deaths++;
@@ -105,6 +324,7 @@ function respawn(state, reason) {
     emit(state, 'respawn', { reason });
 }
 
+/** @param {SimState} state @param {number} direction */
 function damage(state, direction) {
     const player = state.player;
     if (player.invulnerable > 0 || state.level.kind === 'hub') return;
@@ -124,6 +344,7 @@ function damage(state, direction) {
     if (player.health <= 0) respawn(state, 'enemy');
 }
 
+/** @param {SimState} state @param {number} points */
 function reward(state, points) {
     state.combo++;
     state.comboTime = 2.4;
@@ -133,6 +354,7 @@ function reward(state, points) {
 
 // One place defeats an enemy, whichever move did it, so score, launch and the
 // short impact freeze stay consistent.
+/** @param {SimState} state @param {Foe} foe @param {{ direction?: number, heavy?: boolean, source?: string }} options */
 function defeat(state, foe, { direction, heavy = false, source = 'punch' }) {
     foe.alive = false;
     foe.defeatedAt = state.time;
@@ -142,12 +364,14 @@ function defeat(state, foe, { direction, heavy = false, source = 'punch' }) {
     emit(state, 'enemy-hit', { x: foe.x, y: foe.y, direction: foe.launch.dir, heavy, source, kind: foe.kind });
 }
 
+/** @param {SimState} state @param {Foe} foe */
 function guard(state, foe) {
     foe.guardAt = state.time;
     stopTime(state, 0.035);
     emit(state, 'guard', { x: foe.x, y: foe.y + 0.8 });
 }
 
+/** @param {SimState} state @param {Foe} foe @param {number} amount @param {number} direction */
 function damageBoss(state, foe, amount, direction) {
     foe.hp = Math.max(0, foe.hp - amount);
     foe.hurtAt = state.time;
@@ -163,8 +387,9 @@ function damageBoss(state, foe, amount, direction) {
 
 // Armour turns a quick punch into a guard spark; only a heavy punch, a plunge or
 // a dazed enemy is vulnerable. A boss can only be hurt while it is stunned.
+/** @param {SimState} state @param {Foe} foe @param {{ heavy: boolean, source: string }} options */
 function strike(state, foe, { heavy, source }) {
-    const kind = FOES[foe.kind] ?? FOES.ronceur;
+    const kind = specOf(foe.kind);
     const direction = state.player.facing;
     if (kind.boss) {
         if (foe.phase !== 'stun') guard(state, foe);
@@ -184,12 +409,13 @@ function strike(state, foe, { heavy, source }) {
     }
 }
 
+/** @param {SimState} state */
 function shockwave(state) {
     const player = state.player;
     emit(state, 'shockwave', { x: player.x, y: player.y, radius: MOVES.shock.radius });
     let hit = false;
     for (const foe of state.foes) {
-        const kind = FOES[foe.kind] ?? FOES.ronceur;
+        const kind = specOf(foe.kind);
         if (!foe.alive || kind.boss || Math.abs(foe.x - player.x) > MOVES.shock.radius || Math.abs(foe.y - player.y) > MOVES.shock.height) continue;
         // Armour shrugs the wave off but leaves the enemy dazed and open to a punch.
         if (kind.armor) { foe.exposed = 1.6; emit(state, 'stagger', { x: foe.x, y: foe.y + 0.8 }); hit = true; continue; }
@@ -199,6 +425,7 @@ function shockwave(state) {
     if (hit) stopTime(state, MOVES.shock.stop);
 }
 
+/** @param {SimState} state @param {number} [wall] */
 function jump(state, wall = 0) {
     const player = state.player;
     player.vy = wall ? 13.3 : PLAYER.jump;
@@ -215,6 +442,7 @@ function jump(state, wall = 0) {
     if (!wall) timing(state, 'jump');
 }
 
+/** @param {SimState} state @param {number} previousX */
 function collideX(state, previousX) {
     const player = state.player;
     const actor = box(player);
@@ -240,6 +468,7 @@ function collideX(state, previousX) {
     }
 }
 
+/** @param {SimState} state @param {number} previousY */
 function collideY(state, previousY) {
     const player = state.player;
     const left = player.x - PLAYER.width / 2;
@@ -273,6 +502,7 @@ function collideY(state, previousY) {
 }
 
 // Springs, updrafts and crumbling platforms: authored level props with their own state.
+/** @param {SimState} state @param {Intent} intent @param {number} dt */
 function updateProps(state, intent, dt) {
     const player = state.player;
     for (const spring of state.level.springs ?? []) {
@@ -292,14 +522,14 @@ function updateProps(state, intent, dt) {
         if (!platform.crumble) continue;
         const top = platformTop(platform, state.time);
         if (platform.broken) {
-            platform.regrow -= dt;
+            platform.regrow = (platform.regrow ?? NaN) - dt;
             if (platform.regrow <= 0 && !overlap(box(player), { x: platform.x, y: platform.y, w: platform.w, h: top - platform.y })) { platform.broken = false; platform.armed = false; platform.timer = 0; emit(state, 'regrow', { id: platform.id }); }
             continue;
         }
         const standing = player.grounded && player.x + PLAYER.width / 2 > platform.x && player.x - PLAYER.width / 2 < platform.x + platform.w && Math.abs(top - player.y) < 0.05;
         if (standing && !platform.armed) { platform.armed = true; platform.timer = 0; emit(state, 'crumble-start', { id: platform.id, x: platform.x + platform.w / 2, y: top }); }
         if (!platform.armed) continue;
-        platform.timer += dt;
+        platform.timer = (platform.timer ?? NaN) + dt;
         if (platform.timer >= platform.crumble.delay) {
             platform.broken = true; platform.regrow = platform.crumble.regrow;
             if (standing) player.grounded = false;
@@ -308,6 +538,7 @@ function updateProps(state, intent, dt) {
     }
 }
 
+/** @param {SimState} state @param {number} dt @param {boolean} attackActive @param {Rect} fist */
 function updateShots(state, dt, attackActive, fist) {
     const player = state.player;
     let removed = false;
@@ -330,6 +561,7 @@ function updateShots(state, dt, attackActive, fist) {
     if (removed) state.shots = state.shots.filter(shot => shot.alive);
 }
 
+/** @param {SimState} state @param {number} dt */
 function updateWorld(state, dt) {
     const player = state.player;
     if (state.level.kind === 'hub') {
@@ -346,18 +578,18 @@ function updateWorld(state, dt) {
             pickup.collected = true;
             if (pickup.kind === 'memory') { state.memories++; reward(state, 350); emit(state, 'memory', { count: state.memories }); }
             else if (pickup.kind === 'heart') { player.health = Math.min(3, player.health + 1); reward(state, 100); emit(state, 'heart'); }
-            else if (pickup.kind === 'letter') { if (!state.letters.includes(pickup.letter)) state.letters.push(pickup.letter); reward(state, 150); emit(state, 'letter', { letter: pickup.letter }); }
+            else if (pickup.kind === 'letter') { const letter = /** @type {string} */ (pickup.letter); if (!state.letters.includes(letter)) state.letters.push(letter); reward(state, 150); emit(state, 'letter', { letter }); }
             else { state.shards++; reward(state, 50); emit(state, 'pickup'); }
         }
     }
     const move = MOVES[player.attackKind];
     const attackActive = player.attack >= move.from && player.attack <= move.to;
     const fist = { x: player.facing > 0 ? player.x + 0.1 : player.x - 0.1 - move.reach, y: player.y + move.base, w: move.reach, h: move.height };
-    const hooks = { emit: (type, detail) => emit(state, type, detail), shoot: spec => state.shots.push({ id: ++state.shotId, alive: true, ...spec }) };
+    const hooks = { emit: (/** @type {string} */ type, /** @type {Omit<SimEvent, 'type'>} */ detail) => emit(state, type, detail), shoot: (/** @type {Omit<Shot, 'id' | 'alive'>} */ spec) => state.shots.push({ id: ++state.shotId, alive: true, ...spec }) };
     for (const foe of state.foes) {
         if (!foe.alive) continue;
         thinkFoe(state, foe, dt, hooks);
-        const kind = FOES[foe.kind] ?? FOES.ronceur;
+        const kind = specOf(foe.kind);
         const target = foeBox(foe);
         if (kind.wisp) {
             if (overlap(box(player), target) || (attackActive && overlap(fist, target))) {
@@ -377,7 +609,7 @@ function updateWorld(state, dt) {
         } else if (!dazed && !kind.cage && overlap(box(player), target)) damage(state, player.x < foe.x ? -1 : 1);
     }
     updateShots(state, dt, attackActive, fist);
-    state.boss = state.foes.find(foe => foe.alive && FOES[foe.kind]?.boss) ?? null;
+    state.boss = state.foes.find(foe => foe.alive && specOf(foe.kind).boss) ?? null;
     if (state.boss && state.level.gateX !== undefined && player.x > state.level.gateX - PLAYER.width / 2) { player.x = state.level.gateX - PLAYER.width / 2; player.vx = Math.min(0, player.vx); }
     // Arena gates: a bramble wall that holds until every listed guardian is defeated.
     // Too tall to jump over, open forever once opened (even through a respawn), rebuilt on retry.
@@ -429,23 +661,29 @@ function updateWorld(state, dt) {
         // must move forward with it instead of returning to the discarded start.
         const anchor = nextChunk * 40 + 1;
         if (player.grounded && player.x >= anchor && anchor > state.checkpoint.x) state.checkpoint = { x: anchor, y: 0 };
-        if (state.level.lastChunk < nextChunk + 4) {
-            appendInfinite(state.level, state.level.lastChunk + 1, nextChunk + 4);
+        if ((state.level.lastChunk ?? -1) < nextChunk + 4) {
+            appendInfinite(state.level, (state.level.lastChunk ?? -1) + 1, nextChunk + 4);
             const existing = new Set(state.foes.map(foe => foe.id));
             state.foes.push(...state.level.enemies.filter(foe => !existing.has(foe.id)).map(makeFoe));
         }
-        if (nextChunk - state.level.firstChunk > 2) {
+        if (nextChunk - (state.level.firstChunk ?? 0) > 2) {
             const before = (nextChunk - 2) * 40;
-            for (const name of ['platforms', 'pickups', 'enemies', 'hazards']) state.level[name] = state.level[name].filter(item => item.x + (item.w ?? 0) >= before);
+            /** @param {{ x: number, w?: number }} item */
+            const kept = item => item.x + (item.w ?? 0) >= before;
+            state.level.platforms = state.level.platforms.filter(kept);
+            state.level.pickups = state.level.pickups.filter(kept);
+            state.level.enemies = state.level.enemies.filter(kept);
+            state.level.hazards = state.level.hazards.filter(kept);
             state.foes = state.foes.filter(foe => foe.x > before);
             state.level.firstChunk = nextChunk - 2;
             state.level.revision++;
         }
         // A generated run has no backtracking into discarded rewards.
-        player.x = Math.max(player.x, state.level.firstChunk * 40 + 0.5);
+        player.x = Math.max(player.x, (state.level.firstChunk ?? 0) * 40 + 0.5);
     }
 }
 
+/** @param {SimState} state @param {Intent} [intent] @param {number} [dt] */
 export function stepSimulation(state, intent = {}, dt = FIXED_STEP) {
     state.events.length = 0;
     if (state.finished || state.entering) return;

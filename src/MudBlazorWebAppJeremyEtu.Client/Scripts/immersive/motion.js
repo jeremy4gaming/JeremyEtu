@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import { WORLD } from './config.js';
 
+/**
+ * @param {{ x: number, y: number, gravityDirection: number }} physics
+ * @param {{ playerLead: number, verticalBias: number }} viewport
+ */
 export function cameraTarget(physics, viewport) {
     return {
         x: physics.x + viewport.playerLead,
@@ -11,10 +15,20 @@ export function cameraTarget(physics, viewport) {
     };
 }
 
+/**
+ * @param {number} current
+ * @param {number} target
+ * @param {number} delta
+ */
 export function smoothCameraAxis(current, target, delta) {
     return THREE.MathUtils.lerp(current, target, 1 - Math.pow(0.001, delta));
 }
 
+/**
+ * @param {number} rotation
+ * @param {{ runStarted: boolean, alive: boolean, grounded: boolean }} flags
+ * @param {number} delta
+ */
 export function nextPlayerRotation(rotation, { runStarted, alive, grounded }, delta) {
     if (!runStarted || !alive) {
         return 0;

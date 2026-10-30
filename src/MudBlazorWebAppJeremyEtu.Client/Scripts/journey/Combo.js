@@ -11,6 +11,22 @@
 // therefore banks within COMBO_GRACE + COMBO_SUPPORT_LINKS * COMBO_SUPPORT_TOPUP
 // (2.8 s) of grounded time and peaks at 2 + 2 = 4 links (x2; 3 + 2 = 5 links,
 // still x2, with comboTrick's variety link).
+/**
+ * @typedef {number | string} RailId
+ * @typedef {Record<string, number>} KindCounts trick count (or fatigue) per trick kind
+ * @typedef {{ points: number, links: number, perTurn: boolean, grace: 'full' | 'hold' | 'release', rail?: boolean, repeat?: readonly number[], bonus?: boolean }} TrickSpec
+ * @typedef {{ id: string, bit: number, name: string, bonus: number, match: (tail: string[], combo: Combo) => boolean }} ChainName
+ * @typedef {{
+ *   links: number, pending: number, grace: number, tricks: number, support: number, relics: number,
+ *   kinds: KindCounts, variety: number, hold: boolean, held: number,
+ *   rail: RailId | null, railAccrued: number, rails: RailId[], cadences: RailId[],
+ *   fatigue: KindCounts, style: number, named: number, sequence: string[]
+ * }} Combo
+ * @typedef {{ turns?: number, scale?: number, railId?: RailId | null, skyway?: boolean, points?: number, links?: number }} TrickParams
+ * @typedef {{ kind: string, trick: boolean, points: number, links: number, variety: boolean, repeat: number, factor: number, opened: boolean, multiplier: number }} TrickResult
+ * @typedef {{ points: number, multiplier: number, links: number }} ComboBank
+ */
+
 export const COMBO_GRACE = 2;             // seconds grounded without a new trick before banking
 export const COMBO_MAX_MULTIPLIER = 5;
 export const COMBO_LINKS_PER_STEP = 3;    // links needed per multiplier step
@@ -91,6 +107,7 @@ export const COMBO_SEQUENCE_MEMORY = 6;     // base trick kinds remembered per c
 // grace: 'full' refresh | 'hold' (full + rail hold) | 'release' (full + end hold).
 // perTurn: points/links scale with params.turns (>= 1 required), escalating.
 // bonus: a reward riding on other tricks (no fatigue forgiveness, no event).
+/** @type {Readonly<Record<string, Readonly<TrickSpec>>>} */
 export const TRICKS = Object.freeze({
     flip: Object.freeze({ points: FLIP_POINTS, links: FLIP_LINKS, perTurn: true, grace: 'full' }),
     grab: Object.freeze({ points: 120, links: 1, perTurn: false, grace: 'full', repeat: GRAB_REPEAT_FACTORS }),
@@ -103,6 +120,7 @@ export const TRICKS = Object.freeze({
 });
 
 // Style sources (styleCombo): points into the stake and one capped link.
+/** @type {Readonly<Record<string, Readonly<{ points: number, links: number }>>>} */
 export const STYLE = Object.freeze({
     perfect: Object.freeze({ points: 40, links: 1 }),
     boost: Object.freeze({ points: 30, links: 1 }),
@@ -112,30 +130,39 @@ export const STYLE = Object.freeze({
 
 // Named sequences over the tail of the chain's base kinds (newest last), each
 // once per chain. `bit` indexes combo.named. Checked by chainCallout.
+/** @param {string} kind */
 const ANY_FLIP = kind => kind === 'flip' || kind === 'reverse';
+/** @type {readonly Readonly<ChainName>[]} */
 export const CHAIN_NAMES = Object.freeze([
     Object.freeze({ id: 'allerRetour', bit: 1, name: 'Aller-retour', bonus: 150,
+        /** @param {string[]} tail */
         match: tail => tail.length >= 2 && ANY_FLIP(tail[tail.length - 1])
             && tail.slice(-3, -1).some(kind => ANY_FLIP(kind) && kind !== tail[tail.length - 1]) }),
     Object.freeze({ id: 'chantDuCiel', bit: 2, name: 'Chant du ciel', bonus: 250,
+        /** @param {string[]} tail */
         match: tail => tail.length >= 3 && tail[tail.length - 3] === 'grind' && tail[tail.length - 2] === 'cadence'
             && ANY_FLIP(tail[tail.length - 1]) }),
     Object.freeze({ id: 'palette', bit: 4, name: 'Palette complète', bonus: 300,
+        /** @param {string[]} tail @param {Combo} combo */
         match: (tail, combo) => combo.variety >= 5 })
 ]);
 
+/** @returns {KindCounts} */
 function createKindCounts() {
+    /** @type {KindCounts} */
     const counts = {};
     for (const kind in TRICKS) counts[kind] = 0;
     return counts;
 }
 
 // Cumulative escalation weight of `turns` rotations (1, 2.6, 4.8, 7.6, …).
+/** @param {number} turns */
 export function rotationWeight(turns) {
     const n = Math.max(0, Math.floor(turns));
     return n + ROTATION_ESCALATION * n * (n - 1) / 2;
 }
 
+/** @returns {Combo} */
 export function createCombo() {
     // tricks: tricks in the chain; support: support links credited since
     // the last trick; relics: relics collected in the chain (SFX ladder index).
@@ -153,21 +180,25 @@ export function createCombo() {
     };
 }
 
+/** @param {Combo} combo */
 export function comboActive(combo) {
     return combo.links > 0;
 }
 
+/** @param {Combo} combo */
 export function comboMultiplier(combo) {
     if (combo.links <= 0) return 1;
     return Math.min(COMBO_MAX_MULTIPLIER, 1 + Math.floor(combo.links / COMBO_LINKS_PER_STEP));
 }
 
+/** @param {Combo} combo */
 export function comboValue(combo) {
     return combo.pending * comboMultiplier(combo);
 }
 
 // A trick (clean flip): starts the chain if needed, fully refreshes the grace
 // window and re-arms the support allowance.
+/** @param {Combo} combo @param {number} links @param {number} [points] */
 export function extendCombo(combo, links, points = 0) {
     combo.links += links;
     combo.pending += points;
@@ -182,6 +213,7 @@ export function extendCombo(combo, links, points = 0) {
 // none is live (the caller scores the action directly). Otherwise its points
 // join the stake; up to COMBO_SUPPORT_LINKS links per trick are credited and
 // each credited link tops the grace up by COMBO_SUPPORT_TOPUP (<= COMBO_GRACE).
+/** @param {Combo} combo @param {number} links @param {number} [points] */
 export function supportCombo(combo, links, points = 0) {
     if (!comboActive(combo)) return 0;
     combo.pending += points;
@@ -196,12 +228,14 @@ export function supportCombo(combo, links, points = 0) {
 
 // A relic during a live chain: support action plus its 0-based index in the
 // chain (drives the pickup SFX ladder). Returns null when no chain is live.
+/** @param {Combo} combo @param {number} points @returns {{ multiplier: number, chainIndex: number } | null} */
 export function collectComboRelic(combo, points) {
     if (!comboActive(combo)) return null;
     const chainIndex = combo.relics++;
     return { multiplier: supportCombo(combo, PICKUP_LINKS, points), chainIndex };
 }
 
+/** @param {Combo} combo */
 function clearCombo(combo) {
     combo.links = 0;
     combo.pending = 0;
@@ -229,6 +263,7 @@ function clearCombo(combo) {
 // Never opens a chain: returns 0 when none is live. Otherwise adds the source's
 // points (× scale) to the stake and, within COMBO_STYLE_LINKS per trick, one
 // link and a COMBO_SUPPORT_TOPUP grace top-up (<= COMBO_GRACE).
+/** @param {Combo} combo @param {string} source @param {number} [scale] */
 export function styleCombo(combo, source, scale = 1) {
     const spec = STYLE[source];
     if (!spec) throw new RangeError(`styleCombo: unknown style source "${source}"`);
@@ -248,9 +283,15 @@ export function styleCombo(combo, source, scale = 1) {
 // { name, count, special, bonus, links } where `special` is a CHAIN_NAMES entry
 // newly matched (its bonus × scale and one link are added to the stake) and
 // count the tricks in the chain (« Enchaînement ×count » from COMBO_CHAIN_CALLOUT).
+/**
+ * @param {Combo} combo
+ * @param {number} [scale]
+ * @returns {{ name: string, count: number, special: ChainName | null, bonus: number, links: number } | null}
+ */
 export function chainCallout(combo, scale = 1) {
     if (!comboActive(combo)) return null;
     const tail = combo.sequence ?? [];
+    /** @type {ChainName | null} */
     let special = null;
     for (const entry of CHAIN_NAMES) {
         if ((combo.named & entry.bit) || !entry.match(tail, combo)) continue;
@@ -274,6 +315,7 @@ const SALTO = Object.freeze(['', 'Salto', 'Double salto', 'Triple salto', 'Quadr
 // French display name of a trick (sentence case; the runtime upper-cases).
 // turns: rotations (flip / reverse); grabbed: the same air held a grab
 // (« … saisi »); quiet: Voyage / Zen (never a digit).
+/** @param {string} kind @param {number} [turns] @param {boolean} [grabbed] @param {boolean} [quiet] */
 export function trickName(kind, turns = 1, grabbed = false, quiet = false) {
     switch (kind) {
         case 'flip':
@@ -293,21 +335,29 @@ export function trickName(kind, turns = 1, grabbed = false, quiet = false) {
 }
 
 // A kind may carry its own ladder (spec.repeat); the last value is its floor.
+/** @param {Readonly<TrickSpec>} spec @param {number} repeat */
 function repeatFactor(spec, repeat) {
     const ladder = spec.repeat ?? COMBO_REPEAT_FACTORS;
     return ladder[Math.min(repeat, ladder.length - 1)];
 }
 
+/** @param {number} base @param {number} factor */
 function decayPoints(base, factor) {
     if (factor === 1) return base;
     return Math.round(base * factor / COMBO_POINT_ROUNDING) * COMBO_POINT_ROUNDING;
 }
 
+/** @param {RailId[]} list @param {RailId} id */
 function remember(list, id) {
     list.push(id);
     if (list.length > COMBO_RAIL_MEMORY) list.shift();
 }
 
+/**
+ * @param {string} kind @param {boolean} trick @param {number} points @param {number} links @param {boolean} variety
+ * @param {number} repeat @param {number} factor @param {boolean} opened @param {Combo} combo
+ * @returns {TrickResult}
+ */
 function trickResult(kind, trick, points, links, variety, repeat, factor, opened, combo) {
     return { kind, trick, points, links, variety, repeat, factor, opened,
         multiplier: comboActive(combo) ? comboMultiplier(combo) : 0 };
@@ -327,13 +377,16 @@ function trickResult(kind, trick, points, links, variety, repeat, factor, opened
 // (grind on a known rail = support; cadence on a known rail = no-op), and
 // multiplier is 0 when no chain is live. Returns null for a flip/reverse with
 // turns < 1, and for a bonus kind (flipGrab) without a live chain. Throws on an unknown kind or a rail kind without railId.
+/** @param {Combo} combo @param {string} kind @param {TrickParams} [params] @returns {TrickResult | null} */
 export function comboTrick(combo, kind, params) {
     const spec = TRICKS[kind];
     if (!spec) throw new RangeError(`comboTrick: unknown trick kind "${kind}"`);
-    const railId = params?.railId;
-    if (spec.rail && (railId === undefined || railId === null)) {
+    const railParam = params?.railId;
+    if (spec.rail && (railParam === undefined || railParam === null)) {
         throw new TypeError(`comboTrick: "${kind}" requires params.railId`);
     }
+    // Defined for every rail kind (grind / cadence): the throw above covers it.
+    const railId = /** @type {RailId} */ (railParam);
     let turns = 1;
     if (spec.perTurn) {
         turns = Math.floor(params?.turns ?? 0);
@@ -397,17 +450,20 @@ export function comboTrick(combo, kind, params) {
 // exit. Only a live chain can be held (invariant: hold => active), so a stale
 // hold can never leak into a later chain. Safety: a hold expires after
 // COMBO_HOLD_LIMIT held grounded seconds.
+/** @param {Combo} combo */
 export function pauseGrace(combo) {
     if (!comboActive(combo)) return;
     if (!combo.hold) combo.held = 0;
     combo.hold = true;
 }
 
+/** @param {Combo} combo */
 export function resumeGrace(combo) {
     combo.hold = false;
     combo.held = 0;
 }
 
+/** @param {Combo} combo */
 export function comboHeld(combo) {
     return combo.hold === true && comboActive(combo);
 }
@@ -415,6 +471,7 @@ export function comboHeld(combo) {
 // Per fixed step while on a rail: accrues RAIL_ACCRUAL_RATE pts/s into the
 // stake, at most RAIL_ACCRUAL_CAP per rail id. Only while a chain is live and
 // held. Returns the integer points added this step (usually 0 or 1). No allocation.
+/** @param {Combo} combo @param {number} delta */
 export function railAccrue(combo, delta) {
     if (!comboActive(combo) || !combo.hold || combo.rail === null) return 0;
     // The epsilon absorbs fixed-step float drift (360 × 40/120 = 119.999…).
@@ -426,6 +483,7 @@ export function railAccrue(combo, delta) {
 }
 
 // Commits the chain; returns what was earned (points already multiplied).
+/** @param {Combo} combo @returns {ComboBank} */
 export function bankCombo(combo) {
     const result = { points: comboValue(combo), multiplier: comboMultiplier(combo), links: combo.links };
     clearCombo(combo);
@@ -433,6 +491,7 @@ export function bankCombo(combo) {
 }
 
 // Drops the chain; returns what was at stake.
+/** @param {Combo} combo @returns {ComboBank} */
 export function loseCombo(combo) {
     const result = { points: comboValue(combo), multiplier: comboMultiplier(combo), links: combo.links };
     clearCombo(combo);
@@ -442,6 +501,7 @@ export function loseCombo(combo) {
 // Advances the grace window. Only grounded time counts; the air is safe, and so
 // is a rail hold (pauseGrace) until it is resumed or reaches COMBO_HOLD_LIMIT.
 // Returns the banked result when the window closes, otherwise null.
+/** @param {Combo} combo @param {number} delta @param {boolean} grounded @returns {ComboBank | null} */
 export function tickCombo(combo, delta, grounded) {
     if (!comboActive(combo) || !grounded) return null;
     if (combo.hold) {
@@ -459,6 +519,7 @@ export function tickCombo(combo, delta, grounded) {
 // A late grab (> LATE_GRAB_TOLERANCE) is 'difficult', never a wipeout by
 // itself (over-rotation beyond WIPEOUT_ALIGNMENT still is). Two-argument calls
 // are unchanged.
+/** @param {number} turns @param {number} alignment @param {number} [grabs] @param {number} [grabRemaining] @returns {'clean' | 'difficult' | 'wipeout' | 'ordinary'} */
 export function classifyLanding(turns, alignment, grabs = 0, grabRemaining = 0) {
     if (grabRemaining > LATE_GRAB_TOLERANCE && alignment <= WIPEOUT_ALIGNMENT) return 'difficult';
     if (turns + grabs > 0 && alignment < CLEAN_ALIGNMENT) return 'clean';
@@ -467,11 +528,13 @@ export function classifyLanding(turns, alignment, grabs = 0, grabRemaining = 0) 
     return 'ordinary';
 }
 
+/** @param {number} speed */
 export function wipeoutSpeed(speed) {
     return Math.max(SPEED_FLOOR, speed * WIPEOUT_SPEED_FACTOR);
 }
 
 // Forward (negative) roll from a normalized angle in (-π, π] to the next upright pose.
+/** @param {number} angle */
 export function tumbleSpan(angle) {
     return angle < 0 ? angle + Math.PI * 2 : angle;
 }

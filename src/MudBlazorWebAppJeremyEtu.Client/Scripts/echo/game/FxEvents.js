@@ -13,9 +13,34 @@
 // harm, cool white-blue means a deflection. Reduced motion: fewer, slower, no flicker or flutter, but
 // the focal piece is always drawn so the feedback is never lost.
 
-const GOLD = [1, 0.84, 0.45]; const CREAM = [1, 0.95, 0.8]; const MINT = [0.55, 0.92, 0.78]; const CORAL = [1, 0.5, 0.42]; const SKY = [0.78, 0.92, 1]; const HOT = [1, 0.9, 0.62];
+/**
+ * @typedef {readonly number[]} Rgb
+ * @typedef {{ ambient: string, dust: Rgb, trail: string, ground: Rgb }} ThemeFx
+ * @typedef {{ scale?: number, size?: number, life?: number, grow?: number, rot?: number, spin?: number, color?: Rgb | null, alpha?: number, flatten?: number, sprite?: string, delay?: number, calm?: boolean }} SpawnOptions
+ * @typedef {{
+ *   readonly spawned: number,
+ *   random(): number,
+ *   spawn(name: string, x: number, y: number, vx: number, vy: number, o?: SpawnOptions | null): unknown,
+ *   fan(name: string, x: number, y: number, o?: SpawnOptions & { count?: number, angle?: number, arc?: number, speed?: number, speedVar?: number }): void,
+ *   radial(name: string, x: number, y: number, o?: SpawnOptions & { count?: number, speed?: number, radius?: number, turn?: number }): void,
+ *   line(name: string, x: number, y: number, o?: SpawnOptions & { count?: number, reach?: number, speed?: number }): void,
+ *   ambient(x: number, y: number, name?: string, o?: SpawnOptions | null): unknown
+ * }} ParticleSink the part of the particle system this module drives
+ * @typedef {{ type: string, x: number, y: number, radius?: number, direction?: number, heavy?: boolean, perfect?: boolean }} FxEvent simulation event; x / y are absent on player-anchored events
+ * @typedef {{ x: number, y: number, vx: number, facing: number, wallDir: number, grounded: boolean, wallRun: boolean, gliding: boolean, charging: boolean, charge: number, pounding: boolean }} FxPlayer
+ * @typedef {{ x: number, y: number, w: number, h: number }} FxView
+ */
+
+/** @type {Rgb} */
+const GOLD = [1, 0.84, 0.45];
+/** @type {Rgb} */ const CREAM = [1, 0.95, 0.8];
+/** @type {Rgb} */ const MINT = [0.55, 0.92, 0.78];
+/** @type {Rgb} */ const CORAL = [1, 0.5, 0.42];
+/** @type {Rgb} */ const SKY = [0.78, 0.92, 1];
+/** @type {Rgb} */ const HOT = [1, 0.9, 0.62];
 
 // Per world: the ambient kind, the colour of kicked-up dust and the kind of foliage that drifts off the hero.
+/** @type {Readonly<Record<string, Readonly<ThemeFx>>>} */
 export const THEME_FX = Object.freeze({
     jardins: Object.freeze({ ambient: 'pollen', dust: Object.freeze([0.74, 0.82, 0.6]), trail: 'leaf', ground: Object.freeze([0.62, 0.58, 0.46]) }),
     galerie: Object.freeze({ ambient: 'mote', dust: Object.freeze([0.84, 0.72, 0.52]), trail: 'petal', ground: Object.freeze([0.7, 0.58, 0.42]) }),
@@ -23,11 +48,15 @@ export const THEME_FX = Object.freeze({
     orage: Object.freeze({ ambient: 'stardust', dust: Object.freeze([0.66, 0.72, 0.88]), trail: 'leaf', ground: Object.freeze([0.5, 0.56, 0.7]) })
 });
 
+/** @type {{ m: number, v: number, calm: boolean, theme: Readonly<ThemeFx> }} */
 const context = { m: 1, v: 1, calm: false, theme: THEME_FX.jardins };
+/** @param {number} base */
 const count = base => Math.max(1, Math.round(base * context.m));
+/** @param {FxPlayer} player */
 const feetOf = player => player.y + 0.05;
 
 // A ring of dust puffs thrown to both sides of a point on the ground.
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {{ n?: number, speed?: number, up?: number, scale?: number, color?: Rgb, alpha?: number }} [options] */
 function dustSides(particles, x, y, { n = 2, speed = 3.4, up = 0.5, scale = 1, color = context.theme.dust, alpha = 1 } = {}) {
     for (let side = -1; side <= 1; side += 2) {
         for (let index = 0; index < n; index++) {
@@ -36,18 +65,25 @@ function dustSides(particles, x, y, { n = 2, speed = 3.4, up = 0.5, scale = 1, c
     }
 }
 // A flat ring on the ground that spreads out to `radius`.
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} radius @param {{ kind?: string, color?: Rgb | null, delay?: number, alpha?: number, flatten?: number }} [options] */
 function groundRing(particles, x, y, radius, { kind = 'shock', color = null, delay = 0, alpha = 1, flatten = 0.3 } = {}) {
     particles.spawn(kind, x, y, 0, 0, { size: 0.5, grow: radius * 2 / 0.5 - 1, color: color ?? (kind === 'shock' ? context.theme.dust : undefined), delay, alpha, flatten, rot: 0, spin: 0, calm: context.calm, life: 0.9 + radius * 0.05 });
 }
 // A ring facing the camera that spreads out to `radius`.
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} radius @param {{ kind?: string, color?: Rgb, delay?: number, alpha?: number }} [options] */
 function ring(particles, x, y, radius, { kind = 'ring', color = CREAM, delay = 0, alpha = 1 } = {}) {
     particles.spawn(kind, x, y, 0, 0, { size: 0.5, grow: radius * 2 / 0.5 - 1, color, delay, alpha, rot: 0, spin: 0, calm: context.calm });
 }
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} size @param {Rgb} color @param {number} [alpha] @param {number} [delay] */
 const glow = (particles, x, y, size, color, alpha = 1, delay = 0) => particles.spawn('glow', x, y, 0, 0, { size, color, alpha, delay, calm: context.calm, grow: 0.5 });
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} size @param {Rgb} [color] @param {number} [delay] */
 const flare = (particles, x, y, size, color = HOT, delay = 0) => particles.spawn('flare', x, y, 0, 0, { size, color, delay, calm: context.calm, rot: (particles.random() - 0.5) * 0.5 });
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} size @param {Rgb} [color] */
 const star = (particles, x, y, size, color = HOT) => particles.spawn('burst', x, y, 0, 0, { size, color, rot: (particles.random() - 0.5) * 0.7, spin: (particles.random() - 0.5) * 1.4, calm: context.calm });
+/** @param {ParticleSink} particles @param {number} x @param {number} y @param {number} vx @param {number} vy @param {number} scale @param {Rgb} color */
 const sparkleAt = (particles, x, y, vx, vy, scale, color) => particles.spawn('sparkle', x, y, vx, vy, { scale, color, calm: context.calm });
 
+/** @type {Record<string, (event: FxEvent, p: FxPlayer, particles: ParticleSink) => void>} */
 const HANDLERS = {
     land(event, p, particles) {
         const y = feetOf(p);
@@ -202,7 +238,7 @@ const HANDLERS = {
     },
     dash(event, p, particles) {
         const x = event.x; const y = event.y + 0.4;
-        particles.fan('dust', x, y, { count: count(4), angle: event.direction > 0 ? 0 : Math.PI, arc: 1, speed: 5 * context.v, scale: 0.9, color: context.theme.dust, calm: context.calm });
+        particles.fan('dust', x, y, { count: count(4), angle: (event.direction ?? 0) > 0 ? 0 : Math.PI, arc: 1, speed: 5 * context.v, scale: 0.9, color: context.theme.dust, calm: context.calm });
         particles.spawn('streak', x, y + 0.5, 0, 0, { scale: 1.1, calm: context.calm });
     },
     wisp(event, p, particles) {
@@ -253,27 +289,45 @@ export const FX_EVENTS = Object.freeze(Object.keys(HANDLERS));
 // Events that only matter when they sit on the player: they need the player's position.
 const NEEDS_PLAYER = new Set(['land', 'jump', 'wall-jump', 'wall-vault', 'wall-run', 'pickup', 'memory', 'charged', 'attack', 'heavy', 'pound', 'hurt', 'checkpoint', 'respawn', 'timing', 'portal', 'finish']);
 
+/**
+ * @param {FxEvent | null | undefined} event
+ * @param {FxPlayer | null | undefined} player
+ * @param {ParticleSink} particles
+ * @param {{ reduced?: boolean, theme?: string }} [options]
+ * @returns {number}
+ */
 export function fxForEvent(event, player, particles, { reduced = false, theme = 'jardins' } = {}) {
     const handler = event && HANDLERS[event.type];
     if (!handler || (!player && (NEEDS_PLAYER.has(event.type) || (event.type === 'pound-land' && event.x === undefined)))) return 0;
     context.m = reduced ? 0.4 : 1; context.v = reduced ? 0.7 : 1; context.calm = reduced; context.theme = THEME_FX[theme] ?? THEME_FX.jardins;
     const before = particles.spawned;
-    handler(event, player, particles);
+    handler(event, /** @type {FxPlayer} */ (player), particles);
     return particles.spawned - before;
 }
 
 // --- continuous effects ----------------------------------------------------------------------------------------
 const REDUCED_AMBIENT = Object.freeze({ calm: true, alpha: 0.7 });
+/** @typedef {{ run: number, wall: number, wallPuff: number, glide: number, glideStar: number, charge: number, pound: number, speed: number, mote: number }} Timers */
+
+/** @type {WeakMap<ParticleSink, Timers>} */
 const TIMERS = new WeakMap();
+/** @param {ParticleSink} particles */
 const timersOf = particles => {
     let timers = TIMERS.get(particles);
     if (!timers) { timers = { run: 0, wall: 0, wallPuff: 0, glide: 0, glideStar: 0, charge: 0, pound: 0, speed: 0, mote: 0 }; TIMERS.set(particles, timers); }
     return timers;
 };
 
+/**
+ * @param {FxPlayer} player
+ * @param {{ level?: { theme?: string } | null } | null | undefined} state
+ * @param {ParticleSink} particles
+ * @param {number} dt
+ * @param {{ reduced?: boolean, view?: FxView | null } | null} [options]
+ */
 export function fxContinuous(player, state, particles, dt, options = null) {
     const reduced = !!(options && options.reduced); const view = options ? options.view : null;
-    const t = timersOf(particles); const theme = THEME_FX[state?.level?.theme] ?? THEME_FX.jardins; const random = particles.random;
+    const t = timersOf(particles); const theme = THEME_FX[state?.level?.theme ?? ''] ?? THEME_FX.jardins; const random = particles.random;
     t.run -= dt; t.wall -= dt; t.wallPuff -= dt; t.glide -= dt; t.glideStar -= dt; t.charge -= dt; t.pound -= dt; t.speed -= dt; t.mote -= dt;
     const speed = Math.abs(player.vx);
     // Dust kicked up behind a running hero.

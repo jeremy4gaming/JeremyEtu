@@ -4,6 +4,7 @@ import * as THREE from 'three';
 // Original painted textures and layered scenery, drawn locally. Nothing is
 // downloaded, traced or extracted from a reference game. This hybrid 2.5D
 // presentation intentionally puts illustrated depth behind sculpted 3D playforms.
+/** @param {number} seed */
 function randomSource(seed) {
     let value = seed;
     return () => {
@@ -14,6 +15,10 @@ function randomSource(seed) {
     };
 }
 
+/**
+ * @param {number} width
+ * @param {number} height
+ */
 function canvas(width, height) {
     const element = document.createElement('canvas');
     element.width = width;
@@ -21,6 +26,7 @@ function canvas(width, height) {
     return element;
 }
 
+/** @param {HTMLCanvasElement} image */
 function texture(image) {
     const result = new THREE.CanvasTexture(image);
     result.colorSpace = THREE.SRGBColorSpace;
@@ -28,11 +34,14 @@ function texture(image) {
     return result;
 }
 
+/** @typedef {{ distant: string, moss: string }} BackdropPalette */
+
 export function createPaintTextures() {
+    /** @type {Record<string, THREE.CanvasTexture>} */
     const maps = {};
     for (const kind of ['leaf', 'moss', 'stone', 'bark', 'ceramic']) {
         const image = canvas(192, 256);
-        const context = image.getContext('2d');
+        const context = /** @type {CanvasRenderingContext2D} */ (image.getContext('2d'));
         const random = randomSource(9067 + kind.length * 51);
         const base = context.createLinearGradient(0, 0, 192, kind === 'stone' ? 256 : 0);
         base.addColorStop(0, kind === 'leaf' ? '#8eae9b' : '#a7b5a7');
@@ -89,6 +98,16 @@ export function createPaintTextures() {
     return maps;
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} length
+ * @param {number} angle
+ * @param {string} color
+ * @param {string} highlight
+ * @param {() => number} random
+ */
 function paintedLeaf(context, x, y, length, angle, color, highlight, random) {
     context.save();
     context.translate(x, y);
@@ -114,6 +133,15 @@ function paintedLeaf(context, x, y, length, angle, color, highlight, random) {
     context.restore();
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} foot
+ * @param {number} size
+ * @param {BackdropPalette} palette
+ * @param {() => number} random
+ * @param {number} layer
+ */
 function paintedTree(context, x, foot, size, palette, random, layer) {
     context.save();
     context.translate(x, foot);
@@ -182,6 +210,12 @@ function paintedTree(context, x, foot, size, palette, random, layer) {
     context.restore();
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {BackdropPalette} palette
+ * @param {() => number} random
+ * @param {number} layer
+ */
 function paintedTide(context, palette, random, layer) {
     const width = context.canvas.width;
     const height = context.canvas.height;
@@ -231,6 +265,12 @@ function paintedTide(context, palette, random, layer) {
     context.globalAlpha = 1;
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {BackdropPalette} palette
+ * @param {() => number} random
+ * @param {number} layer
+ */
 function paintedConstellation(context, palette, random, layer) {
     const width = context.canvas.width;
     const height = context.canvas.height;
@@ -272,10 +312,14 @@ function paintedConstellation(context, palette, random, layer) {
     }
 }
 
+/**
+ * @param {BackdropPalette} palette
+ * @param {string} theme
+ */
 export function createBackdropLayers(palette, theme) {
     return Array.from({ length: 3 }, (_, layer) => {
         const image = canvas(1280, 768);
-        const context = image.getContext('2d');
+        const context = /** @type {CanvasRenderingContext2D} */ (image.getContext('2d'));
         const random = randomSource(57293 + layer * 243);
         if (theme === 'marees') paintedTide(context, palette, random, layer);
         else if (theme === 'orage') paintedConstellation(context, palette, random, layer);
@@ -298,11 +342,15 @@ export function createBackdropLayers(palette, theme) {
     });
 }
 
+/** @param {boolean} [moss] */
 export function createIslandGeometry(moss = false) {
     const slices = 28;
     const profile = moss ? [[0.49, 0.08], [0.525, 0], [0.49, -0.18]] : [[0.5, 0], [0.555, -0.13], [0.49, -0.36], [0.33, -0.72], [0.11, -1]];
+    /** @type {number[]} */
     const positions = [];
+    /** @type {number[]} */
     const uvs = [];
+    /** @type {number[]} */
     const indices = [];
     for (let ring = 0; ring < profile.length; ring++) {
         for (let slice = 0; slice <= slices; slice++) {
@@ -332,8 +380,11 @@ export function createIslandGeometry(moss = false) {
 export function createLeafGeometry() {
     const rows = 16;
     const columns = 6;
+    /** @type {number[]} */
     const positions = [];
+    /** @type {number[]} */
     const uvs = [];
+    /** @type {number[]} */
     const indices = [];
     for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
         const t = row / rows;

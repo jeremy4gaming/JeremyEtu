@@ -16,6 +16,23 @@
 // A null colour means "default look" (authored rider colours, level accent trail).
 import { COSMETIC_SLOTS, DEFAULT_EQUIPPED, cosmeticById } from '../meta/Catalog.js';
 
+/** @typedef {'outfit' | 'board' | 'scarf' | 'trail'} CosmeticSlot */
+/** @typedef {{ r: number, g: number, b: number }} LinearColor */
+/** @typedef {Partial<Record<CosmeticSlot, unknown>>} EquippedIds */
+/**
+ * @typedef {object} ResolvedCosmetics
+ * @property {Record<CosmeticSlot, string>} ids
+ * @property {LinearColor | null} outfit
+ * @property {LinearColor | null} board
+ * @property {LinearColor | null} scarf
+ * @property {LinearColor | null} trail
+ */
+/**
+ * @typedef {object} CosmeticsState
+ * @property {{ userData: { setCosmetics?: (colors: { scarf: LinearColor | null, board: LinearColor | null, outfit: LinearColor | null }) => void } } | null} [rider]
+ * @property {(import('three/webgpu').Material & { color?: { r: number, g: number, b: number, setRGB?: (r: number, g: number, b: number) => unknown } }) | null} [trailMaterial]
+ */
+
 // Readability band per slot: linear relative luminance of the colour factor
 // (it multiplies the authored cloth/wood texture). Tuned against the five biome
 // palettes (pale dawn sand and sky bottoms up to Y ~0.6, night ruins down to
@@ -29,9 +46,15 @@ export const COSMETIC_LUMA = Object.freeze({
     trail: Object.freeze([0.12, 1])
 });
 
+/** @param {number} c */
 const toLinear = c => (c <= 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
 
 // '#rrggbb' / '#rgb' -> linear {r, g, b} written into `out`; null when invalid.
+/**
+ * @param {unknown} hex
+ * @param {LinearColor} [out]
+ * @returns {LinearColor | null}
+ */
 export function hexToLinear(hex, out = { r: 0, g: 0, b: 0 }) {
     if (typeof hex !== 'string') return null;
     let value = hex.trim();
@@ -45,14 +68,21 @@ export function hexToLinear(hex, out = { r: 0, g: 0, b: 0 }) {
     return out;
 }
 
+/** @param {LinearColor} color */
 export function luminance(color) {
     return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
 }
 
 // Scale a linear colour in place (hue kept) into the slot's luminance band.
 // Unknown slots are left as is. Allocation-free.
+/**
+ * @template {LinearColor | null | undefined} T
+ * @param {T} color
+ * @param {string} slot
+ * @returns {T}
+ */
 export function clampLuminance(color, slot) {
-    const band = COSMETIC_LUMA[slot];
+    const band = /** @type {Readonly<Record<string, readonly number[] | undefined>>} */ (COSMETIC_LUMA)[slot];
     if (!band || !color) return color;
     const y = luminance(color);
     let target = y;
@@ -72,6 +102,11 @@ export function clampLuminance(color, slot) {
 
 // Catalog id -> readable linear colour for `slot`, or null for the default look
 // (null catalog colour, unknown id, or an id that belongs to another slot).
+/**
+ * @param {unknown} id
+ * @param {string} slot
+ * @returns {LinearColor | null}
+ */
 export function cosmeticColor(id, slot) {
     const item = typeof id === 'string' ? cosmeticById(id) : null;
     if (!item || item.slot !== slot || !item.color) return null;
@@ -81,21 +116,32 @@ export function cosmeticColor(id, slot) {
 
 // Equipped ids -> { ids, outfit, board, scarf, trail }. Unknown or wrong-slot ids
 // fall back to the slot default (ids reports what is actually shown).
+/**
+ * @param {EquippedIds | null | undefined} equipped
+ * @returns {ResolvedCosmetics}
+ */
 export function resolveCosmetics(equipped) {
     const source = equipped && typeof equipped === 'object' ? equipped : DEFAULT_EQUIPPED;
-    const ids = {};
-    const resolved = { ids };
-    for (const slot of COSMETIC_SLOTS) {
+    const ids = { ...DEFAULT_EQUIPPED };
+    /** @type {ResolvedCosmetics} */
+    const resolved = { ids, outfit: null, board: null, scarf: null, trail: null };
+    for (const slot of /** @type {readonly CosmeticSlot[]} */ (COSMETIC_SLOTS)) {
         const id = source[slot];
         const item = typeof id === 'string' ? cosmeticById(id) : null;
-        ids[slot] = item && item.slot === slot ? id : DEFAULT_EQUIPPED[slot];
+        ids[slot] = typeof id === 'string' && item && item.slot === slot ? id : DEFAULT_EQUIPPED[slot];
         resolved[slot] = cosmeticColor(ids[slot], slot);
     }
     return resolved;
 }
 
+/** @type {WeakMap<object, EquippedIds>} */
 const lastEquipped = new WeakMap();
 
+/**
+ * @param {CosmeticsState | null | undefined} state
+ * @param {EquippedIds} [equipped]
+ * @returns {ResolvedCosmetics | null}
+ */
 export function applyCosmetics(state, equipped) {
     if (!state || typeof state !== 'object') return null;
     if (equipped && typeof equipped === 'object') lastEquipped.set(state, { ...equipped });

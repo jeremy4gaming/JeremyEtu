@@ -3,6 +3,17 @@ import { completeRace } from './race-transitions.js';
 import { WORLD } from './config.js';
 import { intersects, isBigCoin, readPayloadNumber } from './util.js';
 
+/**
+ * @typedef {{ x: number, y: number, width: number, height: number, velocityY: number, gravityDirection: number, grounded: boolean, usedPads: Set<string>, usedRings: Set<string>, collectedCoins: Set<string>, portalTouches: Map<string, number> }} Physics
+ * @typedef {{ id: string, type: string, color?: string, solid?: boolean, payload?: string | null }} ObjectData
+ * @typedef {{ data: ObjectData, bounds: import('./util.js').Bounds, mesh: import('three').Object3D }} LevelObject
+ * @typedef {import('./race-phase.js').RaceState & { physics: Physics, input: { jumpConsumed: boolean }, progress: number }} GameRace
+ * @typedef {{ killPlayer: (reason: string) => void, triggerHeldJumpIfReady: () => void }} CollisionFx
+ * @typedef {{ playSound: (name: string) => void, spawnPulse: (position: import('three').Vector3, color: string) => void, applyPortal: (data: ObjectData, position: import('three').Vector3) => void, collectBigCoin: (data: ObjectData) => void, sendState: () => void }} TriggerFx
+ * @typedef {{ setMessage: (message: string) => void, playSound: (name: string) => void, stopMusic: () => void, spawnFinishCelebration: () => void, broadcastLocalPresence: (force: boolean) => void, submitScore: () => void, sendState: () => void }} CompletionFx
+ */
+
+/** @param {Physics} physics */
 export function getPlayerBounds(physics) {
     return {
         left: physics.x - physics.width / 2,
@@ -12,6 +23,13 @@ export function getPlayerBounds(physics) {
     };
 }
 
+/**
+ * @param {GameRace} race
+ * @param {LevelObject[]} objects
+ * @param {CollisionFx} fx
+ * @param {number} previousBottom
+ * @param {number} previousTop
+ */
 export function applyCollisions(race, objects, fx, previousBottom, previousTop) {
     const physics = race.physics;
     const playerBounds = getPlayerBounds(physics);
@@ -64,6 +82,12 @@ export function applyCollisions(race, objects, fx, previousBottom, previousTop) 
     }
 }
 
+/**
+ * @param {GameRace} race
+ * @param {LevelObject[]} objects
+ * @param {TriggerFx} fx
+ * @param {number} previousX
+ */
 export function applyTriggers(race, objects, fx, previousX) {
     const physics = race.physics;
     const playerBounds = getPlayerBounds(physics);
@@ -116,6 +140,11 @@ export function applyTriggers(race, objects, fx, previousX) {
     }
 }
 
+/**
+ * @param {GameRace} race
+ * @param {CompletionFx} fx
+ * @param {number} levelLength
+ */
 export function checkCompletion(race, fx, levelLength) {
     if (race.physics.x < levelLength) {
         return;

@@ -23,6 +23,7 @@ export const STRIKE_REACH = 1.8;
 export const THORN_OFFSET = 1.2;
 const GROUND_DEPTH = 8;
 
+/** @type {Readonly<Record<string, string[]>>} */
 const phrases = Object.freeze({
     souffle: ['o.o.', 'o.o.', 'o.s.', 'o...'],
     frappes: ['s.s.', 'o.s.', 's.s.', 'o.o.'],
@@ -34,6 +35,9 @@ const phrases = Object.freeze({
     finale: ['s.j.', 's.t.', '..j.', 'o.o.']
 });
 
+/** @typedef {{ id: string, number: string, title: string, short: string, tag: string, theme: string, bpm: number, label: string, sequence: string[] }} Score */
+
+/** @type {readonly Score[]} */
 export const SCORES = Object.freeze([
     { id: 'cadence-aube', number: '06', title: 'Cadence d’aube', short: 'Cadence d’aube', tag: 'RYTHME I', theme: 'jardins', bpm: 96, label: '96 BPM · course rythmée',
         sequence: ['souffle', 'frappes', 'sauts', 'melee', 'secrets', 'melee', 'sauts', 'finale'] },
@@ -43,13 +47,19 @@ export const SCORES = Object.freeze([
         sequence: ['souffle', 'envol', 'melee', 'large', 'frappes', 'secrets', 'envol', 'large', 'melee', 'sauts', 'envol', 'finale'] }
 ]);
 
+/** @param {string} id */
 export const isScore = id => SCORES.some(score => score.id === id);
+/** @param {string} id */
 export const getScore = id => SCORES.find(score => score.id === id) ?? null;
+/** @param {Score} score */
 export const scoreSpeed = score => SCORE_UNIT * score.bpm / 60;
+/** @param {Score} score */
 export const scoreBars = score => score.sequence.flatMap(name => phrases[name]);
+/** @param {Score} score */
 export const scoreBeats = score => scoreBars(score).join('').length;
 
 // The audio track a score plays: the matching experience's melody at the score's tempo.
+/** @param {Score} score */
 export function scoreTrack(score) {
     return { ...getExperience(score.theme), id: score.id, bpm: score.bpm };
 }
@@ -57,7 +67,12 @@ export function scoreTrack(score) {
 // Fairness rules, written down so a test (and a future editor) can enforce them.
 // Obstacles are at least three beats apart: a player who holds the leaf-veil after
 // a small jump travels about two and a half beats and must still land on ground.
+/**
+ * @param {Score} score
+ * @returns {string[]}
+ */
 export function validateScore(score) {
+    /** @type {string[]} */
     const issues = [];
     const text = scoreBars(score).join('');
     if (!/^[.osfjJtm]+$/.test(text)) issues.push('unknown token');
@@ -78,6 +93,7 @@ export function validateScore(score) {
     return issues;
 }
 
+/** @param {string} id */
 export function scoreLevel(id) {
     const score = getScore(id);
     if (!score) throw new Error(`Unknown score ${id}`);
@@ -85,12 +101,19 @@ export function scoreLevel(id) {
     const edge = speed * 0.12;
     const text = scoreBars(score).join('');
     const total = LEAD_IN + text.length;
+    /** @type {{ id: string, x: number, y: number, w: number, h: number, kind: string }[]} */
     const platforms = [];
+    /** @type {{ id: string, x: number, y: number, kind: string }[]} */
     const pickups = [];
+    /** @type {{ id: string, x: number, y: number, kind: string, patrol: number, bob?: number }[]} */
     const enemies = [];
+    /** @type {{ id: string, x: number, y: number, w: number, h: number }[]} */
     const hazards = [];
+    /** @type {{ from: number, to: number }[]} */
     const gaps = [];
+    /** @type {{ x: number, text: string, hint: string }[]} */
     const events = [{ x: 0, text: score.title, hint: `${score.bpm} BPM · la course suit la musique : sautez et frappez sur le temps.` }];
+    /** @param {string} prefix @param {number} x @param {number} y @param {number} count @param {number} spacing @param {number} lift */
     const arc = (prefix, x, y, count, spacing, lift) => { for (let index = 0; index < count; index++) pickups.push({ id: `${prefix}-${index}`, x: x + index * spacing, y: y + Math.sin(index / Math.max(1, count - 1) * Math.PI) * lift, kind: 'shard' }); };
     arc('count-in', 3, 1.0, 5, 1.2, 0.5);
     let memory = 0;
@@ -111,6 +134,7 @@ export function scoreLevel(id) {
     const length = total * SCORE_UNIT + 6;
     platforms.push({ id: `g${platforms.length}`, x: cursor, y: -GROUND_DEPTH, w: length + 14 - cursor, h: GROUND_DEPTH, kind: 'ground' });
     // Checkpoints sit on phrase boundaries, with the time the music should return to.
+    /** @type {{ x: number, y: number, time: number }[]} */
     const checkpoints = [{ x: 0, y: 0, time: 0 }];
     let beats = LEAD_IN;
     score.sequence.forEach((name, phrase) => {

@@ -5,6 +5,18 @@
 import * as THREE from 'three';
 import { createRemotePlayer, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from './meshes.js';
 
+/**
+ * @typedef {import('./meshes.js').PresenceData} PresenceData
+ * @typedef {import('./meshes.js').RemotePlayer} RemotePlayer
+ * @typedef {Map<string, RemotePlayer>} RemotePlayers
+ */
+
+/**
+ * @param {RemotePlayers} remotePlayers
+ * @param {THREE.Scene | null | undefined} scene
+ * @param {PresenceData | null | undefined} player
+ * @param {string | null | undefined} localConnectionId
+ */
 export function upsertRemote(remotePlayers, scene, player, localConnectionId) {
     if (!player?.connectionId || player.connectionId === localConnectionId) {
         return;
@@ -28,6 +40,11 @@ export function upsertRemote(remotePlayers, scene, player, localConnectionId) {
     updateRemoteLabel(remote, player.playerName || 'Invite');
 }
 
+/**
+ * @param {RemotePlayers} remotePlayers
+ * @param {THREE.Scene | null | undefined} scene
+ * @param {string} connectionId
+ */
 export function removeRemote(remotePlayers, scene, connectionId) {
     const remote = remotePlayers.get(connectionId);
     if (!remote) {
@@ -36,19 +53,28 @@ export function removeRemote(remotePlayers, scene, connectionId) {
 
     scene?.remove(remote.group);
     remote.group.traverse(child => {
-        if (child.isMesh || child.isSprite) {
-            disposeMesh(child);
+        const node = /** @type {THREE.Object3D & { isMesh?: boolean, isSprite?: boolean }} */ (child);
+        if (node.isMesh || node.isSprite) {
+            disposeMesh(node);
         }
     });
     remotePlayers.delete(connectionId);
 }
 
+/**
+ * @param {RemotePlayers} remotePlayers
+ * @param {THREE.Scene | null | undefined} scene
+ */
 export function clearRemotes(remotePlayers, scene) {
     for (const connectionId of [...remotePlayers.keys()]) {
         removeRemote(remotePlayers, scene, connectionId);
     }
 }
 
+/**
+ * @param {RemotePlayers} remotePlayers
+ * @param {number} delta
+ */
 export function updateRemotes(remotePlayers, delta) {
     for (const remote of remotePlayers.values()) {
         remote.group.position.lerp(remote.target, Math.min(1, delta * 14));
@@ -56,12 +82,17 @@ export function updateRemotes(remotePlayers, delta) {
     }
 }
 
+/**
+ * @param {unknown} presence
+ * @returns {Record<string, number>}
+ */
 export function levelPresenceCounts(presence) {
+    /** @type {Record<string, number>} */
     const counts = {};
     if (Array.isArray(presence)) {
-        for (const item of presence) {
+        for (const item of /** @type {({ levelId?: string, LevelId?: string, playerCount?: unknown, PlayerCount?: unknown } | null | undefined)[]} */ (presence)) {
             const levelId = item?.levelId || item?.LevelId;
-            if (!levelId) {
+            if (!levelId || !item) {
                 continue;
             }
 
@@ -71,7 +102,12 @@ export function levelPresenceCounts(presence) {
     return counts;
 }
 
+/**
+ * @param {PresenceData & { isLocal?: boolean }} localPlayer
+ * @param {RemotePlayers} remotePlayers
+ */
 export function sortedOnlinePlayers(localPlayer, remotePlayers) {
+    /** @type {(PresenceData & { isLocal?: boolean })[]} */
     const players = [localPlayer];
     for (const remote of remotePlayers.values()) {
         players.push({ ...remote.presence, isLocal: false });

@@ -51,6 +51,8 @@ export const STORM = Object.freeze({
     surge: Object.freeze({ wipeout: 5, difficult: 3 })
 });
 
+/** @typedef {typeof STORM} StormParams */
+
 // Codes returned by updateStorm (the runtime emits storm:warn / storm:caught).
 export const STORM_EVENT = Object.freeze({ none: 0, warn: 1, lastChance: 2, caught: 3, calm: 4 });
 
@@ -62,10 +64,39 @@ export const STORM_EVENT = Object.freeze({ none: 0, warn: 1, lastChance: 2, caug
 // params.grace s): danger stays 0 and no warning fires, so the HUD meter and the
 // storm VFX / audio can stay neutral or hidden until the chase really starts.
 // x / gap / speed keep moving meanwhile (the wall may be drawn far behind).
+/**
+ * @typedef {object} StormState
+ * @property {StormParams} params
+ * @property {boolean} enabled
+ * @property {boolean} active
+ * @property {number} x
+ * @property {number} speed
+ * @property {number} gap
+ * @property {number} danger
+ * @property {number} warn
+ * @property {boolean} lastChance
+ * @property {boolean} caught
+ * @property {number} closest
+ * @property {number} pushed
+ * @property {number} surged
+ */
+
+/**
+ * @param {boolean} [enabled]
+ * @param {number} [riderX]
+ * @param {StormParams} [params]
+ * @returns {StormState}
+ */
 export function createStorm(enabled = true, riderX = 0, params = STORM) {
-    return resetStorm({}, enabled, riderX, params);
+    return resetStorm(/** @type {StormState} */ ({}), enabled, riderX, params);
 }
 
+/**
+ * @param {StormState} storm
+ * @param {boolean} [enabled]
+ * @param {number} [riderX]
+ * @param {StormParams} [params]
+ */
 export function resetStorm(storm, enabled = true, riderX = 0, params = STORM) {
     storm.params = params;
     storm.enabled = enabled;
@@ -83,11 +114,13 @@ export function resetStorm(storm, enabled = true, riderX = 0, params = STORM) {
     return storm;
 }
 
+/** @param {number} gap @param {StormParams} [params] */
 export function dangerOf(gap, params = STORM) {
     return Math.max(0, Math.min(1, 1 - gap / params.dangerRange));
 }
 
 // Front speed (u/s) at `seconds` of run and difficulty `tier`, before Flow.
+/** @param {number} seconds @param {number} [tier] @param {StormParams} [params] */
 export function stormSpeed(seconds, tier = 0, params = STORM) {
     if (seconds < params.grace) return params.graceSpeed;
     const chase = seconds - params.grace;
@@ -96,6 +129,15 @@ export function stormSpeed(seconds, tier = 0, params = STORM) {
 }
 
 // One fixed step, after the rider moved. Returns a STORM_EVENT code.
+/**
+ * @param {StormState} storm
+ * @param {number} delta
+ * @param {number} riderX
+ * @param {number} riderSpeed
+ * @param {number} seconds
+ * @param {number} [tier]
+ * @param {boolean} [flowActive]
+ */
 export function updateStorm(storm, delta, riderX, riderSpeed, seconds, tier = 0, flowActive = false) {
     if (!storm.enabled || storm.caught) return STORM_EVENT.none;
     const params = storm.params ?? STORM;
@@ -115,6 +157,7 @@ export function updateStorm(storm, delta, riderX, riderSpeed, seconds, tier = 0,
 // The longest lead the rider can build shrinks as the chase goes on (tension
 // keeps rising even for a rider far faster than the front): maxGap − gapShrink·τ,
 // never under minGap.
+/** @param {number} seconds @param {StormParams} [params] */
 export function stormMaxGap(seconds, params = STORM) {
     const chase = Math.max(0, seconds - params.grace);
     return Math.max(params.minGap ?? params.maxGap, params.maxGap - (params.gapShrink ?? 0) * chase);
@@ -122,6 +165,7 @@ export function stormMaxGap(seconds, params = STORM) {
 
 // Gap and danger only (push / surge): warn transitions are announced by the next tick.
 // During the grace (not active) danger stays 0 and closest is not recorded.
+/** @param {StormState} storm @param {number} riderX */
 function measure(storm, riderX) {
     storm.gap = riderX - storm.x;
     if (!storm.active) {
@@ -132,6 +176,7 @@ function measure(storm, riderX) {
     if (storm.gap < storm.closest) storm.closest = storm.gap;
 }
 
+/** @param {StormState} storm @param {number} riderX */
 function settle(storm, riderX) {
     const params = storm.params ?? STORM;
     measure(storm, riderX);
@@ -160,6 +205,7 @@ function settle(storm, riderX) {
 }
 
 // Good play: the front falls back by `meters` (never beyond maxGap).
+/** @param {StormState} storm @param {number} meters @param {number} riderX @param {number} [seconds] */
 export function pushStorm(storm, meters, riderX, seconds = 0) {
     if (!storm.enabled || storm.caught || !(meters > 0)) return 0;
     const before = storm.x;
@@ -172,6 +218,7 @@ export function pushStorm(storm, meters, riderX, seconds = 0) {
 
 // A mistake: the front jumps closer by `meters`, but never into the last-chance
 // window (a fall is punished, it is never an instant catch).
+/** @param {StormState} storm @param {number} meters @param {number} riderX */
 export function surgeStorm(storm, meters, riderX) {
     if (!storm.enabled || storm.caught || !(meters > 0)) return 0;
     const edge = riderX - (storm.params ?? STORM).lastChanceGap * 1.5;

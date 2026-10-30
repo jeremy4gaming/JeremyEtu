@@ -42,15 +42,38 @@ const CHANNEL = Object.freeze({
     skinkX: 15, motes: 16, eventVariant: 17
 });
 
+/**
+ * @typedef {{ kind: string, next?: string | null, blend: number, intensity?: number }} WeatherBlend
+ * @typedef {{ weather: string, previous: string, visibility: number, night: number, sunset: number,
+ *   dawn: number, mood: string }} Conditions
+ * @typedef {{ act: number, biome: string, flock: number, flockAnchor: number, flockPhase: number,
+ *   flockHeight: number, perch: number, perchX: number, fennec: boolean, fennecX: number,
+ *   skinks: number, skinkX: number, motes: string, moteCount: number }} FaunaPlan
+ */
+
+/**
+ * @param {number} seed
+ * @param {number} channel
+ */
 function salt(seed, channel) {
     return ((seed >>> 0) ^ Math.imul(channel, 0x27d4eb2d)) | 0;
 }
 
 // Deterministic roll in [0, 1) for (seed, act, channel).
+/**
+ * @param {number} seed
+ * @param {number} act
+ * @param {number} channel
+ */
 export function roll(seed, act, channel) {
     return hash(act | 0, salt(seed, channel));
 }
 
+/**
+ * @param {number} x
+ * @param {number} min
+ * @param {number} max
+ */
 export function smooth(x, min, max) {
     if (x <= min) return 0;
     if (x >= max) return 1;
@@ -59,36 +82,49 @@ export function smooth(x, min, max) {
 }
 
 // Daylight weight for birds/skinks (1 by day, 0 at deep night).
+/** @param {number} night */
 export function dayFactor(night) { return 1 - smooth(night, 0.35, 0.7); }
 
+/** @param {number} seed */
 export function eventPhase(seed) {
     return Math.floor(hash((seed >>> 0) | 0, 0x3a7) * EVENT_PERIOD);
 }
 
+/**
+ * @param {number} seed
+ * @param {number} act
+ */
 export function isEventSlot(seed, act) {
     return Number.isInteger(act) && act >= 1 && (act + eventPhase(seed)) % EVENT_PERIOD === 0;
 }
 
 // Dominant weather kind of the shared state.weather ({ kind, next, blend }).
+/** @param {WeatherBlend | null | undefined} weather */
 export function dominantWeather(weather) {
     if (!weather || typeof weather.kind !== 'string') return 'clear';
     return weather.next && weather.blend > 0.5 ? weather.next : weather.kind;
 }
 
 // Weight (0..1) of `kind` in the current weather blend, times its intensity.
+/**
+ * @param {WeatherBlend | null | undefined} weather
+ * @param {string} kind
+ */
 export function weatherWeight(weather, kind) {
     if (!weather || typeof weather.kind !== 'string') return 0;
     const blend = weather.next && weather.next !== weather.kind
         ? Math.max(0, Math.min(1, Number(weather.blend) || 0)) : 0;
     const weight = (weather.kind === kind ? 1 - blend : 0) + (weather.next === kind && weather.next !== weather.kind ? blend : 0);
-    const intensity = Number.isFinite(weather.intensity) ? Math.max(0, Math.min(1, weather.intensity)) : 1;
+    const intensity = typeof weather.intensity === 'number' && Number.isFinite(weather.intensity) ? Math.max(0, Math.min(1, weather.intensity)) : 1;
     return weight * (0.4 + 0.6 * intensity);
 }
 
+/** @returns {Conditions} */
 export function createConditions() {
     return { weather: 'clear', previous: 'clear', visibility: 1, night: 0, sunset: 0, dawn: 0, mood: '' };
 }
 
+/** @returns {FaunaPlan} */
 export function createFaunaPlan() {
     return {
         act: -1, biome: 'desert',
@@ -103,6 +139,7 @@ export function createFaunaPlan() {
 const FIREFLY_MOODS = new Set(['Rives des lucioles', 'Palmeraie nocturne']);
 
 // Birds per weather at plan time (sandstorm: none; rain and mist thin them out).
+/** @param {string} weather */
 export function birdWeatherScale(weather) {
     return weather === 'sandstorm' ? 0 : weather === 'drizzle' ? 0.5 : weather === 'mist' ? 0.6 : 1;
 }
@@ -111,6 +148,13 @@ export function birdWeatherScale(weather) {
 // its guides at 44–56): perch and fennec in the calm stretch 186–232, skinks at
 // 8–36, the far flock anchored so it crosses the screen inside the act.
 // Time-of-day gating is live (runtime), so dusk fades fauna instead of popping.
+/**
+ * @param {number} seed
+ * @param {string} biome
+ * @param {number} act
+ * @param {Partial<Conditions> | null | undefined} conditions
+ * @param {FaunaPlan} [out]
+ */
 export function faunaPlan(seed, biome, act, conditions, out = createFaunaPlan()) {
     const weather = conditions?.weather ?? 'clear';
     const mood = conditions?.mood ?? '';
@@ -155,6 +199,11 @@ export function faunaPlan(seed, biome, act, conditions, out = createFaunaPlan())
 }
 
 // Eligibility weight of one event under conditions (0: not eligible).
+/**
+ * @param {string} id
+ * @param {string} biome
+ * @param {Conditions} conditions
+ */
 export function eventWeight(id, biome, conditions) {
     const { weather, previous, night, sunset, dawn, mood } = conditions;
     const dusk = sunset > 0.2 || dawn > 0.2;
@@ -187,6 +236,13 @@ const weights = new Float64Array(RARE_EVENT_IDS.length);
 
 // The rare event of `act` under conditions sampled at its trigger, or null.
 // Sandstorms and low visibility never host an event (it would not be seen).
+/**
+ * @param {number} seed
+ * @param {string} biome
+ * @param {number} act
+ * @param {Conditions | null | undefined} conditions
+ * @returns {string | null}
+ */
 export function eventPlan(seed, biome, act, conditions) {
     if (!isEventSlot(seed, act) || !conditions) return null;
     if (conditions.weather === 'sandstorm' || (conditions.visibility ?? 1) < 0.6) return null;
@@ -207,9 +263,19 @@ export function eventPlan(seed, biome, act, conditions) {
 }
 
 // Per-event deterministic variant roll (whale count, formation sizes...).
+/**
+ * @param {number} seed
+ * @param {number} act
+ */
 export function eventVariant(seed, act) { return roll(seed, act, CHANNEL.eventVariant); }
 
 // Visibility envelope of an event: smooth fade in, hold, smooth fade out.
+/**
+ * @param {number} age
+ * @param {number} seconds
+ * @param {number} [fadeIn]
+ * @param {number} [fadeOut]
+ */
 export function eventEnvelope(age, seconds, fadeIn = 2.5, fadeOut = 3) {
     if (!(seconds > 0) || age < 0 || age >= seconds) return 0;
     return smooth(age, 0, fadeIn) * (1 - smooth(age, seconds - fadeOut, seconds));

@@ -5,6 +5,7 @@ import { deckFloor, DECK_CLEARANCE } from './Scenery.js';
 
 // Distant sandstone silhouettes behind the scenery. Slot count leaves sky room;
 // the skipped slot keeps the act hero (x = 20 of each act's first chunk) clear.
+/** @type {Record<string, { slots: number, skip: number }>} */
 const layouts = {
     desert: { slots: 8, skip: 3 },
     canyon: { slots: 8, skip: 3 },
@@ -18,6 +19,7 @@ const layouts = {
 // stay). Warm is reserved for interactives: the orange sandstone was the most
 // saturated warm mass in the teal oasis and under the ruins moon, louder than
 // the relics. Desert and canyon keep their authored sandstone (their identity).
+/** @type {Readonly<Record<string, readonly number[]>>} */
 export const LANDMARK_TINTS = Object.freeze({
     oasis: Object.freeze([0.5, 0.74, 0.95]),   // weathered blue-grey limestone
     ruins: Object.freeze([0.6, 0.72, 1.12])    // moonlit lilac stone
@@ -31,15 +33,23 @@ const MIN_VISIBLE = 0.9;
 
 // One tinted clone per (source material, biome), shared by every chunk: colour
 // is a uniform in three's node materials, so the clones reuse the pipeline.
+/** @type {WeakMap<object, Record<string, THREE.Material>>} */
 const tinted = new WeakMap();
+/**
+ * @param {THREE.Mesh['material']} material
+ * @param {string} kind
+ */
 function tintedMaterial(material, kind) {
     const tint = LANDMARK_TINTS[kind];
-    if (!tint || !material?.color || typeof material.clone !== 'function') return material;
-    let byKind = tinted.get(material);
-    if (!byKind) tinted.set(material, byKind = {});
+    if (Array.isArray(material)) return material;
+    const source = /** @type {THREE.MeshStandardMaterial} */ (material);
+    if (!tint || !source?.color || typeof source.clone !== 'function') return material;
+    /** @type {Record<string, THREE.Material> | undefined} */
+    let byKind = tinted.get(source);
+    if (!byKind) tinted.set(source, byKind = {});
     if (!byKind[kind]) {
-        const copy = material.clone();
-        copy.color.setRGB(material.color.r * tint[0], material.color.g * tint[1], material.color.b * tint[2]);
+        const copy = /** @type {THREE.MeshStandardMaterial} */ (source.clone());
+        copy.color.setRGB(source.color.r * tint[0], source.color.g * tint[1], source.color.b * tint[2]);
         copy.userData = { sharedJourneyAsset: true };
         byKind[kind] = copy;
     }
@@ -52,6 +62,19 @@ const LANDMARK_LEAD = 32;
 // `sequence` (optional, Voyage): the chunk's slot layout and each silhouette's
 // style follow a deterministic dither across a transition; without it the
 // historical single-biome path is unchanged.
+/**
+ * @typedef {{ id: string }} LandmarkLevel
+ * @typedef {{ pickAt: (x: number, key: number, lead?: number) => { levelId: string } }} LandmarkSequence
+ */
+
+/**
+ * @param {LandmarkLevel} level
+ * @param {number} start
+ * @param {number} end
+ * @param {(x: number) => number} heightAt
+ * @param {THREE.Object3D} sandstone
+ * @param {LandmarkSequence | null} [sequence]
+ */
 export function createLandmarks(level, start, end, heightAt, sandstone, sequence = null) {
     const group = new THREE.Group();
     const chunk = Math.floor(start / 48);
@@ -103,7 +126,8 @@ export function createLandmarks(level, start, end, heightAt, sandstone, sequence
             model.scale.set(scale * (canyon ? 1.4 : 1), scale * (canyon ? 1.9 : 1.3), scale);
         }
         model.rotation.y = landmark * 0.63;
-        model.traverse(child => {
+        model.traverse(object => {
+            const child = /** @type {THREE.Mesh} */ (object);
             if (!child.isMesh) return;
             child.receiveShadow = true;
             if (LANDMARK_TINTS[style]) child.material = tintedMaterial(child.material, style);

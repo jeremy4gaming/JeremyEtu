@@ -18,6 +18,12 @@ export const SURFACE_REFERENCE_SIZE = 4096;
 
 // Pure generator (Node-testable): heights 0..255 in `out` (Uint8Array size²),
 // row 0 = v 0 (the bottom row of the historical canvas).
+/**
+ * @param {string} kind
+ * @param {number} size
+ * @param {Uint8Array} [out]
+ * @param {number} [grainScale]
+ */
 export function surfaceHeights(kind, size, out = new Uint8Array(size * size), grainScale = size / SURFACE_REFERENCE_SIZE) {
     const rock = kind === 'rock';
     const waveX = new Float32Array(size);
@@ -43,6 +49,10 @@ export function surfaceHeights(kind, size, out = new Uint8Array(size * size), gr
     return out;
 }
 
+/**
+ * @param {string} kind
+ * @param {number} size
+ */
 export function createSurfaceTextures(kind, size) {
     const rock = kind === 'rock';
     const bump = new THREE.DataTexture(surfaceHeights(kind, size), size, size, THREE.RedFormat, THREE.UnsignedByteType);
@@ -58,10 +68,12 @@ export function createSurfaceTextures(kind, size) {
     return bump;
 }
 
+/** @param {number} [size] */
 export function createFabricTexture(size = 2048) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D context unavailable.');
     const image = context.createImageData(size, size);
     const data = image.data;
     for (let y = 0; y < size; y++) {
