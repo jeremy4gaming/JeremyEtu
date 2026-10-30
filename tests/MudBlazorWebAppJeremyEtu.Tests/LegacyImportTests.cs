@@ -40,6 +40,19 @@ public sealed class LegacyImportTests : IDisposable
     }
 
     [Fact]
+    public async Task ScoresAloneAreImportedWhenThereAreNoAccountsOrProfiles()
+    {
+        var completedAt = new DateTimeOffset(2026, 7, 17, 15, 23, 0, TimeSpan.Zero);
+        WriteJson("scores/score-only.json", new ScoreDto("score-only", "guest", "Voyageur", "nebula-run", "Nebula Run", 2, 80, 70, 1, completedAt, false));
+
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        var scores = await client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores", TestContext.Current.CancellationToken);
+        Assert.Single(scores!, score => score.Id == "score-only" && score.Percentage == 70);
+    }
+
+    [Fact]
     public async Task HealthEndpointReportsTheDatabase()
     {
         using var factory = CreateFactory();
