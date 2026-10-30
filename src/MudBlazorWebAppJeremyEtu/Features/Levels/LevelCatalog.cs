@@ -1,58 +1,37 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using MudBlazorWebAppJeremyEtu.Contracts;
-using MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
+using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Levels;
 
-public sealed class LevelCatalog(GameStoragePaths paths)
+public sealed class LevelCatalog(GameDbContext db)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() }
-    };
-
-    public async Task<IReadOnlyList<LevelSummaryDto>> GetAllAsync(CancellationToken cancellationToken)
-    {
-        if (!Directory.Exists(paths.LevelsDirectory))
-        {
-            return [];
-        }
-
-        var levels = new List<LevelDto>();
-        foreach (var file in Directory.EnumerateFiles(paths.LevelsDirectory, "*.json", SearchOption.TopDirectoryOnly))
-        {
-            if (await ReadAsync(file, cancellationToken) is { } level)
-            {
-                levels.Add(level);
-            }
-        }
-
-        return levels
-            .Select(level => new LevelSummaryDto(
-                level.Metadata.Id,
-                level.Metadata.Name,
-                level.Metadata.Author,
-                level.Metadata.Difficulty,
-                level.Metadata.Length,
-                level.Metadata.Theme,
-                level.Metadata.IsPublished,
-                level.Metadata.UpdatedAtUtc))
+    public async Task<IReadOnlyList<LevelSummaryDto>> GetAllAsync(CancellationToken cancellationToken) =>
+        await db.Levels.AsNoTracking()
             .OrderBy(level => level.Difficulty)
             .ThenBy(level => level.Name)
-            .ToArray();
-    }
+            .Select(level => new LevelSummaryDto(
+                level.Id, level.Name, level.Author, level.Difficulty, level.Length, level.Theme, level.IsPublished, level.UpdatedAtUtc))
+            .ToListAsync(cancellationToken);
 
-    public Task<LevelDto?> GetByIdAsync(string id, CancellationToken cancellationToken)
+    public async Task<LevelDto?> GetByIdAsync(string id, CancellationToken cancellationToken)
     {
-        // Callers validate the id with GameId.IsValid, so it cannot contain path separators.
-        var path = Path.Combine(paths.LevelsDirectory, $"{id}.json");
-        return File.Exists(path) ? ReadAsync(path, cancellationToken) : Task.FromResult<LevelDto?>(null);
-    }
+        var metadata = await db.Levels.AsNoTracking()
+            .Where(level => level.Id == id)
+            .Select(level => new LevelMetadata(
+                level.Id, level.Name, level.Author, level.Version, level.Difficulty, level.Length, level.Theme, level.IsPublished, level.UpdatedAtUtc))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (metadata is null)
+        {
+            return null;
+        }
 
-    private static async Task<LevelDto?> ReadAsync(string path, CancellationToken cancellationToken)
-    {
-        await using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        return await JsonSerializer.DeserializeAsync<LevelDto>(stream, JsonOptions, cancellationToken);
+        var objects = await db.LevelObjects.AsNoTracking()
+            .Where(item => item.LevelId == id)
+            .OrderBy(item => item.Position)
+            .Select(item => new LevelObjectDto(
+                item.ObjectId, item.Type, item.X, item.Y, item.Width, item.Height, item.Rotation, item.Color, item.Solid, item.Payload, item.ZIndex))
+            .ToListAsync(cancellationToken);
+        return new LevelDto(metadata, objects);
     }
 }

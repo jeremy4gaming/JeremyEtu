@@ -18,7 +18,8 @@ public static class SecurityHeaders
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
-            if (contentSecurityPolicy)
+            // Scalar (development only) ships its own inline bootstrap, which the strict policy would block.
+            if (contentSecurityPolicy && !context.Request.Path.StartsWithSegments("/scalar"))
             {
                 var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
                 context.Items[NonceKey] = nonce;

@@ -14,15 +14,6 @@ public enum GameObjectType
     Decoration
 }
 
-public enum PortalType
-{
-    None,
-    GravityFlip,
-    Speed,
-    Mode,
-    Size
-}
-
 public sealed record LevelMetadata(
     string Id,
     string Name,

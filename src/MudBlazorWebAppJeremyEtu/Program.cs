@@ -9,6 +9,7 @@ using MudBlazorWebAppJeremyEtu.Features.Scores;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Theme;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +24,7 @@ builder.Services.AddGameHttp();
 builder.Services.AddGameRateLimiting(builder.Configuration);
 builder.Services.AddGamePersistence();
 builder.Services.AddGameAuthentication(builder.Environment);
-builder.Services.AddSingleton<LevelCatalog>();
+builder.Services.AddScoped<LevelCatalog>();
 builder.Services.AddSingleton<PlayerPresenceRegistry>();
 
 builder.Services.AddRazorComponents()
@@ -38,6 +39,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
     app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("Jeremy Lab API"));
 }
 else
 {
