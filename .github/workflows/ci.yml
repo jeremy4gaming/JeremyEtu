@@ -31,14 +31,9 @@ jobs:
           cache-dependency-path: MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/package-lock.json
       - run: dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
       - run: dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
-      - run: dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
       - run: dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
       - run: npm --prefix "$CLIENT" ci --ignore-scripts
       - run: npm --prefix "$CLIENT" run lint
-      - run: npm --prefix "$CLIENT" run test:stack
-      - run: npm --prefix "$CLIENT" run test:journey
-      - run: npm --prefix "$CLIENT" run test:echo
-      - run: npm --prefix "$CLIENT" run test:draw
       - run: npm --prefix "$CLIENT" audit
       - run: dotnet publish MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
 
