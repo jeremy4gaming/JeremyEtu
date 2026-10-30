@@ -17,6 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMudServices();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme, MudBlazorWebAppJeremyEtu.Services.CookieInitialTheme>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
 builder.Services.AddResponseCompression(options =>
