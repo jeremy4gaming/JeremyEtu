@@ -15,8 +15,6 @@ public static class AuthServiceExtensions
             .Validate(options => options.TokenMinutes > 0, "GameToken:TokenMinutes must be positive.")
             .ValidateOnStart();
 
-        // Registered before AddIdentityCore so it replaces the default hasher (see LegacyPasswordHasher).
-        services.AddScoped<IPasswordHasher<AppUser>, LegacyPasswordHasher>();
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
 
         services.AddIdentityCore<AppUser>(options =>

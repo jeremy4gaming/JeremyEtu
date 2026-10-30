@@ -63,7 +63,7 @@ public sealed class SecurityTests
 
     private static readonly AppUser User = new() { UserName = "player" };
 
-    private static LegacyPasswordHasher NewHasher() => new(Options.Create(new PasswordHasherOptions()));
+    private static PasswordHasher<AppUser> NewHasher() => new(Options.Create(new PasswordHasherOptions()));
 
     [Fact]
     public void PasswordsUseUniqueSaltsAndRejectIncorrectPasswords()
@@ -74,15 +74,6 @@ public sealed class SecurityTests
         Assert.NotEqual(first, second);
         Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(User, first, "password123"));
         Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(User, first, "incorrect"));
-    }
-
-    [Fact]
-    public void LegacyPasswordsAreVerifiedAndMarkedForAnUpgrade()
-    {
-        var hasher = NewHasher();
-        var legacy = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("short")));
-        Assert.Equal(PasswordVerificationResult.SuccessRehashNeeded, hasher.VerifyHashedPassword(User, legacy, "short"));
-        Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(User, legacy, "incorrect"));
     }
 
     [Theory]
