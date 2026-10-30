@@ -3,6 +3,35 @@
 // profile drives collisions, chunk meshes, and deterministic playtests.
 import { ACT_LENGTH, SKYWAY_RAMP, journeyRelief, biomeKind, hash, legacyLayout, travelProfile, nextTravelSpeed,
     launchVelocity, launchSpeed, launchAheadSlope, airGravity, FACE_LOOKBACK } from './WorldSequence.js';
+
+/**
+ * @typedef {{ x: number, y: number }} TerrainPoint
+ * @typedef {import('./WorldSequence.js').TravelProfile} TravelProfile
+ * @typedef {import('./WorldSequence.js').Fork} Fork
+ * @typedef {import('./WorldSequence.js').DeckGap} DeckGap
+ * @typedef {import('./WorldSequence.js').Layout} Layout
+ * @typedef {import('./WorldSequence.js').TerrainPhrase} TerrainPhrase
+ * @typedef {number[][]} Knots [x, y, slope] triples committed by a phrase.
+ * @typedef {import('./WorldSequence.js').Chasm & { width: number, reach: number, release: number, clearSpeed: number, start: number }} ChasmGap
+ * @typedef {import('./WorldSequence.js').Obstacle} Rock
+ * @typedef {Omit<import('./WorldSequence.js').Relic, 'route'> & { route: string | null }} Relic
+ * @typedef {{ x: number, y: number, a: number }} Crest
+ * @typedef {{ act: number, layout: Layout, knots: Float64Array | null, count: number }} ActRecord
+ * @typedef {{ seed: number, mode: string, kind: string, actPlan: (act: number) => Layout, height: (x: number) => number, difficulty: (act: number) => number, knots: (act: number) => Float64Array | null }} TerrainPlan
+ * @typedef {{ id: string, length: number, terrain: TerrainPoint[], difficulty?: number, base?: Level, seed?: number, mode?: string, plan?: TerrainPlan, segmentAt?: unknown, terrainHeight?: (x: number) => number }} Level
+ * @typedef {{ amp: number, maxSlope: number, wave: readonly number[], drift: number, arch: number, w: Readonly<Record<string, number>> }} TerrainStyle
+ * @typedef {(x: number) => number} HeightFn
+ * @typedef {{ segmentAt: unknown, terrainHeight: HeightFn }} HeightSequence
+ * @typedef {{ x: number, y: number, vx: number, vy: number }} Launch
+ * @typedef {{ x: number, v: number, charge: number }} HolderRun
+ * @typedef {{ kind: 'rock' | 'pillar', x: number }} RockSpot
+ * @typedef {{ kind: 'crest' | 'ground', x: number } | { kind: 'arc', from: number, lip: number } | { kind: 'gap', gap: ChasmGap, launch: Launch }} RelicSpot
+ */
+
+/**
+ * @param {TerrainPoint[] | null | undefined} points
+ * @param {number} x
+ */
 export function smoothHeight(points, x) {
     if (!points?.length) return 0;
     if (x <= points[0].x) return points[0].y;
@@ -15,26 +44,36 @@ export function smoothHeight(points, x) {
             return previous.y + (next.y - previous.y) * eased;
         }
     }
-    return points.at(-1).y;
+    return /** @type {TerrainPoint} */ (points.at(-1)).y;
 }
 
 // `level` may also be a Sequence (Sequence.js, duck-typed on segmentAt): its
 // blended terrain is returned. A seeded level (seededLevel below) evaluates its
 // generated plan. Plain levels take the historical looping path unchanged.
-export function terrainHeight(level, x) {
-    if (!level) return 0;
-    if (level.segmentAt) return level.terrainHeight(x);
+/**
+ * @param {Level | HeightSequence | null | undefined} source
+ * @param {number} x
+ * @returns {number}
+ */
+export function terrainHeight(source, x) {
+    if (!source) return 0;
+    if (source.segmentAt) return /** @type {HeightFn} */ (source.terrainHeight)(x);
+    const level = /** @type {Level} */ (source);
     if (level.plan) return level.plan.height(x);
     const { terrain, length } = level;
     if (x < 0) return terrain[0].y;
     const local = x % length;
-    const blendStart = Math.min(terrain.at(-1).x - 8, length - 8);
+    const blendStart = Math.min(/** @type {TerrainPoint} */ (terrain.at(-1)).x - 8, length - 8);
     if (local <= blendStart) return smoothHeight(terrain, local) + journeyRelief(level.id, x);
     const t = (local - blendStart) / (length - blendStart);
     const eased = t * t * (3 - 2 * t);
     return smoothHeight(terrain, blendStart) * (1 - eased) + terrain[0].y * eased + journeyRelief(level.id, x);
 }
 
+/**
+ * @param {Level | null | undefined} level
+ * @param {number} x
+ */
 export function terrainSlope(level, x) {
     return (terrainHeight(level, x + 0.25) - terrainHeight(level, x - 0.25)) * 2;
 }
@@ -99,10 +138,11 @@ export const ROCK_MAX_SLOPE = .45;
 const RIDER_FOOT = .45;
 const SIM_DT = 1 / 120;
 const INTRO_SLOPE_H = 1e-4;
-const EMPTY = Object.freeze([]);
+const EMPTY = Object.freeze(/** @type {never[]} */ ([]));
 
 // amp: relief scale; maxSlope at difficulty .6 (× .85–1.1); wave: pump hill
 // wavelength range (u); drift: baseline wander; arch: deck arch; w: phrase weights.
+/** @type {Readonly<Record<string, Readonly<TerrainStyle>>>} */
 export const TERRAIN_STYLES = Object.freeze({
     desert: Object.freeze({ amp: 1, maxSlope: .8, wave: Object.freeze([19, 27]), drift: 1, arch: 4,
         w: Object.freeze({ roll: 3, kicker: 1.6, descent: 1.3, step: .6, table: 1, recover: 1 }) }),
@@ -116,21 +156,30 @@ export const TERRAIN_STYLES = Object.freeze({
 
 // Authored level + seed + mode → frozen seeded level (same fields, plus base,
 // seed, mode, plan). Re-seeding a seeded level starts from its base.
+/**
+ * @param {Level | null | undefined} level
+ * @param {number} [seed]
+ * @param {string} [mode]
+ */
 export function seededLevel(level, seed = 0, mode = 'libre') {
     const base = level?.base ?? level;
     if (!base?.terrain) return base;
-    const run = TERRAIN_MODES.includes(mode) ? mode : 'libre';
+    const run = /** @type {readonly string[]} */ (TERRAIN_MODES).includes(mode) ? mode : 'libre';
     const value = seed >>> 0;
     return Object.freeze({ ...base, base, seed: value, mode: run, plan: createPlan(base, value, run) });
 }
 
 // Authored profile of act 0 (seeded levels): the historical lap loop with its
 // seam blend made C1 (the outgoing profile keeps moving under the blend).
+/**
+ * @param {Level} level
+ * @param {number} x
+ */
 export function introHeight(level, x) {
     const { terrain, length } = level;
     if (x < 0) return terrain[0].y;
     const local = x % length;
-    const blendStart = Math.min(terrain.at(-1).x - 8, length - 8);
+    const blendStart = Math.min(/** @type {TerrainPoint} */ (terrain.at(-1)).x - 8, length - 8);
     const own = smoothHeight(terrain, local);
     if (local <= blendStart) return own + journeyRelief(level.id, x);
     const t = (local - blendStart) / (length - blendStart);
@@ -139,6 +188,11 @@ export function introHeight(level, x) {
 }
 
 // Cubic Hermite over flat [x, y, m] triples (typed or plain array), x increasing.
+/**
+ * @param {ArrayLike<number>} knots
+ * @param {number} count
+ * @param {number} x
+ */
 export function evalKnots(knots, count, x) {
     if (x <= knots[0]) return knots[1];
     let lo = 0, hi = count - 1;
@@ -153,6 +207,10 @@ export function evalKnots(knots, count, x) {
         + (3 * t2 - 2 * t3) * knots[i + 4] + (t3 - t2) * h * knots[i + 5];
 }
 
+/**
+ * @param {HeightFn} heightAt
+ * @param {number} x
+ */
 function slopeOf(heightAt, x) {
     return (heightAt(x + .25) - heightAt(x - .25)) * 2;
 }
@@ -161,6 +219,13 @@ function slopeOf(heightAt, x) {
 // travel floor, under the worst headwind, to `xRelease` — the same order of
 // operations as Simulation.step (slope at x, speed, then x). Speed dynamics are
 // monotone in the initial speed, so any holder arriving faster does better.
+/**
+ * @param {HeightFn} heightAt
+ * @param {number} x0
+ * @param {number} xRelease
+ * @param {TravelProfile} profile
+ * @returns {HolderRun}
+ */
 export function holderRun(heightAt, x0, xRelease, profile) {
     let x = x0, v = profile.floor, held = 0;
     for (let guard = 0; x < xRelease && guard < 20000; guard++) {
@@ -174,7 +239,15 @@ export function holderRun(heightAt, x0, xRelease, profile) {
 
 // Release of a holder (Simulation.jump without the perfect bonus: conservative).
 // Like Simulation.launchSlope, slopes past `voidFrom` (a chasm's lip) read level.
+/**
+ * @param {HeightFn} heightAt
+ * @param {HolderRun} run
+ * @param {TravelProfile} profile
+ * @param {number} [voidFrom]
+ * @returns {Launch}
+ */
 export function holderLaunch(heightAt, run, profile, voidFrom = Infinity) {
+    /** @param {number} at */
     const slopeAt = at => at > voidFrom ? 0 : slopeOf(heightAt, at);
     const { x, v, charge } = run;
     const slope = slopeAt(x);
@@ -187,6 +260,11 @@ export function holderLaunch(heightAt, run, profile, voidFrom = Infinity) {
 
 // Airborne arc (Simulation's order: speed, x, gravity, y). Calls visit(x, y, vy)
 // each step until it returns true or 1200 steps; returns the last { x, y, vy }.
+/**
+ * @param {Launch} launch
+ * @param {TravelProfile} profile
+ * @param {(x: number, y: number, vy: number) => boolean} visit
+ */
 export function flyArc(launch, profile, visit) {
     let x = launch.x, y = launch.y, vy = launch.vy, v = launch.vx;
     for (let guard = 0; guard < 1200; guard++) {
@@ -199,6 +277,7 @@ export function flyArc(launch, profile, visit) {
     return { x, y, vy };
 }
 
+/** @param {number} seed */
 function rng(seed) {
     let a = seed >>> 0;
     return () => {
@@ -210,9 +289,25 @@ function rng(seed) {
     };
 }
 
+/**
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
+ */
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} t
+ */
 const lerp = (a, b, t) => a + (b - a) * t;
+/** @param {number} value */
 const round2 = value => Math.round(value * 100) / 100;
+/**
+ * @template T
+ * @param {T[]} list
+ * @returns {readonly T[]}
+ */
 const freezeList = list => list.length ? Object.freeze(list) : EMPTY;
 const NO_FORK = .2;
 const LAUNCH_LENGTH = 34;
@@ -220,6 +315,12 @@ const FORK_APPROACH = 34;   // u of gentle ground before a fork (guides, camera 
 const ROLL_UP_SHARE = .4;
 const RECOVER_GRADE = .03;  // recover zones descend at least this (slope gravity > friction)   // share of a pump hill's wavelength on its up-face
 
+/**
+ * @param {Level} base
+ * @param {number} seed
+ * @param {string} mode
+ * @returns {TerrainPlan}
+ */
 function createPlan(base, seed, mode) {
     const kind = biomeKind(base.id);
     const style = TERRAIN_STYLES[kind] ?? TERRAIN_STYLES.desert;
@@ -230,8 +331,10 @@ function createPlan(base, seed, mode) {
     const introEnd = introHeight(base, ACT_LENGTH);
     const introSlope = (introHeight(base, ACT_LENGTH + INTRO_SLOPE_H) - introHeight(base, ACT_LENGTH - INTRO_SLOPE_H))
         / (2 * INTRO_SLOPE_H);
+    /** @type {(ActRecord | undefined)[]} */
     const records = new Array(64);
 
+    /** @param {number} act */
     function difficulty(act) {
         if (zen) return .1;
         if (voyage) return Math.min(.4, .12 + .06 * act + offset * .5);
@@ -239,25 +342,37 @@ function createPlan(base, seed, mode) {
         if (middle < CALM_DISTANCE) return offset * .5;
         return offset + (1 - offset) * Math.min(1, (middle - CALM_DISTANCE) / RAMP_DISTANCE);
     }
+    /**
+     * @param {number} act
+     * @param {number} d
+     */
     function tierOf(act, d) {
         if (zen || (act + .5) * ACT_LENGTH < CALM_DISTANCE) return 0;
         return 1 + Math.min(3, Math.floor(d * 4));
     }
+    /** @param {number} act */
     function baseline(act) {
         if (act <= 1) return introEnd;
         return base.terrain[0].y + style.drift * (libre ? 1 : .6) * (1.5 * Math.sin(act * .83 + phaseA)
             + 1.1 * Math.sin(act * .37 + phaseB) + .8 * (hash(act, seed ^ 0x5bd1) - .5));
     }
+    /** @param {number} act */
     const forkRoll = act => hash(act, seed ^ 0x2f0f);
+    /** @param {number} act */
     function hasFork(act) {
         if (!libre || act < 2) return true;
         return !(forkRoll(act) < NO_FORK) || (act - 1 >= 2 && forkRoll(act - 1) < NO_FORK);
     }
 
+    /**
+     * @param {number} act
+     * @returns {ActRecord}
+     */
     function record(act) {
         const slot = act & 63;
         const hit = records[slot];
         if (hit !== undefined && hit.act === act) return hit;
+        /** @type {ActRecord} */
         const built = act === 0
             ? { act, layout: legacyLayout(base, 0, difficulty(0)), knots: null, count: 0 }
             : buildAct(act);
@@ -265,13 +380,23 @@ function createPlan(base, seed, mode) {
         return built;
     }
 
+    /**
+     * @param {number} act
+     * @returns {ActRecord}
+     */
     function buildAct(act) {
         const A = act * ACT_LENGTH, E = A + ACT_LENGTH;
         const random = rng((hash(act, seed ^ 0x3c6ef372) * 4294967296) >>> 0);
         const d = difficulty(act), tier = tierOf(act, d);
         const amp = style.amp * (zen ? .7 : .8 + .45 * d);
         const maxSlope = zen ? .65 : Math.min(1.05, style.maxSlope * (.85 + .25 * d));
+        /** @type {number[]} */
         const knots = [];
+        /**
+         * @param {number} x
+         * @param {number} y
+         * @param {number} m
+         */
         const push = (x, y, m) => { knots.push(x, y, m); };
         const y0 = baseline(act), yEnd = baseline(act + 1);
         // Steering: the act runs downhill (a passive rider keeps some speed,
@@ -279,15 +404,26 @@ function createPlan(base, seed, mode) {
         // brings it back to the next baseline, cresting on the act seam.
         const runEnd = E - LAUNCH_LENGTH;
         const low = Math.min(y0, yEnd) - (libre ? 4.5 + (1 + 2.5 * d) * random() : 5.5 + random());
+        /** @param {number} p */
         const line = p => p >= runEnd ? low : y0 + (low - y0) * (p - A) / (runEnd - A);
         const m0 = act === 1 ? introSlope : 0;
         push(A, y0, m0);
         // Entry: over the seam's crest and gently down (never a flat that pins a slow rider).
         let x = A + 12, y = y0 + clamp(m0 * 4.8, -2, 2) - .6;
         push(x, y, 0);
-        const phrases = [], gaps = [], lands = [], rockSpots = [], relicSpots = [];
+        /** @type {TerrainPhrase[]} */
+        const phrases = [];
+        /** @type {ChasmGap[]} */
+        const gaps = [];
+        /** @type {[number, number][]} */
+        const lands = [];
+        /** @type {RockSpot[]} */
+        const rockSpots = [];
+        /** @type {RelicSpot[]} */
+        const relicSpots = [];
 
         // --- fork ---
+        /** @type {Fork | null} */
         let fork = null;
         if (hasFork(act)) {
             const maxEnd = voyage ? 174 : 184;
@@ -298,6 +434,7 @@ function createPlan(base, seed, mode) {
             const endLocal = Math.round(startLocal + 84 + random() * Math.max(0, longest - 84) * squeeze);
             const archScale = .85 + random() * .3, skew = zen ? 1 : .78 + random() * .22;
             const start = A + startLocal, end = A + endLocal;
+            /** @type {DeckGap[]} */
             const deckGaps = [];
             if (libre && d >= .2) {
                 const from = start + SKYWAY_RAMP + 8, to = end - SKYWAY_RAMP - 8;
@@ -314,19 +451,30 @@ function createPlan(base, seed, mode) {
         }
 
         // --- phrase candidates (arrays of [x, y, m]; committed by commit()) ---
+        /**
+         * @param {number} px
+         * @param {number} py
+         */
         const cone = (px, py) => Math.abs(py - line(px)) <= 1.5 + .035 * Math.max(0, runEnd - px);
+        /**
+         * @param {Knots} list
+         * @param {{ type: string, [key: string]: unknown }} phrase
+         * @param {() => unknown} [extra]
+         */
         function commit(list, phrase, extra) {
             const last = list[list.length - 1];
             if (!cone(last[0], last[1])) return false;
             for (const knot of list) push(knot[0], knot[1], knot[2]);
-            phrase.x0 = round2(x);
-            phrase.x1 = round2(last[0]);
-            phrases.push(phrase);
+            phrases.push({ ...phrase, x0: round2(x), x1: round2(last[0]) });
             x = last[0];
             y = last[1];
             extra?.();
             return true;
         }
+        /**
+         * @param {number} room
+         * @param {boolean} [gentle]
+         */
         function roll(room, gentle) {
             let lambda = lerp(style.wave[0], style.wave[1], random()) * (gentle ? 1.12 : 1) * (1 + .15 * d);
             let n = Math.min(2 + Math.floor(random() * 3), Math.floor(room / lambda));
@@ -341,7 +489,10 @@ function createPlan(base, seed, mode) {
             const a = Math.min(amp * (2.4 + random() * 2.2) * (gentle ? (libre ? .6 : .45) : 1), maxSlope * up * lambda / 1.55);
             const drift = clamp((line(x + n * lambda) - y) / n, Math.max(-1.3 * amp, a - maxSlope * (1 - up) * lambda / 1.55),
                 .5 * amp);
-            const list = [], crests = [];
+            /** @type {Knots} */
+            const list = [];
+            /** @type {Crest[]} */
+            const crests = [];
             let trough = y;
             for (let i = 0; i < n; i++) {
                 const crestX = x + lambda * (i + up + (random() - .5) * .06);
@@ -358,6 +509,7 @@ function createPlan(base, seed, mode) {
                 relicSpots.push({ kind: 'crest', x: crests[Math.min(1, crests.length - 1)].x });
             });
         }
+        /** @param {number} room */
         function kicker(room) {
             const L1 = 14 + 8 * random();
             const D = Math.min(amp * (1.5 + 2.5 * random()), maxSlope * L1 / 1.6);
@@ -369,6 +521,7 @@ function createPlan(base, seed, mode) {
             const L3 = clamp(2.2 * D2 / maxSlope, 24, 46);
             if (L1 + L2 + 2 + L3 > room) return false;
             const lip = x + L1 + L2, lipY = y - D + h;
+            /** @type {Knots} */
             const list = [[x + L1, y - D, 0], [lip, lipY, lipSlope], [lip + 2, lipY + lipSlope, 0],
                 [lip + 2 + L3, lipY + lipSlope - D2, 0]];
             const phrase = { type: 'kicker', lip: round2(lip), crest: round2(lip + 2), land: round2(lip + 2 + L3 + 6) };
@@ -378,6 +531,7 @@ function createPlan(base, seed, mode) {
                 relicSpots.push({ kind: 'arc', from, lip });
             });
         }
+        /** @param {number} room */
         function descent(room) {
             let D = clamp(-(line(x + 56) - y) + 2 * amp, 3 * amp, 9 * amp);
             let L = clamp(D / .24, 40, 72);
@@ -386,6 +540,7 @@ function createPlan(base, seed, mode) {
                 L = room;
                 D = Math.min(D, .24 * L);
             }
+            /** @type {Knots} */
             const list = [[x + L / 2, y - D / 2, -1.25 * D / L], [x + L, y - D, 0]];
             const from = x;
             return commit(list, { type: 'descent' }, () => {
@@ -393,6 +548,7 @@ function createPlan(base, seed, mode) {
                 relicSpots.push({ kind: 'ground', x: from + L / 3 }, { kind: 'ground', x: from + 2 * L / 3 });
             });
         }
+        /** @param {number} room */
         function step(room) {
             const L1 = 8 + 8 * random(), L2 = 8 + 6 * random();
             const want = line(x + 30) - y;
@@ -400,11 +556,13 @@ function createPlan(base, seed, mode) {
             const w = Math.max(4, 1.55 * drop / (.9 * maxSlope));
             if (L1 + w + L2 > room) return false;
             const top = y - .04 * L1, low = top - drop;
+            /** @type {Knots} */
             const list = [[x + L1, top, 0], [x + L1 + w, low, 0], [x + L1 + w + L2, low - .04 * L2, 0]];
             const edge = x + L1;
             return commit(list, { type: 'step', edge: round2(edge), land: round2(edge + w + L2 + 2) },
                 () => lands.push([edge, edge + w + L2 + 2]));
         }
+        /** @param {number} room */
         function table(room) {
             const h = amp * (1.4 + 1.4 * random());
             const Lu = Math.max(7, 1.55 * h / (.85 * maxSlope));
@@ -414,12 +572,14 @@ function createPlan(base, seed, mode) {
             const Ld = Math.max(8, 1.55 * (h + e) / (.8 * maxSlope));
             if (Lu + T + Ld > room) return false;
             const lip = x + Lu, from = x;
+            /** @type {Knots} */
             const list = [[lip, y + h, 0], [lip + T, y + h - .03 * T, 0], [lip + T + Ld, y - .03 * T - e, 0]];
             return commit(list, { type: 'table', lip: round2(lip), land: round2(lip + T + Ld + 6) }, () => {
                 lands.push([lip, lip + T + Ld + 6]);
                 relicSpots.push({ kind: 'arc', from, lip });
             });
         }
+        /** @param {number} room */
         function recover(room) {
             const L = Math.min(room, 10 + 12 * random());
             // Recover zones stay slightly downhill (≥ friction); the launch does the climbing.
@@ -432,6 +592,7 @@ function createPlan(base, seed, mode) {
             if (L >= 14) rockSpots.push({ x: from + L / 2, kind: libre && d >= .3 ? 'pillar' : 'rock' });
             return true;
         }
+        /** @param {number} room */
         function chasm(room) {
             const L1 = 13 + 6 * random();
             const h = amp * (1.4 + random());
@@ -444,6 +605,7 @@ function createPlan(base, seed, mode) {
             // Guaranteed line over the final approach (knots after g0 never change it).
             const temp = [...knots, bottomX, bottomY, 0, g0, lipY, lipSlope];
             const count = temp.length / 3;
+            /** @param {number} at */
             const heightAt = at => evalKnots(temp, count, at);
             const run = holderRun(heightAt, x, g0 - RELEASE_EARLY, profile);
             const launch = holderLaunch(heightAt, run, profile, g0);
@@ -458,6 +620,7 @@ function createPlan(base, seed, mode) {
             const L3 = clamp(2.2 * D2 / maxSlope, 12, 22);
             if (L1 + L2 + width + L3 > room) return false;
             // Sheer walls just inside both lips: the edges read, the pit is deep.
+            /** @type {Knots} */
             const list = [[bottomX, bottomY, 0], [g0, lipY, lipSlope], [g0 + .35, lipY - 1.1, -3.5],
                 [g0 + width / 2, lipY - PIT_DEPTH, 0], [g1 - .35, farY - 1.1, 3.5], [g1, farY, 0], [g1 + L3, farY - D2, 0]];
             const gap = Object.freeze({ id: act * 16 + 12 + gaps.length, x0: g0, x1: g1, lipY0: lipY,
@@ -470,6 +633,7 @@ function createPlan(base, seed, mode) {
             });
         }
 
+        /** @param {Readonly<Record<string, number>>} weights */
         const pick = weights => {
             let total = 0;
             for (const key in weights) total += weights[key];
@@ -480,9 +644,14 @@ function createPlan(base, seed, mode) {
             }
             return 'recover';
         };
+        /** @type {Record<string, (room: number, gentle?: boolean) => boolean>} */
         const builders = { roll, kicker, descent, step, table, recover };
         const maxGaps = libre && act >= 2 ? (d < .45 ? 1 : 2) : 0;
         let lastGapEnd = -Infinity;
+        /**
+         * @param {number} end
+         * @param {string} region
+         */
         function fill(end, region) {
             for (let guard = 0; guard < 40 && end - x >= 10; guard++) {
                 const room = end - x;
@@ -525,17 +694,31 @@ function createPlan(base, seed, mode) {
 
         const count = knots.length / 3;
         const typed = Float64Array.from(knots);
+        /** @param {number} at */
         const heightAt = at => evalKnots(typed, count, at);
         const rocks = placeRocks(act, A, d, random, fork, gaps, lands, rockSpots, heightAt);
         const relics = placeRelics(act, A, fork, rocks, relicSpots, heightAt);
+        // Relic.route is null on the upper route; WorldSequence's Relic typedef says string.
         const layout = Object.freeze({ act, start: A, procedural: true, difficulty: d, tier, fork,
-            gaps: freezeList(gaps), rocks, relics, phrases: freezeList(phrases.map(Object.freeze)) });
+            gaps: freezeList(gaps), rocks, relics: /** @type {Layout['relics']} */ (relics), phrases: freezeList(phrases.map(phrase => Object.freeze(phrase))) });
         return { act, layout, knots: typed, count };
     }
 
     // Obstacles: telegraphed on readable ground (|slope| ≤ .45), never on a
     // landing zone (kicker / table / step faces, 40 u before to 30 u after a
     // chasm), the fork approach, act seams, or within 36 u of another rock.
+    /**
+     * @param {number} act
+     * @param {number} A
+     * @param {number} d
+     * @param {() => number} random
+     * @param {Fork | null} fork
+     * @param {readonly ChasmGap[]} gaps
+     * @param {[number, number][]} lands
+     * @param {RockSpot[]} spots
+     * @param {HeightFn} heightAt
+     * @returns {readonly Rock[]}
+     */
     function placeRocks(act, A, d, random, fork, gaps, lands, spots, heightAt) {
         const target = libre ? (act >= 2 ? Math.round(.6 + 2.6 * d) : 0) : voyage ? (act >= 1 && random() < .5 ? 1 : 0) : 0;
         if (!target || !spots.length) return EMPTY;
@@ -543,6 +726,7 @@ function createPlan(base, seed, mode) {
             const j = Math.floor(random() * (i + 1));
             [spots[i], spots[j]] = [spots[j], spots[i]];
         }
+        /** @type {Omit<Rock, 'id'>[]} */
         const chosen = [];
         let lower = 0;
         for (const spot of spots) {
@@ -574,9 +758,25 @@ function createPlan(base, seed, mode) {
     // Relics follow the generated line: crests of rhythm sections and grounded
     // lines along descents (take them riding), the arc of the guaranteed release
     // over kickers and tabletops (a real jump), and mid-gap over each chasm.
+    /**
+     * @param {number} act
+     * @param {number} A
+     * @param {Fork | null} fork
+     * @param {readonly Rock[]} rocks
+     * @param {RelicSpot[]} spots
+     * @param {HeightFn} heightAt
+     * @returns {readonly Relic[]}
+     */
     function placeRelics(act, A, fork, rocks, spots, heightAt) {
+        /** @type {Omit<Relic, 'id'>[]} */
         const out = [];
         const maxLocal = voyage ? 188 : 228;
+        /**
+         * @param {string} kind
+         * @param {number} x
+         * @param {number} y
+         * @param {number} points
+         */
         const add = (kind, x, y, points) => {
             const local = x - A;
             if (local < 16 || local > maxLocal || out.length >= 8) return;
@@ -585,15 +785,21 @@ function createPlan(base, seed, mode) {
             const underDeck = fork && x >= fork.start && x < fork.end;
             out.push({ kind, x: round2(x), y, route: underDeck ? 'ground' : null, points });
         };
+        /**
+         * @param {Launch} launch
+         * @param {number} fraction
+         * @param {number} points
+         * @param {string} kind
+         */
         const arcRelic = (launch, fraction, points, kind) => {
-            let land = null;
+            let land = /** @type {number | null} */ (null);
             flyArc(launch, profile, (ax, ay, avy) => {
                 if (avy < 0 && ay <= heightAt(ax) + RIDER_FOOT) { land = ax; return true; }
                 return false;
             });
             if (land === null) return;
             const target = launch.x + (land - launch.x) * fraction;
-            let best = null;
+            let best = /** @type {{ x: number, y: number } | null} */ (null);
             flyArc(launch, profile, (ax, ay) => {
                 if (ax >= target) { best = { x: ax, y: ay }; return true; }
                 return false;
@@ -608,7 +814,7 @@ function createPlan(base, seed, mode) {
                 arcRelic(holderLaunch(heightAt, run, profile), .42, 150, 'arc');
             } else if (spot.kind === 'gap') {
                 const middle = (spot.gap.x0 + spot.gap.x1) / 2;
-                let best = null;
+                let best = /** @type {{ x: number, y: number } | null} */ (null);
                 flyArc(spot.launch, profile, (ax, ay) => {
                     if (ax >= middle) { best = { x: ax, y: ay }; return true; }
                     return false;
@@ -620,15 +826,18 @@ function createPlan(base, seed, mode) {
         return Object.freeze(out.map((relic, index) => Object.freeze({ id: act * 16 + index, ...relic })));
     }
 
+    /** @param {number} act */
     function actPlan(act) {
         return record(Math.max(0, Math.floor(act))).layout;
     }
+    /** @param {number} x */
     function height(x) {
         if (x < ACT_LENGTH) return introHeight(base, x);
         const built = record(Math.floor(x / ACT_LENGTH));
-        return evalKnots(built.knots, built.count, x);
+        return evalKnots(/** @type {Float64Array} */ (built.knots), built.count, x);
     }
     // Knots of a generated act (tests, tools): [x, y, slope] × n, read-only by contract.
+    /** @param {number} act */
     function knots(act) {
         return act >= 1 ? record(Math.floor(act)).knots : null;
     }

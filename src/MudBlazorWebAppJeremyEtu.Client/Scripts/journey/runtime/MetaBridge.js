@@ -104,6 +104,12 @@ export function noticeFor(effect, { quiet = false, words = false } = {}) {
     }
 }
 
+/**
+ * @param {import('./State.js').JourneyState} state
+ * @param {object} [options]
+ * @param {((snapshot: unknown) => unknown) | null} [options.onMeta]
+ * @param {((message: string) => void) | null} [options.onNotice]
+ */
 export function createMetaBridge(state, {
     onMeta = null, onNotice = null, storage, features, levelIds,
     now = defaultNow, clock = Date.now, random,

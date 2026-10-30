@@ -7,18 +7,33 @@ import { instantiate } from './Models.js';
 
 const FACE_RIGHT = -0.8;
 const FACE_LEFT = Math.PI + 0.8;
+/** @param {number} angle */
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+/**
+ * @param {string} kind
+ * @param {Parameters<typeof instantiate>[0]} gltf
+ */
 export function createFoeActor(kind, gltf) {
     const model = instantiate(gltf);
     const root = new THREE.Group(); const turn = new THREE.Group();
     turn.add(model.root); root.add(turn); root.userData.dynamic = true;
-    let yaw = FACE_RIGHT; let clip = ''; let lastX = null; let direction = 1; let wasTelegraph = false; let fireTime = 0; let lastGuard = -9; let lastHurt = -9;
+    /** @type {number | null} */
+    let lastX = null;
+    let yaw = FACE_RIGHT; let clip = ''; let direction = 1; let wasTelegraph = false; let fireTime = 0; let lastGuard = -9; let lastHurt = -9;
     model.play('Idle');
+    /** @param {string} name @param {{ restart?: boolean, fade?: number }} [options] */
     const once = (name, options = {}) => { if (clip !== name || options.restart) { model.play(name, { once: true, ...options }); clip = name; } };
+    /** @param {string} name @param {{ fade?: number, speed?: number }} [options] */
     const loop = (name, options = {}) => { if (clip !== name) { model.play(name, options); clip = name; } };
     return {
         root,
+        /**
+         * @param {import('./Simulation.js').Foe} foe
+         * @param {import('./Simulation.js').SimState} state
+         * @param {number} dt
+         * @param {{ reduced?: boolean }} [flags]
+         */
         update(foe, state, dt, { reduced = false } = {}) {
             const step = Math.min(dt, 0.05);
             if (lastX !== null && Math.abs(foe.x - lastX) > 0.0005) direction = Math.sign(foe.x - lastX);

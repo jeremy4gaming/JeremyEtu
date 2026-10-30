@@ -19,6 +19,32 @@
 // - Per-mode effects (FLOW_RULES): Libre ×2 trick points, +8 u/s cap (+2 per
 //   level), extra grounded acceleration and a small relic magnet; Voyage keeps
 //   the speed and feel only (no score effect); Zen has no Flow at all.
+/**
+ * @typedef {object} FlowRule
+ * @property {boolean} enabled
+ * @property {number} score
+ * @property {number} capBonus
+ * @property {number} capPerLevel
+ * @property {number} accel
+ * @property {boolean} magnet
+ */
+/**
+ * @typedef {object} Flow
+ * @property {boolean} enabled
+ * @property {number} gauge
+ * @property {boolean} active
+ * @property {number} timeLeft
+ * @property {number} level
+ * @property {number} count
+ * @property {number} seconds
+ * @property {number} total
+ * @property {number} best
+ * @property {number} idle
+ * @property {number} extended
+ * @property {boolean} armed
+ * @property {'gauge' | 'combo' | null} trigger
+ */
+
 export const FLOW_MODE = Object.freeze({
     decay: 0.035,          // gauge per second, outside Flow
     decayDelay: 1.5,       // s after the last gain before the gauge decays
@@ -51,14 +77,19 @@ export const FLOW_GAIN = Object.freeze({
     close: 0.08            // … « au ras ! »
 });
 
+/** @type {Readonly<Record<'libre' | 'voyage' | 'zen', Readonly<FlowRule>>>} */
 export const FLOW_RULES = Object.freeze({
     libre: Object.freeze({ enabled: true, score: 2, capBonus: 8, capPerLevel: 2, accel: 1.6, magnet: true }),
     voyage: Object.freeze({ enabled: true, score: 1, capBonus: 4, capPerLevel: 1, accel: 0.8, magnet: true }),
     zen: Object.freeze({ enabled: false, score: 1, capBonus: 0, capPerLevel: 0, accel: 0, magnet: false })
 });
 
+/**
+ * @param {string} mode
+ * @returns {Readonly<FlowRule>}
+ */
 export function flowRules(mode) {
-    return FLOW_RULES[mode] ?? FLOW_RULES.libre;
+    return /** @type {Readonly<Record<string, Readonly<FlowRule>>>} */ (FLOW_RULES)[mode] ?? FLOW_RULES.libre;
 }
 
 // state.flow shape (documented contract for HUD / music / VFX):
@@ -66,10 +97,15 @@ export function flowRules(mode) {
 //   count (Flows this run), seconds (current Flow), total (s in Flow this run),
 //   best (longest Flow s), idle (s since the last gain), extended (s of gains in
 //   the current Flow, uncapped), armed (the ×4 trigger is armed), trigger ('gauge' | 'combo') }
+/** @param {boolean} [enabled] */
 export function createFlow(enabled = true) {
-    return resetFlow({}, enabled);
+    return resetFlow(/** @type {Flow} */ ({}), enabled);
 }
 
+/**
+ * @param {Flow} flow
+ * @param {boolean} [enabled]
+ */
 export function resetFlow(flow, enabled = true) {
     flow.enabled = enabled;
     flow.gauge = 0;
@@ -89,6 +125,10 @@ export function resetFlow(flow, enabled = true) {
 
 // Adds a gain (a FLOW_GAIN value or a sum of them). Outside Flow it fills the
 // gauge; inside it extends the time left. Returns the seconds added in Flow.
+/**
+ * @param {Flow} flow
+ * @param {number} amount
+ */
 export function flowGain(flow, amount) {
     if (!flow.enabled || !(amount > 0)) return 0;
     flow.idle = 0;
@@ -108,6 +148,10 @@ export function flowGain(flow, amount) {
 
 // A difficult landing ('difficult') or a wipeout ('wipeout'). Returns true
 // when it ended an active Flow (the caller emits flow:end).
+/**
+ * @param {Flow} flow
+ * @param {'difficult' | 'wipeout'} kind
+ */
 export function flowBreak(flow, kind) {
     if (!flow.enabled) return false;
     if (kind === 'wipeout') {
@@ -128,6 +172,7 @@ export function flowBreak(flow, kind) {
     return false;
 }
 
+/** @param {Flow} flow */
 function endFlow(flow) {
     flow.active = false;
     flow.timeLeft = 0;
@@ -138,6 +183,12 @@ function endFlow(flow) {
 
 // Once per fixed step. multiplier: the live combo multiplier (0 without a
 // chain). Returns 'start' | 'end' | null (the caller emits flow:start / :end).
+/**
+ * @param {Flow} flow
+ * @param {number} delta
+ * @param {number} [multiplier]
+ * @returns {'start' | 'end' | null}
+ */
 export function flowTick(flow, delta, multiplier = 0) {
     if (!flow.enabled) return null;
     if (multiplier < FLOW_MODE.enterMultiplier) flow.armed = true;
@@ -172,6 +223,10 @@ export function flowTick(flow, delta, multiplier = 0) {
 }
 
 // Speed-cap bonus (u/s) for the rules of the run's mode; 0 outside Flow.
+/**
+ * @param {Flow} flow
+ * @param {Readonly<FlowRule>} rules
+ */
 export function flowCapBonus(flow, rules) {
     if (!flow.active || !rules.enabled) return 0;
     return rules.capBonus + rules.capPerLevel * Math.max(0, flow.level - 1);

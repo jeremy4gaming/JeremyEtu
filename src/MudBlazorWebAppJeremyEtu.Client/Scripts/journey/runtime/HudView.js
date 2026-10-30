@@ -5,17 +5,61 @@
 // value changes; bars animate through `transform` only (compositor).
 // Leaf module: no gameplay imports. `state.hud` holds every node and cache.
 
+/**
+ * @typedef {import('./HudModel.js').FlowView} FlowView
+ * @typedef {import('./HudModel.js').StormView} StormView
+ * @typedef {import('./HudModel.js').CalloutView} CalloutView
+ * @typedef {import('./HudModel.js').BadgeView} BadgeView
+ * @typedef {import('./HudModel.js').HazardView} HazardView
+ * @typedef {import('./HudModel.js').ChallengeRow} ChallengeRow
+ * @typedef {{ kind: 'card', numeral: string, title: string, time: string, ms: number, text: string } | { kind: 'line', text: string, ms: number }} StoryItem
+ * @typedef {{ queue: StoryItem[], active: StoryItem | null, until: number, memory: string | null, memoryUntil: number, beatUntil: number, beats: number, chapter: string | null, found: Map<string, Set<number>>, mask: number, pausedAt: number }} Story
+ * @typedef {{ id?: string, kind?: string, text?: string, line?: string }} StoryBeat
+ * @typedef {{ id: string, numeral?: string, title?: string, time?: string, memories?: number, beats?: readonly StoryBeat[], arrival?: string, ending?: boolean }} StoryChapter
+ * @typedef {(chapterId: string) => readonly boolean[] | null | undefined} SavedMemories
+ * @typedef {{ chapterId?: string, beat?: StoryBeat | string | null, arrival?: string, index?: number, text?: unknown }} StoryPayload
+ * @typedef {{ pending: string | null, priority: number, last: number, lastRoute: string | null, comboOpen: boolean, flow?: boolean, stormRise?: boolean }} LiveState
+ * @typedef {object} Hud
+ * @property {HTMLElement} root
+ * @property {Record<string, HTMLElement>} refs
+ * @property {Intl.NumberFormat} format
+ * @property {Record<string, unknown>} values
+ * @property {string} phase
+ * @property {string} layout
+ * @property {string} mode
+ * @property {number} bestCombo
+ * @property {unknown} summaryMeta
+ * @property {number} noticeUntil
+ * @property {boolean} pulse
+ * @property {boolean} comboPulse
+ * @property {boolean} [badgePulse]
+ * @property {boolean} [trickPulse]
+ * @property {LiveState} live
+ * @property {Story} story
+ * @property {StoryItem | null | undefined} storyShown
+ * @property {number} storyBeats
+ * @property {string | undefined} memoryShown
+ * @property {((event: KeyboardEvent) => void) | null} trap
+ * @property {(((() => void) | undefined)[])} [storyOff]
+ * @typedef {Readonly<{ biome: string, distance: number, coins: number, score: number, speed: number, online: number, milestone: number, challenges: ChallengeRow[], masteryText: string, comboMultiplier: number, comboPoints: number, comboGrace: number, notice: string | null, noticeHidden: boolean, noticeUntil: number, noticePriority: number, routeHint: string | null, showControls: boolean, flowV: FlowView, stormV: StormView, callout: CalloutView, badge: BadgeView, hazard: HazardView, hazardY: number, air: boolean }>} HudRenderModel
+ */
+
 // One charge hint at a time (hold / toggle). `hidden` in the DOM, not only CSS:
 // with a late or stale Journey.css both spans showed glued together right after
 // Start (« …TOURNER EN L'AIRAPPUYER… », ArtDirection P5).
+/**
+ * @param {HTMLElement | null | undefined} controls
+ * @param {string | undefined} mode
+ */
 export function setJumpHint(controls, mode) {
     if (!controls) return;
     const toggle = mode === 'toggle';
-    for (const span of controls.children) {
+    for (const span of /** @type {HTMLCollectionOf<HTMLElement>} */ (controls.children)) {
         span.hidden = span.classList.contains('hz-hint-toggle') ? !toggle : toggle;
     }
 }
 
+/** @param {string} name */
 const ICON = name => `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
 
 // Flow V4 icons used only by the HUD (the Razor sprite holds the shared ones).
@@ -115,11 +159,18 @@ const TEMPLATE = `${SPRITE}
 
 const LIVE_INTERVAL = 1500; // ms between polite announcements (R6)
 
+/**
+ * @param {Pick<import('./Settings.js').SettingsRuntime, 'settings'>} state
+ * @param {HTMLElement | null | undefined} root
+ * @returns {Hud | null}
+ */
 export function mountHudView(state, root) {
     if (!root) return null;
     root.innerHTML = TEMPLATE;
+    /** @type {Record<string, HTMLElement>} */
     const refs = {};
-    for (const node of root.querySelectorAll('[data-ref]')) refs[node.dataset.ref] = node;
+    for (const node of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-ref]'))) refs[/** @type {string} */ (node.dataset.ref)] = node;
+    /** @type {Hud} */
     const hud = {
         root, refs,
         format: new Intl.NumberFormat('fr-FR'),
@@ -144,7 +195,7 @@ export function mountHudView(state, root) {
         if (event.key !== 'Tab') return;
         const dialog = scope?.querySelector('[aria-modal="true"]');
         if (!dialog) return;
-        const focusable = [...dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        const focusable = [.../** @type {NodeListOf<HTMLElement>} */ (dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))]
             .filter(element => element.offsetParent !== null);
         if (focusable.length === 0) { event.preventDefault(); return; }
         const first = focusable[0], last = focusable[focusable.length - 1];
@@ -156,9 +207,10 @@ export function mountHudView(state, root) {
     return hud;
 }
 
+/** @param {Hud | null | undefined} hud */
 export function unmountHudView(hud) {
     if (!hud) return;
-    hud.root.parentElement?.removeEventListener('keydown', hud.trap);
+    if (hud.trap) hud.root.parentElement?.removeEventListener('keydown', hud.trap);
     hud.root.replaceChildren();
     delete hud.root.dataset.phase;
     delete hud.root.dataset.mode;
@@ -171,18 +223,33 @@ export function unmountHudView(hud) {
 }
 
 // Text/attribute writers: DOM is touched only when the cached value differs.
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {string} value
+ */
 function text(hud, key, value) {
     if (hud.values[key] === value) return;
     hud.values[key] = value;
     hud.refs[key].textContent = value;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {number} value
+ */
 function number(hud, key, value) {
     if (hud.values[key] === value) return;
     hud.values[key] = value;
     hud.refs[key].textContent = hud.format.format(value);
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {boolean} visible
+ */
 function shown(hud, key, visible) {
     const cacheKey = `${key}:shown`;
     if (hud.values[cacheKey] === visible) return;
@@ -190,6 +257,12 @@ function shown(hud, key, visible) {
     hud.refs[key].hidden = !visible;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {string} name
+ * @param {string} value
+ */
 function data(hud, key, name, value) {
     const cacheKey = `${key}:${name}`;
     if (hud.values[cacheKey] === value) return;
@@ -197,9 +270,14 @@ function data(hud, key, name, value) {
     hud.refs[key].dataset[name] = value;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {number} value
+ */
 function scaleX(hud, key, value) {
     const rounded = Math.round(value * 1000) / 1000;
-    const previous = hud.values[key];
+    const previous = /** @type {number | undefined} */ (hud.values[key]);
     if (previous === rounded) return;
     hud.values[key] = rounded;
     const node = hud.refs[key];
@@ -208,6 +286,11 @@ function scaleX(hud, key, value) {
     node.style.transform = `scaleX(${rounded})`;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} phase
+ * @param {number} [now]
+ */
 export function setPhase(hud, phase, now = 0) {
     if (hud.phase === phase) return;
     const previous = hud.phase;
@@ -233,11 +316,13 @@ export function setPhase(hud, phase, now = 0) {
 // arrival line before it.
 export const STORY_MS = Object.freeze({ line: 4200, card: 2800, memory: 2600, beat: 1800 });
 
+/** @returns {Story} */
 export function createStory() {
     return { queue: [], active: null, until: 0, memory: null, memoryUntil: 0, beatUntil: 0, beats: 0,
         chapter: null, found: new Map(), mask: 0, pausedAt: 0 };
 }
 
+/** @param {Story} story */
 export function resetStory(story) {
     story.queue.length = 0;
     story.active = null;
@@ -248,18 +333,31 @@ export function resetStory(story) {
     story.mask = 0;
 }
 
+/**
+ * @param {Story} story
+ * @param {StoryItem} item
+ */
 function enqueue(story, item) {
     // Bounded: a burst of events (debug skips) never builds a backlog of cards.
     if (story.queue.length >= 3) story.queue.shift();
     story.queue.push(item);
 }
 
+/**
+ * @param {StoryChapter} chapter
+ * @returns {StoryItem}
+ */
 export function chapterCard(chapter) {
     return { kind: 'card', numeral: chapter.numeral ?? '', title: chapter.title ?? '', time: chapter.time ?? '', ms: STORY_MS.card,
         text: `Chapitre ${chapter.numeral ?? ''} · ${chapter.title ?? ''}${chapter.time ? ` · ${chapter.time}` : ''}` };
 }
 
 // Beat payloads may carry the beat object or its id / kind; text is optional.
+/**
+ * @param {StoryChapter | null | undefined} chapter
+ * @param {StoryBeat | string | null | undefined} beat
+ * @param {StoryPayload | null | undefined} [payload]
+ */
 export function beatText(chapter, beat, payload) {
     const entry = beat && typeof beat === 'object' ? beat
         : chapter?.beats?.find(b => b.id === beat || b.kind === beat) ?? null;
@@ -267,18 +365,30 @@ export function beatText(chapter, beat, payload) {
     return typeof text === 'string' && text.trim() ? text.trim() : null;
 }
 
+/**
+ * @param {Story} story
+ * @param {StoryChapter | null | undefined} chapter
+ * @param {readonly boolean[] | null | undefined} saved
+ */
 function memoryMask(story, chapter, saved) {
     const total = Math.max(0, Math.min(3, chapter?.memories ?? 3));
-    const set = story.found.get(chapter?.id);
+    const set = chapter ? story.found.get(chapter.id) : undefined;
     let mask = 0;
     for (let i = 0; i < total; i++) if (saved?.[i] === true || set?.has(i)) mask |= 1 << i;
     return mask;
 }
 
+/** @param {number} mask */
 const popcount = mask => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
 
 // A chapter begins (run start or next segment): title card + memory dots.
 // `saved(chapterId)` → the saved memory slots (bool[]) or null.
+/**
+ * @param {Story} story
+ * @param {StoryChapter | null | undefined} chapter
+ * @param {SavedMemories | null} [saved]
+ * @param {boolean} [card]
+ */
 export function storyEnterChapter(story, chapter, saved = null, card = true) {
     if (!chapter) return;
     story.chapter = chapter.id;
@@ -287,7 +397,16 @@ export function storyEnterChapter(story, chapter, saved = null, card = true) {
 }
 
 // Bus events → story state. Discrete and cheap (no DOM): safe inside step().
+/**
+ * @param {Story} story
+ * @param {string} type
+ * @param {StoryPayload | null | undefined} payload
+ * @param {number} now
+ * @param {readonly StoryChapter[]} chapters
+ * @param {SavedMemories | null} [saved]
+ */
 export function storyEvent(story, type, payload, now, chapters, saved = null) {
+    /** @param {string | undefined} id */
     const find = id => chapters.find(c => c.id === id) ?? null;
     switch (type) {
         case 'chapter:beat': {
@@ -302,7 +421,7 @@ export function storyEvent(story, type, payload, now, chapters, saved = null) {
             const index = chapters.findIndex(c => c.id === payload?.chapterId);
             const chapter = chapters[index];
             if (!chapter) return false;
-            const line = typeof payload.arrival === 'string' ? payload.arrival : chapter.arrival;
+            const line = typeof payload?.arrival === 'string' ? payload.arrival : chapter.arrival;
             if (line) enqueue(story, { kind: 'line', text: line, ms: STORY_MS.line + 600 });
             const next = chapter.ending ? null : chapters[index + 1] ?? null;
             if (next) storyEnterChapter(story, next, saved);
@@ -311,7 +430,7 @@ export function storyEvent(story, type, payload, now, chapters, saved = null) {
         case 'memory:found': {
             const chapter = find(payload?.chapterId);
             const index = payload?.index;
-            if (!chapter || !Number.isInteger(index)) return false;
+            if (!chapter || typeof index !== 'number' || !Number.isInteger(index)) return false;
             let set = story.found.get(chapter.id);
             if (!set) story.found.set(chapter.id, set = new Set());
             set.add(index);
@@ -327,21 +446,34 @@ export function storyEvent(story, type, payload, now, chapters, saved = null) {
 }
 
 // Advances the queue; returns the active line/card (or null).
+/**
+ * @param {Story} story
+ * @param {number} now
+ */
 export function storyTick(story, now) {
     if (story.pausedAt) return story.active;
     if (story.active && now >= story.until) story.active = null;
     if (!story.active && story.queue.length) {
-        story.active = story.queue.shift();
-        story.until = now + story.active.ms;
+        const next = story.queue.shift() ?? null;
+        story.active = next;
+        if (next) story.until = now + next.ms;
     }
     if (story.memory && now >= story.memoryUntil) story.memory = null;
     return story.active;
 }
 
+/**
+ * @param {Story} story
+ * @param {number} now
+ */
 export function storyPause(story, now) {
     if (!story.pausedAt) story.pausedAt = now || 1;
 }
 
+/**
+ * @param {Story} story
+ * @param {number} now
+ */
 export function storyResume(story, now) {
     if (!story.pausedAt) return;
     const delta = Math.max(0, now - story.pausedAt);
@@ -352,6 +484,10 @@ export function storyResume(story, now) {
 }
 
 // Story layer writer (Voyage only), at the HUD cadence; writes on change only.
+/**
+ * @param {Hud} hud
+ * @param {number} now
+ */
 export function renderStory(hud, now) {
     const story = hud.story;
     const active = storyTick(story, now);
@@ -399,6 +535,7 @@ export function renderStory(hud, now) {
 }
 
 // Clears the rendered story (new run, other modes).
+/** @param {Hud} hud */
 export function clearStory(hud) {
     resetStory(hud.story);
     hud.storyShown = undefined;
@@ -415,12 +552,20 @@ export function clearStory(hud) {
 // 'libre' | 'zen' | 'voyage'. Zen hides every number (distance, shards,
 // score, speed, combo, challenges) through CSS; the biome name and the horizon
 // progress line stay (vision.md: Zen = no score, no objectives).
+/**
+ * @param {Hud} hud
+ * @param {string} mode
+ */
 export function setMode(hud, mode) {
     if (hud.mode === mode) return;
     hud.mode = mode;
     hud.root.dataset.mode = mode;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} layout
+ */
 export function setLayout(hud, layout) {
     if (hud.layout === layout) return;
     hud.layout = layout;
@@ -430,12 +575,21 @@ export function setLayout(hud, layout) {
 // Queue a polite announcement; at most one is spoken every LIVE_INTERVAL ms
 // (flushed by the ~5 Hz HUD update). A queued message is replaced only by one
 // of equal or higher priority (0 pickups, 1 route hints/combo, 2 results).
+/**
+ * @param {Hud} hud
+ * @param {string} message
+ * @param {number} [priority]
+ */
 export function queueLive(hud, message, priority = 0) {
     if (hud.live.pending !== null && priority < hud.live.priority) return;
     hud.live.pending = message;
     hud.live.priority = priority;
 }
 
+/**
+ * @param {Hud} hud
+ * @param {number} now
+ */
 export function flushLive(hud, now) {
     if (hud.live.pending === null || now - hud.live.last < LIVE_INTERVAL) return;
     // Replacing the text node (not appending) keeps the region small; the
@@ -447,9 +601,14 @@ export function flushLive(hud, now) {
 
 // Custom property writer (gauges: the CSS turns --hz-v into scaleX / scaleY per
 // layout, so one value serves the vertical and the horizontal storm meter).
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {number} value
+ */
 function gauge(hud, key, value) {
     const rounded = Math.round(value * 1000) / 1000;
-    const previous = hud.values[key];
+    const previous = /** @type {number | undefined} */ (hud.values[key]);
     if (previous === rounded) return;
     hud.values[key] = rounded;
     const node = hud.refs[key];
@@ -458,12 +617,23 @@ function gauge(hud, key, value) {
     node.style.setProperty('--hz-v', String(rounded));
 }
 
+/**
+ * @param {Hud} hud
+ * @param {string} key
+ * @param {string} name
+ * @param {boolean} on
+ */
 function flag(hud, key, name, on) {
     data(hud, key, name, on ? 'on' : 'off');
 }
 
 // model: plain numbers/strings assembled by Hud.js (no allocation here beyond
 // the strings that actually changed).
+/**
+ * @param {Hud} hud
+ * @param {HudRenderModel} model
+ * @param {number} now
+ */
 export function renderHud(hud, model, now) {
     text(hud, 'biome', model.biome);
     number(hud, 'distance', model.distance);
@@ -535,6 +705,10 @@ export function renderHud(hud, model, now) {
 }
 
 // Flow gauge (zone A row): bar = gauge, or time left while active; level I–III.
+/**
+ * @param {Hud} hud
+ * @param {FlowView} flow
+ */
 function renderFlow(hud, flow) {
     shown(hud, 'flow', flow.on);
     const rootFlow = flow.active ? 'on' : 'off';
@@ -555,6 +729,10 @@ function renderFlow(hud, flow) {
 // until the chase starts (storm.active); root data-storm=on|off frees the
 // portrait strip; data-rise=on for STORM_RISE_S plays the entrance and the word
 // « La tempête se lève » (also spoken once).
+/**
+ * @param {Hud} hud
+ * @param {StormView} storm
+ */
 function renderStorm(hud, storm) {
     const visible = storm.on && storm.active !== false;
     shown(hud, 'storm', visible);
@@ -575,6 +753,11 @@ function renderStorm(hud, storm) {
 
 // Single trick callout: badge (« Parfait » / « Au ras ! »), name, points, tags.
 // Each new key restarts its pop (class swap, like the notice).
+/**
+ * @param {Hud} hud
+ * @param {CalloutView} callout
+ * @param {BadgeView} badge
+ */
 function renderCallout(hud, callout, badge) {
     const on = callout.on || badge.on;
     flag(hud, 'trick', 'on', on);
@@ -611,8 +794,14 @@ function renderCallout(hud, callout, badge) {
 }
 
 // Right-edge hazard marker: icon + word (+ metres in Libre), at rider height.
+/** @type {Readonly<Record<string, string>>} */
 const HAZARD_ICON = Object.freeze({ gap: '#hz-i-chasm', rock: '#hz-i-rock', pillar: '#hz-i-rock' });
 
+/**
+ * @param {Hud} hud
+ * @param {HazardView} hazard
+ * @param {number} y
+ */
 function renderHazard(hud, hazard, y) {
     shown(hud, 'hazard', hazard.on);
     if (!hazard.on) return;
@@ -631,6 +820,10 @@ function renderHazard(hud, hazard, y) {
 
 // Challenges: three rows (desktop list) and three dots (compact / portrait).
 // A row that turns done plays the tick once (class, CSS animation).
+/**
+ * @param {Hud} hud
+ * @param {HudRenderModel} model
+ */
 function renderChallenges(hud, model) {
     const rows = model.challenges;
     for (let index = 0; index < 3; index++) {

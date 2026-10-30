@@ -4,6 +4,25 @@ import * as THREE from 'three';
 import { WORLD } from './config.js';
 import { trimLabel } from './util.js';
 
+/**
+ * @typedef {{ kind: string, accent: string, secondary: string, horizon: string }} SceneryProfile
+ * @typedef {{ x?: number | string | null, y?: number | string | null, rotation?: number | string | null,
+ *   connectionId?: string, playerName?: string, color?: string, isAlive?: boolean, mode?: string, progress?: number }} PresenceData
+ * @typedef {{ group: THREE.Group, body: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>, label: THREE.Sprite,
+ *   labelText: string, presence: PresenceData, target: THREE.Vector3, rotation: number }} RemotePlayer
+ * @typedef {THREE.Material & { map?: THREE.Texture | null }} DisposableMaterial
+ * @typedef {THREE.Object3D & { geometry?: THREE.BufferGeometry, material?: DisposableMaterial | DisposableMaterial[] }} DisposableMesh
+ * @typedef {{ id?: string, type: string, x: number, y: number, width: number, height: number, rotation?: number, color?: string, payload?: string | null }} MeshObjectData
+ */
+
+/**
+ * @param {number} startX
+ * @param {number} endX
+ * @param {number} y
+ * @param {THREE.ColorRepresentation} color
+ * @param {number} opacity
+ * @param {number} [z]
+ */
 export function createLineMesh(startX, endX, y, color, opacity, z = -2.6) {
     const geometry = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(startX, y, z),
@@ -12,6 +31,11 @@ export function createLineMesh(startX, endX, y, color, opacity, z = -2.6) {
     return new THREE.Line(geometry, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
 }
 
+/**
+ * @param {SceneryProfile} profile
+ * @param {number} x
+ * @param {number} index
+ */
 export function createSceneryElement(profile, x, index) {
     const group = new THREE.Group();
     const accent = new THREE.Color(index % 2 === 0 ? profile.accent : profile.secondary);
@@ -82,6 +106,11 @@ export function createSceneryElement(profile, x, index) {
     return group;
 }
 
+/**
+ * @param {THREE.Object3D} mesh
+ * @param {{ width: number }} object
+ * @param {THREE.ColorRepresentation} color
+ */
 export function addBigCoinGlow(mesh, object, color) {
     const ring = new THREE.Mesh(
         new THREE.TorusGeometry(object.width * 0.58, 0.045, 10, 40),
@@ -91,6 +120,12 @@ export function addBigCoinGlow(mesh, object, color) {
     mesh.add(ring);
 }
 
+/**
+ * @param {THREE.Object3D} mesh
+ * @param {{ width: number, height: number }} object
+ * @param {THREE.Color} color
+ * @param {{ accent: string }} profile
+ */
 export function addBlockDepth(mesh, object, color, profile) {
     const top = new THREE.Mesh(
         new THREE.BoxGeometry(Math.max(0.08, object.width - 0.08), 0.1, 1.24),
@@ -107,6 +142,10 @@ export function addBlockDepth(mesh, object, color, profile) {
     mesh.add(side, top);
 }
 
+/**
+ * @param {number} width
+ * @param {number} height
+ */
 export function createSpikeGeometry(width, height) {
     const halfWidth = width / 2;
     const halfHeight = height / 2;
@@ -137,6 +176,11 @@ export function createSpikeGeometry(width, height) {
     return geometry;
 }
 
+/**
+ * @param {THREE.Object3D} mesh
+ * @param {{ width: number, height: number }} object
+ * @param {THREE.Color} color
+ */
 export function addSpikeFace(mesh, object, color) {
     const face = new THREE.Mesh(
         createSpikeGeometry(object.width * 0.68, object.height * 0.68),
@@ -152,6 +196,12 @@ export function addSpikeFace(mesh, object, color) {
     mesh.add(edge);
 }
 
+/**
+ * @param {THREE.Object3D} mesh
+ * @param {{ width: number, height: number }} object
+ * @param {THREE.ColorRepresentation} color
+ * @param {{ accent: string }} profile
+ */
 export function addObjectAccent(mesh, object, color, profile) {
     if (object.height > 1.1) {
         const edge = new THREE.Mesh(
@@ -170,6 +220,11 @@ export function addObjectAccent(mesh, object, color, profile) {
     mesh.add(inset);
 }
 
+/**
+ * @param {THREE.Object3D} mesh
+ * @param {{ width: number, height: number }} object
+ * @param {THREE.ColorRepresentation} color
+ */
 export function addHazardGlow(mesh, object, color) {
     const glow = new THREE.Mesh(
         new THREE.CircleGeometry(Math.max(object.width, object.height) * 0.52, 24),
@@ -179,6 +234,11 @@ export function addHazardGlow(mesh, object, color) {
     mesh.add(glow);
 }
 
+/**
+ * @param {MeshObjectData} object
+ * @param {THREE.ColorRepresentation} color
+ * @param {{ kind: string }} profile
+ */
 export function buildDecorationMesh(object, color, profile) {
     let geometry;
     if (profile.kind === 'garden') {
@@ -201,6 +261,7 @@ export function buildDecorationMesh(object, color, profile) {
     return mesh;
 }
 
+/** @param {DisposableMesh} mesh */
 export function disposeMesh(mesh) {
     if (mesh.children?.length) {
         for (const child of mesh.children) {
@@ -221,6 +282,10 @@ export function disposeMesh(mesh) {
     }
 }
 
+/**
+ * @param {PresenceData} player
+ * @returns {RemotePlayer}
+ */
 export function createRemotePlayer(player) {
     const color = new THREE.Color(player.color || '#22d3ee');
     const group = new THREE.Group();
@@ -247,6 +312,10 @@ export function createRemotePlayer(player) {
     };
 }
 
+/**
+ * @param {RemotePlayer} remote
+ * @param {THREE.ColorRepresentation | undefined} colorValue
+ */
 export function updateRemoteAppearance(remote, colorValue) {
     const color = new THREE.Color(colorValue || '#22d3ee');
     remote.body?.material?.color?.copy(color);
@@ -257,11 +326,16 @@ export function updateRemoteAppearance(remote, colorValue) {
     remote.group.add(remote.label);
 }
 
+/**
+ * @param {unknown} name
+ * @param {THREE.Color} color
+ */
 export function createPlayerLabel(name, color) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 72;
     const context = canvas.getContext('2d');
+    if (!context) throw new Error('2D canvas context unavailable');
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = 'rgba(15, 23, 42, 0.72)';
     context.strokeStyle = `#${color.getHexString()}`;
@@ -283,6 +357,10 @@ export function createPlayerLabel(name, color) {
     return sprite;
 }
 
+/**
+ * @param {RemotePlayer} remote
+ * @param {unknown} name
+ */
 export function updateRemoteLabel(remote, name) {
     const labelText = trimLabel(name);
     if (remote.labelText === labelText) {
@@ -296,6 +374,11 @@ export function updateRemoteLabel(remote, name) {
     remote.group.add(remote.label);
 }
 
+/**
+ * @param {MeshObjectData} object
+ * @param {{ accent: string, kind: string }} profile
+ * @returns {THREE.Mesh | null}
+ */
 export function buildMeshForObject(object, profile) {
     const color = new THREE.Color(object.color || '#38bdf8');
     let geometry;

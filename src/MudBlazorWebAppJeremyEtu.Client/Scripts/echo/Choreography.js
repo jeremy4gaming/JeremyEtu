@@ -4,6 +4,10 @@
 // desired Rayman-like flow can be evaluated before building the real platformer.
 export const SEQUENCE_SECONDS = 4.8;
 
+/**
+ * @param {number} seconds
+ * @param {boolean} [portrait]
+ */
 export function sequencePose(seconds, portrait = false) {
     const time = Math.min(SEQUENCE_SECONDS, Math.max(0, Number(seconds) || 0));
     const start = portrait ? -5.1 : -6;
@@ -15,6 +19,7 @@ export function sequencePose(seconds, portrait = false) {
     let lean = 0;
     let run = 0;
     let state = 'course';
+    /** @param {number} value */
     const ease = value => value * value * (3 - 2 * value);
     if (time < 1) {
         const phase = time;

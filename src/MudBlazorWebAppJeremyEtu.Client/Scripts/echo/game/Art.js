@@ -3,6 +3,12 @@ import * as THREE from 'three';
 
 // Entirely original illustration assets generated locally. The game uses
 // painted planes and sculpted terrain, not screenshots or extracted sprites.
+/**
+ * @typedef {{ sky: string, mist: string, dark: string, bark: string, green: string, leaf: string,
+ *   light: string, ground: string, edge: string }} WorldPalette
+ */
+
+/** @type {Readonly<Record<string, WorldPalette>>} */
 export const WORLD_PALETTES = Object.freeze({
     galerie: { sky: '#172b2c', mist: '#59715b', dark: '#1e302b', bark: '#61442d', green: '#708c42', leaf: '#a7b66a', light: '#ffe5a0', ground: '#503d2b', edge: '#b1bc70' },
     jardins: { sky: '#174c64', mist: '#4da6a0', dark: '#133d40', bark: '#4c7652', green: '#3c7958', leaf: '#a7c65d', light: '#ffe49b', ground: '#245448', edge: '#a6ca67' },
@@ -10,10 +16,32 @@ export const WORLD_PALETTES = Object.freeze({
     orage: { sky: '#1b294b', mist: '#777aa0', dark: '#292b48', bark: '#536787', green: '#5b8f98', leaf: '#a3d5c3', light: '#ffdf9d', ground: '#405471', edge: '#bddad1' }
 });
 
+/**
+ * @param {number} width
+ * @param {number} height
+ */
 const makeCanvas = (width, height) => { const image = document.createElement('canvas'); image.width = width; image.height = height; return image; };
+/** @param {number} seed */
 const random = seed => { let value = seed >>> 0; return () => { value ^= value << 13; value ^= value >>> 17; value ^= value << 5; return (value >>> 0) / 4294967296; }; };
+/** @param {HTMLCanvasElement} image */
 export function canvasTexture(image) { const map = new THREE.CanvasTexture(image); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 2; return map; }
 
+/** @param {HTMLCanvasElement} image */
+function context2d(image) {
+    const ctx = image.getContext('2d');
+    if (!ctx) throw new Error('2D canvas context unavailable');
+    return ctx;
+}
+
+/** @typedef {[number, number] | [number, number, number, number] | [number, number, number, number, number, number]} PathCommand */
+
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {PathCommand[]} points
+ * @param {string | CanvasGradient} fill
+ * @param {string | null} [stroke]
+ * @param {number} [width]
+ */
 function path(ctx, points, fill, stroke = null, width = 1) {
     ctx.beginPath();
     for (const command of points) {
@@ -26,6 +54,16 @@ function path(ctx, points, fill, stroke = null, width = 1) {
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
 }
 
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} length
+ * @param {number} angle
+ * @param {string} color
+ * @param {string} edge
+ * @param {number} [broad]
+ */
 function leaf(ctx, x, y, length, angle, color, edge, broad = 0.38) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
     const gradient = ctx.createLinearGradient(-length * broad, 0, length * broad, -length);
@@ -37,6 +75,16 @@ function leaf(ctx, x, y, length, angle, color, edge, broad = 0.38) {
     ctx.restore();
 }
 
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} foot
+ * @param {number} height
+ * @param {number} width
+ * @param {WorldPalette} p
+ * @param {() => number} rng
+ * @param {boolean} [near]
+ */
 function tree(ctx, x, foot, height, width, p, rng, near = false) {
     const top = foot - height;
     const color = ctx.createLinearGradient(x - width, top, x + width, foot);
@@ -67,9 +115,13 @@ function tree(ctx, x, foot, height, width, p, rng, near = false) {
     }
 }
 
+/**
+ * @param {string} theme
+ * @param {number} layer
+ */
 export function backdrop(theme, layer) {
     const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
-    const image = makeCanvas(1536, 864); const ctx = image.getContext('2d'); const rng = random(931 + layer * 733);
+    const image = makeCanvas(1536, 864); const ctx = context2d(image); const rng = random(931 + layer * 733);
     if (layer === 0) {
         const gradient = ctx.createLinearGradient(0, 0, 0, 864); gradient.addColorStop(0, p.sky); gradient.addColorStop(0.7, p.mist); gradient.addColorStop(1, p.dark); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1536, 864);
         const glow = ctx.createRadialGradient(1000, 280, 0, 1000, 280, 430); glow.addColorStop(0, theme === 'galerie' ? '#ffd7878c' : '#f7efb455'); glow.addColorStop(1, '#ffffff00'); ctx.fillStyle = glow; ctx.fillRect(0, 0, 1536, 864);
@@ -116,9 +168,13 @@ export function backdrop(theme, layer) {
     return canvasTexture(image);
 }
 
+/**
+ * @param {string} theme
+ * @param {number} [width]
+ */
 export function terrainPainting(theme, width = 768) {
     const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
-    const image = makeCanvas(width, 384); const ctx = image.getContext('2d'); const rng = random(9827);
+    const image = makeCanvas(width, 384); const ctx = context2d(image); const rng = random(9827);
     const gradient = ctx.createLinearGradient(0, 0, 0, 384); gradient.addColorStop(0, p.ground); gradient.addColorStop(0.18, p.bark); gradient.addColorStop(0.8, p.dark); ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, 384);
     for (let layer = 0; layer < 5; layer++) {
         const y = 55 + layer * 57; ctx.strokeStyle = layer % 2 ? '#b5be782f' : '#0a2a3b70'; ctx.lineWidth = 2 + rng() * 6;
@@ -131,8 +187,9 @@ export function terrainPainting(theme, width = 768) {
     return canvasTexture(image);
 }
 
+/** @param {{ theme: string, id: string, number: number | string }} experience */
 export function portraitPainting(experience) {
-    const p = WORLD_PALETTES[experience.theme]; const image = makeCanvas(512, 448); const ctx = image.getContext('2d');
+    const p = WORLD_PALETTES[experience.theme]; const image = makeCanvas(512, 448); const ctx = context2d(image);
     const sky = ctx.createLinearGradient(0, 0, 0, 448); sky.addColorStop(0, p.sky); sky.addColorStop(1, p.mist); ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 448);
     ctx.fillStyle = p.light; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(357, 101, 48, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     const rng = random(831 + Number(experience.number));
@@ -157,8 +214,17 @@ export function portraitPainting(experience) {
 
 export function spriteCanvas() { return makeCanvas(224, 288); }
 
+/**
+ * @param {HTMLCanvasElement} image
+ * @param {string} pose
+ * @param {number} time
+ * @param {number} [attack]
+ * @param {number} [landing]
+ * @param {number} [charge]
+ * @param {boolean} [heavy]
+ */
 export function drawSile(image, pose, time, attack = -1, landing = 0, charge = 0, heavy = false) {
-    const ctx = image.getContext('2d'); ctx.clearRect(0, 0, 224, 288); ctx.save();
+    const ctx = context2d(image); ctx.clearRect(0, 0, 224, 288); ctx.save();
     const climbing = pose === 'wallrun'; const running = pose === 'run' || climbing; const airborne = ['jump', 'glide', 'pound', 'wall', 'wallrun'].includes(pose);
     const stride = climbing ? Math.sin(time * 27) : running ? Math.sin(time * 19) : 0;
     const crouch = pose === 'crouch' || landing > 0;
@@ -209,6 +275,7 @@ export function drawSile(image, pose, time, attack = -1, landing = 0, charge = 0
     ctx.restore();
 }
 
+/** @param {CanvasRenderingContext2D} ctx */
 function drawRonceur(ctx) {
     for (const direction of [-1, 1]) { ctx.strokeStyle = '#394c4c'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(80 + direction * 23, 143); ctx.lineTo(80 + direction * 27, 169); ctx.stroke(); ctx.fillStyle = '#283a43'; ctx.beginPath(); ctx.ellipse(80 + direction * 29, 176, 16, 8, 0, 0, Math.PI * 2); ctx.fill(); }
     const shell = ctx.createRadialGradient(59, 94, 2, 84, 118, 60); shell.addColorStop(0, '#6d8990'); shell.addColorStop(1, '#203342'); ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(80, 121, 53, 45, 0, 0, Math.PI * 2); ctx.fill();
@@ -220,6 +287,7 @@ function drawRonceur(ctx) {
 
 // Carapace: the Ronceur's silhouette behind a domed, studded guard plate, so that
 // "this one cannot be hit with a quick punch" reads before touching it.
+/** @param {CanvasRenderingContext2D} ctx */
 function drawCarapace(ctx) {
     for (const direction of [-1, 1]) { ctx.strokeStyle = '#32444a'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(80 + direction * 25, 146); ctx.lineTo(80 + direction * 29, 170); ctx.stroke(); ctx.fillStyle = '#243540'; ctx.beginPath(); ctx.ellipse(80 + direction * 31, 177, 17, 8, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#263a46'; ctx.beginPath(); ctx.ellipse(80, 126, 58, 42, 0, 0, Math.PI * 2); ctx.fill();
@@ -232,6 +300,7 @@ function drawCarapace(ctx) {
 }
 
 // Tireur: a seed-pod plant whose trumpet points to the right; the view mirrors it toward the player.
+/** @param {CanvasRenderingContext2D} ctx */
 function drawTireur(ctx) {
     ctx.strokeStyle = '#2f5d4a'; ctx.lineWidth = 15; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(72, 188); ctx.bezierCurveTo(60, 160, 86, 146, 70, 118); ctx.stroke();
     for (const direction of [-1, 1]) leaf(ctx, 72 + direction * 6, 178, 46, direction * 1.15, '#3f7a56', '#b5d37a', 0.38);
@@ -245,6 +314,7 @@ function drawTireur(ctx) {
 }
 
 // Luciole: a thorned flier with translucent wings; it hovers, so it needs no legs.
+/** @param {CanvasRenderingContext2D} ctx */
 function drawLuciole(ctx) {
     for (const direction of [-1, 1]) {
         ctx.save(); ctx.translate(80 + direction * 16, 62); ctx.rotate(direction * 0.6);
@@ -259,6 +329,10 @@ function drawLuciole(ctx) {
 }
 
 // Gardien-racine: a bark golem. Three poses carry the fight: walking, arms raised (telegraph) and dazed.
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} pose
+ */
 function drawGardien(ctx, pose) {
     const lift = pose === 'raise' ? -1 : 0; const dazed = pose === 'stun';
     ctx.save(); if (dazed) { ctx.translate(160, 380); ctx.rotate(0.07); ctx.translate(-160, -380); }
@@ -287,16 +361,21 @@ function drawGardien(ctx, pose) {
     ctx.restore();
 }
 
+/**
+ * @param {string} [kind]
+ * @param {string} [pose]
+ */
 export function foePainting(kind = 'ronceur', pose = 'idle') {
     const big = kind === 'gardien';
-    const image = makeCanvas(big ? 320 : 160, big ? 384 : kind === 'luciole' ? 160 : 192); const ctx = image.getContext('2d');
+    const image = makeCanvas(big ? 320 : 160, big ? 384 : kind === 'luciole' ? 160 : 192); const ctx = context2d(image);
     if (kind === 'carapace') drawCarapace(ctx); else if (kind === 'tireur') drawTireur(ctx); else if (kind === 'luciole') drawLuciole(ctx); else if (big) drawGardien(ctx, pose); else drawRonceur(ctx);
     return canvasTexture(image);
 }
 
 // A seed (round, thorned) and a ground wave (a low crescent). Both face right; the view mirrors them.
+/** @param {string} kind */
 export function shotPainting(kind) {
-    const wave = kind === 'wave'; const image = makeCanvas(wave ? 192 : 64, wave ? 64 : 64); const ctx = image.getContext('2d');
+    const wave = kind === 'wave'; const image = makeCanvas(wave ? 192 : 64, wave ? 64 : 64); const ctx = context2d(image);
     if (wave) {
         const crest = ctx.createLinearGradient(0, 0, 192, 0); crest.addColorStop(0, '#fff0b800'); crest.addColorStop(0.6, '#ffd77aaa'); crest.addColorStop(1, '#fff6d6ff');
         path(ctx, [[0, 60], [60, 56, 120, 30, 186, 6], [190, 34, 170, 56, 120, 62], [60, 64, 20, 63, 0, 60]], crest, '#8a4b3c', 3);
@@ -310,7 +389,7 @@ export function shotPainting(kind) {
 
 // Soft vertical streaks for an updraft; scrolled by the view to read as rising air.
 export function draftPainting() {
-    const image = makeCanvas(64, 256); const ctx = image.getContext('2d'); const rng = random(4417);
+    const image = makeCanvas(64, 256); const ctx = context2d(image); const rng = random(4417);
     for (let index = 0; index < 9; index++) {
         const x = 6 + rng() * 52; const y = rng() * 220; const length = 60 + rng() * 120;
         const streak = ctx.createLinearGradient(0, y, 0, y + length); streak.addColorStop(0, '#e9fff200'); streak.addColorStop(0.5, '#e9fff2cc'); streak.addColorStop(1, '#e9fff200');
@@ -321,7 +400,7 @@ export function draftPainting() {
 
 // Soft round sprite shared by every particle; additive blending makes it a glow.
 export function softDotPainting() {
-    const image = makeCanvas(64, 64); const ctx = image.getContext('2d');
+    const image = makeCanvas(64, 64); const ctx = context2d(image);
     const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.35, '#ffffffaa'); glow.addColorStop(1, '#ffffff00');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, 64, 64);
     return canvasTexture(image);
@@ -329,9 +408,10 @@ export function softDotPainting() {
 
 // Foreground framing: big dark leaves along the lower and upper edges only, so depth is
 // felt at the screen's rim while the playing field stays clear.
+/** @param {string} theme */
 export function foregroundPainting(theme) {
     const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
-    const image = makeCanvas(1536, 864); const ctx = image.getContext('2d'); const rng = random(7741);
+    const image = makeCanvas(1536, 864); const ctx = context2d(image); const rng = random(7741);
     ctx.globalAlpha = 0.9;
     for (let index = 0; index < 26; index++) leaf(ctx, rng() * 1536, 880 + rng() * 40, 120 + rng() * 160, (rng() - 0.5) * 1.5, p.dark, p.green, 0.3 + rng() * 0.2);
     for (let index = 0; index < 14; index++) leaf(ctx, rng() * 1536, -20 - rng() * 30, 120 + rng() * 140, Math.PI + (rng() - 0.5) * 1.4, p.dark, p.bark, 0.35);

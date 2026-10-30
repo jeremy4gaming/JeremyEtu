@@ -1,6 +1,17 @@
 // @ts-check
 // Only completed active-play intervals count. RAF paces presentation; physics
 // remains fixed-step, independently of device refresh and internal resolution.
+/**
+ * @typedef {{ name: string, reducedEffects: boolean, streaks: number, banks: number, wildlife: number,
+ *   visibilityFloor: number, surfaceSize: number, surfaceSizeWide: number }} EffectsTier
+ * @typedef {{ pixelRatio: number, samples: number, elapsed: number, lastChange: number, fps: number,
+ *   refreshRate: number, frameIntervals: number[], slowMeasurements: number, lowFps: boolean,
+ *   tier: EffectsTier, tierMode: string | null, tierReason: string,
+ *   tierNarrow?: boolean, tierLowFps?: boolean }} RenderQuality
+ * @typedef {{ graphics?: string }} GraphicsSettings
+ */
+
+/** @returns {RenderQuality} */
 export function createRenderQuality() {
     return { pixelRatio: 1, samples: 0, elapsed: 0, lastChange: 0, fps: 0, refreshRate: 0, frameIntervals: [],
         // Effects tier (R4): consecutive slow measurements at the lowest pixel
@@ -11,6 +22,12 @@ export function createRenderQuality() {
 
 // Render at the display's native density, up to UHD. Avoid allocating an 8K
 // framebuffer on a 4K HiDPI monitor (and keep mobile GPU memory in check).
+/**
+ * @param {number} width
+ * @param {number} height
+ * @param {number} devicePixelRatio
+ * @param {boolean} [mobile]
+ */
 export function maximumPixelRatio(width, height, devicePixelRatio, mobile = false) {
     return Math.max(0.5, Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2,
         3840 / Math.max(1, width), 2160 / Math.max(1, height)));
@@ -21,6 +38,13 @@ const RATIO_FLOOR = 0.8;
 // Slow measurements (2.5 s each) at the ratio floor before `lowFps` latches.
 export const LOW_FPS_MEASUREMENTS = 3;
 
+/**
+ * @param {RenderQuality} quality
+ * @param {number} deltaTime
+ * @param {number} timestamp
+ * @param {number} maximum
+ * @returns {number | null}
+ */
 export function measureRenderQuality(quality, deltaTime, timestamp, maximum) {
     if (deltaTime <= 0 || deltaTime > 0.1) return null;
     if (quality.frameIntervals.length < 180) quality.frameIntervals.push(deltaTime);
@@ -57,6 +81,7 @@ export function measureRenderQuality(quality, deltaTime, timestamp, maximum) {
 }
 
 // A resize or a return from the background may indicate a different display.
+/** @param {RenderQuality} quality */
 export function resetRefreshEstimate(quality) {
     quality.frameIntervals = [];
     quality.refreshRate = 0;
@@ -86,12 +111,21 @@ export const EFFECT_TIERS = Object.freeze({
 export const NARROW_WIDTH = 700;
 const WIDE_SURFACE_WIDTH = 1200;
 
+/**
+ * @param {GraphicsSettings | null | undefined} settings
+ * @returns {string}
+ */
 export function graphicsMode(settings) {
     const mode = settings?.graphics;
-    return GRAPHICS_MODES.includes(mode) ? mode : 'auto';
+    return mode !== undefined && GRAPHICS_MODES.includes(mode) ? mode : 'auto';
 }
 
 // Pure: { tier, reason } for a mode and the device signals.
+/**
+ * @param {string} mode
+ * @param {{ width?: number, coarsePointer?: boolean, lowFps?: boolean }} [signals]
+ * @returns {{ tier: EffectsTier, reason: string }}
+ */
 export function effectsTier(mode, { width = 1280, coarsePointer = false, lowFps = false } = {}) {
     if (mode === 'full') return { tier: EFFECT_TIERS.full, reason: 'setting' };
     if (mode === 'reduced') return { tier: EFFECT_TIERS.reduced, reason: 'setting' };
@@ -102,10 +136,15 @@ export function effectsTier(mode, { width = 1280, coarsePointer = false, lowFps 
 }
 
 // Surface map edge for a tier and stage width.
+/**
+ * @param {EffectsTier} tier
+ * @param {number} width
+ */
 export function surfaceTextureSize(tier, width) {
     return width >= WIDE_SURFACE_WIDTH ? tier.surfaceSizeWide : tier.surfaceSize;
 }
 
+/** @type {MediaQueryList | null | undefined} */
 let coarseQuery;
 function coarsePrimaryPointer() {
     if (coarseQuery === undefined) {
@@ -116,6 +155,11 @@ function coarsePrimaryPointer() {
 
 // Re-resolves quality.tier when the setting, width or the low-FPS latch changed.
 // Cheap and allocation-free when nothing changed (called every frame).
+/**
+ * @param {RenderQuality} quality
+ * @param {GraphicsSettings | null | undefined} settings
+ * @param {number} width
+ */
 export function resolveEffectsTier(quality, settings, width) {
     const mode = graphicsMode(settings);
     const narrow = width < NARROW_WIDTH;
@@ -132,6 +176,9 @@ export function resolveEffectsTier(quality, settings, width) {
 // ISS-032 guard: false when a mesh would issue a draw with 0 indices / vertices
 // (WebGPU warns « Draw with an index count of 0 »). Instanced meshes with
 // count 0 are skipped by three itself (no draw), so they pass.
+/**
+ * @param {{ geometry?: import('three').BufferGeometry, count?: number } | null | undefined} object
+ */
 export function hasDrawRange(object) {
     const geometry = object?.geometry;
     if (!geometry || object.count === 0) return true;
@@ -145,6 +192,11 @@ export function hasDrawRange(object) {
 // Reduced effects: lifts the sampled weather visibility to `floor` (living-world
 // § 2 "0.5 on mobile") and rescales fx.thin like Weather's fork floor does. Only
 // presentation reads visibility / thin (fog, haze, wildlife, ambience).
+/**
+ * @param {{ visibility: number } | null | undefined} weather
+ * @param {{ thin: number, rawVisibility: number } | null | undefined} fx
+ * @param {number} floor
+ */
 export function applyVisibilityFloor(weather, fx, floor) {
     if (!(floor > 0) || !weather || !(weather.visibility < floor)) return false;
     weather.visibility = floor;

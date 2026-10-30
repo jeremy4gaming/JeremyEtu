@@ -16,10 +16,15 @@
 // Rails are 12–28 u (parapets up to 36–44 u in the ruins), glides last ~4–7 s
 // (≥ 8 s with a good line), speed:peak only reports 16, 20 and 24 m/s.
 
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 function deepFreeze(value) {
     if (value && typeof value === 'object' && !Object.isFrozen(value)) {
         Object.freeze(value);
-        for (const key of Object.keys(value)) deepFreeze(value[key]);
+        for (const key of Object.keys(value)) deepFreeze(/** @type {Record<string, unknown>} */ (value)[key]);
     }
     return value;
 }
@@ -36,16 +41,26 @@ export const DEFAULT_FEATURES = deepFreeze({
     voyage: true       // story mode (chapters, memories)
 });
 
+/** @typedef {Record<string, boolean | undefined>} FeatureFlags */
+
+/**
+ * @param {Record<string, unknown> | null | undefined} overrides
+ * @returns {Readonly<typeof DEFAULT_FEATURES>}
+ */
 export function resolveFeatures(overrides) {
     const features = { ...DEFAULT_FEATURES };
     if (overrides && typeof overrides === 'object') {
-        for (const key of Object.keys(DEFAULT_FEATURES)) {
+        for (const key of /** @type {(keyof typeof DEFAULT_FEATURES)[]} */ (Object.keys(DEFAULT_FEATURES))) {
             if (typeof overrides[key] === 'boolean') features[key] = overrides[key];
         }
     }
     return Object.freeze(features);
 }
 
+/**
+ * @param {readonly string[] | null | undefined} requires
+ * @param {FeatureFlags | null | undefined} features
+ */
 export function featuresAllow(requires, features) {
     if (!requires || requires.length === 0) return true;
     for (let i = 0; i < requires.length; i++) if (!features?.[requires[i]]) return false;
@@ -64,6 +79,7 @@ export const TRICK_KINDS = deepFreeze([
     { kind: 'reverse', name: 'Salto arrière', requires: ['reverse'] }
 ]);
 
+/** @param {FeatureFlags | null | undefined} features */
 export function enabledTrickKinds(features) {
     return TRICK_KINDS.filter(entry => featuresAllow(entry.requires, features)).map(entry => entry.kind);
 }
@@ -77,15 +93,19 @@ export const XP_MAX = 1e9;
 export const DISTANCE_XP_METERS = 25;
 export const DISTANCE_XP_CAP = 80;   // per run (= 2000 m), anti-AFK
 export const MASTERY_XP = 20;        // each per-run mastery goal, Libre only
+/** @type {Readonly<Record<number, number>>} */
 export const COMBO_XP = deepFreeze({ 2: 10, 3: 20, 4: 35, 5: 50 }); // best bank only
+/** @type {Readonly<Record<number, number>>} */
 export const MISSION_XP = deepFreeze({ 1: 60, 2: 100, 3: 160, 4: 250 });
 export const ECHO_XP_RATIO = 0.5;
 export const MEMORY_XP = 30;
+/** @type {Readonly<Record<number, number>>} */
 export const TIER_LEVELS = deepFreeze({ 1: 1, 2: 3, 3: 7, 4: 12 });
 export const MISSION_SLOTS = 3;
 export const HINT_IDLE_RUNS = 3;
 
 // XP needed to go from `level` to `level + 1` (0 at or beyond the cap).
+/** @param {number} level */
 export function xpForLevel(level) {
     const l = Math.floor(level);
     if (!(l >= 1) || l >= LEVEL_CAP) return 0;
@@ -93,11 +113,13 @@ export function xpForLevel(level) {
 }
 
 // Cumulative XP to reach `level`: 200(n−1) + 25(n−1)(n−2).
+/** @param {number} level */
 export function xpToReachLevel(level) {
     const n = Math.max(1, Math.min(LEVEL_CAP, Math.floor(level) || 1));
     return XP_BASE * (n - 1) + (XP_STEP / 2) * (n - 1) * (n - 2);
 }
 
+/** @param {number} xp */
 export function levelForXp(xp) {
     const value = Number.isFinite(xp) ? Math.max(0, xp) : 0;
     let level = 1;
@@ -105,17 +127,20 @@ export function levelForXp(xp) {
     return level;
 }
 
+/** @param {number} xp */
 export function starsForXp(xp) {
     const over = (Number.isFinite(xp) ? xp : 0) - xpToReachLevel(LEVEL_CAP);
     return over > 0 ? Math.floor(over / STAR_XP) : 0;
 }
 
+/** @param {number} level */
 export function tierForLevel(level) {
     let tier = 1;
     for (const key of [2, 3, 4]) if (level >= TIER_LEVELS[key]) tier = key;
     return tier;
 }
 
+/** @param {number} multiplier */
 export function comboXp(multiplier) {
     const m = Math.min(5, Math.floor(multiplier) || 0);
     return m >= 2 ? COMBO_XP[m] : 0;
@@ -141,6 +166,7 @@ export const MEDALS = deepFreeze([
 export const MEDAL_NAMES = deepFreeze(['', 'Bronze', 'Argent', 'Or', 'Horizon']);
 
 // 0 = none, 1 bronze … 4 horizon.
+/** @param {unknown} score */
 export function medalForScore(score) {
     const value = Number(score) || 0;
     let tier = 0;
@@ -148,6 +174,7 @@ export function medalForScore(score) {
     return tier;
 }
 
+/** @param {number} tier */
 export function medalById(tier) {
     return MEDALS.find(medal => medal.tier === tier) ?? null;
 }
@@ -156,6 +183,7 @@ export function medalById(tier) {
 // (beating a previous one) is a flat bonus, once per run.
 export const RECORD_XP = 20;
 // Run challenges (meta/Challenges.js): XP per challenge tier, plus a set bonus.
+/** @type {Readonly<Record<number, number>>} */
 export const CHALLENGE_XP = deepFreeze({ 1: 15, 2: 25, 3: 35, 4: 50 });
 export const CHALLENGE_SET_XP = 30;
 
@@ -189,6 +217,7 @@ export const BIOMES = deepFreeze([
 
 export const ORIGINAL_LEVEL_IDS = deepFreeze(BIOMES.filter(b => b.original).map(b => b.levelId));
 
+/** @param {string} levelId */
 export function biomeById(levelId) {
     return BIOMES.find(biome => biome.levelId === levelId) ?? null;
 }
@@ -350,11 +379,13 @@ export const MISSIONS = deepFreeze([
 
 export const SCOPE_LABELS = deepFreeze({ run: 'EN UNE DESCENTE', cumul: 'AU FIL DES VOYAGES' });
 
+/** @param {string} id */
 export function missionById(id) {
     return MISSIONS.find(mission => mission.id === id) ?? null;
 }
 
 const MECHANIC_FLAGS = ['grind', 'grab', 'glide', 'obstacles', 'reverse'];
+/** @param {{ requires?: readonly string[] }} mission */
 export function isMechanicMission(mission) {
     return (mission.requires ?? []).some(flag => MECHANIC_FLAGS.includes(flag));
 }
@@ -413,6 +444,7 @@ export const COSMETICS = deepFreeze([
 
 export const DEFAULT_EQUIPPED = deepFreeze({ outfit: 'O0', board: 'B0', scarf: 'S0', trail: 'T0' });
 
+/** @param {string} id */
 export function cosmeticById(id) {
     return COSMETICS.find(item => item.id === id) ?? null;
 }
@@ -427,6 +459,7 @@ export const TITLES = deepFreeze([
     { level: 18, name: 'Horizon' }
 ]);
 
+/** @param {number} level */
 export function titleForLevel(level) {
     let title = TITLES[0].name;
     for (const entry of TITLES) if (level >= entry.level) title = entry.name;
@@ -443,6 +476,10 @@ export const STAR_TITLES = deepFreeze([
     { stars: 50, name: 'Légende des sables' }
 ]);
 
+/**
+ * @param {number} level
+ * @param {number} [stars]
+ */
 export function titleFor(level, stars = 0) {
     let title = titleForLevel(level);
     for (const entry of STAR_TITLES) if (stars >= entry.stars) title = entry.name;
@@ -451,6 +488,7 @@ export function titleFor(level, stars = 0) {
 
 // Every star milestone (5, 10, … 50) with what it grants, for the Carnet.
 export function starRewards() {
+    /** @type {{ stars: number, kind: 'title' | 'cosmetic' | 'none', name: string | null, id: string | null }[]} */
     const out = [];
     for (let stars = 5; stars <= 50; stars += 5) {
         const title = STAR_TITLES.find(entry => entry.stars === stars);
@@ -535,6 +573,7 @@ export const ACHIEVEMENTS = deepFreeze([
         meta: { kind: 'lifetime', key: 'challengeSets', value: 5 } }
 ]);
 
+/** @param {string} id */
 export function achievementById(id) {
     return ACHIEVEMENTS.find(entry => entry.id === id) ?? null;
 }
@@ -584,6 +623,7 @@ export const CHAPTERS = deepFreeze([
 
 export const MEMORY_TOTAL = CHAPTERS.reduce((sum, chapter) => sum + chapter.memories, 0);
 
+/** @param {string} id */
 export function chapterById(id) {
     return CHAPTERS.find(chapter => chapter.id === id) ?? null;
 }

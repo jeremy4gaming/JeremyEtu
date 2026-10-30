@@ -32,28 +32,66 @@ import { createStormFx, updateStormFx, startEngulf, stormGust } from './StormFx.
 import { prefersReducedMotion } from './Settings.js';
 import { course, terrainHeight, pathHeight } from './Track.js';
 
+/**
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {import('./State.js').JourneyLevel} JourneyLevel
+ * @typedef {import('three/webgpu').Mesh<import('three/webgpu').RingGeometry, import('three/webgpu').MeshBasicMaterial>} RingMesh
+ * @typedef {{ mesh: import('three/webgpu').InstancedMesh, relative: Float32Array }} SpeedStreaks
+ * @typedef {{ x: number, t: number, speed: number, perfect?: boolean, route?: import('./State.js').TrackRoute }} LaunchInfo the last launch (state.lastLaunch)
+ * @typedef {{
+ *   pool: ReturnType<typeof createBurstPool>,
+ *   ribbon: ReturnType<typeof createFlowRibbon>,
+ *   storm: ReturnType<typeof createStormFx>,
+ *   streaks: SpeedStreaks | null,
+ *   tier: ReturnType<typeof vfxTier>,
+ *   motion: boolean,
+ *   keeperMeshes: import('three/webgpu').Mesh[],
+ *   flow: number, flowLevel: number,
+ *   visual: import('../VfxRules.js').FlowVisual,
+ *   trailWarm: number,
+ *   trailBase: import('three/webgpu').Color | null,
+ *   warm: import('three/webgpu').Color,
+ *   lastLaunchT: number, landingPending: boolean, chasmClock: number, seed: number, lastX: number,
+ *   color: { r: number, g: number, b: number }
+ * }} FeedbackVfx state.vfx
+ * @typedef {{
+ *   bells: import('three/webgpu').InstancedMesh,
+ *   halos: import('three/webgpu').InstancedMesh,
+ *   story: ReturnType<typeof import('../Story.js').buildStory> | null,
+ *   first: number,
+ *   pop: Float64Array, seen: Uint8Array,
+ *   dummy: import('three/webgpu').Object3D
+ * }} MemoryRelicPool state.memoryRelics
+ */
+
 // Created right after the world (scene child order is preserved).
+/** @param {JourneyState} state @param {JourneyLevel} level */
 export function createFeedback(state, level) {
+    const scene = state.scene;
+    if (!scene) return;
     state.landingPulse = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.44, 32),
         new THREE.MeshBasicMaterial({ color: level.accentColor, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }));
     state.landingPulse.position.set(-100, -100, 0.2);
-    state.scene.add(state.landingPulse);
+    scene.add(state.landingPulse);
     state.pickupConfirmation = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 20),
         new THREE.MeshBasicMaterial({ color: level.accentColor, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     state.pickupConfirmation.visible = false;
-    state.scene.add(state.pickupConfirmation);
+    scene.add(state.pickupConfirmation);
     createVfx(state);
     // Voyage only, created lazily on the first frame with a story (Libre/Zen scenes unchanged).
     state.memoryRelics = null;
 }
 
 // --- V4 VFX objects -----------------------------------------------------------
+/** @param {JourneyState} state */
 function createVfx(state) {
+    const scene = state.scene;
+    if (!scene) return;
     const pool = createBurstPool(THREE, VFX_CAPACITY.burst);
     const ribbon = createFlowRibbon(THREE, VFX_CAPACITY.ribbon);
     const storm = createStormFx(state, VFX_CAPACITY.stormStreaks);
     const streaks = createSpeedStreaks(state);
-    state.scene.add(pool.mesh, ribbon.mesh);
+    scene.add(pool.mesh, ribbon.mesh);
     // Render.js warm-up keeps using these two names (storm body + dust streaks).
     state.stormWall = { wall: storm.body, streaks: storm.streaks };
     state.speedStreaks = streaks ? [streaks.mesh] : [];
@@ -63,7 +101,7 @@ function createVfx(state) {
         pool, ribbon, storm, streaks, tier: vfxTier(state.performance?.tier), motion: false,
         // Plain meshes whose pipelines World.createPipelineKeepers holds warm.
         keeperMeshes: [pool.mesh, ribbon.mesh, storm.body, storm.overlay],
-        flow: 0, flowLevel: 1, visual: flowVisual(1, 0, {}), trailWarm: 0,
+        flow: 0, flowLevel: 1, visual: flowVisual(1, 0, { ribbon: 0, width: 0, aura: 0, streakBoost: 0, trailWarm: 0 }), trailWarm: 0,
         trailBase: state.trailMaterial ? state.trailMaterial.color.clone() : null,
         warm: new THREE.Color(FLOW_WARM.r, FLOW_WARM.g, FLOW_WARM.b),
         lastLaunchT: state.lastLaunch?.t ?? -1, landingPending: false, chasmClock: 0, seed: 7, lastX: state.x,
@@ -72,11 +110,13 @@ function createVfx(state) {
     subscribeVfx(state);
 }
 
+/** @param {JourneyState} state @returns {SpeedStreaks | null} */
 function createSpeedStreaks(state) {
-    const asset = state.assets.scenery.getObjectByName('WindStreak');
-    let source = null;
-    asset?.traverse(object => { if (!source && object.isMesh) source = object; });
-    if (!source) return null;
+    const asset = state.assets?.scenery.getObjectByName('WindStreak');
+    // Assigned inside the traverse callback, so the initial `null` must not narrow.
+    let source = /** @type {import('three/webgpu').Mesh | null} */ (null);
+    asset?.traverse(object => { if (!source && /** @type {import('three/webgpu').Mesh} */ (object).isMesh) source = /** @type {import('three/webgpu').Mesh} */ (object); });
+    if (!asset || !source) return null;
     // The mesh transform relative to the asset node (the old clones kept it).
     asset.updateMatrixWorld(true);
     const relative = new THREE.Matrix4().copy(asset.matrixWorld).invert().multiply(source.matrixWorld);
@@ -88,34 +128,37 @@ function createSpeedStreaks(state) {
     if (THREE.DynamicDrawUsage !== undefined) mesh.instanceMatrix.setUsage?.(THREE.DynamicDrawUsage);
     mesh.instanceMatrix.array.fill(0);
     mesh.position.set(-100, -100, 0);
-    state.scene.add(mesh);
+    state.scene?.add(mesh);
     return { mesh, relative: Float32Array.from(relative.elements) };
 }
 
 // Gameplay bus → VFX. Closures are made once per level scene; the previous
 // scene's listeners are removed first (the bus outlives scenes).
+/** @param {JourneyState} state */
 function subscribeVfx(state) {
     state.vfxOff?.();
     state.vfxOff = null;
     const bus = state.events;
     if (!bus || typeof bus.on !== 'function') return;
     const vfx = state.vfx;
+    if (!vfx) return;
     const live = () => state.vfx === vfx;
     const offs = [
         bus.on('run:start', () => { if (live()) resetVfx(state); }),
         bus.on('landing', () => { if (live()) vfx.landingPending = true; }),
-        bus.on('obstacle:clear', payload => { if (live() && payload.close) closeCallRock(state); }),
-        bus.on('gap:clear', payload => { if (live() && payload.close) closeCallGap(state, payload.gapId); }),
-        bus.on('wipeout', payload => { if (live()) debrisPuff(state, payload.cause ?? null, 1); }),
-        bus.on('obstacle:hit', payload => { if (live() && !(state.wipeout > 0)) debrisPuff(state, payload.kind, 0.5); }),
+        bus.on('obstacle:clear', payload => { if (live() && /** @type {{ close?: boolean }} */ (payload).close) closeCallRock(state); }),
+        bus.on('gap:clear', payload => { if (live() && /** @type {{ close?: boolean }} */ (payload).close) closeCallGap(state, /** @type {{ gapId: number }} */ (payload).gapId); }),
+        bus.on('wipeout', payload => { if (live()) debrisPuff(state, /** @type {{ cause?: string | null }} */ (payload).cause ?? null, 1); }),
+        bus.on('obstacle:hit', payload => { if (live() && !(state.wipeout > 0)) debrisPuff(state, /** @type {{ kind: string }} */ (payload).kind, 0.5); }),
         bus.on('flow:start', () => { if (live()) flowBurst(state); }),
-        bus.on('storm:warn', payload => { if (live()) stormGust(state, vfx.storm, vfx.pool, BURST.lift, payload.level); }),
+        bus.on('storm:warn', payload => { if (live()) stormGust(state, vfx.storm, vfx.pool, BURST.lift, /** @type {{ level: number }} */ (payload).level); }),
         bus.on('storm:caught', () => { if (live()) startEngulf(state, vfx.storm); })
     ];
     state.vfxOff = () => { for (const off of offs) off(); };
 }
 
 // Restart / replay: nothing from the previous run lingers.
+/** @param {JourneyState} state */
 function resetVfx(state) {
     const vfx = state.vfx;
     if (!vfx) return;
@@ -131,12 +174,14 @@ function resetVfx(state) {
     applyTrailWarmth(vfx, state, 0);
 }
 
+/** @param {FeedbackVfx} vfx */
 function rand(vfx) {
     vfx.seed = (Math.imul(vfx.seed, 1664525) + 1013904223) >>> 0;
     return vfx.seed / 4294967296;
 }
 
 // Grind sparks / stone dust (R2), now from the shared burst pool.
+/** @param {JourneyState} state @param {number} count @param {number} spread @param {number} lift @param {number} [direction] */
 function spawnSparks(state, count, spread, lift, direction = -1) {
     const pool = state.vfx?.pool;
     if (!pool) return;
@@ -150,6 +195,7 @@ function spawnSparks(state, count, spread, lift, direction = -1) {
 }
 
 // kind: 'start' (latch burst) | 'joint' (each singing joint).
+/** @param {JourneyState} state @param {'start' | 'joint'} kind */
 export function grindFeedback(state, kind) {
     if (kind === 'start') {
         spawnSparks(state, 8, 3.2, 2.6);
@@ -160,6 +206,7 @@ export function grindFeedback(state, kind) {
 }
 
 // Cadence: the landing ring, pale gold and wide, plus a spark fan.
+/** @param {JourneyState} state */
 export function cadenceFeedback(state) {
     const pulse = state.landingPulse;
     if (pulse) {
@@ -176,6 +223,7 @@ export function cadenceFeedback(state) {
 }
 
 // Grab: the small pickup ring at the board (the pose is the main feedback).
+/** @param {JourneyState} state */
 export function grabFeedback(state) {
     if (state.landingPulse?.visible || !state.pickupConfirmation) return;
     state.pickupConfirmation.position.set(state.x, state.y - 0.35, 1.1);
@@ -186,6 +234,7 @@ export function grabFeedback(state) {
 }
 
 // Wing opening: a soft, pale ellipse around the rider.
+/** @param {JourneyState} state */
 export function glideFeedback(state) {
     const pulse = state.landingPulse;
     if (!pulse) return;
@@ -201,8 +250,11 @@ export function glideFeedback(state) {
 
 // --- V4 event bursts ------------------------------------------------------------
 // Perfect launch: a small bright ring + sparks at the crest, dust kicked back.
+/** @param {JourneyState} state @param {LaunchInfo} launch */
 function crestSpark(state, launch) {
-    const vfx = state.vfx, pool = vfx.pool;
+    const vfx = state.vfx;
+    if (!vfx) return;
+    const pool = vfx.pool;
     const y = pathHeight(state, launch.x, launch.route ?? state.route) + 0.04;
     pool.spawn(BURST.crestRing, launch.x, y + 0.05, 0.5);
     const sparks = vfx.motion ? 2 : 3;
@@ -215,9 +267,12 @@ function crestSpark(state, launch) {
 }
 
 // Landing on a down-face with a speed gain (state.lastLandingBoost): speed lines.
+/** @param {JourneyState} state @param {number} boost */
 function boostLines(state, boost) {
-    const pool = state.vfx.pool;
-    const lines = state.vfx.motion ? 3 : 5;
+    const vfx = state.vfx;
+    if (!vfx) return;
+    const pool = vfx.pool;
+    const lines = vfx.motion ? 3 : 5;
     for (let i = 0; i < lines; i++) {
         pool.spawn(BURST.speedLine, state.x - 0.9 - (i % 2) * 0.45, state.y - 0.35 + i * 0.22, 0.6,
             -(5 + boost * 1.4 + i * 0.6), 0);
@@ -227,10 +282,12 @@ function boostLines(state, boost) {
 
 // « AU RAS ! » over a rock: a thin flash on its top edge (white core; cyan and warm
 // fringes in the full tier without reduced motion), behind the rider (z 0.8).
+/** @param {JourneyState} state */
 function closeCallRock(state) {
     const layout = actLayout(course(state), Math.floor(state.x / ACT_LENGTH));
     const rocks = layout?.rocks;
     if (!rocks) return;
+    /** @type {import('../WorldSequence.js').Obstacle | null} */
     let rock = null;
     for (let i = 0; i < rocks.length; i++) if (rocks[i].id === state.obstacleCursor) { rock = rocks[i]; break; }
     if (!rock) return;
@@ -238,6 +295,7 @@ function closeCallRock(state) {
 }
 
 // « AU RAS ! » over a chasm: the flash runs along the far lip.
+/** @param {JourneyState} state @param {number} gapId */
 function closeCallGap(state, gapId) {
     const act = Math.floor(state.x / ACT_LENGTH);
     for (let a = act; a >= Math.max(0, act - 1); a--) {
@@ -256,8 +314,11 @@ const FRINGE_COOL = Object.freeze({ r: 0.35, g: 1.5, b: 2.2 });
 const FRINGE_WARM = Object.freeze({ r: 2.2, g: 0.55, b: 0.7 });
 const FLASH_SOFT = Object.freeze({ r: 1.25, g: 1.25, b: 1.2 });
 
+/** @param {JourneyState} state @param {number} x @param {number} y @param {number} z @param {number} width */
 function edgeFlash(state, x, y, z, width) {
-    const vfx = state.vfx, pool = vfx.pool;
+    const vfx = state.vfx;
+    if (!vfx) return;
+    const pool = vfx.pool;
     const stretch = Math.max(2, width / BURST.flash.size0);
     if (vfx.tier.chromatic && !vfx.motion) {
         pool.spawn(BURST.flash, x - 0.04, y + 0.05, z - 0.01, 0, 0, 1.25, stretch, FRINGE_COOL);
@@ -269,8 +330,11 @@ function edgeFlash(state, x, y, z, width) {
 }
 
 // Wipeout / rock hit: dark chips and a dust puff at the rider (behind it).
+/** @param {JourneyState} state @param {string | null | undefined} cause @param {number} amount */
 function debrisPuff(state, cause, amount) {
-    const vfx = state.vfx, pool = vfx.pool;
+    const vfx = state.vfx;
+    if (!vfx) return;
+    const pool = vfx.pool;
     const ground = state.level ? pathHeight(state, state.x) : state.y - 0.45;
     const rocky = cause === 'rock' || cause === 'pillar';
     const chips = Math.round((rocky ? 6 : 3) * amount);
@@ -286,16 +350,20 @@ function debrisPuff(state, cause, amount) {
 }
 
 // flow:start: a warm ring bursting from the rider plus a soft glow.
+/** @param {JourneyState} state */
 function flowBurst(state) {
-    const vfx = state.vfx, pool = vfx.pool;
+    const vfx = state.vfx;
+    if (!vfx) return;
+    const pool = vfx.pool;
     pool.spawn(BURST.flowGlow, state.x, state.y, 0.45);
     pool.spawn(BURST.flowRing, state.x, state.y, 0.5, 0, 0, vfx.motion ? 0.7 : 1);
 }
 
 // Chasms on screen: sand trickling off both lips into the void.
+/** @param {JourneyState} state @param {number} dt */
 function chasmDust(state, dt) {
     const vfx = state.vfx, camera = state.camera, source = course(state);
-    if (!source || !camera || !(dt > 0)) return;
+    if (!vfx || !source || !camera || !(dt > 0)) return;
     vfx.chasmClock += dt * vfx.tier.chasmRate;
     if (vfx.chasmClock < 1) return;
     vfx.chasmClock -= Math.floor(vfx.chasmClock);
@@ -315,6 +383,7 @@ function chasmDust(state, dt) {
     }
 }
 
+/** @param {FeedbackVfx} vfx @param {JourneyState} state @param {number} warm */
 function applyTrailWarmth(vfx, state, warm) {
     if (!vfx.trailBase || !state.trailMaterial) return;
     if (Math.abs(warm - vfx.trailWarm) < 0.004 && !(warm === 0 && vfx.trailWarm !== 0)) return;
@@ -323,8 +392,10 @@ function applyTrailWarmth(vfx, state, warm) {
 }
 
 // Flow on/off easing, ribbon + aura, trail warmth.
+/** @param {JourneyState} state @param {number} dt */
 function updateFlowFx(state, dt) {
     const vfx = state.vfx, flow = state.flow;
+    if (!vfx) return;
     const on = !!flow?.enabled && !!flow.active && state.playing && !(state.wipeout > 0);
     if (on) vfx.flowLevel = flow.level || 1;
     vfx.flow += ((on ? 1 : 0) - vfx.flow) * Math.min(1, dt * (on ? 5 : 1.6));
@@ -336,20 +407,22 @@ function updateFlowFx(state, dt) {
 }
 
 // Speed streaks: one InstancedMesh (T·S·assetLocal per instance, camera-anchored).
+/** @param {JourneyState} state @param {number} timestamp */
 function updateSpeedStreaks(state, timestamp) {
-    const vfx = state.vfx, streaks = vfx.streaks;
-    if (!streaks) return;
+    const vfx = state.vfx, camera = state.camera;
+    const streaks = vfx?.streaks;
+    if (!vfx || !streaks || !camera) return;
     const flowing = vfx.flow > 0.05;
     const capacity = Math.min(VFX_CAPACITY.speedStreaks, flowing ? vfx.tier.flowStreaks : vfx.tier.speedStreaks);
     const boost = vfx.visual.streakBoost;
     const count = state.playing ? speedStreakCount(state.speed, capacity, boost, vfx.motion) : 0;
     if (count === 0) { streaks.mesh.visible = false; return; }
     const rush = Math.min(1.4, Math.max(0, (state.speed - 10) / 18) + boost);
-    const camX = state.camera.position.x, camY = state.camera.position.y;
+    const camX = camera.position.x, camY = camera.position.y;
     const m = streaks.relative, out = streaks.mesh.instanceMatrix.array;
     const sx = 0.65 + rush * 1.6, sy = 0.6;
     // CameraAgent V4 zoom (view up to ~53 u wide): the pattern spreads with 1 / zoom.
-    const spread = 1 / (state.camera.zoom || 1);
+    const spread = 1 / (camera.zoom || 1);
     for (let index = 0; index < count; index++) {
         const cycle = (timestamp * (0.0002 + rush * 0.0005) + index * 0.618) % 1;
         const px = (16 - cycle * 38) * spread, py = (-5 + (index % 5) * 2.1) * spread, pz = 3.8 - index * 0.18;
@@ -370,11 +443,13 @@ function updateSpeedStreaks(state, timestamp) {
 
 // Called only on a resolved airborne -> grounded landing, never during ground following.
 // The single ring and the rider's existing scale are reused; updateRider eases the pose back.
+/** @param {JourneyState} state @param {'clean' | 'difficult' | 'wipeout' | 'ordinary'} kind @param {number} ground */
 export function landingFeedback(state, kind, ground) {
     // A resolved landing takes visual precedence even if a pickup was collected earlier in this frame.
     if (state.pickupConfirmation) state.pickupConfirmation.visible = false;
     state.pickupTime = 0;
     const pulse = state.landingPulse;
+    if (!pulse) return;
     pulse.position.set(state.x, ground - 0.4, 0.2);
     pulse.visible = true;
     if (kind === 'clean') {
@@ -384,7 +459,7 @@ export function landingFeedback(state, kind, ground) {
         state.pulseGrowth = 2.7;
         state.pulseFade = 2.2;
         state.pulseEllipse = true;
-        state.rider.scale.set(1.46, 1.19, 1.35);
+        state.rider?.scale.set(1.46, 1.19, 1.35);
     } else if (kind === 'difficult') {
         pulse.material.color.setHex(0xc99478);
         pulse.scale.setScalar(0.34);
@@ -392,7 +467,7 @@ export function landingFeedback(state, kind, ground) {
         state.pulseGrowth = 1.1;
         state.pulseFade = 2.8;
         state.pulseEllipse = false;
-        state.rider.scale.set(1.54, 1.08, 1.35);
+        state.rider?.scale.set(1.54, 1.08, 1.35);
     } else if (kind === 'wipeout') {
         // Wider, slower, muted ring; the tumble itself lives in updateRider.
         pulse.material.color.setHex(0xa77c6c);
@@ -402,17 +477,18 @@ export function landingFeedback(state, kind, ground) {
         state.pulseFade = 1.6;
         state.pulseEllipse = true;
     } else {
-        pulse.material.color.set(state.level.accentColor);
+        if (state.level) pulse.material.color.set(state.level.accentColor);
         pulse.scale.setScalar(0.32);
         pulse.material.opacity = 0.32;
         state.pulseGrowth = 1.3;
         state.pulseFade = 2.8;
         state.pulseEllipse = false;
-        state.rider.scale.set(1.38, 1.28, 1.35);
+        state.rider?.scale.set(1.38, 1.28, 1.35);
     }
 }
 
 // Shows the pickup ring unless a landing ring is live (the landing wins).
+/** @param {JourneyState} state @param {{ x: number, y: number }} pickup */
 export function pickupFeedback(state, pickup) {
     if (!state.landingPulse?.visible && state.pickupConfirmation) {
         state.pickupConfirmation.position.set(pickup.x, pickup.y, -1.1);
@@ -429,6 +505,7 @@ export function pickupFeedback(state, pickup) {
 // hold a little longer so a pickup cannot wipe them before they are read.
 export const NOTICE_DURATION = 1800;
 
+/** @param {JourneyState} state @param {string} message @param {number} [priority] @param {boolean} [deferOnEqual] @param {number} [hold] @param {number} [duration] */
 export function announce(state, message, priority = 0, deferOnEqual = false, hold = -1, duration = NOTICE_DURATION) {
     const now = performance.now();
     if ((priority < state.noticePriority || (deferOnEqual && priority === state.noticePriority))
@@ -449,6 +526,7 @@ export function announce(state, message, priority = 0, deferOnEqual = false, hol
 // queueing behind anything (no live hold of an equal/higher notice, nothing
 // deferred). Onboarding hints wait for this instead of taking the single
 // deferred slot a milestone or a reward may need.
+/** @param {JourneyState} state @param {number} priority */
 export function noticeFree(state, priority) {
     if (state.pendingMilestone || state.pendingReward) return false;
     return !(priority <= state.noticePriority && performance.now() < state.noticeHoldUntil);
@@ -458,6 +536,7 @@ export function noticeFree(state, priority) {
 const GUST_ON = 0.55, GUST_OFF = 0.25;
 
 // true when a gust dust puff should fire this frame (pure edge logic, state.gustCue).
+/** @param {JourneyState} state */
 export function gustCueEdge(state) {
     const weather = state.weather;
     const gust = weather && weather.gust > 0 ? weather.gust : 0;
@@ -469,6 +548,7 @@ export function gustCueEdge(state) {
 }
 
 // Per rendered frame (after the camera has moved).
+/** @param {JourneyState} state @param {number} delta @param {number} timestamp */
 export function updateFeedback(state, delta, timestamp) {
     const vfx = state.vfx;
     const dt = state.paused ? 0 : delta;
@@ -479,7 +559,7 @@ export function updateFeedback(state, delta, timestamp) {
         // A restart without run:start (x jumped back): drop the old run's effects.
         if (state.x < vfx.lastX - 8) resetVfx(state);
         vfx.lastX = state.x;
-        if (gustCueEdge(state)) spawnSparks(state, 5, 2.4, 1.1, state.weather.headwind < 0 ? 1 : -1);
+        if (gustCueEdge(state)) spawnSparks(state, 5, 2.4, 1.1, state.weather && state.weather.headwind < 0 ? 1 : -1);
         // Polled edges (read after step(), whose values they need).
         const launch = state.lastLaunch;
         if (launch && launch.t !== vfx.lastLaunchT) {
@@ -520,6 +600,7 @@ const MEMORY_SLOTS = 6;
 const MEMORY_POP = 0.45;
 const MEMORY_VIEW = 90;   // u around the rider where relics are drawn
 
+/** @param {JourneyState} state @returns {MemoryRelicPool} */
 function createMemoryRelics(state) {
     const profile = [[0.02, 0.44], [0.07, 0.42], [0.1, 0.36], [0.12, 0.24], [0.15, 0.12], [0.22, 0.03], [0.25, 0],
         [0.21, 0.01], [0.13, 0.1], [0.1, 0.22], [0.06, 0.34], [0.02, 0.37]].map(([x, y]) => new THREE.Vector2(x, y - 0.2));
@@ -534,7 +615,7 @@ function createMemoryRelics(state) {
         mesh.visible = false;
         if (THREE.DynamicDrawUsage !== undefined) mesh.instanceMatrix.setUsage?.(THREE.DynamicDrawUsage);
         mesh.instanceMatrix.array.fill(0);
-        state.scene.add(mesh);
+        state.scene?.add(mesh);
     }
     state.memoryRelics = {
         bells, halos, story: null, first: -1,
@@ -544,6 +625,7 @@ function createMemoryRelics(state) {
     return state.memoryRelics;
 }
 
+/** @param {MemoryRelicPool} pool @param {number} slot @param {number} x @param {number} y @param {number} z @param {number} scale @param {number} sway @param {number} spin */
 function writeRelic(pool, slot, x, y, z, scale, sway, spin) {
     const dummy = pool.dummy;
     dummy.position.set(x, y, z);
@@ -558,6 +640,7 @@ function writeRelic(pool, slot, x, y, z, scale, sway, spin) {
     pool.halos.setMatrixAt(slot, dummy.matrix);
 }
 
+/** @param {MemoryRelicPool} pool @param {number} slot */
 function hideRelic(pool, slot) {
     const offset = slot * 16;
     const bells = pool.bells.instanceMatrix.array, halos = pool.halos.instanceMatrix.array;
@@ -565,10 +648,13 @@ function hideRelic(pool, slot) {
     halos[offset] = halos[offset + 5] = halos[offset + 10] = 0;
 }
 
+/** @param {JourneyState} state @param {number} delta @param {number} timestamp */
 function updateMemoryRelics(state, delta, timestamp) {
     if (!state.scene || !state.storyFound) return;
     const pool = state.memoryRelics ?? createMemoryRelics(state);
-    const chapters = state.story.chapters;
+    const story = state.story;
+    if (!story) return;
+    const chapters = story.chapters;
     const first = state.storyChapter ?? 0;
     // A new story or chapter window: slots are re-bound, nothing pops.
     if (pool.story !== state.story || pool.first !== first) {

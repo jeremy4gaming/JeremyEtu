@@ -10,6 +10,27 @@
 // For t < .93 (the first 3255 u of every run) every factor is bit-identical
 // to the historical curve.
 
+/** @typedef {{ t: number, cycle: number, sunset: number, night: number, dawn: number }} DayClock */
+/** @typedef {{ r: number, g: number, b: number }} RgbLike */
+/** @typedef {{ sunset: number, night: number, dawn: number }} TimePreset */
+/**
+ * @typedef {object} TimeOverride
+ * @property {TimePreset | null} target
+ * @property {number} progress
+ * @property {number} mix
+ * @property {number} sunset
+ * @property {number} night
+ * @property {number} dawn
+ * @property {number} fromMix
+ * @property {number} fromSunset
+ * @property {number} fromNight
+ * @property {number} fromDawn
+ * @property {number} toMix
+ * @property {number} toSunset
+ * @property {number} toNight
+ * @property {number} toDawn
+ */
+
 export const DAY_LENGTH = 3500;
 
 // Linear working-space colours shared by the sky shader and the CPU fog copy.
@@ -23,6 +44,11 @@ export const NIGHT_TINT = 0.84;
 
 // Same formula as THREE.MathUtils.smoothstep(x, min, max), so the historical
 // values stay bit-identical.
+/**
+ * @param {number} x
+ * @param {number} min
+ * @param {number} max
+ */
 export function smoothstep(x, min, max) {
     if (x <= min) return 0;
     if (x >= max) return 1;
@@ -31,6 +57,7 @@ export function smoothstep(x, min, max) {
 }
 
 // Cyclic clock t in [0, 1). Identical to the historical `(x / 3500) % 1` for x >= 0.
+/** @param {number} distance */
 export function timeOfDay(distance) {
     const t = (distance / DAY_LENGTH) % 1;
     return t < 0 ? t + 1 : t;
@@ -39,7 +66,14 @@ export function timeOfDay(distance) {
 // Writes { t, cycle, sunset, night, dawn } into `out` (no allocation when an
 // object is passed). Caps are per biome (1 = historical; ruins: night .35,
 // sunset .15, and dawn shares the sunset cap).
-export function dayCycle(distance, sunsetCap = 1, nightCap = 1, out = {}) {
+/**
+ * @param {number} distance
+ * @param {number} [sunsetCap]
+ * @param {number} [nightCap]
+ * @param {DayClock} [out]
+ * @returns {DayClock}
+ */
+export function dayCycle(distance, sunsetCap = 1, nightCap = 1, out = /** @type {DayClock} */ ({})) {
     const t = timeOfDay(distance);
     const cycle = Math.floor(distance / DAY_LENGTH);
     const sunset = smoothstep(t, 0.32, 0.56) * (1 - smoothstep(t, 0.67, 0.82));
@@ -62,6 +96,15 @@ export function dayCycle(distance, sunsetCap = 1, nightCap = 1, out = {}) {
 // CPU copy of the sky shader at the horizon (uv.y < .1, where clouds, stars
 // and the sun disc are zero): bottom -> sunset glow -> dawn glow -> night.
 // `out` and `bottom` are { r, g, b } (THREE.Color works); `out` may be `bottom`.
+/**
+ * @template {RgbLike} T
+ * @param {T} out
+ * @param {RgbLike} bottom
+ * @param {number} sunset
+ * @param {number} dawn
+ * @param {number} night
+ * @returns {T}
+ */
 export function horizonColor(out, bottom, sunset, dawn, night) {
     let r = bottom.r, g = bottom.g, b = bottom.b;
     const glow = sunset * HORIZON_TINT;
@@ -81,10 +124,18 @@ export function horizonColor(out, bottom, sunset, dawn, night) {
 export const PATTERN_WRAP = 2048;
 const TAU = Math.PI * 2;
 
+/**
+ * @param {number} x
+ * @param {number} [wrap]
+ */
 export function patternOrigin(x, wrap = PATTERN_WRAP) {
     return Math.floor(x / wrap) * wrap;
 }
 
+/**
+ * @param {number} frequency
+ * @param {number} origin
+ */
 export function patternPhase(frequency, origin) {
     const phase = (frequency * origin) % TAU;
     return phase < 0 ? phase + TAU : phase;
@@ -101,6 +152,10 @@ export const LAYER_LEADS = Object.freeze({
     sky: 1.4, ridgeFar: 1, ridgeMid: 0.65, light: 0.5, ridgeNear: 0.3, ground: 0
 });
 
+/**
+ * @param {number} blend
+ * @param {number} [lead]
+ */
 export function layerBlend(blend, lead = 0) {
     const b = blend > 0 ? (blend < 1 ? blend : 1) : 0;
     if (b === 0 || b === 1 || lead === 0) return b;
@@ -114,6 +169,7 @@ export function layerBlend(blend, lead = 0) {
 // value currently shown (C1-continuous, also when retargeted mid-way); `null`
 // fades back to the distance clock.
 export const TIME_EASE_SECONDS = 3.5;
+/** @type {Readonly<Record<string, Readonly<TimePreset>>>} */
 export const TIME_PRESETS = Object.freeze({
     'aube': Object.freeze({ sunset: 0, night: 0.12, dawn: 0.9 }),
     'jour': Object.freeze({ sunset: 0, night: 0, dawn: 0 }),
@@ -123,12 +179,17 @@ export const TIME_PRESETS = Object.freeze({
     'aube retrouvée': Object.freeze({ sunset: 0.3, night: 0, dawn: 1 })
 });
 
+/**
+ * @param {unknown} name
+ * @returns {Readonly<TimePreset> | null}
+ */
 export function timePreset(name) {
     if (typeof name !== 'string') return null;
     const key = name.normalize('NFC').trim().toLowerCase();
     return Object.hasOwn(TIME_PRESETS, key) ? TIME_PRESETS[key] : null;
 }
 
+/** @returns {TimeOverride} */
 export function createTimeOverride() {
     return { target: null, progress: 1, mix: 0, sunset: 0, night: 0, dawn: 0,
         fromMix: 0, fromSunset: 0, fromNight: 0, fromDawn: 0,
@@ -136,6 +197,11 @@ export function createTimeOverride() {
 }
 
 // Returns true when the target changed. `immediate` snaps (run start).
+/**
+ * @param {TimeOverride} state
+ * @param {unknown} name
+ * @param {boolean} [immediate]
+ */
 export function setTimeTarget(state, name, immediate = false) {
     const preset = timePreset(name);
     if (preset === state.target && !immediate) return false;
@@ -155,6 +221,11 @@ export function setTimeTarget(state, name, immediate = false) {
     return true;
 }
 
+/**
+ * @param {TimeOverride} state
+ * @param {number} deltaTime
+ * @param {number} [seconds]
+ */
 export function advanceTimeOverride(state, deltaTime, seconds = TIME_EASE_SECONDS) {
     if (state.progress >= 1) return state;
     state.progress = deltaTime > 0 ? Math.min(1, state.progress + deltaTime / seconds) : state.progress;
@@ -167,6 +238,14 @@ export function advanceTimeOverride(state, deltaTime, seconds = TIME_EASE_SECOND
 }
 
 // Mixes the override into the clock factors written by dayCycle (in place).
+/**
+ * @template {{ sunset: number, night: number, dawn: number }} T
+ * @param {TimeOverride} state
+ * @param {T} clock
+ * @param {number} [sunsetCap]
+ * @param {number} [nightCap]
+ * @returns {T}
+ */
 export function applyTimeOverride(state, clock, sunsetCap = 1, nightCap = 1) {
     const w = state.mix;
     if (w === 0) return clock;
@@ -186,6 +265,13 @@ export const PARALLAX_TILE = 48;
 export const PARALLAX_TILES = 6;
 
 // Visible tile range of a layer: { offset (mesh x), count } written into `out`.
+/**
+ * @param {number} cameraX
+ * @param {number} left
+ * @param {number} right
+ * @param {number} factor
+ * @param {{ offset: number, count: number }} [out]
+ */
 export function parallaxLayout(cameraX, left, right, factor, out = { offset: 0, count: 0 }) {
     const first = Math.floor((cameraX * factor + left) / PARALLAX_TILE);
     const last = Math.floor((cameraX * factor + right) / PARALLAX_TILE);
@@ -204,6 +290,14 @@ export function parallaxLayout(cameraX, left, right, factor, out = { offset: 0, 
 // Environment.resize size. The parallax strips already follow the zoomed range
 // (parallaxLayout gets camera.left / zoom): PARALLAX_TILES × PARALLAX_TILE =
 // 288 u covers any view up to 240 u wide (a 32:9 screen at 26 u is 92 u).
+/**
+ * @param {number} left
+ * @param {number} right
+ * @param {number} top
+ * @param {number} bottom
+ * @param {number} zoom
+ * @param {{ x: number, y: number }} [out]
+ */
 export function skyPlaneScale(left, right, top, bottom, zoom, out = { x: 1, y: 1 }) {
     const z = zoom > 0 ? zoom : 1;
     out.x = (right - left) / (2 * z);
@@ -214,6 +308,7 @@ export function skyPlaneScale(left, right, top, bottom, zoom, out = { x: 1, y: 1
 // Sun shadow frustum half-width (u) for a visible width: the historical ±18
 // at rest, widened with the zoom (bounded: shadow-map texel density).
 export const SHADOW_HALF_WIDTH = Object.freeze([18, 26]);
+/** @param {number} viewWidth */
 export function shadowHalfWidth(viewWidth) {
     const half = viewWidth / 2 + 1;
     return half < SHADOW_HALF_WIDTH[0] ? SHADOW_HALF_WIDTH[0] : half > SHADOW_HALF_WIDTH[1] ? SHADOW_HALF_WIDTH[1] : half;

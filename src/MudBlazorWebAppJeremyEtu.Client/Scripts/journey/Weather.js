@@ -24,10 +24,26 @@
 import { ACT_LENGTH, biomeKind } from './WorldSequence.js';
 import { dayCycle, timePreset } from './TimeOfDay.js';
 
+/**
+ * @typedef {import('./WorldSequence.js').BiomeKind} BiomeKind
+ * @typedef {import('./TimeOfDay.js').DayClock} DayClock
+ * @typedef {'clear' | 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat'} WeatherKind
+ * @typedef {{ kind: WeatherKind, next: WeatherKind, blend: number, intensity: number, headwind: number,
+ *   visibility: number, gust: number, front: number }} WeatherState
+ * @typedef {{ clear: number, breeze: number, mist: number, drizzle: number, sandstorm: number, heat: number,
+ *   dusty: number, thin: number, rawVisibility: number, frontKind: WeatherKind }} WeatherFx
+ * @typedef {{ id?: string | null }} WeatherLevel
+ * @typedef {{ id?: string | null, levelOfAct?: (act: number) => WeatherLevel | null | undefined,
+ *   timeAt?: (x: number) => unknown }} WeatherSource A level ({ id }) or a Sequence (levelOfAct, timeAt).
+ * @typedef {{ act: number, state: number, intensity: number, biome: BiomeKind }} WeatherCell
+ */
+
+/** @type {readonly WeatherKind[]} */
 export const WEATHER_KINDS = Object.freeze(['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat']);
 const CLEAR = 0, BREEZE = 1, MIST = 2, DRIZZLE = 3, SANDSTORM = 4, HEAT = 5;
 
 // Base weights per cell, in WEATHER_KINDS order (living-world §2.3).
+/** @type {Readonly<Record<BiomeKind, readonly number[]>>} */
 export const WEATHER_TABLES = Object.freeze({
     desert: Object.freeze([0.40, 0.28, 0.04, 0, 0.14, 0.14]),
     canyon: Object.freeze([0.42, 0.30, 0.14, 0.04, 0.10, 0]),
@@ -35,6 +51,7 @@ export const WEATHER_TABLES = Object.freeze({
     ruins: Object.freeze([0.50, 0.22, 0.28, 0, 0, 0])
 });
 // Canyon sandstorm is a "dust veil".
+/** @type {Readonly<Partial<Record<BiomeKind, number>>>} */
 const SANDSTORM_CAP = Object.freeze({ canyon: 0.6 });
 
 export const WEATHER_BLEND_HALF = 48;
@@ -60,6 +77,12 @@ const FRONT_WEIGHT = Object.freeze([0, 0, 0, 0.6, 1, 0]);
 const SALT_PICK = 0x57, SALT_INTENSITY = 0x58, SALT_GUST = 0x59, SALT_GUST_SIDE = 0x5a;
 
 // uint32 avalanche hash -> [0, 1).
+/**
+ * @param {number} seed
+ * @param {number} index
+ * @param {number} salt
+ * @returns {number}
+ */
 export function weatherHash(seed, index, salt) {
     let h = Math.imul(((seed >>> 0) ^ Math.imul(salt, 0x27d4eb2d)) >>> 0, 0x9e3779b1) ^ Math.imul(index | 0, 0x85ebca6b);
     h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
@@ -67,8 +90,10 @@ export function weatherHash(seed, index, salt) {
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** @type {(biome: BiomeKind) => number} */
 const dusty = biome => biome === 'desert' || biome === 'canyon' ? 1 : 0;
 
+/** @param {number} t */
 function smooth(t) {
     if (t <= 0) return 0;
     if (t >= 1) return 1;
@@ -76,6 +101,11 @@ function smooth(t) {
 }
 
 // Biome kind of an act for a level or a Sequence (Voyage).
+/**
+ * @param {WeatherSource | null | undefined} source
+ * @param {number} act
+ * @returns {BiomeKind}
+ */
 export function biomeOfAct(source, act) {
     const level = typeof source?.levelOfAct === 'function' ? source.levelOfAct(act) : source;
     const kind = biomeKind(level?.id);
@@ -83,6 +113,12 @@ export function biomeOfAct(source, act) {
 }
 
 // Clock factors at the act centre: a Voyage chapter's time preset, else the distance clock.
+/**
+ * @param {WeatherSource | null | undefined} source
+ * @param {number} act
+ * @param {DayClock} out
+ * @returns {DayClock}
+ */
 function lightOfAct(source, act, out) {
     const center = act * ACT_LENGTH + ACT_LENGTH / 2;
     const time = typeof source?.timeAt === 'function' ? source.timeAt(center) : null;
@@ -96,6 +132,11 @@ function lightOfAct(source, act, out) {
 
 // Weights (in place) after the time-of-day modifiers: mist likes dawn, drizzle
 // dusk, heat full day only, no sandstorm at night (legibility), half at dusk.
+/**
+ * @param {readonly number[]} table
+ * @param {{ night: number, sunset: number, dawn: number }} light
+ * @param {Float64Array} out
+ */
 function modifiedWeights(table, light, out) {
     const { night, sunset, dawn } = light;
     out[CLEAR] = table[CLEAR];
@@ -108,6 +149,12 @@ function modifiedWeights(table, light, out) {
 }
 
 // Weighted pick with `h` in [0, 1); `mask` bit k excludes state k.
+/**
+ * @param {Float64Array} weights
+ * @param {number} h
+ * @param {number} mask
+ * @returns {number}
+ */
 function pick(weights, h, mask) {
     let total = 0;
     for (let k = 0; k < 6; k++) if (!(mask & (1 << k))) total += weights[k];
@@ -122,47 +169,68 @@ function pick(weights, h, mask) {
     return CLEAR;
 }
 
+/** @returns {WeatherState} */
 export function createWeatherState() {
     return { kind: 'clear', next: 'clear', blend: 0, intensity: 0, headwind: 0, visibility: 1, gust: 0, front: 0 };
 }
 
 // Renderer-side strengths (0..1, already weighted by the blend), never read by gameplay.
 // `thin` (0..1) scales dense visuals where the fork floor lifts the visibility.
+/** @returns {WeatherFx} */
 export function createWeatherFx() {
     return { clear: 0, breeze: 0, mist: 0, drizzle: 0, sandstorm: 0, heat: 0, dusty: 0, thin: 1,
         rawVisibility: 1, frontKind: 'clear' };
 }
 
 // Floor of the visibility at an act-local x.
+/**
+ * @param {number} local
+ * @returns {number}
+ */
 export function visibilityFloor(local) {
     const [a, b, c, d] = FORK_WINDOW;
     const fork = smooth((local - a) / (b - a)) * (1 - smooth((local - c) / (d - c)));
     return VISIBILITY_MIN + (FORK_VISIBILITY - VISIBILITY_MIN) * fork;
 }
 
+/** @param {number} local */
 function forkAmount(local) {
     const [a, b, c, d] = FORK_WINDOW;
     return smooth((local - a) / (b - a)) * (1 - smooth((local - c) / (d - c)));
 }
 
 // Envelope 0..1 of a gust slot at slot-local s.
+/** @param {number} s */
 function gustEnvelope(s) {
     return smooth((s - 2) / 4) * (1 - smooth((s - 10) / 4));
 }
 
 // seed: uint32 run seed; source: a level ({ id }) or a Sequence (levelOfAct, timeAt).
+/**
+ * @param {number} [seed]
+ * @param {WeatherSource | null} [source]
+ */
 export function createWeatherSchedule(seed = 0, source = null) {
     const runSeed = seed >>> 0;
     const scratchWeights = new Float64Array(6);
     const scratchLight = { t: 0, cycle: 0, sunset: 0, night: 0, dawn: 0 };
     // Direct-mapped cell cache: an entry is rebuilt from (seed, act) only, never from history.
+    /** @type {WeatherCell[]} */
     const cache = Array.from({ length: 8 }, () => ({ act: -1, state: CLEAR, intensity: 0, biome: 'desert' }));
 
+    /**
+     * @param {number} act
+     * @param {BiomeKind} biome
+     */
     function rawPick(act, biome) {
         modifiedWeights(WEATHER_TABLES[biome], lightOfAct(source, act, scratchLight), scratchWeights);
         return pick(scratchWeights, weatherHash(runSeed, act, SALT_PICK), 0);
     }
 
+    /**
+     * @param {number} act
+     * @returns {WeatherCell}
+     */
     function cell(act) {
         const index = Math.max(0, Math.floor(act));
         const entry = cache[index & 7];
@@ -179,7 +247,8 @@ export function createWeatherSchedule(seed = 0, source = null) {
             state = pick(scratchWeights, h, 1 << SANDSTORM);
         }
         let intensity = state === CLEAR ? 0 : 0.45 + 0.55 * weatherHash(runSeed, index, SALT_INTENSITY);
-        if (state === SANDSTORM && Object.hasOwn(SANDSTORM_CAP, biome)) intensity = Math.min(intensity, SANDSTORM_CAP[biome]);
+        const cap = SANDSTORM_CAP[biome];
+        if (state === SANDSTORM && cap !== undefined) intensity = Math.min(intensity, cap);
         entry.act = index;
         entry.state = state;
         entry.intensity = intensity;
@@ -188,6 +257,11 @@ export function createWeatherSchedule(seed = 0, source = null) {
     }
 
     // Gust envelope (visual lead, or the push when `lead` = GUST_LEAD) of a cell at x.
+    /**
+     * @param {WeatherCell} entry
+     * @param {number} x
+     * @param {number} lead
+     */
     function gustOf(entry, x, lead) {
         const chance = GUST_CHANCE[entry.state] + GUST_CHANCE_I[entry.state] * entry.intensity;
         if (chance <= 0) return 0;
@@ -198,6 +272,11 @@ export function createWeatherSchedule(seed = 0, source = null) {
     }
 
     // Push of one cell (+ head, - tail) at x, gusts eased out around the fork.
+    /**
+     * @param {WeatherCell} entry
+     * @param {number} x
+     * @param {number} fork
+     */
     function pushOf(entry, x, fork) {
         const state = entry.state, i = entry.intensity;
         let push = STEADY_HEAD[state] * i;
@@ -211,14 +290,26 @@ export function createWeatherSchedule(seed = 0, source = null) {
         return push;
     }
 
+    /** @type {(entry: WeatherCell) => number} */
     const visibilityOf = entry => 1 - VISIBILITY_LOSS[entry.state] * entry.intensity;
+    /** @type {(entry: WeatherCell) => number} */
     const frontOf = entry => FRONT_WEIGHT[entry.state] * entry.intensity;
 
+    /**
+     * @param {number} x
+     * @param {WeatherState} [out]
+     * @param {WeatherFx | null} [fx]
+     * @returns {WeatherState}
+     */
     function sample(x, out = createWeatherState(), fx = null) {
         const position = x > 0 ? x : 0;
         const act = Math.floor(position / ACT_LENGTH);
         const local = position - act * ACT_LENGTH;
-        let from, to, w = 0, front = 0;
+        /** @type {WeatherCell} */
+        let from;
+        /** @type {WeatherCell} */
+        let to;
+        let w = 0, front = 0;
         if (local >= ACT_LENGTH - WEATHER_BLEND_HALF) {
             from = cell(act);
             to = cell(act + 1);
@@ -268,6 +359,14 @@ export function createWeatherSchedule(seed = 0, source = null) {
 }
 
 // One-shot convenience (allocates a schedule; use createWeatherSchedule per run).
+/**
+ * @param {number} seed
+ * @param {WeatherSource | null} source
+ * @param {number} x
+ * @param {WeatherState} [out]
+ * @param {WeatherFx | null} [fx]
+ * @returns {WeatherState}
+ */
 export function weatherAt(seed, source, x, out = createWeatherState(), fx = null) {
     return createWeatherSchedule(seed, source).sample(x, out, fx);
 }

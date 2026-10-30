@@ -5,19 +5,37 @@
 import * as THREE from 'three';
 import { disposeMesh } from './meshes.js';
 
+/**
+ * @typedef {{ mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, life: number, maxLife: number, velocity?: THREE.Vector3 }} Particle
+ */
+
+/** @param {string} quality */
 function particleLimit(quality) {
     return quality === 'high' ? 180 : quality === 'performance' ? 45 : 100;
 }
 
+/**
+ * @param {THREE.Scene} scene
+ * @param {{ reducedEffects?: boolean, quality: string }} settings
+ */
 export function createParticles(scene, settings) {
+    /** @type {Particle[]} */
     const particles = [];
 
+    /**
+     * @param {Particle['mesh']} mesh
+     * @param {Omit<Particle, 'mesh'>} particle
+     */
     function add(mesh, particle) {
         scene.add(mesh);
         particles.push({ mesh, ...particle });
     }
 
     return {
+        /**
+         * @param {THREE.Vector3} position
+         * @param {THREE.ColorRepresentation} color
+         */
         pulse(position, color) {
             if (settings.reducedEffects || particles.length >= particleLimit(settings.quality)) {
                 return;
@@ -28,6 +46,10 @@ export function createParticles(scene, settings) {
             mesh.position.copy(position);
             add(mesh, { life: 0.45, maxLife: 0.45 });
         },
+        /**
+         * @param {THREE.Vector3} position
+         * @param {THREE.ColorRepresentation} color
+         */
         burst(position, color) {
             if (settings.reducedEffects) {
                 return;
@@ -42,6 +64,7 @@ export function createParticles(scene, settings) {
                 add(mesh, { life: 0.8, maxLife: 0.8, velocity: direction });
             }
         },
+        /** @param {number} levelLength */
         celebration(levelLength) {
             const basePosition = new THREE.Vector3(levelLength + 1.1, 2.7, 0);
             const colors = ['#22d3ee', '#facc15', '#fb7185', '#a3e635', '#c084fc', '#ffffff'];
@@ -57,6 +80,7 @@ export function createParticles(scene, settings) {
                 add(mesh, { life: 1.3, maxLife: 1.3, velocity: direction });
             }
         },
+        /** @param {number} delta */
         update(delta) {
             for (let index = particles.length - 1; index >= 0; index -= 1) {
                 const particle = particles[index];

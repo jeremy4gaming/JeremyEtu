@@ -180,6 +180,7 @@ function forEachPier(source, start, end, sequence, visit) {
     }
 }
 
+/** @param {import('./runtime/State.js').JourneySequence | null} [sequence] */
 export function pierMatrices(level, start, end, heightAt, sequence = null) {
     const source = sequence ?? level;
     let count = 0;
@@ -304,6 +305,7 @@ const PROP_LEAD = 12;
 // `sequence` (optional, Voyage): acts follow their own segment's level, props
 // mix across a transition by a deterministic dither, the act hero after a
 // boundary is the new biome's gate. Without it the historical path is unchanged.
+/** @param {import('./runtime/State.js').JourneySequence | null} [sequence] */
 export function createSceneryChunk(level, start, end, heightAt, assets, environment, sequence = null) {
     const group = new THREE.Group();
     const animated = [];
@@ -423,6 +425,7 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
 // `camera` (optional, V6): the play / menu camera after it moved this frame; the
 // floating balloon stays in its sky band (skyBandLift). null (photo mode) keeps
 // the last lift, so a photo pan or zoom never drags the balloon along.
+/** @param {import('three/webgpu').OrthographicCamera | null} [camera] */
 export function animateScenery(chunks, elapsed, camera = null) {
     for (const chunk of chunks) {
         const animated = chunk.userData.scenery?.userData.animated;

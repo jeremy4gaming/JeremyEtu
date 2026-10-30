@@ -45,10 +45,30 @@ const OUTFIT_MATERIAL = 'woven coat'; // coat + hood, sleeves, trousers (not the
 const SCARF_GLOW = 0.16;
 const cosmeticScratch = new THREE.Color();
 
+/**
+ * @typedef {{ r: number, g: number, b: number }} Rgb
+ * @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} OwnedMesh
+ * @typedef {{ scarf?: unknown, board?: unknown, outfit?: unknown }} CosmeticsInput
+ */
+
+/**
+ * @param {THREE.Object3D} object
+ * @returns {object is OwnedMesh}
+ */
+function isMesh(object) {
+    return /** @type {{ isMesh?: boolean }} */ (object).isMesh === true;
+}
+
 // GLTFLoader sanitises node names (spaces -> '_', duplicates get '_1', …) and keeps
 // the authored name in userData.name; accept either form.
+/**
+ * @param {THREE.Object3D} root
+ * @param {string} name
+ * @returns {THREE.Object3D | null}
+ */
 function findNamed(root, name) {
     const sanitized = name.replace(/\s/g, '_');
+    /** @type {THREE.Object3D | null} */
     let found = null;
     root.traverse(object => {
         if (!found && (object.userData.name === name || object.name === name || object.name === sanitized)) found = object;
@@ -59,26 +79,46 @@ function findNamed(root, name) {
 // setCosmetics input -> linear colour in `out` (clamped to the slot band), or null
 // for the default look. Accepts {r,g,b} (linear, e.g. from Cosmetics.js), a
 // THREE.Color, a CSS/hex string or a hex number.
+/**
+ * @param {unknown} value
+ * @param {string} slot
+ * @param {Rgb} out
+ * @returns {Rgb | null}
+ */
 function cosmeticInput(value, slot, out) {
     if (value === null || value === undefined || value === false) return null;
     if (typeof value === 'string' || typeof value === 'number') {
         cosmeticScratch.set(value);
         out.r = cosmeticScratch.r; out.g = cosmeticScratch.g; out.b = cosmeticScratch.b;
-    } else if (Number.isFinite(value.r) && Number.isFinite(value.g) && Number.isFinite(value.b)) {
-        out.r = value.r; out.g = value.g; out.b = value.b;
+    } else if (Number.isFinite(/** @type {Rgb} */ (value).r) && Number.isFinite(/** @type {Rgb} */ (value).g) && Number.isFinite(/** @type {Rgb} */ (value).b)) {
+        const rgb = /** @type {Rgb} */ (value);
+        out.r = rgb.r; out.g = rgb.g; out.b = rgb.b;
     } else {
         return null;
     }
     return clampLuminance(out, slot);
 }
 
+/** @param {number} value */
 const clamp01 = value => (value > 0 ? (value < 1 ? value : 1) : 0);
+/** @param {number} value */
 const smooth = value => value * value * (3 - 2 * value);
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} t
+ */
 const mix = (a, b, t) => a + (b - a) * t;
+/** @param {number} angle */
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 // Clone the authored GLB hierarchy so each traveler keeps independent animation
 // pivots; GPU buffers and PBR textures remain shared across all instances.
+/**
+ * @param {THREE.ColorRepresentation} accentColor
+ * @param {THREE.Object3D} template
+ * @returns {THREE.Object3D}
+ */
 export function createRider(accentColor, template) {
     const group = template.clone(true);
     const torso = group.getObjectByName('Torso');
@@ -94,15 +134,23 @@ export function createRider(accentColor, template) {
     // Clone only the surfaces whose colors change: the coat reads against pale
     // terrain, while the darker deck separates the rider from the sand below.
     // Other authored meshes (including the board's brass inlays) stay shared.
+    /**
+     * @param {OwnedMesh} mesh
+     * @param {THREE.Color} color
+     */
     const tintSurface = (mesh, color) => {
         mesh.material = mesh.material.clone();
         mesh.material.userData.sharedJourneyAsset = false;
         mesh.material.color.multiply(color);
         mesh.userData.ownedMaterial = true;
     };
+    /**
+     * @param {string} name
+     * @param {number} shade
+     */
     const shadeSurface = (name, shade) => {
         const mesh = findNamed(group, name);
-        if (!mesh?.isMesh) return null;
+        if (!mesh || !isMesh(mesh)) return null;
         mesh.material = mesh.material.clone();
         mesh.material.userData.sharedJourneyAsset = false;
         mesh.material.color.multiplyScalar(shade);
@@ -115,9 +163,10 @@ export function createRider(accentColor, template) {
     // 'Fitted_travel_coat'); it stays at 1.0 so the default look does not change.
     const deck = shadeSurface('Sandboard', BOARD_SHADE);
     // Preserve the authored scarf atlas and accent, independently per player.
+    /** @type {OwnedMesh[]} */
     const scarfMeshes = [];
     scarf?.traverse(mesh => {
-        if (!mesh.isMesh) return;
+        if (!isMesh(mesh)) return;
         tintSurface(mesh, tint);
         mesh.material.emissive?.copy(mesh.material.color).multiplyScalar(SCARF_GLOW);
         scarfMeshes.push(mesh);
@@ -131,7 +180,7 @@ export function createRider(accentColor, template) {
     if (wing) {
         wing.visible = false;
         const canopy = wing.getObjectByName('HandWingCanopy');
-        if (canopy?.isMesh) {
+        if (canopy && isMesh(canopy)) {
             canopy.material = canopy.material.clone();
             canopy.material.userData.sharedJourneyAsset = false;
             canopy.material.color.setRGB(0.97, 0.92, 0.82);
@@ -235,6 +284,14 @@ export function createRider(accentColor, template) {
         wing.scale.set(mix(foldX, span, u), mix(foldY, 1, u), mix(foldZ, 1, u));
     };
 
+    /**
+     * @param {number} elapsed
+     * @param {number} speed
+     * @param {boolean} grounded
+     * @param {number} charge
+     * @param {number} verticalVelocity
+     * @param {number} delta
+     */
     group.userData.animate = (elapsed, speed, grounded, charge, verticalVelocity, delta) => {
         const response = Math.min(1, delta * 10);
         const bounce = grounded ? Math.sin(elapsed * (5 + speed * 0.3)) * 0.022 : 0;
@@ -254,12 +311,17 @@ export function createRider(accentColor, template) {
 
     // R2 contract hooks. Allocation-free; safe on rigs without HandWing/pivots.
     // setWing(open, amount): amount 0 = folded/hidden .. 1 = fully open (caller eases it).
+    /**
+     * @param {unknown} open
+     * @param {number} [amount]
+     */
     group.userData.setWing = (open, amount = open ? 1 : 0) => {
         pose.wingOpen = !!open;
         pose.wing = clamp01(Number(amount) || 0);
         if (rig) applyPose();
     };
     // setGrab(amount): 0 .. 1 pose weight; each new grab (rising from 0) switches hand.
+    /** @param {number} amount */
     group.userData.setGrab = amount => {
         const next = clamp01(Number(amount) || 0);
         if (pose.grab <= 0 && next > 0) pose.grabSide = -pose.grabSide;
@@ -269,6 +331,11 @@ export function createRider(accentColor, template) {
 
     // V4 setTrick(tuck, layout, stretch): 0 .. 1 overlay weights (the caller eases
     // them, runtime/RiderPose.js). Allocation-free; a no-op on legacy rigs.
+    /**
+     * @param {number} tuck
+     * @param {number} layout
+     * @param {number} stretch
+     */
     group.userData.setTrick = (tuck, layout, stretch) => {
         pose.tuck = clamp01(Number(tuck) || 0);
         pose.layout = clamp01(Number(layout) || 0);
@@ -283,18 +350,22 @@ export function createRider(accentColor, template) {
     // for the outfit clone. Scarf and deck reuse the clones made above; the outfit
     // gets one owned material on the first non-default outfit, shared by
     // coat + hood, sleeves and trousers, then reused. Colour writes only.
+    /** @type {OwnedMesh[]} */
     const outfitMeshes = [];
+    /** @param {THREE.Object3D} object */
     const collectOutfit = object => {
         if (object === wing) return;                     // the canopy keeps its cream clone
-        if (object.isMesh && object.material?.name === OUTFIT_MATERIAL) outfitMeshes.push(object);
+        if (isMesh(object) && object.material?.name === OUTFIT_MATERIAL) outfitMeshes.push(object);
         for (const child of object.children) collectOutfit(child);
     };
     collectOutfit(group);
     const scarfDefaults = scarfMeshes.map(mesh => mesh.material.color.clone());
     const deckDefault = deck ? deck.material.color.clone() : null;
     const outfitDefault = outfitMeshes.length ? outfitMeshes[0].material.color.clone() : null;
+    /** @type {THREE.MeshStandardMaterial | null} */
     let outfitMaterial = null;
     const picked = { r: 0, g: 0, b: 0 };
+    /** @param {CosmeticsInput | null | undefined} cosmetics */
     group.userData.setCosmetics = cosmetics => {
         const scarfColor = cosmeticInput(cosmetics?.scarf, 'scarf', picked);
         for (let i = 0; i < scarfMeshes.length; i++) {
@@ -306,7 +377,7 @@ export function createRider(accentColor, template) {
         const boardColor = cosmeticInput(cosmetics?.board, 'board', picked);
         if (deck) {
             if (boardColor) deck.material.color.setRGB(boardColor.r, boardColor.g, boardColor.b);
-            else deck.material.color.copy(deckDefault);
+            else if (deckDefault) deck.material.color.copy(deckDefault);
         }
         const outfitColor = cosmeticInput(cosmetics?.outfit, 'outfit', picked);
         if (outfitColor && !outfitMaterial && outfitMeshes.length) {
@@ -319,7 +390,7 @@ export function createRider(accentColor, template) {
         }
         if (outfitMaterial) {
             if (outfitColor) outfitMaterial.color.setRGB(outfitColor.r, outfitColor.g, outfitColor.b);
-            else outfitMaterial.color.copy(outfitDefault);
+            else if (outfitDefault) outfitMaterial.color.copy(outfitDefault);
         }
     };
     applyPose();

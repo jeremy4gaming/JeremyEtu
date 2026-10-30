@@ -20,10 +20,35 @@ import { ACT_LENGTH, SKYWAY_END, launchVelocity, launchSpeed, JUMP_LOOKAHEAD } f
 import { GRAVITY, RIDER_FOOT, railY, railHopVelocity, railExitVelocity, cadenceWindow, thermalAt, thermalLift,
     wingVertical, wingSpeed } from './Features.js';
 
+/**
+ * @typedef {(x: number) => number} GroundFn
+ * @typedef {'skyway' | 'cadence' | 'thermal' | 'crest'} MemoryKind
+ * @typedef {import('./Features.js').Rail} StoryRail
+ * @typedef {import('./Features.js').Thermal} StoryThermal
+ * @typedef {{ end: number }} StoryFork
+ * @typedef {{ ground: GroundFn, deck: (x: number) => number | null | undefined,
+ *   features: (act: number) => { rails?: readonly StoryRail[], thermals?: readonly StoryThermal[] } | null | undefined,
+ *   fork?: (act: number) => StoryFork | null | undefined }} StoryWorld
+ * @typedef {{ id: string, kind: string, act: number, local: number }} ChapterBeat
+ * @typedef {{ id: string, levelId: string, acts: number, memories?: number, beats?: ChapterBeat[] }} StoryChapterSpec
+ * @typedef {{ kind: MemoryKind, route: string | null, x: number, y: number, railId?: number, thermalId?: number }} Memory
+ * @typedef {Memory & { id: string, chapterId: string, index: number, slot: number, act: number, local: number }} PlacedMemory
+ * @typedef {{ chapterId: string, beat: string, kind: string, x: number }} BeatPosition
+ * @typedef {{ chapter: StoryChapterSpec, start: number, end: number, acts: number, catalogIndex: number }} VoyageEntry
+ * @typedef {{ id: string, catalogIndex: number, start: number, end: number, acts: number,
+ *   memories: PlacedMemory[], beats: BeatPosition[] }} StoryChapter
+ * @typedef {{ chapters: StoryChapter[], beats: BeatPosition[], memories: PlacedMemory[], slots: number, length: number }} Story
+ */
+
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 function deepFreeze(value) {
     if (value && typeof value === 'object' && !Object.isFrozen(value)) {
         Object.freeze(value);
-        for (const key of Object.keys(value)) deepFreeze(value[key]);
+        for (const key of Object.keys(value)) deepFreeze(/** @type {Record<string, unknown>} */ (value)[key]);
     }
     return value;
 }
@@ -52,6 +77,7 @@ const MIN_LOCAL = 12, MAX_LOCAL = 228;    // keep clear of act seams
 const LAST_ACT_MAX_LOCAL = 188;           // ... and of the chapter transition / arrival
 
 // Per chapter: [kind, chapter-local act] × 3, echoing what the chapter introduces.
+/** @type {Record<string, [MemoryKind, number][]>} */
 export const MEMORY_PLANS = deepFreeze({
     ch1: [['crest', 1], ['skyway', 2], ['cadence', 3]],
     ch2: [['skyway', 1], ['thermal', 3], ['thermal', 4]],
@@ -59,10 +85,17 @@ export const MEMORY_PLANS = deepFreeze({
     ch4: [['cadence', 2], ['skyway', 4], ['cadence', 6]],
     ch5: [['skyway', 1], ['thermal', 2], ['cadence', 3]]
 });
-const FALLBACK_KINDS = Object.freeze(['skyway', 'crest']);
+/** @type {readonly MemoryKind[]} */
+const FALLBACK_KINDS = Object.freeze(/** @type {MemoryKind[]} */ (['skyway', 'crest']));
 
+/**
+ * @param {number} acts
+ * @returns {[MemoryKind, number][]}
+ */
 function defaultPlan(acts) {
+    /** @type {[MemoryKind, number][]} */
     const plan = [];
+    /** @type {MemoryKind[]} */
     const kinds = ['skyway', 'cadence', 'crest'];
     for (let i = 0; i < MEMORIES_PER_CHAPTER; i++) {
         plan.push([kinds[i], Math.max(1, Math.round((i + 1) * acts / (MEMORIES_PER_CHAPTER + 1)))]);
@@ -73,6 +106,12 @@ function defaultPlan(acts) {
 // --- Placement per kind (base = world x of the act start) ---
 // Flow V2: the deck memory keeps its place relative to the fork's end (22 u
 // before it, i.e. act-local 152 on the historical fork); no fork, no memory.
+/**
+ * @param {StoryWorld} world
+ * @param {number} base
+ * @param {number} globalAct
+ * @returns {Memory | null}
+ */
 function placeSkyway(world, base, globalAct) {
     const fork = world.fork ? world.fork(globalAct) : undefined;
     if (fork === null) return null;
@@ -88,6 +127,10 @@ function placeSkyway(world, base, globalAct) {
 // instead of "4.4 above the highest ground of the last 30 u", which put a crest
 // behind a far rise out of reach of full charges below ~10 m/s (ch1's first
 // memory, 6.9 u above its ground). On flat ground both rules agree (4.45 vs 4.4).
+/**
+ * @param {GroundFn} ground
+ * @param {number} x
+ */
 export function tapCeiling(ground, x) {
     let high = -Infinity;
     const near = x - MEMORY_REACH_X, far = x + MEMORY_REACH_X;
@@ -126,6 +169,12 @@ export const CREST_CHECK_SPEEDS = Object.freeze([8.5, 11]);   // a full charge m
 
 // Does a jump (full charge by default) from the run-up (30 u) at `speed` pass
 // through the window? Arcs end where they meet the ground, as in Simulation.
+/**
+ * @param {GroundFn} ground
+ * @param {Memory} memory
+ * @param {number} speed
+ * @param {number} [charge]
+ */
 export function chargedReach(ground, memory, speed, charge = 1) {
     const v = launchSpeed(speed, charge);
     for (let x0 = memory.x - 30; x0 < memory.x - 1; x0 += 0.5) {
@@ -143,9 +192,11 @@ export function chargedReach(ground, memory, speed, charge = 1) {
 }
 
 // Placement-time only: the arcs above re-read the same ground points many times.
+/** @param {GroundFn} ground */
 function memoGround(ground) {
+    /** @type {Map<number, number>} */
     const cache = new Map();
-    return x => {
+    return (/** @type {number} */ x) => {
         let value = cache.get(x);
         if (value === undefined) {
             value = ground(x);
@@ -155,8 +206,15 @@ function memoGround(ground) {
     };
 }
 
+/**
+ * @param {StoryWorld} world
+ * @param {number} base
+ * @param {number} [maxLocal]
+ * @returns {Memory | null}
+ */
 function placeCrest(world, base, maxLocal = MAX_LOCAL) {
     const ground = memoGround(world.ground);
+    /** @type {Memory | null} */
     let best = null, bestLift = Infinity;
     for (let i = 0; i < CREST_SLIDE.length; i++) {
         const local = CREST_SLIDE[i];
@@ -166,6 +224,7 @@ function placeCrest(world, base, maxLocal = MAX_LOCAL) {
         // Tie-break toward 182 (a quarter unit of lift per 2 u of slide).
         const lift = y - ground(x) + Math.abs(local - CREST_MEMORY_LOCAL) * 0.125;
         if (lift >= bestLift) continue;
+        /** @type {Memory} */
         const memory = { kind: 'crest', route: null, x, y };
         // Reachable by construction, or not placed here (the plan falls back).
         if (!CREST_CHECK_SPEEDS.every(speed => chargedReach(ground, memory, speed))) continue;
@@ -176,6 +235,11 @@ function placeCrest(world, base, maxLocal = MAX_LOCAL) {
 }
 
 // Height of the canonical cadence hop (tap, in the middle of the window) at `x`.
+/**
+ * @param {StoryRail} rail
+ * @param {number} x
+ * @param {number} [speed]
+ */
 export function cadenceArc(rail, x, speed = CANONICAL_SPEED) {
     const hopX = rail.x1 - cadenceWindow(speed) * 0.5;
     const t = (x - hopX) / speed;
@@ -183,15 +247,29 @@ export function cadenceArc(rail, x, speed = CANONICAL_SPEED) {
 }
 
 // Rolling off the rail end without a hop (the line that must miss).
+/**
+ * @param {StoryRail} rail
+ * @param {number} x
+ * @param {number} [speed]
+ */
 export function rollOffArc(rail, x, speed = CANONICAL_SPEED) {
     const t = (x - rail.x1) / speed;
     return railY(rail, rail.x1) + RIDER_FOOT + railExitVelocity(rail, speed) * t - GRAVITY * 0.5 * t * t;
 }
 
+/**
+ * @param {StoryWorld} world
+ * @param {number} base
+ * @param {number} act
+ * @param {number} maxLocal
+ * @returns {Memory | null}
+ */
 function placeCadence(world, base, act, maxLocal) {
     const rails = world.features(act)?.rails ?? [];
     // Preference: a parapet on the deck (skyway + rail), then open-air rails, then under the deck.
-    let best = null, bestRank = Infinity;
+    /** @type {Memory | null} */
+    let best = null;
+    let bestRank = Infinity;
     for (let i = 0; i < rails.length; i++) {
         const rail = rails[i];
         if (rail.length < 12) continue;
@@ -202,8 +280,8 @@ function placeCadence(world, base, act, maxLocal) {
         if (Math.abs(rollOffArc(rail, x) - y) <= MEMORY_REACH_Y) continue;
         const deck = world.deck(x);
         const surface = rail.route === 'skyway' ? deck : world.ground(x);
-        if (!Number.isFinite(surface) || y < surface + RIDER_FOOT + MEMORY_REACH_Y + 0.1) continue;
-        const underDeck = rail.route === 'ground' && Number.isFinite(deck);
+        if (typeof surface !== 'number' || !Number.isFinite(surface) || y < surface + RIDER_FOOT + MEMORY_REACH_Y + 0.1) continue;
+        const underDeck = rail.route === 'ground' && typeof deck === 'number' && Number.isFinite(deck);
         if (underDeck && y + 0.6 > deck) continue;
         const rank = rail.route === 'skyway' ? 0 : underDeck ? 2 : 1;
         if (rank < bestRank) {
@@ -217,6 +295,14 @@ function placeCadence(world, base, act, maxLocal) {
 // Canonical wing line through a column: tap jump 4 u before it at the reference
 // speed, a new press on entry, held until `untilX`. Returns the rider y there
 // (or null if the line lands first).
+/**
+ * @param {StoryWorld} world
+ * @param {StoryThermal} thermal
+ * @param {number} untilX
+ * @param {number} [speed]
+ * @param {number} [lead]
+ * @returns {number | null}
+ */
 export function wingLine(world, thermal, untilX, speed = CANONICAL_SPEED, lead = 4) {
     let x = thermal.x0 - lead, v = speed;
     let y = world.ground(x) + RIDER_FOOT, vy = 9 + Math.min(2, v * 0.07);
@@ -238,6 +324,13 @@ export function wingLine(world, thermal, untilX, speed = CANONICAL_SPEED, lead =
     return y;
 }
 
+/**
+ * @param {StoryWorld} world
+ * @param {number} base
+ * @param {number} act
+ * @param {number} maxLocal
+ * @returns {Memory | null}
+ */
 function placeThermal(world, base, act, maxLocal) {
     const thermals = world.features(act)?.thermals ?? [];
     for (let i = 0; i < thermals.length; i++) {
@@ -255,6 +348,15 @@ function placeThermal(world, base, act, maxLocal) {
     return null;
 }
 
+/**
+ * @param {MemoryKind} kind
+ * @param {StoryWorld} world
+ * @param {number} start
+ * @param {number} localAct
+ * @param {number} globalAct
+ * @param {number} maxLocal
+ * @returns {Memory | null}
+ */
 function placeKind(kind, world, start, localAct, globalAct, maxLocal) {
     const base = start + localAct * ACT_LENGTH;
     switch (kind) {
@@ -266,6 +368,11 @@ function placeKind(kind, world, start, localAct, globalAct, maxLocal) {
     }
 }
 
+/**
+ * @param {number} preferred
+ * @param {number} acts
+ * @param {Set<number>} used
+ */
 function actOrder(preferred, acts, used) {
     const order = [];
     for (let a = acts > 1 ? 1 : 0; a < acts; a++) if (!used.has(a)) order.push(a);
@@ -274,15 +381,29 @@ function actOrder(preferred, acts, used) {
 }
 
 // Three memories for one chapter segment starting at world x `start` (a multiple of ACT_LENGTH).
+/**
+ * @param {StoryChapterSpec} chapter
+ * @param {number} start
+ * @param {StoryWorld} world
+ * @param {number} [acts]
+ * @param {number} [slotBase]
+ * @returns {PlacedMemory[]}
+ */
 export function placeMemories(chapter, start, world, acts = chapter.acts, slotBase = 0) {
     const plan = MEMORY_PLANS[chapter.id] ?? defaultPlan(acts);
     const firstAct = Math.round(start / ACT_LENGTH);
-    const used = new Set(), taken = new Set();
+    /** @type {Set<number>} */
+    const used = new Set();
+    /** @type {Set<string>} */
+    const taken = new Set();
+    /** @type {PlacedMemory[]} */
     const memories = [];
     const count = Math.min(MEMORIES_PER_CHAPTER, chapter.memories ?? MEMORIES_PER_CHAPTER);
     for (let index = 0; index < count; index++) {
         const [kind, preferred] = plan[index] ?? plan[plan.length - 1];
-        let placed = null, placedAct = -1;
+        /** @type {Memory | null} */
+        let placed = null;
+        let placedAct = -1;
         for (const kinds of [[kind], FALLBACK_KINDS]) {
             for (const candidate of kinds) {
                 for (const act of actOrder(Math.min(acts - 1, preferred), acts, used)) {
@@ -308,6 +429,11 @@ export function placeMemories(chapter, start, world, acts = chapter.acts, slotBa
 }
 
 // Beats in world x: { chapterId, beat (id), kind, x }.
+/**
+ * @param {StoryChapterSpec} chapter
+ * @param {number} start
+ * @returns {BeatPosition[]}
+ */
 export function beatPositions(chapter, start) {
     return (chapter.beats ?? []).map(beat => ({ chapterId: chapter.id, beat: beat.id, kind: beat.kind,
         x: start + beat.act * ACT_LENGTH + beat.local }));
@@ -315,11 +441,19 @@ export function beatPositions(chapter, start) {
 
 // Maps Sequence segments ([{ levelId, acts, start?, end?, chapterId? }]) onto catalog
 // chapters. startChapter: chapter id or catalog index of segments[0] (optional).
+/**
+ * @param {{ levelId?: string, acts?: number, start?: number, end?: number, chapterId?: string | null }[] | null | undefined} segments
+ * @param {StoryChapterSpec[]} catalog
+ * @param {string | number | null} [startChapter]
+ * @returns {VoyageEntry[]}
+ */
 export function voyageChapters(segments, catalog, startChapter = null) {
     let startIndex = -1;
     if (typeof startChapter === 'number') startIndex = startChapter;
     else if (typeof startChapter === 'string') startIndex = catalog.findIndex(chapter => chapter.id === startChapter);
+    /** @type {Set<string>} */
     const used = new Set();
+    /** @type {VoyageEntry[]} */
     const out = [];
     let cursor = 0;
     (segments ?? []).forEach((segment, i) => {
@@ -328,8 +462,8 @@ export function voyageChapters(segments, catalog, startChapter = null) {
         if (chapter && segment.levelId && chapter.levelId !== segment.levelId) chapter = null;
         chapter ??= catalog.find(entry => entry.levelId === segment.levelId && !used.has(entry.id)) ?? null;
         const acts = segment.acts ?? chapter?.acts ?? 1;
-        const start = Number.isFinite(segment.start) ? segment.start : cursor;
-        const end = Number.isFinite(segment.end) ? segment.end : start + acts * ACT_LENGTH;
+        const start = typeof segment.start === 'number' && Number.isFinite(segment.start) ? segment.start : cursor;
+        const end = typeof segment.end === 'number' && Number.isFinite(segment.end) ? segment.end : start + acts * ACT_LENGTH;
         cursor = end;
         if (!chapter) return;
         used.add(chapter.id);
@@ -339,8 +473,18 @@ export function voyageChapters(segments, catalog, startChapter = null) {
 }
 
 // Full Voyage layout. entries: voyageChapters(...) output.
+/**
+ * @param {VoyageEntry[]} entries
+ * @param {StoryWorld} world
+ * @returns {Story}
+ */
 export function buildStory(entries, world) {
-    const chapters = [], beats = [], memories = [];
+    /** @type {StoryChapter[]} */
+    const chapters = [];
+    /** @type {BeatPosition[]} */
+    const beats = [];
+    /** @type {PlacedMemory[]} */
+    const memories = [];
     let slot = 0;
     for (const entry of entries) {
         const placed = placeMemories(entry.chapter, entry.start, world, entry.acts, slot);
@@ -356,6 +500,10 @@ export function buildStory(entries, world) {
 }
 
 // Sequence index of the chapter containing x (clamped to the first / last one).
+/**
+ * @param {Story | null | undefined} story
+ * @param {number} x
+ */
 export function chapterIndexAt(story, x) {
     const chapters = story?.chapters;
     if (!chapters?.length) return -1;
@@ -364,6 +512,12 @@ export function chapterIndexAt(story, x) {
 }
 
 // Route-aware proximity (the deck line only counts on the deck).
+/**
+ * @param {Pick<Memory, 'x' | 'y' | 'route'>} memory
+ * @param {number} x
+ * @param {number} y
+ * @param {string | null} route
+ */
 export function memoryReach(memory, x, y, route) {
     return Math.abs(memory.x - x) <= MEMORY_REACH_X && Math.abs(memory.y - y) <= MEMORY_REACH_Y
         && (!memory.route || memory.route === route);

@@ -5,20 +5,65 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 // Lit 3D level props: pickups, spring, checkpoint, goal arch, thorns, updraft, alert badge and hub painting frames.
 // Everything is generated here (merged geometry with vertex colours + a per-vertex `glow` weight, canvas masks, two tiny
 // shaders). Shared geometry, materials and textures live in a lazy cache freed by disposePropsCache().
+/**
+ * @typedef {(x: number, y: number, z: number, nx: number, ny: number, nz: number) => number[]} Paint
+ * @typedef {{ color?: string, bottom?: string, glow?: number, glowTop?: number, matrix?: THREE.Matrix4 | null, flat?: boolean, crease?: number, paint?: Paint | null }} PartOptions
+ * @typedef {{ y: number, r: number, x?: number, z?: number, rot?: number, sx?: number, sz?: number, color?: string, glow?: number }} LoftRing
+ * @typedef {{ glow: number, color: number[], centre: number[], points: number[][] }} PreparedRing
+ * @typedef {{ point: number[], color: number[], glow: number }} LoftVertex
+ * @typedef {{ x: number, z: number, height: number, lean: number, rot: number, front: boolean, radius: number }} Crystal
+ * @typedef {{ width: number, peak: number, crystals: Crystal[] }} ThornLayoutData
+ * @typedef {{ id?: string | number, x: number, y: number, w?: number, h?: number }} Hazard
+ * @typedef {{ id?: string | number, x: number, y: number, kind?: string, collected?: boolean }} Pickup
+ * @typedef {{ x: number, y: number, w?: number, at?: number }} SpringData
+ * @typedef {{ x: number, y: number }} CheckpointData
+ * @typedef {{ id?: string | number, x: number, y: number, w: number, h: number }} UpdraftData
+ * @typedef {{ x: number, y: number, w?: number, h?: number, floor?: number, plaque?: boolean, title?: string, label?: string }} PortalData
+ * @typedef {{ time?: number, reduced?: boolean, checkpoint?: { x: number } }} PropState
+ * @typedef {{ reduced?: boolean }} PropArgs
+ * @typedef {{ geometry: THREE.BufferGeometry, base: Float32Array }} ClothData
+ * @typedef {{ pickup: Pickup, phase: number, goneAt: number | null }} PickupEntry
+ */
 const TAU = Math.PI * 2;
 export const PROP_Z = Object.freeze({ pickup: 3.1, thorns: 2.65, spring: 3.3, checkpoint: 0.35, arch: 0.8, updraft: 3, badge: 4.4, portal: 0.2 });
 
 // ---- Pure helpers (no WebGL, covered by tests/props3d.test.mjs) ----
+/**
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
+ * @returns {number}
+ */
 export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} x
+ * @returns {number}
+ */
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} t
+ * @returns {number}
+ */
 const mixNumber = (a, b, t) => a + (b - a) * t;
 
+/**
+ * @param {unknown} value
+ * @returns {number}
+ */
 export function hashSeed(value) {
     let hash = 2166136261;
-    for (const char of String(value)) { hash ^= char.codePointAt(0); hash = Math.imul(hash, 16777619); }
+    for (const char of String(value)) { hash ^= /** @type {number} */ (char.codePointAt(0)); hash = Math.imul(hash, 16777619); }
     return hash >>> 0;
 }
 
+/**
+ * @param {number} seed
+ * @returns {() => number}
+ */
 export function createRandom(seed) {
     let state = seed >>> 0;
     return () => {
@@ -30,6 +75,12 @@ export function createRandom(seed) {
 
 // Spring pad: quick squash, overshoot stretch, settle (about 0.34 s). Reduced motion keeps one gentle dip.
 export const SPRING_DURATION = 0.34;
+/**
+ * @param {number} age
+ * @param {boolean} [reduced]
+ * @param {{ y: number, xz: number }} [out]
+ * @returns {{ y: number, xz: number }}
+ */
 export function springSquash(age, reduced = false, out = { y: 1, xz: 1 }) {
     out.y = 1; out.xz = 1;
     if (!(age >= 0) || age >= SPRING_DURATION) return out;
@@ -43,6 +94,10 @@ export function springSquash(age, reduced = false, out = { y: 1, xz: 1 }) {
 }
 
 // A collected pickup swells a little, then shrinks to nothing within 0.22 s.
+/**
+ * @param {number} age
+ * @returns {number}
+ */
 export function pickupPop(age) {
     if (!(age >= 0)) return age === -Infinity ? 0 : 1;
     if (age < 0.07) return 1 + 0.35 * (age / 0.07);
@@ -51,23 +106,37 @@ export function pickupPop(age) {
 }
 
 // Deterministic thorn crystals for a hazard { id, x, y, w, h }: positions are relative to the hazard's left edge.
+/**
+ * @param {Hazard} hazard
+ * @returns {ThornLayoutData}
+ */
 export function thornLayout(hazard) {
     const random = createRandom(hashSeed(hazard.id ?? `${hazard.x}/${hazard.y}`));
     const width = Math.max(0.4, hazard.w ?? 1.2); const peak = (hazard.h ?? 0.55) + 0.2;
     const count = clamp(Math.round(width / 0.26), 3, 10);
+    /** @type {Crystal[]} */
     const crystals = [];
     for (let index = 0; index < count; index++) {
         const u = (index + 0.5) / count; const envelope = 1 - Math.abs(u * 2 - 1) ** 1.6 * 0.42;
-        crystals.push({ x: u * width + (random() - 0.5) * 0.05, z: (random() - 0.5) * 0.14 - 0.04, height: peak * envelope * (0.8 + random() * 0.2), lean: (u - 0.5) * 0.55 + (random() - 0.5) * 0.18, rot: random(), front: false });
+        crystals.push({ x: u * width + (random() - 0.5) * 0.05, z: (random() - 0.5) * 0.14 - 0.04, height: peak * envelope * (0.8 + random() * 0.2), lean: (u - 0.5) * 0.55 + (random() - 0.5) * 0.18, rot: random(), front: false, radius: 0 });
     }
     const tallest = crystals.reduce((best, item) => item.height > best.height ? item : best, crystals[0]);
     const scale = peak / tallest.height; for (const item of crystals) item.height *= scale;
-    for (let index = 0; index < Math.floor(count / 2); index++) crystals.push({ x: ((index + 0.5) / Math.floor(count / 2)) * width + (random() - 0.5) * 0.1, z: 0.13 + random() * 0.05, height: peak * (0.34 + random() * 0.18), lean: (random() - 0.5) * 0.7, rot: random(), front: true });
+    for (let index = 0; index < Math.floor(count / 2); index++) crystals.push({ x: ((index + 0.5) / Math.floor(count / 2)) * width + (random() - 0.5) * 0.1, z: 0.13 + random() * 0.05, height: peak * (0.34 + random() * 0.18), lean: (random() - 0.5) * 0.7, rot: random(), front: true, radius: 0 });
     for (const item of crystals) item.radius = 0.075 + item.height * 0.09;
     return { width, peak, crystals };
 }
 
+/**
+ * @param {number} t
+ */
 const easeOutBack = t => { const c1 = 1.70158; const c3 = c1 + 1; return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; };
+/**
+ * @param {PropArgs | null | undefined} args
+ * @param {PropState | null | undefined} state
+ * @param {boolean} own
+ * @returns {boolean}
+ */
 const isReduced = (args, state, own) => args?.reduced ?? state?.reduced ?? own;
 
 // ---- Palette ----
@@ -82,16 +151,47 @@ const PAL = Object.freeze({
 
 // ---- Geometry building ----
 const colorScratch = new THREE.Color();
+/**
+ * @param {THREE.ColorRepresentation} value
+ * @returns {number[]}
+ */
 const rgb = value => { colorScratch.set(value); return [colorScratch.r, colorScratch.g, colorScratch.b]; };
+/**
+ * @param {number[]} a
+ * @param {number[]} b
+ * @param {number} t
+ * @returns {number[]}
+ */
 const mixRgb = (a, b, t) => [mixNumber(a[0], b[0], t), mixNumber(a[1], b[1], t), mixNumber(a[2], b[2], t)];
+/**
+ * @param {number} [x]
+ * @param {number} [y]
+ * @param {number} [z]
+ * @param {number} [rx]
+ * @param {number} [ry]
+ * @param {number} [rz]
+ * @param {number} [sx]
+ * @param {number} [sy]
+ * @param {number} [sz]
+ * @returns {THREE.Matrix4}
+ */
 export function xform(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
     return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 }
+/**
+ * @param {THREE.Matrix4} a
+ * @param {THREE.Matrix4} b
+ */
 const times = (a, b) => a.clone().multiply(b);
 const KEEP = ['position', 'normal', 'color', 'glow'];
 
 // Turns any three.js geometry into a non-indexed { position, normal, color, glow } part. `paint(x, y, z, nx, ny, nz)` may
 // return [r, g, b, glow] per vertex (linear), otherwise colour is a bottom -> top gradient and glow a bottom -> top ramp.
+/**
+ * @param {THREE.BufferGeometry} source
+ * @param {PartOptions} [options]
+ * @returns {THREE.BufferGeometry}
+ */
 function part(source, { color = '#ffffff', bottom = color, glow = 0, glowTop = glow, matrix = null, flat = false, crease = 0, paint = null } = {}) {
     const geometry = source.index ? source.toNonIndexed() : source.clone();
     source.dispose();
@@ -118,6 +218,9 @@ function part(source, { color = '#ffffff', bottom = color, glow = 0, glowTop = g
     return geometry;
 }
 
+/**
+ * @param {THREE.BufferGeometry[]} parts
+ */
 function merge(parts) {
     const merged = mergeGeometries(parts, false);
     for (const item of parts) item.dispose();
@@ -126,13 +229,35 @@ function merge(parts) {
 }
 
 // Lofted faceted solid around the Y axis: rings are bottom -> top { y, r, x, z, rot, sx, sz, color, glow }; r = 0 makes an apex.
+/**
+ * @param {LoftRing[]} rings
+ * @param {number} sides
+ * @param {{ capTop?: boolean, capBottom?: boolean, facet?: number }} [options]
+ * @returns {THREE.BufferGeometry}
+ */
 export function loft(rings, sides, { capTop = false, capBottom = false, facet = 0 } = {}) {
-    const positions = []; const colors = []; const glows = [];
+    /** @type {number[]} */
+    const positions = [];
+    /** @type {number[]} */
+    const colors = [];
+    /** @type {number[]} */
+    const glows = [];
+    /** @type {PreparedRing[]} */
     const prepared = rings.map(info => ({
         glow: info.glow ?? 0, color: rgb(info.color ?? '#ffffff'), centre: [info.x ?? 0, info.y, info.z ?? 0],
         points: Array.from({ length: sides }, (_, index) => { const angle = (index + (info.rot ?? 0)) / sides * TAU; return [(info.x ?? 0) + Math.cos(angle) * info.r * (info.sx ?? 1), info.y, (info.z ?? 0) + Math.sin(angle) * info.r * (info.sz ?? 1)]; })
     }));
+/**
+ * @param {PreparedRing} ring
+ * @param {number} index
+ * @returns {LoftVertex}
+ */
     const vertex = (ring, index) => ({ point: ring.points[index % sides], color: ring.color, glow: ring.glow });
+/**
+ * @param {LoftVertex} a
+ * @param {LoftVertex} b
+ * @param {LoftVertex} c
+ */
     const triangle = (a, b, c) => {
         const ux = b.point[0] - a.point[0]; const uy = b.point[1] - a.point[1]; const uz = b.point[2] - a.point[2]; const vx = c.point[0] - a.point[0]; const vy = c.point[1] - a.point[1]; const vz = c.point[2] - a.point[2];
         const cx = uy * vz - uz * vy; const cy = uz * vx - ux * vz; const cz = ux * vy - uy * vx;
@@ -142,16 +267,22 @@ export function loft(rings, sides, { capTop = false, capBottom = false, facet = 
     for (let level = 0; level < prepared.length - 1; level++) {
         const low = prepared[level]; const high = prepared[level + 1];
         for (let index = 0; index < sides; index++) {
-            const f = index % 2 ? 1 - facet : 1 + facet * 0.5; const tint = item => ({ ...item, color: item.color.map(channel => channel * f) });
+            const f = index % 2 ? 1 - facet : 1 + facet * 0.5;
+            /** @type {(item: LoftVertex) => LoftVertex} */
+            const tint = item => ({ ...item, color: item.color.map(channel => channel * f) });
             const b0 = tint(vertex(low, index)); const b1 = tint(vertex(low, index + 1)); const t0 = tint(vertex(high, index)); const t1 = tint(vertex(high, index + 1));
             triangle(b0, t1, b1); triangle(b0, t0, t1);
         }
     }
+/**
+ * @param {PreparedRing} ring
+ * @param {boolean} up
+ */
     const fan = (ring, up) => {
         const centre = { point: ring.centre, color: ring.color, glow: ring.glow };
         for (let index = 0; index < sides; index++) { const a = vertex(ring, index); const b = vertex(ring, index + 1); if (up) triangle(centre, b, a); else triangle(centre, a, b); }
     };
-    if (capTop) fan(prepared.at(-1), true);
+    if (capTop) fan(prepared[prepared.length - 1], true);
     if (capBottom) fan(prepared[0], false);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -160,13 +291,34 @@ export function loft(rings, sides, { capTop = false, capBottom = false, facet = 
     return geometry;
 }
 
+/**
+ * @param {number[][]} points
+ * @param {number} radius
+ * @param {number} [segments]
+ * @param {number} [radial]
+ */
 const tube = (points, radius, segments = 20, radial = 5) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point))), segments, radius, radial, false);
+/**
+ * @param {number} rx
+ * @param {number} ry
+ * @param {number} rz
+ * @param {number} [widthSegments]
+ * @param {number} [heightSegments]
+ */
 const ellipsoid = (rx, ry, rz, widthSegments = 8, heightSegments = 5) => new THREE.SphereGeometry(1, widthSegments, heightSegments).scale(rx, ry, rz);
 
 // ---- Shared cache ----
+/** @type {Record<'geometry' | 'material' | 'texture', Map<string, { dispose(): void }>>} */
 const cache = { geometry: new Map(), material: new Map(), texture: new Map() };
+/**
+ * @template {THREE.BufferGeometry | THREE.Material | THREE.Texture} T
+ * @param {'geometry' | 'material' | 'texture'} kind
+ * @param {string} key
+ * @param {() => T} make
+ * @returns {T}
+ */
 function shared(kind, key, make) {
-    let value = cache[kind].get(key);
+    let value = /** @type {T | undefined} */ (cache[kind].get(key));
     if (!value) { value = make(); cache[kind].set(key, value); }
     return value;
 }
@@ -177,6 +329,9 @@ export function disposePropsCache() {
 
 // MeshStandardMaterial with vertex colours; emissive = vertex colour x per-vertex `glow` x emissiveIntensity (one draw call
 // can hold lit surfaces and self-lit parts).
+/**
+ * @param {THREE.MeshStandardMaterialParameters} [options]
+ */
 function glowMaterial(options = {}) {
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, emissive: '#ffffff', emissiveIntensity: 1, ...options });
     material.onBeforeCompile = shader => {
@@ -188,9 +343,13 @@ function glowMaterial(options = {}) {
 }
 const matte = () => shared('material', 'matte', () => glowMaterial({ roughness: 0.74, emissiveIntensity: 0 }));
 
-function canvasTexture(width, height, draw) {
-    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-    draw(canvas.getContext('2d'), width, height);
+/**
+ * @param {number} width
+ * @param {number} height
+ * @param {(ctx: CanvasRenderingContext2D, w: number, h: number) => void} draw
+ */
+function canvasTexture(width, height, draw) {    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    draw(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), width, height);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 2;
     return texture;
 }
@@ -221,10 +380,18 @@ const columnTexture = () => shared('texture', 'column', () => canvasTexture(64, 
     ctx.putImageData(image, 0, 0);
 }));
 const unitPlane = () => shared('geometry', 'plane', () => new THREE.PlaneGeometry(1, 1));
+/**
+ * @param {THREE.ColorRepresentation} color
+ * @param {number} [opacity]
+ */
 const sunSprite = (color, opacity = 1) => new THREE.MeshBasicMaterial({ map: softTexture(), color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
 const sparkleMaterial = () => shared('material', 'sparkle', () => new THREE.MeshBasicMaterial({ map: starTexture(), color: new THREE.Color().setRGB(1.5, 1.2, 0.7), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 
 // ---- Geometry factories (cached by the factories below, exported through GEOMETRY for tests) ----
+/**
+ * @param {number} [scale]
+ * @returns {(LoftRing & { glow: number })[]}
+ */
 const gemRings = (scale = 1) => [
     { y: -0.2 * scale, r: 0, color: PAL.amberDeep, glow: 0.2 },
     { y: -0.075 * scale, r: 0.125 * scale, color: PAL.amberDeep, glow: 0.22 },
@@ -237,11 +404,13 @@ const shardGeometry = () => merge([part(loft(gemRings(), 6, { facet: 0.2 }), { m
 
 function orbGeometry() {
     // A seed: round belly, tapering to a soft point where the sprout comes out.
+    /** @type {THREE.Vector2[]} */
     const profile = [];
     for (let step = 0; step <= 18; step++) {
         const phi = step / 18 * Math.PI; const up = -Math.cos(phi); const squeeze = 1 - 0.32 * Math.max(0, up) ** 1.5;
         profile.push(new THREE.Vector2(Math.max(0.0005, 0.27 * Math.sin(phi) * squeeze), -0.27 * Math.cos(phi) * (up > 0 ? 1.2 : 1)));
     }
+    /** @type {Paint} */
     const shade = (x, y) => { const t = clamp((y + 0.27) / 0.6, 0, 1); return [...mixRgb(rgb('#22a083'), rgb('#bff8de'), smoothstep(0.05, 1, t)), mixNumber(0.16, 0.5, t)]; };
     const parts = [part(new THREE.LatheGeometry(profile, 20), { paint: shade })];
     parts.push(part(ellipsoid(0.11, 0.02, 0.05, 8, 4), { color: '#8bd36f', glow: 0.4, matrix: xform(-0.085, 0.37, 0, 0, 0, 0.5) }), part(ellipsoid(0.11, 0.02, 0.05, 8, 4), { color: '#8bd36f', glow: 0.4, matrix: xform(0.085, 0.38, 0, 0, 0, -0.45) }));
@@ -251,6 +420,11 @@ function orbGeometry() {
 }
 
 // Hanging / standing lantern: origin at the bottom, loop at y = 0.375. Returns parts so callers can place them in a merge.
+/**
+ * @param {THREE.Matrix4} [matrix]
+ * @param {string} [glass]
+ * @returns {THREE.BufferGeometry[]}
+ */
 function lanternParts(matrix = new THREE.Matrix4(), glass = PAL.lantern) {
     const parts = [part(loft([{ y: 0, r: 0.07, color: PAL.goldLight, glow: 0.9 }, { y: 0.045, r: 0.115, color: glass, glow: 1 }, { y: 0.2, r: 0.115, color: glass, glow: 1 }, { y: 0.245, r: 0.07, color: PAL.goldLight, glow: 0.9 }], 6, { capTop: true }), { matrix, flat: true })];
     parts.push(part(loft([{ y: 0.245, r: 0.152, color: PAL.goldDeep }, { y: 0.31, r: 0.09, color: PAL.gold }, { y: 0.352, r: 0.02, color: PAL.goldLight }], 6), { matrix, flat: true }));
@@ -265,9 +439,10 @@ const hangingLanternGeometry = () => {
 };
 
 function springStemGeometry() {
+    /** @type {Paint} */
     const wood = (x, y) => { const t = clamp(y / 0.4, 0, 1); return [...mixRgb(rgb(PAL.woodDark), rgb(PAL.woodLight), t * 0.9 + 0.1), 0]; };
     const profile = [[0.001, 0], [0.28, 0], [0.245, 0.05], [0.185, 0.12], [0.16, 0.24], [0.17, 0.4]].map(([x, y]) => new THREE.Vector2(x, y));
-    const parts = [part(new THREE.LatheGeometry(profile, 14), { paint: (x, y, z) => wood(x, y) })];
+    const parts = [part(new THREE.LatheGeometry(profile, 14), { paint: (x, y, z, nx, ny, nz) => wood(x, y, z, nx, ny, nz) })];
     for (const y of [0.1, 0.19]) parts.push(part(new THREE.TorusGeometry(0.135 - (y - 0.1) * 0.35, 0.02, 5, 14), { color: PAL.woodDark, matrix: xform(0, y, 0, Math.PI / 2, 0, 0) }));
     for (const [angle, tilt, length] of [[0.15, 0.5, 0.26], [Math.PI - 0.2, -0.55, 0.24], [0.95, 0.65, 0.2], [Math.PI - 0.9, -0.65, 0.19]]) {
         parts.push(part(ellipsoid(length, 0.03, 0.09, 7, 4), { color: '#8bd36f', bottom: PAL.leaf, matrix: xform(Math.cos(angle) * 0.3, 0.1, Math.sin(angle) * 0.3, 0, -angle, tilt) }));
@@ -280,6 +455,7 @@ function springCapGeometry() {
     const { radius, height, base } = CAP; const profile = [new THREE.Vector2(0.001, 0.1), new THREE.Vector2(0.25, 0.07), new THREE.Vector2(0.55, 0.035), new THREE.Vector2(radius * 0.97, 0.0), new THREE.Vector2(radius * 1.0, 0.02)];
     for (let step = 0; step <= 12; step++) { const phi = (1 - step / 12) * Math.PI / 2; profile.push(new THREE.Vector2(Math.max(0.001, radius * Math.sin(phi) ** 0.9), base + height * Math.cos(phi) ** 0.85)); }
     const rim = rgb(PAL.coralLight); const top = rgb('#f2523f'); const under = rgb(PAL.creamDeep); const underDeep = rgb('#b9937a');
+    /** @type {Paint} */
     const shade = (x, y, z, nx, ny, nz) => {
         if (ny < -0.35) return [...mixRgb(underDeep, under, smoothstep(0, 0.75, Math.hypot(x, z) / radius)), 0.05];
         return [...mixRgb(rim, top, smoothstep(0.02, 0.28, y)), 0.1];
@@ -317,6 +493,11 @@ function checkpointPostGeometry() {
 export const ARCH = Object.freeze({ half: 1.5, spring: 2.1, band: 0.75, depth: 0.7, bottom: -0.55 });
 // Inverted-U outline between two concentric arches (outer, inner half-widths), open at the bottom. ExtrudeGeometry bevels grow
 // the solid by `bevelSize`, so callers pass outlines already compensated (outer - bevel, inner + bevel).
+/**
+ * @param {number} outer
+ * @param {number} inner
+ * @param {number} [bottom]
+ */
 function archShape(outer, inner, bottom = ARCH.bottom) {
     const { spring } = ARCH; const shape = new THREE.Shape();
     shape.moveTo(-outer, bottom); shape.lineTo(-outer, spring); shape.absarc(0, spring, outer, Math.PI, 0, true); shape.lineTo(outer, bottom);
@@ -325,8 +506,14 @@ function archShape(outer, inner, bottom = ARCH.bottom) {
 }
 function archRingGeometry() {
     const { half, band, depth } = ARCH; const options = { depth, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 22, steps: 1 };
+    /** @type {(z: number) => THREE.Matrix4} */
     const centred = z => xform(0, 0, z);
     const parts = [part(new THREE.ExtrudeGeometry(archShape(half + band - 0.06, half + 0.06), options), { color: '#e2dbbf', bottom: '#948d6e', matrix: centred(-depth / 2), crease: Math.PI / 4 })];
+/**
+ * @param {number} outer
+ * @param {number} inner
+ * @param {number} thickness
+ */
     const trim = (outer, inner, thickness) => part(new THREE.ExtrudeGeometry(archShape(outer - 0.025, inner + 0.025), { ...options, depth: thickness, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 1 }), { color: '#ffd067', bottom: '#c88a22', glow: 0.22, matrix: centred(-thickness / 2), crease: Math.PI / 4 });
     parts.push(trim(half + 0.13, half, 0.94), trim(half + band + 0.03, half + band - 0.12, 0.9));
     for (const side of [-1, 1]) {
@@ -348,6 +535,9 @@ function archRingGeometry() {
     return merge(parts);
 }
 
+/**
+ * @param {ThornLayoutData} layout
+ */
 function thornGeometry(layout) {
     const parts = []; const random = createRandom(hashSeed(`rock/${layout.width}`));
     const rocks = Math.max(3, Math.round(layout.width / 0.4));
@@ -356,7 +546,9 @@ function thornGeometry(layout) {
         parts.push(part(new THREE.IcosahedronGeometry(1, 0), { color: PAL.plumLight, bottom: '#2f1a24', flat: true, matrix: xform(x, 0.02, (random() - 0.5) * 0.12, random() * 0.25, random() * 3, random() * 0.25, size * 0.62, 0.11 + random() * 0.05, size * 0.5 + 0.05) }));
     }
     for (const crystal of layout.crystals) {
-        const { height, radius, lean, rot } = crystal; const sh = y => lean * y;
+        const { height, radius, lean, rot } = crystal;
+        /** @type {(y: number) => number} */
+        const sh = y => lean * y;
         const rings = [
             { y: 0, r: radius * 1.2, rot, color: PAL.coralDeep, glow: 0 },
             { y: height * 0.22, r: radius * 1.05, rot: rot + 0.08, x: sh(height * 0.22), color: '#c8473a', glow: 0.02 },
@@ -372,6 +564,7 @@ function thornGeometry(layout) {
 function badgeGeometry() {
     const parts = [];
     const dome = [[0.345, 0.0], [0.325, 0.055], [0.28, 0.075], [0.001, 0.075]].map(([x, y]) => new THREE.Vector2(x, y));
+    /** @type {Paint} */
     const face = (x, y, z, nx, ny) => [...mixRgb(rgb('#c42d1e'), rgb('#f0553b'), smoothstep(-0.32, 0.32, y)), 0.06];
     parts.push(part(new THREE.LatheGeometry(dome, 28), { paint: face, matrix: xform(0, 0, -0.04, Math.PI / 2, 0, 0) }));
     parts.push(part(new THREE.TorusGeometry(0.345, 0.04, 8, 36), { color: PAL.cream, bottom: PAL.creamDeep, glow: 0.4, matrix: xform(0, 0, 0.0) }));
@@ -383,14 +576,35 @@ function badgeGeometry() {
 
 // Hub painting frame (carved dark wood + thin gold inner frame), local origin = painting centre, front = +Z.
 const FRAME = Object.freeze({ wood: 0.4, gold: 0.09, depth: 0.5, backZ: 1.28, paintZ: 1.3 });
+/**
+ * @template {THREE.Path} T
+ * @param {T} shape
+ * @param {number} w
+ * @param {number} h
+ * @param {number} r
+ * @returns {T}
+ */
 function roundedRect(shape, w, h, r) {
     const x = -w / 2; const y = -h / 2;
     shape.moveTo(x + r, y); shape.lineTo(x + w - r, y); shape.quadraticCurveTo(x + w, y, x + w, y + r); shape.lineTo(x + w, y + h - r); shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
     shape.lineTo(x + r, y + h); shape.quadraticCurveTo(x, y + h, x, y + h - r); shape.lineTo(x, y + r); shape.quadraticCurveTo(x, y, x + r, y);
     return shape;
 }
+/**
+ * @param {number} outerW
+ * @param {number} outerH
+ * @param {number} innerW
+ * @param {number} innerH
+ * @param {number} radius
+ */
 const framed = (outerW, outerH, innerW, innerH, radius) => { const shape = roundedRect(new THREE.Shape(), outerW, outerH, radius); shape.holes.push(roundedRect(new THREE.Path(), innerW, innerH, Math.min(0.04, radius))); return shape; };
 
+/**
+ * @param {number} w
+ * @param {number} h
+ * @param {number} [floorY]
+ * @param {number} [pedestalZ]
+ */
 function frameGeometry(w, h, floorY = -3.4, pedestalZ = -0.58) {
     const wood = FRAME.wood; const gold = FRAME.gold; const outerW = w + (wood + gold) * 2; const outerH = h + (wood + gold) * 2;
     const base = { bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 5, steps: 1 };
@@ -419,6 +633,11 @@ function frameGeometry(w, h, floorY = -3.4, pedestalZ = -0.58) {
 }
 
 // Two pedestal lanterns at the sides of a frame; `floorY` is the floor level in the frame's local space.
+/**
+ * @param {number} w
+ * @param {number} floorY
+ * @param {number} z
+ */
 function pedestalParts(w, floorY, z) {
     const parts = []; const reach = w / 2 + 1.45;
     for (const side of [-1, 1]) {
@@ -441,6 +660,13 @@ const bannerTexture = () => shared('texture', 'banner', () => canvasTexture(128,
     ctx.fillRect(-1.5, 4, 3, 14);
 }));
 
+/**
+ * @param {number} w
+ * @param {number} h
+ * @param {number} floorY
+ * @param {number} z
+ * @param {number} reach
+ */
 function haloTexture(w, h, floorY, z, reach) {
     return canvasTexture(256, 224, (ctx, cw, ch) => {
         const image = ctx.createImageData(cw, ch); const data = image.data;
@@ -457,6 +683,10 @@ function haloTexture(w, h, floorY, z, reach) {
     });
 }
 
+/**
+ * @param {string | undefined} title
+ * @param {string} [label]
+ */
 function plaqueTexture(title, label) {
     return canvasTexture(1024, 168, (ctx, w, h) => {
         const wood = ctx.createLinearGradient(0, 0, 0, h); wood.addColorStop(0, '#4b2e1b'); wood.addColorStop(1, '#2a1a10');
@@ -468,23 +698,50 @@ function plaqueTexture(title, label) {
 }
 
 export const GEOMETRY = Object.freeze({ shard: shardGeometry, orb: orbGeometry, lantern: hangingLanternGeometry, springStem: springStemGeometry, springCap: springCapGeometry, checkpointPost: checkpointPostGeometry, archRing: archRingGeometry, thorn: thornGeometry, badge: badgeGeometry, frame: frameGeometry });
+/**
+ * @param {string} key
+ * @param {() => THREE.BufferGeometry} make
+ */
 const sharedGeometry = (key, make) => shared('geometry', key, make);
 
 // ---- Pickups ----
 const AXIS_Y = new THREE.Vector3(0, 1, 0); const AXIS_Z = new THREE.Vector3(0, 0, 1);
 const tmpMatrix = new THREE.Matrix4(); const tmpPosition = new THREE.Vector3(); const tmpQuaternion = new THREE.Quaternion(); const tmpScale = new THREE.Vector3(); const tmpQuaternion2 = new THREE.Quaternion();
 
+/**
+ * @param {THREE.BufferGeometry} geometry
+ * @param {THREE.Material} material
+ * @param {number} count
+ * @param {number} [order]
+ */
 function instanced(geometry, material, count, order = 0) {
     const mesh = new THREE.InstancedMesh(geometry, material, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.renderOrder = order;
     return mesh;
 }
 
+/**
+ * @param {Pickup[]} [pickups]
+ */
 export function createPickups(pickups = []) {
     const root = new THREE.Group(); root.name = 'Props3D.pickups';
-    let reduced = false; let shards = []; let orbs = []; let meshes = {}; let list = []; let first = true;
+    let reduced = false; let first = true;
+    /** @type {PickupEntry[]} */
+    let shards = [];
+    /** @type {PickupEntry[]} */
+    let orbs = [];
+    /** @type {Partial<Record<'shards' | 'orbs' | 'motes' | 'halos' | 'sparks', THREE.InstancedMesh>>} */
+    let meshes = {};
+    /** @type {THREE.InstancedMesh[]} */
+    let list = [];
     const own = () => { for (const mesh of list) { root.remove(mesh); mesh.dispose(); } meshes = {}; list = []; };
+    /**
+     * @param {Pickup} pickup
+     * @param {number} index
+     * @returns {PickupEntry}
+     */
     const entry = (pickup, index) => ({ pickup, phase: hashSeed(pickup.id ?? `${pickup.x}/${pickup.y}/${index}`) % 1000 / 1000 * TAU, goneAt: null });
+    /** @param {Pickup[]} source */
     const build = source => {
         own(); first = true;
         shards = []; orbs = [];
@@ -496,17 +753,21 @@ export function createPickups(pickups = []) {
         if (shards.length) meshes.shards = instanced(sharedGeometry('shard', shardGeometry), gem, shards.length);
         if (orbs.length) { meshes.orbs = instanced(sharedGeometry('orb', orbGeometry), seed, orbs.length); meshes.motes = instanced(sharedGeometry('mote', () => new THREE.IcosahedronGeometry(0.045, 1)), moteMaterial, orbs.length * 3); }
         if (total) {
-            meshes.halos = instanced(unitPlane(), shared('material', 'halo', () => new THREE.MeshBasicMaterial({ map: softTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })), total, 1);
+            const halos = meshes.halos = instanced(unitPlane(), shared('material', 'halo', () => new THREE.MeshBasicMaterial({ map: softTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })), total, 1);
             meshes.sparks = instanced(unitPlane(), sparkleMaterial(), total, 2);
             const color = new THREE.Color();
-            shards.forEach((_, index) => meshes.halos.setColorAt(index, color.setRGB(0.9, 0.5, 0.1)));
-            orbs.forEach((_, index) => meshes.halos.setColorAt(shards.length + index, color.setRGB(0.22, 0.7, 0.55)));
-            meshes.halos.instanceColor.needsUpdate = true;
+            shards.forEach((_, index) => halos.setColorAt(index, color.setRGB(0.9, 0.5, 0.1)));
+            orbs.forEach((_, index) => halos.setColorAt(shards.length + index, color.setRGB(0.22, 0.7, 0.55)));
+            if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
         }
         list = Object.values(meshes);
         for (const mesh of list) root.add(mesh);
     };
     build(pickups);
+    /**
+     * @param {PickupEntry} item
+     * @param {number} time
+     */
     const pop = (item, time) => {
         if (!item.pickup.collected) { item.goneAt = null; return 1; }
         if (item.goneAt === null) item.goneAt = first ? -Infinity : time;
@@ -514,13 +775,19 @@ export function createPickups(pickups = []) {
     };
     return {
         root,
+        /** @param {unknown} value */
         setReduced(value) { reduced = !!value; },
         // Replace the pickup list (e.g. when an endless course appends chunks).
+        /** @param {Pickup[] | null | undefined} next */
         setPickups(next) { build(next ?? []); },
+        /**
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(state, dt) {
             const time = state?.time ?? 0; const calm = state?.reduced ?? reduced;
             const { shards: shardMesh, orbs: orbMesh, motes, halos, sparks } = meshes;
-            for (let index = 0; index < shards.length; index++) {
+            if (shardMesh && halos && sparks) for (let index = 0; index < shards.length; index++) {
                 const item = shards[index]; const p = item.pickup; const s = pop(item, time);
                 const bob = calm ? 0 : Math.sin(time * 2.2 + item.phase) * 0.06;
                 tmpPosition.set(p.x, p.y + bob, PROP_Z.pickup); tmpQuaternion.setFromAxisAngle(AXIS_Y, calm ? 0.5 + item.phase * 0.08 : time * 1.7 + item.phase); tmpScale.setScalar(s);
@@ -531,7 +798,7 @@ export function createPickups(pickups = []) {
                 tmpQuaternion.setFromAxisAngle(AXIS_Z, calm ? 0.2 : time * 0.8 + item.phase); tmpScale.setScalar(s * (0.06 + twinkle * 0.42));
                 tmpPosition.set(p.x + 0.09, p.y + bob + 0.13, PROP_Z.pickup + 0.25); sparks.setMatrixAt(index, tmpMatrix.compose(tmpPosition, tmpQuaternion, tmpScale));
             }
-            for (let index = 0; index < orbs.length; index++) {
+            if (orbMesh && motes && halos && sparks) for (let index = 0; index < orbs.length; index++) {
                 const item = orbs[index]; const p = item.pickup; const s = pop(item, time); const at = shards.length + index;
                 const bob = calm ? 0 : Math.sin(time * 1.8 + item.phase) * 0.08; const pulse = calm ? 0 : Math.sin(time * 2.2 + item.phase);
                 tmpPosition.set(p.x, p.y + bob, PROP_Z.pickup); tmpQuaternion.setFromAxisAngle(AXIS_Y, calm ? 0.6 : time * 0.7 + item.phase); tmpScale.setScalar(s * (1 + pulse * 0.025));
@@ -555,6 +822,9 @@ export function createPickups(pickups = []) {
 }
 
 // ---- Spring ----
+/**
+ * @param {SpringData} spring
+ */
 export function createSpring(spring) {
     const scale = clamp((spring.w ?? 1.6) / 1.6, 0.5, 2); let reduced = false; const pose = { y: 1, xz: 1 };
     const root = new THREE.Group(); root.name = 'Props3D.spring'; root.position.set(spring.x, spring.y, PROP_Z.spring);
@@ -563,7 +833,14 @@ export function createSpring(spring) {
     stem.scale.set(scale, 1, scale); cap.position.y = CAP.rest; cap.scale.set(scale, 1, scale);
     root.add(stem, cap);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
+        /**
+         * @param {(PropArgs & Partial<SpringData>) | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt) {
             const data = args && 'x' in args ? args : spring; const time = state?.time ?? 0; const calm = isReduced(args, state, reduced);
             springSquash(time - (data.at ?? -9), calm, pose); const breathe = calm ? 1 : 1 + Math.sin(time * 2 + spring.x) * 0.012;
@@ -575,9 +852,12 @@ export function createSpring(spring) {
 
 // ---- Checkpoint ----
 const CLOTH = Object.freeze({ length: 1.3, height: 0.8, nx: 10, ny: 4 });
+/** @returns {ClothData} */
 function clothGeometry() {
     const { length, height, nx, ny } = CLOTH; const count = (nx + 1) * (ny + 1);
-    const base = new Float32Array(count * 2); const positions = new Float32Array(count * 3); const uvs = new Float32Array(count * 2); const index = [];
+    const base = new Float32Array(count * 2); const positions = new Float32Array(count * 3); const uvs = new Float32Array(count * 2);
+    /** @type {number[]} */
+    const index = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
         const k = j * (nx + 1) + i; const u = i / nx; const v = j / ny - 0.5; const taper = height * (1 - 0.5 * u ** 1.5);
         base[k * 2] = length * u - 0.2 * length * Math.max(0, 1 - Math.abs(v) * 2) * u ** 5; base[k * 2 + 1] = v * taper;
@@ -592,6 +872,12 @@ function clothGeometry() {
 }
 
 // Pennant pose: `act` 0 = limp and hanging, 1 = streaming forward and rippling.
+/**
+ * @param {ClothData} cloth
+ * @param {number} act
+ * @param {number} time
+ * @param {boolean} calm
+ */
 export function poseCloth(cloth, act, time, calm) {
     const { length, nx, ny } = CLOTH; const position = cloth.geometry.attributes.position; const amp = calm ? 0 : 0.3 + act * 0.7;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
@@ -603,8 +889,13 @@ export function poseCloth(cloth, act, time, calm) {
 }
 
 const FLAG_OFF = new THREE.Color('#7f9f7a'); const FLAG_ON = new THREE.Color('#ffcf55');
+/**
+ * @param {CheckpointData} cp
+ */
 export function createCheckpoint(cp) {
-    let reduced = false; let act = null; let lastTime = 0;
+    let reduced = false; let lastTime = 0;
+    /** @type {number | null} */
+    let act = null;
     const root = new THREE.Group(); root.name = 'Props3D.checkpoint'; root.position.set(cp.x, cp.y, PROP_Z.checkpoint);
     const postMaterial = glowMaterial({ roughness: 0.72, emissiveIntensity: 0.08 });
     const post = new THREE.Mesh(sharedGeometry('checkpointPost', checkpointPostGeometry), postMaterial); post.castShadow = true; post.receiveShadow = true;
@@ -613,6 +904,11 @@ export function createCheckpoint(cp) {
     const flag = new THREE.Mesh(cloth.geometry, flagMaterial); flag.position.set(0.15, 2.0, 0); flag.frustumCulled = false; flag.castShadow = true;
     const halo = new THREE.Mesh(unitPlane(), shared('material', 'warm-halo', () => sunSprite('#ffc45e', 0.6))); halo.position.set(0, 2.82, 0.3); halo.scale.setScalar(0.001); halo.visible = false;
     root.add(post, flag, halo);
+    /**
+     * @param {number} value
+     * @param {number} time
+     * @param {boolean} calm
+     */
     const apply = (value, time, calm) => {
         flag.rotation.z = -(1 - value) * 1.15; flagMaterial.color.lerpColors(FLAG_OFF, FLAG_ON, value); flagMaterial.emissiveIntensity = value * 0.85;
         postMaterial.emissiveIntensity = 0.08 + value * (2.1 + (calm ? 0 : Math.sin(time * 7 + cp.x) * 0.18));
@@ -621,7 +917,14 @@ export function createCheckpoint(cp) {
     };
     apply(0, 0, true);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
+        /**
+         * @param {(PropArgs & { x?: number }) | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt = 0) {
             const time = state?.time ?? 0; const calm = isReduced(args, state, reduced); const target = (args?.x ?? cp.x) <= (state?.checkpoint?.x ?? -Infinity) ? 1 : 0;
             act = act === null || calm ? target : act + (target - act) * (1 - Math.exp(-Math.max(0, dt) * 5));
@@ -653,8 +956,14 @@ const ARCH_SPARKS = Object.freeze(Array.from({ length: 14 }, (_, index) => {
     const radius = 1.2 + random() * 0.95; const onPillar = index % 4 === 0;
     return { x: onPillar ? (index % 8 === 0 ? -1 : 1) * (1.5 + random() * 0.8) : Math.cos(angle) * radius, y: onPillar ? 0.4 + random() * 1.7 : ARCH.spring + Math.sin(angle) * radius * 0.95, z: 0.5 + random() * 0.4, phase: random() * TAU, size: 0.2 + random() * 0.22 };
 }));
+/**
+ * @param {number} x
+ * @param {number} [y]
+ */
 export function createArch(x, y = 0) {
-    let reduced = false; const hangs = [];
+    let reduced = false;
+    /** @type {THREE.Group[]} */
+    const hangs = [];
     const root = new THREE.Group(); root.name = 'Props3D.arch'; root.position.set(x, y, PROP_Z.arch);
     const ring = new THREE.Mesh(sharedGeometry('archRing', archRingGeometry), shared('material', 'arch-stone', () => glowMaterial({ roughness: 0.6, emissiveIntensity: 1.4 }))); ring.castShadow = true; ring.receiveShadow = true;
     root.add(ring);
@@ -670,7 +979,14 @@ export function createArch(x, y = 0) {
     const sparks = instanced(unitPlane(), sparkleMaterial(), ARCH_SPARKS.length, 2); sparks.position.z = 0;
     root.add(halo, veil, sparks);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
+        /**
+         * @param {PropArgs | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt) {
             const time = state?.time ?? 0; const calm = isReduced(args, state, reduced);
             haloMaterial.opacity = calm ? 0.36 : 0.36 + Math.sin(time * 1.3) * 0.05 + Math.sin(time * 3.1 + 1) * 0.02;
@@ -688,6 +1004,9 @@ export function createArch(x, y = 0) {
 }
 
 // ---- Thorns ----
+/**
+ * @param {Hazard} hazard
+ */
 export function createThorns(hazard) {
     let reduced = false; const layout = thornLayout(hazard);
     const geometry = thornGeometry(layout);
@@ -695,8 +1014,15 @@ export function createThorns(hazard) {
     const mesh = new THREE.Mesh(geometry, material); mesh.position.set(hazard.x, hazard.y, PROP_Z.thorns);
     const root = new THREE.Group(); root.name = 'Props3D.thorns'; root.add(mesh);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
         // The tip glow is shared by every thorn cluster: one slow pulse, constant under reduced motion.
+        /**
+         * @param {PropArgs | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt) { material.emissiveIntensity = isReduced(args, state, reduced) ? 1.25 : 1.25 + Math.sin((state?.time ?? 0) * 3.2) * 0.3; },
         dispose() { root.clear(); geometry.dispose(); }
     };
@@ -753,10 +1079,22 @@ void main() {
     #include <colorspace_fragment>
 }`;
 
+/**
+ * @param {number} w
+ * @param {number} h
+ * @param {number} seed
+ */
 function draftGeometries(w, h, seed) {
     const random = createRandom(seed);
     const ribbons = clamp(Math.round(w * 2.4), 4, 12); const segments = Math.max(10, Math.ceil(h * 3.2));
-    const positions = []; const ribbon = []; const widths = []; const index = [];
+    /** @type {number[]} */
+    const positions = [];
+    /** @type {number[]} */
+    const ribbon = [];
+    /** @type {number[]} */
+    const widths = [];
+    /** @type {number[]} */
+    const index = [];
     for (let lane = 0; lane < ribbons; lane++) {
         const x = ((lane + 0.5) / ribbons - 0.5) * w * 0.9; const z = (random() - 0.5) * 0.9; const phase = random(); const speed = 0.7 + random() * 0.7; const amp = 0.1 + random() * 0.16; const width = 0.09 + random() * 0.09;
         const start = positions.length / 3;
@@ -765,7 +1103,15 @@ function draftGeometries(w, h, seed) {
     }
     const ribbonGeometry = new THREE.BufferGeometry();
     ribbonGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); ribbonGeometry.setAttribute('aRibbon', new THREE.Float32BufferAttribute(ribbon, 4)); ribbonGeometry.setAttribute('aWidth', new THREE.Float32BufferAttribute(widths, 1)); ribbonGeometry.setIndex(index);
-    const motes = clamp(Math.round(w * h * 0.9), 10, 44); const corner = []; const mote = []; const centre = []; const moteIndex = [];
+    const motes = clamp(Math.round(w * h * 0.9), 10, 44);
+    /** @type {number[]} */
+    const corner = [];
+    /** @type {number[]} */
+    const mote = [];
+    /** @type {number[]} */
+    const centre = [];
+    /** @type {number[]} */
+    const moteIndex = [];
     for (let item = 0; item < motes; item++) {
         const x = (random() - 0.5) * w * 0.92; const z = (random() - 0.5) * 1.0; const data = [random(), 1.1 + random() * 1.3, 0.14 + random() * 0.1, random() * TAU];
         for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { centre.push(x, 0, z); corner.push(cx, cy); mote.push(...data); }
@@ -777,11 +1123,18 @@ function draftGeometries(w, h, seed) {
     return { ribbonGeometry, moteGeometry };
 }
 
+/**
+ * @param {UpdraftData} draft
+ */
 export function createUpdraft(draft) {
     let reduced = false;
     const root = new THREE.Group(); root.name = 'Props3D.updraft'; root.position.set(draft.x + draft.w / 2, draft.y, PROP_Z.updraft);
     const { ribbonGeometry, moteGeometry } = draftGeometries(draft.w, draft.h, hashSeed(draft.id ?? draft.x));
     const uniforms = () => ({ uTime: { value: 0 }, uMotion: { value: 1 }, uHeight: { value: draft.h }, uOpacity: { value: 0.75 }, uA: { value: new THREE.Color('#5fe0c6') }, uB: { value: new THREE.Color('#fff0a6') } });
+    /**
+     * @param {string} vertexShader
+     * @param {string} fragmentShader
+     */
     const make = (vertexShader, fragmentShader) => new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     const ribbonMaterial = make(DRAFT_RIBBON_VERT, DRAFT_RIBBON_FRAG); const moteMaterial = make(DRAFT_MOTE_VERT, DRAFT_MOTE_FRAG); moteMaterial.uniforms.uOpacity.value = 0.95;
     const ribbons = new THREE.Mesh(ribbonGeometry, ribbonMaterial); const motes = new THREE.Mesh(moteGeometry, moteMaterial); motes.renderOrder = 1;
@@ -789,7 +1142,14 @@ export function createUpdraft(draft) {
     haze.scale.set(draft.w * 1.25, draft.h, 1); haze.position.set(0, draft.h / 2, -0.2); haze.renderOrder = -1;
     root.add(haze, ribbons, motes);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
+        /**
+         * @param {PropArgs | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt) {
             const calm = isReduced(args, state, reduced); const time = calm ? 3.7 : (state?.time ?? 0);
             ribbonMaterial.uniforms.uTime.value = moteMaterial.uniforms.uTime.value = time; ribbonMaterial.uniforms.uMotion.value = moteMaterial.uniforms.uMotion.value = calm ? 0 : 1;
@@ -805,8 +1165,15 @@ export function createAlertBadge() {
     const root = new THREE.Group(); root.name = 'Props3D.badge'; root.visible = false;
     const mesh = new THREE.Mesh(sharedGeometry('badge', badgeGeometry), shared('material', 'badge', () => glowMaterial({ roughness: 0.42, emissiveIntensity: 1.3 }))); root.add(mesh);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
         // args = { x, y, z? }: the badge centre. Calling update without a finite x hides it.
+        /**
+         * @param {(PropArgs & { x: number, y: number, z?: number }) | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt = 0.016) {
             if (!args || !Number.isFinite(args.x) || !Number.isFinite(args.y)) { root.visible = false; return; }
             const time = state?.time ?? 0; const calm = isReduced(args, state, reduced);
@@ -820,6 +1187,9 @@ export function createAlertBadge() {
 }
 
 // ---- Hub painting frame ----
+/**
+ * @param {PortalData} portal
+ */
 export function createPortalFrame(portal) {
     const w = portal.w ?? 4.5; const h = portal.h ?? 4.65; let reduced = false; let target = 0; let current = 0;
     const floorY = -(portal.y + h / 2 - (portal.floor ?? 0)); const reach = w / 2 + 1.45;
@@ -831,12 +1201,20 @@ export function createPortalFrame(portal) {
     const haloMaterial = new THREE.MeshBasicMaterial({ map: shared('texture', `halo/${w}/${h}/${floorY.toFixed(2)}`, () => haloTexture(w, h, floorY, 0, reach)), color: '#ffc972', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const halo = new THREE.Mesh(unitPlane(), haloMaterial); halo.scale.set(w + 3.6 + reach * 2 + 1.4, h + 4.8, 1); halo.position.z = FRAME.backZ - 0.4;
     root.add(halo, painting, frame);
-    let plaqueMap = null; let plaqueMaterial = null;
+    /** @type {THREE.CanvasTexture | null} */
+    let plaqueMap = null;
+    /** @type {THREE.MeshBasicMaterial | null} */
+    let plaqueMaterial = null;
     if (portal.plaque !== false && (portal.title || portal.label)) {
         plaqueMap = plaqueTexture(portal.title, portal.label);
         plaqueMaterial = new THREE.MeshBasicMaterial({ map: plaqueMap, transparent: true, toneMapped: false });
         const plaque = new THREE.Mesh(unitPlane(), plaqueMaterial); plaque.scale.set(4.4, 4.4 * 168 / 1024, 1); plaque.position.set(0, -h / 2 - 0.38, FRAME.backZ + FRAME.depth + 0.05); root.add(plaque);
     }
+    /**
+     * @param {number} value
+     * @param {number} time
+     * @param {boolean} calm
+     */
     const apply = (value, time, calm) => {
         const flicker = calm ? 0 : Math.sin(time * 5.1 + portal.x) * 0.1 + Math.sin(time * 8.7) * 0.05;
         frameMaterial.emissiveIntensity = 1.2 + value * 1.2 + flicker; paintMaterial.emissiveIntensity = 0.42 + value * 0.5;
@@ -844,12 +1222,21 @@ export function createPortalFrame(portal) {
     };
     apply(0, 0, true);
     return {
-        root, setReduced(value) { reduced = !!value; },
+        root,
+        /** @param {unknown} value */
+        setReduced(value) { reduced = !!value; },
+        /** @param {THREE.Texture | null | undefined} texture */
         setPainting(texture) {
             paintMaterial.map = texture ?? null; paintMaterial.emissiveMap = texture ?? null;
             paintMaterial.color.set(texture ? '#d8d8d8' : '#2f4141'); paintMaterial.emissive.set(texture ? '#ffffff' : '#000000'); paintMaterial.needsUpdate = true;
         },
+        /** @param {unknown} amount */
         setHighlight(amount) { target = clamp(Number(amount) || 0, 0, 1); },
+        /**
+         * @param {PropArgs | null | undefined} args
+         * @param {PropState | null | undefined} state
+         * @param {number} [dt]
+         */
         update(args, state, dt = 0) {
             const calm = isReduced(args, state, reduced);
             current = calm ? target : current + (target - current) * (1 - Math.exp(-Math.max(0, dt) * 8));

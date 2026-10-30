@@ -104,10 +104,12 @@ export const STORY = Object.freeze([
     { title: 'Le réveil', chapter: 'III', line: 'Il n’a pas fallu chanter plus fort. Il a suffi de répondre.', caption: 'Le phare résonne. Une ligne de lumière relie les îles.', light: 1, gate: 1 }
 ]);
 
+/** @param {string} id */
 export function getBoard(id) {
     return BOARDS.find(board => board.id === id) ?? BOARDS[0];
 }
 
+/** @param {string} id */
 export function getExperience(id) {
     return EXPERIENCES.find(experience => experience.id === id) ?? EXPERIENCES[0];
 }

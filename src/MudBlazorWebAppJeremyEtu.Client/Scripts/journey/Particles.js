@@ -482,6 +482,18 @@ export function createBurstPool(three, capacity = 64) {
     }
 
     // spawn(preset, x, y, z, vx, vy, scale = 1, stretch = NaN (preset), color = null {r,g,b}, angle = 0)
+    /**
+     * @param {{ life: number, size0: number, size1: number, stretch: number, gravity: number, drag: number, alpha: number, r: number, g: number, b: number, shape: number, align: number } | null | undefined} p
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [velocityX]
+     * @param {number} [velocityY]
+     * @param {number} [scale]
+     * @param {number} [stretchOverride]
+     * @param {{ r: number, g: number, b: number } | null} [color]
+     * @param {number} [angle]
+     */
     function spawn(p, x, y, z, velocityX = 0, velocityY = 0, scale = 1, stretchOverride = NaN, color = null, angle = 0) {
         if (disposed || !p) return -1;
         const slot = counters[0];

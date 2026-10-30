@@ -9,7 +9,194 @@ import { bindTrack } from './Track.js';
 // World chunk width in world units (streamed ±2 chunks around the rider).
 export const CHUNK_SIZE = 48;
 
+/**
+ * @typedef {{ x: number, y: number }} LevelPoint
+ * @typedef {import('../Terrain.js').Level & { name: string, subtitle: string, biome: string, skyTop: string, skyBottom: string,
+ *   distantColor: string, midColor: string, groundColor: string, accentColor: string, difficulty: number,
+ *   pickups: LevelPoint[], base?: JourneyLevel }} JourneyLevel
+ * @typedef {{ invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown> }} DotNetRef
+ * @typedef {{ chapterIndex: number, startChapter: string }} VoyageProgress
+ * @typedef {{ terrainHeight: (x: number) => number, pathHeight: (x: number) => number }} BoundTrack
+ * @typedef {ReturnType<typeof import('../Sequence.js').createSequence>} JourneySequence
+ * @typedef {'ground' | 'skyway'} TrackRoute
+ * @typedef {'libre' | 'zen' | 'voyage'} RunMode
+ * @typedef {object} JourneyState
+ * @property {HTMLElement | null} stage
+ * @property {DotNetRef | null} dotnet
+ * @property {import('three/webgpu').Scene | null} scene
+ * @property {import('three/webgpu').WebGPURenderer | null} renderer
+ * @property {import('three/webgpu').RenderPipeline | null} pipeline
+ * @property {ReturnType<typeof import('./Camera.js').createCamera> | null} camera
+ * @property {JourneyLevel | null} level
+ * @property {import('three/webgpu').Timer | null} clock
+ * @property {number} frame
+ * @property {(() => void) | null} resize
+ * @property {((event: KeyboardEvent) => void) | null} keyDown
+ * @property {((event: KeyboardEvent) => void) | null} keyUp
+ * @property {((event: PointerEvent) => void) | null} pointerDown
+ * @property {((event: PointerEvent) => void) | null} pointerUp
+ * @property {(() => void) | null} visibility
+ * @property {((event: PointerEvent) => void) | null} pointerCancel
+ * @property {(() => void) | null} blur
+ * @property {number} lastFrameTime
+ * @property {number} lastRenderCalls
+ * @property {number} lastRenderTriangles
+ * @property {number} lastDrawCalls
+ * @property {import('three/webgpu').Object3D | null} terrain
+ * @property {import('three/webgpu').Object3D[]} scenery
+ * @property {import('three/webgpu').Object3D[]} collectibles
+ * @property {ReturnType<typeof import('../Rider.js').createRider> | null} rider
+ * @property {import('three/webgpu').Object3D | null} shadow
+ * @property {import('three/webgpu').Object3D | null} dust
+ * @property {Map<number, import('three/webgpu').Object3D>} chunks
+ * @property {number} lastMilestone
+ * @property {number} lastAct
+ * @property {ReturnType<typeof import('../Environment.js').createEnvironment> | null} environment
+ * @property {ReturnType<typeof import('../Particles.js').createParticles> | null} particles
+ * @property {unknown} connection
+ * @property {Map<string, unknown>} remote
+ * @property {number} online
+ * @property {number} lastBroadcast
+ * @property {number} lastHud
+ * @property {boolean} sound
+ * @property {{ context: AudioContext } & Record<string, unknown> | null} audio
+ * @property {ReturnType<typeof import('../Music.js').createMusic> | null} scoreMusic
+ * @property {{ master: number, music: number, sfx: number, ambient: number }} volumes
+ * @property {boolean} disposed
+ * @property {number} loading
+ * @property {boolean} playing
+ * @property {boolean} finished
+ * @property {boolean} pressed
+ * @property {string | null} inputOwner
+ * @property {boolean} levelReady
+ * @property {boolean} userPaused
+ * @property {string} playerName
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vy
+ * @property {number} speed
+ * @property {number} rotation
+ * @property {number} airRotation
+ * @property {boolean} grounded
+ * @property {TrackRoute} route
+ * @property {TrackRoute} lastLandingRoute
+ * @property {number} coins
+ * @property {number} score
+ * @property {Set<unknown>} collected
+ * @property {number} mastery
+ * @property {number} highPickups
+ * @property {number} highPickupAct
+ * @property {string | null} notice
+ * @property {number} noticeUntil
+ * @property {number} noticePriority
+ * @property {number} noticeHoldUntil
+ * @property {string | null} pendingMilestone
+ * @property {string | null} pendingReward
+ * @property {unknown} lastHudPayload
+ * @property {number} charge
+ * @property {number} coyote
+ * @property {number} airTime
+ * @property {number} accumulator
+ * @property {boolean} skipSkywayRamp
+ * @property {ReturnType<typeof import('../Combo.js').createCombo>} combo
+ * @property {{ multiplier: number, points: number } | null} finalCombo
+ * @property {number} wipeout
+ * @property {number} wipeoutAngle
+ * @property {number} wipeoutSpan
+ * @property {ReturnType<typeof import('../Particles.js').createTrailPool> | null} trailPool
+ * @property {ReturnType<typeof import('../Sfx.js').createSfx> | null} sfx
+ * @property {number} musicIntensity
+ * @property {boolean} hudFinished
+ * @property {{ flips: number } | null} achievement
+ * @property {boolean} paused
+ * @property {import('three/webgpu').BufferGeometry | null} trailGeometry
+ * @property {import("three/webgpu").MeshBasicMaterial | null} trailMaterial
+ * @property {import('three/webgpu').Mesh<import('three/webgpu').RingGeometry, import('three/webgpu').MeshBasicMaterial> | null} landingPulse
+ * @property {number} pulseGrowth
+ * @property {number} pulseFade
+ * @property {boolean} pulseEllipse
+ * @property {import('three/webgpu').Mesh<import('three/webgpu').RingGeometry, import('three/webgpu').MeshBasicMaterial> | null} pickupConfirmation
+ * @property {number} pickupTime
+ * @property {import('three/webgpu').Object3D[]} speedStreaks
+ * @property {Awaited<ReturnType<typeof import('../Assets.js').loadJourneyAssets>> | null} assets
+ * @property {ReturnType<typeof import('../RenderQuality.js').createRenderQuality>} performance
+ * @property {{ noiseStrength: number, detailStrength: number, slopeInfluence: number, sunIntensity: number, fogDensity: number }} art
+ * @property {boolean} debugVisible
+ * @property {boolean} usesServerApi
+ * @property {BoundTrack | null} track
+ * @property {RunMode} mode
+ * @property {ReturnType<typeof import('./MetaBridge.js').createEventBus> | null} events
+ * @property {ReturnType<typeof import('./MetaBridge.js').createMetaBridge> | null} metaBridge
+ * @property {unknown} metaReport
+ * @property {number} runSeconds
+ * @property {unknown} rail
+ * @property {boolean} wing
+ * @property {number} wingAmount
+ * @property {number} grabs
+ * @property {number} grabPose
+ * @property {number} holdTime
+ * @property {unknown} featureMeshes
+ * @property {unknown} sparkPool
+ * @property {unknown} chunkInstances
+ * @property {unknown} pipelineWarmup
+ * @property {unknown} scenePass
+ * @property {JourneySequence | null} sequence
+ * @property {VoyageProgress | null} voyage
+ * @property {string | null} chapterId
+ * @property {ReturnType<typeof import('../Story.js').buildStory> | null} story
+ * @property {Uint8Array | null} storyFound
+ * @property {number} storyChapter
+ * @property {number} storyBeat
+ * @property {number} storyChapterT
+ * @property {boolean} voyageArrived
+ * @property {import("./Feedback.js").MemoryRelicPool | null} memoryRelics
+ * @property {(() => void) | null} onArrival
+ * @property {number} runSeed
+ * @property {ReturnType<typeof import('../Weather.js').createWeatherState> | null} weather
+ * @property {unknown} weatherParticles
+ * @property {unknown} wildlife
+ * @property {{ active: boolean } | null} photo
+ * @property {JourneyLevel | null} baseLevel
+ * @property {number} terrainSeed
+ * @property {number} difficulty
+ * @property {number} difficultyTier
+ * @property {ReturnType<typeof import('../FlowMode.js').createFlow> | null} flow
+ * @property {ReturnType<typeof import('../Storm.js').createStorm> | null} storm
+ * @property {{ endReason?: string, flows?: number } | null} runStats
+ * @property {unknown} trickCallout
+ * @property {(() => void) | null} onStormCaught
+ * @property {import("./Feedback.js").FeedbackVfx | null} vfx
+ * @property {(() => void) | null} vfxOff
+ * @property {unknown} stormWall
+ * @property {number} stormHold
+ * @property {{ tuck: number, layout: number, stretch: number } | null} trickPose
+ * @property {unknown} cameraFrame
+ * @property {ReturnType<typeof import('./HudView.js').mountHudView> | null} hud
+ * @property {import('./Settings.js').Settings | null} settings
+ * @property {unknown} grade
+ * @property {unknown[] | null} challenges
+ * @property {unknown} challengeRun
+ * @property {unknown} challengeText
+ * @property {number} challengeVersion
+ * @property {import('./Ghost.js').GhostView | null} ghostView
+ * @property {import('../meta/GhostTrace.js').GhostRecorder | null} ghostRecorder
+ * @property {((state: JourneyState, delta: number) => void) | null} ghostUpdate
+ * @property {import('three/webgpu').Object3D[] | null} ghostWarm
+ * @property {import("./Feedback.js").LaunchInfo | null} lastLaunch
+ * @property {boolean} pumping
+ * @property {number} speedCapBonus
+ * @property {number} lastLandingBoost
+ * @property {number} chasmFalls
+ * @property {number} obstacleHits
+ * @property {number} obstacleClears
+ * @property {number} obstacleCursor
+ * @property {number} spinDir
+ * @property {number} gustCue
+ */
+
+/** @returns {JourneyState} */
 export function createState() {
+    /** @type {JourneyState} */
     const state = {
         stage: null, dotnet: null, scene: null, renderer: null, pipeline: null, camera: null, level: null,
         clock: null, frame: 0, resize: null, keyDown: null, keyUp: null, pointerDown: null, pointerUp: null, visibility: null,
@@ -66,7 +253,8 @@ export function createState() {
         challenges: null, challengeRun: null, challengeText: null, challengeVersion: -1,
         ghostView: null, ghostRecorder: null, ghostUpdate: null, ghostWarm: null,
         //  - PhysicsAgent (Simulation.resetPlayer fills them).
-        lastLaunch: null, pumping: false, speedCapBonus: 0, lastLandingBoost: 0
+        lastLaunch: null, pumping: false, speedCapBonus: 0, lastLandingBoost: 0,
+        chasmFalls: 0, obstacleHits: 0, obstacleClears: 0, obstacleCursor: -1, spinDir: 0, gustCue: 0
     };
     state.track = bindTrack(state);
     return state;

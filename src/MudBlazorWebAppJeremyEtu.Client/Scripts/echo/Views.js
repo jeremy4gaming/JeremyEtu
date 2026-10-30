@@ -2,9 +2,17 @@
 import { BOARDS, EXPERIENCES, PALETTES, STORY, getExperience, planSegments } from './Catalog.js';
 import { BINDING_LABELS, DEFAULT_BINDINGS, keyLabel } from './Settings.js';
 
+const BINDING_ENTRIES = /** @type {[import('./Settings.js').BindingAction, string][]} */ (Object.entries(BINDING_LABELS));
+
 // All interpolated text comes from the local catalogue or normalized numbers.
 // No response, query-string or storage text is inserted as HTML.
+/**
+ * @param {string} name
+ * @param {string} [className]
+ * @returns {string}
+ */
 export const icon = (name, className = '') => {
+    /** @type {Record<string, string>} */
     const paths = {
         back: '<path d="m14 5-7 7 7 7M7 12h13"/>',
         play: '<path d="m9 5 10 7-10 7z"/>',
@@ -38,10 +46,13 @@ export const icon = (name, className = '') => {
     return `<svg class="jn-icon ${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] ?? paths.circle}</svg>`;
 };
 
+/** @typedef {{ board: string, experience: string, orientation: string, story: number, result: string, tier: number, seed: number }} ViewModel */
+
 const mark = '<svg class="jn-mark" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M8 34V23a14 14 0 0 1 28 0v11M14 34V23a8 8 0 0 1 16 0v11M5 36h34" stroke="currentColor" stroke-width="1.7"/><path d="M22 18v16m-4-11v11m8-11v11" stroke="currentColor" stroke-width="1.7"/><circle cx="22" cy="10" r="3" fill="currentColor"/></svg>';
 
+/** @param {{ theme: string }} experience */
 function thumb(experience) {
-    const p = PALETTES[experience.theme];
+    const p = PALETTES[/** @type {keyof typeof PALETTES} */ (experience.theme)];
     return `<svg class="jn-thumb" viewBox="0 0 200 95" aria-hidden="true"><path fill="${p.sky}" d="M0 0h200v95H0z"/><circle cx="143" cy="23" r="16" fill="${p.light}" opacity=".8"/><path d="m0 66 51-28 30 10 26-21 54 24 39-12v56H0z" fill="${p.distant}" opacity=".8"/><path d="m-7 81 20-23 80 2 13 35H0m125 14-11-50 79-4 17 43" fill="${p.stone}"/><path d="m-7 70 20-16 78 2 10 11-82 7zm121-23 75-4 17 10-79 4z" fill="${p.moss}"/><path d="M161 47V27a12 12 0 0 1 24 0v20M165 47V28a8 8 0 0 1 16 0v19" stroke="${p.accent}" stroke-width="2"/><path d="m92 45 3 5-3 5-3-5zm12-9 3 5-3 5-3-5zm12-3 3 5-3 5-3-5z" fill="${p.accent}"/><path d="M25 55V34m0 7C4 46 1 26 10 27c13-2 15 14 15 14Zm1-3c10-22 29-14 22-5-8 9-22 5-22 5Z" fill="${p.leaf}" stroke="${p.leaf}" stroke-width="2"/></svg>`;
 }
 
@@ -83,7 +94,7 @@ export function labView() {
         </div>
         <dialog class="jn-dialog jn-settings" aria-labelledby="jn-settings-title"><form method="dialog"><header><div><span class="jn-overline">CONFORT DE PRÉVISUALISATION</span><h2 id="jn-settings-title">À votre rythme.</h2></div><button type="submit" class="jn-icon-button" aria-label="Fermer les réglages">${icon('close')}</button></header>
             <p>Les réglages concernent uniquement Échos. Horizons conserve les siens.</p>
-            <fieldset><legend>Commandes desktop · touches modifiables</legend><div class="jn-binding-presets" role="group" aria-label="Préréglages du clavier">${[['zqsd', 'ZQSD'], ['wasd', 'WASD'], ['arrows', 'Flèches']].map(([id, label]) => `<button type="button" class="jn-tool" data-action="bindings-preset" data-preset="${id}">${label}</button>`).join('')}</div><div class="jn-bindings">${Object.entries(BINDING_LABELS).map(([action, label]) => `<div><span>${label}</span><button type="button" class="jn-binding" data-action="rebind" data-binding="${action}" aria-label="Modifier la touche : ${label}" aria-pressed="false">${keyLabel(DEFAULT_BINDINGS[action])}</button></div>`).join('')}</div><p class="jn-binding-message" role="status" aria-live="polite">Choisissez une action puis appuyez sur sa nouvelle touche. Échap annule.</p><label class="jn-check" for="jn-mouse-attack"><input id="jn-mouse-attack" type="checkbox" data-setting="mouseAttack" checked /><span><b>Frapper aussi avec le clic gauche</b><small>Uniquement dans la scène, jamais sur les menus ou les réglages.</small></span></label><p class="jn-controls-note">Mobile : joystick, Saut maintenu pour planer, Frappe. Pleine inclinaison pour courir ; bas en l’air pour plonger.</p></fieldset>
+            <fieldset><legend>Commandes desktop · touches modifiables</legend><div class="jn-binding-presets" role="group" aria-label="Préréglages du clavier">${[['zqsd', 'ZQSD'], ['wasd', 'WASD'], ['arrows', 'Flèches']].map(([id, label]) => `<button type="button" class="jn-tool" data-action="bindings-preset" data-preset="${id}">${label}</button>`).join('')}</div><div class="jn-bindings">${BINDING_ENTRIES.map(([action, label]) => `<div><span>${label}</span><button type="button" class="jn-binding" data-action="rebind" data-binding="${action}" aria-label="Modifier la touche : ${label}" aria-pressed="false">${keyLabel(DEFAULT_BINDINGS[action])}</button></div>`).join('')}</div><p class="jn-binding-message" role="status" aria-live="polite">Choisissez une action puis appuyez sur sa nouvelle touche. Échap annule.</p><label class="jn-check" for="jn-mouse-attack"><input id="jn-mouse-attack" type="checkbox" data-setting="mouseAttack" checked /><span><b>Frapper aussi avec le clic gauche</b><small>Uniquement dans la scène, jamais sur les menus ou les réglages.</small></span></label><p class="jn-controls-note">Mobile : joystick, Saut maintenu pour planer, Frappe. Pleine inclinaison pour courir ; bas en l’air pour plonger.</p></fieldset>
             <fieldset><legend>Audio de l’esquisse</legend>${[['master', 'Volume général'], ['music', 'Musique'], ['effects', 'Effets du saut'], ['ambient', 'Souffle ambiant']].map(([id, label]) => `<label class="jn-range" for="jn-${id}"><span>${label}</span><output data-value="${id}"></output><input id="jn-${id}" type="range" min="0" max="100" step="1" data-setting="${id}" /></label>`).join('')}</fieldset>
             <fieldset><legend>Lisibilité & mouvement</legend>${[['reducedMotion', 'Réduire les mouvements', 'Supprime balancement, particules et pulsations lumineuses.'], ['highContrast', 'Renforcer le contraste', 'Plaques HUD opaques et surfaces mieux séparées.'], ['guides', 'Afficher les annotations', 'Cadrage, chemin, danger et zones des pouces.']].map(([id, label, note]) => `<label class="jn-check" for="jn-${id}"><input id="jn-${id}" type="checkbox" data-setting="${id}" /><span><b>${label}</b><small>${note}</small></span></label>`).join('')}</fieldset>
             <div class="jn-dialog-actions"><button type="button" class="jn-button jn-button-secondary" data-action="reset-settings">Réglages par défaut</button><button type="submit" class="jn-button">Terminé ${icon('check')}</button></div>
@@ -92,6 +103,7 @@ export function labView() {
     </div>`;
 }
 
+/** @param {ViewModel} model */
 export function menuView(model) {
     const selected = getExperience(model.experience);
     return `<div class="jn-game-top"><span class="jn-game-brand">${mark} JOURNEY · ÉCHOS</span>${screenTools()}</div>
@@ -104,6 +116,7 @@ function screenTools() {
     return `<div class="jn-game-tools"><button type="button" class="jn-icon-button" data-action="sound" aria-pressed="false" aria-label="Écouter l’esquisse musicale originale">${icon('mute')}</button><button type="button" class="jn-icon-button" data-action="settings" aria-label="Ouvrir les réglages">${icon('settings')}</button></div>`;
 }
 
+/** @param {ViewModel} model */
 function hud(model) {
     const experience = getExperience(model.experience);
     const infinite = model.board === 'infini';
@@ -114,32 +127,39 @@ function hud(model) {
         <div class="jn-resonance-notice" aria-hidden="true"><span>EN CADENCE</span><small>Courir. Frapper. Sauter. Planer.</small></div><span class="jn-foe-label">RONCEUR <small>Ennemi original · hors cadence</small></span>`;
 }
 
+/** @param {ViewModel} model */
 export function gameplayView(model) {
     const mobile = model.board === 'mobile';
     return `${hud(model)}${mobile ? `<div class="jn-touch-band"><span class="jn-touch-hint">Saut maintenu : plané · joystick vers le bas : plongeon</span><div class="jn-joystick" data-joystick tabindex="0" role="group" aria-label="Joystick virtuel de déplacement. Glissez pour marcher, inclinez complètement pour courir. Bas en l’air pour l’attaque plongeante."><span class="jn-joystick-ring"></span><span class="jn-joystick-axis" aria-hidden="true"></span><span class="jn-joystick-knob" aria-hidden="true"></span><span class="jn-joystick-caption">DÉPLACER</span></div><div class="jn-touch-actions"><button type="button" class="jn-touch jn-touch-attack" data-input="attack" aria-label="Frapper le Ronceur de démonstration">${icon('strike')}<span>Frappe</span></button><button type="button" class="jn-touch jn-touch-jump" data-input="jump" aria-label="Sauter, maintenir pour prévisualiser le plané">${icon('jump')}<span>Saut</span></button></div></div>` : `<div class="jn-key-hints"><span><kbd data-key-hint="left">Q</kbd><kbd data-key-hint="right">D</kbd> Déplacer</span><span><kbd data-key-hint="jump">Espace</kbd> Saut / plané</span><span><kbd data-key-hint="attack">F</kbd><i class="jn-mouse-hint">/ clic gauche</i> Frappe</span><span><kbd data-key-hint="run">Maj</kbd> Courir</span><span><kbd data-key-hint="down">S</kbd> Plongeon</span></div>`}`;
 }
 
+/** @param {ViewModel} model */
 export function musicView(model) {
     const experience = getExperience(model.experience);
+    /** @type {Record<string, string>} */
     const stepIcon = { saut: 'jump', frappe: 'strike', course: 'run', plané: 'glide', plongeon: 'down', mur: 'jump', éclat: 'shard' };
-    return `${hud(model)}<div class="jn-music-banner"><span class="jn-overline">NIVEAU-PARTITION · ${experience.tag}</span><strong>${experience.bpm}<small>BPM</small></strong><span>${experience.instrument}</span></div><div class="jn-rhythm-strip"><div class="jn-rhythm-title">${icon('music')}<span>PHRASE <b data-bind="bar-count">01</b></span><span class="jn-rhythm-beat" data-bind="beat-count">1 / 4</span></div><div class="jn-rhythm-steps">${experience.pattern.map((step, index) => `<span data-step="${index}" class="jn-rhythm-step"><i>${icon(stepIcon[step] ?? 'circle')}</i><small>${step}</small></span>`).join('')}</div><span class="jn-rhythm-playhead" aria-hidden="true"></span></div>`;
+    return `${hud(model)}<div class="jn-music-banner"><span class="jn-overline">NIVEAU-PARTITION · ${experience.tag}</span><strong>${experience.bpm}<small>BPM</small></strong><span>${experience.instrument}</span></div><div class="jn-rhythm-strip"><div class="jn-rhythm-title">${icon('music')}<span>PHRASE <b data-bind="bar-count">01</b></span><span class="jn-rhythm-beat" data-bind="beat-count">1 / 4</span></div><div class="jn-rhythm-steps">${(experience.pattern ?? []).map((step, index) => `<span data-step="${index}" class="jn-rhythm-step"><i>${icon(stepIcon[step] ?? 'circle')}</i><small>${step}</small></span>`).join('')}</div><span class="jn-rhythm-playhead" aria-hidden="true"></span></div>`;
 }
 
+/** @param {ViewModel} model */
 export function infiniteView(model) {
     return `${gameplayView(model)}<div class="jn-infinite-badge">${icon('infinity')}<b>LA DÉRIVE</b><span>Une intention de génération, pas une course active.</span></div>`;
 }
 
+/** @param {ViewModel} model */
 export function storyView(model) {
     const chapter = STORY[model.story];
     return `<div class="jn-game-top"><span class="jn-game-brand">${mark} LE DERNIER PHARE</span>${screenTools()}</div><div class="jn-story-heading"><span class="jn-overline">CHAPITRE ${chapter.chapter} · NARRATION VISUELLE</span><h2>${chapter.title}</h2></div><div class="jn-story-caption"><span>SILE · LE MESSAGER</span><p>« ${chapter.line} »</p><small>${chapter.caption}</small></div><div class="jn-story-dots" aria-label="Scènes de l’histoire">${STORY.map((item, index) => `<button type="button" data-action="story" data-story="${index}" aria-pressed="${index === model.story}" aria-label="Voir le chapitre ${item.chapter}, ${item.title}">${index + 1}</button>`).join('')}</div>`;
 }
 
+/** @param {ViewModel} model */
 export function resultsView(model) {
     const results = model.result === 'fin';
     const experience = getExperience(model.experience);
     return `<div class="jn-game-top"><span class="jn-game-brand">${mark} JOURNEY · ÉCHOS</span>${screenTools()}</div><div class="jn-pause-scrim"></div><section class="jn-result-card" aria-labelledby="jn-result-title"><span class="jn-overline">${results ? 'L’ÎLE A RETROUVÉ SA VOIX' : 'LE VENT PEUT ATTENDRE'}</span><h2 id="jn-result-title">${results ? 'Belle résonance.' : 'Une respiration.'}</h2><p>${results ? experience.title : 'Le monde s’arrête avec vous.'}</p>${results ? `<div class="jn-medal" aria-hidden="true">${mark}<span>HARMONIE</span></div><div class="jn-result-stats"><div><span>Score</span><b>12 480</b></div><div><span>Cadence</span><b>92<small>%</small></b></div><div><span>Souvenirs</span><b>2<small>/3</small></b></div></div><p class="jn-result-example">Bilan d’exemple · aucune progression enregistrée</p><button type="button" class="jn-button" data-action="next-experience">Voir l’île suivante ${icon('arrow')}</button><div class="jn-result-row"><button type="button" class="jn-button jn-button-secondary" data-action="replay">${icon('reset')} Revoir l’aperçu</button><button type="button" class="jn-button jn-button-secondary" data-action="menu">Les îles</button></div>` : `<div class="jn-pause-summary">PHRASE 03 / 12<span>42 éclats · souvenirs 2 / 3</span><small>Données de démonstration</small></div><button type="button" class="jn-button" data-action="resume">${icon('play')} Reprendre l’aperçu</button><button type="button" class="jn-button jn-button-secondary" data-action="settings">${icon('settings')} Lisibilité & audio</button><div class="jn-result-row"><button type="button" class="jn-button jn-button-secondary" data-action="replay">${icon('reset')} Recommencer</button><button type="button" class="jn-button jn-button-secondary" data-action="menu">Les îles</button></div>`}</section>`;
 }
 
+/** @param {ViewModel} model */
 export function variantsView(model) {
     if (model.board === 'mobile') return `<span>${icon('mobile')} Format mobile</span><div class="jn-segmented" role="group" aria-label="Orientation du mobile"><button type="button" data-action="orientation" data-orientation="portrait" aria-pressed="${model.orientation === 'portrait'}">Portrait · 390 × 694</button><button type="button" data-action="orientation" data-orientation="landscape" aria-pressed="${model.orientation === 'landscape'}">Paysage · 844 × 390</button></div>`;
     if (model.board === 'musical') return `<span>${icon('music')} Trois parcours</span><div class="jn-segmented" role="group" aria-label="Les trois niveaux musicaux">${EXPERIENCES.filter(experience => experience.kind === 'musical').map(experience => `<button type="button" data-action="track" data-experience="${experience.id}" aria-pressed="${model.experience === experience.id}">${experience.number} · ${experience.short}</button>`).join('')}</div>`;
@@ -149,6 +169,7 @@ export function variantsView(model) {
     return '';
 }
 
+/** @param {ViewModel} model */
 export function interactionView(model) {
     if (model.board === 'menu') return `<span>${icon('info')} Sélectionnez une île, puis « Prévisualiser ».</span><button class="jn-tool" type="button" data-action="sound">${icon('sound')}<span data-bind="sound-label">Écouter l’esquisse</span></button>`;
     if (model.board === 'infini') return `<div class="jn-segment-plan">${planSegments(model.seed, model.tier).map(segment => `<div><small>SEGMENT ${String(segment.id + 1).padStart(2, '0')} · ${segment.beats} TEMPS</small><b>${segment.label}</b><span>${segment.hazards ? `${segment.hazards} obstacle${segment.hazards > 1 ? 's' : ''} annoncé${segment.hazards > 1 ? 's' : ''}` : 'Respiration · sans obstacle'}</span></div>`).join('')}</div>`;
@@ -157,6 +178,10 @@ export function interactionView(model) {
     return `<span>${icon('info')} ZQSD / joystick · démonstration, pas encore un niveau jouable</span><div><button type="button" class="jn-tool" data-action="sequence">${icon('play')} Enchaînement</button><button type="button" class="jn-tool" data-action="attack">${icon('strike')} Frappe</button><button type="button" class="jn-tool" data-action="wall-jump">${icon('jump')} Rebond au mur</button><button type="button" class="jn-tool" data-action="sound">${icon('sound')}<span data-bind="sound-label">Écouter l’esquisse</span></button></div>`;
 }
 
+/**
+ * @param {string} board
+ * @param {string} orientation
+ */
 export function annotationsView(board, orientation) {
     if (board === 'menu') return '<span class="jn-annotation jn-ann-title">01 · Une invitation, pas cinq boutons concurrents</span><span class="jn-annotation jn-ann-character">02 · Silhouette originale, membres reliés</span>';
     if (board === 'mobile') return `<span class="jn-annotation jn-ann-hud">01 · Score compact, plaque contrastée</span><span class="jn-annotation jn-ann-path">02 · Île suivante visible</span><div class="jn-safe-zone"><span>03 · Zone réservée aux pouces · ${orientation === 'portrait' ? '56–68' : '56'} px minimum</span></div>`;

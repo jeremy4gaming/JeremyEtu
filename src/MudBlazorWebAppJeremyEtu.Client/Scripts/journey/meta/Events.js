@@ -16,6 +16,12 @@ export const EVENTS_VERSION = 1;
 export const ANY = '*';
 export const MAX_EMIT_DEPTH = 8;
 
+/** Event-specific payload: the shape depends on the event type (see EVENT_CONTRACT). */
+/** @typedef {unknown} EventPayload */
+/** @typedef {(payload: EventPayload, type: string) => void} EventListener */
+/** @typedef {{ fn: EventListener, active: boolean }} ListenerRecord */
+/** @typedef {{ fields: readonly string[], flag?: string, optional?: readonly string[] }} EventContractEntry */
+
 // Event names (contract v1). Simulation emits, Progression/Hud/Audio consume.
 export const EVENT = Object.freeze({
     RUN_START: 'run:start',
@@ -110,25 +116,42 @@ export const STEP_ORDER = Object.freeze([
 
 // Dev/test helper: returns null when the payload satisfies the contract,
 // otherwise a short error string. Never called on the hot path.
+/**
+ * @param {string} type
+ * @param {unknown} payload
+ * @returns {string | null}
+ */
 export function validateEvent(type, payload) {
-    const contract = EVENT_CONTRACT[type];
+    const contract = /** @type {Readonly<Record<string, EventContractEntry | undefined>>} */ (EVENT_CONTRACT)[type];
     if (!contract) return `unknown event ${type}`;
     if (!payload || typeof payload !== 'object') return `${type}: payload must be an object`;
+    const record = /** @type {Record<string, unknown>} */ (payload);
     for (const field of COMMON_FIELDS) {
-        if (typeof payload[field] !== 'number' || !Number.isFinite(payload[field])) return `${type}: ${field} must be a finite number`;
+        const value = record[field];
+        if (typeof value !== 'number' || !Number.isFinite(value)) return `${type}: ${field} must be a finite number`;
     }
     for (const field of contract.fields) if (!(field in payload)) return `${type}: missing ${field}`;
     return null;
 }
 
+/**
+ * @param {unknown} error
+ * @param {string} type
+ */
 function defaultOnError(error, type) {
     if (typeof console !== 'undefined') console.error(`[events] listener for ${type} failed`, error);
 }
 
+/** @param {{ onError?: (error: unknown, type: string) => void }} [options] */
 export function createEventBus({ onError = defaultOnError } = {}) {
+    /** @type {Map<string, ListenerRecord[]>} */
     const lists = new Map();   // type -> frozen-by-convention array of { fn, active }
     let depth = 0;
 
+    /**
+     * @param {string} type
+     * @param {ListenerRecord} record
+     */
     function remove(type, record) {
         if (!record.active) return false;
         record.active = false;
@@ -140,6 +163,10 @@ export function createEventBus({ onError = defaultOnError } = {}) {
         return true;
     }
 
+    /**
+     * @param {string} type
+     * @param {EventListener} fn
+     */
     function on(type, fn) {
         if (typeof type !== 'string' || !type) throw new TypeError('event type must be a non-empty string');
         if (typeof fn !== 'function') throw new TypeError('listener must be a function');
@@ -149,6 +176,10 @@ export function createEventBus({ onError = defaultOnError } = {}) {
         return () => remove(type, record);
     }
 
+    /**
+     * @param {string} type
+     * @param {EventListener} fn
+     */
     function once(type, fn) {
         const off = on(type, (payload, eventType) => {
             off();
@@ -157,6 +188,11 @@ export function createEventBus({ onError = defaultOnError } = {}) {
         return off;
     }
 
+    /**
+     * @param {readonly ListenerRecord[]} list
+     * @param {EventPayload} payload
+     * @param {string} type
+     */
     function deliver(list, payload, type) {
         let delivered = 0;
         for (let i = 0; i < list.length; i++) {
@@ -169,6 +205,10 @@ export function createEventBus({ onError = defaultOnError } = {}) {
     }
 
     // Returns the number of listeners called.
+    /**
+     * @param {string} type
+     * @param {EventPayload} [payload]
+     */
     function emit(type, payload) {
         if (type === ANY) return 0;
         if (depth >= MAX_EMIT_DEPTH) {
@@ -191,6 +231,7 @@ export function createEventBus({ onError = defaultOnError } = {}) {
         lists.clear();
     }
 
+    /** @param {string} [type] */
     function listenerCount(type) {
         if (type === undefined) {
             let total = 0;
@@ -205,9 +246,15 @@ export function createEventBus({ onError = defaultOnError } = {}) {
 
 // Debug recorder for `/journey?debug`: keeps the last `capacity` events in a
 // preallocated ring (no allocation per event). `entries()` allocates (debug only).
+/**
+ * @param {{ on: (type: string, fn: EventListener) => () => boolean }} bus
+ * @param {number} [capacity]
+ */
 export function createEventRecorder(bus, capacity = 50) {
     const size = Math.max(1, Math.floor(capacity));
+    /** @type {(string | null)[]} */
     const types = new Array(size).fill(null);
+    /** @type {EventPayload[]} */
     const payloads = new Array(size).fill(null);
     let head = 0, count = 0, total = 0;
     const off = bus.on(ANY, (payload, type) => {
@@ -219,6 +266,7 @@ export function createEventRecorder(bus, capacity = 50) {
     });
     return {
         entries() {
+            /** @type {{ type: string | null, payload: EventPayload }[]} */
             const out = [];
             const start = (head - count + size) % size;
             for (let i = 0; i < count; i++) {

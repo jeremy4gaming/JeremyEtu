@@ -5,8 +5,16 @@
 import { DEFAULT_CUBE_COLOR } from './config.js';
 import { clampUnit, isShopColor } from './util.js';
 
+/** @typedef {'performance' | 'balanced' | 'high'} Quality */
+/** @typedef {{ enabled: boolean, musicVolume: number, sfxVolume: number, quality: Quality, reducedEffects: boolean }} GameSettings */
+
+/** @type {Quality[]} */
 const QUALITIES = ['performance', 'balanced', 'high'];
 
+/**
+ * @param {string | null | undefined} raw
+ * @returns {GameSettings}
+ */
 export function parseGameSettings(raw) {
     const saved = JSON.parse(raw || '{}');
     return {
@@ -18,6 +26,10 @@ export function parseGameSettings(raw) {
     };
 }
 
+/**
+ * @param {GameSettings} settings
+ * @returns {string}
+ */
 export function serializeGameSettings(settings) {
     return JSON.stringify({
         soundEnabled: settings.enabled,
@@ -28,6 +40,10 @@ export function serializeGameSettings(settings) {
     });
 }
 
+/**
+ * @param {string | null | undefined} raw
+ * @returns {{ bigCoinsByLevel: Record<string, unknown>, ownedColors: Set<string>, selectedColor: string }}
+ */
 export function parseEconomy(raw) {
     const saved = JSON.parse(raw || '{}');
     const bigCoinsByLevel = saved.bigCoinsByLevel && typeof saved.bigCoinsByLevel === 'object' ? saved.bigCoinsByLevel : {};

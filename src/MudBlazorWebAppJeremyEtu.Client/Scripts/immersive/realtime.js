@@ -4,6 +4,18 @@
 
 import * as signalR from '@microsoft/signalr';
 
+/**
+ * @param {string} hubUrl
+ * @param {{
+ *   onPlayers: (players: unknown) => void,
+ *   onPlayerJoined: (player: unknown) => void,
+ *   onPlayerUpdated: (player: unknown) => void,
+ *   onPlayerLeft: (connectionId: unknown) => void,
+ *   onLevelPresence: (presence: unknown) => void,
+ *   onReconnected: () => void,
+ *   onClose: () => void
+ * }} handlers
+ */
 export function createImmersiveConnection(hubUrl, handlers) {
     const connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl)
@@ -20,6 +32,7 @@ export function createImmersiveConnection(hubUrl, handlers) {
     return connection;
 }
 
+/** @param {signalR.HubConnection | null | undefined} connection */
 export function isConnected(connection) {
-    return Boolean(connection) && connection.state === signalR.HubConnectionState.Connected;
+    return !!connection && connection.state === signalR.HubConnectionState.Connected;
 }

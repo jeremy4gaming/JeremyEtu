@@ -2,6 +2,36 @@
 // Enemy data and behaviour, free of DOM and Three.js. Simulation owns damage and
 // scoring; this module only decides where an enemy is, what it telegraphs and
 // what it fires, through the two hooks it is given.
+
+/** @typedef {{ w: number, h: number, hp: number, armor?: boolean, shooter?: boolean, flying?: boolean, boss?: boolean, cage?: boolean, wisp?: boolean }} FoeKind */
+/**
+ * Authored enemy, as found in a level.
+ * @typedef {object} FoeSpec
+ * @property {string} id
+ * @property {string} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} patrol
+ * @property {number} [bob]
+ * @property {boolean} [charger]
+ * @property {boolean} [haunt]
+ * @property {boolean} [excited]
+ * @property {boolean} [fromCage]
+ * @property {number} [vx]
+ * @property {number} [vy]
+ * @property {number} [age]
+ * @property {{ from: number, to: number }} [arena]
+ */
+/**
+ * @typedef {FoeSpec & { originX: number, baseY: number, alive: boolean, hitBy: number, defeatedAt: number, hp: number, maxHp: number,
+ *   clock: number, phase: string, t: number, exposed: number, telegraph: number, cooldown: number, dashT: number, dashDir: number,
+ *   facing: number, guardAt: number, hurtAt: number }} Foe
+ */
+/** @typedef {{ kind: string, x: number, y: number, vx: number, vy: number, w: number, h: number, life: number, solid: boolean }} FoeShot */
+/** @typedef {{ emit: (name: string, payload: Record<string, unknown>) => void, shoot: (shot: FoeShot) => void }} FoeHooks */
+/** @typedef {{ player: { x: number, y: number } }} FoeState */
+
+/** @type {Readonly<Record<string, Readonly<FoeKind>>>} */
 export const FOES = Object.freeze({
     ronceur: Object.freeze({ w: 0.88, h: 1.35, hp: 1 }),
     carapace: Object.freeze({ w: 1.0, h: 1.4, hp: 1, armor: true }),
@@ -19,9 +49,15 @@ export const SHOOTER = Object.freeze({ cooldown: 2.2, telegraph: 0.6, speed: 7.5
 export const CHARGER = Object.freeze({ telegraph: 0.6, dash: 0.45, speed: 9, rest: 2.2, minRange: 2, maxRange: 9, leash: 6 });
 export const BOSS = Object.freeze({ speed: 2.2, walk: 2.2, telegraph: 0.8, slam: 0.25, stun: 1.9, wake: 17, wave: Object.freeze({ speed: 9, w: 1.0, h: 0.7, life: 2.6 }) });
 
+/** @type {(value: number, min: number, max: number) => number} */
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+/** @type {(foe: { kind: string }) => Readonly<FoeKind>} */
 const kindOf = foe => FOES[foe.kind] ?? FOES.ronceur;
 
+/**
+ * @param {FoeSpec} foe
+ * @returns {Foe}
+ */
 export function makeFoe(foe) {
     const kind = kindOf(foe);
     return {
@@ -31,15 +67,28 @@ export function makeFoe(foe) {
     };
 }
 
+/**
+ * @param {{ kind: string, x: number, y: number }} foe
+ * @returns {{ x: number, y: number, w: number, h: number }}
+ */
 export function foeBox(foe) {
     const kind = kindOf(foe);
     return { x: foe.x - kind.w / 2, y: foe.y, w: kind.w, h: kind.h };
 }
 
+/**
+ * @param {Foe} foe
+ */
 export function resetBoss(foe) {
     foe.hp = foe.maxHp; foe.phase = 'idle'; foe.t = 0; foe.x = foe.originX; foe.exposed = 0;
 }
 
+/**
+ * @param {FoeState} state
+ * @param {Foe} foe
+ * @param {number} dt
+ * @param {FoeHooks} hooks
+ */
 function thinkBoss(state, foe, dt, hooks) {
     const dx = state.player.x - foe.x;
     const enraged = foe.hp <= 2;
@@ -62,6 +111,12 @@ function thinkBoss(state, foe, dt, hooks) {
     } else if (foe.phase === 'stun' && foe.t >= BOSS.stun) { foe.phase = 'walk'; foe.t = 0; }
 }
 
+/**
+ * @param {FoeState} state
+ * @param {Foe} foe
+ * @param {number} dt
+ * @param {FoeHooks} hooks
+ */
 export function thinkFoe(state, foe, dt, hooks) {
     const kind = kindOf(foe);
     foe.exposed = Math.max(0, foe.exposed - dt);

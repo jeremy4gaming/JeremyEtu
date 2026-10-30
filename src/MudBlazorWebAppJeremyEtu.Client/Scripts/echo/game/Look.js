@@ -4,8 +4,13 @@
 // painterly backdrop and terrain pictures. Works on skinned and plain meshes.
 import * as THREE from 'three';
 
+/** @typedef {THREE.MeshStandardMaterial & { isMeshToonMaterial?: boolean }} ToonSource */
+
+/** @type {THREE.DataTexture | null} */
 let ramp = null;
+/** @type {WeakMap<object, Map<string, THREE.Material>>} */
 const toonCache = new WeakMap();
+/** @type {Map<string, THREE.MeshBasicMaterial>} */
 const outlineCache = new Map();
 
 function rampTexture() {
@@ -22,11 +27,18 @@ function rampTexture() {
 const RIM = new THREE.Color('#bfe6ff');
 
 // MeshToonMaterial with the source's maps, vertex colours and emissive, plus a fresnel rim.
+/**
+ * @param {ToonSource} source
+ * @param {{ rim?: number, lift?: number }} [options]
+ * @returns {THREE.Material}
+ */
 export function toonMaterial(source, { rim = 0.5, lift = 0 } = {}) {
     if (!source || source.isMeshToonMaterial) return source;
+    /** @type {Map<string, THREE.Material>} */
     const variants = toonCache.get(source) ?? new Map(); toonCache.set(source, variants);
     const cacheKey = `${rim}/${lift}`;
-    if (variants.has(cacheKey)) return variants.get(cacheKey);
+    const cached = variants.get(cacheKey);
+    if (cached) return cached;
     const material = new THREE.MeshToonMaterial({
         color: source.color?.clone() ?? new THREE.Color('#ffffff'), map: source.map ?? null, vertexColors: !!source.vertexColors,
         emissive: source.emissive?.clone() ?? new THREE.Color('#000000'), emissiveMap: source.emissiveMap ?? null, emissiveIntensity: source.emissiveIntensity ?? 1,
@@ -52,9 +64,14 @@ export function toonMaterial(source, { rim = 0.5, lift = 0 } = {}) {
     return material;
 }
 
+/**
+ * @param {string} color
+ * @param {number} thickness
+ */
 function outlineMaterial(color, thickness) {
     const key = `${color}/${thickness}`;
-    if (outlineCache.has(key)) return outlineCache.get(key);
+    const cached = outlineCache.get(key);
+    if (cached) return cached;
     const material = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, toneMapped: false });
     material.onBeforeCompile = shader => {
         shader.uniforms.outlineWidth = { value: thickness };
@@ -74,13 +91,20 @@ function outlineMaterial(color, thickness) {
 
 // Converts every mesh under root. Idempotent per mesh. Transparent parts get the toon
 // shading but no outline (wings, glow shells).
+/**
+ * @template {THREE.Object3D} T
+ * @param {T} root
+ * @param {{ outline?: boolean, color?: string, thickness?: number, rim?: number, lift?: number }} [options]
+ * @returns {T}
+ */
 export function stylize(root, { outline = true, color = '#16262a', thickness = 0.022, rim = 0.5, lift = 0 } = {}) {
     // QA only: ?debug&look=0 shows the models with their original materials for comparison.
     try { const query = new URL(location.href).searchParams; if (query.has('debug') && query.get('look') === '0') return root; } catch { /* no location */ }
-    root.traverse(object => {
+    root.traverse(node => {
+        const object = /** @type {THREE.Mesh & { isSkinnedMesh?: boolean }} */ (node);
         if (!(object.isMesh || object.isSkinnedMesh) || object.userData.stylized) return;
         object.userData.stylized = true;
-        const original = object.material;
+        const original = /** @type {ToonSource | ToonSource[]} */ (object.material);
         if (Array.isArray(original)) { object.material = original.map(item => toonMaterial(item, { rim, lift })); return; }
         const toon = toonMaterial(original, { rim, lift });
         const outlined = outline && !original.transparent && !original.userData?.noOutline && (original.emissiveIntensity ?? 0) < 1.5;

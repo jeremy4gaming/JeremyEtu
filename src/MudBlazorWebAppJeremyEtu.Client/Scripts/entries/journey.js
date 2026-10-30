@@ -31,13 +31,24 @@ import { seededLevel } from '../journey/Terrain.js';
 import { createMetaBridge, createEventBus } from '../journey/runtime/MetaBridge.js';
 import { setupGhost, updateGhost, disposeGhost, prepareGhostWarmup } from '../journey/runtime/Ghost.js';
 
+/**
+ * @typedef {import('../journey/runtime/State.js').JourneyLevel} JourneyLevel
+ * @typedef {import('../journey/runtime/State.js').RunMode} RunMode
+ */
+
 const state = createState();
 // Meta event bus (R2 contract): Simulation emits, MetaBridge/Hud/Audio listen.
 state.events ??= createEventBus();
 state.mode ??= 'libre';
+/** @type {string[]} */
 const MODES = ['libre', 'zen', 'voyage'];
 
 // hudRoot: Razor's empty `.journey-hud-root`, filled by the JS DOM HUD (H2-007).
+/**
+ * @param {HTMLElement} stage
+ * @param {import('../journey/runtime/State.js').DotNetRef} dotnet
+ * @param {HTMLElement | null} [hudRoot]
+ */
 export async function initialize(stage, dotnet, hudRoot = null) {
     await dispose();
     state.disposed = false;
@@ -51,8 +62,8 @@ export async function initialize(stage, dotnet, hudRoot = null) {
     state.ghostUpdate = updateGhost;
     // Progression (MetaBridge): save + missions; OnMeta is low frequency (throttled).
     state.metaBridge = createMetaBridge(state, {
-        onMeta: snapshot => state.dotnet?.invokeMethodAsync('OnMeta', snapshot).catch(() => {}),
-        onNotice: message => announce(state, message, 1)
+        onMeta: (/** @type {unknown} */ snapshot) => state.dotnet?.invokeMethodAsync('OnMeta', snapshot).catch(() => {}),
+        onNotice: (/** @type {string} */ message) => announce(state, message, 1)
     });
     applySettingsToRuntime(state, loadSettings());
     try {
@@ -68,7 +79,7 @@ export async function initialize(stage, dotnet, hudRoot = null) {
     }
     await createRenderer(state, stage);
     installDiagnostics(state);
-    stage.appendChild(state.renderer.domElement);
+    stage.appendChild(/** @type {THREE.WebGPURenderer} */ (state.renderer).domElement);
     state.clock = new THREE.Timer();
     state.lastFrameTime = 0;
     state.resize = () => { resetRefreshEstimate(state.performance); resize(state); };
@@ -95,6 +106,7 @@ export async function initialize(stage, dotnet, hudRoot = null) {
     return loadLevels(state);
 }
 
+/** @param {string} id */
 export async function selectLevel(id) {
     const version = ++state.loading;
     state.levelReady = false;
@@ -105,9 +117,10 @@ export async function selectLevel(id) {
     updateAmbient(state);
     state.scoreMusic?.stop();
     resetInput(state);
+    /** @type {JourneyLevel} */
     let level;
     try {
-        level = await fetchJson(levelUrl(state, id));
+        level = /** @type {JourneyLevel} */ (await fetchJson(levelUrl(state, id)));
     } catch (error) {
         if (!state.disposed && version === state.loading) state.levelReady = !!state.level;
         throw error;
@@ -125,8 +138,12 @@ export async function selectLevel(id) {
 
 // Builds the scene for `level`; state.sequence must already be set (or null) because
 // chunks, props and the story read it. Shared by selectLevel and startVoyage.
+/**
+ * @param {JourneyLevel} level
+ * @param {number} version
+ */
 async function prepareScene(level, version) {
-    state.stage.style.background = `linear-gradient(180deg, ${level.skyTop} 2%, ${level.skyBottom} 78%, ${level.midColor} 100%)`;
+    if (state.stage) state.stage.style.background = `linear-gradient(180deg, ${level.skyTop} 2%, ${level.skyBottom} 78%, ${level.midColor} 100%)`;
     clearRemotes(state);
     disposeGhost(state);
     disposeWildlife(state);
@@ -152,6 +169,10 @@ async function prepareScene(level, version) {
 
 // Voyage (R2b): one continuous descent from `chapterId` to the last chapter.
 // Returns false when the chapter is unknown/locked or loading was superseded.
+/**
+ * @param {string} chapterId
+ * @param {string} name
+ */
 export async function startVoyage(chapterId, name) {
     if (state.disposed || !state.metaBridge) return false;
     const index = CHAPTERS.findIndex(chapter => chapter.id === chapterId);
@@ -181,6 +202,10 @@ export async function startVoyage(chapterId, name) {
 // seed (Flow V4, optional): replay a given terrain seed in Libre / Zen (« Rejouer
 // cette graine », « Défier mon record »); omitted = a fresh seed. On the level's
 // record seed the ghost of the record run rides along.
+/**
+ * @param {string} name
+ * @param {number | null} [seed]
+ */
 export function start(name, seed = null) {
     if (!state.level || !state.levelReady || state.disposed) return false;
     state.playerName = (name || 'Voyageur').trim().slice(0, 24) || 'Voyageur';
@@ -193,7 +218,7 @@ export function start(name, seed = null) {
     // Flow V2: Libre / Zen ride fresh seeded terrain every run (act 0 stays the
     // authored intro); Voyage chapters carry fixed seeds in their sequence.
     if (!state.sequence) {
-        state.level = seededLevel(state.baseLevel ?? state.level, state.runSeed, state.mode);
+        state.level = /** @type {JourneyLevel} */ (seededLevel(state.baseLevel ?? state.level, state.runSeed, state.mode));
         state.terrainSeed = state.runSeed;
     }
     resetPlayer(state);
@@ -262,36 +287,53 @@ export function togglePause() {
 }
 
 // Run mode ('libre' | 'zen' | 'voyage'), set before start(); ignored mid-run.
+/** @param {string} mode */
 export function setMode(mode) {
-    if (!state.playing && MODES.includes(mode)) state.mode = mode;
+    if (!state.playing && MODES.includes(mode)) state.mode = /** @type {RunMode} */ (mode);
     return state.mode;
 }
 
 // Meta (progression) snapshot and menu commands; null / false before initialize.
 export function getMeta() { return state.metaBridge?.snapshot() ?? null; }
 
+/** @param {string} id */
 export function swapMission(id) { return state.metaBridge?.swapMission(id) ?? { ok: false, id: null }; }
 
 // Flow V4: the level's Libre record (score, distance, time, combo, trick, medal,
 // record-run seed, ghost stored) for « Défier mon record »; null when none.
+/** @param {string} levelId */
 export function getRecord(levelId) { return state.metaBridge?.record?.(levelId) ?? null; }
 
+/**
+ * @param {string} slot
+ * @param {string} id
+ */
 export function equipCosmetic(slot, id) {
     const ok = state.metaBridge?.equip(slot, id) ?? false;
-    if (ok) applyCosmetics(state, state.metaBridge.snapshot()?.equipped);
+    if (ok) applyCosmetics(state, state.metaBridge?.snapshot()?.equipped);
     return ok;
 }
 
+/** @param {string} id */
 function chapterSeed(id) {
     let hash = 2166136261;
     for (let index = 0; index < id.length; index++) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619);
     return hash >>> 0;
 }
 
+/** @param {boolean} enabled */
 export function setSound(enabled) { applySound(state, enabled); }
 
+/**
+ * @param {string} channel
+ * @param {number} value
+ */
 export function setVolume(channel, value) { applyVolume(state, channel, value); }
 
+/**
+ * @param {string} name
+ * @param {number} value
+ */
 export function setArtSetting(name, value) { applyArtSetting(state, name, value); }
 
 // Settings store `journey-settings-v1` (runtime/Settings.js). getSettings is
@@ -299,14 +341,17 @@ export function setArtSetting(name, value) { applyArtSetting(state, name, value)
 // applies (audio gains, touch button position) and returns the stored object.
 export function getSettings() { return loadSettings(); }
 
+/** @param {Parameters<typeof updateSettings>[0]} partial */
 export function applySettings(partial) { return applySettingsToRuntime(state, updateSettings(partial)); }
 
 // Kept for compatibility: the touch button is now bound in Input.js (pointer ids);
 // callers without arguments use the 'touch' owner.
+/** @param {string} [owner] */
 export function press(owner = 'touch') { return pressInput(state, owner); }
 
 // Release-to-jump guard stays here (decision 2026-09-24): an intentional release
 // launches; blur/pointer cancellation only resets input (Input.resetInput).
+/** @param {string} [owner] */
 export function release(owner = 'touch') {
     if (state.inputOwner !== owner) return;
     if (state.playing && !state.finished && !state.paused && state.pressed) {
@@ -328,6 +373,7 @@ export function markEpilogueSeen() { return state.metaBridge?.markEpilogueSeen?.
 
 export function resetStory() { return state.metaBridge?.resetStory?.() ?? false; }
 
+/** @param {string} id */
 export function isChapterUnlocked(id) { return state.metaBridge?.isChapterUnlocked?.(id) ?? id === 'ch1'; }
 
 export function uiClick() { playSfx(state, 'uiClick'); }
@@ -343,6 +389,10 @@ export function exitPhoto() { return exitPhotoMode(state); }
 export function capturePhoto() { return capturePhotoMode(state); }
 
 // name: 'grade' | 'guides' | 'ui' (the JS toolbar calls these itself).
+/**
+ * @param {Parameters<typeof setPhotoOptionMode>[1]} name
+ * @param {Parameters<typeof setPhotoOptionMode>[2]} value
+ */
 export function setPhotoOption(name, value) { return setPhotoOptionMode(state, name, value); }
 
 export async function dispose() {

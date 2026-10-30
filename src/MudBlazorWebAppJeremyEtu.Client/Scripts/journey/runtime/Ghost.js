@@ -23,6 +23,15 @@ import { createGhostRecorder, resetGhostRecorder, recordGhost, ghostPoseAt } fro
 import { terrainHeight } from './Track.js';
 import { announce } from './Feedback.js';
 
+/**
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {import('../meta/GhostTrace.js').Ghost} Ghost
+ * @typedef {{ ghost?: Ghost | null, flagX?: number | null, flag?: string | null }} GhostPlan
+ * @typedef {{ ghost: Ghost | null, rider: THREE.Group | null, flag: THREE.Group | null, flagX: number | null,
+ *   flagKind: string | null, passed: boolean, pose: import('../meta/GhostTrace.js').GhostPose }} GhostView
+ * @typedef {{ position: Float32Array, color: Float32Array, index: Uint16Array | Uint32Array, parts: number }} GhostBake
+ */
+
 export const GHOST_OPACITY = 0.34;
 const GHOST_Z = 0.82;           // just behind the rider (z 1)
 const FLAG_Z = 0.35;
@@ -37,6 +46,11 @@ const LIGHT = (() => { const l = [0.35, 0.8, 0.5], n = Math.hypot(...l); return 
 const SHADE_MIN = 0.62;         // shade = SHADE_MIN + (1 − SHADE_MIN)·max(0, n·L)
 
 // ---------------------------------------------------------------- bake (once per rider template)
+/**
+ * @param {number[]} a
+ * @param {number[]} b
+ * @param {number[]} out
+ */
 function multiply4(a, b, out) {
     for (let c = 0; c < 4; c++) {
         for (let r = 0; r < 4; r++) {
@@ -47,6 +61,10 @@ function multiply4(a, b, out) {
 }
 
 // Inverse of an affine column-major 4×4 (the template root's world matrix).
+/**
+ * @param {number[]} m
+ * @returns {number[]}
+ */
 function invertAffine(m) {
     const [a, b, c, , d, e, f, , g, h, i] = m;
     const det = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e);
@@ -65,9 +83,14 @@ function invertAffine(m) {
     return r;
 }
 
+/**
+ * @param {THREE.Object3D} object
+ * @param {THREE.Mesh[]} out
+ */
 function visibleParts(object, out) {
     if (!object.visible || SKIPPED_PARTS.has(object.name) || SKIPPED_PARTS.has(object.userData?.name)) return out;
-    if (object.isMesh && object.geometry?.getAttribute?.('position')) out.push(object);
+    const mesh = /** @type {THREE.Mesh} */ (object);
+    if (mesh.isMesh && mesh.geometry?.getAttribute?.('position')) out.push(mesh);
     for (const child of object.children) visibleParts(child, out);
     return out;
 }
@@ -76,6 +99,11 @@ function visibleParts(object, out) {
 // Every visible mesh in the template's rest pose, relative to the template root,
 // ordered back to front (translucent overlaps blend in depth order with
 // depthWrite off); colour = ghost tint × part lightness × baked lambert.
+/**
+ * @param {THREE.Object3D} template
+ * @param {string} [tint]
+ * @returns {GhostBake}
+ */
 export function bakeGhostRider(template, tint = GHOST_COLOR) {
     template.updateMatrixWorld(true);
     const toRoot = invertAffine(template.matrixWorld.elements);
@@ -103,7 +131,7 @@ export function bakeGhostRider(template, tint = GHOST_COLOR) {
         const normals = geometry.getAttribute('normal');
         const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
         // Part lightness keeps coat / face / board apart without textures.
-        const c = material?.color;
+        const c = /** @type {THREE.MeshStandardMaterial | undefined} */ (material)?.color;
         const lum = c ? 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b : 0.25;
         const light = 0.74 + 0.36 * Math.min(1, Math.sqrt(Math.max(0, lum)));
         // Normal matrix: the upper 3×3 is rotation × axis scale S in the GLB rig,
@@ -144,8 +172,14 @@ export function bakeGhostRider(template, tint = GHOST_COLOR) {
 // The CPU arrays are baked once per template and shared (read-only) by every
 // ghost geometry; each ghost still owns its BufferGeometry, so disposal stays
 // per mesh (World.clearScene for the warm-up copy, disposeGhost for the ghost).
+/** @type {WeakMap<THREE.Object3D, GhostBake>} */
 const bakes = new WeakMap();
 
+/**
+ * @param {string} color
+ * @param {number} opacity
+ * @param {boolean} vertexColors
+ */
 function ghostMaterial(color, opacity, vertexColors) {
     const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false,
         side: THREE.FrontSide, vertexColors });
@@ -154,6 +188,10 @@ function ghostMaterial(color, opacity, vertexColors) {
     return material;
 }
 
+/**
+ * @param {JourneyState} state
+ * @returns {THREE.Group | null}
+ */
 function ghostRider(state) {
     const template = state.assets?.rider;
     if (!template) return null;
@@ -207,6 +245,7 @@ function flagGeometry() {
     return geometry;
 }
 
+/** @param {string} color */
 function flagMarker(color) {
     const material = ghostMaterial(color, 0.9, false);
     const mesh = new THREE.Mesh(flagGeometry(), material);
@@ -228,11 +267,13 @@ function flagMarker(color) {
 // material setup). World.clearScene disposes it with the other scene children.
 const PARK_X = -10000;
 
+/** @param {JourneyState} state */
 export function prepareGhostWarmup(state) {
     state.ghostWarm = null;
     if (!state.scene) return null;
     const rider = ghostRider(state);
     const flag = flagMarker(RECORD_COLOR);
+    /** @type {THREE.Group[]} */
     const meshes = [];
     for (const object of [rider, flag]) {
         if (!object) continue;
@@ -247,16 +288,18 @@ export function prepareGhostWarmup(state) {
     return meshes;
 }
 
+/** @param {JourneyState} state */
 export function disposeGhost(state) {
     const view = state.ghostView;
     if (!view) return;
     for (const object of [view.rider, view.flag]) {
         if (!object) continue;
         object.parent?.remove(object);
-        object.traverse(child => {
+        object.traverse(node => {
+            const child = /** @type {THREE.Mesh} */ (node);
             if (!child.isMesh) return;
             child.dispatchEvent?.({ type: 'dispose' });
-            child.material?.dispose?.();
+            if (!Array.isArray(child.material)) child.material?.dispose?.();
             child.geometry?.dispose?.();
         });
     }
@@ -264,6 +307,11 @@ export function disposeGhost(state) {
 }
 
 // plan: see the header (null in Voyage / Zen: no recorder, no ghost, no flag).
+/**
+ * @param {JourneyState} state
+ * @param {GhostPlan | null} plan
+ * @returns {GhostView | null}
+ */
 export function setupGhost(state, plan) {
     disposeGhost(state);
     if (state.mode !== 'libre' || !plan) {
@@ -271,22 +319,28 @@ export function setupGhost(state, plan) {
         return null;
     }
     state.ghostRecorder = state.ghostRecorder ? resetGhostRecorder(state.ghostRecorder) : createGhostRecorder();
+    /** @type {GhostView} */
     const view = { ghost: plan.ghost ?? null, rider: null, flag: null, flagX: null, flagKind: plan.flag ?? null,
         passed: false, pose: { x: 0, y: 0, angle: 0, done: false } };
     if (view.ghost && state.scene) {
         view.rider = ghostRider(state);
         if (view.rider) state.scene.add(view.rider);
     }
-    if (Number.isFinite(plan.flagX) && plan.flagX > 20 && state.scene) {
+    if (typeof plan.flagX === 'number' && Number.isFinite(plan.flagX) && plan.flagX > 20 && state.scene) {
         view.flagX = plan.flagX;
-        view.flag = flagMarker(view.flagKind === 'record' ? RECORD_COLOR : BEST_COLOR);
-        view.flag.position.set(plan.flagX, terrainHeight(state, plan.flagX) - 0.05, FLAG_Z);
-        state.scene.add(view.flag);
+        const flag = flagMarker(view.flagKind === 'record' ? RECORD_COLOR : BEST_COLOR);
+        view.flag = flag;
+        flag.position.set(plan.flagX, terrainHeight(state, plan.flagX) - 0.05, FLAG_Z);
+        state.scene.add(flag);
     }
     state.ghostView = view;
     return view;
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {number} delta
+ */
 export function updateGhost(state, delta) {
     const recorder = state.ghostRecorder;
     const live = state.playing && !state.paused && !state.finished;
@@ -298,7 +352,7 @@ export function updateGhost(state, delta) {
     }
     const view = state.ghostView;
     if (!view) return;
-    if (view.flag && !view.passed && live && state.x >= view.flagX) {
+    if (view.flag && view.flagX !== null && !view.passed && live && state.x >= view.flagX) {
         view.passed = true;
         announce(state, view.flagKind === 'record' ? 'LE DRAPEAU DU RECORD EST DERRIÈRE TOI' : 'MEILLEURE DISTANCE DÉPASSÉE', 1);
     }

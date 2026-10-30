@@ -5,6 +5,11 @@
 import { API_BASE } from './config.js';
 import { reportIgnoredError } from './util.js';
 
+/**
+ * @param {string} mode
+ * @param {string} userName
+ * @param {string} password
+ */
 export async function requestAuth(mode, userName, password) {
     const response = await fetch(`${API_BASE}/auth/${mode}`, {
         method: 'POST',
@@ -16,14 +21,24 @@ export async function requestAuth(mode, userName, password) {
     return response.ok ? response.json() : null;
 }
 
+/** @param {string} mode */
 export function authFailureMessage(mode) {
     return mode === 'login' ? 'Connexion refusée' : 'Inscription impossible';
 }
 
+/**
+ * @param {string} mode
+ * @param {string} displayName
+ */
 export function authSuccessMessage(mode, displayName) {
     return `${mode === 'login' ? 'Connecté' : 'Compte créé'}: ${displayName}`;
 }
 
+/**
+ * @param {Pick<Storage, 'setItem'>} storage
+ * @param {string} token
+ * @param {unknown} profile
+ */
 export function persistAccount(storage, token, profile) {
     try {
         storage.setItem('immersive-token', token);
@@ -33,6 +48,10 @@ export function persistAccount(storage, token, profile) {
     }
 }
 
+/**
+ * @param {Pick<Storage, 'setItem' | 'removeItem'>} storage
+ * @param {unknown} profile
+ */
 export function persistLocalProfile(storage, profile) {
     try {
         storage.removeItem('immersive-token');
@@ -42,6 +61,11 @@ export function persistLocalProfile(storage, profile) {
     }
 }
 
+/**
+ * @param {{ color: string, price: number }} item
+ * @param {Set<string>} ownedColors
+ * @param {number} balance
+ */
 export function colorPurchaseStatus(item, ownedColors, balance) {
     if (ownedColors.has(item.color)) {
         return 'owned';

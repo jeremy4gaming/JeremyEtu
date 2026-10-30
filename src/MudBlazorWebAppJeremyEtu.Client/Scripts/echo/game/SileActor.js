@@ -7,9 +7,35 @@ import { instantiate } from './Models.js';
 
 const FACE_RIGHT = -0.9;
 const FACE_LEFT = Math.PI + 0.9;
+/**
+ * @typedef {object} SilePlayerState
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {boolean} grounded
+ * @property {number} attack
+ * @property {number} attackId
+ * @property {string} attackKind
+ * @property {boolean} charging
+ * @property {number} charge
+ * @property {boolean} pounding
+ * @property {boolean} wallRun
+ * @property {number} wallDir
+ * @property {boolean} gliding
+ * @property {number} facing
+ */
+
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ */
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+/** @param {number} angle */
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+/** @param {Parameters<typeof instantiate>[0]} gltf */
 export function createSileActor(gltf) {
     // Brighter, more saturated lift and a firmer outline keep him readable on every backdrop.
     const model = instantiate(gltf, { lift: 0.2, thickness: 0.03, rim: 0.65 });
@@ -24,6 +50,11 @@ export function createSileActor(gltf) {
     return {
         root,
         hurt() { hurtTime = 0.3; },
+        /**
+         * @param {SilePlayerState} p
+         * @param {number} dt
+         * @param {{ reduced?: boolean }} [flags]
+         */
         update(p, dt, { reduced = false } = {}) {
             const step = Math.min(dt, 0.05);
             hurtTime = Math.max(0, hurtTime - step);
@@ -32,7 +63,10 @@ export function createSileActor(gltf) {
             const speed = Math.abs(p.vx);
             const striking = p.attack >= 0;
             const charging = p.charging && p.attack < 0 && p.charge > 0.05;
-            let next; let options = {};
+            /** @type {string} */
+            let next;
+            /** @type {{ once?: boolean, restart?: boolean, fade?: number, speed?: number }} */
+            let options = {};
             if (hurtTime > 0) { next = 'Hurt'; options = { once: true }; }
             else if (p.pounding) next = 'Pound';
             else if (p.wallRun) next = 'WallRun';
