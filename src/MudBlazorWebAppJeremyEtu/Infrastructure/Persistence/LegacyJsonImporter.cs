@@ -30,7 +30,9 @@ public sealed class LegacyJsonImporter(
         }
 
         var root = new[] { paths.DataDirectory, paths.ContentDirectory }
-            .FirstOrDefault(directory => File.Exists(Path.Combine(directory, "auth", "users.json")) || Directory.Exists(Path.Combine(directory, "profiles")));
+            .FirstOrDefault(directory => File.Exists(Path.Combine(directory, "auth", "users.json"))
+                || Directory.Exists(Path.Combine(directory, "profiles"))
+                || Directory.Exists(Path.Combine(directory, "scores")));
         if (root is null)
         {
             return;
