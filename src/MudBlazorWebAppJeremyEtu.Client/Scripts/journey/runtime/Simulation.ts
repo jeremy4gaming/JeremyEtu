@@ -82,15 +82,21 @@ import { createCombo, comboActive, comboMultiplier, comboTrick, supportCombo, co
     LATE_GRAB_TOLERANCE, styleCombo, chainCallout, trickName, STYLE } from '../Combo.ts';
 import { createFlow, resetFlow, flowRules, flowGain, flowBreak, flowTick, flowCapBonus, FLOW_GAIN } from '../FlowMode.ts';
 import { createStorm, resetStorm, updateStorm, pushStorm, surgeStorm, STORM, STORM_EVENT } from '../Storm.ts';
-import { actFeatures, railLatch, railY, railTravelSpeed, railHopVelocity, railExitVelocity, inCadenceWindow, cadenceWindow,
+import { actFeatures, railLatch, railY, railTravelSpeed, railHopVelocity, railExitVelocity, inCadenceWindow,
     jointIndex, jointNote, isGrabTap, thermalAt, thermalLift, thermalTelegraph, wingVertical, wingSpeed,
     RIDER_FOOT, GRAB_POSE, GRAB_REWIND, GRAB_MAX, GRAB_TAP, THERMAL_EDGE, WING_UPRIGHT_RATE } from '../Features.ts';
 import { CHUNK_SIZE } from './State.ts';
 import { terrainHeight, terrainSlope, pathHeight, pathSlope, course } from './Track.ts';
 import { resetInput } from './Input.ts';
 import { updateChunks, disposeObject } from './World.ts';
+import { ONBOARD, ONBOARD_TEXT, ONBOARD_GRAB_ACT, ONBOARD_FLOW, ONBOARD_FLOW_TEXT, GRAB_HINT_VY, onboardingFlowMask, onboardingMask,
+    teach, teachFlow, onboardScan, onboardFlowScan, teachPump, teachCadence } from './Onboarding.ts';
+export { ONBOARD, ONBOARD_ALL, ONBOARD_TEXT, ONBOARD_RUN_LIMIT, ONBOARD_GRAB_ACT, ONBOARD_FLOW, ONBOARD_FLOW_ALL, ONBOARD_FLOW_TEXT,
+    onboardingFlowMask, onboardingMask } from './Onboarding.ts';
+import { clearGap, fallIntoChasm, farWallHit, obstacleContact, telegraphHazards } from './Hazards.ts';
+export { HAZARD } from './Hazards.ts';
 import { updateRider } from './RiderPose.ts';
-import { landingFeedback, pickupFeedback, announce, noticeFree, grindFeedback, cadenceFeedback, grabFeedback,
+import { landingFeedback, pickupFeedback, announce, grindFeedback, cadenceFeedback, grabFeedback,
     glideFeedback } from './Feedback.ts';
 import { playSfx, musicSting, musicAccent } from './Audio.ts';
 import { saveBest } from './Hud.ts';
@@ -98,7 +104,7 @@ import { voyageChapters, buildStory, memoryReach } from '../Story.ts';
 import { CHAPTERS } from '../meta/Catalog.ts';
 import { drawChallenges, createChallengeRun, challengeEvent, challengeTick, challengeText } from '../meta/Challenges.ts';
 import type { Rail, Thermal } from '../Features.ts';
-import type { Chasm, Obstacle } from '../WorldSequence.ts';
+import type { Chasm } from '../WorldSequence.ts';
 import type { ChallengeRun, ChallengeSample } from '../meta/Challenges.ts';
 import type { AudioState } from './Audio.ts';
 import type { JourneyState, RunMode, TrackRoute } from './State.ts';
@@ -122,11 +128,9 @@ export const WIND_TAIL_MAX = 0.14;
 // ≈ 2.7 s of air: reachable with a pumped, perfect launch (Flow V1).
 export const AIR_SPIN_RATE = 7.4;
 export const AIR_SPIN_DELAY = 0.23;
-// Flow V1 onboarding thresholds (act 0 only; see teachPump).
-const PUMP_HINT_SLOPE = -0.12, CREST_HINT_SLOPE = 0.1;
 // Flow V3 trick grammar (see the header).
-export const REVERSE_SPIN_VY = 0;       // u/s: a spin starting at or below this vy turns backward
-export const STRETCH_VY = 2.5;          // u/s: a grab tapped with |vy| <= this is « tendue »
+const REVERSE_SPIN_VY = 0;       // u/s: a spin starting at or below this vy turns backward
+const STRETCH_VY = 2.5;          // u/s: a grab tapped with |vy| <= this is « tendue »
 export const GRAB_POSE_STRETCH = 0.55;  // s of pose for a « saisie tendue » (GRAB_POSE = 0.4)
 const GRAB_LOCK_SPIN = 0.3;             // rad spun before a grab tap: the direction stays locked
 export const CLOSE_ROCK = 0.5;          // u of clearance over an obstacle's top that is « au ras »
@@ -171,7 +175,7 @@ export function windAcceleration(weather: { headwind?: unknown } | null | undefi
 // Applies the wind to a travel speed; never pushes below the floor or above the cap
 // (a speed already outside them, e.g. the floor itself, is left as it is).
 // floor / cap: the run's travel profile (default: Libre / Voyage).
-function runStatsOf(state: JourneyState): SimRunStats | null { return state.runStats as SimRunStats | null; }
+export function runStatsOf(state: JourneyState): SimRunStats | null { return state.runStats as SimRunStats | null; }
 
 export function windSpeed(speed: number, acceleration: number, delta: number, floor = FLOW.floor, cap = FLOW.cap) {
     if (acceleration === 0) return speed;
@@ -180,7 +184,7 @@ export function windSpeed(speed: number, acceleration: number, delta: number, fl
 }
 
 // ISS-030: Voyage and Zen hide numbers (HUD and notices); Libre is unchanged.
-export function quietNumbers(mode: RunMode) {
+function quietNumbers(mode: RunMode) {
     return mode === 'zen' || mode === 'voyage';
 }
 
@@ -188,160 +192,6 @@ export function quietNumbers(mode: RunMode) {
 export function noticePoints(mode: RunMode, points: number, multiplier = 0) {
     if (quietNumbers(mode)) return '';
     return multiplier > 0 ? ` · +${points} ×${multiplier}` : ` · +${points}`;
-}
-
-// --- Onboarding (R4; research/mechanics.md §2.3) ---
-// The first time a mechanic shows up in a run, one short hint names the gesture:
-// rails and thermals are telegraphed ahead of the feature (route-aware), the grab
-// on a take-off from act ONBOARD_GRAB_ACT, the cadence and the wing hold follow
-// the first latch / wing. Priority 1 (above pickups, under landing results) and
-// only when the notice line is free, so a result, a milestone or a memory is
-// never cut or displaced (the hint simply waits). At most one new verb per act;
-// each hint at most once per run, never when the save already knows the trick
-// (stats.trickKinds), in Zen only on the very first run, and none after
-// ONBOARD_RUN_LIMIT finished runs. Words only (Zen/Voyage rule).
-// Flow V1: act 0 (verb-free until now) teaches the pump on its first descent,
-// then the crest release on the next climb held (it follows, like the cadence).
-export const ONBOARD = Object.freeze({ rail: 1, cadence: 2, grab: 4, thermal: 8, wing: 16, pump: 32, crest: 64 });
-export const ONBOARD_ALL = 127;
-export const ONBOARD_TEXT = Object.freeze({
-    rail: 'RAIL · SAUTEZ, POSEZ-VOUS DESSUS',
-    cadence: 'SAUTEZ SUR LA DERNIÈRE NOTE · CADENCE',
-    grab: 'TAPOTEZ EN L\u2019AIR · SAISIE',
-    thermal: 'SOUFFLE · SAUTEZ, PUIS APPUYEZ DEDANS',
-    wing: 'GARDEZ L\u2019APPUI · L\u2019AILE PLANE',
-    pump: 'DESCENTE · MAINTENEZ POUR PLONGER',   // Flow V4 UI: same verbs as the touch button
-    crest: 'RELÂCHEZ AU SOMMET · SAUT PARFAIT'
-});
-export const ONBOARD_RUN_LIMIT = 6;
-export const ONBOARD_GRAB_ACT = 2;
-const ONBOARD_INTRO = ONBOARD.rail | ONBOARD.grab | ONBOARD.thermal | ONBOARD.pump;   // one new verb per act
-const ONBOARD_TRICKS: readonly (readonly [string, number])[] = Object.freeze([['grind', ONBOARD.rail], ['cadence', ONBOARD.cadence], ['grab', ONBOARD.grab]]);
-const ONBOARD_HOLD = 1300, ONBOARD_SHOW = 2600;   // ms (a pickup cannot wipe it before it is read)
-const RAIL_TELEGRAPH_TIME = 2, RAIL_TELEGRAPH_MIN = 20;   // s / u ahead of a rail start
-const GRAB_HINT_VY = 9;                                  // a real jump (≥ 0.9 s of air), not a drop
-const CADENCE_HINT_LEAD = 0.8;                           // s left before the window to read it
-
-// Flow V4 UI (UiAgent): first-run hints for the arcade verbs, in their own mask
-// (state.onboardFlow) so ONBOARD_ALL and every caller of state.onboard stay as
-// they were. Back flip: on a real take-off once a flip has been landed; Flow:
-// when the gauge is half full; storm (Libre): just before the chase starts.
-// Same rules as above: priority 1, only on a free notice line, once per run,
-// silenced after ONBOARD_RUN_LIMIT runs (and in Zen after the first).
-export const ONBOARD_FLOW = Object.freeze({ back: 1, flow: 2, storm: 4 });
-export const ONBOARD_FLOW_ALL = 7;
-export const ONBOARD_FLOW_TEXT = Object.freeze({
-    back: 'APPUI APRÈS LE SOMMET · SALTO ARRIÈRE',
-    flow: 'ENCHAÎNEZ LES FIGURES · JAUGE FLOW',
-    storm: 'FIGURES ET VITESSE REPOUSSENT LA TEMPÊTE'
-});
-const FLOW_HINT_GAUGE = 0.45, STORM_HINT_LEAD = 6;   // gauge share / s before the chase
-
-export function onboardingFlowMask(save: { stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined, mode: RunMode) {
-    return onboardingMask(save, mode) === ONBOARD_ALL ? ONBOARD_FLOW_ALL : 0;
-}
-
-function teachFlow(state: SimState, bit: number, text: string) {
-    if (((state.onboardFlow ?? ONBOARD_FLOW_ALL) & bit) || !noticeFree(state, 1)) return false;
-    state.onboardFlow |= bit;
-    announce(state, text, 1, false, ONBOARD_HOLD, ONBOARD_SHOW);
-    return true;
-}
-
-function onboardFlowScan(state: SimState) {
-    if ((state.onboardFlow ?? ONBOARD_FLOW_ALL) === ONBOARD_FLOW_ALL || state.wipeout > 0) return;
-    if (state.spinDir > 0) state.onboardFlow |= ONBOARD_FLOW.back;   // found it alone: no hint
-    const flow = state.flow;
-    if (flow?.active) state.onboardFlow |= ONBOARD_FLOW.flow;
-    else if (flow?.enabled && state.grounded && flow.gauge >= FLOW_HINT_GAUGE
-        && teachFlow(state, ONBOARD_FLOW.flow, ONBOARD_FLOW_TEXT.flow)) return;
-    const storm = state.storm;
-    if (!storm?.enabled) return;
-    if (storm.warn > 0) state.onboardFlow |= ONBOARD_FLOW.storm;
-    else if ((state.runSeconds ?? 0) >= (storm.params ?? STORM).grace - STORM_HINT_LEAD) {
-        teachFlow(state, ONBOARD_FLOW.storm, ONBOARD_FLOW_TEXT.storm);
-    }
-}
-
-// Bits already known (never hinted) from a save (meta/Save.js shape) and the mode. Pure.
-export function onboardingMask(save: { stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined, mode: RunMode) {
-    const stats = save?.stats;
-    if (!stats || typeof stats !== 'object') return 0;
-    const runs = Number(stats.runs) || 0;
-    if (runs >= ONBOARD_RUN_LIMIT || (mode === 'zen' && runs > 0)) return ONBOARD_ALL;
-    const kinds = Array.isArray(stats.trickKinds) ? stats.trickKinds : [];
-    let mask = 0;
-    for (const [kind, bit] of ONBOARD_TRICKS) if (kinds.includes(kind)) mask |= bit;
-    return mask;
-}
-
-function teach(state: SimState, bit: number, text: string) {
-    if (state.onboard & bit) return false;
-    const intro = (bit & ONBOARD_INTRO) !== 0;
-    const act = Math.floor(state.x / ACT_LENGTH);
-    if (intro && act === state.onboardAct) return false;
-    if (!noticeFree(state, 1)) return false;
-    state.onboard |= bit;
-    if (intro) state.onboardAct = act;
-    announce(state, text, 1, false, ONBOARD_HOLD, ONBOARD_SHOW);
-    return true;
-}
-
-// Telegraphs, once per step until shown: the next rail start on the rider's
-// route, or the next thermal column, within about 2 s / 1.5 s ahead.
-function onboardScan(state: SimState) {
-    const pending = ~state.onboard & (ONBOARD.rail | ONBOARD.thermal);
-    if (!pending || state.rail || state.wipeout > 0) return;
-    const act = Math.floor(state.x / ACT_LENGTH);
-    if (act === state.onboardAct) return;
-    const route = state.grounded ? state.route : state.lastLandingRoute;
-    const source = course(state);
-    const fork = forkAt(source, state.x);
-    const railReach = Math.max(RAIL_TELEGRAPH_MIN, RAIL_TELEGRAPH_TIME * state.speed);
-    const thermalReach = thermalTelegraph(state.speed);
-    for (let a = act; a <= act + 1; a++) {
-        const features = actFeatures(source, a);
-        if (pending & ONBOARD.rail) {
-            const rails = features.rails;
-            for (let i = 0; i < rails.length; i++) {
-                const rail = rails[i], ahead = rail.x0 - state.x;
-                if (ahead <= 0 || ahead > railReach || rail.route !== route) continue;
-                // A lower rail under the deck waits until the fork is behind (the rider may still climb).
-                if (rail.route === 'ground' && a === act && fork && state.x < fork.start + 4
-                    && rail.x0 >= fork.start) continue;
-                if (teach(state, ONBOARD.rail, ONBOARD_TEXT.rail)) return;
-            }
-        }
-        if (pending & ONBOARD.thermal) {
-            const thermals = features.thermals;
-            for (let i = 0; i < thermals.length; i++) {
-                const ahead = thermals[i].x0 - state.x;
-                if (ahead > 0 && ahead <= thermalReach && teach(state, ONBOARD.thermal, ONBOARD_TEXT.thermal)) return;
-            }
-        }
-    }
-}
-
-// Flow V1, act 0 only (grounded on sand): the first real descent names the dive,
-// then the first climb taken while diving names the crest release.
-function teachPump(state: SimState, slope: number) {
-    if (state.x >= ACT_LENGTH) {
-        state.onboard |= ONBOARD.pump | ONBOARD.crest;   // past act 0: never shown mid-run
-        return;
-    }
-    if (!(state.onboard & ONBOARD.pump)) {
-        if (slope < PUMP_HINT_SLOPE && !state.pressed) teach(state, ONBOARD.pump, ONBOARD_TEXT.pump);
-    } else if (state.pumping && slope > CREST_HINT_SLOPE) {
-        teach(state, ONBOARD.crest, ONBOARD_TEXT.crest);
-    }
-}
-
-// On the first rail: while there is time left to read it before the window.
-function teachCadence(state: SimState) {
-    const rail = state.rail;
-    if (!rail) return;
-    if ((rail.x1 - state.x) - cadenceWindow(state.speed) < CADENCE_HINT_LEAD * state.speed) return;
-    teach(state, ONBOARD.cadence, ONBOARD_TEXT.cadence);
 }
 
 export function resetPlayer(base: JourneyState) {
@@ -503,7 +353,7 @@ export function resetPlayer(base: JourneyState) {
 
 function pickupsOf(state: JourneyState): ChunkPickup[] { return state.collectibles; }
 
-function isZen(state: SimState) {
+export function isZen(state: SimState) {
     return state.mode === 'zen';
 }
 
@@ -573,7 +423,7 @@ function storyEvents(state: SimState) {
 }
 
 // Contract v1: every payload carries t (run seconds) and x. Discrete events only.
-function emit(state: SimState, type: string, payload: Record<string, unknown>) {
+export function emit(state: SimState, type: string, payload: Record<string, unknown>) {
     const bus = state.events;
     payload.t = state.runSeconds ?? 0;
     payload.x = state.x;
@@ -655,7 +505,7 @@ function alignmentOf(rotation: number) {
     return Math.abs(Math.atan2(Math.sin(rotation), Math.cos(rotation)));
 }
 
-function clearAirTricks(state: SimState) {
+export function clearAirTricks(state: SimState) {
     state.grabs = 0;
     state.grabPose = 0;
     state.grabRewind = 0;
@@ -896,7 +746,7 @@ function openWing(state: SimState, thermal: Thermal) {
 }
 
 // Folds the wing; returns the glide:end payload for the caller to emit in order.
-function closeWing(state: SimState) {
+export function closeWing(state: SimState) {
     state.wing = false;
     state.onboard |= ONBOARD.wing;
     playSfx(state, 'glideClose');
@@ -1107,10 +957,10 @@ export function trickLabel(turns: number, grabs: number, mode: RunMode, back = f
 
 // Flow V3: the storm's push / surge table (Storm.STORM, or a tuning copy).
 function stormPush(state: SimState) { return (state.storm?.params ?? STORM).push; }
-function stormSurge(state: SimState) { return (state.storm?.params ?? STORM).surge; }
+export function stormSurge(state: SimState) { return (state.storm?.params ?? STORM).surge; }
 
 // Flow V3: trick points × 2 during Flow in Libre (FLOW_RULES score), else × 1.
-function flowScale(state: SimState) {
+export function flowScale(state: SimState) {
     const flow = state.flow;
     return flow?.active ? flowRules(state.mode).score : 1;
 }
@@ -1133,7 +983,7 @@ function creditTrick(state: SimState, kind: string, turns: number, points: numbe
 // Flow V3: a style source (Combo.STYLE: perfect / boost / hazard / close). A
 // live chain takes a capped style link; outside a chain hazards score
 // directly (Libre / Voyage), the rest only feeds the gauge and the storm.
-function creditStyle(state: SimState, source: 'perfect' | 'boost' | 'hazard' | 'close') {
+export function creditStyle(state: SimState, source: 'perfect' | 'boost' | 'hazard' | 'close') {
     if (isZen(state)) return 0;
     const scale = flowScale(state);
     let multiplier = styleCombo(state.combo, source, scale);
@@ -1612,7 +1462,7 @@ function flushMastery(state: SimState) {
 // tumble stays, nothing is lost.
 // Flow V2: hazards pass `keep` (speed × keep, never under the run's floor) and
 // a `cause` ('chasm' | 'rock' | 'pillar', added to the wipeout payload).
-function startWipeout(state: SimState, ground: number, keep: number | null = null, cause: string | null = null) {
+export function startWipeout(state: SimState, ground: number, keep: number | null = null, cause: string | null = null) {
     const zen = isZen(state);
     const lost = zen ? { points: 0, multiplier: 1, links: 0 } : loseCombo(state.combo);
     landingFeedback(state, 'wipeout', ground);
@@ -1640,192 +1490,6 @@ function startWipeout(state: SimState, ground: number, keep: number | null = nul
 }
 
 // --- Flow V2 (WorldGenerationAgent): hazards -------------------------------
-// Chasms (Libre) and obstacles (Libre full, Voyage gentle; Zen has none) come
-// from the course layout (WorldSequence.actLayout, Terrain.js placement rules).
-export const HAZARD = Object.freeze({
-    respawnAfter: 2,      // u past the far lip where a fallen rider reappears
-    chasmKeep: 0.45,      // speed × this after a fall (heavy), never under the floor
-    lipCatch: 0.6,        // u: feet this far under the far lip still land on it
-    rockKeep: 0.6,        // Libre: an obstacle is a wipeout at speed × this
-    stumbleKeep: 0.8,     // Voyage: a stumble (short, chain kept) at speed × this
-    stumble: 0.35,        // s of stumble (jump input refused like a wipeout)
-    hitbox: 0.8,          // share of the visual width that collides
-    clearTolerance: 0.1,  // feet above top − this pass over
-    risingGrace: 0.3,     // u: rising within this of the front face passes
-    telegraphTime: 1.6,   // s ahead (and at least telegraphMin u) for the notice
-    telegraphMin: 24,
-    rockCues: 3,          // first obstacles of a run named by a notice
-    // V6 (ISS-042): the first softUntil u of a Libre run forgive hazards. A rock
-    // is a stumble (speed × softKeep, the chain is lost, no wipeout, the storm
-    // surges like a hard landing) and a chasm fall keeps softChasmKeep. Hazards
-    // only start at act 2 (480 u, Terrain.js), so this covers ~2 acts of them.
-    softUntil: 1000,
-    softKeep: 0.85,
-    softChasmKeep: 0.7
-});
-
-// V6: a Libre hazard in the forgiving opening (Voyage has its own gentle rules).
-function softHazard(state: SimState) {
-    return state.mode === 'libre' && state.x < HAZARD.softUntil;
-}
-
-// Crossing the far lip of the previous step's chasm from under it.
-function farWallHit(state: SimState, previousX: number) {
-    const gap = gapAt(course(state), previousX);
-    if (!gap || state.x < gap.x1) return null;
-    return state.y - RIDER_FOOT < gap.lipY1 - HAZARD.lipCatch ? gap : null;
-}
-
-// Fall into a chasm: wipeout, then back on the far side (no game over).
-function fallIntoChasm(state: SimState, gap: Chasm) {
-    const glide = state.wing ? closeWing(state) : null;
-    if (glide) emit(state, 'glide:end', glide);
-    const x = gap.x1 + HAZARD.respawnAfter;
-    const chunk = Math.floor(state.x / CHUNK_SIZE);
-    state.x = x;
-    state.route = 'ground';
-    state.lastLandingRoute = 'ground';
-    state.y = terrainHeight(state, x) + RIDER_FOOT;
-    state.vy = 0;
-    state.grounded = true;
-    state.charge = 0;
-    state.rollOff = false;
-    state.skipSkywayRamp = false;
-    state.gapOver = null;
-    state.chasmFalls++;
-    startWipeout(state, state.y, softHazard(state) ? HAZARD.softChasmKeep : HAZARD.chasmKeep, 'chasm');
-    state.airRotation = 0;
-    clearAirTricks(state);
-    if (Math.floor(x / CHUNK_SIZE) !== chunk) updateChunks(state);
-}
-
-// Obstacles of the act under the rider: hit (feet under the top inside the
-// 80 % hitbox, not rising at the front face) or cleared once passed.
-function obstacleContact(state: SimState) {
-    const rocks = actLayout(course(state), Math.floor(state.x / ACT_LENGTH))?.rocks;
-    if (!rocks?.length) return;
-    for (let i = 0; i < rocks.length; i++) {
-        const rock = rocks[i];
-        if (rock.id <= state.obstacleCursor) continue;
-        if (state.x < rock.x0) break;
-        if (state.x > rock.x1) {
-            state.obstacleCursor = rock.id;
-            if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
-                state.obstacleClears++;
-                const close = state.obstacleMargin < CLOSE_ROCK;
-                emit(state, 'obstacle:clear', { kind: rock.kind, method: state.wing ? 'glide' : 'jump', close,
-                    margin: Math.round(state.obstacleMargin * 100) / 100 });
-                clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
-            }
-            state.obstacleMargin = Infinity;
-            continue;
-        }
-        if (state.obstacleHit === rock.id || state.wipeout > 0 || state.route === 'skyway') continue;
-        const half = rock.width * HAZARD.hitbox / 2;
-        const front = rock.x - half;
-        if (state.x < front || state.x > rock.x + half) continue;
-        const feet = state.y - RIDER_FOOT;
-        if (feet >= rock.top - HAZARD.clearTolerance || (state.vy > 0 && state.x < front + HAZARD.risingGrace)) {
-            state.obstacleOver = rock.id;
-            // Flow V3: smallest clearance over the top (« au ras » below CLOSE_ROCK).
-            state.obstacleMargin = Math.min(state.obstacleMargin ?? Infinity, Math.max(0, feet - rock.top));
-            continue;
-        }
-        hitObstacle(state, rock);
-    }
-}
-
-function hitObstacle(state: SimState, rock: Obstacle) {
-    state.obstacleHit = rock.id;
-    state.obstacleHits++;
-    state.rotation = 0;
-    state.airRotation = 0;
-    clearAirTricks(state);
-    if (state.mode === 'voyage' || softHazard(state)) {
-        // Gentle: a stumble; Voyage keeps the chain and the line. V6: an early
-        // Libre rock (softHazard) also stumbles, but the chain is lost and the
-        // storm surges like a hard landing.
-        const soft = state.mode !== 'voyage';
-        const lost = soft ? loseCombo(state.combo) : null;
-        state.speed = Math.max(travelProfile(state.mode).floor, state.speed * (soft ? HAZARD.softKeep : HAZARD.stumbleKeep));
-        state.wipeout = HAZARD.stumble;
-        state.wipeoutAngle = 0;
-        state.wipeoutSpan = 0;
-        resetInput(state);
-        state.holdTime = 0;
-        state.diving = false;
-        landingFeedback(state, 'difficult', terrainHeight(state, state.x) + RIDER_FOOT);
-        announce(state, lost?.links ? 'TRÉBUCHÉ · COMBO PERDU' : 'TRÉBUCHÉ · ON REPART', 2);
-        if (state.flow) flowBreak(state.flow, 'difficult');   // Flow V3
-        if (soft && state.storm) surgeStorm(state.storm, stormSurge(state).difficult, state.x);
-        playSfx(state, 'rockHit', { kind: rock.kind }); // Flow V4 audio
-        if (lost?.links) emit(state, 'combo:lost', { points: lost.points, multiplier: lost.multiplier, links: lost.links, cause: 'obstacle' });
-    } else {
-        startWipeout(state, terrainHeight(state, state.x) + RIDER_FOOT, HAZARD.rockKeep, rock.kind);
-    }
-    emit(state, 'obstacle:hit', { kind: rock.kind });
-}
-
-// One notice per chasm (and for the first few obstacles of a run), 1.6 s /
-// 24 u ahead, only when the notice line is free. Words only (all modes).
-function telegraphHazards(state: SimState) {
-    const reach = Math.max(HAZARD.telegraphMin, HAZARD.telegraphTime * state.speed);
-    const act = Math.floor(state.x / ACT_LENGTH);
-    for (let a = act; a <= act + 1; a++) {
-        const layout = actLayout(course(state), a);
-        if (!layout) continue;
-        const gaps = layout.gaps;
-        for (let i = 0; i < gaps.length; i++) {
-            const ahead = gaps[i].x0 - state.x;
-            if (ahead > 0 && ahead <= reach && gaps[i].id > state.gapCue && noticeFree(state, 1)) {
-                state.gapCue = gaps[i].id;
-                announce(state, 'RAVIN · SAUTEZ AU BORD', 1);
-                return;
-            }
-        }
-        if (state.rockCues >= HAZARD.rockCues) continue;
-        const rocks = layout.rocks;
-        for (let i = 0; i < rocks.length; i++) {
-            const ahead = rocks[i].x0 - state.x;
-            if (ahead > 0 && ahead <= reach && rocks[i].id > state.rockCue && noticeFree(state, 1)) {
-                state.rockCue = rocks[i].id;
-                state.rockCues++;
-                announce(state, rocks[i].kind === 'pillar' ? 'COLONNE · SAUTEZ' : 'ROCHER · SAUTEZ', 1);
-                return;
-            }
-        }
-    }
-}
-
-// --- Flow V3: hazards cleared, Flow and the storm ----------------------------
-// A chasm flown over and landed past: gap:clear, a style link (« au ras » when
-// the far lip was crossed low or the touchdown was just past it).
-function clearGap(state: SimState) {
-    const gap = state.gapCleared;
-    if (!gap) return;
-    state.gapCleared = null;
-    const margin = Number.isFinite(state.gapMargin) ? state.gapMargin : 0;
-    const close = margin < CLOSE_GAP || state.x - gap.x1 < CLOSE_GAP_LANDING;
-    state.gapMargin = Infinity;
-    emit(state, 'gap:clear', { gapId: gap.id, width: Math.round((gap.x1 - gap.x0) * 10) / 10, close,
-        margin: Math.round(margin * 100) / 100 });
-    clearedHazard(state, close, 'RAVIN');
-}
-
-function clearedHazard(state: SimState, close: boolean, what: string) {
-    const runStats = runStatsOf(state);
-    if (runStats) {
-        runStats.hazardClears++;
-        if (close) runStats.closeCalls++;
-    }
-    const multiplier = creditStyle(state, close ? 'close' : 'hazard');
-    if (!close) return;
-    // Words only in Voyage / Zen (the points ride on the chain or score directly).
-    const points = Math.round(STYLE.close.points * flowScale(state));
-    announce(state, isZen(state) ? `AU RAS ! · ${what}` : `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
-}
-
-// Flow gauge / mode, once per step: triggers, time, effects, events.
 function flowStep(state: SimState, delta: number) {
     const flow = state.flow;
     if (!flow) return;

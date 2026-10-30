@@ -29,7 +29,7 @@ export type HudFrame = CameraFrame | null;
 export type HudRunStats = { bestTrick?: { name: string, points: number } | null, endReason?: string | null, tricks?: number, maxMultiplier?: number, closeCalls?: number, hazardClears?: number, perfects?: number, flows?: number };
 export type HudStorySave = { chapters?: Record<string, { memories?: readonly boolean[] } | undefined> };
 
-export function getBest(state: JourneyState) {
+function getBest(state: JourneyState) {
     try { return Number(localStorage.getItem(`journey-best-${state.level?.id}`)) || 0; }
     catch { return 0; }
 }
@@ -97,7 +97,7 @@ function chapterByRef(ref: unknown) {
 }
 
 // Chapter a Voyage run starts at: orchestrator's `state.voyage`, else the level.
-export function voyageStartChapter(state: JourneyState) {
+function voyageStartChapter(state: JourneyState) {
     const voyage = state.voyage;
     return chapterByRef(voyage?.startChapter) ?? chapterByRef(voyage?.chapterIndex) ?? chapterByRef(state.chapterId)
         ?? CHAPTERS.find(c => c.levelId === state.level?.id) ?? null;
@@ -124,7 +124,7 @@ function voyageChapter(state: JourneyState, out: VoyageWhere): VoyageWhere {
 // Bridge notices the story layer already shows in Voyage (memory cue, arrival line).
 const STORY_NOTICE = /^(SOUVENIR RETROUVÉ|CHAPITRE ACCOMPLI)/;
 
-export function runPhase(state: JourneyState) {
+function runPhase(state: JourneyState) {
     if (state.finished) return 'finished';
     if (!state.playing) return 'idle';
     return state.userPaused ? 'paused' : 'playing';

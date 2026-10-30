@@ -15,7 +15,7 @@ import type { JourneyLevel } from '../../Scripts/journey/runtime/State.ts';
 import type { TravelProfile } from '../../Scripts/journey/WorldSequence.ts';
 
 const IDS = Object.values(LEVEL_IDS);
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const levels = new Map(await Promise.all(IDS.map(async (id): Promise<[string, JourneyLevel]> => [id, await readLevel(id)])));
 const voyage = createSequence(segmentsFromChapters(CHAPTERS, 0), levels);
 const boundaries = voyage.segments.slice(1).map(segment => segment.start);

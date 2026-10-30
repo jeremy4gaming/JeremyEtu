@@ -165,7 +165,7 @@ const fakeScene = (): FakeScene => ({ children: [], add(o) { o.parent = this; th
 
 test('runtime wildlife pools once, idles for warm-up, stays behind the lane and cues rare events', async () => {
     const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
-    const level = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
+    const level = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
     const cues: [string, string][] = [];
     const scene = fakeScene();
     const state = {
@@ -231,7 +231,7 @@ test('runtime wildlife pools once, idles for warm-up, stays behind the lane and 
 test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
     const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
     const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
-    const level = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
+    const level = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
     const run = (tier: EffectsTier, night: number) => {
         const scene = fakeScene();
         const state = {

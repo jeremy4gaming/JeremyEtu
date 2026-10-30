@@ -84,7 +84,7 @@ function gradeOf(state: JourneyState) {
 // (`state.grade = { saturation, tint }`, GameDirector), a saturation factor on
 // top of the pipeline's own and a linear tint before tone mapping. Without those
 // uniforms the ambiance group is not offered (exposure alone is not a grade).
-export const PHOTO_GRADES: readonly Readonly<PhotoGrade>[] = Object.freeze([
+const PHOTO_GRADES: readonly Readonly<PhotoGrade>[] = Object.freeze([
     Object.freeze({ id: 'naturelle', label: 'Naturelle', exposure: 1, saturation: 1, tint: Object.freeze([1, 1, 1]) }),
     Object.freeze({ id: 'aube', label: 'Aube dorée', exposure: 1.06, saturation: 1.12, tint: Object.freeze([1.07, 0.99, 0.87]) }),
     Object.freeze({ id: 'encre', label: 'Encre', exposure: 1.1, saturation: 0, tint: Object.freeze([1.04, 1, 0.93]) }),
@@ -109,7 +109,7 @@ export function gradeById(id: unknown) {
     return PHOTO_GRADES.find(grade => grade.id === id) ?? PHOTO_GRADES[0];
 }
 
-export function gradesAvailable(state: JourneyState) {
+function gradesAvailable(state: JourneyState) {
     const grade = gradeOf(state);
     return !!(grade?.saturation && grade?.tint);
 }

@@ -23,7 +23,7 @@ export function musicSting() {} export function musicAccent() {}`,
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
+        if (/\/runtime\/(Simulation|Onboarding|Hazards)\.ts/.test(context.parentURL ?? '')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -38,10 +38,10 @@ const { terrainHeight, terrainSlope } = await import('../../Scripts/journey/Terr
 const { createState } = await import('../../Scripts/journey/runtime/State.ts');
 const { resetPlayer, step, jump, releaseInAir } = await import('../../Scripts/journey/runtime/Simulation.ts');
 const { createEventBus, validateEvent, STEP_ORDER } = await import('../../Scripts/journey/meta/Events.ts');
-const { comboActive, comboHeld, LATE_GRAB_TOLERANCE } = await import('../../Scripts/journey/Combo.ts');
+const { comboActive, LATE_GRAB_TOLERANCE } = await import('../../Scripts/journey/Combo.ts');
 
 const IDS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'];
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const levels = Object.fromEntries(await Promise.all(IDS.map(async id => [id, await readLevel(id)])));
 const DT = 1 / 120;
 const sink = globalThis as unknown as {
@@ -258,7 +258,7 @@ test('grind: latch from above, joints sing, grace held, cadence hop in the last-
     assert.ok(state.grounded && Math.abs(state.y - (F.railY(rail, state.x) + 0.45)) < 1e-9);
     assert.deepEqual(events.slice(0, 2).map(e => e.type), ['grind:start', 'trick']);
     assert.equal(events[1].kind, 'grind');
-    assert.ok(comboHeld(state.combo), 'rail hold');
+    assert.ok((state.combo.hold === true && comboActive(state.combo)), 'rail hold');
     const speed = state.speed;
     run(state, 0.4);
     assert.ok(Math.abs(state.speed - F.railTravelSpeed(speed, rail.slope, 0.4)) < 0.05, 'rail friction, no brake');
@@ -268,7 +268,7 @@ test('grind: latch from above, joints sing, grace held, cadence hop in the last-
     const notes = sink.__sfx.filter(([name]) => name === 'grindJoint');
     assert.equal(notes.length, joints.length);
     assert.ok(notes.every(([, p]) => Number.isInteger(p.noteIndex) && Number.isInteger(p.index)));
-    assert.ok(comboHeld(state.combo) && comboActive(state.combo), 'grace frozen on the rail');
+    assert.ok((state.combo.hold === true && comboActive(state.combo)) && comboActive(state.combo), 'grace frozen on the rail');
     const charge = state.charge;
     jump(state);   // what the orchestrator's release() does while grounded
     assert.equal(state.rail, null);
@@ -276,7 +276,7 @@ test('grind: latch from above, joints sing, grace held, cadence hop in the last-
     const tail = events.slice(-2);
     assert.deepEqual(tail.map(e => [e.type, e.kind ?? e.exit]), [['trick', 'cadence'], ['grind:end', 'hop']]);
     assert.equal(tail[1].cadence, true);
-    assert.equal(comboHeld(state.combo), false, 'cadence releases the hold');
+    assert.equal((state.combo.hold === true && comboActive(state.combo)), false, 'cadence releases the hold');
     assert.ok(sink.__sfx.some(([name]) => name === 'cadence'));
     run(state, 3, () => state.grounded);
     assertStepOrder(events);
@@ -308,7 +308,7 @@ test('grind: holding charges the hop without braking; short hop outside the wind
     assert.equal(end.exit, 'end');
     assert.ok(Math.abs(end.length - (rail.x1 - (rail.x0 + 1))) < 0.5);
     assert.equal(second.state.coyote, 0, 'a late release is just the automatic exit');
-    assert.equal(comboHeld(second.state.combo), false);
+    assert.equal((second.state.combo.hold === true && comboActive(second.state.combo)), false);
     assertStepOrder(second.events);
 });
 
@@ -633,7 +633,7 @@ test('balance: rolling off a rail end onto the next rail is support, not a grind
                 const start = events.filter(e => e.type === 'grind:start').at(-1)!;
                 assert.equal(start.railId, b.id);
                 assert.equal(start.fromAir, false);
-                assert.ok(comboHeld(state.combo), 'the chain is held on rail B');
+                assert.ok((state.combo.hold === true && comboActive(state.combo)), 'the chain is held on rail B');
                 assertStepOrder(events);
             }
         }

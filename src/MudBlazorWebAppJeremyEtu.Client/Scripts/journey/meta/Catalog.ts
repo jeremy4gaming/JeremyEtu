@@ -23,8 +23,6 @@ function deepFreeze<T>(value: T): T {
     return value;
 }
 
-export const CATALOG_VERSION = 1;
-
 // ---------------------------------------------------------------- flags
 export const DEFAULT_FEATURES = deepFreeze({
     grind: true,       // Chant de pierre (grind + cadence), mechanics.md §3.1
@@ -71,18 +69,18 @@ export function enabledTrickKinds(features: FeatureFlags | null | undefined) {
 
 // ---------------------------------------------------------------- XP curve
 export const LEVEL_CAP = 20;
-export const XP_BASE = 200;          // level 1 -> 2
-export const XP_STEP = 50;           // + per level
+const XP_BASE = 200;          // level 1 -> 2
+const XP_STEP = 50;           // + per level
 export const STAR_XP = 1000;         // beyond the cap: one « étoile » per 1000 XP
 export const XP_MAX = 1e9;
 export const DISTANCE_XP_METERS = 25;
 export const DISTANCE_XP_CAP = 80;   // per run (= 2000 m), anti-AFK
 export const MASTERY_XP = 20;        // each per-run mastery goal, Libre only
-export const COMBO_XP: Readonly<Record<number, number>> = deepFreeze({ 2: 10, 3: 20, 4: 35, 5: 50 }); // best bank only
+const COMBO_XP: Readonly<Record<number, number>> = deepFreeze({ 2: 10, 3: 20, 4: 35, 5: 50 }); // best bank only
 export const MISSION_XP: Readonly<Record<number, number>> = deepFreeze({ 1: 60, 2: 100, 3: 160, 4: 250 });
 export const ECHO_XP_RATIO = 0.5;
 export const MEMORY_XP = 30;
-export const TIER_LEVELS: Readonly<Record<number, number>> = deepFreeze({ 1: 1, 2: 3, 3: 7, 4: 12 });
+const TIER_LEVELS: Readonly<Record<number, number>> = deepFreeze({ 1: 1, 2: 3, 3: 7, 4: 12 });
 export const MISSION_SLOTS = 3;
 export const HINT_IDLE_RUNS = 3;
 
@@ -147,10 +145,6 @@ export function medalForScore(score: unknown) {
     let tier = 0;
     for (const medal of MEDALS) if (value >= medal.score) tier = medal.tier;
     return tier;
-}
-
-export function medalById(tier: number) {
-    return MEDALS.find(medal => medal.tier === tier) ?? null;
 }
 
 // XP for skill, never for raw score (vision.md): a new score record on a level
@@ -419,7 +413,7 @@ export function cosmeticById(id: string) {
 }
 
 // Carnet titles (text under the name), by level; no gameplay effect.
-export const TITLES = deepFreeze([
+const TITLES = deepFreeze([
     { level: 1, name: 'Voyageur' },
     { level: 8, name: 'Guetteur' },
     { level: 12, name: 'Passeur' },
@@ -428,7 +422,7 @@ export const TITLES = deepFreeze([
     { level: 18, name: 'Horizon' }
 ]);
 
-export function titleForLevel(level: number) {
+function titleForLevel(level: number) {
     let title = TITLES[0].name;
     for (const entry of TITLES) if (level >= entry.level) title = entry.name;
     return title;
@@ -436,7 +430,7 @@ export function titleForLevel(level: number) {
 
 // Flow V4: past level 20 every 5 stars grants something — a cosmetic
 // (Catalog COSMETICS source {type: 'stars'}) or a title, alternating.
-export const STAR_TITLES = deepFreeze([
+const STAR_TITLES = deepFreeze([
     { stars: 10, name: 'Astre errant' },
     { stars: 20, name: 'Gardien des étoiles' },
     { stars: 30, name: 'Horizon sans fin' },
@@ -589,11 +583,4 @@ export function chapterById(id: string) {
     return CHAPTERS.find(chapter => chapter.id === id) ?? null;
 }
 
-// Legacy per-run mastery (Voyage keeps it). Flow V4: in Libre the three bits are
-// the three run challenges (slot 0 → 1, slot 1 → 2, slot 2 → 4; meta/Challenges.js).
-export const MASTERY_FLAGS = deepFreeze([
-    { flag: 1, name: 'Figure propre' },
-    { flag: 2, name: 'Figure posée sur le passage haut' },
-    { flag: 4, name: 'Deux éclats hauts dans le même acte' }
-]);
 export const MASTERY_ALL = 7;

@@ -112,7 +112,7 @@ export const EFFECT_TIERS = Object.freeze({
     reduced: Object.freeze({ name: 'reduced', reducedEffects: true, streaks: 110, banks: 3, wildlife: 0.5,
         visibilityFloor: 0.5, surfaceSize: 1024, surfaceSizeWide: 1024 })
 });
-export const NARROW_WIDTH = 700;
+const NARROW_WIDTH = 700;
 const WIDE_SURFACE_WIDTH = 1200;
 
 export function graphicsMode(settings: GraphicsSettings | null | undefined): string {

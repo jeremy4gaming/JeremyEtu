@@ -57,28 +57,3 @@ export function createSurfaceTextures(kind: string, size: number) {
     return bump;
 }
 
-export function createFabricTexture(size = 2048) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas 2D context unavailable.');
-    const image = context.createImageData(size, size);
-    const data = image.data;
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const weave = (x % 8 < 4 ? 16 : -16) + (y % 8 < 4 ? 16 : -16);
-            const hash = Math.imul(x + y * size, 1103515245) >>> 0;
-            const fiber = ((hash >>> 16) & 31) - 16;
-            const value = Math.max(0, Math.min(255, 128 + weave + fiber));
-            const index = (y * size + x) * 4;
-            data[index] = data[index + 1] = data[index + 2] = value;
-            data[index + 3] = 255;
-        }
-    }
-    context.putImageData(image, 0, 0);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(4, 4);
-    texture.anisotropy = 8;
-    return texture;
-}

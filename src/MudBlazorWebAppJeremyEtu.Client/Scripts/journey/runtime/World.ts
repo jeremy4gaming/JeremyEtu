@@ -642,7 +642,7 @@ function keeperGeometry(source: BufferGeometry) {
     return geometry;
 }
 
-export function disposePipelineKeepers(warmup: PipelineWarmup | null | undefined) {
+function disposePipelineKeepers(warmup: PipelineWarmup | null | undefined) {
     if (!warmup) return;
     warmup.keepers?.parent?.remove(warmup.keepers);
     for (const keeper of warmup.keeperMeshes ?? []) {
@@ -911,7 +911,7 @@ const weatherRuns = new WeakMap<JourneyState, { seed: number, source: ReturnType
 // Writes state.weather (contract R3: one reused object, written once per frame)
 // for Libre / Zen (the level) and Voyage (the sequence). Returns the renderer
 // strengths (Weather.createWeatherFx) or null without a course.
-export function updateWeather(state: JourneyState) {
+function updateWeather(state: JourneyState) {
     const source = course(state);
     if (!source) return null;
     const seed = (state.runSeed ?? 0) >>> 0;

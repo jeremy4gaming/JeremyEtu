@@ -48,7 +48,7 @@ export interface HolderRun { x: number, v: number, charge: number }
 export interface RockSpot { kind: 'rock' | 'pillar', x: number }
 export type RelicSpot = { kind: 'crest' | 'ground', x: number } | { kind: 'arc', from: number, lip: number } | { kind: 'gap', gap: ChasmGap, launch: Launch }
 
-export function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): number {
+function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): number {
     if (!points?.length) return 0;
     if (x <= points[0].x) return points[0].y;
     for (let index = 1; index < points.length; index++) {
@@ -130,16 +130,16 @@ export function terrainSlope(level: Level | null | undefined, x: number) {
 // plateau at 1 (variety continues: every roll stays seeded). Level `difficulty`
 // adds a start offset ((d − 1) · .07, ≤ .3). Voyage .12 + .06/act (≤ .4), Zen .1.
 // ===========================================================================
-export const TERRAIN_MODES = Object.freeze(['libre', 'voyage', 'zen']);
-export const CALM_DISTANCE = 400;
-export const RAMP_DISTANCE = 4800;
-export const PIT_DEPTH = 7;
+const TERRAIN_MODES = Object.freeze(['libre', 'voyage', 'zen']);
+const CALM_DISTANCE = 400;
+const RAMP_DISTANCE = 4800;
+const PIT_DEPTH = 7;
 export const GAP_CLEAR_MARGIN = .35;   // u of feet above the far lip ...
 export const GAP_LAND_MARGIN = 1.2;    // ... this far past it, on the guaranteed line
 export const GAP_SAFETY = .75;         // gap width ≤ this share of the guaranteed reach
 export const GAP_MIN = 3;
 export const GAP_MAX = 14;
-export const HOLD_WIND = .22;          // worst headwind in the guarantee (= Simulation.WIND_HEAD_MAX)
+const HOLD_WIND = .22;          // worst headwind in the guarantee (= Simulation.WIND_HEAD_MAX)
 export const RELEASE_EARLY = .5;       // u before the lip where the guaranteed line releases
 export const ROCK_MAX_SLOPE = .45;
 const RIDER_FOOT = .45;
@@ -149,7 +149,7 @@ const EMPTY = Object.freeze([] as never[]);
 
 // amp: relief scale; maxSlope at difficulty .6 (× .85–1.1); wave: pump hill
 // wavelength range (u); drift: baseline wander; arch: deck arch; w: phrase weights.
-export const TERRAIN_STYLES: Readonly<Record<string, Readonly<TerrainStyle>>> = Object.freeze({
+const TERRAIN_STYLES: Readonly<Record<string, Readonly<TerrainStyle>>> = Object.freeze({
     desert: Object.freeze({ amp: 1, maxSlope: .8, wave: Object.freeze([19, 27]), drift: 1, arch: 4,
         w: Object.freeze({ roll: 3, kicker: 1.6, descent: 1.3, step: .6, table: 1, recover: 1 }) }),
     canyon: Object.freeze({ amp: 1.25, maxSlope: .95, wave: Object.freeze([18, 26]), drift: 1.3, arch: 5,
@@ -172,7 +172,7 @@ export function seededLevel(level: Level | null | undefined, seed = 0, mode = 'l
 
 // Authored profile of act 0 (seeded levels): the historical lap loop with its
 // seam blend made C1 (the outgoing profile keeps moving under the blend).
-export function introHeight(level: Level, x: number) {
+function introHeight(level: Level, x: number) {
     const { terrain, length } = level;
     if (x < 0) return terrain[0].y;
     const local = x % length;
@@ -185,7 +185,7 @@ export function introHeight(level: Level, x: number) {
 }
 
 // Cubic Hermite over flat [x, y, m] triples (typed or plain array), x increasing.
-export function evalKnots(knots: ArrayLike<number>, count: number, x: number) {
+function evalKnots(knots: ArrayLike<number>, count: number, x: number) {
     if (x <= knots[0]) return knots[1];
     let lo = 0, hi = count - 1;
     if (x >= knots[3 * hi]) return knots[3 * hi + 1];
@@ -207,7 +207,7 @@ function slopeOf(heightAt: HeightFn, x: number) {
 // travel floor, under the worst headwind, to `xRelease` — the same order of
 // operations as Simulation.step (slope at x, speed, then x). Speed dynamics are
 // monotone in the initial speed, so any holder arriving faster does better.
-export function holderRun(heightAt: HeightFn, x0: number, xRelease: number, profile: TravelProfile): HolderRun {
+function holderRun(heightAt: HeightFn, x0: number, xRelease: number, profile: TravelProfile): HolderRun {
     let x = x0, v = profile.floor, held = 0;
     for (let guard = 0; x < xRelease && guard < 20000; guard++) {
         v = nextTravelSpeed(v, slopeOf(heightAt, x), true, SIM_DT, true, profile);
@@ -220,7 +220,7 @@ export function holderRun(heightAt: HeightFn, x0: number, xRelease: number, prof
 
 // Release of a holder (Simulation.jump without the perfect bonus: conservative).
 // Like Simulation.launchSlope, slopes past `voidFrom` (a chasm's lip) read level.
-export function holderLaunch(heightAt: HeightFn, run: HolderRun, profile: TravelProfile, voidFrom = Infinity): Launch {
+function holderLaunch(heightAt: HeightFn, run: HolderRun, profile: TravelProfile, voidFrom = Infinity): Launch {
     const slopeAt = (at: number) => at > voidFrom ? 0 : slopeOf(heightAt, at);
     const { x, v, charge } = run;
     const slope = slopeAt(x);
@@ -233,7 +233,7 @@ export function holderLaunch(heightAt: HeightFn, run: HolderRun, profile: Travel
 
 // Airborne arc (Simulation's order: speed, x, gravity, y). Calls visit(x, y, vy)
 // each step until it returns true or 1200 steps; returns the last { x, y, vy }.
-export function flyArc(launch: Launch, profile: TravelProfile, visit: (x: number, y: number, vy: number) => boolean) {
+function flyArc(launch: Launch, profile: TravelProfile, visit: (x: number, y: number, vy: number) => boolean) {
     let x = launch.x, y = launch.y, vy = launch.vy, v = launch.vx;
     for (let guard = 0; guard < 1200; guard++) {
         v = nextTravelSpeed(v, 0, false, SIM_DT, false, profile);

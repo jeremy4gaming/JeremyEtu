@@ -24,7 +24,7 @@ export function musicSting() {} export function musicAccent() {}`,
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
+        if (/\/runtime\/(Simulation|Onboarding|Hazards)\.ts/.test(context.parentURL ?? '')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -44,7 +44,7 @@ const { nextTravelSpeed, FLOW, VOYAGE_FLOW } = await import('../../Scripts/journ
 const { createEventBus } = await import('../../Scripts/journey/meta/Events.ts');
 const { createSequence } = await import('../../Scripts/journey/Sequence.ts');
 
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const LEVEL_IDS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'];
 const levels = Object.fromEntries(await Promise.all(LEVEL_IDS.map(async (id): Promise<[string, JourneyLevel]> => [id, await readLevel(id)])));
 const levelOf = (id: string) => {
@@ -155,11 +155,6 @@ test('voyage chapters, beat positions and chapter lookup', () => {
     assert.equal(story.slots, 12);
     assert.equal(story.memories.length, 12);   // fallbacks (crest) always place
     assert.ok(story.beats.every((beat, i) => i === 0 || beat.x >= (story.beats[i - 1]?.x ?? -Infinity)));
-    assert.equal(S.chapterIndexAt(story, 0), 0);
-    assert.equal(S.chapterIndexAt(story, 6 * 240 - .01), 0);
-    assert.equal(S.chapterIndexAt(story, 6 * 240), 1);
-    assert.equal(S.chapterIndexAt(story, 1e6), 3);
-    assert.equal(S.chapterIndexAt(null, 0), -1);
     assert.ok(Object.isFrozen(story.memories[0]));
 });
 

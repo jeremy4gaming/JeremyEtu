@@ -15,13 +15,13 @@ export interface GhostMeta { seed?: number, levelId?: unknown, score?: unknown, 
 export interface Ghost { v: number, seed: number, levelId: string, score: number, distance: number, seconds: number, dt: number, n: number, x: Float32Array, y: Float32Array, a: Float32Array }
 export interface GhostPose { x: number, y: number, angle: number, done: boolean }
 export interface GhostStorage { getItem?: Storage['getItem'], setItem?: Storage['setItem'] }
-export const GHOST_VERSION = 1;
+const GHOST_VERSION = 1;
 export const GHOST_INTERVAL = 0.1;
 export const GHOST_MAX_BYTES = 60 * 1024;
-export const GHOST_KEY_PREFIX = 'horizons-ghost-';
+const GHOST_KEY_PREFIX = 'horizons-ghost-';
 const SAMPLE_BYTES = 5;
 const HEADER_BUDGET = 320;
-export const GHOST_MAX_SAMPLES = Math.floor(((GHOST_MAX_BYTES - HEADER_BUDGET) * 3 / 4) / SAMPLE_BYTES);
+const GHOST_MAX_SAMPLES = Math.floor(((GHOST_MAX_BYTES - HEADER_BUDGET) * 3 / 4) / SAMPLE_BYTES);
 const TAU = Math.PI * 2;
 const LEVEL_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 

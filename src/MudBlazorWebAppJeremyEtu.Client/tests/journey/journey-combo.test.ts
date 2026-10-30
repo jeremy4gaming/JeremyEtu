@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCombo, comboActive, comboMultiplier, comboValue, extendCombo, supportCombo, collectComboRelic,
     bankCombo, loseCombo, tickCombo, COMBO_GRACE, COMBO_MAX_MULTIPLIER, COMBO_SUPPORT_LINKS, COMBO_SUPPORT_TOPUP,
-    FLIP_LINKS, FLIP_POINTS, PICKUP_LINKS, SKYWAY_LINKS, comboTrick, pauseGrace, resumeGrace, comboHeld, railAccrue,
+    FLIP_LINKS, FLIP_POINTS, PICKUP_LINKS, SKYWAY_LINKS, comboTrick, pauseGrace, resumeGrace, railAccrue,
     classifyLanding, TRICKS, COMBO_VARIETY_LINKS, COMBO_HOLD_LIMIT, RAIL_ACCRUAL_CAP, COMBO_RAIL_MEMORY, GRAB_REPEAT_FACTORS,
     COMBO_REPEAT_FACTORS, rotationWeight, styleCombo, chainCallout, trickName, STYLE, COMBO_STYLE_LINKS, VARIETY_RECOVERY,
     COMBO_CHAIN_CALLOUT, CHAIN_NAMES, ROTATION_BONUS_LINKS
 } from '../../Scripts/journey/Combo.ts';
 import type { Combo, TrickParams, TrickResult } from '../../Scripts/journey/Combo.ts';
+
+const comboHeld = (chain: Combo) => chain.hold === true && comboActive(chain);
 
 function present<T>(value: T | null | undefined): T {
     assert.ok(value !== null && value !== undefined);

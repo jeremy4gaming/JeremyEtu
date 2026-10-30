@@ -17,7 +17,7 @@ const layouts: Record<string, { slots: number, skip: number }> = {
 // stay). Warm is reserved for interactives: the orange sandstone was the most
 // saturated warm mass in the teal oasis and under the ruins moon, louder than
 // the relics. Desert and canyon keep their authored sandstone (their identity).
-export const LANDMARK_TINTS: Readonly<Record<string, readonly number[]>> = Object.freeze({
+const LANDMARK_TINTS: Readonly<Record<string, readonly number[]>> = Object.freeze({
     oasis: Object.freeze([0.5, 0.74, 0.95]),   // weathered blue-grey limestone
     ruins: Object.freeze([0.6, 0.72, 1.12])    // moonlit lilac stone
 });

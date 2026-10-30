@@ -257,10 +257,7 @@ export function phraseAt(source: LayoutSource | null | undefined, x: number): Te
     return null;
 }
 
-// Difficulty 0..1 of the act holding x and its tier (0 calme … 4 expert).
-export function difficultyAt(source: LayoutSource | null | undefined, x: number) {
-    return actLayout(source, Math.max(0, Math.floor(x / ACT_LENGTH)))?.difficulty ?? 0;
-}
+// Tier (0 calme … 4 expert) of the act holding x.
 export function difficultyTier(source: LayoutSource | null | undefined, x: number) {
     return actLayout(source, Math.max(0, Math.floor(x / ACT_LENGTH)))?.tier ?? 0;
 }
@@ -411,7 +408,7 @@ export const JUMP_LOOKAHEAD = .1;
 // Flow V1: above FLOAT_SPEED a second look-ahead sample (0.2 s) also counts, so
 // a 40 u/s jump at the foot of a steep climb still reads as a hop. At 7.2–20 m/s
 // launches are unchanged (Story.js places crest memories with one sample).
-export const JUMP_LOOKAHEAD_FAST = .2;
+const JUMP_LOOKAHEAD_FAST = .2;
 
 // Climb ahead of a launch: slope at +JUMP_LOOKAHEAD s and, when fast, at
 // +JUMP_LOOKAHEAD_FAST s. `slopeAt(x)` reads the launch route.
@@ -429,8 +426,8 @@ export const LAUNCH_VY_MAX = 18;     // carried lift never pushes a launch above
 export const FACE_LOOKBACK = .12;    // s behind the rider read as the up-face
 export const CREST_EARLY = .1;       // s: a crest this close ahead is inside the window ...
 export const CREST_LATE = .06;       // ... or this far behind
-export const CREST_FACE_MIN = .06;   // a real climb leads to the crest
-export const CREST_TURN = -.02;      // ... and the ground turns down after it
+const CREST_FACE_MIN = .06;   // a real climb leads to the crest
+const CREST_TURN = -.02;      // ... and the ground turns down after it
 export const PERFECT_LIFT = 2.5;     // u/s of vy for a perfect release
 export const PERFECT_SPEED = 1.5;    // u/s of travel speed for a perfect release
 

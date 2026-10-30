@@ -27,18 +27,18 @@ export interface ComboBank { points: number, multiplier: number, links: number }
 
 export const COMBO_GRACE = 2;             // seconds grounded without a new trick before banking
 export const COMBO_MAX_MULTIPLIER = 5;
-export const COMBO_LINKS_PER_STEP = 3;    // links needed per multiplier step
+const COMBO_LINKS_PER_STEP = 3;    // links needed per multiplier step
 export const FLIP_POINTS = 250;           // base points per clean turn
 export const FLIP_LINKS = 2;              // links per clean turn
 export const PICKUP_LINKS = 1;
 export const SKYWAY_LINKS = 1;
 export const COMBO_SUPPORT_LINKS = 2;     // support links (relic/skyway) credited per trick
 export const COMBO_SUPPORT_TOPUP = 0.4;   // seconds of grace per credited support link, capped at COMBO_GRACE
-export const CLEAN_ALIGNMENT = 1.05;      // rad from upright
+const CLEAN_ALIGNMENT = 1.05;      // rad from upright
 export const DIFFICULT_ALIGNMENT = 1.3;
-export const WIPEOUT_ALIGNMENT = 2.2;
+const WIPEOUT_ALIGNMENT = 2.2;
 export const WIPEOUT_DURATION = 0.8;      // seconds of tumble / refused jump input
-export const WIPEOUT_SPEED_FACTOR = 0.55;
+const WIPEOUT_SPEED_FACTOR = 0.55;
 export const SPEED_FLOOR = 7.2;           // matches nextTravelSpeed's floor
 
 // H2-009 widened tricks (comboTrick). A trick is a clean flip, a grab, an
@@ -66,9 +66,9 @@ export const COMBO_VARIETY_LINKS = 1;
 // stay worth riding; grabs keep their own steep ladder (cheapest trick).
 export const COMBO_REPEAT_FACTORS = Object.freeze([1, 0.85, 0.7, 0.55, 0.4]); // last value is the floor
 export const GRAB_REPEAT_FACTORS = Object.freeze([1, 0.75, 0.5, 0.25, 0.1]); // grab's own ladder (floor 10 pts)
-export const COMBO_POINT_ROUNDING = 5;
+const COMBO_POINT_ROUNDING = 5;
 export const COMBO_HOLD_LIMIT = 6;        // s: safety expiry of a rail hold (longest rail 36 u at 7.2 m/s ≈ 5 s)
-export const RAIL_ACCRUAL_RATE = 40;      // points per second held on a rail, chain live
+const RAIL_ACCRUAL_RATE = 40;      // points per second held on a rail, chain live
 export const RAIL_ACCRUAL_CAP = 120;      // points per rail id
 export const LATE_GRAB_TOLERANCE = 0.06;  // s of grab pose left at touchdown before it is "difficult"
 export const COMBO_RAIL_MEMORY = 8;       // rail ids remembered per chain (you cannot ride back)
@@ -95,12 +95,12 @@ export const COMBO_RAIL_MEMORY = 8;       // rail ids remembered per chain (you 
 // - params.scale multiplies the points added (Flow mode ×2 in Libre).
 // - Named chains (chainCallout): « Enchaînement ×N » from COMBO_CHAIN_CALLOUT
 //   tricks, plus named sequences (CHAIN_NAMES) once per chain with a bonus.
-export const ROTATION_ESCALATION = 0.6;
+const ROTATION_ESCALATION = 0.6;
 export const ROTATION_BONUS_LINKS = 1;
 export const VARIETY_RECOVERY = 0.45;       // 2 kinds alternating: +0.55 per cycle, 3 kinds: +0.1, 4+: none
 export const COMBO_STYLE_LINKS = 2;
 export const COMBO_CHAIN_CALLOUT = 4;       // tricks in a chain before « Enchaînement ×N »
-export const COMBO_SEQUENCE_MEMORY = 6;     // base trick kinds remembered per chain
+const COMBO_SEQUENCE_MEMORY = 6;     // base trick kinds remembered per chain
 
 // grace: 'full' refresh | 'hold' (full + rail hold) | 'release' (full + end hold).
 // perTurn: points/links scale with params.turns (>= 1 required), escalating.
@@ -422,10 +422,6 @@ export function pauseGrace(combo: Combo) {
 export function resumeGrace(combo: Combo) {
     combo.hold = false;
     combo.held = 0;
-}
-
-export function comboHeld(combo: Combo) {
-    return combo.hold === true && comboActive(combo);
 }
 
 // Per fixed step while on a rail: accrues RAIL_ACCRUAL_RATE pts/s into the

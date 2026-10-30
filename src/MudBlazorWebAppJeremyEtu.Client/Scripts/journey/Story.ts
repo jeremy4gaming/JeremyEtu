@@ -54,10 +54,10 @@ function deepFreeze<T>(value: T): T {
 // Slightly wider than a shard (0.7 × 1.25): a memory is a destination, not a test of pixels.
 export const MEMORY_REACH_X = 0.9;
 export const MEMORY_REACH_Y = 1.3;
-export const MEMORIES_PER_CHAPTER = 3;
-export const SKYWAY_MEMORY_LOCAL = 152;   // after the deck's high shards, before the ramp down
-export const SKYWAY_MEMORY_LIFT = 2.3;    // above the deck rest: riding misses, any hop takes it
-export const CREST_MEMORY_LOCAL = 182;    // after the passage, before zone B demands
+const MEMORIES_PER_CHAPTER = 3;
+const SKYWAY_MEMORY_LOCAL = 152;   // after the deck's high shards, before the ramp down
+const SKYWAY_MEMORY_LIFT = 2.3;    // above the deck rest: riding misses, any hop takes it
+const CREST_MEMORY_LOCAL = 182;    // after the passage, before zone B demands
 export const CREST_MEMORY_LIFT = 4.4;     // flat-ground equivalent (tap apex 3.03 + window 1.3 + margin)
 export const CREST_TAP_MARGIN = 0.12;     // u between the memory window and the highest tap-jump arc
 const CREST_RUN_UP = 34;                  // u of take-offs checked (a 28 m/s tap jump reaches 31 u)
@@ -66,9 +66,9 @@ const CREST_RUN_UP = 34;                  // u of take-offs checked (a 28 m/s ta
 // keeps the old flat-ground guarantee (a 28 m/s tap apex is 3.03 u).
 const CREST_SPEEDS = Object.freeze([7.2, 8.5, 10, 11.5, 13, 15, 17, 18.5, 20, 24, 28]);
 const CREST_CLIMB_SPEED = 20;
-export const CADENCE_MEMORY_AFTER = 3;    // u past the rail end
-export const THERMAL_MEMORY_MIN_LIFT = 4;   // above the ground rest
-export const CANONICAL_SPEED = 11;        // m/s of the reference lines
+const CADENCE_MEMORY_AFTER = 3;    // u past the rail end
+const THERMAL_MEMORY_MIN_LIFT = 4;   // above the ground rest
+const CANONICAL_SPEED = 11;        // m/s of the reference lines
 const SIM_STEP = 1 / 120;
 const MIN_LOCAL = 12, MAX_LOCAL = 228;    // keep clear of act seams
 const LAST_ACT_MAX_LOCAL = 188;           // ... and of the chapter transition / arrival
@@ -144,7 +144,7 @@ export function tapCeiling(ground: GroundFn, x: number) {
 // asks the least lift: on a steep terrace the climb rule launches a fast tap as
 // high as a full charge, so no height there separates the two jumps.
 const CREST_SLIDE = Object.freeze([182, 180, 184, 178, 186, 176]);
-export const CREST_CHECK_SPEEDS = Object.freeze([8.5, 11]);   // a full charge must take it at both
+const CREST_CHECK_SPEEDS = Object.freeze([8.5, 11]);   // a full charge must take it at both
 
 // Does a jump (full charge by default) from the run-up (30 u) at `speed` pass
 // through the window? Arcs end where they meet the ground, as in Simulation.
@@ -382,14 +382,6 @@ export function buildStory(entries: VoyageEntry[], world: StoryWorld): Story {
     }
     beats.sort((a, b) => a.x - b.x);
     return deepFreeze({ chapters, beats, memories, slots: slot, length: chapters.at(-1)?.end ?? 0 });
-}
-
-// Sequence index of the chapter containing x (clamped to the first / last one).
-export function chapterIndexAt(story: Story | null | undefined, x: number) {
-    const chapters = story?.chapters;
-    if (!chapters?.length) return -1;
-    for (let i = 0; i < chapters.length; i++) if (x < chapters[i].end) return i;
-    return chapters.length - 1;
 }
 
 // Route-aware proximity (the deck line only counts on the deck).

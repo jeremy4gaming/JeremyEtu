@@ -292,7 +292,7 @@ test('hazard telegraph on real terrain names real hazards and precedes every roc
 
 test('fork look-ahead still leans the portrait frame toward the ramp (forkLook(x, course))', async () => {
     const { readFile } = await import('node:fs/promises');
-    const raw = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
+    const raw = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
     const state = scriptedState({ ...raw, plan: { height: x => bots.T.terrainHeight(raw, x), actPlan: act => bots.W.legacyLayout(raw, act) } }, ...PORTRAIT);
     state.x = 20;
     Cam.snapCameraToSpawn(state);

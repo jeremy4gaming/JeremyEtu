@@ -44,7 +44,7 @@ export interface RiderHooks {
 export type JourneyState = BaseJourneyState & { spinDir?: number, grabPoseTotal?: number, windLean?: number }
 
 // Target lean (rad, rotation.z) for the current weather; 0 in the air, on rails, in Zen.
-export function gustLean(weather: RiderWeather | null | undefined, mode: string | undefined, onSand: boolean): number {
+function gustLean(weather: RiderWeather | null | undefined, mode: string | undefined, onSand: boolean): number {
     if (!onSand || mode === 'zen' || !weather) return 0;
     const gust = weather.gust, headwind = weather.headwind;
     if (gust === undefined || !(gust > 0)) return 0;
@@ -57,7 +57,7 @@ const poseInput = { grounded: true, wing: false, pressed: false, spinDir: 0, wip
 const poseTarget = { tuck: 0, layout: 0, stretch: 0 };
 
 // Eased trick pose weights in state.trickPose { tuck, layout, stretch } (delta 0 snaps).
-export function updateTrickPose(state: JourneyState, delta: number, grab: number): TrickPose {
+function updateTrickPose(state: JourneyState, delta: number, grab: number): TrickPose {
     const pose = state.trickPose ??= { tuck: 0, layout: 0, stretch: 0 };
     poseInput.grounded = !!state.grounded || !!state.rail;
     poseInput.wing = state.wing === true;

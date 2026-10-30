@@ -13,11 +13,11 @@ const loader = new GLTFLoader();
 
 export async function loadJourneyAssets(): Promise<JourneyAssets> {
     const [rider, sandstone, landscape, scenery, sky] = await Promise.all([
-        loader.loadAsync('/models/journey/rider.glb?v=5'),
-        loader.loadAsync('/models/journey/sandstone.glb?v=4'),
-        loader.loadAsync('/models/journey/landscape.glb?v=5'),
-        loader.loadAsync('/models/journey/scenery.glb?v=7'),
-        loader.loadAsync('/models/journey/sky.glb?v=2')
+        loader.loadAsync('/models/journey/rider.glb?v=6'),
+        loader.loadAsync('/models/journey/sandstone.glb?v=5'),
+        loader.loadAsync('/models/journey/landscape.glb?v=6'),
+        loader.loadAsync('/models/journey/scenery.glb?v=8'),
+        loader.loadAsync('/models/journey/sky.glb?v=3')
     ]);
     const assets = { rider: rider.scene, sandstone: sandstone.scene, landscape: landscape.scene,
         scenery: scenery.scene, sky: sky.scene };

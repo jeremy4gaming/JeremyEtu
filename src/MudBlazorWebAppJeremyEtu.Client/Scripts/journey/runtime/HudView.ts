@@ -288,7 +288,7 @@ function enqueue(story: Story, item: StoryItem) {
     story.queue.push(item);
 }
 
-export function chapterCard(chapter: StoryChapter): StoryItem {
+function chapterCard(chapter: StoryChapter): StoryItem {
     return { kind: 'card', numeral: chapter.numeral ?? '', title: chapter.title ?? '', time: chapter.time ?? '', ms: STORY_MS.card,
         text: `Chapitre ${chapter.numeral ?? ''} · ${chapter.title ?? ''}${chapter.time ? ` · ${chapter.time}` : ''}` };
 }
@@ -465,13 +465,13 @@ export function setLayout(hud: Hud, layout: string) {
 // Queue a polite announcement; at most one is spoken every LIVE_INTERVAL ms
 // (flushed by the ~5 Hz HUD update). A queued message is replaced only by one
 // of equal or higher priority (0 pickups, 1 route hints/combo, 2 results).
-export function queueLive(hud: Hud, message: string, priority = 0) {
+function queueLive(hud: Hud, message: string, priority = 0) {
     if (hud.live.pending !== null && priority < hud.live.priority) return;
     hud.live.pending = message;
     hud.live.priority = priority;
 }
 
-export function flushLive(hud: Hud, now: number) {
+function flushLive(hud: Hud, now: number) {
     if (hud.live.pending === null || now - hud.live.last < LIVE_INTERVAL) return;
     // Replacing the text node (not appending) keeps the region small; the
     // region itself stays in the DOM so every change is announced.

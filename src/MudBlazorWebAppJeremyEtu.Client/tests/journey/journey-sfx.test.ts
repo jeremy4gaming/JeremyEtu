@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSfx, SFX_EVENTS, PICKUP_LADDER, PICKUP_CHAIN_WINDOW, BIOME_ROOTS, GLIDE_LEASE, RARE_EVENT_KINDS, pickupStep,
-    pickupSemitone, rareEventKind, CARVE_LEASE, CARVE_SPEED, SPIN_STEPS, carveTargets }
+    rareEventKind, CARVE_LEASE, CARVE_SPEED, SPIN_STEPS, carveTargets }
     from '../../Scripts/journey/Sfx.ts';
 import type { CarveTargets, SfxInput, SfxOptions } from '../../Scripts/journey/Sfx.ts';
 import { THEMES } from '../../Scripts/journey/Music.ts';
@@ -266,7 +266,7 @@ function pickupPitches(rig: AudioRig, sfx: Sfx, times: number[], params: (index:
 }
 
 test('pickup ladder rises within the pentatonic scale, then resets after a pause or chainIndex 0', () => {
-    assert.deepEqual(PICKUP_LADDER.map((_, index) => pickupSemitone(index)), [...PICKUP_LADDER]);
+    assert.deepEqual(PICKUP_LADDER.map((_, index) => PICKUP_LADDER[pickupStep(index)]), [...PICKUP_LADDER]);
     assert.equal(pickupStep(-4), 0);
     assert.equal(pickupStep(NaN), 0);
     const top = PICKUP_LADDER.length - 1;
@@ -471,7 +471,7 @@ test('grind joints ring the pickup ladder in the biome key; rate-limited; cadenc
     // No params: joints count up from grindStart and climb the ladder, alternating at the top.
     const pitches = Array.from({ length: 10 }, (_, index) => joint(10.2 + index * 0.2));
     for (const [index, pitch] of pitches.entries()) {
-        assert.ok(cents(pitch, root + pickupSemitone(index)) <= 5.01, `joint ${index} on the ladder, octave below pickups`);
+        assert.ok(cents(pitch, root + PICKUP_LADDER[pickupStep(index)]) <= 5.01, `joint ${index} on the ladder, octave below pickups`);
     }
     assert.ok(cents(joint(13, { index: 0, noteIndex: 5 }), root + PICKUP_LADDER[5]) <= 5.01, 'noteIndex picks the note');
     rig.tick(14);

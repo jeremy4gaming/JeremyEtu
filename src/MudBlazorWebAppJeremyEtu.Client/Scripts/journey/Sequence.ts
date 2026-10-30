@@ -22,7 +22,7 @@ import type { JourneyLevel } from './runtime/State.ts';
 import { ACT_LENGTH, hash, worldAct, seedFromString } from './WorldSequence.ts';
 import { terrainHeight as levelTerrainHeight, seededLevel } from './Terrain.ts';
 
-export const TRANSITION_LENGTH = 96;
+const TRANSITION_LENGTH = 96;
 export const TRANSITION_HALF = TRANSITION_LENGTH / 2;
 const PROP_SALT = 13;
 
