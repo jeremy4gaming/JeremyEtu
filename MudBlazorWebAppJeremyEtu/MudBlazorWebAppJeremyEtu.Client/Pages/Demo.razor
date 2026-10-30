@@ -1,0 +1,185 @@
+@page "/demo"
+
+<PageTitle>Démo des composants — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Catalogue interne des composants et styles communs du site." />
+</HeadContent>
+
+<div class="about-page demo-page">
+    <div class="home-hero-glow page-glow" aria-hidden="true"></div>
+    <PageHeader Kicker="Développeurs" Title="Composants communs"
+                Intro="Catalogue des composants Razor et des classes CSS partagés entre les pages. Page interne : non listée dans la navigation, non indexée." />
+
+    <nav class="demo-toc" aria-label="Sommaire">
+        @foreach (var (id, label) in Sections)
+        {
+            <a class="home-foot-link" href="#@id">@label</a>
+        }
+    </nav>
+
+    <section id="composants" class="demo-section">
+        <h2 class="demo-title">Composants Razor</h2>
+        <p class="demo-note">Dans <code>Client/Components</code>. Importés globalement via <code>_Imports.razor</code>.</p>
+        <div class="demo-table" role="table" aria-label="Composants Razor">
+            @foreach (var component in Components)
+            {
+                <div class="demo-table-row" role="row">
+                    <code role="cell">@component.Name</code>
+                    <span role="cell">@component.Summary</span>
+                    <span role="cell" class="demo-dim">@component.Parameters</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section id="en-tete" class="demo-section">
+        <h2 class="demo-title">PageHeader</h2>
+        <p class="demo-note">Kicker, titre h1 et introduction avec entrée échelonnée. Le contenu enfant est rendu après l'introduction.</p>
+        <div class="rc-panel demo-stage">
+            <PageHeader Kicker="Kicker" Title="Titre de la page" Intro="Texte d'introduction sur une ou deux lignes, en gris atténué.">
+                <div class="demo-row">
+                    <MudButton Class="rc-btn-primary" Variant="Variant.Filled">Action</MudButton>
+                </div>
+            </PageHeader>
+        </div>
+        <pre class="demo-code"><code>@Snippets["header"]</code></pre>
+    </section>
+
+    <section id="cartes" class="demo-section">
+        <h2 class="demo-title">ProjectCard</h2>
+        <p class="demo-note">Carte cliquable avec aperçu ou icône, inclinaison et reflet au survol, entrée échelonnée via <code>Delay</code>.</p>
+        <div class="projects-grid">
+            <ProjectCard Href="demo" Title="Avec aperçu" Description="Image WebP responsive (800 px et 1280 px)."
+                         Image="images/previews/horizons" ImageAlt="Aperçu de démonstration" Cta="Ouvrir" Tag="Tag" Delay="0" />
+            <ProjectCard Href="demo" Title="Avec icône" Description="Sans image, une icône Material dans le corps."
+                         Icon="@Icons.Material.Filled.Draw" Cta="Ouvrir" Tag="Outil" Delay="1" />
+            <ProjectCard Href="https://github.com/jeremy4gaming" Title="Lien externe" Description="Nouvel onglet et flèche externe."
+                         Icon="@Icons.Custom.Brands.GitHub" External="true" Tag="externe" Delay="2" />
+        </div>
+        <pre class="demo-code"><code>@Snippets["card"]</code></pre>
+    </section>
+
+    <section id="boutons" class="demo-section">
+        <h2 class="demo-title">Boutons</h2>
+        <p class="demo-note">MudBlazor habillé par les classes <code>rc-btn-*</code>. Hauteur minimale de 44 px (cible tactile).</p>
+        <div class="rc-panel demo-stage">
+            <div class="demo-row">
+                <MudButton Class="rc-btn-primary" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">rc-btn-primary</MudButton>
+                <MudButton Class="rc-btn-ghost" Variant="Variant.Outlined">rc-btn-ghost</MudButton>
+                <MudButton Class="rc-btn-ghost" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.NorthEast">Avec icône</MudButton>
+            </div>
+        </div>
+        <pre class="demo-code"><code>@Snippets["button"]</code></pre>
+    </section>
+
+    <section id="surfaces" class="demo-section">
+        <h2 class="demo-title">Surfaces</h2>
+        <p class="demo-note">Fonds, bordures fines et ombres partagés.</p>
+        <div class="demo-grid">
+            <div class="rc-panel demo-stage">
+                <strong>rc-panel</strong>
+                <p class="demo-dim">Panneau sobre pour regrouper du contenu.</p>
+            </div>
+            <article class="about-card">
+                <span class="about-icon"><MudIcon Icon="@Icons.Material.Filled.Layers" /></span>
+                <h3>about-card</h3>
+                <p>Carte de compétence avec pastille d'icône.</p>
+            </article>
+            <div class="rc-window demo-window">
+                <div class="rc-window-bar">
+                    <span class="rc-window-dots"><i></i><i></i><i></i></span>
+                    <span class="rc-window-title">rc-window</span>
+                    <span class="rc-window-tag">Tag</span>
+                </div>
+                <div class="rc-window-foot">
+                    <span>Pied gauche</span>
+                    <span>Pied droit</span>
+                </div>
+            </div>
+        </div>
+        <div class="demo-row demo-row--spaced">
+            <span class="home-card-tag">home-card-tag</span>
+            <span class="rc-kbd">⌘</span><span class="rc-kbd">K</span>
+            <a class="home-foot-link" href="#surfaces">home-foot-link</a>
+            <span class="page-kicker">page-kicker</span>
+        </div>
+    </section>
+
+    <section id="couleurs" class="demo-section">
+        <h2 class="demo-title">Couleurs et jetons</h2>
+        <p class="demo-note">Variables CSS de <code>App.css</code>, adaptées au thème clair et sombre.</p>
+        <div class="demo-swatches">
+            @foreach (var token in Tokens)
+            {
+                <div class="demo-swatch">
+                    <span class="demo-chip" style="background: var(@token)"></span>
+                    <code>@token</code>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section id="animations" class="demo-section">
+        <h2 class="demo-title">Animations</h2>
+        <p class="demo-note">
+            Jouées une seule fois : Blazor remplace le DOM prérendu à son démarrage, donc elles sont désactivées dès que
+            <code>html.intro-done</code> est posé (voir <code>App.razor</code>).
+        </p>
+        <div class="demo-grid">
+            <div class="rc-panel demo-stage">
+                <strong>home-rise</strong>
+                <p class="demo-dim">Entrée au chargement. Étagez avec <code>style="--d: n"</code> (0 à 5, 70 ms par pas).</p>
+            </div>
+            <div class="rc-panel demo-stage" data-reveal>
+                <strong>data-reveal</strong>
+                <p class="demo-dim">Apparition au défilement pour les blocs sous la ligne de flottaison.</p>
+            </div>
+            <div class="rc-panel demo-stage home-tilt-card" data-tilt-card>
+                <strong>home-tilt-card</strong>
+                <p class="demo-dim">Inclinaison et reflet qui suivent la souris (attribut <code>data-tilt-card</code>).</p>
+            </div>
+        </div>
+        <pre class="demo-code"><code>@Snippets["motion"]</code></pre>
+    </section>
+
+    <section id="mise-en-page" class="demo-section">
+        <h2 class="demo-title">Mise en page</h2>
+        <p class="demo-note">Squelette commun des pages secondaires, avec halo d'ambiance et pied de page.</p>
+        <pre class="demo-code"><code>@Snippets["layout"]</code></pre>
+        <SiteFooter />
+    </section>
+</div>
+
+@code {
+    private record ComponentInfo(string Name, string Summary, string Parameters);
+
+    private static readonly (string Id, string Label)[] Sections =
+    [
+        ("composants", "Composants"), ("en-tete", "En-tête"), ("cartes", "Cartes"), ("boutons", "Boutons"),
+        ("surfaces", "Surfaces"), ("couleurs", "Couleurs"), ("animations", "Animations"), ("mise-en-page", "Mise en page"),
+    ];
+
+    private static readonly ComponentInfo[] Components =
+    [
+        new("PageHeader", "En-tête de page animé", "Kicker, Title, Intro, Class, HeadingId, ChildContent"),
+        new("ProjectCard", "Carte projet cliquable", "Href, Title, Description, Image, ImageAlt, EagerImage, Icon, Tag, Cta, External, Delay"),
+        new("SiteFooter", "Pied de page commun", "aucun"),
+    ];
+
+    private static readonly string[] Tokens =
+    [
+        "--app-accent", "--app-accent-strong", "--app-blue", "--app-muted", "--app-dim",
+        "--app-hairline", "--app-hairline-strong", "--app-tint", "--app-tint-strong", "--app-panel-bg",
+        "--mud-palette-primary", "--mud-palette-background", "--mud-palette-surface", "--mud-palette-text-primary",
+    ];
+
+    private static readonly Dictionary<string, string> Snippets = new()
+    {
+        ["header"] = "<PageHeader Kicker=\"Optionnel\" Title=\"Titre\" Intro=\"Introduction\">\n    <MudButton Class=\"rc-btn-primary\" Variant=\"Variant.Filled\">Action</MudButton>\n</PageHeader>",
+        ["card"] = "<ProjectCard Href=\"journey\" Title=\"Horizons\" Description=\"Jeu de glisse en 3D.\"\n             Image=\"images/previews/horizons\" ImageAlt=\"Aperçu\" EagerImage=\"true\"\n             Cta=\"Jouer\" Tag=\"Jeu · 3D\" Delay=\"2\" />",
+        ["button"] = "<MudButton Class=\"rc-btn-primary\" Variant=\"Variant.Filled\" EndIcon=\"@Icons.Material.Filled.ArrowForward\">Principal</MudButton>\n<MudButton Class=\"rc-btn-ghost\" Variant=\"Variant.Outlined\">Secondaire</MudButton>",
+        ["motion"] = "<h1 class=\"home-rise\" style=\"--d: 0\">Entrée au chargement</h1>\n<section data-reveal>Apparition au défilement</section>\n<a class=\"rc-card home-card home-tilt-card\" data-tilt-card>Survol</a>",
+        ["layout"] = "<div class=\"about-page\">\n    <div class=\"home-hero-glow page-glow\" aria-hidden=\"true\"></div>\n    <PageHeader Title=\"Titre\" Intro=\"Introduction\" />\n    <div class=\"projects-grid\">\n        <ProjectCard ... />\n    </div>\n    <SiteFooter />\n</div>",
+    };
+}
