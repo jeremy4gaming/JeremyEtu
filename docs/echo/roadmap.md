@@ -12,9 +12,9 @@ Historique : la première livraison ne contenait qu'un atelier. `PreviewScene.js
 ## Architecture cible
 
 ```text
-Pages/Echo.razor                   hébergement / erreurs / cycle de vie
+Pages/Echo/Echo.razor                   hébergement / erreurs / cycle de vie
 Layout/EchoLayout.razor            layout indépendant
-wwwroot/Css/Echo.css               styles exclusivement Next
+wwwroot/css/Echo.css               styles exclusivement Next
 wwwroot/js/echo/
   Catalog.js                             direction, expériences, maquettes
   Settings.js                            réglages propres à Next

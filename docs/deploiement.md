@@ -21,17 +21,17 @@ dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
 dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
 dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
 dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run lint
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:stack
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:draw
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client audit
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run check:updates
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:draw
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client audit
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
 ```
 
-Après modification d'un module Journey, exécuter `npm run versions:journey` dans le Client
-pour actualiser les empreintes de cache avant les tests et la publication.
+Les bundles JavaScript (`wwwroot/dist/`) sont générés par Vite pendant `dotnet build` / `dotnet publish` ; Node 24
+est requis sur la machine qui publie. Les noms de fichiers sont empreints par la publication, aucune étape manuelle de cache.
 
 ### Configuration et données
 
@@ -40,10 +40,18 @@ pour actualiser les empreintes de cache avant les tests et la publication.
   production sans clé valide ou avec une clé de développement. Une rotation de cette
   clé invalide les anciens JWT et impose une reconnexion.
 - La clé locale est uniquement dans `appsettings.Development.json`, qui n'est pas publié.
-- Les mots de passe utilisent PBKDF2 avec sel ; un ancien compte SHA-256 est migré à sa
-  prochaine connexion réussie, sans changer son mot de passe.
-- **Sauvegarder les données Azure `App_Data/auth`, `App_Data/profiles` et `App_Data/scores`
-  avant toute publication.** Elles ne doivent jamais provenir du poste de développement.
+- Les comptes sont gérés par **ASP.NET Core Identity** (PBKDF2 avec sel, verrouillage après échecs répétés).
+  Un ancien hash SHA-256 est migré à la prochaine connexion réussie, sans changer le mot de passe.
+- Les comptes, profils et scores sont dans une base **SQLite** (`game.db`). Au premier démarrage, l'application
+  applique les migrations EF Core, puis importe une seule fois les anciens fichiers JSON
+  (`auth/users.json`, `profiles/*.json`, `scores/*.json`) s'ils existent et que la base est vide.
+  Les fichiers JSON ne sont ni modifiés ni supprimés : ils servent de sauvegarde.
+- **Définir `GameStorage__DataPath`** sur un dossier hors du package, par exemple `D:\home\data`
+  (la base y sera créée). `GameStorage__ContentPath` reste `App_Data` : il contient les niveaux publiés.
+  Pour reprendre les anciennes données, copier `auth/`, `profiles/` et `scores/` dans le dossier de données
+  avant le premier démarrage.
+- **Sauvegarder `game.db` (et `game.db-wal`) avant toute publication.** Elle ne doit jamais provenir du poste de développement.
+- Santé de l'application : `GET /health` (à configurer comme chemin de contrôle d'intégrité dans Azure).
 - Ne pas utiliser `--clean true` sur ce site : il peut effacer les données runtime.
   `--clean false` n'est pas une sauvegarde : Zip Deploy peut aussi retirer des fichiers
   présents dans un ancien manifeste de déploiement. Pour un stockage durable à plus
@@ -60,7 +68,7 @@ az login --use-device-code
 Publication Release du serveur depuis la racine du dépôt, dans un **dossier de sortie neuf** :
 
 ```sh
-dotnet publish MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
+dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
 ```
 
 Le profil produit un exécutable Windows et un `web.config` IIS pointant vers cet exécutable,
@@ -105,9 +113,12 @@ dans la console du navigateur.
 
 ## Données runtime
 
-- Les données runtime du mode Immersive sont stockées sous `MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data`.
-- Les niveaux de `App_Data/levels` et `App_Data/journey-levels` sont versionnés et publiés.
-- Les dossiers `App_Data/auth`, `App_Data/profiles` et `App_Data/scores` sont exclus de Git **et de la publication**.
+- Les comptes, profils et scores sont dans la base SQLite `game.db`, dans `GameStorage:DataPath`.
+- Les niveaux de `App_Data/levels` et `App_Data/journey-levels` sont versionnés et publiés (`GameStorage:ContentPath`).
+- La base `App_Data/*.db*` et les anciens dossiers `App_Data/auth`, `profiles`, `scores` sont exclus de Git **et de la publication**.
+- Après un changement de modèle EF Core : `dotnet tool restore` puis
+  `dotnet ef migrations add <Nom> --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --output-dir Infrastructure/Persistence/Migrations`.
+  La CI échoue si le modèle et les migrations divergent.
 - Les captures `.playwright-cli/` et sauvegardes `*.orig` restent locales ; elles ne sont pas supprimées par le nettoyage.
 
 ## Retours d'expérience (offre F1)
@@ -115,8 +126,8 @@ dans la console du navigateur.
 - **Quota de bande passante** : l'offre F1 limite le trafic sortant à environ 165 Mo par jour. Ne pas
   télécharger de sauvegarde complète du site ni lancer de tests navigateur lourds sur le site en ligne ;
   tester sur un serveur local.
-- **Sauvegarde minimale** : seul `App_Data` compte (quelques dizaines de Ko). Via Kudu :
-  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/site/wwwroot/App_Data/` avec un jeton
+- **Sauvegarde minimale** : seul le dossier de données compte (la base `game.db`, quelques centaines de Ko). Via Kudu :
+  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/data/` (si `DataPath` = `D:\home\data`) avec un jeton
   `az account get-access-token --resource https://management.azure.com/`.
 - **Verrou des DLL** : sur Windows, un déploiement échoue en moins d'une seconde si le site tourne.
   Déposer un `app_offline.htm` (`PUT .../api/vfs/site/wwwroot/app_offline.htm`), attendre quelques

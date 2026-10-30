@@ -1,0 +1,207 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Jeremy Lab" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Jeremy Lab" />
+    <meta property="og:description" content="Jeux et outils web développés en .NET, Blazor et Three.js : Horizons, Immersive, Echo et un atelier de dessin." />
+    <meta property="og:url" content="https://jeremyetu.azurewebsites.net/" />
+    <meta property="og:image" content="https://jeremyetu.azurewebsites.net/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Jeremy Lab" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Jeremy Lab" />
+    <meta name="twitter:description" content="Jeux et outils web développés en .NET, Blazor et Three.js : Horizons, Immersive, Echo et un atelier de dessin." />
+    <meta name="twitter:image" content="https://jeremyetu.azurewebsites.net/og-image.png" />
+    <base href="/" />
+    <script>
+        (function () {
+            var key = 'jl-theme';
+            // The cookie lets the server prerender the right theme on the very first paint.
+            function writeCookie(value) {
+                document.cookie = key + '=' + value + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+            }
+            try {
+                var stored = localStorage.getItem(key);
+                if (stored === 'light' || stored === 'dark') {
+                    document.documentElement.dataset.theme = stored;
+                    if (document.cookie.indexOf(key + '=') === -1) { writeCookie(stored); }
+                }
+            } catch (error) { /* storage blocked: keep the default theme */ }
+            window.jlTheme = {
+                get: function () {
+                    try { return localStorage.getItem(key); } catch (error) { return null; }
+                },
+                set: function (value) {
+                    try { localStorage.setItem(key, value); } catch (error) { /* optional */ }
+                    writeCookie(value);
+                    document.documentElement.dataset.theme = value;
+                }
+            };
+        })();
+    </script>
+    <link rel="icon" href="@Assets["favicon.svg"]" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="@Assets["favicon-32x32.png"]" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="@Assets["apple-touch-icon.png"]" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
+    <link href="@Assets["css/App.css"]" rel="stylesheet" />
+    <ImportMap />
+    <HeadOutlet @rendermode="@PageRenderMode" />
+</head>
+
+<body>
+    @if (PageRenderMode is not null)
+    {
+        <Routes @rendermode="InteractiveAuto" />
+    }
+    else
+    {
+        <StaticRoutes />
+    }
+    <script src="@Assets["js/app.js"]"></script>
+    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    <script>
+        (function () {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                return;
+            }
+
+            document.documentElement.classList.add('js-motion');
+
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.remove('is-hidden');
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+            function track(el) {
+                if (el.classList.contains('is-visible')) {
+                    return;
+                }
+                if (el.getBoundingClientRect().top > window.innerHeight * 0.92) {
+                    el.classList.add('is-hidden');
+                }
+                observer.observe(el);
+            }
+
+            function watch(root) {
+                if (!(root instanceof Element)) {
+                    return;
+                }
+                if (root.matches('[data-reveal]')) {
+                    track(root);
+                }
+                root.querySelectorAll('[data-reveal]').forEach(track);
+            }
+
+            new MutationObserver(function (mutations) {
+                mutations.forEach(function (mutation) {
+                    mutation.addedNodes.forEach(watch);
+                });
+            }).observe(document.body, { childList: true, subtree: true });
+
+            watch(document.body);
+
+            function tiltTarget(event) {
+                return event.target instanceof Element ? event.target.closest('[data-tilt], [data-tilt-card]') : null;
+            }
+
+            document.addEventListener('pointermove', function (event) {
+                var card = tiltTarget(event);
+                if (!card || event.pointerType !== 'mouse') {
+                    return;
+                }
+                var rect = card.getBoundingClientRect();
+                var x = (event.clientX - rect.left) / rect.width;
+                var y = (event.clientY - rect.top) / rect.height;
+                var max = card.hasAttribute('data-tilt') ? 7 : 4;
+                card.style.setProperty('--ry', ((x - 0.5) * max * 2).toFixed(2) + 'deg');
+                card.style.setProperty('--rx', ((0.5 - y) * max * 2).toFixed(2) + 'deg');
+                card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+                card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+            }, { passive: true });
+
+            document.addEventListener('pointerout', function (event) {
+                var card = tiltTarget(event);
+                if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) {
+                    return;
+                }
+                card.style.setProperty('--rx', '0deg');
+                card.style.setProperty('--ry', '0deg');
+            }, { passive: true });
+        })();
+    </script>
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var ambient = function () { root.classList.add('ambient'); };
+            var start = function () {
+                root.classList.add('intro-done');
+                // Looping animations only start once Blazor has replaced the prerendered DOM, otherwise they restart.
+                // Keyboard focus is lost when the DOM is replaced (FocusOnNavigate then moves it to the h1): put it back.
+                var focusable = 'a[href], button, input, select, textarea, [tabindex]';
+                var focused = null;
+                function rememberFocus() {
+                    var el = document.activeElement;
+                    focused = el && el !== document.body ? Array.prototype.indexOf.call(document.querySelectorAll(focusable), el) : -1;
+                }
+                rememberFocus();
+                document.addEventListener('focusin', rememberFocus);
+                var swap = new MutationObserver(function (mutations) {
+                    var added = 0;
+                    mutations.forEach(function (m) { added += m.addedNodes.length; });
+                    if (added > 40) {
+                        swap.disconnect();
+                        document.removeEventListener('focusin', rememberFocus);
+                        requestAnimationFrame(ambient);
+                        if (focused !== null && focused >= 0) {
+                            var index = focused;
+                            setTimeout(function () {
+                                var el = document.querySelectorAll(focusable)[index];
+                                var current = document.activeElement;
+                                if (el && (current === document.body || current.tagName === 'H1')) {
+                                    el.focus({ preventScroll: true });
+                                }
+                            }, 150);
+                        }
+                    }
+                });
+                swap.observe(document.body, { childList: true, subtree: true });
+                setTimeout(function () { swap.disconnect(); ambient(); }, 5000);
+                Blazor.start();
+            };
+            if (/^\/(immersive|journey|echo|draw)(\/|$)/.test(location.pathname)) {
+                start();
+                return;
+            }
+            // Blazor replaces the prerendered DOM when it starts: wait for the intro animation to finish
+            // so it plays once, then start without replaying it.
+            window.addEventListener('load', function () {
+                setTimeout(start, Math.max(0, 1250 - performance.now()));
+            });
+        })();
+    </script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveAuto : null;
+}

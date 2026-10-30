@@ -1,0 +1,743 @@
+@page "/journey"
+@namespace MudBlazorWebAppJeremyEtu.Client.Pages
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@using System.Text.Json
+@using System.Diagnostics.CodeAnalysis
+@using MudBlazorWebAppJeremyEtu.Client.Pages.JourneyScreens
+
+<PageTitle>Horizons — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Horizons : jeu de glisse en 3D dans un désert de dunes." /><link rel="stylesheet" href="css/Journey.css?v=34" /></HeadContent>
+
+<IconSprite />
+
+@* data-screen / data-busy are a DOM contract read by runtime/Input.js (title hold)
+   and runtime/Camera.js (title / results framing); data-motion drives the CSS
+   reduced-motion rules. JS sets data-hold here itself (Blazor never renders it).
+   Accessibility settings (R4) are CSS-only: data-text (text size), data-contrast,
+   data-palette (colour-blind-safe semantic accents), data-subs (story captions),
+   data-jump (hold / toggle hints; Input.js reads the setting itself). *@
+<div class="journey" style="--journey-accent:@_accent" data-screen="@ScreenName" data-busy="@(Busy ? "true" : "false")" data-motion="@_settings.ReducedMotion"
+     data-text="@_settings.TextSize" data-contrast="@_settings.HudContrast" data-palette="@_settings.Palette" data-subs="@_settings.SubtitleSize" data-jump="@_settings.JumpMode">
+    <div class="journey-stage" @ref="_stage" role="img" tabindex="-1" aria-label="Paysage du niveau @_levelName"></div>
+    <div class="journey-vignette" aria-hidden="true"></div>
+    <div id="journey-art-panel" class="journey-art-panel" hidden>
+        <strong>ART STUDIO · ` POUR FERMER</strong>
+        <label>Sable · contraste <input type="range" min="0" max="0.5" step="0.01" value="0.18" @oninput='e => ArtSetting("noiseStrength", e)' /></label>
+        <label>Sable · détail <input type="range" min="0" max="0.05" step="0.001" value="0.017" @oninput='e => ArtSetting("detailStrength", e)' /></label>
+        <label>Sable · pente <input type="range" min="0" max="0.3" step="0.01" value="0.09" @oninput='e => ArtSetting("slopeInfluence", e)' /></label>
+        <label>Brume <input type="range" min="0" max="0.04" step="0.001" value="0.012" @oninput='e => ArtSetting("fogDensity", e)' /></label>
+    </div>
+
+    @* JS-owned in-run HUD (runtime/HudView.js). Rendered unconditionally and with
+       no child content, so Blazor never diffs or removes the nodes JS creates. *@
+    <div class="journey-hud-root" @ref="_hudRoot"></div>
+
+    @* JS-owned photo mode layer (runtime/PhotoMode.js, R3): toolbar, thirds guides,
+       capture flash. Same rule: unconditional, no child content. *@
+    <div class="journey-photo-root"></div>
+
+    <header class="journey-header @(Running ? "is-running" : "")">
+        @if (!Running)
+        {
+            <a href="/" class="journey-back"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-back"></use></svg><span>Jeremy Lab</span><span class="visually-hidden">, retour à l'accueil</span></a>
+        }
+        <div class="journey-header-actions">
+            <button type="button" class="journey-icon-button journey-sound" @onclick="ToggleSound" aria-pressed="@(_settings.Sound ? "true" : "false")">
+                <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@(_settings.Sound ? "#hz-i-sound-on" : "#hz-i-sound-off")"></use></svg>
+                <span>@(_settings.Sound ? "Son" : "Muet")</span>
+            </button>
+            @if (Running && !_paused)
+            {
+                <button type="button" class="journey-icon-button journey-pause" @ref="_pauseButton" @onclick="TogglePause" aria-label="Mettre le voyage en pause (Échap)">
+                    <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-pause"></use></svg><span>Pause</span>
+                </button>
+            }
+            else if (!Running)
+            {
+                <button type="button" class="journey-icon-button journey-settings-toggle" @onclick="ToggleSettings" aria-expanded="@(_settingsOpen ? "true" : "false")" aria-controls="journey-settings" aria-label="Réglages">
+                    <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-settings"></use></svg>
+                </button>
+            }
+        </div>
+    </header>
+
+    @if (_settingsOpen && !Running)
+    {
+        <div class="journey-settings-panel" id="journey-settings" role="group" aria-label="Réglages" @onkeydown="MenuKeyDown">
+            @SettingsView
+        </div>
+    }
+
+    @if (_paused && Running && !_photo)
+    {
+        <div class="journey-overlay journey-pause-overlay">
+            <div class="journey-card journey-pause-card" role="dialog" aria-modal="true" aria-labelledby="journey-pause-title" aria-describedby="journey-pause-summary">
+                <span class="journey-eyebrow">Un moment de calme</span>
+                <h1 id="journey-pause-title">Pause</h1>
+                @if (_runMode == "zen")
+                {
+                    <p id="journey-pause-summary">Le vent attend. Rien ne presse · @_online voyageur@(_online > 1 ? "s" : "") en route.</p>
+                }
+                else if (_runMode == "voyage")
+                {
+                    var paused = ChapterById(_runChapterId);
+                    <p id="journey-pause-summary">@(paused is null ? "Voyage" : $"Chapitre {paused.Numeral} · {paused.Title}") · souvenirs @_runMemories/@(paused?.MemoriesTotal ?? 3) · @Format(_coins) éclat@(_coins > 1 ? "s" : "") de lumière · @_online voyageur@(_online > 1 ? "s" : "") en route.</p>
+                }
+                else
+                {
+                    <p id="journey-pause-summary">@Format(_distance) m parcourus · @Format(_score) points@(_comboMultiplier > 0 && _comboPoints > 0 ? $" (+{Format(_comboPoints)} en jeu ×{_comboMultiplier})" : "") · défis @MasteryCount/3 · @_online voyageur@(_online > 1 ? "s" : "") en route.</p>
+                }
+                <div class="journey-pause-actions">
+                    <button type="button" class="journey-start" @ref="_resumeButton" @onclick="TogglePause">
+                        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-play"></use></svg>Reprendre le voyage
+                    </button>
+                    <button type="button" class="journey-secondary" @ref="_photoButton" @onclick="EnterPhoto" aria-keyshortcuts="P">
+                        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-photo"></use></svg>Mode photo
+                    </button>
+                    <button type="button" class="journey-secondary" @onclick="ToggleSettings" aria-expanded="@(_settingsOpen ? "true" : "false")" aria-controls="journey-pause-settings">
+                        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-settings"></use></svg>Réglages
+                    </button>
+                    @if (_settingsOpen)
+                    {
+                        <div class="journey-settings-panel is-inline" id="journey-pause-settings" role="group" aria-label="Réglages">
+                            @SettingsView
+                        </div>
+                    }
+                    <button type="button" class="journey-secondary" @onclick="EndRun">
+                        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-flag"></use></svg>@(_runMode == "voyage" ? "Faire halte" : "Terminer la course")
+                    </button>
+                    <a href="/" class="journey-secondary journey-leave"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-back"></use></svg>Retour à l'accueil</a>
+                </div>
+                <span class="journey-tip"><span class="journey-tip-keys">Échap pour reprendre · P pour le mode photo</span><span class="journey-tip-touch">Touchez « Reprendre le voyage » pour continuer</span>@(_runMode == "voyage" ? " · les chapitres achevés restent acquis" : "")</span>
+            </div>
+        </div>
+    }
+
+    @if (!Running)
+    {
+        <div class="journey-menu is-@ScreenName" @onkeydown="MenuKeyDown">
+            <div class="journey-menu-scrim" aria-hidden="true"></div>
+            @if (_loadError is not null)
+            {
+                <section class="journey-sheet journey-state" aria-labelledby="journey-error-title">
+                    <p class="journey-hero journey-hero-small" aria-hidden="true">Horizons</p>
+                    <span class="journey-horizon" aria-hidden="true"><i></i></span>
+                    <h1 id="journey-error-title" class="journey-sheet-title">Le paysage ne répond pas</h1>
+                    <p class="journey-error" role="alert">@_loadError</p>
+                    <div class="journey-menu-actions">
+                        <button type="button" class="journey-start" @ref="_retryButton" disabled="@_loadingLevel" @onclick="RetryLoad">Réessayer <span aria-hidden="true">→</span></button>
+                        <a href="/" class="journey-secondary"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-back"></use></svg>Retour à l'accueil</a>
+                    </div>
+                </section>
+            }
+            else if (_levels.Count == 0)
+            {
+                <section class="journey-sheet journey-state" aria-labelledby="journey-loading-title" aria-busy="true">
+                    <h1 id="journey-loading-title" class="journey-hero">Horizons</h1>
+                    <div class="journey-loading" role="status" aria-live="polite">
+                        <span class="journey-horizon is-loading" aria-hidden="true"><i></i></span>
+                        <span>Préparation du paysage…</span>
+                    </div>
+                </section>
+            }
+            else
+            {
+                @if (_screen == JourneyScreen.Modes) { @ModesScreen }
+                else if (_screen == JourneyScreen.Missions)
+                {
+                    <MissionsScreen @ref="_missionsScreen" Meta="_meta" Busy="_metaBusy" OnSwap="SwapMission"
+                                    OnOpenAchievements="@(() => OpenCollection("achievements"))" OnBack="@(() => Go(JourneyScreen.Title))" />
+                }
+                else if (_screen == JourneyScreen.Collection)
+                {
+                    <CollectionScreen @ref="_collectionScreen" Collection="_collection" Loading="_collectionLoading" Tab="@_collectionTab"
+                                      TabChanged="@(tab => _collectionTab = tab)" Busy="_metaBusy" OnEquip="Equip" OnTabKeyDown="TabKeyDown"
+                                      OnBack="@(() => Go(JourneyScreen.Title))" />
+                }
+                else if (_screen == JourneyScreen.Results) { @ResultsScreen }
+                else if (_screen == JourneyScreen.Premise) { @PremiseScreen }
+                else if (_screen == JourneyScreen.Ending) { @EndingScreen }
+                else
+                {
+                    <TitleScreen @ref="_titleScreen" Mode="@_mode"
+                                 ContextText='@(_mode == "voyage" ? VoyageContext() : $"{ModeLabel(_mode)} · {_levelName}")'
+                                 VoyageNote="@_voyageNote" Record='@(_mode == "libre" ? BestText(_selectedId) : null)' Meta="_meta"
+                                 Ready="_ready" Loading="_loadingLevel" Starting="_starting"
+                                 StartLabel='@(_mode == "voyage" ? TitleVoyageLabel() : "Partir")'
+                                 OnStart="StartFromTitle" OnModes="@(() => Go(JourneyScreen.Modes))"
+                                 OnMissions="@(() => Go(JourneyScreen.Missions))" OnCollection="@(() => Go(JourneyScreen.Collection))" />
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+
+
+    // V6 (ISS-039): the scale follows the level list (the finale « L'aube retrouvée »
+    // is difficulty 5, the others 1–4), never « 5 sur 4 »; values are clamped to it.
+    private int DifficultyScale => Math.Max(4, _levels.Count == 0 ? 4 : _levels.Max(l => l.Difficulty));
+
+    private string DifficultyText(int difficulty)
+    {
+        var scale = DifficultyScale;
+        return $"difficulté {Math.Clamp(difficulty, 1, scale)} sur {scale}";
+    }
+
+
+    // ------------------------------------------------------------------ modes
+    private RenderFragment ModesScreen => __builder =>
+    {
+        <section class="journey-sheet journey-modes-screen" aria-labelledby="journey-modes-title">
+            <SheetHead @ref="_modesHead" Id="journey-modes-title" Title="Choisir un mode" OnBack="@(() => Go(JourneyScreen.Title))" />
+            <div class="journey-modes" role="radiogroup" aria-label="Mode de voyage" @onkeydown="ModeKeyDown">
+                @ModeCard("voyage", "Voyage", "book", VoyageText, VoyageProgressText())
+                @ModeCard("libre", "Libre", "horizon", LibreText, BestText(_selectedId))
+                @ModeCard("zen", "Zen", "wind", ZenText, null)
+            </div>
+            @* Short landscape screens show the cards as one compact row (CSS); the
+               selected mode's line is repeated here, visible there only. *@
+            <p class="journey-mode-desc" aria-hidden="true">@(_mode switch { "zen" => ZenText, "voyage" => VoyageText, _ => LibreText })</p>
+            @if (_mode == "zen")
+            {
+                <p class="journey-note" role="note"><strong>Zen</strong> · aucun chiffre à l'écran, pas de combo ni de défi, une chute ne coûte rien et le vent ne vous freine plus. Missions et niveau ne progressent pas : on regarde le paysage.</p>
+            }
+            @if (_mode == "voyage")
+            {
+                @ChapterSelect
+            }
+            else
+            {
+            <h3 class="journey-subhead" id="journey-biomes-title">Paysage</h3>
+            <div class="journey-biomes" role="group" aria-labelledby="journey-biomes-title">
+                @foreach (var level in _levels)
+                {
+                    var selected = level.Id == _selectedId;
+                    var biome = BiomeFor(level.Id);
+                    var locked = biome is { Unlocked: false };
+                    <button type="button" class="journey-level @(selected ? "active" : "") @(locked ? "is-locked" : "")" style="--level-accent:@level.AccentColor"
+                            disabled="@(_loadingLevel && !selected)" aria-pressed="@(selected ? "true" : "false")" aria-disabled="@(locked ? "true" : "false")"
+                            @onclick="() => SelectLevel(level.Id)">
+                        <span class="journey-level-name"><strong>@level.Name</strong>
+                            @if (locked) { <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-lock"></use></svg> }
+                        </span>
+                        <small>@level.Subtitle</small>
+                        <span class="journey-difficulty"><span class="journey-dots" aria-hidden="true">@for (var i = 1; i <= DifficultyScale; i++) { <i class="@(i <= level.Difficulty ? "on" : "")"></i> }</span>@DifficultyText(level.Difficulty)</span>
+                        @if (locked)
+                        {
+                            <small class="journey-lock-hint">Verrouillé · @(biome!.Hint ?? "À découvrir en voyageant.")</small>
+                        }
+                        else if (_mode == "libre" && biome?.Record is { } record && (record.Score > 0 || record.Distance > 0))
+                        {
+                            @* Flow V4: Libre records and medal of the level. *@
+                            <small class="journey-level-record">Record @Format(record.Score) pts · @Format(Math.Max(record.Distance, biome.Best)) m@(record.Seconds > 0 ? $" · {FormatTime(record.Seconds)}" : "")</small>
+                            @if (record.Medal > 0)
+                            {
+                                <span class="journey-medal is-small" data-medal="@record.Medal"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-star"></use></svg>@record.MedalName</span>
+                            }
+                        }
+                        else if (_mode != "zen" && biome is { Best: > 0 })
+                        {
+                            <small>Record @Format(biome.Best) m</small>
+                        }
+                        @if (selected) { <em class="journey-level-selected">Sélectionné</em> }
+                    </button>
+                }
+            </div>
+            }
+            <div class="journey-menu-actions">
+                @if (_mode == "voyage")
+                {
+                    var chosen = ChapterById(_chapterId) ?? Chapters[0];
+                    <button type="button" class="journey-start" disabled="@(!_ready || _loadingLevel || _starting || !IsChapterUnlocked(chosen))" aria-busy="@(_starting ? "true" : "false")" @onclick="() => StartVoyage(chosen.Id)">
+                        @(_starting ? "Le voyage se prépare…" : _loadingLevel ? "Préparation du paysage…" : $"Partir · chapitre {chosen.Numeral}")<span aria-hidden="true"> →</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="journey-start" disabled="@(!_ready || _loadingLevel || _starting || !IsUnlocked(_selectedId))" @onclick="Start">
+                        @(_loadingLevel ? "Préparation du paysage…" : $"Partir en {ModeLabel(_mode)}")<span aria-hidden="true"> →</span>
+                    </button>
+                    @if (_mode == "libre" && BiomeFor(_selectedId)?.Record is { Seed: > 0 } challenge && IsUnlocked(_selectedId))
+                    {
+                        @* Flow V4: the record run's seed (same terrain) with its ghost and flag. *@
+                        <button type="button" class="journey-secondary journey-challenge-record" disabled="@(!_ready || _loadingLevel || _starting)" @onclick="() => StartRun(challenge.Seed)">
+                            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-flag"></use></svg>Défier mon record · @Format(challenge.Score) pts@(challenge.Ghost ? " · fantôme" : "")
+                        </button>
+                    }
+                }
+            </div>
+            @if (_mode == "libre" && _meta is { Medals.Count: > 0 } medals)
+            {
+                <p class="journey-tip journey-medal-scale">Médailles · @string.Join(" · ", medals.Medals.Select(m => $"{m.Name} {Format(m.Score)}"))</p>
+            }
+        </section>
+    };
+
+    private const string VoyageText = "Un récit en cinq chapitres, de l'aube à l'aube retrouvée.";
+    private const string LibreText = "Course sans fin : score, combos et défis de course.";
+    private const string ZenText = "Sans score ni chute. Juste le vent.";
+
+    private RenderFragment ModeCard(string mode, string label, string icon, string text, string? extra) => __builder =>
+    {
+        var selected = _mode == mode;
+        <button type="button" class="journey-mode @(selected ? "active" : "")" role="radio" aria-checked="@(selected ? "true" : "false")" tabindex="@(selected ? 0 : -1)"
+                data-mode="@mode" @ref="_modeRefs[mode]" @onclick="() => SetMode(mode)">
+            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@Icon(icon)"></use></svg>
+            <strong>@label</strong>
+            <span>@text</span>
+            @if (extra is not null) { <small>@extra</small> }
+            @if (selected) { <em class="journey-level-selected">Sélectionné</em> }
+        </button>
+    };
+
+    // ------------------------------------------------------------------ voyage
+    // Chapter select (presentation.md §4.5): numeral, title, time of day,
+    // memories x/3, completion / best time, and the lock with its reason in words.
+    private RenderFragment ChapterSelect => __builder =>
+    {
+        var chapters = Chapters;
+        <h3 class="journey-subhead" id="journey-chapters-title">Chapitres
+            @if (_meta?.Story is { MemoryTotal: > 0 } story)
+            {
+                <span class="journey-count" aria-label="@story.Memories souvenirs sur @story.MemoryTotal">@story.Memories/@story.MemoryTotal</span>
+            }
+        </h3>
+        @if (_voyageNote is not null)
+        {
+            <p class="journey-note" role="alert">@_voyageNote</p>
+        }
+        <ol class="journey-chapters" aria-labelledby="journey-chapters-title">
+            @for (var i = 0; i < chapters.Count; i++)
+            {
+                var chapter = chapters[i];
+                var unlocked = IsChapterUnlocked(chapter);
+                var selected = chapter.Id == _chapterId;
+                var accent = LevelAccent(chapter.LevelId);
+                var previous = i > 0 ? chapters[i - 1] : null;
+                <li>
+                    <button type="button" class="journey-chapter @(selected ? "active" : "") @(unlocked ? "" : "is-locked") @(chapter.Completed ? "is-done" : "")"
+                            style="@(accent is null ? null : $"--chapter-accent:{accent}")" disabled="@(_loadingLevel && !selected)"
+                            aria-pressed="@(selected ? "true" : "false")" aria-disabled="@(unlocked ? "false" : "true")"
+                            aria-label="@ChapterAria(chapter, unlocked, previous)" @onclick="() => SelectChapter(chapter)">
+                        <span class="journey-chapter-numeral" aria-hidden="true">@chapter.Numeral</span>
+                        <strong aria-hidden="true">@chapter.Title</strong>
+                        <span class="journey-chapter-meta" aria-hidden="true">
+                            @if (unlocked)
+                            {
+                                <span>@(chapter.Time is { Length: > 0 } ? chapter.Time : chapter.BiomeName)</span>
+                                <span class="journey-memdots">@for (var m = 0; m < chapter.MemoriesTotal; m++) { <i class="@(m < chapter.MemoriesFound ? "on" : "")"></i> }</span>
+                                <span>souvenirs @chapter.MemoriesFound/@chapter.MemoriesTotal</span>
+                                @if (chapter.BestSeconds > 0) { <span>meilleur temps @FormatTime(chapter.BestSeconds)</span> }
+                            }
+                            else
+                            {
+                                <span>Terminez le chapitre @(previous?.Numeral ?? "précédent") pour ouvrir ce chemin.</span>
+                            }
+                        </span>
+                        <span class="journey-chapter-state" aria-hidden="true">
+                            @if (!unlocked) { <svg class="hz-icon" focusable="false"><use href="#hz-i-lock"></use></svg> }
+                            else if (chapter.Completed) { <svg class="hz-icon" focusable="false"><use href="#hz-i-check"></use></svg><span>Achevé</span> }
+                            else if (selected) { <span>Choisi</span> }
+                        </span>
+                    </button>
+                </li>
+            }
+        </ol>
+        @if (_meta?.Story is { Complete: true })
+        {
+            <p class="journey-tip">Voyage accompli · chaque chapitre se rejoue, ses souvenirs aussi.</p>
+        }
+        else
+        {
+            <p class="journey-tip">Le voyage est une seule descente : il continue de chapitre en chapitre. Faites halte quand vous voulez, vous reprendrez là.</p>
+        }
+    };
+
+    private string ChapterAria(MetaChapter chapter, bool unlocked, MetaChapter? previous) => unlocked
+        ? $"Chapitre {chapter.Numeral}, {chapter.Title}, {chapter.Time}. Souvenirs {chapter.MemoriesFound} sur {chapter.MemoriesTotal}.{(chapter.Completed ? " Achevé." : "")}{(chapter.BestSeconds > 0 ? $" Meilleur temps {FormatTime(chapter.BestSeconds)}." : "")}"
+        : $"Chapitre {chapter.Numeral}, {chapter.Title}. Verrouillé : terminez le chapitre {previous?.Numeral ?? "précédent"}.";
+
+    // Premise (prologue) before the first chapter: three lines revealed one by
+    // one (CSS only), skippable at once with [Passer]; any input shows every line.
+    private RenderFragment PremiseScreen => __builder =>
+    {
+        var lines = PremiseLines;
+        <section class="journey-sheet journey-premise @(_storySkipped ? "is-skipped" : "")" aria-labelledby="journey-premise-title"
+                 @onpointerdown="SkipStory" @onkeydown="StoryKeyDown" @onkeyup="PremiseKeyUp">
+            <div class="journey-sheet-head">
+                <span class="journey-eyebrow">Voyage · prologue</span>
+                <button type="button" class="journey-icon-button" disabled="@_starting" @onclick="BeginFromPremise" aria-label="Passer le prologue et partir au chapitre I">
+                    <span>Passer</span>
+                </button>
+            </div>
+            <h2 id="journey-premise-title" class="journey-sheet-title hz-stage" style="--stage:0" tabindex="-1" @ref="_premiseHeading">@(_meta?.Story?.Heroine ?? "Ysé")</h2>
+            <span class="journey-horizon hz-stage" style="--stage:0" aria-hidden="true"><i></i></span>
+            <div class="journey-premise-text">
+                @for (var i = 0; i < lines.Count; i++)
+                {
+                    <p class="hz-stage" style="--stage:@(i + 1)">@lines[i]</p>
+                }
+            </div>
+            <div class="journey-menu-actions hz-stage" style="--stage:@(lines.Count + 1)">
+                <button type="button" class="journey-start" @ref="_premisePrimary" disabled="@(!_ready || _loadingLevel || _starting)" @onclick="BeginFromPremise">
+                    @(_starting ? "Le voyage se prépare…" : "Commencer le voyage")<span aria-hidden="true"> →</span>
+                </button>
+                <button type="button" class="journey-secondary" @onclick="() => Go(JourneyScreen.Title)">Menu</button>
+            </div>
+            <span class="journey-tip journey-skip-tip" aria-hidden="true">Touchez ou appuyez sur une touche pour tout afficher</span>
+        </section>
+    };
+
+    // Ending (after the arrival of chapter V): the last line, the epilogue when
+    // every memory is found, a short credits roll, then back to the title.
+    private RenderFragment EndingScreen => __builder =>
+    {
+        var story = _meta?.Story;
+        var last = Chapters[^1];
+        var epilogue = EpilogueText;
+        var report = _report;
+        <div class="journey-results-catch" aria-hidden="true" @onpointerdown="SkipStory"></div>
+        <section class="journey-sheet journey-ending @(_storySkipped ? "is-skipped" : "")" tabindex="-1" @ref="_endingRegion"
+                 aria-labelledby="journey-ending-title" @onpointerdown="SkipStory" @onkeydown="StoryKeyDown" @onkeyup="EndingKeyUp">
+            <span class="journey-eyebrow hz-stage" style="--stage:0">Chapitre @last.Numeral · @last.Title</span>
+            <h2 id="journey-ending-title" class="journey-ending-line hz-stage" style="--stage:1">@(story?.EndingLine ?? FallbackEnding)</h2>
+            <p class="visually-hidden" role="status">Voyage accompli. @(story?.EndingLine ?? FallbackEnding)@(epilogue is not null ? $" {epilogue}" : "")</p>
+            @if (epilogue is not null)
+            {
+                <p class="journey-epilogue hz-stage" style="--stage:2">@epilogue</p>
+            }
+            <dl class="journey-score hz-stage" style="--stage:3" aria-hidden="true">
+                <div><dt>Souvenirs</dt><dd>@(story?.Memories ?? 0)/@(story?.MemoryTotal is > 0 ? story.MemoryTotal : 15)</dd></div>
+                <div><dt>Lumière</dt><dd>@Format(_coins)</dd></div>
+                @if (report is { XpTotal: > 0 })
+                {
+                    <div><dt>Expérience</dt><dd>+@Format(report.XpTotal)</dd></div>
+                }
+            </dl>
+            @if (report is { LevelUp: true })
+            {
+                <p class="journey-levelup hz-stage" style="--stage:3"><em class="journey-new">Nouveau</em> Niveau @report.LevelAfter atteint</p>
+            }
+            @RewardsList(report, 3)
+            <div class="journey-credits hz-stage" style="--stage:4">
+                <ul class="journey-credits-roll" aria-label="Crédits">
+                    <li><strong>Horizons</strong>une aventure en mouvement</li>
+                    <li><strong>Conception, code et paysages</strong>Jeremy Lab</li>
+                    <li><strong>Musique et sons</strong>compositions originales, jouées par le navigateur</li>
+                    <li><strong>Échantillons instrumentaux</strong><span><a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener noreferrer">Nicholaus P. Brosowsky</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></span></li>
+                    <li><strong>Avec</strong>Ysé, sa planche, sa clochette</li>
+                    <li><strong>Et vous</strong>merci d'avoir fait la route</li>
+                </ul>
+            </div>
+            <div class="journey-menu-actions hz-stage" style="--stage:5">
+                <button type="button" class="journey-start" @ref="_endingPrimary" @onclick="FinishEnding">Continuer<span aria-hidden="true"> →</span></button>
+                <button type="button" class="journey-secondary" @onclick="() => FinishEndingTo(JourneyScreen.Modes)">Revoir les chapitres</button>
+            </div>
+            <span class="journey-tip journey-skip-tip" aria-hidden="true">Touchez ou appuyez sur une touche pour tout afficher</span>
+        </section>
+    };
+
+    private RenderFragment RewardsList(RunReport? report, int stage) => __builder =>
+    {
+        @if (report is not null && (report.CompletedMissions.Count > 0 || report.Unlocks.Count > 0 || report.Achievements.Count > 0 || report.Biomes.Count > 0))
+        {
+            <ul class="journey-rewards hz-stage" style="--stage:@stage">
+                @foreach (var id in report.CompletedMissions)
+                {
+                    <li><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-check"></use></svg>Mission réussie · « @report.MissionText(id) »</li>
+                }
+                @foreach (var id in report.Achievements)
+                {
+                    <li><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-star"></use></svg>Succès · @AchievementName(id)</li>
+                }
+                @foreach (var id in report.Unlocks)
+                {
+                    <li class="is-new"><em class="journey-new">Nouveau</em>Débloqué · @CosmeticName(id)</li>
+                }
+                @foreach (var id in report.Biomes)
+                {
+                    <li class="is-new"><em class="journey-new">Nouveau</em>Paysage ouvert · @(_levels.FirstOrDefault(l => l.Id == id)?.Name ?? id)</li>
+                }
+            </ul>
+        }
+    };
+
+
+
+
+
+    // ------------------------------------------------------------------ results
+    // V6 (ISS-037): the hero (end reason, score, record, medal) and the actions
+    // come first, so « Encore une » is above the fold at 1280×720 and 390×844;
+    // the compact stats, challenges, rewards and the folded XP follow. Staged by
+    // CSS only (short delays per --stage, compositor properties plus
+    // `visibility`, so hidden stages cannot be clicked or focused); the score
+    // rolls in (odometer, CSS) and the medal pops after it. Any input skips to the
+    // end (.is-skipped); reduced motion shows the final state at once.
+    private RenderFragment ResultsScreen => __builder =>
+    {
+        var zen = _runMode == "zen";
+        var voyage = _runMode == "voyage";
+        var report = _report;
+        var halt = ChapterById(_runChapterId);
+        var resume = ChapterById(report?.NextChapter) ?? ChapterById(ResumeChapterId) ?? halt;
+        var replay = !zen && !voyage && ReplaySeed is not null;
+        <div class="journey-results-catch" aria-hidden="true" @onpointerdown="SkipResults"></div>
+        <section class="journey-sheet journey-results is-@_runMode @(_resultsSkipped ? "is-skipped" : "")" tabindex="-1" @ref="_resultsRegion"
+                 aria-labelledby="journey-results-title" @onpointerdown="SkipResults" @onkeydown="ResultsKeyDown" @onkeyup="ResultsKeyUp"
+                 @onfocus="() => _resultsRegionFocused = true" @onblur="() => _resultsRegionFocused = false">
+            <span class="journey-eyebrow hz-stage" style="--stage:0">@(zen ? "Le vent retombe" : voyage ? "Le voyage fait halte" : StormEnded ? "Fin de course" : "Le voyage continue")</span>
+            <h2 id="journey-results-title" class="journey-sheet-title journey-results-title hz-stage" style="--stage:0">@(zen ? $"Le vent vous a porté {Format(_distance)} m." : voyage ? (halt is null ? "Une halte au bord du chemin." : $"Halte · chapitre {halt.Numeral}, {halt.Title}") : StormEnded ? "La tempête t'a rattrapée." : "Encore un horizon.")</h2>
+            <p class="visually-hidden" role="status">@ResultsSummaryText()</p>
+            @if (voyage)
+            {
+                <dl class="journey-score is-compact hz-stage" style="--stage:1" aria-hidden="true">
+                    <div><dt>Lumière</dt><dd>@Format(_coins)</dd></div>
+                    <div><dt>Souvenirs</dt><dd>@(report?.MemoriesRun ?? 0)</dd></div>
+                    <div><dt>Chapitres</dt><dd>@(report?.Chapters.Count ?? 0)</dd></div>
+                </dl>
+            }
+            else if (!zen)
+            {
+                @LibreHero(report)
+            }
+            <div class="journey-results-actions hz-stage" style="--stage:@(zen ? 1 : 2)">
+                @if (voyage && resume is not null)
+                {
+                    <button type="button" class="journey-start" @ref="_resultsPrimary" disabled="@(!_ready || _loadingLevel || _starting)" @onclick="() => StartVoyage(resume.Id)">
+                        @(_starting ? "Le voyage se prépare…" : $"Reprendre · chapitre {resume.Numeral}")<span aria-hidden="true"> →</span>
+                    </button>
+                }
+                else
+                {
+                    @* Flow V4: one key / one click to go again (new seed); Space / Enter on the results. *@
+                    <button type="button" class="journey-start" @ref="_resultsPrimary" disabled="@(!_ready || _loadingLevel || _starting)" @onclick="Start" aria-keyshortcuts="Space Enter">Encore une<span aria-hidden="true"> →</span></button>
+                }
+                @if (voyage && _voyageNote is not null)
+                {
+                    <p class="journey-note" role="alert">@_voyageNote</p>
+                }
+                <div class="journey-results-row">
+                    @if (replay && ReplaySeed is { } seed)
+                    {
+                        <button type="button" class="journey-secondary journey-replay" disabled="@(!_ready || _loadingLevel || _starting)" @onclick="() => StartRun(seed)" aria-keyshortcuts="R">
+                            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-swap"></use></svg>Rejouer la graine@(ReplayHasGhost ? " · avec ton fantôme" : "")
+                        </button>
+                    }
+                    <button type="button" class="journey-secondary" aria-keyshortcuts="@(voyage ? null : "Escape")" @onclick="() => Go(JourneyScreen.Title)">Menu</button>
+                    <button type="button" class="journey-secondary" @onclick="() => Go(JourneyScreen.Modes)">@(voyage ? "Chapitres" : "Changer de mode")</button>
+                </div>
+            </div>
+            @if (!voyage)
+            {
+                <p class="journey-results-keys hz-stage" style="--stage:@(zen ? 1 : 2)" aria-hidden="true">
+                    <span><kbd>Espace</kbd> encore une</span>
+                    @if (replay) { <span><kbd>R</kbd> rejouer la graine</span> }
+                    <span><kbd>Échap</kbd> menu</span>
+                </p>
+            }
+            @if (voyage && report is { Chapters.Count: > 0 })
+            {
+                <ul class="journey-arrivals hz-stage" style="--stage:3" aria-label="Chapitres achevés pendant ce voyage">
+                    @foreach (var done in report.Chapters)
+                    {
+                        var chapter = ChapterById(done.ChapterId);
+                        <li>
+                            <strong>Chapitre @(chapter?.Numeral ?? done.ChapterId) · @(chapter?.Title ?? "")</strong>
+                            @if (chapter?.Arrival is { } line) { <q>@line</q> }
+                            <small>souvenirs @done.MemoriesFound/@done.MemoriesTotal@(done.Seconds > 0 ? $" · {FormatTime(done.Seconds)}" : "")@(done.NewBest ? " · meilleur temps" : "")</small>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (!zen && !voyage)
+            {
+                @LibreDetails(report)
+            }
+            @RewardsList(report, 4)
+            @if (!zen && report is not null)
+            {
+                @* Secondary: the XP breakdown and the profile line stay folded (« Détails »); the total and a level-up are in the summary. *@
+                <details class="journey-details hz-stage" style="--stage:5">
+                    <summary>
+                        <span>Expérience · +@Format(report.XpTotal) XP</span>
+                        @if (report.LevelUp) { <em class="journey-new">Niveau @report.LevelAfter</em> }
+                        <svg class="hz-icon journey-details-chevron" aria-hidden="true" focusable="false"><use href="#hz-i-chevron"></use></svg>
+                    </summary>
+                    <div class="journey-xp">
+                        <dl class="journey-score is-xp">
+                            @foreach (var (label, value) in report.XpRows())
+                            {
+                                <div><dt>@label</dt><dd>+@Format(value)</dd></div>
+                            }
+                            <div class="is-total"><dt>Total</dt><dd>+@Format(report.XpTotal) XP</dd></div>
+                        </dl>
+                        @if (_meta?.Profile is { } profile) { <ProfileStrip Profile="profile" Compact="false" /> }
+                        @if (report.LevelUp)
+                        {
+                            <p class="journey-levelup"><em class="journey-new">Nouveau</em> Niveau @report.LevelAfter atteint</p>
+                        }
+                    </div>
+                </details>
+            }
+        </section>
+    };
+
+    private string ResultsSummaryText()
+    {
+        if (_runMode == "zen") return $"Course terminée : {Format(_distance)} mètres, en mode Zen.";
+        if (_runMode == "voyage")
+        {
+            var chapters = _report?.Chapters.Count ?? 0;
+            return $"Halte du voyage{(ChapterById(_runChapterId) is { } c ? $" au chapitre {c.Numeral}, {c.Title}" : "")} : {chapters} chapitre{(chapters > 1 ? "s" : "")} achevé{(chapters > 1 ? "s" : "")}, {_report?.MemoriesRun ?? 0} souvenir{((_report?.MemoriesRun ?? 0) > 1 ? "s" : "")}, {Format(_coins)} éclats de lumière.";
+        }
+        var text = $"{(StormEnded ? "La tempête t'a rattrapée. " : "")}Course terminée : {Format(_distance)} mètres en {FormatTime(_runSeconds)}, {Format(_score)} points, {MasteryCount} défis sur 3";
+        if (_report?.Medal is { Tier: > 0 } medal) text += $", médaille {medal.Name}{(medal.IsNew ? " (nouvelle)" : "")}";
+        if (_report?.Records?.Score is { IsNew: true, First: false } score) text += $", nouveau record de points, plus {Format((int)score.Delta)}";
+        if (_bestTrick is { Length: > 0 }) text += $", meilleure figure {_bestTrick}";
+        if (_flows > 0) text += $", {_flows} flow{(_flows > 1 ? "s" : "")}";
+        if (_closeCalls > 0) text += $", {_closeCalls} passage{(_closeCalls > 1 ? "s" : "")} au ras";
+        if (_report is { NewBest: true }) text += ", nouveau record de distance";
+        if (_report is { LevelUp: true }) text += $", niveau {_report.LevelAfter} atteint";
+        if (_report is { CompletedMissions.Count: > 0 }) text += $", {_report.CompletedMissions.Count} mission{(_report.CompletedMissions.Count > 1 ? "s" : "")} réussie{(_report.CompletedMissions.Count > 1 ? "s" : "")}";
+        return text + ".";
+    }
+
+    // ------------------------------------------------------------------ results (Libre, Flow V4 → V6)
+    // Hero: score (odometer) + medal + « Nouveau record ! » with the delta. Details:
+    // compact two-column stats (records beaten in the new colour + « record +Δ »),
+    // the next medal with its bar, the run's three challenges. The report is
+    // MetaBridge.endRun() (Progression.finishRun); without it the summary values stay.
+    private RenderFragment LibreHero(RunReport? report) => __builder =>
+    {
+        var records = report?.Records;
+        var medal = report?.Medal;
+        <div class="journey-results-hero hz-stage" style="--stage:1" aria-hidden="true">
+            <span class="journey-horizon is-drawn"><i></i></span>
+            <strong class="journey-results-score">@Odometer(_score)<small>points</small></strong>
+            <div class="journey-results-badges">
+                @if (medal is { Tier: > 0 })
+                {
+                    <span class="journey-medal is-hero is-reveal @(medal.IsNew ? "is-new" : "")" data-medal="@medal.Tier"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-star"></use></svg>@medal.Name@(medal.IsNew ? " · nouvelle" : "")</span>
+                }
+                @if (records?.Score is { IsNew: true, First: false } beaten)
+                {
+                    <em class="journey-new journey-record is-reveal">Nouveau record ! +@Format((int)beaten.Delta)</em>
+                }
+                else if (records?.Score is { First: true })
+                {
+                    <em class="journey-new journey-record is-reveal">Premier record</em>
+                }
+                else if (records?.Score is { Previous: > 0 } held)
+                {
+                    <small class="journey-results-held">Record @Format((int)held.Previous) pts</small>
+                }
+            </div>
+        </div>
+    };
+
+    private RenderFragment LibreDetails(RunReport? report) => __builder =>
+    {
+        var records = report?.Records;
+        var next = report?.Medal?.Next;
+        <dl class="journey-results-stats hz-stage" style="--stage:3" aria-hidden="true">
+            <div class="@(records?.Distance is { IsNew: true, First: false } ? "is-record" : "")"><dt>Distance</dt><dd>@Format(_distance) m</dd>@if (records?.Distance is { IsNew: true, First: false } d) { <small>record +@Format((int)d.Delta) m</small> }</div>
+            <div class="@(records?.Seconds is { IsNew: true, First: false } ? "is-record" : "")"><dt>Temps</dt><dd>@FormatTime(_runSeconds)</dd>@if (records?.Seconds is { IsNew: true, First: false } sec) { <small>record +@FormatTime(sec.Delta)</small> }</div>
+            <div class="@(records?.Combo is { IsNew: true, First: false } ? "is-record" : "")"><dt>Meilleur combo</dt><dd>@(_bestCombo > 1 ? $"×{_bestCombo}" : "—")</dd>@if (records?.Combo is { IsNew: true, First: false }) { <small>record</small> } else if (_finalComboMultiplier > 0) { <small>final ×@_finalComboMultiplier · +@Format(_finalComboPoints)</small> }</div>
+            <div><dt>Éclats</dt><dd>@Format(_coins)</dd></div>
+            <div><dt>Flow</dt><dd>@(_flows > 0 ? $"×{_flows}" : "—")</dd></div>
+            <div><dt>Au ras</dt><dd>@(_closeCalls > 0 ? Format(_closeCalls) : "—")</dd></div>
+            @if (_bestTrick is { Length: > 0 } bestTrick)
+            {
+                <div class="is-wide @(records?.Trick is { IsNew: true, First: false } ? "is-record" : "")"><dt>Meilleure figure</dt><dd>@bestTrick · +@Format(_bestTrickPoints)</dd>@if (records?.Trick is { IsNew: true, First: false }) { <small>record</small> }</div>
+            }
+        </dl>
+        @if (next is not null && next.Score > 0)
+        {
+            var ratio = Math.Clamp((double)_score / next.Score, 0, 1);
+            <p class="journey-medal-next hz-stage" style="--stage:3" data-medal="@next.Tier">
+                <span>Prochaine médaille · <strong>@next.Name</strong> à @Format(next.Score)</span>
+                <small>encore @Format(next.Remaining)</small>
+                <span class="journey-bar" aria-hidden="true"><i style="transform:scaleX(@ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"></i></span>
+            </p>
+        }
+        @if (report is { Challenges.Count: > 0 })
+        {
+            <ul class="journey-results-challenges hz-stage" style="--stage:4" aria-label="Défis de course : @report.Challenges.Count(c => c.Done) sur @report.Challenges.Count réussis">
+                @foreach (var challenge in report.Challenges)
+                {
+                    <li class="@(challenge.Done ? "complete" : "remaining")">
+                        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@(challenge.Done ? "#hz-i-check" : "#hz-i-ring")"></use></svg>
+                        <span>@challenge.Label</span>@(" ")<span class="journey-mastery-state">@(challenge.Done ? $"réussi · +{challenge.Xp} XP" : challenge.Target > 1 ? $"{Format(challenge.Progress)}/{Format(challenge.Target)}" : "à faire")</span>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="journey-context hz-stage" style="--stage:4">Défis de course · @MasteryCount/3 réussis</p>
+        }
+    };
+
+    // V6: the score rolls in like an odometer (pure CSS: one reel of 0–9 twice per
+    // digit, translated to its final digit; columns to the right roll longer).
+    // Reduced motion / skip: the reels sit on their final digit (no animation).
+    private const string OdoReel = "<i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i>";
+
+    private static RenderFragment Odometer(long value) => __builder =>
+    {
+        var text = Format(Math.Max(0, value));
+        var digits = text.Count(char.IsDigit);
+        var index = 0;
+        <span class="journey-odo">
+            @foreach (var ch in text)
+            {
+                if (char.IsDigit(ch))
+                {
+                    var fromRight = digits - 1 - index;
+                    index++;
+                    <span class="journey-odo-col"><span class="journey-odo-reel" style="--d:@(ch - '0');--c:@fromRight">@((MarkupString)OdoReel)</span></span>
+                }
+                else
+                {
+                    <span class="journey-odo-sep">@ch</span>
+                }
+            }
+        </span>
+    };
+
+    private static string RecordTag(RecordLine? line, string unit) =>
+        line is { IsNew: true, First: false } ? $" · record +{((int)line.Delta).ToString("N0", French)}{unit}" : "";
+
+    // « Rejouer cette graine »: the last Libre / Zen run's seed (report, else none).
+    private long? ReplaySeed => _report is { Seed: > 0 } report ? report.Seed : null;
+
+    private bool ReplayHasGhost => _runMode == "libre" && ReplaySeed is { } seed
+        && ((_report?.Ghost ?? false) || BiomeFor(_selectedId)?.Record is { Ghost: true } record && record.Seed == seed);
+
+    private string CosmeticName(string id) => _collection?.Cosmetics.FirstOrDefault(c => c.Id == id)?.Name ?? "un nouvel objet";
+    private string AchievementName(string id) => _collection?.Achievements.FirstOrDefault(a => a.Id == id)?.Name ?? "un nouveau succès";
+
+    // Completion is carried by the icon and the words, not by colour alone.
+    private RenderFragment MasteryItem(int flag, string label) => __builder =>
+    {
+        var done = (_mastery & flag) != 0;
+        <li class="@(done ? "complete" : "remaining")">
+            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@(done ? "#hz-i-check" : "#hz-i-ring")"></use></svg>
+            <span>@label</span>@(" ")<span class="journey-mastery-state">@(done ? "réussi" : "à faire")</span>
+        </li>
+    };
+
+    private RenderFragment SettingsView => __builder =>
+    {
+        <SettingsFields Settings="_settings" Running="Running" @bind-PlayerName="_playerName"
+                        OnVolume="@(v => SetVolume(v.Channel, v.Args))" OnJumpMode="SetJumpMode" OnTouchButton="SetTouchButton"
+                        OnTextSize="SetTextSize" OnContrast="SetContrast" OnPalette="SetPalette" OnSubtitleSize="SetSubtitleSize"
+                        OnMotion="SetReducedMotion" OnGraphics="SetGraphics" />
+    };
+
+}

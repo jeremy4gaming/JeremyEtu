@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getRacePhase, isRaceRunning } from '../../Scripts/immersive/race-phase.js';
+import { completeRace, crashRace, resetRace, resumeRace, startRace, togglePauseRace } from '../../Scripts/immersive/race-transitions.js';
+
+const fresh = () => ({ phase: 'lobby' });
+
+test('reset to a waiting run leaves the lobby phase', () => {
+    const race = fresh();
+    resetRace(race, false);
+    assert.equal(getRacePhase(race), 'lobby');
+});
+
+test('start then pause toggle then resume walks lobby → running → paused → running', () => {
+    const race = fresh();
+    startRace(race);
+    assert.equal(getRacePhase(race), 'running');
+    togglePauseRace(race);
+    assert.equal(getRacePhase(race), 'paused');
+    assert.equal(isRaceRunning(race), false);
+    resumeRace(race);
+    assert.equal(getRacePhase(race), 'running');
+});
+
+test('a crash ends the run as crashed and the next reset starts a fresh run', () => {
+    const race = fresh();
+    startRace(race);
+    crashRace(race);
+    assert.equal(getRacePhase(race), 'crashed');
+    resetRace(race, true);
+    assert.equal(getRacePhase(race), 'running');
+});
+
+test('completing the level finishes the race whatever came before', () => {
+    const race = fresh();
+    startRace(race);
+    completeRace(race);
+    assert.equal(getRacePhase(race), 'finished');
+});

@@ -17,7 +17,7 @@ La V1 reste accessible sur `/immersive`.
   Lancé seul, le projet Client charge les cinq mêmes fichiers depuis `/journey-levels/` et fonctionne en solo.
   Les fichiers du Client sous `wwwroot/journey-levels/` doivent rester identiques aux fichiers
   `App_Data/journey-levels/` du serveur ; `npm run test:journey` vérifie cette correspondance.
-- Le pipeline graphique est organisé sous `wwwroot/js/journey/` et `wwwroot/shaders/journey/` :
+- Le pipeline graphique est organisé sous `Scripts/journey/` et `wwwroot/shaders/journey/` :
   shaders procéduraux séparés pour le sable, le ciel et la poussière, avec paramètres partagés
   pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.
 - Les chunks du terrain sont générés autour du joueur puis libérés après son passage, afin de
@@ -34,7 +34,7 @@ Ces contrôles reprennent les principes de séparation des systèmes, simulation
 QA navigateur de [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills),
 adaptés à l'hébergement Blazor existant. Le compteur de FPS du navigateur est une mesure sur
 l'appareil testé, pas une garantie de performances sur tous les smartphones.
-- Chaque niveau V2 est un fichier JSON dans `MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/journey-levels/`.
+- Chaque niveau V2 est un fichier JSON dans `src/MudBlazorWebAppJeremyEtu/App_Data/journey-levels/`.
   Les points `terrain` (`x`, `y`) définissent le profil continu du sol ; les positions de
   `pickups` sont relatives au sol. Le relief et les éclats se répètent de manière continue
   au-delà de `length` : le début et la fin du terrain doivent se rejoindre sans cassure.
@@ -66,8 +66,8 @@ sans remplacement de ses systèmes, niveaux ou sauvegardes.
   La [parité de gameplay](echo/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
 - Le carnet des sept maquettes reste sur `/echo/maquettes`. Sans Blazor : `/echo/game.html`
   (galerie) et `/echo/index.html` (maquettes), en servant le `wwwroot` Client, par exemple
-  `python3 -m http.server 5182 --directory MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
-- Tests dédiés : `npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:echo`.
+  `python3 -m http.server 5182 --directory src/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
+- Tests dédiés : `npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:echo`.
 
 La [galerie jouable](echo/gallery.md) décrit le contenu, la validation et les limites.
 La [parité de gameplay avec Rayman Legends](echo/legends-parity.md) liste chaque mécanique,

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Trois jeux et un atelier dans une seule application web : Horizons, Immersive, Echo et un atelier de dessin 3D, construits avec Blazor." />
+    <meta name="theme-color" content="#07080a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Jeremy Lab" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Jeremy Lab — des expériences qui se jouent." />
+    <meta property="og:description" content="Trois jeux et un atelier dans une seule application web : Horizons, Immersive, Echo et un atelier de dessin 3D, construits avec Blazor." />
+    <meta property="og:url" content="https://jeremyetu.azurewebsites.net/" />
+    <meta property="og:image" content="https://jeremyetu.azurewebsites.net/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Jeremy Lab — des expériences web qui se jouent." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Jeremy Lab — des expériences qui se jouent." />
+    <meta name="twitter:description" content="Trois jeux et un atelier dans une seule application web, construits avec Blazor." />
+    <meta name="twitter:image" content="https://jeremyetu.azurewebsites.net/og-image.png" />
+    <base href="/" />
+    <script>
+        (function () {
+            var key = 'jl-theme';
+            try {
+                var stored = localStorage.getItem(key);
+                if (stored === 'light' || stored === 'dark') {
+                    document.documentElement.dataset.theme = stored;
+                }
+            } catch (error) { /* storage blocked: keep the default theme */ }
+            window.jlTheme = {
+                get: function () {
+                    try { return localStorage.getItem(key); } catch (error) { return null; }
+                },
+                set: function (value) {
+                    try { localStorage.setItem(key, value); } catch (error) { /* optional */ }
+                    document.documentElement.dataset.theme = value;
+                }
+            };
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link href="css/App.css" rel="stylesheet" />
+    <link href="css/Home.css" rel="stylesheet" />
+    <link href="css/About.css" rel="stylesheet" />
+    <link href="css/Immersive.css" rel="stylesheet" />
+    <link href="css/Journey.css" rel="stylesheet" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon-32x32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
+    <title>Jeremy Lab — expériences Blazor, 3D et temps réel</title>
+</head>
+<body>
+    <div id="app">Chargement…</div>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script>
+        (function () {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                return;
+            }
+
+            document.documentElement.classList.add('js-motion');
+
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+            function watch(root) {
+                if (!(root instanceof Element)) {
+                    return;
+                }
+                if (root.matches('[data-reveal]:not(.is-visible)')) {
+                    observer.observe(root);
+                }
+                root.querySelectorAll('[data-reveal]:not(.is-visible)').forEach(function (el) {
+                    observer.observe(el);
+                });
+            }
+
+            new MutationObserver(function (mutations) {
+                mutations.forEach(function (mutation) {
+                    mutation.addedNodes.forEach(watch);
+                });
+            }).observe(document.body, { childList: true, subtree: true });
+
+            watch(document.body);
+
+            function tiltTarget(event) {
+                return event.target instanceof Element ? event.target.closest('[data-tilt], [data-tilt-card]') : null;
+            }
+
+            document.addEventListener('pointermove', function (event) {
+                var card = tiltTarget(event);
+                if (!card || event.pointerType !== 'mouse') {
+                    return;
+                }
+                var rect = card.getBoundingClientRect();
+                var x = (event.clientX - rect.left) / rect.width;
+                var y = (event.clientY - rect.top) / rect.height;
+                var max = card.hasAttribute('data-tilt') ? 7 : 4;
+                card.style.setProperty('--ry', ((x - 0.5) * max * 2).toFixed(2) + 'deg');
+                card.style.setProperty('--rx', ((0.5 - y) * max * 2).toFixed(2) + 'deg');
+                card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+                card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+            }, { passive: true });
+
+            document.addEventListener('pointerout', function (event) {
+                var card = tiltTarget(event);
+                if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) {
+                    return;
+                }
+                card.style.setProperty('--rx', '0deg');
+                card.style.setProperty('--ry', '0deg');
+            }, { passive: true });
+        })();
+    </script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+</html>

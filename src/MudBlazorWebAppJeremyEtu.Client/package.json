@@ -1,0 +1,29 @@
+{
+  "name": "jeremy-lab-client",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint Scripts tests tools *.js --max-warnings 0",
+    "check:updates": "node tools/check-stack.mjs",
+    "test:stack": "node --test tests/tooling/frontend-build.test.mjs tests/tooling/lint-config.test.mjs tests/tooling/typecheck.test.mjs",
+    "test:draw": "node --test tests/draw/draw-lifecycle.test.mjs",
+    "test:immersive": "node --test \"tests/immersive/*.test.mjs\" tests/tooling/lint-config.test.mjs",
+    "test:echo": "node --test tests/echo/echo.test.mjs tests/echo/echo-audio.test.mjs tests/echo/echo-game.test.mjs tests/echo/fx.test.mjs tests/echo/hero3d.test.mjs tests/echo/props3d.test.mjs tests/echo/scenery3d.test.mjs tests/echo/postfx.test.mjs tests/echo/foes3d.test.mjs tests/journey/journey-props-asset.test.mjs",
+    "test:journey": "node --test tests/journey/journey-core.test.mjs tests/journey/journey-combo.test.mjs tests/journey/journey-music.test.mjs tests/journey/journey-sfx.test.mjs tests/journey/journey-particles.test.mjs tests/journey/journey-levels.test.mjs tests/journey/journey-world.test.mjs tests/journey/journey-settings.test.mjs tests/journey/journey-meta.test.mjs tests/journey/journey-environment.test.mjs tests/journey/journey-features.test.mjs tests/journey/journey-sequence.test.mjs tests/journey/journey-story.test.mjs tests/journey/journey-weather.test.mjs tests/journey/journey-wildlife.test.mjs tests/journey/journey-cosmetics.test.mjs tests/journey/journey-terrain.test.mjs tests/journey/journey-flow.test.mjs tests/journey/journey-storm.test.mjs tests/journey/journey-camera.test.mjs tests/journey/journey-progression.test.mjs tests/journey/journey-ghost.test.mjs tests/journey/journey-imports.test.mjs"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "10.0.11",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

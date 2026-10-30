@@ -260,9 +260,11 @@ paket-files/
 __pycache__/
 
 # Runtime game data
-MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/auth/
-MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/profiles/
-MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/scores/
+src/MudBlazorWebAppJeremyEtu/App_Data/auth/
+src/MudBlazorWebAppJeremyEtu/App_Data/profiles/
+src/MudBlazorWebAppJeremyEtu/App_Data/scores/
+src/MudBlazorWebAppJeremyEtu/App_Data/*.db
+src/MudBlazorWebAppJeremyEtu/App_Data/*.db-*
 *.pyc
 
 *.DS_Store
@@ -276,3 +278,5 @@ MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/App_Data/scores/
 # Local browser captures and source backups (keep them out of commits)
 .playwright-cli/
 *.orig
+
+src/MudBlazorWebAppJeremyEtu.Client/wwwroot/dist/
