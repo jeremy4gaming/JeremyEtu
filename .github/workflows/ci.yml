@@ -1,0 +1,70 @@
+name: Validate current stack
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  CLIENT: src/MudBlazorWebAppJeremyEtu.Client
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/MudBlazorWebAppJeremyEtu.Client/package-lock.json
+      - run: npm --prefix "$CLIENT" ci --ignore-scripts
+      - run: npm --prefix "$CLIENT" run lint
+      - run: npm --prefix "$CLIENT" run typecheck
+      - run: npm --prefix "$CLIENT" run test:stack
+      - run: npm --prefix "$CLIENT" run test:journey
+      - run: npm --prefix "$CLIENT" run test:draw
+      - run: npm --prefix "$CLIENT" run test:immersive
+      - run: npm --prefix "$CLIENT" run test:echo
+      - run: npm --prefix "$CLIENT" audit
+      - run: dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
+      - run: dotnet tool restore
+      - run: dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --no-build --configuration Release
+      - run: dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
+      - name: Coverage floor
+        run: |
+          rate=$(grep -ho 'line-rate="[0-9.]*"' artifacts/coverage/*.cobertura.xml | head -1 | grep -o '[0-9.]*')
+          echo "Line coverage: $rate"
+          awk -v r="$rate" 'BEGIN { exit (r >= 0.55) ? 0 : 1 }' || { echo "Line coverage fell below 55%."; exit 1; }
+      - run: dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
+      - run: dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
+
+  latest-stable:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - run: npm --prefix "$CLIENT" run check:updates
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet list MudBlazorWebAppJeremyEtu.slnx package --outdated

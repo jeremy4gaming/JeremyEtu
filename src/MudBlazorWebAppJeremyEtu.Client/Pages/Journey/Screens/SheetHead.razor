@@ -1,0 +1,16 @@
+<div class="journey-sheet-head">
+    <h2 id="@Id" class="journey-sheet-title" tabindex="-1" @ref="Heading">@Title</h2>
+    <button type="button" class="journey-icon-button" @onclick="OnBack" aria-label="Retour à l'écran titre (Échap)">
+        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-back"></use></svg><span>Retour</span>
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    public ElementReference Heading { get; private set; }
+}

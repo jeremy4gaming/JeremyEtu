@@ -1,0 +1,18 @@
+{
+  "metadata": { "id": "storm-line", "name": "Storm Line", "author": "JeremyEtu", "version": "1.0.0", "difficulty": 6, "length": 118, "theme": "Storm", "isPublished": true, "updatedAtUtc": "2026-06-15T12:05:00+00:00" },
+  "objects": [
+    { "id": "ground-01", "type": "Block", "x": 0, "y": -1, "width": 34, "height": 2, "rotation": 0, "color": "#1e293b", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "ground-02", "type": "Block", "x": 34, "y": -1, "width": 36, "height": 2, "rotation": 0, "color": "#334155", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "ground-03", "type": "Block", "x": 70, "y": -1, "width": 50, "height": 2, "rotation": 0, "color": "#1e293b", "solid": true, "payload": "", "zIndex": 0 },
+    { "id": "spike-01", "type": "Spike", "x": 24, "y": 1, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#f43f5e", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "spike-02", "type": "Spike", "x": 39, "y": 1, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#f43f5e", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "spike-03", "type": "Spike", "x": 57, "y": 1, "width": 1.25, "height": 1.25, "rotation": 0, "color": "#f43f5e", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "pad-01", "type": "Pad", "x": 31, "y": 1, "width": 2, "height": 0.35, "rotation": 0, "color": "#60a5fa", "solid": false, "payload": "{\"boost\":19}", "zIndex": 3 },
+    { "id": "platform-01", "type": "Block", "x": 50.5, "y": 2.75, "width": 4.5, "height": 0.7, "rotation": 0, "color": "#60a5fa", "solid": true, "payload": "", "zIndex": 1 },
+    { "id": "platform-02", "type": "Block", "x": 78, "y": 3.2, "width": 5, "height": 0.75, "rotation": 0, "color": "#818cf8", "solid": true, "payload": "", "zIndex": 1 },
+    { "id": "saw-01", "type": "Saw", "x": 94, "y": 1.05, "width": 1.4, "height": 1.4, "rotation": 0, "color": "#e2e8f0", "solid": true, "payload": "", "zIndex": 2 },
+    { "id": "coin-01", "type": "Coin", "x": 52, "y": 4.2, "width": 0.9, "height": 0.9, "rotation": 0, "color": "#fde047", "solid": false, "payload": "", "zIndex": 4 },
+    { "id": "decor-01", "type": "Decoration", "x": 14, "y": 5, "width": 1.8, "height": 1.8, "rotation": 0, "color": "#60a5fa", "solid": false, "payload": "storm", "zIndex": -1 },
+    { "id": "decor-02", "type": "Decoration", "x": 82, "y": 5.2, "width": 1.8, "height": 1.8, "rotation": 20, "color": "#f43f5e", "solid": false, "payload": "storm", "zIndex": -1 }
+  ]
+}

@@ -1,0 +1,228 @@
+﻿@page "/draw"
+@namespace MudBlazorWebAppJeremyEtu.Client.Pages
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<PageTitle>Atelier de dessin — Jeremy Lab</PageTitle>
+<HeadContent>
+    <meta name="description" content="Atelier de dessin technique : esquissez et explorez une pièce en 3D dans le navigateur." />
+</HeadContent>
+
+<div class="draw-page">
+    <section class="content-page draw-content">
+        <header class="page-header">
+            <span class="page-kicker">Outil créatif</span>
+            <h1 class="page-heading">Dessin de pièce industrielle</h1>
+            <p class="page-intro">
+                Placez vos points, ajustez le cadrage et construisez votre esquisse directement dans le navigateur.
+            </p>
+        </header>
+
+        <div class="draw-canvas-shell @(_isReady ? "ready" : "loading")">
+            <canvas @ref="_canvas" id="drawingCanvas" class="draw-canvas" aria-label="Zone de dessin technique" aria-busy="@_isInitializing"></canvas>
+            @if (!_isReady)
+            {
+                <div class="draw-loading-panel" role="status">
+                    @if (_initializationError is null)
+                    {
+                        <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                        <strong>Préparation de l'atelier…</strong>
+                        <span>Le moteur 3D termine son chargement.</span>
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" />
+                        <strong>Le moteur de dessin n'a pas démarré.</strong>
+                        <span>@_initializationError</span>
+                        <MudButton Class="rc-btn-primary" Variant="Variant.Filled" OnClick="InitializeDrawingAsync">Réessayer</MudButton>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="draw-toolbar">
+            <MudButton Class="rc-btn-ghost is-danger" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Delete" OnClick="ClearDrawing">Effacer</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" OnClick="UndoLastPoint">Annuler le point</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ZoomIn" OnClick="ZoomIn">Zoom +</MudButton>
+            <MudButton Class="rc-btn-ghost" Disabled="@(!_isReady)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ZoomOut" OnClick="ZoomOut">Zoom −</MudButton>
+            <MudButton Class="rc-btn-plain" Disabled="@(!_isReady)" Variant="Variant.Text" OnClick="ResetZoom">Réinitialiser</MudButton>
+        </div>
+    </section>
+</div>
+
+@code {
+    private ElementReference _canvas;
+    private IJSObjectReference? module;
+    private bool _disposed;
+    private bool _isInitializing = true;
+    private bool _isReady;
+    private string? _initializationError;
+
+    /// <summary>
+    /// Initialisation du composant après le premier rendu
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeDrawingAsync();
+        }
+    }
+
+    private async Task InitializeDrawingAsync()
+    {
+        if (_disposed || _isReady)
+        {
+            return;
+        }
+
+        _isInitializing = true;
+        _initializationError = null;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./dist/draw.js");
+            if (_disposed)
+            {
+                return;
+            }
+
+            await module.InvokeVoidAsync("initDrawing", _canvas);
+            if (!_disposed)
+            {
+                _isReady = true;
+            }
+        }
+        catch (Exception exception) when (!_disposed)
+        {
+            _initializationError = "Verifie la connexion puis relance l'initialisation.";
+            Console.Error.WriteLine($"Draw initialization failed: {exception.Message}");
+        }
+        finally
+        {
+            _isInitializing = false;
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Effacement complet du dessin
+    /// </summary>
+    private async Task ClearDrawing()
+    {
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("clearDrawing");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
+    }
+
+    /// <summary>
+    /// Annulation du dernier point créé
+    /// </summary>
+    private async Task UndoLastPoint()
+    {
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("undoLastPoint");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
+    }
+
+    /// <summary>
+    /// Zoom avant
+    /// </summary>
+    private async Task ZoomIn()
+    {
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("zoomIn");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
+    }
+
+    /// <summary>
+    /// Zoom arrière
+    /// </summary>
+    private async Task ZoomOut()
+    {
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("zoomOut");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
+    }
+
+    /// <summary>
+    /// Remise à zéro du zoom
+    /// </summary>
+    private async Task ResetZoom()
+    {
+        if (module != null && !_disposed)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("resetZoom");
+            }
+            catch (Exception)
+            {
+                // Ignore errors if connection is lost
+            }
+        }
+    }
+
+    /// <summary>
+    /// Nettoyage des ressources lors de la destruction du composant
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        var moduleToDispose = module;
+        module = null;
+        if (moduleToDispose != null)
+        {
+            try
+            {
+                await moduleToDispose.InvokeVoidAsync("disposeDrawing");
+                await moduleToDispose.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

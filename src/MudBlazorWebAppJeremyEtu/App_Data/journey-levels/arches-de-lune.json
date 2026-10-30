@@ -1,0 +1,7 @@
+{
+  "id": "arches-de-lune", "name": "Les arches de lune", "subtitle": "Un vieil aqueduc descend en terrasses vers la nuit claire.",
+  "biome": "Ruines au clair de lune", "skyTop": "#0b0a24", "skyBottom": "#6d63a2", "distantColor": "#8f86c6",
+  "midColor": "#3f3866", "groundColor": "#62578f", "accentColor": "#ffc47e", "difficulty": 4, "length": 232,
+  "terrain": [{"x":0,"y":0},{"x":14,"y":-0.3},{"x":19,"y":-2.3},{"x":34,"y":-2.7},{"x":44,"y":1.4},{"x":68,"y":0},{"x":73,"y":-1.9},{"x":88,"y":-2.3},{"x":94,"y":-4.4},{"x":108,"y":-4.8},{"x":122,"y":1.6},{"x":152,"y":-0.1},{"x":157,"y":-2.2},{"x":174,"y":-2.6},{"x":179,"y":-4.4},{"x":196,"y":-4.5},{"x":208,"y":1},{"x":238,"y":-0.8}],
+  "pickups": [{"x":28,"y":1.6},{"x":40,"y":2},{"x":65.5,"y":3.5},{"x":85.5,"y":4.6},{"x":100,"y":2},{"x":136,"y":2.2},{"x":149.5,"y":4.6},{"x":171.5,"y":4.6},{"x":204,"y":2}]
+}

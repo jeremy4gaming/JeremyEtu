@@ -1,0 +1,63 @@
+@* Réglages: Son, Commandes, Accessibilité, Affichage. Every choice is an aria-pressed
+   button group, persisted in journey-settings-v1 and applied at once (audio / input in JS,
+   text, contrast, colours and captions through the data attributes on .journey). *@
+<strong class="journey-settings-head">Son</strong>
+<label>Général <span class="journey-value">@Settings.Volumes.Master</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Master" @oninput='e => OnVolume.InvokeAsync(("master", e))' /></label>
+<label>Musique <span class="journey-value">@Settings.Volumes.Music</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Music" @oninput='e => OnVolume.InvokeAsync(("music", e))' /></label>
+<label>Effets <span class="journey-value">@Settings.Volumes.Sfx</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Sfx" @oninput='e => OnVolume.InvokeAsync(("sfx", e))' /></label>
+<label>Vent <span class="journey-value">@Settings.Volumes.Ambient</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Ambient" @oninput='e => OnVolume.InvokeAsync(("ambient", e))' /></label>
+<strong class="journey-settings-head">Commandes</strong>
+<ChoiceGroup Legend="Charge du saut" Options="JumpModes" Current="@Settings.JumpMode" OnApply="OnJumpMode"
+             Note='@(Settings.JumpMode == "toggle" ? "Un appui plonge (vitesse en descente), le suivant saute au sommet. En l\'air : un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s\'envoler.")' />
+<ChoiceGroup Legend="Bouton Sauter" Options="TouchModes" Current="@Settings.TouchButton" OnApply="OnTouchButton" />
+<strong class="journey-settings-head">Accessibilité</strong>
+<ChoiceGroup Legend="Taille du texte" Options="TextSizes" Current="@Settings.TextSize.ToString(System.Globalization.CultureInfo.InvariantCulture)" OnApply="OnTextSize" />
+<ChoiceGroup Legend="Contraste" Options="ContrastModes" Current="@Settings.HudContrast" OnApply="OnContrast" Note="Renforcé : HUD et menus sur fond opaque, bordures nettes." />
+<ChoiceGroup Legend="Couleurs des états" Options="PaletteModes" Current="@Settings.Palette" OnApply="OnPalette" Note="Réussi, risque et nouveau restent aussi signalés par un mot ou une forme." />
+<ChoiceGroup Legend="Sous-titres du récit" Options="SubtitleSizes" Current="@Settings.SubtitleSize" OnApply="OnSubtitleSize" />
+<ChoiceGroup Legend="Animations" Options="MotionModes" Current="@Settings.ReducedMotion" OnApply="OnMotion" />
+<strong class="journey-settings-head">Affichage</strong>
+<ChoiceGroup Legend="Effets" Options="GraphicsModes" Current="@Settings.Graphics" OnApply="OnGraphics"
+             Note='@(Settings.Graphics == "auto" ? "Auto : réduits sur petit écran, écran tactile ou si l\'image ralentit." : null)' />
+@if (!Running)
+{
+    <label class="journey-name">Nom du voyageur <input maxlength="24" value="@PlayerName" @onchange="e => PlayerNameChanged.InvokeAsync(e.Value?.ToString())" placeholder="Voyageur" autocomplete="nickname" /></label>
+}
+
+@code {
+    private static readonly (string Mode, string Label)[] TouchModes = [("left", "Gauche"), ("right", "Droite"), ("hidden", "Masqué")];
+    private static readonly (string Mode, string Label)[] MotionModes = [("system", "Système"), ("on", "Réduites"), ("off", "Complètes")];
+    private static readonly (string Mode, string Label)[] JumpModes = [("hold", "Maintenir"), ("toggle", "Appui pour basculer")];
+    private static readonly (string Mode, string Label)[] TextSizes = [("100", "100 %"), ("125", "125 %"), ("150", "150 %")];
+    private static readonly (string Mode, string Label)[] ContrastModes = [("standard", "Standard"), ("high", "Renforcé")];
+    private static readonly (string Mode, string Label)[] PaletteModes = [("standard", "Standard"), ("colorblind", "Adaptées au daltonisme")];
+    private static readonly (string Mode, string Label)[] SubtitleSizes = [("s", "Petits"), ("m", "Moyens"), ("l", "Grands")];
+    // Mirrors GRAPHICS_MODES (RenderQuality.js), normalized by Settings.js.
+    private static readonly (string Mode, string Label)[] GraphicsModes = [("auto", "Auto"), ("full", "Complets"), ("reduced", "Réduits")];
+
+    [Parameter, EditorRequired] public JourneySettings Settings { get; set; } = default!;
+
+    [Parameter] public bool Running { get; set; }
+
+    [Parameter] public string? PlayerName { get; set; }
+
+    [Parameter] public EventCallback<string?> PlayerNameChanged { get; set; }
+
+    [Parameter] public EventCallback<(string Channel, ChangeEventArgs Args)> OnVolume { get; set; }
+
+    [Parameter] public EventCallback<string> OnJumpMode { get; set; }
+
+    [Parameter] public EventCallback<string> OnTouchButton { get; set; }
+
+    [Parameter] public EventCallback<string> OnTextSize { get; set; }
+
+    [Parameter] public EventCallback<string> OnContrast { get; set; }
+
+    [Parameter] public EventCallback<string> OnPalette { get; set; }
+
+    [Parameter] public EventCallback<string> OnSubtitleSize { get; set; }
+
+    [Parameter] public EventCallback<string> OnMotion { get; set; }
+
+    [Parameter] public EventCallback<string> OnGraphics { get; set; }
+}

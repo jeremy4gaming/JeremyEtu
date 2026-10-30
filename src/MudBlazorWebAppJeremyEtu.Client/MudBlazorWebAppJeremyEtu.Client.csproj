@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+    <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    <BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="MudBlazor" />
+    <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="**/*.orig;**/*.rej" />
+    <Content Remove="wwwroot/dist/**" />
+    <None Remove="**/*.orig;**/*.rej" />
+    <Content Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
+    <None Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ScriptInputs Include="Scripts/**/*.ts;vite.config.ts;package.json;package-lock.json" />
+  </ItemGroup>
+  <!-- Bundles Scripts/ into wwwroot/dist (Vite). Skipped when up to date or when SkipScriptBuild=true. -->
+  <Target Name="BuildScripts" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets" Inputs="@(ScriptInputs)" Outputs="wwwroot/dist/journey.js"
+          Condition="'$(SkipScriptBuild)' != 'true'">
+    <Exec Command="npm ci --ignore-scripts" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)/node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+  <Target Name="IncludeScriptBundles" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" DependsOnTargets="BuildScripts">
+    <ItemGroup>
+      <Content Include="wwwroot/dist/**" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+</Project>

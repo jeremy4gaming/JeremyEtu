@@ -1,0 +1,66 @@
+<section class="journey-sheet journey-missions-screen" aria-labelledby="journey-missions-title">
+    <SheetHead @ref="_head" Id="journey-missions-title" Title="Missions" OnBack="OnBack" />
+    @if (Meta is null)
+    {
+        <p class="journey-note">La progression n'est pas encore disponible ici. Vos records restent enregistrés sur cet appareil.</p>
+    }
+    else
+    {
+        @if (Meta.Profile is { } profile) { <ProfileStrip Profile="profile" Compact="false" /> }
+        <h3 class="journey-subhead">En cours</h3>
+        @if (Meta.Missions.Count == 0)
+        {
+            <p class="journey-note">Aucune mission pour l'instant : partez, de nouvelles missions arrivent après chaque course.</p>
+        }
+        <ol class="journey-missions">
+            @foreach (var mission in Meta.Missions)
+            {
+                var ratio = mission.Target <= 0 ? 0 : Math.Clamp((double)mission.Progress / mission.Target, 0, 1);
+                <li class="journey-mission @(mission.Done ? "is-done" : "")">
+                    <span class="journey-mission-scope">@mission.ScopeLabel@(mission.BiomeName is not null ? $" · {mission.BiomeName}" : "")@(mission.Echo ? " · écho" : "")</span>
+                    <strong>
+                        @if (mission.Done) { <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-check"></use></svg> }
+                        @mission.Text
+                    </strong>
+                    <span class="journey-bar" aria-hidden="true"><i style="transform:scaleX(@ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"></i></span>
+                    <span class="journey-mission-meta">
+                        <span>@(mission.Done ? "Réussie" : $"{JourneyText.Format(mission.Progress)} / {JourneyText.Format(mission.Target)}")</span>
+                        <span>+@mission.Xp XP@(mission.RewardName is not null ? $" · {mission.RewardName}" : "")</span>
+                    </span>
+                    @if (mission.Hint is not null && !mission.Done)
+                    {
+                        <small class="journey-mission-hint">Indice · @mission.Hint</small>
+                    }
+                    @if (!mission.Done)
+                    {
+                        <button type="button" class="journey-link-button" disabled="@(Busy || Meta.InRun)" @onclick="() => OnSwap.InvokeAsync(mission.Id)" aria-label="Changer la mission « @mission.Text »">
+                            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-swap"></use></svg>Changer
+                        </button>
+                    }
+                </li>
+            }
+        </ol>
+        <p class="journey-tip">Changer une mission est gratuit, entre deux courses. Rien n'expire.</p>
+        <h3 class="journey-subhead">Défis de course</h3>
+        <p class="journey-note">En Libre, chaque course tire trois défis nouveaux (saltos, Flow, ravins, « au ras », tempête…), selon votre niveau et le paysage. Chacun rapporte des points dans la course et de l'expérience ; les trois ensemble, un bonus.</p>
+        <button type="button" class="journey-secondary" @onclick="OnOpenAchievements">
+            <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-star"></use></svg>Succès @Meta.AchievementsUnlocked / @Meta.AchievementsTotal
+        </button>
+    }
+</section>
+
+@code {
+    private SheetHead? _head;
+
+    [Parameter] public MetaView? Meta { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<string> OnSwap { get; set; }
+
+    [Parameter] public EventCallback OnOpenAchievements { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    public ElementReference Heading => _head?.Heading ?? default;
+}

@@ -1,0 +1,383 @@
+{
+ "Shard": {
+  "width": 0.229,
+  "height": 0.49,
+  "depth": 0.229,
+  "bounds": {
+   "min": [
+    -0.114,
+    -0.245,
+    -0.114
+   ],
+   "max": [
+    0.114,
+    0.245,
+    0.114
+   ]
+  },
+  "pivot": "centre of the gem (the glowing belt); 0.5 m tall, ONE mesh Shard_Gem with ONE material",
+  "clips": [
+   "Spin"
+  ],
+  "tris": 1496,
+  "notes": "the game instances Shard_Gem.geometry: scale 1.0 gives 0.5 m",
+  "nodes": [
+   "Shard_Gem"
+  ]
+ },
+ "MemoryOrb": {
+  "width": 0.474,
+  "height": 0.66,
+  "depth": 0.488,
+  "bounds": {
+   "min": [
+    -0.237,
+    -0.308,
+    -0.237
+   ],
+   "max": [
+    0.237,
+    0.352,
+    0.251
+   ]
+  },
+  "pivot": "centre of the seed (z = 0 is the middle of the 0.65 m body)",
+  "clips": [
+   "Orbit"
+  ],
+  "tris": 3476,
+  "notes": "motes orbit out to ~0.5 m radius; width/height/depth below are the seed body only",
+  "nodes": [
+   "MemoryOrb_Pulse",
+   "MemoryOrb_Shell",
+   "MemoryOrb_Core",
+   "MemoryOrb_Tilt1",
+   "MemoryOrb_Orbit1",
+   "MemoryOrb_Mote1",
+   "MemoryOrb_Tilt2",
+   "MemoryOrb_Orbit2",
+   "MemoryOrb_Mote2",
+   "MemoryOrb_Tilt3",
+   "MemoryOrb_Orbit3",
+   "MemoryOrb_Mote3"
+  ]
+ },
+ "Spring": {
+  "width": 1.644,
+  "height": 0.869,
+  "depth": 1.644,
+  "bounds": {
+   "min": [
+    -0.822,
+    -0.003,
+    -0.822
+   ],
+   "max": [
+    0.822,
+    0.866,
+    0.822
+   ]
+  },
+  "pivot": "ground centre; cap width 1.64 m, cap top 0.87 m at rest (0.38 m squashed)",
+  "clips": [
+   "Idle",
+   "Squash"
+  ],
+  "tris": 8890,
+  "notes": "nodes Spring_Base (static), Spring_Stem (animated), Spring_Cap (animated, pivot at the cap underside z=0.54)",
+  "capWidth": 1.64,
+  "capTopAtRest": 0.87,
+  "squashTopHeight": 0.38,
+  "nodes": [
+   "Spring_Base",
+   "Spring_Stem",
+   "Spring_Cap"
+  ]
+ },
+ "Checkpoint": {
+  "width": 1.952,
+  "height": 2.805,
+  "depth": 1.258,
+  "bounds": {
+   "min": [
+    -0.764,
+    0.0,
+    -0.629
+   ],
+   "max": [
+    1.188,
+    2.805,
+    0.629
+   ]
+  },
+  "pivot": "foot of the post at ground centre (stone plinth bottom at y = 0)",
+  "clips": [
+   "Dim",
+   "Lit"
+  ],
+  "tris": 3624,
+  "notes": "ONE node with both states: play Dim or Lit (always play one; the bind pose shows both banners overlapped). Banner hangs to +X (the travel direction)",
+  "toggles": "clips hide the unused banner chain / flame / gem by scaling its first bone to 0.001",
+  "nodes": [
+   "Checkpoint_Post",
+   "Checkpoint_BannerDim",
+   "Checkpoint_BannerLit",
+   "Checkpoint_LanternMesh",
+   "Checkpoint_FlameMesh",
+   "Checkpoint_GemMesh"
+  ],
+  "bones": [
+   "Checkpoint_Root",
+   "Checkpoint_DimBanner1",
+   "Checkpoint_DimBanner2",
+   "Checkpoint_DimBanner3",
+   "Checkpoint_DimBanner4",
+   "Checkpoint_DimBanner5",
+   "Checkpoint_LitBanner1",
+   "Checkpoint_LitBanner2",
+   "Checkpoint_LitBanner3",
+   "Checkpoint_LitBanner4",
+   "Checkpoint_LitBanner5",
+   "Checkpoint_Lantern",
+   "Checkpoint_Flame",
+   "Checkpoint_Gem"
+  ]
+ },
+ "Arch": {
+  "width": 5.002,
+  "height": 4.4,
+  "depth": 1.421,
+  "bounds": {
+   "min": [
+    -2.562,
+    0.0,
+    -0.57
+   ],
+   "max": [
+    2.44,
+    4.4,
+    0.851
+   ]
+  },
+  "pivot": "ground centre (x = 0, y = 0 depth centre); opening 3.0 m wide x 3.6 m tall (inner radius 1.5 above the 2.1 m springline); 4.4 m overall",
+  "clips": [],
+  "tris": 7924,
+  "notes": "depth 1.0 m (Y, front = -Y toward the camera); keystone gold with a glowing gem; two lanterns hang inside at x = +-0.95; ivy climbs the pillars; the opening is empty (shimmer plate = lead)",
+  "opening": {
+   "width": 3.0,
+   "height": 3.6,
+   "springlineHeight": 2.1
+  },
+  "nodes": [
+   "Arch_Lanterns",
+   "Arch_Flame"
+  ]
+ },
+ "ThornsA": {
+  "width": 1.3,
+  "height": 0.779,
+  "depth": 0.88,
+  "bounds": {
+   "min": [
+    -0.629,
+    0.0,
+    -0.424
+   ],
+   "max": [
+    0.671,
+    0.779,
+    0.457
+   ]
+  },
+  "pivot": "ground centre (y = 0 is the base of the crust); width scales on X",
+  "clips": [],
+  "tris": 1267,
+  "notes": "coral crystal thorns, authored 1.3 m wide; the lead scales X to the hazard width"
+ },
+ "ThornsB": {
+  "width": 1.5,
+  "height": 0.66,
+  "depth": 0.88,
+  "bounds": {
+   "min": [
+    -0.736,
+    0.0,
+    -0.424
+   ],
+   "max": [
+    0.764,
+    0.66,
+    0.457
+   ]
+  },
+  "pivot": "ground centre (y = 0 is the base of the crust); width scales on X",
+  "clips": [],
+  "tris": 1392,
+  "notes": "coral crystal thorns, authored 1.5 m wide; the lead scales X to the hazard width"
+ },
+ "ThornsC": {
+  "width": 1.6,
+  "height": 0.799,
+  "depth": 0.88,
+  "bounds": {
+   "min": [
+    -0.789,
+    0.0,
+    -0.424
+   ],
+   "max": [
+    0.811,
+    0.799,
+    0.457
+   ]
+  },
+  "pivot": "ground centre (y = 0 is the base of the crust); width scales on X",
+  "clips": [],
+  "tris": 1542,
+  "notes": "coral crystal thorns, authored 1.6 m wide; the lead scales X to the hazard width"
+ },
+ "Lantern": {
+  "width": 0.288,
+  "height": 0.526,
+  "depth": 0.288,
+  "bounds": {
+   "min": [
+    -0.144,
+    -0.5,
+    -0.144
+   ],
+   "max": [
+    0.144,
+    0.026,
+    0.144
+   ]
+  },
+  "pivot": "top of the cord (hang point), body hangs down to -0.5 m",
+  "clips": [],
+  "tris": 1340,
+  "notes": "gold caged lantern with a glowing glass body"
+ },
+ "PortalFrame": {
+  "width": 5.456,
+  "height": 6.168,
+  "depth": 0.398,
+  "bounds": {
+   "min": [
+    -2.728,
+    -2.803,
+    -0.11
+   ],
+   "max": [
+    2.728,
+    3.365,
+    0.288
+   ]
+  },
+  "pivot": "centre of the opening (x = 0, y = 0, z = 0); inner opening 4.5 m wide x 4.65 m tall, empty",
+  "clips": [],
+  "tris": 10000,
+  "notes": "frame sides 0.4 m + thin gold moulding; depth -0.145 (front, -Y) .. +0.10; corner sunbursts, stepped crest with a glowing gem, draped cords ending in tassels",
+  "opening": {
+   "width": 4.5,
+   "height": 4.65
+  },
+  "frameOuter": {
+   "width": 5.3,
+   "height": 5.45
+  },
+  "crestHeight": 3.37,
+  "nodes": [
+   "PortalFrame_Glow"
+  ]
+ },
+ "PortalPlane": {
+  "width": 4.5,
+  "height": 4.65,
+  "depth": 0.0,
+  "bounds": {
+   "min": [
+    -2.25,
+    -2.325,
+    -0.02
+   ],
+   "max": [
+    2.25,
+    2.325,
+    -0.02
+   ]
+  },
+  "pivot": "centre of the quad (same origin as PortalFrame); 4.5 x 4.65 m, y = +0.02 (just behind the gold lip)",
+  "clips": [],
+  "tris": 2,
+  "notes": "UV 0..1 in the three.js PlaneGeometry convention (bottom-left uv (0,0), top-right (1,1)); cream \"unlit-looking\" material, replace it with the painting texture"
+ },
+ "Pedestal": {
+  "width": 0.92,
+  "height": 1.687,
+  "depth": 0.945,
+  "bounds": {
+   "min": [
+    -0.46,
+    0.0,
+    -0.46
+   ],
+   "max": [
+    0.46,
+    1.687,
+    0.485
+   ]
+  },
+  "pivot": "ground centre",
+  "clips": [],
+  "tris": 2704,
+  "notes": "stepped plinth, fluted octagonal shaft, gold bands, carved leaf collar, lobed glowing pod lantern on top; pod top 1.69 m",
+  "nodes": [
+   "Pedestal_Pod"
+  ]
+ },
+ "PlankWood": {
+  "width": 1.0,
+  "height": 0.62,
+  "depth": 2.0,
+  "bounds": {
+   "min": [
+    -0.5,
+    -0.604,
+    -1.0
+   ],
+   "max": [
+    0.5,
+    0.016,
+    1.0
+   ]
+  },
+  "pivot": "top centre of the slab (y = 0 is the walking surface); X tiles every 1.0 m",
+  "clips": [],
+  "tris": 1836,
+  "notes": "four planks over two lashed stringers; flat left/right faces at x = +-0.5; depth 2.0 m (Y) can be scaled; thickness 0.6 m"
+ },
+ "_file": {
+  "tris": 45493,
+  "bytes": 3535400,
+  "atlases": {
+   "A": {
+    "size": 2048,
+    "maps": [
+     "baseColor(+alpha)",
+     "normal",
+     "ORM(half)",
+     "emissive(half)"
+    ]
+   },
+   "B": {
+    "size": 2048,
+    "maps": [
+     "baseColor(+alpha)",
+     "normal",
+     "ORM(half)",
+     "emissive(half)"
+    ]
+   }
+  }
+ }
+}

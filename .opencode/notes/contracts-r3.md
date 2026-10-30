@@ -1,0 +1,21 @@
+# R3 contracts — living world, photo mode, cosmetics (GameDirector, 2026-09-25)
+
+Verification gate (strict user rule): `npm run test:journey` + `dotnet build -c Release` + `node tools/journey-versions.mjs`, a few focused unit tests. No browser, publish, screenshots, benchmarks, mutation tests or large sweeps. Short reports.
+
+Design sources: `.opencode/notes/research/living-world.md` (weather states, per-biome tables, gentle effects, fauna, rare events, parallax layers, budgets), `.opencode/notes/research/presentation.md` (photo mode), `.opencode/notes/research/progression-story.md` + `meta/Catalog.js` (cosmetics), `.opencode/notes/vision.md` (Zen: no wind effect on speed; weather seed: Voyage fixed, Libre per run; no daily).
+
+## Shared state
+- `state.runSeed` (uint32): set by the orchestrator in `start()` — Libre/Zen random per run, Voyage fixed per chapter start (GameDirector).
+- `state.weather` (one reused object, written once per frame by the weather system): `{ kind: 'clear'|'breeze'|'mist'|'drizzle'|'sandstorm'|'heat', next, blend 0..1, intensity 0..1, headwind -1..1, visibility 0.45..1, gust 0..1, front 0..1 /* storm front approaching */ }`. Deterministic from `(runSeed, course/level at x, act index)`; computable in any order. Readers never write it.
+- `state.photo` (UiAgent): `{ active, ... }`; while active the simulation is paused (existing pause) and the render loop keeps drawing.
+
+## Ownership R3
+| Agent | Files | Scope |
+| --- | --- | --- |
+| EnvironmentAgent | new pure `Weather.js`, `Environment.js`, `TimeOfDay.js`, `Particles.js`, `runtime/World.js`, tests environment/particles/world + new `tests/journey-weather.test.mjs` | weather schedule + visuals (sky/fog/haze/visibility, rain/sand/mist particles, storm front on horizon one act ahead, relics/route markers stay readable), `state.weather` update from `World.updateEnvironment`, parallax far layers replacing per-chunk distant ridges (budget in living-world.md) |
+| VfxAgent (+ AnimationAgent hat) | new pure `Wildlife.js` (schedule), new `runtime/Wildlife.js` (render/update), tests new `tests/journey-wildlife.test.mjs` | fauna (birds flocks, fireflies/glass moths at dusk-night, fennec, optional skinks) + rare events (every ~3rd act, visible from the upper route; list in living-world.md), GPU-instanced, created once per level, pooled, warm-up friendly (expose meshes list `state.wildlife.meshes`), exports `createWildlife(state)`, `updateWildlife(state, delta)`, `disposeWildlife(state)` — GameDirector wires them |
+| GameplayAgent | `runtime/{Simulation,Feedback,RiderPose}.js`, tests core/combo/story | weather gameplay: gentle headwind (≤ 0.22 u/s², ground only, never in Zen), gust cues; storm never hides the fork (visibility floor handled by Environment); ISS-030 (Voyage/Zen notices without numbers) |
+| AudioAgent (+ MusicAgent hat) | `runtime/Audio.js`, `Sfx.js`, `Music.js`, tests music/sfx | weather ambience layers on the ambient bus (rain patter, sandstorm roar, mist hush, gust swells) reading `state.weather`; `score.setMood` from weather; rare-event cue names `rareEvent {kind}` for VfxAgent to call via `playSfx` |
+| UiAgent (+ CameraAgent hat) | `Pages/Journey/Journey.razor`, CSS, `runtime/{Hud,HudView,Camera,Settings,Input,MetaView}.js`, new `runtime/PhotoMode.js`, tests settings | photo mode (from pause: free pan/zoom within loaded terrain, HUD hidden, framing guides, a few original colour grades via existing pipeline uniforms if cheap, capture to PNG download in the browser), weather/rare-event HUD hints if any (subtle), orchestrator patch file `/var/folders/kf/cqw7c6bs04n20twj9_xwlt6w0000gn/T/opencode/r3-ui-orchestrator.patch` |
+| AssetAgent (+ ArtDirection hat) | `Rider.js`, new `runtime/Cosmetics.js`, `tools/build_journey_assets.py` + GLBs if needed, tests new `tests/journey-cosmetics.test.mjs` | equipped cosmetics visible: scarf/board/outfit colours on rider (`rider.userData.setCosmetics({scarf, board, outfit})`), trail colour (`state.trailMaterial`), exports `applyCosmetics(state, equipped)` reading Catalog items; GameDirector calls it after level scene creation and after `equipCosmetic` |
+| GameDirector | `Pages/Journey/Journey.razor.js`, `runtime/{State,Render}.js`, `package.json` | runSeed, wiring Wildlife + Cosmetics + photo patch, warm-up lists |
