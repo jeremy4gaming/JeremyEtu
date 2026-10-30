@@ -7,20 +7,21 @@
   },
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "lint": "oxlint Scripts tests tools *.js --max-warnings 0",
-    "check:updates": "node tools/check-stack.mjs",
-    "test:stack": "node --test tests/tooling/frontend-build.test.mjs tests/tooling/lint-config.test.mjs tests/tooling/typecheck.test.mjs",
-    "test:draw": "node --test tests/draw/draw-lifecycle.test.mjs",
-    "test:immersive": "node --test \"tests/immersive/*.test.mjs\" tests/tooling/lint-config.test.mjs",
-    "test:echo": "node --test tests/echo/echo.test.mjs tests/echo/echo-audio.test.mjs tests/echo/echo-game.test.mjs tests/echo/fx.test.mjs tests/echo/hero3d.test.mjs tests/echo/props3d.test.mjs tests/echo/scenery3d.test.mjs tests/echo/postfx.test.mjs tests/echo/foes3d.test.mjs tests/journey/journey-props-asset.test.mjs",
-    "test:journey": "node --test tests/journey/journey-core.test.mjs tests/journey/journey-combo.test.mjs tests/journey/journey-music.test.mjs tests/journey/journey-sfx.test.mjs tests/journey/journey-particles.test.mjs tests/journey/journey-levels.test.mjs tests/journey/journey-world.test.mjs tests/journey/journey-settings.test.mjs tests/journey/journey-meta.test.mjs tests/journey/journey-environment.test.mjs tests/journey/journey-features.test.mjs tests/journey/journey-sequence.test.mjs tests/journey/journey-story.test.mjs tests/journey/journey-weather.test.mjs tests/journey/journey-wildlife.test.mjs tests/journey/journey-cosmetics.test.mjs tests/journey/journey-terrain.test.mjs tests/journey/journey-flow.test.mjs tests/journey/journey-storm.test.mjs tests/journey/journey-camera.test.mjs tests/journey/journey-progression.test.mjs tests/journey/journey-ghost.test.mjs tests/journey/journey-imports.test.mjs"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "lint": "oxlint Scripts tests tools *.ts --max-warnings 0",
+    "check:updates": "node tools/check-stack.ts",
+    "test:stack": "node --test tests/tooling/frontend-build.test.ts tests/tooling/lint-config.test.ts tests/tooling/typecheck.test.ts",
+    "test:draw": "node --test tests/draw/draw-lifecycle.test.ts",
+    "test:immersive": "node --test \"tests/immersive/*.test.ts\" tests/tooling/lint-config.test.ts",
+    "test:echo": "node --test tests/echo/echo.test.ts tests/echo/echo-audio.test.ts tests/echo/echo-game.test.ts tests/echo/fx.test.ts tests/echo/hero3d.test.ts tests/echo/props3d.test.ts tests/echo/scenery3d.test.ts tests/echo/postfx.test.ts tests/echo/foes3d.test.ts tests/journey/journey-props-asset.test.ts",
+    "test:journey": "node --test tests/journey/journey-core.test.ts tests/journey/journey-combo.test.ts tests/journey/journey-music.test.ts tests/journey/journey-sfx.test.ts tests/journey/journey-particles.test.ts tests/journey/journey-levels.test.ts tests/journey/journey-world.test.ts tests/journey/journey-settings.test.ts tests/journey/journey-meta.test.ts tests/journey/journey-environment.test.ts tests/journey/journey-features.test.ts tests/journey/journey-sequence.test.ts tests/journey/journey-story.test.ts tests/journey/journey-weather.test.ts tests/journey/journey-wildlife.test.ts tests/journey/journey-cosmetics.test.ts tests/journey/journey-terrain.test.ts tests/journey/journey-flow.test.ts tests/journey/journey-storm.test.ts tests/journey/journey-camera.test.ts tests/journey/journey-progression.test.ts tests/journey/journey-ghost.test.ts tests/journey/journey-imports.test.ts"
   },
   "dependencies": {
     "@microsoft/signalr": "10.0.11",
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@types/node": "24.19.2",
     "@types/three": "0.186.0",
     "oxlint": "1.90.0",
     "typescript": "7.0.2",

@@ -14,7 +14,7 @@
 
 export type Rgb = readonly number[];
 export interface ThemeFx { ambient: string, dust: Rgb, trail: string, ground: Rgb }
-export interface SpawnOptions { scale?: number, size?: number, life?: number, grow?: number, rot?: number, spin?: number, color?: Rgb | null, alpha?: number, flatten?: number, sprite?: string, delay?: number, calm?: boolean }
+export interface SpawnOptions { scale?: number, size?: number, life?: number, grow?: number, rot?: number, spin?: number, color?: Rgb | null | undefined, alpha?: number, flatten?: number, sprite?: string, delay?: number, calm?: boolean }
 // The part of the particle system this module drives.
 export interface ParticleSink {
     readonly spawned: number
@@ -277,7 +277,7 @@ export const FX_EVENTS = Object.freeze(Object.keys(HANDLERS));
 // Events that only matter when they sit on the player: they need the player's position.
 const NEEDS_PLAYER = new Set(['land', 'jump', 'wall-jump', 'wall-vault', 'wall-run', 'pickup', 'memory', 'charged', 'attack', 'heavy', 'pound', 'hurt', 'checkpoint', 'respawn', 'timing', 'portal', 'finish']);
 
-export function fxForEvent(event: FxEventInput | null | undefined, player: FxPlayer | null | undefined, particles: ParticleSink, { reduced = false, theme = 'jardins' }: { reduced?: boolean, theme?: string } = {}): number {
+export function fxForEvent(event: FxEventInput | null | undefined, player: FxPlayer | null | undefined, particles: ParticleSink, { reduced = false, theme = 'jardins' }: { reduced?: boolean, theme?: string | undefined } = {}): number {
     const handler = event && HANDLERS[event.type];
     if (!handler || (!player && (NEEDS_PLAYER.has(event.type) || (event.type === 'pound-land' && event.x === undefined)))) return 0;
     context.m = reduced ? 0.4 : 1; context.v = reduced ? 0.7 : 1; context.calm = reduced; context.theme = THEME_FX[theme] ?? THEME_FX.jardins;

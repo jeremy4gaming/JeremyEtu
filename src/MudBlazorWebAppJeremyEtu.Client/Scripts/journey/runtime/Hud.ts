@@ -6,6 +6,7 @@
 // the circuit ~4.8×/s): during play nothing is sent. `OnRunSummary(summary)` is
 // invoked once per phase change to 'paused' or 'finished' only, carrying what
 // the Razor pause/result cards display. `SetPaused` (orchestrator) is unchanged.
+/// <reference path="../../globals.d.ts" />
 import type { JourneyState, RunMode } from './State.ts';
 import type { Hud, HudRenderModel, StoryChapter, StoryPayload } from './HudView.ts';
 import type { CameraFrame } from './Camera.ts';

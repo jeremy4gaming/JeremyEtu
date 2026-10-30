@@ -14,11 +14,11 @@ export interface Platform {
     slick?: boolean
     face?: number
     motion?: { amplitude: number, period: number, phase: number } | null
-    crumble?: { delay: number, regrow?: number }
+    crumble?: { delay: number, regrow?: number | undefined }
     broken?: boolean
     armed?: boolean
-    timer?: number
-    regrow?: number
+    timer?: number | undefined
+    regrow?: number | undefined
 }
 
 export interface Pickup {

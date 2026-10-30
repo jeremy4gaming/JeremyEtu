@@ -69,9 +69,6 @@ export type AddPickup = (x: number, y: number, id: string, route: string | null,
 const featureMeshesOf = (state: JourneyState) => state.featureMeshes as FeatureMeshes | null;
 const chunkInstancesOf = (state: JourneyState) => state.chunkInstances as ChunkInstances | null;
 
-const isParallaxLayer = (value: unknown): value is { mesh: Object3D, factor: number } =>
-    typeof value === 'object' && value !== null && 'mesh' in value && 'factor' in value;
-
 function required<T>(value: T | null | undefined, what: string): T {
     if (value === null || value === undefined) throw new TypeError(`Journey ${what} is not ready`);
     return value;
@@ -827,7 +824,6 @@ export function clearScene(state: JourneyState) {
     }
     for (const rider of (state.remote as Map<string, { group: Object3D | null }>).values()) rider.group = null;
     state.terrain = null;
-    state.scenery = [];
     state.collectibles = [];
     state.chunks.clear();
     state.collected.clear();
@@ -855,10 +851,6 @@ export function animateWorld(state: JourneyState, delta: number) {
     animateThermals(state);
     // V6 (CameraAgent, ISS-041): the camera keeps the dunes balloon in its sky band (not in photo mode).
     animateScenery(state.chunks.values(), state.environment?.shared.time.value ?? 0, state.photo?.active ? null : state.camera);
-    const camera = required(state.camera, 'camera');
-    for (const layer of state.scenery) {
-        if (isParallaxLayer(layer)) layer.mesh.position.x = camera.position.x * layer.factor;
-    }
     for (const pickup of state.collectibles) {
         if (pickup.mesh.visible) pickup.mesh.rotation.y += delta * 1.8;
     }

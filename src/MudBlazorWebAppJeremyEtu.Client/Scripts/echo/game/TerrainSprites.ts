@@ -52,7 +52,7 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
     const geometries = new Set<THREE.PlaneGeometry>();
     const materials = new Map<string, THREE.MeshBasicMaterial>();
     const material = (file: string) => {
-        if (!materials.has(file)) materials.set(file, new THREE.MeshBasicMaterial({ map: textures.get(file), transparent: true, depthWrite: false, toneMapped: false }));
+        if (!materials.has(file)) materials.set(file, new THREE.MeshBasicMaterial({ map: textures.get(file) ?? null, transparent: true, depthWrite: false, toneMapped: false }));
         return materials.get(file) as THREE.MeshBasicMaterial;
     };
     // A plane whose uv is cropped to [u0, u1] horizontally so a partial tile never stretches.

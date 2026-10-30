@@ -25,7 +25,7 @@ export interface HeroFrame {
     attack?: number
     attackKind?: string
     charge?: number
-    landing?: number
+    landing?: number | undefined
     hurt?: number
     time?: number
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["oxc"],
+  "plugins": ["oxc", "typescript"],
   "categories": {
     "correctness": "error"
   },
@@ -66,14 +66,17 @@
     "preserve-caught-error": "error",
     "require-yield": "error",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/triple-slash-reference": "off"
   },
   "env": {
     "browser": true
   },
   "overrides": [
     {
-      "files": ["tests/**/*.mjs", "tools/**/*.mjs"],
+      "files": ["tests/**/*.ts", "tools/**/*.ts", "vite.config.ts"],
       "env": { "browser": true, "node": true }
     },
     {

@@ -14,8 +14,8 @@ export type RareKind = 'leviathan' | 'cranes' | 'mirage' | 'caravan' | 'constell
 export type SfxParams = { charge?: number, turns?: number, cause?: string, chainIndex?: number, index?: number,
     noteIndex?: number, lift?: number, speed?: number, pump?: boolean | number, perfect?: boolean,
     multiplier?: number, stretch?: boolean, amount?: number, turn?: number, back?: boolean,
-    direction?: string, count?: number, special?: unknown, width?: number, close?: boolean,
-    kind?: string, level?: number, [key: string]: unknown };
+    direction?: string, count?: number, special?: unknown, width?: number | undefined, close?: boolean,
+    kind?: string, level?: number | undefined, [key: string]: unknown };
 // glideLoop and carve also accept a bare number (lift / speed).
 export type SfxInput = SfxParams | number | null | undefined;
 export type BuildParams = SfxParams & { step: number, index: number, lift: number };

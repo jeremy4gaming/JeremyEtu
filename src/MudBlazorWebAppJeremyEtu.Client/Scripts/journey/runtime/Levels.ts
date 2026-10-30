@@ -36,7 +36,7 @@ export async function loadLevels(state: JourneyState): Promise<Partial<JourneyLe
     }
     const levels = await Promise.all(manifest.levels.map((id: string) => fetchJson(`/journey-levels/${encodeURIComponent(id)}.json`)));
     return (levels as Partial<JourneyLevel>[]).map(({ id, name, subtitle, biome, difficulty, accentColor }) =>
-        ({ id, name, subtitle, biome, difficulty, accentColor }));
+        ({ id, name, subtitle, biome, difficulty, accentColor })) as Partial<JourneyLevel>[];
 }
 
 export function levelUrl(state: JourneyState, id: string) {

@@ -31,8 +31,10 @@ Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
   embarqués dans les bundles : plus de CDN, plus d'import map de dépendances, plus d'outil de versions maison.
   Le build .NET du Client lance `npm run build` automatiquement (`npm ci` si `node_modules` manque ;
   `-p:SkipScriptBuild=true` pour l'ignorer). `wwwroot/dist/` est généré et ignoré par Git.
-- `npm run typecheck` exécute TypeScript en mode `strict` sur tous les scripts. Aucune erreur n'est masquée :
-  `tests/tooling/typecheck.test.mjs` refuse `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` et tout `.js` sous `Scripts/`.
+- `npm run typecheck` exécute TypeScript en mode `strict` sur tous les scripts (`tsconfig.json`) puis sur les tests,
+  `tools/` et `vite.config.ts` (`tsconfig.node.json`, types Node). Les scripts hôte (`Scripts/host/`) sont bundlés par Vite
+  dans `wwwroot/dist/` comme les autres entrées. Aucune erreur n'est masquée :
+  `tests/tooling/typecheck.test.ts` refuse `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` et tout `.js` sous `Scripts/`.
   La syntaxe est limitée au TypeScript « effaçable » (`erasableSyntaxOnly` : pas d'`enum` ni de `namespace`) car les
   tests Node exécutent directement les `.ts` par suppression de types. Les imports de types utilisent `import type`.
 - Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
@@ -64,6 +66,7 @@ Après une mise à jour NuGet, régénérer les verrous avec
 dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
 dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
 dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
+# couverture (Cobertura) : ajouter --coverage --coverage-output-format cobertura
 dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint

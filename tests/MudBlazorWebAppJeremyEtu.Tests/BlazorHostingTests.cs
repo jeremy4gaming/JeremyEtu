@@ -30,6 +30,15 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         Assert.DoesNotContain(imports.Keys, key => key is "three" or "@microsoft/signalr");
     }
 
+    [Fact]
+    public async Task LayoutLoadsTheBundledDrawerScriptFromDist()
+    {
+        using var response = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Matches("<script src=\"[^\"]*dist/app[^\"]*\\.js\"", html);
+        Assert.DoesNotContain("js/app.js", html, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("/Scripts/journey/Assets.js")]
     [InlineData("/js/journey/Assets.js")]
@@ -53,7 +62,8 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/echo/game.html")]
     [InlineData("/css/EchoGame.css")]
     [InlineData("/echo/art/archipel.svg")]
-    [InlineData("/js/blazor-host.js")]
+    [InlineData("/dist/blazor-host.js")]
+    [InlineData("/dist/app.js")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.css")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.js")]
     public async Task StaticAssetEndpointsSupportConditionalRequests(string path)

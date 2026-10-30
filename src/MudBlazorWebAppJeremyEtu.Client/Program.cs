@@ -14,7 +14,7 @@ internal static class Program
 
         if (OperatingSystem.IsBrowser())
         {
-            var bootstrapUrl = new Uri(new Uri(builder.HostEnvironment.BaseAddress), "js/blazor-host.js").AbsoluteUri;
+            var bootstrapUrl = new Uri(new Uri(builder.HostEnvironment.BaseAddress), "dist/blazor-host.js").AbsoluteUri;
             await JSHost.ImportAsync("blazor-host", bootstrapUrl);
             if (BrowserHosting.IsStandalone())
             {

@@ -68,7 +68,6 @@ export interface JourneyState {
     lastRenderTriangles: number
     lastDrawCalls: number
     terrain: Object3D | null
-    scenery: Object3D[]
     collectibles: ChunkPickup[]
     rider: ReturnType<typeof createRider> | null
     shadow: Object3D | null
@@ -225,7 +224,7 @@ export function createState(): JourneyState {
         clock: null, frame: 0, resize: null, keyDown: null, keyUp: null, pointerDown: null, pointerUp: null, visibility: null,
         pointerCancel: null, blur: null,
         lastFrameTime: 0, lastRenderCalls: 0, lastRenderTriangles: 0, lastDrawCalls: 0,
-        terrain: null, scenery: [], collectibles: [], rider: null, shadow: null, dust: null,
+        terrain: null, collectibles: [], rider: null, shadow: null, dust: null,
         chunks: new Map(), lastMilestone: 0, lastAct: 0, environment: null, particles: null,
         connection: null, remote: new Map(), online: 1, lastBroadcast: 0, lastHud: 0,
         sound: true, audio: null, scoreMusic: null, volumes: { master: 1, music: 1, sfx: 1, ambient: 0.35 }, disposed: false, loading: 0,

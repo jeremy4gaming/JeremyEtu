@@ -6,10 +6,13 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj" />
+    <ProjectReference Include="../../src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEtu.Client.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

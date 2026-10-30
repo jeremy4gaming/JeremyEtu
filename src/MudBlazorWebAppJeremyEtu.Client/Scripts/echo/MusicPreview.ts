@@ -8,7 +8,7 @@ import { getMusicScore, resolveScoreId, stepEvents, harmonyAt, layerWeights, has
 export type PreviewTrack = { id: string, theme?: string, bpm?: number, melody?: readonly number[], roots?: readonly number[] };
 export type Mood = 'gallery' | 'level';
 export type Voice = { sources: AudioScheduledSourceNode[], nodes: AudioNode[], out: GainNode, anchor: AudioScheduledSourceNode, end: number, priority?: number, kind?: string };
-export type PlayOptions = { when: number, velocity?: number, duration?: number, midi?: number, notes?: number[], attack?: number, release?: number, bright?: number, destination?: AudioNode };
+export type PlayOptions = { when: number, velocity?: number | undefined, duration?: number | undefined, midi?: number | undefined, notes?: number[] | undefined, attack?: number | undefined, release?: number | undefined, bright?: number | undefined, destination?: AudioNode | undefined };
 export type SfxOptions = { when: number, root: number, third: number, fifth: number, note?: number, velocity: number };
 export interface Kit {
     strips: Record<string, AudioNode>;
@@ -90,7 +90,7 @@ function scheduleStep(kit: Kit, score: MusicScore, step: number, at: number, lev
             const tone = harmony.tones[Math.floor(hash(bar, 7, pass) * 4)];
             const midi = nearestPitch(tone, 88);
             const offset = hash(bar, 41, pass) * score.grid * stepSeconds * 0.8;
-            const voice = kit.play('bell', { when: clock(at + offset), midi, duration: 1.4, velocity: 0.5, destination: kit.strips.chime });
+            const voice = kit.play('bell', { when: clock(at + offset), midi, duration: 1.4, velocity: 0.5 });
             if (voice) sink(voice, PRIORITY.chime, 'music');
         }
     }
