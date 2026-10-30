@@ -397,14 +397,18 @@ body {
 /* ---------- Surfaces ---------- */
 
 .rc-panel,
-.rc-card.mud-card {
+.rc-card.mud-card,
+.about-card,
+.about-id {
     border: 1px solid var(--app-hairline);
     border-radius: var(--app-radius-lg);
     background: var(--app-card-bg);
     box-shadow: var(--app-card-shadow);
 }
 
-.rc-card.mud-card {
+.rc-card.mud-card,
+.about-card,
+.about-id {
     overflow: hidden;
 }
 
@@ -1708,3 +1712,23 @@ html:not(.intro-done) .home-rise {
         grid-column: 1 / -1;
     }
 }
+
+/* ---------- Pages secondaires : halo, entrée échelonnée, révélation ---------- */
+
+.about-page {
+    position: relative;
+    isolation: isolate;
+}
+
+.page-glow {
+    top: -9rem;
+    left: -10%;
+    width: 120%;
+    height: 26rem;
+}
+
+.js-motion .about-grid [data-reveal]:nth-child(2) { transition-delay: 90ms; }
+.js-motion .about-grid [data-reveal]:nth-child(3) { transition-delay: 180ms; }
+.js-motion .legal-body [data-reveal]:nth-child(2) { transition-delay: 70ms; }
+.js-motion .legal-body [data-reveal]:nth-child(3) { transition-delay: 140ms; }
+.js-motion .legal-body [data-reveal]:nth-child(4) { transition-delay: 210ms; }
