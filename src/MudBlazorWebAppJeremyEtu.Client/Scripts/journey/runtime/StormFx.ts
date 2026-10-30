@@ -97,7 +97,7 @@ const ROLL_MAX = 7;   // u the front rolls on past the caught rider
 const PLUME_BACK = Object.freeze({ name: 'plumeBack', plume: true, kind: 0, z: STORM_PLUME.backZ, shade: 0.86, scroll: 0.8 });
 const PLUME_FRONT = Object.freeze({ name: 'plumeFront', plume: true, kind: 1, z: STORM_PLUME.frontZ, shade: 1, scroll: 1.4 });
 const QUADS: StormQuad[] = [...STORM_LAYERS, PLUME_BACK, PLUME_FRONT];
-export const STORM_QUADS = Object.freeze(QUADS.sort((a, b) => a.z - b.z));
+const STORM_QUADS = Object.freeze(QUADS.sort((a, b) => a.z - b.z));
 const BACK_QUAD = STORM_QUADS.indexOf(PLUME_BACK), FRONT_QUAD = STORM_QUADS.indexOf(PLUME_FRONT);
 
 function bodyGeometry(): THREE.BufferGeometry {

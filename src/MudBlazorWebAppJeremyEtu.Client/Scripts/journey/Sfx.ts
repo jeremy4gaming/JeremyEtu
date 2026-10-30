@@ -128,7 +128,7 @@ export function rareEventKind(kind: unknown): RareKind {
     return RARE_ALIASES[kind.toLowerCase().replace(/[\s_-]/g, '')] ?? 'shimmer';
 }
 
-export const DEFAULT_MAX_VOICES = 10;
+const DEFAULT_MAX_VOICES = 10;
 
 // Glide loop lease: without a renewal the loop starts fading GLIDE_LEASE s after
 // the last one and stops about GLIDE_FADE * 5 s later. Renewals are throttled to
@@ -196,10 +196,6 @@ export function pickupStep(chainIndex: unknown) {
     const top = PICKUP_LADDER.length - 1;
     if (index <= top) return index;
     return (index - top) % 2 === 0 ? top : top - 1;
-}
-
-export function pickupSemitone(chainIndex: unknown) {
-    return PICKUP_LADDER[pickupStep(chainIndex)];
 }
 
 export function createSfx(context: BaseAudioContext, destination: AudioNode, random: () => number = Math.random, options: SfxOptions = {}) {

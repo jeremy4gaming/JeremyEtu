@@ -1,12 +1,10 @@
-// GAME-016 — Journey level discovery, schema and client/server parity.
+// GAME-016 — Journey level seed files: schema validation (levels live in the server database at runtime).
 // The schema mirrors `JourneyLevelSchema.Validate` in the server `Contracts/JourneyLevel.cs`; keep both in sync.
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-const clientDirectory = new URL('../../wwwroot/journey-levels/', import.meta.url);
 const serverDirectory = new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/', import.meta.url);
-const MANIFEST = 'index.json';
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const COLOR_FIELDS = ['skyTop', 'skyBottom', 'distantColor', 'midColor', 'groundColor', 'accentColor'];
@@ -83,45 +81,18 @@ export function compareLevels(a: LevelDoc, b: LevelDoc) {
 }
 
 async function levelFileNames(directory: URL) {
-    return (await readdir(directory)).filter(name => name.endsWith('.json') && name !== MANIFEST).sort();
+    return (await readdir(directory)).filter(name => name.endsWith('.json')).sort();
 }
 
 async function readLevel(directory: URL, fileName: string): Promise<LevelDoc> {
     return JSON.parse(await readFile(new URL(fileName, directory), 'utf8'));
 }
 
-const clientFiles = await levelFileNames(clientDirectory);
 const serverFiles = await levelFileNames(serverDirectory);
 
-test('at least one level exists on client and server', () => {
-    assert.ok(clientFiles.length > 0, 'no client levels');
+test('at least one seed level exists', () => {
     assert.ok(serverFiles.length > 0, 'no server levels');
 });
-
-test('client levels are generated from the shared server JSON (tools/sync-journey-levels.ts)', () => {
-    assert.deepEqual(clientFiles, serverFiles);
-});
-
-for (const fileName of clientFiles) {
-    const fileId = fileName.slice(0, -'.json'.length);
-
-    test(`${fileName}: valid per level schema`, async () => {
-        const errors = validateLevel(await readLevel(clientDirectory, fileName), fileId);
-        assert.deepEqual(errors, [], `${fileName}:\n  ${errors.join('\n  ')}`);
-    });
-
-    test(`${fileName}: is the generated copy of the server App_Data file`, async () => {
-        const client = await readFile(new URL(fileName, clientDirectory));
-        let server: Buffer;
-        try {
-            server = await readFile(new URL(fileName, serverDirectory));
-        } catch {
-            assert.fail(`${fileName} missing from server App_Data/journey-levels`);
-        }
-        assert.deepEqual(JSON.parse(client.toString('utf8')), JSON.parse(server.toString('utf8')));
-        assert.ok(client.equals(server), `${fileName}: JSON equal but bytes differ (formatting/encoding drift)`);
-    });
-}
 
 for (const fileName of serverFiles) {
     test(`server ${fileName}: valid per level schema`, async () => {
@@ -130,25 +101,13 @@ for (const fileName of serverFiles) {
     });
 }
 
-test('index.json lists exactly the client level files in server order', async () => {
-    const manifest = JSON.parse(await readFile(new URL(MANIFEST, clientDirectory), 'utf8'));
-    assert.ok(manifest && Array.isArray(manifest.levels), 'index.json must be { "levels": [ids...] }');
-    assert.ok(manifest.levels.every((id: unknown) => typeof id === 'string' && ID_PATTERN.test(id)), 'manifest ids must be slugs');
-    assert.equal(new Set(manifest.levels).size, manifest.levels.length, 'manifest ids must be unique');
-    assert.deepEqual([...manifest.levels].sort(), clientFiles.map(name => name.slice(0, -'.json'.length)),
-        'index.json must match the directory exactly');
-    const levels = await Promise.all(clientFiles.map(name => readLevel(clientDirectory, name)));
-    assert.deepEqual(manifest.levels, levels.sort(compareLevels).map(level => level.id),
-        'index.json must be ordered by difficulty then id');
-});
-
 test('level ids are unique across files', async () => {
-    const levels = await Promise.all(clientFiles.map(name => readLevel(clientDirectory, name)));
+    const levels = await Promise.all(serverFiles.map(name => readLevel(serverDirectory, name)));
     assert.equal(new Set(levels.map(level => level.id)).size, levels.length);
 });
 
 test('validator rejects malformed levels (guards against a vacuous schema)', async () => {
-    const base = await readLevel(clientDirectory, clientFiles[0]);
+    const base = await readLevel(serverDirectory, serverFiles[0]);
     const id = base.id;
     const mutate = (change: (level: LevelDoc) => void) => { const copy = structuredClone(base); change(copy); return validateLevel(copy, id); };
     assert.deepEqual(validateLevel(base, id), []);

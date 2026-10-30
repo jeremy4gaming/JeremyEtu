@@ -93,7 +93,7 @@ export async function initialize(stage: HTMLElement, dotnet: DotNetRef, hudRoot:
     document.addEventListener('visibilitychange', state.visibility);
     resize(state);
     startRenderLoop(state);
-    return loadLevels(state);
+    return loadLevels();
 }
 
 export async function selectLevel(id: string) {
@@ -108,7 +108,7 @@ export async function selectLevel(id: string) {
     resetInput(state);
     let level: JourneyLevel;
     try {
-        level = await fetchJson(levelUrl(state, id)) as JourneyLevel;
+        level = await fetchJson(levelUrl(id)) as JourneyLevel;
     } catch (error) {
         if (!state.disposed && version === state.loading) state.levelReady = !!state.level;
         throw error;
@@ -145,8 +145,7 @@ async function prepareScene(level: JourneyLevel, version: number) {
     prepareGhostWarmup(state);
     resetPlayer(state);
     frameLevelPreview(state);
-    if (state.usesServerApi) await connect(state);
-    else state.online = 1;
+    await connect(state);
     if (!state.disposed && version === state.loading) state.levelReady = true;
     updateHud(state);
 }
@@ -165,7 +164,7 @@ export async function startVoyage(chapterId: string, name: string) {
     state.scoreMusic?.stop();
     resetInput(state);
     const segments = segmentsFromChapters(CHAPTERS, index);
-    const levels = await loadLevelsById(state, [...new Set(segments.map(segment => segment.levelId))]);
+    const levels = await loadLevelsById([...new Set(segments.map(segment => segment.levelId))]);
     if (state.disposed || version !== state.loading) return false;
     const sequence = createSequence(segments, levels);
     state.mode = 'voyage';

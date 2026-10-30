@@ -16,8 +16,8 @@
 import { ACT_LENGTH, hash } from './WorldSequence.ts';
 
 export const WILDLIFE_CAPACITY = Object.freeze({ birds: 48, motes: 64, figures: 64 });
-export const EVENT_PERIOD = 3;
-export const EVENT_FILL = 0.8;
+const EVENT_PERIOD = 3;
+const EVENT_FILL = 0.8;
 export const EVENT_WINDOW = Object.freeze({ start: 90, end: 150 });
 
 // Ids are the AudioAgent rareEvent kinds (Sfx.rareEventKind); fogbow and bloom
@@ -87,7 +87,7 @@ export function smooth(x: number, min: number, max: number) {
 // Daylight weight for birds/skinks (1 by day, 0 at deep night).
 export function dayFactor(night: number) { return 1 - smooth(night, 0.35, 0.7); }
 
-export function eventPhase(seed: number) {
+function eventPhase(seed: number) {
     return Math.floor(hash((seed >>> 0) | 0, 0x3a7) * EVENT_PERIOD);
 }
 
@@ -129,7 +129,7 @@ export function createFaunaPlan(): FaunaPlan {
 const FIREFLY_MOODS = new Set(['Rives des lucioles', 'Palmeraie nocturne']);
 
 // Birds per weather at plan time (sandstorm: none; rain and mist thin them out).
-export function birdWeatherScale(weather: string) {
+function birdWeatherScale(weather: string) {
     return weather === 'sandstorm' ? 0 : weather === 'drizzle' ? 0.5 : weather === 'mist' ? 0.6 : 1;
 }
 
@@ -181,7 +181,7 @@ export function faunaPlan(seed: number, biome: string, act: number, conditions: 
 }
 
 // Eligibility weight of one event under conditions (0: not eligible).
-export function eventWeight(id: string, biome: string, conditions: Conditions) {
+function eventWeight(id: string, biome: string, conditions: Conditions) {
     const { weather, previous, night, sunset, dawn, mood } = conditions;
     const dusk = sunset > 0.2 || dawn > 0.2;
     const wetBefore = previous === 'mist' || previous === 'drizzle' || weather === 'mist' || weather === 'drizzle';

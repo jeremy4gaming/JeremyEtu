@@ -12,7 +12,7 @@
 //   At the catch, the screen overlay engulfs everything anyway.
 
 export const RIDER_Z = 1;
-export const STORM_CLEAR = 0.5;
+const STORM_CLEAR = 0.5;
 
 // Per effects tier (RenderQuality.EFFECT_TIERS: `reducedEffects`). Capacities
 // are built once at full size, and the tier only lowers live counts.
@@ -86,7 +86,7 @@ const smoothstep = (a: number, b: number, value: number) => {
 // warning (danger 0.5, gap 60 u, which is also the run-start gap, so there is no
 // overlay draw at the start), long before the wall is on screen, and is
 // stronger in the last-chance window.
-export const VIGNETTE_FROM = 0.5;
+const VIGNETTE_FROM = 0.5;
 export function stormVignette(danger: number, lastChance = false) {
     if (!(danger > VIGNETTE_FROM)) return 0;
     return Math.min(0.72, smoothstep(VIGNETTE_FROM, 1, danger) * 0.55 + (lastChance ? 0.14 : 0));
@@ -276,7 +276,7 @@ export function trickPoseTargets(input: TrickPoseInput, out: TrickPoseTargets = 
     }
     return out;
 }
-export const TRICK_EASE_IN = 14, TRICK_EASE_OUT = 8;   // 1/s
+const TRICK_EASE_IN = 14, TRICK_EASE_OUT = 8;   // 1/s
 
 // One eased step toward a target (no allocation).
 export function easeToward(value: number, target: number, delta: number, rateIn = TRICK_EASE_IN, rateOut = TRICK_EASE_OUT) {

@@ -52,9 +52,9 @@ import type { JourneyState } from './State.ts';
 export { createEventBus };
 
 export const SAVE_INTERVAL = 1000;
-export const META_INTERVAL = 2000;
+const META_INTERVAL = 2000;
 export const NOTICE_INTERVAL = 4000;
-export const NOTICE_QUEUE = 3;
+const NOTICE_QUEUE = 3;
 
 // Mechanics shipped by GameplayAgent in R2: grind (+ cadence), grab, glide;
 // Voyage (story mode) ships in R2b. Obstacles and reverse stay off. Since R4

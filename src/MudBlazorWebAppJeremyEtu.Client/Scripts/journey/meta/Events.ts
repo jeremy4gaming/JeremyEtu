@@ -11,7 +11,7 @@
 //   to `onError` and the remaining listeners still run.
 // Intended owner at runtime: `state.events = createEventBus()` (State.js, R2).
 
-export const EVENTS_VERSION = 1;
+const EVENTS_VERSION = 1;
 export const ANY = '*';
 export const MAX_EMIT_DEPTH = 8;
 
@@ -63,7 +63,7 @@ export const EVENT = Object.freeze({
 // (Flow V4, documentation + goal checks only; validateEvent ignores it): fields
 // some emits add — trick direction/name/variant (V3), obstacle:clear close /
 // margin (V3), wipeout cause (V2), mastery:complete challengeId (V4 run challenge).
-export const COMMON_FIELDS = Object.freeze(['t', 'x']);
+const COMMON_FIELDS = Object.freeze(['t', 'x']);
 export const EVENT_CONTRACT = Object.freeze({
     'run:start': Object.freeze({ fields: ['mode', 'levelId', 'chapterId'] }),
     'run:pause': Object.freeze({ fields: [] }),

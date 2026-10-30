@@ -225,7 +225,7 @@ export function stingLift(timbre: string, chord: number[]) {
 // phrase on a bar downbeat, then brings the new theme back over the same span
 // while the tempo glides from the old to the new value. Nothing is cut: the
 // thinning is baked into each note's volume, like the intensity layers.
-export const TRANSITION_BARS = 2;
+const TRANSITION_BARS = 2;
 const MAX_TRANSITION_BARS = 8;
 const MIN_THIN_STEPS = 4; // at least half a bar of thinning before a switch
 const biomeOf = (id: string) => Object.hasOwn(THEMES, id) ? id : 'aube-des-dunes';
@@ -240,7 +240,7 @@ const clamp01 = (value: number) => value > 0 ? value < 1 ? value : 1 : 0;
 // slow parameter glides, so a mood change never cuts or clicks.
 const TONE_OPEN = 20000;
 const TONE_DARK = 1800;
-export function moodShape(brightness: number, density: number, out: MoodShape = { lead: 0, sparse: 0, arpeggio: 0, room: 0, tone: 0 }): MoodShape {
+function moodShape(brightness: number, density: number, out: MoodShape = { lead: 0, sparse: 0, arpeggio: 0, room: 0, tone: 0 }): MoodShape {
     out.lead = brightness < 0.5 ? 1 - (0.5 - brightness) * 1.3 : 1;
     out.sparse = density < 0.5 ? 1 - (0.5 - density) * 1.2 : 1;
     out.arpeggio = density > 0.5 ? (density - 0.5) * 1.2 : 0;
@@ -265,7 +265,7 @@ function tempoAt(transition: Transition, step: number) {
 // is clamped to -4...0 dB; the dip settles in about 0.1 s, holds, then
 // returns over about 0.75 s (time constant 0.25 s).
 const BUS_LEVEL = 0.76;
-export const DUCK_LIMITS = Object.freeze({ min: -4, hold: 2, attack: 0.035, release: 0.25 });
+const DUCK_LIMITS = Object.freeze({ min: -4, hold: 2, attack: 0.035, release: 0.25 });
 
 // R4 level analysis (.opencode/notes/agents/audio.md § R4): the synth bass sat 7 dB
 // above the other rhythm voices (-2 dB now) and the level-2 descant 9 dB

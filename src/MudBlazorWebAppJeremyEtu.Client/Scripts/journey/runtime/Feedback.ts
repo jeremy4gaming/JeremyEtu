@@ -481,7 +481,7 @@ export function pickupFeedback(state: JourneyState, pickup: { x: number, y: numb
 // 0: pickups / route hints. One deferred reward avoids overwriting a
 // simultaneous trick landing. hold/duration (ms, optional): the onboarding hints
 // hold a little longer so a pickup cannot wipe them before they are read.
-export const NOTICE_DURATION = 1800;
+const NOTICE_DURATION = 1800;
 
 export function announce(state: JourneyState, message: string, priority: number = 0, deferOnEqual: boolean = false, hold: number = -1, duration: number = NOTICE_DURATION) {
     const now = performance.now();
@@ -512,7 +512,7 @@ export function noticeFree(state: JourneyState, priority: number) {
 const GUST_ON = 0.55, GUST_OFF = 0.25;
 
 // true when a gust dust puff should fire this frame (pure edge logic, state.gustCue).
-export function gustCueEdge(state: JourneyState) {
+function gustCueEdge(state: JourneyState) {
     const weather = state.weather;
     const gust = weather && weather.gust > 0 ? weather.gust : 0;
     if (state.gustCue && gust < GUST_OFF) state.gustCue = 0;

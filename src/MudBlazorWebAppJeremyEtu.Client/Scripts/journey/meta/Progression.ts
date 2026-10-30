@@ -201,7 +201,7 @@ export function matches(payload: Payload | null | undefined, where: Where | null
     return true;
 }
 
-export function createGoalState(): GoalState {
+function createGoalState(): GoalState {
     return { progress: 0, set: null, streak: 0, cursor: 0, t0: 0, faultX: NaN };
 }
 
@@ -335,10 +335,6 @@ export function setFeatures(model: Model, features?: Record<string, unknown> | n
     return true;
 }
 
-export function toSave(model: Model): Save {
-    return JSON.parse(JSON.stringify(model.save));
-}
-
 function stamp(model: Model) {
     const value = typeof model.now === 'function' ? Number(model.now()) : Date.now();
     return Number.isFinite(value) ? value : 0;
@@ -402,17 +398,7 @@ function grantBiomes(model: Model) {
     return granted;
 }
 
-export function unlockedBiomes(model: Model) {
-    return [...model.save.unlocks.biomes];
-}
-
-// Unknown (server-added) levels are never padlocked: the catalog has no rule for them.
-export function isBiomeUnlocked(model: Model, levelId: string) {
-    const biome = biomeById(levelId);
-    return biome ? model.save.unlocks.biomes.includes(levelId) : true;
-}
-
-export function biomeList(model: Model) {
+function biomeList(model: Model) {
     return BIOMES.filter(b => b.original || featuresAllow(b.requires, model.features) || model.save.unlocks.biomes.includes(b.levelId))
         .map(biome => {
             const unlocked = model.save.unlocks.biomes.includes(biome.levelId);
@@ -450,13 +436,13 @@ function sourceMet(model: Model, loose: CosmeticSource) {
 }
 
 // Levels holding at least medal `tier` (Libre records).
-export function medalCount(save: Save, tier: number) {
+function medalCount(save: Save, tier: number) {
     let count = 0;
     for (const id of Object.keys(save.records ?? {})) if ((save.records[id]?.medal ?? 0) >= tier) count++;
     return count;
 }
 
-export function isCosmeticVisible(model: Model, item: Cosmetic) {
+function isCosmeticVisible(model: Model, item: Cosmetic) {
     if (!featuresAllow(item.requires, model.features)) return model.save.cosmetics.owned.includes(item.id);
     if (item.source.type === 'mission') {
         const mission = missionById(item.source.id as string);
@@ -492,7 +478,7 @@ export function equip(model: Model, slot: string, id: string) {
     return true;
 }
 
-export function markSeen(model: Model, ids?: string[] | null) {
+function markSeen(model: Model, ids?: string[] | null) {
     const unseen = model.save.cosmetics.unseen;
     const before = unseen.length;
     model.save.cosmetics.unseen = ids ? unseen.filter(id => !ids.includes(id)) : [];
@@ -630,7 +616,7 @@ function pickMission(model: Model, slot: number, exclude: string[]): ActiveMissi
 }
 
 // Fills empty/completed slots (never during a run). Returns the new mission ids.
-export function drawMissions(model: Model): string[] {
+function drawMissions(model: Model): string[] {
     if (model.run) return [];
     const missions = model.save.missions;
     const drawn: string[] = [];
@@ -886,7 +872,7 @@ function resolveChapter(chapterId: string | number | null | undefined, levelId: 
 }
 
 // Epilogue tableau: ending seen and all fifteen memories.
-export function epilogueAvailable(model: Model) {
+function epilogueAvailable(model: Model) {
     return model.save.story.endingSeen && countMemories(model.save) >= MEMORY_TOTAL;
 }
 
@@ -905,7 +891,7 @@ export function isChapterUnlocked(model: Model, chapterId: string) {
 }
 
 // Where « Continuer le voyage » starts: the first unlocked chapter not yet done (null when all are done).
-export function resumeChapter(model: Model) {
+function resumeChapter(model: Model) {
     return CHAPTERS.find(c => !model.save.story.chapters[c.id].done && isChapterUnlocked(model, c.id))?.id ?? null;
 }
 
@@ -1020,7 +1006,7 @@ function runTrick(raw: RunSummary['bestTrick']): RecordTrick | null {
 }
 
 // Next medal above `score` (the results card's « prochaine médaille »), or null.
-export function nextMedal(score: unknown) {
+function nextMedal(score: unknown) {
     const next = MEDALS.find(medal => medal.score > (Number(score) || 0));
     return next ? { tier: next.tier, name: next.name, score: next.score, remaining: next.score - Math.floor(Number(score) || 0) } : null;
 }
@@ -1287,17 +1273,6 @@ export function setOption(model: Model, key: string, value: unknown) {
     model.save.options[key as 'showScoreInVoyage' | 'quietNotices'] = value;
     model.dirty = true;
     return true;
-}
-
-export function openAllHorizons(model: Model) {
-    return setOption(model, 'openAll', true);
-}
-
-export function setName(model: Model, name: unknown) {
-    const value = typeof name === 'string' ? name.trim().slice(0, 24) : '';
-    model.save.profile.name = value || 'Voyageur';
-    model.dirty = true;
-    return model.save.profile.name;
 }
 
 // « Nouveau voyage »: resets story only. XP, cosmetics, achievements, biomes

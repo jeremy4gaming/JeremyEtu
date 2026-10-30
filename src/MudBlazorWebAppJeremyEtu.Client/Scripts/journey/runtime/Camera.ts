@@ -164,19 +164,19 @@ export const LOOK_AHEAD_SECONDS = 1.2;
 const LOOK_MARGIN = 1;
 // Speed filter: first-order low-pass (rise / fall rates, 1/s) then a backlash
 // of ± SPEED_HYSTERESIS u/s: speed wobbles inside it never move the frame.
-export const SPEED_FILTER = Object.freeze({ rise: 2, fall: 0.6, hysteresis: 1.5 });
+const SPEED_FILTER = Object.freeze({ rise: 2, fall: 0.6, hysteresis: 1.5 });
 // View-height easing (1/s): out on speed, out in the air (fast, 3–4 s airs
 // need the ground in frame), back in once grounded (slow: no breathing).
 // Airborne the frame never zooms in.
-export const ZOOM_RATES = Object.freeze({ out: 0.8, air: 3, in: 0.45 });
+const ZOOM_RATES = Object.freeze({ out: 0.8, air: 3, in: 0.45 });
 // Big airs: the rider is framed no higher than AIR_TOP from the top (under the
 // top HUD row; hard limit AIR_TOP_HARD when the landing guard needs it), the
 // ground toward the landing above AIR_GROUND (soft target) and, on the final
 // approach (LANDING_GUARD s), never under AIR_GROUND_HARD.
 export const AIR_TOP = 0.36;
 export const AIR_TOP_HARD = 0.3;
-export const AIR_GROUND = 0.9;
-export const AIR_GROUND_HARD = 0.97;
+const AIR_GROUND = 0.9;
+const AIR_GROUND_HARD = 0.97;
 const LANDING_GUARD = 1.5;
 // Ballistic prediction: the runtime's fixed step (Render.js FIXED_STEP), ≤ 7 s of
 // air (V6 Flow-speed airs off the skyway reach 5.6 s).
@@ -193,27 +193,27 @@ const FLOW_RATE = 1.2;
 // +≤ STORM_SHIFT, toward revealing storm.x at the left edge) and pulls back
 // (× 1 + STORM_ZOOM). Last chance: a zoom punch (× 1 + STORM_PUNCH, decaying)
 // and a shake of ≤ SHAKE_AMP u (at 18 u view height). Caught: hold STORM_HOLD s.
-export const STORM_FRAME = Object.freeze({ from: 0.55, to: 0.95, shift: 0.1, zoom: 0.05, margin: 1.5, rate: 1.5 });
+const STORM_FRAME = Object.freeze({ from: 0.55, to: 0.95, shift: 0.1, zoom: 0.05, margin: 1.5, rate: 1.5 });
 // V6 (ISS-036): a portrait view is ~11 u wide, so the wall (12 u behind at last
 // chance) cannot be revealed by the desktop back-off. Portrait starts earlier,
 // shifts the rider further right (≤ band right − .03) in proportion to the
 // danger and pulls back more, so StormFx's left-edge plume has room between the
 // edge and the rider. Look-ahead cost at danger .9: ≈ 8.4 → ≥ 7 u of route ahead
 // (the wider view pays most of it back; the hazard cue covers the rest).
-export const STORM_FRAME_PORTRAIT = Object.freeze({ ...STORM_FRAME, from: 0.5, to: 0.92, shift: 0.18, zoom: 0.1 });
-export function stormFrameFor(layout: string): StormFrame {
+const STORM_FRAME_PORTRAIT = Object.freeze({ ...STORM_FRAME, from: 0.5, to: 0.92, shift: 0.18, zoom: 0.1 });
+function stormFrameFor(layout: string): StormFrame {
     return layout === 'portrait' ? STORM_FRAME_PORTRAIT : STORM_FRAME;
 }
-export const STORM_PUNCH = 0.05;
+const STORM_PUNCH = 0.05;
 const PUNCH_DECAY = 4;
-export const SHAKE_AMP = 0.09;
+const SHAKE_AMP = 0.09;
 const SHAKE_RATE = 4;
 export const STORM_HOLD = 1.3;
 const CAUGHT_MENU_RATE = 0.7;
 // Landing kick: critically damped spring (ω, 1/s), impulse (u/s at 18 u view
 // height) scaled by the fall speed / air time of the landing. Peak ≈ 0.34 u.
 const KICK_OMEGA = 12;
-export const KICK_SPEED = 11;
+const KICK_SPEED = 11;
 // Respawn / teleport (chasm fall: ~12 u forward): a fast ease instead of a cut.
 export const RESPAWN_SECONDS = 0.5;
 const TELEPORT_MIN = 4;
@@ -324,16 +324,9 @@ function frameState(state: CameraState): CameraFrame {
     return state.cameraFrame;
 }
 
-// Horizontal lead (world units) that puts the rider at the profile x fraction.
-export function cameraLead(state: CameraState, profile: FrameProfile = FRAME_PROFILES.desktop, look: number = 0) {
-    const width = (cameraOf(state).right - cameraOf(state).left) / (cameraOf(state).zoom || 1);
-    const fraction = THREE.MathUtils.lerp(profile.x, profile.forkX, look);
-    return (0.5 - fraction) * width;
-}
-
 // Camera y that puts a rider at world height `y` at `fraction` of the viewport
 // height from the top (accounts for the pitch and the orthographic zoom).
-export function cameraYFor(state: CameraState, y: number, fraction: number) {
+function cameraYFor(state: CameraState, y: number, fraction: number) {
     const height = (cameraOf(state).top - cameraOf(state).bottom) / (cameraOf(state).zoom || 1);
     return y + (PITCH_SHIFT - (0.5 - fraction) * height) / PITCH_COS;
 }
@@ -380,7 +373,7 @@ export function speedFraction(profile: FrameProfile, speed: number) {
 // Rider x fraction for the follow: the speed lean, the fork look (forkX) and,
 // once the look-ahead need exceeds the widest view (`maxHeight`), a further
 // lean toward the band's left edge so as much route as possible shows ahead.
-export function leadFraction(profile: FrameProfile, speedHold: number, lookSpeed: number, look: number, aspect: number, maxHeight: number) {
+function leadFraction(profile: FrameProfile, speedHold: number, lookSpeed: number, look: number, aspect: number, maxHeight: number) {
     const lean = Math.min(speedFraction(profile, speedHold), profile.x + (profile.forkX - profile.x) * look);
     const reach = 1 - (Math.max(0, lookSpeed) * LOOK_AHEAD_SECONDS + LOOK_MARGIN) / Math.max(1e-6, maxHeight * aspect);
     return Math.min(lean, Math.max(profile.band[0] + 0.005, reach));
@@ -388,7 +381,7 @@ export function leadFraction(profile: FrameProfile, speedHold: number, lookSpeed
 
 // Low-pass + backlash speed filter (in place on frame.speed / frame.speedHold).
 // Returns the look speed: the hold's upper edge (never under a steady speed).
-export function filterSpeed(frame: { speed: number, speedHold: number }, speed: number, dt: number, filter: { rise: number, fall: number, hysteresis: number } = SPEED_FILTER) {
+function filterSpeed(frame: { speed: number, speedHold: number }, speed: number, dt: number, filter: { rise: number, fall: number, hysteresis: number } = SPEED_FILTER) {
     const rate = speed > frame.speed ? filter.rise : filter.fall;
     frame.speed += (speed - frame.speed) * (1 - Math.exp(-rate * dt));
     frame.speedHold = Math.max(frame.speed - filter.hysteresis, Math.min(frame.speed + filter.hysteresis, frame.speedHold));
@@ -403,7 +396,7 @@ export function airViewHeight(riderY: number, groundY: number, top: number = AIR
 
 // Eases the view height toward the target: out fast in the air, out slowly on
 // speed, in slowly and only once grounded (never in the air). Pure.
-export function stepViewHeight(current: number, target: number, dt: number, airborne: boolean, rates: { out: number, air: number, in: number } = ZOOM_RATES) {
+function stepViewHeight(current: number, target: number, dt: number, airborne: boolean, rates: { out: number, air: number, in: number } = ZOOM_RATES) {
     if (!(current > 0)) return target;
     const rate = target > current ? (airborne ? rates.air : rates.out) : (airborne ? 0 : rates.in);
     return current + (target - current) * (1 - Math.exp(-rate * dt));
@@ -510,7 +503,7 @@ export function predictLanding(state: CameraState, out: Landing = { valid: false
 
 // Lowest ground surface between the rider and `toX` (chasm pits skipped: the
 // void is not a landing zone), sampled GROUND_SAMPLES + 1 times. Pure.
-export function lowestGround(state: CameraState, toX: number) {
+function lowestGround(state: CameraState, toX: number) {
     const source = course(state);
     let lowest = Infinity;
     const span = Math.max(0, toX - state.x);
@@ -667,7 +660,7 @@ export function snapCameraToSpawn(state: CameraState) {
     updateRiderScreen(state);
 }
 
-export function vistaLift(x: number) {
+function vistaLift(x: number) {
     // One brief, spatial framing beat around each biome's existing landmark;
     // gone before the first fork and independent of frame rate or run duration.
     if (x < 8 || x > 30) return 0;
@@ -904,7 +897,7 @@ export function airFraming(state: CameraState, profile: FrameProfile = FRAME_PRO
 
 // Rider screen position in CSS px (for the HUD overlap check and debug
 // tooling); allocation-free.
-export function updateRiderScreen(state: CameraState) {
+function updateRiderScreen(state: CameraState) {
     const frame = frameState(state);
     const width = Math.max(state.stage?.clientWidth ?? 1, 1), height = Math.max(state.stage?.clientHeight ?? 1, 1);
     const viewHeight = (cameraOf(state).top - cameraOf(state).bottom) / cameraOf(state).zoom;

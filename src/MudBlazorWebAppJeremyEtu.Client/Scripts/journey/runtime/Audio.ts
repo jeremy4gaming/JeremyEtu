@@ -296,7 +296,7 @@ const DEFAULT_ROOT = BIOME_ROOTS['aube-des-dunes'];
 // (+12 dB) on every ambient layer brings the wind bed to about -24 dB and the
 // weather to -18...-30 dB under the score (a full sandstorm with gusts, the
 // loudest, about -10 dB). The ambient volume slider still scales all of it.
-export const AMBIENT_TRIM = 4;
+const AMBIENT_TRIM = 4;
 
 // Flow V4: wind vs speed over the Horizons 3.0 range (Libre floor 5, cap 40,
 // Flow up to ~52 u/s). The R3 mapping saturated at 28 u/s; now the level and
@@ -316,7 +316,7 @@ export function windIntensity(speed: number) {
 // rumble grows as danger^1.5. Zen and Voyage have no storm (silent).
 export const STORM_AUDIO = Object.freeze({ roar: 0.045, rumble: 0.05, toneFar: 180, toneNear: 2600, panFar: -0.75,
     panNear: -0.15 });
-export function createStormAudio(): StormAudio {
+function createStormAudio(): StormAudio {
     return { danger: 0, roar: 0, rumble: 0, tone: STORM_AUDIO.toneFar, pan: STORM_AUDIO.panFar, tension: 0 };
 }
 export function stormAudio(storm: StormInput | null | undefined, mode: string, out: StormAudio = createStormAudio()) {

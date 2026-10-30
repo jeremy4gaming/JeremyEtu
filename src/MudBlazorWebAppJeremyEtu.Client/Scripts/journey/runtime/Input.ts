@@ -104,7 +104,7 @@ export function resetInput(state: InputState) {
 // Nothing jumps: `press` refuses while not playing, and the held key/pointer
 // never owns the jump input after the run starts (a fresh press is required).
 export const TITLE_HOLD_MS = 600;
-export const TITLE_HOLD_SLOP = 12; // px of pointer travel that cancels (scrolling, R8)
+const TITLE_HOLD_SLOP = 12; // px of pointer travel that cancels (scrolling, R8)
 
 function titleHost(state: InputState) {
     return state.stage?.parentElement ?? null;
@@ -198,7 +198,7 @@ function detachTouchButton(state: InputState) {
 }
 
 // P while paused opens photo mode (presentation.md §4.11); no modifier, not in text entry.
-export function isPhotoKey(state: InputState, event: KeyboardEvent) {
+function isPhotoKey(state: InputState, event: KeyboardEvent) {
     return event.code === 'KeyP' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey
         && !isTextEntry(event.target) && state.playing && state.userPaused && !state.finished && !state.photo?.active;
 }

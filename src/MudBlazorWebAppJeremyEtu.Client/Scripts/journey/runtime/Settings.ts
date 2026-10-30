@@ -40,17 +40,17 @@ export type SettingsRuntime = AudioState & Pick<InputState, 'touchInput'>
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 export const SETTINGS_KEY = 'journey-settings-v1';
-export const SETTINGS_VERSION = 1;
-export const VOLUME_CHANNELS: readonly VolumeChannel[] = Object.freeze(['master', 'music', 'sfx', 'ambient']);
-export const TOUCH_BUTTON_MODES: readonly TouchButtonMode[] = Object.freeze(['right', 'left', 'hidden']);
+const SETTINGS_VERSION = 1;
+const VOLUME_CHANNELS: readonly VolumeChannel[] = Object.freeze(['master', 'music', 'sfx', 'ambient']);
+const TOUCH_BUTTON_MODES: readonly TouchButtonMode[] = Object.freeze(['right', 'left', 'hidden']);
 // « Réduire les animations » (presentation.md §3.3): 'system' follows
 // prefers-reduced-motion; 'on'/'off' override it. Read by Camera.js (title drift,
 // results lift) and by Journey.css through Razor's `data-motion` attribute.
-export const REDUCED_MOTION_MODES: readonly ReducedMotionMode[] = Object.freeze(['system', 'on', 'off']);
+const REDUCED_MOTION_MODES: readonly ReducedMotionMode[] = Object.freeze(['system', 'on', 'off']);
 // Last menu choice, so the title's hold-to-start continues where the player left
 // off (R2b: Voyage is selectable; `lastChapter` is the last chapter picked and
 // `premiseSeen` hides the story premise once it has been read or skipped).
-export const RUN_MODES: readonly RunMode[] = Object.freeze(['libre', 'zen', 'voyage']);
+const RUN_MODES: readonly RunMode[] = Object.freeze(['libre', 'zen', 'voyage']);
 // Accessibility (presentation.md §4.9, R4). CSS-only keys are rendered by Razor
 // as data attributes on `.journey` (data-text / data-contrast / data-palette /
 // data-subs / data-jump); `jumpMode` is also read live by Input.js.
@@ -62,10 +62,10 @@ export const RUN_MODES: readonly RunMode[] = Object.freeze(['libre', 'zen', 'voy
 //    the air: press to turn, press again to stop); cancels never launch;
 //  - subtitleSize: story captions, chapter cards and memory cues.
 export const TEXT_SIZES: readonly (100 | 125 | 150)[] = Object.freeze([100, 125, 150]);
-export const HUD_CONTRASTS: readonly HudContrast[] = Object.freeze(['standard', 'high']);
-export const PALETTES: readonly Palette[] = Object.freeze(['standard', 'colorblind']);
-export const JUMP_MODES: readonly JumpMode[] = Object.freeze(['hold', 'toggle']);
-export const SUBTITLE_SIZES: readonly SubtitleSize[] = Object.freeze(['s', 'm', 'l']);
+const HUD_CONTRASTS: readonly HudContrast[] = Object.freeze(['standard', 'high']);
+const PALETTES: readonly Palette[] = Object.freeze(['standard', 'colorblind']);
+const JUMP_MODES: readonly JumpMode[] = Object.freeze(['hold', 'toggle']);
+const SUBTITLE_SIZES: readonly SubtitleSize[] = Object.freeze(['s', 'm', 'l']);
 // « Effets » (PerformanceAgent, RenderQuality.js): 'auto' | 'full' | 'reduced'.
 // Render.js reads state.settings.graphics every frame (resolveEffectsTier).
 export { GRAPHICS_MODES };

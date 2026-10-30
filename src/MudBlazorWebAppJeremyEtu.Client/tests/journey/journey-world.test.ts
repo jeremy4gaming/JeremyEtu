@@ -87,7 +87,7 @@ const { ACT_LENGTH, SKYWAY_END, skywayHeight } = await import('../../Scripts/jou
 const { terrainHeight } = await import('../../Scripts/journey/Terrain.ts');
 
 const CHUNK_SIZE = 48;
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const threeCounts = () => (globalThis as unknown as { __threeCounts: { InstancedMesh: number, Object3D: number } }).__threeCounts;
 const NO_GEOMETRY = {} as unknown as ThreeModule.BufferGeometry;
 const NO_MATERIAL = {} as unknown as ThreeModule.Material;

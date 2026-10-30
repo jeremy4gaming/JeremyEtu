@@ -40,7 +40,7 @@ export const WEATHER_KINDS: readonly WeatherKind[] = Object.freeze(['clear', 'br
 const CLEAR = 0, BREEZE = 1, MIST = 2, DRIZZLE = 3, SANDSTORM = 4, HEAT = 5;
 
 // Base weights per cell, in WEATHER_KINDS order (living-world §2.3).
-export const WEATHER_TABLES: Readonly<Record<BiomeKind, readonly number[]>> = Object.freeze({
+const WEATHER_TABLES: Readonly<Record<BiomeKind, readonly number[]>> = Object.freeze({
     desert: Object.freeze([0.40, 0.28, 0.04, 0, 0.14, 0.14]),
     canyon: Object.freeze([0.42, 0.30, 0.14, 0.04, 0.10, 0]),
     oasis: Object.freeze([0.38, 0.12, 0.26, 0.24, 0, 0]),
@@ -49,11 +49,11 @@ export const WEATHER_TABLES: Readonly<Record<BiomeKind, readonly number[]>> = Ob
 // Canyon sandstorm is a "dust veil".
 const SANDSTORM_CAP: Readonly<Partial<Record<BiomeKind, number>>> = Object.freeze({ canyon: 0.6 });
 
-export const WEATHER_BLEND_HALF = 48;
+const WEATHER_BLEND_HALF = 48;
 export const VISIBILITY_MIN = 0.45;
 export const FORK_VISIBILITY = 0.75;
 // Act-local fork window: floor eases in over [18, 30], holds, eases out over [90, 102].
-export const FORK_WINDOW = Object.freeze([18, 30, 90, 102]);
+const FORK_WINDOW = Object.freeze([18, 30, 90, 102]);
 const GUST_SLOT = 24;
 // Gust envelope inside a 24 u slot: visual/audio rise [2, 6], hold, fall [10, 14];
 // the push follows GUST_LEAD u later (≈ .5 s at 12 u/s), ≤ ~1 s at the speed floor.
@@ -72,7 +72,7 @@ const FRONT_WEIGHT = Object.freeze([0, 0, 0, 0.6, 1, 0]);
 const SALT_PICK = 0x57, SALT_INTENSITY = 0x58, SALT_GUST = 0x59, SALT_GUST_SIDE = 0x5a;
 
 // uint32 avalanche hash -> [0, 1).
-export function weatherHash(seed: number, index: number, salt: number): number {
+function weatherHash(seed: number, index: number, salt: number): number {
     let h = Math.imul(((seed >>> 0) ^ Math.imul(salt, 0x27d4eb2d)) >>> 0, 0x9e3779b1) ^ Math.imul(index | 0, 0x85ebca6b);
     h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
     h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
@@ -88,7 +88,7 @@ function smooth(t: number) {
 }
 
 // Biome kind of an act for a level or a Sequence (Voyage).
-export function biomeOfAct(source: WeatherSource | null | undefined, act: number): BiomeKind {
+function biomeOfAct(source: WeatherSource | null | undefined, act: number): BiomeKind {
     const level = typeof source?.levelOfAct === 'function' ? source.levelOfAct(act) : source;
     const kind = biomeKind(level?.id);
     return Object.hasOwn(WEATHER_TABLES, kind) ? kind : 'desert';
@@ -282,7 +282,3 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
     return Object.freeze({ seed: runSeed, source, cell, sample });
 }
 
-// One-shot convenience (allocates a schedule; use createWeatherSchedule per run).
-export function weatherAt(seed: number, source: WeatherSource | null, x: number, out: WeatherState = createWeatherState(), fx: WeatherFx | null = null): WeatherState {
-    return createWeatherSchedule(seed, source).sample(x, out, fx);
-}

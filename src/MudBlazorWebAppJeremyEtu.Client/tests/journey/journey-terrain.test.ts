@@ -28,7 +28,7 @@ export function musicSting() {} export function musicAccent() {}`,
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
+        if (/\/runtime\/(Simulation|Onboarding|Hazards)\.ts/.test(context.parentURL ?? '')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -49,7 +49,7 @@ const { createEventBus, validateEvent } = await import('../../Scripts/journey/me
 const { terrainHeight, terrainSlope } = T;
 const { ACT_LENGTH, forkOfAct, forkAt, gapAt, hazardAt, phraseAt, skywayHeight, skywayProfileHeight,
     landingRoute, skywayEntrance, nextTravelSpeed, launchVelocity, launchSpeed, launchAheadSlope, airGravity,
-    FACE_LOOKBACK, FLOW, VOYAGE_FLOW, difficultyAt, difficultyTier, DIFFICULTY_TIERS } = W;
+    FACE_LOOKBACK, FLOW, VOYAGE_FLOW, difficultyTier, DIFFICULTY_TIERS } = W;
 
 const IDS = Object.values(LEVEL_IDS);
 const ORIGINAL = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'] as const;
@@ -73,7 +73,7 @@ const seededLevel = (level: JourneyLevel, seed?: number, mode?: string) => {
     assert.ok(seeded?.plan);
     return seeded as SeededLevel;
 };
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const raw = Object.fromEntries(await Promise.all(IDS.map(async (id): Promise<[LevelId, JourneyLevel]> => [id, await readLevel(id)]))) as Record<LevelId, JourneyLevel>;
 const MODES = ['libre', 'voyage', 'zen'];
 const SEEDS = [1, 4242, 0xdeadbeef];
@@ -504,7 +504,7 @@ test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, level d
         assert.ok(difficultyTier(level, 600) >= 1);
         assert.equal(difficultyTier(level, 6000), 4);
         assert.equal(DIFFICULTY_TIERS[difficultyTier(level, 6000)], 'expert');
-        assert.equal(difficultyAt(level, 8000), 1, 'plateau');
+        assert.equal(W.actLayout(level, Math.floor(8000 / W.ACT_LENGTH))?.difficulty, 1, 'plateau');
     }
     assert.ok(actLayout(seededLevel(raw['arches-de-lune'], 3), 2).difficulty > actLayout(seededLevel(raw['aube-des-dunes'], 3), 2).difficulty,
         'difficulty 4 starts ahead of difficulty 1');

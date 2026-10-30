@@ -20,7 +20,6 @@ export interface RemoteRider { group: Object3D, x: number, y: number, rotation: 
 export interface LevelPresence { levelId: string, playerCount: number }
 
 export async function connect(state: JourneyState) {
-    if (!state.usesServerApi) return;
     if (!state.connection) {
         const connection = new signalR.HubConnectionBuilder().withUrl('/hubs/immersive').withAutomaticReconnect().build();
         state.connection = connection;

@@ -1,6 +1,7 @@
 // The single mutable runtime state shared by every Journey runtime module.
 // Modules receive it explicitly; there is exactly one instance per page module
 // (created by Pages/Journey/Journey.razor.js), and it survives dispose/initialize like before.
+import { createInterpolation, type RenderInterpolation } from '../../shared/Interpolation.ts';
 import { createCombo } from '../Combo.ts';
 import { createRenderQuality } from '../RenderQuality.ts';
 import { bindTrack } from './Track.ts';
@@ -31,7 +32,7 @@ import type { Rail } from '../Features.ts';
 import type { createWeatherParticles } from '../Particles.ts';
 import type { CameraFrame } from './Camera.ts';
 import type { GradeUniforms } from './PhotoMode.ts';
-import type { PipelineWarmup, ScenePass } from './Render.ts';
+import type { PipelineWarmup } from './Render.ts';
 import type { SimCallout } from './Simulation.ts';
 import type { WildlifeSystem } from './Wildlife.ts';
 import type { GhostView } from './Ghost.ts';
@@ -128,6 +129,7 @@ export interface JourneyState {
     coyote: number
     airTime: number
     accumulator: number
+    interpolation: RenderInterpolation
     skipSkywayRamp: boolean
     combo: ReturnType<typeof createCombo>
     finalCombo: { multiplier: number, points: number } | null
@@ -153,7 +155,6 @@ export interface JourneyState {
     performance: ReturnType<typeof createRenderQuality>
     art: { noiseStrength: number, detailStrength: number, slopeInfluence: number, sunIntensity: number, fogDensity: number }
     debugVisible: boolean
-    usesServerApi: boolean
     track: BoundTrack | null
     mode: RunMode
     events: ReturnType<typeof createEventBus> | null
@@ -170,7 +171,6 @@ export interface JourneyState {
     sparkPool: { mesh: Object3D } | null
     chunkInstances: ChunkInstances | null
     pipelineWarmup: PipelineWarmup | null
-    scenePass: ScenePass | null
     sequence: JourneySequence | null
     voyage: VoyageProgress | null
     chapterId: string | null
@@ -240,18 +240,18 @@ export function createState(): JourneyState {
         coins: 0, score: 0, collected: new Set(), mastery: 0, highPickups: 0, highPickupAct: -1, notice: null, noticeUntil: 0,
         noticePriority: 0, noticeHoldUntil: 0, pendingMilestone: null, pendingReward: null,
         lastHudPayload: null,
-        charge: 0, coyote: 0, airTime: 0, accumulator: 0, skipSkywayRamp: false,
+        charge: 0, coyote: 0, airTime: 0, accumulator: 0, interpolation: createInterpolation(), skipSkywayRamp: false,
         combo: createCombo(), finalCombo: null, wipeout: 0, wipeoutAngle: 0, wipeoutSpan: 0,
         trailPool: null, sfx: null, musicIntensity: 0, hudFinished: false, achievement: null, paused: false,
         trailGeometry: null, trailMaterial: null, landingPulse: null, pulseGrowth: 0, pulseFade: 0, pulseEllipse: false, pickupConfirmation: null, pickupTime: 0, speedStreaks: [], assets: null,
         performance: createRenderQuality(),
         art: { noiseStrength: 0.18, detailStrength: 0.017, slopeInfluence: 0.09, sunIntensity: 2, fogDensity: 0.012 },
-        debugVisible: false, usesServerApi: false,
+        debugVisible: false,
         track: null,
         // R2: run mode, meta event bus, mechanics (grind / grab / glide) and their render pools.
         mode: 'libre', events: null, metaBridge: null, metaReport: null, runSeconds: 0,
         rail: null, wing: false, wingAmount: 0, grabs: 0, grabPose: 0, holdTime: 0,
-        featureMeshes: null, sparkPool: null, chunkInstances: null, pipelineWarmup: null, scenePass: null,
+        featureMeshes: null, sparkPool: null, chunkInstances: null, pipelineWarmup: null,
         // R2b Voyage: biome sequence, chapter/story progress, memory relic pool, arrival hook.
         sequence: null, voyage: null, chapterId: null, story: null, storyFound: null, storyChapter: -1,
         storyBeat: 0, storyChapterT: 0, voyageArrived: false, memoryRelics: null, onArrival: null,

@@ -39,8 +39,8 @@ function deepFreeze<T>(value: T): T {
 
 export const CHALLENGE_COUNT = 3;
 // In-run score bonus per challenge tier (never scaled by Flow) and the set bonus ratio.
-export const CHALLENGE_BONUS: Readonly<Record<number, number>> = deepFreeze<Record<number, number>>({ 1: 400, 2: 1000, 3: 3000, 4: 8000 });
-export const CHALLENGE_SET_RATIO = 0.5;
+const CHALLENGE_BONUS: Readonly<Record<number, number>> = deepFreeze<Record<number, number>>({ 1: 400, 2: 1000, 3: 3000, 4: 8000 });
+const CHALLENGE_SET_RATIO = 0.5;
 export const CHALLENGE_FAMILIES: Readonly<Record<string, string>> = deepFreeze<Record<string, string>>({
     flip: 'air', back: 'air', tricks: 'air', grab: 'air', grind: 'air',
     flow: 'flow', speed: 'flow', perfect: 'flow', combo: 'flow',
@@ -127,7 +127,7 @@ export function challengeById(id: string): ChallengeDef | null {
 }
 
 // Challenge progress shown as a time (seconds) rather than a count.
-export function challengeUnit(def: ChallengeDef | null | undefined) {
+function challengeUnit(def: ChallengeDef | null | undefined) {
     const tick = def?.goal?.tick;
     return tick === 'time' ? 's' : tick === 'speed' ? 'm/s' : tick === 'clean' ? 'm' : tick === 'score' ? 'pts' : '';
 }
@@ -145,7 +145,7 @@ function hash32(a: number, b: number) {
 // tier under the player's highest is the most likely, the highest and two under
 // follow, the level's difficulty (1 easy … 5 hardest) leans toward the highest,
 // and tier 1 stays possible (extra weight in the easiest biome).
-export function challengeWeight(tier: number, maxTier: number, difficulty = 1) {
+function challengeWeight(tier: number, maxTier: number, difficulty = 1) {
     const gap = maxTier - tier;
     let weight = gap <= 0 ? 2 : gap === 1 ? 3 : gap === 2 ? 2 : 1;
     if (difficulty >= 3 && gap === 0) weight += 1;
@@ -184,7 +184,7 @@ export function drawChallenges(seed: number, { level = 1, difficulty = 1, featur
     return Object.freeze(picked);
 }
 
-export function challengeBonus(def: ChallengeDef | null | undefined) {
+function challengeBonus(def: ChallengeDef | null | undefined) {
     return def ? CHALLENGE_BONUS[def.tier] ?? 0 : 0;
 }
 

@@ -20,12 +20,6 @@ const levelFiles = ['aube-des-dunes.json', 'les-falaises-roses.json', 'jardins-d
 const readLevel = async (fileName: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(fileName, levelDirectory), 'utf8'));
 
 for (const fileName of levelFiles) {
-    test(`${fileName}: standalone and server levels stay identical`, async () => {
-        const serverLevel = JSON.parse(await readFile(new URL(fileName, levelDirectory), 'utf8'));
-        const standaloneLevel = JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${fileName}`, import.meta.url), 'utf8'));
-        assert.deepEqual(standaloneLevel, serverLevel);
-    });
-
     test(`${fileName}: continuous terrain over many laps and chunk boundaries`, async () => {
         const level = await readLevel(fileName);
         assert.ok(level.terrain.length > 2 && level.length > 0);

@@ -185,7 +185,7 @@ export function createTrailPool(THREE: ThreeLib, scene: Object3D | null | undefi
 // float64-wrapped scroll phases (velocity x time - camera) / box per depth class
 // every frame, so shader arguments stay small at any distance. Nothing is
 // allocated per frame.
-export const WEATHER_PARTICLES = Object.freeze({
+const WEATHER_PARTICLES = Object.freeze({
     streaks: 220, banks: 5,
     // Depth classes (seed.z thirds): far / mid / near move x.75 / x1 / x1.3.
     streakClasses: Object.freeze([0.75, 1, 1.3]),

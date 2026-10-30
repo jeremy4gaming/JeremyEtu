@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createWeatherSchedule, createWeatherState, createWeatherFx, weatherAt, WEATHER_KINDS, VISIBILITY_MIN,
+import { createWeatherSchedule, createWeatherState, createWeatherFx, WEATHER_KINDS, VISIBILITY_MIN,
     FORK_VISIBILITY } from '../../Scripts/journey/Weather.ts';
 import type { WeatherState } from '../../Scripts/journey/Weather.ts';
 import { ACT_LENGTH } from '../../Scripts/journey/WorldSequence.ts';
@@ -18,7 +18,7 @@ test('weather: deterministic, order-independent, seed-dependent', () => {
     const shuffled = createWeatherSchedule(99, level);
     const order = xs.map((_, i) => i).sort((a, b) => ((a * 7919) % 401) - ((b * 7919) % 401));
     for (const i of order) assert.deepEqual(snapshot(shuffled.sample(xs[i], createWeatherState())), expected[i]);
-    assert.deepEqual(snapshot(weatherAt(99, level, xs[123])), expected[123]);
+    assert.deepEqual(snapshot(createWeatherSchedule(99, level).sample(xs[123], createWeatherState())), expected[123]);
     const other = createWeatherSchedule(100, level);
     const kinds = (seedOf: ReturnType<typeof createWeatherSchedule>) => Array.from({ length: 40 }, (_, a) => seedOf.cell(a).state).join();
     assert.notEqual(kinds(other), kinds(sequential));

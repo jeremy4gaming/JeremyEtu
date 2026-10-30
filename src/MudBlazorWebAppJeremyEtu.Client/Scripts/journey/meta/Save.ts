@@ -20,7 +20,7 @@ export const SAVE_KEY = 'horizons-save';
 export const SAVE_VERSION = 2;
 export const BACKUP_KEY = 'horizons-save-backup';
 export const LEGACY_BEST_PREFIX = 'journey-best-';
-export const MAX_BACKUP_CHARS = 64 * 1024;
+const MAX_BACKUP_CHARS = 64 * 1024;
 export const MAX_DISTANCE = 1e7;
 export type UnknownRecord = Record<string, unknown>
 export type Clock = () => number
@@ -106,7 +106,7 @@ const LEVEL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const MAX_LEVEL_ENTRIES = 32;
 
 // Upgrades `save.v === key` to `key + 1`. Applied in order while v < SAVE_VERSION.
-export const MIGRATIONS: MigrationTable = Object.freeze({
+const MIGRATIONS: MigrationTable = Object.freeze({
     1: raw => {
         const libre: UnknownRecord = isObject(raw.libre) ? raw.libre : {};
         const records: Record<string, SaveRecord> = {};
@@ -121,8 +121,8 @@ export const MIGRATIONS: MigrationTable = Object.freeze({
 });
 
 // ---------------------------------------------------------------- v2 records
-export const MAX_SCORE = 1e10;
-export const LIFETIME_KEYS = Object.freeze(['tricks', 'backFlips', 'maxTurns', 'flows', 'flowSeconds', 'closeCalls', 'chasms',
+const MAX_SCORE = 1e10;
+const LIFETIME_KEYS = Object.freeze(['tricks', 'backFlips', 'maxTurns', 'flows', 'flowSeconds', 'closeCalls', 'chasms',
     'hazards', 'perfects', 'stormRuns', 'stormCatches', 'stormSeconds', 'longestStorm', 'challenges', 'challengeSets',
     'libreRuns', 'bestScore']);
 const LIFETIME_FLOAT = new Set(['flowSeconds', 'stormSeconds', 'longestStorm']);
@@ -132,7 +132,7 @@ export function emptyRecord(): SaveRecord {
         ghost: false, ghostDistance: 0, runs: 0, at: 0 };
 }
 
-export function emptyLifetime(): Record<string, number> {
+function emptyLifetime(): Record<string, number> {
     return Object.fromEntries(LIFETIME_KEYS.map(key => [key, 0]));
 }
 
@@ -143,7 +143,7 @@ function sanitizeTrick(raw: unknown): SavedTrick | null {
     return { name, points: int(raw.points, 0, MAX_SCORE, 0), turns: int(raw.turns, 0, 99, 0) };
 }
 
-export function sanitizeRecord(raw: unknown): SaveRecord {
+function sanitizeRecord(raw: unknown): SaveRecord {
     const record = emptyRecord();
     if (!isObject(raw)) return record;
     record.score = int(raw.score, 0, MAX_SCORE, 0);
@@ -494,7 +494,7 @@ export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | nul
     return result;
 }
 
-export function serializeSave(save: Save) {
+function serializeSave(save: Save) {
     return JSON.stringify(save);
 }
 

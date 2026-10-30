@@ -28,7 +28,7 @@ export function speedMs(unitsPerSecond: number) {
     return Number.isFinite(unitsPerSecond) ? Math.max(0, Math.round(unitsPerSecond)) : 0;
 }
 
-export const ROMAN = Object.freeze(['', 'I', 'II', 'III']);
+const ROMAN = Object.freeze(['', 'I', 'II', 'III']);
 
 // « DOUBLE SALTO ARRIÈRE SAISI » → « Double salto arrière saisi » (display face).
 export function sentenceCase(text: unknown) {
@@ -69,7 +69,7 @@ export const STORM_LABELS = Object.freeze(['Tempête', 'Tempête proche', 'Elle 
 // first STORM_RISE_S after it appears, the word reads « La tempête se lève ».
 export const STORM_RISE_LABEL = 'La tempête se lève';
 export const STORM_RISE_S = 2.6;
-export const STORM_FALLBACK_DANGER = 0.5;
+const STORM_FALLBACK_DANGER = 0.5;
 const STORM_GRACE_FALLBACK = 35;
 
 export function stormView(storm: StormInput | null | undefined, mode: string, out: StormView = {} as StormView, seconds: number = NaN): StormView {
@@ -184,7 +184,7 @@ export function badgeView(launch: LaunchInput | null | undefined, runSeconds: nu
 // ProgressionAgent (V4) exposes state.challenges = [{ id, label, progress,
 // target, done }]; without it the three run challenges (state.mastery bits)
 // fill the same three rows. Rows are reused objects.
-export const CHALLENGE_ROWS = 3;
+const CHALLENGE_ROWS = 3;
 
 export function challengeRows(challenges: ChallengeInput[] | null | undefined, mastery: number, highPickups: number, out: ChallengeRow[] = []): ChallengeRow[] {
     const list = Array.isArray(challenges) && challenges.length ? challenges : null;
@@ -238,7 +238,7 @@ export function challengesDone(rows: ChallengeRow[]) {
 // Next lower-line hazard (chasm or rock / pillar) whose near edge is ahead of x,
 // within `reach` u. Pure queries on the act layouts (WorldSequence.actLayout,
 // the data behind gapAt / hazardAt), allocation-free.
-export const HAZARD_LABELS: Readonly<Record<HazardKind, string>> = Object.freeze({ gap: 'Ravin', rock: 'Rocher', pillar: 'Colonne' });
+const HAZARD_LABELS: Readonly<Record<HazardKind, string>> = Object.freeze({ gap: 'Ravin', rock: 'Rocher', pillar: 'Colonne' });
 
 export function nextHazard(source: LayoutSource | null | undefined, x: number, reach: number, out: HazardHit = {} as HazardHit): HazardHit {
     out.kind = null;
@@ -269,9 +269,9 @@ export function nextHazard(source: LayoutSource | null | undefined, x: number, r
 // (`visibleAhead` u from the rider to the right edge, minus a small margin),
 // within HAZARD_LEAD_S of travel (at least HAZARD_REACH_MIN u), on the lower
 // line, never in Zen. Libre adds the distance in metres; Voyage words only.
-export const HAZARD_LEAD_S = 2.2;
-export const HAZARD_REACH_MIN = 24;
-export const HAZARD_EDGE_MARGIN = 1.5;
+const HAZARD_LEAD_S = 2.2;
+const HAZARD_REACH_MIN = 24;
+const HAZARD_EDGE_MARGIN = 1.5;
 
 export function hazardView(source: LayoutSource | null | undefined, x: number, speed: number, visibleAhead: number, route: string, mode: string, out: HazardView = {} as HazardView): HazardView {
     out.on = false;

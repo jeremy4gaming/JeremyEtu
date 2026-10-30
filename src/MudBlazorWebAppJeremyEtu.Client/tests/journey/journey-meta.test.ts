@@ -295,7 +295,7 @@ describe('Progression — XP sources', () => {
 
     test('Zen awards nothing: no XP, missions, achievements, bests or run stats', () => {
         const m = model();
-        const before = P.toSave(m);
+        const before = structuredClone(m.save);
         start(m, 'zen');
         const effects = feed(m, [trick(1, 20, { turns: 3 }), bank(2, 60, 5), ['distance', { meters: 3000, t: 200, x: 3000 }]]);
         assert.deepEqual(effects, []);
@@ -371,7 +371,7 @@ describe('Progression — achievements', () => {
         const storage = createMemoryStorage(Object.fromEntries(Catalog.ORIGINAL_LEVEL_IDS.map(id => [LEGACY_BEST_PREFIX + id, '2100'])));
         const m = model({}, load(storage, { now }).save);
         assert.ok(m.save.achievements.A09);
-        assert.deepEqual(P.unlockedBiomes(m), Catalog.ORIGINAL_LEVEL_IDS);
+        assert.deepEqual(m.save.unlocks.biomes, Catalog.ORIGINAL_LEVEL_IDS);
         for (const id of Catalog.ORIGINAL_LEVEL_IDS) { start(m, 'libre', id); end(m, { mastery: 7 }); }
         assert.ok(m.save.achievements.A10);
         m.save.profile.xp = 12_340;
@@ -582,9 +582,8 @@ describe('Progression — missions', () => {
 describe('Progression — unlocks', () => {
     test('biomes: 1200 m in one run in the previous biome, openAll, never removed', () => {
         const m = model();
-        assert.deepEqual(P.unlockedBiomes(m), [DUNES]);
-        assert.equal(P.isBiomeUnlocked(m, CANYON), false);
-        assert.equal(P.isBiomeUnlocked(m, 'future-level'), true, 'unknown levels are never padlocked');
+        assert.deepEqual(m.save.unlocks.biomes, [DUNES]);
+        assert.equal(m.save.unlocks.biomes.includes(CANYON), false);
         start(m, 'libre', DUNES);
         const report = end(m, { distance: 1199 });
         assert.deepEqual(report.biomes, []);
@@ -592,12 +591,12 @@ describe('Progression — unlocks', () => {
         assert.deepEqual(end(m, { distance: 1250 }).biomes, [CANYON]);
         start(m, 'zen', CANYON);
         end(m, { distance: 5000 });
-        assert.deepEqual(P.unlockedBiomes(m), [DUNES, CANYON], 'Zen never unlocks');
+        assert.deepEqual(m.save.unlocks.biomes, [DUNES, CANYON], 'Zen never unlocks');
         assert.equal(P.setOption(m, 'openAll', false), false);
         const xp = m.save.profile.xp;
-        assert.equal(P.openAllHorizons(m), true);
-        assert.deepEqual(P.unlockedBiomes(m), Catalog.ORIGINAL_LEVEL_IDS);
-        assert.ok(!P.unlockedBiomes(m).includes(LEVEL_IDS.finale), 'finale stays story-exclusive');
+        assert.equal(P.setOption(m, 'openAll', true), true);
+        assert.deepEqual(m.save.unlocks.biomes, Catalog.ORIGINAL_LEVEL_IDS);
+        assert.ok(!m.save.unlocks.biomes.includes(LEVEL_IDS.finale), 'finale stays story-exclusive');
         assert.equal(m.save.profile.xp, xp, 'openAll grants no XP');
     });
 
@@ -606,7 +605,7 @@ describe('Progression — unlocks', () => {
         const loaded = load(storage, { now });
         assert.equal(loaded.status, 'migrated');
         const m = model({}, loaded.save);
-        assert.deepEqual(P.unlockedBiomes(m), [DUNES, CANYON, OASIS]);
+        assert.deepEqual(m.save.unlocks.biomes, [DUNES, CANYON, OASIS]);
     });
 
     test('level cosmetics, previewed sources, equip validation, unseen tracking', () => {
@@ -656,11 +655,11 @@ describe('Progression — Voyage', () => {
         assert.deepEqual([replay.xp.chapter, replay.xp.memories, replay.xp.achievements], [0, 0, 0], 'no double XP after « Nouveau voyage »');
         assert.equal(m.save.profile.xp, xp + replay.xp.distance, 'only the capped distance XP of the ride');
         assert.ok(m.save.cosmetics.owned.includes('S1'), 'cosmetics kept');
-        assert.ok(P.unlockedBiomes(m).includes(CANYON), 'biomes kept');
+        assert.ok(m.save.unlocks.biomes.includes(CANYON), 'biomes kept');
         start(m, 'voyage', LEVEL_IDS.finale, 'ch5');
         feed(m, [['chapter:end', { chapterId: 'ch5', memories: [false, false, false], seconds: 90, t: 90, x: 990 }]]);
         end(m);
-        assert.ok(P.unlockedBiomes(m).includes(LEVEL_IDS.finale));
+        assert.ok(m.save.unlocks.biomes.includes(LEVEL_IDS.finale));
         assert.ok(m.save.cosmetics.owned.includes('O4'));
         assert.ok(m.save.achievements.A14);
     });
@@ -715,7 +714,7 @@ describe('Progression — Voyage continuous descent (R2b)', () => {
         assert.deepEqual(story.epilogue, { available: true, seen: false, text: Catalog.STORY.epilogue });
         assert.equal(story.ending, Catalog.STORY.ending);
         assert.equal(story.premise.length, 3);
-        assert.ok(P.unlockedBiomes(m).includes(LEVEL_IDS.finale));
+        assert.ok(m.save.unlocks.biomes.includes(LEVEL_IDS.finale));
         assert.ok(m.save.achievements.A14 && m.save.achievements.A15);
         assert.equal(P.markEpilogueSeen(m), true);
         assert.equal(P.markEpilogueSeen(m), false);
@@ -787,7 +786,7 @@ describe('Progression — determinism and integration with the bus', () => {
             emit('distance', { meters: (i + 1) * 100, t: t + 3, x: x + 40 });
         }
         emit('run:end', { reason: 'quit', distance: 1250, score: 1, coins: 12, seconds: 70, mastery: 1, bestBank: { multiplier: 5, points: 1 }, t: 70, x: 1250 });
-        return { effects, save: P.toSave(m) };
+        return { effects, save: structuredClone(m.save) };
     }
 
     test('same seed + same event script = same effects and save', () => {
@@ -837,7 +836,7 @@ describe('Save', () => {
             [DUNES, CANYON, OASIS, RUINS].map(id => LEGACY_BEST_PREFIX + id).sort());
         assert.ok(!read.includes('journey-volume-music'), 'never scans other keys');
         const m = model({}, result.save);
-        assert.deepEqual(P.unlockedBiomes(m), [DUNES, CANYON], '1834 m ≥ 1200 m in dunes unlocks the canyon');
+        assert.deepEqual(m.save.unlocks.biomes, [DUNES, CANYON], '1834 m ≥ 1200 m in dunes unlocks the canyon');
         assert.deepEqual(readLegacyBests(null), {});
     });
 
@@ -1146,7 +1145,7 @@ describe('R4 — attainability against the gameplay numbers', async () => {
     const { noticeFor } = await import('../../Scripts/journey/runtime/MetaBridge.ts');
     const IDS = Catalog.ORIGINAL_LEVEL_IDS;
     const levels = Object.fromEntries(await Promise.all(IDS.map(async id =>
-        [id, JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'))])));
+        [id, JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'))])));
     const DT = 1 / 120, TAU = Math.PI * 2;
     const SPIN_RATE = 7.4, SPIN_DELAY = 0.23;             // Simulation step(): air rotation while held
     const SPEED_PEAKS = [16, 20, 24];                     // Simulation speedEvents()

@@ -722,7 +722,7 @@ test('V4 runtime: storm depth and draws, catch engulf holds the results 0.8 s, F
     const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../Scripts/journey/VfxRules.ts');
     const { Mesh, Color } = await import('three/webgpu') as unknown as { Mesh: new (geometry: unknown, material: unknown) => StubMesh,
         Color: new (r: number, g: number, b: number) => { b: number } };
-    const base = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
+    const base = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
     const level = seededLevel(base, 2026, 'libre');
     assert.ok(level);
     const scene = { children: [] as FakeChild[], add(...objects: FakeChild[]) { for (const o of objects) { o.parent = this; this.children.push(o); } },

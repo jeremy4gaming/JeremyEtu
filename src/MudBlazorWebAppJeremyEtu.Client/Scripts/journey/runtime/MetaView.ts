@@ -21,7 +21,7 @@ export type RecordsView = ReturnType<typeof recordsView>;
 export interface MetaBridgeLike { collection?: () => { cosmetics?: unknown, achievements?: unknown } | null | undefined, model?: MetaModel | null }
 export type ReadOnlyStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
-export const SLOT_LABELS: Readonly<Record<string, string>> = Object.freeze({ outfit: 'Tenues', board: 'Planches', scarf: 'Écharpes', trail: 'Traînées' });
+const SLOT_LABELS: Readonly<Record<string, string>> = Object.freeze({ outfit: 'Tenues', board: 'Planches', scarf: 'Écharpes', trail: 'Traînées' });
 
 // French unlock hint for a cosmetic source (Catalog `source` shapes).
 export function unlockHint(source: CosmeticSource | null | undefined, achievementsById: Map<string, ListedAchievement> | null = null): string {
@@ -84,7 +84,7 @@ export function recordsView(model: MetaModel | null | undefined) {
 }
 
 // Plain JSON for Razor (`JourneyCollection`): no frozen catalog objects.
-export function shapeCollection(cosmetics: ListedCosmetic[], achievements: CollectionAchievement[], source: string, records: RecordsView = null) {
+function shapeCollection(cosmetics: ListedCosmetic[], achievements: CollectionAchievement[], source: string, records: RecordsView = null) {
     const achievementsById = new Map(achievements.map(item => [item.id, item]));
     return {
         source,

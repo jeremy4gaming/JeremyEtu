@@ -53,7 +53,7 @@ export const BALLOON = Object.freeze({ scale: 1.4, altitude: 4.6, bob: 0.45, bot
 // view height under the top edge of an orthographic `camera` (pitch from its
 // quaternion; x-independent for this rig). Soft: the offset eases in over the
 // last `knee` × view height, so the prop never snaps. Pure, allocation-free.
-export function skyBandLift(camera: Pick<THREE.OrthographicCamera, 'zoom' | 'top' | 'bottom' | 'position'> & { quaternion?: { x: number, y: number, z: number, w: number } }, y: number, z: number, margin = BALLOON.margin, knee = BALLOON.knee) {
+function skyBandLift(camera: Pick<THREE.OrthographicCamera, 'zoom' | 'top' | 'bottom' | 'position'> & { quaternion?: { x: number, y: number, z: number, w: number } }, y: number, z: number, margin = BALLOON.margin, knee = BALLOON.knee) {
     const q = camera.quaternion ?? { x: 0, y: 0, z: 0, w: 1 };
     const upY = 1 - 2 * (q.x * q.x + q.z * q.z), upZ = 2 * (q.y * q.z + q.w * q.x);
     const zoom = camera.zoom || 1, height = (camera.top - camera.bottom) / zoom;
@@ -89,13 +89,13 @@ const pebbleScratch = new THREE.Object3D();
 const SIGNAL_BRASS = new Set(['Relic', 'WindStreak', 'DesertBanner_00', 'DesertBanner_06', 'DesertBanner_09',
     'OasisLantern_03', 'CanyonStela_04']);
 const RELIC_BRASS = 'Relic brass';
-export const DECOR_BRONZE = Object.freeze({ name: 'Decor bronze', color: [0.3, 0.36, 0.33] as [number, number, number], metalness: 0.2, roughness: 0.72 });
+const DECOR_BRONZE = Object.freeze({ name: 'Decor bronze', color: [0.3, 0.36, 0.33] as [number, number, number], metalness: 0.2, roughness: 0.72 });
 
 // The relic keeps a faint warm self-glow in every biome so it never sinks into
 // warm sandstone or dusk haze (below any bloom threshold). The environment
 // captures this as the material's base emissive and still lifts it in ruins
 // and storms (Environment.collectBrass).
-export const RELIC_GLOW = Object.freeze({ color: [1, 0.7, 0.34] as [number, number, number], intensity: 0.28 });
+const RELIC_GLOW = Object.freeze({ color: [1, 0.7, 0.34] as [number, number, number], intensity: 0.28 });
 
 // Route silhouette: background masses stay under the aqueduct/skyway deck so
 // the upper route always reads against the sky, never against rock. The
@@ -124,7 +124,7 @@ const PROP_MIN_FIT = .55;
 // share the template material, so no per-chunk material and the pipeline
 // keepers, which traverse assets.scenery, prewarm it). Idempotent; a no-op on
 // stubs without traverse/clone.
-export function prepareDecorBrass(scenery: THREE.Object3D | null | undefined) {
+function prepareDecorBrass(scenery: THREE.Object3D | null | undefined) {
     if (!scenery || scenery.userData?.journeyDecorBronze !== undefined || typeof scenery.traverse !== 'function') return;
     let decor: BrassMaterial | null = null;
     const relic = scenery.getObjectByName?.('Relic');

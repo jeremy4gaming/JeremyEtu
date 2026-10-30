@@ -51,7 +51,7 @@ const stubs: Record<string, string> = {
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
+        if (/\/runtime\/(Simulation|Onboarding|Hazards)\.ts/.test(context.parentURL ?? '')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -69,7 +69,7 @@ const { LEVEL_IDS } = await import('../../Scripts/journey/meta/Catalog.ts');
 
 export const DT = 1 / 120;
 export const IDS = Object.values(LEVEL_IDS);
-const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
+const readLevel = async (id: string): Promise<JourneyLevel> => JSON.parse(await readFile(new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 export const RAW = Object.fromEntries(await Promise.all(IDS.map(async id => [id, await readLevel(id)])));
 
 const TAU = Math.PI * 2;
