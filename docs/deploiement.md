@@ -17,10 +17,10 @@ Au 2 octobre 2026, Azure n'est pas relié à GitHub : un commit/push déclenche 
 ### Vérifications avant publication
 
 ```sh
-dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
-dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
-dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
-dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
+dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
+dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
+dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
+dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack

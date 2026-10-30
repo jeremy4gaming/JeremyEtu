@@ -6,9 +6,9 @@ Date : 2 octobre 2026. Livrable validé : **atelier de sept maquettes interactiv
 
 | Contrôle | Résultat |
 | --- | --- |
-| `dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore` | Succès, 0 erreur / 0 avertissement. |
-| `dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build` | **74 réussis**, 0 défaillance. Routes Next + alias et ressources statiques ajoutées aux tests HTTP/ETag existants. |
-| `dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore` | Succès. |
+| `dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore` | Succès, 0 erreur / 0 avertissement. |
+| `dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build` | **74 réussis**, 0 défaillance. Routes Next + alias et ressources statiques ajoutées aux tests HTTP/ETag existants. |
+| `dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore` | Succès. |
 | Client `npm run lint` | Succès, Oxlint sans avertissement. |
 | Client `npm run test:echo` | **25 réussis** : maquettes, isolation, palettes, plans seedés, transport, réglages, remappage, ZQSD/AZERTY, joystick, géométrie, musique et destruction audio. |
 | Client `npm run test:journey` | **437 réussis**, 0 défaillance : anciens contrôles, terrain, sauts, collisions, musique, progression, caméra et empreintes des modules. |

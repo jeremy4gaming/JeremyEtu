@@ -98,10 +98,10 @@ public partial class Journey
             return v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         }
         public static bool Bool(JsonElement e, string name) => Get(e, name).ValueKind == JsonValueKind.True;
-        public static IEnumerable<JsonElement> Arr(JsonElement e, string name)
+        public static JsonElement[] Arr(JsonElement e, string name)
         {
             var v = Get(e, name);
-            return v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
+            return v.ValueKind == JsonValueKind.Array ? [.. v.EnumerateArray()] : [];
         }
         public static List<string> Ids(JsonElement e, string name) =>
             Arr(e, name).Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : Str(x, "id")).OfType<string>().ToList();
@@ -281,7 +281,7 @@ public partial class Journey
                         Math.Max(1, J.Int(c, "memoriesTotal", 3)), Math.Max(0, J.Int(c, "xp")))
                     : null).OfType<ReportChapter>().ToList(),
                 NextChapter = J.Str(r, "nextChapter"),
-                MemoriesRun = J.Arr(r, "memories").Count(),
+                MemoriesRun = J.Arr(r, "memories").Length,
                 Records = RunRecords.Parse(J.Get(r, "records")),
                 Medal = MedalInfo.Parse(J.Get(r, "medal")),
                 Challenges = J.Arr(r, "challenges").Select(c => J.Str(c, "id") is { } id

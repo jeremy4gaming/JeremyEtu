@@ -138,7 +138,7 @@
         base.OnInitialized();
         if (!PersistedState.TryTakeFromJson<string>(ThemeStateKey, out var theme))
         {
-            theme = Services.GetService<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme>()?.Get();
+            theme = Services.GetService<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme>()?.GetTheme();
             _persistingSubscription = PersistedState.RegisterOnPersisting(() =>
             {
                 PersistedState.PersistAsJson(ThemeStateKey, theme);

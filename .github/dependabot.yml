@@ -11,6 +11,12 @@ updates:
       identity-model:
         patterns:
           - Microsoft.IdentityModel.*
+      mudblazor:
+        patterns:
+          - MudBlazor*
+      xunit:
+        patterns:
+          - xunit*
       entity-framework:
         patterns:
           - Microsoft.EntityFrameworkCore.*
@@ -36,6 +42,10 @@ updates:
           - three
           - "@microsoft/signalr"
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: dotnet-sdk
     directory: /
     schedule:
       interval: weekly

@@ -5,7 +5,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Journey;
 
-public static class JourneyEndpoints
+public static partial class JourneyEndpoints
 {
     // Static-client manifest name; never treated as a level if copied into App_Data.
     private const string ManifestFileName = "index.json";
@@ -63,7 +63,7 @@ public static class JourneyEndpoints
     {
         if (!Directory.Exists(folder))
         {
-            logger.LogWarning("Journey level folder {Folder} does not exist; no levels available.", folder);
+            LogFolderMissing(logger, folder);
             return Array.Empty<JourneyLevel>();
         }
 
@@ -115,7 +115,7 @@ public static class JourneyEndpoints
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // Transient (e.g. file being written); do not cache so the next request retries and logs again.
-            logger.LogWarning(exception, "Journey level {Path} could not be read; skipped.", path);
+            LogLevelUnreadable(logger, exception, path);
             return null;
         }
 
@@ -139,8 +139,17 @@ public static class JourneyEndpoints
         }
 
         ReportedInvalidFiles[path] = lastWrite;
-        logger.LogWarning("Journey level {Path} is invalid and was skipped: {Reason}", path, reason);
+        LogLevelInvalid(logger, path, reason);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Journey level folder {Folder} does not exist; no levels available.")]
+    private static partial void LogFolderMissing(ILogger logger, string folder);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Journey level {Path} could not be read; skipped.")]
+    private static partial void LogLevelUnreadable(ILogger logger, Exception exception, string path);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Journey level {Path} is invalid and was skipped: {Reason}")]
+    private static partial void LogLevelInvalid(ILogger logger, string path, string reason);
 
     private static DateTime SafeLastWrite(string path)
     {
