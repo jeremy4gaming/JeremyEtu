@@ -7,23 +7,11 @@
 
 <div class="about-page">
     <div class="home-hero-glow page-glow" aria-hidden="true"></div>
-    <header class="page-header">
-        <h1 class="page-heading home-rise" style="--d: 0">Projets</h1>
-        <p class="page-intro home-rise" style="--d: 1">Outils et réalisations autres que les jeux.</p>
-    </header>
+    <PageHeader Title="Projets" Intro="Outils et réalisations autres que les jeux." />
 
     <div class="projects-grid">
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 2" data-tilt-card href="draw">
-            <div class="home-card-body">
-                <span class="home-card-icon"><MudIcon Icon="@Icons.Material.Filled.Draw" /></span>
-                <h2>Atelier dessin</h2>
-                <p>Outil de dessin technique dans le navigateur.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Ouvrir <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
-                <span class="home-card-tag">Outil · 3D</span>
-            </div>
-        </a>
+        <ProjectCard Href="draw" Title="Atelier dessin" Description="Outil de dessin technique dans le navigateur."
+                     Icon="@Icons.Material.Filled.Draw" Cta="Ouvrir" Tag="Outil · 3D" Delay="2" />
     </div>
 
     <SiteFooter />

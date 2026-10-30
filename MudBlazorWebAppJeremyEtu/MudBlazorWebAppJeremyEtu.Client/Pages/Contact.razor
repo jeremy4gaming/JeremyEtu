@@ -7,35 +7,13 @@
 
 <div class="about-page">
     <div class="home-hero-glow page-glow" aria-hidden="true"></div>
-    <header class="page-header">
-        <h1 class="page-heading home-rise" style="--d: 0">Contact</h1>
-        <p class="page-intro home-rise" style="--d: 1">Pour échanger, passez par LinkedIn ou GitHub.</p>
-    </header>
+    <PageHeader Title="Contact" Intro="Pour échanger, passez par LinkedIn ou GitHub." />
 
     <div class="projects-grid">
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 2" data-tilt-card href="https://fr.linkedin.com/in/jeremy-boulet" target="_blank" rel="noreferrer">
-            <div class="home-card-body">
-                <span class="home-card-icon"><MudIcon Icon="@Icons.Custom.Brands.LinkedIn" /></span>
-                <h2>LinkedIn</h2>
-                <p>Parcours, expérience et messages professionnels.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Ouvrir <MudIcon Icon="@Icons.Material.Filled.NorthEast" /></span>
-                <span class="home-card-tag">jeremy-boulet</span>
-            </div>
-        </a>
-
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 3" data-tilt-card href="https://github.com/jeremy4gaming" target="_blank" rel="noreferrer">
-            <div class="home-card-body">
-                <span class="home-card-icon"><MudIcon Icon="@Icons.Custom.Brands.GitHub" /></span>
-                <h2>GitHub</h2>
-                <p>Code source et projets.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Ouvrir <MudIcon Icon="@Icons.Material.Filled.NorthEast" /></span>
-                <span class="home-card-tag">jeremy4gaming</span>
-            </div>
-        </a>
+        <ProjectCard Href="https://fr.linkedin.com/in/jeremy-boulet" Title="LinkedIn" Description="Parcours, expérience et messages professionnels."
+                     Icon="@Icons.Custom.Brands.LinkedIn" External="true" Tag="jeremy-boulet" Delay="2" />
+        <ProjectCard Href="https://github.com/jeremy4gaming" Title="GitHub" Description="Code source et projets."
+                     Icon="@Icons.Custom.Brands.GitHub" External="true" Tag="jeremy4gaming" Delay="3" />
     </div>
 
     <SiteFooter />

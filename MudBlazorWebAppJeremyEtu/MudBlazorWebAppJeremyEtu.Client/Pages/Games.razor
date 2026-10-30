@@ -7,53 +7,15 @@
 
 <div class="about-page">
     <div class="home-hero-glow page-glow" aria-hidden="true"></div>
-    <header class="page-header">
-        <h1 class="page-heading home-rise" style="--d: 0">Jeux</h1>
-        <p class="page-intro home-rise" style="--d: 1">Jouables directement dans le navigateur.</p>
-    </header>
+    <PageHeader Title="Jeux" Intro="Jouables directement dans le navigateur." />
 
     <div class="projects-grid">
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 2" data-tilt-card href="journey">
-            <div class="home-media">
-                <img src="images/previews/horizons.webp" srcset="images/previews/horizons-800.webp 800w, images/previews/horizons.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Horizons" width="1280" height="800" fetchpriority="high" />
-            </div>
-            <div class="home-card-body">
-                <h2>Horizons</h2>
-                <p>Jeu de glisse en 3D dans un désert de dunes.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Jouer <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
-                <span class="home-card-tag">Jeu · 3D</span>
-            </div>
-        </a>
-
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 3" data-tilt-card href="immersive">
-            <div class="home-media">
-                <img src="images/previews/immersive.webp" srcset="images/previews/immersive-800.webp 800w, images/previews/immersive.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Immersive" width="1280" height="800" loading="lazy" />
-            </div>
-            <div class="home-card-body">
-                <h2>Immersive</h2>
-                <p>Course multijoueur en temps réel.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Jouer <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
-                <span class="home-card-tag">Jeu · Multijoueur</span>
-            </div>
-        </a>
-
-        <a class="rc-card home-card home-tilt-card home-rise" style="--d: 4" data-tilt-card href="echo">
-            <div class="home-media">
-                <img src="images/previews/echos.webp" srcset="images/previews/echos-800.webp 800w, images/previews/echos.webp 1280w" sizes="(max-width: 760px) 100vw, 50vw" alt="Aperçu de Echo" width="1280" height="800" loading="lazy" />
-            </div>
-            <div class="home-card-body">
-                <h2>Echo</h2>
-                <p>Galerie de tableaux jouables.</p>
-            </div>
-            <div class="home-card-foot">
-                <span class="home-card-link">Ouvrir <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></span>
-                <span class="home-card-tag">Jeu · Galerie</span>
-            </div>
-        </a>
+        <ProjectCard Href="journey" Title="Horizons" Description="Jeu de glisse en 3D dans un désert de dunes."
+                     Image="images/previews/horizons" ImageAlt="Aperçu de Horizons" EagerImage="true" Cta="Jouer" Tag="Jeu · 3D" Delay="2" />
+        <ProjectCard Href="immersive" Title="Immersive" Description="Course multijoueur en temps réel."
+                     Image="images/previews/immersive" ImageAlt="Aperçu de Immersive" Cta="Jouer" Tag="Jeu · Multijoueur" Delay="3" />
+        <ProjectCard Href="echo" Title="Echo" Description="Galerie de tableaux jouables."
+                     Image="images/previews/echos" ImageAlt="Aperçu de Echo" Cta="Ouvrir" Tag="Jeu · Galerie" Delay="4" />
     </div>
 
     <SiteFooter />

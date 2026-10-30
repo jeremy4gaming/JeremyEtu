@@ -1,0 +1,64 @@
+<a class="rc-card home-card home-tilt-card home-rise" style="--d: @Delay" data-tilt-card href="@Href" target="@(External ? "_blank" : null)" rel="@(External ? "noreferrer" : null)">
+    @if (!string.IsNullOrEmpty(Image))
+    {
+        <div class="home-media">
+            <img src="@(Image).webp" srcset="@(Image)-800.webp 800w, @(Image).webp 1280w" sizes="(max-width: 760px) 100vw, 50vw"
+                 alt="@ImageAlt" width="1280" height="800" fetchpriority="@(EagerImage ? "high" : null)" loading="@(EagerImage ? null : "lazy")" />
+        </div>
+    }
+    <div class="home-card-body">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <span class="home-card-icon"><MudIcon Icon="@Icon" /></span>
+        }
+        <h2>@Title</h2>
+        <p>@Description</p>
+    </div>
+    <div class="home-card-foot">
+        <span class="home-card-link">@Cta <MudIcon Icon="@(External ? Icons.Material.Filled.NorthEast : Icons.Material.Filled.ArrowForward)" /></span>
+        @if (!string.IsNullOrEmpty(Tag))
+        {
+            <span class="home-card-tag">@Tag</span>
+        }
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>Preview path without extension (e.g. "images/previews/horizons"); expects "{Image}.webp" and "{Image}-800.webp".</summary>
+    [Parameter]
+    public string? Image { get; set; }
+
+    [Parameter]
+    public string? ImageAlt { get; set; }
+
+    /// <summary>Loads the preview with high priority instead of lazily (use for the first visible card only).</summary>
+    [Parameter]
+    public bool EagerImage { get; set; }
+
+    /// <summary>Material icon shown in the body, for cards without a preview.</summary>
+    [Parameter]
+    public string? Icon { get; set; }
+
+    [Parameter]
+    public string? Tag { get; set; }
+
+    [Parameter]
+    public string Cta { get; set; } = "Ouvrir";
+
+    /// <summary>Opens in a new tab and shows the external arrow.</summary>
+    [Parameter]
+    public bool External { get; set; }
+
+    /// <summary>Intro stagger step (0-5): each step delays the entrance by 70 ms.</summary>
+    [Parameter]
+    public int Delay { get; set; } = 2;
+}
