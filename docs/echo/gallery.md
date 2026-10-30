@@ -61,7 +61,7 @@ Les captures et vidéos de gameplay de Rayman Legends ont servi de référence p
 | `npm run test:echo` | **134 réussis** (moteur, ennemis, niveaux, partitions, synchronisation, bande-son, effets, modèles, décors) |
 | `npm run test:journey` | **437 réussis** (Horizons) |
 | `npm run test:stack`, lint | Succès |
-| `tests/echo-game.browser.js` | Réussi en statique **et** dans Blazor |
+| `tests/echo/echo-game.browser.js` | Réussi en statique **et** dans Blazor |
 | Essais navigateur ponctuels | Escalade, frappe chargée, onde de choc, boss avec sa barre de vie, course rythmée jouée au clavier, musique active : dérive ≈ 20 ms |
 
 Les tests du moteur vérifient notamment :

@@ -1,0 +1,19 @@
+{
+  // Gradual typing: checkJs is off by default and every script that already passes carries a
+  // "// @ts-check" header, so it can no longer regress. Files without the header (listed in
+  // tests/tooling/typecheck.test.mjs) still report errors against the pinned @types/three / TSL
+  // typings; fix one, add the header, and lower the ceiling in that test.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": ["Scripts/**/*.js", "Scripts/**/*.d.ts"]
+}

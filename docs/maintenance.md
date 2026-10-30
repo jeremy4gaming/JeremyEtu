@@ -25,9 +25,14 @@ Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
   .NET / ASP.NET Core **10.0.12 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
 - `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
   `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
-- Les versions Three.js et SignalR viennent uniquement du `package.json` du Client.
-  `npm run versions:browser` génère `wwwroot/importmap.json` (embarqué par le serveur) et
-  l'import map du client autonome. `npm run test:stack` détecte les divergences entre ces fichiers.
+- Le JavaScript des jeux vit dans `Client/Scripts/` et est empaqueté par **Vite** (`npm run build`) vers
+  `wwwroot/dist/` : un bundle par page (`journey`, `echo`, `immersive`, `draw`, `echo-standalone`) et des
+  chunks à empreinte pour le code partagé. Three.js et SignalR (versions exactes du `package.json`) sont
+  embarqués dans les bundles : plus de CDN, plus d'import map de dépendances, plus d'outil de versions maison.
+  Le build .NET du Client lance `npm run build` automatiquement (`npm ci` si `node_modules` manque ;
+  `-p:SkipScriptBuild=true` pour l'ignorer). `wwwroot/dist/` est généré et ignoré par Git.
+- `npm run typecheck` exécute TypeScript sur les scripts. L'adoption est progressive : un fichier qui passe porte
+  `// @ts-check` et ne peut plus régresser ; `tests/tooling/typecheck.test.mjs` impose que ce nombre ne baisse pas.
 - Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
   empreintes de contenu, ETags, préchargement du framework et compression statique Brotli/Gzip.
   Les anciens middlewares qui contournaient ces optimisations ont été retirés.
@@ -47,7 +52,7 @@ Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
   alpha ni ensemble expérimental complet n'est activé. Le parseur ES modules impose déjà le
   mode strict pour les arguments dupliqués et l'octal ancien.
 
-Après une mise à jour npm, régénérer les import maps avec `npm run versions:browser`.
+Après une mise à jour npm, relancer `npm run build`, `npm run typecheck` et les tests.
 Après une mise à jour NuGet, régénérer les verrous avec
 `dotnet restore MudBlazorWebAppJeremyEtu.sln --force-evaluate`, puis exécuter les validations ci-dessous.
 
@@ -58,15 +63,15 @@ dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
 dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
 dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
 dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run lint
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:stack
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:echo
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:draw
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:immersive
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client audit
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run check:updates
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:echo
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:draw
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:immersive
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client audit
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
 ```
 
 ## Notes de version

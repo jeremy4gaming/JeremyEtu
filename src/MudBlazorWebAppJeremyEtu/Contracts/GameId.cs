@@ -1,0 +1,15 @@
+using System.Text.RegularExpressions;
+
+namespace MudBlazorWebAppJeremyEtu.Contracts;
+
+public static partial class GameId
+{
+    public const int MaxLength = 64;
+    public const string Pattern = @"^[a-zA-Z0-9_-]+\z";
+
+    public static bool IsValid(string? id) =>
+        id is { Length: > 0 and <= MaxLength } && IdPattern().IsMatch(id);
+
+    [GeneratedRegex(Pattern, RegexOptions.CultureInvariant)]
+    private static partial Regex IdPattern();
+}

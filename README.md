@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/wwwroot/favicon.svg" alt="Jeremy Lab" width="84" height="84" />
+<img src="src/MudBlazorWebAppJeremyEtu/wwwroot/favicon.svg" alt="Jeremy Lab" width="84" height="84" />
 
 # Jeremy Lab
 
@@ -76,22 +76,22 @@ Prérequis : **SDK .NET 10.0.403** (ou correctif compatible, voir `global.json`)
 
 ```sh
 # Application complète (serveur + client)
-dotnet run --project MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj
+dotnet run --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj
 ```
 
 Le site est alors disponible sur http://localhost:5191. Pour le client WebAssembly seul :
 
 ```sh
-dotnet run --project MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEtu.Client.csproj
+dotnet run --project src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEtu.Client.csproj
 ```
 
 ### Tests et contrôles
 
 ```sh
 dotnet test --solution MudBlazorWebAppJeremyEtu.sln
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run lint
-npm --prefix MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:echo, test:draw, test:immersive, test:stack
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:echo, test:draw, test:immersive, test:stack
 ```
 
 Le certificat HTTPS de développement s'approuve avec `dotnet dev-certs https --trust` si besoin.
@@ -99,15 +99,17 @@ Le certificat HTTPS de développement s'approuve avec `dotnet dev-certs https --
 ## Structure
 
 ```text
-MudBlazorWebAppJeremyEtu/
-├── MudBlazorWebAppJeremyEtu/          Serveur : hébergement, API, SignalR, stockage, niveaux (App_Data)
-├── MudBlazorWebAppJeremyEtu.Client/   Client Blazor WebAssembly
-│   ├── Pages/                         Pages Razor (accueil, jeux, projets, contact, démo…)
-│   ├── Components/                    Composants réutilisables : PageHeader, ProjectCard, SiteFooter
-│   ├── Layout/                        MainLayout, NavMenu, EchoLayout
-│   ├── wwwroot/Css/                   Feuilles de style et jetons de thème
-│   ├── wwwroot/js/                    Moteurs de jeu (Journey, Echo, Immersive) et pages interop
-│   └── tests/ · tools/                Tests `node --test`, outils de versions et de vérification
+src/
+├── MudBlazorWebAppJeremyEtu/          Serveur : Features/ (Auth, Profiles, Scores, Levels, Journey, Presence) et Infrastructure/ (EF Core + SQLite, HTTP)
+└── MudBlazorWebAppJeremyEtu.Client/   Client Blazor WebAssembly
+    ├── Pages/                         Pages de contenu ; un dossier par jeu (Journey/, Echo/, Immersive/, Draw/)
+    ├── Components/                    Composants réutilisables : PageHeader, ProjectCard, SiteFooter
+    ├── Layout/                        MainLayout, NavMenu, EchoLayout
+    ├── wwwroot/css/                   Feuilles de style et jetons de thème
+    ├── Scripts/                       Moteurs de jeu (Journey, Echo, Immersive), empaquetés par Vite vers wwwroot/dist/
+    ├── tests/                         Tests `node --test` par jeu (journey, echo, immersive, draw, tooling)
+    └── tools/                         Outils de versions et de vérification
+tests/
 └── MudBlazorWebAppJeremyEtu.Tests/    Tests serveur, API et stockage isolé
 docs/                                  Jeux, déploiement, maintenance, études Echo
 ```
@@ -120,7 +122,7 @@ Les pages secondaires partagent trois composants (dans `Client/Components`) :
 <PageHeader Kicker="Optionnel" Title="Titre" Intro="Introduction" />
 
 <ProjectCard Href="journey" Title="Horizons" Description="Jeu de glisse en 3D."
-             Image="images/previews/horizons" ImageAlt="Aperçu" Cta="Jouer" Tag="Jeu · 3D" />
+             Image="img/previews/horizons" ImageAlt="Aperçu" Cta="Jouer" Tag="Jeu · 3D" />
 
 <SiteFooter />
 ```
@@ -134,7 +136,7 @@ leur code.
 | --- | --- |
 | [docs/jeux.md](docs/jeux.md) | Horizons et Echo : commandes, niveaux, moteur, limites |
 | [docs/deploiement.md](docs/deploiement.md) | Publication Azure, sauvegarde des données, retours d'expérience F1 |
-| [docs/maintenance.md](docs/maintenance.md) | Versions, verrous, import maps, validation complète |
+| [docs/maintenance.md](docs/maintenance.md) | Versions, verrous, build Vite, validation complète |
 | [docs/echo/](docs/echo) | Audit, références, direction artistique et parité de gameplay d'Echo |
 
 ## Déploiement

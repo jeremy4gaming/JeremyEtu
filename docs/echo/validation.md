@@ -20,7 +20,7 @@ Un premier contrôle d'ETag a été lancé avec des fichiers JavaScript modifié
 
 ## Navigateur Chrome — HTML autonome et page Blazor
 
-Le même script `MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/tests/echo.browser.js` a été exécuté avec succès sur :
+Le même script `src/MudBlazorWebAppJeremyEtu.Client/tests/echo/echo.browser.js` a été exécuté avec succès sur :
 
 - `http://localhost:5182/echo/index.html` : serveur statique, **sans Blazor ni ancien jeu** ;
 - `http://localhost:5191/echo` : application Blazor réelle, initialisation/interop de l'instance et ressources de production Release.
@@ -36,26 +36,26 @@ Huit groupes vérifiés sur **les deux accès** :
 7. **844 × 390** : paysage, commandes séparées, boutons ≥ 56 px et absence de débordement horizontal de la page.
 8. Aperçu immersif couvrant le viewport, rotation automatique paysage → portrait et sortie vers l'atelier.
 
-Résultat : **un seul canvas**, aucune requête vers `js/journey/`, `Pages/Journey.razor.js`, l'API Journey ou le hub pendant l'atelier ; **aucune exception JavaScript non capturée** dans ces parcours.
+Résultat : **un seul canvas**, aucune requête vers `js/journey/`, `Pages/Journey/Journey.razor.js`, l'API Journey ou le hub pendant l'atelier ; **aucune exception JavaScript non capturée** dans ces parcours.
 
 ### Régression réelle de Horizons
 
 Parcours Next → `/journey` → accueil → Next effectué dans l'application. Horizons charge sa scène et son niveau, démarre, conserve la charge de saut avec Espace puis le décollage au relâchement ; pause/reprise vérifiées. Une course de référence est restée active jusqu'à **833 m** avant le retour vers l'accueil. Au retour dans Next : un seul canvas et diagnostic global de Horizons correctement détruit. Aucune erreur JavaScript observée.
 
-Les fichiers `Pages/Journey.razor*`, `wwwroot/js/journey/`, `Css/Journey.css`, les niveaux et les pages/runtime Immersive n'ont **aucune modification**. Les points d'entrée globaux et `MainLayout.razor` sont inchangés. Les seules intégrations partagées sont des liens supplémentaires accueil/navigation, le script de test et ses vérifications CI.
+Les fichiers `Pages/Journey/Journey.razor*`, `wwwroot/js/journey/`, `css/Journey.css`, les niveaux et les pages/runtime Immersive n'ont **aucune modification**. Les points d'entrée globaux et `MainLayout.razor` sont inchangés. Les seules intégrations partagées sont des liens supplémentaires accueil/navigation, le script de test et ses vérifications CI.
 
 ## Consultation et reproduction
 
 ```sh
 # Application complète, environnement de développement uniquement
-dotnet run --project MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --launch-profile http
+dotnet run --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --launch-profile http
 
 # Atelier seul, sans lancer Horizons ni Blazor
-python3 -m http.server 5182 --directory MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/wwwroot
+python3 -m http.server 5182 --directory src/MudBlazorWebAppJeremyEtu.Client/wwwroot
 
 # Vérification navigateur, dans une session privée dédiée
 playwright-cli -s=next-qa open http://localhost:5191/echo --browser=chrome
-playwright-cli -s=next-qa --raw run-code --filename=MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client/tests/echo.browser.js
+playwright-cli -s=next-qa --raw run-code --filename=src/MudBlazorWebAppJeremyEtu.Client/tests/echo/echo.browser.js
 ```
 
 Les captures de revue locales se trouvent dans `artifacts/` ; elles ne sont pas des assets de jeu. Les images/frames Rayman examinés restent dans le dossier temporaire approuvé hors du dépôt, avec leurs sources documentées dans [video-study.md](video-study.md).

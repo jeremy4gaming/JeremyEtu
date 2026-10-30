@@ -1,0 +1,31 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.ResponseCompression;
+using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
+
+namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
+
+public static class HttpServiceExtensions
+{
+    public static IServiceCollection AddGameHttp(this IServiceCollection services)
+    {
+        services.AddProblemDetails();
+        services.AddExceptionHandler<ApiExceptionHandler>();
+        services.AddValidation();
+        services.AddOpenApi();
+        services.AddHealthChecks().AddDbContextCheck<GameDbContext>();
+
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.Configure<CookiePolicyOptions>(options => options.Secure = CookieSecurePolicy.Always);
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([
+                "application/octet-stream",
+                "application/wasm",
+                "application/javascript",
+                "text/css"
+            ]);
+        });
+        return services;
+    }
+}

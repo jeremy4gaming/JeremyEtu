@@ -11,19 +11,30 @@ updates:
       identity-model:
         patterns:
           - Microsoft.IdentityModel.*
-          - System.IdentityModel.Tokens.Jwt
+      entity-framework:
+        patterns:
+          - Microsoft.EntityFrameworkCore.*
+          - Microsoft.AspNetCore.Identity.EntityFrameworkCore
+          - Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore
     ignore:
       - dependency-name: Microsoft.AspNetCore.*
         update-types:
           - version-update:semver-major
   - package-ecosystem: npm
-    directory: /MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.Client
+    directory: /src/MudBlazorWebAppJeremyEtu.Client
     schedule:
       interval: weekly
     groups:
-      lint-tools:
+      build-and-lint-tools:
         patterns:
           - oxlint
+          - vite
+          - typescript
+          - "@types/*"
+      browser-runtime:
+        patterns:
+          - three
+          - "@microsoft/signalr"
   - package-ecosystem: github-actions
     directory: /
     schedule:
