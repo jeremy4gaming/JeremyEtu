@@ -88,7 +88,7 @@ dotnet run --project src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEt
 ### Tests et contrôles
 
 ```sh
-dotnet test --solution MudBlazorWebAppJeremyEtu.sln
+dotnet test --solution MudBlazorWebAppJeremyEtu.slnx
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:echo, test:draw, test:immersive, test:stack

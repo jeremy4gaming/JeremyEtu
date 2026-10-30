@@ -114,6 +114,7 @@ public partial class Journey
 
     public async ValueTask DisposeAsync()
     {
+        GC.SuppressFinalize(this);
         _disposed = true;
         if (_module is not null)
         {

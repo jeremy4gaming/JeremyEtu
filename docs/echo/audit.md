@@ -42,7 +42,7 @@ Chemins Client relatifs à `src/MudBlazorWebAppJeremyEtu.Client/`.
 ## État de référence avant modification
 
 - Dépôt propre (`git status --short --branch`), branche `new-net-10`.
-- `dotnet build MudBlazorWebAppJeremyEtu.sln --no-restore` : succès, aucun avertissement ni erreur.
+- `dotnet build MudBlazorWebAppJeremyEtu.slnx --no-restore` : succès, aucun avertissement ni erreur.
 - `npm run test:journey` : **437 tests réussis**, aucune défaillance.
 - Navigateur Chrome : chargement direct de `/journey`, scène/canvas, prologue puis départ du chapitre I.
 - Le lancement serveur doit utiliser l'environnement **Development** pour le test local. Le refus de démarrage en Production sans clé `GameToken__SigningKey` est une protection existante à conserver.

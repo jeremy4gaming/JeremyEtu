@@ -12,6 +12,8 @@ namespace MudBlazorWebAppJeremyEtu.Tests;
 
 public sealed class LegacyImportTests : IDisposable
 {
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "JeremyEtu.Tests", Guid.NewGuid().ToString("N"));
 
     [Fact]
@@ -91,6 +93,6 @@ public sealed class LegacyImportTests : IDisposable
     {
         var path = Path.Combine(_root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        File.WriteAllText(path, JsonSerializer.Serialize(value, WebJson));
     }
 }

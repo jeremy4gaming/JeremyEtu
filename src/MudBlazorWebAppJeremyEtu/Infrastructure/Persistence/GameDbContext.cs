@@ -11,9 +11,9 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : Ide
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<Score> Scores => Set<Score>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameDbContext).Assembly);
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(GameDbContext).Assembly);
     }
 }

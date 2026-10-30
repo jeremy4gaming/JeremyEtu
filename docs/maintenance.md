@@ -54,15 +54,15 @@ Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
 
 Après une mise à jour npm, relancer `npm run build`, `npm run typecheck` et les tests.
 Après une mise à jour NuGet, régénérer les verrous avec
-`dotnet restore MudBlazorWebAppJeremyEtu.sln --force-evaluate`, puis exécuter les validations ci-dessous.
+`dotnet restore MudBlazorWebAppJeremyEtu.slnx --force-evaluate`, puis exécuter les validations ci-dessous.
 
 ## Validation complète
 
 ```sh
-dotnet restore MudBlazorWebAppJeremyEtu.sln --locked-mode
-dotnet build MudBlazorWebAppJeremyEtu.sln -c Release --no-restore
-dotnet test --solution MudBlazorWebAppJeremyEtu.sln -c Release --no-build
-dotnet format MudBlazorWebAppJeremyEtu.sln --verify-no-changes --no-restore
+dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
+dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
+dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
+dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack

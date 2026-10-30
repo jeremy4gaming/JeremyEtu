@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
 /// <summary>Turns unhandled exceptions on API routes into RFC 9457 problem responses; pages keep the /Error route.</summary>
-public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+public sealed partial class ApiExceptionHandler(IProblemDetailsService problems, ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
@@ -13,7 +13,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
             return false;
         }
 
-        logger.LogError(exception, "Unhandled exception on {Path}.", httpContext.Request.Path);
+        LogUnhandled(exception, httpContext.Request.Path);
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
@@ -26,4 +26,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
             }
         });
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception on {Path}.")]
+    private partial void LogUnhandled(Exception exception, PathString path);
 }

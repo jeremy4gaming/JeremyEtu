@@ -14,7 +14,7 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 /// (<c>auth/users.json</c>, <c>profiles/*.json</c>, <c>scores/*.json</c>). It only runs while the database
 /// is empty and never modifies or deletes the source files, which remain a backup.
 /// </summary>
-public sealed class LegacyJsonImporter(
+public sealed partial class LegacyJsonImporter(
     GameDbContext db,
     GameStoragePaths paths,
     ILookupNormalizer normalizer,
@@ -98,9 +98,11 @@ public sealed class LegacyJsonImporter(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Imported {Users} accounts, {Profiles} profiles and {Scores} scores from legacy JSON files in {Root}.",
-            importedUsers.Count, profiles.Count, scores.Count, root);
+        LogImported(importedUsers.Count, profiles.Count, scores.Count, root);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Imported {Users} accounts, {Profiles} profiles and {Scores} scores from legacy JSON files in {Root}.")]
+    private partial void LogImported(int users, int profiles, int scores, string root);
 
     private static async Task<Dictionary<string, string>> ReadUsersAsync(string path, CancellationToken cancellationToken)
     {

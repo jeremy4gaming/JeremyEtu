@@ -17,7 +17,6 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
-#pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -269,7 +268,6 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MudBlazorWebAppJeremyEtu.Features.Profiles.Profile", "UserId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
-#pragma warning restore 612, 618
         }
     }
 }
