@@ -153,12 +153,32 @@
             var start = function () {
                 root.classList.add('intro-done');
                 // Looping animations only start once Blazor has replaced the prerendered DOM, otherwise they restart.
+                // Keyboard focus is lost when the DOM is replaced (FocusOnNavigate then moves it to the h1): put it back.
+                var focusable = 'a[href], button, input, select, textarea, [tabindex]';
+                var focused = null;
+                function rememberFocus() {
+                    var el = document.activeElement;
+                    focused = el && el !== document.body ? Array.prototype.indexOf.call(document.querySelectorAll(focusable), el) : -1;
+                }
+                rememberFocus();
+                document.addEventListener('focusin', rememberFocus);
                 var swap = new MutationObserver(function (mutations) {
                     var added = 0;
                     mutations.forEach(function (m) { added += m.addedNodes.length; });
                     if (added > 40) {
                         swap.disconnect();
+                        document.removeEventListener('focusin', rememberFocus);
                         requestAnimationFrame(ambient);
+                        if (focused !== null && focused >= 0) {
+                            var index = focused;
+                            setTimeout(function () {
+                                var el = document.querySelectorAll(focusable)[index];
+                                var current = document.activeElement;
+                                if (el && (current === document.body || current.tagName === 'H1')) {
+                                    el.focus({ preventScroll: true });
+                                }
+                            }, 150);
+                        }
                     }
                 });
                 swap.observe(document.body, { childList: true, subtree: true });
