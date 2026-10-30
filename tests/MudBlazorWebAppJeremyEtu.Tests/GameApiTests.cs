@@ -32,6 +32,12 @@ public sealed class GameApiFixture : IDisposable
             File.Copy(file, Path.Combine(levelsRoot, Path.GetFileName(file)));
         }
         File.WriteAllText(Path.Combine(levelsRoot, "broken-level.json"), "not JSON");
+        var gameLevelsRoot = Path.Combine(StorageRoot, "levels");
+        Directory.CreateDirectory(gameLevelsRoot);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(projectRoot, "App_Data", "levels"), "*.json"))
+        {
+            File.Copy(file, Path.Combine(gameLevelsRoot, Path.GetFileName(file)));
+        }
 
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

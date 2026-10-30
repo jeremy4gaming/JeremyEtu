@@ -13,7 +13,6 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/immersive")]
     [InlineData("/journey")]
     [InlineData("/echo")]
-    [InlineData("/echo/maquettes")]
     public async Task PagesPrerenderWithAFingerprintingImportMapAndNoExternalDependencies(string path)
     {
         using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
@@ -58,10 +57,9 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/dist/echo.js")]
     [InlineData("/dist/echo-standalone.js")]
     [InlineData("/css/Echo.css")]
-    [InlineData("/echo/index.html")]
     [InlineData("/echo/game.html")]
     [InlineData("/css/EchoGame.css")]
-    [InlineData("/echo/art/archipel.svg")]
+    [InlineData("/echo/art/icon.svg")]
     [InlineData("/dist/blazor-host.js")]
     [InlineData("/dist/app.js")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.css")]
@@ -154,7 +152,6 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     }
 
     [Theory]
-    [InlineData("/echo/index.html")]
     [InlineData("/echo/game.html")]
     public async Task StaticEchoPagesLoadNoExternalResources(string path)
     {

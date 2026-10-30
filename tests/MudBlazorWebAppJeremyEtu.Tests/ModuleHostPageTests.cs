@@ -91,17 +91,14 @@ public sealed class ModuleHostPageTests : BunitContext
         Assert.Contains(module.Invocations, call => call.Identifier == "disposeDrawing");
     }
 
-    [Theory]
-    [InlineData("echo", "galerie jouable")]
-    [InlineData("echo/maquettes", "carnet des maquettes")]
-    public void EchoLabelsTheLoadingPanelWithTheCurrentMode(string path, string label)
+    [Fact]
+    public void EchoLoadingPanelIsShortAndHasNoMockupLinks()
     {
-        Services.GetRequiredService<BunitNavigationManager>().NavigateTo(path);
-
         var cut = Render<Echo>();
 
-        Assert.Contains(label, cut.Find(".jn-loading span").TextContent);
-        Assert.Equal("Echo, les îles qui chantent.", cut.Find("#jn-loading-title").TextContent);
+        Assert.Equal("Echo", cut.Find("#jn-loading-title").TextContent);
+        Assert.DoesNotContain(cut.FindAll(".jn-loading a"), link => link.GetAttribute("href")!.StartsWith("/echo", StringComparison.Ordinal));
+        Assert.DoesNotContain("maquette", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -126,9 +123,9 @@ public sealed class ModuleHostPageTests : BunitContext
         var cut = Render<Echo>();
 
         cut.WaitForAssertion(() => Assert.Contains("n’a pas pu démarrer", cut.Find("[role=alert]").TextContent));
-        Assert.Equal("Réessayer l’atelier", cut.Find(".jn-loading button").TextContent);
+        Assert.Equal("Réessayer", cut.Find(".jn-loading button").TextContent);
         var hrefs = cut.FindAll(".jn-loading a").Select(a => a.GetAttribute("href")).ToArray();
-        Assert.Equal(["/echo/index.html", "/echo/game.html", "/journey"], hrefs);
+        Assert.Equal(["/journey"], hrefs);
     }
 
     [Fact]
