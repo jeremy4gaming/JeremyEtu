@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { acceptsInput, getRacePhase, hasStarted, isAlive, isFinished, isRaceRunning } from '../../Scripts/immersive/race-phase.js';
-import { completeRace, resumeRace, startRace, togglePauseRace } from '../../Scripts/immersive/race-transitions.js';
+import { acceptsInput, getRacePhase, hasStarted, isAlive, isFinished, isRaceRunning } from '../../Scripts/immersive/race-phase.ts';
+import { completeRace, resumeRace, startRace, togglePauseRace } from '../../Scripts/immersive/race-transitions.ts';
 
 const inPhase = phase => ({ phase });
 

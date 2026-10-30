@@ -77,14 +77,14 @@
       "env": { "browser": true, "node": true }
     },
     {
-      "files": ["Scripts/immersive/**/*.js"],
+      "files": ["Scripts/immersive/**/*.ts"],
       "rules": {
         "max-lines": ["error", { "max": 500, "skipBlankLines": false, "skipComments": false }],
         "max-lines-per-function": ["error", { "max": 90, "skipBlankLines": true, "skipComments": true }]
       }
     },
     {
-      "files": ["Scripts/entries/immersive.js"],
+      "files": ["Scripts/entries/immersive.ts"],
       "rules": {
         "max-lines": ["error", { "max": 1200, "skipBlankLines": false, "skipComments": false }],
         "max-lines-per-function": ["error", { "max": 90, "skipBlankLines": true, "skipComments": true }]

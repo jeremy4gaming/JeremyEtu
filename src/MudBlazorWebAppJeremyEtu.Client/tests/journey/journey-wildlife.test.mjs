@@ -4,11 +4,11 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import {
     ACT_LENGTH
-} from '../../Scripts/journey/WorldSequence.js';
+} from '../../Scripts/journey/WorldSequence.ts';
 import {
     createConditions, createFaunaPlan, faunaPlan, eventPlan, isEventSlot, eventEnvelope, dominantWeather,
     weatherWeight, RARE_EVENT_IDS, EVENT_WINDOW
-} from '../../Scripts/journey/Wildlife.js';
+} from '../../Scripts/journey/Wildlife.ts';
 
 const BIOMES = ['desert', 'canyon', 'oasis', 'ruins'];
 const WEATHERS = ['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat'];
@@ -155,7 +155,7 @@ registerHooks({
 });
 
 test('runtime wildlife pools once, idles for warm-up, stays behind the lane and cues rare events', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.js');
+    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
     const level = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
     const cues = [];
     const scene = { children: [], add(o) { o.parent = this; this.children.push(o); },
@@ -219,8 +219,8 @@ test('runtime wildlife pools once, idles for warm-up, stays behind the lane and 
 });
 
 test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.js');
-    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
+    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
+    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const level = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
     const run = (tier, night) => {
         const scene = { children: [], add(o) { o.parent = this; this.children.push(o); },

@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeRun, ride, Sim, T, W, DT } from './journey-bots.mjs';
 
-const F = await import('../../Scripts/journey/FlowMode.js');
-const { STEP_ORDER, EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.js');
-const { comboActive, STYLE } = await import('../../Scripts/journey/Combo.js');
+const F = await import('../../Scripts/journey/FlowMode.ts');
+const { STEP_ORDER, EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.ts');
+const { comboActive, STYLE } = await import('../../Scripts/journey/Combo.ts');
 const { createFlow, flowGain, flowBreak, flowTick, flowCapBonus, flowRules, FLOW_MODE, FLOW_GAIN, FLOW_RULES } = F;
 
 const TAU = Math.PI * 2;
@@ -355,7 +355,7 @@ test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/s (me
 });
 
 test('V6: the bots\' release mirror is Scripts/entries/journey.js release(), statement for statement', async () => {
-    const source = await readFile(new URL('../../Scripts/entries/journey.js', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../../Scripts/entries/journey.ts', import.meta.url), 'utf8');
     const body = fn => fn.slice(fn.indexOf('{') + 1, fn.lastIndexOf('}'))
         .replace(/\/\/[^\n]*/g, '').replace(/\b(Sim|Input)\./g, '').replace(/\s+/g, '');
     const start = source.indexOf('export function release(');

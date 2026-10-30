@@ -2,9 +2,9 @@
 // unknown ids, and the applier contract (local rider + trail, safe before the rider).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COSMETICS, COSMETIC_SLOTS, DEFAULT_EQUIPPED } from '../../Scripts/journey/meta/Catalog.js';
+import { COSMETICS, COSMETIC_SLOTS, DEFAULT_EQUIPPED } from '../../Scripts/journey/meta/Catalog.ts';
 import { COSMETIC_LUMA, applyCosmetics, clampLuminance, cosmeticColor, hexToLinear, luminance, resolveCosmetics }
-    from '../../Scripts/journey/runtime/Cosmetics.js';
+    from '../../Scripts/journey/runtime/Cosmetics.ts';
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 

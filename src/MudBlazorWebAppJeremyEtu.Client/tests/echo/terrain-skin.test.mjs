@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groundRuns, runContour, STEP_SMOOTH } from '../../Scripts/echo/game/TerrainSkin.js';
+import { groundRuns, runContour, STEP_SMOOTH } from '../../Scripts/echo/game/TerrainSkin.ts';
 
 const ground = (id, x, w, top) => ({ id, kind: 'ground', x, w, y: top - 8, h: 8 });
 

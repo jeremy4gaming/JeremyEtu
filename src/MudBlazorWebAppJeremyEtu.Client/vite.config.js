@@ -18,11 +18,11 @@ export default defineConfig({
         chunkSizeWarningLimit: 2500,
         rollupOptions: {
             input: {
-                journey: source('Scripts/entries/journey.js'),
-                echo: source('Scripts/entries/echo.js'),
-                immersive: source('Scripts/entries/immersive.js'),
-                draw: source('Scripts/entries/draw.js'),
-                'echo-standalone': source('Scripts/echo/Standalone.js')
+                journey: source('Scripts/entries/journey.ts'),
+                echo: source('Scripts/entries/echo.ts'),
+                immersive: source('Scripts/entries/immersive.ts'),
+                draw: source('Scripts/entries/draw.ts'),
+                'echo-standalone': source('Scripts/echo/Standalone.ts')
             },
             preserveEntrySignatures: 'strict',
             output: {

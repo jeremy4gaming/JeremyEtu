@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseEconomy, parseGameSettings, serializeGameSettings } from '../../Scripts/immersive/storage.js';
+import { parseEconomy, parseGameSettings, serializeGameSettings } from '../../Scripts/immersive/storage.ts';
 
 test('missing settings fall back to the defaults', () => {
     assert.deepEqual(parseGameSettings(null), { enabled: true, musicVolume: 0.62, sfxVolume: 0.82, quality: 'balanced', reducedEffects: false });

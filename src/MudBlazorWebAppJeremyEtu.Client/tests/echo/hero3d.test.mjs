@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { solveTwoBone, curve, punchEnvelope, createHero3D, HERO_HEIGHT } from '../../Scripts/echo/game/Hero3D.js';
+import { solveTwoBone, curve, punchEnvelope, createHero3D, HERO_HEIGHT } from '../../Scripts/echo/game/Hero3D.ts';
 
 const forward = (a1, a2, l1, l2) => [l1 * Math.sin(a1) + l2 * Math.sin(a1 + a2), -(l1 * Math.cos(a1) + l2 * Math.cos(a1 + a2))];
 const frame = (extra = {}) => ({ grounded: true, vx: 0, vy: 0, facing: 1, wall: 0, wallRun: false, wallDir: 0, gliding: false, pounding: false, attack: -1, attackKind: 'light', charge: 0, landing: 0, hurt: 0, time: 0, ...extra });

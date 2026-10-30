@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authHeaders, buildScorePayload, scoreAccuracy } from '../../Scripts/immersive/api.js';
+import { authHeaders, buildScorePayload, scoreAccuracy } from '../../Scripts/immersive/api.ts';
 
 test('accuracy drops by five points per extra attempt and never goes below zero', () => {
     assert.equal(scoreAccuracy(1), 100);

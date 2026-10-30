@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { localProfile, profileIdFor, readStoredSession } from '../../Scripts/immersive/session.js';
+import { localProfile, profileIdFor, readStoredSession } from '../../Scripts/immersive/session.ts';
 
 test('a local profile id is a lowercase slug and falls back to guest', () => {
     assert.equal(profileIdFor('Ysé Boulet'), 'ys-boulet');

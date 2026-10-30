@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '../../Scripts/immersive/motion.js';
+import { cameraTarget, nextPlayerRotation, smoothCameraAxis } from '../../Scripts/immersive/motion.ts';
 
 test('the camera leads the player and follows gravity direction', () => {
     const viewport = { playerLead: 4, verticalBias: 1 };

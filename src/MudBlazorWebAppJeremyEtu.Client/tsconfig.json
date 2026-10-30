@@ -1,19 +1,19 @@
 {
-  // Strict typing: every script that carries a "// @ts-check" header is checked with "strict": true
-  // (noImplicitAny, strictNullChecks, ...). Files without the header (listed in
-  // tests/tooling/typecheck.test.mjs) still report errors against the pinned @types/three / TSL
-  // typings; fix one, add the header, and raise the floor in that test.
+  // Every script under Scripts/ is TypeScript, compiled by Vite and checked with "strict": true
+  // (noImplicitAny, strictNullChecks, ...). Node runs the same files in the tests through type stripping,
+  // so only erasable syntax is allowed (no enum, namespace or parameter properties).
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": [],
-    "allowJs": true,
-    "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["Scripts/**/*.js", "Scripts/**/*.d.ts"]
+  "include": ["Scripts/**/*.ts"]
 }

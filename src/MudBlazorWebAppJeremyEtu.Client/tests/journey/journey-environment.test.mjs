@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DAY_LENGTH, dayCycle, timeOfDay, horizonColor, patternOrigin, patternPhase, PATTERN_WRAP,
     NIGHT_HUE, NIGHT_TINT, LAYER_LEADS, layerBlend, TIME_PRESETS, TIME_EASE_SECONDS, timePreset, createTimeOverride,
-    setTimeTarget, advanceTimeOverride, applyTimeOverride } from '../../Scripts/journey/TimeOfDay.js';
+    setTimeTarget, advanceTimeOverride, applyTimeOverride } from '../../Scripts/journey/TimeOfDay.ts';
 
 // The historical Environment.update curve (THREE.MathUtils.smoothstep), kept here verbatim.
 function smoothstepThree(x, min, max) {
@@ -191,7 +191,7 @@ test('time override: named presets, smooth ease in, retarget without a jump, fad
 });
 
 test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {
-    const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } = await import('../../Scripts/journey/TimeOfDay.js');
+    const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } = await import('../../Scripts/journey/TimeOfDay.ts');
     const out = { offset: 0, count: 0 };
     for (const factor of PARALLAX_FACTORS) {
         for (const [left, right] of [[-16, 16], [-21, 21], [-8, 8]]) {
@@ -255,7 +255,7 @@ async function surfaceModule() {
             return nextResolve(specifier, context);
         }
     });
-    return import('../../Scripts/journey/SurfaceTextures.js');
+    return import('../../Scripts/journey/SurfaceTextures.ts');
 }
 
 // Box-filtered mip chain level `levels` below `size` (what the GPU samples when minified).
@@ -333,7 +333,7 @@ test('surface maps: single-channel DataTexture with mipmapped linear sampling', 
 });
 
 test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surface sizes', async () => {
-    const { effectsTier, graphicsMode, surfaceTextureSize, EFFECT_TIERS, GRAPHICS_MODES } = await import('../../Scripts/journey/RenderQuality.js');
+    const { effectsTier, graphicsMode, surfaceTextureSize, EFFECT_TIERS, GRAPHICS_MODES } = await import('../../Scripts/journey/RenderQuality.ts');
     assert.deepEqual([...GRAPHICS_MODES], ['auto', 'full', 'reduced']);
     assert.equal(graphicsMode(undefined), 'auto');
     assert.equal(graphicsMode({ graphics: 'bogus' }), 'auto');
@@ -355,7 +355,7 @@ test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surf
 });
 
 test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is cached until an input changes', async () => {
-    const { createRenderQuality, measureRenderQuality, resolveEffectsTier, LOW_FPS_MEASUREMENTS, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
+    const { createRenderQuality, measureRenderQuality, resolveEffectsTier, LOW_FPS_MEASUREMENTS, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const quality = createRenderQuality();
     let timestamp = 0;
     const measure = (fps, seconds) => {
@@ -397,7 +397,7 @@ test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is ca
 });
 
 test('ISS-032: meshes with an empty draw range are detected (warm-up never forces them visible)', async () => {
-    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.js');
+    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.ts');
     const geometry = (indexCount, positions, start = 0, count = Infinity) => ({
         index: indexCount === null ? null : { count: indexCount }, attributes: { position: { count: positions } },
         drawRange: { start, count } });

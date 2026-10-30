@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { Cam, bots, SCREENS, fakeCamera, attach, view, syntheticLevel, scriptedState, rideScripted, botRun, rideBot }
     from './journey-camera-rig.mjs';
 import { skyPlaneScale, shadowHalfWidth, SHADOW_HALF_WIDTH, parallaxLayout, PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES }
-    from '../../Scripts/journey/TimeOfDay.js';
+    from '../../Scripts/journey/TimeOfDay.ts';
 
 const FRAME = 1 / 60;
 const boundsOf = (w, h) => Cam.viewBounds(Cam.layoutClass(w, h), Cam.frustumViewHeight(w), h);
@@ -477,8 +477,8 @@ test('camera frame is reset per run: snap clears storm, kick, respawn and filter
 });
 
 // ---------------------------------------------------------------- V6 (ISS-036, ISS-041)
-const Rules = await import('../../Scripts/journey/VfxRules.js');
-const { STORM } = await import('../../Scripts/journey/Storm.js');
+const Rules = await import('../../Scripts/journey/VfxRules.ts');
+const { STORM } = await import('../../Scripts/journey/Storm.ts');
 const BODY_LAYER = Rules.STORM_LAYERS.find(layer => layer.name === 'body');
 
 // A scripted rider with a storm held `gap` u behind it (danger = 1 − gap / 120).
@@ -554,7 +554,7 @@ test('V6 grace period (storm.active false) reads as danger 0 for the framing', (
     }
 });
 
-const Scenery = await import('../../Scripts/journey/Scenery.js');
+const Scenery = await import('../../Scripts/journey/Scenery.ts');
 function fakeAssets() {
     const node = name => ({ name, clone() {
         return { name, userData: {}, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },

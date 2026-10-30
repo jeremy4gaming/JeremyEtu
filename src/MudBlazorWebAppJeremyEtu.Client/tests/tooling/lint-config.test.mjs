@@ -73,7 +73,7 @@ test('Oxlint enforces the Immersive size limits on functions and modules', () =>
 
 test('the project config applies size limits to the Immersive game code', () => {
     const rules = JSON.parse(readFileSync(config, 'utf8')).overrides;
-    for (const files of [['Scripts/immersive/**/*.js'], ['Scripts/entries/immersive.js']]) {
+    for (const files of [['Scripts/immersive/**/*.ts'], ['Scripts/entries/immersive.ts']]) {
         const override = rules.find(entry => JSON.stringify(entry.files) === JSON.stringify(files));
         assert.ok(override, `Missing size limits for ${files}`);
         assert.equal(override.rules['max-lines-per-function'][1].max, 90);

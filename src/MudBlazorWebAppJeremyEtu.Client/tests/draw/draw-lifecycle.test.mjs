@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
 
 // Exercise the real layout wait without WebGL or the CDN. Only the reusable
 // vectors are constructed when the drawing module is imported.
 const dataUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const three = dataUrl('export class Vector2 {} export class Vector3 {}');
-const source = (await readFile(new URL('../../Scripts/entries/draw.js', import.meta.url), 'utf8'))
+const source = stripTypeScriptTypes((await readFile(new URL('../../Scripts/entries/draw.ts', import.meta.url), 'utf8'))
     .replace(/^\uFEFF/, '')
-    .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`);
+    .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`));
 const { waitForLayout } = await import(dataUrl(`${source}\nexport { waitForLayout };`));
 
 function mockFrames(context) {

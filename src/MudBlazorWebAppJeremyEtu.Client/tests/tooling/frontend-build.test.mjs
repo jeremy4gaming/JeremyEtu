@@ -43,12 +43,12 @@ test('browser dependencies and build tools use exact versions that match the loc
 
 test('every Vite entry exists and Blazor loads only the bundled output', () => {
     const config = read('vite.config.js');
-    const entries = [...config.matchAll(/entry\('([\w-]+)'\)|'(Scripts\/[\w/.-]+\.js)'/g)];
+    const entries = [...config.matchAll(/entry\('([\w-]+)'\)|'(Scripts\/[\w/.-]+\.ts)'/g)];
     assert.ok(entries.length >= 5, 'the five browser entry points are declared');
     for (const name of ['journey', 'echo', 'immersive', 'draw']) {
-        assert.ok(existsSync(new URL(`Scripts/entries/${name}.js`, client)), `${name} entry`);
+        assert.ok(existsSync(new URL(`Scripts/entries/${name}.ts`, client)), `${name} entry`);
     }
-    assert.ok(existsSync(new URL('Scripts/echo/Standalone.js', client)));
+    assert.ok(existsSync(new URL('Scripts/echo/Standalone.ts', client)));
     for (const page of ['Pages/Journey/Journey.Lifecycle.cs', 'Pages/Echo/Echo.razor', 'Pages/Immersive/Immersive.razor', 'Pages/Draw/Draw.razor']) {
         assert.match(read(page), /"\.\/dist\/(journey|echo|immersive|draw)\.js"/, page);
     }
@@ -56,7 +56,7 @@ test('every Vite entry exists and Blazor loads only the bundled output', () => {
 
 test('application modules use one bundled Three.js and never import from a CDN', () => {
     const files = readdirSync(new URL('Scripts', client), { recursive: true })
-        .filter(file => file.endsWith('.js'))
+        .filter(file => file.endsWith('.ts'))
         .map(file => new URL(`Scripts/${file}`, client));
     assert.ok(files.length > 100);
     for (const file of files) {

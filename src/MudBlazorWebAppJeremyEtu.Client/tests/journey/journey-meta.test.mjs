@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
 import { ANY, EVENT, EVENT_CONTRACT, STEP_ORDER, MAX_EMIT_DEPTH, createEventBus, createEventRecorder, validateEvent }
-    from '../../Scripts/journey/meta/Events.js';
-import * as Catalog from '../../Scripts/journey/meta/Catalog.js';
-import * as P from '../../Scripts/journey/meta/Progression.js';
+    from '../../Scripts/journey/meta/Events.ts';
+import * as Catalog from '../../Scripts/journey/meta/Catalog.ts';
+import * as P from '../../Scripts/journey/meta/Progression.ts';
 import { BACKUP_KEY, LEGACY_BEST_PREFIX, SAVE_KEY, SAVE_VERSION, createDefaultSave, createMemoryStorage, loadSave,
-    migrateSave, readLegacyBests, sanitizeSave, writeSave } from '../../Scripts/journey/meta/Save.js';
+    migrateSave, readLegacyBests, sanitizeSave, writeSave } from '../../Scripts/journey/meta/Save.ts';
 
 const { LEVEL_IDS, MISSIONS, ACHIEVEMENTS, COSMETICS, CHAPTERS, BIOMES } = Catalog;
 const DUNES = LEVEL_IDS.dunes, CANYON = LEVEL_IDS.canyon, OASIS = LEVEL_IDS.oasis, RUINS = LEVEL_IDS.ruins;
@@ -918,7 +918,7 @@ describe('Save', () => {
 
 // ---------------------------------------------------------------- MetaBridge (R2)
 describe('MetaBridge', async () => {
-    const { createMetaBridge, LIVE_FEATURES, NOTICE_INTERVAL, SAVE_INTERVAL } = await import('../../Scripts/journey/runtime/MetaBridge.js');
+    const { createMetaBridge, LIVE_FEATURES, NOTICE_INTERVAL, SAVE_INTERVAL } = await import('../../Scripts/journey/runtime/MetaBridge.ts');
 
     // Fake clock + timers + event target; a counting storage.
     function harness(options = {}) {
@@ -1112,10 +1112,10 @@ describe('MetaBridge', async () => {
 // and with the gameplay numbers (small pure simulations on the real levels).
 describe('R4 — attainability against the gameplay numbers', async () => {
     const { readFile } = await import('node:fs/promises');
-    const F = await import('../../Scripts/journey/Features.js');
-    const W = await import('../../Scripts/journey/WorldSequence.js');
-    const { terrainHeight, terrainSlope } = await import('../../Scripts/journey/Terrain.js');
-    const { noticeFor } = await import('../../Scripts/journey/runtime/MetaBridge.js');
+    const F = await import('../../Scripts/journey/Features.ts');
+    const W = await import('../../Scripts/journey/WorldSequence.ts');
+    const { terrainHeight, terrainSlope } = await import('../../Scripts/journey/Terrain.ts');
+    const { noticeFor } = await import('../../Scripts/journey/runtime/MetaBridge.ts');
     const IDS = Catalog.ORIGINAL_LEVEL_IDS;
     const levels = Object.fromEntries(await Promise.all(IDS.map(async id =>
         [id, JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'))])));

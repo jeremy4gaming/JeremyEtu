@@ -25,14 +25,16 @@ Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
   .NET / ASP.NET Core **10.0.12 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
 - `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
   `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
-- Le JavaScript des jeux vit dans `Client/Scripts/` et est empaqueté par **Vite** (`npm run build`) vers
+- Le TypeScript des jeux vit dans `Client/Scripts/` (fichiers `.ts`) et est empaqueté par **Vite** (`npm run build`) vers
   `wwwroot/dist/` : un bundle par page (`journey`, `echo`, `immersive`, `draw`, `echo-standalone`) et des
   chunks à empreinte pour le code partagé. Three.js et SignalR (versions exactes du `package.json`) sont
   embarqués dans les bundles : plus de CDN, plus d'import map de dépendances, plus d'outil de versions maison.
   Le build .NET du Client lance `npm run build` automatiquement (`npm ci` si `node_modules` manque ;
   `-p:SkipScriptBuild=true` pour l'ignorer). `wwwroot/dist/` est généré et ignoré par Git.
-- `npm run typecheck` exécute TypeScript sur les scripts. L'adoption est progressive : un fichier qui passe porte
-  `// @ts-check` et ne peut plus régresser ; `tests/tooling/typecheck.test.mjs` impose que ce nombre ne baisse pas.
+- `npm run typecheck` exécute TypeScript en mode `strict` sur tous les scripts. Aucune erreur n'est masquée :
+  `tests/tooling/typecheck.test.mjs` refuse `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` et tout `.js` sous `Scripts/`.
+  La syntaxe est limitée au TypeScript « effaçable » (`erasableSyntaxOnly` : pas d'`enum` ni de `namespace`) car les
+  tests Node exécutent directement les `.ts` par suppression de types. Les imports de types utilisent `import type`.
 - Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
   empreintes de contenu, ETags, préchargement du framework et compression statique Brotli/Gzip.
   Les anciens middlewares qui contournaient ces optimisations ont été retirés.
