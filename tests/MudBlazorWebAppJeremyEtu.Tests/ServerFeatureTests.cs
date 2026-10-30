@@ -3,14 +3,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using MudBlazorWebAppJeremyEtu.Contracts;
 using MudBlazorWebAppJeremyEtu.Features.Levels;
 using MudBlazorWebAppJeremyEtu.Features.Presence;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Http;
-using MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
+using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Tests;
 
@@ -18,43 +18,77 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
-    private static string LevelJson(string id, string name, int difficulty) => $$"""
-        {"metadata":{"id":"{{id}}","name":"{{name}}","author":"Test","version":"1.0.0","difficulty":{{difficulty}},"length":12.5,"theme":"Coast","isPublished":true,"updatedAtUtc":"2026-06-15T10:04:00+00:00"},
-         "objects":[{"id":"g1","type":"Block","x":0,"y":-1,"width":4,"height":2,"rotation":0,"color":"#fff","solid":true,"payload":"","zIndex":0}]}
-        """;
+    private async Task AddLevelAsync(string id, string name, int difficulty)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        var level = new Level
+        {
+            Id = id,
+            Name = name,
+            Author = "Test",
+            Version = "1.0.0",
+            Difficulty = difficulty,
+            Length = 12.5,
+            Theme = "Coast",
+            IsPublished = true,
+            UpdatedAtUtc = DateTimeOffset.UnixEpoch
+        };
+        level.Objects.Add(new LevelObject { LevelId = id, Position = 0, ObjectId = "g1", Type = GameObjectType.Block, Width = 4, Height = 2, Y = -1, Solid = true });
+        db.Levels.Add(level);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
 
     [Fact]
     public async Task LevelCatalogListsLevelsByDifficultyThenNameAndServesThemById()
     {
-        var folder = Path.Combine(fixture.StorageRoot, "levels");
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "zeta.json"), LevelJson("zeta", "Zeta", 1), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(folder, "alpha.json"), LevelJson("alpha", "Alpha", 1), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(folder, "hard.json"), LevelJson("hard", "Hard", 5), TestContext.Current.CancellationToken);
+        await AddLevelAsync("zeta", "Zeta", 1);
+        await AddLevelAsync("alpha", "Alpha", 1);
+        await AddLevelAsync("hard", "Hard", 99);
 
         var summaries = await fixture.Client.GetFromJsonAsync<LevelSummaryDto[]>("/api/game/levels", TestContext.Current.CancellationToken);
         Assert.NotNull(summaries);
-        Assert.Equal(["alpha", "zeta", "hard"], summaries.Select(level => level.Id));
+        Assert.Equal(["alpha", "zeta", "hard"], summaries.Select(level => level.Id).Where(id => id is "alpha" or "zeta" or "hard"));
 
         var level = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/game/levels/alpha", TestContext.Current.CancellationToken);
         Assert.Equal("Alpha", level.GetProperty("metadata").GetProperty("name").GetString());
         Assert.Equal(1, level.GetProperty("objects").GetArrayLength());
+        Assert.Equal("Block", level.GetProperty("objects")[0].GetProperty("type").GetString());
 
         using var missing = await fixture.Client.GetAsync("/api/game/levels/does-not-exist", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]
-    public async Task LevelCatalogIsEmptyWhenTheFolderDoesNotExist()
+    public async Task ShippedLevelFilesAreImportedIntoTheDatabaseOnce()
     {
-        var root = Path.Combine(Path.GetTempPath(), "JeremyEtu.Tests", Guid.NewGuid().ToString("N"));
-        var paths = new GameStoragePaths(new StubEnvironment(root), Options.Create(new GameStorageOptions { ContentPath = "nowhere" }));
-        var catalog = new LevelCatalog(paths);
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        Assert.True(await db.Levels.CountAsync(TestContext.Current.CancellationToken) >= 18);
+        Assert.True(await db.JourneyLevels.AnyAsync(level => level.Id == "aube-des-dunes", TestContext.Current.CancellationToken));
+        Assert.False(await db.JourneyLevels.AnyAsync(level => level.Id == "broken-level", TestContext.Current.CancellationToken));
 
-        Assert.Empty(await catalog.GetAllAsync(TestContext.Current.CancellationToken));
-        Assert.Null(await catalog.GetByIdAsync("anything", TestContext.Current.CancellationToken));
-        Assert.EndsWith("levels", paths.LevelsDirectory, StringComparison.Ordinal);
-        Assert.EndsWith("game.db", paths.DatabasePath, StringComparison.Ordinal);
+        var seeder = scope.ServiceProvider.GetRequiredService<GameContentSeeder>();
+        var before = await db.LevelObjects.CountAsync(TestContext.Current.CancellationToken);
+        await seeder.SeedAsync(db, TestContext.Current.CancellationToken);
+        Assert.Equal(before, await db.LevelObjects.CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ScoresAreRankedAndPagedByTheDatabase()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        for (var index = 0; index < 5; index++)
+        {
+            using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores",
+                new SubmitScoreRequestDto("pager", "Pager", "paging-level", "Paging", index + 1, 80, 10 * index, 1), ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        var page = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores/level/paging-level?take=2&skip=1", ct);
+        Assert.Equal([30, 20], page!.Select(score => score.Percentage));
+        var huge = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores?take=100000", ct);
+        Assert.True(huge!.Length <= 200);
     }
 
     [Fact]
@@ -158,13 +192,5 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.Equal("lvl", registry.LevelOf("a"));
         Assert.Null(registry.Find("zzz"));
         Assert.Null(registry.Remove("zzz").Player);
-    }
-
-    private sealed class StubEnvironment(string root) : Microsoft.Extensions.Hosting.IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = "Test";
-        public string ApplicationName { get; set; } = "Test";
-        public string ContentRootPath { get; set; } = root;
-        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 }

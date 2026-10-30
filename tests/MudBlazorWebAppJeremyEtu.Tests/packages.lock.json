@@ -824,7 +824,8 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.14, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.14, )",
-          "MudBlazorWebAppJeremyEtu.Client": "[1.0.0, )"
+          "MudBlazorWebAppJeremyEtu.Client": "[1.0.0, )",
+          "Scalar.AspNetCore": "[2.18.7, )"
         }
       },
       "mudblazorwebappjeremyetu.client": {
@@ -920,6 +921,12 @@
           "Microsoft.AspNetCore.Components.Web": "10.0.1",
           "Microsoft.Extensions.Localization": "10.0.1"
         }
+      },
+      "Scalar.AspNetCore": {
+        "type": "CentralTransitive",
+        "requested": "[2.18.7, )",
+        "resolved": "2.18.7",
+        "contentHash": "JrNu0Sm4TVeJ//ptvAS3yRbT0oobfR8qp0ecf3HIS9zX4V7uSABr+VYEyWT7uyXjhN2ZTrZ/cpwKv7zHjlK8Gg=="
       }
     }
   }
