@@ -29,7 +29,7 @@
             </div>
         </MudAppBar>
 
-        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Lg" ClipMode="DrawerClipMode.Always" Elevation="0">
+        <MudDrawer id="app-drawer" Class="app-drawer" @bind-Open="_drawerOpen" Variant="DrawerVariant.Temporary" ClipMode="DrawerClipMode.Always" Elevation="0">
             <NavMenu />
         </MudDrawer>
     }
@@ -40,9 +40,9 @@
 </MudLayout>
 
 <div id="blazor-error-ui">
-    An unhandled error has occurred.
-    <a href="" class="reload">Reload</a>
-    <a class="dismiss">🗙</a>
+    Une erreur est survenue.
+    <a href="" class="reload">Recharger</a>
+    <a class="dismiss" aria-label="Fermer">🗙</a>
 </div>
 
 @code {
