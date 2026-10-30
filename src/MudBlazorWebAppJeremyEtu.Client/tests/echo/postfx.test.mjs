@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
     AUTO_QUALITY, LIGHT_THEMES, POSTFX_THEMES, SHADOW, autoQuality, configureRenderer, createLightRig, createQualityGovernor,
     lightBasis, mixParams, msaaSamples, snapToTexel, themeParams
-} from '../../Scripts/echo/game/PostFx.js';
+} from '../../Scripts/echo/game/PostFx.ts';
 
 const run = (value, count) => new Array(count).fill(value);
 

@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { createSequence, segmentsFromChapters, TRANSITION_HALF } from '../../Scripts/journey/Sequence.js';
-import { terrainHeight, terrainSlope } from '../../Scripts/journey/Terrain.js';
+import { createSequence, segmentsFromChapters, TRANSITION_HALF } from '../../Scripts/journey/Sequence.ts';
+import { terrainHeight, terrainSlope } from '../../Scripts/journey/Terrain.ts';
 import { ACT_LENGTH, skywayHeight, worldAct, landingRoute, biomeKind, nextTravelSpeed, forkOfAct,
     ZEN_FLOW, VOYAGE_FLOW }
-    from '../../Scripts/journey/WorldSequence.js';
-import { actFeatures, railY } from '../../Scripts/journey/Features.js';
-import { CHAPTERS, LEVEL_IDS } from '../../Scripts/journey/meta/Catalog.js';
+    from '../../Scripts/journey/WorldSequence.ts';
+import { actFeatures, railY } from '../../Scripts/journey/Features.ts';
+import { CHAPTERS, LEVEL_IDS } from '../../Scripts/journey/meta/Catalog.ts';
 
 const IDS = Object.values(LEVEL_IDS);
 const readLevel = async id => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));

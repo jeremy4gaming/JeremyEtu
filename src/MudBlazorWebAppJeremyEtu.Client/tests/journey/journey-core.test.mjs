@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { terrainHeight, terrainSlope } from '../../Scripts/journey/Terrain.js';
-import { createRenderQuality, maximumPixelRatio, measureRenderQuality, resetRefreshEstimate } from '../../Scripts/journey/RenderQuality.js';
+import { terrainHeight, terrainSlope } from '../../Scripts/journey/Terrain.ts';
+import { createRenderQuality, maximumPixelRatio, measureRenderQuality, resetRefreshEstimate } from '../../Scripts/journey/RenderQuality.ts';
 import { ACT_LENGTH, SKYWAY_START, SKYWAY_END, SKYWAY_RAMP, hash, worldAct, skywayHeight, landingRoute,
     nextTravelSpeed, skywayEntrance, routeDecision, rewardOffset, biomeKind, journeyRelief,
     launchVelocity, launchSpeed, JUMP_LOOKAHEAD, JUMP_MIN_LIFT, FLOW, VOYAGE_FLOW, ZEN_FLOW, travelProfile, speedCap,
     landingSpeed, airGravity, isCrestRelease, GRAVITY, FLOAT_SPEED, FLOAT_GRAVITY, SPEED_CAP, SPEED_FLOOR as FLOW_FLOOR,
-    LAUNCH_VY_MAX, PERFECT_LIFT, LAUNCH_CARRY, launchAheadSlope } from '../../Scripts/journey/WorldSequence.js';
+    LAUNCH_VY_MAX, PERFECT_LIFT, LAUNCH_CARRY, launchAheadSlope } from '../../Scripts/journey/WorldSequence.ts';
 import { createCombo, comboActive, comboMultiplier, comboValue, extendCombo, bankCombo, loseCombo, tickCombo,
     classifyLanding, wipeoutSpeed, tumbleSpan, COMBO_GRACE, COMBO_MAX_MULTIPLIER, FLIP_LINKS, FLIP_POINTS,
-    PICKUP_LINKS, SKYWAY_LINKS, SPEED_FLOOR } from '../../Scripts/journey/Combo.js';
+    PICKUP_LINKS, SKYWAY_LINKS, SPEED_FLOOR } from '../../Scripts/journey/Combo.ts';
 
 const levelDirectory = new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/', import.meta.url);
 const levelFiles = ['aube-des-dunes.json', 'les-falaises-roses.json', 'jardins-du-ciel.json', 'arches-de-lune.json', 'aube-retrouvee.json'];

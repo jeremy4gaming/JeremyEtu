@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createWeatherSchedule, createWeatherState, createWeatherFx, weatherAt, WEATHER_KINDS, VISIBILITY_MIN,
-    FORK_VISIBILITY } from '../../Scripts/journey/Weather.js';
-import { ACT_LENGTH } from '../../Scripts/journey/WorldSequence.js';
+    FORK_VISIBILITY } from '../../Scripts/journey/Weather.ts';
+import { ACT_LENGTH } from '../../Scripts/journey/WorldSequence.ts';
 
 const LEVELS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'].map(id => ({ id }));
 const snapshot = o => ({ ...o });
@@ -95,7 +95,7 @@ test('weather: Voyage sequences follow each act\'s biome and chapter time', () =
 });
 
 test('reduced effects: visibility floor 0.5 on presentation only (gameplay fields untouched, thin follows)', async () => {
-    const { applyVisibilityFloor, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
+    const { applyVisibilityFloor, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const floor = EFFECT_TIERS.reduced.visibilityFloor;
     assert.equal(floor, 0.5);
     assert.equal(EFFECT_TIERS.full.visibilityFloor, 0);

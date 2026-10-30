@@ -25,9 +25,9 @@ registerHooks({
     }
 });
 
-export const Cam = await import('../../Scripts/journey/runtime/Camera.js');
+export const Cam = await import('../../Scripts/journey/runtime/Camera.ts');
 export const bots = await import('./journey-bots.mjs');
-const { createState } = await import('../../Scripts/journey/runtime/State.js');
+const { createState } = await import('../../Scripts/journey/runtime/State.ts');
 
 // Screens: [name, width, height] (CSS px) covering every layout class.
 export const SCREENS = Object.freeze([

@@ -7,20 +7,20 @@ import { test } from 'node:test';
 // reachability of the canonical lines, beat / chapter lookup, and the Voyage
 // emits of the real runtime/Simulation.js step (presentation modules stubbed).
 const stubs = {
-    'World.js': 'export function updateChunks() {} export function disposeObject() {}',
-    'RiderPose.js': 'export function updateRider() {}',
-    'Feedback.js': ['landingFeedback', 'pickupFeedback', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
+    'World.ts': 'export function updateChunks() {} export function disposeObject() {}',
+    'RiderPose.ts': 'export function updateRider() {}',
+    'Feedback.ts': ['landingFeedback', 'pickupFeedback', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
         'glideFeedback'].map(name => `export function ${name}() {}`).join('\n')
         + '\nexport function announce(state, message) { (globalThis.__notices ??= []).push(message); }'
         // Onboarding hints wait for a free notice line: kept out of these notice lists.
         + '\nexport function noticeFree() { return false; }',
-    'Audio.js': `export function playSfx(state, name) { (globalThis.__sfx ??= []).push(name); }
+    'Audio.ts': `export function playSfx(state, name) { (globalThis.__sfx ??= []).push(name); }
 export function musicSting() {} export function musicAccent() {}`,
-    'Hud.js': 'export function saveBest() {}'
+    'Hud.ts': 'export function saveBest() {}'
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.js')) {
+        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -28,17 +28,17 @@ registerHooks({
     }
 });
 
-const S = await import('../../Scripts/journey/Story.js');
-const { CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.js');
-const { ACT_LENGTH, skywayHeight, launchVelocity, launchSpeed } = await import('../../Scripts/journey/WorldSequence.js');
-const { terrainHeight } = await import('../../Scripts/journey/Terrain.js');
-const { actFeatures, RIDER_FOOT } = await import('../../Scripts/journey/Features.js');
-const { createState } = await import('../../Scripts/journey/runtime/State.js');
+const S = await import('../../Scripts/journey/Story.ts');
+const { CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.ts');
+const { ACT_LENGTH, skywayHeight, launchVelocity, launchSpeed } = await import('../../Scripts/journey/WorldSequence.ts');
+const { terrainHeight } = await import('../../Scripts/journey/Terrain.ts');
+const { actFeatures, RIDER_FOOT } = await import('../../Scripts/journey/Features.ts');
+const { createState } = await import('../../Scripts/journey/runtime/State.ts');
 const { resetPlayer, step, windAcceleration, windSpeed, noticePoints, trickLabel, WIND_HEAD_MAX, WIND_TAIL_MAX }
-    = await import('../../Scripts/journey/runtime/Simulation.js');
-const { nextTravelSpeed, FLOW, VOYAGE_FLOW } = await import('../../Scripts/journey/WorldSequence.js');
-const { createEventBus } = await import('../../Scripts/journey/meta/Events.js');
-const { createSequence } = await import('../../Scripts/journey/Sequence.js');
+    = await import('../../Scripts/journey/runtime/Simulation.ts');
+const { nextTravelSpeed, FLOW, VOYAGE_FLOW } = await import('../../Scripts/journey/WorldSequence.ts');
+const { createEventBus } = await import('../../Scripts/journey/meta/Events.ts');
+const { createSequence } = await import('../../Scripts/journey/Sequence.ts');
 
 const readLevel = async id => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
 const LEVEL_IDS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'];

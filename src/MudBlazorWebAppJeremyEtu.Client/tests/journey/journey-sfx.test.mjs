@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSfx, SFX_EVENTS, PICKUP_LADDER, PICKUP_CHAIN_WINDOW, BIOME_ROOTS, GLIDE_LEASE, RARE_EVENT_KINDS, pickupStep,
     pickupSemitone, rareEventKind, CARVE_LEASE, CARVE_SPEED, SPIN_STEPS, carveTargets }
-    from '../../Scripts/journey/Sfx.js';
-import { THEMES } from '../../Scripts/journey/Music.js';
+    from '../../Scripts/journey/Sfx.ts';
+import { THEMES } from '../../Scripts/journey/Music.ts';
 
 // Deterministic PRNG (mulberry32) to inject as the variation source.
 function seeded(seed) {

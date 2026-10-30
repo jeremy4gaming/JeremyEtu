@@ -20,18 +20,18 @@ import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 
 const stubs = {
-    'World.js': 'export function updateChunks() {} export function disposeObject() {}',
-    'RiderPose.js': 'export function updateRider() {}',
-    'Feedback.js': ['landingFeedback', 'pickupFeedback', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
+    'World.ts': 'export function updateChunks() {} export function disposeObject() {}',
+    'RiderPose.ts': 'export function updateRider() {}',
+    'Feedback.ts': ['landingFeedback', 'pickupFeedback', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
         'glideFeedback'].map(name => `export function ${name}() {}`).join('\n')
         + '\nexport function announce(state, message) { (globalThis.__notices ??= []).push(message); }'
         + '\nexport function noticeFree() { return true; }',
-    'Audio.js': 'export function playSfx() {} export function musicSting() {} export function musicAccent() {}',
-    'Hud.js': 'export function saveBest() {}'
+    'Audio.ts': 'export function playSfx() {} export function musicSting() {} export function musicAccent() {}',
+    'Hud.ts': 'export function saveBest() {}'
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.js')) {
+        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -39,13 +39,13 @@ registerHooks({
     }
 });
 
-export const T = await import('../../Scripts/journey/Terrain.js');
-export const W = await import('../../Scripts/journey/WorldSequence.js');
-export const Sim = await import('../../Scripts/journey/runtime/Simulation.js');
-export const Input = await import('../../Scripts/journey/runtime/Input.js');
-const { createState } = await import('../../Scripts/journey/runtime/State.js');
-const { createEventBus, validateEvent } = await import('../../Scripts/journey/meta/Events.js');
-const { LEVEL_IDS } = await import('../../Scripts/journey/meta/Catalog.js');
+export const T = await import('../../Scripts/journey/Terrain.ts');
+export const W = await import('../../Scripts/journey/WorldSequence.ts');
+export const Sim = await import('../../Scripts/journey/runtime/Simulation.ts');
+export const Input = await import('../../Scripts/journey/runtime/Input.ts');
+const { createState } = await import('../../Scripts/journey/runtime/State.ts');
+const { createEventBus, validateEvent } = await import('../../Scripts/journey/meta/Events.ts');
+const { LEVEL_IDS } = await import('../../Scripts/journey/meta/Catalog.ts');
 
 export const DT = 1 / 120;
 export const IDS = Object.values(LEVEL_IDS);

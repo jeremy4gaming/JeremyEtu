@@ -3,15 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { THEMES, INTENSITY, MIN_DWELL_STEPS, FALL_GRACE_STEPS, scoreAt, intensityLevel, createMusic, inSampleRange, stingLift,
     INTENSITY_SPEED, FLOW_LEVELS, flowShape, stormShape, STORM_SHAPE }
-    from '../../Scripts/journey/Music.js';
-import { SAMPLE_NOTES, nearestSample } from '../../Scripts/journey/InstrumentSamples.js';
+    from '../../Scripts/journey/Music.ts';
+import { SAMPLE_NOTES, nearestSample } from '../../Scripts/journey/InstrumentSamples.ts';
 import { updateMusic, musicResolve, initAudio, updateAmbient, disposeAudio, weatherMix, createWeatherMix, playSfx,
     musicSting, musicAccent, setSound, setVolume, LIMITER, LIMITER_MAKEUP_DB, MUSIC_DUCKS, stormAudio, windIntensity,
     STORM_AUDIO, WIND_SPEED, attachAudioEvents, SPIN_LEAD }
-    from '../../Scripts/journey/runtime/Audio.js';
-import { createEventBus } from '../../Scripts/journey/meta/Events.js';
+    from '../../Scripts/journey/runtime/Audio.ts';
+import { createEventBus } from '../../Scripts/journey/meta/Events.ts';
 import { musicLevels, ambientLevels, compressorCurve, makeupDb } from './journey-audio-levels.mjs';
-import { createCombo } from '../../Scripts/journey/Combo.js';
+import { createCombo } from '../../Scripts/journey/Combo.ts';
 
 test('each biome has a distinct, pitched theme with playable phrasing', () => {
     const themes = Object.values(THEMES);

@@ -7,13 +7,13 @@ import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
 import { makeRun, ride, Sim, T, DT } from './journey-bots.mjs';
 
-const Catalog = await import('../../Scripts/journey/meta/Catalog.js');
-const P = await import('../../Scripts/journey/meta/Progression.js');
-const S = await import('../../Scripts/journey/meta/Save.js');
-const Ch = await import('../../Scripts/journey/meta/Challenges.js');
-const G = await import('../../Scripts/journey/meta/GhostTrace.js');
-const { STEP_ORDER, createEventBus } = await import('../../Scripts/journey/meta/Events.js');
-const { createMetaBridge } = await import('../../Scripts/journey/runtime/MetaBridge.js');
+const Catalog = await import('../../Scripts/journey/meta/Catalog.ts');
+const P = await import('../../Scripts/journey/meta/Progression.ts');
+const S = await import('../../Scripts/journey/meta/Save.ts');
+const Ch = await import('../../Scripts/journey/meta/Challenges.ts');
+const G = await import('../../Scripts/journey/meta/GhostTrace.ts');
+const { STEP_ORDER, createEventBus } = await import('../../Scripts/journey/meta/Events.ts');
+const { createMetaBridge } = await import('../../Scripts/journey/runtime/MetaBridge.ts');
 
 const { LEVEL_IDS, MEDALS } = Catalog;
 const DUNES = LEVEL_IDS.dunes, CANYON = LEVEL_IDS.canyon;
@@ -238,7 +238,7 @@ describe('Run challenges', () => {
     });
 
     test('every challenge is well formed and its events exist in the contract', async () => {
-        const { EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.js');
+        const { EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.ts');
         assert.equal(new Set(Ch.CHALLENGES.map(d => d.id)).size, Ch.CHALLENGES.length);
         for (const d of Ch.CHALLENGES) {
             assert.ok(Ch.CHALLENGE_FAMILIES[d.type], d.id);

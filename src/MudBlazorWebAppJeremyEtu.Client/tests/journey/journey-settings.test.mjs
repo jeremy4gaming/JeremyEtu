@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SETTINGS_KEY, defaultSettings, normalizeSettings, mergeSettings, loadSettings, saveSettings,
-    updateSettings, applySettings } from '../../Scripts/journey/runtime/Settings.js';
+    updateSettings, applySettings } from '../../Scripts/journey/runtime/Settings.ts';
 
 function memoryStorage(entries = {}) {
     const map = new Map(Object.entries(entries));
@@ -67,9 +67,9 @@ test('applySettings writes runtime volumes (0..1) and sound before audio exists'
 });
 
 // ---------------------------------------------------------------- R2 UI (UiAgent)
-import { prefersReducedMotion } from '../../Scripts/journey/runtime/Settings.js';
-import { beginTitleHold, cancelTitleHold, titleHoldAvailable, TITLE_HOLD_MS } from '../../Scripts/journey/runtime/Input.js';
-import { collectionView, unlockHint } from '../../Scripts/journey/runtime/MetaView.js';
+import { prefersReducedMotion } from '../../Scripts/journey/runtime/Settings.ts';
+import { beginTitleHold, cancelTitleHold, titleHoldAvailable, TITLE_HOLD_MS } from '../../Scripts/journey/runtime/Input.ts';
+import { collectionView, unlockHint } from '../../Scripts/journey/runtime/MetaView.ts';
 import { mock } from 'node:test';
 import { registerHooks } from 'node:module';
 
@@ -90,7 +90,7 @@ registerHooks({
 });
 const { cameraMode, titleDrift, TITLE_DRIFT, MENU_PROFILES, FRAME_PROFILES, airFraming, AIR_FRAME_CLEARANCE, SPEED_LEAN_MAX,
     speedFraction, viewBounds, frustumViewHeight, layoutClass: cameraLayout, skyViewHeight: restingSky }
-    = await import('../../Scripts/journey/runtime/Camera.js');
+    = await import('../../Scripts/journey/runtime/Camera.ts');
 
 // Horizons 3.0 Flow V1: big airs frame the rider higher in its band (more landing
 // visible); grounded and low hops keep the profile framing.
@@ -233,8 +233,8 @@ test('R2b camera: premise frames like the title, the Voyage ending like the resu
 });
 
 const { createStory, storyEvent, storyTick, storyEnterChapter, storyPause, storyResume, beatText, STORY_MS } =
-    await import('../../Scripts/journey/runtime/HudView.js');
-const { CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.js');
+    await import('../../Scripts/journey/runtime/HudView.ts');
+const { CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.ts');
 
 test('R2b story layer: wordless beats, one arrival line then the next chapter card', () => {
     const story = createStory();
@@ -284,8 +284,8 @@ test('R2b story layer: memory cue counts saved + this run, pause freezes timers'
 
 // ---------------------------------------------------------------- R3 photo mode (UiAgent)
 const { photoLimits, clampPhotoView, zoomPhotoView, loadedRange, skyViewHeight, PHOTO_PAN, PHOTO_ZOOM_MAX } =
-    await import('../../Scripts/journey/runtime/Camera.js');
-const { photoFileName, canEnterPhoto, gradeById } = await import('../../Scripts/journey/runtime/PhotoMode.js');
+    await import('../../Scripts/journey/runtime/Camera.ts');
+const { photoFileName, canEnterPhoto, gradeById } = await import('../../Scripts/journey/runtime/PhotoMode.ts');
 
 test('photo limits: pan ±PHOTO_PAN around the entry view, cut to the streamed chunks, zoom in only', () => {
     const frustum = { width: 32, height: 18 };
@@ -351,8 +351,8 @@ test('photo mode camera: cameraMode reports photo only while active', () => {
 });
 
 // ---------------------------------------------------------------- R4 UI (UiAgent): accessibility settings
-import { TEXT_SIZES, jumpButtonLabel } from '../../Scripts/journey/runtime/Settings.js';
-import { togglePress, jumpToggles, TOGGLE_OWNER, resetInput } from '../../Scripts/journey/runtime/Input.js';
+import { TEXT_SIZES, jumpButtonLabel } from '../../Scripts/journey/runtime/Settings.ts';
+import { togglePress, jumpToggles, TOGGLE_OWNER, resetInput } from '../../Scripts/journey/runtime/Input.ts';
 
 test('accessibility settings default, normalize and persist in journey-settings-v1', () => {
     const defaults = defaultSettings();
@@ -416,7 +416,7 @@ test('toggle charge: cancels (blur, pause) and switching back to hold never laun
 });
 
 test('graphics (effects tier) setting normalizes to GRAPHICS_MODES and reaches state.settings', async () => {
-    const { GRAPHICS_MODES, resolveEffectsTier, createRenderQuality } = await import('../../Scripts/journey/RenderQuality.js');
+    const { GRAPHICS_MODES, resolveEffectsTier, createRenderQuality } = await import('../../Scripts/journey/RenderQuality.ts');
     assert.equal(defaultSettings().graphics, 'auto');
     for (const mode of GRAPHICS_MODES) assert.equal(normalizeSettings({ graphics: mode }).graphics, mode);
     assert.equal(normalizeSettings({ graphics: 'ultra' }).graphics, 'auto');
@@ -434,7 +434,7 @@ test('graphics (effects tier) setting normalizes to GRAPHICS_MODES and reaches s
 });
 
 test('only one charge hint is visible at a time, independent of the stylesheet', async () => {
-    const { setJumpHint } = await import('../../Scripts/journey/runtime/HudView.js');
+    const { setJumpHint } = await import('../../Scripts/journey/runtime/HudView.ts');
     const span = cls => ({ hidden: false, classList: { contains: name => name === cls } });
     const hold = span('hz-hint-hold'), toggle = span('hz-hint-toggle');
     const controls = { children: [hold, toggle] };
@@ -451,8 +451,8 @@ test('only one charge hint is visible at a time, independent of the stylesheet',
 // ---------------------------------------------------------------------------
 // Horizons 3.0 Flow V4 (UiAgent): pure HUD view-model (runtime/HudModel.js) and
 // a DOM-free smoke test of HudView.renderHud with the model shape Hud.js builds.
-const HM = await import('../../Scripts/journey/runtime/HudModel.js');
-const { FLOW_MODE } = await import('../../Scripts/journey/FlowMode.js');
+const HM = await import('../../Scripts/journey/runtime/HudModel.ts');
+const { FLOW_MODE } = await import('../../Scripts/journey/FlowMode.ts');
 
 test('Flow V4 HUD: speed in m/s, sentence-case trick names', () => {
     assert.equal(HM.speedMs(12.6), 13);
@@ -615,7 +615,7 @@ function fakeNode() {
 }
 
 test('Flow V4 HUD: renderHud writes the callout, hides the duplicate notice, drives gauges through --hz-v', async () => {
-    const { renderHud } = await import('../../Scripts/journey/runtime/HudView.js');
+    const { renderHud } = await import('../../Scripts/journey/runtime/HudView.ts');
     const refs = new Proxy({}, { get: (target, key) => (target[key] ??= fakeNode()) });
     const hud = { root: fakeNode(), refs, format: new Intl.NumberFormat('fr-FR'), values: Object.create(null), mode: 'libre',
         noticeUntil: 0, pulse: false, comboPulse: false, live: { pending: null, priority: 0, last: -1e9, lastRoute: null, comboOpen: false } };

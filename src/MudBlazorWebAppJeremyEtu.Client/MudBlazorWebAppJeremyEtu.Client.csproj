@@ -22,7 +22,7 @@
     <None Remove="wwwroot/appsettings.Development.json" Condition="'$(Configuration)' == 'Release'" />
   </ItemGroup>
   <ItemGroup>
-    <ScriptInputs Include="Scripts/**/*.js;vite.config.js;package.json;package-lock.json" />
+    <ScriptInputs Include="Scripts/**/*.ts;vite.config.js;package.json;package-lock.json" />
   </ItemGroup>
   <!-- Bundles Scripts/ into wwwroot/dist (Vite). Skipped when up to date or when SkipScriptBuild=true. -->
   <Target Name="BuildScripts" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets" Inputs="@(ScriptInputs)" Outputs="wwwroot/dist/journey.js"

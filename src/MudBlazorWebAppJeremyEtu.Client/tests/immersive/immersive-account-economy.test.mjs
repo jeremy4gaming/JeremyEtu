@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authFailureMessage, authSuccessMessage, colorPurchaseStatus, persistAccount, persistLocalProfile } from '../../Scripts/immersive/account.js';
-import { countTotalBigCoins, collectedCoinSet, economyBalance, economyView } from '../../Scripts/immersive/economy.js';
-import { createResources } from '../../Scripts/immersive/resources.js';
-import { themeKeyFor } from '../../Scripts/immersive/themes.js';
+import { authFailureMessage, authSuccessMessage, colorPurchaseStatus, persistAccount, persistLocalProfile } from '../../Scripts/immersive/account.ts';
+import { countTotalBigCoins, collectedCoinSet, economyBalance, economyView } from '../../Scripts/immersive/economy.ts';
+import { createResources } from '../../Scripts/immersive/resources.ts';
+import { themeKeyFor } from '../../Scripts/immersive/themes.ts';
 
 test('a purchase is owned, affordable or insufficient, and owning a colour wins over price', () => {
     const owned = new Set(['#22d3ee']);

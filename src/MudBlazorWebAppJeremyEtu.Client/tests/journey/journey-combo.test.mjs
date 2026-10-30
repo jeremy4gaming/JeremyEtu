@@ -6,7 +6,7 @@ import { createCombo, comboActive, comboMultiplier, comboValue, extendCombo, sup
     classifyLanding, TRICKS, COMBO_VARIETY_LINKS, COMBO_HOLD_LIMIT, RAIL_ACCRUAL_CAP, COMBO_RAIL_MEMORY, GRAB_REPEAT_FACTORS,
     COMBO_REPEAT_FACTORS, rotationWeight, styleCombo, chainCallout, trickName, STYLE, COMBO_STYLE_LINKS, VARIETY_RECOVERY,
     COMBO_CHAIN_CALLOUT, CHAIN_NAMES, ROTATION_BONUS_LINKS
-} from '../../Scripts/journey/Combo.js';
+} from '../../Scripts/journey/Combo.ts';
 
 const STEP = 1 / 120;
 const PASSIVE_LIMIT = COMBO_GRACE + COMBO_SUPPORT_LINKS * COMBO_SUPPORT_TOPUP;

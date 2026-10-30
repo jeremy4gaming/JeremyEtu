@@ -12,10 +12,10 @@
 // 0.577) through the actual biquad (Web Audio / RBJ formulas, 48 kHz); the
 // ambience uses the real buffer written by initAudio; samples use the measured
 // RMS of the loudest 300 ms of each recording (all are normalized to -3 dBFS).
-import { createSfx, SFX_EVENTS, RARE_EVENT_KINDS } from '../../Scripts/journey/Sfx.js';
-import { createMusic } from '../../Scripts/journey/Music.js';
-import { SAMPLE_NOTES } from '../../Scripts/journey/InstrumentSamples.js';
-import { initAudio, updateAmbient } from '../../Scripts/journey/runtime/Audio.js';
+import { createSfx, SFX_EVENTS, RARE_EVENT_KINDS } from '../../Scripts/journey/Sfx.ts';
+import { createMusic } from '../../Scripts/journey/Music.ts';
+import { SAMPLE_NOTES } from '../../Scripts/journey/InstrumentSamples.ts';
+import { initAudio, updateAmbient } from '../../Scripts/journey/runtime/Audio.ts';
 
 export const RATE = 48000;
 export const MASTER = 0.24; // runtime/Audio.js master gain at volume 1

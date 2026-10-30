@@ -79,9 +79,9 @@ registerHooks({
 });
 const THREE = await import('three/webgpu');
 const { pebbleMatrices, pierMatrices, PEBBLES_PER_CHUNK, createChunkInstancePool, fillChunkInstancePool, createSceneryChunk }
-    = await import('../../Scripts/journey/Scenery.js');
-const { ACT_LENGTH, SKYWAY_END, skywayHeight } = await import('../../Scripts/journey/WorldSequence.js');
-const { terrainHeight } = await import('../../Scripts/journey/Terrain.js');
+    = await import('../../Scripts/journey/Scenery.ts');
+const { ACT_LENGTH, SKYWAY_END, skywayHeight } = await import('../../Scripts/journey/WorldSequence.ts');
+const { terrainHeight } = await import('../../Scripts/journey/Terrain.ts');
 
 const CHUNK_SIZE = 48;
 const readLevel = async id => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
@@ -289,8 +289,8 @@ test('ruins scenery chunks carry pier matrices instead of their own InstancedMes
 // (and skip its deck gaps), fork markers only appear where a fork exists, and
 // generated ruins acts mark their 'step' phrase edges with cairns.
 test('seeded terrain: piers, fork markers and step cairns follow the generated acts', async () => {
-    const { seededLevel } = await import('../../Scripts/journey/Terrain.js');
-    const { forkOfAct, actLayout } = await import('../../Scripts/journey/WorldSequence.js');
+    const { seededLevel } = await import('../../Scripts/journey/Terrain.ts');
+    const { forkOfAct, actLayout } = await import('../../Scripts/journey/WorldSequence.ts');
     const named = new Map();
     const node = name => {
         if (!named.has(name)) {

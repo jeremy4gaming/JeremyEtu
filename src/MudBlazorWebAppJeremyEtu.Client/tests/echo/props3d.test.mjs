@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as Props from '../../Scripts/echo/game/Props3D.js';
+import * as Props from '../../Scripts/echo/game/Props3D.ts';
 
 const { GEOMETRY, ARCH, thornLayout, springSquash, pickupPop, hashSeed, createRandom, loft } = Props;
 

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BOARDS, EXPERIENCES, PALETTES, STORY, getBoard, getExperience, planSegments } from '../../Scripts/echo/Catalog.js';
-import { beatPosition, createBeatClock } from '../../Scripts/echo/BeatClock.js';
-import { DEFAULT_SETTINGS, DEFAULT_BINDINGS, SETTINGS_KEY, normalizeSettings, loadSettings, saveSettings, normalizeBindings, bindingConflict, CONTROL_PRESETS } from '../../Scripts/echo/Settings.js';
-import { createPreviewInput, joystickVector, keyToken, keyAction } from '../../Scripts/echo/PreviewInput.js';
-import { sequencePose, SEQUENCE_SECONDS } from '../../Scripts/echo/Choreography.js';
-import { createIslandGeometry, createLeafGeometry } from '../../Scripts/echo/PreviewArt.js';
-import { labView, menuView, gameplayView, musicView, infiniteView, storyView, resultsView, variantsView, interactionView, annotationsView } from '../../Scripts/echo/Views.js';
+import { BOARDS, EXPERIENCES, PALETTES, STORY, getBoard, getExperience, planSegments } from '../../Scripts/echo/Catalog.ts';
+import { beatPosition, createBeatClock } from '../../Scripts/echo/BeatClock.ts';
+import { DEFAULT_SETTINGS, DEFAULT_BINDINGS, SETTINGS_KEY, normalizeSettings, loadSettings, saveSettings, normalizeBindings, bindingConflict, CONTROL_PRESETS } from '../../Scripts/echo/Settings.ts';
+import { createPreviewInput, joystickVector, keyToken, keyAction } from '../../Scripts/echo/PreviewInput.ts';
+import { sequencePose, SEQUENCE_SECONDS } from '../../Scripts/echo/Choreography.ts';
+import { createIslandGeometry, createLeafGeometry } from '../../Scripts/echo/PreviewArt.ts';
+import { labView, menuView, gameplayView, musicView, infiniteView, storyView, resultsView, variantsView, interactionView, annotationsView } from '../../Scripts/echo/Views.ts';
 
 const client = new URL('../../', import.meta.url);
 const source = path => readFileSync(new URL(path, client), 'utf8');
@@ -130,7 +130,7 @@ test('all seven boards contain actual HTML/SVG controls, not textual-only mockup
     assert.match(labView(), /<dialog/);
     assert.match(labView(), /jn-canvas-host/);
     const views = { menu: menuView, desktop: gameplayView, mobile: gameplayView, musical: musicView, infini: infiniteView, histoire: storyView, bilan: resultsView };
-    const handlerSource = source('Scripts/echo/Prototype.js');
+    const handlerSource = source('Scripts/echo/Prototype.ts');
     const handlers = new Set([...handlerSource.matchAll(/action === '([^']+)'/g)].map(match => match[1]));
     let controls = labView();
     for (const board of BOARDS) {
@@ -271,7 +271,7 @@ test('new page and HTML atelier are independent; old route/entry/layout are not 
     const standalone = source('wwwroot/echo/index.html');
     assert.match(standalone, /dist\/echo-standalone\.js/);
     assert.doesNotMatch(standalone, /blazor\.web|dist\/journey\.js|dist\/immersive\.js/);
-    const boot = source('Scripts/echo/Standalone.js');
+    const boot = source('Scripts/echo/Standalone.ts');
     assert.doesNotMatch(boot, /importmap|three@/);
     const files = readdirSync(new URL('Scripts/echo/', client)).filter(file => file.endsWith('.js'));
     for (const file of files) {

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMusicPreview, MAX_PREVIEW_VOICES, previewNotes, STINGER_NAMES } from '../../Scripts/echo/MusicPreview.js';
-import { EXPERIENCES, getExperience } from '../../Scripts/echo/Catalog.js';
-import { SCORES, scoreTrack } from '../../Scripts/echo/game/Score.js';
+import { createMusicPreview, MAX_PREVIEW_VOICES, previewNotes, STINGER_NAMES } from '../../Scripts/echo/MusicPreview.ts';
+import { EXPERIENCES, getExperience } from '../../Scripts/echo/Catalog.ts';
+import { SCORES, scoreTrack } from '../../Scripts/echo/game/Score.ts';
 import {
     getMusicScore, resolveScoreId, stepEvents, harmonyAt, layerWeights, hash,
     barEvents, position, validateMusicScore, SCORE_IDS
-} from '../../Scripts/echo/MusicScores.js';
-import { renderPluck, renderDrum, renderImpulse, renderPink, createRng, midiHz } from '../../Scripts/echo/Instruments.js';
+} from '../../Scripts/echo/MusicScores.ts';
+import { renderPluck, renderDrum, renderImpulse, renderPink, createRng, midiHz } from '../../Scripts/echo/Instruments.ts';
 
 class Param {
     constructor(value = 0) { this.value = value; }

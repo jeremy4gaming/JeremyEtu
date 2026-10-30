@@ -8,19 +8,19 @@ import { test } from 'node:test';
 // Simulation's presentation imports (World, Feedback, RiderPose, Audio, Hud) pull
 // three.js from the browser import map: they are replaced by recording stubs.
 const stubs = {
-    'World.js': 'export function updateChunks() {} export function disposeObject() {}',
-    'RiderPose.js': 'export function updateRider() {}',
-    'Feedback.js': ['landingFeedback', 'pickupFeedback', 'announce', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
+    'World.ts': 'export function updateChunks() {} export function disposeObject() {}',
+    'RiderPose.ts': 'export function updateRider() {}',
+    'Feedback.ts': ['landingFeedback', 'pickupFeedback', 'announce', 'grindFeedback', 'cadenceFeedback', 'grabFeedback',
         'glideFeedback'].map(name => `export function ${name}(state, a) { (globalThis.__feedback ??= []).push(['${name}', a]); }`).join('\n')
         // Onboarding: the notice line is free unless a test says otherwise (__noticeBusy).
         + '\nexport function noticeFree() { return !globalThis.__noticeBusy; }',
-    'Audio.js': `export function playSfx(state, name, params) { (globalThis.__sfx ??= []).push([name, params]); }
+    'Audio.ts': `export function playSfx(state, name, params) { (globalThis.__sfx ??= []).push([name, params]); }
 export function musicSting() {} export function musicAccent() {}`,
-    'Hud.js': 'export function saveBest() {}'
+    'Hud.ts': 'export function saveBest() {}'
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Simulation.js')) {
+        if (context.parentURL?.includes('/runtime/Simulation.ts')) {
             const name = Object.keys(stubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
@@ -28,14 +28,14 @@ registerHooks({
     }
 });
 
-const F = await import('../../Scripts/journey/Features.js');
+const F = await import('../../Scripts/journey/Features.ts');
 const { ACT_LENGTH, SKYWAY_START, SKYWAY_END, skywayHeight, launchVelocity, launchSpeed }
-    = await import('../../Scripts/journey/WorldSequence.js');
-const { terrainHeight, terrainSlope } = await import('../../Scripts/journey/Terrain.js');
-const { createState } = await import('../../Scripts/journey/runtime/State.js');
-const { resetPlayer, step, jump, releaseInAir } = await import('../../Scripts/journey/runtime/Simulation.js');
-const { createEventBus, validateEvent, STEP_ORDER } = await import('../../Scripts/journey/meta/Events.js');
-const { comboActive, comboHeld, LATE_GRAB_TOLERANCE } = await import('../../Scripts/journey/Combo.js');
+    = await import('../../Scripts/journey/WorldSequence.ts');
+const { terrainHeight, terrainSlope } = await import('../../Scripts/journey/Terrain.ts');
+const { createState } = await import('../../Scripts/journey/runtime/State.ts');
+const { resetPlayer, step, jump, releaseInAir } = await import('../../Scripts/journey/runtime/Simulation.ts');
+const { createEventBus, validateEvent, STEP_ORDER } = await import('../../Scripts/journey/meta/Events.ts');
+const { comboActive, comboHeld, LATE_GRAB_TOLERANCE } = await import('../../Scripts/journey/Combo.ts');
 
 const IDS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'];
 const readLevel = async id => JSON.parse(await readFile(new URL(`../../wwwroot/journey-levels/${id}.json`, import.meta.url), 'utf8'));
@@ -479,7 +479,7 @@ test('zen: tricks and relic-free landings score nothing and a wipeout loses noth
 
 // --- R4 onboarding hints and roll-off balance -------------------------------
 const { ONBOARD, ONBOARD_ALL, ONBOARD_TEXT, ONBOARD_RUN_LIMIT, ONBOARD_GRAB_ACT, onboardingMask }
-    = await import('../../Scripts/journey/runtime/Simulation.js');
+    = await import('../../Scripts/journey/runtime/Simulation.ts');
 const hints = () => globalThis.__feedback.filter(([name, message]) => name === 'announce'
     && Object.values(ONBOARD_TEXT).includes(message)).map(([, message]) => message);
 
@@ -635,8 +635,8 @@ test('balance: rolling off a rail end onto the next rail is support, not a grind
 // orchestrator does (press = state.pressed, release while grounded = jump()).
 // The rhythm bot below only *decides when* to release (a planning heuristic);
 // all motion comes from the runtime.
-const W = await import('../../Scripts/journey/WorldSequence.js');
-const { crestWindow, AIR_SPIN_RATE, AIR_SPIN_DELAY } = await import('../../Scripts/journey/runtime/Simulation.js');
+const W = await import('../../Scripts/journey/WorldSequence.ts');
+const { crestWindow, AIR_SPIN_RATE, AIR_SPIN_DELAY } = await import('../../Scripts/journey/runtime/Simulation.ts');
 
 function hold(state) {
     state.pressed = true;

@@ -64,7 +64,7 @@ registerHooks({
         return nextResolve(specifier, context);
     }
 });
-const { createTrailPool, createParticles, TRAIL } = await import('../../Scripts/journey/Particles.js');
+const { createTrailPool, createParticles, TRAIL } = await import('../../Scripts/journey/Particles.ts');
 
 // Minimal THREE mock with constructor counters.
 const constructed = { Vector3: 0, Object3D: 0, Mesh: 0, InstancedMesh: 0, Attribute: 0 };
@@ -317,7 +317,7 @@ test('existing createParticles export still loads', () => {
 });
 
 test('weather particles: wrapped scroll phases and live counts', async () => {
-    const { scrollPhase, weatherCount } = await import('../../Scripts/journey/Particles.js');
+    const { scrollPhase, weatherCount } = await import('../../Scripts/journey/Particles.ts');
     for (const [v, t, cam, f, box] of [[-13, 1e5, 123456.7, 1.3, 38], [4, 0, -50, 0.75, 22], [-15, 12.5, 9e5, 1, 66]]) {
         const phase = scrollPhase(v, t, cam, f, box);
         assert.ok(phase >= 0 && phase < 1);
@@ -333,8 +333,8 @@ test('weather particles: wrapped scroll phases and live counts', async () => {
 });
 
 test('weather particles: the effects tier limits live counts without rebuilding; idle meshes are never drawable', async () => {
-    const { createWeatherParticles } = await import('../../Scripts/journey/Particles.js');
-    const { hasDrawRange, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
+    const { createWeatherParticles } = await import('../../Scripts/journey/Particles.ts');
+    const { hasDrawRange, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const created = { geometries: 0, meshes: 0 };
     class Vec { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }
     class Color { constructor() { this.r = this.g = this.b = 1; } copy(c) { this.r = c.r; this.g = c.g; this.b = c.b; return this; }
@@ -419,8 +419,8 @@ function v4Three() {
 }
 
 test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no allocation per frame', async () => {
-    const { createBurstPool, BURST } = await import('../../Scripts/journey/Particles.js');
-    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.js');
+    const { createBurstPool, BURST } = await import('../../Scripts/journey/Particles.ts');
+    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.ts');
     const { THREE: three, created } = v4Three();
     const pool = createBurstPool(three, 64);
     assert.equal(created.meshes, 1);
@@ -460,8 +460,8 @@ test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no alloc
 });
 
 test('V4 burst pool: the tier limit bounds live quads; physics and alignment; clear and dispose', async () => {
-    const { createBurstPool, BURST } = await import('../../Scripts/journey/Particles.js');
-    const { VFX_TIERS } = await import('../../Scripts/journey/VfxRules.js');
+    const { createBurstPool, BURST } = await import('../../Scripts/journey/Particles.ts');
+    const { VFX_TIERS } = await import('../../Scripts/journey/VfxRules.ts');
     const { THREE: three } = v4Three();
     const pool = createBurstPool(three, 64);
     pool.setLimit(VFX_TIERS.reduced.burst);
@@ -490,8 +490,8 @@ test('V4 burst pool: the tier limit bounds live quads; physics and alignment; cl
 });
 
 test('V4 Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden when off', async () => {
-    const { createFlowRibbon, RIBBON } = await import('../../Scripts/journey/Particles.js');
-    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.js');
+    const { createFlowRibbon, RIBBON } = await import('../../Scripts/journey/Particles.ts');
+    const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.ts');
     const { THREE: three, created } = v4Three();
     const ribbon = createFlowRibbon(three, 40);
     assert.equal(hasDrawRange(ribbon.mesh), false);
@@ -525,7 +525,7 @@ test('V4 Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden when
 });
 
 test('V4 rider dust writes the same matrices as the legacy Object3D path, anchored at the rider', async () => {
-    const { createParticles, DUST_COUNT } = await import('../../Scripts/journey/Particles.js');
+    const { createParticles, DUST_COUNT } = await import('../../Scripts/journey/Particles.ts');
     const { THREE: three } = v4Three();
     const dust = createParticles({ accentColor: '#ffe1a0' }, three);
     assert.equal(dust.points.count, DUST_COUNT);
@@ -548,8 +548,8 @@ test('V4 rider dust writes the same matrices as the legacy Object3D path, anchor
 });
 
 test('V4 rules: tiers only degrade, the storm never covers the rider, engulf and pulse timing', async () => {
-    const rules = await import('../../Scripts/journey/VfxRules.js');
-    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
+    const rules = await import('../../Scripts/journey/VfxRules.ts');
+    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const { full, reduced } = rules.VFX_TIERS;
     assert.equal(rules.vfxTier(EFFECT_TIERS.full), full);
     assert.equal(rules.vfxTier(EFFECT_TIERS.reduced), reduced);
@@ -590,7 +590,7 @@ test('V4 rules: tiers only degrade, the storm never covers the rider, engulf and
 });
 
 test('V4 rules: speed streaks (legacy numbers, Flow boost, reduced motion), Flow levels, trick poses', async () => {
-    const rules = await import('../../Scripts/journey/VfxRules.js');
+    const rules = await import('../../Scripts/journey/VfxRules.ts');
     // Without boost / reduced motion: the pre-V4 formula over 12 clones.
     for (const speed of [8, 10, 11, 14, 19, 23, 28, 40]) {
         const rush = Math.max(0, (speed - 10) / 18);
@@ -621,7 +621,7 @@ test('V4 rules: speed streaks (legacy numbers, Flow boost, reduced motion), Flow
 });
 
 test('V6 rules (ISS-036): grace reads as danger 0, the plume reaches in with danger and never covers the rider', async () => {
-    const rules = await import('../../Scripts/journey/VfxRules.js');
+    const rules = await import('../../Scripts/journey/VfxRules.ts');
     assert.equal(rules.stormDanger(null), 0);
     assert.equal(rules.stormDanger({ enabled: false, danger: 0.9 }), 0, 'Voyage / Zen');
     assert.equal(rules.stormDanger({ enabled: true, active: false, danger: 0.9 }), 0, 'grace period');
@@ -661,14 +661,14 @@ test('V6 rules (ISS-036): grace reads as danger 0, the plume reaches in with dan
 // event bus, Storm / Flow shapes and a seeded Libre level.
 test('V4 runtime: storm depth and draws, catch engulf holds the results 0.8 s, Flow ribbon, event bursts, tiers, reset', async () => {
     const { readFile } = await import('node:fs/promises');
-    const { createFeedback, updateFeedback } = await import('../../Scripts/journey/runtime/Feedback.js');
-    const { createEventBus } = await import('../../Scripts/journey/meta/Events.js');
-    const { createStorm } = await import('../../Scripts/journey/Storm.js');
-    const { createFlow } = await import('../../Scripts/journey/FlowMode.js');
-    const { seededLevel } = await import('../../Scripts/journey/Terrain.js');
-    const { actLayout } = await import('../../Scripts/journey/WorldSequence.js');
-    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.js');
-    const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../Scripts/journey/VfxRules.js');
+    const { createFeedback, updateFeedback } = await import('../../Scripts/journey/runtime/Feedback.ts');
+    const { createEventBus } = await import('../../Scripts/journey/meta/Events.ts');
+    const { createStorm } = await import('../../Scripts/journey/Storm.ts');
+    const { createFlow } = await import('../../Scripts/journey/FlowMode.ts');
+    const { seededLevel } = await import('../../Scripts/journey/Terrain.ts');
+    const { actLayout } = await import('../../Scripts/journey/WorldSequence.ts');
+    const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
+    const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../Scripts/journey/VfxRules.ts');
     const { Mesh, Color } = await import('three/webgpu');
     const base = JSON.parse(await readFile(new URL('../../wwwroot/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
     const level = seededLevel(base, 2026, 'libre');

@@ -14,13 +14,13 @@ import { makeRun, ride, Sim, IDS, DT } from './journey-bots.mjs';
 
 // Hud.js (summary data) without its DOM / three.js neighbours.
 const hudStubs = {
-    'Feedback.js': 'export function announce() {}',
-    'HudView.js': ['mountHudView', 'unmountHudView', 'renderHud', 'setPhase', 'setLayout', 'setMode', 'renderStory',
+    'Feedback.ts': 'export function announce() {}',
+    'HudView.ts': ['mountHudView', 'unmountHudView', 'renderHud', 'setPhase', 'setLayout', 'setMode', 'renderStory',
         'clearStory', 'storyEvent', 'storyEnterChapter'].map(name => `export function ${name}() {}`).join('\n')
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Hud.js')) {
+        if (context.parentURL?.includes('/runtime/Hud.ts')) {
             const name = Object.keys(hudStubs).find(file => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(hudStubs[name])}`, shortCircuit: true };
         }
@@ -28,8 +28,8 @@ registerHooks({
     }
 });
 
-const S = await import('../../Scripts/journey/Storm.js');
-const { STEP_ORDER, EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.js');
+const S = await import('../../Scripts/journey/Storm.ts');
+const { STEP_ORDER, EVENT_CONTRACT } = await import('../../Scripts/journey/meta/Events.ts');
 const { STORM, STORM_EVENT, createStorm, updateStorm, pushStorm, surgeStorm, stormSpeed, stormMaxGap, dangerOf } = S;
 
 // ------------------------------------------------------------------ pure model
@@ -264,7 +264,7 @@ test('every catch is telegraphed (warn 1, warn 2, last chance >= 2.9 s) and ever
 });
 
 test('run summary data is complete (Hud.runSummaryStats): seconds, best trick, flows, end reason', async () => {
-    const { runSummaryStats } = await import('../../Scripts/journey/runtime/Hud.js');
+    const { runSummaryStats } = await import('../../Scripts/journey/runtime/Hud.ts');
     const run = survival('tricks', 900).runs.find(entry => Number.isFinite(entry.minutes));
     const stats = runSummaryStats(run.state);
     assert.equal(stats.endReason, 'storm');

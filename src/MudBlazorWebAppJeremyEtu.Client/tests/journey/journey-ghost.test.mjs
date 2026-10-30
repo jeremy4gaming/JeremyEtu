@@ -76,13 +76,13 @@ export class MeshBasicMaterial {
 `;
 const stubs = {
     'three/webgpu': threeStub,
-    './Track.js': 'export function terrainHeight() { return 2; }',
-    './Feedback.js': 'export function announce(state, message) { (state.notices ??= []).push(message); }'
+    './Track.ts': 'export function terrainHeight() { return 2; }',
+    './Feedback.ts': 'export function announce(state, message) { (state.notices ??= []).push(message); }'
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
         const name = Object.keys(stubs).find(key => specifier === key || specifier.startsWith(`${key}?`));
-        if (name && (name === 'three/webgpu' || context.parentURL?.includes('/runtime/Ghost.js'))) {
+        if (name && (name === 'three/webgpu' || context.parentURL?.includes('/runtime/Ghost.ts'))) {
             return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
@@ -90,8 +90,8 @@ registerHooks({
 });
 
 const THREE = await import('three/webgpu');
-const Ghost = await import('../../Scripts/journey/runtime/Ghost.js');
-const G = await import('../../Scripts/journey/meta/GhostTrace.js');
+const Ghost = await import('../../Scripts/journey/runtime/Ghost.ts');
+const G = await import('../../Scripts/journey/meta/GhostTrace.ts');
 
 // ---------------------------------------------------------------- the shipped rider.glb as a stub scene
 async function riderTemplate() {

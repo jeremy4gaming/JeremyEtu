@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isOutOfBounds, playLength, progressPercent, targetDurationSeconds } from '../../Scripts/immersive/progress.js';
+import { isOutOfBounds, playLength, progressPercent, targetDurationSeconds } from '../../Scripts/immersive/progress.ts';
 
 test('progress is clamped between 0 and 100 and never divides by zero', () => {
     assert.equal(progressPercent(0, 100), 0);

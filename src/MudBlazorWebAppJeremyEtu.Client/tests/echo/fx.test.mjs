@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createParticles, PARTICLE_KINDS, AMBIENT_KINDS } from '../../Scripts/echo/game/Particles.js';
-import { SPRITES, ATLAS_SIZE, layoutAtlas, paintSprite } from '../../Scripts/echo/game/FxArt.js';
-import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../../Scripts/echo/game/FxEvents.js';
-import { createFxRenderer } from '../../Scripts/echo/game/FxRenderer.js';
+import { createParticles, PARTICLE_KINDS, AMBIENT_KINDS } from '../../Scripts/echo/game/Particles.ts';
+import { SPRITES, ATLAS_SIZE, layoutAtlas, paintSprite } from '../../Scripts/echo/game/FxArt.ts';
+import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../../Scripts/echo/game/FxEvents.ts';
+import { createFxRenderer } from '../../Scripts/echo/game/FxRenderer.ts';
 
 // A canvas stand-in that absorbs every paint call; gradients only need addColorStop.
 function makeCtx() {
