@@ -13,8 +13,8 @@ export type SampleRef = { buffer: AudioBuffer, hz: number, length: number }
 export type PitchedRef = SampleRef & { midi: number }
 export type Voice = { sources: AudioScheduledSourceNode[], nodes: AudioNode[], out: GainNode, anchor: AudioScheduledSourceNode, end: number }
 export type StripSpec = { level: number, pan?: number, verb?: number, delay?: number }
-export type PlayParams = { when: number, velocity?: number, midi?: number, notes?: number[], duration?: number, hold?: number, attack?: number, release?: number, bright?: number, destination?: AudioNode }
-export type SfxParams = { when: number, root: number, third?: number, fifth?: number, velocity?: number, note?: number }
+export type PlayParams = { when: number, velocity?: number | undefined, midi?: number | undefined, notes?: number[] | undefined, duration?: number | undefined, hold?: number | undefined, attack?: number | undefined, release?: number | undefined, bright?: number | undefined, destination?: AudioNode | undefined }
+export type SfxParams = { when: number, root: number, third?: number | undefined, fifth?: number | undefined, velocity?: number | undefined, note?: number | undefined }
 
 export const midiHz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
@@ -341,7 +341,7 @@ export function createKit(context: BaseAudioContext, { music, effects, ambient, 
         return built.finish(env);
     }
 
-    function pad({ when, notes, duration, velocity, attack = 0.7, release = 1.1, bright = 0.5 }: { when: number, notes: number[], duration: number, velocity: number, attack?: number, release?: number, bright?: number }) {
+    function pad({ when, notes, duration, velocity, attack = 0.7, release = 1.1, bright = 0.5 }: { when: number, notes: number[], duration: number, velocity: number, attack?: number | undefined, release?: number | undefined, bright?: number | undefined }) {
         const built = voiceBuilder();
         const filter = built.add(context.createBiquadFilter()); filter.type = 'lowpass'; filter.Q.value = 0.4; filter.frequency.value = 420;
         filter.frequency.setTargetAtTime(900 + 1700 * bright, when, attack * 0.7);

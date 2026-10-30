@@ -6,6 +6,7 @@
 // rumble bed driven by state.storm (Libre), the Flow music layer and storm
 // pressure on the score, the board carve loop, spin whirrs, and event-bus cues
 // (flow, storm, chasms, near misses) subscribed here rather than in Simulation.
+/// <reference path="../../globals.d.ts" />
 import { createSfx, BIOME_ROOTS } from '../Sfx.ts';
 import { createMusic, intensityLevel } from '../Music.ts';
 import { comboActive, comboMultiplier } from '../Combo.ts';

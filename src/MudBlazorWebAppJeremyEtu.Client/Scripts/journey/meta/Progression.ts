@@ -313,7 +313,7 @@ function buildIndex(features: FeatureFlags): ProgressionIndex {
     return { achievementsByType, trickKinds: enabledTrickKinds(features) };
 }
 
-export function createModel(save?: unknown, { features, now = Date.now, random }: { features?: Record<string, unknown> | null, now?: () => number, random?: () => number } = {}): Model {
+export function createModel(save?: unknown, { features, now = Date.now, random }: { features?: Record<string, unknown> | null | undefined, now?: (() => number) | undefined, random?: (() => number) | undefined } = {}): Model {
     const resolved = resolveFeatures(features);
     const model: Model = {
         save: sanitizeSave(save ?? createDefaultSave({ now, random }), { now, random }),
@@ -743,8 +743,9 @@ export function beginRun(model: Model, { mode = 'libre', levelId = null, chapter
             let st: GoalState;
             if (mission.scope === 'cumul') {
                 const stored = save.missions.cumul[mission.id] ?? (save.missions.cumul[mission.id] = { progress: 0, set: [] });
-                // Cumulative missions are count / distinct / perBiome goals: only progress and set are read.
-                st = stored as GoalState;
+                // Only progress and set are persisted; the transient fields (streak, cursor, t0, faultX)
+                // are filled in so every goal kind steps from a defined state.
+                st = Object.assign(stored, { ...createGoalState(), ...stored }) as GoalState;
             } else {
                 st = createGoalState();
             }

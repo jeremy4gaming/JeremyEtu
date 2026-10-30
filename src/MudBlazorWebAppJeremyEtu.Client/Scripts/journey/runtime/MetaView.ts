@@ -103,7 +103,7 @@ export function shapeCollection(cosmetics: ListedCosmetic[], achievements: Colle
 
 // bridge: the orchestrator's MetaBridge instance, or null/undefined.
 export function collectionView(bridge: MetaBridgeLike | null | undefined,
-    { storage = defaultStorage(), features }: { storage?: Storage | null, features?: Record<string, boolean | undefined> } = {}) {
+    { storage = defaultStorage(), features }: { storage?: Storage | null, features?: Record<string, boolean | undefined> | undefined } = {}) {
     try {
         if (typeof bridge?.collection === 'function') {
             const live = bridge.collection();

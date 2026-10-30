@@ -161,7 +161,7 @@ export function resolveEffectsTier(quality: RenderQuality, settings: GraphicsSet
 // ISS-032 guard: false when a mesh would issue a draw with 0 indices / vertices
 // (WebGPU warns « Draw with an index count of 0 »). Instanced meshes with
 // count 0 are skipped by three itself (no draw), so they pass.
-export function hasDrawRange(object: { geometry?: BufferGeometry, count?: number } | null | undefined) {
+export function hasDrawRange(object: { geometry?: BufferGeometry | undefined, count?: number | undefined } | null | undefined) {
     const geometry = object?.geometry;
     if (!geometry || object.count === 0) return true;
     const index = geometry.index;

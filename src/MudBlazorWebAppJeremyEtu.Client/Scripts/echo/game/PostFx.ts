@@ -321,7 +321,7 @@ const BRIGHT_PASS = /* glsl */`
 class FoldedBloomPass extends UnrealBloomPass {
     get texture() { return this.renderTargetsHorizontal[0].texture; }
 
-    render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, readBuffer: WebGLRenderTarget) {
+    override render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget, readBuffer: WebGLRenderTarget) {
         const self = this as this & BloomInternals;
         const blurDirection = UnrealBloomPass as typeof UnrealBloomPass & { BlurDirectionX: Vector2, BlurDirectionY: Vector2 };
         renderer.getClearColor(self._oldClearColor);

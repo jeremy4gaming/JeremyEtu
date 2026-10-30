@@ -15,8 +15,8 @@ export interface Sample { buffer: AudioBuffer, root: number }
 export interface Continuation { note: number, length: number, timbre: string, volume: number, pan: number, sample: Sample | null }
 export type HeldVoice = Continuation & { elapsed: number }
 export interface Voice {
-    sources: (AudioBufferSourceNode | OscillatorNode)[], gain: AudioParam, at: number, end?: number,
-    continuation?: Continuation, coda: boolean, silenced?: boolean
+    sources: (AudioBufferSourceNode | OscillatorNode)[], gain: AudioParam, at: number, end?: number | undefined,
+    continuation?: Continuation | undefined, coda: boolean, silenced?: boolean
 }
 export interface PendingStep {
     step: number, time: number, level: number, levelStep: number, direction: number, urgent: boolean,
@@ -205,7 +205,7 @@ const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 // timbre (the loader's 10-semitone rule), whether or not it has decoded yet.
 const PRESENT_BUFFER = {} as AudioBuffer;
 class AnySampleBank extends Map<string, AudioBuffer> {
-    get() { return PRESENT_BUFFER; }
+    override get() { return PRESENT_BUFFER; }
 }
 const ANY_SAMPLE = new AnySampleBank();
 export const inSampleRange = (timbre: string, note: number) => nearestSample(timbre, note, ANY_SAMPLE) !== null;
@@ -761,7 +761,7 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     // audioTime)` runs when the switch downbeat is scheduled (about 0.17 s
     // ahead, for example to call `Sfx.setBiome`); a pause may replay it, so it
     // must be idempotent. When the score is not running, this is `setBiome`.
-    function transitionTo(id: string, { bars = TRANSITION_BARS, onSwitch = null }: { bars?: number, onSwitch?: SwitchHook | null } = {}) {
+    function transitionTo(id: string, { bars = TRANSITION_BARS, onSwitch = null }: { bars?: number, onSwitch?: SwitchHook | null | undefined } = {}) {
         const target = biomeOf(id);
         if (!running) {
             setBiome(target);

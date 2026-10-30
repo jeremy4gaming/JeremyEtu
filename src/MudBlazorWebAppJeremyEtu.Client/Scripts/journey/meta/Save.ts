@@ -81,9 +81,9 @@ export interface Save {
     options: { showScoreInVoyage: boolean, quietNotices: boolean }
 }
 export interface SaveOptions {
-    now?: Clock | null
-    random?: Clock | null
-    seed?: number
+    now?: Clock | null | undefined
+    random?: Clock | null | undefined
+    seed?: number | undefined
 }
 export interface SaveStorage {
     getItem: (key: string) => string | null
@@ -438,7 +438,7 @@ function backupCorrupt(storage: Pick<SaveStorage, 'setItem'>, raw: unknown, reas
 }
 
 // -> { save, status, readOnly, backupKey, legacy, error }
-export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | null | undefined, { levelIds = ORIGINAL_LEVEL_IDS, now, random }: SaveOptions & { levelIds?: readonly string[] | null } = {}): LoadResult {
+export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | null | undefined, { levelIds = ORIGINAL_LEVEL_IDS, now, random }: SaveOptions & { levelIds?: readonly string[] | null | undefined } = {}): LoadResult {
     const result: LoadResult = { save: null, status: 'new', readOnly: false, backupKey: null, legacy: {}, error: null };
     if (!storage || typeof storage.getItem !== 'function') {
         result.save = createDefaultSave({ now, random });

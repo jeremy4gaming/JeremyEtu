@@ -76,11 +76,11 @@ export interface MetaBridgeOptions {
     onMeta?: ((snapshot: unknown) => unknown) | null
     onNotice?: ((message: string) => void) | null
     storage?: ReturnType<typeof resolveStorage>
-    features?: Record<string, boolean>
-    levelIds?: string[]
-    now?: () => number
+    features?: Record<string, boolean> | undefined
+    levelIds?: string[] | undefined
+    now?: (() => number) | undefined
     clock?: () => number
-    random?: () => number
+    random?: (() => number) | undefined
     setTimeout?: ((handler: () => void, ms: number) => TimerHandle) | undefined
     clearTimeout?: ((handle: TimerHandle) => void) | undefined
     target?: MetaTarget | null

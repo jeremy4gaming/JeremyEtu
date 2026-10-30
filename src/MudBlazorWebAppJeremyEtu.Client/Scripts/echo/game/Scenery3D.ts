@@ -34,7 +34,7 @@ export type MoteEntry = { mesh: THREE.InstancedMesh, data: MoteData[], count: nu
 export type MotesOptions = { order?: number, seed?: number, color: string, drift: number, rise: number, size: number, z: number, parallax?: number, py?: number, spread?: number };
 
 export type TreeStuff = { rng: Rng, solid: Mesher, leaf: Mesher, leafCols: THREE.Color[], barkDark: THREE.Color, barkLight: THREE.Color, moss: THREE.Color, vineCol: THREE.Color };
-export type CanopyOptions = { sx?: number, sy?: number, len?: number, sway?: number, glow?: number };
+export type CanopyOptions = { sx?: number, sy?: number, len?: number | undefined, sway?: number | undefined, glow?: number };
 export type GiantTreeOptions = { lean?: number, roots?: number, limbs?: number, reach?: number, canopy?: number, leaves?: number, leafLen?: number, sway?: number, vines?: number, vineLeaf?: number };
 export type HillOptions = { seed: number, base: number, y: number, amp: number, freq: number, bottom: THREE.Color, top: THREE.Color, rim: THREE.Color, z: number };
 
@@ -697,7 +697,7 @@ function canopyCluster(S: TreeStuff, cx: number, cy: number, cz: number, rr: num
     }
 }
 
-function vine(S: TreeStuff, x: number, y: number, len: number, z: number, o: { seg?: number, r?: number, leaf?: number } = {}): void {
+function vine(S: TreeStuff, x: number, y: number, len: number, z: number, o: { seg?: number, r?: number, leaf?: number | undefined } = {}): void {
     const { rng, solid, leaf } = S;
     const pts: Vec3[] = []; const seg = o.seg ?? 8; const phase = rng(); const bendX = (rng() - 0.5) * 0.7;
     for (let i = 0; i <= seg; i++) { const t = i / seg; pts.push([x + bendX * Math.sin(t * 2.4) * 0.5, y - t * len, z]); }

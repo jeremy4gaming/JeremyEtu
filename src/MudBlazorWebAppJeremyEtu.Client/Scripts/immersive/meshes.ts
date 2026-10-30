@@ -207,7 +207,7 @@ export function buildDecorationMesh(object: MeshObjectData, color: THREE.ColorRe
         geometry = new THREE.OctahedronGeometry(object.width * 0.5, 1);
     }
 
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.58, wireframe: profile.kind === 'circuit' || object.payload?.includes('warning') });
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.58, wireframe: profile.kind === 'circuit' || (object.payload?.includes('warning') ?? false) });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.userData.pulse = 0.35;
     return mesh;
