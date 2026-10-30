@@ -8,7 +8,7 @@ const dataUrl = source => `data:text/javascript;base64,${Buffer.from(source).toS
 const three = dataUrl('export class Vector2 {} export class Vector3 {}');
 const source = (await readFile(new URL('../../Scripts/entries/draw.js', import.meta.url), 'utf8'))
     .replace(/^\uFEFF/, '')
-    .replace(/^import \* as THREE from [^;]+;/, `import * as THREE from '${three}';`);
+    .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`);
 const { waitForLayout } = await import(dataUrl(`${source}\nexport { waitForLayout };`));
 
 function mockFrames(context) {

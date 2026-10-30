@@ -1,7 +1,12 @@
+// @ts-check
+import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/** @typedef {{ rider: THREE.Group, sandstone: THREE.Group, landscape: THREE.Group, scenery: THREE.Group, sky: THREE.Group }} JourneyAssets */
 
 const loader = new GLTFLoader();
 
+/** @returns {Promise<JourneyAssets>} */
 export async function loadJourneyAssets() {
     const [rider, sandstone, landscape, scenery, sky] = await Promise.all([
         loader.loadAsync('/models/journey/rider.glb?v=5'),
@@ -13,7 +18,7 @@ export async function loadJourneyAssets() {
     const assets = { rider: rider.scene, sandstone: sandstone.scene, landscape: landscape.scene,
         scenery: scenery.scene, sky: sky.scene };
     for (const model of Object.values(assets)) model.traverse(child => {
-        if (!child.isMesh) return;
+        if (!(child instanceof THREE.Mesh)) return;
         child.geometry.userData.sharedJourneyAsset = true;
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const material of materials) material.userData.sharedJourneyAsset = true;
@@ -21,12 +26,14 @@ export async function loadJourneyAssets() {
     return assets;
 }
 
+/** @param {JourneyAssets | null | undefined} assets */
 export function disposeJourneyAssets(assets) {
     if (!assets) return;
+    /** @type {Set<THREE.Texture>} */
     const textures = new Set();
     for (const model of Object.values(assets)) {
         model.traverse(child => {
-            if (!child.isMesh) return;
+            if (!(child instanceof THREE.Mesh)) return;
             child.geometry.dispose();
             const materials = Array.isArray(child.material) ? child.material : [child.material];
             for (const material of materials) {

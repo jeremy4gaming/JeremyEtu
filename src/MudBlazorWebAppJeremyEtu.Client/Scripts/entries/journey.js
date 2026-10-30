@@ -351,7 +351,7 @@ export function press(owner = 'touch') { return pressInput(state, owner); }
 
 // Release-to-jump guard stays here (decision 2026-09-24): an intentional release
 // launches; blur/pointer cancellation only resets input (Input.resetInput).
-/** @param {string} [owner] */
+/** @param {import('../journey/runtime/Input.js').InputOwner} [owner] */
 export function release(owner = 'touch') {
     if (state.inputOwner !== owner) return;
     if (state.playing && !state.finished && !state.paused && state.pressed) {

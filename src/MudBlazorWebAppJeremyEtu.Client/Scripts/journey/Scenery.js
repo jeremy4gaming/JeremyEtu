@@ -1,9 +1,34 @@
+// @ts-check
 import * as THREE from 'three/webgpu';
 import { ACT_LENGTH, hash, worldAct, biomeKind, skywayHeight, skywayProfileHeight, forkOfAct, actLayout }
     from './WorldSequence.js';
 
+/**
+ * @typedef {import('./WorldSequence.js').BiomeKind} BiomeKind
+ * @typedef {import('./WorldSequence.js').LayoutSource} LayoutSource
+ * @typedef {import('./runtime/State.js').JourneyLevel} JourneyLevel
+ * @typedef {import('./runtime/State.js').JourneySequence} JourneySequence
+ * @typedef {import('./Assets.js').JourneyAssets} JourneyAssets
+ * @typedef {import('./Terrain.js').HeightFn} HeightFn
+ * @typedef {{ parallaxMeshes?: unknown, ridgeMaterials?: ArrayLike<THREE.Material> }} SceneryEnvironment
+ * @typedef {{ mesh: THREE.InstancedMesh, key: string, capacity: number, order: number[], overflow: number }} ChunkInstancePool
+ * @typedef {THREE.MeshStandardMaterial} BrassMaterial
+ * @typedef {THREE.Object3D & { isMesh?: boolean, material?: BrassMaterial | BrassMaterial[] }} DecorNode
+ */
+
+/**
+ * @param {THREE.Object3D} root
+ * @param {string} name
+ */
+function requiredNode(root, name) {
+    const node = root.getObjectByName(name);
+    if (!node) throw new Error(`Journey scenery asset ${name} is missing`);
+    return node;
+}
+
 // Family order matters: `act.variant % 4` features families 0-3 (12 numbered
 // variants each); later entries are single, unnumbered props.
+/** @type {Record<string, string[]>} */
 const palettes = {
     desert: ['DesertNeedle', 'DesertShrine', 'DesertBush', 'DesertBanner', 'DesertArch', 'DesertCairn', 'DuneGrass', 'Cactus'],
     canyon: ['CanyonButte', 'CanyonColumn', 'CanyonArch', 'CanyonStela', 'CanyonSpire', 'CanyonMesa', 'CanyonRib'],
@@ -16,6 +41,7 @@ const palettes = {
 const smallAssets = new Set(['DesertBush', 'DuneGrass', 'CanyonRib', 'OasisGarden', 'OasisFlower', 'OasisReeds']);
 // Act hero at local x = 20: [node, scale, fallback node, fallback scale].
 // V6 (ISS-041): the desert balloon uses BALLOON.scale (below).
+/** @type {Record<BiomeKind, [string, number] | [string, number, string, number]>} */
 const landmarks = {
     desert: ['DesertBalloon', 1.4],
     canyon: ['CanyonGate', 1.75],
@@ -38,6 +64,13 @@ export const BALLOON = Object.freeze({ scale: 1.4, altitude: 4.6, bob: 0.45, bot
 // view height under the top edge of an orthographic `camera` (pitch from its
 // quaternion; x-independent for this rig). Soft: the offset eases in over the
 // last `knee` × view height, so the prop never snaps. Pure, allocation-free.
+/**
+ * @param {Pick<THREE.OrthographicCamera, 'zoom' | 'top' | 'bottom' | 'position'> & { quaternion?: { x: number, y: number, z: number, w: number } }} camera
+ * @param {number} y
+ * @param {number} z
+ * @param {number} [margin]
+ * @param {number} [knee]
+ */
 export function skyBandLift(camera, y, z, margin = BALLOON.margin, knee = BALLOON.knee) {
     const q = camera.quaternion ?? { x: 0, y: 0, z: 0, w: 1 };
     const upY = 1 - 2 * (q.x * q.x + q.z * q.z), upZ = 2 * (q.y * q.z + q.w * q.x);
@@ -48,6 +81,7 @@ export function skyBandLift(camera, y, z, margin = BALLOON.margin, knee = BALLOO
     const soft = limit - k * Math.exp(-(s - (limit - k)) / k);
     return (soft - s) / Math.max(0.2, upY);
 }
+/** @type {Partial<Record<BiomeKind, string | null>>} */
 const forkMarkers = { desert: null, canyon: 'CanyonStela_04' };
 
 // Aqueduct (ruins only): piers every 12 u under the full-height deck, from the
@@ -59,6 +93,7 @@ const PIER_Z = -3.1;
 // pier reads as carrying the route without poking above its surface.
 const PIER_SINK = .65;
 // Step edges of the ruins terraces, lap-relative (lap = level.length).
+/** @type {number[]} */
 const STEP_EDGES = [14, 68, 88, 152, 174];
 const scratch = new THREE.Object3D();
 const pebbleScratch = new THREE.Object3D();
@@ -74,13 +109,13 @@ const pebbleScratch = new THREE.Object3D();
 const SIGNAL_BRASS = new Set(['Relic', 'WindStreak', 'DesertBanner_00', 'DesertBanner_06', 'DesertBanner_09',
     'OasisLantern_03', 'CanyonStela_04']);
 const RELIC_BRASS = 'Relic brass';
-export const DECOR_BRONZE = Object.freeze({ name: 'Decor bronze', color: [0.3, 0.36, 0.33], metalness: 0.2, roughness: 0.72 });
+export const DECOR_BRONZE = Object.freeze({ name: 'Decor bronze', color: /** @type {[number, number, number]} */ ([0.3, 0.36, 0.33]), metalness: 0.2, roughness: 0.72 });
 
 // The relic keeps a faint warm self-glow in every biome so it never sinks into
 // warm sandstone or dusk haze (below any bloom threshold). The environment
 // captures this as the material's base emissive and still lifts it in ruins
 // and storms (Environment.collectBrass).
-export const RELIC_GLOW = Object.freeze({ color: [1, 0.7, 0.34], intensity: 0.28 });
+export const RELIC_GLOW = Object.freeze({ color: /** @type {[number, number, number]} */ ([1, 0.7, 0.34]), intensity: 0.28 });
 
 // Route silhouette: background masses stay under the aqueduct/skyway deck so
 // the upper route always reads against the sky, never against rock. The
@@ -88,7 +123,15 @@ export const RELIC_GLOW = Object.freeze({ color: [1, 0.7, 0.34], intensity: 0.28
 export const DECK_CLEARANCE = 1;
 // Lowest deck height over [x - halfWidth, x + halfWidth] (3 samples), or null
 // outside every skyway. `levelLike`: a level or a Voyage sequence (levelAt).
+/**
+ * @param {LayoutSource | null | undefined} levelLike
+ * @param {number} x
+ * @param {number} halfWidth
+ * @param {HeightFn} heightAt
+ * @returns {number | null}
+ */
 export function deckFloor(levelLike, x, halfWidth, heightAt) {
+    /** @type {number | null} */
     let low = null;
     for (let i = -1; i <= 1; i++) {
         const sample = x + i * halfWidth;
@@ -99,6 +142,7 @@ export function deckFloor(levelLike, x, halfWidth, heightAt) {
 }
 
 // Authored top (asset units) of the large prop families, from scenery.glb.
+/** @type {Record<string, number>} */
 const PROP_TOPS = { DesertNeedle: 2.8, DesertShrine: 2.36, DesertArch: 2.95, DesertCairn: 1.49, DesertBanner: 2.6,
     Cactus: 2, CanyonButte: 2.8, CanyonColumn: 2.86, CanyonArch: 2.72, CanyonStela: 2.48, CanyonSpire: 4.5,
     CanyonMesa: 2.5, OasisPalm: 4.28, OasisCanopy: 3.14, OasisLantern: 2.2, OasisStone: .32, Palm: 3.44 };
@@ -109,13 +153,15 @@ const PROP_MIN_FIT = .55;
 // share the template material, so no per-chunk material and the pipeline
 // keepers, which traverse assets.scenery, prewarm it). Idempotent; a no-op on
 // stubs without traverse/clone.
+/** @param {THREE.Object3D | null | undefined} scenery */
 export function prepareDecorBrass(scenery) {
     if (!scenery || scenery.userData?.journeyDecorBronze !== undefined || typeof scenery.traverse !== 'function') return;
+    /** @type {BrassMaterial | null} */
     let decor = null;
     const relic = scenery.getObjectByName?.('Relic');
-    relic?.traverse?.(child => {
+    relic?.traverse?.(/** @param {DecorNode} child */ child => {
         const material = child.isMesh ? child.material : null;
-        if (material?.name !== RELIC_BRASS || !material.emissive) return;
+        if (Array.isArray(material) || material?.name !== RELIC_BRASS || !material.emissive) return;
         const base = material.userData?.journeyBaseEmissive;
         if (base) {
             // The environment already captured the pristine emissive (and may be
@@ -127,14 +173,16 @@ export function prepareDecorBrass(scenery) {
             material.emissiveIntensity = RELIC_GLOW.intensity;
         }
     });
+    /** @param {DecorNode} object */
     const visit = object => {
         if (SIGNAL_BRASS.has(object.name)) return;
         if (object.isMesh) {
             const list = Array.isArray(object.material) ? object.material : [object.material];
             for (let i = 0; i < list.length; i++) {
-                if (list[i]?.name !== RELIC_BRASS || typeof list[i].clone !== 'function') continue;
+                const source = list[i];
+                if (source?.name !== RELIC_BRASS || typeof source.clone !== 'function') continue;
                 if (!decor) {
-                    decor = list[i].clone();
+                    decor = source.clone();
                     decor.name = DECOR_BRONZE.name;
                     decor.color?.setRGB(...DECOR_BRONZE.color);
                     decor.metalness = DECOR_BRONZE.metalness;
@@ -153,6 +201,10 @@ export function prepareDecorBrass(scenery) {
     scenery.userData.journeyDecorBronze = decor;
 }
 
+/**
+ * @param {{ kind: string, variant: number }} act
+ * @param {number} index
+ */
 function choice(act, index) {
     // Each act has a recognizable composition, while its individual props vary.
     const palette = palettes[act.kind] ?? palettes.desert;
@@ -167,6 +219,13 @@ function choice(act, index) {
 // createChunkInstancePool): a per-chunk InstancedMesh compiles its own vertex
 // shader in three r186 (uniquely named NodeBuffer_<id>).
 // With a `sequence` (Voyage), only acts whose own level is ruins carry piers.
+/**
+ * @param {LayoutSource} source
+ * @param {number} start
+ * @param {number} end
+ * @param {JourneySequence | null} sequence
+ * @param {(x: number) => void} visit
+ */
 function forEachPier(source, start, end, sequence, visit) {
     const first = Math.max(0, Math.floor(start / ACT_LENGTH) - 1);
     for (let act = first; act * ACT_LENGTH < end; act++) {
@@ -180,7 +239,13 @@ function forEachPier(source, start, end, sequence, visit) {
     }
 }
 
-/** @param {import('./runtime/State.js').JourneySequence | null} [sequence] */
+/**
+ * @param {JourneyLevel} level
+ * @param {number} start
+ * @param {number} end
+ * @param {HeightFn} heightAt
+ * @param {JourneySequence | null} [sequence]
+ */
 export function pierMatrices(level, start, end, heightAt, sequence = null) {
     const source = sequence ?? level;
     let count = 0;
@@ -202,6 +267,11 @@ export function pierMatrices(level, start, end, heightAt, sequence = null) {
 // Ground pebbles of one chunk: PEBBLES_PER_CHUNK deterministic instances
 // (placement formerly built per chunk in Journey.razor.js / World.js).
 export const PEBBLES_PER_CHUNK = 36;
+/**
+ * @param {number} start
+ * @param {number} chunkSize
+ * @param {HeightFn} heightAt
+ */
 export function pebbleMatrices(start, chunkSize, heightAt) {
     const matrices = new Float32Array(PEBBLES_PER_CHUNK * 16);
     for (let number = 0; number < PEBBLES_PER_CHUNK; number++) {
@@ -221,9 +291,16 @@ export function pebbleMatrices(start, chunkSize, heightAt) {
 // (chunk.userData[key]); fillChunkInstancePool copies the live ones in chunk
 // order and sets `count`. Culled per chunk by the caller (see
 // fillChunkInstancePool), so three's frustum test is off.
+/**
+ * @param {THREE.Mesh} template
+ * @param {number} capacity
+ * @param {string} name
+ * @param {string} key
+ * @returns {ChunkInstancePool}
+ */
 export function createChunkInstancePool(template, capacity, name, key) {
     template.geometry.userData.sharedJourneyAsset = true;
-    template.material.userData.sharedJourneyAsset = true;
+    for (const material of Array.isArray(template.material) ? template.material : [template.material]) material.userData.sharedJourneyAsset = true;
     const mesh = new THREE.InstancedMesh(template.geometry, template.material, capacity);
     mesh.name = name;
     mesh.count = 0;
@@ -234,12 +311,19 @@ export function createChunkInstancePool(template, capacity, name, key) {
     return { mesh, key, capacity, order: [], overflow: 0 };
 }
 
+/** @param {number} a @param {number} b */
 const ascending = (a, b) => a - b;
 
 // Writes the live chunks whose index is in [first, last] (World.js passes the
 // chunks the camera can see, which keeps the old per-chunk frustum culling).
 // Called when the chunk set or the visible chunk range changes, never every
 // frame. Allocation-free once the scratch arrays have grown to 5 chunks.
+/**
+ * @param {ChunkInstancePool} pool
+ * @param {Map<number, THREE.Object3D>} chunks
+ * @param {number} [first]
+ * @param {number} [last]
+ */
 export function fillChunkInstancePool(pool, chunks, first = -Infinity, last = Infinity) {
     const { mesh, key, capacity, order } = pool;
     const layout = mesh.userData.layout;
@@ -251,7 +335,7 @@ export function fillChunkInstancePool(pool, chunks, first = -Infinity, last = In
     let total = 0;
     pool.overflow = 0;
     for (let i = 0; i < order.length; i++) {
-        const matrices = chunks.get(order[i]).userData[key];
+        const matrices = /** @type {THREE.Object3D} */ (chunks.get(order[i])).userData[key];
         const count = Math.min(matrices.length / 16, capacity - total);
         pool.overflow += matrices.length / 16 - count;
         if (count <= 0) continue;
@@ -268,11 +352,23 @@ export function fillChunkInstancePool(pool, chunks, first = -Infinity, last = In
 // origin/limit: the ruins segment's [start, end) in a Voyage (laps are segment-local).
 // Flow V2: a seeded level keeps the authored edges in its intro act only; its
 // generated acts mark each 'step' phrase edge instead (layout in world x).
+/**
+ * @param {THREE.Group} group
+ * @param {JourneyLevel} level
+ * @param {number} start
+ * @param {number} end
+ * @param {HeightFn} heightAt
+ * @param {JourneyAssets} assets
+ * @param {number} [origin]
+ * @param {number} [limit]
+ * @param {LayoutSource} [source]
+ */
 function addStepCairns(group, level, start, end, heightAt, assets, origin = 0, limit = Infinity, source = level) {
     const template = assets.scenery.getObjectByName('DesertCairn');
     if (!template) return;
     const length = level.length;
     const introEnd = level.plan ? origin + ACT_LENGTH : Infinity;
+    /** @param {number} x @param {number} key */
     const place = (x, key) => {
         const cairn = template.clone(true);
         cairn.position.set(x, heightAt(x) - .08, -3.6);
@@ -293,7 +389,9 @@ function addStepCairns(group, level, start, end, heightAt, assets, origin = 0, l
         const phrases = actLayout(source, act)?.phrases ?? [];
         for (let i = 0; i < phrases.length; i++) {
             if (phrases[i].type !== 'step') continue;
-            const x = phrases[i].edge - 1;
+            const edge = phrases[i].edge;
+            if (typeof edge !== 'number') continue;
+            const x = edge - 1;
             if (x >= start && x < end) place(x, act * 16 + i);
         }
     }
@@ -305,18 +403,29 @@ const PROP_LEAD = 12;
 // `sequence` (optional, Voyage): acts follow their own segment's level, props
 // mix across a transition by a deterministic dither, the act hero after a
 // boundary is the new biome's gate. Without it the historical path is unchanged.
-/** @param {import('./runtime/State.js').JourneySequence | null} [sequence] */
+/**
+ * @param {JourneyLevel} level
+ * @param {number} start
+ * @param {number} end
+ * @param {HeightFn} heightAt
+ * @param {JourneyAssets} assets
+ * @param {SceneryEnvironment | null | undefined} environment
+ * @param {JourneySequence | null} [sequence]
+ */
 export function createSceneryChunk(level, start, end, heightAt, assets, environment, sequence = null) {
     const group = new THREE.Group();
+    /** @type {THREE.Object3D[]} */
     const animated = [];
     const kind = biomeKind(level.id);
-    const propAct = sequence ? (x, index) => sequence.actAt(x, index, PROP_LEAD) : x => worldAct(level.id, x);
-    const actKind = sequence ? x => biomeKind(sequence.levelAt(x).id) : x => worldAct(level.id, x).kind;
+    /** @param {number} x @param {number} [index] */
+    const propAct = (x, index) => sequence ? sequence.actAt(x, index, PROP_LEAD) : worldAct(level.id, x);
+    /** @param {number} x @returns {BiomeKind} */
+    const actKind = x => sequence ? biomeKind(sequence.levelAt(x).id) : worldAct(level.id, x).kind;
     prepareDecorBrass(assets.scenery);
     // With the environment's camera-scrolled parallax layers the per-chunk ridge
     // copies would only be stripped again (World.stripDistantRidges): skip them.
     if (!environment?.parallaxMeshes) for (const [layer, name] of ['Distant_ridge_0', 'Distant_ridge_1', 'Distant_ridge_2'].entries()) {
-        const template = assets.landscape.getObjectByName(name);
+        const template = /** @type {THREE.Mesh} */ (requiredNode(assets.landscape, name));
         // The director passes the environment; keep the GLB material fallback
         // for callers still using the original five-argument API.
         const ridge = new THREE.Mesh(template.geometry, environment?.ridgeMaterials?.[layer] ?? template.material);
@@ -343,7 +452,7 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
                 size *= fit;
             }
         }
-        const model = assets.scenery.getObjectByName(name).clone(true);
+        const model = requiredNode(assets.scenery, name).clone(true);
         const depth = small ? -4.7 - hash(index, 4) * 2.8 : -8 - hash(index, 4) * 6;
         model.position.set(x, base, depth);
         model.scale.set(size * (.85 + hash(index, 5) * .35), size, size);
@@ -362,15 +471,15 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
         const fork = forkOfAct(source, act);
         if (!fork) continue;
         const entry = fork.start;
-        for (const [offset, name, scale] of [[-9, 'DesertBanner_00', .8], [2, 'DesertBanner_06', .6],
-            [16, 'DesertBanner_09', .55]]) {
+        for (const [offset, name, scale] of /** @type {[number, string, number][]} */ ([[-9, 'DesertBanner_00', .8], [2, 'DesertBanner_06', .6],
+            [16, 'DesertBanner_09', .55]])) {
             const x = entry + offset;
             if (x < start || x >= end) continue;
             const markerKind = actKind(x);
             // Desert banners, canyon stelae; any other biome keeps the lantern.
             const markerName = Object.hasOwn(forkMarkers, markerKind)
                 ? forkMarkers[markerKind] ?? name : 'OasisLantern_03';
-            const marker = assets.scenery.getObjectByName(markerName).clone(true);
+            const marker = requiredNode(assets.scenery, markerName).clone(true);
             marker.position.set(x, heightAt(x) + (offset < 0 ? -.5 : .4), -3.8);
             marker.scale.setScalar(scale);
             group.add(marker);
@@ -388,12 +497,19 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
         const heroKind = actKind(x);
         const [name, scale, fallback, fallbackScale] = landmarks[heroKind] ?? landmarks.desert;
         const template = assets.scenery.getObjectByName(name);
-        const landmark = (template ?? assets.scenery.getObjectByName(fallback)).clone(true);
+        let landmarkScale = scale;
+        let found = template;
+        if (!found) {
+            if (fallback === undefined || fallbackScale === undefined) throw new Error(`Journey scenery asset ${name} is missing`);
+            found = requiredNode(assets.scenery, fallback);
+            landmarkScale = fallbackScale;
+        }
+        const landmark = found.clone(true);
         let ground = heightAt(x);
         // The moon gate is ~6.5 u wide: seat both plinths on the terraces.
         if (heroKind === 'ruins') ground = Math.min(ground, heightAt(x - 3), heightAt(x + 4));
         landmark.position.set(x, ground - .35, -10);
-        landmark.scale.setScalar(template ? scale : fallbackScale);
+        landmark.scale.setScalar(landmarkScale);
         group.add(landmark);
         if (landmark.name === 'DesertBalloon') {
             animated.push(landmark);
@@ -401,7 +517,7 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
             landmark.userData.float = true;
             landmark.userData.baseY = landmark.position.y;
             // Envelope top above the pivot (world u) and the current sky-band lift.
-            landmark.userData.top = BALLOON.top * (template ? scale : fallbackScale);
+            landmark.userData.top = BALLOON.top * landmarkScale;
             landmark.userData.lift = 0;
         }
     }
@@ -425,7 +541,11 @@ export function createSceneryChunk(level, start, end, heightAt, assets, environm
 // `camera` (optional, V6): the play / menu camera after it moved this frame; the
 // floating balloon stays in its sky band (skyBandLift). null (photo mode) keeps
 // the last lift, so a photo pan or zoom never drags the balloon along.
-/** @param {import('three/webgpu').OrthographicCamera | null} [camera] */
+/**
+ * @param {Iterable<THREE.Object3D>} chunks
+ * @param {number} elapsed
+ * @param {THREE.OrthographicCamera | null} [camera]
+ */
 export function animateScenery(chunks, elapsed, camera = null) {
     for (const chunk of chunks) {
         const animated = chunk.userData.scenery?.userData.animated;

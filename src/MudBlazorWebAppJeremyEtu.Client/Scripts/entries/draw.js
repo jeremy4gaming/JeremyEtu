@@ -1,14 +1,36 @@
-﻿import * as THREE from 'three';
+﻿// @ts-check
+import * as THREE from 'three';
 
 // Variables globales pour Three.js et l'état de l'application
-let scene, camera, renderer, raycaster, mouse;
+/**
+ * @typedef {{ distance: number, angle: number, direction: THREE.Vector2, startIndex: number, endIndex: number, relativeAngle?: number }} Segment
+ * @typedef {THREE.Object3D & { geometry?: THREE.BufferGeometry, material?: (THREE.Material & { map?: THREE.Texture | null }) | (THREE.Material & { map?: THREE.Texture | null })[] }} Disposable
+ */
+
+/** @type {THREE.Scene | null} */
+let scene = null;
+/** @type {THREE.OrthographicCamera | null} */
+let camera = null;
+/** @type {THREE.WebGLRenderer | null} */
+let renderer = null;
+/** @type {THREE.Raycaster | null} */
+let raycaster = null;
+/** @type {THREE.Vector2 | null} */
+let mouse = null;
+/** @type {THREE.Vector2[]} */
 let points = [];          // Tableau des points créés
+/** @type {THREE.Line[]} */
 let lines = [];           // Tableau des lignes entre points
+/** @type {THREE.Sprite[]} */
 let labels = [];          // Tableau des labels de distance
+/** @type {THREE.Group[]} */
 let angleLabels = [];     // Tableau des labels d'angle
-let canvas;
+/** @type {HTMLCanvasElement | null} */
+let canvas = null;
 let animationFrameId = 0;
+/** @type {ResizeObserver | null} */
 let resizeObserver = null;
+/** @type {(() => void) | null} */
 let resizeHandler = null;
 let initializationId = 0;
 
@@ -23,22 +45,29 @@ const MAX_ZOOM = 10;
 // Variables pour le déplacement des points (drag & drop)
 let isDragging = false;
 let draggedPointIndex = -1;
+/** @type {THREE.Object3D[]} */
 let pointMeshes = []; // Stockage des références des objets 3D des points
 
 // Variables pour conserver les mesures lors du déplacement
+/** @type {Segment[]} */
 let originalSegments = []; // Segments avec distance, angle absolu et direction
+/** @type {number | null} */
 let preservedAngleAtDraggedPoint = null; // Angle au point déplacé à conserver (si point intermédiaire)
 
 // Variables d'optimisation des performances
+/** @type {HTMLCanvasElement | null} */
 let canvasCache = null; // Cache du canvas pour les textures
+/** @type {CanvasRenderingContext2D | null} */
 let contextCache = null; // Cache du contexte 2D
 let tempVector2 = new THREE.Vector2(); // Vecteur temporaire réutilisable
 let tempVector3 = new THREE.Vector3(); // Vecteur 3D temporaire réutilisable
+/** @type {{ width: number, height: number, pixelRatio?: number }} */
 let lastCanvasSize = { width: 0, height: 0 }; // Cache de la taille du canvas
 
 /**
  * Fonction principale d'initialisation du système de dessin
  * Performance: Initialise une seule fois tous les objets réutilisables
+ * @param {HTMLCanvasElement} canvasElement
  */
 export async function initDrawing(canvasElement) {
     disposeDrawing();
@@ -61,9 +90,10 @@ export async function initDrawing(canvasElement) {
     if (currentInitializationId !== initializationId || canvas !== canvasElement || !canvasElement.isConnected) {
         throw new Error("Initialisation du dessin annulee pendant la navigation.");
     }
-    startDrawing();
+    startDrawing(canvasElement);
 }
 
+/** @returns {Promise<void>} */
 function waitForLayout() {
     return new Promise(resolve => {
         let firstFrame = 0;
@@ -87,12 +117,22 @@ function waitForLayout() {
 }
 
 /**
+ * @param {HTMLCanvasElement} target
+ * @returns {CanvasRenderingContext2D}
+ */
+function getContext2d(target) {
+    const context = target.getContext('2d');
+    if (!context) throw new Error("Contexte 2D indisponible.");
+    return context;
+}
+
+/**
  * Initialise le cache de performance pour éviter les créations d'objets répétées
  */
 function initializePerformanceCache() {
     // Création d'un canvas cache pour les textures (évite les créations répétées)
     canvasCache = document.createElement('canvas');
-    contextCache = canvasCache.getContext('2d');
+    contextCache = getContext2d(canvasCache);
     
     // Optimisation du contexte 2D
     contextCache.imageSmoothingEnabled = false; // Désactive l'antialiasing pour les performances
@@ -100,8 +140,9 @@ function initializePerformanceCache() {
 
 /**
  * Configuration et démarrage de Three.js optimisé
+ * @param {HTMLCanvasElement} canvas
  */
-function startDrawing() {
+function startDrawing(canvas) {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
         throw new Error("La zone de dessin n'a pas de dimensions valides.");
@@ -135,7 +176,7 @@ function startDrawing() {
         powerPreference: "high-performance", // Utilise le GPU dédié si disponible
         preserveDrawingBuffer: false // Optimisation mémoire
     });
-    renderer.setPixelRatio(lastCanvasSize.pixelRatio);
+    renderer.setPixelRatio(lastCanvasSize.pixelRatio ?? 1);
     renderer.setSize(lastCanvasSize.width, lastCanvasSize.height, false);
     
     // Outils pour la détection de clics optimisés
@@ -162,11 +203,16 @@ function startDrawing() {
 
 /**
  * Fonction de throttling pour limiter la fréquence d'exécution des événements coûteux
- * @param {Function} func - Fonction à throttler
+ * @template {unknown[]} A
+ * @param {(...args: A) => void} func - Fonction à throttler
  * @param {number} delay - Délai en millisecondes
  */
 function throttle(func, delay) {
     let lastCall = 0;
+    /**
+     * @this {unknown}
+     * @param {A} args
+     */
     return function(...args) {
         const now = Date.now();
         if (now - lastCall >= delay) {
@@ -180,6 +226,7 @@ function throttle(func, delay) {
  * Met à jour et cache la taille du canvas pour éviter les recalculs répétés
  */
 function updateCanvasSize() {
+    if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     
@@ -193,8 +240,10 @@ function updateCanvasSize() {
 
 /**
  * Gestionnaire optimisé de double-clic pour créer un nouveau point
+ * @param {MouseEvent} event
  */
 function onDoubleClick(event) {
+    if (!mouse || !camera) return;
     // Utilise les vecteurs cache pour éviter les créations d'objets
     calculateMousePosition(event, mouse);
     
@@ -208,10 +257,11 @@ function onDoubleClick(event) {
 
 /**
  * Calcule la position de la souris de manière optimisée (réutilise les objets)
- * @param {Event} event - Événement de souris
+ * @param {MouseEvent} event - Événement de souris
  * @param {THREE.Vector2} target - Vecteur de destination
  */
 function calculateMousePosition(event, target) {
+    if (!canvas) return;
     // Utilise getBoundingClientRect pour une position précise
     const rect = canvas.getBoundingClientRect();
     
@@ -226,9 +276,11 @@ function calculateMousePosition(event, target) {
 
 /**
  * Gestionnaire optimisé de début de déplacement d'un point
+ * @param {MouseEvent} event
  */
 function onMouseDown(event) {
     if (event.detail === 2) return; // Ignorer si c'est un double-clic
+    if (!mouse || !raycaster || !camera || !canvas) return;
     
     // Calcul optimisé de la position de la souris
     calculateMousePosition(event, mouse);
@@ -307,9 +359,11 @@ function storeOriginalMeasurements(startIndex) {
 
 /**
  * Gestionnaire optimisé de déplacement de la souris (drag)
+ * @param {MouseEvent} event
  */
 function onMouseMove(event) {
     if (!isDragging || draggedPointIndex === -1) return;
+    if (!mouse || !camera) return;
     
     // Calcul optimisé de la position
     calculateMousePosition(event, mouse);
@@ -331,12 +385,13 @@ function onMouseMove(event) {
 
 /**
  * Gestionnaire optimisé de fin de déplacement d'un point (mouse up)
+ * @param {MouseEvent} event
  */
 function onMouseUp(event) {
     if (isDragging) {
         isDragging = false;
         draggedPointIndex = -1;
-        canvas.style.cursor = 'default';
+        if (canvas) canvas.style.cursor = 'default';
         
         // Nettoyage des données de sauvegarde
         originalSegments.length = 0;
@@ -359,7 +414,7 @@ function onWindowResize() {
     updateCanvasSize();
     
     // Mise à jour du renderer
-    renderer.setPixelRatio(lastCanvasSize.pixelRatio);
+    renderer.setPixelRatio(lastCanvasSize.pixelRatio ?? 1);
     renderer.setSize(lastCanvasSize.width, lastCanvasSize.height, false);
     
     // Mise à jour de la caméra
@@ -453,6 +508,9 @@ function updateAllConnectedElementsOptimized() {
 
 /**
  * Mise à jour optimisée d'une ligne spécifique (accès direct aux buffers)
+ * @param {number} lineIndex
+ * @param {number} startIndex
+ * @param {number} endIndex
  */
 function updateLineOptimized(lineIndex, startIndex, endIndex) {
     if (lineIndex < lines.length) {
@@ -472,6 +530,9 @@ function updateLineOptimized(lineIndex, startIndex, endIndex) {
 
 /**
  * Mise à jour optimisée d'un label de distance (réutilise le canvas cache)
+ * @param {number} labelIndex
+ * @param {number} startIndex
+ * @param {number} endIndex
  */
 function updateDistanceLabelOptimized(labelIndex, startIndex, endIndex) {
     if (labelIndex < labels.length) {
@@ -514,13 +575,13 @@ function updateDistanceLabelOptimized(labelIndex, startIndex, endIndex) {
 /**
  * Création optimisée de texture de distance (réutilise le canvas cache)
  * @param {number} distanceMM - Distance en millimètres
- * @param {THREE.Sprite} sprite - Sprite à mettre à jour (peut être null pour création)
+ * @param {THREE.Sprite | null} [sprite] - Sprite à mettre à jour (peut être null pour création)
  * @returns {THREE.Texture} - Texture créée ou mise à jour
  */
 function createOptimizedDistanceTexture(distanceMM, sprite = null) {
     // Crée un canvas temporaire pour cette texture spécifique
     const tempCanvas = document.createElement('canvas');
-    const tempContext = tempCanvas.getContext('2d');
+    const tempContext = getContext2d(tempCanvas);
     
     tempCanvas.width = 160;
     tempCanvas.height = 40;
@@ -558,11 +619,16 @@ function createOptimizedDistanceTexture(distanceMM, sprite = null) {
 
 /**
  * Création optimisée du texte d'angle
+ * @param {THREE.Group} group
+ * @param {number} angleDegrees
+ * @param {number} startAngle
+ * @param {number} angleBetween
+ * @param {boolean} isClockwise
  */
 function createOptimizedAngleText(group, angleDegrees, startAngle, angleBetween, isClockwise) {
     // Crée un canvas temporaire pour cette texture spécifique
     const tempCanvas = document.createElement('canvas');
-    const tempContext = tempCanvas.getContext('2d');
+    const tempContext = getContext2d(tempCanvas);
     
     tempCanvas.width = 100;
     tempCanvas.height = 30;
@@ -601,6 +667,7 @@ function createOptimizedAngleText(group, angleDegrees, startAngle, angleBetween,
  * @param {THREE.Vector2} point - Coordonnées du nouveau point
  */
 function addPoint(point) {
+    const scene = requireScene();
     console.log(`Ajout du point ${points.length + 1} à la position:`, point.x, point.y);
     
     points.push(point);
@@ -630,6 +697,8 @@ function addPoint(point) {
 
 /**
  * Création optimisée d'une ligne entre deux points
+ * @param {THREE.Vector2} start
+ * @param {THREE.Vector2} end
  */
 function createLineOptimized(start, end) {
     // Création directe du buffer pour de meilleures performances
@@ -643,12 +712,14 @@ function createLineOptimized(start, end) {
     
     const material = new THREE.LineBasicMaterial({ color: 0x0000ff, linewidth: 3 });
     const line = new THREE.Line(geometry, material);
-    scene.add(line);
+    requireScene().add(line);
     lines.push(line);
 }
 
 /**
  * Création optimisée d'un label de distance
+ * @param {THREE.Vector2} start
+ * @param {THREE.Vector2} end
  */
 function createDistanceLabelOptimized(start, end) {
     // Calculs optimisés
@@ -682,12 +753,15 @@ function createDistanceLabelOptimized(start, end) {
     }
     sprite.rotation.z = rotationAngle;
     
-    scene.add(sprite);
+    requireScene().add(sprite);
     labels.push(sprite);
 }
 
 /**
  * Création optimisée d'un label d'angle
+ * @param {THREE.Vector2} point1
+ * @param {THREE.Vector2} point2
+ * @param {THREE.Vector2} point3
  */
 function createAngleLabelOptimized(point1, point2, point3) {
     createAngleLabelAtIndexOptimized(point1, point2, point3, angleLabels.length);
@@ -695,6 +769,10 @@ function createAngleLabelOptimized(point1, point2, point3) {
 
 /**
  * Mise à jour optimisée d'un label d'angle
+ * @param {number} angleLabelIndex
+ * @param {number} point1Index
+ * @param {number} point2Index
+ * @param {number} point3Index
  */
 function updateAngleLabelOptimized(angleLabelIndex, point1Index, point2Index, point3Index) {
     if (angleLabelIndex < angleLabels.length && angleLabelIndex >= 0) {
@@ -703,7 +781,7 @@ function updateAngleLabelOptimized(angleLabelIndex, point1Index, point2Index, po
         const point3 = points[point3Index];
         
         // Suppression optimisée de l'ancien groupe
-        scene.remove(angleLabels[angleLabelIndex]);
+        requireScene().remove(angleLabels[angleLabelIndex]);
         
         // Recréation optimisée de l'angle
         createAngleLabelAtIndexOptimized(point1, point2, point3, angleLabelIndex);
@@ -712,6 +790,10 @@ function updateAngleLabelOptimized(angleLabelIndex, point1Index, point2Index, po
 
 /**
  * Création optimisée d'un label d'angle à un index spécifique
+ * @param {THREE.Vector2} point1
+ * @param {THREE.Vector2} point2
+ * @param {THREE.Vector2} point3
+ * @param {number} index
  */
 function createAngleLabelAtIndexOptimized(point1, point2, point3, index) {
     // Calculs optimisés des vecteurs
@@ -748,16 +830,21 @@ function createAngleLabelAtIndexOptimized(point1, point2, point3, index) {
     // Position du groupe
     angleGroup.position.set(point2.x, point2.y, 0);
     
-    scene.add(angleGroup);
+    requireScene().add(angleGroup);
     angleLabels[index] = angleGroup;
 }
 
 /**
  * Création optimisée d'un arc pour les angles
+ * @param {THREE.Group} group
+ * @param {number} startAngle
+ * @param {number} angleBetween
+ * @param {boolean} isClockwise
  */
 function createOptimizedArc(group, startAngle, angleBetween, isClockwise) {
     const radius = 30;
     const segments = Math.max(8, Math.ceil(angleBetween / (Math.PI / 16))); // Segments adaptatifs
+    /** @type {THREE.Vector3[]} */
     const arcPoints = [];
     
     const sweepAngle = isClockwise ? -angleBetween : angleBetween;
@@ -779,6 +866,11 @@ function createOptimizedArc(group, startAngle, angleBetween, isClockwise) {
 }
 
 // ...existing code...
+
+function requireScene() {
+    if (!scene) throw new Error("Scène de dessin indisponible.");
+    return scene;
+}
 
 /**
  * Fonction d'animation principale (boucle de rendu)
@@ -810,7 +902,9 @@ export function disposeDrawing() {
         canvas.removeEventListener('wheel', onMouseWheel);
     }
     if (scene) {
-        scene.traverse(object => {
+        scene.traverse(node => {
+            // Meshes, lines and sprites carry a geometry and material; groups carry neither.
+            const object = /** @type {Disposable} */ (node);
             object.geometry?.dispose();
             if (Array.isArray(object.material)) {
                 object.material.forEach(material => {
@@ -859,16 +953,19 @@ export function undoLastPoint() {
     // Suppression du dernier point visuel
     if (pointMeshes.length > 0) {
         const lastPointMesh = pointMeshes.pop();
-        scene.remove(lastPointMesh);
+        if (lastPointMesh) scene.remove(lastPointMesh);
     }
     
     // Suppression des éléments associés (ligne, labels)
     if (lines.length > 0) {
-        scene.remove(lines.pop());
-        scene.remove(labels.pop());
+        const lastLine = lines.pop();
+        if (lastLine) scene.remove(lastLine);
+        const lastLabel = labels.pop();
+        if (lastLabel) scene.remove(lastLabel);
         
         if (angleLabels.length > 0) {
-            scene.remove(angleLabels.pop());
+            const lastAngleLabel = angleLabels.pop();
+            if (lastAngleLabel) scene.remove(lastAngleLabel);
         }
     }
     
@@ -894,6 +991,7 @@ export function resetZoom() {
 
 /**
  * Gestionnaire de la molette de la souris pour le zoom
+ * @param {WheelEvent} event
  */
 function onMouseWheel(event) {
     event.preventDefault();

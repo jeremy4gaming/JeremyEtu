@@ -64,7 +64,7 @@ const LANDMARK_LEAD = 32;
 // historical single-biome path is unchanged.
 /**
  * @typedef {{ id: string }} LandmarkLevel
- * @typedef {{ pickAt: (x: number, key: number, lead?: number) => { levelId: string } }} LandmarkSequence
+ * @typedef {import('./WorldSequence.js').LayoutSource & { pickAt: (x: number, key: number, lead?: number) => { levelId: string } }} LandmarkSequence
  */
 
 /**

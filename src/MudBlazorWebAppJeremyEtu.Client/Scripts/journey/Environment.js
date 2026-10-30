@@ -1,3 +1,4 @@
+// @ts-check
 import * as THREE from 'three/webgpu';
 import { Fn, If, float, uv, positionWorld, positionLocal, normalWorld, cameraPosition, instanceColor, uniform, vec2, vec3, sin, cos, max, pow, length, smoothstep, mix, clamp, floor, fract, dot, step } from 'three/tsl';
 import { createSurfaceTextures } from './SurfaceTextures.js';
@@ -5,6 +6,49 @@ import { biomeKind } from './WorldSequence.js';
 import { dayCycle, horizonColor, patternOrigin, patternPhase, SUNSET_HUE, DAWN_HUE, NIGHT_HUE, HORIZON_TINT, NIGHT_TINT,
     LAYER_LEADS, layerBlend, createTimeOverride, setTimeTarget, advanceTimeOverride, applyTimeOverride,
     PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout, skyPlaneScale, shadowHalfWidth } from './TimeOfDay.js';
+
+/**
+ * @typedef {import('./runtime/State.js').JourneyLevel} EnvLevel
+ * @typedef {import('./Assets.js').JourneyAssets} JourneyAssets
+ * @typedef {import('./Weather.js').WeatherState} WeatherState
+ * @typedef {import('./Weather.js').WeatherFx} WeatherFx
+ * @typedef {'top' | 'bottom' | 'hemisphereSky' | 'hemisphereGround' | 'directional' | 'accent' | 'mid' | 'ground' | 'sandDark'
+ *   | 'sandBase' | 'sandLight' | 'rockTint' | 'brassColor'} LookColorKey
+ * @typedef {'cloudScale' | 'starAmount' | 'moonAmount' | 'hemisphereBase' | 'directionalScale' | 'nightCap' | 'sunsetCap'
+ *   | 'deckAmount' | 'brass'} LookScalarKey
+ * @typedef {object} Look
+ * @property {string | null} id
+ * @property {EnvLevel | null} level
+ * @property {THREE.Color} top
+ * @property {THREE.Color} bottom
+ * @property {THREE.Color} accent
+ * @property {THREE.Color} mid
+ * @property {THREE.Color} ground
+ * @property {THREE.Color} sandDark
+ * @property {THREE.Color} sandBase
+ * @property {THREE.Color} sandLight
+ * @property {THREE.Color[]} ridgeDays
+ * @property {THREE.Color[]} ridgeNights
+ * @property {THREE.Color} hemisphereSky
+ * @property {THREE.Color} hemisphereGround
+ * @property {number} hemisphereBase
+ * @property {THREE.Color} directional
+ * @property {number} directionalScale
+ * @property {number} nightCap
+ * @property {number} sunsetCap
+ * @property {number} cloudScale
+ * @property {number} starAmount
+ * @property {number} moonAmount
+ * @property {number} deckAmount
+ * @property {number} brass
+ * @property {THREE.Color} brassColor
+ * @property {number} fascia
+ * @property {THREE.Color} rockTint
+ * @property {boolean} ruins
+ * @typedef {{ sky: number, light: number, ground: number, ridges: number[] }} LookWeights
+ * @typedef {THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial>} ParallaxMesh
+ * @typedef {THREE.OrthographicCamera | (THREE.Camera & { isOrthographicCamera?: undefined })} ViewCamera
+ */
 
 // Biome-specific lighting. Only 'ruins' (arches-de-lune) differs; every other
 // biome uses the historical values.
@@ -37,7 +81,7 @@ const DEFAULT_LIGHT = Object.freeze({ directional: '#fff2d4', hemisphereIntensit
 // Deck thickness outside the ruins (ArtDirection R4 P1): the upper route reads
 // as a surface in every biome, not a 1-2 px hairline. Same vertices, no cost.
 const SKYWAY_FASCIA = 0.3;
-const skywayFasciaFor = level => level
+const skywayFasciaFor = /** @param {EnvLevel | null | undefined} level */ level => level
     ? (biomeKind(level.id) === 'ruins' ? RUINS_LIGHT.deckFascia : SKYWAY_FASCIA) : 0;
 // Relic / fork-marker night beacon (R4 P3): up to .4 at full night, quantized
 // like the weather beacon (50 steps) so writeBrass runs at most ~20 times a night.
@@ -45,6 +89,7 @@ const NIGHT_BEACON = 0.4;
 const STONE_CREAM = new THREE.Color(0xe6d9c3);
 const scratchColor = new THREE.Color();
 
+/** @returns {Look} */
 function createLook() {
     const c = () => new THREE.Color();
     return { id: null, level: null, top: c(), bottom: c(), accent: c(), mid: c(), ground: c(),
@@ -58,10 +103,19 @@ function createLook() {
 // Stone base of the rails (runtime/World.js createFeatureMeshes), whose
 // instance colours stay those of the creation level: the rock tint is the
 // ratio of this level's stone to the creation level's stone (1 for itself).
+/**
+ * @param {THREE.Color} target
+ * @param {EnvLevel} level
+ */
 function stoneBase(target, level) {
     return target.set(level.midColor).lerp(STONE_CREAM, 0.55);
 }
 
+/**
+ * @param {Look} look
+ * @param {EnvLevel} level
+ * @param {THREE.Color} baseStone
+ */
 function writeLook(look, level, baseStone) {
     const ruins = biomeKind(level.id) === 'ruins';
     look.id = level.id;
@@ -99,16 +153,21 @@ function writeLook(look, level, baseStone) {
     look.brassColor.copy(look.accent).multiplyScalar(RUINS_LIGHT.brassEmissive);
     look.fascia = skywayFasciaFor(level);
     const stone = stoneBase(scratchColor, level);
-    const ratio = (value, base) => base > 1e-4 ? Math.min(2.5, Math.max(0.35, value / base)) : 1;
+    const ratio = /** @param {number} value @param {number} base */ (value, base) => base > 1e-4 ? Math.min(2.5, Math.max(0.35, value / base)) : 1;
     look.rockTint.setRGB(ratio(stone.r, baseStone.r), ratio(stone.g, baseStone.g), ratio(stone.b, baseStone.b));
     return look;
 }
 
 // Per-layer weights of one blend value (see TimeOfDay.LAYER_LEADS).
+/** @returns {LookWeights} */
 function createWeights() {
     return { sky: 0, light: 0, ground: 0, ridges: [0, 0, 0] };
 }
 
+/**
+ * @param {LookWeights} weights
+ * @param {number} blend
+ */
 function computeWeights(weights, blend) {
     weights.sky = layerBlend(blend, LAYER_LEADS.sky);
     weights.light = layerBlend(blend, LAYER_LEADS.light);
@@ -121,9 +180,15 @@ function computeWeights(weights, blend) {
 
 // target = mix(a, b) with per-layer weights; `target` may be `a` (bakes what
 // is currently shown into slot A, so retargeting never pops).
+/**
+ * @param {Look} target
+ * @param {Look} a
+ * @param {Look} b
+ * @param {LookWeights} weights
+ */
 function mixLooks(target, a, b, weights) {
-    const lerpC = (key, w) => target[key].copy(a[key]).lerp(b[key], w);
-    const lerpS = (key, w) => { target[key] = lerp(a[key], b[key], w); };
+    const lerpC = /** @param {LookColorKey} key @param {number} w */ (key, w) => target[key].copy(a[key]).lerp(b[key], w);
+    const lerpS = /** @param {LookScalarKey} key @param {number} w */ (key, w) => { target[key] = lerp(a[key], b[key], w); };
     const { sky, light, ground, ridges } = weights;
     lerpC('top', sky); lerpC('bottom', sky);
     lerpS('cloudScale', sky); lerpS('starAmount', sky); lerpS('moonAmount', sky);
@@ -134,7 +199,7 @@ function mixLooks(target, a, b, weights) {
         target.ridgeDays[i].copy(a.ridgeDays[i]).lerp(b.ridgeDays[i], ridges[i]);
         target.ridgeNights[i].copy(a.ridgeNights[i]).lerp(b.ridgeNights[i], ridges[i]);
     }
-    for (const key of ['accent', 'mid', 'ground', 'sandDark', 'sandBase', 'sandLight', 'rockTint']) lerpC(key, ground);
+    for (const key of /** @type {LookColorKey[]} */ (['accent', 'mid', 'ground', 'sandDark', 'sandBase', 'sandLight', 'rockTint'])) lerpC(key, ground);
     const brassColor = b.brass > 0 && !(a.brass > 0) ? b.brassColor : a.brass > 0 && !(b.brass > 0) ? a.brassColor : null;
     if (brassColor) target.brassColor.copy(brassColor);
     else lerpC('brassColor', ground);
@@ -147,13 +212,17 @@ function mixLooks(target, a, b, weights) {
     return target;
 }
 
+/**
+ * @param {Look} target
+ * @param {Look} source
+ */
 function copyLook(target, source) {
     return mixLooks(target, source, source, computeWeights(copyWeights, 0));
 }
 const copyWeights = createWeights();
 
-const lerp = (a, b, w) => a + (b - a) * w;
-const clamp01 = value => value > 0 ? (value < 1 ? value : 1) : 0;
+const lerp = /** @param {number} a @param {number} b @param {number} w */ (a, b, w) => a + (b - a) * w;
+const clamp01 = /** @param {number} value */ value => value > 0 ? (value < 1 ? value : 1) : 0;
 
 // R3 weather look (living-world §2). All weather terms are uniform-weighted and
 // exactly neutral at 0 (mix(x, y, 0) = x, + 0), so clear weather keeps today's
@@ -177,6 +246,12 @@ const WEATHER_LOOK = Object.freeze({
 
 // `assets` (optional) is the loaded GLB set; when given, biome material
 // overrides are applied at once. Otherwise call applyBiomeMaterials(assets).
+/**
+ * @param {EnvLevel} level
+ * @param {number | undefined} textureSize
+ * @param {THREE.Object3D} skyAsset
+ * @param {JourneyAssets} [assets]
+ */
 export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     const bottom = new THREE.Color(level.skyBottom);
     const ruins = biomeKind(level.id) === 'ruins';
@@ -307,7 +382,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     const weatherSky = mix(mix(skyColor.add(starTerm), weatherLook.hazeColor, hazeMask), weatherLook.frontColor, frontMask);
     const orbVeil = float(1).sub(weatherLook.veil.mul(skyLook.moonAmount.oneMinus()));
     skyMaterial.colorNode = weatherSky.add(orbTint.mul(orbCorona.add(disc)).mul(orbFade).mul(orbVeil));
-    const skyTemplate = skyAsset.getObjectByName('Sky_gradient');
+    const skyTemplate = /** @type {THREE.Mesh} */ (skyAsset.getObjectByName('Sky_gradient'));   // named mesh of the sky GLB
     const skyMesh = new THREE.Mesh(skyTemplate.geometry, skyMaterial);
     skyMesh.position.z = -130;
     skyMesh.renderOrder = -100;
@@ -330,14 +405,15 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     // (the first 2048 u) evaluates exactly the historical expressions.
     const patternBase = uniform(0);
     const patternX = positionWorld.x.sub(patternBase).toVarying('v_journeyPatternX');
+    /** @type {Array<{ frequency: number, phase: ReturnType<typeof uniform> }>} */
     const patternPhases = [];
-    const phaseOf = frequency => {
+    const phaseOf = /** @param {number} frequency */ frequency => {
         const phase = uniform(0);
         patternPhases.push({ frequency, phase });
         return phase;
     };
     // f * x in pattern space; `Math.fround` matches the float32 shader constant.
-    const waveX = frequency => patternX.mul(frequency).add(phaseOf(Math.fround(frequency)));
+    const waveX = /** @param {number} frequency */ frequency => patternX.mul(frequency).add(phaseOf(Math.fround(frequency)));
     const wind = patternX.mul(2.1).add(positionWorld.z.mul(0.85));
     const ripple = sin(wind.add(phaseOf(Math.fround(2.1))).add(sin(waveX(0.31)).mul(0.7))).mul(0.5)
         .add(sin(wind.mul(2.14).add(phaseOf(Math.fround(2.1) * Math.fround(2.14)))).mul(0.24));
@@ -425,7 +501,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     // streaming per-chunk ridges. Instance matrices are fixed tile offsets; only
     // mesh.position.x and count change per frame (no upload).
     const parallaxMeshes = assets?.landscape ? ridgeMaterials.map((material, layer) => {
-        const template = assets.landscape.getObjectByName(`Distant_ridge_${layer}`);
+        const template = /** @type {THREE.Mesh | undefined} */ (assets.landscape.getObjectByName(`Distant_ridge_${layer}`));
         if (!template?.geometry) return null;
         const mesh = new THREE.InstancedMesh(template.geometry, material, PARALLAX_TILES);
         const tile = new THREE.Matrix4();
@@ -437,9 +513,13 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         mesh.userData.parallaxFactor = PARALLAX_FACTORS[layer];
         return mesh;
     }) : null;
-    const parallax = parallaxMeshes?.every(Boolean) ? parallaxMeshes : null;
+    const parallax = parallaxMeshes && parallaxMeshes.every(/** @param {ParallaxMesh | null} mesh @returns {mesh is ParallaxMesh} */ mesh => !!mesh) ? parallaxMeshes : null;
     const parallaxScratch = { offset: 0, count: 0 };
 
+    /**
+     * @param {ViewCamera | null | undefined} camera
+     * @param {number} distance
+     */
     function updateParallax(camera, distance) {
         if (!parallax) return;
         let cameraX = distance, left = -24, right = 24;
@@ -477,7 +557,9 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     // The glow is a weight (look.brass): 1 in ruins, 0 elsewhere; blended with
     // the ground layer during a transition. Weight 0 never touches the material.
     const brassEmissive = lookA.brassColor.clone();
+    /** @type {Set<THREE.MeshStandardMaterial>} */
     const litMaterials = new Set();
+    /** @type {JourneyAssets | null} */
     let brassAssets = null;
     let brassWeight = 0;
     // Weather beacon (0..1, quantized): brass toward accent x beaconGlow in storms.
@@ -487,10 +569,13 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     function collectBrass() {
         if (!brassAssets) return;
         for (const model of Object.values(brassAssets)) model?.traverse?.(child => {
-            if (!child.isMesh) return;
-            const materials = Array.isArray(child.material) ? child.material : [child.material];
-            for (const material of materials) {
-                if (material?.name !== RUINS_LIGHT.brassName || !material.emissive || litMaterials.has(material)) continue;
+            if (!('isMesh' in child) || !child.isMesh) return;
+            const mesh = /** @type {THREE.Mesh} */ (child);
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            for (const candidate of materials) {
+                if (candidate?.name !== RUINS_LIGHT.brassName || !('emissive' in candidate) || !candidate.emissive) continue;
+                const material = /** @type {THREE.MeshStandardMaterial} */ (candidate);
+                if (litMaterials.has(material)) continue;
                 material.userData.journeyBaseEmissive ??= {
                     color: material.emissive.clone(), intensity: material.emissiveIntensity
                 };
@@ -503,6 +588,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         if (brassWeight <= 0 && beaconWeight <= 0) { resetBiomeMaterials(); return; }
         if (!litMaterials.size) collectBrass();
         for (const material of litMaterials) {
+            /** @type {{ color: THREE.Color, intensity: number }} */
             const base = material.userData.journeyBaseEmissive;
             if (brassWeight >= 1) material.emissive.copy(brassEmissive);
             else material.emissive.copy(base.color).lerp(brassEmissive, brassWeight);
@@ -515,6 +601,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         }
     }
 
+    /** @param {JourneyAssets | null | undefined} loadedAssets */
     function applyBiomeMaterials(loadedAssets) {
         if (!loadedAssets) return;
         brassAssets = loadedAssets;
@@ -524,6 +611,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     function resetBiomeMaterials() {
         for (const material of litMaterials) {
+            /** @type {{ color: THREE.Color, intensity: number } | undefined} */
             const base = material.userData.journeyBaseEmissive;
             if (!base) continue;
             material.emissive.copy(base.color);
@@ -553,6 +641,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     const timeOverride = createTimeOverride();
     let updates = 0;
     // Weather inputs (World.updateEnvironment -> setWeather) and per-frame colours.
+    /** @type {{ state: WeatherState | null, fx: WeatherFx | null, active: boolean }} */
     const weatherInput = { state: null, fx: null, active: false };
     const clearFog = bottom.clone();
     const weatherScratch = new THREE.Color();
@@ -623,6 +712,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     }
 
     // Freeze what is shown into slot A, then ease to `level` on our own.
+    /** @param {EnvLevel} level */
     function settleTo(level) {
         freeze();
         if (lookB.id !== level.id) writeLook(lookB, level, baseStone);
@@ -634,6 +724,10 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     // Per frame from World.updateEnvironment (Voyage). `levelB` null = no
     // transition in progress. Cheap when nothing changed (two compares).
+    /**
+     * @param {EnvLevel | null} levelB
+     * @param {number} [blend]
+     */
     function setTransition(levelB, blend) {
         if (transition.settling) {
             // Finishing on our own: ignore the driver unless it names a new target.
@@ -645,7 +739,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
             // Leaving the zone: past the middle, B is the level we are in;
             // before it, the rider turned back: ease back to A.
             if (transition.blend >= 1) promote();
-            else if (transition.blend > 0) settleTo(transition.blend >= 0.5 ? lookB.level : lookA.level);
+            else if (transition.blend > 0) settleTo(/** @type {EnvLevel} */ (transition.blend >= 0.5 ? lookB.level : lookA.level));   // both looks were written at creation
             else transition.live = false;
             return;
         }
@@ -665,6 +759,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     // `level` is now the current biome (a segment was fully entered). Safe to
     // call every frame: the current level (A) never interrupts a transition.
+    /** @param {EnvLevel | null | undefined} level */
     function adoptLevel(level) {
         if (!level) return;
         if (transition.settling) {
@@ -684,12 +779,20 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     // Voyage chapters: 'aube' | 'jour' | 'crépuscule' | 'nuit' | 'aube retrouvée'
     // or null (distance clock). Eased over TIME_EASE_SECONDS; snaps before the
     // first frame or with { immediate: true }.
+    /**
+     * @param {string | null | undefined} time
+     * @param {{ immediate?: boolean }} [options]
+     */
     function setTimeOverride(time, options) {
         setTimeTarget(timeOverride, time ?? null, updates === 0 || options?.immediate === true);
     }
 
     // R3: `state.weather` and the renderer strengths (Weather.createWeatherFx),
     // once per frame before update(). null / never called = clear weather.
+    /**
+     * @param {WeatherState | null | undefined} state
+     * @param {WeatherFx | null | undefined} fx
+     */
     function setWeather(state, fx) {
         weatherInput.state = state ?? null;
         weatherInput.fx = fx ?? null;
@@ -705,6 +808,10 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     }
 
     // Relic beacon weight: the weather beacon, floored by the night beacon (R4 P3).
+    /**
+     * @param {number} weatherBeacon
+     * @param {number} nightFactor
+     */
     function setBeaconWeight(weatherBeacon, nightFactor) {
         const weight = Math.max(weatherBeacon, Math.round(clamp01(nightFactor) * NIGHT_BEACON * 50) / 50);
         if (weight === beaconWeight) return;
@@ -715,6 +822,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     // Weather over the clear-sky result of this frame (fog colour, lights): every
     // term is exactly neutral at zero strength. Allocation-free.
+    /** @param {number} nightFactor */
     function applyWeather(nightFactor) {
         const state = weatherInput.state, fx = weatherInput.fx;
         if (!state || !fx) {
@@ -774,6 +882,12 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     // `camera` (optional) is the scene camera: the fog of its parent scene
     // follows the sky. `scene` (optional) takes precedence when passed.
+    /**
+     * @param {number} deltaTime
+     * @param {number} distance
+     * @param {ViewCamera | null} [camera]
+     * @param {THREE.Scene | null} [scene]
+     */
     function update(deltaTime, distance, camera, scene) {
         updates++;
         shared.time.value += deltaTime;
@@ -810,7 +924,8 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         horizonColor(fogColor, horizonBase, sunset, dawn, nightFactor);
         applyWeather(nightFactor);
         updateParallax(camera, distance);
-        const fog = scene?.fog ?? (camera?.parent?.isScene ? camera.parent.fog : null);
+        const parent = /** @type {(THREE.Object3D & { isScene?: boolean, fog?: THREE.Fog | THREE.FogExp2 | null }) | null | undefined} */ (camera?.parent);
+        const fog = scene?.fog ?? (parent?.isScene ? parent.fog : null);
         if (fog?.color) fog.color.copy(fogColor);
         // Re-base the world-space sand/rock patterns (one step every PATTERN_WRAP u).
         const origin = patternOrigin(distance);
@@ -823,10 +938,12 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
     }
 
     // Legacy LW-1 seam (debug API): thin wrappers over the R2b API.
+    /** @param {EnvLevel | null} nextLevel */
     function setSkyLookB(nextLevel) {
         setTransition(nextLevel, transition.live ? transition.blend : 0);
     }
 
+    /** @param {number} weight */
     function setSkyBlend(weight) {
         if (transition.live && !transition.settling) setTransition(lookB.level, weight);
     }
@@ -837,7 +954,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
 
     const debugApi = typeof window !== 'undefined' && new URLSearchParams(window.location?.search ?? '').has('debug')
         ? {
-            setClockOffset: value => { debugClock.offset = Number(value) || 0; },
+            setClockOffset: /** @param {unknown} value */ value => { debugClock.offset = Number(value) || 0; },
             setSkyLookB, setSkyBlend, swapSkyLooks, setTransition, adoptLevel, setTimeOverride,
             snapshot: () => ({ ...clock, clockOffset: debugClock.offset, blend: transition.blend,
                 skyBlend: skyLook.blend.value, levelA: lookA.id, levelB: transition.live ? lookB.id : null,
@@ -850,13 +967,18 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
                 parallax: parallax ? parallax.map(mesh => ({ x: mesh.position.x, count: mesh.count })) : null })
         }
         : null;
-    if (debugApi) window.__JOURNEY_ENVIRONMENT__ = debugApi;
+    const debugWindow = /** @type {Window & { __JOURNEY_ENVIRONMENT__?: unknown }} */ (window);
+    if (debugApi) debugWindow.__JOURNEY_ENVIRONMENT__ = debugApi;
 
     // Flow V4 (CameraAgent): per frame, the sky plane covers the zoomed
     // orthographic frustum (TimeOfDay.skyPlaneScale) and the sun shadow box the
     // visible width. Only touches three objects when the zoom / aspect changed.
     // Returns the x the shadow box centres on (the view centre, else `distance`).
     const skyFit = { x: 0, y: 0, zoom: 0, left: 0, top: 0, shadow: 18 };
+    /**
+     * @param {ViewCamera | null | undefined} camera
+     * @param {number} distance
+     */
     function fitView(camera, distance) {
         if (!camera?.isOrthographicCamera) return distance;
         const zoom = camera.zoom || 1;
@@ -875,6 +997,10 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         return camera.position.x;
     }
 
+    /**
+     * @param {number} width
+     * @param {number} height
+     */
     function resize(width, height) {
         // The plane lives in camera space; its extent must cover the orthographic frustum.
         const viewHeight = width < 700 && width / height < 0.85 ? 17.25 : width < 700 ? 15 : 18;
@@ -902,7 +1028,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         sandBump.dispose();
         rockBump.dispose();
         sunlight.shadow.dispose();
-        if (debugApi && window.__JOURNEY_ENVIRONMENT__ === debugApi) delete window.__JOURNEY_ENVIRONMENT__;
+        if (debugApi && debugWindow.__JOURNEY_ENVIRONMENT__ === debugApi) delete debugWindow.__JOURNEY_ENVIRONMENT__;
     }
 
     const environment = { shared, skyMesh, sandMaterial, sandWallMaterial, skywayMaterial, rockMaterial, ridgeMaterials, rockBump,
@@ -920,7 +1046,7 @@ export function createEnvironment(level, textureSize = 1024, skyAsset, assets) {
         parallaxMeshes: parallax,
         biome: ruins ? 'ruins' : 'default',
         // Level of the dominant look (the creation level until a transition).
-        levelId: level.id,
+        levelId: /** @type {string | null} */ (level.id),
         // Extra drop of the deck's back row (a visible front face) for the skyway
         // mesh builder: ruins 0.55, other biomes SKYWAY_FASCIA. Follows the
         // dominant look during a sequence; skywayFasciaFor(level) is per act.

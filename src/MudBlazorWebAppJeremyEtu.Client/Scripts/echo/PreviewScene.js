@@ -1,36 +1,87 @@
+// @ts-check
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTES, STORY } from './Catalog.js';
 import { createPaintTextures, createBackdropLayers, createIslandGeometry, createLeafGeometry } from './PreviewArt.js';
 import { sequencePose, SEQUENCE_SECONDS } from './Choreography.js';
 
+/**
+ * @typedef {typeof PALETTES[keyof typeof PALETTES]} Palette
+ * @typedef {{ board: string, theme: string, orientation?: string, story: number, tier: number, seed: number, segments?: readonly { height: number }[] | null }} SceneView
+ * @typedef {{ material: THREE.MeshBasicMaterial, base: number, opacity: true } | { material: THREE.MeshStandardMaterial, base: number, opacity?: false }} Pulse
+ * @typedef {{ group: THREE.Group, x: number, y: number, scale: number, hit: number, defeated: boolean, direction?: number }} Foe
+ * @typedef {ReturnType<typeof buildWorld>} World
+ * @typedef {{ x: number, y: number, run: boolean, jumpHeld: boolean, downHeld: boolean }} PreviewIntent
+ * @typedef {{ kind: string, elapsed: number, duration: number, hit: boolean, fromLift: number }} PreviewAction
+ * @typedef {[number, number, number]} Point3
+ */
+
 // A deliberately bounded ART PREVIEW, not a platformer engine. Every form is
 // authored here: mineral islands, leaf fans, wind instruments and the Sile rig.
+/**
+ * @param {Palette} palette
+ * @param {SceneView} view
+ * @param {boolean} portrait
+ */
 function buildWorld(palette, view, portrait) {
     const root = new THREE.Group();
+    /** @type {Set<THREE.BufferGeometry>} */
     const geometries = new Set();
+    /** @type {Set<THREE.Material>} */
     const materials = new Set();
+    /** @type {Set<THREE.Texture>} */
     const textures = new Set();
+    /** @type {Map<string, unknown>} */
     const cache = new Map();
+    /** @type {{ leaf: THREE.Mesh, angle: number, phase: number }[]} */
     const leaves = [];
+    /** @type {Pulse[]} */
     const pulses = [];
+    /** @type {Point3[]} */
     const shardPositions = [];
+    /** @type {Foe[]} */
     const foes = [];
     const dummy = new THREE.Object3D();
+    /**
+     * @template {THREE.BufferGeometry} G
+     * @param {G} geometry
+     * @returns {G}
+     */
     const ownGeometry = geometry => { geometries.add(geometry); return geometry; };
+    /**
+     * @template {THREE.Material} M
+     * @param {M} material
+     * @returns {M}
+     */
     const ownMaterial = material => { materials.add(material); return material; };
+    /**
+     * @template {THREE.Texture} T
+     * @param {T} map
+     * @returns {T}
+     */
     const ownTexture = map => { textures.add(map); return map; };
     const painted = createPaintTextures();
     for (const map of Object.values(painted)) ownTexture(map);
+    /**
+     * @template {THREE.BufferGeometry} G
+     * @param {string} key
+     * @param {() => G} make
+     * @returns {G}
+     */
     const geo = (key, make) => {
         if (!cache.has(key)) cache.set(key, ownGeometry(make()));
-        return cache.get(key);
+        return /** @type {G} */ (cache.get(key));
     };
     const sphere = geo('sphere', () => new THREE.SphereGeometry(1, 14, 10));
     const rock = geo('rock', () => new THREE.DodecahedronGeometry(1, 0));
     const cylinder = geo('cylinder', () => new THREE.CylinderGeometry(1, 1, 1, 10));
     const circle = geo('circle', () => new THREE.CircleGeometry(1, 48));
     const leafGeometry = geo('leaf', createLeafGeometry);
+    /**
+     * @param {string} color
+     * @param {{ metal?: number, glow?: number, flat?: boolean, transparent?: boolean, opacity?: number, paint?: string | null, double?: boolean }} [options]
+     * @returns {THREE.MeshStandardMaterial}
+     */
     const mat = (color, { metal = 0, glow = 0, flat = false, transparent = false, opacity = 1, paint = null, double = false } = {}) => {
         const key = `${color}/${metal}/${glow}/${flat}/${transparent}/${opacity}/${paint}/${double}`;
         if (!cache.has(key)) cache.set(key, ownMaterial(new THREE.MeshStandardMaterial({
@@ -39,7 +90,7 @@ function buildWorld(palette, view, portrait) {
             flatShading: flat, transparent, opacity, map: paint ? painted[paint] : null,
             side: double ? THREE.DoubleSide : THREE.FrontSide
         })));
-        return cache.get(key);
+        return /** @type {THREE.MeshStandardMaterial} */ (cache.get(key));
     };
     const stone = mat(palette.stone, { paint: 'stone' });
     const moss = mat(palette.moss, { paint: 'moss' });
@@ -50,6 +101,19 @@ function buildWorld(palette, view, portrait) {
     const warmCeramic = mat('#ebbb75', { paint: 'ceramic' });
     const porcelain = mat('#fff0d0', { paint: 'ceramic' });
 
+    /**
+     * @template {THREE.Material} M
+     * @param {THREE.BufferGeometry} geometry
+     * @param {M} material
+     * @param {THREE.Object3D} parent
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [sx]
+     * @param {number} [sy]
+     * @param {number} [sz]
+     * @returns {THREE.Mesh<THREE.BufferGeometry, M>}
+     */
     function mesh(geometry, material, parent, x, y, z, sx = 1, sy = sx, sz = sx) {
         const object = new THREE.Mesh(geometry, material);
         object.position.set(x, y, z);
@@ -60,12 +124,27 @@ function buildWorld(palette, view, portrait) {
         return object;
     }
 
+    /**
+     * @param {readonly Point3[]} points
+     * @param {number} radius
+     * @param {THREE.Material} material
+     * @param {THREE.Object3D} parent
+     * @param {number} [segments]
+     */
     function tube(points, radius, material, parent, segments = 14) {
         const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
         const geometry = ownGeometry(new THREE.TubeGeometry(curve, segments, radius, 5, false));
         return mesh(geometry, material, parent, 0, 0, 0);
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [size]
+     * @param {boolean} [fan]
+     * @param {boolean} [distant]
+     */
     function plant(x, y, z, size = 1, fan = false, distant = false) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -88,6 +167,15 @@ function buildWorld(palette, view, portrait) {
         return group;
     }
 
+    /**
+     * @param {number} x
+     * @param {number} top
+     * @param {number} z
+     * @param {number} width
+     * @param {number} [depth]
+     * @param {number} [thickness]
+     * @param {boolean} [distant]
+     */
     function island(x, top, z, width, depth = 4.8, thickness = 4.4, distant = false) {
         const group = new THREE.Group();
         group.position.set(x, top, z);
@@ -119,6 +207,13 @@ function buildWorld(palette, view, portrait) {
         return group;
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [scale]
+     * @param {boolean} [fullGate]
+     */
     function instrument(x, y, z, scale = 1, fullGate = false) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -151,6 +246,12 @@ function buildWorld(palette, view, portrait) {
         return group;
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [scale]
+     */
     function hazard(x, y, z, scale = 1) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -165,6 +266,12 @@ function buildWorld(palette, view, portrait) {
         mesh(rock, stone, group, 0, 0.05, 0, 0.65, 0.18, 0.43);
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} [scale]
+     */
     function foe(x, y, z, scale = 1) {
         const group = new THREE.Group();
         group.userData.previewAnimated = true;
@@ -188,6 +295,12 @@ function buildWorld(palette, view, portrait) {
         foes.push({ group, x, y, scale, hit: -1, defeated: false });
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     * @param {number} scale
+     */
     function forestTree(x, y, z, scale) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -211,6 +324,11 @@ function buildWorld(palette, view, portrait) {
         }
     }
 
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
+     */
     function tideWheel(x, y, z) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -346,6 +464,7 @@ function buildWorld(palette, view, portrait) {
     mesh(sphere, warmCeramic, torso, 0, 0.98, 0, 0.5, 0.65, 0.38);
     mesh(sphere, porcelain, torso, 0, 1.71, 0.03, 0.56, 0.51, 0.5);
     mesh(sphere, darkCeramic, torso, 0, 1.7, 0.493, 0.34, 0.21, 0.04);
+    /** @type {THREE.Mesh[]} */
     const eyes = [];
     for (const side of [-1, 1]) {
         const eye = mesh(sphere, mat('#fff7dc'), torso, side * 0.155, 1.72, 0.54, 0.14, 0.177, 0.044);
@@ -365,7 +484,9 @@ function buildWorld(palette, view, portrait) {
     mesh(cylinder, brass, torso, 0.04, 0.98, 0.4, 0.14, 0.31, 0.12);
     const lantern = mesh(sphere, ownMaterial(new THREE.MeshStandardMaterial({ color: '#ffefb2', emissive: '#ffdb83', emissiveIntensity: 0.9, roughness: 0.4 })), torso, 0.04, 0.98, 0.492, 0.086, 0.105, 0.035);
     pulses.push({ material: lantern.material, base: 0.7 });
+    /** @type {THREE.Group[]} */
     const arms = [];
+    /** @type {THREE.Group[]} */
     const legs = [];
     const sail = new THREE.Group();
     sail.position.set(0, 1.65, -0.38);
@@ -434,12 +555,18 @@ function buildWorld(palette, view, portrait) {
     // transparent halos and instanced rewards independent. Detail should not mean
     // hundreds of separate draws on a phone merely to consult a mockup.
     root.updateMatrixWorld(true);
+    /** @type {Map<THREE.Material, THREE.Mesh[]>} */
     const buckets = new Map();
     root.traverse(object => {
-        if (!object.isMesh || object.isInstancedMesh || object.material.transparent || object.material.isShaderMaterial) return;
-        for (let node = object; node; node = node.parent) if (node.userData.previewAnimated) return;
-        if (!buckets.has(object.material)) buckets.set(object.material, []);
-        buckets.get(object.material).push(object);
+        const item = /** @type {THREE.Mesh} */ (object);
+        const material = /** @type {THREE.Material} */ (item.material);
+        if (!item.isMesh || /** @type {THREE.InstancedMesh} */ (object).isInstancedMesh || material.transparent || /** @type {THREE.ShaderMaterial} */ (material).isShaderMaterial) return;
+        /** @type {THREE.Object3D | null} */
+        let node = object;
+        for (; node; node = node.parent) if (node.userData.previewAnimated) return;
+        const bucket = buckets.get(material);
+        if (bucket) bucket.push(item);
+        else buckets.set(material, [item]);
     });
     for (const [material, objects] of buckets) {
         if (objects.length < 3) continue;
@@ -467,7 +594,12 @@ function buildWorld(palette, view, portrait) {
     };
 }
 
+/**
+ * @param {HTMLElement} stage
+ * @param {SceneView} initialView
+ */
 export function createPreviewScene(stage, initialView) {
+    /** @type {THREE.WebGLRenderer} */
     let renderer;
     try {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -500,16 +632,20 @@ export function createPreviewScene(stage, initialView) {
     rim.position.set(12, 7, -7);
     scene.add(ambient, sun, rim, sun.target);
     let view = initialView;
+    /** @type {World | null} */
     let world = null;
     let disposed = false;
     let portrait = false;
     let seconds = 0;
+    /** @type {PreviewAction | null} */
     let action = null;
+    /** @type {{ elapsed: number, duration: number, hit: boolean } | null} */
     let attackOverlay = null;
     let width = 0;
     let height = 0;
     let reducedMotion = false;
     let highContrast = false;
+    /** @type {PreviewIntent} */
     let intent = { x: 0, y: 0, run: false, jumpHeld: false, downHeld: false };
     let facing = 1;
     const center = new THREE.Vector3();
@@ -519,7 +655,7 @@ export function createPreviewScene(stage, initialView) {
             scene.remove(world.root);
             world.dispose();
         }
-        const palette = PALETTES[view.theme] ?? PALETTES.jardins;
+        const palette = PALETTES[/** @type {keyof typeof PALETTES} */ (view.theme)] ?? PALETTES.jardins;
         scene.background = new THREE.Color(palette.horizon);
         scene.fog = new THREE.Fog(palette.horizon, 45, 112);
         world = buildWorld(palette, view, portrait);
@@ -566,13 +702,14 @@ export function createPreviewScene(stage, initialView) {
         observer.observe(stage);
     } catch (error) {
         observer.disconnect();
-        world?.dispose();
+        /** @type {World | null} */ (world)?.dispose();
         renderer.dispose();
         renderer.domElement.remove();
         throw error;
     }
 
     return {
+        /** @param {SceneView} next */
         setView(next) {
             if (disposed) return;
             const changed = next.board !== view.board || next.theme !== view.theme || next.story !== view.story || next.tier !== view.tier || next.seed !== view.seed;
@@ -580,14 +717,17 @@ export function createPreviewScene(stage, initialView) {
             resize();
             if (changed) rebuild();
         },
+        /** @param {{ reducedMotion: boolean, highContrast: boolean }} settings */
         setSettings(settings) {
             reducedMotion = settings.reducedMotion;
             highContrast = settings.highContrast;
             if (world) world.motes.visible = !reducedMotion;
             renderer.toneMappingExposure = highContrast ? 0.98 : 1.04;
         },
+        /** @param {PreviewIntent} next */
         setInput(next) { intent = next; },
         isAirborne: () => !!action && ['jump', 'wallJump', 'groundPound'].includes(action.kind) || !!world && ['saut', 'plané', 'rebond'].includes(world.hero.userData.poseState),
+        /** @param {string} kind */
         action(kind) {
             if (disposed || !world) return;
             if (kind === 'attack') {
@@ -602,6 +742,11 @@ export function createPreviewScene(stage, initialView) {
             }
             action = { kind, elapsed: 0, duration: kind === 'sequence' ? SEQUENCE_SECONDS : kind === 'jump' || kind === 'wallJump' ? 1.15 : kind === 'attack' ? 0.43 : 0.55, hit: false, fromLift: Math.max(0, world.hero.position.y - world.restY) };
         },
+        /**
+         * @param {number} dt
+         * @param {{ phase: number }} beat
+         * @param {boolean} [animate]
+         */
         update(dt, beat, animate = true) {
             if (disposed || !world) return;
             const delta = animate ? Math.min(0.05, Math.max(0, dt)) : 0;

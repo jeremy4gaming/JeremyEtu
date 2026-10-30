@@ -26,7 +26,8 @@
  *   line(name: string, x: number, y: number, o?: SpawnOptions & { count?: number, reach?: number, speed?: number }): void,
  *   ambient(x: number, y: number, name?: string, o?: SpawnOptions | null): unknown
  * }} ParticleSink the part of the particle system this module drives
- * @typedef {{ type: string, x: number, y: number, radius?: number, direction?: number, heavy?: boolean, perfect?: boolean }} FxEvent simulation event; x / y are absent on player-anchored events
+ * @typedef {{ type: string, x: number, y: number, radius?: number, direction?: number, heavy?: boolean, perfect?: boolean }} FxEvent anchored simulation event handed to a handler
+ * @typedef {Omit<FxEvent, 'x' | 'y'> & { x?: number, y?: number }} FxEventInput simulation event; x / y are absent on player-anchored events
  * @typedef {{ x: number, y: number, vx: number, facing: number, wallDir: number, grounded: boolean, wallRun: boolean, gliding: boolean, charging: boolean, charge: number, pounding: boolean }} FxPlayer
  * @typedef {{ x: number, y: number, w: number, h: number }} FxView
  */
@@ -290,7 +291,7 @@ export const FX_EVENTS = Object.freeze(Object.keys(HANDLERS));
 const NEEDS_PLAYER = new Set(['land', 'jump', 'wall-jump', 'wall-vault', 'wall-run', 'pickup', 'memory', 'charged', 'attack', 'heavy', 'pound', 'hurt', 'checkpoint', 'respawn', 'timing', 'portal', 'finish']);
 
 /**
- * @param {FxEvent | null | undefined} event
+ * @param {FxEventInput | null | undefined} event
  * @param {FxPlayer | null | undefined} player
  * @param {ParticleSink} particles
  * @param {{ reduced?: boolean, theme?: string }} [options]
@@ -301,7 +302,8 @@ export function fxForEvent(event, player, particles, { reduced = false, theme = 
     if (!handler || (!player && (NEEDS_PLAYER.has(event.type) || (event.type === 'pound-land' && event.x === undefined)))) return 0;
     context.m = reduced ? 0.4 : 1; context.v = reduced ? 0.7 : 1; context.calm = reduced; context.theme = THEME_FX[theme] ?? THEME_FX.jardins;
     const before = particles.spawned;
-    handler(event, /** @type {FxPlayer} */ (player), particles);
+    // Events without x / y are player-anchored (NEEDS_PLAYER, pound-land): their handlers read the player or fall back to it.
+    handler(/** @type {FxEvent} */ (event), /** @type {FxPlayer} */ (player), particles);
     return particles.spawned - before;
 }
 

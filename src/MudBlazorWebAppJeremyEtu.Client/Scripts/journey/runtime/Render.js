@@ -1,3 +1,4 @@
+// @ts-check
 // WebGPU renderer + bloom pipeline, sizing, adaptive pixel ratio and the RAF
 // loop that drives the fixed 120 Hz simulation and every per-frame system.
 import * as THREE from 'three/webgpu';
@@ -15,6 +16,70 @@ import { updateHud } from './Hud.js';
 
 const FIXED_STEP = 1 / 120;
 
+/**
+ * @typedef {import('./State.js').JourneyState} JourneyState
+ * @typedef {import('three/webgpu').Object3D} Object3D
+ * @typedef {object} PipelineWarmup
+ * @property {import('./State.js').JourneyLevel | null} level
+ * @property {import('three/webgpu').WebGPURenderer} renderer
+ * @property {boolean} done
+ * @property {boolean} compiling
+ * @property {string | null} error
+ * @property {number} started
+ * @property {number} compileMs
+ * @property {number} ms
+ * @property {number} programs
+ * @property {import('three/webgpu').Group | null} keepers
+ * @property {Object3D[]} keeperMeshes
+ * @property {Object3D[]} queue
+ * @property {number} cursor
+ * @property {number} batchEnd
+ * @property {boolean[]} saved
+ * @property {import('three/webgpu').RenderTarget | null} target
+ * @property {import('three/webgpu').MRTNode | null} mrt
+ * @property {import('three/webgpu').RenderTarget | null} previousTarget
+ * @property {import('three/webgpu').MRTNode | null} previousMRT
+ * @typedef {ReturnType<typeof pass>} ScenePass
+ * @typedef {import('three/webgpu').Mesh | import('three/webgpu').InstancedMesh} WarmMesh
+ * @typedef {import('./State.js').JourneyState['performance'] & { stageWidth?: number }} StagedQuality
+ * @typedef {import('./Wildlife.js').WildlifeSystem} WildlifeSystem
+ */
+
+/** @param {JourneyState} state @returns {PipelineWarmup | null} */
+const warmupOf = state => /** @type {PipelineWarmup | null} */ (state.pipelineWarmup);
+/** @param {JourneyState} state @returns {ScenePass | null} */
+const scenePassOf = state => /** @type {ScenePass | null} */ (state.scenePass);
+/** @param {JourneyState} state @returns {StagedQuality} */
+const qualityOf = state => state.performance;
+/** @param {JourneyState} state @returns {WildlifeSystem | null} */
+const wildlifeOf = state => /** @type {WildlifeSystem | null} */ (state.wildlife);
+/** @param {JourneyState} state @returns {ReturnType<typeof import('../Particles.js').createWeatherParticles> | null} */
+const weatherParticlesOf = state => /** @type {ReturnType<typeof import('../Particles.js').createWeatherParticles> | null} */ (state.weatherParticles);
+/** @param {JourneyState} state @returns {{ wall: Object3D, streaks: Object3D } | null} */
+const stormWallOf = state => /** @type {{ wall: Object3D, streaks: Object3D } | null} */ (state.stormWall);
+/** @param {JourneyState} state @returns {{ rails: Object3D, thermals: Object3D, hazards: Object3D } | null} */
+const featureMeshesOf = state => /** @type {{ rails: Object3D, thermals: Object3D, hazards: Object3D } | null} */ (state.featureMeshes);
+/** @param {JourneyState} state @returns {{ piers: { mesh: Object3D } | null } | null} */
+const chunkInstancesOf = state => /** @type {{ piers: { mesh: Object3D } | null } | null} */ (state.chunkInstances);
+/** @param {JourneyState} state @returns {{ mesh: Object3D } | null} */
+const sparkPoolOf = state => /** @type {{ mesh: Object3D } | null} */ (state.sparkPool);
+
+/**
+ * A runtime-state slot that must be set by the time the render loop runs.
+ * @template T
+ * @param {T | null | undefined} value
+ * @param {string} what
+ * @returns {T}
+ */
+function required(value, what) {
+    if (value === null || value === undefined) throw new TypeError(`Journey ${what} is not ready`);
+    return value;
+}
+
+/**
+ * @param {JourneyState} state
+ * @param {HTMLElement} stage
+ */
 export async function createRenderer(state, stage) {
     state.scene = new THREE.Scene();
     state.camera = createCamera();
@@ -34,40 +99,47 @@ export async function createRenderer(state, stage) {
     const graded = saturation(sceneColor.add(bloom(sceneColor, 0.28, 0.35, 1.15)), 1.08);
     // Photo-mode grades (UiAgent, PhotoMode.js): extra saturation and a linear tint
     // before tone mapping, rgb only. The defaults (1, white) reproduce the output above.
-    state.grade = { saturation: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)) };
-    state.pipeline.outputNode = vec4(saturation(graded.rgb, state.grade.saturation).mul(state.grade.tint), graded.a);
-    state.performance = createRenderQuality();
-    state.performance.pixelRatio = maximumPixelRatio(stage.clientWidth, stage.clientHeight,
+    const grade = { saturation: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)) };
+    state.grade = grade;
+    // three's typings declare saturation() as vec3, but it returns the vec4 it is given.
+    const gradedColor = /** @type {import('three/webgpu').Node<'vec4'>} */ (/** @type {unknown} */ (graded));
+    state.pipeline.outputNode = vec4(saturation(gradedColor.rgb, grade.saturation).mul(grade.tint), gradedColor.a);
+    /** @type {StagedQuality} */
+    const quality = createRenderQuality();
+    state.performance = quality;
+    quality.pixelRatio = maximumPixelRatio(stage.clientWidth, stage.clientHeight,
         window.devicePixelRatio, stage.clientWidth < 700);
-    state.renderer.setPixelRatio(state.performance.pixelRatio);
-    state.performance.stageWidth = stage.clientWidth;
-    resolveEffectsTier(state.performance, state.settings, stage.clientWidth);
+    state.renderer.setPixelRatio(quality.pixelRatio);
+    quality.stageWidth = stage.clientWidth;
+    resolveEffectsTier(quality, state.settings, stage.clientWidth);
     installQualityDebug(state);
 }
 
 // `/journey?debug` only: effects tier and three's own memory accounting
 // (window.__JOURNEY_QUALITY__.snapshot(); QA / performance scripts).
+/** @param {JourneyState} state */
 function installQualityDebug(state) {
     if (typeof window === 'undefined' || !new URLSearchParams(window.location?.search ?? '').has('debug')) return;
     window.__JOURNEY_QUALITY__ = {
         snapshot: () => {
-            const quality = state.performance, memory = state.renderer?.info.memory ?? {};
+            const quality = state.performance, memory = state.renderer?.info.memory;
             return { mode: quality.tierMode, tier: quality.tier.name, reducedEffects: quality.tier.reducedEffects,
                 reason: quality.tierReason, lowFps: quality.lowFps, fps: quality.fps, pixelRatio: quality.pixelRatio,
                 limits: { ...quality.tier }, surfaceSize: state.environment?.surfaceSize ?? null,
-                weatherLimits: state.weatherParticles?.limits ?? null, wildlifeDensity: state.wildlife?.density ?? null,
+                weatherLimits: weatherParticlesOf(state)?.limits ?? null, wildlifeDensity: wildlifeOf(state)?.density ?? null,
                 visibility: state.weather?.visibility ?? null,
-                memory: { total: memory.total, texturesSize: memory.texturesSize, textures: memory.textures,
-                    geometries: memory.geometries, programs: memory.programs, uniformBuffers: memory.uniformBuffers,
-                    attributesSize: memory.attributesSize } };
+                memory: { total: memory?.total, texturesSize: memory?.texturesSize, textures: memory?.textures,
+                    geometries: memory?.geometries, programs: memory?.programs, uniformBuffers: memory?.uniformBuffers,
+                    attributesSize: memory?.attributesSize } };
         }
     };
 }
 
+/** @param {JourneyState} state */
 export function resize(state) {
     if (!state.stage || !state.renderer || !state.camera) return;
     const width = Math.max(state.stage.clientWidth, 1), height = Math.max(state.stage.clientHeight, 1);
-    state.performance.stageWidth = width;
+    qualityOf(state).stageWidth = width;
     resolveEffectsTier(state.performance, state.settings, width);
     const maximum = maximumPixelRatio(width, height, window.devicePixelRatio, width < 700);
     if (state.performance.pixelRatio > maximum) {
@@ -88,28 +160,36 @@ export function resize(state) {
     state.environment?.resize(width, height);
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {number} deltaTime
+ * @param {number} timestamp
+ */
 function adjustRenderingQuality(state, deltaTime, timestamp) {
     if (state.paused || !state.playing) return;
-    const maximum = maximumPixelRatio(state.stage.clientWidth, state.stage.clientHeight,
-        window.devicePixelRatio, state.stage.clientWidth < 700);
+    const stage = required(state.stage, 'stage');
+    const maximum = maximumPixelRatio(stage.clientWidth, stage.clientHeight,
+        window.devicePixelRatio, stage.clientWidth < 700);
     const target = measureRenderQuality(state.performance, deltaTime, timestamp, maximum);
     if (target === null) return;
-    state.renderer.setPixelRatio(target);
+    required(state.renderer, 'renderer').setPixelRatio(target);
     resize(state);
 }
 
 // Starts the RAF loop (one closure per initialize; nothing allocated per frame).
+/** @param {JourneyState} state */
 export function startRenderLoop(state) {
     const render = (timestamp = 0) => {
         if (state.disposed || !state.renderer) return;
         state.frame = requestAnimationFrame(render);
-        state.clock.update(timestamp);
+        const clock = required(state.clock, 'clock');
+        clock.update(timestamp);
         const actualDelta = state.lastFrameTime ? Math.min((timestamp - state.lastFrameTime) / 1000, 0.2) : 1 / 60;
         state.lastFrameTime = timestamp;
-        const delta = Math.min(state.clock.getDelta(), 0.05);
+        const delta = Math.min(clock.getDelta(), 0.05);
         adjustRenderingQuality(state, actualDelta, timestamp);
         // Settings key `graphics` and the low-FPS latch (no allocation when unchanged).
-        resolveEffectsTier(state.performance, state.settings, state.performance.stageWidth ?? 1280);
+        resolveEffectsTier(state.performance, state.settings, qualityOf(state).stageWidth ?? 1280);
         state.accumulator = Math.min(0.1, state.accumulator + (state.paused ? 0 : delta));
         let simulationTime = 0;
         while (state.accumulator >= FIXED_STEP) {
@@ -138,7 +218,7 @@ export function startRenderLoop(state) {
         }
         updateEnvironment(state, delta);
         updateWildlife(state, delta);
-        const warmup = state.pipelineWarmup;
+        const warmup = warmupOf(state);
         const warmFrame = warmup !== undefined && warmup !== null && !warmup.done && warmup.renderer === state.renderer;
         if (warmFrame) beginWarmupFrame(state, warmup);
         const beforeCalls = state.renderer.info.render.calls;
@@ -148,7 +228,7 @@ export function startRenderLoop(state) {
             state.renderer.setRenderTarget(warmup.previousTarget);
             state.renderer.setMRT(warmup.previousMRT);
         }
-        state.pipeline.render();
+        required(state.pipeline, 'pipeline').render();
         if (warmFrame && warmup.compiling) {
             state.renderer.setRenderTarget(warmup.target);
             state.renderer.setMRT(warmup.mrt);
@@ -170,6 +250,11 @@ export function startRenderLoop(state) {
 // Flow V2: start() swaps state.level for the run's seeded copy of the same
 // authored level (Terrain.seededLevel: same scene, materials and assets), so
 // the warm-up keys on the authored level and is not redone at every Start.
+/**
+ * @param {import('./State.js').JourneyLevel | null | undefined} a
+ * @param {import('./State.js').JourneyLevel | null | undefined} b
+ * @returns {boolean}
+ */
 function sameScene(a, b) {
     return (a?.base ?? a) === (b?.base ?? b);
 }
@@ -195,8 +280,11 @@ function sameScene(a, b) {
 // Keepers are disposed by World.clearScene.
 const WARMUP_BATCH = 4;
 
+/** @param {JourneyState} state */
 function startPipelineWarmup(state) {
-    const { renderer, scene, camera, level, scenePass } = state;
+    const renderer = required(state.renderer, 'renderer'), scene = required(state.scene, 'scene');
+    const camera = required(state.camera, 'camera'), level = state.level, scenePass = scenePassOf(state);
+    /** @type {PipelineWarmup} */
     const warmup = {
         level, renderer, done: false, compiling: false, error: null, started: performance.now(),
         compileMs: 0, ms: 0, programs: 0, keepers: null, keeperMeshes: [], queue: [], cursor: 0, batchEnd: 0, saved: [],
@@ -207,22 +295,27 @@ function startPipelineWarmup(state) {
     const programsBefore = renderer.info.memory.programs ?? 0;
     const keepers = createPipelineKeepers(state);
     warmup.keepers = keepers;
-    const transients = [state.landingPulse, state.pickupConfirmation, state.trailPool?.mesh,
-        state.chunkInstances?.piers?.mesh, state.featureMeshes?.rails, state.featureMeshes?.thermals,
-        state.featureMeshes?.hazards,
-        state.sparkPool?.mesh, state.stormWall?.wall, state.stormWall?.streaks, state.memoryRelics?.bells, state.memoryRelics?.halos, ...(state.wildlife?.meshes ?? []), ...(state.weatherParticles?.meshes ?? []),
+    const featureMeshes = featureMeshesOf(state), stormWall = stormWallOf(state);
+    /** @type {(Object3D | null | undefined)[]} */
+    const candidates = [state.landingPulse, state.pickupConfirmation, state.trailPool?.mesh,
+        chunkInstancesOf(state)?.piers?.mesh, featureMeshes?.rails, featureMeshes?.thermals,
+        featureMeshes?.hazards,
+        sparkPoolOf(state)?.mesh, stormWall?.wall, stormWall?.streaks, state.memoryRelics?.bells, state.memoryRelics?.halos, ...(wildlifeOf(state)?.meshes ?? []), ...(weatherParticlesOf(state)?.meshes ?? []),
         // V5: parked ghost rider + record flag (Ghost.prepareGhostWarmup), so the first record-seed run does not compile them.
         ...(state.ghostWarm ?? []),
-        ...state.speedStreaks].filter(Boolean);
+        ...state.speedStreaks];
+    const transients = /** @type {Object3D[]} */ (candidates.filter(Boolean));
     const roots = [keepers, ...transients];
     // compileAsync only projects objects that are visible and in the frustum,
     // and does so synchronously before its first await: force, call, restore.
+    /** @type {boolean[]} */
     const saved = [];
     for (const root of roots) {
         saved.push(root.visible);
         root.visible = true;
         root.traverse(object => { saved.push(object.frustumCulled); object.frustumCulled = false; });
     }
+    /** @type {Promise<unknown>} */
     let compile;
     try {
         renderer.setRenderTarget(warmup.target);
@@ -256,13 +349,17 @@ function startPipelineWarmup(state) {
     });
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {PipelineWarmup} warmup
+ */
 function beginWarmupFrame(state, warmup) {
     if (warmup.compiling) return;
     if (!sameScene(state.level, warmup.level) || state.renderer !== warmup.renderer || !warmup.keepers) {
         finishWarmup(state, warmup);
         return;
     }
-    if (warmup.cursor === 0 && !warmup.keepers.parent) state.scene.add(warmup.keepers);
+    if (warmup.cursor === 0 && !warmup.keepers.parent) required(state.scene, 'scene').add(warmup.keepers);
     const saved = warmup.saved;
     saved.length = 0;
     const end = Math.min(warmup.queue.length, warmup.cursor + WARMUP_BATCH);
@@ -280,6 +377,10 @@ function beginWarmupFrame(state, warmup) {
     warmup.batchEnd = end;
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {PipelineWarmup} warmup
+ */
 function endWarmupFrame(state, warmup) {
     if (warmup.compiling || warmup.done) return;
     const saved = warmup.saved;
@@ -294,6 +395,10 @@ function endWarmupFrame(state, warmup) {
     if (warmup.cursor >= warmup.queue.length) finishWarmup(state, warmup);
 }
 
+/**
+ * @param {JourneyState} state
+ * @param {PipelineWarmup} warmup
+ */
 function finishWarmup(state, warmup) {
     // Keepers leave the scene but stay alive (holding their RenderObjects).
     warmup.keepers?.parent?.remove(warmup.keepers);
@@ -302,16 +407,19 @@ function finishWarmup(state, warmup) {
     warmup.done = true;
 }
 
+/** @param {Object3D[]} objects */
 function releaseWarmupObjects(objects) {
     for (const root of objects) {
         root.traverse(object => {
             try {
                 object.dispatchEvent({ type: 'dispose' });
-                if (object.geometry?.userData.pipelineKeeper) object.geometry.dispose();
+                const geometry = /** @type {{ geometry?: import('three/webgpu').BufferGeometry }} */ (object).geometry;
+                if (geometry?.userData.pipelineKeeper) geometry.dispose();
             } catch { /* renderer already disposed */ }
         });
     }
 }
+/** @param {JourneyState} state */
 export function disposeRenderer(state) {
     if (typeof window !== 'undefined') delete window.__JOURNEY_QUALITY__;
     state.pipeline?.dispose();

@@ -37,14 +37,7 @@ import { setJumpHint } from './HudView.js';
  * @property {GraphicsMode} graphics
  */
 /**
- * @typedef {object} SettingsRuntime Slice of the runtime state touched by applySettings.
- * @property {Settings | null} [settings]
- * @property {boolean} sound
- * @property {{ root?: HTMLElement | null, refs?: { touch?: Element | null, controls?: HTMLElement | null } | null } | null} [hud]
- * @property {string | null} inputOwner
- * @property {boolean} pressed
- * @property {number} charge
- * @property {{ button?: HTMLElement | null } | null} [touchInput]
+ * @typedef {import('./Audio.js').AudioState & Pick<import('./Input.js').InputState, 'touchInput'>} SettingsRuntime Runtime state touched by applySettings (audio gains, HUD, input).
  */
 /** @typedef {Pick<Storage, 'getItem' | 'setItem'>} SettingsStorage */
 

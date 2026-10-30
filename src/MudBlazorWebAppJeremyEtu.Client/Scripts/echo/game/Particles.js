@@ -1,3 +1,4 @@
+// @ts-check
 // Particles for impact, dust and ambience. Pure data: no DOM, no Three.js, a fixed capacity
 // (everything is allocated once and recycled) and a seeded generator so a scene is repeatable.
 // The view reads `items` each frame; FxRenderer turns them into two instanced draws.
@@ -11,16 +12,53 @@
 // atlas painted by FxArt.js. `priority` decides who is recycled first when the pool is full:
 // ambience (0) before debris (1) before the focal pieces of an event (2).
 
-const DEFAULTS = Object.freeze({
+/** @typedef {readonly [number, number, number]} Rgb */
+/** @typedef {'add' | 'normal'} ParticleBlend */
+/** @typedef {'lin' | 'out' | 'pop'} ParticleCurve */
+/**
+ * @typedef {{
+ *   life: number, size: number, grow: number, color: Rgb, colorEnd: Rgb | null, palette: readonly Rgb[] | null,
+ *   gravity: number, drag: number, sprites: readonly string[], blend: ParticleBlend, align: boolean, stretch: number,
+ *   spin: number, flutter: readonly [number, number] | null, sway: readonly [number, number] | null,
+ *   drift: readonly [number, number, number] | null, curve: ParticleCurve, fadeIn: number, hold: number, power: number,
+ *   alpha: number, twinkle: number, flatten: number, priority: number, ambient: boolean
+ * }} ParticleKind
+ */
+/**
+ * @typedef {{
+ *   kind: string, x: number, y: number, vx: number, vy: number, age: number, life: number, size: number, grow: number,
+ *   spin: number, phase: number, rot: number, alpha: number, flatten: number, calm: boolean, sprite: string,
+ *   color: Rgb, base: Readonly<ParticleKind>
+ * }} Particle
+ */
+/** @typedef {{ scale?: number, size?: number, life?: number, grow?: number, rot?: number, spin?: number, color?: Rgb, alpha?: number, flatten?: number, sprite?: string, delay?: number, calm?: boolean }} ParticleOptions */
+/** @typedef {{ width: number, height: number, rot: number, alpha: number, r: number, g: number, b: number }} ParticleLook */
+
+/** @type {Readonly<ParticleKind>} */
+const DEFAULTS = Object.freeze(/** @type {ParticleKind} */ ({
     life: 0.5, size: 0.3, grow: 0, color: [1, 1, 1], colorEnd: null, palette: null, gravity: 0, drag: 1,
     sprites: ['dot'], blend: 'add', align: false, stretch: 0, spin: 0, flutter: null, sway: null, drift: null,
     curve: 'lin', fadeIn: 0.05, hold: 0, power: 1.3, alpha: 1, twinkle: 0, flatten: 1, priority: 1, ambient: false
-});
+}));
 
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 const freezeDeep = value => { if (value && typeof value === 'object') { for (const item of Object.values(value)) freezeDeep(item); Object.freeze(value); } return value; };
+/**
+ * @param {Partial<ParticleKind>} spec
+ * @returns {Readonly<ParticleKind>}
+ */
 const kind = spec => freezeDeep({ ...DEFAULTS, ...spec });
 
-const GOLD = [1, 0.84, 0.45]; const CREAM = [1, 0.95, 0.8]; const MINT = [0.55, 0.92, 0.78];
+/** @type {Rgb} */
+const GOLD = [1, 0.84, 0.45];
+/** @type {Rgb} */
+const CREAM = [1, 0.95, 0.8];
+/** @type {Rgb} */
+const MINT = [0.55, 0.92, 0.78];
 
 export const PARTICLE_KINDS = Object.freeze({
     // --- ground and body: normal blending, painted puffs and leaves -------------------------------------------------
@@ -51,21 +89,27 @@ export const PARTICLE_KINDS = Object.freeze({
     stardust: kind({ life: 3.6, size: 0.3, color: [0.82, 0.9, 1], sprites: ['twinkle'], drag: 0.3, fadeIn: 0.25, hold: 0.45, power: 1, alpha: 0.75, sway: [0.15, 1.1], drift: [0.3, 0, 0.12], twinkle: 0.7, spin: 0.3, priority: 0, ambient: true })
 });
 
+/** @type {Readonly<Record<string, Readonly<ParticleKind> | undefined>>} */
+const KINDS_BY_NAME = PARTICLE_KINDS;
 const TYPES = Object.freeze(Object.keys(PARTICLE_KINDS));
-export const AMBIENT_KINDS = Object.freeze(TYPES.filter(name => PARTICLE_KINDS[name].ambient));
+export const AMBIENT_KINDS = Object.freeze(TYPES.filter(name => KINDS_BY_NAME[name]?.ambient));
 const AMBIENT_CAP = 26;
 
+/** @returns {Particle} */
 const blank = () => ({ kind: '', x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 1, size: 1, grow: 0, spin: 0, phase: 0, rot: 0, alpha: 1, flatten: 1, calm: false, sprite: '', color: DEFAULTS.color, base: DEFAULTS });
 
+/** @param {{ capacity?: number, seed?: number }} [options] */
 export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
     let state = (seed >>> 0) || 1;
     const random = () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return (state >>> 0) / 4294967296; };
+    /** @type {Particle[]} */
     const items = [];
     const free = Array.from({ length: capacity }, blank);
     let ambientCount = 0; let spawned = 0;
 
     // The slot to recycle when the pool is full: the lowest priority first, then the furthest along its life.
     // Nothing of a higher priority is ever evicted, so ambience and debris never push out a focal effect.
+    /** @param {number} priority */
     function victim(priority) {
         let best = -1; let bestPriority = 9; let bestProgress = -1;
         for (let index = 0; index < items.length; index++) {
@@ -77,9 +121,18 @@ export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
         return best;
     }
 
-    // o: { scale, size, life, grow, rot, spin, color, alpha, flatten, sprite, delay, calm }, all optional.
+    /**
+     * o: { scale, size, life, grow, rot, spin, color, alpha, flatten, sprite, delay, calm }, all optional.
+     * @param {string} name
+     * @param {number} x
+     * @param {number} y
+     * @param {number} vx
+     * @param {number} vy
+     * @param {ParticleOptions | null} [o]
+     * @returns {Particle | null}
+     */
     function spawn(name, x, y, vx, vy, o = null) {
-        const base = PARTICLE_KINDS[name];
+        const base = KINDS_BY_NAME[name];
         if (!base) return null;
         let item = free.pop(); const fresh = !!item;
         if (!item) {
@@ -116,11 +169,23 @@ export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
         get spawned() { return spawned; },
         random,
         spawn,
+        /**
+         * @param {string} name
+         * @param {number} x
+         * @param {number} y
+         * @param {ParticleOptions & { count?: number, spread?: number, up?: number, dir?: number }} [options]
+         */
         burst(name, x, y, { count = 6, spread = 3, up = 1.5, dir = 0, scale = 1, ...o } = {}) {
-            o.scale = scale;
+            /** @type {ParticleOptions} */ (o).scale = scale;
             for (let index = 0; index < count; index++) spawn(name, x + (random() - 0.5) * 0.4, y, (random() - 0.5) * spread + dir * spread * 0.5, up * (0.3 + random()), o);
         },
         // A cone of particles: `angle` is the centre of the cone (radians, 0 = right, π/2 = up), `arc` its full width.
+        /**
+         * @param {string} name
+         * @param {number} x
+         * @param {number} y
+         * @param {ParticleOptions & { count?: number, angle?: number, arc?: number, speed?: number, speedVar?: number }} [options]
+         */
         fan(name, x, y, { count = 6, angle = Math.PI / 2, arc = 1, speed = 4, speedVar = 0.4, ...o } = {}) {
             for (let index = 0; index < count; index++) {
                 const a = angle + (random() - 0.5) * arc; const s = speed * (1 - speedVar * random());
@@ -128,6 +193,12 @@ export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
             }
         },
         // Evenly spaced around a circle, moving outwards (or inwards with a negative speed, starting `radius` away).
+        /**
+         * @param {string} name
+         * @param {number} x
+         * @param {number} y
+         * @param {ParticleOptions & { count?: number, speed?: number, radius?: number, turn?: number }} [options]
+         */
         radial(name, x, y, { count = 6, speed = 3, radius = 0, turn = 0, ...o } = {}) {
             const start = turn + random() * 0.6;
             for (let index = 0; index < count; index++) {
@@ -136,17 +207,31 @@ export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
             }
         },
         // Dust thrown sideways along the ground, e.g. from a ground slam.
+        /**
+         * @param {string} name
+         * @param {number} x
+         * @param {number} y
+         * @param {ParticleOptions & { count?: number, reach?: number, speed?: number }} [options]
+         */
         line(name, x, y, { count = 12, reach = 4, speed = 5, scale = 1, ...o } = {}) {
-            o.scale = scale;
+            /** @type {ParticleOptions} */ (o).scale = scale;
             for (let index = 0; index < count; index++) { const side = index % 2 ? 1 : -1; spawn(name, x + side * random() * reach * 0.4, y, side * speed * (0.4 + random()), 0.4 + random() * 0.8, o); }
         },
         // A slowly drifting light mote: ambient life that never crowds out gameplay effects.
+        /**
+         * @param {number} x
+         * @param {number} y
+         * @param {string} [name]
+         * @param {ParticleOptions | null} [o]
+         */
         ambient(x, y, name = 'mote', o = null) {
-            const base = PARTICLE_KINDS[name];
+            const base = KINDS_BY_NAME[name];
             if (!base || !base.ambient || ambientCount >= AMBIENT_CAP || items.length >= capacity * 0.8) return null;
             const drift = base.drift;
+            if (!drift) return null;
             return spawn(name, x, y, (random() - 0.5) * drift[0], drift[1] + random() * drift[2], o);
         },
+        /** @param {number} dt */
         update(dt) {
             let write = 0;
             for (let read = 0; read < items.length; read++) {
@@ -164,18 +249,26 @@ export function createParticles({ capacity = 320, seed = 20261002 } = {}) {
             items.length = write;
         },
         // 0 → 1 over a life; the view fades with it.
+        /** @param {Particle} item */
         progress: item => Math.max(0, Math.min(1, item.age / item.life)),
         clear() { for (const item of items) free.push(item); items.length = 0; ambientCount = 0; }
     };
 }
 
+/** @type {Readonly<ParticleLook>} */
 const SCRATCH_LOOK = Object.freeze({ width: 0, height: 0, rot: 0, alpha: 0, r: 0, g: 0, b: 0 });
 // Size, rotation, colour and alpha of one particle right now. `out` is written, never allocated.
 // width/height are the particle's bounding size in world units before the sprite's own aspect ratio.
+/**
+ * @param {Particle} item
+ * @param {ParticleLook} [out]
+ * @returns {ParticleLook}
+ */
 export function particleLook(item, out = { ...SCRATCH_LOOK }) {
     const base = item.base; const age = item.age;
     if (age < 0) { out.alpha = 0; out.width = out.height = 0; return out; }
     let p = age / item.life; p = p < 0 ? 0 : p > 1 ? 1 : p;
+    /** @type {number} */
     let scale;
     if (base.curve === 'pop') {
         // Punches in with a small overshoot, then eases towards its end size.

@@ -1,27 +1,85 @@
+// @ts-check
 import { EXPERIENCES, getExperience } from '../Catalog.js';
 import { isScore, scoreLevel } from './Score.js';
 
+/** @typedef {import('./Simulation.js').Level} Level */
+/** @typedef {import('./Simulation.js').Platform} Platform */
+/** @typedef {import('./Simulation.js').Pickup} Pickup */
+/** @typedef {import('./Simulation.js').Hazard} Hazard */
+/** @typedef {import('./Simulation.js').Checkpoint} Checkpoint */
+/** @typedef {import('./Foes.js').FoeSpec} FoeSpec */
+/** @typedef {{ gold: number, silver: number, bronze: number }} Medals */
+/** @typedef {Level & { medals?: Medals }} CourseLevel */
+/** @typedef {Omit<Level, 'id' | 'title' | 'theme' | 'kind' | 'spawn' | 'portals' | 'revision'>} AuthoredLevel */
+/** @typedef {number | [number, number, Partial<Platform>?]} TrackStep */
+
 // Authored, original layouts. XY collision surfaces are also the source of the
 // visible terrain: no decorative island can pretend to be a different collider.
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} width
+ * @param {number} [y]
+ * @param {Partial<Platform>} [extra]
+ * @returns {Platform}
+ */
 const ground = (id, x, width, y = 0, extra = {}) => ({ id, x, y: y - 8, w: width, h: 8, kind: 'ground', ...extra });
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} top
+ * @param {number} width
+ * @param {Partial<Platform>} [extra]
+ * @returns {Platform}
+ */
 const plank = (id, x, top, width, extra = {}) => ({ id, x, y: top - 0.6, w: width, h: 0.6, kind: 'plank', ...extra });
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {Partial<Platform>} [extra]
+ * @returns {Platform}
+ */
 const ledge = (id, x, y, width, extra = {}) => ({ id, x, y: y - 0.38, w: width, h: 0.38, kind: 'ledge', oneWay: true, ...extra });
+/** @type {Record<string, number>} */
 const PATROL = { ronceur: 0.85, carapace: 0.7, tireur: 0, luciole: 2.2, gardien: 0 };
 // Les jardins battent à 96 BPM : un temps = 0,625 s. Les rebords et les jets sont calés sur cette pulsation.
 const BEAT = 60 / 96;
 // Épreuve chronométrée des jardins : durée totale de la course, en secondes. Le robot de référence finit en 79 s.
 const JARDINS_MEDALS = Object.freeze({ gold: 85, silver: 105, bronze: 125 });
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {string} [kind]
+ * @param {Partial<FoeSpec>} [extra]
+ * @returns {FoeSpec}
+ */
 const enemy = (id, x, y, kind = 'ronceur', extra = {}) => ({ id, x, y, kind, patrol: PATROL[kind] ?? 0, ...extra });
 // Donkey Kong / Rayman lesson: never a long flat. Long grounds are split into
 // walkable hillocks (0.35 m steps, auto-stepped by collideX) with inner gaps so the
 // route constantly rises, dips, jumps and climbs instead of running flat.
+/**
+ * @param {string} prefix
+ * @param {number} x
+ * @param {number} y
+ * @param {number} totalW
+ * @param {number[]} [profile]
+ * @param {Partial<Platform>} [extra]
+ */
 function rolling(prefix, x, y, totalW, profile = [0, 0.35, 0], extra = {}) {
+    /** @type {Platform[]} */
     const out = [];
     const w = totalW / profile.length;
     for (let index = 0; index < profile.length; index++) out.push(ground(`${prefix}-${index}`, x + index * w, w, y + profile[index], extra));
     return out;
 }
 
+/**
+ * @param {Platform[]} platforms
+ * @param {number} x
+ */
 function topAt(platforms, x) {
     // Snap only onto real ground: roofs (planks) and ledges above must never
     // attract a grounded enemy, a hazard or a checkpoint.
@@ -33,6 +91,12 @@ function topAt(platforms, x) {
     return top;
 }
 
+/**
+ * @param {Platform[]} platforms
+ * @param {number} x
+ * @param {number} fallback
+ * @param {number} [lift]
+ */
 function snapToGround(platforms, x, fallback, lift = 0) {
     const top = topAt(platforms, x);
     return (top > -Infinity ? top : fallback) + lift;
@@ -51,6 +115,10 @@ const HUB_WORKS = Object.freeze(
     })
 );
 
+/**
+ * @param {number} [returnX]
+ * @returns {Level}
+ */
 export function hubLevel(returnX = 3) {
     const length = HUB_WORKS.length * 14 + 12;
     return {
@@ -62,13 +130,28 @@ export function hubLevel(returnX = 3) {
     };
 }
 
+/**
+ * @param {Pickup[]} pickups
+ * @param {string} prefix
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [count]
+ * @param {number} [spacing]
+ * @param {number} [lift]
+ */
 function arc(pickups, prefix, x, y, count = 7, spacing = 0.58, lift = 1.3) {
     for (let index = 0; index < count; index++) pickups.push({ id: `${prefix}-${index}`, x: x + index * spacing, y: y + Math.sin(index / Math.max(1, count - 1) * Math.PI) * lift, kind: 'shard' });
 }
 
 // Tracé continu : un nombre est un vide (en mètres), [largeur, hauteur] est un morceau de sol.
 // Les marches entre morceaux voisins restent ≤ 0,35 m : elles se franchissent sans sauter et dessinent des collines.
+/**
+ * @param {string} prefix
+ * @param {number} x
+ * @param {TrackStep[]} steps
+ */
 function track(prefix, x, steps) {
+    /** @type {Platform[]} */
     const out = [];
     let index = 0;
     for (const step of steps) {
@@ -82,6 +165,14 @@ function track(prefix, x, steps) {
 
 // Traînée de Lums qui épouse le relief : suit le sol à `base` mètres, fait un arc au-dessus de chaque vide
 // (la hauteur de l'arc grandit avec la largeur du vide) et évite les rebords posés au-dessus.
+/**
+ * @param {Pickup[]} pickups
+ * @param {Platform[]} platforms
+ * @param {string} prefix
+ * @param {number} x0
+ * @param {number} x1
+ * @param {{ step?: number, base?: number, lift?: number }} [options]
+ */
 function guide(pickups, platforms, prefix, x0, x1, { step = 0.7, base = 1.0, lift = 0.45 } = {}) {
     const floors = platforms.filter(item => item.kind === 'ground' && !item.broken).sort((a, b) => a.x - b.x);
     const others = platforms.filter(item => item.kind !== 'ground');
@@ -104,6 +195,7 @@ function guide(pickups, platforms, prefix, x0, x1, { step = 0.7, base = 1.0, lif
     }
 }
 
+/** @returns {AuthoredLevel} */
 function gardens() {
     // Level design (Rayman Legends) — cinq actes, un crescendo :
     //  I  Fougères (intro, 0–75) : douces collines, premier saut de 2,5 m, ressort vers le ciel, pont qui chante sur un vide de 6 m, courant d’air.
@@ -150,6 +242,7 @@ function gardens() {
     platforms.push(ledge('valley-sky', 114, 6.8, 7));
     // Parcours aérien facultatif (x 372–401) : neuf planches fragiles au-dessus du canyon. Tomber ne coûte rien : le sol est dessous.
     const rush = [[372.4, 4.8], [375.8, 5.6], [379.2, 4.8], [382.6, 6.0], [386, 5.2], [389.4, 6.4], [392.8, 5.6], [396.2, 6.6], [399.6, 5.4]];
+    /** @type {Pickup[]} */
     const pickups = [];
     rush.forEach(([x, y], index) => { platforms.push(ledge(`rush-${index}`, x, y, 2.2, { crumble: { delay: 0.5, regrow: 5 } })); pickups.push({ id: `rush-s${index}`, x: x + 1.1, y: y + 1.1, kind: 'shard' }); if (index) pickups.push({ id: `rush-m${index}`, x: x - 1.1, y: (y + rush[index - 1][1]) / 2 + 1.9, kind: 'shard' }); });
 
@@ -179,7 +272,7 @@ function gardens() {
     arc(pickups, 'song-d-notes', 272.5, 5.0, 9, 0.9, 0.5);
     arc(pickups, 'leaf-d-notes', 433.4, 5.2, 7, 0.9, 0.5);
     arc(pickups, 'lum-garland', 300, 6.2, 12, 0.7, 0.6);
-    for (const [prefix, x, y] of [['hop-fern', 5.2, 2.4], ['hop-grove', 45.2, 2.8], ['hop-valley', 115.2, 2.6], ['hop-deep', 190.2, 2.7], ['hop-canyon', 370.2, 2.7], ['hop-last', 445.2, 2.7]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
+    for (const [prefix, x, y] of /** @type {[string, number, number][]} */ ([['hop-fern', 5.2, 2.4], ['hop-grove', 45.2, 2.8], ['hop-valley', 115.2, 2.6], ['hop-deep', 190.2, 2.7], ['hop-canyon', 370.2, 2.7], ['hop-last', 445.2, 2.7]])) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     pickups.push({ id: 'heart-grove', x: 212, y: 2.8, kind: 'heart' }, { id: 'heart-boss', x: 444.2, y: 1.3, kind: 'heart' }, { id: 'heart-void', x: 430.5, y: 1.3, kind: 'heart' }, { id: 'heart-rush', x: 401.2, y: 6.6, kind: 'heart' }, { id: 'heart-sky', x: 120.8, y: 8.0, kind: 'heart' });
     for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 17, 1.8], ['I', 100, 2.2], ['L', 212, 2.8]])) pickups.push({ id: `letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     // E sur les deux voies (sol et route haute des canons) : chaque route épelle SILE.
@@ -195,8 +288,9 @@ function gardens() {
         enemy('d-l1', 242, 2.9, 'luciole', { bob: 0.4 }),
         enemy('g-boss', 464, 0.4, 'gardien', { arena: { from: 450, to: 477 } }),
         enemy('cage-j8', 400.4, 5.4, 'cage', { patrol: 0 }),
-        ...[['cage-j2', 31, 4.6], ['cage-j3', 95.5, 4.4], ['cage-j4', 198, 4.0], ['cage-j5', 245.5, 7.4], ['cage-j6', 352, 4.0], ['cage-j7', 117, 6.8]].map(([id, x, y]) => enemy(id, x, y, 'cage', { patrol: 0 }))
+        ...(/** @type {[string, number, number][]} */ ([['cage-j2', 31, 4.6], ['cage-j3', 95.5, 4.4], ['cage-j4', 198, 4.0], ['cage-j5', 245.5, 7.4], ['cage-j6', 352, 4.0], ['cage-j7', 117, 6.8]])).map(([id, x, y]) => enemy(id, x, y, 'cage', { patrol: 0 }))
     ].map(foe => groundedKinds.has(foe.kind) && foe.y < 4 ? { ...foe, y: snapToGround(platforms, foe.x, foe.y) } : foe);
+    /** @type {Hazard[]} */
     const hazards = [{ id: 'thorns0', x: 63.4, y: 0.7, w: 1.3, h: 0.55 }, { id: 'thorns1', x: 125.2, y: 0.3, w: 1.5, h: 0.55 }, { id: 'thorns3', x: 254, y: 0.2, w: 1.5, h: 0.55 }, { id: 'thorns4', x: 301, y: 0.4, w: 1.4, h: 0.55 }, { id: 'thorns9', x: 276, y: 0.7, w: 1.4, h: 0.55 }, { id: 'thorns5', x: 376, y: 0.4, w: 1.5, h: 0.55 }].map(item => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
     // « Jets de sève » : deux jets alternés, un temps allumé, un temps éteint, calés sur 96 BPM ; un troisième dans le canyon.
     hazards.push({ id: 'sap-jet-0', x: 143, y: snapToGround(platforms, 143, 0), w: 1.2, h: 1.0, jet: { on: BEAT, off: BEAT, phase: 0 } }, { id: 'sap-jet-1', x: 164, y: snapToGround(platforms, 164, 0), w: 1.2, h: 1.0, jet: { on: BEAT, off: BEAT, phase: BEAT } });
@@ -224,6 +318,7 @@ function gardens() {
     };
 }
 
+/** @returns {AuthoredLevel} */
 function tides() {
     // Marées : la houle en terrain — plateaux qui montent et descendent (0 → 1,6 m),
     // deuxième pont friable sous le feu d'un Tireur, canon du ressac par-dessus le récif.
@@ -242,8 +337,9 @@ function tides() {
     // Raised to 0.9 so the route keeps its swell; the pipe floats higher too.
     platforms.push(...rolling('t9', 261, 0.9, 28, [0, 0.35, 0, 0.35]), ground('t10-arena', 292, 16, 0.9), ...rolling('t10b', 308, 0.6, 12), ...rolling('t11', 327, 0.5, 25, [0, 0.35, 0, 0.35], { slick: true }), ground('t11b', 362, 10, 0.5));
     // Escape sprint: five planks that never grow back. Fall, and the checkpoint restores them.
-    for (const [key, x] of [['g', 352], ['h', 354], ['i', 356], ['j', 358], ['k', 360]]) platforms.push(plank(`esc-${key}`, x, 0.4, 2, { crumble: { delay: 0.55 } }));
+    for (const [key, x] of /** @type {[string, number][]} */ ([['g', 352], ['h', 354], ['i', 356], ['j', 358], ['k', 360]])) platforms.push(plank(`esc-${key}`, x, 0.4, 2, { crumble: { delay: 0.55 } }));
     platforms.push(plank('pipe-roof', 296, 3.5, 12));
+    /** @type {Pickup[]} */
     const pickups = [];
     for (const [index, x, y] of [[0, 19, 1], [1, 42, 1.8], [2, 66, 2.4], [3, 93, 1.5], [4, 123, 1.2]]) arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
     for (const [index, x, y] of [[5, 158, 1.8], [6, 189, 2.4], [7, 225, 1.6]]) arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
@@ -254,12 +350,13 @@ function tides() {
     pickups.push({ id: 'heart-tide', x: 206, y: 1.6, kind: 'heart' });
     for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 26, 1.5], ['I', 100, 1.7], ['L', 210, 1.6], ['E', 340, 1.6]])) pickups.push({ id: `tide-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     pickups.push({ id: 'copper-memory', x: 25, y: 4.35, kind: 'memory' }, { id: 'wheel-memory', x: 58, y: 4.2, kind: 'memory' }, { id: 'loft-memory', x: 110, y: 3.4, kind: 'memory' });
-    for (const [prefix, x, y] of [['hop-spray', 6.2, 2.4], ['hop-dock', 102.2, 2.5], ['hop-reef', 134.2, 2.7], ['hop-far', 234.2, 2.9], ['hop-surge', 330.2, 2.7]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
+    for (const [prefix, x, y] of /** @type {[string, number, number][]} */ ([['hop-spray', 6.2, 2.4], ['hop-dock', 102.2, 2.5], ['hop-reef', 134.2, 2.7], ['hop-far', 234.2, 2.9], ['hop-surge', 330.2, 2.7]])) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     const tideGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage']);
     const tideEnemies = [enemy('t-r0', 10, 0), enemy('t-r1', 40, 0.5, 'tireur'), enemy('t-r2', 57, 1), enemy('t-r3', 88, 0.5), enemy('t-r4', 113, 0),
         enemy('t-r5', 188, 0.8, 'tireur'), enemy('t-r6', 182, 0.8, 'carapace'), enemy('t-r7', 208, 0.4, 'ronceur', { charger: true, patrol: 0 }), enemy('t-r8', 215, 2.6, 'luciole', { bob: 0.4 }), enemy('t-r9', 236, 0.8), enemy('wisp-t0', 60, 2.0, 'wisp', { patrol: 0 }), enemy('t-r10', 244, 0.8, 'carapace'),
         enemy('t-r11', 272, 0.6), enemy('t-r12', 282, 0.6, 'carapace'), enemy('t-r13', 299, 0.6, 'carapace', { patrol: 0 }), enemy('t-r14', 309, 0.6), enemy('t-r15', 334, 0.4, 'tireur'), enemy('t-r16', 344, 0.4), enemy('cage-t0', 120, 0.5, 'cage', { patrol: 0 }), enemy('cage-t1', 340, 0.4, 'cage', { patrol: 0 }),
         enemy('gate-c1', 316.9, 0.6, 'ronceur', { patrol: 0 }), enemy('gate-r1', 317.0, 0.6, 'ronceur', { patrol: 0 })].map(foe => tideGrounded.has(foe.kind) ? { ...foe, y: snapToGround(platforms, foe.x, foe.y) } : foe);
+    /** @type {Hazard[]} */
     const tideHazards = [{ id: 'copper-thorns', x: 136, y: 0.4, w: 1.6, h: 0.55 }, { id: 'forge-jet-0', x: 146, y: 0.4, w: 1.2, h: 1.0, jet: { on: 1.0, off: 1.6, phase: 0 } }, { id: 'forge-jet-1', x: 266, y: 0.6, w: 1.2, h: 1.0, jet: { on: 1.2, off: 1.4, phase: 0.7 } }, { id: 'brass-thorns', x: 220, y: 0.4, w: 1.4, h: 0.55 }, { id: 'reef-thorns', x: 250, y: 0.8, w: 1.5, h: 0.55 },
         { id: 'low-thorns', x: 274, y: 0.6, w: 1.4, h: 0.55 }, { id: 'surge-thorns', x: 349, y: 0.4, w: 1.5, h: 0.55 }].map(item => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
     const tideCheckpoints = [{ x: 3, y: 0 }, { x: 50, y: 1 }, { x: 101, y: 0 }, { x: 166, y: 0.8 }, { x: 202, y: 0.4 }, { x: 264, y: 0.6 }, { x: 295, y: 0.6 }, { x: 312, y: 0.6 }, { x: 330, y: 0.4 }, { x: 350, y: 0.4 }].map(item => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
@@ -275,6 +372,7 @@ function tides() {
             { x: 258, text: 'Marée basse.', hint: 'Le récif est à découvert : épines, crabes et coquilles blindées.' }, { x: 292, text: 'Sous le tuyau.', hint: 'Pas de place pour sauter : un coup lourd chargé perce la garde.' }, { x: 318, text: 'La grande houle.', hint: 'Sautez et planez par-dessus l’eau en suivant les éclats.' }, { x: 324, text: 'Le pont est verglacé.', hint: 'La marée a tout mouillé : gardez votre élan, ne vous arrêtez pas sur les planches.' }, { x: 352, text: 'Fuyez !', hint: 'Le pont s’effondre derrière vous : courez jusqu’à l’arche.' }] };
 }
 
+/** @returns {AuthoredLevel} */
 function storm() {
     // Orage : la houle du ciel — plateaux qui montent (0 → 1,8 m), deux falaises à grimper,
     // chute verglacée puis gouffre à planer, arène du Gardien sur sol plat.
@@ -288,6 +386,7 @@ function storm() {
     platforms.push(ledge('far-glass', 198, 3.4, 7), ledge('far-high', 207, 5.0, 6), ledge('vale-glass', 250, 3.2, 8));
     // A low glass roof before the arena: jumps capped, the still Carapace inside only falls to a heavy punch.
     platforms.push(plank('glass-roof', 279, 3.2, 11));
+    /** @type {Pickup[]} */
     const pickups = [];
     for (const [index, x, y] of [[0, 16, 1], [1, 35, 1.8], [2, 53, 2.6], [3, 70, 5.9], [4, 100, 2.4], [5, 131, 1.6]]) arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
     for (const [index, x, y] of [[6, 158, 1.6], [7, 189, 2.0], [8, 220, 5.9], [9, 250, 3.0], [10, 273, 2.0]]) arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
@@ -296,7 +395,7 @@ function storm() {
     pickups.push({ id: 'heart-storm', x: 235, y: 6.1, kind: 'heart' });
     for (const [letter, x, y] of /** @type {[string, number, number][]} */ ([['S', 24, 1.6], ['I', 130, 1.4], ['L', 200, 2.2], ['E', 320, 1.4]])) pickups.push({ id: `storm-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
     pickups.push({ id: 'star-memory', x: 18, y: 4.4, kind: 'memory' }, { id: 'glass-memory', x: 97, y: 5.8, kind: 'memory' }, { id: 'storm-memory', x: 145, y: 1.15, kind: 'memory' });
-    for (const [prefix, x, y] of [['hop-star', 4.2, 2.4], ['hop-dune', 110.2, 2.5], ['hop-ridge', 168.2, 2.8], ['hop-vale', 252.2, 3.0]]) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
+    for (const [prefix, x, y] of /** @type {[string, number, number][]} */ ([['hop-star', 4.2, 2.4], ['hop-dune', 110.2, 2.5], ['hop-ridge', 168.2, 2.8], ['hop-vale', 252.2, 3.0]])) arc(pickups, prefix, x, y, 4, 0.6, 0.5);
     const stormGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage', 'gardien']);
     const stormEnemies = [enemy('s-r0', 10, 0), enemy('s-r1', 29, 0.6), enemy('s-r2', 47, 1.2), enemy('s-r3', 68, 5.2), enemy('s-r4', 91, 2.0, 'luciole', { bob: 0.4 }), enemy('s-r5', 117, 1.3, 'luciole', { bob: 0.4, haunt: true }),
         enemy('s-r6', 170, 0.8, 'luciole', { bob: 0.4 }), enemy('s-r7', 183, 0.8, 'carapace'), enemy('s-r8', 205, 1.2, 'tireur'), enemy('s-haunt', 208, 1.5, 'luciole', { bob: 0.4, haunt: true }), enemy('s-r9', 214, 1.2, 'ronceur', { charger: true, patrol: 0 }), enemy('s-r10', 255, 2.0, 'luciole', { bob: 0.4 }), enemy('s-r11', 272, 2.0, 'luciole', { bob: 0.4 }), enemy('s-r12', 285, 0.4, 'carapace', { patrol: 0 }), enemy('wisp-s0', 150, 1.6, 'wisp', { patrol: 0 }), enemy('cage-s0', 250, 1.1, 'cage', { patrol: 0 }),
@@ -313,6 +412,7 @@ function storm() {
             { x: 160, text: 'La nuit s’épaissit.', hint: 'Un second Tireur et des Lucioles gardent la voie lointaine.' }, { x: 222, text: 'La paroi chante encore.', hint: 'Même geste, plus haut : courez, grimpez, enjambez.' }, { x: 244, text: 'Verglas.', hint: 'La glace ne pardonne pas l’hésitation : gardez votre vitesse.' }, { x: 294, text: 'Le Gardien-racine veille l’arche.', hint: 'Sautez par-dessus ses ondes, frappez-le quand il vacille.' }] };
 }
 
+/** @returns {AuthoredLevel} */
 function story() {
     const result = gardens();
     result.length = 150;
@@ -323,6 +423,11 @@ function story() {
     return result;
 }
 
+/**
+ * @param {number} index
+ * @param {number} [seed]
+ * @returns {{ platforms: Platform[], pickups: Pickup[], enemies: FoeSpec[], hazards: Hazard[], tier: number }}
+ */
 export function infiniteChunk(index, seed = 20261002) {
     const tier = Math.min(2, Math.floor(index / 8));
     const hash = ((seed >>> 0) ^ Math.imul(index + 1, 2654435761)) >>> 0;
@@ -333,6 +438,7 @@ export function infiniteChunk(index, seed = 20261002) {
     const y0 = (hash % 3) * 0.25;
     const y1 = Math.max(0, y0 + (((hash >>> 3) % 3) - 1) * 0.25);
     const platforms = [ground(`i${index}-a`, x, 25, y0), ground(`i${index}-b`, x + 25 + gap, 15 - gap, y1)];
+    /** @type {Pickup[]} */
     const pickups = [];
     arc(pickups, `i${index}-notes`, x + 23, Math.min(y0, y1) + 1.0, 8, 0.6, 1.7);
     // The first phrases stay plain; from the second tier on, armour, snipers and fliers join in.
@@ -342,10 +448,16 @@ export function infiniteChunk(index, seed = 20261002) {
     return { platforms, pickups, enemies: [enemy(`i${index}-r`, x + 12, foeY, kind, kind === 'luciole' ? { bob: 0.4 } : {})], hazards: tier > 0 ? [{ id: `i${index}-h`, x: x + 34, y: y1, w: 1.2, h: 0.55 }] : [], tier };
 }
 
+/**
+ * @param {string} id
+ * @param {number} [seed]
+ * @returns {CourseLevel}
+ */
 export function courseLevel(id, seed = 20261002) {
     if (isScore(id)) return scoreLevel(id);
     const experience = getExperience(id);
     const authored = experience.id === 'marees' ? tides() : experience.id === 'orage' ? storm() : experience.id === 'histoire' ? story() : gardens();
+    /** @type {CourseLevel} */
     const level = { ...authored, id: experience.id, title: experience.title, theme: experience.theme, kind: experience.kind, bpm: experience.bpm, spawn: { x: 2, y: 0 }, portals: [], springs: authored.springs ?? [], updrafts: authored.updrafts ?? [], seed: (seed >>> 0) || 1, revision: 0 };
     if (experience.id === 'jardins') level.medals = JARDINS_MEDALS;
     if (id === 'infini') {
@@ -355,15 +467,27 @@ export function courseLevel(id, seed = 20261002) {
     return level;
 }
 
+/**
+ * @param {Level} level
+ * @param {number} from
+ * @param {number} to
+ */
 export function appendInfinite(level, from, to) {
     for (let index = from; index <= to; index++) {
         const chunk = infiniteChunk(index, level.seed);
-        for (const name of ['platforms', 'pickups', 'enemies', 'hazards']) level[name].push(...chunk[name]);
+        level.platforms.push(...chunk.platforms);
+        level.pickups.push(...chunk.pickups);
+        level.enemies.push(...chunk.enemies);
+        level.hazards.push(...chunk.hazards);
         level.lastChunk = index;
     }
     level.revision++;
 }
 
+/**
+ * @param {{ y: number, h: number, motion?: Platform['motion'] }} platform
+ * @param {number} [time]
+ */
 export function platformTop(platform, time = 0) {
     const motion = platform.motion;
     return platform.y + platform.h + (motion ? Math.sin(time / motion.period * Math.PI * 2 + motion.phase) * motion.amplitude : 0);

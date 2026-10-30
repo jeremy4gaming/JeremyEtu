@@ -1,3 +1,4 @@
+// @ts-check
 // Original synthesis for the Échos score and effects. Web Audio API only: no sample,
 // file, fetch or worklet. Percussive and plucked sounds are rendered ONCE into
 // AudioBuffers by plain DSP (Karplus–Strong strings, modal bars and bells, noise and sine
@@ -6,8 +7,23 @@
 // tempo-synced feedback delay give the room. Everything is deterministic: noise comes
 // from a seeded xorshift, never Math.random.
 
+/** @typedef {{ ratio: number, amp: number, t60: number }} ModalPartial */
+/** @typedef {{ seconds: number, refs: number[], strike: number, partials: ModalPartial[] }} ModalSpec */
+/** @typedef {{ data: Float32Array, hz: number }} Rendered */
+/** @typedef {{ buffer: AudioBuffer, hz: number, length: number }} SampleRef */
+/** @typedef {SampleRef & { midi: number }} PitchedRef */
+/** @typedef {{ sources: AudioScheduledSourceNode[], nodes: AudioNode[], out: GainNode, anchor: AudioScheduledSourceNode, end: number }} Voice */
+/** @typedef {{ level: number, pan?: number, verb?: number, delay?: number }} StripSpec */
+/** @typedef {{ when: number, velocity?: number, midi?: number, notes?: number[], duration?: number, hold?: number, attack?: number, release?: number, bright?: number, destination?: AudioNode }} PlayParams */
+/** @typedef {{ when: number, root: number, third?: number, fifth?: number, velocity?: number, note?: number }} SfxParams */
+
+/** @param {number} note */
 export const midiHz = note => 440 * 2 ** ((note - 69) / 12);
 
+/**
+ * @param {number} [seed]
+ * @returns {() => number}
+ */
 export function createRng(seed = 1) {
     let state = (seed >>> 0) || 1;
     return () => {
@@ -21,6 +37,13 @@ export function createRng(seed = 1) {
 // ---------------------------------------------------------------------------------
 // Offline DSP (pure: Float32Array in, Float32Array out; testable without a context)
 // ---------------------------------------------------------------------------------
+/**
+ * @param {'lowpass' | 'highpass' | 'bandpass'} type
+ * @param {number} frequency
+ * @param {number} q
+ * @param {number} sampleRate
+ * @returns {(x: number) => number}
+ */
 function biquad(type, frequency, q, sampleRate) {
     const w = 2 * Math.PI * Math.min(frequency, sampleRate * 0.45) / sampleRate;
     const alpha = Math.sin(w) / (2 * q);
@@ -35,6 +58,10 @@ function biquad(type, frequency, q, sampleRate) {
     return x => { const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
 }
 
+/**
+ * @param {Float32Array} data
+ * @param {number} peak
+ */
 function normalize(data, peak) {
     let max = 0;
     for (let index = 0; index < data.length; index++) max = Math.max(max, Math.abs(data[index]));
@@ -46,6 +73,12 @@ function normalize(data, peak) {
 }
 
 // A warm plucked string: a lowpassed, comb-shaped noise burst circulating in a delay line.
+/**
+ * @param {number} sampleRate
+ * @param {number} midi
+ * @param {{ seconds?: number, t60?: number, brightness?: number, seed?: number }} [options]
+ * @returns {Rendered}
+ */
 export function renderPluck(sampleRate, midi, { seconds = 1.8, t60 = 1.2, brightness = 0.5, seed = midi } = {}) {
     const hz = midiHz(midi);
     const delay = Math.max(4, Math.round(sampleRate / hz - 0.5));
@@ -73,6 +106,12 @@ export function renderPluck(sampleRate, midi, { seconds = 1.8, t60 = 1.2, bright
 }
 
 // Struck bars, tines and glass: a few decaying sine partials, the upper ones shorter.
+/**
+ * @param {number} sampleRate
+ * @param {number} midi
+ * @param {{ seconds: number, partials: readonly ModalPartial[], strike?: number, seed?: number }} spec
+ * @returns {Rendered}
+ */
 export function renderModal(sampleRate, midi, { seconds, partials, strike = 0, seed = midi }) {
     const hz = midiHz(midi);
     const out = new Float32Array(Math.floor(sampleRate * seconds));
@@ -99,17 +138,29 @@ export function renderModal(sampleRate, midi, { seconds, partials, strike = 0, s
     return { data: normalize(out, 0.9), hz };
 }
 
+/** @type {Readonly<Record<'marimba' | 'kalimba' | 'bell', ModalSpec>>} */
 export const MODAL = Object.freeze({
     marimba: { seconds: 1.3, refs: [48, 60, 72, 84], strike: 0.2, partials: [{ ratio: 1, amp: 1, t60: 0.75 }, { ratio: 3.98, amp: 0.34, t60: 0.17 }, { ratio: 9.8, amp: 0.07, t60: 0.05 }] },
     kalimba: { seconds: 2.2, refs: [60, 72, 84], strike: 0.12, partials: [{ ratio: 1, amp: 1, t60: 1.7 }, { ratio: 6.27, amp: 0.2, t60: 0.34 }, { ratio: 17.5, amp: 0.04, t60: 0.1 }] },
     bell: { seconds: 3.4, refs: [60, 72, 84], strike: 0.05, partials: [{ ratio: 1, amp: 1, t60: 3.0 }, { ratio: 1.0035, amp: 0.55, t60: 2.6 }, { ratio: 2.76, amp: 0.34, t60: 1.5 }, { ratio: 5.4, amp: 0.13, t60: 0.7 }, { ratio: 8.93, amp: 0.05, t60: 0.3 }] }
 });
 
+/**
+ * @param {number} t
+ * @param {number} attack
+ * @param {number} decay
+ */
 const envelope = (t, attack, decay) => (1 - Math.exp(-t / attack)) * Math.exp(-t / decay);
 
+/**
+ * @param {number} sampleRate
+ * @param {string} name
+ * @returns {Rendered}
+ */
 export function renderDrum(sampleRate, name) {
     const random = createRng(name.length * 977 + name.charCodeAt(0) * 131);
     const noise = () => random() * 2 - 1;
+    /** @param {number} seconds */
     const make = seconds => new Float32Array(Math.floor(sampleRate * seconds));
     if (name === 'kick') {
         const out = make(0.5); let phase = 0; const click = biquad('lowpass', 2500, 0.7, sampleRate);
@@ -162,6 +213,12 @@ export function renderDrum(sampleRate, name) {
 
 // A deterministic stereo room: pre-delay, a few early reflections, then a noise tail that
 // gets darker as it decays. L and R are decorrelated for width.
+/**
+ * @param {number} sampleRate
+ * @param {number} seconds
+ * @param {Float32Array[]} channels
+ * @param {{ predelay?: number, seed?: number }} [options]
+ */
 export function renderImpulse(sampleRate, seconds, channels, { predelay = 0.012, seed = 7 } = {}) {
     const length = channels[0].length;
     const taps = [0.019, 0.027, 0.041, 0.057, 0.071, 0.089];
@@ -185,6 +242,12 @@ export function renderImpulse(sampleRate, seconds, channels, { predelay = 0.012,
     return channels;
 }
 
+/**
+ * @param {number} sampleRate
+ * @param {number} seconds
+ * @param {number} seed
+ * @param {number} [level]
+ */
 export function renderPink(sampleRate, seconds, seed, level = 0.25) {
     const random = createRng(seed);
     const out = new Float32Array(Math.floor(sampleRate * seconds));
@@ -208,6 +271,7 @@ export function renderPink(sampleRate, seconds, seed, level = 0.25) {
 // ---------------------------------------------------------------------------------
 // The kit: persistent graph (strips, room, delay) + voice builders
 // ---------------------------------------------------------------------------------
+/** @type {Record<string, StripSpec>} */
 const STRIPS = {
     pad: { level: 0.5, pan: 0, verb: 0.65, delay: 0 },
     bass: { level: 0.85, pan: 0, verb: 0.03, delay: 0 },
@@ -221,36 +285,79 @@ const STRIPS = {
     shaker: { level: 0.42, pan: -0.3, verb: 0.1, delay: 0 },
     wood: { level: 0.6, pan: 0.12, verb: 0.22, delay: 0.1 }
 };
+/** @type {Record<string, string>} */
 const STRIP_OF = { pad: 'pad', bass: 'bass', pluck: 'pluck', marimba: 'mallet', kalimba: 'mallet', bell: 'bell', flute: 'lead', kick: 'drum', tom: 'drum', snare: 'snare', hat: 'hat', openHat: 'hat', shaker: 'shaker', wood: 'wood', riser: 'hat' };
 const PITCHED_BANKS = ['pluck', 'marimba', 'kalimba', 'bell'];
 export const INSTRUMENT_NAMES = Object.freeze(Object.keys(STRIP_OF));
 export const SFX_NAMES = Object.freeze(['jump', 'wallJump', 'land', 'punch', 'heavy', 'pound', 'wallRun', 'pickup', 'memory', 'spring', 'hurt', 'guard', 'bossSlam', 'crumble']);
 
 function voiceBuilder() {
-    const sources = []; const nodes = []; const stops = new Map();
+    /** @type {AudioScheduledSourceNode[]} */
+    const sources = [];
+    /** @type {AudioNode[]} */
+    const nodes = [];
+    /** @type {Map<AudioScheduledSourceNode, number>} */
+    const stops = new Map();
+    /** @param {AudioScheduledSourceNode} source */
+    const stopOf = source => stops.get(source) ?? 0;
     return {
+        /**
+         * @template {AudioNode} T
+         * @param {T} node
+         * @returns {T}
+         */
         add(node) { nodes.push(node); return node; },
+        /**
+         * @template {AudioScheduledSourceNode} T
+         * @param {T} node
+         * @param {number} when
+         * @param {number} stop
+         * @returns {T}
+         */
         source(node, when, stop) { node.start(when); node.stop(stop); sources.push(node); nodes.push(node); stops.set(node, stop); return node; },
+        /**
+         * @param {GainNode} out
+         * @returns {Voice}
+         */
         finish(out) {
             nodes.push(out);
-            const anchor = sources.reduce((best, source) => (stops.get(source) > stops.get(best) ? source : best), sources[0]);
-            return { sources, nodes, out, anchor, end: stops.get(anchor) };
+            const anchor = sources.reduce((best, source) => (stopOf(source) > stopOf(best) ? source : best), sources[0]);
+            return { sources, nodes, out, anchor, end: stopOf(anchor) };
         }
     };
 }
 
+/**
+ * @param {BaseAudioContext} context
+ * @param {{ music: AudioNode, effects: AudioNode, ambient: AudioNode, bpm?: number }} buses
+ */
 export function createKit(context, { music, effects, ambient, bpm = 96 }) {
+    /** @type {AudioNode[]} */
     const owned = [];
+    /**
+     * @template {AudioNode} T
+     * @param {T} node
+     * @returns {T}
+     */
     const own = node => { owned.push(node); return node; };
     const sampleRate = context.sampleRate;
+    /** @param {number} value */
     const gain = value => { const node = context.createGain(); node.gain.value = value; return node; };
+    /**
+     * @param {number} channels
+     * @param {number} length
+     */
     const buffer = (channels, length) => context.createBuffer(channels, length, sampleRate);
+    /** @param {Float32Array} data */
     const fromData = data => { const created = buffer(1, data.length); created.getChannelData(0).set(data); return created; };
 
     // Room: one longer reverb for the music, a shorter one for effects. Each returns to
     // its own bus, so the music and effects volumes keep controlling their own tails.
+    /** @type {Record<string, GainNode>} */
     const rooms = {};
-    for (const [name, seconds, bus, seed] of [['music', 2.6, music, 11], ['fx', 0.9, effects, 23]]) {
+    /** @type {[string, number, AudioNode, number][]} */
+    const roomSpecs = [['music', 2.6, music, 11], ['fx', 0.9, effects, 23]];
+    for (const [name, seconds, bus, seed] of roomSpecs) {
         const impulse = buffer(2, Math.floor(sampleRate * seconds));
         renderImpulse(sampleRate, seconds, [impulse.getChannelData(0), impulse.getChannelData(1)], { seed });
         const input = own(gain(1)); const convolver = own(context.createConvolver()); convolver.buffer = impulse;
@@ -266,8 +373,15 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
     damp.type = 'lowpass'; damp.frequency.value = 2800;
     delayIn.connect(delay); delay.connect(damp); damp.connect(feedback); feedback.connect(delay); damp.connect(delayWet); delayWet.connect(music);
 
+    /**
+     * @param {StripSpec} definition
+     * @param {AudioNode} bus
+     * @param {AudioNode} room
+     * @param {AudioNode | null} echo
+     */
     function strip(definition, bus, room, echo) {
         const input = own(gain(definition.level));
+        /** @type {AudioNode} */
         let tail = input;
         if (definition.pan && context.createStereoPanner) { const panner = own(context.createStereoPanner()); panner.pan.value = definition.pan; input.connect(panner); tail = panner; }
         tail.connect(bus);
@@ -275,15 +389,23 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         if (definition.delay && echo) { const send = own(gain(definition.delay)); tail.connect(send); send.connect(echo); }
         return input;
     }
+    /** @type {Record<string, GainNode>} */
     const strips = {};
     for (const [name, definition] of Object.entries(STRIPS)) strips[name] = strip(definition, music, rooms.music, delayIn);
     const fxStrip = strip({ level: 0.9, pan: 0, verb: 0.3 }, effects, rooms.fx, null);
 
     // Sample bank, rendered once for this context.
+    /** @type {Record<string, PitchedRef[]>} */
     const banks = {};
+    /**
+     * @param {Float32Array} data
+     * @param {number} hz
+     * @returns {SampleRef}
+     */
     const bank = (data, hz) => ({ buffer: fromData(data), hz, length: data.length / sampleRate });
-    banks.pluck = [[48, 1.7], [60, 1.2], [72, 0.9], [84, 0.65]].map(([midi, t60]) => ({ midi, ...bank(...Object.values(renderPluck(sampleRate, midi, { t60 }))) }));
-    for (const [name, spec] of Object.entries(MODAL)) banks[name] = spec.refs.map(midi => ({ midi, ...bank(...Object.values(renderModal(sampleRate, midi, spec))) }));
+    banks.pluck = [[48, 1.7], [60, 1.2], [72, 0.9], [84, 0.65]].map(([midi, t60]) => { const rendered = renderPluck(sampleRate, midi, { t60 }); return { midi, ...bank(rendered.data, rendered.hz) }; });
+    for (const [name, spec] of Object.entries(MODAL)) banks[name] = spec.refs.map(midi => { const rendered = renderModal(sampleRate, midi, spec); return { midi, ...bank(rendered.data, rendered.hz) }; });
+    /** @type {Record<string, SampleRef>} */
     const drums = {};
     for (const name of ['kick', 'snare', 'hat', 'openHat', 'shaker', 'wood', 'tom']) { const drum = renderDrum(sampleRate, name); drums[name] = bank(drum.data, drum.hz); }
     const whiteData = new Float32Array(Math.floor(sampleRate * 2));
@@ -292,7 +414,14 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
     const pinkA = fromData(renderPink(sampleRate, 4, 1357));
     const pinkB = fromData(renderPink(sampleRate, 5.3, 2468));
 
+    /** @type {Record<string, PeriodicWave | OscillatorType>} */
     const waves = {};
+    /**
+     * @param {string} name
+     * @param {number[]} partials
+     * @param {OscillatorType} fallback
+     * @returns {PeriodicWave | OscillatorType}
+     */
     function wave(name, partials, fallback) {
         if (!waves[name]) {
             if (context.createPeriodicWave) {
@@ -302,15 +431,34 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         }
         return waves[name];
     }
+    /**
+     * @param {PeriodicWave | OscillatorType} value
+     * @returns {value is OscillatorType}
+     */
+    const isWaveName = value => typeof value === 'string';
+    /**
+     * @param {OscillatorNode} oscillator
+     * @param {string} name
+     * @param {number[]} partials
+     * @param {OscillatorType} fallback
+     */
     const setWave = (oscillator, name, partials, fallback) => {
         const value = wave(name, partials, fallback);
-        if (typeof value === 'string') oscillator.type = value; else oscillator.setPeriodicWave(value);
+        if (isWaveName(value)) oscillator.type = value; else oscillator.setPeriodicWave(value);
     };
 
     const rng = createRng(90210);
+    /**
+     * @param {string} name
+     * @param {number} midi
+     */
     const pitched = (name, midi) => banks[name].reduce((best, ref) => (Math.abs(ref.midi - midi) < Math.abs(best.midi - midi) ? ref : best));
 
     // A replayed buffer with its own envelope: the sound already decays, `hold` cuts it earlier.
+    /**
+     * @param {SampleRef} reference
+     * @param {{ when: number, hz?: number, velocity: number, hold?: number, release?: number, destination: AudioNode, detune?: number }} options
+     */
     function oneShot(reference, { when, hz, velocity, hold, release = 0.06, destination, detune = 0 }) {
         const rate = hz ? hz / reference.hz : 1;
         const maxLength = reference.length / rate;
@@ -326,6 +474,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         return built.finish(env);
     }
 
+    /** @param {{ when: number, notes: number[], duration: number, velocity: number, attack?: number, release?: number, bright?: number }} options */
     function pad({ when, notes, duration, velocity, attack = 0.7, release = 1.1, bright = 0.5 }) {
         const built = voiceBuilder();
         const filter = built.add(context.createBiquadFilter()); filter.type = 'lowpass'; filter.Q.value = 0.4; filter.frequency.value = 420;
@@ -342,6 +491,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         return built.finish(env);
     }
 
+    /** @param {{ when: number, midi: number, duration: number, velocity: number }} options */
     function bass({ when, midi, duration, velocity }) {
         const built = voiceBuilder();
         const hz = midiHz(midi);
@@ -358,6 +508,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
     }
 
     // Breath flute: a soft harmonic wave with a gentle scoop, delayed vibrato and a noisy chiff.
+    /** @param {{ when: number, midi: number, duration: number, velocity: number, detune?: number }} options */
     function flute({ when, midi, duration, velocity, detune = 0 }) {
         const built = voiceBuilder();
         const hz = midiHz(midi);
@@ -381,21 +532,31 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         return built.finish(out);
     }
 
+    /**
+     * @param {string} name
+     * @param {number} duration
+     */
     const bankHold = (name, duration) => (name === 'bell' ? duration * 1.5 + 0.5 : name === 'kalimba' ? duration * 1.5 + 0.3 : Math.min(1.6, Math.max(0.45, duration * 1.8)));
 
     // The music instruments. `p.destination` is optional (stingers and ambience route elsewhere).
+    /**
+     * @param {string} name
+     * @param {PlayParams} p
+     * @returns {Voice | null}
+     */
     function play(name, p) {
         const { when, velocity = 0.5 } = p;
         const destination = p.destination ?? strips[STRIP_OF[name]];
         if (!destination || !(velocity > 0)) return null;
         if (PITCHED_BANKS.includes(name)) {
+            if (p.midi === undefined) return null;
             const reference = pitched(name, p.midi);
             return oneShot(reference, { when, hz: midiHz(p.midi), velocity, hold: p.hold ?? bankHold(name, p.duration ?? 0.4), destination, detune: (rng() - 0.5) * 8 });
         }
-        if (name === 'pad') return pad({ when, notes: p.notes, duration: p.duration, velocity, attack: p.attack, release: p.release, bright: p.bright });
-        if (name === 'bass') return bass({ when, midi: p.midi, duration: p.duration ?? 0.4, velocity });
-        if (name === 'flute') return flute({ when, midi: p.midi, duration: p.duration ?? 0.5, velocity, detune: (rng() - 0.5) * 10 });
-        if (name === 'riser') return riser({ when, duration: p.duration, velocity });
+        if (name === 'pad') return p.notes && p.duration !== undefined ? pad({ when, notes: p.notes, duration: p.duration, velocity, attack: p.attack, release: p.release, bright: p.bright }) : null;
+        if (name === 'bass') return p.midi !== undefined ? bass({ when, midi: p.midi, duration: p.duration ?? 0.4, velocity }) : null;
+        if (name === 'flute') return p.midi !== undefined ? flute({ when, midi: p.midi, duration: p.duration ?? 0.5, velocity, detune: (rng() - 0.5) * 10 }) : null;
+        if (name === 'riser') return p.duration !== undefined ? riser({ when, duration: p.duration, velocity }) : null;
         const drum = drums[name];
         if (!drum) return null;
         const pitchedDrum = name === 'wood' || name === 'tom';
@@ -405,6 +566,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
         return built;
     }
 
+    /** @param {{ when: number, duration: number, velocity: number }} options */
     function riser({ when, duration, velocity }) {
         const built = voiceBuilder();
         const source = context.createBufferSource(); source.buffer = white; source.loop = true;
@@ -421,12 +583,18 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
     // -----------------------------------------------------------------------------
     // Effects: short, soft, pitched from the current chord (the caller passes midi pitches).
     // -----------------------------------------------------------------------------
+    /**
+     * @param {string} kind
+     * @param {SfxParams} p
+     * @returns {Voice}
+     */
     function sfx(kind, p) {
         const { when, root, third = root + 4, fifth = root + 7, velocity = 1 } = p;
         const built = voiceBuilder();
         const out = context.createGain(); out.gain.value = 1; out.connect(fxStrip);
         let longest = 0.1;
         const cents = () => (rng() - 0.5) * 12;
+        /** @param {{ hz: number, to?: number, glide?: number, vel: number, decay: number, delay?: number, type?: OscillatorType, attack?: number, filter?: number, length?: number }} spec */
         const tone = ({ hz, to = hz, glide = 0.05, vel, decay, delay = 0, type = 'sine', attack = 0.004, filter = 0, length = decay * 5 }) => {
             const oscillator = context.createOscillator(); oscillator.type = type;
             const start = when + delay;
@@ -435,6 +603,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
             oscillator.detune.value = cents();
             const env = built.add(context.createGain()); env.gain.value = 0;
             env.gain.setValueAtTime(0, start); env.gain.setTargetAtTime(vel * velocity, start, attack); env.gain.setTargetAtTime(0, start + attack * 3, decay);
+            /** @type {AudioNode} */
             let head = oscillator;
             if (filter) { const lowpass = built.add(context.createBiquadFilter()); lowpass.type = 'lowpass'; lowpass.frequency.value = filter; oscillator.connect(lowpass); head = lowpass; }
             head.connect(env); env.connect(out);
@@ -442,6 +611,7 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
             longest = Math.max(longest, delay + length);
             return oscillator;
         };
+        /** @param {{ type?: BiquadFilterType, from: number, to?: number, q?: number, vel: number, decay: number, delay?: number, attack?: number, length?: number }} spec */
         const grain = ({ type = 'bandpass', from, to = from, q = 1, vel, decay, delay = 0, attack = 0.003, length = decay * 5 }) => {
             const source = context.createBufferSource(); source.buffer = white; source.loop = true;
             const filter = built.add(context.createBiquadFilter()); filter.type = type; filter.Q.value = q; filter.frequency.setValueAtTime(from, when + delay);
@@ -452,6 +622,13 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
             built.source(source, when + delay, when + delay + length);
             longest = Math.max(longest, delay + length);
         };
+        /**
+         * @param {string} name
+         * @param {number} midi
+         * @param {number} vel
+         * @param {number} [delay]
+         * @param {number} [hold]
+         */
         const hit = (name, midi, vel, delay = 0, hold) => {
             const reference = banks[name] ? pitched(name, midi) : drums[name];
             const rate = banks[name] || name === 'wood' || name === 'tom' ? midiHz(midi) / reference.hz : 1;
@@ -529,19 +706,45 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
     // -----------------------------------------------------------------------------
     // Ambient beds from filtered noise (always to the ambient bus).
     // -----------------------------------------------------------------------------
+    /**
+     * @param {string} type
+     * @param {{ when: number, level?: number }} options
+     */
     function ambientBed(type, { when, level = 1 }) {
         const built = voiceBuilder();
         const out = context.createGain(); out.gain.value = 0; out.gain.setValueAtTime(0, when); out.gain.setTargetAtTime(level, when, 1.4); out.connect(ambient);
+        /**
+         * @param {AudioBuffer} reference
+         * @param {number} [rate]
+         */
         const loop = (reference, rate = 1) => { const source = context.createBufferSource(); source.buffer = reference; source.loop = true; source.playbackRate.value = rate; return source; };
         const stop = when + 36000;
+        /**
+         * @param {BiquadFilterType} kind
+         * @param {number} frequency
+         * @param {number} [q]
+         */
         const filter = (kind, frequency, q = 0.7) => { const node = built.add(context.createBiquadFilter()); node.type = kind; node.frequency.value = frequency; node.Q.value = q; return node; };
+        /**
+         * @param {AudioParam} param
+         * @param {number} rate
+         * @param {number} depth
+         */
         const mod = (param, rate, depth) => {
             const oscillator = context.createOscillator(); oscillator.frequency.value = rate;
             const amount = built.add(context.createGain()); amount.gain.value = depth;
             oscillator.connect(amount); amount.connect(param); built.source(oscillator, when, stop);
         };
+        /**
+         * @param {AudioBuffer} reference
+         * @param {AudioNode[]} filters
+         * @param {number} base
+         * @param {number} [rate]
+         */
         const layer = (reference, filters, base, rate = 1) => {
-            const source = loop(reference, rate); let head = source;
+            const source = loop(reference, rate);
+            /** @type {AudioNode} */
+            let head = source;
             for (const node of filters) { head.connect(node); head = node; }
             const level2 = built.add(context.createGain()); level2.gain.value = base; head.connect(level2); level2.connect(out);
             built.source(source, when, stop);
@@ -573,6 +776,10 @@ export function createKit(context, { music, effects, ambient, bpm = 96 }) {
 
     return {
         strips, play, sfx, ambientBed, banks, drums,
+        /**
+         * @param {number} nextBpm
+         * @param {number} now
+         */
         setTempo(nextBpm, now) { delay.delayTime.setTargetAtTime(0.75 * 60 / nextBpm, now, 0.05); },
         dispose() {
             for (const node of owned) { try { node.disconnect(); } catch { /* Already disconnected. */ } }

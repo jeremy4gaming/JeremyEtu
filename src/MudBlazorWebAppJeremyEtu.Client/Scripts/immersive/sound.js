@@ -1,23 +1,58 @@
+// @ts-check
 // Son Immersive : graphe Web Audio, effets sonores et planificateur musical.
 // Le jeu fournit l'état audio (activation, volumes, battement courant) ; ce module joue les sons.
 
 import { AudioEngine } from './audio-engine.js';
 import { getChordProgression, noteFrequency } from './util.js';
 
+/**
+ * @typedef {import('./audio-engine.js').AudioSettings & { beat: number, nextBeatTime?: number }} AudioMix
+ * @typedef {{ tempo: number, waveform: string, bass: number, scale: number[], melody: number[], chord: number[], beat: string }} AudioProfile
+ * @typedef {{ kick: string, snare: string, density: number, bassGain: number, leadGain: number, chordGain: number, arpGain: number, swing: number, filter: number, spread: number, dropLift: number }} Groove
+ * @typedef {{ detune?: number, attack?: number, filterFrequency?: number, filterType?: string, filterEndFrequency?: number, q?: number, pan?: number, spread?: number }} ToneOptions
+ */
+
 const audioEngine = new AudioEngine();
+/** @type {AudioMix | null} */
 let mix = null;
 
+/** @returns {AudioMix} */
+function requireMix() {
+    if (!mix) {
+        throw new Error('Audio mix is not bound.');
+    }
+    return mix;
+}
+
+/** @param {unknown} value @returns {value is OscillatorType} */
+function isOscillatorType(value) {
+    return value === 'sine' || value === 'square' || value === 'sawtooth' || value === 'triangle' || value === 'custom';
+}
+
+/** @param {unknown} value @returns {value is BiquadFilterType} */
+function isFilterType(value) {
+    return value === 'lowpass' || value === 'highpass' || value === 'bandpass' || value === 'lowshelf'
+        || value === 'highshelf' || value === 'peaking' || value === 'notch' || value === 'allpass';
+}
+
+/** Seconds on the audio clock; NaN while no context exists (playTone then falls back to its own clock). */
+function contextTime() {
+    return audioEngine.context?.currentTime ?? NaN;
+}
+
+/** @param {AudioMix} audio */
 export function bindAudioMix(audio) {
     mix = audio;
 }
 
+/** @param {string} route */
 export function prepareAudio(route) {
     audioEngine.routingBus = route;
     return ensureAudio();
 }
 
 export function applyAudioMix() {
-    audioEngine.applyMix(mix);
+    audioEngine.applyMix(requireMix());
 }
 
 export async function closeAudio() {
@@ -25,23 +60,27 @@ export async function closeAudio() {
 }
 
 function ensureAudio() {
-    return audioEngine.ensure(mix);
+    return audioEngine.ensure(requireMix());
 }
 
 function getAudioDestination() {
     return audioEngine.destination();
 }
 
+/** @param {number} frequency @param {number} [duration] @param {string} [type] @param {number} [gain] @param {number} [when] @param {ToneOptions} [options] */
 function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when = 0, options = {}) {
     const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
+    const destination = getAudioDestination();
+    if (!context || !destination) {
         return;
     }
 
     const start = when || context.currentTime;
     const oscillator = context.createOscillator();
     const envelope = context.createGain();
-    oscillator.type = type;
+    if (isOscillatorType(type)) {
+        oscillator.type = type;
+    }
     oscillator.frequency.setValueAtTime(frequency, start);
     if (options.detune) {
         oscillator.detune.setValueAtTime(options.detune, start);
@@ -51,10 +90,14 @@ function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when =
     envelope.gain.exponentialRampToValueAtTime(gain, start + (options.attack ?? 0.015));
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
+    /** @type {AudioNode} */
     let output = envelope;
     if (options.filterFrequency) {
         const filter = context.createBiquadFilter();
-        filter.type = options.filterType || 'lowpass';
+        const filterType = options.filterType || 'lowpass';
+        if (isFilterType(filterType)) {
+            filter.type = filterType;
+        }
         filter.frequency.setValueAtTime(options.filterFrequency, start);
         if (options.filterEndFrequency) {
             filter.frequency.exponentialRampToValueAtTime(Math.max(20, options.filterEndFrequency), start + duration);
@@ -72,11 +115,12 @@ function playTone(frequency, duration = 0.12, type = 'sine', gain = 0.08, when =
     }
 
     oscillator.connect(envelope);
-    output.connect(getAudioDestination());
+    output.connect(destination);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
 }
 
+/** @param {number} frequency @param {number} duration @param {string} type @param {number} gain @param {number} when @param {ToneOptions} [options] */
 function playLayeredTone(frequency, duration, type, gain, when, options = {}) {
     playTone(frequency, duration, type, gain, when, options);
     if (options.spread) {
@@ -85,6 +129,7 @@ function playLayeredTone(frequency, duration, type, gain, when, options = {}) {
     }
 }
 
+/** @param {number} frequency @param {number} when @param {number} gain @param {string} [type] @param {number} [pan] @param {number} [filter] */
 function playPluck(frequency, when, gain, type = 'sawtooth', pan = 0, filter = 3400) {
     playLayeredTone(frequency, 0.11, type, gain, when, {
         attack: 0.004,
@@ -96,6 +141,7 @@ function playPluck(frequency, when, gain, type = 'sawtooth', pan = 0, filter = 3
     });
 }
 
+/** @param {number} root @param {number[]} chord @param {number} transpose @param {number} start @param {number} step @param {Groove} groove @param {string} [waveform] */
 function playSidechainChord(root, chord, transpose, start, step, groove, waveform = 'sawtooth') {
     chord.forEach((note, index) => {
         const pan = [-0.24, 0.08, 0.28][index % 3];
@@ -118,9 +164,11 @@ function playSidechainChord(root, chord, transpose, start, step, groove, wavefor
     });
 }
 
+/** @param {number} [duration] @param {number} [gain] @param {number} [when] @param {BiquadFilterType} [filterType] @param {number} [frequency] */
 function playNoise(duration = 0.08, gain = 0.05, when = 0, filterType = 'highpass', frequency = 900) {
     const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
+    const destination = getAudioDestination();
+    if (!context || !destination) {
         return;
     }
 
@@ -141,14 +189,16 @@ function playNoise(duration = 0.08, gain = 0.05, when = 0, filterType = 'highpas
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(getAudioDestination());
+    envelope.connect(destination);
     source.start(start);
     source.stop(start + duration);
 }
 
+/** @param {string} kind @param {number} [when] */
 function playPercussion(kind, when = 0) {
     const context = ensureAudio();
-    if (!context || !getAudioDestination()) {
+    const destination = getAudioDestination();
+    if (!context || !destination) {
         return;
     }
 
@@ -162,7 +212,7 @@ function playPercussion(kind, when = 0) {
         envelope.gain.setValueAtTime(0.09, start);
         envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
         oscillator.connect(envelope);
-        envelope.connect(getAudioDestination());
+        envelope.connect(destination);
         oscillator.start(start);
         oscillator.stop(start + 0.16);
         return;
@@ -177,7 +227,7 @@ function playPercussion(kind, when = 0) {
         envelope.gain.setValueAtTime(0.12, start);
         envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
         oscillator.connect(envelope);
-        envelope.connect(getAudioDestination());
+        envelope.connect(destination);
         oscillator.start(start);
         oscillator.stop(start + 0.24);
         playNoise(0.025, 0.018, start, 'lowpass', 180);
@@ -210,42 +260,43 @@ function playPercussion(kind, when = 0) {
     playNoise(0.075, 0.034, start, 'bandpass', 1300);
 }
 
+/** @param {string} kind @param {AudioProfile} profile */
 export function playSfx(kind, profile) {
     audioEngine.routingBus = 'sfx';
     const root = profile.bass;
     switch (kind) {
         case 'start':
             playTone(noteFrequency(root, 12), 0.12, profile.waveform, 0.1);
-            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, audioEngine.context?.currentTime + 0.08);
+            playTone(noteFrequency(root, 19), 0.18, profile.waveform, 0.08, contextTime() + 0.08);
             break;
         case 'jump':
             playTone(noteFrequency(root, 12), 0.11, 'triangle', 0.08);
-            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, audioEngine.context?.currentTime + 0.04);
+            playTone(noteFrequency(root, 19), 0.09, 'sine', 0.05, contextTime() + 0.04);
             break;
         case 'pad':
             playTone(noteFrequency(root, 7), 0.16, 'square', 0.09);
-            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, audioEngine.context?.currentTime + 0.05);
+            playTone(noteFrequency(root, 19), 0.22, 'sine', 0.07, contextTime() + 0.05);
             break;
         case 'ring':
             playTone(noteFrequency(root, 16), 0.08, 'sine', 0.09);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, audioEngine.context?.currentTime + 0.06);
+            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.06, contextTime() + 0.06);
             break;
         case 'coin':
             playTone(noteFrequency(root, 24), 0.07, 'triangle', 0.08);
-            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, audioEngine.context?.currentTime + 0.05);
+            playTone(noteFrequency(root, 28), 0.11, 'triangle', 0.05, contextTime() + 0.05);
             break;
         case 'bigCoin':
             playTone(noteFrequency(root, 19), 0.1, 'triangle', 0.1);
-            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.08, audioEngine.context?.currentTime + 0.05);
-            playTone(noteFrequency(root, 31), 0.18, 'triangle', 0.06, audioEngine.context?.currentTime + 0.11);
+            playTone(noteFrequency(root, 24), 0.14, 'sine', 0.08, contextTime() + 0.05);
+            playTone(noteFrequency(root, 31), 0.18, 'triangle', 0.06, contextTime() + 0.11);
             break;
         case 'portal':
             playTone(noteFrequency(root, 5), 0.2, 'sawtooth', 0.07);
-            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, audioEngine.context?.currentTime + 0.09);
+            playTone(noteFrequency(root, 17), 0.18, 'sine', 0.06, contextTime() + 0.09);
             break;
         case 'death':
             playTone(noteFrequency(root, 5), 0.22, 'sawtooth', 0.1);
-            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, audioEngine.context?.currentTime + 0.08);
+            playTone(noteFrequency(root, -5), 0.32, 'square', 0.07, contextTime() + 0.08);
             playNoise(0.18, 0.06);
             break;
         case 'win':
@@ -255,6 +306,7 @@ export function playSfx(kind, profile) {
     }
 }
 
+/** @param {AudioProfile} profile */
 export function scheduleMusicBeat(profile) {
     audioEngine.routingBus = 'music';
     const context = ensureAudio();
@@ -262,9 +314,10 @@ export function scheduleMusicBeat(profile) {
         return;
     }
 
-    const beat = mix.beat;
+    const mixState = requireMix();
+    const beat = mixState.beat;
     const beatDuration = 60 / profile.tempo;
-    const start = Math.max(context.currentTime + 0.04, mix.nextBeatTime || 0);
+    const start = Math.max(context.currentTime + 0.04, mixState.nextBeatTime || 0);
     const step = beatDuration / 4;
     const barBeat = beat % 16;
     const phrase = Math.floor(beat / 16) % 4;
@@ -278,10 +331,11 @@ export function scheduleMusicBeat(profile) {
     scheduleArpeggio(profile, groove, barBeat, phrase, sectionBeat, start, step);
     scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, step);
 
-    mix.beat += 1;
-    mix.nextBeatTime = start + beatDuration;
+    mixState.beat += 1;
+    mixState.nextBeatTime = start + beatDuration;
 }
 
+/** @param {string} beat @returns {Groove} */
 function getGrooveSettings(beat) {
     switch (beat) {
         case 'soft':
@@ -299,6 +353,7 @@ function getGrooveSettings(beat) {
     }
 }
 
+/** @param {Groove} groove @param {number} barBeat @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleDrums(groove, barBeat, sectionBeat, start, step) {
     const isDrop = sectionBeat >= 32;
     const isBuild = sectionBeat >= 24 && sectionBeat < 32;
@@ -326,6 +381,7 @@ function scheduleDrums(groove, barBeat, sectionBeat, start, step) {
     }
 }
 
+/** @param {AudioProfile} profile @param {Groove} groove @param {number} barBeat @param {number} phrase @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleBassLine(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     const isDrop = sectionBeat >= 32;
     const progression = getChordProgression(phrase);
@@ -345,6 +401,7 @@ function scheduleBassLine(profile, groove, barBeat, phrase, sectionBeat, start, 
     }
 }
 
+/** @param {AudioProfile} profile @param {Groove} groove @param {number} barBeat @param {number} phrase @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleHarmony(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     if (barBeat % 4 !== 0) {
         if (sectionBeat >= 32 && barBeat % 4 === 2) {
@@ -369,6 +426,7 @@ function scheduleHarmony(profile, groove, barBeat, phrase, sectionBeat, start, s
     });
 }
 
+/** @param {AudioProfile} profile @param {Groove} groove @param {number} barBeat @param {number} phrase @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleLead(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     const isDrop = sectionBeat >= 32;
     const melodyOffset = phrase * 2 + (isDrop ? 1 : 0);
@@ -394,6 +452,7 @@ function scheduleLead(profile, groove, barBeat, phrase, sectionBeat, start, step
     }
 }
 
+/** @param {AudioProfile} profile @param {Groove} groove @param {number} barBeat @param {number} phrase @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleArpeggio(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     const isDrop = sectionBeat >= 32;
     const isBuild = sectionBeat >= 24 && sectionBeat < 32;
@@ -412,6 +471,7 @@ function scheduleArpeggio(profile, groove, barBeat, phrase, sectionBeat, start, 
     }
 }
 
+/** @param {AudioProfile} profile @param {Groove} groove @param {number} barBeat @param {number} phrase @param {number} sectionBeat @param {number} start @param {number} step */
 function scheduleEarCandy(profile, groove, barBeat, phrase, sectionBeat, start, step) {
     if (barBeat === 15) {
         for (let index = 0; index < 4; index += 1) {

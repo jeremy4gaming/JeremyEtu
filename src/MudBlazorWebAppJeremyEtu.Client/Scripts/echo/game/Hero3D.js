@@ -1,3 +1,4 @@
+// @ts-check
 import * as THREE from 'three';
 
 // Sile in real 3D: a small seed-ceramic messenger built entirely in code. One skeleton drives four
@@ -5,12 +6,43 @@ import * as THREE from 'three';
 // Rig space: +X is forward, +Y up, +Z lateral, origin = centre of the soles.
 export const HERO_HEIGHT = 1.8;
 
+/** @typedef {number[]} Vec3 */
+/** @typedef {{ p: number[], c: number[], i: number[], si: number[], sw: number[], n: number }} Acc */
+/** @typedef {{ name: string, parent: string | null, p: number[] }} SkeletonDef */
+/** @typedef {{ c: number[], u: number[], v: number[], d: number[], r: number | number[], col: THREE.Color, bw: number[] }} TubeRing */
+/** @typedef {{ n: number, d: Float32Array, v: Float32Array, y: Float32Array, yv: Float32Array, w: Float32Array, zeta: number }} Chain */
+/** @typedef {{ e: number, w: number, lunge: number }} PunchEnvelope */
+/**
+ * Per-frame simulation input; every field is optional and sanitised by readFrame.
+ * @typedef {object} HeroFrame
+ * @property {boolean} [grounded]
+ * @property {number} [vx]
+ * @property {number} [vy]
+ * @property {number} [facing]
+ * @property {number} [wall]
+ * @property {boolean} [wallRun]
+ * @property {number} [wallDir]
+ * @property {boolean} [gliding]
+ * @property {boolean} [pounding]
+ * @property {number} [attack]
+ * @property {string} [attackKind]
+ * @property {number} [charge]
+ * @property {number} [landing]
+ * @property {number} [hurt]
+ * @property {number} [time]
+ */
+
 const TAU = Math.PI * 2;
 const VIEW_YAW = 0.9;          // angle (rad) between the facing direction and the screen plane (3/4 view)
+/** @param {number} v @param {number} a @param {number} b */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/** @param {number} a @param {number} b @param {number} t */
 const lerp = (a, b, t) => a + (b - a) * t;
+/** @param {number} t */
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+/** @param {number} a */
 const wrapPi = a => a - TAU * Math.floor((a + Math.PI) / TAU);
+/** @param {number} rate @param {number} dt */
 const follow = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 // ---------------------------------------------------------------------------------------------
@@ -19,6 +51,14 @@ const follow = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 // Planar two-bone IK. Angles are measured from "straight down", positive = swinging forward (+X).
 // bend = +1 puts the middle joint in front (knee), -1 behind (elbow). out = [upper, lowerRelative].
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} l1
+ * @param {number} l2
+ * @param {number} bend
+ * @param {number[] | Float32Array} out
+ */
 export function solveTwoBone(dx, dy, l1, l2, bend, out) {
     const d = clamp(Math.hypot(dx, dy), Math.abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4);
     const alpha = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
@@ -29,6 +69,10 @@ export function solveTwoBone(dx, dy, l1, l2, bend, out) {
 }
 
 // Piecewise smooth keyframe curve: keys = [t0, v0, t1, v1, ...].
+/**
+ * @param {ArrayLike<number>} keys
+ * @param {number} t
+ */
 export function curve(keys, t) {
     const n = keys.length;
     if (t <= keys[0]) return keys[1];
@@ -46,6 +90,12 @@ const LIGHT_L = [0, 0, 0.08, 0.7, 0.2, 0.5, 0.34, 0];
 const HEAVY_E = [0, -0.65, 0.015, -0.72, 0.075, 1.25, 0.3, 1.12, 0.52, 0];
 const HEAVY_W = [0, 0, 0.05, 1, 0.4, 1, 0.52, 0];
 const HEAVY_L = [0, 0, 0.075, 1, 0.3, 0.8, 0.52, 0];
+/**
+ * @param {string} kind
+ * @param {number} t
+ * @param {number} lead
+ * @param {PunchEnvelope} out
+ */
 export function punchEnvelope(kind, t, lead, out) {
     const heavy = kind === 'heavy';
     out.e = curve(heavy ? HEAVY_E : LIGHT_E, t);
@@ -60,17 +110,29 @@ export function punchEnvelope(kind, t, lead, out) {
 // Geometry builder: everything is skinned to the bones below, painted with vertex colours.
 // ---------------------------------------------------------------------------------------------
 
+/** @param {THREE.ColorRepresentation} h */
 const hex = h => new THREE.Color(h);
+/** @param {THREE.Color} a @param {THREE.Color} b @param {number} t */
 const mix = (a, b, t) => a.clone().lerp(b, t);
 
+/** @returns {Acc} */
 function newAcc() { return { p: [], c: [], i: [], si: [], sw: [], n: 0 }; }
 
+/**
+ * @param {Acc} a
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {THREE.Color} col
+ * @param {number[]} bw
+ */
 function vert(a, x, y, z, col, bw) {
     a.p.push(x, y, z); a.c.push(col.r, col.g, col.b);
     for (let k = 0; k < 4; k++) { a.si.push(bw[k * 2] ?? 0); a.sw.push(bw[k * 2 + 1] ?? 0); }
     return a.n++;
 }
 
+/** @param {Acc} a @param {number} i @param {number} j @param {number} k */
 function tri(a, i, j, k) {
     const p = a.p;
     const ux = p[j * 3] - p[i * 3], uy = p[j * 3 + 1] - p[i * 3 + 1], uz = p[j * 3 + 2] - p[i * 3 + 2];
@@ -81,6 +143,7 @@ function tri(a, i, j, k) {
 }
 
 // Connects `rows` consecutive rings of `cols` vertices starting at index `first`.
+/** @param {Acc} a @param {number} first @param {number} rows @param {number} cols @param {boolean} wrapCols @param {boolean} wrapRows */
 function stitch(a, first, rows, cols, wrapCols, wrapRows) {
     const rowCount = wrapRows ? rows : rows - 1, colCount = wrapCols ? cols : cols - 1;
     for (let r = 0; r < rowCount; r++) for (let c = 0; c < colCount; c++) {
@@ -91,6 +154,7 @@ function stitch(a, first, rows, cols, wrapCols, wrapRows) {
 }
 
 // Flips the triangles added since `start` when they face inwards (divergence test around `ref`).
+/** @param {Acc} a @param {number} start @param {number[]} ref */
 function orient(a, start, ref) {
     let flux = 0;
     for (let t = start; t < a.i.length; t += 3) {
@@ -106,6 +170,10 @@ function orient(a, start, ref) {
 const tmpM = new THREE.Matrix4(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3();
 
 // Ellipsoid centred at c with radii r, optionally rotated (Euler XYZ), rigid or multi-bone weighted.
+/**
+ * @param {Acc} a
+ * @param {{ c: number[], r: number[], rot?: number[], bw: number[], top: THREE.Color, bot?: THREE.Color, seg?: number, rings?: number, tint?: (col: THREE.Color, nx: number, ny: number, nz: number) => void }} options
+ */
 function ellipsoid(a, { c, r, rot = [0, 0, 0], bw, top, bot = top, seg = 14, rings = 9, tint }) {
     const start = a.i.length, first = a.n;
     tmpM.makeRotationFromEuler(tmpE.set(rot[0], rot[1], rot[2]));
@@ -124,16 +192,30 @@ function ellipsoid(a, { c, r, rot = [0, 0, 0], bw, top, bot = top, seg = 14, rin
     orient(a, start, c);
 }
 
+/** @param {number[]} p @param {number[]} q */
 const sub3 = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+/** @param {number[]} v */
 const len3 = v => Math.hypot(v[0], v[1], v[2]);
+/** @param {number[]} v */
 const norm3 = v => { const l = len3(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+/** @param {number[]} p @param {number[]} q */
 const cross3 = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+/** @param {number[]} p @param {number[]} q @param {number} t */
 const lerp3 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
 
 // Tube along a polyline. rad[i] is a number or [ru, rv]; colors is [c0, c1] or one Color per point;
 // bw is one weight list for the whole tube or one per point. hint orients the first radius axis.
+/**
+ * @param {Acc} a
+ * @param {number[][]} pts
+ * @param {number | (number | number[])[]} rad
+ * @param {THREE.Color[]} colors
+ * @param {number[] | number[][]} bw
+ * @param {{ seg?: number, hint?: number[], loop?: boolean, caps?: boolean, arc?: (number[] & { ref: number[] }) | null }} [options]
+ */
 function tube(a, pts, rad, colors, bw, { seg = 8, hint = [0, 0, 1], loop = false, caps = true, arc = null } = {}) {
     const start = a.i.length, first = a.n, n = pts.length;
+    /** @type {TubeRing[]} */
     const rings = [];
     for (let i = 0; i < n; i++) {
         const prev = pts[loop ? (i + n - 1) % n : Math.max(0, i - 1)], next = pts[loop ? (i + 1) % n : Math.min(n - 1, i + 1)];
@@ -142,7 +224,7 @@ function tube(a, pts, rad, colors, bw, { seg = 8, hint = [0, 0, 1], loop = false
         if (Math.abs(d[0] * h[0] + d[1] * h[1] + d[2] * h[2]) > 0.95) h = [0, 1, 0];
         const dot = d[0] * h[0] + d[1] * h[1] + d[2] * h[2];
         const u = norm3([h[0] - d[0] * dot, h[1] - d[1] * dot, h[2] - d[2] * dot]);
-        rings.push({ c: pts[i], u, v: cross3(d, u), d, r: typeof rad === 'number' ? rad : rad[i], col: Array.isArray(colors) && colors.length === n ? colors[i] : mix(colors[0], colors[1], i / Math.max(1, n - 1)), bw: Array.isArray(bw[0]) ? bw[i] : bw });
+        rings.push({ c: pts[i], u, v: cross3(d, u), d, r: typeof rad === 'number' ? rad : rad[i], col: Array.isArray(colors) && colors.length === n ? colors[i] : mix(colors[0], colors[1], i / Math.max(1, n - 1)), bw: Array.isArray(bw[0]) ? /** @type {number[][]} */ (bw)[i] : /** @type {number[]} */ (bw) });
     }
     if (caps && !loop) {
         const f = rings[0], l = rings[n - 1];
@@ -164,12 +246,25 @@ function tube(a, pts, rad, colors, bw, { seg = 8, hint = [0, 0, 1], loop = false
 }
 
 // Rings along a bone chain: each joint blends half a segment into its neighbours so bends stay smooth.
+/**
+ * @param {number[][]} joints
+ * @param {(number | number[])[]} radii
+ * @param {number[]} bones
+ * @param {number} [subs]
+ */
 function limbPath(joints, radii, bones, subs = 3) {
-    const pts = [], rad = [], bw = [], n = joints.length - 1;
+    /** @type {number[][]} */
+    const pts = [];
+    /** @type {(number | number[])[]} */
+    const rad = [];
+    /** @type {number[][]} */
+    const bw = [];
+    const n = joints.length - 1;
     for (let k = 0; k < n; k++) for (let s = 0; s < subs; s++) {
         const f = s / subs, prev = k > 0 ? Math.max(0, 0.5 - f) : 0, next = k < n - 1 ? Math.max(0, f - 0.5) : 0;
         pts.push(lerp3(joints[k], joints[k + 1], f));
-        rad.push(Array.isArray(radii[k]) ? [lerp(radii[k][0], radii[k + 1][0], f), lerp(radii[k][1], radii[k + 1][1], f)] : lerp(radii[k], radii[k + 1], f));
+        const rk = radii[k], rk1 = radii[k + 1];
+        rad.push(Array.isArray(rk) ? [lerp(rk[0], /** @type {number[]} */ (rk1)[0], f), lerp(rk[1], /** @type {number[]} */ (rk1)[1], f)] : lerp(rk, /** @type {number} */ (rk1), f));
         const w = [bones[k], 1 - prev - next];
         if (prev) w.push(bones[k - 1], prev);
         if (next) w.push(bones[k + 1], next);
@@ -193,11 +288,15 @@ const TAIL_ANG = [0.35, 0.6, 0.85, 1.05, 1.2];            // rest bend in "eleva
 const SCARF_LEN = 0.12, SCARF_ANG = [1.05, 1.1, 1.18, 1.28];
 const ARM = [[0, 0.88, 0.205], [0, 0.68, 0.245], [0, 0.48, 0.285]];
 
+/** @param {number} y */
 const coatRx = y => y > 0.97 ? 0.13 : y > 0.9 ? lerp(0.185, 0.15, (y - 0.9) / 0.07) : y > 0.64 ? lerp(0.2, 0.185, (y - 0.64) / 0.26) : y > 0.42 ? lerp(0.25, 0.2, (y - 0.42) / 0.22) : 0.25;
+/** @param {number} y */
 const coatRz = y => coatRx(y) * 1.05;
 
 function buildSkeleton() {
+    /** @type {SkeletonDef[]} */
     const defs = [];
+    /** @param {string} name @param {string | null} parent @param {number} x @param {number} y @param {number} z */
     const add = (name, parent, x, y, z) => { defs.push({ name, parent, p: [x, y, z] }); return name; };
     add('pelvis', null, 0, HIP_Y, 0);
     SIDES.forEach((s, i) => {
@@ -211,7 +310,9 @@ function buildSkeleton() {
     });
     add('smile', 'head', 0.322, 1.115, 0); add('mouthO', 'head', 0.322, 1.115, 0);
     // Cap tail: a chain leaving the back tip of the cap and curving up.
-    const tail = [], cap = capPoint(1, 0);
+    /** @type {number[][]} */
+    const tail = [];
+    const cap = capPoint(1, 0);
     let px = cap[0], py = cap[1];
     const pz = 0;
     for (let i = 0; i < TAIL_LEN.length; i++) {
@@ -223,6 +324,7 @@ function buildSkeleton() {
         const k = 'PN'[i];
         add('shoulder' + k, 'chest', ARM[0][0], ARM[0][1], s * ARM[0][2]); add('elbow' + k, 'shoulder' + k, ARM[1][0], ARM[1][1], s * ARM[1][2]); add('hand' + k, 'elbow' + k, ARM[2][0], ARM[2][1], s * ARM[2][2]);
     });
+    /** @type {number[][][]} */
     const scarf = [[], []];
     SIDES.forEach((s, i) => {
         let x = -0.1, y = 0.99, z = s * 0.11;
@@ -237,8 +339,11 @@ function buildSkeleton() {
 }
 
 // A point of the leaf-shaped cap shell. t: 0 = front tip, 1 = back tip; a: 0..PI over the arch.
+/** @param {number} t */
 const capWidth = t => 0.4 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.8);
+/** @param {number} t */
 const capHeight = t => 0.4 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.85);
+/** @param {number} t @param {number} a @param {number[]} [out] */
 function capPoint(t, a, out = [0, 0, 0]) {
     const u = lerp(0.46, -0.5, t), w = capWidth(t), h = capHeight(t), cs = Math.cos(CAP_TILT), sn = Math.sin(CAP_TILT);
     const lateral = Math.cos(a) * w, up = (Math.sin(a) * 1.34 - 0.34) * h;
@@ -264,7 +369,9 @@ const PAL = {
 
 function build() {
     const { defs, tail, scarf } = buildSkeleton();
+    /** @type {Record<string, number>} */
     const idx = {}; defs.forEach((d, i) => { idx[d.name] = i; });
+    /** @param {string} name */
     const B = name => idx[name];
     const cloth = newAcc(), glaze = newAcc(), eyes = newAcc(), glow = newAcc();
 
@@ -276,6 +383,7 @@ function build() {
     }
     ellipsoid(glaze, { c: [0.345, 1.205, 0], r: [0.028, 0.026, 0.026], bw: head, top: PAL.skin, bot: PAL.nose, seg: 8, rings: 5 });
     // mouth: smile arc + open mouth (scaled by bones)
+    /** @type {number[][]} */
     const smile = []; for (let m = 0; m <= 6; m++) { const z = (m / 3 - 1) * 0.07; smile.push([0.326 - z * z * 1.6, 1.115 - 0.02 + 0.03 * (z / 0.07) ** 2, z]); }
     tube(glaze, smile, [0.007, 0.0085, 0.009, 0.0095, 0.009, 0.0085, 0.007], [PAL.mouth, PAL.mouth], [B('smile'), 1], { seg: 6, hint: [1, 0, 0] });
     ellipsoid(glaze, { c: [0.312, 1.108, 0], r: [0.022, 0.034, 0.04], bw: [B('mouthO'), 1], top: PAL.mouth, seg: 10, rings: 6 });
@@ -286,6 +394,7 @@ function build() {
         const pts = [-1, -0.33, 0.33, 1].map(f => [bx - Math.abs(f) * 0.004, by - Math.abs(f) * 0.01, bz + s * f * 0.055]);
         tube(glaze, pts, [0.009, 0.014, 0.014, 0.009], [PAL.brow, PAL.brow], [B('brow' + k), 1], { seg: 6, hint: [1, 0, 0] });
         const e = [EYE_X, EYE_Y, s * EYE_Z], rot = [0, -s * EYE_TURN, 0], fwd = [Math.cos(EYE_TURN), 0, s * Math.sin(EYE_TURN)];
+        /** @param {number} d */
         const at = d => [e[0] + fwd[0] * d, e[1], e[2] + fwd[2] * d];
         ellipsoid(eyes, { c: e, r: EYE_R, rot, bw: head, top: PAL.eyeWhite, bot: PAL.eyeShade, seg: 12, rings: 8 });
         ellipsoid(eyes, { c: at(0.04), r: [0.036, 0.086, 0.07], rot, bw: [B('iris' + k), 1], top: PAL.iris, bot: PAL.irisLow, seg: 12, rings: 6 });
@@ -310,17 +419,20 @@ function build() {
     }
     stitch(cloth, first, rows + 1, arcSeg + 1, false, false);
     orient(cloth, start, [HEAD[0], HEAD[1] - 0.1, 0]);
+    /** @type {number[][]} */
     const rim = [];
     for (let m = 0; m < 26; m++) {
         const q = m < 13 ? m / 12 : 1 - (m - 13) / 12, t = clamp(q, 0.015, 0.985);
         rim.push(capPoint(t, m < 13 ? 0 : Math.PI).slice());
     }
     tube(cloth, rim, 0.017, [PAL.capEdge, PAL.capEdge], head, { seg: 5, loop: true, hint: [0, 1, 0] });
+    /** @type {number[][]} */
     const rib = []; for (let m = 0; m <= 12; m++) { const t = 0.06 + 0.88 * m / 12, p = capPoint(t, Math.PI / 2); rib.push([p[0] + 0.005, p[1] + 0.005, 0]); }
     tube(cloth, rib, [0.008, 0.016, 0.02, 0.022, 0.022, 0.022, 0.022, 0.022, 0.02, 0.018, 0.015, 0.011, 0.007], [PAL.capRib, PAL.capRib], head, { seg: 6, hint: [0, 0, 1] });
     // veins (short diagonal ribs on the shell)
     for (const s of SIDES) for (const t of [0.3, 0.46, 0.62]) {
         const p0 = capPoint(t, Math.PI / 2), p1 = capPoint(t + 0.08, Math.PI / 2 - s * 0.95), p2 = capPoint(t + 0.12, Math.PI / 2 - s * 1.2);
+        /** @param {number[]} q */
         const lift = q => [q[0] + 0.003, q[1] + 0.004, q[2]];
         tube(cloth, [lift(p0), lift(p1), lift(p2)], [0.006, 0.0075, 0.005], [PAL.capRib, PAL.capRib], head, { seg: 4, hint: [0, 1, 0], caps: false });
     }
@@ -330,21 +442,25 @@ function build() {
 
     // --- coat, belt, trim --------------------------------------------------------------------
     const pel = B('pelvis'), che = B('chest');
+    /** @param {number} y */
     const coatW = y => { const t = smooth((y - 0.5) / 0.3); return [che, t, pel, 1 - t]; };
     const ys = [1.02, 0.98, 0.92, 0.82, 0.7, 0.58, 0.48, 0.41, 0.385];
     const cs = ys.map(y => mix(PAL.coatLo, PAL.coatHi, smooth((y - 0.42) / 0.5)).lerp(PAL.hem, y < 0.46 ? 0.5 : 0));
     const coatPts = ys.map(y => [0.0, y, 0]);
     tube(cloth, coatPts, ys.map(y => [coatRx(y), coatRz(y)]), cs, ys.map(y => coatW(y)), { seg: 22, hint: [1, 0, 0] });
+    /** @type {number[][]} */
     const belt = []; for (let m = 0; m < 20; m++) { const a = TAU * m / 20; belt.push([Math.cos(a) * (coatRx(0.63) + 0.006), 0.63, Math.sin(a) * (coatRz(0.63) + 0.006)]); }
     tube(cloth, belt, 0.028, [PAL.belt, PAL.belt], coatW(0.63), { seg: 5, loop: true, hint: [0, 1, 0] });
     ellipsoid(cloth, { c: [coatRx(0.63) + 0.02, 0.63, 0], r: [0.014, 0.034, 0.04], bw: coatW(0.63), top: PAL.brass, bot: PAL.brassLo, seg: 10, rings: 6 });
     const placket = ys.slice(1, 7).map(y => [coatRx(y) + 0.006, y, 0]);
     tube(cloth, placket, 0.009, [PAL.trim, PAL.trim], ys.slice(1, 7).map(y => coatW(y)), { seg: 5, hint: [1, 0, 0], caps: false });
     for (const y of [0.88, 0.78]) ellipsoid(cloth, { c: [coatRx(y) + 0.012, y, 0], r: [0.014, 0.018, 0.018], bw: coatW(y), top: PAL.button, seg: 8, rings: 5 });
+    /** @type {number[][]} */
     const hemPts = []; for (let m = 0; m < 20; m++) { const a = TAU * m / 20; hemPts.push([Math.cos(a) * coatRx(0.42), 0.425, Math.sin(a) * coatRz(0.42)]); }
     tube(cloth, hemPts, 0.016, [PAL.trim, PAL.trim], [pel, 1], { seg: 4, loop: true, hint: [0, 1, 0] });
 
     // --- scarf ---------------------------------------------------------------------------------
+    /** @type {number[][]} */
     const ring = []; for (let m = 0; m < 18; m++) { const a = TAU * m / 18; ring.push([0.015 + Math.cos(a) * 0.17, 0.985 + Math.cos(a) * 0.035, Math.sin(a) * 0.19]); }
     tube(cloth, ring, 0.062, [PAL.scarf, PAL.scarf], [che, 1], { seg: 8, loop: true, hint: [0, 1, 0] });
     SIDES.forEach((s, i) => {
@@ -352,7 +468,7 @@ function build() {
         const sp = limbPath(scarf[i], [[0.055, 0.016], [0.06, 0.014], [0.062, 0.012], [0.05, 0.01], [0.04, 0.006]], names, 2);
         const wide = norm3([0, Math.cos(0.9), -s * Math.sin(0.9)]);
         const cols = sp.pts.map((_, j) => mix(PAL.scarf, PAL.scarfTip, Math.pow(j / (sp.pts.length - 1), 2)).lerp(PAL.scarfLo, 0.1));
-        tube(cloth, sp.pts, sp.rad.map(r => [r[0], r[1]]), cols, sp.bw, { seg: 6, hint: wide });
+        tube(cloth, sp.pts, sp.rad.map(r => [/** @type {number[]} */ (r)[0], /** @type {number[]} */ (r)[1]]), cols, sp.bw, { seg: 6, hint: wide });
         ellipsoid(cloth, { c: [-0.1, 0.99, s * 0.11], r: [0.06, 0.055, 0.06], bw: [che, 1], top: PAL.scarf, bot: PAL.scarfLo, seg: 8, rings: 5 });
     });
 
@@ -384,6 +500,7 @@ function build() {
     ellipsoid(glow, { c: [0.285, 0.545, 0], r: [0.052, 0.066, 0.052], bw: lb, top: PAL.flame, bot: PAL.glass, seg: 10, rings: 6 });
     ellipsoid(cloth, { c: [0.285, 0.61, 0], r: [0.058, 0.026, 0.058], bw: lb, top: PAL.brass, bot: PAL.brassLo, seg: 10, rings: 5 });
     ellipsoid(cloth, { c: [0.285, 0.482, 0], r: [0.05, 0.022, 0.05], bw: lb, top: PAL.brass, bot: PAL.brassLo, seg: 10, rings: 5 });
+    /** @type {number[][]} */
     const cage = []; for (let m = 0; m < 14; m++) { const a = TAU * m / 14; cage.push([0.285 + Math.cos(a) * 0.057, 0.545, Math.sin(a) * 0.057]); }
     tube(cloth, cage, 0.0085, [PAL.brass, PAL.brass], lb, { seg: 5, loop: true, hint: [0, 1, 0] });
     tube(cloth, [[0.265, 0.64, 0], [0.285, 0.625, 0]], 0.008, [PAL.brassLo, PAL.brass], lb, { seg: 5 });
@@ -391,6 +508,7 @@ function build() {
     return { defs, acc: { cloth, glaze, eyes, glow }, tail, scarf };
 }
 
+/** @param {Acc} a */
 function geometryOf(a) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3));
@@ -430,6 +548,7 @@ function veilGeometry() {
 }
 
 // Cool fresnel rim, stronger on the right/top edges where the scene's rim light lands.
+/** @param {THREE.MeshStandardMaterial} material @param {THREE.ColorRepresentation} color @param {number} strength */
 function addRim(material, color, strength) {
     const uniform = { value: new THREE.Color(color) };
     material.onBeforeCompile = shader => {
@@ -464,6 +583,7 @@ const NAMES = ['pelvisY', 'pelvisX', 'lean', 'chestLean', 'headPitch', 'twist', 
     'sw0', 'sp0', 'el0', 'st0', 'sw1', 'sp1', 'el1', 'st1',
     'stride', 'lift', 'pull', 'stepY', 'bob', 'armAmp', 'armBend', 'runTwist', 'idle', 'sway',
     'mouthO', 'smile', 'browY', 'browTilt', 'lid', 'profile'];
+/** @type {Record<string, number>} */
 const K = {}; NAMES.forEach((n, i) => { K[n] = i; });
 const SW = [K.sw0, K.sw1], SP = [K.sp0, K.sp1], EL = [K.el0, K.el1], ST = [K.st0, K.st1], FX = [K.fx0, K.fx1], FY = [K.fy0, K.fy1], FA = [K.fa0, K.fa1];
 const RATE = new Float32Array(NAMES.length).fill(13);
@@ -471,9 +591,17 @@ for (const n of ['stride', 'lift', 'bob', 'armAmp', 'armBend', 'runTwist']) RATE
 for (const n of ['mouthO', 'smile', 'browY', 'browTilt', 'lid']) RATE[K[n]] = 16;
 RATE[K.profile] = 10;
 
+/**
+ * @param {number} n
+ * @param {number} wBase
+ * @param {number} wStep
+ * @param {number} zeta
+ * @returns {Chain}
+ */
 function makeChain(n, wBase, wStep, zeta) {
     return { n, d: new Float32Array(n), v: new Float32Array(n), y: new Float32Array(n), yv: new Float32Array(n), w: Float32Array.from({ length: n }, (_, i) => Math.max(5, wBase - wStep * i)), zeta };
 }
+/** @param {Chain} c @param {Float32Array} tz @param {Float32Array} ty @param {number} dt */
 function springs(c, tz, ty, dt) {
     const steps = Math.min(6, Math.ceil(dt / 0.01)), h = dt / steps;
     for (let s = 0; s < steps; s++) for (let i = 0; i < c.n; i++) {
@@ -483,6 +611,7 @@ function springs(c, tz, ty, dt) {
     }
 }
 
+/** @param {ArrayLike<number>} arr @param {ArrayLike<number>} ang @param {ArrayLike<number>} alpha @param {number} thetaW @param {number} kw @param {Float32Array} out @param {number} wob @param {number} clock @param {number} phase */
 const fillCurve = (arr, ang, alpha, thetaW, kw, out, wob, clock, phase) => {
     let prev = 0;
     for (let i = 0; i < arr.length; i++) {
@@ -491,16 +620,18 @@ const fillCurve = (arr, ang, alpha, thetaW, kw, out, wob, clock, phase) => {
     }
 };
 
+/** @param {{ reduced?: boolean }} [options] */
 export function createHero3D({ reduced = false } = {}) {
     const { defs, acc } = build();
     const root = new THREE.Group(); root.name = 'Hero3D';
     const rig = new THREE.Group(); root.add(rig);
 
     const bones = defs.map(d => { const b = new THREE.Bone(); b.name = d.name; return b; });
+    /** @type {Record<string, THREE.Bone>} */
     const byName = {}; defs.forEach((d, i) => { byName[d.name] = bones[i]; });
     defs.forEach((d, i) => {
         if (d.parent) {
-            const p = defs.find(q => q.name === d.parent).p;
+            const p = /** @type {SkeletonDef} */ (defs.find(q => q.name === d.parent)).p;
             bones[i].position.set(d.p[0] - p[0], d.p[1] - p[1], d.p[2] - p[2]);
             byName[d.parent].add(bones[i]);
         } else { bones[i].position.set(d.p[0], d.p[1], d.p[2]); rig.add(bones[i]); }
@@ -508,6 +639,7 @@ export function createHero3D({ reduced = false } = {}) {
     for (const n of ['chest', 'head']) byName[n].rotation.order = 'ZYX';
     for (let i = 0; i < 5; i++) byName['tail' + i].rotation.order = 'ZYX';
     for (const k of 'PN') { byName['shoulder' + k].rotation.order = 'ZXY'; byName['brow' + k].rotation.order = 'ZXY'; for (let j = 0; j < 4; j++) byName['scarf' + k + j].rotation.order = 'ZYX'; }
+    /** @template T @param {(k: string) => T} fn @returns {T[]} */
     const pn = fn => [0, 1].map(s => fn('PN'[s]));
     const legs = pn(k => ({ hip: byName['hip' + k], knee: byName['knee' + k], ankle: byName['ankle' + k] }));
     const arms = pn(k => ({ shoulder: byName['shoulder' + k], elbow: byName['elbow' + k], hand: byName['hand' + k] }));
@@ -525,8 +657,11 @@ export function createHero3D({ reduced = false } = {}) {
         glow: new THREE.MeshBasicMaterial({ vertexColors: true })
     };
     addRim(mats.cloth, '#a8dcff', 0.55); addRim(mats.glaze, '#b8e4ff', 0.6);
-    const geos = {}, meshes = [];
-    for (const key of ['cloth', 'glaze', 'eyes', 'glow']) {
+    /** @type {Record<string, THREE.BufferGeometry>} */
+    const geos = {};
+    /** @type {THREE.SkinnedMesh[]} */
+    const meshes = [];
+    for (const key of /** @type {('cloth' | 'glaze' | 'eyes' | 'glow')[]} */ (['cloth', 'glaze', 'eyes', 'glow'])) {
         geos[key] = geometryOf(acc[key]);
         const m = new THREE.SkinnedMesh(geos[key], mats[key]);
         m.frustumCulled = false; m.castShadow = key === 'cloth' || key === 'glaze'; m.name = 'sile-' + key;
@@ -548,9 +683,11 @@ export function createHero3D({ reduced = false } = {}) {
 
     // state
     const F = { grounded: true, vx: 0, vy: 0, facing: 1, wall: 0, wallRun: false, wallDir: 0, gliding: false, pounding: false, attack: -1, attackKind: 'light', charge: 0, landing: 0, hurt: 0, time: 0 };
-    const num = (v, d = 0) => Number.isFinite(v) ? v : d;
+    /** @param {unknown} v @param {number} [d] */
+    const num = (v, d = 0) => typeof v === 'number' && Number.isFinite(v) ? v : d;
+    /** @param {HeroFrame} i */
     function readFrame(i) {
-        F.grounded = i.grounded !== false; F.vx = num(i.vx); F.vy = num(i.vy); F.facing = i.facing < 0 ? -1 : 1; F.wall = num(i.wall); F.wallRun = !!i.wallRun; F.wallDir = num(i.wallDir);
+        F.grounded = i.grounded !== false; F.vx = num(i.vx); F.vy = num(i.vy); F.facing = (i.facing ?? 0) < 0 ? -1 : 1; F.wall = num(i.wall); F.wallRun = !!i.wallRun; F.wallDir = num(i.wallDir);
         F.gliding = !!i.gliding; F.pounding = !!i.pounding; F.attack = num(i.attack, -1); F.attackKind = i.attackKind === 'heavy' ? 'heavy' : 'light';
         F.charge = clamp(num(i.charge), 0, 1); F.landing = clamp(num(i.landing), 0, 1); F.hurt = clamp(num(i.hurt), 0, 1); F.time = num(i.time);
         return F;
@@ -567,6 +704,7 @@ export function createHero3D({ reduced = false } = {}) {
     const eyeRand = () => { S.blinkSeed = (S.blinkSeed * 1103515245 + 12345) & 0x7fffffff; return S.blinkSeed / 0x7fffffff; };
     const orbCold = new THREE.Color('#9af2c8'), orbHot = new THREE.Color('#e4fff2');
 
+    /** @param {typeof F} f */
     function targets(f) {
         T.fill(0);
         const speed = Math.abs(f.vx), sN = clamp(speed / 10.6, 0, 1), fc = f.facing >= 0 ? 1 : -1;
@@ -635,6 +773,7 @@ export function createHero3D({ reduced = false } = {}) {
         return wallLike;
     }
 
+    /** @param {HeroFrame} input @param {number} [delta] */
     function update(input, delta = 0) {
         if (disposed) return;
         const f = readFrame(input);
@@ -817,6 +956,7 @@ export function createHero3D({ reduced = false } = {}) {
         S.first = false;
     }
 
+    /** @param {THREE.Vector3} out */
     function handWorld(out) {
         const h = hands[S.strike];
         h.updateWorldMatrix(true, false);
@@ -835,5 +975,5 @@ export function createHero3D({ reduced = false } = {}) {
 
     // initial pose
     update({ grounded: true, vx: 0, vy: 0, facing: 1, wall: 0, wallRun: false, wallDir: 0, gliding: false, pounding: false, attack: -1, attackKind: 'light', charge: 0, landing: 0, hurt: 0, time: 0 }, 0);
-    return { root, update, handWorld, dispose, triangles: Object.values(geos).reduce((n, g) => n + g.index.count / 3, 0) + veilGeo.index.count / 3, bones: byName };
+    return { root, update, handWorld, dispose, triangles: Object.values(geos).reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0) + (veilGeo.index?.count ?? 0) / 3, bones: byName };
 }
