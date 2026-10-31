@@ -1,6 +1,7 @@
 // Read-only check against official stable releases. Run this deliberately (or
 // weekly in CI); normal builds remain reproducible and never fetch "latest" code.
 import { readFileSync } from 'node:fs';
+import { readProperties, resolveProperty } from './msbuild-properties.ts';
 
 const root = new URL('../../../', import.meta.url);
 const client = new URL('../', import.meta.url);
@@ -19,8 +20,10 @@ async function check() {
     const global = JSON.parse(readFileSync(new URL('global.json', root), 'utf8'));
     const packages = readFileSync(new URL('Directory.Packages.props', root), 'utf8');
     const pkg = JSON.parse(readFileSync(new URL('package.json', client), 'utf8'));
-    const aspnet = packages.match(/<AspNetCoreVersion>([^<]+)<\/AspNetCoreVersion>/)?.[1];
-    if (!aspnet) throw new Error('The centralized ASP.NET Core version is missing.');
+    const properties = readProperties(packages);
+    const aspnetVersion = packages.match(/<AspNetCoreVersion>([^<]+)<\/AspNetCoreVersion>/)?.[1];
+    if (!aspnetVersion) throw new Error('The centralized ASP.NET Core version is missing.');
+    const aspnet = resolveProperty(aspnetVersion, properties);
     const packageVersions = [...packages.matchAll(/<PackageVersion\s+Include="([^"]+)"\s+Version="([^"]+)"/g)]
         .filter(([, name]) => !name.startsWith('Microsoft.AspNetCore.'));
     const requests = [
@@ -29,7 +32,7 @@ async function check() {
                 row('ASP.NET Core / Blazor 10', aspnet, releases['latest-release'])]),
         ...packageVersions.map(async ([, name, version]) => {
             const data = await getJson<{ versions: string[] }>(`https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`);
-            return [row(name, version, data.versions.filter(value => !value.includes('-')).at(-1))];
+            return [row(name, resolveProperty(version, properties), data.versions.filter(value => !value.includes('-')).at(-1))];
         }),
         ...Object.entries<string>({ ...pkg.dependencies, ...pkg.devDependencies }).map(async ([name, version]) => {
             const data = await getJson<{ version: string }>(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`);
