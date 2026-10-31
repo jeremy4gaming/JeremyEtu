@@ -5,6 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080a" />
+    <meta name="application-name" content="Jeremy Lab" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Jeremy Lab" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Jeremy Lab" />
     <meta property="og:locale" content="fr_FR" />
@@ -49,7 +54,7 @@
     <link rel="icon" href="@Assets["favicon.svg"]" type="image/svg+xml" sizes="any" />
     <link rel="icon" href="@Assets["favicon-32x32.png"]" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="@Assets["apple-touch-icon.png"]" />
-    <link rel="manifest" href="site.webmanifest" />
+    <link rel="manifest" href="@Assets["site.webmanifest"]" />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
@@ -192,6 +197,21 @@
             // so it plays once, then start without replaying it.
             window.addEventListener('load', function () {
                 setTimeout(start, Math.max(0, 1250 - performance.now()));
+            });
+        })();
+    </script>
+    <script nonce="@Nonce">
+        // PWA : cache des fichiers statiques et repli hors ligne. Sans service worker, le site
+        // reste utilisable, mais il n'est pas disponible hors ligne et Chrome n'affiche pas
+        // son invitation d'installation automatique.
+        (function () {
+            if (!('serviceWorker' in navigator)) {
+                return;
+            }
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {
+                    /* optionnel : le site fonctionne normalement sans cache */
+                });
             });
         })();
     </script>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080a" />
+    <meta name="robots" content="noindex" />
+    <title>Hors ligne — Jeremy Lab</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #07080a;
+            --panel: #111317;
+            --text: #f2f3f5;
+            --muted: #9aa0a8;
+            --accent: #ff6363;
+            --hairline: rgba(255, 255, 255, 0.09);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+            background:
+                radial-gradient(60rem 32rem at 50% -12%, rgba(255, 99, 99, 0.16), transparent 70%),
+                var(--bg);
+            color: var(--text);
+            font-family: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.55;
+        }
+
+        main {
+            width: min(30rem, 100%);
+            padding: 2.25rem 2rem;
+            border: 1px solid var(--hairline);
+            border-radius: 20px;
+            background: linear-gradient(137deg, #1b1d22 4.87%, #111317 75.88%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px -34px rgba(0, 0, 0, 0.9);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0 0 1.25rem;
+            padding: 0.35rem 0.7rem;
+            border: 1px solid var(--hairline);
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .badge::before {
+            content: "";
+            width: 0.45rem;
+            height: 0.45rem;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        h1 {
+            margin: 0 0 0.6rem;
+            font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+
+        p {
+            margin: 0 0 1.6rem;
+            color: var(--muted);
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.6rem;
+            padding: 0.55rem 1.1rem;
+            border: 1px solid var(--hairline);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.92rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: border-color 160ms ease, background-color 160ms ease;
+        }
+
+        a:hover,
+        a:focus-visible {
+            border-color: rgba(255, 255, 255, 0.28);
+            background-color: rgba(255, 255, 255, 0.06);
+            outline: none;
+        }
+
+        a.primary {
+            border-color: transparent;
+            background: var(--accent);
+            color: #14090a;
+            font-weight: 600;
+        }
+
+        a.primary:hover,
+        a.primary:focus-visible {
+            background: #ff7d7d;
+        }
+
+        .hint {
+            margin: 1.5rem 0 0;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--hairline);
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <p class="badge">Hors ligne</p>
+        <h1>Pas de connexion</h1>
+        <p>Cette page n'est pas encore disponible sans réseau. Les pages déjà visitées restent accessibles depuis le
+            cache ; le reste reviendra dès que la connexion sera rétablie.</p>
+        <div class="actions">
+            <a class="primary" href="/">Réessayer</a>
+            <a href="/jeux">Les jeux</a>
+            <a href="/a-propos">À propos</a>
+        </div>
+        <p class="hint">Astuce : Jeremy Lab peut être installé comme application depuis le menu du navigateur
+            (« Installer l'application » ou « Ajouter à l'écran d'accueil »).</p>
+    </main>
+</body>
+
+</html>
