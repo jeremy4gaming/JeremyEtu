@@ -9,7 +9,7 @@ import { createPhases, trackAll, withTimeout, createLoadTask, formatPercent, slo
 import { loadProgress, saveProgress, recordResult, starsFor, starsForRun, totalStars, formatStars, formatTime, medalFor } from '../../Scripts/echo/game/Progress.ts';
 import { makeFoe, FOES, SHOOTER, BOSS, CHARGER } from '../../Scripts/echo/game/Foes.ts';
 import { createSimulation, stepSimulation, enterCourse, returnToHub, placePlayer, PLAYER, MOVES, FIXED_STEP } from '../../Scripts/echo/game/Simulation.ts';
-import type { Foe, Hazard, Intent, Platform, Portal, SimEvent, SimState } from '../../Scripts/echo/game/Simulation.ts';
+import type { Foe, Intent, Platform, Portal, SimEvent, SimState } from '../../Scripts/echo/game/Simulation.ts';
 import type { FoeSpec } from '../../Scripts/echo/game/Foes.ts';
 import type { Particle } from '../../Scripts/echo/game/Particles.ts';
 import type { Score } from '../../Scripts/echo/game/Score.ts';
@@ -20,7 +20,6 @@ const source = (path: string) => readFileSync(new URL(path, client), 'utf8');
 type IntentFn = (state: SimState, index: number) => Intent;
 type HubPortal = Portal & { art?: { theme?: string }, label?: string };
 type Moving = Platform & { motion: NonNullable<Platform['motion']> };
-type Jet = Hazard & { jet: NonNullable<Hazard['jet']> };
 
 function must<T>(value: T | null | undefined, message?: string): T {
     assert.ok(value !== null && value !== undefined, message);
@@ -63,7 +62,7 @@ function bot(state: SimState): Intent {
     const guard = !boss && state.foes.some(item => item.alive && item.kind === 'carapace' && item.x - player.x > 0 && item.x - player.x < 2.9 && Math.abs(item.y - player.y) < 2);
     const holding = guard && player.charge < 0.45;
     // A pawing charger telegraphs its dash: jump over it like any other low attack.
-    const dashWarn = !boss && state.foes.some(item => item.alive && item.charger && item.telegraph > 0 && item.x - player.x > 0 && item.x - player.x < 3);
+    const dashWarn = !boss && state.foes.some(item => item.alive && item.charger && item.telegraph > 0 && item.x - player.x > 0 && item.x - player.x < 9);
     if (boss) {
         const gap = boss.x - player.x;
         const wave = state.shots.some(item => item.solid && (item.x - player.x) * item.vx < 0 && Math.abs(item.x - player.x) < 3.2);
@@ -71,6 +70,9 @@ function bot(state: SimState): Intent {
         if (boss.phase === 'stun') return gap > 1.9 ? { x: 1 } : { x: 0.01, attackPressed: player.attack < 0 };
         return { x: gap < 7 ? -1 : 0, run: gap < 7 };
     }
+    // A lantern in reach is struck once, like a human who sees it: the switch opens its door.
+    const lamp = (state.level.switches ?? []).some(item => !item.on && item.x - player.x > 0 && item.x - player.x < 1.4);
+    if (lamp) return { x: 0.5, jumpHeld: true, attackPressed: player.attack < 0 };
     if (holding) return { x: 0, attackPressed: player.attack < 0 && !player.charging, attackHeld: true, jumpHeld: true };
     // The reference route keeps a walking pace (6.8 m/s); only a cliff or a chase asks for the full run, which momentum now builds by itself.
     const pace = cliff || state.chase || player.wallRun || player.wall ? 1 : PLAYER.walk / PLAYER.run;
@@ -119,69 +121,62 @@ test('every authored course is honestly finishable with running, jumps and strik
     for (const id of ['jardins', 'marees', 'orage', 'histoire']) {
         const state = createSimulation(courseLevel(id));
         // The bot stops to punch every cage above its path (the gardens hide seven) and fights the final Gardien, which a human skips or chooses.
-        const events = run(state, 120, bot);
+        const events = run(state, 200, bot);
         assert.equal(state.finished, true, `${id} must reach its arch`);
         assert.equal(state.deaths, 0, `${id}: the reference route has no unfair deaths`);
         assert.deepEqual(state.letters, id === 'histoire' ? ['S', 'I'] : ['S', 'I', 'L', 'E'], `${id}: the SILE letters sit on the route`);
         assert.ok(state.shards >= 20, `${id}: shard lines follow the route`);
         assert.ok(events.filter(event => event.type === 'enemy-hit').length >= 3, `${id}: enemies are part of the route`);
-        assert.ok(state.time < ({ jardins: 110, marees: 75, orage: 80, histoire: 40 } as Record<string, number>)[id], `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`);
+        assert.ok(state.time < ({ jardins: 150, marees: 75, orage: 80, histoire: 40 } as Record<string, number>)[id], `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`);
     }
 });
 
-test('jardins: the three new zones are on the route (rhythm bridge, crumbling canopy, sap jets)', () => {
+test('jardins: each room teaches its verb: the shaft, the charge, the lantern door, the swaying ledges, the planks, the guardian', () => {
     const level = courseLevel('jardins');
     const moving = level.platforms.filter((item): item is Moving => !!item.motion && !!item.oneWay);
-    assert.equal(moving.length, 7, 'three phased ledges over the first gap, the valley lift, and the bridge reprise near the trunk');
-    const song = moving.filter(item => item.x < 60);
-    assert.ok(new Set(song.map(item => item.motion.phase)).size === 3, 'the three bridge ledges are out of phase');
-    const crumbling = level.platforms.filter(item => item.crumble && item.x >= 99 && item.x <= 107);
-    assert.equal(crumbling.length, 3, 'three crumbling planks on the canopy road');
-    const jets = level.hazards.filter((item): item is Jet => !!item.jet);
-    assert.ok(jets.filter(item => item.x > 139 && item.x < 176).length === 2, 'two sap jets sit on the second hillock section');
-    const beat = 60 / 96;
-    assert.ok(jets.every(item => Math.abs(item.jet.on - beat) < 1e-9 && Math.abs(item.jet.off - beat) < 1e-9), 'each jet is on for one beat at 96 BPM');
-    assert.ok(Math.abs(Math.abs((jets[0].jet.phase ?? 0) - (jets[1].jet.phase ?? 0)) - beat) < 1e-9, 'the two jets alternate, one beat apart');
-    const rising = level.platforms.filter((item): item is Moving => !!item.motion && !!item.oneWay);
-    assert.ok(rising.every(item => Math.abs(item.motion.period - 2 * beat) < 1e-9), 'rising ledges cycle every two beats');
-    const climb = level.platforms.filter(item => item.id.startsWith('climb-'));    assert.equal(climb.length, 4, 'an optional four-step climb after the sap jets');
-    assert.ok(climb.every(item => item.oneWay && item.x > 200 && item.x < 230), 'the climb is one-way, so the low road stays open');
+    assert.equal(moving.length, 2, 'two swaying ledges over the broken bridge');
+    const crumbling = level.platforms.filter(item => item.crumble && item.x >= 250 && item.x <= 260);
+    assert.equal(crumbling.length, 4, 'four crumbling planks over the gap');
+    assert.ok(level.enemies.some(foe => foe.charger), 'a bramble that charges in the passage');
+    assert.ok(level.enemies.some(foe => foe.kind === 'cage') && level.enemies.some(foe => foe.kind === 'wisp'), 'a cage to open and a wild wisp');
+    assert.ok(level.switches?.some(item => item.id === 'lamp'), 'a lantern that opens the door');
+    assert.equal(level.gates?.[0]?.switch, 'lamp', 'the door is wired to the lantern');
+    assert.ok(level.hazards.filter(item => item.when === 'lamp').length >= 2, 'the spikes behind the door arm with the lantern');
 });
 
-test('jardins: the route is a rolling relief with varied voids, no steep step and carapaces far from every gap', () => {
+
+test('jardins: the route has varied voids, walkable steps and carapaces far from every gap', () => {
     const level = courseLevel('jardins');
     const floors = level.platforms.filter(item => item.kind === 'ground').sort((a, b) => a.x - b.x);
     const gaps = [];
-    let steps = 0;
     for (let index = 1; index < floors.length; index++) {
         const before = floors[index - 1]; const after = floors[index];
         const rise = platformTop(after) - platformTop(before);
         const gap = after.x - (before.x + before.w);
         if (gap > 0.05) gaps.push({ at: before.x + before.w, width: gap });
-        else if (Math.abs(rise) > 0.001) { steps++; if (rise > 0 && !after.runnable) assert.ok(rise <= 0.35 + 1e-9, `step up of ${rise} m at ${after.x} is walkable`); }
+        else if (rise > 0 && !after.runnable) assert.ok(rise <= 0.35 + 1e-9, `step up of ${rise} m at ${after.x} is walkable`);
     }
-    assert.ok(steps >= 40, `the ground rolls: ${steps} small steps`);
-    assert.ok(gaps.length >= 9 && gaps.every(gap => gap.width >= 1.5 && gap.width <= 9), 'voids stay between 1.5 and 9 m');
-    assert.ok(new Set(gaps.map(gap => Math.round(gap.width * 2) / 2)).size >= 7, 'void widths vary');
+    assert.ok(gaps.length >= 4 && gaps.every(gap => gap.width >= 1.5 && gap.width <= 9), 'voids stay between 1.5 and 9 m');
+    assert.ok(new Set(gaps.map(gap => Math.round(gap.width * 2) / 2)).size >= 4, 'void widths vary');
     for (const foe of level.enemies.filter(item => item.kind === 'carapace')) {
         const next = gaps.find(gap => gap.at > foe.x);
         assert.ok(!next || next.at - foe.x >= 8, `carapace ${foe.id} stands 8 m or more before a void`);
     }
 });
 
-test('jardins: the bramble chase starts at its trigger, catches a player who stands still and ends at its goal', () => {
-    const level = courseLevel('jardins');
-    const [chase] = level.chases ?? [];
+test('a bramble chase starts at its trigger, catches a player who stands still and ends at its goal', () => {
+    const chase = { id: 'bramble', from: 10, to: 50, speed: 8, lead: 20 };
     assert.ok(chase.speed > 6.8 && chase.speed < 10.6, 'faster than a walk, slower than a run');
-    const idle = createSimulation(level);
-    idle.foes = [];
-    idle.player.x = chase.from + 2; idle.player.y = 0.6;
+    const idle = arena();
+    idle.level.chases = [chase];
+    idle.player.x = chase.from + 2; idle.player.y = 0;
     const events = run(idle, 6, () => ({}));
     assert.ok(events.some(event => event.type === 'chase-start'), 'the wall wakes up on entry');
     assert.ok(events.some(event => event.type === 'respawn' && event.reason === 'chase'), 'standing still is fatal');
     assert.equal(idle.chase, null, 'the wall is gone after a respawn behind the trigger');
-    const safe = createSimulation(level);
-    safe.player.x = chase.to + 5; safe.player.y = 1.0;
+    const safe = arena();
+    safe.level.chases = [chase];
+    safe.player.x = chase.to + 5; safe.player.y = 0;
     run(safe, 1, () => ({}));
     assert.equal(safe.chase, null, 'no wall beyond the goal');
 });
@@ -770,9 +765,8 @@ function reaches(state: SimState, seconds: number, intent: IntentFn, height: num
     return landed;
 }
 
-test('each course teaches its own props: springs and updrafts, crumbling planks, a sniper, fliers and a guarded finale', () => {
+test('each course teaches its own props: crumbling planks, a sniper, fliers and a guarded finale', () => {
     const gardens = courseLevel('jardins');
-    assert.ok((gardens.springs ?? []).length >= 1 && (gardens.updrafts ?? []).length >= 1);
     assert.ok(gardens.enemies.some(foe => foe.kind === 'carapace'));
     const tides = courseLevel('marees');
     assert.ok(tides.platforms.filter(item => item.crumble).length >= 3, 'a crumbling bridge');
@@ -790,26 +784,14 @@ test('each course teaches its own props: springs and updrafts, crumbling planks,
     }
 });
 
-test('the optional routes are reachable: the spring throws the player to the sky perch, the updraft to the second perch', () => {
-    const spring = createSimulation(courseLevel('jardins'));
-    spring.foes = [];
-    spring.player.x = 27.6; spring.player.y = 4.6;
-    const perch = reaches(spring, 5, () => ({ x: 1 }), 8);
-    assert.ok(perch && perch.x > 33 && perch.x < 39, `landed on the sky perch at ${JSON.stringify(perch)}`);
-    run(spring, 0.5, () => ({ x: 1 }));
-    assert.equal(spring.memories, 1, 'the memory above it is collected');
-
-    const draft = createSimulation(courseLevel('jardins'));
-    draft.foes = [];
-    draft.player.x = 57.8; draft.player.y = 0.7;
-    const second = reaches(draft, 6, (state, index) => ({ x: state.player.y > 7.6 ? 1 : 0, jumpPressed: index === 0, jumpHeld: true }), 7);
-    assert.ok(second && second.x > 60.5 && second.x < 67.5, `landed on the draft perch at ${JSON.stringify(second)}`);
-
-    const dry = createSimulation(courseLevel('jardins'));
-    dry.foes = [];
-    dry.player.x = 57.8; dry.player.y = 0.7;
-    run(dry, 3, (state, index) => ({ x: 0, jumpPressed: index === 0, jumpHeld: false }));
-    assert.ok(dry.player.y < 3, 'without gliding the same column does nothing');
+test('the shaft climbs in two jumps to the memory on top', () => {
+    const shaft = createSimulation(courseLevel('jardins'));
+    shaft.foes = [];
+    shaft.player.x = 88; shaft.player.y = 2.2; shaft.player.grounded = true; shaft.player.vy = 0;
+    const top = reaches(shaft, 3, (_, index) => ({ x: 1, jumpPressed: index === 0, jumpHeld: true }), 4.0);
+    assert.ok(top && top.x > 92 && top.x < 101, `reached the top ledge at ${JSON.stringify(top)}`);
+    run(shaft, 0.5, () => ({ x: 1 }));
+    assert.equal(shaft.memories, 1, 'the memory on top of the shaft is collected');
 });
 
 // A player who acts on the beat lines: jumps on the line before a gap or thorns (holding the
@@ -1226,13 +1208,13 @@ test('level events and checkpoints march with the route: strictly ordered, on so
     }
 });
 
-test('the three long levels teach every move: charges, dashes, cages, escapes, ice and springs', () => {
+test('the three long levels teach every move: charges, cages, escapes, ice and springs', () => {
     for (const [id, kinds] of [['jardins', ['carapace', 'tireur', 'luciole']], ['marees', ['carapace', 'tireur', 'luciole']], ['orage', ['tireur', 'luciole', 'gardien']]] as Array<[string, string[]]>) {
         const level = courseLevel(id);
         assert.ok(level.enemies.some(foe => foe.charger), `${id} has a charging Ronceur`);
         assert.ok(level.enemies.some(foe => foe.kind === 'cage'), `${id} has a cage to open`);
         assert.ok(level.enemies.some(foe => foe.kind === 'wisp'), `${id} has a wild wisp to catch`);
-        if (id !== 'orage') assert.ok((level.gates ?? []).some(gate => gate.foes.length === 2), `${id} locks an arena behind two guardians`);
+        if (id === 'marees') assert.ok((level.gates ?? []).some(gate => gate.foes.length === 2), `${id} locks an arena behind two guardians`);
         for (const kind of kinds) assert.ok(level.enemies.some(foe => foe.kind === kind), `${id} keeps its ${kind}`);
         assert.ok(level.pickups.some(item => item.kind === 'heart'), `${id} hides a heart`);
     }
@@ -1242,7 +1224,6 @@ test('the three long levels teach every move: charges, dashes, cages, escapes, i
     const orage = courseLevel('orage');
     assert.ok(orage.platforms.some(item => item.slick), 'the storm has ice');
     assert.ok(courseLevel('marees').platforms.some(item => item.slick), 'the pontoons are wet');
-    assert.ok((courseLevel('jardins').springs ?? []).length >= 2, 'two springs to bounce and pound');
 });
 
 test('progress survives corrupt storage, records bests, and awards arrival/souvenir/flawless stars', () => {
@@ -1357,16 +1338,19 @@ test('a haunter drifts toward the player but never leaves its beat', () => {
     assert.ok(haunter.x >= haunter.originX - 8, 'even a distant player never drags it out');
 });
 
-test('a reed cannon blasts along its angle onto its perch; straight springs are unchanged', () => {
-    const state = createSimulation(courseLevel('jardins'));
-    state.foes = [];
-    state.player.x = 340; state.player.y = 1.0;
-    let landX = 0; let landY = 0;
-    for (let index = 0; index < 600 && landX === 0; index++) {
-        stepSimulation(state, { x: 1, jumpHeld: true });
-        if (state.player.grounded && state.player.x > 342) { landX = state.player.x; landY = state.player.y; }
-    }
-    assert.ok(landX > 349 && landX < 355 && Math.abs(landY - 4.0) < 0.05, `lands on the cannon perch, got ${landX.toFixed(1)}, ${landY.toFixed(2)}`);
+test('a reed cannon tilts its launch sideways; a straight spring keeps its column', () => {
+    const cannon = must((courseLevel('marees').springs ?? []).find(item => item.angle));
+    const tilted = createSimulation(courseLevel('marees'));
+    tilted.foes = []; tilted.level.enemies = []; tilted.level.hazards = [];
+    tilted.player.x = cannon.x; tilted.player.y = cannon.y + 0.1; tilted.player.vx = 0; tilted.player.vy = -2; tilted.player.grounded = false;
+    stepSimulation(tilted, {});
+    assert.ok(tilted.player.vx > 8 && tilted.player.vy > 14, `cannon launch ${tilted.player.vx.toFixed(1)} / ${tilted.player.vy.toFixed(1)}`);
+
+    const column = arena();
+    column.level.springs = [{ id: 'straight', x: 20, y: 0, w: 1.6, power: 19 }];
+    column.player.x = 20; column.player.y = 0.1; column.player.vx = 0; column.player.vy = -2; column.player.grounded = false;
+    stepSimulation(column, {});
+    assert.equal(column.player.vx, 0, 'a straight spring adds no sideways speed');
 });
 
 test('forge jets only burn while their cycle is on, shifted by phase', () => {
@@ -1386,9 +1370,8 @@ test('forge jets only burn while their cycle is on, shifted by phase', () => {
 });
 
 test('arena gates hold a runner, open when both guardians fall, and stay open through respawn', () => {
-    const state = createSimulation(courseLevel('jardins'));
-    placePlayer(state, 225);
-    state.checkpoint = { x: 225, y: 0.6 };
+    const state = createSimulation(courseLevel('marees'));
+    placePlayer(state, 312);
     const gate = must(state.level.gates)[0];
     assert.ok(gate && !gate.open);
     assert.ok(gate.h > 3.2, 'too tall to jump over');
@@ -1402,7 +1385,20 @@ test('arena gates hold a runner, open when both guardians fall, and stay open th
     assert.ok(state.player.x > gate.x + 1, 'the way is free');
     state.player.y = -10; stepSimulation(state, {});
     assert.ok(gate.open, 'respawn never re-locks an opened gate');
-    assert.equal(state.player.x, 228, 'respawn at the checkpoint right before the gate');
+    assert.equal(state.player.x, 312, 'respawn at the checkpoint right before the gate');
+});
+
+test('a switch opens its gate when a strike lights it, and nothing else does', () => {
+    const state = arena();
+    state.level.switches = [{ id: 'lamp', x: 19.8, y: 0.5, w: 1, h: 1.2 }];
+    state.level.gates = [{ id: 'door', x: 30, y: 0, w: 0.6, h: 6, foes: [], switch: 'lamp' }];
+    state.player.x = 19; state.player.facing = 1;
+    run(state, 0.2, () => ({}));
+    assert.equal(state.level.gates[0].open, undefined, 'a switch gate stays shut before the strike');
+    const events = run(state, 0.3, (_, index) => ({ attackPressed: index === 0 }));
+    assert.equal(state.level.switches[0].on, true, 'the strike lights the switch');
+    assert.ok(events.some(event => event.type === 'switch' && event.id === 'lamp'));
+    assert.equal(state.level.gates[0].open, true, 'the door opens with the switch');
 });
 
 test('momentum: holding a direction builds the run without Shift; a half tilt keeps a walk; releasing bleeds it off', () => {

@@ -270,6 +270,7 @@ export function createGame(mount: HTMLElement) {
         else if (event.type === 'boss-start') { music.stinger?.('boss-start'); notice('Le Gardien s’éveille. Il ne vacille qu’après avoir frappé le sol.'); }
         else if (event.type === 'boss-defeated') { music.stinger?.('boss-defeated'); notice('Le Gardien s’effondre. L’arche est ouverte.'); }
         else if (event.type === 'stagger') notice('Étourdie : la Carapace s’ouvre à un coup rapide.');
+        else if (event.type === 'switch') notice('Lanterne allumée : une porte s’ouvre, et quelque chose s’arme derrière.');
         else if (event.type === 'gate-open') { music.effect('memory', { melodic: !!state.level.autoRun }); notice('Passage ouvert !'); }
         else if (event.type === 'cage-open') { music.effect('memory', { melodic: !!state.level.autoRun }); notice('Cage ouverte : les lueurs sont libres. +450'); }
         else if (event.type === 'heart') { music.effect('memory', { melodic: !!state.level.autoRun }); notice('Cœur retrouvé : +1 point de vie.'); }
