@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "lint": "oxlint Scripts tests tools *.ts --max-warnings 0",
     "check:updates": "node tools/check-stack.ts",
-    "test:stack": "node --disable-warning=ExperimentalWarning --test tests/tooling/frontend-build.test.ts tests/tooling/lint-config.test.ts tests/tooling/typecheck.test.ts tests/tooling/pwa.test.ts",
+    "test:stack": "node --disable-warning=ExperimentalWarning --test tests/tooling/frontend-build.test.ts tests/tooling/lint-config.test.ts tests/tooling/typecheck.test.ts tests/tooling/pwa.test.ts tests/tooling/msbuild-properties.test.ts",
     "test:draw": "node --disable-warning=ExperimentalWarning --test tests/draw/draw-lifecycle.test.ts",
     "test:immersive": "node --disable-warning=ExperimentalWarning --test \"tests/immersive/*.test.ts\" tests/tooling/lint-config.test.ts",
     "test:echo": "node --disable-warning=ExperimentalWarning --test tests/echo/echo.test.ts tests/echo/echo-audio.test.ts tests/echo/echo-game.test.ts tests/echo/fx.test.ts  tests/echo/scenery3d.test.ts tests/echo/postfx.test.ts tests/journey/journey-props-asset.test.ts",
