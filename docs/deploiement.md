@@ -30,7 +30,7 @@ npm --prefix src/MudBlazorWebAppJeremyEtu.Client audit
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
 ```
 
-Les bundles JavaScript (`wwwroot/dist/`) sont générés par Vite pendant `dotnet build` / `dotnet publish` ; Node 24
+Les bundles JavaScript (`wwwroot/dist/`) sont générés par Vite pendant `dotnet build` / `dotnet publish` ; Node 26
 est requis sur la machine qui publie. Les noms de fichiers sont empreints par la publication, aucune étape manuelle de cache.
 
 ### Configuration et données
