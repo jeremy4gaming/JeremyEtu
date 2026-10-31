@@ -72,7 +72,7 @@ Les versions sont épinglées et vérifiées contre les registres officiels : vo
 
 ## Démarrage rapide
 
-Prérequis : **SDK .NET 10.0.403** (ou correctif compatible, voir `global.json`) et **Node.js 24+** pour les outils JavaScript.
+Prérequis : **SDK .NET 10.0.403** (ou correctif compatible, voir `global.json`) et **Node.js 26+** pour les outils JavaScript.
 
 ```sh
 # Application complète (serveur + client)

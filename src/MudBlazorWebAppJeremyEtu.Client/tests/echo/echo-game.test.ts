@@ -22,7 +22,7 @@ type HubPortal = Portal & { art?: { theme?: string }, label?: string };
 type Moving = Platform & { motion: NonNullable<Platform['motion']> };
 
 function must<T>(value: T | null | undefined, message?: string): T {
-    assert.ok(value !== null && value !== undefined, message);
+    assert.ok(value !== null && value !== undefined, message ?? 'valeur manquante');
     return value;
 }
 
@@ -148,7 +148,7 @@ test('jardins: each room teaches its verb: the shaft, the charge, the lantern do
 test('jardins: the route has varied voids, walkable steps and carapaces far from every gap', () => {
     const level = courseLevel('jardins');
     const floors = level.platforms.filter(item => item.kind === 'ground').sort((a, b) => a.x - b.x);
-    const gaps = [];
+    const gaps: { at: number, width: number }[] = [];
     for (let index = 1; index < floors.length; index++) {
         const before = floors[index - 1]; const after = floors[index];
         const rise = platformTop(after) - platformTop(before);

@@ -565,7 +565,7 @@ test('arches-de-lune: terraces keep readable step edges and a moderate maximum s
     assert.equal(level.difficulty, 4);
     for (const lap of [0, 1, 12, 57]) {
         for (const edge of RUINS_STEP_EDGES) {
-            const x = lap * level.length + edge;
+            const x: number = lap * level.length + edge;
             const drop = terrainHeight(level, x) - terrainHeight(level, x + 5);
             assert.ok(drop >= 1.6, `lap ${lap}: step at ${edge} should drop clearly (got ${drop.toFixed(2)})`);
             assert.ok(Math.abs(terrainSlope(level, x - 1)) < .25, `lap ${lap}: the edge at ${edge} is approached from a terrace`);

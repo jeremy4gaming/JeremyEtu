@@ -170,7 +170,7 @@ test('seeded terrain: continuous and C1 at every knot, act and chunk seam over 2
                     assert.equal(knots[0], act * ACT_LENGTH);
                     assert.equal(knots.at(-3), (act + 1) * ACT_LENGTH);
                     for (let i = 0; i < knots.length; i += 3) {
-                        const x = knots[i];
+                        const x: number = knots[i];
                         if (i > 0) assert.ok(x > knots[i - 3] + .05, `${id} ${mode} act ${act}: knots increase`);
                         const left = h(x - e), mid = h(x), right = h(x + e);
                         assert.ok(Math.abs(mid - knots[i + 1]) < 1e-9, 'height on the knot');
