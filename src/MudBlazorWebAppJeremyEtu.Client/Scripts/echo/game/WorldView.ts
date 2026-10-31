@@ -17,7 +17,7 @@ import { createScenery } from './Scenery3D.ts';
 import { loadBackdrop, createBackdrop } from './Backdrop2D.ts';
 import { loadTerrain, createTerrainSprites } from './TerrainSprites.ts';
 import { createTerrainSkin } from './TerrainSkin.ts';
-import type { Level, SimState, SimEvent, Platform, Spring, Updraft, Gate, Hazard, Pickup, Checkpoint, Portal } from './Simulation.ts';
+import type { Level, SimState, SimEvent, Platform, Spring, Updraft, Gate, Switch, Hazard, Pickup, Checkpoint, Portal } from './Simulation.ts';
 import type { Progress } from './Progress.ts';
 import type { BackdropData } from './Backdrop2D.ts';
 import type { TerrainData } from './TerrainSprites.ts';
@@ -299,6 +299,20 @@ function createWorld(level: Level, reuse: { backdrop2d: Backdrop2DView | null, h
         root.add(group);
         gateWalls.push({ gate, group, rune });
     }
+    // Lanternes : un interrupteur se voit et s'allume quand il est frappé.
+    const lanternGlow = ownMaterial(new THREE.MeshBasicMaterial({ color: '#ffd678', transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const lanternUnlit = ownMaterial(new THREE.MeshStandardMaterial({ color: '#5a4a3a', roughness: 0.8 }));
+    const lanterns: { sw: Switch, group: THREE.Group, lit: THREE.Mesh, unlit: THREE.Mesh }[] = [];
+    for (const sw of level.switches ?? []) {
+        const group = new THREE.Group(); group.position.set(sw.x + sw.w / 2, sw.y, 4.5); group.userData.dynamic = true;
+        mesh(box, lanternUnlit, 0, 0.5, 0, 0.12, 1.0, 0.12, group);
+        mesh(box, lanternUnlit, 0, 1.08, 0, 0.5, 0.15, 0.5, group);
+        const unlit = mesh(sphere, lanternUnlit, 0, 0.7, 0.1, 0.22, 0.3, 0.14, group);
+        const lit = mesh(sphere, lanternGlow, 0, 0.7, 0.1, 0.3, 0.4, 0.2, group);
+        lit.visible = false;
+        root.add(group);
+        lanterns.push({ sw, group, lit, unlit });
+    }
     // Poursuite : un mur de ronces sombres aux pointes rougeoyantes, déplacé chaque image selon l'état.
     let chaseWall: ChaseWallView | null = null;
     if ((level.chases ?? []).length) {
@@ -452,7 +466,7 @@ function createWorld(level: Level, reuse: { backdrop2d: Backdrop2DView | null, h
         if (!merged) continue;
         mesh(ownGeometry(merged), material, 0, 0, 0); for (const object of objects) object.removeFromParent();
     }
-    return { root, palette, scenery, backdrop2d, terrain2d, kit, wispIds, buildWisp, animWisp, jets, gateWalls, chaseWall, hero, heroActor, heroImage, heroMap, shadow, glow, wave, foreground, foregroundMap, backgrounds, terrain, frames, pickups, foes, shots, springs, updrafts, checkpointFlags,
+    return { root, palette, scenery, backdrop2d, terrain2d, kit, wispIds, buildWisp, animWisp, jets, gateWalls, lanterns, chaseWall, hero, heroActor, heroImage, heroMap, shadow, glow, wave, foreground, foregroundMap, backgrounds, terrain, frames, pickups, foes, shots, springs, updrafts, checkpointFlags,
         dispose(keepShared = false) { skin?.dispose(); scenery?.dispose(); if (!keepShared) { backdrop2d?.dispose(); heroActor?.dispose(); } terrain2d?.dispose(); kit?.dispose(); for (const actor of actors) actor.dispose(); for (const geo of geometries) geo.dispose(); for (const material of materials) material.dispose(); for (const map of maps) map.dispose(); root.clear(); }
     };
 }
@@ -608,6 +622,9 @@ export async function createWorldView(host: HTMLElement) {
                 item.alert.visible = warning; if (warning) item.alert.position.set(foe.x, foe.y + item.height + 0.4 + Math.sin(state.time * 16) * 0.06, 4.4);
             }
             for (const item of world.checkpointFlags) item.flag.material.color.set(item.checkpoint.x <= state.checkpoint.x ? '#f9df9c' : '#93b58a');
+            for (const item of world.lanterns ?? []) {
+                item.lit.visible = !!item.sw.on; item.unlit.visible = !item.sw.on;
+            }
             for (const item of world.gateWalls ?? []) {
                 item.group.visible = !item.gate.open;
                 if (!item.gate.open && !reduced) item.rune.material.opacity = 0.6 + Math.sin(state.time * 5 + item.gate.x) * 0.25;

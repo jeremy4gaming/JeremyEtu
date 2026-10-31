@@ -37,6 +37,8 @@ export interface Hazard {
     w: number
     h: number
     jet?: { on: number, off: number, phase?: number }
+    // Un piège armé par un interrupteur : il ne blesse qu'une fois l'interrupteur allumé.
+    when?: string
 }
 
 export interface Spring {
@@ -66,8 +68,10 @@ export interface Gate {
     w: number
     h: number
     foes: string[]
+    switch?: string
     open?: boolean
 }
+export interface Switch { id: string, x: number, y: number, w: number, h: number, on?: boolean }
 
 export interface ChaseZone { id: string, from: number, to: number, speed: number, lead: number }
 export interface Portal { id: string, x: number, y: number, w: number, h: number }
@@ -90,6 +94,7 @@ export interface Level {
     springs?: Spring[]
     updrafts?: Updraft[]
     gates?: Gate[]
+    switches?: Switch[]
     chases?: ChaseZone[]
     portals: Portal[]
     autoRun?: { speed: number, bpm: number }
@@ -384,6 +389,9 @@ function strike(state: SimState, foe: Foe, { heavy, source }: { heavy: boolean, 
         return;
     }
     if (kind.armor && foe.exposed <= 0 && !heavy && source === 'punch') { guard(state, foe); return; }
+    // A foe with more than one life takes the blow and flinches; a heavy punch or a plunge is worth two.
+    const damage = heavy || source === 'plunge' ? 2 : 1;
+    if (foe.hp > damage) { foe.hp -= damage; foe.hurtAt = state.time; stopTime(state, 0.05); guard(state, foe); return; }
     defeat(state, foe, { direction, heavy, source });
     if (kind.cage) {
         state.score += 250;
@@ -589,13 +597,17 @@ function updateWorld(state: SimState, dt: number) {
         } else if (!dazed && !kind.cage && overlap(box(player), target)) damage(state, player.x < foe.x ? -1 : 1);
     }
     updateShots(state, dt, attackActive, fist);
+    // Interrupteur : une frappe qui le touche l'allume, une seule fois.
+    if (attackActive) for (const sw of state.level.switches ?? []) if (!sw.on && overlap(fist, sw)) { sw.on = true; emit(state, 'switch', { id: sw.id, x: sw.x, y: sw.y }); }
     state.boss = state.foes.find(foe => foe.alive && specOf(foe.kind).boss) ?? null;
     if (state.boss && state.level.gateX !== undefined && player.x > state.level.gateX - PLAYER.width / 2) { player.x = state.level.gateX - PLAYER.width / 2; player.vx = Math.min(0, player.vx); }
     // Arena gates: a bramble wall that holds until every listed guardian is defeated.
     // Too tall to jump over, open forever once opened (even through a respawn), rebuilt on retry.
     for (const gate of state.level.gates ?? []) {
         if (gate.open) continue;
-        if (!state.foes.some(foe => foe.alive && gate.foes.includes(foe.id))) {
+        const guarded = state.foes.some(foe => foe.alive && gate.foes.includes(foe.id));
+        const locked = gate.switch !== undefined && !state.level.switches?.some(sw => sw.id === gate.switch && sw.on);
+        if (!guarded && !locked && (gate.foes.length > 0 || gate.switch !== undefined)) {
             gate.open = true;
             emit(state, 'gate-open', { x: gate.x, y: gate.y });
             continue;
@@ -606,6 +618,7 @@ function updateWorld(state: SimState, dt: number) {
         }
     }
     for (const hazard of state.level.hazards) {
+        if (hazard.when && !state.level.switches?.some(sw => sw.id === hazard.when && sw.on)) continue;
         if (hazard.jet) {
             const period = hazard.jet.on + hazard.jet.off;
             if (((state.time + (hazard.jet.phase ?? 0)) % period) >= hazard.jet.on) continue;

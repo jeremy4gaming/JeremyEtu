@@ -19,6 +19,7 @@ export interface FoeSpec {
     vy?: number;
     age?: number;
     arena?: { from: number, to: number };
+    hp?: number;
 }
 export type Foe = FoeSpec & { originX: number, baseY: number, alive: boolean, hitBy: number, defeatedAt: number, hp: number, maxHp: number,
     clock: number, phase: string, t: number, exposed: number, telegraph: number, cooldown: number, dashT: number, dashDir: number,
@@ -50,7 +51,7 @@ const kindOf = (foe: { kind: string }): Readonly<FoeKind> => FOES[foe.kind] ?? F
 export function makeFoe(foe: FoeSpec): Foe {
     const kind = kindOf(foe);
     return {
-        ...foe, originX: foe.x, baseY: foe.y, alive: true, hitBy: -1, defeatedAt: -1, hp: kind.hp, maxHp: kind.hp,
+        ...foe, originX: foe.x, baseY: foe.y, alive: true, hitBy: -1, defeatedAt: -1, hp: foe.hp ?? kind.hp, maxHp: foe.hp ?? kind.hp,
         clock: 0, phase: 'idle', t: 0, exposed: 0, telegraph: 0, cooldown: 1 + Math.abs(foe.x * 7) % 1.5, dashT: 0, dashDir: 1,
         facing: -1, guardAt: -1, hurtAt: -1
     };
