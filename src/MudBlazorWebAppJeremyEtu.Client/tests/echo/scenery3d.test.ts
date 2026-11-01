@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { BufferGeometry } from 'three';
+import { buildPlatformGeometries } from '../../Scripts/echo/game/scenery/PlatformBody.ts';
 import {
-    buildPlatformGeometries,
+    clamp,
     hashString,
     makeRandom,
     noise2,
     periodicNoise,
-    clamp,
     smooth,
-} from '../../Scripts/echo/game/Scenery3D.ts';
+} from '../../Scripts/echo/game/scenery/MathUtil.ts';
 
 const THEMES = ['jardins', 'marees', 'orage', 'galerie'];
 const PLATFORMS = [
