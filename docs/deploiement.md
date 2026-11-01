@@ -123,12 +123,15 @@ dans la console du navigateur.
 - **Quota de bande passante** : l'offre F1 limite le trafic sortant à environ 165 Mo par jour. Ne pas
   télécharger de sauvegarde complète du site ni lancer de tests navigateur lourds sur le site en ligne ;
   tester sur un serveur local.
-- **Sauvegarde minimale** : seul le dossier de données compte (la base `game.db`, quelques centaines de Ko). Via Kudu :
-  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/data/` (si `DataPath` = `D:\home\data`) avec un jeton
+- **Sauvegarde minimale** : seul le dossier de données compte (la base `game.db`, quelques centaines de Ko).
+  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/data/` ne contient **pas** les fichiers à la racine de
+  `D:\home\data` (dont `game.db`). Télécharger chaque fichier via l'API VFS, avec `game.db-wal` et `game.db-shm` :
+  `GET https://<nom-app>.scm.azurewebsites.net/api/vfs/data/game.db`, avec un jeton
   `az account get-access-token --resource https://management.azure.com/`.
 - **Verrou des DLL** : sur Windows, un déploiement échoue en moins d'une seconde si le site tourne.
   Déposer un `app_offline.htm` (`PUT .../api/vfs/site/wwwroot/app_offline.htm`), attendre quelques
-  secondes, déployer, puis le supprimer (`DELETE`).
+  secondes, déployer, puis le supprimer : le `DELETE` VFS exige l'en-tête `If-Match: *`, sans lui il répond `412`
+  et le site reste en 503.
 - **Disque plein** : une erreur « There is not enough space on the disk » vient du dossier temporaire
   `D:\local\Temp\zipdeploy`, qui conserve les paquets des tentatives précédentes (plusieurs centaines
   de Mo). Le vider avant de relancer.
