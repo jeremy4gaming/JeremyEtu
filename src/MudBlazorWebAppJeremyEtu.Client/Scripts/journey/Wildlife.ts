@@ -181,32 +181,53 @@ export function faunaPlan(
     const mood = conditions?.mood ?? '';
     const storm = weather === 'sandstorm',
         wet = weather === 'drizzle';
+    const calm = !storm && !wet;
     const start = act * ACT_LENGTH;
     out.act = act;
     out.biome = biome;
+    planFlock(out, seed, act, start, biome, weather);
+    planPerch(out, seed, act, start, calm && biome !== 'ruins');
+    planFennec(out, seed, act, start, biome === 'desert' && calm);
+    planSkinks(out, seed, act, start, (biome === 'desert' || biome === 'canyon') && calm);
+    planMotes(out, seed, act, biome, mood, storm, wet);
+    return out;
+}
 
+function planFlock(out: FaunaPlan, seed: number, act: number, start: number, biome: string, weather: string) {
     const flockChance = biome === 'ruins' ? 0.3 : 0.65;
     const size = 6 + Math.floor(roll(seed, act, CHANNEL.flockSize) * 9);
     out.flock = roll(seed, act, CHANNEL.flock) < flockChance ? Math.round(size * birdWeatherScale(weather)) : 0;
     out.flockPhase = roll(seed, act, CHANNEL.flockPhase);
     out.flockAnchor = start + 100 + out.flockPhase * 40;
     out.flockHeight = roll(seed, act, CHANNEL.flockHeight);
+}
 
+function planPerch(out: FaunaPlan, seed: number, act: number, start: number, open: boolean) {
     out.perch =
-        !storm && !wet && biome !== 'ruins' && roll(seed, act, CHANNEL.perch) < 0.4
-            ? 5 + Math.floor(roll(seed, act, CHANNEL.perchSize) * 5)
-            : 0;
+        open && roll(seed, act, CHANNEL.perch) < 0.4 ? 5 + Math.floor(roll(seed, act, CHANNEL.perchSize) * 5) : 0;
     out.perchX = start + 214 + roll(seed, act, CHANNEL.perchX) * 18;
+}
 
-    out.fennec = biome === 'desert' && !storm && !wet && roll(seed, act, CHANNEL.fennec) < 0.35;
+function planFennec(out: FaunaPlan, seed: number, act: number, start: number, open: boolean) {
+    out.fennec = open && roll(seed, act, CHANNEL.fennec) < 0.35;
     out.fennecX = start + 186 + roll(seed, act, CHANNEL.fennecX) * 16;
+}
 
+function planSkinks(out: FaunaPlan, seed: number, act: number, start: number, open: boolean) {
     out.skinks =
-        (biome === 'desert' || biome === 'canyon') && !storm && !wet && roll(seed, act, CHANNEL.skinks) < 0.5
-            ? 2 + Math.floor(roll(seed, act, CHANNEL.skinkCount) * 2)
-            : 0;
+        open && roll(seed, act, CHANNEL.skinks) < 0.5 ? 2 + Math.floor(roll(seed, act, CHANNEL.skinkCount) * 2) : 0;
     out.skinkX = start + 8 + roll(seed, act, CHANNEL.skinkX) * 20;
+}
 
+function planMotes(
+    out: FaunaPlan,
+    seed: number,
+    act: number,
+    biome: string,
+    mood: string,
+    storm: boolean,
+    wet: boolean
+) {
     const moteRoll = roll(seed, act, CHANNEL.motes);
     if (storm) {
         out.motes = 'none';
@@ -221,45 +242,41 @@ export function faunaPlan(
         out.motes = 'none';
         out.moteCount = 0;
     }
-    return out;
 }
+
+// Eligibility weight rule of each rare event (0: not eligible), keyed by RARE_EVENTS id.
+type EventRule = (biome: string, conditions: Conditions) => number;
+const EVENT_RULES: Readonly<Record<string, EventRule>> = Object.freeze({
+    leviathan: (biome, { night }) => (biome === 'desert' && night < 0.3 ? 3 : 0),
+    cranes: (_biome, { weather, sunset, dawn, night }) => {
+        if (night >= 0.6) return 0;
+        const dusk = sunset > 0.2 || dawn > 0.2;
+        return (dusk ? 2 : 0.75) * (weather === 'mist' ? 0.5 : 1);
+    },
+    fogbow: (biome, { weather, previous, night }) => {
+        const wetBefore = previous === 'mist' || previous === 'drizzle' || weather === 'mist' || weather === 'drizzle';
+        return (biome === 'oasis' || biome === 'canyon') && wetBefore && weather !== 'drizzle' && night < 0.3 ? 5 : 0;
+    },
+    caravan: (biome, { sunset, night, mood }) =>
+        biome === 'desert' && (sunset > 0.3 || night > 0.35) ? (mood === 'Caravane des vents' ? 8 : 2) : 0,
+    bloom: (biome, { previous, weather }) =>
+        (biome === 'oasis' || biome === 'canyon') && previous === 'drizzle' && weather !== 'drizzle' ? 6 : 0,
+    moonVeil: (biome, { weather, night }) =>
+        biome === 'ruins' && night > 0.15 && (weather === 'clear' || weather === 'mist' || weather === 'breeze')
+            ? 3
+            : 0,
+    constellation: (biome, { weather, night, mood }) =>
+        biome === 'ruins' && night > 0.15 && (weather === 'clear' || weather === 'breeze')
+            ? mood === 'Veille des étoiles'
+                ? 6
+                : 2
+            : 0,
+    archChoir: (biome, { weather }) => (biome === 'ruins' && weather === 'breeze' ? 3 : 0),
+});
 
 // Eligibility weight of one event under conditions (0: not eligible).
 function eventWeight(id: string, biome: string, conditions: Conditions) {
-    const { weather, previous, night, sunset, dawn, mood } = conditions;
-    const dusk = sunset > 0.2 || dawn > 0.2;
-    const wetBefore = previous === 'mist' || previous === 'drizzle' || weather === 'mist' || weather === 'drizzle';
-    switch (id) {
-        case 'leviathan':
-            return biome === 'desert' && night < 0.3 ? 3 : 0;
-        case 'cranes':
-            if (night >= 0.6) return 0;
-            return (dusk ? 2 : 0.75) * (weather === 'mist' ? 0.5 : 1);
-        case 'fogbow':
-            return (biome === 'oasis' || biome === 'canyon') && wetBefore && weather !== 'drizzle' && night < 0.3
-                ? 5
-                : 0;
-        case 'caravan':
-            return biome === 'desert' && (sunset > 0.3 || night > 0.35) ? (mood === 'Caravane des vents' ? 8 : 2) : 0;
-        case 'bloom':
-            return (biome === 'oasis' || biome === 'canyon') && previous === 'drizzle' && weather !== 'drizzle' ? 6 : 0;
-        case 'moonVeil':
-            return biome === 'ruins' &&
-                night > 0.15 &&
-                (weather === 'clear' || weather === 'mist' || weather === 'breeze')
-                ? 3
-                : 0;
-        case 'constellation':
-            return biome === 'ruins' && night > 0.15 && (weather === 'clear' || weather === 'breeze')
-                ? mood === 'Veille des étoiles'
-                    ? 6
-                    : 2
-                : 0;
-        case 'archChoir':
-            return biome === 'ruins' && weather === 'breeze' ? 3 : 0;
-        default:
-            return 0;
-    }
+    return Object.hasOwn(EVENT_RULES, id) ? EVENT_RULES[id](biome, conditions) : 0;
 }
 
 const weights = new Float64Array(RARE_EVENT_IDS.length);

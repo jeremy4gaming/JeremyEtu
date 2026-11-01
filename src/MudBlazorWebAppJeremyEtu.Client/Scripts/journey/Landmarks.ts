@@ -50,6 +50,52 @@ function tintedMaterial(material: THREE.Mesh['material'], kind: string) {
 // Distant silhouettes change biome well ahead of the playfield (far layers first).
 const LANDMARK_LEAD = 32;
 
+// Base height `y`, crown height `top` and half width of one silhouette (before deck clearance).
+function silhouetteShape(ruins: boolean, canyon: boolean, scale: number, ground: number) {
+    if (ruins) {
+        // A fallen pillar: the formation lies on its side (local x -0.82..0.76
+        // becomes height), so strata run along the ground and the top stays
+        // ≤ ~1.5 u above it (desert hoodoos reach ~3.5). Squashing it upright
+        // instead read as a slab on a stem in screenshots.
+        const y = ground - 0.25 + scale * 0.45;
+        return { y, top: y + 0.76 * 0.75 * scale, halfWidth: 1.29 * 1.1 * scale };
+    }
+    const y = ground - 1 + scale;
+    return {
+        y,
+        top: y + FORMATION_TOP * scale * (canyon ? 1.9 : 1.3),
+        halfWidth: FORMATION_HALF * scale * (canyon ? 1.4 : 1),
+    };
+}
+
+function orientSilhouette(
+    model: THREE.Object3D,
+    ruins: boolean,
+    canyon: boolean,
+    x: number,
+    y: number,
+    depth: number,
+    scale: number
+) {
+    if (ruins) {
+        model.position.set(x, y, depth);
+        model.scale.set(scale * 0.75, scale * 1.1, scale);
+        model.rotation.z = Math.PI / 2;
+    } else {
+        model.position.set(x, y, depth);
+        model.scale.set(scale * (canyon ? 1.4 : 1), scale * (canyon ? 1.9 : 1.3), scale);
+    }
+}
+
+function tintSilhouette(model: THREE.Object3D, style: string) {
+    model.traverse((object) => {
+        const child = object as THREE.Mesh;
+        if (!child.isMesh) return;
+        child.receiveShadow = true;
+        if (LANDMARK_TINTS[style]) child.material = tintedMaterial(child.material, style);
+    });
+}
+
 // `sequence` (optional, Voyage): the chunk's slot layout and each silhouette's
 // style follow a deterministic dither across a transition; without it the
 // historical single-biome path is unchanged.
@@ -85,44 +131,20 @@ export function createLandmarks(
         const scale = 0.52 + Math.abs(Math.sin(landmark * 3.91)) * 1.15;
         const depth = -10 - Math.abs(Math.sin(landmark * 8.7)) * 6;
         const ground = heightAt(x);
-        let y, top, halfWidth;
-        if (ruins) {
-            // A fallen pillar: the formation lies on its side (local x -0.82..0.76
-            // becomes height), so strata run along the ground and the top stays
-            // ≤ ~1.5 u above it (desert hoodoos reach ~3.5). Squashing it upright
-            // instead read as a slab on a stem in screenshots.
-            y = ground - 0.25 + scale * 0.45;
-            top = y + 0.76 * 0.75 * scale;
-            halfWidth = 1.29 * 1.1 * scale;
-        } else {
-            y = ground - 1 + scale;
-            top = y + FORMATION_TOP * scale * (canyon ? 1.9 : 1.3);
-            halfWidth = FORMATION_HALF * scale * (canyon ? 1.4 : 1);
-        }
+        const shape = silhouetteShape(ruins, canyon, scale, ground);
+        let y = shape.y;
         // Route silhouette: under a skyway the mass sinks behind the terrain so
         // its top clears the deck (the upper route reads against the sky).
-        const deck = deckFloor(sequence ?? level, x, halfWidth, heightAt);
-        if (deck !== null && top > deck - DECK_CLEARANCE) {
-            const sink = top - (deck - DECK_CLEARANCE);
-            if (top - sink - ground < MIN_VISIBLE) continue;
+        const deck = deckFloor(sequence ?? level, x, shape.halfWidth, heightAt);
+        if (deck !== null && shape.top > deck - DECK_CLEARANCE) {
+            const sink = shape.top - (deck - DECK_CLEARANCE);
+            if (shape.top - sink - ground < MIN_VISIBLE) continue;
             y -= sink;
         }
         const model = sandstone.clone(true);
-        if (ruins) {
-            model.position.set(x, y, depth);
-            model.scale.set(scale * 0.75, scale * 1.1, scale);
-            model.rotation.z = Math.PI / 2;
-        } else {
-            model.position.set(x, y, depth);
-            model.scale.set(scale * (canyon ? 1.4 : 1), scale * (canyon ? 1.9 : 1.3), scale);
-        }
+        orientSilhouette(model, ruins, canyon, x, y, depth, scale);
         model.rotation.y = landmark * 0.63;
-        model.traverse((object) => {
-            const child = object as THREE.Mesh;
-            if (!child.isMesh) return;
-            child.receiveShadow = true;
-            if (LANDMARK_TINTS[style]) child.material = tintedMaterial(child.material, style);
-        });
+        tintSilhouette(model, style);
         group.add(model);
     }
     return group;
