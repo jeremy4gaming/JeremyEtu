@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { platformTop } from '../Levels.ts';
+import { createTerrainSkin } from '../TerrainSkin.ts';
+import type { Level, Platform } from '../Simulation.ts';
+import type { BuildContext } from './Context.ts';
+import type { SceneryParts } from './Scenery.ts';
+import type { TerrainView } from './Types.ts';
+
+type SkinRig = ReturnType<typeof createTerrainSkin>;
+
+interface TerrainEnv {
+    skin: SkinRig | null;
+    scenic: SceneryParts;
+    terrain: TerrainView[];
+}
+
+export function buildTerrain(
+    ctx: BuildContext,
+    level: Level,
+    scenic: SceneryParts
+): { skin: SkinRig | null; terrain: TerrainView[] } {
+    const skin = createSkin(ctx, level, scenic);
+    const terrain: TerrainView[] = [];
+    const env: TerrainEnv = { skin, scenic, terrain };
+    for (const platform of level.platforms) buildPlatform(ctx, platform, env);
+    return { skin, terrain };
+}
+
+// Ground rectangles are drawn as one soft hill skin (collision unchanged); ledges and planks keep their pictures.
+function createSkin(ctx: BuildContext, level: Level, scenic: SceneryParts): SkinRig | null {
+    if (!scenic.terrain2d || !scenic.backdrop2d || level.theme !== 'jardins' || typeof document === 'undefined')
+        return null;
+    try {
+        const skin = createTerrainSkin(level.platforms);
+        ctx.root.add(skin.root);
+        return skin;
+    } catch {
+        return null;
+    }
+}
+
+function buildPlatform(ctx: BuildContext, platform: Platform, env: TerrainEnv) {
+    const top = platformTop(platform, 0);
+    if (env.skin?.owns(platform)) {
+        env.terrain.push({ platform, object: new THREE.Object3D(), edge: new THREE.Object3D() });
+        return;
+    }
+    env.terrain.push(placePlatform(ctx, platform, top, env.scenic));
+    if (platform.runnable) addHandholds(ctx, platform, top);
+    if (env.scenic.terrain2d || env.scenic.scenery || platform.motion || platform.crumble) return;
+    addGrass(ctx, platform, top);
+}
+
+function placePlatform(ctx: BuildContext, platform: Platform, top: number, scenic: SceneryParts): TerrainView {
+    if (scenic.terrain2d)
+        return placeSprite(ctx.root, scenic.terrain2d.platformMesh(platform), platform, top, scenic.sceneryEdge);
+    if (scenic.scenery)
+        return placeSprite(ctx.root, scenic.scenery.platformMesh(platform), platform, top, scenic.sceneryEdge);
+    return paintedPlatform(ctx, platform, top);
+}
+
+function placeSprite(
+    root: THREE.Group,
+    object: THREE.Object3D,
+    platform: Platform,
+    top: number,
+    edge: THREE.Object3D
+): TerrainView {
+    object.position.set(platform.x + platform.w / 2, top, 0);
+    object.userData.dynamic = !!(platform.motion || platform.crumble);
+    root.add(object);
+    return { platform, object, edge };
+}
+
+function paintedPlatform(ctx: BuildContext, platform: Platform, top: number): TerrainView {
+    const depth = platform.kind === 'ground' ? 6.5 : 1;
+    const shape = new THREE.Shape();
+    shape.moveTo(-platform.w / 2, 0);
+    shape.lineTo(platform.w / 2, 0);
+    shape.lineTo(platform.w / 2, -depth * 0.82);
+    for (let x = platform.w / 2; x > -platform.w / 2; x -= 1.5)
+        shape.quadraticCurveTo(
+            x - 0.7,
+            -depth - Math.sin(x * 2.4) * 0.15,
+            Math.max(-platform.w / 2, x - 1.5),
+            -depth * 0.87
+        );
+    shape.lineTo(-platform.w / 2, 0);
+    const geo = ctx.ownGeometry(
+        new THREE.ExtrudeGeometry(shape, {
+            depth: 2,
+            bevelEnabled: true,
+            bevelSegments: 1,
+            bevelSize: 0.06,
+            bevelThickness: 0.08,
+            steps: 1,
+        })
+    );
+    const position = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let index = 0; index < position.count; index++)
+        uv.setXY(
+            index,
+            (position.getX(index) / platform.w + 0.5) * Math.max(1, platform.w / 10),
+            1 + position.getY(index) / depth
+        );
+    const dynamic = !!(platform.motion || platform.crumble);
+    const object = ctx.mesh(geo, [ctx.front, ctx.sides], platform.x + platform.w / 2, top, 0);
+    object.userData.dynamic = dynamic;
+    const edge = ctx.mesh(ctx.box, ctx.moss, platform.x + platform.w / 2, top + 0.01, 1.25, platform.w, 0.1, 2.4);
+    edge.userData.dynamic = dynamic;
+    return { platform, object, edge };
+}
+
+// Glowing handholds on both faces: a wall that can be run up must be recognisable before touching it.
+function addHandholds(ctx: BuildContext, platform: Platform, top: number) {
+    const face = Math.min(platform.h, platform.face ?? 6);
+    const light = ctx.basic(ctx.palette.light);
+    const rune = ctx.basic(ctx.palette.edge);
+    for (const x of [platform.x - 0.03, platform.x + platform.w + 0.03]) {
+        ctx.mesh(ctx.box, rune, x, top - face / 2, 2.2, 0.09, face, 0.05);
+        for (let y = top - 0.6; y > top - face; y -= 0.9) ctx.mesh(ctx.sphere, light, x, y, 2.24, 0.15, 0.24, 0.1);
+    }
+}
+
+// Roots/grass are behind the actor, while the exact top remains readable.
+function addGrass(ctx: BuildContext, platform: Platform, top: number) {
+    const count = Math.max(2, Math.min(14, Math.floor(platform.w / 2)));
+    for (let index = 0; index < count; index++) {
+        const x = platform.x + 0.5 + (index * (platform.w - 1)) / count;
+        const blade = ctx.mesh(
+            ctx.sphere,
+            ctx.basic(index % 2 ? ctx.palette.green : ctx.palette.edge),
+            x,
+            top + 0.11,
+            0.7,
+            0.25,
+            0.16 + Math.sin(index * 3) * 0.04,
+            0.18
+        );
+        blade.rotation.z = Math.sin(index) * 0.4;
+        if (index % 3 === 0)
+            ctx.tube(
+                [
+                    [x, top - 0.04, 2.15],
+                    [x + 0.22, top - 0.7, 2.2],
+                    [x - 0.1, top - 1.4, 2.18],
+                    [x + 0.3, top - 1.8, 2.1],
+                ],
+                0.036,
+                ctx.moss
+            );
+    }
+}

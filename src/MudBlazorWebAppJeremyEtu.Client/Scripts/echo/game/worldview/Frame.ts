@@ -1,0 +1,130 @@
+import type * as THREE from 'three';
+import { drawSile } from '../Art.ts';
+import { MOVES } from '../Simulation.ts';
+import type { Level, SimState } from '../Simulation.ts';
+import type { World } from './Build.ts';
+import type { ViewState } from './Types.ts';
+
+type Player = SimState['player'];
+
+export function followCamera(
+    view: ViewState,
+    camera: THREE.OrthographicCamera,
+    level: Level,
+    state: SimState,
+    dt: number
+) {
+    const p = state.player;
+    const { width, height, viewW, viewH, reduced } = view;
+    const desiredX = Math.max(
+        viewW * 0.32 - 5,
+        Math.min(
+            Number.isFinite(level.length) ? level.length - viewW * 0.35 : Infinity,
+            p.x + viewW * 0.19 + Math.max(-1, Math.min(1, p.vx / 10)) * 0.65
+        )
+    );
+    const minY = height > width ? viewH * 0.07 : 2.2;
+    const desiredY = Math.max(minY, p.y + minY);
+    const blend = reduced ? 1 : 1 - Math.exp(-dt * 5.8);
+    view.cameraX += (desiredX - view.cameraX) * blend;
+    view.cameraY += (desiredY - view.cameraY) * blend;
+    view.shake = reduced ? 0 : Math.max(0, view.shake - dt * 2.8);
+    view.shakePhase += dt * 55;
+    const jitterX = view.shake > 0 ? Math.sin(view.shakePhase * 2.9) * view.shake * 0.22 : 0;
+    const jitterY = view.shake > 0 ? Math.cos(view.shakePhase * 3.7) * view.shake * 0.18 : 0;
+    camera.position.set(view.cameraX + jitterX, view.cameraY + jitterY, 36);
+    camera.lookAt(view.cameraX + jitterX, view.cameraY + jitterY, 0);
+}
+
+export function animateBackdrops(world: World, view: ViewState, state: SimState) {
+    const { cameraX, cameraY, viewW, viewH, reduced } = view;
+    world.backdrop2d?.update({ cameraX, cameraY, viewW, reduced, time: state.time });
+    if (world.scenery) {
+        for (const layer of world.scenery.layers) layer.object.position.x = cameraX * (1 - layer.parallax);
+        world.scenery.update({ time: state.time, cameraX, cameraY, viewW, viewH, reduced });
+    }
+    for (const layer of world.backgrounds) {
+        layer.painting.position.x = cameraX;
+        layer.painting.position.y = cameraY;
+        layer.painting.scale.set(viewW * 1.14, viewH * 1.15, 1);
+        layer.map.offset.x = (cameraX * layer.speed) / 60;
+    }
+}
+
+export function animateHero(world: World, view: ViewState, state: SimState, dt: number) {
+    const p = state.player;
+    const { reduced } = view;
+    const { sx, sy } = heroSquash(p, reduced);
+    if (world.heroActor) world.heroActor.update(p, dt, { reduced });
+    else placeSpriteHero(world.hero, p, sx, sy, reduced);
+    world.hero.visible = p.invulnerable <= 0 || reduced || Math.floor(state.time * 9) % 2 === 0;
+    refreshHeroPicture(world, view, state);
+    world.shadow.position.x = p.x;
+    world.shadow.position.y = p.grounded ? p.y + 0.025 : state.checkpoint.y + 0.025;
+    world.shadow.material.opacity = p.grounded ? 0.27 : 0.1;
+}
+
+// Squash on landing, stretch while moving fast vertically, a lean into the run: the feet stay anchored.
+function heroSquash(p: Player, reduced: boolean) {
+    const squash = reduced ? 0 : Math.min(1, p.landing / 0.14);
+    const stretch = reduced || p.grounded ? 0 : Math.max(-0.1, Math.min(0.2, p.vy / 60));
+    return { sx: 1 + squash * 0.16 - stretch * 0.55, sy: 1 - squash * 0.14 + stretch };
+}
+
+// The painted hero is redrawn only when its pose, attack, charge or landing state changes.
+function refreshHeroPicture(world: World, view: ViewState, state: SimState) {
+    const p = state.player;
+    const { reduced } = view;
+    const { heroImage, heroMap } = world;
+    const pose = heroPose(p);
+    const charge = p.charging && p.attack < 0 ? Math.min(1, p.charge / MOVES.chargeMin) : 0;
+    const heavy = p.attackKind === 'heavy';
+    const stamp = `${pose}/${Math.floor(state.time * 20)}/${p.attack >= 0 ? Math.floor(p.attack * 25) : -1}/${p.landing > 0}/${Math.round(charge * 8)}/${heavy}`;
+    if (world.heroActor || !heroImage || !heroMap || stamp === view.poseFrame) return;
+    drawSile(heroImage, pose, reduced && pose === 'idle' ? 0 : state.time, p.attack, p.landing, charge, heavy);
+    heroMap.needsUpdate = true;
+    view.poseFrame = stamp;
+}
+
+function placeSpriteHero(hero: THREE.Object3D, p: Player, sx: number, sy: number, reduced: boolean) {
+    hero.position.set(p.x, p.y + 0.02 + sy, 4.1);
+    hero.scale.set(1.93 * sx * p.facing, 2.5 * sy, 1);
+    hero.rotation.z =
+        reduced || p.wallRun
+            ? 0
+            : -Math.max(-1, Math.min(1, Math.abs(p.vx) / 10)) * 0.1 * p.facing * (p.grounded ? 1 : 0.5);
+}
+
+function heroPose(p: Player): string {
+    if (p.pounding) return 'pound';
+    if (p.wallRun) return 'wallrun';
+    if (p.gliding) return 'glide';
+    if (!p.grounded) return p.wall ? 'wall' : 'jump';
+    return Math.abs(p.vx) > 0.4 ? 'run' : 'idle';
+}
+
+export function animateWave(world: World, view: ViewState, dt: number) {
+    view.waveAge += dt;
+    world.wave.visible = view.waveAge < 0.4;
+    if (world.wave.visible) {
+        const t = view.waveAge / 0.4;
+        world.wave.scale.set(0.3 + view.waveRadius * t, 0.06 + 0.3 * (1 - t), 1);
+        world.wave.material.opacity = (1 - t) * 0.85;
+    }
+}
+
+// The foreground framing moves faster than the ground, for depth at the rim of the screen.
+export function animateForeground(world: World, view: ViewState) {
+    if (world.scenery) return;
+    world.foreground.position.set(view.cameraX, view.cameraY, 6.6);
+    world.foreground.scale.set(view.viewW * 1.14, view.viewH * 1.15, 1);
+    world.foregroundMap.repeat.x = 1;
+    world.foregroundMap.offset.x = (view.cameraX * 2.2) / 60;
+}
+
+export function animateHitGlow(world: World, view: ViewState, dt: number) {
+    view.hitAge += dt;
+    world.glow.visible = view.hitAge < 0.3;
+    world.glow.material.opacity = Math.max(0, 1 - view.hitAge / 0.3) * 0.8;
+    world.glow.scale.setScalar(1 + view.hitAge * 6);
+}
