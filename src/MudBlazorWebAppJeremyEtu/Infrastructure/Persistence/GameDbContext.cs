@@ -8,9 +8,9 @@ using MudBlazorWebAppJeremyEtu.Features.Scores;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
-public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : IdentityUserContext<AppUser>(options)
+internal sealed class GameDbContext(DbContextOptions<GameDbContext> options) : IdentityUserContext<AppUser>(options)
 {
-    public DbSet<Profile> Profiles => Set<Profile>();
+    public DbSet<PlayerProfile> Profiles => Set<PlayerProfile>();
     public DbSet<Score> Scores => Set<Score>();
     public DbSet<Level> Levels => Set<Level>();
     public DbSet<LevelObject> LevelObjects => Set<LevelObject>();

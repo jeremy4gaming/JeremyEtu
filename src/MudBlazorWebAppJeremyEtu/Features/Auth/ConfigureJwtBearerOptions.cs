@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 
-public sealed class ConfigureJwtBearerOptions(IOptions<GameTokenOptions> tokenOptions) : IConfigureNamedOptions<JwtBearerOptions>
+internal sealed class ConfigureJwtBearerOptions(IOptions<GameTokenOptions> tokenOptions) : IConfigureNamedOptions<JwtBearerOptions>
 {
     public void Configure(JwtBearerOptions options) => Configure(JwtBearerDefaults.AuthenticationScheme, options);
 

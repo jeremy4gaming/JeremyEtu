@@ -15,7 +15,7 @@ public sealed record JourneyLevel(
 /// Schema rules for Journey level files. Mirrored by the client test
 /// <c>tests/journey/journey-levels.test.ts</c>; keep both in sync.
 /// </summary>
-public static partial class JourneyLevelSchema
+internal static partial class JourneyLevelSchema
 {
     public const int MaxIdLength = 64;
 

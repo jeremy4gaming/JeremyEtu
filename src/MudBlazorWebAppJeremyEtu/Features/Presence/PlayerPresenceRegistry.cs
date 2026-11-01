@@ -3,11 +3,11 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Presence;
 
-public sealed record PresenceJoin(string? PreviousLevelId, PlayerPresenceDto[] OtherPlayers);
+internal sealed record PresenceJoin(string? PreviousLevelId, IReadOnlyList<PlayerPresenceDto> OtherPlayers);
 
-public sealed record PresenceRemoval(PlayerPresenceDto? Player, string? LevelId);
+internal sealed record PresenceRemoval(PlayerPresenceDto? Player, string? LevelId);
 
-public sealed class PlayerPresenceRegistry
+internal sealed class PlayerPresenceRegistry
 {
     private readonly ConcurrentDictionary<string, PlayerPresenceDto> _players = new();
     private readonly ConcurrentDictionary<string, string> _connectionLevels = new();

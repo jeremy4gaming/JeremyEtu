@@ -1,10 +1,11 @@
+using System.Collections.ObjectModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Levels;
 
-public sealed class Level
+internal sealed class Level
 {
     public required string Id { get; init; }
     public required string Name { get; set; }
@@ -16,10 +17,10 @@ public sealed class Level
     public bool IsPublished { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
 
-    public List<LevelObject> Objects { get; } = [];
+    public Collection<LevelObject> Objects { get; } = [];
 }
 
-public sealed class LevelObject
+internal sealed class LevelObject
 {
     public required string LevelId { get; init; }
     public int Position { get; init; }
@@ -36,7 +37,7 @@ public sealed class LevelObject
     public int ZIndex { get; set; }
 }
 
-public sealed class LevelConfiguration : IEntityTypeConfiguration<Level>
+internal sealed class LevelConfiguration : IEntityTypeConfiguration<Level>
 {
     public void Configure(EntityTypeBuilder<Level> builder)
     {
@@ -51,7 +52,7 @@ public sealed class LevelConfiguration : IEntityTypeConfiguration<Level>
     }
 }
 
-public sealed class LevelObjectConfiguration : IEntityTypeConfiguration<LevelObject>
+internal sealed class LevelObjectConfiguration : IEntityTypeConfiguration<LevelObject>
 {
     public void Configure(EntityTypeBuilder<LevelObject> builder)
     {

@@ -15,6 +15,9 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Update="App_Data/levels/*.json;App_Data/journey-levels/*.json" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="App_Data/auth/**;App_Data/profiles/**;App_Data/scores/**;App_Data/*.db*;appsettings.Development.json"
              CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />

@@ -6,7 +6,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Profiles;
 
-public static class ProfileEndpoints
+internal static class ProfileEndpoints
 {
     public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -30,7 +30,7 @@ public static class ProfileEndpoints
             .Skip(Math.Max(skip ?? 0, 0))
             .Take(Math.Clamp(take ?? DefaultPageSize, 1, MaxPageSize))
             .Select(profile => new ProfileDto(profile.Id, profile.DisplayName, profile.Bio, profile.TotalStars, profile.RankedScores, profile.JoinedAtUtc))
-            .ToListAsync(cancellationToken));
+            .ToListAsync(cancellationToken).ConfigureAwait(false));
 
     private static async Task<Results<Ok<ProfileDto>, NotFound, BadRequest>> GetById(string id, GameDbContext db, CancellationToken cancellationToken)
     {
@@ -42,15 +42,15 @@ public static class ProfileEndpoints
         var profile = await db.Profiles.AsNoTracking()
             .Where(candidate => candidate.Id == id)
             .Select(candidate => new ProfileDto(candidate.Id, candidate.DisplayName, candidate.Bio, candidate.TotalStars, candidate.RankedScores, candidate.JoinedAtUtc))
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return profile is null ? TypedResults.NotFound() : TypedResults.Ok(profile);
     }
 
     private static async Task<Ok<ProfileDto>> Create(UpsertProfileRequestDto request, GameDbContext db, TimeProvider time, CancellationToken cancellationToken)
     {
-        var profile = Profile.Create(request.DisplayName, request.Bio, time.GetUtcNow());
+        var profile = PlayerProfile.Create(request.DisplayName, request.Bio, time.GetUtcNow());
         db.Profiles.Add(profile);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(profile.ToDto());
     }
 }

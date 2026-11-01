@@ -4,7 +4,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
-public static class HttpServiceExtensions
+internal static class HttpServiceExtensions
 {
     public static IServiceCollection AddGameHttp(this IServiceCollection services)
     {

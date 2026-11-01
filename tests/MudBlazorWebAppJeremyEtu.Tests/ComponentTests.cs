@@ -15,16 +15,16 @@ public sealed class ComponentTests : BunitContext
             .Add(p => p.HeadingId, "games-title")
             .Add(p => p.Class, "extra"));
 
-        Assert.Contains("extra", full.Find("header").ClassName);
+        Assert.Contains("extra", full.Find("header").ClassName, StringComparison.Ordinal);
         Assert.Equal("Atelier", full.Find(".page-kicker").TextContent);
         Assert.Equal("games-title", full.Find("h1").Id);
-        Assert.Contains("--d: 1", full.Find("h1").GetAttribute("style"));
-        Assert.Contains("--d: 2", full.Find(".page-intro").GetAttribute("style"));
+        Assert.Contains("--d: 1", full.Find("h1").GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Contains("--d: 2", full.Find(".page-intro").GetAttribute("style"), StringComparison.Ordinal);
 
         var bare = Render<PageHeader>(parameters => parameters.Add(p => p.Title, "Seul"));
         Assert.Empty(bare.FindAll(".page-kicker"));
         Assert.Empty(bare.FindAll(".page-intro"));
-        Assert.Contains("--d: 0", bare.Find("h1").GetAttribute("style"));
+        Assert.Contains("--d: 0", bare.Find("h1").GetAttribute("style"), StringComparison.Ordinal);
     }
 
     [Fact]

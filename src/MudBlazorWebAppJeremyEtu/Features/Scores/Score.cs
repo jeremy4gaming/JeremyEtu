@@ -2,7 +2,7 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Scores;
 
-public sealed class Score
+internal sealed class Score
 {
     public required string Id { get; init; }
     public required string PlayerId { get; init; }

@@ -4,7 +4,7 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Scores;
 
-public sealed class ScoreConfiguration : IEntityTypeConfiguration<Score>
+internal sealed class ScoreConfiguration : IEntityTypeConfiguration<Score>
 {
     public void Configure(EntityTypeBuilder<Score> builder)
     {

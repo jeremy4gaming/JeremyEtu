@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages.JourneyScreens;
 
-public static class JourneyText
+internal static class JourneyText
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
-public static class SecurityHeaders
+internal static class SecurityHeaders
 {
     private const string NonceKey = "csp-nonce";
 
@@ -19,7 +19,7 @@ public static class SecurityHeaders
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
             // Scalar (development only) ships its own inline bootstrap, which the strict policy would block.
-            if (contentSecurityPolicy && !context.Request.Path.StartsWithSegments("/scalar"))
+            if (contentSecurityPolicy && !context.Request.Path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase))
             {
                 var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
                 context.Items[NonceKey] = nonce;

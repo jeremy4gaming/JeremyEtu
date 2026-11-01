@@ -18,8 +18,10 @@ namespace MudBlazorWebAppJeremyEtu.Tests;
 
 public sealed class GameApiFixture : IDisposable
 {
+    private readonly WebApplicationFactory<Program> _baseFactory;
+
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "JeremyEtu.Tests", Guid.NewGuid().ToString("N"));
-    public WebApplicationFactory<Program> Factory { get; }
+    internal WebApplicationFactory<Program> Factory { get; }
     public HttpClient Client { get; }
 
     public GameApiFixture()
@@ -39,7 +41,8 @@ public sealed class GameApiFixture : IDisposable
             File.Copy(file, Path.Combine(gameLevelsRoot, Path.GetFileName(file)));
         }
 
-        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        _baseFactory = new WebApplicationFactory<Program>();
+        Factory = _baseFactory.WithWebHostBuilder(builder =>
         {
             builder.UseContentRoot(projectRoot);
             builder.UseEnvironment("Development");
@@ -59,20 +62,26 @@ public sealed class GameApiFixture : IDisposable
     {
         Client.Dispose();
         Factory.Dispose();
+        _baseFactory.Dispose();
         Directory.Delete(StorageRoot, recursive: true);
     }
 }
 
 public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
 {
-    [Theory]
-    [InlineData("/api/game/levels/..%5Cauth%5Cusers")]
-    [InlineData("/api/game/profiles/..%5Cauth%5Cusers")]
-    [InlineData("/api/journey/levels/--invalid--")]
-    [InlineData("/api/journey/levels/name.json")]
-    public async Task InvalidIdsReturnBadRequest(string url)
+    public static TheoryData<Uri> InvalidIds => new()
     {
-        using var response = await fixture.Client.GetAsync(url, TestContext.Current.CancellationToken);
+        new Uri("/api/game/levels/..%5Cauth%5Cusers", UriKind.Relative),
+        new Uri("/api/game/profiles/..%5Cauth%5Cusers", UriKind.Relative),
+        new Uri("/api/journey/levels/--invalid--", UriKind.Relative),
+        new Uri("/api/journey/levels/name.json", UriKind.Relative)
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidIds))]
+    public async Task InvalidIdsReturnBadRequest(Uri url)
+    {
+        using var response = await fixture.Client.GetAsync(url, TestContext.Current.CancellationToken).ConfigureAwait(true);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -83,9 +92,9 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
         Assert.NotNull(levels);
         Assert.Contains(levels, level => level.GetProperty("id").GetString() == "aube-des-dunes");
         Assert.DoesNotContain(levels, level => level.GetProperty("id").GetString() == "broken-level");
-        using var detail = await fixture.Client.GetAsync("/api/journey/levels/aube-des-dunes", TestContext.Current.CancellationToken);
+        using var detail = await fixture.Client.GetAsync(new Uri("/api/journey/levels/aube-des-dunes", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        using var invalidDetail = await fixture.Client.GetAsync("/api/journey/levels/broken-level", TestContext.Current.CancellationToken);
+        using var invalidDetail = await fixture.Client.GetAsync(new Uri("/api/journey/levels/broken-level", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, invalidDetail.StatusCode);
     }
 

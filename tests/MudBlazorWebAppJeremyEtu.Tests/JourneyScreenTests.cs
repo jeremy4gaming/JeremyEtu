@@ -56,7 +56,7 @@ public sealed class JourneyScreenTests : BunitContext
             .Add(c => c.OnBack, EventCallback.Factory.Create(this, () => back++)));
         Assert.Equal("title-id", cut.Find("h2").Id);
         Assert.Equal("-1", cut.Find("h2").GetAttribute("tabindex"));
-        Assert.Contains("Échap", cut.Find("button").GetAttribute("aria-label"));
+        Assert.Contains("Échap", cut.Find("button").GetAttribute("aria-label"), StringComparison.Ordinal);
         cut.Find("button").Click();
         Assert.Equal(1, back);
     }
@@ -66,12 +66,12 @@ public sealed class JourneyScreenTests : BunitContext
     {
         var profile = new MetaProfile("Ysé", 3, 250, 1000, 4, false, "Éclaireur");
         var cut = Render<ProfileStrip>(p => p.Add(c => c.Profile, profile));
-        Assert.Contains("Niveau 3", cut.Find(".journey-profile-head strong").TextContent);
-        Assert.Contains("Éclaireur", cut.Markup);
-        Assert.Contains("4", cut.Find(".journey-stars").TextContent);
-        Assert.Contains("scaleX(0.25)", cut.Find(".journey-bar i").GetAttribute("style"));
-        Assert.Contains("vers le niveau 4", cut.Find(".journey-bar").GetAttribute("aria-label"));
-        Assert.Contains("250 / 1\u202F000 XP", cut.Find("small").TextContent);
+        Assert.Contains("Niveau 3", cut.Find(".journey-profile-head strong").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Éclaireur", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("4", cut.Find(".journey-stars").TextContent, StringComparison.Ordinal);
+        Assert.Contains("scaleX(0.25)", cut.Find(".journey-bar i").GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Contains("vers le niveau 4", cut.Find(".journey-bar").GetAttribute("aria-label"), StringComparison.Ordinal);
+        Assert.Contains("250 / 1\u202F000 XP", cut.Find("small").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,10 +79,10 @@ public sealed class JourneyScreenTests : BunitContext
     {
         var capped = new MetaProfile("Ysé", 50, 0, 0, 0, true, "Légende");
         var cut = Render<ProfileStrip>(p => p.Add(c => c.Profile, capped).Add(c => c.Compact, true));
-        Assert.Contains("is-compact", cut.Find(".journey-profile").ClassName);
+        Assert.Contains("is-compact", cut.Find(".journey-profile").ClassName, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll("small"));
         Assert.Empty(cut.FindAll(".journey-stars"));
-        Assert.Contains("scaleX(1)", cut.Find(".journey-bar i").GetAttribute("style"));
+        Assert.Contains("scaleX(1)", cut.Find(".journey-bar i").GetAttribute("style"), StringComparison.Ordinal);
         Assert.Equal("Niveau maximal atteint", cut.Find(".journey-bar").GetAttribute("aria-label"));
     }
 
@@ -90,7 +90,7 @@ public sealed class JourneyScreenTests : BunitContext
     public void MissionsScreenExplainsWhenProgressionIsUnavailable()
     {
         var cut = Render<MissionsScreen>();
-        Assert.Contains("pas encore disponible", cut.Find(".journey-note").TextContent);
+        Assert.Contains("pas encore disponible", cut.Find(".journey-note").TextContent, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll(".journey-mission"));
     }
 
@@ -114,19 +114,19 @@ public sealed class JourneyScreenTests : BunitContext
 
         var missions = cut.FindAll(".journey-mission");
         Assert.Equal(2, missions.Count);
-        Assert.Contains("1 / 3", missions[0].TextContent);
-        Assert.Contains("+40 XP · Écharpe", missions[0].TextContent);
-        Assert.Contains("Indice · Au sommet", missions[0].TextContent);
-        Assert.Contains("is-done", missions[1].ClassName);
-        Assert.Contains("Réussie", missions[1].TextContent);
-        Assert.Contains("Voyage · Dunes · écho", missions[1].TextContent);
+        Assert.Contains("1 / 3", missions[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("+40 XP · Écharpe", missions[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Indice · Au sommet", missions[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("is-done", missions[1].ClassName, StringComparison.Ordinal);
+        Assert.Contains("Réussie", missions[1].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Voyage · Dunes · écho", missions[1].TextContent, StringComparison.Ordinal);
         Assert.Single(cut.FindAll(".journey-link-button"));
 
         cut.Find(".journey-link-button").Click();
         Assert.Equal("m1", swapped);
         cut.Find("button.journey-secondary").Click();
         Assert.Equal(1, achievements);
-        Assert.Contains("Succès 2 / 9", cut.Find("button.journey-secondary").TextContent);
+        Assert.Contains("Succès 2 / 9", cut.Find("button.journey-secondary").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class JourneyScreenTests : BunitContext
     public void MissionsScreenInvitesPlayersToStartWhenThereAreNone()
     {
         var cut = Render<MissionsScreen>(p => p.Add(c => c.Meta, Meta("{}")));
-        Assert.Contains("Aucune mission", cut.Markup);
+        Assert.Contains("Aucune mission", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class JourneyScreenTests : BunitContext
         var pressed = cut.FindAll("button[aria-pressed=true]").Select(b => b.TextContent.Trim()).ToArray();
         Assert.Contains("Appui pour basculer", pressed);
         Assert.Contains("125 %", pressed);
-        Assert.Contains("Un appui plonge", cut.Markup);
+        Assert.Contains("Un appui plonge", cut.Markup, StringComparison.Ordinal);
 
         cut.FindAll("button").Single(b => b.TextContent.Trim() == "Renforcé").Click();
         Assert.Equal("high", contrast);
@@ -211,7 +211,7 @@ public sealed class JourneyScreenTests : BunitContext
     {
         var cut = Render<SettingsFields>(p => p.Add(c => c.Settings, new JourneySettings()).Add(c => c.Running, true));
         Assert.Empty(cut.FindAll("input[maxlength='24']"));
-        Assert.Contains("Auto : réduits", cut.Markup);
+        Assert.Contains("Auto : réduits", cut.Markup, StringComparison.Ordinal);
     }
 
     private static CollectionData Collection(string json) => CollectionData.Parse(JsonDocument.Parse(json).RootElement)!;
@@ -219,9 +219,9 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void RecordsPanelInvitesPlayersToRaceWhenThereAreNoRecords()
     {
-        Assert.Contains("Aucun record", Render<RecordsPanel>().Markup);
+        Assert.Contains("Aucun record", Render<RecordsPanel>().Markup, StringComparison.Ordinal);
         var empty = RecordsData.Parse(JsonDocument.Parse("""{"levels":[],"lifetime":{"tricks":0}}""").RootElement);
-        Assert.Contains("Aucun record", Render<RecordsPanel>(p => p.Add(c => c.Data, empty)).Markup);
+        Assert.Contains("Aucun record", Render<RecordsPanel>(p => p.Add(c => c.Data, empty)).Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -235,27 +235,27 @@ public sealed class JourneyScreenTests : BunitContext
             """).RootElement);
         var cut = Render<RecordsPanel>(p => p.Add(c => c.Data, data));
 
-        Assert.Contains("Dunes", cut.Find(".journey-records strong").TextContent);
-        Assert.Contains("12\u202F345 pts · 900 m · 1:15 · ×3 · Salto", cut.Find(".journey-records small").TextContent);
+        Assert.Contains("Dunes", cut.Find(".journey-records strong").TextContent, StringComparison.Ordinal);
+        Assert.Contains("12\u202F345 pts · 900 m · 1:15 · ×3 · Salto", cut.Find(".journey-records small").TextContent, StringComparison.Ordinal);
         Assert.Equal("Argent", cut.Find(".journey-medal").TextContent.Trim());
         var stats = cut.FindAll(".is-lifetime div").Select(d => d.TextContent).ToArray();
         Assert.Equal(["Meilleur score12\u202F345", "Plus longue course2:05"], stats);
-        Assert.Contains("Étoiles · 3", cut.Markup);
+        Assert.Contains("Étoiles · 3", cut.Markup, StringComparison.Ordinal);
         var rewards = cut.FindAll(".journey-achievements li");
         Assert.Equal(2, rewards.Count);
-        Assert.Contains("is-done", rewards[0].ClassName);
-        Assert.Contains("Titre · Éclaireur", rewards[0].TextContent);
-        Assert.Contains("is-locked", rewards[1].ClassName);
-        Assert.Contains("Objet · Cape", rewards[1].TextContent);
+        Assert.Contains("is-done", rewards[0].ClassName, StringComparison.Ordinal);
+        Assert.Contains("Titre · Éclaireur", rewards[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("is-locked", rewards[1].ClassName, StringComparison.Ordinal);
+        Assert.Contains("Objet · Cape", rewards[1].TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
     public void CollectionScreenShowsLoadingThenUnavailableStates()
     {
         var loading = Render<CollectionScreen>(p => p.Add(c => c.Loading, true));
-        Assert.Contains("Ouverture du carnet", loading.Find("[role=status]").TextContent);
+        Assert.Contains("Ouverture du carnet", loading.Find("[role=status]").TextContent, StringComparison.Ordinal);
         var unavailable = Render<CollectionScreen>();
-        Assert.Contains("pas encore disponible", unavailable.Find("[role=status]").TextContent);
+        Assert.Contains("pas encore disponible", unavailable.Find("[role=status]").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public sealed class JourneyScreenTests : BunitContext
         tabs[2].Click();
         tabs[0].Click();
         Assert.Equal(["records", "items"], selected);
-        Assert.Contains("0 / 0 succès obtenus", cut.Find(".journey-context").TextContent);
+        Assert.Contains("0 / 0 succès obtenus", cut.Find(".journey-context").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -296,10 +296,10 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Equal(["Écharpe 2/3", "Clochette 1/1"], headings);
         var buttons = cut.FindAll(".journey-tile button");
         Assert.Equal(["true", "false", "false"], buttons.Select(b => b.GetAttribute("aria-pressed")));
-        Assert.Contains("Équipé", buttons[0].TextContent);
-        Assert.Contains("Nouveau", buttons[1].TextContent);
+        Assert.Contains("Équipé", buttons[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Nouveau", buttons[1].TextContent, StringComparison.Ordinal);
         var locked = cut.Find(".journey-tile.is-locked");
-        Assert.Contains("Verrouillé. Atteindre le niveau 9", locked.TextContent);
+        Assert.Contains("Verrouillé. Atteindre le niveau 9", locked.TextContent, StringComparison.Ordinal);
         Assert.Empty(locked.QuerySelectorAll("button"));
 
         buttons[1].Click();
@@ -312,7 +312,7 @@ public sealed class JourneyScreenTests : BunitContext
         var collection = Collection("""{"cosmetics":[{"id":"c1","slot":"s","name":"Rouge","owned":true}]}""");
         var cut = Render<CollectionScreen>(p => p.Add(c => c.Collection, collection).Add(c => c.Busy, true));
         Assert.True(cut.Find(".journey-tile button").HasAttribute("disabled"));
-        Assert.Contains("Aucun objet", Render<CollectionScreen>(p => p.Add(c => c.Collection, Collection("{}"))).Markup);
+        Assert.Contains("Aucun objet", Render<CollectionScreen>(p => p.Add(c => c.Collection, Collection("{}"))).Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -324,9 +324,9 @@ public sealed class JourneyScreenTests : BunitContext
         var cut = Render<CollectionScreen>(p => p.Add(c => c.Collection, collection).Add(c => c.Tab, "achievements"));
         var rows = cut.FindAll(".journey-achievements li");
         Assert.Equal(["Envol", "Premier pas"], rows.Select(r => r.QuerySelector("strong")!.TextContent));
-        Assert.Contains("obtenu · 50 XP", rows[0].TextContent);
-        Assert.Contains("à obtenir", rows[1].TextContent);
-        Assert.Contains("1 / 2 succès obtenus", cut.Find(".journey-context").TextContent);
+        Assert.Contains("obtenu · 50 XP", rows[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("à obtenir", rows[1].TextContent, StringComparison.Ordinal);
+        Assert.Contains("1 / 2 succès obtenus", cut.Find(".journey-context").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -338,7 +338,7 @@ public sealed class JourneyScreenTests : BunitContext
 
         var waiting = Render<TitleScreen>(p => p.Add(c => c.Meta, meta));
         Assert.True(waiting.Find(".journey-start").HasAttribute("disabled"));
-        Assert.Contains("Préparation…", waiting.Find(".journey-start").TextContent);
+        Assert.Contains("Préparation…", waiting.Find(".journey-start").TextContent, StringComparison.Ordinal);
         Assert.Equal("true", waiting.Find(".journey-start").GetAttribute("aria-busy"));
 
         var cut = Render<TitleScreen>(p => p
@@ -346,15 +346,15 @@ public sealed class JourneyScreenTests : BunitContext
             .Add(c => c.OnStart, Cb("start")).Add(c => c.OnModes, Cb("modes"))
             .Add(c => c.OnMissions, Cb("missions")).Add(c => c.OnCollection, Cb("collection")));
         Assert.False(cut.Find(".journey-start").HasAttribute("disabled"));
-        Assert.Contains("Continuer", cut.Find(".journey-start").TextContent);
+        Assert.Contains("Continuer", cut.Find(".journey-start").TextContent, StringComparison.Ordinal);
         Assert.Equal("1/2", cut.Find(".journey-count").TextContent);
         Assert.Equal("2 nouveaux", cut.Find(".journey-new").TextContent);
         Assert.NotEmpty(cut.FindAll(".journey-profile.is-compact"));
 
         cut.Find(".journey-start").Click();
-        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Choisir")).Click();
-        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Missions")).Click();
-        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Collection")).Click();
+        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Choisir", StringComparison.Ordinal)).Click();
+        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Missions", StringComparison.Ordinal)).Click();
+        cut.FindAll(".journey-secondary").Single(b => b.TextContent.Contains("Collection", StringComparison.Ordinal)).Click();
         Assert.Equal(["start", "modes", "missions", "collection"], clicks);
     }
 
@@ -377,7 +377,7 @@ public sealed class JourneyScreenTests : BunitContext
         var sprite = Render<IconSprite>().Markup;
         foreach (var name in new[] { "back", "star", "check", "lock", "flag", "shard", "swap", "wind", "book", "horizon" })
         {
-            Assert.Contains($"id=\"hz-i-{name}\"", sprite);
+            Assert.Contains($"id=\"hz-i-{name}\"", sprite, StringComparison.Ordinal);
         }
     }
 }

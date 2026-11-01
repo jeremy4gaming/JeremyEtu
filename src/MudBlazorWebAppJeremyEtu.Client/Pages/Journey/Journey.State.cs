@@ -85,7 +85,6 @@ public partial class Journey
     private string? _voyageNote;         // startVoyage missing or failed (inline, never the error screen)
     private bool _pauseFocused;
     private bool _errorFocused;
-    private static readonly System.Globalization.CultureInfo French = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
     private bool Running => _started && !_finished;
     private bool Busy => _loadingLevel || _starting || _settingsOpen || !_ready;
     private int MasteryCount => System.Numerics.BitOperations.PopCount((uint)_mastery);
@@ -94,7 +93,7 @@ public partial class Journey
     private string _selectedId = "aube-des-dunes";
     private List<JourneyLevelItem> _levels = [];
 
-    public enum JourneyScreen { Title, Modes, Missions, Collection, Results, Premise, Ending }
+    internal enum JourneyScreen { Title, Modes, Missions, Collection, Results, Premise, Ending }
     private enum FocusTarget
     {
         None, Title, Modes, ModeVoyage, ModeLibre, ModeZen, Missions, Collection, Tab, Results, ResultsPrimary, Stage,

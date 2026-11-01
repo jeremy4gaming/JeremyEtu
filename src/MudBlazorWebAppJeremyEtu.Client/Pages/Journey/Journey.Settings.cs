@@ -14,7 +14,7 @@ public partial class Journey
     {
         if (_module is null) return;
         try { await _module.InvokeVoidAsync("applySettings", partial); }
-        catch (JSException exception) { Console.Error.WriteLine(exception); }
+        catch (JSException exception) { await Console.Error.WriteLineAsync(exception.ToString()); }
     }
 
     private Task ToggleSound()

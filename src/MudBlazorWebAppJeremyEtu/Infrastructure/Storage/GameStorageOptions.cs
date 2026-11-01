@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
 
-public sealed class GameStorageOptions
+internal sealed class GameStorageOptions
 {
     public const string SectionName = "GameStorage";
 

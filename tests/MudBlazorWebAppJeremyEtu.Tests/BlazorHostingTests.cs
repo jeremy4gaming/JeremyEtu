@@ -15,7 +15,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/echo")]
     public async Task PagesPrerenderWithAFingerprintingImportMapAndNoExternalDependencies(string path)
     {
-        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var start = html.IndexOf("<script type=\"importmap\"", StringComparison.Ordinal);
@@ -24,7 +24,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         var contentEnd = html.IndexOf("</script>", contentStart, StringComparison.Ordinal);
         using var document = JsonDocument.Parse(html[contentStart..contentEnd]);
         var imports = document.RootElement.GetProperty("imports").EnumerateObject().ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!);
-        Assert.All(imports.Values, url => Assert.DoesNotContain("://", url));
+        Assert.All(imports.Values, url => Assert.DoesNotContain("://", url, StringComparison.Ordinal));
         Assert.Contains(imports, entry => entry.Key.EndsWith("dist/journey.js", StringComparison.Ordinal));
         Assert.DoesNotContain(imports.Keys, key => key is "three" or "@microsoft/signalr");
     }
@@ -32,7 +32,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [Fact]
     public async Task LayoutLoadsTheBundledDrawerScriptFromDist()
     {
-        using var response = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Matches("<script src=\"[^\"]*dist/app[^\"]*\\.js\"", html);
         Assert.DoesNotContain("js/app.js", html, StringComparison.Ordinal);
@@ -44,7 +44,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/Pages/Journey/Journey.razor.js")]
     public async Task JavaScriptSourcesAreNotPublished(string path)
     {
-        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -66,7 +66,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/_content/MudBlazor/MudBlazor.min.js")]
     public async Task StaticAssetEndpointsSupportConditionalRequests(string path)
     {
-        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var etag = response.Headers.ETag;
         Assert.NotNull(etag);
@@ -83,7 +83,7 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
         using var response = await fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Contains("Page introuvable", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("Page introuvable", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,17 +93,17 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
         using var response = await fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.DoesNotContain("Page introuvable", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("Page introuvable", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task ServerOnlyErrorPageStillRendersWithoutAnInteractiveCircuit()
     {
-        using var response = await fixture.Client.GetAsync("/Error", TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri("/Error", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("An error occurred while processing your request.", html);
-        Assert.DoesNotContain("\"type\":\"auto\"", html);
+        Assert.Contains("An error occurred while processing your request.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"type\":\"auto\"", html, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -113,31 +113,31 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/css/App.css")]
     public async Task ResponsesCarryTheSecurityHeaders(string path)
     {
-        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
         Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
-        Assert.Contains("microphone=()", response.Headers.GetValues("Permissions-Policy").Single());
+        Assert.Contains("microphone=()", response.Headers.GetValues("Permissions-Policy").Single(), StringComparison.Ordinal);
         var policy = OwnPolicy(response);
-        Assert.Contains("object-src 'none'", policy);
-        Assert.Contains("frame-ancestors 'none'", policy);
-        Assert.Contains("connect-src 'self' blob:", policy);
-        Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);
-        Assert.DoesNotContain("://", policy);
+        Assert.Contains("object-src 'none'", policy, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", policy, StringComparison.Ordinal);
+        Assert.Contains("connect-src 'self' blob:", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("://", policy, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task EveryInlineScriptCarriesTheNonceOfTheCurrentResponse()
     {
-        using var first = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
-        using var second = await fixture.Client.GetAsync("/", TestContext.Current.CancellationToken);
+        using var first = await fixture.Client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var second = await fixture.Client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
         var nonce = NonceOf(first);
         Assert.NotEqual(nonce, NonceOf(second));
 
         var html = await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var inlineScripts = System.Text.RegularExpressions.Regex.Matches(html, "<script(?![^>]*\\ssrc=)[^>]*>");
         Assert.NotEmpty(inlineScripts);
-        Assert.All(inlineScripts, script => Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value)));
+        Assert.All(inlineScripts, script => Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value), StringComparison.Ordinal));
     }
 
     // Blazor adds its own frame-ancestors-only policy on interactive pages; ours is the one with a script-src.
@@ -155,10 +155,10 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
     [InlineData("/echo/game.html")]
     public async Task StaticEchoPagesLoadNoExternalResources(string path)
     {
-        using var response = await fixture.Client.GetAsync(path, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain("googleapis", html);
-        Assert.DoesNotContain("gstatic", html);
+        Assert.DoesNotContain("googleapis", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("gstatic", html, StringComparison.Ordinal);
         Assert.DoesNotMatch("(src|href)=\"https?://", html);
     }
 }
