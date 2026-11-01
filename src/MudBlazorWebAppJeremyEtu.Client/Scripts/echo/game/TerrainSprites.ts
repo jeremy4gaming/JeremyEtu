@@ -100,6 +100,37 @@ const hash = (text: string) => {
     return value >>> 0;
 };
 
+type Quad = (piece: TerrainPiece, x: number, widthMetres: number, u0?: number, u1?: number) => THREE.Mesh;
+
+// Les plateformes de type planche, rebord à sens unique ou sol ont chacune leur jeu d'images.
+const kindOf = (platform: { kind?: string; oneWay?: boolean }): TerrainKindName =>
+    platform.kind === 'plank' ? 'plank' : platform.oneWay || platform.kind === 'ledge' ? 'ledge' : 'ground';
+
+// A platform shorter than its two caps: each cap is cropped at the middle.
+function cropCaps(group: THREE.Group, quad: Quad, { capL, capR }: TerrainKind, half: number) {
+    if (capL) {
+        const visible = Math.min(capL.width, half + capL.anchor);
+        group.add(quad(capL, -half - capL.anchor, visible, 0, visible / capL.width));
+    }
+    if (capR) {
+        const visible = Math.min(capR.width, half + capR.anchor);
+        group.add(quad(capR, half + capR.anchor - visible, visible, 1 - visible / capR.width, 1));
+    }
+}
+
+// Le milieu de la plateforme, pavé à partir de `start` dans l'ordre du manifeste ; la dernière tuile est coupée à la taille.
+function tileRun(group: THREE.Group, quad: Quad, mids: TerrainPiece[], [from, to]: [number, number], start: number) {
+    let cursor = from;
+    let index = start;
+    while (cursor < to - 1e-4) {
+        const piece = mids[index % mids.length];
+        const length = Math.min(piece.width, to - cursor);
+        group.add(quad(piece, cursor, length, 0, length / piece.width));
+        cursor += length;
+        index += 1;
+    }
+}
+
 // One shared plane + material per picture; a quad is a Mesh with a scale and a uv crop.
 export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: number } = {}) {
     const { manifest, textures } = data;
@@ -119,7 +150,7 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
         return materials.get(file) as THREE.MeshBasicMaterial;
     };
     // A plane whose uv is cropped to [u0, u1] horizontally so a partial tile never stretches.
-    const quad = (piece: TerrainPiece, x: number, widthMetres: number, u0 = 0, u1 = 1) => {
+    const quad: Quad = (piece, x, widthMetres, u0 = 0, u1 = 1) => {
         const geometry = new THREE.PlaneGeometry(1, 1);
         const uv = geometry.attributes.uv;
         for (let index = 0; index < uv.count; index++) uv.setX(index, uv.getX(index) === 0 ? u0 : u1);
@@ -134,8 +165,7 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
         has: (kind: TerrainKindName) => !!manifest[kind]?.mid?.length,
         // Pivot at the top centre of the platform; children hang below it.
         platformMesh(platform: { kind?: string; oneWay?: boolean; id?: string | number; x: number; w: number }) {
-            const kind =
-                platform.kind === 'plank' ? 'plank' : platform.oneWay || platform.kind === 'ledge' ? 'ledge' : 'ground';
+            const kind = kindOf(platform);
             const set = manifest[kind] ?? manifest.ground ?? {};
             const group = new THREE.Group();
             group.name = `terrain-${platform.id ?? kind}`;
@@ -146,28 +176,12 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
             const rightEdge = capR ? half + capR.anchor - capR.width : half;
             const room = rightEdge - leftEdge;
             if (room < 0.05) {
-                // A platform shorter than its two caps: each cap is cropped at the middle.
-                if (capL) {
-                    const visible = Math.min(capL.width, half + capL.anchor);
-                    group.add(quad(capL, -half - capL.anchor, visible, 0, visible / capL.width));
-                }
-                if (capR) {
-                    const visible = Math.min(capR.width, half + capR.anchor);
-                    group.add(quad(capR, half + capR.anchor - visible, visible, 1 - visible / capR.width, 1));
-                }
+                cropCaps(group, quad, set, half);
                 return group;
             }
             if (capL) group.add(quad(capL, -half - capL.anchor, capL.width));
             if (capR) group.add(quad(capR, half + capR.anchor - capR.width, capR.width));
-            let cursor = leftEdge;
-            let index = hash(String(platform.id ?? platform.x)) % mids.length;
-            while (cursor < rightEdge - 1e-4) {
-                const piece = mids[index % mids.length];
-                const length = Math.min(piece.width, rightEdge - cursor);
-                group.add(quad(piece, cursor, length, 0, length / piece.width));
-                cursor += length;
-                index += 1;
-            }
+            tileRun(group, quad, mids, [leftEdge, rightEdge], hash(String(platform.id ?? platform.x)) % mids.length);
             return group;
         },
         // The cached pictures stay loaded for the next level of the same theme; only per-level objects are freed.

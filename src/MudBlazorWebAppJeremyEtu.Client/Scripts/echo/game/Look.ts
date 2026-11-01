@@ -41,19 +41,11 @@ function rampTexture() {
 
 const RIM = new THREE.Color('#bfe6ff');
 
-// MeshToonMaterial with the source's maps, vertex colours and emissive, plus a fresnel rim.
-export function toonMaterial(
-    source: ToonSource,
-    { rim = 0.5, lift = 0 }: { rim?: number; lift?: number } = {}
-): THREE.Material {
-    if (!source || source.isMeshToonMaterial || (source as { isMeshToonNodeMaterial?: boolean }).isMeshToonNodeMaterial)
-        return source;
-    const variants: Map<string, THREE.Material> = toonCache.get(source) ?? new Map();
-    toonCache.set(source, variants);
-    const cacheKey = `${rim}/${lift}`;
-    const cached = variants.get(cacheKey);
-    if (cached) return cached;
-    const material = new MeshToonNodeMaterial({
+const isToon = (source: ToonSource) =>
+    source.isMeshToonMaterial || (source as { isMeshToonNodeMaterial?: boolean }).isMeshToonNodeMaterial;
+
+function toonParams(source: ToonSource): ConstructorParameters<typeof MeshToonNodeMaterial>[0] {
+    return {
         color: source.color?.clone() ?? new THREE.Color('#ffffff'),
         map: source.map ?? null,
         vertexColors: !!source.vertexColors,
@@ -68,18 +60,36 @@ export function toonMaterial(
         alphaTest: source.alphaTest ?? 0,
         depthWrite: source.depthWrite,
         gradientMap: rampTexture(),
-    });
-    if (source.normalScale) material.normalScale.copy(source.normalScale);
-    material.name = source.name;
-    // A little self-lit colour so a hero never turns grey against a busy, saturated backdrop, plus a fresnel rim that
-    // is strongest on the side the scene's rim light lands. Both are added to the emissive term (viewed through the
-    // orthographic camera positionViewDirection is (0, 0, 1)).
+    };
+}
+
+// A little self-lit colour so a hero never turns grey against a busy, saturated backdrop, plus a fresnel rim that
+// is strongest on the side the scene's rim light lands. Both are added to the emissive term (viewed through the
+// orthographic camera positionViewDirection is (0, 0, 1)).
+function rimEmissive(rim: number, lift: number) {
     const normal = normalView.normalize();
     const fresnel = pow(float(1).sub(saturate(dot(normal, positionViewDirection))), 2.6);
     const rimLight = saturate(dot(normal, vec3(0.35, 0.55, 0.75).normalize()));
-    material.emissiveNode = materialEmissive
+    return materialEmissive
         .add(diffuseColor.rgb.mul(lift))
         .add(vec3(RIM.r, RIM.g, RIM.b).mul(fresnel).mul(rim).mul(rimLight.mul(0.65).add(0.35)));
+}
+
+// MeshToonMaterial with the source's maps, vertex colours and emissive, plus a fresnel rim.
+export function toonMaterial(
+    source: ToonSource,
+    { rim = 0.5, lift = 0 }: { rim?: number; lift?: number } = {}
+): THREE.Material {
+    if (!source || isToon(source)) return source;
+    const variants: Map<string, THREE.Material> = toonCache.get(source) ?? new Map();
+    toonCache.set(source, variants);
+    const cacheKey = `${rim}/${lift}`;
+    const cached = variants.get(cacheKey);
+    if (cached) return cached;
+    const material = new MeshToonNodeMaterial(toonParams(source));
+    if (source.normalScale) material.normalScale.copy(source.normalScale);
+    material.name = source.name;
+    material.emissiveNode = rimEmissive(rim, lift);
     variants.set(cacheKey, material);
     return material;
 }

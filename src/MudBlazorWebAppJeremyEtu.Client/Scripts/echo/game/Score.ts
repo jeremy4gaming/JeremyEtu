@@ -104,15 +104,10 @@ export function scoreTrack(score: Score) {
     return { ...getExperience(score.theme), id: score.id, bpm: score.bpm };
 }
 
-// Fairness rules, written down so a test (and a future editor) can enforce them.
-// Obstacles are at least three beats apart: a player who holds the leaf-veil after
-// a small jump travels about two and a half beats and must still land on ground.
-export function validateScore(score: Score): string[] {
+// Règles de temps : les obstacles gardent trois temps d'écart, aucune frappe ne suit immédiatement un obstacle,
+// et un grand vide est suivi d'un temps d'appui.
+function beatIssues(text: string): string[] {
     const issues: string[] = [];
-    const text = scoreBars(score).join('');
-    if (!/^[.osfjJtm]+$/.test(text)) issues.push('unknown token');
-    for (const run of text.matchAll(/J+/g))
-        if (run[0].length !== 2) issues.push(`a wide gap spans exactly two beats (at ${run.index})`);
     let lastHard = -99;
     for (let index = 0; index < text.length; index++) {
         const here = text[index];
@@ -127,62 +122,100 @@ export function validateScore(score: Score): string[] {
         if (here === 'J' && text[index - 1] === 'J' && !'.om'.includes(next))
             issues.push(`no landing beat after the wide gap at ${index}`);
     }
+    return issues;
+}
+
+// Fairness rules, written down so a test (and a future editor) can enforce them.
+// Obstacles are at least three beats apart: a player who holds the leaf-veil after
+// a small jump travels about two and a half beats and must still land on ground.
+export function validateScore(score: Score): string[] {
+    const issues: string[] = [];
+    const text = scoreBars(score).join('');
+    if (!/^[.osfjJtm]+$/.test(text)) issues.push('unknown token');
+    for (const run of text.matchAll(/J+/g))
+        if (run[0].length !== 2) issues.push(`a wide gap spans exactly two beats (at ${run.index})`);
+    issues.push(...beatIssues(text));
     if (!/^o?\.o?\./.test(text)) issues.push('the opening must give two calm beats');
     if (!/[.o]{2}$/.test(text)) issues.push('the ending must give two calm beats');
     return issues;
 }
 
-export function scoreLevel(id: string) {
-    const score = getScore(id);
-    if (!score) throw new Error(`Unknown score ${id}`);
-    const speed = scoreSpeed(score);
-    const edge = speed * 0.12;
-    const text = scoreBars(score).join('');
-    const total = LEAD_IN + text.length;
-    const platforms: { id: string; x: number; y: number; w: number; h: number; kind: string }[] = [];
-    const pickups: { id: string; x: number; y: number; kind: string }[] = [];
-    const enemies: { id: string; x: number; y: number; kind: string; patrol: number; bob?: number }[] = [];
-    const hazards: { id: string; x: number; y: number; w: number; h: number }[] = [];
-    const gaps: { from: number; to: number }[] = [];
-    const events: { x: number; text: string; hint: string }[] = [
-        {
-            x: 0,
-            text: score.title,
-            hint: `${score.bpm} BPM · la course suit la musique : sautez et frappez sur le temps.`,
-        },
-    ];
-    const arc = (prefix: string, x: number, y: number, count: number, spacing: number, lift: number) => {
-        for (let index = 0; index < count; index++)
-            pickups.push({
-                id: `${prefix}-${index}`,
-                x: x + index * spacing,
-                y: y + Math.sin((index / Math.max(1, count - 1)) * Math.PI) * lift,
-                kind: 'shard',
-            });
-    };
-    arc('count-in', 3, 1.0, 5, 1.2, 0.5);
+interface ScorePickup {
+    id: string;
+    x: number;
+    y: number;
+    kind: string;
+}
+interface ScoreFoe extends ScorePickup {
+    patrol: number;
+    bob?: number;
+}
+interface ScoreHazard {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+interface ScorePlatform extends ScoreHazard {
+    kind: string;
+}
+interface ScoreGap {
+    from: number;
+    to: number;
+}
+
+function scoreArc(
+    pickups: ScorePickup[],
+    prefix: string,
+    x: number,
+    y: number,
+    count: number,
+    spacing: number,
+    lift: number
+) {
+    for (let index = 0; index < count; index++)
+        pickups.push({
+            id: `${prefix}-${index}`,
+            x: x + index * spacing,
+            y: y + Math.sin((index / Math.max(1, count - 1)) * Math.PI) * lift,
+            kind: 'shard',
+        });
+}
+
+// Chaque jeton devient ses objets, dans l'ordre des temps. Les vides sont renvoyés pour découper le sol.
+function placeTokens(text: string, edge: number, pickups: ScorePickup[]) {
+    const enemies: ScoreFoe[] = [];
+    const hazards: ScoreHazard[] = [];
+    const gaps: ScoreGap[] = [];
     let memory = 0;
     for (let index = 0; index < text.length; index++) {
         const beat = LEAD_IN + index;
         const x = beat * SCORE_UNIT;
         const token = text[index];
-        if (token === 'o') arc(`o${beat}`, x + 0.3, 1.0, 5, 0.55, 0.9);
+        if (token === 'o') scoreArc(pickups, `o${beat}`, x + 0.3, 1.0, 5, 0.55, 0.9);
         else if (token === 's') {
             enemies.push({ id: `s${beat}`, x: x + STRIKE_REACH, y: 0, kind: 'ronceur', patrol: 0 });
-            arc(`s${beat}`, x - 1.6, 1.2, 4, 0.5, 0.5);
+            scoreArc(pickups, `s${beat}`, x - 1.6, 1.2, 4, 0.5, 0.5);
         } else if (token === 'f')
             enemies.push({ id: `f${beat}`, x: x + STRIKE_REACH, y: 0.9, kind: 'luciole', patrol: 0, bob: 0.35 });
         else if (token === 'j') {
             gaps.push({ from: x + edge, to: x + edge + SCORE_UNIT });
-            arc(`j${beat}`, x + 0.2, 1.4, 6, 0.55, 1.5);
+            scoreArc(pickups, `j${beat}`, x + 0.2, 1.4, 6, 0.55, 1.5);
         } else if (token === 'J' && text[index - 1] !== 'J') {
             gaps.push({ from: x + edge, to: x + edge + SCORE_UNIT * 1.6 });
-            arc(`J${beat}`, x + 0.2, 1.4, 8, 0.7, 1.7);
+            scoreArc(pickups, `J${beat}`, x + 0.2, 1.4, 8, 0.7, 1.7);
         } else if (token === 't') {
             hazards.push({ id: `t${beat}`, x: x + THORN_OFFSET, y: 0, w: 1.3, h: 0.55 });
-            arc(`t${beat}`, x + 0.6, 1.4, 5, 0.55, 1.4);
+            scoreArc(pickups, `t${beat}`, x + 0.6, 1.4, 5, 0.55, 1.4);
         } else if (token === 'm') pickups.push({ id: `memory-${memory++}`, x: x + 1.8, y: 2.4, kind: 'memory' });
     }
+    return { enemies, hazards, gaps };
+}
+
+// Le sol entre les vides, puis le dernier tronçon jusqu'à l'arrivée.
+function groundSegments(gaps: ScoreGap[], length: number): ScorePlatform[] {
+    const platforms: ScorePlatform[] = [];
     let cursor = -8;
     for (const gap of gaps) {
         platforms.push({
@@ -195,7 +228,6 @@ export function scoreLevel(id: string) {
         });
         cursor = gap.to;
     }
-    const length = total * SCORE_UNIT + 6;
     platforms.push({
         id: `g${platforms.length}`,
         x: cursor,
@@ -204,8 +236,13 @@ export function scoreLevel(id: string) {
         h: GROUND_DEPTH,
         kind: 'ground',
     });
-    // Checkpoints sit on phrase boundaries, with the time the music should return to.
+    return platforms;
+}
+
+// Checkpoints sit on phrase boundaries, with the time the music should return to.
+function phraseMarkers(score: Score) {
     const checkpoints: { x: number; y: number; time: number }[] = [{ x: 0, y: 0, time: 0 }];
+    const events: { x: number; text: string; hint: string }[] = [];
     let beats = LEAD_IN;
     score.sequence.forEach((name, phrase) => {
         if (phrase > 0 && phrase % 2 === 0)
@@ -218,18 +255,40 @@ export function scoreLevel(id: string) {
             });
         beats += phrases[name].join('').length;
     });
+    return { checkpoints, events };
+}
+
+export function scoreLevel(id: string) {
+    const score = getScore(id);
+    if (!score) throw new Error(`Unknown score ${id}`);
+    const speed = scoreSpeed(score);
+    const edge = speed * 0.12;
+    const text = scoreBars(score).join('');
+    const total = LEAD_IN + text.length;
+    const pickups: ScorePickup[] = [];
+    scoreArc(pickups, 'count-in', 3, 1.0, 5, 1.2, 0.5);
+    const { enemies, hazards, gaps } = placeTokens(text, edge, pickups);
+    const length = total * SCORE_UNIT + 6;
+    const { checkpoints, events } = phraseMarkers(score);
     return {
         id: score.id,
         title: score.title,
         theme: score.theme,
         kind: 'rhythm',
         bpm: score.bpm,
-        platforms,
+        platforms: groundSegments(gaps, length),
         pickups,
         enemies,
         hazards,
         checkpoints,
-        events,
+        events: [
+            {
+                x: 0,
+                text: score.title,
+                hint: `${score.bpm} BPM · la course suit la musique : sautez et frappez sur le temps.`,
+            },
+            ...events,
+        ],
         length,
         spawn: { x: 0, y: 0 },
         portals: [],

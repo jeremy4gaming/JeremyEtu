@@ -1,0 +1,156 @@
+import type { FoeSpec } from '../Foes.ts';
+import type { Pickup, Platform } from '../Simulation.ts';
+import type { TrackStep } from './Types.ts';
+
+// Authored, original layouts. XY collision surfaces are also the source of the
+// visible terrain: no decorative island can pretend to be a different collider.
+export const ground = (id: string, x: number, width: number, y = 0, extra: Partial<Platform> = {}): Platform => ({
+    id,
+    x,
+    y: y - 8,
+    w: width,
+    h: 8,
+    kind: 'ground',
+    ...extra,
+});
+export const plank = (id: string, x: number, top: number, width: number, extra: Partial<Platform> = {}): Platform => ({
+    id,
+    x,
+    y: top - 0.6,
+    w: width,
+    h: 0.6,
+    kind: 'plank',
+    ...extra,
+});
+export const ledge = (id: string, x: number, y: number, width: number, extra: Partial<Platform> = {}): Platform => ({
+    id,
+    x,
+    y: y - 0.38,
+    w: width,
+    h: 0.38,
+    kind: 'ledge',
+    oneWay: true,
+    ...extra,
+});
+const PATROL: Record<string, number> = { ronceur: 0.85, carapace: 0.7, tireur: 0, luciole: 2.2, gardien: 0 };
+export const enemy = (id: string, x: number, y: number, kind = 'ronceur', extra: Partial<FoeSpec> = {}): FoeSpec => ({
+    id,
+    x,
+    y,
+    kind,
+    patrol: PATROL[kind] ?? 0,
+    ...extra,
+});
+// Donkey Kong / Rayman lesson: never a long flat. Long grounds are split into
+// walkable hillocks (0.35 m steps, auto-stepped by collideX) with inner gaps so the
+// route constantly rises, dips, jumps and climbs instead of running flat.
+export function rolling(
+    prefix: string,
+    x: number,
+    y: number,
+    totalW: number,
+    profile: number[] = [0, 0.35, 0],
+    extra: Partial<Platform> = {}
+) {
+    const out: Platform[] = [];
+    const w = totalW / profile.length;
+    for (let index = 0; index < profile.length; index++)
+        out.push(ground(`${prefix}-${index}`, x + index * w, w, y + profile[index], extra));
+    return out;
+}
+
+export function platformTop(platform: { y: number; h: number; motion?: Platform['motion'] }, time = 0) {
+    const motion = platform.motion;
+    return (
+        platform.y +
+        platform.h +
+        (motion ? Math.sin((time / motion.period) * Math.PI * 2 + motion.phase) * motion.amplitude : 0)
+    );
+}
+
+function topAt(platforms: Platform[], x: number) {
+    // Snap only onto real ground: roofs (planks) and ledges above must never
+    // attract a grounded enemy, a hazard or a checkpoint.
+    let top = -Infinity;
+    for (const item of platforms) {
+        if (item.kind !== 'ground' || item.broken) continue;
+        if (x >= item.x && x <= item.x + item.w) top = Math.max(top, platformTop({ ...item, motion: null }, 0));
+    }
+    return top;
+}
+
+export function snapToGround(platforms: Platform[], x: number, fallback: number, lift = 0) {
+    const top = topAt(platforms, x);
+    return (top > -Infinity ? top : fallback) + lift;
+}
+
+export function arc(pickups: Pickup[], prefix: string, x: number, y: number, count = 7, spacing = 0.58, lift = 1.3) {
+    for (let index = 0; index < count; index++)
+        pickups.push({
+            id: `${prefix}-${index}`,
+            x: x + index * spacing,
+            y: y + Math.sin((index / Math.max(1, count - 1)) * Math.PI) * lift,
+            kind: 'shard',
+        });
+}
+
+// Tracé continu : un nombre est un vide (en mètres), [largeur, hauteur] est un morceau de sol.
+// Les marches entre morceaux voisins restent ≤ 0,35 m : elles se franchissent sans sauter et dessinent des collines.
+export function track(prefix: string, x: number, steps: TrackStep[]) {
+    const out: Platform[] = [];
+    let index = 0;
+    for (const step of steps) {
+        if (typeof step === 'number') {
+            x += step;
+            continue;
+        }
+        const [w, top, extra] = step;
+        out.push(ground(`${prefix}-${index++}`, x, w, top, extra));
+        x += w;
+    }
+    return out;
+}
+
+// Traînée de Lums qui épouse le relief : suit le sol à `base` mètres, fait un arc au-dessus de chaque vide
+// (la hauteur de l'arc grandit avec la largeur du vide) et évite les rebords posés au-dessus.
+export function guide(
+    pickups: Pickup[],
+    platforms: Platform[],
+    prefix: string,
+    x0: number,
+    x1: number,
+    { step = 0.7, base = 1.0, lift = 0.45 }: { step?: number; base?: number; lift?: number } = {}
+) {
+    const floors = platforms.filter((item) => item.kind === 'ground' && !item.broken).sort((a, b) => a.x - b.x);
+    const others = platforms.filter((item) => item.kind !== 'ground');
+    let n = 0;
+    for (let x = x0; x <= x1 + 1e-6; x += step) {
+        let y;
+        const top = topAt(platforms, x);
+        if (top > -Infinity) y = top + base;
+        else {
+            const left = [...floors].reverse().find((item) => item.x + item.w <= x);
+            const right = floors.find((item) => item.x >= x);
+            if (!left || !right) continue;
+            const a = left.x + left.w;
+            const b = right.x;
+            const t = (x - a) / (b - a);
+            const lt = left.y + left.h;
+            const rt = right.y + right.h;
+            y = lt + (rt - lt) * t + base + Math.min(3.4, lift + (b - a) * 0.26) * Math.sin(Math.PI * t);
+        }
+        if (
+            others.some(
+                (item) =>
+                    x > item.x - 0.3 && x < item.x + item.w + 0.3 && y > item.y - 0.45 && y < item.y + item.h + 0.45
+            )
+        )
+            continue;
+        pickups.push({
+            id: `${prefix}-${n++}`,
+            x: Math.round(x * 100) / 100,
+            y: Math.round(y * 100) / 100,
+            kind: 'shard',
+        });
+    }
+}

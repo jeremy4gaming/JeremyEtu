@@ -23,9 +23,66 @@ export interface SilePlayerState {
     gliding: boolean;
     facing: number;
 }
+interface ClipOptions {
+    once?: boolean;
+    restart?: boolean;
+    fade?: number;
+    speed?: number;
+}
+interface ClipChoice {
+    next: string;
+    options: ClipOptions;
+    // Vrai lorsqu'une branche de frappe a été choisie : son identifiant d'attaque sert de référence à l'image suivante.
+    strike: boolean;
+}
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const plain = (next: string): ClipChoice => ({ next, options: {}, strike: false });
+
+function strikeClip(p: SilePlayerState, lastAttackId: number): ClipChoice {
+    const heavy = p.attackKind === 'heavy';
+    return {
+        next: heavy ? 'PunchHeavy' : 'Punch',
+        options: {
+            once: true,
+            restart: p.attackId !== lastAttackId,
+            fade: 0.04,
+            speed: heavy ? 1.22 : 1.08,
+        },
+        strike: true,
+    };
+}
+
+function locomotionClip(speed: number, reduced: boolean): ClipChoice {
+    if (speed > 7.5) return { next: 'Run', options: { speed: clamp(speed / 5, 0.9, 2.2) }, strike: false };
+    if (speed > 0.4) return { next: 'Walk', options: { speed: clamp(speed / 2.6, 0.8, 1.8) }, strike: false };
+    return { next: 'Idle', options: { speed: reduced ? 0.25 : 1 }, strike: false };
+}
+
+// Le clip de cette image, par priorité : blessure, écrasement, course murale, frappe, charge, air, réception, puis vitesse au sol.
+function chooseClip(
+    p: SilePlayerState,
+    hurting: boolean,
+    landing: boolean,
+    reduced: boolean,
+    lastAttackId: number
+): ClipChoice {
+    const charging = p.charging && p.attack < 0 && p.charge > 0.05;
+    if (hurting) return { next: 'Hurt', options: { once: true }, strike: false };
+    if (p.pounding) return plain('Pound');
+    if (p.wallRun) return plain('WallRun');
+    if (p.attack >= 0) return strikeClip(p, lastAttackId);
+    if (charging) return plain('Charge');
+    if (!p.grounded) return plain(p.gliding ? 'Glide' : p.vy > 0 ? 'Rise' : 'Fall');
+    if (landing) return { next: 'Land', options: { once: true }, strike: false };
+    return locomotionClip(Math.abs(p.vx), reduced);
+}
+
+function facingYaw(p: SilePlayerState) {
+    if (p.wallRun) return p.wallDir >= 0 ? FACE_RIGHT : FACE_LEFT;
+    return p.facing >= 0 ? FACE_RIGHT : FACE_LEFT;
+}
 
 export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
     // Brighter, more saturated lift and a firmer outline keep him readable on every backdrop.
@@ -55,52 +112,13 @@ export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
             if (p.grounded && !grounded) landTime = 0.12;
             grounded = p.grounded;
             landTime = Math.max(0, landTime - step);
-            const speed = Math.abs(p.vx);
-            const striking = p.attack >= 0;
-            const charging = p.charging && p.attack < 0 && p.charge > 0.05;
-            let next: string;
-            let options: { once?: boolean; restart?: boolean; fade?: number; speed?: number } = {};
-            if (hurtTime > 0) {
-                next = 'Hurt';
-                options = { once: true };
-            } else if (p.pounding) next = 'Pound';
-            else if (p.wallRun) next = 'WallRun';
-            else if (striking) {
-                next = p.attackKind === 'heavy' ? 'PunchHeavy' : 'Punch';
-                options = {
-                    once: true,
-                    restart: p.attackId !== attackId,
-                    fade: 0.04,
-                    speed: p.attackKind === 'heavy' ? 1.22 : 1.08,
-                };
-                attackId = p.attackId;
-            } else if (charging) next = 'Charge';
-            else if (!p.grounded) next = p.gliding ? 'Glide' : p.vy > 0 ? 'Rise' : 'Fall';
-            else if (landTime > 0) {
-                next = 'Land';
-                options = { once: true };
-            } else if (speed > 7.5) {
-                next = 'Run';
-                options = { speed: clamp(speed / 5, 0.9, 2.2) };
-            } else if (speed > 0.4) {
-                next = 'Walk';
-                options = { speed: clamp(speed / 2.6, 0.8, 1.8) };
-            } else {
-                next = 'Idle';
-                options = { speed: reduced ? 0.25 : 1 };
-            }
-            if (next !== clip || options.restart) {
-                model.play(next, options);
-                clip = next;
-            } else if (options.speed && model.current) model.current.timeScale = options.speed;
-            const target = p.wallRun
-                ? p.wallDir >= 0
-                    ? FACE_RIGHT
-                    : FACE_LEFT
-                : p.facing >= 0
-                  ? FACE_RIGHT
-                  : FACE_LEFT;
-            yaw += wrap(target - yaw) * (1 - Math.exp(-step * 18));
+            const choice = chooseClip(p, hurtTime > 0, landTime > 0, reduced, attackId);
+            if (choice.strike) attackId = p.attackId;
+            if (choice.next !== clip || choice.options.restart) {
+                model.play(choice.next, choice.options);
+                clip = choice.next;
+            } else if (choice.options.speed && model.current) model.current.timeScale = choice.options.speed;
+            yaw += wrap(facingYaw(p) - yaw) * (1 - Math.exp(-step * 18));
             turn.rotation.y = yaw;
             root.position.set(p.x, p.y, 4.1);
             model.update(step);
