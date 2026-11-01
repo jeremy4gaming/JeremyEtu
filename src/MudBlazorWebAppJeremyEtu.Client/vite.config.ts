@@ -24,7 +24,10 @@ export default defineConfig({
                 draw: source('Scripts/entries/draw.ts'),
                 'echo-standalone': source('Scripts/echo/Standalone.ts'),
                 'blazor-host': source('Scripts/host/blazor-host.ts'),
-                app: source('Scripts/host/app.ts')
+                app: source('Scripts/host/app.ts'),
+                theme: source('Scripts/host/theme.ts'),
+                motion: source('Scripts/host/motion.ts'),
+                intro: source('Scripts/host/intro.ts')
             },
             preserveEntrySignatures: 'strict',
             output: {

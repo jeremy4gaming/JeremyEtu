@@ -87,12 +87,19 @@ test('service worker : précache, repli hors ligne et exclusions réseau', () =>
     assert.doesNotMatch(offline, /<script/i, 'la page de repli doit rester sans script : elle reçoit la CSP sans nonce');
 });
 
-test('App.razor déclare le manifeste, les métadonnées mobiles et enregistre le service worker', () => {
+test('App.razor déclare le manifeste et les métadonnées mobiles, et charge les modules de l’hôte', () => {
     const app = read('Components/App.razor');
     assert.ok(app.includes('<link rel="manifest" href="@Assets["site.webmanifest"]" />'));
     assert.ok(app.includes('name="theme-color"'));
     assert.ok(app.includes('name="apple-mobile-web-app-capable"'));
     assert.ok(app.includes('name="apple-mobile-web-app-title"'));
+    assert.ok(app.includes('<script src="@Assets["dist/theme.js"]"></script>'));
+    assert.ok(app.includes('<script src="@Assets["dist/motion.js"]"></script>'));
+    assert.ok(app.includes('<script src="@Assets["dist/intro.js"]"></script>'));
+    assert.doesNotMatch(app, /<script nonce="@Nonce">/, 'le JS inline doit vivre dans Scripts/, sous lint et tsc');
+});
+
+test('le service worker est enregistré par le module de l’hôte', () => {
+    const app = readFileSync(new URL('Scripts/host/app.ts', client), 'utf8');
     assert.ok(app.includes("navigator.serviceWorker.register('/sw.js')"));
-    assert.match(app, /<script nonce="@Nonce">/);
 });
