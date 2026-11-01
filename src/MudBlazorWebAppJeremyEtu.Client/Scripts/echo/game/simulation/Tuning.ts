@@ -1,0 +1,46 @@
+export const FIXED_STEP = 1 / 120;
+export const PLAYER = Object.freeze({
+    width: 0.76,
+    height: 1.8,
+    walk: 6.8,
+    run: 10.6,
+    jump: 13,
+    gravity: 30,
+    coyote: 0.12,
+    buffer: 0.14,
+    rampTime: 0.4,
+    airAccel: 40,
+    apexHang: 0.85,
+    apexBand: 2.2,
+});
+// Move data is separate from the step so it can be tuned (and tested) in one place.
+// None of these values are claimed to be a published constant of another game.
+export const MOVES = Object.freeze({
+    light: Object.freeze({
+        total: 0.34,
+        from: 0.055,
+        to: 0.2,
+        reach: 1.45,
+        base: 0.22,
+        height: 1.25,
+        points: 200,
+        stop: 0.055,
+    }),
+    heavy: Object.freeze({
+        total: 0.52,
+        from: 0.04,
+        to: 0.3,
+        reach: 2.9,
+        base: 0.1,
+        height: 1.7,
+        points: 320,
+        stop: 0.12,
+    }),
+    chargeMin: 0.38,
+    chargeFull: 0.75,
+    attackBuffer: 0.12,
+    wallRun: Object.freeze({ speed: 9.4, max: 1.25, vault: 4.2 }),
+    shock: Object.freeze({ radius: 3.8, height: 0.9, stop: 0.09 }),
+    // How close to a beat an action must land to count as "on the beat" in a musical level.
+    beatWindow: 0.07,
+});

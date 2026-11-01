@@ -1,0 +1,204 @@
+import { overlap, box, clamp, approach, emit, endWallRun, findFooting, timing } from './Core.ts';
+import { jump } from './Movement.ts';
+import { MOVES, PLAYER } from './Tuning.ts';
+import type { Intent, PlayerState, SimState, Updraft } from './Types.ts';
+
+export function holdForHitstop(state: SimState, intent: Intent, dt: number) {
+    // Impact freeze: the world holds still, but a press made during it is not lost.
+    const player = state.player;
+    state.hitstop = Math.max(0, state.hitstop - dt);
+    if (intent.jumpPressed) player.jumpBuffer = PLAYER.buffer;
+    if (intent.attackPressed) player.attackBuffer = MOVES.attackBuffer;
+}
+
+export function advanceClocks(state: SimState, intent: Intent, dt: number) {
+    const player = state.player;
+    state.previous.x = player.x;
+    state.previous.y = player.y;
+    state.time += dt;
+    state.tick++;
+    player.invulnerable = Math.max(0, player.invulnerable - dt);
+    player.hurt = Math.max(0, player.hurt - dt);
+    player.landing = Math.max(0, player.landing - dt);
+    player.coyote = player.grounded ? PLAYER.coyote : Math.max(0, player.coyote - dt);
+    player.jumpBuffer = intent.jumpPressed ? PLAYER.buffer : Math.max(0, player.jumpBuffer - dt);
+    player.attackBuffer = intent.attackPressed ? MOVES.attackBuffer : Math.max(0, player.attackBuffer - dt);
+}
+
+export function updateAttacks(state: SimState, dt: number) {
+    const player = state.player;
+    if (player.attack >= 0) {
+        player.attack += dt;
+        if (player.attack >= MOVES[player.attackKind].total) player.attack = -1;
+    }
+    // A punch can be followed up as soon as its hit has landed, so strikes chain into a combo.
+    const followUp = player.attack >= 0 && player.attackKind === 'light' && player.attack >= MOVES.light.to + 0.03;
+    if (player.attackBuffer > 0 && (player.attack < 0 || followUp) && player.hurt <= 0) {
+        player.attack = 0;
+        player.attackKind = 'light';
+        player.attackId++;
+        player.attackBuffer = 0;
+        player.charging = true;
+        player.charge = 0;
+        emit(state, 'attack');
+        timing(state, 'attack');
+    }
+}
+
+function releaseCharge(state: SimState) {
+    const player = state.player;
+    if (player.attack < 0 && player.charge >= MOVES.chargeMin && player.hurt <= 0) {
+        player.attack = 0;
+        player.attackKind = 'heavy';
+        player.attackId++;
+        emit(state, 'heavy', { charge: player.charge });
+    }
+    player.charging = false;
+    player.charge = 0;
+}
+
+function chargeUp(state: SimState, dt: number) {
+    const player = state.player;
+    const before = player.charge;
+    player.charge = Math.min(MOVES.chargeFull, player.charge + dt);
+    if (before < MOVES.chargeMin && player.charge >= MOVES.chargeMin) emit(state, 'charged');
+}
+
+// Holding strike after the quick punch charges a heavy punch released on key-up.
+// It stays planted: charging adds reach and force, never forward travel.
+export function updateCharge(state: SimState, intent: Intent, dt: number) {
+    const player = state.player;
+    if (!player.charging) return;
+    if (!intent.attackHeld || player.hurt > 0) releaseCharge(state);
+    else if (player.attack < 0) chargeUp(state, dt);
+}
+
+// A musical level scrolls at the tempo: the player always runs right at a fixed speed.
+export function steer(state: SimState, intent: Intent) {
+    const auto = state.level.autoRun;
+    const axis = auto ? 1 : clamp(Number(intent.x) || 0, -1, 1);
+    if (axis) state.player.facing = Math.sign(axis);
+    return axis;
+}
+
+// Momentum: holding a direction builds speed from a walk up to a full run (Shift is only a shortcut
+// to the run), so a chase never requires a modifier. Releasing or reversing bleeds it off.
+function updateMomentum(player: PlayerState, intent: Intent, axis: number, dt: number) {
+    if (!axis || (player.vx && Math.sign(player.vx) !== Math.sign(axis)))
+        player.momentum = Math.max(0, player.momentum - dt * (player.grounded ? 4 : 1));
+    else if (player.grounded || player.momentum > 0)
+        player.momentum = Math.min(1, player.momentum + dt / PLAYER.rampTime);
+    if (intent.run && axis) player.momentum = 1;
+}
+
+function cruiseSpeed(build: number) {
+    return PLAYER.walk + (PLAYER.run - PLAYER.walk) * build * build * (3 - 2 * build);
+}
+
+export function updateGroundSpeed(state: SimState, intent: Intent, dt: number, axis: number) {
+    const player = state.player;
+    const auto = state.level.autoRun;
+    if (auto) {
+        player.vx = auto.speed;
+        return;
+    }
+    if (player.hurt > 0) return;
+    const footing = player.grounded ? findFooting(state) : null;
+    updateMomentum(player, intent, axis, dt);
+    // A half-tilted stick (or a held walk) caps the speed: only a full push earns the run.
+    const target = Math.sign(axis) * Math.min(cruiseSpeed(player.momentum), Math.abs(axis) * PLAYER.run);
+    player.vx = approach(
+        player.vx,
+        target,
+        dt * (player.grounded ? (axis ? 66 : 80) : PLAYER.airAccel) * (footing?.slick ? 0.25 : 1)
+    );
+}
+
+function continueWallRun(state: SimState, axis: number) {
+    const player = state.player;
+    const climbing =
+        player.wall === player.wallDir && axis === player.wallDir && player.wallRunTime < MOVES.wallRun.max;
+    if (climbing) return;
+    const topped = player.wall === 0 && axis === player.wallDir && player.wallRunTime < MOVES.wallRun.max;
+    endWallRun(player);
+    if (topped) {
+        player.vy = MOVES.wallRun.vault;
+        player.vx = player.facing * PLAYER.walk;
+        emit(state, 'wall-vault');
+    }
+}
+
+function startWallRun(state: SimState) {
+    const player = state.player;
+    player.wallRun = true;
+    player.wallDir = player.wall;
+    player.grounded = false;
+    player.jumpArmed = false;
+    player.gliding = false;
+    player.coyote = 0;
+    emit(state, 'wall-run');
+}
+
+// Running (or jumping) into a marked wall climbs it; reaching the top vaults over.
+// The climb budget refills only on the ground, so a wall cannot be climbed forever.
+export function updateWallRun(state: SimState, intent: Intent, axis: number) {
+    const player = state.player;
+    const pushing = player.wall !== 0 && axis === player.wall;
+    if (player.wallRun) continueWallRun(state, axis);
+    else if (
+        pushing &&
+        player.wallRunnable &&
+        player.hurt <= 0 &&
+        (intent.run || !player.grounded) &&
+        player.wallRunTime < MOVES.wallRun.max
+    )
+        startWallRun(state);
+}
+
+function startPound(state: SimState) {
+    const player = state.player;
+    player.pounding = true;
+    player.gliding = false;
+    endWallRun(player);
+    player.vy = -17;
+    emit(state, 'pound');
+    timing(state, 'pound');
+}
+
+export function updateJumpInput(state: SimState, intent: Intent) {
+    const player = state.player;
+    if (player.jumpBuffer > 0 && (player.grounded || player.coyote > 0 || player.wall))
+        jump(state, player.wall && !player.grounded ? player.wall : 0);
+    if (intent.downPressed && !player.grounded) startPound(state);
+    if (!intent.jumpHeld && player.jumpHeld && player.vy > 0 && !player.jumpCut && !player.wallRun) {
+        player.vy *= 0.53;
+        player.jumpCut = true;
+    }
+    player.jumpHeld = !!intent.jumpHeld;
+}
+
+// A held jump hangs a moment at its apex: easier to aim a landing.
+function updateAirborne(player: PlayerState, intent: Intent, axis: number, dt: number, draft: Updraft | undefined) {
+    const hang =
+        !player.gliding && intent.jumpHeld && !player.pounding && Math.abs(player.vy) < PLAYER.apexBand
+            ? PLAYER.apexHang
+            : 1;
+    player.vy -= (player.gliding ? 8 : PLAYER.gravity * hang) * dt;
+    if (player.gliding)
+        player.vy = draft ? Math.min(draft.cap ?? 5.5, player.vy + draft.lift * dt) : Math.max(-3.6, player.vy);
+    if (player.wall && axis === player.wall && player.vy < 0 && !player.pounding) player.vy = Math.max(player.vy, -3);
+    player.vy = Math.max(-25, player.vy);
+}
+
+// Holding jump in an updraft keeps the leaf-veil open and carries the player up with it.
+export function updateVerticalMotion(state: SimState, intent: Intent, axis: number, dt: number) {
+    const player = state.player;
+    const draft = (state.level.updrafts ?? []).find((item) => overlap(box(player), item));
+    player.gliding =
+        !player.grounded && !player.wallRun && (player.vy < 0 || !!draft) && !!intent.jumpHeld && !player.pounding;
+    if (player.wallRun) {
+        player.vy = MOVES.wallRun.speed;
+        player.vx = player.wallDir * 2;
+        player.wallRunTime += dt;
+    } else if (!player.grounded) updateAirborne(player, intent, axis, dt, draft);
+}
