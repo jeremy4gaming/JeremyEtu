@@ -2,13 +2,18 @@
 // playwright-cli -s=next-game open http://localhost:5191/echo --browser=chrome
 // playwright-cli -s=next-game --raw run-code --filename=.../tests/echo/echo-game.browser.js
 // oxlint-disable-next-line no-unused-expressions -- Playwright CLI evaluates one function expression, not an ES module.
-async page => {
-    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+async (page) => {
+    const assert = (condition, message) => {
+        if (!condition) throw new Error(message);
+    };
     const passed = [];
     const errors = [];
     const legacy = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('request', request => { if (/\/js\/journey\/|\/Pages\/Journey\.razor\.js|\/api\/journey|\/hubs\//.test(request.url())) legacy.push(request.url()); });
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => {
+        if (/\/js\/journey\/|\/Pages\/Journey\.razor\.js|\/api\/journey|\/hubs\//.test(request.url()))
+            legacy.push(request.url());
+    });
     const { origin, path } = await page.evaluate(() => ({ origin: location.origin, path: location.pathname }));
     const state = () => page.evaluate(() => JSON.parse(document.querySelector('.jn-game').dataset.state));
     const ready = () => page.waitForFunction(() => document.querySelector('.jn-game')?.dataset.ready === 'true');
@@ -18,16 +23,21 @@ async page => {
     await page.evaluate(() => localStorage.removeItem('journey-next:prototype-settings:v1'));
     await page.reload();
     await ready();
-    assert(await page.locator('canvas').count() === 1, 'exactly one canvas');
+    assert((await page.locator('canvas').count()) === 1, 'exactly one canvas');
     assert((await state()).mode === 'hub', 'the page opens on the playable gallery');
 
     await page.locator('.jg-stage').focus();
     await page.keyboard.down('d');
-    await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).nearPortal === 'jardins');
+    await page.waitForFunction(
+        () => JSON.parse(document.querySelector('.jn-game').dataset.state).nearPortal === 'jardins'
+    );
     await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).x > 9.3);
     await page.keyboard.up('d');
     assert((await state()).mode === 'hub', 'walking under a painting does not enter it');
-    assert((await page.locator('[data-field="portal-title"]').innerText()) === 'Les jardins suspendus', 'the nearby painting is announced');
+    assert(
+        (await page.locator('[data-field="portal-title"]').innerText()) === 'Les jardins suspendus',
+        'the nearby painting is announced'
+    );
     await page.keyboard.down('Space');
     await page.waitForFunction(() => document.querySelector('.jn-game').dataset.level === 'jardins');
     await page.keyboard.up('Space');
@@ -50,10 +60,18 @@ async page => {
     for (let attempt = 0; attempt < 3 && !jumped; attempt++) {
         await page.keyboard.down('d');
         await page.keyboard.down('Space');
-        jumped = await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).y > 1.5, null, { timeout: 2500 }).then(() => true, () => false);
+        jumped = await page
+            .waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).y > 1.5, null, {
+                timeout: 2500,
+            })
+            .then(
+                () => true,
+                () => false
+            );
         await page.keyboard.up('Space');
         await page.keyboard.up('d');
-        if (!jumped) await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).grounded);
+        if (!jumped)
+            await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).grounded);
     }
     assert(jumped, 'the held jump leaves the ground');
     assert((await state()).score > 0, 'real score from collected shards / strikes');
@@ -92,15 +110,26 @@ async page => {
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const center = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2, id: 1, radiusX: 5, radiusY: 5 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...center, x: center.x + stick.width * 0.32 }] });
+    await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ ...center, x: center.x + stick.width * 0.32 }],
+    });
     await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-game').dataset.state).x > 8.5);
     const press = { x: jump.x + jump.width / 2, y: jump.y + jump.height / 2, id: 2, radiusX: 5, radiusY: 5 };
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, x: center.x + stick.width * 0.32 }, press] });
-    await page.waitForFunction(() => document.querySelector('.jn-game').dataset.level !== 'hub', null, { timeout: 8000 });
+    await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ ...center, x: center.x + stick.width * 0.32 }, press],
+    });
+    await page.waitForFunction(() => document.querySelector('.jn-game').dataset.level !== 'hub', null, {
+        timeout: 8000,
+    });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     await cdp.detach();
     await page.waitForFunction(() => document.querySelector('.jn-game').dataset.stick === '0,0');
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal overflow on mobile');
+    assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'no horizontal overflow on mobile'
+    );
     passed.push('390 × 844: virtual joystick + jump button enter a painting; cancellation releases the stick');
 
     await page.setViewportSize({ width: 844, height: 390 });
@@ -112,5 +141,9 @@ async page => {
 
     assert(legacy.length === 0, `legacy systems requested: ${legacy.join(', ')}`);
     assert(errors.length === 0, `uncaught errors: ${errors.join(', ')}`);
-    return { passed, canvas: await page.locator('canvas').count(), render: JSON.parse(await page.locator('.jn-game').getAttribute('data-render')) };
-}
+    return {
+        passed,
+        canvas: await page.locator('canvas').count(),
+        render: JSON.parse(await page.locator('.jn-game').getAttribute('data-render')),
+    };
+};

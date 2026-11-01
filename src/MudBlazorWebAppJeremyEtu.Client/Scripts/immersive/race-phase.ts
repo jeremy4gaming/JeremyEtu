@@ -1,7 +1,7 @@
 // Phase de course unique d'Immersive : lobby, en cours, pause, éliminé ou terminé.
 // Les transitions l'écrivent (race-transitions.js) ; ce module ne fait que la lire.
 
-export type RaceState = { phase: string }
+export type RaceState = { phase: string };
 
 export function isRaceRunning(race: RaceState) {
     return race.phase === 'running';

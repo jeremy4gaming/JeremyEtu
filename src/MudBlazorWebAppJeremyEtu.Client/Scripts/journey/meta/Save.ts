@@ -8,8 +8,21 @@
 // backed up to `horizons-save-backup`, fresh save started) · 'readonly' (save
 // written by a newer version: used in memory, never overwritten) ·
 // 'unavailable' (storage missing or throwing: in-memory session).
-import { ACHIEVEMENTS, BIOMES, CHAPTERS, COSMETICS, COSMETIC_SLOTS, DEFAULT_EQUIPPED, MISSIONS, MISSION_SLOTS,
-    ORIGINAL_LEVEL_IDS, TRICK_KINDS, XP_MAX, levelForXp, starsForXp } from './Catalog.ts';
+import {
+    ACHIEVEMENTS,
+    BIOMES,
+    CHAPTERS,
+    COSMETICS,
+    COSMETIC_SLOTS,
+    DEFAULT_EQUIPPED,
+    MISSIONS,
+    MISSION_SLOTS,
+    ORIGINAL_LEVEL_IDS,
+    TRICK_KINDS,
+    XP_MAX,
+    levelForXp,
+    starsForXp,
+} from './Catalog.ts';
 
 export const SAVE_KEY = 'horizons-save';
 // v2 (Flow V4): `records` (per Libre level: best score, distance, survival time,
@@ -22,84 +35,97 @@ export const BACKUP_KEY = 'horizons-save-backup';
 export const LEGACY_BEST_PREFIX = 'journey-best-';
 const MAX_BACKUP_CHARS = 64 * 1024;
 export const MAX_DISTANCE = 1e7;
-export type UnknownRecord = Record<string, unknown>
-export type Clock = () => number
+export type UnknownRecord = Record<string, unknown>;
+export type Clock = () => number;
 export interface SavedTrick {
-    name: string
-    points: number
-    turns: number
+    name: string;
+    points: number;
+    turns: number;
 }
 export interface SaveRecord {
-    score: number
-    distance: number
-    seconds: number
-    combo: number
-    comboPoints: number
-    trick: SavedTrick | null
-    medal: number
-    seed: number
-    ghost: boolean
-    ghostDistance: number
-    runs: number
-    at: number
+    score: number;
+    distance: number;
+    seconds: number;
+    combo: number;
+    comboPoints: number;
+    trick: SavedTrick | null;
+    medal: number;
+    seed: number;
+    ghost: boolean;
+    ghostDistance: number;
+    runs: number;
+    at: number;
 }
 export interface ChapterProgress {
-    done: boolean
-    memories: boolean[]
-    runs: number
-    bestSeconds: number
+    done: boolean;
+    memories: boolean[];
+    runs: number;
+    bestSeconds: number;
 }
 export interface ActiveMission {
-    id: string
-    best: number
-    idleRuns: number
-    done: boolean
-    echo: boolean
+    id: string;
+    best: number;
+    idleRuns: number;
+    done: boolean;
+    echo: boolean;
 }
 export interface CumulProgress {
-    progress: number
-    set: Array<string | number>
+    progress: number;
+    set: Array<string | number>;
 }
 export interface Save {
-    v: number
-    seed: number
-    createdAt: string
-    updatedAt: string
-    profile: { name: string, xp: number, level: number, stars: number }
-    unlocks: { biomes: string[], openAll: boolean }
-    story: { chapters: Record<string, ChapterProgress>, endingSeen: boolean, epilogueSeen: boolean, claimed: string[] }
-    libre: { best: Record<string, number>, bestCombo: Record<string, number>, masteryAll: Record<string, boolean> }
-    records: Record<string, SaveRecord>
-    lifetime: Record<string, number>
-    missions: { active: ActiveMission[], done: string[], draws: number, backOfQueue: string[], cumul: Record<string, CumulProgress> }
-    achievements: Record<string, number>
-    cosmetics: { owned: string[], equipped: Record<string, string>, unseen: string[] }
+    v: number;
+    seed: number;
+    createdAt: string;
+    updatedAt: string;
+    profile: { name: string; xp: number; level: number; stars: number };
+    unlocks: { biomes: string[]; openAll: boolean };
+    story: { chapters: Record<string, ChapterProgress>; endingSeen: boolean; epilogueSeen: boolean; claimed: string[] };
+    libre: { best: Record<string, number>; bestCombo: Record<string, number>; masteryAll: Record<string, boolean> };
+    records: Record<string, SaveRecord>;
+    lifetime: Record<string, number>;
+    missions: {
+        active: ActiveMission[];
+        done: string[];
+        draws: number;
+        backOfQueue: string[];
+        cumul: Record<string, CumulProgress>;
+    };
+    achievements: Record<string, number>;
+    cosmetics: { owned: string[]; equipped: Record<string, string>; unseen: string[] };
     stats: {
-        runs: number, distance: number, playSeconds: number, zenSeconds: number, flips: number, wipeouts: number,
-        bestComboMultiplier: number, memories: number, trickKinds: string[]
-    }
-    options: { showScoreInVoyage: boolean, quietNotices: boolean }
+        runs: number;
+        distance: number;
+        playSeconds: number;
+        zenSeconds: number;
+        flips: number;
+        wipeouts: number;
+        bestComboMultiplier: number;
+        memories: number;
+        trickKinds: string[];
+    };
+    options: { showScoreInVoyage: boolean; quietNotices: boolean };
 }
 export interface SaveOptions {
-    now?: Clock | null | undefined
-    random?: Clock | null | undefined
-    seed?: number | undefined
+    now?: Clock | null | undefined;
+    random?: Clock | null | undefined;
+    seed?: number | undefined;
 }
 export interface SaveStorage {
-    getItem: (key: string) => string | null
-    setItem: (key: string, value: string) => void
+    getItem: (key: string) => string | null;
+    setItem: (key: string, value: string) => void;
 }
-export type Storage_ = SaveStorage & { removeItem?: (key: string) => void }
-export type Migration = (raw: UnknownRecord) => UnknownRecord
-export type MigrationTable = Readonly<Record<number, Migration>>
+export type Storage_ = SaveStorage & { removeItem?: (key: string) => void };
+export type Migration = (raw: UnknownRecord) => UnknownRecord;
+export type MigrationTable = Readonly<Record<number, Migration>>;
 export interface LoadResult {
-    save: Save | null
-    status: string
-    readOnly: boolean
-    backupKey: string | null
-    legacy: Record<string, number>
-    error: string | null
-    version?: number
+    save: Save | null;
+    status: string;
+    readOnly: boolean;
+    backupKey: string | null;
+    legacy: Record<string, number>;
+    error: string | null;
+    version?: number;
 }
 
 const LEVEL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -107,33 +133,65 @@ const MAX_LEVEL_ENTRIES = 32;
 
 // Upgrades `save.v === key` to `key + 1`. Applied in order while v < SAVE_VERSION.
 const MIGRATIONS: MigrationTable = Object.freeze({
-    1: raw => {
+    1: (raw) => {
         const libre: UnknownRecord = isObject(raw.libre) ? raw.libre : {};
         const records: Record<string, SaveRecord> = {};
         const best: UnknownRecord = isObject(libre.best) ? libre.best : {};
         const combo: UnknownRecord = isObject(libre.bestCombo) ? libre.bestCombo : {};
         for (const id of new Set([...Object.keys(best), ...Object.keys(combo)])) {
             if (!safeLevelId(id)) continue;
-            records[id] = { ...emptyRecord(), distance: int(best[id], 0, MAX_DISTANCE, 0), combo: int(combo[id], 0, 5, 0) };
+            records[id] = {
+                ...emptyRecord(),
+                distance: int(best[id], 0, MAX_DISTANCE, 0),
+                combo: int(combo[id], 0, 5, 0),
+            };
         }
         return { ...raw, v: 2, records, lifetime: emptyLifetime() };
-    }
+    },
 });
 
 // ---------------------------------------------------------------- v2 records
 const MAX_SCORE = 1e10;
-const LIFETIME_KEYS = Object.freeze(['tricks', 'backFlips', 'maxTurns', 'flows', 'flowSeconds', 'closeCalls', 'chasms',
-    'hazards', 'perfects', 'stormRuns', 'stormCatches', 'stormSeconds', 'longestStorm', 'challenges', 'challengeSets',
-    'libreRuns', 'bestScore']);
+const LIFETIME_KEYS = Object.freeze([
+    'tricks',
+    'backFlips',
+    'maxTurns',
+    'flows',
+    'flowSeconds',
+    'closeCalls',
+    'chasms',
+    'hazards',
+    'perfects',
+    'stormRuns',
+    'stormCatches',
+    'stormSeconds',
+    'longestStorm',
+    'challenges',
+    'challengeSets',
+    'libreRuns',
+    'bestScore',
+]);
 const LIFETIME_FLOAT = new Set(['flowSeconds', 'stormSeconds', 'longestStorm']);
 
 export function emptyRecord(): SaveRecord {
-    return { score: 0, distance: 0, seconds: 0, combo: 0, comboPoints: 0, trick: null, medal: 0, seed: 0,
-        ghost: false, ghostDistance: 0, runs: 0, at: 0 };
+    return {
+        score: 0,
+        distance: 0,
+        seconds: 0,
+        combo: 0,
+        comboPoints: 0,
+        trick: null,
+        medal: 0,
+        seed: 0,
+        ghost: false,
+        ghostDistance: 0,
+        runs: 0,
+        at: 0,
+    };
 }
 
 function emptyLifetime(): Record<string, number> {
-    return Object.fromEntries(LIFETIME_KEYS.map(key => [key, 0]));
+    return Object.fromEntries(LIFETIME_KEYS.map((key) => [key, 0]));
 }
 
 function sanitizeTrick(raw: unknown): SavedTrick | null {
@@ -163,7 +221,11 @@ function sanitizeRecord(raw: unknown): SaveRecord {
 
 // ---------------------------------------------------------------- helpers
 export function resolveStorage() {
-    try { return globalThis.localStorage ?? null; } catch { return null; }
+    try {
+        return globalThis.localStorage ?? null;
+    } catch {
+        return null;
+    }
 }
 
 function errorText(error: unknown) {
@@ -172,23 +234,28 @@ function errorText(error: unknown) {
 }
 
 function randomSeed(random: Clock | null | undefined) {
-    if (typeof random === 'function') return (Math.floor(random() * 0x100000000) >>> 0) || 1;
+    if (typeof random === 'function') return Math.floor(random() * 0x100000000) >>> 0 || 1;
     try {
         const buffer = new Uint32Array(1);
         globalThis.crypto.getRandomValues(buffer);
         return buffer[0] || 1;
     } catch {
-        return (Math.floor(Math.random() * 0x100000000) >>> 0) || 1;
+        return Math.floor(Math.random() * 0x100000000) >>> 0 || 1;
     }
 }
 
 function iso(now: Clock | null | undefined) {
     const value = typeof now === 'function' ? now() : Date.now();
-    try { return new Date(value).toISOString(); } catch { return new Date(0).toISOString(); }
+    try {
+        return new Date(value).toISOString();
+    } catch {
+        return new Date(0).toISOString();
+    }
 }
 
-const isObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object' && !Array.isArray(value);
-const bool = (value: unknown, fallback = false): boolean => typeof value === 'boolean' ? value : fallback;
+const isObject = (value: unknown): value is UnknownRecord =>
+    value !== null && typeof value === 'object' && !Array.isArray(value);
+const bool = (value: unknown, fallback = false): boolean => (typeof value === 'boolean' ? value : fallback);
 function int(value: unknown, min: number, max: number, fallback = min) {
     const number = Number(value);
     if (!Number.isFinite(number)) return fallback;
@@ -213,21 +280,28 @@ function safeLevelId(id: unknown) {
 }
 
 const EQUIPPED_DEFAULTS: Readonly<Record<string, string>> = DEFAULT_EQUIPPED;
-const MISSION_IDS = new Set(MISSIONS.map(m => m.id));
-const CUMUL_IDS = new Set(MISSIONS.filter(m => m.scope === 'cumul').map(m => m.id));
-const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map(a => a.id));
-const COSMETIC_IDS = new Set(COSMETICS.map(c => c.id));
-const DEFAULT_COSMETICS = COSMETICS.filter(c => c.source.type === 'default').map(c => c.id);
-const BIOME_IDS = new Set(BIOMES.map(b => b.levelId));
-const TRICK_IDS = new Set(TRICK_KINDS.map(t => t.kind));
-const CHAPTER_KEYS = new Set(CHAPTERS.flatMap(c => [c.id, ...Array.from({ length: c.memories }, (_, i) => `${c.id}:m${i}`)]));
+const MISSION_IDS = new Set(MISSIONS.map((m) => m.id));
+const CUMUL_IDS = new Set(MISSIONS.filter((m) => m.scope === 'cumul').map((m) => m.id));
+const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map((a) => a.id));
+const COSMETIC_IDS = new Set(COSMETICS.map((c) => c.id));
+const DEFAULT_COSMETICS = COSMETICS.filter((c) => c.source.type === 'default').map((c) => c.id);
+const BIOME_IDS = new Set(BIOMES.map((b) => b.levelId));
+const TRICK_IDS = new Set(TRICK_KINDS.map((t) => t.kind));
+const CHAPTER_KEYS = new Set(
+    CHAPTERS.flatMap((c) => [c.id, ...Array.from({ length: c.memories }, (_, i) => `${c.id}:m${i}`)])
+);
 
 // ---------------------------------------------------------------- shape
 export function createDefaultSave({ now, random, seed }: SaveOptions = {}): Save {
     const stamp = iso(now);
     const chapters: Record<string, ChapterProgress> = {};
     for (const chapter of CHAPTERS) {
-        chapters[chapter.id] = { done: false, memories: new Array(chapter.memories).fill(false), runs: 0, bestSeconds: 0 };
+        chapters[chapter.id] = {
+            done: false,
+            memories: new Array(chapter.memories).fill(false),
+            runs: 0,
+            bestSeconds: 0,
+        };
     }
     return {
         v: SAVE_VERSION,
@@ -243,9 +317,18 @@ export function createDefaultSave({ now, random, seed }: SaveOptions = {}): Save
         missions: { active: [], done: [], draws: 0, backOfQueue: [], cumul: {} },
         achievements: {},
         cosmetics: { owned: [...DEFAULT_COSMETICS], equipped: { ...DEFAULT_EQUIPPED }, unseen: [] },
-        stats: { runs: 0, distance: 0, playSeconds: 0, zenSeconds: 0, flips: 0, wipeouts: 0,
-            bestComboMultiplier: 0, memories: 0, trickKinds: [] },
-        options: { showScoreInVoyage: false, quietNotices: false }
+        stats: {
+            runs: 0,
+            distance: 0,
+            playSeconds: 0,
+            zenSeconds: 0,
+            flips: 0,
+            wipeouts: 0,
+            bestComboMultiplier: 0,
+            memories: 0,
+            trickKinds: [],
+        },
+        options: { showScoreInVoyage: false, quietNotices: false },
     };
 }
 
@@ -281,7 +364,10 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
     save.profile.stars = starsForXp(save.profile.xp);
 
     const unlocks: UnknownRecord = isObject(raw.unlocks) ? raw.unlocks : {};
-    save.unlocks.biomes = uniqueKnown([BIOMES[0].levelId, ...(Array.isArray(unlocks.biomes) ? unlocks.biomes : [])], BIOME_IDS);
+    save.unlocks.biomes = uniqueKnown(
+        [BIOMES[0].levelId, ...(Array.isArray(unlocks.biomes) ? unlocks.biomes : [])],
+        BIOME_IDS
+    );
     save.unlocks.openAll = bool(unlocks.openAll);
 
     const story: UnknownRecord = isObject(raw.story) ? raw.story : {};
@@ -292,7 +378,7 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
         const target = save.story.chapters[chapter.id];
         target.done = bool(source.done);
         target.runs = int(source.runs, 0, 1e6, 0);
-        target.bestSeconds = Math.round(num(source.bestSeconds, 0, 1e6, 0) * 10) / 10;   // 0 = no time yet (additive, v1)
+        target.bestSeconds = Math.round(num(source.bestSeconds, 0, 1e6, 0) * 10) / 10; // 0 = no time yet (additive, v1)
         if (Array.isArray(source.memories)) {
             for (let i = 0; i < target.memories.length; i++) target.memories[i] = source.memories[i] === true;
         }
@@ -302,19 +388,21 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
     save.story.claimed = uniqueKnown(story.claimed, CHAPTER_KEYS);
 
     const libre: UnknownRecord = isObject(raw.libre) ? raw.libre : {};
-    save.libre.best = sanitizeLevelMap(libre.best, value => {
+    save.libre.best = sanitizeLevelMap(libre.best, (value) => {
         const meters = int(value, 0, MAX_DISTANCE, 0);
         return meters > 0 ? meters : undefined;
     });
-    save.libre.bestCombo = sanitizeLevelMap(libre.bestCombo, value => {
+    save.libre.bestCombo = sanitizeLevelMap(libre.bestCombo, (value) => {
         const multiplier = int(value, 0, 5, 0);
         return multiplier > 0 ? multiplier : undefined;
     });
-    save.libre.masteryAll = sanitizeLevelMap(libre.masteryAll, value => value === true ? true : undefined);
+    save.libre.masteryAll = sanitizeLevelMap(libre.masteryAll, (value) => (value === true ? true : undefined));
     // v2 records: the distance best is never below the v1 / legacy one (rollback merges).
-    save.records = sanitizeLevelMap(raw.records, value => isObject(value) ? sanitizeRecord(value) : undefined);
+    save.records = sanitizeLevelMap(raw.records, (value) => (isObject(value) ? sanitizeRecord(value) : undefined));
     for (const id of Object.keys(save.libre.best)) {
-        const record = save.records[id] ?? (Object.keys(save.records).length < MAX_LEVEL_ENTRIES ? (save.records[id] = emptyRecord()) : null);
+        const record =
+            save.records[id] ??
+            (Object.keys(save.records).length < MAX_LEVEL_ENTRIES ? (save.records[id] = emptyRecord()) : null);
         if (record && record.distance < save.libre.best[id]) record.distance = save.libre.best[id];
     }
     for (const id of Object.keys(save.libre.bestCombo)) {
@@ -323,7 +411,9 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
     }
     const lifetime: UnknownRecord = isObject(raw.lifetime) ? raw.lifetime : {};
     for (const key of LIFETIME_KEYS) {
-        save.lifetime[key] = LIFETIME_FLOAT.has(key) ? Math.round(num(lifetime[key], 0, 1e12, 0) * 10) / 10 : int(lifetime[key], 0, MAX_SCORE, 0);
+        save.lifetime[key] = LIFETIME_FLOAT.has(key)
+            ? Math.round(num(lifetime[key], 0, 1e12, 0) * 10) / 10
+            : int(lifetime[key], 0, MAX_SCORE, 0);
     }
 
     const missions: UnknownRecord = isObject(raw.missions) ? raw.missions : {};
@@ -332,9 +422,15 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
         for (const entry of missions.active) {
             if (active.length >= MISSION_SLOTS) break;
             const id = isObject(entry) ? entry.id : undefined;
-            if (!isObject(entry) || typeof id !== 'string' || !MISSION_IDS.has(id) || active.some(a => a.id === id)) continue;
-            active.push({ id, best: num(entry.best, 0, MAX_DISTANCE, 0), idleRuns: int(entry.idleRuns, 0, 1e6, 0),
-                done: bool(entry.done), echo: bool(entry.echo) });
+            if (!isObject(entry) || typeof id !== 'string' || !MISSION_IDS.has(id) || active.some((a) => a.id === id))
+                continue;
+            active.push({
+                id,
+                best: num(entry.best, 0, MAX_DISTANCE, 0),
+                idleRuns: int(entry.idleRuns, 0, 1e6, 0),
+                done: bool(entry.done),
+                echo: bool(entry.echo),
+            });
         }
     }
     save.missions.active = active;
@@ -346,7 +442,10 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
         const entry = cumul[id];
         if (!CUMUL_IDS.has(id) || !isObject(entry)) continue;
         const set: Array<string | number> = Array.isArray(entry.set)
-            ? entry.set.filter((v: unknown) => (typeof v === 'string' && v.length <= 48) || Number.isFinite(v)).slice(0, 16) : [];
+            ? entry.set
+                  .filter((v: unknown) => (typeof v === 'string' && v.length <= 48) || Number.isFinite(v))
+                  .slice(0, 16)
+            : [];
         save.missions.cumul[id] = { progress: num(entry.progress, 0, MAX_DISTANCE, 0), set: [...new Set(set)] };
     }
 
@@ -359,12 +458,18 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
     }
 
     const cosmetics: UnknownRecord = isObject(raw.cosmetics) ? raw.cosmetics : {};
-    save.cosmetics.owned = uniqueKnown([...DEFAULT_COSMETICS, ...(Array.isArray(cosmetics.owned) ? cosmetics.owned : [])], COSMETIC_IDS);
+    save.cosmetics.owned = uniqueKnown(
+        [...DEFAULT_COSMETICS, ...(Array.isArray(cosmetics.owned) ? cosmetics.owned : [])],
+        COSMETIC_IDS
+    );
     const equipped: UnknownRecord = isObject(cosmetics.equipped) ? cosmetics.equipped : {};
     for (const slot of COSMETIC_SLOTS) {
         const id = equipped[slot];
-        const item = COSMETICS.find(c => c.id === id);
-        save.cosmetics.equipped[slot] = item && item.slot === slot && typeof id === 'string' && save.cosmetics.owned.includes(id) ? id : EQUIPPED_DEFAULTS[slot];
+        const item = COSMETICS.find((c) => c.id === id);
+        save.cosmetics.equipped[slot] =
+            item && item.slot === slot && typeof id === 'string' && save.cosmetics.owned.includes(id)
+                ? id
+                : EQUIPPED_DEFAULTS[slot];
     }
     save.cosmetics.unseen = uniqueKnown(cosmetics.unseen, new Set(save.cosmetics.owned));
 
@@ -381,11 +486,18 @@ export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): S
 }
 
 // Applies MIGRATIONS in order. Throws RangeError for a newer (unknown) version.
-export function migrateSave(raw: unknown, migrations: MigrationTable = MIGRATIONS, targetVersion = SAVE_VERSION): { save: UnknownRecord, steps: number } {
+export function migrateSave(
+    raw: unknown,
+    migrations: MigrationTable = MIGRATIONS,
+    targetVersion = SAVE_VERSION
+): { save: UnknownRecord; steps: number } {
     const version = isObject(raw) ? raw.v : undefined;
-    if (!isObject(raw) || typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new TypeError('invalid save shape');
+    if (!isObject(raw) || typeof version !== 'number' || !Number.isInteger(version) || version < 1)
+        throw new TypeError('invalid save shape');
     if (version > targetVersion) throw new RangeError(`save version ${version} is newer than ${targetVersion}`);
-    let save = raw, current = version, steps = 0;
+    let save = raw,
+        current = version,
+        steps = 0;
     while (current < targetVersion) {
         const migrate = migrations[current];
         if (typeof migrate !== 'function') throw new TypeError(`missing migration from v${current}`);
@@ -399,13 +511,20 @@ export function migrateSave(raw: unknown, migrations: MigrationTable = MIGRATION
 }
 
 // Reads `journey-best-<id>` only for the given (manifest) ids: never scans all keys.
-export function readLegacyBests(storage: Pick<SaveStorage, 'getItem'> | null | undefined, levelIds: readonly string[] | null = ORIGINAL_LEVEL_IDS): Record<string, number> {
+export function readLegacyBests(
+    storage: Pick<SaveStorage, 'getItem'> | null | undefined,
+    levelIds: readonly string[] | null = ORIGINAL_LEVEL_IDS
+): Record<string, number> {
     const bests: Record<string, number> = {};
     if (!storage) return bests;
     for (const id of levelIds ?? []) {
         if (!safeLevelId(id)) continue;
         let raw;
-        try { raw = storage.getItem(LEGACY_BEST_PREFIX + id); } catch { continue; }
+        try {
+            raw = storage.getItem(LEGACY_BEST_PREFIX + id);
+        } catch {
+            continue;
+        }
         const meters = int(raw, 0, MAX_DISTANCE, 0);
         if (raw !== null && meters > 0) bests[id] = meters;
     }
@@ -427,10 +546,18 @@ function mergeBests(save: Save, bests: Record<string, number>) {
     return changed;
 }
 
-function backupCorrupt(storage: Pick<SaveStorage, 'setItem'>, raw: unknown, reason: string, now: Clock | null | undefined) {
+function backupCorrupt(
+    storage: Pick<SaveStorage, 'setItem'>,
+    raw: unknown,
+    reason: string,
+    now: Clock | null | undefined
+) {
     try {
         const text = typeof raw === 'string' ? raw.slice(0, MAX_BACKUP_CHARS) : String(raw);
-        storage.setItem(BACKUP_KEY, JSON.stringify({ at: typeof now === 'function' ? now() : Date.now(), reason, raw: text }));
+        storage.setItem(
+            BACKUP_KEY,
+            JSON.stringify({ at: typeof now === 'function' ? now() : Date.now(), reason, raw: text })
+        );
         return BACKUP_KEY;
     } catch {
         return null;
@@ -438,7 +565,14 @@ function backupCorrupt(storage: Pick<SaveStorage, 'setItem'>, raw: unknown, reas
 }
 
 // -> { save, status, readOnly, backupKey, legacy, error }
-export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | null | undefined, { levelIds = ORIGINAL_LEVEL_IDS, now, random }: SaveOptions & { levelIds?: readonly string[] | null | undefined } = {}): LoadResult {
+export function loadSave(
+    storage: Pick<SaveStorage, 'getItem' | 'setItem'> | null | undefined,
+    {
+        levelIds = ORIGINAL_LEVEL_IDS,
+        now,
+        random,
+    }: SaveOptions & { levelIds?: readonly string[] | null | undefined } = {}
+): LoadResult {
     const result: LoadResult = { save: null, status: 'new', readOnly: false, backupKey: null, legacy: {}, error: null };
     if (!storage || typeof storage.getItem !== 'function') {
         result.save = createDefaultSave({ now, random });
@@ -446,7 +580,9 @@ export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | nul
         return result;
     }
     let raw;
-    try { raw = storage.getItem(SAVE_KEY); } catch (error) {
+    try {
+        raw = storage.getItem(SAVE_KEY);
+    } catch (error) {
         result.save = createDefaultSave({ now, random });
         result.status = 'unavailable';
         result.error = errorText(error);
@@ -460,7 +596,11 @@ export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | nul
         return result;
     }
     let parsed: unknown = null;
-    try { parsed = JSON.parse(raw); } catch (error) { result.error = `parse: ${errorText(error)}`; }
+    try {
+        parsed = JSON.parse(raw);
+    } catch (error) {
+        result.error = `parse: ${errorText(error)}`;
+    }
     if (!result.error && (!isObject(parsed) || !Number.isInteger(parsed.v) || Number(parsed.v) < 1)) {
         result.error = 'invalid shape';
     }
@@ -478,7 +618,9 @@ export function loadSave(storage: Pick<SaveStorage, 'getItem' | 'setItem'> | nul
             const migrated = migrateSave(parsed);
             parsed = migrated.save;
             steps = migrated.steps;
-        } catch (error) { result.error = `migrate: ${errorText(error)}`; }
+        } catch (error) {
+            result.error = `migrate: ${errorText(error)}`;
+        }
     }
     if (result.error) {
         result.backupKey = backupCorrupt(storage, raw, result.error, now);
@@ -500,7 +642,15 @@ function serializeSave(save: Save) {
 
 // -> { ok, status: 'saved' | 'readonly' | 'unavailable' | 'newer' | 'error', bytes }
 // Mirrors `libre.best` back to `journey-best-<id>` (rollback safety, two releases).
-export function writeSave(storage: SaveStorage | null | undefined, save: Save, { now, readOnly = false, mirrorLegacy = true }: { now?: Clock | null, readOnly?: boolean, mirrorLegacy?: boolean } = {}): { ok: boolean, status: string, bytes: number, error?: string } {
+export function writeSave(
+    storage: SaveStorage | null | undefined,
+    save: Save,
+    {
+        now,
+        readOnly = false,
+        mirrorLegacy = true,
+    }: { now?: Clock | null; readOnly?: boolean; mirrorLegacy?: boolean } = {}
+): { ok: boolean; status: string; bytes: number; error?: string } {
     if (readOnly) return { ok: false, status: 'readonly', bytes: 0 };
     if (!storage || typeof storage.setItem !== 'function') return { ok: false, status: 'unavailable', bytes: 0 };
     try {
@@ -509,7 +659,9 @@ export function writeSave(storage: SaveStorage | null | undefined, save: Save, {
             const match = /"v"\s*:\s*(\d+)/.exec(existing.slice(0, 64));
             if (match && Number(match[1]) > SAVE_VERSION) return { ok: false, status: 'newer', bytes: 0 };
         }
-    } catch { /* read failure: still try to write */ }
+    } catch {
+        /* read failure: still try to write */
+    }
     save.v = SAVE_VERSION;
     save.updatedAt = iso(now);
     const text = serializeSave(save);
@@ -525,7 +677,9 @@ export function writeSave(storage: SaveStorage | null | undefined, save: Save, {
                 const key = LEGACY_BEST_PREFIX + id;
                 const legacy = int(storage.getItem(key), 0, MAX_DISTANCE, 0);
                 if (save.libre.best[id] > legacy) storage.setItem(key, String(save.libre.best[id]));
-            } catch { /* mirror is best-effort */ }
+            } catch {
+                /* mirror is best-effort */
+            }
         }
     }
     return { ok: true, status: 'saved', bytes: text.length };
@@ -535,12 +689,18 @@ export function writeSave(storage: SaveStorage | null | undefined, save: Save, {
 export function createMemoryStorage(initial: Record<string, unknown> = {}) {
     const map = new Map<string, string>(Object.entries(initial).map(([k, v]) => [k, String(v)]));
     return {
-        getItem: (key: string) => map.has(key) ? map.get(key) ?? null : null,
-        setItem: (key: string, value: unknown) => { map.set(key, String(value)); },
-        removeItem: (key: string) => { map.delete(key); },
+        getItem: (key: string) => (map.has(key) ? (map.get(key) ?? null) : null),
+        setItem: (key: string, value: unknown) => {
+            map.set(key, String(value));
+        },
+        removeItem: (key: string) => {
+            map.delete(key);
+        },
         clear: () => map.clear(),
         key: (index: number) => [...map.keys()][index] ?? null,
-        get length() { return map.size; },
-        dump: () => Object.fromEntries(map)
+        get length() {
+            return map.size;
+        },
+        dump: () => Object.fromEntries(map),
     };
 }

@@ -74,35 +74,145 @@
 // emits mastery:complete {flag, bonus, challengeId}; all three pay a set bonus.
 // HUD channel: state.challenges = [{id, label, progress, target, done, unit…}] and
 // state.challengeText (the masteryText line). Voyage keeps the legacy mastery.
-import { worldAct, ACT_LENGTH, skywayHeight, skywayProfileHeight, nextTravelSpeed, landingRoute, forkAt, gapAt, actLayout,
-    routeDecision, launchVelocity, launchSpeed, launchAheadSlope, FLOW, travelProfile, speedCap, landingSpeed, airGravity,
-    isCrestRelease, CREST_EARLY, CREST_LATE, FACE_LOOKBACK, PERFECT_SPEED } from '../WorldSequence.ts';
-import { createCombo, comboActive, comboMultiplier, comboTrick, supportCombo, collectComboRelic, pauseGrace, resumeGrace, railAccrue,
-    bankCombo, loseCombo, tickCombo, classifyLanding, wipeoutSpeed, tumbleSpan, SKYWAY_LINKS, WIPEOUT_DURATION,
-    LATE_GRAB_TOLERANCE, styleCombo, chainCallout, trickName, STYLE } from '../Combo.ts';
-import { createFlow, resetFlow, flowRules, flowGain, flowBreak, flowTick, flowCapBonus, FLOW_GAIN } from '../FlowMode.ts';
+import {
+    worldAct,
+    ACT_LENGTH,
+    skywayHeight,
+    skywayProfileHeight,
+    nextTravelSpeed,
+    landingRoute,
+    forkAt,
+    gapAt,
+    actLayout,
+    routeDecision,
+    launchVelocity,
+    launchSpeed,
+    launchAheadSlope,
+    FLOW,
+    travelProfile,
+    speedCap,
+    landingSpeed,
+    airGravity,
+    isCrestRelease,
+    CREST_EARLY,
+    CREST_LATE,
+    FACE_LOOKBACK,
+    PERFECT_SPEED,
+} from '../WorldSequence.ts';
+import {
+    createCombo,
+    comboActive,
+    comboMultiplier,
+    comboTrick,
+    supportCombo,
+    collectComboRelic,
+    pauseGrace,
+    resumeGrace,
+    railAccrue,
+    bankCombo,
+    loseCombo,
+    tickCombo,
+    classifyLanding,
+    wipeoutSpeed,
+    tumbleSpan,
+    SKYWAY_LINKS,
+    WIPEOUT_DURATION,
+    LATE_GRAB_TOLERANCE,
+    styleCombo,
+    chainCallout,
+    trickName,
+    STYLE,
+} from '../Combo.ts';
+import {
+    createFlow,
+    resetFlow,
+    flowRules,
+    flowGain,
+    flowBreak,
+    flowTick,
+    flowCapBonus,
+    FLOW_GAIN,
+} from '../FlowMode.ts';
 import { createStorm, resetStorm, updateStorm, pushStorm, surgeStorm, STORM, STORM_EVENT } from '../Storm.ts';
-import { actFeatures, railLatch, railY, railTravelSpeed, railHopVelocity, railExitVelocity, inCadenceWindow,
-    jointIndex, jointNote, isGrabTap, thermalAt, thermalLift, thermalTelegraph, wingVertical, wingSpeed,
-    RIDER_FOOT, GRAB_POSE, GRAB_REWIND, GRAB_MAX, GRAB_TAP, THERMAL_EDGE, WING_UPRIGHT_RATE } from '../Features.ts';
+import {
+    actFeatures,
+    railLatch,
+    railY,
+    railTravelSpeed,
+    railHopVelocity,
+    railExitVelocity,
+    inCadenceWindow,
+    jointIndex,
+    jointNote,
+    isGrabTap,
+    thermalAt,
+    thermalLift,
+    thermalTelegraph,
+    wingVertical,
+    wingSpeed,
+    RIDER_FOOT,
+    GRAB_POSE,
+    GRAB_REWIND,
+    GRAB_MAX,
+    GRAB_TAP,
+    THERMAL_EDGE,
+    WING_UPRIGHT_RATE,
+} from '../Features.ts';
 import { CHUNK_SIZE } from './State.ts';
 import { terrainHeight, terrainSlope, pathHeight, pathSlope, course } from './Track.ts';
 import { resetInput } from './Input.ts';
 import { updateChunks, disposeObject } from './World.ts';
-import { ONBOARD, ONBOARD_TEXT, ONBOARD_GRAB_ACT, ONBOARD_FLOW, ONBOARD_FLOW_TEXT, GRAB_HINT_VY, onboardingFlowMask, onboardingMask,
-    teach, teachFlow, onboardScan, onboardFlowScan, teachPump, teachCadence } from './Onboarding.ts';
-export { ONBOARD, ONBOARD_ALL, ONBOARD_TEXT, ONBOARD_RUN_LIMIT, ONBOARD_GRAB_ACT, ONBOARD_FLOW, ONBOARD_FLOW_ALL, ONBOARD_FLOW_TEXT,
-    onboardingFlowMask, onboardingMask } from './Onboarding.ts';
+import {
+    ONBOARD,
+    ONBOARD_TEXT,
+    ONBOARD_GRAB_ACT,
+    ONBOARD_FLOW,
+    ONBOARD_FLOW_TEXT,
+    GRAB_HINT_VY,
+    onboardingFlowMask,
+    onboardingMask,
+    teach,
+    teachFlow,
+    onboardScan,
+    onboardFlowScan,
+    teachPump,
+    teachCadence,
+} from './Onboarding.ts';
+export {
+    ONBOARD,
+    ONBOARD_ALL,
+    ONBOARD_TEXT,
+    ONBOARD_RUN_LIMIT,
+    ONBOARD_GRAB_ACT,
+    ONBOARD_FLOW,
+    ONBOARD_FLOW_ALL,
+    ONBOARD_FLOW_TEXT,
+    onboardingFlowMask,
+    onboardingMask,
+} from './Onboarding.ts';
 import { clearGap, fallIntoChasm, farWallHit, obstacleContact, telegraphHazards } from './Hazards.ts';
 export { HAZARD } from './Hazards.ts';
 import { updateRider } from './RiderPose.ts';
-import { landingFeedback, pickupFeedback, announce, grindFeedback, cadenceFeedback, grabFeedback,
-    glideFeedback } from './Feedback.ts';
+import {
+    landingFeedback,
+    pickupFeedback,
+    announce,
+    grindFeedback,
+    cadenceFeedback,
+    grabFeedback,
+    glideFeedback,
+} from './Feedback.ts';
 import { playSfx, musicSting, musicAccent } from './Audio.ts';
 import { saveBest } from './Hud.ts';
 import { voyageChapters, buildStory, memoryReach } from '../Story.ts';
 import { CHAPTERS } from '../meta/Catalog.ts';
-import { drawChallenges, createChallengeRun, challengeEvent, challengeTick, challengeText } from '../meta/Challenges.ts';
+import {
+    drawChallenges,
+    createChallengeRun,
+    challengeEvent,
+    challengeTick,
+    challengeText,
+} from '../meta/Challenges.ts';
 import type { Rail, Thermal } from '../Features.ts';
 import type { Chasm } from '../WorldSequence.ts';
 import type { ChallengeRun, ChallengeSample } from '../meta/Challenges.ts';
@@ -110,34 +220,113 @@ import type { AudioState } from './Audio.ts';
 import type { JourneyState, RunMode, TrackRoute } from './State.ts';
 import type { ChunkPickup } from './World.ts';
 
-export interface SimRunStats { tricks: number, bestTrick: { name: string, kind: string, turns: number, points: number } | null, flows: number, maxMultiplier: number, closeCalls: number, hazardClears: number, perfects: number, endReason: string | null }
-export interface SimCallout { text: string | null, t: number, points: number }
-export interface SimLaunch { t: number, x: number, speed: number, vy: number, face: number, charge: number, perfect: boolean, route: TrackRoute }
-export interface ActStats { skyway: boolean, skywayTricks: number, highTaken: number, lowTaken: number }
-export interface SimExtra { onboard: number, onboardAct: number, onboardFlow: number, rail: Rail | null, railJoint: number, railStartX: number, pressAir: boolean, pressAirTime: number, pressAngle: number, pressRotation: number, pressWing: boolean, diving: boolean, pressGround: number, grabRewind: number, grabRewindRate: number, grabHand: number, grabRewindDir: number, stretchGrabs: number, grabPoseTotal: number, wingTime: number, wingStartX: number, wingTarget: number, wingLift: number, glideLoopAt: number, thermalCue: number, forkAct: number, lastDistanceMark: number, speedTier: number, windLean: number, rollOff: boolean, achievement: { flips: number }, audio: AudioState['audio'], obstacleHit: number, obstacleOver: number, obstacleMargin: number, gapCue: number, rockCue: number, rockCues: number, gapOver: Chasm | null, gapMargin: number, gapCleared: Chasm | null, flowEndPending: string | null, trickCallout: SimCallout, lastLaunch: SimLaunch, challengeRun: ChallengeRun | null, actStats: ActStats, pendingMastery: number[], challengeSetPaid: boolean, challengeNotice: string | null }
-export type SimState = Omit<JourneyState, keyof SimExtra> & SimExtra
+export interface SimRunStats {
+    tricks: number;
+    bestTrick: { name: string; kind: string; turns: number; points: number } | null;
+    flows: number;
+    maxMultiplier: number;
+    closeCalls: number;
+    hazardClears: number;
+    perfects: number;
+    endReason: string | null;
+}
+export interface SimCallout {
+    text: string | null;
+    t: number;
+    points: number;
+}
+export interface SimLaunch {
+    t: number;
+    x: number;
+    speed: number;
+    vy: number;
+    face: number;
+    charge: number;
+    perfect: boolean;
+    route: TrackRoute;
+}
+export interface ActStats {
+    skyway: boolean;
+    skywayTricks: number;
+    highTaken: number;
+    lowTaken: number;
+}
+export interface SimExtra {
+    onboard: number;
+    onboardAct: number;
+    onboardFlow: number;
+    rail: Rail | null;
+    railJoint: number;
+    railStartX: number;
+    pressAir: boolean;
+    pressAirTime: number;
+    pressAngle: number;
+    pressRotation: number;
+    pressWing: boolean;
+    diving: boolean;
+    pressGround: number;
+    grabRewind: number;
+    grabRewindRate: number;
+    grabHand: number;
+    grabRewindDir: number;
+    stretchGrabs: number;
+    grabPoseTotal: number;
+    wingTime: number;
+    wingStartX: number;
+    wingTarget: number;
+    wingLift: number;
+    glideLoopAt: number;
+    thermalCue: number;
+    forkAct: number;
+    lastDistanceMark: number;
+    speedTier: number;
+    windLean: number;
+    rollOff: boolean;
+    achievement: { flips: number };
+    audio: AudioState['audio'];
+    obstacleHit: number;
+    obstacleOver: number;
+    obstacleMargin: number;
+    gapCue: number;
+    rockCue: number;
+    rockCues: number;
+    gapOver: Chasm | null;
+    gapMargin: number;
+    gapCleared: Chasm | null;
+    flowEndPending: string | null;
+    trickCallout: SimCallout;
+    lastLaunch: SimLaunch;
+    challengeRun: ChallengeRun | null;
+    actStats: ActStats;
+    pendingMastery: number[];
+    challengeSetPaid: boolean;
+    challengeNotice: string | null;
+}
+export type SimState = Omit<JourneyState, keyof SimExtra> & SimExtra;
 
 const TAU = Math.PI * 2;
 const FLOW_GAIN_BY = FLOW_GAIN as Readonly<Record<string, number | undefined>>;
 const SPEED_PEAKS = Object.freeze([16, 20, 24]);
-const HIGH_PER_ACT = 5, LOW_PER_ACT = 3;   // World.buildChunk reward lines per act
+const HIGH_PER_ACT = 5,
+    LOW_PER_ACT = 3; // World.buildChunk reward lines per act
 const GLIDE_LOOP_INTERVAL = 0.6;
-export const WIND_HEAD_MAX = 0.22;   // u/s², = flat ground friction ("slightly slower")
+export const WIND_HEAD_MAX = 0.22; // u/s², = flat ground friction ("slightly slower")
 export const WIND_TAIL_MAX = 0.14;
 // Air spin while held (after AIR_SPIN_DELAY s of air). A clean triple needs
 // ≈ 2.7 s of air: reachable with a pumped, perfect launch (Flow V1).
 export const AIR_SPIN_RATE = 7.4;
 export const AIR_SPIN_DELAY = 0.23;
 // Flow V3 trick grammar (see the header).
-const REVERSE_SPIN_VY = 0;       // u/s: a spin starting at or below this vy turns backward
-const STRETCH_VY = 2.5;          // u/s: a grab tapped with |vy| <= this is « tendue »
-export const GRAB_POSE_STRETCH = 0.55;  // s of pose for a « saisie tendue » (GRAB_POSE = 0.4)
-const GRAB_LOCK_SPIN = 0.3;             // rad spun before a grab tap: the direction stays locked
-export const CLOSE_ROCK = 0.5;          // u of clearance over an obstacle's top that is « au ras »
-export const CLOSE_GAP = 1;             // u above the far lip when crossing it, or …
-export const CLOSE_GAP_LANDING = 3;     // … u past the far lip at touchdown: « au ras »
-const BOOST_STYLE = 0.5;                // u/s of landing boost that counts as a style link
-const MAGNET_X = 1.3, MAGNET_Y = 2.1;   // relic pickup reach in Flow (0.7 / 1.25 otherwise)
+const REVERSE_SPIN_VY = 0; // u/s: a spin starting at or below this vy turns backward
+const STRETCH_VY = 2.5; // u/s: a grab tapped with |vy| <= this is « tendue »
+export const GRAB_POSE_STRETCH = 0.55; // s of pose for a « saisie tendue » (GRAB_POSE = 0.4)
+const GRAB_LOCK_SPIN = 0.3; // rad spun before a grab tap: the direction stays locked
+export const CLOSE_ROCK = 0.5; // u of clearance over an obstacle's top that is « au ras »
+export const CLOSE_GAP = 1; // u above the far lip when crossing it, or …
+export const CLOSE_GAP_LANDING = 3; // … u past the far lip at touchdown: « au ras »
+const BOOST_STYLE = 0.5; // u/s of landing boost that counts as a style link
+const MAGNET_X = 1.3,
+    MAGNET_Y = 2.1; // relic pickup reach in Flow (0.7 / 1.25 otherwise)
 // Horizons 3.0 V6 (GameplayAgent, ISS-042): the first minute of Libre must feel
 // fast for an average player (hold in the descents, release somewhere near the
 // crests), measured through the real input API (tests/journey-bots.mjs 'human').
@@ -157,10 +346,10 @@ const MAGNET_X = 1.3, MAGNET_Y = 2.1;   // relic pickup reach in Flow (0.7 / 1.2
 //   gap, a chasm lip or a rail end while pumping) follows the same rule
 //   (carriedDive): a low roll-off dives, a high one spins as before;
 // - early hazards are forgiving (HAZARD.softUntil): see hitObstacle / fallIntoChasm.
-export const LIBRE_START_SPEED = 12;    // u/s at the start of a Libre run (Voyage / Zen: 8)
-export const CALM_ELAN = Object.freeze({ accel: 4, target: 22, until: 2 * ACT_LENGTH });   // u/s², u/s, u
-export const DIVE_WINDOW = 0.75;        // s to touchdown under which an air press is a dive
-export const DIVE_GRAVITY = 1.5;        // × air gravity while diving
+export const LIBRE_START_SPEED = 12; // u/s at the start of a Libre run (Voyage / Zen: 8)
+export const CALM_ELAN = Object.freeze({ accel: 4, target: 22, until: 2 * ACT_LENGTH }); // u/s², u/s, u
+export const DIVE_WINDOW = 0.75; // s to touchdown under which an air press is a dive
+export const DIVE_GRAVITY = 1.5; // × air gravity while diving
 const DIVE_STEP = 1 / 120;
 
 // Wind acceleration (u/s², negative = slowing) for a grounded rider on sand.
@@ -168,14 +357,16 @@ const DIVE_STEP = 1 / 120;
 export function windAcceleration(weather: { headwind?: unknown } | null | undefined, mode: RunMode, grounded: boolean) {
     if (!grounded || mode === 'zen' || !weather) return 0;
     const headwind = weather.headwind;
-    if (!(headwind === headwind) || typeof headwind !== 'number' || headwind === 0) return 0;   // NaN / absent
+    if (!(headwind === headwind) || typeof headwind !== 'number' || headwind === 0) return 0; // NaN / absent
     return headwind > 0 ? -WIND_HEAD_MAX * Math.min(1, headwind) : WIND_TAIL_MAX * Math.min(1, -headwind);
 }
 
 // Applies the wind to a travel speed; never pushes below the floor or above the cap
 // (a speed already outside them, e.g. the floor itself, is left as it is).
 // floor / cap: the run's travel profile (default: Libre / Voyage).
-export function runStatsOf(state: JourneyState): SimRunStats | null { return state.runStats as SimRunStats | null; }
+export function runStatsOf(state: JourneyState): SimRunStats | null {
+    return state.runStats as SimRunStats | null;
+}
 
 export function windSpeed(speed: number, acceleration: number, delta: number, floor = FLOW.floor, cap = FLOW.cap) {
     if (acceleration === 0) return speed;
@@ -199,7 +390,7 @@ export function resetPlayer(base: JourneyState) {
     state.x = 2;
     state.y = terrainHeight(state, state.x) + 0.45;
     state.vy = 0;
-    state.speed = state.mode === 'libre' ? LIBRE_START_SPEED : 8;   // V6
+    state.speed = state.mode === 'libre' ? LIBRE_START_SPEED : 8; // V6
     state.rotation = 0;
     state.airRotation = 0;
     state.grounded = true;
@@ -213,7 +404,7 @@ export function resetPlayer(base: JourneyState) {
     state.pumping = false;
     state.speedCapBonus = 0;
     state.lastLandingBoost = 0;
-    const launch = state.lastLaunch ??= {} as SimLaunch;
+    const launch = (state.lastLaunch ??= {} as SimLaunch);
     launch.t = -1;
     launch.x = 0;
     launch.speed = 0;
@@ -249,8 +440,8 @@ export function resetPlayer(base: JourneyState) {
     state.pressAngle = 0;
     state.pressRotation = 0;
     state.pressWing = false;
-    state.diving = false;    // V6 « plongée »: the current air press is a dive (no spin)
-    state.pressGround = Infinity;   // V6: s to touchdown predicted at the air press
+    state.diving = false; // V6 « plongée »: the current air press is a dive (no spin)
+    state.pressGround = Infinity; // V6: s to touchdown predicted at the air press
     state.grabs = 0;
     state.grabPose = 0;
     state.grabRewind = 0;
@@ -263,16 +454,16 @@ export function resetPlayer(base: JourneyState) {
     state.wingTarget = 0;
     state.wingLift = 0;
     state.glideLoopAt = 0;
-    state.thermalCue = -1;   // x0 of the last thermal announced by the wind cue
+    state.thermalCue = -1; // x0 of the last thermal announced by the wind cue
     state.forkAct = -1;
     state.lastDistanceMark = 0;
     state.speedTier = 0;
-    state.windLean = 0;      // RiderPose gust lean (eased)
-    state.gustCue = 0;       // Feedback gust dust edge (0 = armed)
-    state.rollOff = false;   // airborne from a rail end / deck end without a hop
+    state.windLean = 0; // RiderPose gust lean (eased)
+    state.gustCue = 0; // Feedback gust dust edge (0 = armed)
+    state.rollOff = false; // airborne from a rail end / deck end without a hop
     state.onboard = onboardingMask(state.metaBridge?.model?.save ?? null, state.mode);
     state.onboardAct = -1;
-    state.onboardFlow = onboardingFlowMask(state.metaBridge?.model?.save ?? null, state.mode);   // Flow V4 UI
+    state.onboardFlow = onboardingFlowMask(state.metaBridge?.model?.save ?? null, state.mode); // Flow V4 UI
     // Flow V2 hazards: last obstacle passed (ids grow with x), the one hit or
     // crossed in the current pass, telegraph memory and counters.
     state.obstacleCursor = -1;
@@ -310,7 +501,7 @@ export function resetPlayer(base: JourneyState) {
     stats.hazardClears = 0;
     stats.perfects = 0;
     stats.endReason = null;
-    const callout = state.trickCallout ??= {} as SimCallout;
+    const callout = (state.trickCallout ??= {} as SimCallout);
     callout.text = null;
     callout.t = -10;
     callout.points = 0;
@@ -318,7 +509,7 @@ export function resetPlayer(base: JourneyState) {
     if (state.pendingMastery) state.pendingMastery.length = 0;
     else state.pendingMastery = [];
     state.collected = new Set();
-    resetChallenges(state);   // Flow V4
+    resetChallenges(state); // Flow V4
     resetStory(state);
     state.notice = null;
     state.noticeUntil = 0;
@@ -351,7 +542,9 @@ export function resetPlayer(base: JourneyState) {
     updateRider(state, 0);
 }
 
-function pickupsOf(state: JourneyState): ChunkPickup[] { return state.collectibles; }
+function pickupsOf(state: JourneyState): ChunkPickup[] {
+    return state.collectibles;
+}
 
 export function isZen(state: SimState) {
     return state.mode === 'zen';
@@ -367,13 +560,16 @@ function resetStory(state: SimState) {
     state.storyFound = null;
     if (state.mode !== 'voyage' || !state.sequence) return;
     const voyage = state.voyage;
-    const entries = voyageChapters(state.sequence.segments, CHAPTERS,
-        voyage?.startChapter ?? voyage?.chapterIndex ?? state.chapterId ?? null);
+    const entries = voyageChapters(
+        state.sequence.segments,
+        CHAPTERS,
+        voyage?.startChapter ?? voyage?.chapterIndex ?? state.chapterId ?? null
+    );
     const world = {
         ground: (x: number) => terrainHeight(state, x),
         deck: (x: number) => skywayHeight(course(state), x, terrainHeight(state, x)),
         features: (act: number) => actFeatures(course(state), act),
-        fork: (act: number) => actLayout(course(state), act)?.fork ?? null
+        fork: (act: number) => actLayout(course(state), act)?.fork ?? null,
     };
     state.story = buildStory(entries, world);
     state.storyFound = new Uint8Array(state.story.slots);
@@ -381,12 +577,14 @@ function resetStory(state: SimState) {
 
 // Memories of the current and next chapter: route-aware proximity like shards.
 function collectMemories(state: SimState) {
-    const story = state.story, found = state.storyFound;
+    const story = state.story,
+        found = state.storyFound;
     if (!story || !found) return;
     const chapters = story.chapters;
     const last = Math.min(chapters.length - 1, state.storyChapter + 1);
     for (let c = state.storyChapter; c <= last; c++) {
-        const chapter = chapters[c], memories = chapter.memories;
+        const chapter = chapters[c],
+            memories = chapter.memories;
         for (let m = 0; m < memories.length; m++) {
             const memory = memories[m];
             if (found[memory.slot] || !memoryReach(memory, state.x, state.y, state.route)) continue;
@@ -395,27 +593,40 @@ function collectMemories(state: SimState) {
             // Voyage only (quiet): the HUD story layer shows the count itself.
             announce(state, 'SOUVENIR RETROUVÉ', 1);
             playSfx(state, 'milestone');
-            emit(state, 'memory:found', { chapterId: chapter.id, index: memory.index, memoryId: memory.id,
-                kind: memory.kind });
+            emit(state, 'memory:found', {
+                chapterId: chapter.id,
+                index: memory.index,
+                memoryId: memory.id,
+                kind: memory.kind,
+            });
         }
     }
 }
 
 // Beat crossings, chapter ends (memories found, seconds in the chapter), arrival.
 function storyEvents(state: SimState) {
-    const story = state.story, found = state.storyFound;
+    const story = state.story,
+        found = state.storyFound;
     if (!story || !found) return;
-    const beats = story.beats, chapters = story.chapters;
+    const beats = story.beats,
+        chapters = story.chapters;
     while (state.storyBeat < beats.length && state.x >= beats[state.storyBeat].x) {
         const beat = beats[state.storyBeat++];
         emit(state, 'chapter:beat', { chapterId: beat.chapterId, beat: beat.beat, kind: beat.kind });
     }
-    while (!state.voyageArrived && state.storyChapter < chapters.length && state.x >= chapters[state.storyChapter].end) {
+    while (
+        !state.voyageArrived &&
+        state.storyChapter < chapters.length &&
+        state.x >= chapters[state.storyChapter].end
+    ) {
         const chapter = chapters[state.storyChapter];
         const memories = [false, false, false];
         for (const memory of chapter.memories) memories[memory.index] = found[memory.slot] === 1;
-        emit(state, 'chapter:end', { chapterId: chapter.id, memories,
-            seconds: Math.max(0, state.runSeconds - state.storyChapterT) });
+        emit(state, 'chapter:end', {
+            chapterId: chapter.id,
+            memories,
+            seconds: Math.max(0, state.runSeconds - state.storyChapterT),
+        });
         state.storyChapterT = state.runSeconds;
         state.storyChapter++;
         if (state.storyChapter >= chapters.length) state.voyageArrived = true;
@@ -448,8 +659,11 @@ function resetChallenges(state: SimState) {
         return;
     }
     const model = state.metaBridge?.model;
-    const defs = drawChallenges(state.runSeed ?? 0, { level: model?.save?.profile?.level ?? 1,
-        difficulty: (state.baseLevel ?? state.level)?.difficulty ?? 1, features: model?.features ?? null });
+    const defs = drawChallenges(state.runSeed ?? 0, {
+        level: model?.save?.profile?.level ?? 1,
+        difficulty: (state.baseLevel ?? state.level)?.difficulty ?? 1,
+        features: model?.features ?? null,
+    });
     state.challengeRun = createChallengeRun(defs, { startX: state.x });
     state.challenges = state.challengeRun.items;
     state.challengeText = challengeText(state.challengeRun);
@@ -460,7 +674,9 @@ function resetChallenges(state: SimState) {
 function challengeDone(state: SimState, mask: number) {
     const run = state.challengeRun;
     if (!run) return;
-    let bonus = 0, label = '', count = 0;
+    let bonus = 0,
+        label = '',
+        count = 0;
     for (let i = 0; i < run.items.length; i++) {
         if (!(mask & (1 << i))) continue;
         const item = run.items[i];
@@ -533,12 +749,18 @@ export function jump(base: JourneyState) {
     state.airTime = 0;
     state.pumping = false;
     state.diving = false;
-    const charge = state.charge, x = state.x, speed = state.speed;
+    const charge = state.charge,
+        x = state.x,
+        speed = state.speed;
     const cap = liveCap(state);
     const slope = launchSlope(state, x, launchRoute);
     // Look a few steps ahead so the foot of a terrace cannot outrun the jump
     // (two samples above 20 m/s; one closure per jump, never per step).
-    const aheadSlope = launchAheadSlope(at => launchSlope(state, at, launchRoute), x, launchSpeed(speed, charge, cap));
+    const aheadSlope = launchAheadSlope(
+        (at) => launchSlope(state, at, launchRoute),
+        x,
+        launchSpeed(speed, charge, cap)
+    );
     // Flow V1: carry the up-face just ridden; a release in the crest window is perfect.
     const face = faceSlope(state, x, speed, launchRoute, slope);
     const perfect = crestWindow(state, x, speed, launchRoute);
@@ -569,10 +791,15 @@ export function jump(base: JourneyState) {
     clearAirTricks(state);
     musicAccent(state);
     playSfx(state, 'jump', { charge, perfect }); // Flow V4 audio: perfect adds the crest chime
-    if (!(state.onboard & ONBOARD.grab) && state.vy >= GRAB_HINT_VY
-        && Math.floor(state.x / ACT_LENGTH) >= ONBOARD_GRAB_ACT) teach(state, ONBOARD.grab, ONBOARD_TEXT.grab);
+    if (
+        !(state.onboard & ONBOARD.grab) &&
+        state.vy >= GRAB_HINT_VY &&
+        Math.floor(state.x / ACT_LENGTH) >= ONBOARD_GRAB_ACT
+    )
+        teach(state, ONBOARD.grab, ONBOARD_TEXT.grab);
     // Flow V4 UI: once a flip has been landed, a real take-off names the back flip.
-    if (state.vy >= GRAB_HINT_VY && state.achievement?.flips > 0) teachFlow(state, ONBOARD_FLOW.back, ONBOARD_FLOW_TEXT.back);
+    if (state.vy >= GRAB_HINT_VY && state.achievement?.flips > 0)
+        teachFlow(state, ONBOARD_FLOW.back, ONBOARD_FLOW_TEXT.back);
 }
 
 // Orchestrator hook (optional): a release while airborne, before resetInput.
@@ -589,7 +816,7 @@ export function releaseInAir(base: JourneyState) {
 }
 
 function launchSlope(state: SimState, x: number, route: TrackRoute) {
-    if (route === 'skyway') return (pathHeight(state, x + .25, route) - pathHeight(state, x - .25, route)) * 2;
+    if (route === 'skyway') return (pathHeight(state, x + 0.25, route) - pathHeight(state, x - 0.25, route)) * 2;
     // Flow V2: a chasm's void is no ground to climb (its far wall would read as
     // a cliff ahead and launch a rocket); the look-ahead sees it as level.
     return gapAt(course(state), x) ? 0 : terrainSlope(state, x);
@@ -604,16 +831,23 @@ function liveCap(state: SimState) {
 // Steepest climb over the last FACE_LOOKBACK s: the up-face carried by a release.
 function faceSlope(state: SimState, x: number, speed: number, route: TrackRoute, slope = launchSlope(state, x, route)) {
     const back = speed * FACE_LOOKBACK;
-    return Math.max(0, slope, launchSlope(state, x - back * .5, route), launchSlope(state, x - back, route));
+    return Math.max(0, slope, launchSlope(state, x - back * 0.5, route), launchSlope(state, x - back, route));
 }
 
 // True while a release now would be « parfait »: a crest within CREST_EARLY s
 // ahead or CREST_LATE s behind on the rider's route. Exported for bots, tests
 // and later feedback (a « now » cue); allocation-free.
-export function crestWindow(base: JourneyState, x: number = base.x, speed: number = base.speed, route: TrackRoute = base.route) {
+export function crestWindow(
+    base: JourneyState,
+    x: number = base.x,
+    speed: number = base.speed,
+    route: TrackRoute = base.route
+) {
     const state = base as SimState;
-    return isCrestRelease(launchSlope(state, x - speed * CREST_LATE, route),
-        launchSlope(state, x + speed * CREST_EARLY, route));
+    return isCrestRelease(
+        launchSlope(state, x - speed * CREST_LATE, route),
+        launchSlope(state, x + speed * CREST_EARLY, route)
+    );
 }
 
 // --- Press grammar (mechanics.md §2.1) ---
@@ -662,11 +896,14 @@ function carriedDive(state: SimState) {
 // per air press (≤ 90 terrain samples), never per step.
 function timeToGround(state: SimState, limit: number) {
     const source = course(state);
-    let x = state.x, y = state.y, vy = state.vy;
-    const speed = state.speed, gravity = airGravity(speed);
+    let x = state.x,
+        y = state.y,
+        vy = state.vy;
+    const speed = state.speed,
+        gravity = airGravity(speed);
     const start = terrainHeight(state, x);
     const deckStart = skywayProfileHeight(source, x, start);
-    const onDeck = deckStart !== null && state.y >= deckStart + RIDER_FOOT - .05;
+    const onDeck = deckStart !== null && state.y >= deckStart + RIDER_FOOT - 0.05;
     for (let t = 0; t < limit; t += DIVE_STEP) {
         vy -= gravity * DIVE_STEP;
         y += vy * DIVE_STEP;
@@ -689,7 +926,8 @@ function endPress(state: SimState) {
         emit(state, 'glide:end', glide);
         return;
     }
-    if (!state.pressWing && state.grabs < GRAB_MAX && isGrabTap(state.pressAirTime, state.pressAngle, held)) startGrab(state);
+    if (!state.pressWing && state.grabs < GRAB_MAX && isGrabTap(state.pressAirTime, state.pressAngle, held))
+        startGrab(state);
 }
 
 function startGrab(state: SimState) {
@@ -788,7 +1026,8 @@ function latchRail(state: SimState, previousX: number, previousY: number) {
 function enterRail(state: SimState, rail: Rail, alignment: number) {
     const zen = isZen(state);
     const turns = Math.floor((state.airRotation + 0.5) / TAU);
-    const grabs = state.grabs, grabLeft = state.grabPose;
+    const grabs = state.grabs,
+        grabLeft = state.grabPose;
     const winged = state.wing;
     const kind = winged ? 'ordinary' : classifyLanding(turns, alignment, grabs, grabLeft);
     // Rolled off a rail (or deck) end onto this one with no trick in the air:
@@ -832,7 +1071,11 @@ function enterRail(state: SimState, rail: Rail, alignment: number) {
     }
     if (summary) {
         const points = summary.points + (grind?.trick ? grind.points : 0);
-        announce(state, `${summary.label} · CHANT DE PIERRE${zen ? '' : noticePoints(state.mode, points, comboMultiplier(state.combo))}`, 2);
+        announce(
+            state,
+            `${summary.label} · CHANT DE PIERRE${zen ? '' : noticePoints(state.mode, points, comboMultiplier(state.combo))}`,
+            2
+        );
     } else if (kind === 'difficult') {
         announce(state, lost?.links ? 'SAISIE TROP TARD · COMBO PERDU' : 'SAISIE TROP TARD', 2);
     }
@@ -840,7 +1083,12 @@ function enterRail(state: SimState, rail: Rail, alignment: number) {
     playSfx(state, 'grindStart', { railId: rail.id });
     if (lost?.links) {
         playSfx(state, 'comboLost');
-        emit(state, 'combo:lost', { points: lost.points, multiplier: lost.multiplier, links: lost.links, cause: 'lateGrab' });
+        emit(state, 'combo:lost', {
+            points: lost.points,
+            multiplier: lost.multiplier,
+            links: lost.links,
+            cause: 'lateGrab',
+        });
     }
     state.rotation = 0;
     state.airRotation = 0;
@@ -885,12 +1133,19 @@ function leaveRailAtEnd(state: SimState) {
     state.rollOff = true;
     carriedDive(state);
     if (!isZen(state)) resumeGrace(state.combo);
-    emit(state, 'grind:end', { railId: rail.id, surface: rail.surface,
-        length: Math.max(0, rail.x1 - state.railStartX), cadence: false, exit: 'end' });
+    emit(state, 'grind:end', {
+        railId: rail.id,
+        surface: rail.surface,
+        length: Math.max(0, rail.x1 - state.railStartX),
+        cadence: false,
+        exit: 'end',
+    });
 }
 
 function hopOffRail(state: SimState) {
-    const rail = state.rail, charge = state.charge, zen = isZen(state);
+    const rail = state.rail,
+        charge = state.charge,
+        zen = isZen(state);
     if (!rail) return;
     const cadence = inCadenceWindow(rail, state.x, state.speed);
     state.grounded = false;
@@ -911,15 +1166,24 @@ function hopOffRail(state: SimState) {
             emitTrick(state, 'cadence', 0, result?.points ?? 0, result?.multiplier ?? 0, trickName('cadence'));
             creditTrick(state, 'cadence', 0, result?.points ?? 0, trickName('cadence'));
             setCallout(state, 'CADENCE', result?.points ?? 0);
-            announce(state, zen ? 'CADENCE' : `CADENCE${noticePoints(state.mode, result?.points ?? 0, result?.multiplier ?? 0)}`, 2);
+            announce(
+                state,
+                zen ? 'CADENCE' : `CADENCE${noticePoints(state.mode, result?.points ?? 0, result?.multiplier ?? 0)}`,
+                2
+            );
         }
         cadenceFeedback(state);
         playSfx(state, 'cadence', { railId: rail.id });
     } else if (!zen) {
         resumeGrace(state.combo);
     }
-    emit(state, 'grind:end', { railId: rail.id, surface: rail.surface,
-        length: Math.max(0, state.x - state.railStartX), cadence, exit: 'hop' });
+    emit(state, 'grind:end', {
+        railId: rail.id,
+        surface: rail.surface,
+        length: Math.max(0, state.x - state.railStartX),
+        cadence,
+        exit: 'hop',
+    });
     musicAccent(state);
     playSfx(state, 'jump', { charge });
 }
@@ -927,11 +1191,26 @@ function hopOffRail(state: SimState) {
 // --- Scoring helpers ---
 // Flow V3: `extra` (optional) adds direction ('front' | 'back'), name and
 // variant ('stretch') to the contract fields; kind stays in the v1 set.
-function emitTrick(state: SimState, kind: string, turns: number, points: number, multiplier: number, name: string | null = null, direction: string | null = null, variant: string | null = null) {
+function emitTrick(
+    state: SimState,
+    kind: string,
+    turns: number,
+    points: number,
+    multiplier: number,
+    name: string | null = null,
+    direction: string | null = null,
+    variant: string | null = null
+) {
     const fork = forkAt(course(state), state.x);
     if (state.route === 'skyway') state.actStats.skywayTricks++;
-    const payload: Record<string, unknown> = { kind, turns, route: state.route,
-        inPassage: fork !== null && state.x >= fork.start && state.x <= fork.end, points, multiplier };
+    const payload: Record<string, unknown> = {
+        kind,
+        turns,
+        route: state.route,
+        inPassage: fork !== null && state.x >= fork.start && state.x <= fork.end,
+        points,
+        multiplier,
+    };
     if (name) payload.name = name;
     if (direction) payload.direction = direction;
     if (variant) payload.variant = variant;
@@ -956,8 +1235,12 @@ export function trickLabel(turns: number, grabs: number, mode: RunMode, back = f
 }
 
 // Flow V3: the storm's push / surge table (Storm.STORM, or a tuning copy).
-function stormPush(state: SimState) { return (state.storm?.params ?? STORM).push; }
-export function stormSurge(state: SimState) { return (state.storm?.params ?? STORM).surge; }
+function stormPush(state: SimState) {
+    return (state.storm?.params ?? STORM).push;
+}
+export function stormSurge(state: SimState) {
+    return (state.storm?.params ?? STORM).surge;
+}
 
 // Flow V3: trick points × 2 during Flow in Libre (FLOW_RULES score), else × 1.
 export function flowScale(state: SimState) {
@@ -970,7 +1253,8 @@ export function flowScale(state: SimState) {
 function creditTrick(state: SimState, kind: string, turns: number, points: number, name: string) {
     const extra = Math.max(0, turns - 1);
     if (state.flow) flowGain(state.flow, (FLOW_GAIN_BY[kind] ?? 0) + extra * FLOW_GAIN.turn);
-    if (state.storm) pushStorm(state.storm, stormPush(state).trick + extra * stormPush(state).turn, state.x, state.runSeconds);
+    if (state.storm)
+        pushStorm(state.storm, stormPush(state).trick + extra * stormPush(state).turn, state.x, state.runSeconds);
     const stats = runStatsOf(state);
     if (!stats) return;
     stats.tricks++;
@@ -992,7 +1276,13 @@ export function creditStyle(state: SimState, source: 'perfect' | 'boost' | 'haza
         multiplier = 0;
     }
     if (state.flow) flowGain(state.flow, FLOW_GAIN_BY[source] ?? 0);
-    if (state.storm) pushStorm(state.storm, (stormPush(state) as Readonly<Record<string, number | undefined>>)[source] ?? 0, state.x, state.runSeconds);
+    if (state.storm)
+        pushStorm(
+            state.storm,
+            (stormPush(state) as Readonly<Record<string, number | undefined>>)[source] ?? 0,
+            state.x,
+            state.runSeconds
+        );
     return multiplier;
 }
 
@@ -1009,14 +1299,16 @@ function setCallout(state: SimState, text: string, points: number) {
 // Flow V3: direction (state.spinDir), « tendue » grabs, the « saisi » bonus,
 // named chains, Flow scale, gauge / storm credit and the HUD callout.
 function scoreAirTricks(state: SimState, turns: number, grabs: number, skyway: boolean) {
-    const zen = isZen(state), combo = state.combo;
+    const zen = isZen(state),
+        combo = state.combo;
     const live = comboActive(combo);
     const quiet = quietNumbers(state.mode);
     const scale = flowScale(state);
     const back = turns > 0 && state.spinDir > 0;
     const spin = back ? 'reverse' : 'flip';
     const stretches = Math.min(grabs, state.stretchGrabs ?? 0);
-    let points = 0, variety = false;
+    let points = 0,
+        variety = false;
     if (turns > 0) {
         const result = zen ? null : comboTrick(combo, spin, { turns, skyway, scale });
         skyway = false;
@@ -1037,7 +1329,16 @@ function scoreAirTricks(state: SimState, turns: number, grabs: number, skyway: b
             variety ||= result.variety;
         }
         const name = trickName(kind);
-        emitTrick(state, 'grab', 0, result?.points ?? 0, result?.multiplier ?? 0, name, null, kind === 'stretch' ? 'stretch' : null);
+        emitTrick(
+            state,
+            'grab',
+            0,
+            result?.points ?? 0,
+            result?.multiplier ?? 0,
+            name,
+            null,
+            kind === 'stretch' ? 'stretch' : null
+        );
         creditTrick(state, kind, 0, result?.points ?? 0, name);
     }
     if (turns > 0 && grabs > 0 && !zen) {
@@ -1068,14 +1369,16 @@ export function step(base: JourneyState, delta: number) {
     // Flow V3: once the storm caught the rider the run is over (the render loop
     // calls state.onStormCaught → endRun('storm')); nothing moves meanwhile.
     if (state.storm?.caught) return;
-    const comboLinks = state.combo.links, recovering = state.wipeout > 0;
+    const comboLinks = state.combo.links,
+        recovering = state.wipeout > 0;
     const zen = isZen(state);
     state.runSeconds = (state.runSeconds ?? 0) + delta;
     if (state.wipeout > 0) state.wipeout = Math.max(0, state.wipeout - delta);
     trackPress(state, delta);
     const rail = state.rail;
     const slope = rail ? rail.slope : state.grounded ? pathSlope(state, state.x) : 0;
-    const profile = travelProfile(state.mode), capBonus = state.speedCapBonus ?? 0;
+    const profile = travelProfile(state.mode),
+        capBonus = state.speedCapBonus ?? 0;
     if (state.grounded) {
         state.coyote = 0.13;
         if (state.pressed) state.charge = Math.min(1, state.charge + delta * 1.8);
@@ -1086,11 +1389,18 @@ export function step(base: JourneyState, delta: number) {
     // Flow V1: holding on sand (not on a rail, not in a recovery) dives / pumps.
     state.pumping = state.grounded && !rail && state.pressed && state.wipeout === 0;
     // Stone rails: lower friction and holding never brakes (it charges the hop).
-    state.speed = rail ? railTravelSpeed(state.speed, slope, delta, speedCap(profile, capBonus))
+    state.speed = rail
+        ? railTravelSpeed(state.speed, slope, delta, speedCap(profile, capBonus))
         : nextTravelSpeed(state.speed, slope, state.grounded, delta, state.pumping, profile, capBonus);
     // Weather wind: sand only (not rails, not air), bounded, off in Zen.
-    if (!rail) state.speed = windSpeed(state.speed, windAcceleration(state.weather, state.mode, state.grounded), delta,
-        profile.floor, speedCap(profile, capBonus));
+    if (!rail)
+        state.speed = windSpeed(
+            state.speed,
+            windAcceleration(state.weather, state.mode, state.grounded),
+            delta,
+            profile.floor,
+            speedCap(profile, capBonus)
+        );
     // Flow V3: Flow mode pushes the grounded rider on sand toward its raised cap.
     if (state.flow?.active && state.grounded && !rail && state.wipeout === 0) {
         const cap = speedCap(profile, capBonus);
@@ -1104,7 +1414,8 @@ export function step(base: JourneyState, delta: number) {
     if (state.wing) state.speed = wingSpeed(state.speed, thermal !== null, delta);
     const previousX = state.x;
     state.x += state.speed * delta;
-    if (Math.floor((state.x - state.speed * delta) / CHUNK_SIZE) !== Math.floor(state.x / CHUNK_SIZE)) updateChunks(state);
+    if (Math.floor((state.x - state.speed * delta) / CHUNK_SIZE) !== Math.floor(state.x / CHUNK_SIZE))
+        updateChunks(state);
     let enteredVia = null;
     if (!state.grounded) {
         let prevY, gravity;
@@ -1114,7 +1425,8 @@ export function step(base: JourneyState, delta: number) {
             state.vy = wingVertical(state.vy, thermal !== null, state.wingLift, delta);
             state.y += state.vy * delta;
             prevY = previous;
-            const difference = state.wingTarget - state.rotation, ease = WING_UPRIGHT_RATE * delta;
+            const difference = state.wingTarget - state.rotation,
+                ease = WING_UPRIGHT_RATE * delta;
             state.rotation += Math.max(-ease, Math.min(ease, difference));
             state.wingTime += delta;
             if (!(state.onboard & ONBOARD.wing)) teach(state, ONBOARD.wing, ONBOARD_TEXT.wing);
@@ -1145,7 +1457,7 @@ export function step(base: JourneyState, delta: number) {
             prevY = state.y - (state.vy + gravity * delta) * delta;
         }
         if (state.grabPose > 0) state.grabPose = Math.max(0, state.grabPose - delta);
-        const lower = terrainHeight(state, state.x) + .45;
+        const lower = terrainHeight(state, state.x) + 0.45;
         // Flow V2: over a chasm there is no ground to land on; touching the pit,
         // or reaching the far lip from under it, is a fall.
         const chasm = gapAt(course(state), state.x);
@@ -1157,14 +1469,19 @@ export function step(base: JourneyState, delta: number) {
         }
         // Rails are checked before the ground and the deck (they sit above both).
         const latched = chasm || fall ? false : latchRail(state, previousX, prevY);
-        const landing = latched || chasm || fall ? null : landingRoute(course(state), state.x, prevY, state.y, state.vy, lower - .45, {
-            previousX, previousGroundHeight: terrainHeight(state, previousX), skipSkywayRamp: state.skipSkywayRamp
-        });
+        const landing =
+            latched || chasm || fall
+                ? null
+                : landingRoute(course(state), state.x, prevY, state.y, state.vy, lower - 0.45, {
+                      previousX,
+                      previousGroundHeight: terrainHeight(state, previousX),
+                      skipSkywayRamp: state.skipSkywayRamp,
+                  });
         if (fall) {
             fallIntoChasm(state, fall);
         } else if (landing) {
-            const ground = landing === 'skyway'
-                ? (skywayHeight(course(state), state.x, lower - .45) ?? 0) + .45 : lower;
+            const ground =
+                landing === 'skyway' ? (skywayHeight(course(state), state.x, lower - 0.45) ?? 0) + 0.45 : lower;
             const enteredSkyway = landing === 'skyway' && state.route !== 'skyway';
             const fallVy = state.vy;
             state.y = ground;
@@ -1174,12 +1491,19 @@ export function step(base: JourneyState, delta: number) {
             state.lastLandingRoute = landing;
             const turns = Math.floor((state.airRotation + 0.5) / (Math.PI * 2));
             const alignment = alignmentOf(state.rotation);
-            const grabs = state.grabs, grabLeft = state.grabPose;
+            const grabs = state.grabs,
+                grabLeft = state.grabPose;
             // Any landing with the wing open is a soft, ordinary landing.
             const glide = state.wing ? closeWing(state) : null;
             const kind = glide ? 'ordinary' : classifyLanding(turns, alignment, grabs, grabLeft);
-            emit(state, 'landing', { kind, route: landing, turns, tricks: kind === 'clean' ? (turns > 0 ? 1 : 0) + grabs : 0,
-                airTime: state.airTime, enteredSkyway });
+            emit(state, 'landing', {
+                kind,
+                route: landing,
+                turns,
+                tricks: kind === 'clean' ? (turns > 0 ? 1 : 0) + grabs : 0,
+                airTime: state.airTime,
+                enteredSkyway,
+            });
             if (kind === 'clean') {
                 landingFeedback(state, 'clean', ground);
                 state.achievement.flips += turns;
@@ -1193,9 +1517,18 @@ export function step(base: JourneyState, delta: number) {
                 let masteryBonus = 0;
                 if (turns > 0) masteryBonus += completeMastery(state, 1, 250);
                 if (landing === 'skyway') masteryBonus += completeMastery(state, 2, 400);
-                const challenge = !masteryBonus ? '' : quietNumbers(state.mode) ? ' · DÉFI' : ` · DÉFI +${masteryBonus}`;
-                announce(state, zen ? summary.label
-                    : `${summary.label}${noticePoints(state.mode, summary.points, summary.multiplier)}${challenge}`, 2);
+                const challenge = !masteryBonus
+                    ? ''
+                    : quietNumbers(state.mode)
+                      ? ' · DÉFI'
+                      : ` · DÉFI +${masteryBonus}`;
+                announce(
+                    state,
+                    zen
+                        ? summary.label
+                        : `${summary.label}${noticePoints(state.mode, summary.points, summary.multiplier)}${challenge}`,
+                    2
+                );
                 playSfx(state, 'landClean', { turns });
                 if (enteredSkyway) playSfx(state, 'skyway');
             } else if (kind === 'wipeout') {
@@ -1213,8 +1546,12 @@ export function step(base: JourneyState, delta: number) {
                 playSfx(state, 'landDifficult');
                 if (lost?.links) {
                     playSfx(state, 'comboLost');
-                    emit(state, 'combo:lost', { points: lost.points, multiplier: lost.multiplier, links: lost.links,
-                        cause: late ? 'lateGrab' : 'difficult' });
+                    emit(state, 'combo:lost', {
+                        points: lost.points,
+                        multiplier: lost.multiplier,
+                        links: lost.links,
+                        cause: late ? 'lateGrab' : 'difficult',
+                    });
                 }
             } else {
                 landingFeedback(state, 'ordinary', ground);
@@ -1247,8 +1584,12 @@ export function step(base: JourneyState, delta: number) {
             // Keep the lower-line decision until past the ramp entrance; an
             // early short jump can land while the entrance is still underfoot.
             if (pastForkEntrance(state)) state.skipSkywayRamp = false;
-        } else if (!latched && !chasm && state.route === 'skyway'
-            && skywayHeight(course(state), state.x, terrainHeight(state, state.x)) === null) {
+        } else if (
+            !latched &&
+            !chasm &&
+            state.route === 'skyway' &&
+            skywayHeight(course(state), state.x, terrainHeight(state, state.x)) === null
+        ) {
             state.route = 'ground';
         }
     } else if (state.rail) {
@@ -1256,9 +1597,11 @@ export function step(base: JourneyState, delta: number) {
     } else {
         // Flow V1: holding is a dive now, so only an actual jump before the
         // ramp (skipSkywayRamp, set by jump()) keeps the lower line.
-        if (state.route === 'ground'
-            && routeDecision(course(state), state.x, terrainHeight(state, state.x), state.y,
-                state.skipSkywayRamp) === 'skyway') {
+        if (
+            state.route === 'ground' &&
+            routeDecision(course(state), state.x, terrainHeight(state, state.x), state.y, state.skipSkywayRamp) ===
+                'skyway'
+        ) {
             state.route = 'skyway';
             state.lastLandingRoute = 'skyway';
             // Rolling into the upper passage only extends a live chain (support).
@@ -1275,7 +1618,7 @@ export function step(base: JourneyState, delta: number) {
             state.route = 'ground';
             state.grounded = false;
             state.rollOff = true;
-            state.vy = overGap ? slope * state.speed : Math.max(1.5, state.speed * .12);
+            state.vy = overGap ? slope * state.speed : Math.max(1.5, state.speed * 0.12);
             carriedDive(state);
         } else if (state.route === 'ground' && gapAt(course(state), state.x)) {
             // Flow V2: the lip ends under the board: leave it along its slope
@@ -1285,23 +1628,33 @@ export function step(base: JourneyState, delta: number) {
             state.vy = Math.max(0, slope) * state.speed;
             carriedDive(state);
         } else {
-            state.y = pathHeight(state, state.x) + .45;
+            state.y = pathHeight(state, state.x) + 0.45;
         }
         if (pastForkEntrance(state)) state.skipSkywayRamp = false;
-        if ((state.onboard & (ONBOARD.pump | ONBOARD.crest)) !== (ONBOARD.pump | ONBOARD.crest)) teachPump(state, slope);
+        if ((state.onboard & (ONBOARD.pump | ONBOARD.crest)) !== (ONBOARD.pump | ONBOARD.crest))
+            teachPump(state, slope);
     }
     routeEvents(state, enteredVia);
     if (!state.rail) obstacleContact(state);
     if (state.gapCleared) clearGap(state);
     updateRider(state, delta);
-    state.trailPool?.update(delta, state.x, state.rail ? state.y - RIDER_FOOT : (state.track as NonNullable<JourneyState['track']>).pathHeight);
+    state.trailPool?.update(
+        delta,
+        state.x,
+        state.rail ? state.y - RIDER_FOOT : (state.track as NonNullable<JourneyState['track']>).pathHeight
+    );
     // Flow V3: relics are slightly magnetized during Flow.
     const magnet = state.flow?.active && flowRules(state.mode).magnet;
-    const reachX = magnet ? MAGNET_X : .7, reachY = magnet ? MAGNET_Y : 1.25;
+    const reachX = magnet ? MAGNET_X : 0.7,
+        reachY = magnet ? MAGNET_Y : 1.25;
     for (const pickup of pickupsOf(state)) {
-        if (state.collected.has(pickup.id) || Math.abs(pickup.x - state.x) > reachX
-            || Math.abs(pickup.y - state.y) > reachY
-            || (state.grounded && pickup.route && state.route !== pickup.route)) continue;
+        if (
+            state.collected.has(pickup.id) ||
+            Math.abs(pickup.x - state.x) > reachX ||
+            Math.abs(pickup.y - state.y) > reachY ||
+            (state.grounded && pickup.route && state.route !== pickup.route)
+        )
+            continue;
         state.collected.add(pickup.id);
         pickup.mesh.visible = false;
         // The landing ring wins when both events occur on the same step (or while it fades).
@@ -1318,8 +1671,13 @@ export function step(base: JourneyState, delta: number) {
             state.score += pickup.points;
             announce(state, `ÉCLAT TROUVÉ${noticePoints(state.mode, pickup.points)}`);
         }
-        const pickupKind = pickup.id.startsWith('high:') ? 'high' : pickup.id.startsWith('low:') ? 'low'
-            : pickup.id.startsWith('guide:') ? 'guide' : 'level';
+        const pickupKind = pickup.id.startsWith('high:')
+            ? 'high'
+            : pickup.id.startsWith('low:')
+              ? 'low'
+              : pickup.id.startsWith('guide:')
+                ? 'guide'
+                : 'level';
         if (pickupKind === 'high') state.actStats.highTaken++;
         else if (pickupKind === 'low') state.actStats.lowTaken++;
         if (!zen && pickup.route === 'skyway' && state.route === 'skyway' && !(state.mastery & 4)) {
@@ -1335,24 +1693,40 @@ export function step(base: JourneyState, delta: number) {
             }
         }
         playSfx(state, 'pickup', relic ? { chainIndex: relic.chainIndex } : undefined);
-        emit(state, 'pickup', { kind: pickupKind, route: state.route, points: zen ? 0 : pickup.points,
-            inChain: relic !== null, act: Math.floor(pickup.x / ACT_LENGTH) });
+        emit(state, 'pickup', {
+            kind: pickupKind,
+            route: state.route,
+            points: zen ? 0 : pickup.points,
+            inChain: relic !== null,
+            act: Math.floor(pickup.x / ACT_LENGTH),
+        });
     }
     if (state.story) collectMemories(state);
-    if (state.challengeRun) tickChallenges(state);   // Flow V4
+    if (state.challengeRun) tickChallenges(state); // Flow V4
     flushMastery(state);
     // Grounded time without a new trick closes the chain and banks it. Chains
     // only open on a trick, so the notice/SFX always follows a player trick.
     // A rail holds the grace (Combo pauseGrace) until the rider leaves it.
-    const hadTrick = state.combo.tricks > 0, tricks = state.combo.tricks;
+    const hadTrick = state.combo.tricks > 0,
+        tricks = state.combo.tricks;
     const banked = tickCombo(state.combo, delta, state.grounded);
     if (banked && banked.points > 0 && hadTrick) {
         state.score += banked.points;
-        announce(state, quietNumbers(state.mode) ? 'COMBO RÉUSSI' : `COMBO ×${banked.multiplier} · +${banked.points}`, 2, true);
+        announce(
+            state,
+            quietNumbers(state.mode) ? 'COMBO RÉUSSI' : `COMBO ×${banked.multiplier} · +${banked.points}`,
+            2,
+            true
+        );
         playSfx(state, 'comboBank', { multiplier: banked.multiplier });
         if (banked.multiplier >= 2) musicSting(state, 'comboBank');
-        emit(state, 'combo:bank', { points: banked.points, multiplier: banked.multiplier, links: banked.links,
-            tricks, final: false });
+        emit(state, 'combo:bank', {
+            points: banked.points,
+            multiplier: banked.multiplier,
+            links: banked.links,
+            tricks,
+            final: false,
+        });
     }
     speedEvents(state);
     const hundred = Math.floor(state.x / 100);
@@ -1377,9 +1751,16 @@ export function step(base: JourneyState, delta: number) {
         // Flow V2: an act without a fork offers no route choice: it reports
         // nothing and its stats carry into the next act (route streaks survive).
         if (actLayout(course(state), state.lastAct)?.fork) {
-            emit(state, 'act:end', { index: state.lastAct, skyway: stats.skyway, skywayTricks: stats.skywayTricks,
-                highTaken: stats.highTaken, highTotal: HIGH_PER_ACT, lowTaken: stats.lowTaken, lowTotal: LOW_PER_ACT,
-                lowComplete: stats.lowTaken >= LOW_PER_ACT });
+            emit(state, 'act:end', {
+                index: state.lastAct,
+                skyway: stats.skyway,
+                skywayTricks: stats.skywayTricks,
+                highTaken: stats.highTaken,
+                highTotal: HIGH_PER_ACT,
+                lowTaken: stats.lowTaken,
+                lowTotal: LOW_PER_ACT,
+                lowComplete: stats.lowTaken >= LOW_PER_ACT,
+            });
             stats.skyway = state.route === 'skyway';
             stats.skywayTricks = 0;
             stats.highTaken = 0;
@@ -1397,12 +1778,12 @@ export function step(base: JourneyState, delta: number) {
     cueThermal(state);
     telegraphHazards(state);
     onboardScan(state);
-    onboardFlowScan(state);   // Flow V4 UI
+    onboardFlowScan(state); // Flow V4 UI
     flowStep(state, delta);
     stormStep(state, delta);
     // Chain start/extend/bank/loss and wipeout start/end are rare: refresh the
     // HUD on the next frame instead of waiting for the 210 ms throttle.
-    if (state.combo.links !== comboLinks || (state.wipeout > 0) !== recovering) state.lastHud = 0;
+    if (state.combo.links !== comboLinks || state.wipeout > 0 !== recovering) state.lastHud = 0;
 }
 
 // route:enter once per act: the ramp, a landing on the deck, or the fork kept low.
@@ -1415,8 +1796,14 @@ function routeEvents(state: SimState, via: string | null) {
         return;
     }
     const fork = forkAt(course(state), state.x);
-    if (fork && state.forkAct !== act && state.grounded && state.route === 'ground'
-        && state.x >= fork.start + fork.ramp && state.x < fork.end) {
+    if (
+        fork &&
+        state.forkAct !== act &&
+        state.grounded &&
+        state.route === 'ground' &&
+        state.x >= fork.start + fork.ramp &&
+        state.x < fork.end
+    ) {
         state.forkAct = act;
         emit(state, 'route:enter', { route: 'ground', act, via: 'keptLow' });
     }
@@ -1434,7 +1821,7 @@ function speedEvents(state: SimState) {
 
 function completeMastery(state: SimState, flag: number, bonus: number) {
     // Flow V4: in Libre the run challenges own the three bits.
-    if (isZen(state) || state.challengeRun || (state.mastery & flag)) return 0;
+    if (isZen(state) || state.challengeRun || state.mastery & flag) return 0;
     state.mastery |= flag;
     state.score += bonus;
     // Emitted after the step's pickups (STEP_ORDER).
@@ -1466,8 +1853,9 @@ export function startWipeout(state: SimState, ground: number, keep: number | nul
     const zen = isZen(state);
     const lost = zen ? { points: 0, multiplier: 1, links: 0 } : loseCombo(state.combo);
     landingFeedback(state, 'wipeout', ground);
-    if (!zen) state.speed = keep === null ? wipeoutSpeed(state.speed)
-        : Math.max(travelProfile(state.mode).floor, state.speed * keep);
+    if (!zen)
+        state.speed =
+            keep === null ? wipeoutSpeed(state.speed) : Math.max(travelProfile(state.mode).floor, state.speed * keep);
     const angle = Math.atan2(Math.sin(state.rotation), Math.cos(state.rotation));
     state.wipeout = WIPEOUT_DURATION;
     state.wipeoutAngle = angle;
@@ -1479,10 +1867,18 @@ export function startWipeout(state: SimState, ground: number, keep: number | nul
     // The wipeout cue already carries the loss; no separate comboLost on this step.
     playSfx(state, 'wipeout', cause ? { cause } : undefined); // Flow V4 audio: rock / chasm impacts
     musicSting(state, 'wipeout');
-    const payload: Record<string, unknown> = { lost: { points: lost.points, multiplier: lost.multiplier, links: lost.links } };
+    const payload: Record<string, unknown> = {
+        lost: { points: lost.points, multiplier: lost.multiplier, links: lost.links },
+    };
     if (cause) payload.cause = cause;
     emit(state, 'wipeout', payload);
-    if (lost.links) emit(state, 'combo:lost', { points: lost.points, multiplier: lost.multiplier, links: lost.links, cause: 'wipeout' });
+    if (lost.links)
+        emit(state, 'combo:lost', {
+            points: lost.points,
+            multiplier: lost.multiplier,
+            links: lost.links,
+            cause: 'wipeout',
+        });
     // Flow V3: a wipeout collapses the gauge and ends Flow (flow:end is emitted
     // with the step's other Flow events, in STEP_ORDER); the storm surges.
     if (state.flow && flowBreak(state.flow, 'wipeout')) state.flowEndPending = 'wipeout';
@@ -1527,8 +1923,15 @@ const STORM_TEXT = Object.freeze(['', 'LA TEMPÊTE APPROCHE', 'LA TEMPÊTE GAGNE
 function stormStep(state: SimState, delta: number) {
     const storm = state.storm;
     if (!storm?.enabled) return;
-    const code = updateStorm(storm, delta, state.x, state.speed, state.runSeconds, state.difficultyTier ?? 0,
-        state.flow?.active === true);
+    const code = updateStorm(
+        storm,
+        delta,
+        state.x,
+        state.speed,
+        state.runSeconds,
+        state.difficultyTier ?? 0,
+        state.flow?.active === true
+    );
     if (code === STORM_EVENT.none) return;
     if (code === STORM_EVENT.caught) {
         const runStats = runStatsOf(state);
@@ -1544,8 +1947,17 @@ function stormStep(state: SimState, delta: number) {
         return;
     }
     const last = code === STORM_EVENT.lastChance;
-    announce(state, last ? 'DERNIÈRE CHANCE · FILEZ, FIGUREZ !' : STORM_TEXT[storm.warn] ?? STORM_TEXT[2], last || storm.warn >= 2 ? 2 : 1);
-    emit(state, 'storm:warn', { level: storm.warn, gap: Math.round(storm.gap), danger: storm.danger, lastChance: last });
+    announce(
+        state,
+        last ? 'DERNIÈRE CHANCE · FILEZ, FIGUREZ !' : (STORM_TEXT[storm.warn] ?? STORM_TEXT[2]),
+        last || storm.warn >= 2 ? 2 : 1
+    );
+    emit(state, 'storm:warn', {
+        level: storm.warn,
+        gap: Math.round(storm.gap),
+        danger: storm.danger,
+        lastChance: last,
+    });
 }
 
 // Difficulty of the act under the rider (hooks for the storm / HUD waves).
@@ -1574,7 +1986,12 @@ export function bankLiveCombo(base: JourneyState) {
             state.finalCombo = { multiplier: banked.multiplier, points: banked.points };
             playSfx(state, 'comboBank', { multiplier: banked.multiplier });
         }
-        emit(state, 'combo:bank', { points: banked.points, multiplier: banked.multiplier, links: banked.links,
-            tricks, final: true });
+        emit(state, 'combo:bank', {
+            points: banked.points,
+            multiplier: banked.multiplier,
+            links: banked.links,
+            tricks,
+            final: true,
+        });
     }
 }

@@ -5,23 +5,51 @@ import { createKit } from './Instruments.ts';
 import type { MusicScore } from './MusicScores.ts';
 import { getMusicScore, resolveScoreId, stepEvents, harmonyAt, layerWeights, hash } from './MusicScores.ts';
 
-export type PreviewTrack = { id: string, theme?: string, bpm?: number, melody?: readonly number[], roots?: readonly number[] };
+export type PreviewTrack = {
+    id: string;
+    theme?: string;
+    bpm?: number;
+    melody?: readonly number[];
+    roots?: readonly number[];
+};
 export type Mood = 'gallery' | 'level';
-export type Voice = { sources: AudioScheduledSourceNode[], nodes: AudioNode[], out: GainNode, anchor: AudioScheduledSourceNode, end: number, priority?: number, kind?: string };
-export type PlayOptions = { when: number, velocity?: number | undefined, duration?: number | undefined, midi?: number | undefined, notes?: number[] | undefined, attack?: number | undefined, release?: number | undefined, bright?: number | undefined, destination?: AudioNode | undefined };
-export type SfxOptions = { when: number, root: number, third: number, fifth: number, note?: number, velocity: number };
+export type Voice = {
+    sources: AudioScheduledSourceNode[];
+    nodes: AudioNode[];
+    out: GainNode;
+    anchor: AudioScheduledSourceNode;
+    end: number;
+    priority?: number;
+    kind?: string;
+};
+export type PlayOptions = {
+    when: number;
+    velocity?: number | undefined;
+    duration?: number | undefined;
+    midi?: number | undefined;
+    notes?: number[] | undefined;
+    attack?: number | undefined;
+    release?: number | undefined;
+    bright?: number | undefined;
+    destination?: AudioNode | undefined;
+};
+export type SfxOptions = { when: number; root: number; third: number; fifth: number; note?: number; velocity: number };
 export interface Kit {
     strips: Record<string, AudioNode>;
     play: (name: string, options: PlayOptions) => Voice | null;
     sfx: (kind: string, options: SfxOptions) => Voice | null;
-    ambientBed: (kind: string, options: { when: number, level?: number }) => Voice;
+    ambientBed: (kind: string, options: { when: number; level?: number }) => Voice;
     setTempo: (bpm: number, when: number) => void;
     dispose: () => void;
 }
 export type BusName = 'master' | 'music' | 'effects' | 'ambient';
 export type Graph = ReturnType<typeof createGraph>;
 export type VoiceSink = (voice: Voice, priority?: number, kind?: string) => void;
-export type Stinger = { notes: [string, string, number, number, number, number][], pad?: { delay: number, duration: number, velocity: number, fifth?: boolean, attack?: number, major?: boolean }, riser?: number };
+export type Stinger = {
+    notes: [string, string, number, number, number, number][];
+    pad?: { delay: number; duration: number; velocity: number; fifth?: boolean; attack?: number; major?: boolean };
+    riser?: number;
+};
 
 export const MAX_PREVIEW_VOICES = 56;
 const MAX_EFFECT_VOICES = 10;
@@ -29,8 +57,8 @@ const MAX_RETIRED = 64;
 const LOOKAHEAD = 0.15;
 const START_DELAY = 0.065;
 
-export function previewNotes(track: { melody?: readonly number[], roots?: readonly number[] }, step: number) {
-    const fallback = getExperience('jardins') as { melody: readonly number[], roots: readonly number[] };
+export function previewNotes(track: { melody?: readonly number[]; roots?: readonly number[] }, step: number) {
+    const fallback = getExperience('jardins') as { melody: readonly number[]; roots: readonly number[] };
     const melody = track.melody ?? fallback.melody;
     const roots = track.roots ?? fallback.roots;
     const index = Math.max(0, Math.trunc(step));
@@ -39,12 +67,27 @@ export function previewNotes(track: { melody?: readonly number[], roots?: readon
         root: roots[Math.floor(index / 8) % roots.length],
         chord: index % 8 === 0,
         bass: index % 2 === 0,
-        kick: index % 4 === 0
+        kick: index % 4 === 0,
     };
 }
 
 // Higher survives voice stealing: the pad and bass are the floor of the music, hats go first.
-const PRIORITY: Record<string, number> = { pad: 5, bass: 5, riser: 3, lead: 4, counter: 3, motif: 3, kick: 3, tom: 2, snare: 2, wood: 2, pluck: 2, hat: 1, shaker: 1, chime: 0 };
+const PRIORITY: Record<string, number> = {
+    pad: 5,
+    bass: 5,
+    riser: 3,
+    lead: 4,
+    counter: 3,
+    motif: 3,
+    kick: 3,
+    tom: 2,
+    snare: 2,
+    wood: 2,
+    pluck: 2,
+    hat: 1,
+    shaker: 1,
+    chime: 0,
+};
 const DRUMS = new Set(['kick', 'snare', 'hat', 'shaker', 'wood', 'tom']);
 // Ambient chimes: how likely a bar is to carry one (night air and the hall only).
 const CHIME_ODDS: Record<string, number> = { night: 0.3, hall: 0.12 };
@@ -54,12 +97,19 @@ const clamp01 = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.ma
 
 // Everything that starts on one transport step, as instrument calls. `sink` receives each
 // new voice (the engine registers it for voice limiting and disposal).
-function scheduleStep(kit: Kit, score: MusicScore, step: number, at: number, levels: number[], { resume = false, sink, now, music = true }: { resume?: boolean, sink: VoiceSink, now: number, music?: boolean }) {
+function scheduleStep(
+    kit: Kit,
+    score: MusicScore,
+    step: number,
+    at: number,
+    levels: number[],
+    { resume = false, sink, now, music = true }: { resume?: boolean; sink: VoiceSink; now: number; music?: boolean }
+) {
     if (!music) return;
     const stepSeconds = score.stepSeconds;
     const clock = (base: number) => Math.max(now + 0.003, base);
     for (const event of stepEvents(score, step, { resume })) {
-        const level = event.count ? 1 : levels[event.layer] ?? 1;
+        const level = event.count ? 1 : (levels[event.layer] ?? 1);
         if (level < 0.035) continue;
         const velocity = event.vel * level * (score.mix?.[event.part] ?? 1);
         const when = clock(at + event.delay);
@@ -68,15 +118,30 @@ function scheduleStep(kit: Kit, score: MusicScore, step: number, at: number, lev
         let voice: Voice | null;
         if (part === 'pad') {
             const bright = 0.2 + 0.25 * levels[1] + 0.25 * levels[2] + 0.25 * levels[3];
-            voice = kit.play('pad', { when, notes: event.notes, duration, velocity, attack: event.resumed ? 0.45 : 0.9, release: 1.3, bright });
-        } else if (part === 'bass') voice = kit.play('bass', { when, midi: event.midi, duration: duration * 0.92, velocity });
+            voice = kit.play('pad', {
+                when,
+                notes: event.notes,
+                duration,
+                velocity,
+                attack: event.resumed ? 0.45 : 0.9,
+                release: 1.3,
+                bright,
+            });
+        } else if (part === 'bass')
+            voice = kit.play('bass', { when, midi: event.midi, duration: duration * 0.92, velocity });
         else if (part === 'riser') voice = kit.play('riser', { when, duration, velocity });
         else if (DRUMS.has(part)) {
-            const midi = event.count && part === 'wood' ? score.count?.accent ?? 0 - (event.accent ? 0 : 7) : event.midi;
+            const midi =
+                event.count && part === 'wood' ? (score.count?.accent ?? 0 - (event.accent ? 0 : 7)) : event.midi;
             voice = kit.play(part, { when, velocity, midi });
         } else {
             const name = score.instruments[part];
-            voice = kit.play(name, { when, midi: event.midi, duration: name === 'flute' ? duration * 0.97 : duration, velocity });
+            voice = kit.play(name, {
+                when,
+                midi: event.midi,
+                duration: name === 'flute' ? duration * 0.97 : duration,
+                velocity,
+            });
         }
         if (voice) sink(voice, PRIORITY[part] ?? 1, 'music');
     }
@@ -98,7 +163,10 @@ function scheduleStep(kit: Kit, score: MusicScore, step: number, at: number, lev
 
 function createGraph(context: BaseAudioContext, bpm: number) {
     const gain = () => context.createGain();
-    const master = gain(); const music = gain(); const effects = gain(); const ambient = gain();
+    const master = gain();
+    const music = gain();
+    const effects = gain();
+    const ambient = gain();
     const gate = gain();
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -10;
@@ -118,9 +186,30 @@ function createGraph(context: BaseAudioContext, bpm: number) {
 
 const BUS_NAMES: BusName[] = ['master', 'music', 'effects', 'ambient'];
 const EFFECT_ALIASES: Record<string, string> = {
-    jump: 'jump', wallJump: 'wallJump', wallVault: 'wallJump', land: 'land', attack: 'punch', punch: 'punch', enemyHit: 'punch', shotHit: 'punch',
-    heavy: 'heavy', charged: 'heavy', bossHit: 'heavy', groundPound: 'pound', pound: 'pound', poundLand: 'pound', shockwave: 'pound',
-    wallRun: 'wallRun', pickup: 'pickup', memory: 'memory', spring: 'spring', hurt: 'hurt', guard: 'guard', stagger: 'guard', bossSlam: 'bossSlam', crumble: 'crumble'
+    jump: 'jump',
+    wallJump: 'wallJump',
+    wallVault: 'wallJump',
+    land: 'land',
+    attack: 'punch',
+    punch: 'punch',
+    enemyHit: 'punch',
+    shotHit: 'punch',
+    heavy: 'heavy',
+    charged: 'heavy',
+    bossHit: 'heavy',
+    groundPound: 'pound',
+    pound: 'pound',
+    poundLand: 'pound',
+    shockwave: 'pound',
+    wallRun: 'wallRun',
+    pickup: 'pickup',
+    memory: 'memory',
+    spring: 'spring',
+    hurt: 'hurt',
+    guard: 'guard',
+    stagger: 'guard',
+    bossSlam: 'bossSlam',
+    crumble: 'crumble',
 };
 const camel = (text: unknown) => String(text).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const effectName = (kind: string) => EFFECT_ALIASES[camel(kind)] ?? 'jump';
@@ -128,12 +217,65 @@ const effectName = (kind: string) => EFFECT_ALIASES[camel(kind)] ?? 'jump';
 // Stingers: short figures on the current chord. Each entry is [instrument, pitch, delay in
 // seconds, velocity, duration]; pitches are `r` root, `t` third, `f` fifth plus an octave offset.
 const STINGERS: Record<string, Stinger> = {
-    checkpoint: { notes: [['bell', 'r', 12, 0, 0.5, 1.2], ['bell', 'f', 12, 0.14, 0.42, 1.2], ['bell', 'r', 24, 0.28, 0.4, 1.4], ['marimba', 'r', 0, 0, 0.45, 0.5]] },
-    memory: { notes: [['bell', 'r', 12, 0, 0.5, 1.6], ['bell', 't', 12, 0.1, 0.45, 1.6], ['bell', 'f', 12, 0.2, 0.45, 1.6], ['bell', 'r', 24, 0.32, 0.5, 2], ['kalimba', 'f', 24, 0.42, 0.35, 1.2]], pad: { delay: 0, duration: 3, velocity: 0.45 } },
-    'boss-start': { notes: [['tom', 'r', -24, 0, 0.9, 1], ['tom', 'r', -24, 0.52, 0.8, 1], ['tom', 'f', -24, 1.04, 0.7, 1], ['bass', 'r', -24, 0, 0.8, 2.4]], pad: { delay: 0, duration: 4, velocity: 0.5, fifth: true, attack: 1.4 }, riser: 1.6 },
-    'boss-defeated': { notes: [['bell', 'r', 12, 0, 0.5, 1.4], ['bell', 'f', 12, 0.11, 0.5, 1.4], ['bell', 'r', 24, 0.22, 0.5, 1.6], ['bell', 'f', 24, 0.33, 0.5, 1.8], ['bell', 'r', 36, 0.44, 0.42, 2.2], ['tom', 'r', -12, 0, 0.7, 1], ['flute', 'r', 12, 0.5, 0.55, 1.8]], pad: { delay: 0.05, duration: 4, velocity: 0.5, major: true } },
-    finish: { notes: [['bell', 'r', 12, 0, 0.5, 2], ['bell', 'f', 12, 0.18, 0.45, 2], ['bell', 'r', 24, 0.36, 0.45, 2.4], ['kalimba', 'f', 24, 0.54, 0.4, 1.6], ['flute', 'r', 12, 0.7, 0.55, 2.8], ['bass', 'r', -24, 0, 0.7, 3]], pad: { delay: 0, duration: 5.5, velocity: 0.5, major: true } },
-    respawn: { notes: [['marimba', 'f', 12, 0, 0.45, 0.4], ['marimba', 'r', 12, 0.17, 0.4, 0.5], ['bell', 'r', 0, 0.2, 0.25, 1.2]], riser: 0.7 }
+    checkpoint: {
+        notes: [
+            ['bell', 'r', 12, 0, 0.5, 1.2],
+            ['bell', 'f', 12, 0.14, 0.42, 1.2],
+            ['bell', 'r', 24, 0.28, 0.4, 1.4],
+            ['marimba', 'r', 0, 0, 0.45, 0.5],
+        ],
+    },
+    memory: {
+        notes: [
+            ['bell', 'r', 12, 0, 0.5, 1.6],
+            ['bell', 't', 12, 0.1, 0.45, 1.6],
+            ['bell', 'f', 12, 0.2, 0.45, 1.6],
+            ['bell', 'r', 24, 0.32, 0.5, 2],
+            ['kalimba', 'f', 24, 0.42, 0.35, 1.2],
+        ],
+        pad: { delay: 0, duration: 3, velocity: 0.45 },
+    },
+    'boss-start': {
+        notes: [
+            ['tom', 'r', -24, 0, 0.9, 1],
+            ['tom', 'r', -24, 0.52, 0.8, 1],
+            ['tom', 'f', -24, 1.04, 0.7, 1],
+            ['bass', 'r', -24, 0, 0.8, 2.4],
+        ],
+        pad: { delay: 0, duration: 4, velocity: 0.5, fifth: true, attack: 1.4 },
+        riser: 1.6,
+    },
+    'boss-defeated': {
+        notes: [
+            ['bell', 'r', 12, 0, 0.5, 1.4],
+            ['bell', 'f', 12, 0.11, 0.5, 1.4],
+            ['bell', 'r', 24, 0.22, 0.5, 1.6],
+            ['bell', 'f', 24, 0.33, 0.5, 1.8],
+            ['bell', 'r', 36, 0.44, 0.42, 2.2],
+            ['tom', 'r', -12, 0, 0.7, 1],
+            ['flute', 'r', 12, 0.5, 0.55, 1.8],
+        ],
+        pad: { delay: 0.05, duration: 4, velocity: 0.5, major: true },
+    },
+    finish: {
+        notes: [
+            ['bell', 'r', 12, 0, 0.5, 2],
+            ['bell', 'f', 12, 0.18, 0.45, 2],
+            ['bell', 'r', 24, 0.36, 0.45, 2.4],
+            ['kalimba', 'f', 24, 0.54, 0.4, 1.6],
+            ['flute', 'r', 12, 0.7, 0.55, 2.8],
+            ['bass', 'r', -24, 0, 0.7, 3],
+        ],
+        pad: { delay: 0, duration: 5.5, velocity: 0.5, major: true },
+    },
+    respawn: {
+        notes: [
+            ['marimba', 'f', 12, 0, 0.45, 0.4],
+            ['marimba', 'r', 12, 0.17, 0.4, 0.5],
+            ['bell', 'r', 0, 0.2, 0.25, 1.2],
+        ],
+        riser: 0.7,
+    },
 };
 export const STINGER_NAMES = Object.freeze(Object.keys(STINGERS));
 
@@ -143,7 +285,17 @@ function scoreOf(track: PreviewTrack, mood: string): MusicScore {
     return found;
 }
 
-export function createMusicPreview({ track = getExperience('jardins'), settings, contextFactory, onError = () => {} }: { track?: PreviewTrack, settings?: unknown, contextFactory?: () => AudioContext, onError?: (error?: unknown) => void } = {}) {
+export function createMusicPreview({
+    track = getExperience('jardins'),
+    settings,
+    contextFactory,
+    onError = () => {},
+}: {
+    track?: PreviewTrack;
+    settings?: unknown;
+    contextFactory?: () => AudioContext;
+    onError?: (error?: unknown) => void;
+} = {}) {
     let selected = track;
     let mood: Mood = 'level';
     let score = scoreOf(selected, mood);
@@ -189,19 +341,36 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         voices.delete(voice);
         retired.delete(voice);
         voice.anchor.onended = null;
-        for (const node of voice.nodes) { try { node.disconnect(); } catch { /* Already disconnected. */ } }
+        for (const node of voice.nodes) {
+            try {
+                node.disconnect();
+            } catch {
+                /* Already disconnected. */
+            }
+        }
     }
 
     // Fades one voice out and lets the source end on its own, so a cut never clicks.
     function retire(voice: Voice, fade = 0.04) {
         voices.delete(voice);
-        if (!context) { releaseVoice(voice); return; }
+        if (!context) {
+            releaseVoice(voice);
+            return;
+        }
         const now = context.currentTime;
         try {
             voice.out.gain.cancelScheduledValues(now);
             voice.out.gain.setTargetAtTime(0, now, Math.max(0.004, fade / 4));
-        } catch { /* The voice already ended. */ }
-        for (const source of voice.sources) { try { source.stop(now + fade * 1.6 + 0.02); } catch { /* Already ended. */ } }
+        } catch {
+            /* The voice already ended. */
+        }
+        for (const source of voice.sources) {
+            try {
+                source.stop(now + fade * 1.6 + 0.02);
+            } catch {
+                /* Already ended. */
+            }
+        }
         retired.add(voice);
         if (retired.size > MAX_RETIRED) {
             const oldest = retired.values().next().value;
@@ -224,16 +393,33 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         if (kind === 'effect') {
             let count = 0;
             let oldest: Voice | null = null;
-            for (const candidate of voices) if (candidate.kind === 'effect') { count++; oldest ??= candidate; }
+            for (const candidate of voices)
+                if (candidate.kind === 'effect') {
+                    count++;
+                    oldest ??= candidate;
+                }
             if (count >= MAX_EFFECT_VOICES && oldest) retire(oldest, 0.02);
         }
         if (voices.size >= MAX_PREVIEW_VOICES) {
             let victim: Voice | null = null;
-            for (const candidate of voices) if (!victim || priorityOf(candidate) < priorityOf(victim)) victim = candidate;
+            for (const candidate of voices)
+                if (!victim || priorityOf(candidate) < priorityOf(victim)) victim = candidate;
             if (victim) {
                 if (priorityOf(victim) > priority) {
-                    for (const source of voice.sources) { try { source.stop(context.currentTime); } catch { /* Never started. */ } }
-                    voice.nodes.forEach(node => { try { node.disconnect(); } catch { /* Fine. */ } });
+                    for (const source of voice.sources) {
+                        try {
+                            source.stop(context.currentTime);
+                        } catch {
+                            /* Never started. */
+                        }
+                    }
+                    voice.nodes.forEach((node) => {
+                        try {
+                            node.disconnect();
+                        } catch {
+                            /* Fine. */
+                        }
+                    });
                     return;
                 }
                 retire(victim, 0.02);
@@ -258,7 +444,10 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         if (!context || !graph || !playing || disposed) return;
         const key = `${score.ambient}:${score.ambientLevel ?? 1}`;
         if (bed && bedKey === key) return;
-        if (bed) { retire(bed, 1.2); bed = null; }
+        if (bed) {
+            retire(bed, 1.2);
+            bed = null;
+        }
         bedKey = key;
         bed = graph.kit.ambientBed(score.ambient, { when: context.currentTime, level: score.ambientLevel ?? 1 });
         const own = bed;
@@ -309,12 +498,19 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
                 const at = anchor + nextStep * stepSeconds - offset;
                 advanceLevels(nextStep);
                 const music = audible('music');
-                scheduleStep(graph.kit, score, nextStep, at, levels, { resume: needsPad, sink: register, now: context.currentTime, music });
+                scheduleStep(graph.kit, score, nextStep, at, levels, {
+                    resume: needsPad,
+                    sink: register,
+                    now: context.currentTime,
+                    music,
+                });
                 needsPad = !music;
                 nextStep++;
                 scheduled++;
             }
-        } catch (error) { fail(error); }
+        } catch (error) {
+            fail(error);
+        }
     }
 
     function hush() {
@@ -323,7 +519,9 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
             try {
                 graph.gate.gain.cancelScheduledValues(now);
                 graph.gate.gain.setTargetAtTime(0, now, 0.012);
-            } catch { /* The context is closing. */ }
+            } catch {
+                /* The context is closing. */
+            }
         }
         silence(0.04);
         dropBed(0.04);
@@ -333,7 +531,10 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
             pauseTimer = null;
             if (disposed) return;
             flushRetired();
-            if (!playing) context?.suspend().catch(error => { if (!disposed) onError(error); });
+            if (!playing)
+                context?.suspend().catch((error) => {
+                    if (!disposed) onError(error);
+                });
         }, 90);
     }
 
@@ -341,7 +542,10 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         if (disposed) return false;
         try {
             if (!context) {
-                const scope = globalThis as { AudioContext?: typeof AudioContext, webkitAudioContext?: typeof AudioContext };
+                const scope = globalThis as {
+                    AudioContext?: typeof AudioContext;
+                    webkitAudioContext?: typeof AudioContext;
+                };
                 const Constructor = scope.AudioContext ?? scope.webkitAudioContext;
                 if (contextFactory) context = contextFactory();
                 else if (Constructor) context = new Constructor();
@@ -411,7 +615,11 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         needsPad = true;
         anchor = context ? context.currentTime + START_DELAY : 0;
         if (context && graph) graph.kit.setTempo(score.bpm, context.currentTime);
-        if (playing) { snapLevels(); syncBed(); schedule(); }
+        if (playing) {
+            snapLevels();
+            syncBed();
+            schedule();
+        }
     }
 
     // ----- effects -----
@@ -425,7 +633,7 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
     function ladderNote(harmony: ReturnType<typeof harmonyAt>) {
         const scale = harmony.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
         const base = nearestPitch(harmony.tonic % 12, 69);
-        const index = Math.min(ladder, 9) - (ladder > 9 ? (ladder % 2) : 0);
+        const index = Math.min(ladder, 9) - (ladder > 9 ? ladder % 2 : 0);
         return base + scale[index % 5] + 12 * Math.floor(index / 5);
     }
 
@@ -467,14 +675,33 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
         const { harmony, root, third, fifth } = currentHarmony();
         const pitch: Record<string, number> = { r: root, t: third, f: fifth };
         for (const [instrument, degree, octave, delay, velocity, duration] of spec.notes) {
-            register(graph.kit.play(instrument, { when: start + delay, midi: pitch[degree] + octave, duration, velocity }), 4, 'music');
+            register(
+                graph.kit.play(instrument, { when: start + delay, midi: pitch[degree] + octave, duration, velocity }),
+                4,
+                'music'
+            );
         }
         if (spec.pad) {
             const tonic = nearestPitch(harmony.root, 55);
-            const triad = spec.pad.fifth ? [tonic, tonic + 7, tonic + 12, tonic + 19] : [tonic, tonic + (spec.pad.major ? 4 : harmony.intervals[1]), tonic + 7, tonic + 12];
-            register(graph.kit.play('pad', { when: start + spec.pad.delay, notes: triad, duration: spec.pad.duration, velocity: spec.pad.velocity, attack: spec.pad.attack ?? 0.5, release: 1.6, bright: 0.6 }), 4, 'music');
+            const triad = spec.pad.fifth
+                ? [tonic, tonic + 7, tonic + 12, tonic + 19]
+                : [tonic, tonic + (spec.pad.major ? 4 : harmony.intervals[1]), tonic + 7, tonic + 12];
+            register(
+                graph.kit.play('pad', {
+                    when: start + spec.pad.delay,
+                    notes: triad,
+                    duration: spec.pad.duration,
+                    velocity: spec.pad.velocity,
+                    attack: spec.pad.attack ?? 0.5,
+                    release: 1.6,
+                    bright: 0.6,
+                }),
+                4,
+                'music'
+            );
         }
-        if (spec.riser) register(graph.kit.play('riser', { when: start, duration: spec.riser, velocity: 0.5 }), 3, 'music');
+        if (spec.riser)
+            register(graph.kit.play('riser', { when: start, duration: spec.riser, velocity: 0.5 }), 3, 'music');
         return true;
     }
 
@@ -483,11 +710,14 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
             if (playing) return Promise.resolve(true);
             if (pending) return pending;
             const generation = ++playGeneration;
-            const request = begin(generation).finally(() => { if (pending === request) pending = null; });
+            const request = begin(generation).finally(() => {
+                if (pending === request) pending = null;
+            });
             pending = request;
             return pending;
         },
-        pause, stop,
+        pause,
+        stop,
         position: () => beatPosition(seconds(), score.bpm),
         setTrack(next: PreviewTrack) {
             if (next.id === selected.id) return;
@@ -519,12 +749,25 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
             offset = target2;
             nextStep = Math.ceil(target2 / score.stepSeconds - 0.000001);
             needsPad = true;
-            if (playing && context) { anchor = context.currentTime + START_DELAY; schedule(); }
+            if (playing && context) {
+                anchor = context.currentTime + START_DELAY;
+                schedule();
+            }
         },
         time: () => seconds(),
         snapshot: () => ({
-            playing, paused, disposed, voices: voices.size, state: context?.state ?? 'uninitialized', track: selected.id, mood, score: score.id,
-            intensity: committed, layers: levels.map(value => Math.round(value * 1000) / 1000), effects: effectCount, position: beatPosition(seconds(), score.bpm)
+            playing,
+            paused,
+            disposed,
+            voices: voices.size,
+            state: context?.state ?? 'uninitialized',
+            track: selected.id,
+            mood,
+            score: score.id,
+            intensity: committed,
+            layers: levels.map((value) => Math.round(value * 1000) / 1000),
+            effects: effectCount,
+            position: beatPosition(seconds(), score.bpm),
         }),
         async dispose() {
             if (disposed) return;
@@ -535,16 +778,23 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
             if (pauseTimer !== null) clearTimeout(pauseTimer);
             pauseTimer = null;
             for (const voice of [...voices, ...retired]) releaseVoice(voice);
-            if (bed) { releaseVoice(bed); bed = null; }
+            if (bed) {
+                releaseVoice(bed);
+                bed = null;
+            }
             if (graph) {
                 graph.kit.dispose();
-                for (const node of [graph.master, graph.music, graph.effects, graph.ambient, graph.gate, graph.limiter]) node.disconnect();
+                for (const node of [graph.master, graph.music, graph.effects, graph.ambient, graph.gate, graph.limiter])
+                    node.disconnect();
             }
             graph = null;
             if (context && context.state !== 'closed') {
-                try { await context.close(); } catch { /* Navigating away must remain safe. */ }
+                try {
+                    await context.close();
+                } catch {
+                    /* Navigating away must remain safe. */
+                }
             }
-        }
+        },
     };
 }
-

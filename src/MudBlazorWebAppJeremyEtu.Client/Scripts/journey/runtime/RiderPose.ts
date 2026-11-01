@@ -16,49 +16,59 @@ import { trickPoseTargets, easeToward } from '../VfxRules.ts';
 import { pathHeight } from './Track.ts';
 import type { JourneyState as BaseJourneyState } from './State.ts';
 
-const RAIL_CROUCH = 0.45;     // charge-equivalent crouch while riding stone
-const WING_EASE = 6;          // 1/s towards open/closed
+const RAIL_CROUCH = 0.45; // charge-equivalent crouch while riding stone
+const WING_EASE = 6; // 1/s towards open/closed
 const GUST_LEAN_HEAD = 0.085; // rad forward at a full headwind gust
 const GUST_LEAN_TAIL = 0.045; // rad back at a full tailwind gust
-const GUST_LEAN_EASE = 4;     // 1/s
+const GUST_LEAN_EASE = 4; // 1/s
 
 export interface TrickPose {
-    tuck: number
-    layout: number
-    stretch: number
+    tuck: number;
+    layout: number;
+    stretch: number;
 }
 
 export interface RiderWeather {
-    gust?: number
-    headwind?: number
+    gust?: number;
+    headwind?: number;
 }
 
 export interface RiderHooks {
-    setWing?: (open: boolean, amount: number) => void
-    setGrab?: (amount: number) => void
-    setTrick?: (tuck: number, layout: number, stretch: number) => void
-    animate?: (time: number, speed: number, grounded: boolean, crouch: number, vy: number, delta: number) => void
+    setWing?: (open: boolean, amount: number) => void;
+    setGrab?: (amount: number) => void;
+    setTrick?: (tuck: number, layout: number, stretch: number) => void;
+    animate?: (time: number, speed: number, grounded: boolean, crouch: number, vy: number, delta: number) => void;
 }
 
 // State fields written by the simulation that State.ts does not declare yet.
-export type JourneyState = BaseJourneyState & { spinDir?: number, grabPoseTotal?: number, windLean?: number }
+export type JourneyState = BaseJourneyState & { spinDir?: number; grabPoseTotal?: number; windLean?: number };
 
 // Target lean (rad, rotation.z) for the current weather; 0 in the air, on rails, in Zen.
 function gustLean(weather: RiderWeather | null | undefined, mode: string | undefined, onSand: boolean): number {
     if (!onSand || mode === 'zen' || !weather) return 0;
-    const gust = weather.gust, headwind = weather.headwind;
+    const gust = weather.gust,
+        headwind = weather.headwind;
     if (gust === undefined || !(gust > 0)) return 0;
     const amount = Math.min(1, gust);
     return (headwind ?? 0) < 0 ? GUST_LEAN_TAIL * amount : -GUST_LEAN_HEAD * amount;
 }
 
 // Reused input / target objects (no allocation per step).
-const poseInput = { grounded: true, wing: false, pressed: false, spinDir: 0, wipeout: 0, grab: 0, grabTotal: GRAB_POSE, grabBase: GRAB_POSE };
+const poseInput = {
+    grounded: true,
+    wing: false,
+    pressed: false,
+    spinDir: 0,
+    wipeout: 0,
+    grab: 0,
+    grabTotal: GRAB_POSE,
+    grabBase: GRAB_POSE,
+};
 const poseTarget = { tuck: 0, layout: 0, stretch: 0 };
 
 // Eased trick pose weights in state.trickPose { tuck, layout, stretch } (delta 0 snaps).
 function updateTrickPose(state: JourneyState, delta: number, grab: number): TrickPose {
-    const pose = state.trickPose ??= { tuck: 0, layout: 0, stretch: 0 };
+    const pose = (state.trickPose ??= { tuck: 0, layout: 0, stretch: 0 });
     poseInput.grounded = !!state.grounded || !!state.rail;
     poseInput.wing = state.wing === true;
     poseInput.pressed = !!state.pressed;
@@ -68,7 +78,9 @@ function updateTrickPose(state: JourneyState, delta: number, grab: number): Tric
     poseInput.grabTotal = state.grabPoseTotal ?? GRAB_POSE;
     trickPoseTargets(poseInput, poseTarget);
     if (delta === 0) {
-        pose.tuck = poseTarget.tuck; pose.layout = poseTarget.layout; pose.stretch = poseTarget.stretch;
+        pose.tuck = poseTarget.tuck;
+        pose.layout = poseTarget.layout;
+        pose.stretch = poseTarget.stretch;
     } else {
         pose.tuck = easeToward(pose.tuck, poseTarget.tuck, delta);
         pose.layout = easeToward(pose.layout, poseTarget.layout, delta);
@@ -104,18 +116,22 @@ export function updateRider(state: JourneyState, delta: number) {
         state.rider.position.y += Math.sin(Math.min(1, progress * 1.6) * Math.PI) * 0.22;
         state.rider.scale.x = riderScale * (1.14 - 0.14 * ease);
         state.rider.scale.y = riderScale * (0.76 + 0.24 * ease);
-        hooks.animate?.(state.environment?.shared.time.value ?? 0, state.speed,
-            false, 0, 0, delta);
+        hooks.animate?.(state.environment?.shared.time.value ?? 0, state.speed, false, 0, 0, delta);
         return;
     }
     const rail = state.rail;
     const lean = gustLean(state.weather, state.mode, state.grounded && !rail);
-    state.windLean = delta === 0 ? lean
-        : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);
+    state.windLean =
+        delta === 0
+            ? lean
+            : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);
     if (state.grounded) {
         // On stone the board lies along the rail; on sand it follows 3/4 of the slope.
-        const tilt = (rail ? Math.atan(rail.slope)
-            : Math.atan((pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6) * 0.75) + state.windLean;
+        const tilt =
+            (rail
+                ? Math.atan(rail.slope)
+                : Math.atan((pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6) * 0.75) +
+            state.windLean;
         // A finished full turn is equivalent to a near-zero angle; interpolate
         // along the short arc instead of visibly unwinding a flip on the ground.
         const difference = Math.atan2(Math.sin(tilt - state.rider.rotation.z), Math.cos(tilt - state.rider.rotation.z));
@@ -131,6 +147,12 @@ export function updateRider(state: JourneyState, delta: number) {
         state.rider.scale.x = THREE.MathUtils.lerp(state.rider.scale.x, riderScale, Math.min(1, delta * 12));
         state.rider.scale.y = THREE.MathUtils.lerp(state.rider.scale.y, riderScale, Math.min(1, delta * 12));
     }
-    hooks.animate?.(state.environment?.shared.time.value ?? 0, state.speed,
-        state.grounded, state.grounded ? crouch : state.charge, state.vy, delta);
+    hooks.animate?.(
+        state.environment?.shared.time.value ?? 0,
+        state.speed,
+        state.grounded,
+        state.grounded ? crouch : state.charge,
+        state.vy,
+        delta
+    );
 }

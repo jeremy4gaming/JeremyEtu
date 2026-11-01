@@ -10,11 +10,13 @@ const dataUrl = (source: string) => `data:text/javascript;base64,${Buffer.from(s
 const three = dataUrl('export class Vector2 {} export class Vector3 {}');
 const gpuLoss = dataUrl('export function watchGpuLoss() {}');
 const webgpu = dataUrl('export class WebGPURenderer {}');
-const source = stripTypeScriptTypes((await readFile(new URL('../../Scripts/entries/draw.ts', import.meta.url), 'utf8'))
-    .replace(/^\uFEFF/, '')
-    .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`)
-    .replace(/^import \{ watchGpuLoss \} from [^;]+;/m, `import { watchGpuLoss } from '${gpuLoss}';`)
-    .replace(/^import \{ WebGPURenderer \} from [^;]+;/m, `import { WebGPURenderer } from '${webgpu}';`));
+const source = stripTypeScriptTypes(
+    (await readFile(new URL('../../Scripts/entries/draw.ts', import.meta.url), 'utf8'))
+        .replace(/^\uFEFF/, '')
+        .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`)
+        .replace(/^import \{ watchGpuLoss \} from [^;]+;/m, `import { watchGpuLoss } from '${gpuLoss}';`)
+        .replace(/^import \{ WebGPURenderer \} from [^;]+;/m, `import { WebGPURenderer } from '${webgpu}';`)
+);
 const { waitForLayout, panDelta } = await import(dataUrl(`${source}\nexport { waitForLayout };`));
 
 function mockFrames(context: TestContext) {
@@ -46,7 +48,7 @@ function mockFrames(context: TestContext) {
 globalThis.requestAnimationFrame ??= () => 0;
 globalThis.cancelAnimationFrame ??= () => {};
 
-test('drawing waits for two visible frames and clears its fallback timer', async context => {
+void test('drawing waits for two visible frames and clears its fallback timer', async (context) => {
     const { frames, timers, tick } = mockFrames(context);
     const waiting = waitForLayout();
     assert.equal(frames.size, 1);
@@ -58,7 +60,7 @@ test('drawing waits for two visible frames and clears its fallback timer', async
     assert.equal(timers.size, 0);
 });
 
-test('a hidden tab finishes without a frame and leaves no queued callbacks', async context => {
+void test('a hidden tab finishes without a frame and leaves no queued callbacks', async (context) => {
     const { frames, timers, tick } = mockFrames(context);
     const waiting = waitForLayout();
     tick(timers);
@@ -67,7 +69,7 @@ test('a hidden tab finishes without a frame and leaves no queued callbacks', asy
     assert.equal(timers.size, 0);
 });
 
-test('suspending between the first and second frame also finishes cleanly', async context => {
+void test('suspending between the first and second frame also finishes cleanly', async (context) => {
     const { frames, timers, tick } = mockFrames(context);
     const waiting = waitForLayout();
     tick(frames);
@@ -77,7 +79,7 @@ test('suspending between the first and second frame also finishes cleanly', asyn
     assert.equal(timers.size, 0);
 });
 
-test('dragging the background moves the camera against the cursor, scaled by the zoom', () => {
+void test('dragging the background moves the camera against the cursor, scaled by the zoom', () => {
     // 1000 px wide canvas showing 200 world units: 1 px = 0.2 u (the drawing follows the cursor).
     assert.deepEqual(panDelta(50, 0, 200, 100, 1000, 500), { x: -10, y: 0 });
     // Screen y grows downwards, world y upwards.

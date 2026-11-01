@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blendPose, captureBeforeStep, createInterpolation, restorePose, MAX_STEP_JUMP } from '../../Scripts/shared/Interpolation.ts';
+import {
+    blendPose,
+    captureBeforeStep,
+    createInterpolation,
+    restorePose,
+    MAX_STEP_JUMP,
+} from '../../Scripts/shared/Interpolation.ts';
 
 const pose = (x: number, y: number, rotation: number) => ({ x, y, rotation });
 
-test('the pose is blended between the last two steps and restored exactly', () => {
+void test('the pose is blended between the last two steps and restored exactly', () => {
     const interpolation = createInterpolation();
     const rider = pose(10, 2, 0.1);
     captureBeforeStep(interpolation, rider);
@@ -15,7 +21,7 @@ test('the pose is blended between the last two steps and restored exactly', () =
     assert.deepEqual(rider, pose(10.2, 2.4, 0.3));
 });
 
-test('alpha 0, NaN and values above 1 never extrapolate', () => {
+void test('alpha 0, NaN and values above 1 never extrapolate', () => {
     const interpolation = createInterpolation();
     const rider = pose(0, 0, 0);
     captureBeforeStep(interpolation, rider);
@@ -28,8 +34,12 @@ test('alpha 0, NaN and values above 1 never extrapolate', () => {
     restorePose(interpolation, rider);
 });
 
-test('teleports are shown as is instead of sweeping across the gap', () => {
-    for (const jump of [pose(MAX_STEP_JUMP.x + 0.1, 0, 0), pose(0, MAX_STEP_JUMP.y + 0.1, 0), pose(0, 0, MAX_STEP_JUMP.rotation + 0.1)]) {
+void test('teleports are shown as is instead of sweeping across the gap', () => {
+    for (const jump of [
+        pose(MAX_STEP_JUMP.x + 0.1, 0, 0),
+        pose(0, MAX_STEP_JUMP.y + 0.1, 0),
+        pose(0, 0, MAX_STEP_JUMP.rotation + 0.1),
+    ]) {
         const interpolation = createInterpolation();
         const rider = pose(0, 0, 0);
         captureBeforeStep(interpolation, rider);
@@ -41,7 +51,7 @@ test('teleports are shown as is instead of sweeping across the gap', () => {
     }
 });
 
-test('a pose written during the render phase is not overwritten by the restore', () => {
+void test('a pose written during the render phase is not overwritten by the restore', () => {
     const interpolation = createInterpolation();
     const rider = pose(5, 0, 0);
     captureBeforeStep(interpolation, rider);
@@ -52,7 +62,7 @@ test('a pose written during the render phase is not overwritten by the restore',
     assert.deepEqual(rider, pose(2, 0, 0));
 });
 
-test('the interpolation is a no-op for the simulation: steps see the restored pose', () => {
+void test('the interpolation is a no-op for the simulation: steps see the restored pose', () => {
     const interpolation = createInterpolation();
     const rider = pose(0, 0, 0);
     const trail: number[] = [];
@@ -68,9 +78,9 @@ test('the interpolation is a no-op for the simulation: steps see the restored po
     assert.ok(trail.every((x, index) => index === 0 || x >= trail[index - 1] - 0.1));
 });
 
-test('bodies without a rotation are interpolated on x and y only', () => {
+void test('bodies without a rotation are interpolated on x and y only', () => {
     const interpolation = createInterpolation();
-    const hero: { x: number, y: number, rotation?: number } = { x: 0, y: 0 };
+    const hero: { x: number; y: number; rotation?: number } = { x: 0, y: 0 };
     captureBeforeStep(interpolation, hero);
     hero.x = 0.4;
     assert.equal(blendPose(interpolation, hero, 0.25), true);

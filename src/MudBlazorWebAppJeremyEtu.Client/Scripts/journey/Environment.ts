@@ -1,71 +1,152 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, float, uv, positionWorld, positionLocal, normalWorld, cameraPosition, instanceColor, uniform, vec2, vec3, sin, cos, max, pow, length, smoothstep, mix, clamp, floor, fract, dot, step } from 'three/tsl';
+import {
+    Fn,
+    If,
+    float,
+    uv,
+    positionWorld,
+    positionLocal,
+    normalWorld,
+    cameraPosition,
+    instanceColor,
+    uniform,
+    vec2,
+    vec3,
+    sin,
+    cos,
+    max,
+    pow,
+    length,
+    smoothstep,
+    mix,
+    clamp,
+    floor,
+    fract,
+    dot,
+    step,
+} from 'three/tsl';
 import { createSurfaceTextures } from './SurfaceTextures.ts';
 import type { JourneyLevel } from './runtime/State.ts';
 import type { JourneyAssets } from './Assets.ts';
 import type { WeatherState, WeatherFx } from './Weather.ts';
 import { biomeKind } from './WorldSequence.ts';
-import { dayCycle, horizonColor, patternOrigin, patternPhase, SUNSET_HUE, DAWN_HUE, NIGHT_HUE, HORIZON_TINT, NIGHT_TINT,
-    LAYER_LEADS, layerBlend, createTimeOverride, setTimeTarget, advanceTimeOverride, applyTimeOverride,
-    PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout, skyPlaneScale, shadowHalfWidth } from './TimeOfDay.ts';
+import {
+    dayCycle,
+    horizonColor,
+    patternOrigin,
+    patternPhase,
+    SUNSET_HUE,
+    DAWN_HUE,
+    NIGHT_HUE,
+    HORIZON_TINT,
+    NIGHT_TINT,
+    LAYER_LEADS,
+    layerBlend,
+    createTimeOverride,
+    setTimeTarget,
+    advanceTimeOverride,
+    applyTimeOverride,
+    PARALLAX_FACTORS,
+    PARALLAX_TILE,
+    PARALLAX_TILES,
+    parallaxLayout,
+    skyPlaneScale,
+    shadowHalfWidth,
+} from './TimeOfDay.ts';
 
-export type EnvLevel = JourneyLevel
-export type LookColorKey = 'top' | 'bottom' | 'hemisphereSky' | 'hemisphereGround' | 'directional' | 'accent' | 'mid' | 'ground' | 'sandDark'
-    | 'sandBase' | 'sandLight' | 'rockTint' | 'brassColor'
-export type LookScalarKey = 'cloudScale' | 'starAmount' | 'moonAmount' | 'hemisphereBase' | 'directionalScale' | 'nightCap' | 'sunsetCap'
-    | 'deckAmount' | 'brass'
+export type EnvLevel = JourneyLevel;
+export type LookColorKey =
+    | 'top'
+    | 'bottom'
+    | 'hemisphereSky'
+    | 'hemisphereGround'
+    | 'directional'
+    | 'accent'
+    | 'mid'
+    | 'ground'
+    | 'sandDark'
+    | 'sandBase'
+    | 'sandLight'
+    | 'rockTint'
+    | 'brassColor';
+export type LookScalarKey =
+    | 'cloudScale'
+    | 'starAmount'
+    | 'moonAmount'
+    | 'hemisphereBase'
+    | 'directionalScale'
+    | 'nightCap'
+    | 'sunsetCap'
+    | 'deckAmount'
+    | 'brass';
 export interface Look {
-    id: string | null
-    level: EnvLevel | null
-    top: THREE.Color
-    bottom: THREE.Color
-    accent: THREE.Color
-    mid: THREE.Color
-    ground: THREE.Color
-    sandDark: THREE.Color
-    sandBase: THREE.Color
-    sandLight: THREE.Color
-    ridgeDays: THREE.Color[]
-    ridgeNights: THREE.Color[]
-    hemisphereSky: THREE.Color
-    hemisphereGround: THREE.Color
-    hemisphereBase: number
-    directional: THREE.Color
-    directionalScale: number
-    nightCap: number
-    sunsetCap: number
-    cloudScale: number
-    starAmount: number
-    moonAmount: number
-    deckAmount: number
-    brass: number
-    brassColor: THREE.Color
-    fascia: number
-    rockTint: THREE.Color
-    ruins: boolean
+    id: string | null;
+    level: EnvLevel | null;
+    top: THREE.Color;
+    bottom: THREE.Color;
+    accent: THREE.Color;
+    mid: THREE.Color;
+    ground: THREE.Color;
+    sandDark: THREE.Color;
+    sandBase: THREE.Color;
+    sandLight: THREE.Color;
+    ridgeDays: THREE.Color[];
+    ridgeNights: THREE.Color[];
+    hemisphereSky: THREE.Color;
+    hemisphereGround: THREE.Color;
+    hemisphereBase: number;
+    directional: THREE.Color;
+    directionalScale: number;
+    nightCap: number;
+    sunsetCap: number;
+    cloudScale: number;
+    starAmount: number;
+    moonAmount: number;
+    deckAmount: number;
+    brass: number;
+    brassColor: THREE.Color;
+    fascia: number;
+    rockTint: THREE.Color;
+    ruins: boolean;
 }
-export interface LookWeights { sky: number, light: number, ground: number, ridges: number[] }
-export type ParallaxMesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial>
-export type ViewCamera = THREE.OrthographicCamera | (THREE.Camera & { isOrthographicCamera?: undefined })
+export interface LookWeights {
+    sky: number;
+    light: number;
+    ground: number;
+    ridges: number[];
+}
+export type ParallaxMesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial>;
+export type ViewCamera = THREE.OrthographicCamera | (THREE.Camera & { isOrthographicCamera?: undefined });
 
 // Biome-specific lighting. Only 'ruins' (arches-de-lune) differs; every other
 // biome uses the historical values.
 const RUINS_LIGHT = Object.freeze({
-    nightCap: 0.35, sunsetCap: 0.15,
-    moon: '#e9ecff', stars: '#dfe3ff',
-    hemisphereSky: '#b4acec', hemisphereGround: '#6a4a2e', hemisphereIntensity: 1.2,
-    directional: '#cdd2ff', directionalScale: 0.65,
-    brassName: 'Relic brass', brassEmissive: 0.45,
+    nightCap: 0.35,
+    sunsetCap: 0.15,
+    moon: '#e9ecff',
+    stars: '#dfe3ff',
+    hemisphereSky: '#b4acec',
+    hemisphereGround: '#6a4a2e',
+    hemisphereIntensity: 1.2,
+    directional: '#cdd2ff',
+    directionalScale: 0.65,
+    brassName: 'Relic brass',
+    brassEmissive: 0.45,
     // Upper route (aqueduct deck): a warm lantern-lit lip, a pale moonlit tread
     // and a darker stone face (same family as the piers) that separates from
     // the pale lower sky. `deckLipZ` is the front row z of buildSkywayGeometry
     // (runtime/World.js, -2.57 - row * .23; back row at -3.03); if that moves
     // the gradient shifts but the stone tint remains.
-    deckStone: '#c9c3e6', deckBody: '#4f4566', deckMix: 0.8, deckStoneGlow: 0.05,
-    deckLipZ: -2.57, deckLipWidth: 0.16, deckRim: 0.5,
+    deckStone: '#c9c3e6',
+    deckBody: '#4f4566',
+    deckMix: 0.8,
+    deckStoneGlow: 0.05,
+    deckLipZ: -2.57,
+    deckLipWidth: 0.16,
+    deckRim: 0.5,
     // Visual deck thickness (world units) read by buildSkywayGeometry (see SKYWAY_FASCIA).
     deckFascia: 0.55,
-    starBand: [0.5, 0.58]
+    starBand: [0.5, 0.58],
 });
 
 // "Look" of a biome: every palette colour and feature weight the environment
@@ -79,8 +160,8 @@ const DEFAULT_LIGHT = Object.freeze({ directional: '#fff2d4', hemisphereIntensit
 // Deck thickness outside the ruins (ArtDirection R4 P1): the upper route reads
 // as a surface in every biome, not a 1-2 px hairline. Same vertices, no cost.
 const SKYWAY_FASCIA = 0.3;
-const skywayFasciaFor = (level: EnvLevel | null | undefined) => level
-    ? (biomeKind(level.id) === 'ruins' ? RUINS_LIGHT.deckFascia : SKYWAY_FASCIA) : 0;
+const skywayFasciaFor = (level: EnvLevel | null | undefined) =>
+    level ? (biomeKind(level.id) === 'ruins' ? RUINS_LIGHT.deckFascia : SKYWAY_FASCIA) : 0;
 // Relic / fork-marker night beacon (R4 P3): up to .4 at full night, quantized
 // like the weather beacon (50 steps) so writeBrass runs at most ~20 times a night.
 const NIGHT_BEACON = 0.4;
@@ -89,12 +170,36 @@ const scratchColor = new THREE.Color();
 
 function createLook(): Look {
     const c = () => new THREE.Color();
-    return { id: null, level: null, top: c(), bottom: c(), accent: c(), mid: c(), ground: c(),
-        sandDark: c(), sandBase: c(), sandLight: c(),
-        ridgeDays: [c(), c(), c()], ridgeNights: [c(), c(), c()],
-        hemisphereSky: c(), hemisphereGround: c(), hemisphereBase: 1.35, directional: c(), directionalScale: 1,
-        nightCap: 1, sunsetCap: 1, cloudScale: 1, starAmount: 0, moonAmount: 0,
-        deckAmount: 0, brass: 0, brassColor: c(), fascia: 0, rockTint: new THREE.Color(1, 1, 1), ruins: false };
+    return {
+        id: null,
+        level: null,
+        top: c(),
+        bottom: c(),
+        accent: c(),
+        mid: c(),
+        ground: c(),
+        sandDark: c(),
+        sandBase: c(),
+        sandLight: c(),
+        ridgeDays: [c(), c(), c()],
+        ridgeNights: [c(), c(), c()],
+        hemisphereSky: c(),
+        hemisphereGround: c(),
+        hemisphereBase: 1.35,
+        directional: c(),
+        directionalScale: 1,
+        nightCap: 1,
+        sunsetCap: 1,
+        cloudScale: 1,
+        starAmount: 0,
+        moonAmount: 0,
+        deckAmount: 0,
+        brass: 0,
+        brassColor: c(),
+        fascia: 0,
+        rockTint: new THREE.Color(1, 1, 1),
+        ruins: false,
+    };
 }
 
 // Stone base of the rails (runtime/World.js createFeatureMeshes), whose
@@ -141,7 +246,7 @@ function writeLook(look: Look, level: EnvLevel, baseStone: THREE.Color) {
     look.brassColor.copy(look.accent).multiplyScalar(RUINS_LIGHT.brassEmissive);
     look.fascia = skywayFasciaFor(level);
     const stone = stoneBase(scratchColor, level);
-    const ratio = (value: number, base: number) => base > 1e-4 ? Math.min(2.5, Math.max(0.35, value / base)) : 1;
+    const ratio = (value: number, base: number) => (base > 1e-4 ? Math.min(2.5, Math.max(0.35, value / base)) : 1);
     look.rockTint.setRGB(ratio(stone.r, baseStone.r), ratio(stone.g, baseStone.g), ratio(stone.b, baseStone.b));
     return look;
 }
@@ -165,22 +270,34 @@ function computeWeights(weights: LookWeights, blend: number) {
 // is currently shown into slot A, so retargeting never pops).
 function mixLooks(target: Look, a: Look, b: Look, weights: LookWeights) {
     const lerpC = (key: LookColorKey, w: number) => target[key].copy(a[key]).lerp(b[key], w);
-    const lerpS = (key: LookScalarKey, w: number) => { target[key] = lerp(a[key], b[key], w); };
+    const lerpS = (key: LookScalarKey, w: number) => {
+        target[key] = lerp(a[key], b[key], w);
+    };
     const { sky, light, ground, ridges } = weights;
-    lerpC('top', sky); lerpC('bottom', sky);
-    lerpS('cloudScale', sky); lerpS('starAmount', sky); lerpS('moonAmount', sky);
-    lerpC('hemisphereSky', light); lerpC('hemisphereGround', light); lerpC('directional', light);
-    lerpS('hemisphereBase', light); lerpS('directionalScale', light);
-    lerpS('nightCap', light); lerpS('sunsetCap', light);
+    lerpC('top', sky);
+    lerpC('bottom', sky);
+    lerpS('cloudScale', sky);
+    lerpS('starAmount', sky);
+    lerpS('moonAmount', sky);
+    lerpC('hemisphereSky', light);
+    lerpC('hemisphereGround', light);
+    lerpC('directional', light);
+    lerpS('hemisphereBase', light);
+    lerpS('directionalScale', light);
+    lerpS('nightCap', light);
+    lerpS('sunsetCap', light);
     for (let i = 0; i < 3; i++) {
         target.ridgeDays[i].copy(a.ridgeDays[i]).lerp(b.ridgeDays[i], ridges[i]);
         target.ridgeNights[i].copy(a.ridgeNights[i]).lerp(b.ridgeNights[i], ridges[i]);
     }
-    for (const key of ['accent', 'mid', 'ground', 'sandDark', 'sandBase', 'sandLight', 'rockTint'] as LookColorKey[]) lerpC(key, ground);
-    const brassColor = b.brass > 0 && !(a.brass > 0) ? b.brassColor : a.brass > 0 && !(b.brass > 0) ? a.brassColor : null;
+    for (const key of ['accent', 'mid', 'ground', 'sandDark', 'sandBase', 'sandLight', 'rockTint'] as LookColorKey[])
+        lerpC(key, ground);
+    const brassColor =
+        b.brass > 0 && !(a.brass > 0) ? b.brassColor : a.brass > 0 && !(b.brass > 0) ? a.brassColor : null;
     if (brassColor) target.brassColor.copy(brassColor);
     else lerpC('brassColor', ground);
-    lerpS('deckAmount', ground); lerpS('brass', ground);
+    lerpS('deckAmount', ground);
+    lerpS('brass', ground);
     const dominant = ground >= 0.5 ? b : a;
     target.fascia = dominant.fascia;
     target.ruins = dominant.ruins;
@@ -195,31 +312,39 @@ function copyLook(target: Look, source: Look) {
 const copyWeights = createWeights();
 
 const lerp = (a: number, b: number, w: number) => a + (b - a) * w;
-const clamp01 = (value: number) => value > 0 ? (value < 1 ? value : 1) : 0;
+const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
 
 // R3 weather look (living-world §2). All weather terms are uniform-weighted and
 // exactly neutral at 0 (mix(x, y, 0) = x, + 0), so clear weather keeps today's
 // pixels. Colours are derived from the current fog/palette each frame (no new
 // texture); dust/rain tints darken with the night like the fog does.
 const WEATHER_LOOK = Object.freeze({
-    mistTint: [0.92, 0.93, 0.95], rainTint: [0.5, 0.56, 0.64], rainStreak: [0.86, 0.9, 0.95],
+    mistTint: [0.92, 0.93, 0.95],
+    rainTint: [0.5, 0.56, 0.64],
+    rainStreak: [0.86, 0.9, 0.95],
     // Sky haze strength per state, fog pull toward the haze, sun veil, overcast (sun dim).
     haze: Object.freeze({ mist: 0.55, drizzle: 0.4, sandstorm: 0.75, heat: 0.1 }),
     fogPull: 0.7,
     veil: Object.freeze({ mist: 0.4, drizzle: 0.6, sandstorm: 0.8 }),
     overcast: Object.freeze({ mist: 0.25, drizzle: 0.45, sandstorm: 0.55 }),
     // Far layers go hazy first: ridge veil per layer (far, mid, near) for haze and front.
-    ridgeHaze: Object.freeze([0.55, 0.4, 0.25]), ridgeFront: Object.freeze([0.6, 0.35, 0.1]),
+    ridgeHaze: Object.freeze([0.55, 0.4, 0.25]),
+    ridgeFront: Object.freeze([0.6, 0.35, 0.1]),
     // Fog density = art density x (1 + fogBoost x (1 - visibility)).
     fogBoost: 1.2,
     // Relic beacon: brass emissive toward accent x beaconGlow as visibility drops.
-    beaconGlow: 0.55, beaconLip: 0.3
+    beaconGlow: 0.55,
+    beaconLip: 0.3,
 });
-
 
 // `assets` (optional) is the loaded GLB set; when given, biome material
 // overrides are applied at once. Otherwise call applyBiomeMaterials(assets).
-export function createEnvironment(level: EnvLevel, textureSize: number | undefined = 1024, skyAsset: THREE.Object3D, assets?: JourneyAssets) {
+export function createEnvironment(
+    level: EnvLevel,
+    textureSize: number | undefined = 1024,
+    skyAsset: THREE.Object3D,
+    assets?: JourneyAssets
+) {
     const bottom = new THREE.Color(level.skyBottom);
     const ruins = biomeKind(level.id) === 'ruins';
     // Creation level: its stone is the reference of the rock tint (see writeLook).
@@ -231,25 +356,33 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         // Rose horizon glow while night lifts (0 for the first 3255 u of a run).
         dawnFactor: uniform(0),
         sunIntensity: uniform(2),
-        sunDirection: uniform(new THREE.Vector3(-0.45, 0.65, 0.6).normalize())
+        sunDirection: uniform(new THREE.Vector3(-0.45, 0.65, 0.6).normalize()),
     };
     // R3 weather (see WEATHER_LOOK): every term is neutral at 0.
     const weatherLook = {
-        haze: uniform(0), hazeColor: uniform(new THREE.Color(level.skyBottom)),
-        veil: uniform(0), front: uniform(0), frontColor: uniform(new THREE.Color(level.midColor)),
-        heat: uniform(0), beacon: uniform(0),
-        ridgeVeil: [uniform(0), uniform(0), uniform(0)], ridgeVeilColor: uniform(new THREE.Color(level.skyBottom))
+        haze: uniform(0),
+        hazeColor: uniform(new THREE.Color(level.skyBottom)),
+        veil: uniform(0),
+        front: uniform(0),
+        frontColor: uniform(new THREE.Color(level.midColor)),
+        heat: uniform(0),
+        beacon: uniform(0),
+        ridgeVeil: [uniform(0), uniform(0), uniform(0)],
+        ridgeVeilColor: uniform(new THREE.Color(level.skyBottom)),
     };
     // Palette slots and feature weights of the unified sky (see writeLook).
     const lookA = writeLook(createLook(), level, baseStone);
     const lookB = writeLook(createLook(), level, baseStone);
     const skyLook = {
-        topA: uniform(lookA.top), topB: uniform(lookB.top),
-        bottomA: uniform(lookA.bottom), bottomB: uniform(lookB.bottom),
+        topA: uniform(lookA.top),
+        topB: uniform(lookB.top),
+        bottomA: uniform(lookA.bottom),
+        bottomB: uniform(lookB.bottom),
         blend: uniform(0),
         // CPU-blended scalars (A -> B by the sky weight), rewritten by applyPalette().
-        cloudScale: uniform(lookA.cloudScale), starAmount: uniform(lookA.starAmount),
-        moonAmount: uniform(lookA.moonAmount)
+        cloudScale: uniform(lookA.cloudScale),
+        starAmount: uniform(lookA.starAmount),
+        moonAmount: uniform(lookA.moonAmount),
     };
     const skyMaterial = new THREE.MeshBasicNodeMaterial({ depthWrite: false, fog: false, side: THREE.DoubleSide });
     const coordinates = uv();
@@ -266,7 +399,9 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     const dusk = mix(sky, vec3(...SUNSET_HUE), sunset.mul(HORIZON_TINT));
     const dawn = mix(dusk, vec3(...DAWN_HUE), horizon.mul(shared.dawnFactor).mul(HORIZON_TINT));
     const night = mix(dawn, vec3(...NIGHT_HUE), shared.nightFactor.mul(NIGHT_TINT));
-    const sunHeight = float(0.78).sub(shared.sunsetFactor.mul(0.28)).sub(shared.nightFactor.mul(0.43))
+    const sunHeight = float(0.78)
+        .sub(shared.sunsetFactor.mul(0.28))
+        .sub(shared.nightFactor.mul(0.43))
         .sub(shared.dawnFactor.mul(0.28));
     const sunDistance = length(coordinates.sub(vec2(0.74, sunHeight)).mul(vec2(aspect, 1)));
     // Two slanted, gently warped frequencies make long painted cloud strokes,
@@ -285,7 +420,8 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         .mul(skyLook.cloudScale);
     const cloudShadow = smoothstep(0.12, 0.76, broad.add(detail.mul(0.18))).mul(cloudEnvelope);
     const cloudEdge = smoothstep(0.5, 0.86, detail)
-        .mul(smoothstep(0.05, 0.62, broad)).mul(cloudEnvelope);
+        .mul(smoothstep(0.05, 0.62, broad))
+        .mul(cloudEnvelope);
     const solarFade = shared.nightFactor.oneMinus();
     const corona = smoothstep(0.24, 0.015, sunDistance).mul(0.32);
     const disc = smoothstep(0.034, 0.029, sunDistance).mul(0.65);
@@ -308,14 +444,25 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
             const seed = fract(sin(dot(cell, vec2(12.9898, 78.233))).mul(43758.5453));
             // Lit cells have seed in [0.985, 1): re-spread that range for jitter.
             const rank = seed.sub(0.985).mul(66.7);
-            const jitter = fract(vec2(rank.mul(7.31), rank.mul(13.7))).mul(0.5).add(0.25);
+            const jitter = fract(vec2(rank.mul(7.31), rank.mul(13.7)))
+                .mul(0.5)
+                .add(0.25);
             const point = smoothstep(0.17, 0.04, length(fract(starGrid).sub(jitter)));
-            const twinkle = sin(shared.time.mul(1.7).add(seed.mul(611))).mul(0.2).add(0.8);
+            const twinkle = sin(shared.time.mul(1.7).add(seed.mul(611)))
+                .mul(0.2)
+                .add(0.8);
             // Lower edge kept above ~half height so no star sits by the rider's head.
-            const band = smoothstep(RUINS_LIGHT.starBand[0], RUINS_LIGHT.starBand[1], height)
-                .mul(smoothstep(0.95, 0.88, height));
-            light.assign(step(0.985, seed).mul(point).mul(twinkle).mul(band)
-                .mul(smoothstep(0.07, 0.14, sunDistance)).mul(cloudShadow.oneMinus()));
+            const band = smoothstep(RUINS_LIGHT.starBand[0], RUINS_LIGHT.starBand[1], height).mul(
+                smoothstep(0.95, 0.88, height)
+            );
+            light.assign(
+                step(0.985, seed)
+                    .mul(point)
+                    .mul(twinkle)
+                    .mul(band)
+                    .mul(smoothstep(0.07, 0.14, sunDistance))
+                    .mul(cloudShadow.oneMinus())
+            );
         });
         return light;
     })();
@@ -323,7 +470,11 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // Sun or moon: moonAmount 0 is the warm sun that sets with the night (the
     // historical expression); 1 is the ruins' cool moon that stays up at night,
     // its halo softened (x0.7) so it does not wash out the HUD on a dark sky.
-    const orbTint = mix(uniform(new THREE.Color('#ffebc7')), uniform(new THREE.Color(RUINS_LIGHT.moon)), skyLook.moonAmount);
+    const orbTint = mix(
+        uniform(new THREE.Color('#ffebc7')),
+        uniform(new THREE.Color(RUINS_LIGHT.moon)),
+        skyLook.moonAmount
+    );
     const orbCorona = corona.mul(mix(float(1), float(0.7), skyLook.moonAmount));
     const orbFade = mix(solarFade, float(1), skyLook.moonAmount);
     // Storm front (weather `front`): a dust / rain wall rising on the horizon
@@ -334,35 +485,51 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         const amount = float(0).toVar();
         If(weatherLook.front.greaterThan(0), () => {
             const front = weatherLook.front;
-            const wobble = sin(sweep.mul(4.3).add(shared.time.mul(0.05))).mul(0.035)
+            const wobble = sin(sweep.mul(4.3).add(shared.time.mul(0.05)))
+                .mul(0.035)
                 .add(sin(sweep.mul(11.7).sub(shared.time.mul(0.11))).mul(0.014));
             const top = front.mul(0.3).add(0.26).add(wobble);
             const edge = float(1).sub(front.mul(1.35));
-            amount.assign(smoothstep(top, top.sub(0.14), height)
-                .mul(smoothstep(edge, edge.add(0.4), coordinates.x)).mul(front).mul(0.85));
+            amount.assign(
+                smoothstep(top, top.sub(0.14), height)
+                    .mul(smoothstep(edge, edge.add(0.4), coordinates.x))
+                    .mul(front)
+                    .mul(0.85)
+            );
         });
         return amount;
     })();
     // Weather haze: stronger toward the horizon; the moon (moonAmount 1) is never
     // veiled, so the ruins keep their moon in mist.
     const hazeMask = weatherLook.haze.mul(horizon.mul(0.55).add(0.45));
-    const weatherSky = mix(mix(skyColor.add(starTerm), weatherLook.hazeColor, hazeMask), weatherLook.frontColor, frontMask);
+    const weatherSky = mix(
+        mix(skyColor.add(starTerm), weatherLook.hazeColor, hazeMask),
+        weatherLook.frontColor,
+        frontMask
+    );
     const orbVeil = float(1).sub(weatherLook.veil.mul(skyLook.moonAmount.oneMinus()));
     skyMaterial.colorNode = weatherSky.add(orbTint.mul(orbCorona.add(disc)).mul(orbFade).mul(orbVeil));
-    const skyTemplate = skyAsset.getObjectByName('Sky_gradient') as THREE.Mesh;   // named mesh of the sky GLB
+    const skyTemplate = skyAsset.getObjectByName('Sky_gradient') as THREE.Mesh; // named mesh of the sky GLB
     const skyMesh = new THREE.Mesh(skyTemplate.geometry, skyMaterial);
     skyMesh.position.z = -130;
     skyMesh.renderOrder = -100;
 
     const sandBump = createSurfaceTextures('sand', textureSize);
-    const sandMaterial = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.94,
-        metalness: 0, bumpMap: sandBump, bumpScale: 0.13 });
+    const sandMaterial = new THREE.MeshStandardNodeMaterial({
+        side: THREE.DoubleSide,
+        roughness: 0.94,
+        metalness: 0,
+        bumpMap: sandBump,
+        bumpScale: 0.13,
+    });
     // Palette uniforms own their colours; transitions rewrite them in place.
     const sandDark = uniform(lookA.sandDark.clone());
     const sandBase = uniform(lookA.sandBase.clone());
     const sandLight = uniform(lookA.sandLight.clone());
     const sandHighlight = uniform(lookA.accent.clone());
-    const noiseStrength = uniform(0.22), detailStrength = uniform(0.026), slopeInfluence = uniform(0.13);
+    const noiseStrength = uniform(0.22),
+        detailStrength = uniform(0.026),
+        slopeInfluence = uniform(0.13);
     // Float32 precision at large x (long and endless runs): `sin(x * 33)` loses
     // argument precision far from the origin and the grain shimmers as the
     // camera scrolls. World x is re-based on a CPU origin (a multiple of
@@ -372,7 +539,7 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // (the first 2048 u) evaluates exactly the historical expressions.
     const patternBase = uniform(0);
     const patternX = positionWorld.x.sub(patternBase).toVarying('v_journeyPatternX');
-    const patternPhases: Array<{ frequency: number, phase: ReturnType<typeof uniform> }> = [];
+    const patternPhases: Array<{ frequency: number; phase: ReturnType<typeof uniform> }> = [];
     const phaseOf = (frequency: number) => {
         const phase = uniform(0);
         patternPhases.push({ frequency, phase });
@@ -381,20 +548,29 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // f * x in pattern space; `Math.fround` matches the float32 shader constant.
     const waveX = (frequency: number) => patternX.mul(frequency).add(phaseOf(Math.fround(frequency)));
     const wind = patternX.mul(2.1).add(positionWorld.z.mul(0.85));
-    const ripple = sin(wind.add(phaseOf(Math.fround(2.1))).add(sin(waveX(0.31)).mul(0.7))).mul(0.5)
+    const ripple = sin(wind.add(phaseOf(Math.fround(2.1))).add(sin(waveX(0.31)).mul(0.7)))
+        .mul(0.5)
         .add(sin(wind.mul(2.14).add(phaseOf(Math.fround(2.1) * Math.fround(2.14)))).mul(0.24));
-    const grain = sin(waveX(33).add(sin(positionWorld.z.mul(17)).mul(2)))
-        .mul(sin(positionWorld.z.mul(27).sub(waveX(9))));
+    const grain = sin(waveX(33).add(sin(positionWorld.z.mul(17)).mul(2))).mul(
+        sin(positionWorld.z.mul(27).sub(waveX(9)))
+    );
     const detailFade = smoothstep(36, 10, length(positionWorld.sub(cameraPosition)));
     const variation = sin(waveX(0.17).add(positionWorld.z.mul(0.21)))
-        .mul(cos(waveX(0.47).sub(positionWorld.z.mul(0.31)))).mul(0.5).add(0.5);
+        .mul(cos(waveX(0.47).sub(positionWorld.z.mul(0.31))))
+        .mul(0.5)
+        .add(0.5);
     const palette = clamp(float(0.22).add(variation.mul(noiseStrength).mul(2.8)).add(ripple.mul(0.23)), 0, 1);
     const slope = normalWorld.y.abs();
-    const litSand = mix(mix(sandDark, sandBase, palette), sandLight,
-        clamp(slope.mul(slopeInfluence).mul(2).add(variation.mul(0.13)), 0, 0.42));
-    const layeredStrata = sin(positionWorld.y.mul(11).add(waveX(0.8)))
-        .mul(sin(positionWorld.y.mul(5.7).sub(positionWorld.z.mul(1.9))));
-    sandMaterial.colorNode = litSand.add(ripple.mul(detailStrength).mul(1.8))
+    const litSand = mix(
+        mix(sandDark, sandBase, palette),
+        sandLight,
+        clamp(slope.mul(slopeInfluence).mul(2).add(variation.mul(0.13)), 0, 0.42)
+    );
+    const layeredStrata = sin(positionWorld.y.mul(11).add(waveX(0.8))).mul(
+        sin(positionWorld.y.mul(5.7).sub(positionWorld.z.mul(1.9)))
+    );
+    sandMaterial.colorNode = litSand
+        .add(ripple.mul(detailStrength).mul(1.8))
         .add(grain.mul(detailStrength).mul(0.95).mul(detailFade))
         .add(layeredStrata.mul(detailStrength).mul(0.8).mul(detailFade))
         .add(sandHighlight.mul(pow(max(normalWorld.dot(shared.sunDirection), 0), 5)).mul(0.025))
@@ -418,44 +594,68 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     const lipZ = RUINS_LIGHT.deckLipZ;
     const deckLip = smoothstep(lipZ - RUINS_LIGHT.deckLipWidth, lipZ - 0.01, positionWorld.z);
     const deckFace = smoothstep(lipZ - 0.16, lipZ - 0.36, positionWorld.z);
-    skywayMaterial.colorNode = mix(mix(routeTint, sandMaterial.colorNode, deckAmount),
-        mix(deckStone, deckBody, deckFace).mul(deckNight), deckAmount.mul(RUINS_LIGHT.deckMix));
-    skywayMaterial.emissiveNode = sandHighlight.mul(deckLip.mul(RUINS_LIGHT.deckRim))
-        .add(deckStone.mul(deckFace.oneMinus().mul(RUINS_LIGHT.deckStoneGlow))).mul(deckAmount)
+    skywayMaterial.colorNode = mix(
+        mix(routeTint, sandMaterial.colorNode, deckAmount),
+        mix(deckStone, deckBody, deckFace).mul(deckNight),
+        deckAmount.mul(RUINS_LIGHT.deckMix)
+    );
+    skywayMaterial.emissiveNode = sandHighlight
+        .mul(deckLip.mul(RUINS_LIGHT.deckRim))
+        .add(deckStone.mul(deckFace.oneMinus().mul(RUINS_LIGHT.deckStoneGlow)))
+        .mul(deckAmount)
         // Weather beacon: the route lip stays readable in storms (0 in clear weather).
         .add(sandHighlight.mul(deckLip.mul(weatherLook.beacon.mul(WEATHER_LOOK.beaconLip))));
     skywayMaterial.bumpScale = 0.065;
     const layers = sin(positionWorld.y.mul(2.2).add(sin(waveX(0.22)).mul(0.8)))
-        .mul(0.5).add(sin(positionWorld.y.mul(6.8).add(waveX(0.32))).mul(0.18));
+        .mul(0.5)
+        .add(sin(positionWorld.y.mul(6.8).add(waveX(0.32))).mul(0.18));
     const depthShade = mix(0.94, 0.55, smoothstep(-0.5, -11, positionWorld.y));
     sandWallMaterial.colorNode = sandMaterial.colorNode.mul(depthShade.add(layers.mul(0.075)));
     sandWallMaterial.bumpScale = 0.1;
     const rockBump = createSurfaceTextures('rock', textureSize);
-    const rockMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.87, metalness: 0.03,
-        flatShading: true, bumpMap: rockBump, bumpScale: 0.12 });
+    const rockMaterial = new THREE.MeshStandardNodeMaterial({
+        roughness: 0.87,
+        metalness: 0.03,
+        flatShading: true,
+        bumpMap: rockBump,
+        bumpScale: 0.12,
+    });
     const rockVeins = sin(positionWorld.y.mul(7.2).add(sin(waveX(2.4)).mul(1.3)));
-    const rockSpeckle = sin(waveX(23).add(positionWorld.y.mul(11)))
-        .mul(cos(positionWorld.z.mul(17).sub(positionWorld.y.mul(19))));
+    const rockSpeckle = sin(waveX(23).add(positionWorld.y.mul(11))).mul(
+        cos(positionWorld.z.mul(17).sub(positionWorld.y.mul(19)))
+    );
     // Rail instance colours come from the creation level; the tint (exactly 1
     // for that level) moves them toward the current biome's stone.
     const rockTint = uniform(lookA.rockTint.clone());
-    rockMaterial.colorNode = instanceColor.mul(float(0.82).add(rockVeins.mul(0.13)).add(rockSpeckle.mul(0.055)))
-        .mul(mix(vec3(1), vec3(0.47, 0.59, 0.84), shared.nightFactor.mul(0.6))).mul(rockTint);
+    rockMaterial.colorNode = instanceColor
+        .mul(float(0.82).add(rockVeins.mul(0.13)).add(rockSpeckle.mul(0.055)))
+        .mul(mix(vec3(1), vec3(0.47, 0.59, 0.84), shared.nightFactor.mul(0.6)))
+        .mul(rockTint);
 
     // The three existing GLB ridges share a material with Cliff_fill. Never tint
     // that template: one material per depth is owned here and reused by all chunks.
     // Far is closest to the horizon; the near silhouette is the darkest.
-    const ridgeDays = lookA.ridgeDays.map(color => uniform(color.clone()));
-    const ridgeNights = lookA.ridgeNights.map(color => uniform(color.clone()));
+    const ridgeDays = lookA.ridgeDays.map((color) => uniform(color.clone()));
+    const ridgeNights = lookA.ridgeNights.map((color) => uniform(color.clone()));
     const ridgeMaterials = ridgeDays.map((day, index) => {
         const material = new THREE.MeshBasicNodeMaterial({ fog: true, toneMapped: true });
         // Weather: haze / storm-front veil (0 = the historical colour).
-        material.colorNode = mix(mix(day, ridgeNights[index], shared.nightFactor), weatherLook.ridgeVeilColor,
-            weatherLook.ridgeVeil[index]);
+        material.colorNode = mix(
+            mix(day, ridgeNights[index], shared.nightFactor),
+            weatherLook.ridgeVeilColor,
+            weatherLook.ridgeVeil[index]
+        );
         // Heat shimmer on the far layers only (a vertex wobble, + 0 without heat).
         if (index < 2) {
-            material.positionNode = positionLocal.add(vec3(sin(positionLocal.y.mul(1.7).add(positionLocal.x.mul(0.35))
-                .add(shared.time.mul(2.4))).mul(weatherLook.heat.mul(index === 0 ? 0.12 : 0.07)), 0, 0));
+            material.positionNode = positionLocal.add(
+                vec3(
+                    sin(positionLocal.y.mul(1.7).add(positionLocal.x.mul(0.35)).add(shared.time.mul(2.4))).mul(
+                        weatherLook.heat.mul(index === 0 ? 0.12 : 0.07)
+                    ),
+                    0,
+                    0
+                )
+            );
         }
         // Chunk teardown skips shared materials; Environment.dispose owns these.
         material.userData.sharedJourneyAsset = true;
@@ -466,25 +666,31 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // when the landscape GLB is given; World adds them to the scene and stops
     // streaming per-chunk ridges. Instance matrices are fixed tile offsets; only
     // mesh.position.x and count change per frame (no upload).
-    const parallaxMeshes = assets?.landscape ? ridgeMaterials.map((material, layer) => {
-        const template = assets.landscape.getObjectByName(`Distant_ridge_${layer}`) as THREE.Mesh | undefined;
-        if (!template?.geometry) return null;
-        const mesh = new THREE.InstancedMesh(template.geometry, material, PARALLAX_TILES);
-        const tile = new THREE.Matrix4();
-        for (let i = 0; i < PARALLAX_TILES; i++) mesh.setMatrixAt(i, tile.makeTranslation(i * PARALLAX_TILE, 0, 0));
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.name = `Journey_parallax_${layer}`;
-        mesh.count = 2;
-        mesh.frustumCulled = false;
-        mesh.userData.parallaxFactor = PARALLAX_FACTORS[layer];
-        return mesh;
-    }) : null;
-    const parallax = parallaxMeshes && parallaxMeshes.every((mesh): mesh is ParallaxMesh => !!mesh) ? parallaxMeshes : null;
+    const parallaxMeshes = assets?.landscape
+        ? ridgeMaterials.map((material, layer) => {
+              const template = assets.landscape.getObjectByName(`Distant_ridge_${layer}`) as THREE.Mesh | undefined;
+              if (!template?.geometry) return null;
+              const mesh = new THREE.InstancedMesh(template.geometry, material, PARALLAX_TILES);
+              const tile = new THREE.Matrix4();
+              for (let i = 0; i < PARALLAX_TILES; i++)
+                  mesh.setMatrixAt(i, tile.makeTranslation(i * PARALLAX_TILE, 0, 0));
+              mesh.instanceMatrix.needsUpdate = true;
+              mesh.name = `Journey_parallax_${layer}`;
+              mesh.count = 2;
+              mesh.frustumCulled = false;
+              mesh.userData.parallaxFactor = PARALLAX_FACTORS[layer];
+              return mesh;
+          })
+        : null;
+    const parallax =
+        parallaxMeshes && parallaxMeshes.every((mesh): mesh is ParallaxMesh => !!mesh) ? parallaxMeshes : null;
     const parallaxScratch = { offset: 0, count: 0 };
 
     function updateParallax(camera: ViewCamera | null | undefined, distance: number) {
         if (!parallax) return;
-        let cameraX = distance, left = -24, right = 24;
+        let cameraX = distance,
+            left = -24,
+            right = 24;
         if (camera?.isOrthographicCamera) {
             const zoom = camera.zoom || 1;
             cameraX = camera.position.x;
@@ -528,27 +734,33 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
 
     function collectBrass() {
         if (!brassAssets) return;
-        for (const model of Object.values(brassAssets)) model?.traverse?.(child => {
-            if (!('isMesh' in child) || !child.isMesh) return;
-            const mesh = child as THREE.Mesh;
-            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            for (const candidate of materials) {
-                if (candidate?.name !== RUINS_LIGHT.brassName || !('emissive' in candidate) || !candidate.emissive) continue;
-                const material = candidate as THREE.MeshStandardMaterial;
-                if (litMaterials.has(material)) continue;
-                material.userData.journeyBaseEmissive ??= {
-                    color: material.emissive.clone(), intensity: material.emissiveIntensity
-                };
-                litMaterials.add(material);
-            }
-        });
+        for (const model of Object.values(brassAssets))
+            model?.traverse?.((child) => {
+                if (!('isMesh' in child) || !child.isMesh) return;
+                const mesh = child as THREE.Mesh;
+                const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+                for (const candidate of materials) {
+                    if (candidate?.name !== RUINS_LIGHT.brassName || !('emissive' in candidate) || !candidate.emissive)
+                        continue;
+                    const material = candidate as THREE.MeshStandardMaterial;
+                    if (litMaterials.has(material)) continue;
+                    material.userData.journeyBaseEmissive ??= {
+                        color: material.emissive.clone(),
+                        intensity: material.emissiveIntensity,
+                    };
+                    litMaterials.add(material);
+                }
+            });
     }
 
     function writeBrass() {
-        if (brassWeight <= 0 && beaconWeight <= 0) { resetBiomeMaterials(); return; }
+        if (brassWeight <= 0 && beaconWeight <= 0) {
+            resetBiomeMaterials();
+            return;
+        }
         if (!litMaterials.size) collectBrass();
         for (const material of litMaterials) {
-            const base: { color: THREE.Color, intensity: number } = material.userData.journeyBaseEmissive;
+            const base: { color: THREE.Color; intensity: number } = material.userData.journeyBaseEmissive;
             if (brassWeight >= 1) material.emissive.copy(brassEmissive);
             else material.emissive.copy(base.color).lerp(brassEmissive, brassWeight);
             let intensity = brassWeight >= 1 ? 1 : lerp(base.intensity, 1, brassWeight);
@@ -569,7 +781,7 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
 
     function resetBiomeMaterials() {
         for (const material of litMaterials) {
-            const base: { color: THREE.Color, intensity: number } | undefined = material.userData.journeyBaseEmissive;
+            const base: { color: THREE.Color; intensity: number } | undefined = material.userData.journeyBaseEmissive;
             if (!base) continue;
             material.emissive.copy(base.color);
             material.emissiveIntensity = base.intensity;
@@ -587,8 +799,12 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // `?debug` only: clock offset in world units (QA: force night, dawn, cycle 2).
     const debugClock = { offset: 0 };
     // Blended scalars read every frame (A while no transition runs).
-    const mixed = { sunsetCap: lookA.sunsetCap, nightCap: lookA.nightCap,
-        hemisphereBase: lookA.hemisphereBase, directionalScale: lookA.directionalScale };
+    const mixed = {
+        sunsetCap: lookA.sunsetCap,
+        nightCap: lookA.nightCap,
+        hemisphereBase: lookA.hemisphereBase,
+        directionalScale: lookA.directionalScale,
+    };
     // Transition state. `blend` is the Sequence blend (0..1) toward slot B;
     // `settling` means the environment finishes a transition on its own
     // (adoptLevel before blend 1, or a new target mid-way), from a baked slot A.
@@ -598,13 +814,22 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     const timeOverride = createTimeOverride();
     let updates = 0;
     // Weather inputs (World.updateEnvironment -> setWeather) and per-frame colours.
-    const weatherInput: { state: WeatherState | null, fx: WeatherFx | null, active: boolean } = { state: null, fx: null, active: false };
+    const weatherInput: { state: WeatherState | null; fx: WeatherFx | null; active: boolean } = {
+        state: null,
+        fx: null,
+        active: false,
+    };
     const clearFog = bottom.clone();
     const weatherScratch = new THREE.Color();
-    const mistColor = new THREE.Color(), rainColor = new THREE.Color(), dustColor = new THREE.Color();
+    const mistColor = new THREE.Color(),
+        rainColor = new THREE.Color(),
+        dustColor = new THREE.Color();
     // Read by the weather particles (Particles.createWeatherParticles).
-    const weatherColors = { rain: new THREE.Color(0xdfe8f2), dust: new THREE.Color(level.midColor),
-        haze: new THREE.Color(level.skyBottom) };
+    const weatherColors = {
+        rain: new THREE.Color(0xdfe8f2),
+        dust: new THREE.Color(level.midColor),
+        haze: new THREE.Color(level.skyBottom),
+    };
 
     // Writes the A/B mix into the uniforms, lights and shared materials. Only
     // runs when the blend or a look changed (never in single-level play).
@@ -639,8 +864,12 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         environment.biome = dominant.ruins ? 'ruins' : 'default';
         environment.levelId = dominant.id;
         const brass = lerp(lookA.brass, lookB.brass, g);
-        const brassSource = lookB.brass > 0 && !(lookA.brass > 0) ? lookB.brassColor
-            : lookA.brass > 0 && !(lookB.brass > 0) ? lookA.brassColor : null;
+        const brassSource =
+            lookB.brass > 0 && !(lookA.brass > 0)
+                ? lookB.brassColor
+                : lookA.brass > 0 && !(lookB.brass > 0)
+                  ? lookA.brassColor
+                  : null;
         if (brassSource) brassEmissive.copy(brassSource);
         else brassEmissive.copy(lookA.brassColor).lerp(lookB.brassColor, g);
         if (brassAssets && (brass !== brassWeight || brass > 0)) {
@@ -660,7 +889,8 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
 
     // Bake what is currently shown into slot A (blend back to 0, no pop).
     function freeze() {
-        if (transition.live && transition.blend > 0) mixLooks(lookA, lookA, lookB, computeWeights(weights, transition.blend));
+        if (transition.live && transition.blend > 0)
+            mixLooks(lookA, lookA, lookB, computeWeights(weights, transition.blend));
         transition.blend = 0;
         transition.live = false;
         transition.settling = false;
@@ -690,7 +920,8 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
             // Leaving the zone: past the middle, B is the level we are in;
             // before it, the rider turned back: ease back to A.
             if (transition.blend >= 1) promote();
-            else if (transition.blend > 0) settleTo((transition.blend >= 0.5 ? lookB.level : lookA.level) as EnvLevel);   // both looks were written at creation
+            else if (transition.blend > 0)
+                settleTo((transition.blend >= 0.5 ? lookB.level : lookA.level) as EnvLevel); // both looks were written at creation
             else transition.live = false;
             return;
         }
@@ -742,11 +973,17 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
 
     function resetWeather() {
         weatherInput.active = false;
-        weatherLook.haze.value = 0; weatherLook.veil.value = 0; weatherLook.front.value = 0;
-        weatherLook.heat.value = 0; weatherLook.beacon.value = 0;
+        weatherLook.haze.value = 0;
+        weatherLook.veil.value = 0;
+        weatherLook.front.value = 0;
+        weatherLook.heat.value = 0;
+        weatherLook.beacon.value = 0;
         for (const veil of weatherLook.ridgeVeil) veil.value = 0;
         environment.fogScale = 1;
-        if (beaconWeight !== 0) { beaconWeight = 0; writeBrass(); }
+        if (beaconWeight !== 0) {
+            beaconWeight = 0;
+            writeBrass();
+        }
     }
 
     // Relic beacon weight: the weather beacon, floored by the night beacon (R4 P3).
@@ -761,7 +998,8 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     // Weather over the clear-sky result of this frame (fog colour, lights): every
     // term is exactly neutral at zero strength. Allocation-free.
     function applyWeather(nightFactor: number) {
-        const state = weatherInput.state, fx = weatherInput.fx;
+        const state = weatherInput.state,
+            fx = weatherInput.fx;
         if (!state || !fx) {
             if (weatherInput.active) resetWeather();
             setBeaconWeight(0, nightFactor);
@@ -769,30 +1007,65 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         }
         weatherInput.active = true;
         const thin = fx.thin;
-        const mist = fx.mist * thin, drizzle = fx.drizzle * thin, sand = fx.sandstorm * thin, heat = fx.heat;
+        const mist = fx.mist * thin,
+            drizzle = fx.drizzle * thin,
+            sand = fx.sandstorm * thin,
+            heat = fx.heat;
         clearFog.copy(fogColor);
         const tint = WEATHER_LOOK;
-        mistColor.copy(clearFog).lerp(weatherScratch.setRGB(tint.mistTint[0], tint.mistTint[1], tint.mistTint[2]).multiplyScalar(1 - 0.75 * nightFactor), 0.45);
-        rainColor.copy(clearFog).lerp(weatherScratch.setRGB(tint.rainTint[0], tint.rainTint[1], tint.rainTint[2]).multiplyScalar(1 - 0.7 * nightFactor), 0.5);
-        dustColor.copy(sandLight.value).lerp(clearFog, 0.35).multiplyScalar(1 - 0.6 * nightFactor);
-        const wMist = mist, wRain = drizzle, wSand = sand * 1.3, wHeat = heat * 0.3;
+        mistColor
+            .copy(clearFog)
+            .lerp(
+                weatherScratch
+                    .setRGB(tint.mistTint[0], tint.mistTint[1], tint.mistTint[2])
+                    .multiplyScalar(1 - 0.75 * nightFactor),
+                0.45
+            );
+        rainColor
+            .copy(clearFog)
+            .lerp(
+                weatherScratch
+                    .setRGB(tint.rainTint[0], tint.rainTint[1], tint.rainTint[2])
+                    .multiplyScalar(1 - 0.7 * nightFactor),
+                0.5
+            );
+        dustColor
+            .copy(sandLight.value)
+            .lerp(clearFog, 0.35)
+            .multiplyScalar(1 - 0.6 * nightFactor);
+        const wMist = mist,
+            wRain = drizzle,
+            wSand = sand * 1.3,
+            wHeat = heat * 0.3;
         const total = wMist + wRain + wSand + wHeat;
         const hazeColor = weatherLook.hazeColor.value;
         if (total > 1e-5) {
             // THREE.Color has no addScaledVector: weighted sum via scaled copies (no allocation).
-            hazeColor.setRGB(0, 0, 0)
+            hazeColor
+                .setRGB(0, 0, 0)
                 .add(weatherScratch.copy(mistColor).multiplyScalar(wMist / total))
                 .add(weatherScratch.copy(rainColor).multiplyScalar(wRain / total))
                 .add(weatherScratch.copy(dustColor).multiplyScalar(wSand / total))
-                .add(weatherScratch.copy(clearFog).lerp(mistColor, 0.4).multiplyScalar(wHeat / total));
+                .add(
+                    weatherScratch
+                        .copy(clearFog)
+                        .lerp(mistColor, 0.4)
+                        .multiplyScalar(wHeat / total)
+                );
         } else {
             hazeColor.copy(clearFog);
         }
-        const haze = clamp01(mist * tint.haze.mist + drizzle * tint.haze.drizzle + sand * tint.haze.sandstorm + heat * tint.haze.heat);
+        const haze = clamp01(
+            mist * tint.haze.mist + drizzle * tint.haze.drizzle + sand * tint.haze.sandstorm + heat * tint.haze.heat
+        );
         weatherLook.haze.value = haze;
         fogColor.lerp(hazeColor, haze * tint.fogPull);
-        weatherLook.veil.value = clamp01(mist * tint.veil.mist + drizzle * tint.veil.drizzle + sand * tint.veil.sandstorm);
-        const overcast = clamp01(mist * tint.overcast.mist + drizzle * tint.overcast.drizzle + sand * tint.overcast.sandstorm);
+        weatherLook.veil.value = clamp01(
+            mist * tint.veil.mist + drizzle * tint.veil.drizzle + sand * tint.veil.sandstorm
+        );
+        const overcast = clamp01(
+            mist * tint.overcast.mist + drizzle * tint.overcast.drizzle + sand * tint.overcast.sandstorm
+        );
         sunlight.intensity *= 1 - overcast * 0.5;
         hemisphere.intensity *= 1 - overcast * 0.1;
         const front = clamp01(state.front);
@@ -812,7 +1085,14 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         const beacon = Math.round(clamp01((1 - visibility) * 2.5 - 0.1) * 50) / 50;
         weatherLook.beacon.value = beacon;
         setBeaconWeight(beacon, nightFactor);
-        weatherColors.rain.copy(clearFog).lerp(weatherScratch.setRGB(tint.rainStreak[0], tint.rainStreak[1], tint.rainStreak[2]).multiplyScalar(1 - 0.6 * nightFactor), 0.6);
+        weatherColors.rain
+            .copy(clearFog)
+            .lerp(
+                weatherScratch
+                    .setRGB(tint.rainStreak[0], tint.rainStreak[1], tint.rainStreak[2])
+                    .multiplyScalar(1 - 0.6 * nightFactor),
+                0.6
+            );
         weatherColors.dust.copy(dustColor).multiplyScalar(1.1);
         weatherColors.haze.copy(hazeColor);
     }
@@ -829,13 +1109,16 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         }
         if (transition.dirty) applyPalette();
         // Caps are 1 outside the ruins, i.e. the historical cycle unchanged.
-        const sunsetCap = mixed.sunsetCap, nightCap = mixed.nightCap;
+        const sunsetCap = mixed.sunsetCap,
+            nightCap = mixed.nightCap;
         dayCycle(distance + debugClock.offset, sunsetCap, nightCap, clock);
         if (timeOverride.progress < 1 || timeOverride.mix > 0) {
             advanceTimeOverride(timeOverride, deltaTime);
             applyTimeOverride(timeOverride, clock, sunsetCap, nightCap);
         }
-        const sunsetLevel = clock.sunset, nightFactor = clock.night, dawnLevel = clock.dawn;
+        const sunsetLevel = clock.sunset,
+            nightFactor = clock.night,
+            dawnLevel = clock.dawn;
         shared.sunsetFactor.value = sunsetLevel;
         shared.nightFactor.value = nightFactor;
         shared.dawnFactor.value = dawnLevel;
@@ -846,7 +1129,10 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         sunlight.target.position.x = shadowX;
         // Dawn lights like a sunset (a low, dimmer sun); it is 0 before 3255 u.
         sunlight.position.y = 18 - sunsetLevel * 10 - nightFactor * 6 - dawnLevel * 10;
-        sunlight.intensity = shared.sunIntensity.value * (1 - sunsetLevel * 0.225 - nightFactor * 0.575 - dawnLevel * 0.225) * mixed.directionalScale;
+        sunlight.intensity =
+            shared.sunIntensity.value *
+            (1 - sunsetLevel * 0.225 - nightFactor * 0.575 - dawnLevel * 0.225) *
+            mixed.directionalScale;
         hemisphere.intensity = mixed.hemisphereBase - nightFactor * 0.7;
         shared.sunDirection.value.copy(sunlight.position).sub(sunlight.target.position).normalize();
         // Fog fades distant layers toward the current horizon (day: exactly
@@ -855,7 +1141,8 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         horizonColor(fogColor, horizonBase, sunsetLevel, dawnLevel, nightFactor);
         applyWeather(nightFactor);
         updateParallax(camera, distance);
-        const parent = camera?.parent as (THREE.Object3D & { isScene?: boolean, fog?: THREE.Fog | THREE.FogExp2 | null }) | null | undefined;
+        const parent = camera?.parent as
+            (THREE.Object3D & { isScene?: boolean; fog?: THREE.Fog | THREE.FogExp2 | null }) | null | undefined;
         const fog = scene?.fog ?? (parent?.isScene ? parent.fog : null);
         if (fog?.color) fog.color.copy(fogColor);
         // Re-base the world-space sand/rock patterns (one step every PATTERN_WRAP u).
@@ -881,21 +1168,43 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         if (transition.live) adoptLevel(lookB.level);
     }
 
-    const debugApi = typeof window !== 'undefined' && new URLSearchParams(window.location?.search ?? '').has('debug')
-        ? {
-            setClockOffset: (value: unknown) => { debugClock.offset = Number(value) || 0; },
-            setSkyLookB, setSkyBlend, swapSkyLooks, setTransition, adoptLevel, setTimeOverride,
-            snapshot: () => ({ ...clock, clockOffset: debugClock.offset, blend: transition.blend,
-                skyBlend: skyLook.blend.value, levelA: lookA.id, levelB: transition.live ? lookB.id : null,
-                settling: transition.settling, timeOverride: timeOverride.target, timeMix: timeOverride.mix,
-                fog: `#${fogColor.getHexString()}`, patternOrigin: patternBase.value,
-                starAmount: skyLook.starAmount.value, moonAmount: skyLook.moonAmount.value,
-                deckAmount: deckAmount.value, brass: brassWeight,
-                weather: weatherInput.state ? { ...weatherInput.state } : null, fogScale: environment.fogScale,
-                haze: weatherLook.haze.value, front: weatherLook.front.value, beacon: beaconWeight,
-                parallax: parallax ? parallax.map(mesh => ({ x: mesh.position.x, count: mesh.count })) : null })
-        }
-        : null;
+    const debugApi =
+        typeof window !== 'undefined' && new URLSearchParams(window.location?.search ?? '').has('debug')
+            ? {
+                  setClockOffset: (value: unknown) => {
+                      debugClock.offset = Number(value) || 0;
+                  },
+                  setSkyLookB,
+                  setSkyBlend,
+                  swapSkyLooks,
+                  setTransition,
+                  adoptLevel,
+                  setTimeOverride,
+                  snapshot: () => ({
+                      ...clock,
+                      clockOffset: debugClock.offset,
+                      blend: transition.blend,
+                      skyBlend: skyLook.blend.value,
+                      levelA: lookA.id,
+                      levelB: transition.live ? lookB.id : null,
+                      settling: transition.settling,
+                      timeOverride: timeOverride.target,
+                      timeMix: timeOverride.mix,
+                      fog: `#${fogColor.getHexString()}`,
+                      patternOrigin: patternBase.value,
+                      starAmount: skyLook.starAmount.value,
+                      moonAmount: skyLook.moonAmount.value,
+                      deckAmount: deckAmount.value,
+                      brass: brassWeight,
+                      weather: weatherInput.state ? { ...weatherInput.state } : null,
+                      fogScale: environment.fogScale,
+                      haze: weatherLook.haze.value,
+                      front: weatherLook.front.value,
+                      beacon: beaconWeight,
+                      parallax: parallax ? parallax.map((mesh) => ({ x: mesh.position.x, count: mesh.count })) : null,
+                  }),
+              }
+            : null;
     const debugWindow = window as Window & { __JOURNEY_ENVIRONMENT__?: unknown };
     if (debugApi) debugWindow.__JOURNEY_ENVIRONMENT__ = debugApi;
 
@@ -908,7 +1217,9 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         if (!camera?.isOrthographicCamera) return distance;
         const zoom = camera.zoom || 1;
         if (zoom !== skyFit.zoom || camera.left !== skyFit.left || camera.top !== skyFit.top) {
-            skyFit.zoom = zoom; skyFit.left = camera.left; skyFit.top = camera.top;
+            skyFit.zoom = zoom;
+            skyFit.left = camera.left;
+            skyFit.top = camera.top;
             skyPlaneScale(camera.left, camera.right, camera.top, camera.bottom, zoom, skyFit);
             skyMesh.scale.set(skyFit.x, skyFit.y, 1);
             const half = shadowHalfWidth(2 * skyFit.x);
@@ -925,7 +1236,7 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     function resize(width: number, canvasHeight: number) {
         // The plane lives in camera space; its extent must cover the orthographic frustum.
         const viewHeight = width < 700 && width / canvasHeight < 0.85 ? 17.25 : width < 700 ? 15 : 18;
-        skyMesh.scale.set(viewHeight * width / Math.max(canvasHeight, 1) / 2, viewHeight / 2, 1);
+        skyMesh.scale.set((viewHeight * width) / Math.max(canvasHeight, 1) / 2, viewHeight / 2, 1);
         aspect.value = width / Math.max(canvasHeight, 1);
         // Resting size until the next update() refits it to the camera's zoom.
         skyFit.zoom = 0;
@@ -952,16 +1263,38 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         if (debugApi && debugWindow.__JOURNEY_ENVIRONMENT__ === debugApi) delete debugWindow.__JOURNEY_ENVIRONMENT__;
     }
 
-    const environment = { shared, skyMesh, sandMaterial, sandWallMaterial, skywayMaterial, rockMaterial, ridgeMaterials, rockBump,
-        hemisphere, sunlight, update, resize, dispose, applyBiomeMaterials, resetBiomeMaterials,
+    const environment = {
+        shared,
+        skyMesh,
+        sandMaterial,
+        sandWallMaterial,
+        skywayMaterial,
+        rockMaterial,
+        ridgeMaterials,
+        rockBump,
+        hemisphere,
+        sunlight,
+        update,
+        resize,
+        dispose,
+        applyBiomeMaterials,
+        resetBiomeMaterials,
         // Time of day (read-only, rewritten each update) and the fog colour
         // (linear working space) for callers that own a fog of their own.
-        clock, fogColor, setSkyLookB, setSkyBlend, swapSkyLooks,
+        clock,
+        fogColor,
+        setSkyLookB,
+        setSkyBlend,
+        swapSkyLooks,
         // R2b: continuous biome sequences and Voyage chapter times.
-        setTransition, adoptLevel, setTimeOverride,
+        setTransition,
+        adoptLevel,
+        setTimeOverride,
         // R3 weather: setWeather(state.weather, fx) per frame; fogScale multiplies the
         // art fog density (1 in clear weather); weatherColors feed the particles.
-        setWeather, fogScale: 1, weatherColors,
+        setWeather,
+        fogScale: 1,
+        weatherColors,
         // Parallax far layers (null without the landscape GLB): World adds them to
         // the scene and drops the per-chunk ridges.
         parallaxMeshes: parallax,
@@ -971,9 +1304,11 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         // Extra drop of the deck's back row (a visible front face) for the skyway
         // mesh builder: ruins 0.55, other biomes SKYWAY_FASCIA. Follows the
         // dominant look during a sequence; skywayFasciaFor(level) is per act.
-        skywayFascia: lookA.fascia, skywayFasciaFor,
+        skywayFascia: lookA.fascia,
+        skywayFasciaFor,
         // Edge of the two single-channel surface bump maps (ISS-015, diagnostics).
         surfaceSize: textureSize,
-        settings: { noiseStrength, detailStrength, slopeInfluence } };
+        settings: { noiseStrength, detailStrength, slopeInfluence },
+    };
     return environment;
 }

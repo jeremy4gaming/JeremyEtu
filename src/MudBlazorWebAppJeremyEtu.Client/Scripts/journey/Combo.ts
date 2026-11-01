@@ -10,36 +10,85 @@
 // therefore banks within COMBO_GRACE + COMBO_SUPPORT_LINKS * COMBO_SUPPORT_TOPUP
 // (2.8 s) of grounded time and peaks at 2 + 2 = 4 links (x2; 3 + 2 = 5 links,
 // still x2, with comboTrick's variety link).
-export type RailId = number | string
+export type RailId = number | string;
 // Trick count (or fatigue) per trick kind.
-export type KindCounts = Record<string, number>
-export interface TrickSpec { points: number, links: number, perTurn: boolean, grace: 'full' | 'hold' | 'release', rail?: boolean, repeat?: readonly number[], bonus?: boolean }
-export interface ChainName { id: string, bit: number, name: string, bonus: number, match: (tail: string[], combo: Combo) => boolean }
-export interface Combo {
-    links: number, pending: number, grace: number, tricks: number, support: number, relics: number,
-    kinds: KindCounts, variety: number, hold: boolean, held: number,
-    rail: RailId | null, railAccrued: number, rails: RailId[], cadences: RailId[],
-    fatigue: KindCounts, style: number, named: number, sequence: string[]
+export type KindCounts = Record<string, number>;
+export interface TrickSpec {
+    points: number;
+    links: number;
+    perTurn: boolean;
+    grace: 'full' | 'hold' | 'release';
+    rail?: boolean;
+    repeat?: readonly number[];
+    bonus?: boolean;
 }
-export interface TrickParams { turns?: number, scale?: number, railId?: RailId | null, skyway?: boolean, points?: number, links?: number }
-export interface TrickResult { kind: string, trick: boolean, points: number, links: number, variety: boolean, repeat: number, factor: number, opened: boolean, multiplier: number }
-export interface ComboBank { points: number, multiplier: number, links: number }
+export interface ChainName {
+    id: string;
+    bit: number;
+    name: string;
+    bonus: number;
+    match: (tail: string[], combo: Combo) => boolean;
+}
+export interface Combo {
+    links: number;
+    pending: number;
+    grace: number;
+    tricks: number;
+    support: number;
+    relics: number;
+    kinds: KindCounts;
+    variety: number;
+    hold: boolean;
+    held: number;
+    rail: RailId | null;
+    railAccrued: number;
+    rails: RailId[];
+    cadences: RailId[];
+    fatigue: KindCounts;
+    style: number;
+    named: number;
+    sequence: string[];
+}
+export interface TrickParams {
+    turns?: number;
+    scale?: number;
+    railId?: RailId | null;
+    skyway?: boolean;
+    points?: number;
+    links?: number;
+}
+export interface TrickResult {
+    kind: string;
+    trick: boolean;
+    points: number;
+    links: number;
+    variety: boolean;
+    repeat: number;
+    factor: number;
+    opened: boolean;
+    multiplier: number;
+}
+export interface ComboBank {
+    points: number;
+    multiplier: number;
+    links: number;
+}
 
-export const COMBO_GRACE = 2;             // seconds grounded without a new trick before banking
+export const COMBO_GRACE = 2; // seconds grounded without a new trick before banking
 export const COMBO_MAX_MULTIPLIER = 5;
-const COMBO_LINKS_PER_STEP = 3;    // links needed per multiplier step
-export const FLIP_POINTS = 250;           // base points per clean turn
-export const FLIP_LINKS = 2;              // links per clean turn
+const COMBO_LINKS_PER_STEP = 3; // links needed per multiplier step
+export const FLIP_POINTS = 250; // base points per clean turn
+export const FLIP_LINKS = 2; // links per clean turn
 export const PICKUP_LINKS = 1;
 export const SKYWAY_LINKS = 1;
-export const COMBO_SUPPORT_LINKS = 2;     // support links (relic/skyway) credited per trick
-export const COMBO_SUPPORT_TOPUP = 0.4;   // seconds of grace per credited support link, capped at COMBO_GRACE
-const CLEAN_ALIGNMENT = 1.05;      // rad from upright
+export const COMBO_SUPPORT_LINKS = 2; // support links (relic/skyway) credited per trick
+export const COMBO_SUPPORT_TOPUP = 0.4; // seconds of grace per credited support link, capped at COMBO_GRACE
+const CLEAN_ALIGNMENT = 1.05; // rad from upright
 export const DIFFICULT_ALIGNMENT = 1.3;
 const WIPEOUT_ALIGNMENT = 2.2;
-export const WIPEOUT_DURATION = 0.8;      // seconds of tumble / refused jump input
+export const WIPEOUT_DURATION = 0.8; // seconds of tumble / refused jump input
 const WIPEOUT_SPEED_FACTOR = 0.55;
-export const SPEED_FLOOR = 7.2;           // matches nextTravelSpeed's floor
+export const SPEED_FLOOR = 7.2; // matches nextTravelSpeed's floor
 
 // H2-009 widened tricks (comboTrick). A trick is a clean flip, a grab, an
 // air-entered grind or a grind cadence; passive riding still never opens a chain.
@@ -67,11 +116,11 @@ export const COMBO_VARIETY_LINKS = 1;
 export const COMBO_REPEAT_FACTORS = Object.freeze([1, 0.85, 0.7, 0.55, 0.4]); // last value is the floor
 export const GRAB_REPEAT_FACTORS = Object.freeze([1, 0.75, 0.5, 0.25, 0.1]); // grab's own ladder (floor 10 pts)
 const COMBO_POINT_ROUNDING = 5;
-export const COMBO_HOLD_LIMIT = 6;        // s: safety expiry of a rail hold (longest rail 36 u at 7.2 m/s ≈ 5 s)
-const RAIL_ACCRUAL_RATE = 40;      // points per second held on a rail, chain live
-export const RAIL_ACCRUAL_CAP = 120;      // points per rail id
-export const LATE_GRAB_TOLERANCE = 0.06;  // s of grab pose left at touchdown before it is "difficult"
-export const COMBO_RAIL_MEMORY = 8;       // rail ids remembered per chain (you cannot ride back)
+export const COMBO_HOLD_LIMIT = 6; // s: safety expiry of a rail hold (longest rail 36 u at 7.2 m/s ≈ 5 s)
+const RAIL_ACCRUAL_RATE = 40; // points per second held on a rail, chain live
+export const RAIL_ACCRUAL_CAP = 120; // points per rail id
+export const LATE_GRAB_TOLERANCE = 0.06; // s of grab pose left at touchdown before it is "difficult"
+export const COMBO_RAIL_MEMORY = 8; // rail ids remembered per chain (you cannot ride back)
 
 // --- Horizons 3.0 Flow V3 (GameplayAgent): extended trick grammar ----------
 // - Rotations escalate: turn i (1-based) weighs 1 + ROTATION_ESCALATION·(i − 1),
@@ -97,10 +146,10 @@ export const COMBO_RAIL_MEMORY = 8;       // rail ids remembered per chain (you 
 //   tricks, plus named sequences (CHAIN_NAMES) once per chain with a bonus.
 const ROTATION_ESCALATION = 0.6;
 export const ROTATION_BONUS_LINKS = 1;
-export const VARIETY_RECOVERY = 0.45;       // 2 kinds alternating: +0.55 per cycle, 3 kinds: +0.1, 4+: none
+export const VARIETY_RECOVERY = 0.45; // 2 kinds alternating: +0.55 per cycle, 3 kinds: +0.1, 4+: none
 export const COMBO_STYLE_LINKS = 2;
-export const COMBO_CHAIN_CALLOUT = 4;       // tricks in a chain before « Enchaînement ×N »
-const COMBO_SEQUENCE_MEMORY = 6;     // base trick kinds remembered per chain
+export const COMBO_CHAIN_CALLOUT = 4; // tricks in a chain before « Enchaînement ×N »
+const COMBO_SEQUENCE_MEMORY = 6; // base trick kinds remembered per chain
 
 // grace: 'full' refresh | 'hold' (full + rail hold) | 'release' (full + end hold).
 // perTurn: points/links scale with params.turns (>= 1 required), escalating.
@@ -113,29 +162,49 @@ export const TRICKS: Readonly<Record<string, Readonly<TrickSpec>>> = Object.free
     // Flow V3: the back flip (spin started after the apex; front flips are `flip`).
     reverse: Object.freeze({ points: 275, links: 2, perTurn: true, grace: 'full' }),
     stretch: Object.freeze({ points: 180, links: 1, perTurn: false, grace: 'full', repeat: GRAB_REPEAT_FACTORS }),
-    flipGrab: Object.freeze({ points: 200, links: 1, perTurn: false, grace: 'full', bonus: true })
+    flipGrab: Object.freeze({ points: 200, links: 1, perTurn: false, grace: 'full', bonus: true }),
 });
 
 // Style sources (styleCombo): points into the stake and one capped link.
-export const STYLE: Readonly<Record<string, Readonly<{ points: number, links: number }>>> = Object.freeze({
+export const STYLE: Readonly<Record<string, Readonly<{ points: number; links: number }>>> = Object.freeze({
     perfect: Object.freeze({ points: 40, links: 1 }),
     boost: Object.freeze({ points: 30, links: 1 }),
     hazard: Object.freeze({ points: 60, links: 1 }),
-    close: Object.freeze({ points: 120, links: 1 })
+    close: Object.freeze({ points: 120, links: 1 }),
 });
 
 // Named sequences over the tail of the chain's base kinds (newest last), each
 // once per chain. `bit` indexes combo.named. Checked by chainCallout.
 const ANY_FLIP = (kind: string) => kind === 'flip' || kind === 'reverse';
 export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
-    Object.freeze({ id: 'allerRetour', bit: 1, name: 'Aller-retour', bonus: 150,
-        match: (tail: string[]) => tail.length >= 2 && ANY_FLIP(tail[tail.length - 1])
-            && tail.slice(-3, -1).some(kind => ANY_FLIP(kind) && kind !== tail[tail.length - 1]) }),
-    Object.freeze({ id: 'chantDuCiel', bit: 2, name: 'Chant du ciel', bonus: 250,
-        match: (tail: string[]) => tail.length >= 3 && tail[tail.length - 3] === 'grind' && tail[tail.length - 2] === 'cadence'
-            && ANY_FLIP(tail[tail.length - 1]) }),
-    Object.freeze({ id: 'palette', bit: 4, name: 'Palette complète', bonus: 300,
-        match: (tail: string[], combo: Combo) => combo.variety >= 5 })
+    Object.freeze({
+        id: 'allerRetour',
+        bit: 1,
+        name: 'Aller-retour',
+        bonus: 150,
+        match: (tail: string[]) =>
+            tail.length >= 2 &&
+            ANY_FLIP(tail[tail.length - 1]) &&
+            tail.slice(-3, -1).some((kind) => ANY_FLIP(kind) && kind !== tail[tail.length - 1]),
+    }),
+    Object.freeze({
+        id: 'chantDuCiel',
+        bit: 2,
+        name: 'Chant du ciel',
+        bonus: 250,
+        match: (tail: string[]) =>
+            tail.length >= 3 &&
+            tail[tail.length - 3] === 'grind' &&
+            tail[tail.length - 2] === 'cadence' &&
+            ANY_FLIP(tail[tail.length - 1]),
+    }),
+    Object.freeze({
+        id: 'palette',
+        bit: 4,
+        name: 'Palette complète',
+        bonus: 300,
+        match: (tail: string[], combo: Combo) => combo.variety >= 5,
+    }),
 ]);
 
 function createKindCounts(): KindCounts {
@@ -147,7 +216,7 @@ function createKindCounts(): KindCounts {
 // Cumulative escalation weight of `turns` rotations (1, 2.6, 4.8, 7.6, …).
 export function rotationWeight(turns: number) {
     const n = Math.max(0, Math.floor(turns));
-    return n + ROTATION_ESCALATION * n * (n - 1) / 2;
+    return n + (ROTATION_ESCALATION * n * (n - 1)) / 2;
 }
 
 export function createCombo(): Combo {
@@ -158,12 +227,26 @@ export function createCombo(): Combo {
     // current rail id and its accrued points; rails/cadences: rail ids already
     // used for a grind / cadence trick in this chain.
     return {
-        links: 0, pending: 0, grace: 0, tricks: 0, support: 0, relics: 0,
-        kinds: createKindCounts(), variety: 0, hold: false, held: 0,
-        rail: null, railAccrued: 0, rails: [], cadences: [],
+        links: 0,
+        pending: 0,
+        grace: 0,
+        tricks: 0,
+        support: 0,
+        relics: 0,
+        kinds: createKindCounts(),
+        variety: 0,
+        hold: false,
+        held: 0,
+        rail: null,
+        railAccrued: 0,
+        rails: [],
+        cadences: [],
         // Flow V3: fatigue per kind, style links since the last trick, named
         // sequences already called (bitmask) and the tail of base kinds.
-        fatigue: createKindCounts(), style: 0, named: 0, sequence: []
+        fatigue: createKindCounts(),
+        style: 0,
+        named: 0,
+        sequence: [],
     };
 }
 
@@ -210,7 +293,7 @@ export function supportCombo(combo: Combo, links: number, points = 0) {
 
 // A relic during a live chain: support action plus its 0-based index in the
 // chain (drives the pickup SFX ladder). Returns null when no chain is live.
-export function collectComboRelic(combo: Combo, points: number): { multiplier: number, chainIndex: number } | null {
+export function collectComboRelic(combo: Combo, points: number): { multiplier: number; chainIndex: number } | null {
     if (!comboActive(combo)) return null;
     const chainIndex = combo.relics++;
     return { multiplier: supportCombo(combo, PICKUP_LINKS, points), chainIndex };
@@ -262,17 +345,21 @@ export function styleCombo(combo: Combo, source: string, scale = 1) {
 // { name, count, special, bonus, links } where `special` is a CHAIN_NAMES entry
 // newly matched (its bonus × scale and one link are added to the stake) and
 // count the tricks in the chain (« Enchaînement ×count » from COMBO_CHAIN_CALLOUT).
-export function chainCallout(combo: Combo, scale = 1): { name: string, count: number, special: ChainName | null, bonus: number, links: number } | null {
+export function chainCallout(
+    combo: Combo,
+    scale = 1
+): { name: string; count: number; special: ChainName | null; bonus: number; links: number } | null {
     if (!comboActive(combo)) return null;
     const tail = combo.sequence ?? [];
     let special: ChainName | null = null;
     for (const entry of CHAIN_NAMES) {
-        if ((combo.named & entry.bit) || !entry.match(tail, combo)) continue;
+        if (combo.named & entry.bit || !entry.match(tail, combo)) continue;
         special = entry;
         combo.named |= entry.bit;
         break;
     }
-    let bonus = 0, links = 0;
+    let bonus = 0,
+        links = 0;
     if (special) {
         bonus = Math.round(special.bonus * scale);
         links = 1;
@@ -297,12 +384,18 @@ export function trickName(kind: string, turns = 1, grabbed = false, quiet = fals
             if (kind === 'reverse') name += n < SALTO.length ? ' arrière' : ' (arrière)';
             return grabbed ? `${name} saisi` : name;
         }
-        case 'grab': return 'Saisie';
-        case 'stretch': return 'Saisie tendue';
-        case 'grind': return 'Chant de pierre';
-        case 'cadence': return 'Cadence';
-        case 'flipGrab': return 'Salto saisi';
-        default: return '';
+        case 'grab':
+            return 'Saisie';
+        case 'stretch':
+            return 'Saisie tendue';
+        case 'grind':
+            return 'Chant de pierre';
+        case 'cadence':
+            return 'Cadence';
+        case 'flipGrab':
+            return 'Salto saisi';
+        default:
+            return '';
     }
 }
 
@@ -314,7 +407,7 @@ function repeatFactor(spec: Readonly<TrickSpec>, repeat: number) {
 
 function decayPoints(base: number, factor: number) {
     if (factor === 1) return base;
-    return Math.round(base * factor / COMBO_POINT_ROUNDING) * COMBO_POINT_ROUNDING;
+    return Math.round((base * factor) / COMBO_POINT_ROUNDING) * COMBO_POINT_ROUNDING;
 }
 
 function remember(list: RailId[], id: RailId) {
@@ -322,9 +415,28 @@ function remember(list: RailId[], id: RailId) {
     if (list.length > COMBO_RAIL_MEMORY) list.shift();
 }
 
-function trickResult(kind: string, trick: boolean, points: number, links: number, variety: boolean, repeat: number, factor: number, opened: boolean, combo: Combo): TrickResult {
-    return { kind, trick, points, links, variety, repeat, factor, opened,
-        multiplier: comboActive(combo) ? comboMultiplier(combo) : 0 };
+function trickResult(
+    kind: string,
+    trick: boolean,
+    points: number,
+    links: number,
+    variety: boolean,
+    repeat: number,
+    factor: number,
+    opened: boolean,
+    combo: Combo
+): TrickResult {
+    return {
+        kind,
+        trick,
+        points,
+        links,
+        variety,
+        repeat,
+        factor,
+        opened,
+        multiplier: comboActive(combo) ? comboMultiplier(combo) : 0,
+    };
 }
 
 // Widened trick (H2-009, Flow V3). kind: 'flip' | 'grab' | 'grind' | 'cadence'
@@ -356,7 +468,7 @@ export function comboTrick(combo: Combo, kind: string, params?: TrickParams): Tr
         if (!(turns >= 1)) return null;
     }
     const repeat = combo.kinds[kind];
-    const fatigue = combo.fatigue ??= createKindCounts();
+    const fatigue = (combo.fatigue ??= createKindCounts());
     if (kind === 'grind' && comboActive(combo) && combo.rails.includes(railId)) {
         // Landing again on the same rail: support only, but still on the rail.
         const before = combo.links;
@@ -374,8 +486,11 @@ export function comboTrick(combo: Combo, kind: string, params?: TrickParams): Tr
     const weight = spec.perTurn ? rotationWeight(turns) : 1;
     const points = Math.round(decayPoints((params?.points ?? spec.points) * weight, factor) * (params?.scale ?? 1));
     const variety = repeat === 0;
-    const links = (params?.links ?? spec.links) * turns + (spec.perTurn ? ROTATION_BONUS_LINKS * (turns - 1) : 0)
-        + (variety ? COMBO_VARIETY_LINKS : 0) + (params?.skyway ? SKYWAY_LINKS : 0);
+    const links =
+        (params?.links ?? spec.links) * turns +
+        (spec.perTurn ? ROTATION_BONUS_LINKS * (turns - 1) : 0) +
+        (variety ? COMBO_VARIETY_LINKS : 0) +
+        (params?.skyway ? SKYWAY_LINKS : 0);
     if (spec.bonus) {
         // A bonus rides on the tricks it rewards: it never opens a chain nor
         // counts as a trick (combo.tricks, support / style allowances unchanged).
@@ -390,8 +505,9 @@ export function comboTrick(combo: Combo, kind: string, params?: TrickParams): Tr
     if (variety) combo.variety++;
     fatigue[kind] += 1;
     if (!spec.bonus) {
-        for (const other in fatigue) if (other !== kind) fatigue[other] = Math.max(0, fatigue[other] - VARIETY_RECOVERY);
-        const sequence = combo.sequence ??= [];
+        for (const other in fatigue)
+            if (other !== kind) fatigue[other] = Math.max(0, fatigue[other] - VARIETY_RECOVERY);
+        const sequence = (combo.sequence ??= []);
         sequence.push(kind);
         if (sequence.length > COMBO_SEQUENCE_MEMORY) sequence.shift();
     }
@@ -471,7 +587,12 @@ export function tickCombo(combo: Combo, delta: number, grounded: boolean): Combo
 // A late grab (> LATE_GRAB_TOLERANCE) is 'difficult', never a wipeout by
 // itself (over-rotation beyond WIPEOUT_ALIGNMENT still is). Two-argument calls
 // are unchanged.
-export function classifyLanding(turns: number, alignment: number, grabs = 0, grabRemaining = 0): 'clean' | 'difficult' | 'wipeout' | 'ordinary' {
+export function classifyLanding(
+    turns: number,
+    alignment: number,
+    grabs = 0,
+    grabRemaining = 0
+): 'clean' | 'difficult' | 'wipeout' | 'ordinary' {
     if (grabRemaining > LATE_GRAB_TOLERANCE && alignment <= WIPEOUT_ALIGNMENT) return 'difficult';
     if (turns + grabs > 0 && alignment < CLEAN_ALIGNMENT) return 'clean';
     if (alignment > WIPEOUT_ALIGNMENT) return 'wipeout';

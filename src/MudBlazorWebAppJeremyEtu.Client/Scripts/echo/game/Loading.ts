@@ -6,16 +6,20 @@ const clamp = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.min(
 
 // weights: { phase: weight }. onChange(fraction, phaseName, label) is called when the overall value grows.
 export interface Phases {
-    report: (name: string, fraction: number) => void
-    done: (name: string) => void
-    reset: () => void
-    fraction: number
-    phase: string
+    report: (name: string, fraction: number) => void;
+    done: (name: string) => void;
+    reset: () => void;
+    fraction: number;
+    phase: string;
 }
-export function createPhases(weights: Record<string, number>, onChange: (fraction: number, phase: string, label: string) => void = () => {}, labels: Record<string, string> = {}): Phases {
+export function createPhases(
+    weights: Record<string, number>,
+    onChange: (fraction: number, phase: string, label: string) => void = () => {},
+    labels: Record<string, string> = {}
+): Phases {
     const names = Object.keys(weights);
     const total = names.reduce((sum, name) => sum + Math.max(0, weights[name]), 0) || 1;
-    const values: Record<string, number> = Object.fromEntries(names.map(name => [name, 0]));
+    const values: Record<string, number> = Object.fromEntries(names.map((name) => [name, 0]));
     let shown = 0;
     let current = names[0] ?? '';
     const compute = () => names.reduce((sum, name) => sum + Math.max(0, weights[name]) * values[name], 0) / total;
@@ -27,29 +31,72 @@ export function createPhases(weights: Record<string, number>, onChange: (fractio
         if (changed || name) onChange(shown, current, labels[current] ?? '');
     }
     return {
-        report(name, fraction) { if (!(name in values)) return; values[name] = Math.max(values[name], clamp(fraction)); update(name); },
-        done(name) { this.report(name, 1); },
+        report(name, fraction) {
+            if (!(name in values)) return;
+            values[name] = Math.max(values[name], clamp(fraction));
+            update(name);
+        },
+        done(name) {
+            this.report(name, 1);
+        },
         // Starts a new session: the bar may go back to zero (a new level), never during one.
-        reset() { for (const name of names) values[name] = 0; shown = 0; current = names[0] ?? ''; onChange(0, current, labels[current] ?? ''); },
-        get fraction() { return shown; },
-        get phase() { return current; }
+        reset() {
+            for (const name of names) values[name] = 0;
+            shown = 0;
+            current = names[0] ?? '';
+            onChange(0, current, labels[current] ?? '');
+        },
+        get fraction() {
+            return shown;
+        },
+        get phase() {
+            return current;
+        },
     };
 }
 
 // Resolves with the promises' values; reports the share that has settled. A rejected promise
 // counts as settled so a missing optional file never stalls the bar (the caller sees the rejection).
-export async function trackAll<T>(promises: ReadonlyArray<T | PromiseLike<T>>, report: (fraction: number) => void = () => {}): Promise<Awaited<T>[]> {
+export async function trackAll<T>(
+    promises: ReadonlyArray<T | PromiseLike<T>>,
+    report: (fraction: number) => void = () => {}
+): Promise<Awaited<T>[]> {
     const total = promises.length;
     let settled = 0;
-    if (!total) { report(1); return []; }
-    const tick = () => { settled++; report(settled / total); };
-    return Promise.all(promises.map(promise => Promise.resolve(promise).then(value => { tick(); return value; }, error => { tick(); throw error; })));
+    if (!total) {
+        report(1);
+        return [];
+    }
+    const tick = () => {
+        settled++;
+        report(settled / total);
+    };
+    return Promise.all(
+        promises.map((promise) =>
+            Promise.resolve(promise).then(
+                (value) => {
+                    tick();
+                    return value;
+                },
+                (error) => {
+                    tick();
+                    throw error;
+                }
+            )
+        )
+    );
 }
 
 // Resolves with `fallback` if the promise has not settled after `ms` (a stalled network must not hold the game).
-export function withTimeout<T, F = null>(promise: T | PromiseLike<T>, ms: number, fallback: F = null as F): Promise<Awaited<T> | F> {
+export function withTimeout<T, F = null>(
+    promise: T | PromiseLike<T>,
+    ms: number,
+    fallback: F = null as F
+): Promise<Awaited<T> | F> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<F>(resolve => { timer = setTimeout(() => resolve(fallback), ms); });
+    const timeout = new Promise<F>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+    });
     return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
 }
 
@@ -58,18 +105,46 @@ export function createLoadTask<T>(run: (report: (fraction: number) => void) => T
     let fraction = 0;
     let promise: Promise<Awaited<T>> | null = null;
     const listeners = new Set<(fraction: number) => void>();
-    const emit = () => { for (const listener of listeners) listener(fraction); };
+    const emit = () => {
+        for (const listener of listeners) listener(fraction);
+    };
     return {
         start() {
             if (!promise) {
-                promise = Promise.resolve(run(value => { const next = Math.max(fraction, clamp(value)); if (next !== fraction) { fraction = next; emit(); } }))
-                    .then(value => { fraction = 1; emit(); return value; }, error => { fraction = 1; emit(); throw error; });
+                promise = Promise.resolve(
+                    run((value) => {
+                        const next = Math.max(fraction, clamp(value));
+                        if (next !== fraction) {
+                            fraction = next;
+                            emit();
+                        }
+                    })
+                ).then(
+                    (value) => {
+                        fraction = 1;
+                        emit();
+                        return value;
+                    },
+                    (error) => {
+                        fraction = 1;
+                        emit();
+                        throw error;
+                    }
+                );
             }
             return promise;
         },
-        subscribe(listener: (fraction: number) => void) { listeners.add(listener); listener(fraction); return () => listeners.delete(listener); },
-        get fraction() { return fraction; },
-        get started() { return promise !== null; }
+        subscribe(listener: (fraction: number) => void) {
+            listeners.add(listener);
+            listener(fraction);
+            return () => listeners.delete(listener);
+        },
+        get fraction() {
+            return fraction;
+        },
+        get started() {
+            return promise !== null;
+        },
     };
 }
 
@@ -77,7 +152,8 @@ export const formatPercent = (fraction: number) => `${Math.round(clamp(fraction)
 
 // Reassuring text, escalating when a load drags on.
 export function slowHint(seconds: number) {
-    if (seconds > 25) return 'Le chargement est long. Vérifiez votre connexion : le jeu démarrera avec les décors de secours.';
+    if (seconds > 25)
+        return 'Le chargement est long. Vérifiez votre connexion : le jeu démarrera avec les décors de secours.';
     if (seconds > 8) return 'Les images du décor sont lourdes, encore un instant…';
     return '';
 }

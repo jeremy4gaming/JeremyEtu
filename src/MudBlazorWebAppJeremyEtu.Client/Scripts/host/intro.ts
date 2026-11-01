@@ -16,7 +16,7 @@
             window.jlIntro.timer = window.setTimeout(() => {
                 root.classList.add('intro-done');
             }, 1400);
-        }
+        },
     };
 
     const start = (): void => {
@@ -27,9 +27,10 @@
         let focused = -1;
         const rememberFocus = (): void => {
             const el = document.activeElement;
-            focused = el && el !== document.body
-                ? Array.prototype.indexOf.call(document.querySelectorAll(focusable), el)
-                : -1;
+            focused =
+                el && el !== document.body
+                    ? Array.prototype.indexOf.call(document.querySelectorAll(focusable), el)
+                    : -1;
         };
         rememberFocus();
         document.addEventListener('focusin', rememberFocus);
@@ -48,8 +49,10 @@
                     setTimeout(() => {
                         const el = document.querySelectorAll(focusable)[index];
                         const current = document.activeElement;
-                        if ((el instanceof HTMLElement || el instanceof SVGElement)
-                            && (current === document.body || current?.tagName === 'H1')) {
+                        if (
+                            (el instanceof HTMLElement || el instanceof SVGElement) &&
+                            (current === document.body || current?.tagName === 'H1')
+                        ) {
                             el.focus({ preventScroll: true });
                         }
                     }, 150);
@@ -61,7 +64,7 @@
             swap.disconnect();
             ambient();
         }, 5000);
-        void window.Blazor.start().catch(error => console.error('[intro] Blazor.start failed', error));
+        void window.Blazor.start().catch((error) => console.error('[intro] Blazor.start failed', error));
     };
 
     if (/^\/(immersive|journey|echo|draw)(\/|$)/.test(location.pathname)) {

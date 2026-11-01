@@ -4,9 +4,9 @@ import { reportIgnoredError } from './util.ts';
 // Les réglages (activation, volumes) et le planificateur musical restent côté jeu.
 
 export interface AudioSettings {
-    enabled: boolean
-    musicVolume: number
-    sfxVolume: number
+    enabled: boolean;
+    musicVolume: number;
+    sfxVolume: number;
 }
 
 export class AudioEngine {
@@ -33,7 +33,7 @@ export class AudioEngine {
 
         if (this.context) {
             if (this.context.state === 'suspended') {
-                void this.context.resume().catch(error => reportIgnoredError('audio.resume', error));
+                void this.context.resume().catch((error) => reportIgnoredError('audio.resume', error));
             }
             this.applyMix(settings);
             return this.context;

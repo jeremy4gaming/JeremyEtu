@@ -16,22 +16,66 @@ import { course } from './Track.ts';
 import { comboActive, comboMultiplier, COMBO_GRACE } from '../Combo.ts';
 import { announce } from './Feedback.ts';
 import { CHAPTERS } from '../meta/Catalog.ts';
-import { mountHudView, unmountHudView, renderHud, setPhase, setLayout, setMode,
-    renderStory, clearStory, storyEvent, storyEnterChapter } from './HudView.ts';
-import { speedMs, flowView, stormView, calloutView, badgeView, challengeRows, challengesDone, hazardView,
-    visibleAhead, routeHintText } from './HudModel.ts';
+import {
+    mountHudView,
+    unmountHudView,
+    renderHud,
+    setPhase,
+    setLayout,
+    setMode,
+    renderStory,
+    clearStory,
+    storyEvent,
+    storyEnterChapter,
+} from './HudView.ts';
+import {
+    speedMs,
+    flowView,
+    stormView,
+    calloutView,
+    badgeView,
+    challengeRows,
+    challengesDone,
+    hazardView,
+    visibleAhead,
+    routeHintText,
+} from './HudModel.ts';
 
-export type Chapter = typeof CHAPTERS[number];
-export type VoyageWhere = { chapter: Chapter | null, progress: number };
-export type HudModelData = { -readonly [K in keyof HudRenderModel]: HudRenderModel[K] } & { mastery: number, flowOn: boolean, flowGauge: number, flowActive: boolean, flowLevel: number, stormOn: boolean, stormGap: number, stormDanger: number, stormWarn: number, trick: string | null | undefined, trickKey: number | undefined };
-export type HudState = Hud & { model?: HudModelData, voyage?: VoyageWhere };
+export type Chapter = (typeof CHAPTERS)[number];
+export type VoyageWhere = { chapter: Chapter | null; progress: number };
+export type HudModelData = { -readonly [K in keyof HudRenderModel]: HudRenderModel[K] } & {
+    mastery: number;
+    flowOn: boolean;
+    flowGauge: number;
+    flowActive: boolean;
+    flowLevel: number;
+    stormOn: boolean;
+    stormGap: number;
+    stormDanger: number;
+    stormWarn: number;
+    trick: string | null | undefined;
+    trickKey: number | undefined;
+};
+export type HudState = Hud & { model?: HudModelData; voyage?: VoyageWhere };
 export type HudFrame = CameraFrame | null;
-export type HudRunStats = { bestTrick?: { name: string, points: number } | null, endReason?: string | null, tricks?: number, maxMultiplier?: number, closeCalls?: number, hazardClears?: number, perfects?: number, flows?: number };
+export type HudRunStats = {
+    bestTrick?: { name: string; points: number } | null;
+    endReason?: string | null;
+    tricks?: number;
+    maxMultiplier?: number;
+    closeCalls?: number;
+    hazardClears?: number;
+    perfects?: number;
+    flows?: number;
+};
 export type HudStorySave = { chapters?: Record<string, { memories?: readonly boolean[] } | undefined> };
 
 function getBest(state: JourneyState) {
-    try { return Number(localStorage.getItem(`journey-best-${state.level?.id}`)) || 0; }
-    catch { return 0; }
+    try {
+        return Number(localStorage.getItem(`journey-best-${state.level?.id}`)) || 0;
+    } catch {
+        return 0;
+    }
 }
 
 export function saveBest(state: JourneyState) {
@@ -39,7 +83,9 @@ export function saveBest(state: JourneyState) {
     try {
         const key = `journey-best-${state.level.id}`;
         localStorage.setItem(key, String(Math.max(getBest(state), Math.floor(state.x))));
-    } catch { /* Storage can be disabled by the browser. */ }
+    } catch {
+        /* Storage can be disabled by the browser. */
+    }
 }
 
 // Called by the orchestrator in initialize (before attachInput, which binds the
@@ -68,7 +114,8 @@ const STORY_EVENTS = ['chapter:beat', 'chapter:end', 'memory:found'];
 
 // Saved memory slots of a chapter (MetaBridge model), read on rare events only.
 function savedMemories(state: JourneyState) {
-    return (chapterId: string) => (state.metaBridge?.model?.save?.story as HudStorySave | undefined)?.chapters?.[chapterId]?.memories ?? null;
+    return (chapterId: string) =>
+        (state.metaBridge?.model?.save?.story as HudStorySave | undefined)?.chapters?.[chapterId]?.memories ?? null;
 }
 
 function subscribeStory(state: JourneyState) {
@@ -79,19 +126,25 @@ function subscribeStory(state: JourneyState) {
     if (!bus || typeof bus.on !== 'function') return;
     const saved = savedMemories(state);
     for (const type of STORY_EVENTS) {
-        hud.storyOff.push(bus.on(type, payload => {
-            if (state.hud !== hud || runMode(state) !== 'voyage') return;
-            storyEvent(hud.story, type, payload as StoryPayload, performance.now(), STORY_CHAPTERS, saved);
-        }));
+        hud.storyOff.push(
+            bus.on(type, (payload) => {
+                if (state.hud !== hud || runMode(state) !== 'voyage') return;
+                storyEvent(hud.story, type, payload as StoryPayload, performance.now(), STORY_CHAPTERS, saved);
+            })
+        );
     }
 }
 
-function frameOf(state: JourneyState): HudFrame { return state.cameraFrame; }
+function frameOf(state: JourneyState): HudFrame {
+    return state.cameraFrame;
+}
 
-function statsOf(state: JourneyState): HudRunStats | null { return state.runStats; }
+function statsOf(state: JourneyState): HudRunStats | null {
+    return state.runStats;
+}
 
 function chapterByRef(ref: unknown) {
-    if (typeof ref === 'string') return CHAPTERS.find(c => c.id === ref) ?? null;
+    if (typeof ref === 'string') return CHAPTERS.find((c) => c.id === ref) ?? null;
     if (typeof ref === 'number' && Number.isInteger(ref)) return CHAPTERS[ref] ?? null;
     return null;
 }
@@ -99,8 +152,13 @@ function chapterByRef(ref: unknown) {
 // Chapter a Voyage run starts at: orchestrator's `state.voyage`, else the level.
 function voyageStartChapter(state: JourneyState) {
     const voyage = state.voyage;
-    return chapterByRef(voyage?.startChapter) ?? chapterByRef(voyage?.chapterIndex) ?? chapterByRef(state.chapterId)
-        ?? CHAPTERS.find(c => c.levelId === state.level?.id) ?? null;
+    return (
+        chapterByRef(voyage?.startChapter) ??
+        chapterByRef(voyage?.chapterIndex) ??
+        chapterByRef(state.chapterId) ??
+        CHAPTERS.find((c) => c.levelId === state.level?.id) ??
+        null
+    );
 }
 
 // Chapter under the rider and the progress along it (0..1): the sequence
@@ -111,9 +169,10 @@ function voyageChapter(state: JourneyState, out: VoyageWhere): VoyageWhere {
     out.progress = 0;
     if (segment) {
         const levelId = segment.level?.id;
-        chapter = CHAPTERS.find(c => c.levelId === levelId) ?? null;
+        chapter = CHAPTERS.find((c) => c.levelId === levelId) ?? null;
         const span = segment.end - segment.start;
-        if (Number.isFinite(span) && span > 0) out.progress = Math.max(0, Math.min(1, (state.x - segment.start) / span));
+        if (Number.isFinite(span) && span > 0)
+            out.progress = Math.max(0, Math.min(1, (state.x - segment.start) / span));
     }
     chapter ??= chapterByRef(state.hud?.story.chapter) ?? voyageStartChapter(state);
     if (!segment && chapter) out.progress = Math.max(0, Math.min(1, state.x / (chapter.acts * ACT_LENGTH)));
@@ -143,22 +202,34 @@ export function routeHint(state: JourneyState, short = false): string | null {
     // Flow V5 integration (TechnicalQa): Libre forks (V2) are upper = faster but
     // gapped deck, lower = safe line. V6: portrait uses the short wording
     // (HudModel.routeHintText / ROUTE_HINTS).
-    const phase = x >= fork.start - 32 && x < fork.start ? 'before'
-        : x >= fork.start && x < fork.end ? (state.route === 'skyway' ? 'high' : 'low') : null;
+    const phase =
+        x >= fork.start - 32 && x < fork.start
+            ? 'before'
+            : x >= fork.start && x < fork.end
+              ? state.route === 'skyway'
+                  ? 'high'
+                  : 'low'
+              : null;
     return routeHintText(phase, runMode(state) !== 'libre', short) ?? null;
 }
 
 function masteryText(state: JourneyState) {
-    const done = ((state.mastery & 1) + ((state.mastery >> 1) & 1) + ((state.mastery >> 2) & 1));
-    const next = (state.mastery & 1) === 0 ? 'une figure propre'
-        : (state.mastery & 2) === 0 ? 'figure sur la voie haute'
-            : (state.mastery & 4) === 0 ? `éclats hauts ${state.highPickups}/2` : 'tous réussis';
+    const done = (state.mastery & 1) + ((state.mastery >> 1) & 1) + ((state.mastery >> 2) & 1);
+    const next =
+        (state.mastery & 1) === 0
+            ? 'une figure propre'
+            : (state.mastery & 2) === 0
+              ? 'figure sur la voie haute'
+              : (state.mastery & 4) === 0
+                ? `éclats hauts ${state.highPickups}/2`
+                : 'tous réussis';
     return `Défis ${done}/3 · ${next}`;
 }
 
 // Same shape as masteryText (« Défis 1/3 · next »), from the challenge rows.
 function challengeText(rows: ChallengeRow[]) {
-    let total = 0, next: string | null = null;
+    let total = 0,
+        next: string | null = null;
     for (const row of rows) {
         if (!row.on) continue;
         total++;
@@ -168,23 +239,36 @@ function challengeText(rows: ChallengeRow[]) {
 }
 
 // Reused model object: no per-update allocation besides changed strings.
-function hudModel(state: JourneyState, hud: HudState, level: NonNullable<JourneyState['level']>, now: number): HudModelData {
-    const model = hud.model ??= {} as HudModelData;
+function hudModel(
+    state: JourneyState,
+    hud: HudState,
+    level: NonNullable<JourneyState['level']>,
+    now: number
+): HudModelData {
+    const model = (hud.model ??= {} as HudModelData);
     const comboLive = comboActive(state.combo) && !state.finished;
     model.biome = level.biome ?? '';
     model.distance = Math.floor(state.x);
     model.coins = state.coins;
     model.score = state.score;
-    model.speed = speedMs(state.speed);   // Flow V4: m/s, like the run challenges
+    model.speed = speedMs(state.speed); // Flow V4: m/s, like the run challenges
     model.online = state.online;
     model.milestone = (state.x % 500) / 500;
     model.mastery = state.mastery;
     model.masteryText = masteryText(state);
     // Flow V4: three challenge rows (ProgressionAgent's state.challenges when
     // present, else the three run challenges); the dots follow the same rows.
-    model.challenges = challengeRows(state.challenges as ChallengeInput[] | null, state.mastery, state.highPickups, model.challenges);
+    model.challenges = challengeRows(
+        state.challenges as ChallengeInput[] | null,
+        state.mastery,
+        state.highPickups,
+        model.challenges
+    );
     if (Array.isArray(state.challenges) && state.challenges.length) {
-        model.masteryText = typeof state.challengeText === 'string' && state.challengeText ? state.challengeText : challengeText(model.challenges);
+        model.masteryText =
+            typeof state.challengeText === 'string' && state.challengeText
+                ? state.challengeText
+                : challengeText(model.challenges);
     }
     model.comboMultiplier = comboLive ? comboMultiplier(state.combo) : 0;
     model.comboPoints = comboLive ? state.combo.pending : 0;
@@ -194,7 +278,7 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
     if (model.comboMultiplier > hud.bestCombo) hud.bestCombo = model.comboMultiplier;
     model.notice = now < state.noticeUntil ? state.notice : null;
     if (runMode(state) === 'voyage') {
-        const where = voyageChapter(state, hud.voyage ??= { chapter: null, progress: 0 });
+        const where = voyageChapter(state, (hud.voyage ??= { chapter: null, progress: 0 }));
         const chapter = where.chapter;
         // Chapter label + destination thread instead of the 500 m milestone line.
         if (chapter) model.biome = `${chapter.numeral} · ${chapter.title}`;
@@ -219,9 +303,16 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
     model.noticeHidden = model.callout.dup || model.badge.close;
     const frame = frameOf(state);
     const width = state.stage?.clientWidth ?? 0;
-    const route = state.grounded ? state.route : state.lastLandingRoute ?? state.route;
-    model.hazard = hazardView(level ? course(state) : null, state.x, state.speed, visibleAhead(frame, width),
-        route, mode, model.hazard);
+    const route = state.grounded ? state.route : (state.lastLandingRoute ?? state.route);
+    model.hazard = hazardView(
+        level ? course(state) : null,
+        state.x,
+        state.speed,
+        visibleAhead(frame, width),
+        route,
+        mode,
+        model.hazard
+    );
     // Marker at rider height (a little above the board), clear of the header and the touch button.
     const height = state.stage?.clientHeight ?? 0;
     const riderY = frame?.riderScreen?.y ?? height * 0.6;
@@ -237,7 +328,7 @@ function hudModel(state: JourneyState, hud: HudState, level: NonNullable<Journey
     model.stormGap = model.stormV.gap;
     model.stormDanger = model.stormV.danger;
     model.stormWarn = model.stormV.warn;
-    model.trick = model.callout.on ? state.trickCallout?.text ?? null : null;
+    model.trick = model.callout.on ? (state.trickCallout?.text ?? null) : null;
     model.trickKey = model.callout.key;
     return model;
 }
@@ -262,7 +353,7 @@ export function runSummaryStats(state: JourneyState) {
         closeCalls: stats?.closeCalls ?? 0,
         hazardClears: stats?.hazardClears ?? 0,
         perfects: stats?.perfects ?? 0,
-        stormClosest: state.storm?.enabled ? Math.max(0, Math.round(state.storm.closest ?? 0)) : null
+        stormClosest: state.storm?.enabled ? Math.max(0, Math.round(state.storm.closest ?? 0)) : null,
     };
 }
 
@@ -278,32 +369,56 @@ function pushSummary(state: JourneyState, phase: string) {
     if (hud) hud.summaryMeta = meta;
     if (!state.dotnet || (phase !== 'paused' && phase !== 'finished')) return;
     const comboLive = comboActive(state.combo) && !state.finished;
-    const finalMultiplier = state.finished ? state.finalCombo?.multiplier ?? 0 : 0;
+    const finalMultiplier = state.finished ? (state.finalCombo?.multiplier ?? 0) : 0;
     const voyage = runMode(state) === 'voyage';
-    const chapter = voyage && hud ? voyageChapter(state, hud.voyage ??= { chapter: null, progress: 0 }).chapter : null;
+    const chapter =
+        voyage && hud ? voyageChapter(state, (hud.voyage ??= { chapter: null, progress: 0 })).chapter : null;
     const mask = chapter && hud && hud.story.chapter === chapter.id ? hud.story.mask : 0;
     const run = runSummaryStats(state);
-    state.dotnet.invokeMethodAsync('OnRunSummary', {
-        phase, mode: runMode(state),
-        // Why the run ended: 'arrival' (Voyage, after chapter V), 'storm' (Libre,
-        // Flow V3), 'quit', … and where it stands.
-        reason: phase === 'finished' ? (state.voyageArrived ? 'arrival' : meta?.reason ?? run.endReason ?? 'quit') : null,
-        chapterId: chapter?.id ?? null,
-        memoriesFound: (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1),
-        bestComboMultiplier: Math.max(hud?.bestCombo ?? 0, finalMultiplier, comboLive ? comboMultiplier(state.combo) : 0,
-            run.maxMultiplier),
-        meta,
-        distance: Math.floor(state.x), score: state.score, coins: state.coins, best: getBest(state),
-        online: state.online, mastery: state.mastery, highPickups: state.highPickups,
-        comboMultiplier: comboLive ? comboMultiplier(state.combo) : 0,
-        comboPoints: comboLive ? state.combo.pending : 0,
-        finalComboMultiplier: state.finished ? state.finalCombo?.multiplier ?? 0 : 0,
-        finalComboPoints: state.finished ? state.finalCombo?.points ?? 0 : 0,
-        // Flow V3: complete run data for the results card (records: ProgressionAgent, V4).
-        seconds: run.seconds, bestTrick: run.bestTrick, bestTrickPoints: run.bestTrickPoints, tricks: run.tricks,
-        flows: run.flows, flowSeconds: run.flowSeconds, maxComboMultiplier: run.maxMultiplier,
-        closeCalls: run.closeCalls, stormClosest: run.stormClosest
-    }).catch(() => {});
+    state.dotnet
+        .invokeMethodAsync('OnRunSummary', {
+            phase,
+            mode: runMode(state),
+            // Why the run ended: 'arrival' (Voyage, after chapter V), 'storm' (Libre,
+            // Flow V3), 'quit', … and where it stands.
+            reason:
+                phase === 'finished'
+                    ? state.voyageArrived
+                        ? 'arrival'
+                        : (meta?.reason ?? run.endReason ?? 'quit')
+                    : null,
+            chapterId: chapter?.id ?? null,
+            memoriesFound: (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1),
+            bestComboMultiplier: Math.max(
+                hud?.bestCombo ?? 0,
+                finalMultiplier,
+                comboLive ? comboMultiplier(state.combo) : 0,
+                run.maxMultiplier
+            ),
+            meta,
+            distance: Math.floor(state.x),
+            score: state.score,
+            coins: state.coins,
+            best: getBest(state),
+            online: state.online,
+            mastery: state.mastery,
+            highPickups: state.highPickups,
+            comboMultiplier: comboLive ? comboMultiplier(state.combo) : 0,
+            comboPoints: comboLive ? state.combo.pending : 0,
+            finalComboMultiplier: state.finished ? (state.finalCombo?.multiplier ?? 0) : 0,
+            finalComboPoints: state.finished ? (state.finalCombo?.points ?? 0) : 0,
+            // Flow V3: complete run data for the results card (records: ProgressionAgent, V4).
+            seconds: run.seconds,
+            bestTrick: run.bestTrick,
+            bestTrickPoints: run.bestTrickPoints,
+            tricks: run.tricks,
+            flows: run.flows,
+            flowSeconds: run.flowSeconds,
+            maxComboMultiplier: run.maxMultiplier,
+            closeCalls: run.closeCalls,
+            stormClosest: run.stormClosest,
+        })
+        .catch(() => {});
 }
 
 export function updateHud(state: JourneyState) {
@@ -324,7 +439,8 @@ export function updateHud(state: JourneyState) {
         if (phase === 'playing' && (hud.phase === 'idle' || hud.phase === 'finished' || hud.phase === '')) {
             hud.bestCombo = 0;
             clearStory(hud);
-            if (runMode(state) === 'voyage') storyEnterChapter(hud.story, voyageStartChapter(state), savedMemories(state));
+            if (runMode(state) === 'voyage')
+                storyEnterChapter(hud.story, voyageStartChapter(state), savedMemories(state));
         }
         setPhase(hud, phase, now);
         setMode(hud, runMode(state));
@@ -352,13 +468,36 @@ function installHudDiagnostics(state: JourneyState) {
         if (!frame || !rider || !root) return null;
         const unit = rider.pxPerUnit;
         // Rider box: ±1.5 u horizontally, 2.5 u above and 1 u below (presentation.md §3.6).
-        const box = { left: rider.x - 1.5 * unit, right: rider.x + 1.5 * unit, top: rider.y - 2.5 * unit, bottom: rider.y + unit };
+        const box = {
+            left: rider.x - 1.5 * unit,
+            right: rider.x + 1.5 * unit,
+            top: rider.y - 2.5 * unit,
+            bottom: rider.y + unit,
+        };
         // Look-ahead: the next 1.5–7 u of route, from 1 u below to 4 u above the rider.
-        const ahead = { left: rider.x + 1.5 * unit, right: rider.x + 7 * unit, top: rider.y - 4 * unit, bottom: rider.y + unit };
-        const rects: Record<string, { left: number, top: number, right: number, bottom: number }> = {};
+        const ahead = {
+            left: rider.x + 1.5 * unit,
+            right: rider.x + 7 * unit,
+            top: rider.y - 4 * unit,
+            bottom: rider.y + unit,
+        };
+        const rects: Record<string, { left: number; top: number; right: number; bottom: number }> = {};
         const overlaps: string[] = [];
-        const selectors = ['.hz-zone-a', '.hz-card', '.hz-caption', '.hz-memory', '.hz-combo', '.hz-notice', '.hz-route', '.hz-controls',
-            '.hz-flow', '.hz-storm', '.hz-trick', '.hz-hazard', '.journey-touch'];
+        const selectors = [
+            '.hz-zone-a',
+            '.hz-card',
+            '.hz-caption',
+            '.hz-memory',
+            '.hz-combo',
+            '.hz-notice',
+            '.hz-route',
+            '.hz-controls',
+            '.hz-flow',
+            '.hz-storm',
+            '.hz-trick',
+            '.hz-hazard',
+            '.journey-touch',
+        ];
         for (const selector of selectors) {
             const element = root.querySelector(selector) as HTMLElement | null;
             if (!element || element.hidden || element.offsetParent === null) continue;
@@ -366,16 +505,40 @@ function installHudDiagnostics(state: JourneyState) {
             if (element.dataset.on === 'off' || element.dataset.live === 'off') continue;
             const r = element.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) continue;
-            rects[selector] = { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) };
-            for (const [name, zone] of [['rider', box], ['ahead', ahead]] as [string, typeof box][]) {
-                if (r.left < zone.right && r.right > zone.left && r.top < zone.bottom && r.bottom > zone.top) overlaps.push(`${selector}∩${name}`);
+            rects[selector] = {
+                left: Math.round(r.left),
+                top: Math.round(r.top),
+                right: Math.round(r.right),
+                bottom: Math.round(r.bottom),
+            };
+            for (const [name, zone] of [
+                ['rider', box],
+                ['ahead', ahead],
+            ] as [string, typeof box][]) {
+                if (r.left < zone.right && r.right > zone.left && r.top < zone.bottom && r.bottom > zone.top)
+                    overlaps.push(`${selector}∩${name}`);
             }
         }
-        const round = (zone: { left: number, top: number, right: number, bottom: number }) => ({ left: Math.round(zone.left), top: Math.round(zone.top), right: Math.round(zone.right), bottom: Math.round(zone.bottom) });
+        const round = (zone: { left: number; top: number; right: number; bottom: number }) => ({
+            left: Math.round(zone.left),
+            top: Math.round(zone.top),
+            right: Math.round(zone.right),
+            bottom: Math.round(zone.bottom),
+        });
         return {
-            layout: frame.layout, zoom: frame.zoom, forkLook: frame.look,
-            rider: { x: Math.round(rider.x), y: Math.round(rider.y), fx: +(rider.x / root.clientWidth).toFixed(3), fy: +(rider.y / root.clientHeight).toFixed(3) },
-            riderBox: round(box), ahead: round(ahead), rects, overlaps
+            layout: frame.layout,
+            zoom: frame.zoom,
+            forkLook: frame.look,
+            rider: {
+                x: Math.round(rider.x),
+                y: Math.round(rider.y),
+                fx: +(rider.x / root.clientWidth).toFixed(3),
+                fy: +(rider.y / root.clientHeight).toFixed(3),
+            },
+            riderBox: round(box),
+            ahead: round(ahead),
+            rects,
+            overlaps,
         };
     };
 }

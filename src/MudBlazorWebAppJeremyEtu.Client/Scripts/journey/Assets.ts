@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export type JourneyAssets = {
-    rider: THREE.Group
-    sandstone: THREE.Group
-    landscape: THREE.Group
-    scenery: THREE.Group
-    sky: THREE.Group
-}
+    rider: THREE.Group;
+    sandstone: THREE.Group;
+    landscape: THREE.Group;
+    scenery: THREE.Group;
+    sky: THREE.Group;
+};
 
 const loader = new GLTFLoader();
 
@@ -17,16 +17,22 @@ export async function loadJourneyAssets(): Promise<JourneyAssets> {
         loader.loadAsync('/models/journey/sandstone.glb?v=5'),
         loader.loadAsync('/models/journey/landscape.glb?v=6'),
         loader.loadAsync('/models/journey/scenery.glb?v=8'),
-        loader.loadAsync('/models/journey/sky.glb?v=3')
+        loader.loadAsync('/models/journey/sky.glb?v=3'),
     ]);
-    const assets = { rider: rider.scene, sandstone: sandstone.scene, landscape: landscape.scene,
-        scenery: scenery.scene, sky: sky.scene };
-    for (const model of Object.values(assets)) model.traverse(child => {
-        if (!(child instanceof THREE.Mesh)) return;
-        child.geometry.userData.sharedJourneyAsset = true;
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
-        for (const material of materials) material.userData.sharedJourneyAsset = true;
-    });
+    const assets = {
+        rider: rider.scene,
+        sandstone: sandstone.scene,
+        landscape: landscape.scene,
+        scenery: scenery.scene,
+        sky: sky.scene,
+    };
+    for (const model of Object.values(assets))
+        model.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return;
+            child.geometry.userData.sharedJourneyAsset = true;
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            for (const material of materials) material.userData.sharedJourneyAsset = true;
+        });
     return assets;
 }
 
@@ -38,7 +44,7 @@ export function disposeJourneyAssets(assets: JourneyAssets | null | undefined) {
     if (!assets) return;
     const textures = new Set<THREE.Texture>();
     for (const model of Object.values(assets)) {
-        model.traverse(child => {
+        model.traverse((child) => {
             if (!(child instanceof THREE.Mesh)) return;
             child.geometry.dispose();
             const materials = Array.isArray(child.material) ? child.material : [child.material];

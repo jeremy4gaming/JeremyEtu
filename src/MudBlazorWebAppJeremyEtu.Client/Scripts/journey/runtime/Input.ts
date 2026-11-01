@@ -4,29 +4,42 @@
 // the orchestrator through `actions`, so this file never imports the simulation.
 import type { JourneyState } from './State.ts';
 
-export type InputOwner = number | string
-export interface TitleHold { owner: InputOwner, x: number, y: number, done: boolean, timer: ReturnType<typeof setTimeout> | undefined }
+export type InputOwner = number | string;
+export interface TitleHold {
+    owner: InputOwner;
+    x: number;
+    y: number;
+    done: boolean;
+    timer: ReturnType<typeof setTimeout> | undefined;
+}
 export interface TouchInput {
-    button: HTMLElement
-    down: (event: PointerEvent) => void
-    up: (event: PointerEvent) => void
-    cancel: (event: PointerEvent) => void
-    menu: (event: Event) => void
+    button: HTMLElement;
+    down: (event: PointerEvent) => void;
+    up: (event: PointerEvent) => void;
+    cancel: (event: PointerEvent) => void;
+    menu: (event: Event) => void;
 }
 export type InputState = Omit<JourneyState, 'inputOwner'> & {
-    inputOwner: InputOwner | null
-    pointerMove?: ((event: PointerEvent) => void) | null
-    touchInput?: TouchInput | null
-    titleHold?: TitleHold | null
+    inputOwner: InputOwner | null;
+    pointerMove?: ((event: PointerEvent) => void) | null;
+    touchInput?: TouchInput | null;
+    titleHold?: TitleHold | null;
+};
+export interface InputActions {
+    release: (owner: InputOwner) => void;
+    togglePause: () => void;
+    enterPhoto?: () => void;
 }
-export interface InputActions { release: (owner: InputOwner) => void, togglePause: () => void, enterPhoto?: () => void }
 
 // Jump keys: ignored on any control (Space would also activate a focused
 // button); the touch button is exempted at the call sites.
 export function isTyping(element: EventTarget | null | undefined) {
-    return element instanceof HTMLElement && (element.isContentEditable
-        || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(element.tagName)
-        || element.closest('[role="button"]') !== null);
+    return (
+        element instanceof HTMLElement &&
+        (element.isContentEditable ||
+            ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(element.tagName) ||
+            element.closest('[role="button"]') !== null)
+    );
 }
 
 function isTouchButton(target: EventTarget | null) {
@@ -88,7 +101,8 @@ export function resetInput(state: InputState) {
     }
     const button = state.touchInput?.button;
     if (button) {
-        if (typeof pointerId === 'number' && button.hasPointerCapture(pointerId)) button.releasePointerCapture(pointerId);
+        if (typeof pointerId === 'number' && button.hasPointerCapture(pointerId))
+            button.releasePointerCapture(pointerId);
         if (button.dataset.pressed) delete button.dataset.pressed;
     }
 }
@@ -112,8 +126,15 @@ function titleHost(state: InputState) {
 
 export function titleHoldAvailable(state: InputState) {
     const host = titleHost(state);
-    return !!host && host.dataset.screen === 'title' && host.dataset.busy !== 'true'
-        && !state.playing && state.levelReady && !state.disposed && !!state.dotnet;
+    return (
+        !!host &&
+        host.dataset.screen === 'title' &&
+        host.dataset.busy !== 'true' &&
+        !state.playing &&
+        state.levelReady &&
+        !state.disposed &&
+        !!state.dotnet
+    );
 }
 
 export function beginTitleHold(state: InputState, owner: InputOwner, x: number = 0, y: number = 0) {
@@ -123,7 +144,10 @@ export function beginTitleHold(state: InputState, owner: InputOwner, x: number =
     hold.timer = setTimeout(() => {
         if (state.titleHold !== hold) return;
         hold.done = true;
-        if (!titleHoldAvailable(state)) { cancelTitleHold(state); return; }
+        if (!titleHoldAvailable(state)) {
+            cancelTitleHold(state);
+            return;
+        }
         host.dataset.hold = 'done';
         state.dotnet?.invokeMethodAsync('OnTitleHold').catch(() => {});
     }, TITLE_HOLD_MS);
@@ -158,7 +182,11 @@ function attachTouchButton(state: InputState, button: HTMLElement, actions: Inpu
             return;
         }
         if (!press(state, event.pointerId)) return;
-        try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
+        try {
+            button.setPointerCapture(event.pointerId);
+        } catch {
+            /* Pointer already gone. */
+        }
         button.dataset.pressed = 'true';
     };
     const up = (event: PointerEvent) => {
@@ -169,7 +197,7 @@ function attachTouchButton(state: InputState, button: HTMLElement, actions: Inpu
     };
     const cancel = (event: PointerEvent) => {
         if (state.inputOwner === TOGGLE_OWNER) {
-            if (event.type === 'pointercancel') resetInput(state);   // OS gesture: drop the charge
+            if (event.type === 'pointercancel') resetInput(state); // OS gesture: drop the charge
             return;
         }
         if (state.inputOwner === event.pointerId) resetInput(state);
@@ -199,15 +227,25 @@ function detachTouchButton(state: InputState) {
 
 // P while paused opens photo mode (presentation.md §4.11); no modifier, not in text entry.
 function isPhotoKey(state: InputState, event: KeyboardEvent) {
-    return event.code === 'KeyP' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey
-        && !isTextEntry(event.target) && state.playing && state.userPaused && !state.finished && !state.photo?.active;
+    return (
+        event.code === 'KeyP' &&
+        !event.repeat &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !isTextEntry(event.target) &&
+        state.playing &&
+        state.userPaused &&
+        !state.finished &&
+        !state.photo?.active
+    );
 }
 
 // actions: { release(owner), togglePause(), enterPhoto?() } — the public page-module exports.
 // While photo mode is active, PhotoMode.js owns the keyboard and the stage
 // pointers (its own listeners): every handler here stands aside.
 export function attachInput(state: InputState, stage: HTMLElement, actions: InputActions) {
-    state.keyDown = event => {
+    state.keyDown = (event) => {
         if (state.photo?.active) return;
         if (isPhotoKey(state, event)) {
             if (typeof actions.enterPhoto !== 'function') return;
@@ -231,33 +269,51 @@ export function attachInput(state: InputState, stage: HTMLElement, actions: Inpu
             if (panel) panel.hidden = !state.debugVisible;
             return;
         }
-        if (!['Space', 'ArrowUp', 'KeyW'].includes(event.code)
-            || (isTyping(event.target) && !isTouchButton(event.target))) return;
+        if (
+            !['Space', 'ArrowUp', 'KeyW'].includes(event.code) ||
+            (isTyping(event.target) && !isTouchButton(event.target))
+        )
+            return;
         event.preventDefault();
         if (event.repeat) return;
-        if (!state.playing) { beginTitleHold(state, event.code); return; }
-        if (jumpToggles(state)) { togglePress(state, actions.release); return; }
+        if (!state.playing) {
+            beginTitleHold(state, event.code);
+            return;
+        }
+        if (jumpToggles(state)) {
+            togglePress(state, actions.release);
+            return;
+        }
         press(state, event.code);
     };
-    state.keyUp = event => {
+    state.keyUp = (event) => {
         if (state.photo?.active || !['Space', 'ArrowUp', 'KeyW'].includes(event.code)) return;
         cancelTitleHold(state, event.code);
-        if (state.inputOwner === TOGGLE_OWNER) { event.preventDefault(); return; }
-        if (isTyping(event.target) && !isTouchButton(event.target)
-            && state.inputOwner !== event.code) return;
+        if (state.inputOwner === TOGGLE_OWNER) {
+            event.preventDefault();
+            return;
+        }
+        if (isTyping(event.target) && !isTouchButton(event.target) && state.inputOwner !== event.code) return;
         event.preventDefault();
         actions.release(event.code);
     };
-    state.blur = () => { cancelTitleHold(state); resetInput(state); };
+    state.blur = () => {
+        cancelTitleHold(state);
+        resetInput(state);
+    };
     window.addEventListener('keydown', state.keyDown);
     window.addEventListener('keyup', state.keyUp);
     window.addEventListener('blur', state.blur);
-    state.pointerDown = event => {
+    state.pointerDown = (event) => {
         if (event.button !== 0 || state.photo?.active) return;
         if (!state.playing) {
             if (!event.isPrimary || !beginTitleHold(state, event.pointerId, event.clientX, event.clientY)) return;
             event.preventDefault();
-            try { stage.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
+            try {
+                stage.setPointerCapture(event.pointerId);
+            } catch {
+                /* Pointer already gone. */
+            }
             return;
         }
         if (jumpToggles(state)) {
@@ -268,18 +324,18 @@ export function attachInput(state: InputState, stage: HTMLElement, actions: Inpu
         event.preventDefault();
         stage.setPointerCapture(event.pointerId);
     };
-    state.pointerMove = event => {
+    state.pointerMove = (event) => {
         const hold = state.titleHold;
         if (!hold || hold.owner !== event.pointerId) return;
         if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > TITLE_HOLD_SLOP) cancelTitleHold(state);
     };
-    state.pointerUp = event => {
+    state.pointerUp = (event) => {
         cancelTitleHold(state, event.pointerId);
         if (state.inputOwner !== event.pointerId) return;
         event.preventDefault();
         actions.release(event.pointerId);
     };
-    state.pointerCancel = event => {
+    state.pointerCancel = (event) => {
         cancelTitleHold(state, event.pointerId);
         if (state.inputOwner === event.pointerId) resetInput(state);
     };

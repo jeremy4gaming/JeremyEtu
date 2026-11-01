@@ -3,46 +3,62 @@ import type { BufferGeometry } from 'three/webgpu';
 // Only completed active-play intervals count. RAF paces presentation; physics
 // remains fixed-step, independently of device refresh and internal resolution.
 export interface EffectsTier {
-    name: string
-    reducedEffects: boolean
-    streaks: number
-    banks: number
-    wildlife: number
-    visibilityFloor: number
-    surfaceSize: number
-    surfaceSizeWide: number
+    name: string;
+    reducedEffects: boolean;
+    streaks: number;
+    banks: number;
+    wildlife: number;
+    visibilityFloor: number;
+    surfaceSize: number;
+    surfaceSizeWide: number;
 }
 export interface RenderQuality {
-    pixelRatio: number
-    samples: number
-    elapsed: number
-    lastChange: number
-    fps: number
-    refreshRate: number
-    frameIntervals: number[]
-    slowMeasurements: number
-    lowFps: boolean
-    tier: EffectsTier
-    tierMode: string | null
-    tierReason: string
-    tierNarrow?: boolean
-    tierLowFps?: boolean
+    pixelRatio: number;
+    samples: number;
+    elapsed: number;
+    lastChange: number;
+    fps: number;
+    refreshRate: number;
+    frameIntervals: number[];
+    slowMeasurements: number;
+    lowFps: boolean;
+    tier: EffectsTier;
+    tierMode: string | null;
+    tierReason: string;
+    tierNarrow?: boolean;
+    tierLowFps?: boolean;
 }
-export interface GraphicsSettings { graphics?: string }
+export interface GraphicsSettings {
+    graphics?: string;
+}
 
 export function createRenderQuality(): RenderQuality {
-    return { pixelRatio: 1, samples: 0, elapsed: 0, lastChange: 0, fps: 0, refreshRate: 0, frameIntervals: [],
+    return {
+        pixelRatio: 1,
+        samples: 0,
+        elapsed: 0,
+        lastChange: 0,
+        fps: 0,
+        refreshRate: 0,
+        frameIntervals: [],
         // Effects tier (R4): consecutive slow measurements at the lowest pixel
         // ratio latch `lowFps` for the session (never cleared, so the tier cannot
         // oscillate); `tier` / `tierMode` / `tierReason` are written by resolveEffectsTier.
-        slowMeasurements: 0, lowFps: false, tier: EFFECT_TIERS.full, tierMode: null, tierReason: 'default' };
+        slowMeasurements: 0,
+        lowFps: false,
+        tier: EFFECT_TIERS.full,
+        tierMode: null,
+        tierReason: 'default',
+    };
 }
 
 // Render at the display's native density, up to UHD. Avoid allocating an 8K
 // framebuffer on a 4K HiDPI monitor (and keep mobile GPU memory in check).
 export function maximumPixelRatio(width: number, height: number, devicePixelRatio: number, mobile = false) {
-    return Math.max(0.5, Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2,
-        3840 / Math.max(1, width), 2160 / Math.max(1, height)));
+    return Math.max(
+        0.5,
+        Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2, 3840 / Math.max(1, width), 2160 / Math.max(1, height))
+    );
 }
 
 // Lowest pixel ratio the adaptive loop steps down to (see measureRenderQuality).
@@ -50,7 +66,12 @@ const RATIO_FLOOR = 0.8;
 // Slow measurements (2.5 s each) at the ratio floor before `lowFps` latches.
 export const LOW_FPS_MEASUREMENTS = 3;
 
-export function measureRenderQuality(quality: RenderQuality, deltaTime: number, timestamp: number, maximum: number): number | null {
+export function measureRenderQuality(
+    quality: RenderQuality,
+    deltaTime: number,
+    timestamp: number,
+    maximum: number
+): number | null {
     if (deltaTime <= 0 || deltaTime > 0.1) return null;
     if (quality.frameIntervals.length < 180) quality.frameIntervals.push(deltaTime);
     quality.samples++;
@@ -74,11 +95,12 @@ export function measureRenderQuality(quality: RenderQuality, deltaTime: number, 
         quality.slowMeasurements = 0;
     }
     if (timestamp - quality.lastChange < 7000) return null;
-    const target = quality.fps < refreshRate * 0.82
-        ? Math.max(floor, quality.pixelRatio - 0.15)
-        : quality.fps >= refreshRate * 0.95
-            ? Math.min(maximum, quality.pixelRatio + 0.1)
-            : quality.pixelRatio;
+    const target =
+        quality.fps < refreshRate * 0.82
+            ? Math.max(floor, quality.pixelRatio - 0.15)
+            : quality.fps >= refreshRate * 0.95
+              ? Math.min(maximum, quality.pixelRatio + 0.1)
+              : quality.pixelRatio;
     if (Math.abs(target - quality.pixelRatio) < 0.05) return null;
     quality.pixelRatio = target;
     quality.lastChange = timestamp;
@@ -107,10 +129,26 @@ export function resetRefreshEstimate(quality: RenderQuality) {
 //                    `surfaceSizeWide` is the full-tier size from 1200 px up
 export const GRAPHICS_MODES = Object.freeze(['auto', 'full', 'reduced']);
 export const EFFECT_TIERS = Object.freeze({
-    full: Object.freeze({ name: 'full', reducedEffects: false, streaks: 220, banks: 5, wildlife: 1,
-        visibilityFloor: 0, surfaceSize: 1024, surfaceSizeWide: 2048 }),
-    reduced: Object.freeze({ name: 'reduced', reducedEffects: true, streaks: 110, banks: 3, wildlife: 0.5,
-        visibilityFloor: 0.5, surfaceSize: 1024, surfaceSizeWide: 1024 })
+    full: Object.freeze({
+        name: 'full',
+        reducedEffects: false,
+        streaks: 220,
+        banks: 5,
+        wildlife: 1,
+        visibilityFloor: 0,
+        surfaceSize: 1024,
+        surfaceSizeWide: 2048,
+    }),
+    reduced: Object.freeze({
+        name: 'reduced',
+        reducedEffects: true,
+        streaks: 110,
+        banks: 3,
+        wildlife: 0.5,
+        visibilityFloor: 0.5,
+        surfaceSize: 1024,
+        surfaceSizeWide: 1024,
+    }),
 });
 const NARROW_WIDTH = 700;
 const WIDE_SURFACE_WIDTH = 1200;
@@ -121,7 +159,10 @@ export function graphicsMode(settings: GraphicsSettings | null | undefined): str
 }
 
 // Pure: { tier, reason } for a mode and the device signals.
-export function effectsTier(mode: string, { width = 1280, coarsePointer = false, lowFps = false } = {}): { tier: EffectsTier, reason: string } {
+export function effectsTier(
+    mode: string,
+    { width = 1280, coarsePointer = false, lowFps = false } = {}
+): { tier: EffectsTier; reason: string } {
     if (mode === 'full') return { tier: EFFECT_TIERS.full, reason: 'setting' };
     if (mode === 'reduced') return { tier: EFFECT_TIERS.reduced, reason: 'setting' };
     if (width < NARROW_WIDTH) return { tier: EFFECT_TIERS.reduced, reason: 'narrow' };
@@ -138,21 +179,34 @@ export function surfaceTextureSize(tier: EffectsTier, width: number) {
 let coarseQuery: MediaQueryList | null | undefined;
 function coarsePrimaryPointer() {
     if (coarseQuery === undefined) {
-        try { coarseQuery = globalThis.matchMedia?.('(pointer: coarse)') ?? null; } catch { coarseQuery = null; }
+        try {
+            coarseQuery = globalThis.matchMedia?.('(pointer: coarse)') ?? null;
+        } catch {
+            coarseQuery = null;
+        }
     }
     return coarseQuery?.matches === true;
 }
 
 // Re-resolves quality.tier when the setting, width or the low-FPS latch changed.
 // Cheap and allocation-free when nothing changed (called every frame).
-export function resolveEffectsTier(quality: RenderQuality, settings: GraphicsSettings | null | undefined, width: number) {
+export function resolveEffectsTier(
+    quality: RenderQuality,
+    settings: GraphicsSettings | null | undefined,
+    width: number
+) {
     const mode = graphicsMode(settings);
     const narrow = width < NARROW_WIDTH;
-    if (mode === quality.tierMode && narrow === quality.tierNarrow && quality.lowFps === quality.tierLowFps) return quality.tier;
+    if (mode === quality.tierMode && narrow === quality.tierNarrow && quality.lowFps === quality.tierLowFps)
+        return quality.tier;
     quality.tierMode = mode;
     quality.tierNarrow = narrow;
     quality.tierLowFps = quality.lowFps;
-    const { tier, reason } = effectsTier(mode, { width, coarsePointer: coarsePrimaryPointer(), lowFps: quality.lowFps });
+    const { tier, reason } = effectsTier(mode, {
+        width,
+        coarsePointer: coarsePrimaryPointer(),
+        lowFps: quality.lowFps,
+    });
     quality.tier = tier;
     quality.tierReason = reason;
     return tier;
@@ -161,11 +215,13 @@ export function resolveEffectsTier(quality: RenderQuality, settings: GraphicsSet
 // ISS-032 guard: false when a mesh would issue a draw with 0 indices / vertices
 // (WebGPU warns « Draw with an index count of 0 »). Instanced meshes with
 // count 0 are skipped by three itself (no draw), so they pass.
-export function hasDrawRange(object: { geometry?: BufferGeometry | undefined, count?: number | undefined } | null | undefined) {
+export function hasDrawRange(
+    object: { geometry?: BufferGeometry | undefined; count?: number | undefined } | null | undefined
+) {
     const geometry = object?.geometry;
     if (!geometry || object.count === 0) return true;
     const index = geometry.index;
-    const items = index ? index.count : geometry.attributes?.position?.count ?? Infinity;
+    const items = index ? index.count : (geometry.attributes?.position?.count ?? Infinity);
     const start = Math.max(0, geometry.drawRange?.start ?? 0);
     const end = Math.min(items, start + (geometry.drawRange?.count ?? Infinity));
     return end - start > 0;
@@ -174,7 +230,11 @@ export function hasDrawRange(object: { geometry?: BufferGeometry | undefined, co
 // Reduced effects: lifts the sampled weather visibility to `floor` (living-world
 // § 2 "0.5 on mobile") and rescales fx.thin like Weather's fork floor does. Only
 // presentation reads visibility / thin (fog, haze, wildlife, ambience).
-export function applyVisibilityFloor(weather: { visibility: number } | null | undefined, fx: { thin: number, rawVisibility: number } | null | undefined, floor: number) {
+export function applyVisibilityFloor(
+    weather: { visibility: number } | null | undefined,
+    fx: { thin: number; rawVisibility: number } | null | undefined,
+    floor: number
+) {
     if (!(floor > 0) || !weather || !(weather.visibility < floor)) return false;
     weather.visibility = floor;
     if (fx) fx.thin = fx.rawVisibility < 1 ? Math.min(1, (1 - floor) / (1 - fx.rawVisibility)) : 1;

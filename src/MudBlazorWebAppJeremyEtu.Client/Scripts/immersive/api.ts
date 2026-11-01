@@ -5,11 +5,16 @@ export function scoreAccuracy(attempts: number) {
     return Math.max(0, 100 - (attempts - 1) * 5);
 }
 
-export function buildScorePayload({ profile, level, attempts, progress }: {
-    profile?: { id?: string, displayName?: string } | null,
-    level?: { metadata?: { id?: string, name?: string, difficulty?: number } } | null,
-    attempts: number,
-    progress: number
+export function buildScorePayload({
+    profile,
+    level,
+    attempts,
+    progress,
+}: {
+    profile?: { id?: string; displayName?: string } | null;
+    level?: { metadata?: { id?: string; name?: string; difficulty?: number } } | null;
+    attempts: number;
+    progress: number;
 }) {
     return {
         playerId: profile?.id || 'guest',
@@ -19,7 +24,7 @@ export function buildScorePayload({ profile, level, attempts, progress }: {
         attempts,
         accuracy: scoreAccuracy(attempts),
         percentage: progress,
-        stars: Math.max(1, level?.metadata?.difficulty || 1)
+        stars: Math.max(1, level?.metadata?.difficulty || 1),
     };
 }
 

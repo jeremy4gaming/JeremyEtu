@@ -7,10 +7,25 @@ import * as THREE from 'three';
 import { WORLD } from './config.ts';
 import type { Quality } from './storage.ts';
 
-export interface ViewportProfile { playerLead: number, lookAhead: number, verticalBias: number, verticalFrustumScale: number, horizontalFrustumScale: number }
-export interface SceneView { scene: THREE.Scene, timer: THREE.Timer, camera: THREE.OrthographicCamera, renderer: WebGPURenderer }
-export interface PlayerRig { group: THREE.Group, body: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>, core: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> }
-export type StarField = THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>
+export interface ViewportProfile {
+    playerLead: number;
+    lookAhead: number;
+    verticalBias: number;
+    verticalFrustumScale: number;
+    horizontalFrustumScale: number;
+}
+export interface SceneView {
+    scene: THREE.Scene;
+    timer: THREE.Timer;
+    camera: THREE.OrthographicCamera;
+    renderer: WebGPURenderer;
+}
+export interface PlayerRig {
+    group: THREE.Group;
+    body: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
+    core: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
+}
+export type StarField = THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
 
 export function viewportProfile(): ViewportProfile {
     const width = window.innerWidth || 0;
@@ -24,7 +39,7 @@ export function viewportProfile(): ViewportProfile {
             lookAhead: 2.4,
             verticalBias: 0.9,
             verticalFrustumScale: 1.18,
-            horizontalFrustumScale: 0.9
+            horizontalFrustumScale: 0.9,
         };
     }
 
@@ -34,7 +49,7 @@ export function viewportProfile(): ViewportProfile {
             lookAhead: 3.1,
             verticalBias: 0.45,
             verticalFrustumScale: 0.98,
-            horizontalFrustumScale: 1.02
+            horizontalFrustumScale: 1.02,
         };
     }
 
@@ -43,14 +58,14 @@ export function viewportProfile(): ViewportProfile {
         lookAhead: 4,
         verticalBias: 0.35,
         verticalFrustumScale: 1,
-        horizontalFrustumScale: 1
+        horizontalFrustumScale: 1,
     };
 }
 
 function containerSize(container: HTMLElement) {
     return {
         width: container.clientWidth || window.innerWidth,
-        height: container.clientHeight || window.innerHeight
+        height: container.clientHeight || window.innerHeight,
     };
 }
 
@@ -59,7 +74,7 @@ function frustum(width: number, height: number, viewport: ViewportProfile) {
         left: (width * viewport.horizontalFrustumScale) / -90,
         right: (width * viewport.horizontalFrustumScale) / 90,
         top: (height * viewport.verticalFrustumScale) / 90,
-        bottom: (height * viewport.verticalFrustumScale) / -90
+        bottom: (height * viewport.verticalFrustumScale) / -90,
     };
 }
 
@@ -80,7 +95,11 @@ export function createScene(container: HTMLElement, quality: Quality): SceneView
     camera.position.set(6, WORLD.cameraHeight, WORLD.cameraDistance);
     camera.lookAt(6, 1, 0);
 
-    const renderer = new WebGPURenderer({ antialias: quality !== 'performance', alpha: true, powerPreference: 'high-performance' });
+    const renderer = new WebGPURenderer({
+        antialias: quality !== 'performance',
+        alpha: true,
+        powerPreference: 'high-performance',
+    });
     watchGpuLoss(renderer);
     applyRendererQuality(renderer, quality);
     renderer.setSize(width, height);
@@ -167,13 +186,17 @@ export function createPlayerRig(scene: THREE.Scene, color: THREE.ColorRepresenta
         emissive: playerColor,
         emissiveIntensity: 0.45,
         metalness: 0.18,
-        roughness: 0.32
+        roughness: 0.32,
     });
     const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
     group.add(body);
 
     const coreGeometry = new THREE.BoxGeometry(0.45, 0.45, 0.45);
-    const coreMaterial = new THREE.MeshStandardMaterial({ color: playerColor, emissive: playerColor, emissiveIntensity: 1.2 });
+    const coreMaterial = new THREE.MeshStandardMaterial({
+        color: playerColor,
+        emissive: playerColor,
+        emissiveIntensity: 1.2,
+    });
     const core = new THREE.Mesh(coreGeometry, coreMaterial);
     group.add(core);
 

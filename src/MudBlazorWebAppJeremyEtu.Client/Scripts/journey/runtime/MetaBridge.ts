@@ -40,9 +40,23 @@
 // run too; the following `endRun()` then returns that report.
 import { createEventBus } from '../meta/Events.ts';
 import { DEFAULT_FEATURES, biomeById } from '../meta/Catalog.ts';
-import { MODES, applyEvent, beginRun, finishRun, createModel, metaSnapshot, setFeatures,
-    swapMission as swapSlot, equip as equipItem, cosmeticById, markEpilogueSeen as markEpilogue,
-    resetStory as resetStoryModel, isChapterUnlocked as chapterUnlocked, markGhost, levelRecord } from '../meta/Progression.ts';
+import {
+    MODES,
+    applyEvent,
+    beginRun,
+    finishRun,
+    createModel,
+    metaSnapshot,
+    setFeatures,
+    swapMission as swapSlot,
+    equip as equipItem,
+    cosmeticById,
+    markEpilogueSeen as markEpilogue,
+    resetStory as resetStoryModel,
+    isChapterUnlocked as chapterUnlocked,
+    markGhost,
+    levelRecord,
+} from '../meta/Progression.ts';
 import { loadSave, writeSave, resolveStorage } from '../meta/Save.ts';
 import { encodeGhost, saveGhostText, loadGhost } from '../meta/GhostTrace.ts';
 import type { Ghost } from '../meta/GhostTrace.ts';
@@ -61,40 +75,69 @@ const NOTICE_QUEUE = 3;
 // these are the Catalog defaults too; kept as an explicit, stable export.
 // Flow V2: obstacles ship with the seeded terrain (M18 / M26 are live).
 // Flow V4: the V3 back flip is mapped (trick direction 'back' → kind 'reverse').
-export const LIVE_FEATURES = Object.freeze({ grind: true, grab: true, glide: true, voyage: true, obstacles: true, reverse: true });
+export const LIVE_FEATURES = Object.freeze({
+    grind: true,
+    grab: true,
+    glide: true,
+    voyage: true,
+    obstacles: true,
+    reverse: true,
+});
 
 export type TimerHandle = ReturnType<typeof setTimeout>;
-export interface BestTrick { name: string, points: number, turns: number }
-export interface RunStatsView { bestTrick?: BestTrick | null, perfects?: number }
+export interface BestTrick {
+    name: string;
+    points: number;
+    turns: number;
+}
+export interface RunStatsView {
+    bestTrick?: BestTrick | null;
+    perfects?: number;
+}
 export interface MetaTarget {
-    addEventListener?: (type: string, listener: () => void) => void,
-    removeEventListener?: (type: string, listener: () => void) => void,
-    document?: { hidden?: boolean, addEventListener?: (type: string, listener: () => void) => void,
-        removeEventListener?: (type: string, listener: () => void) => void }
+    addEventListener?: (type: string, listener: () => void) => void;
+    removeEventListener?: (type: string, listener: () => void) => void;
+    document?: {
+        hidden?: boolean;
+        addEventListener?: (type: string, listener: () => void) => void;
+        removeEventListener?: (type: string, listener: () => void) => void;
+    };
 }
 export interface MetaBridgeOptions {
-    onMeta?: ((snapshot: unknown) => unknown) | null
-    onNotice?: ((message: string) => void) | null
-    storage?: ReturnType<typeof resolveStorage>
-    features?: Record<string, boolean> | undefined
-    levelIds?: string[] | undefined
-    now?: (() => number) | undefined
-    clock?: () => number
-    random?: (() => number) | undefined
-    setTimeout?: ((handler: () => void, ms: number) => TimerHandle) | undefined
-    clearTimeout?: ((handle: TimerHandle) => void) | undefined
-    target?: MetaTarget | null
+    onMeta?: ((snapshot: unknown) => unknown) | null;
+    onNotice?: ((message: string) => void) | null;
+    storage?: ReturnType<typeof resolveStorage>;
+    features?: Record<string, boolean> | undefined;
+    levelIds?: string[] | undefined;
+    now?: (() => number) | undefined;
+    clock?: () => number;
+    random?: (() => number) | undefined;
+    setTimeout?: ((handler: () => void, ms: number) => TimerHandle) | undefined;
+    clearTimeout?: ((handle: TimerHandle) => void) | undefined;
+    target?: MetaTarget | null;
 }
 
 const isFeatureName = (name: string): name is keyof typeof DEFAULT_FEATURES => Object.hasOwn(DEFAULT_FEATURES, name);
 
-const IMPORTANT = new Set(['missionComplete', 'achievement', 'unlock', 'memory', 'chapterComplete', 'biome', 'epilogue']);
+const IMPORTANT = new Set([
+    'missionComplete',
+    'achievement',
+    'unlock',
+    'memory',
+    'chapterComplete',
+    'biome',
+    'epilogue',
+]);
 
 // Start chapter of a Voyage run: explicit id/index, else the orchestrator's state.
-export function voyageChapter(state: JourneyState, chapterId: string | number | null | undefined): string | number | null {
+export function voyageChapter(
+    state: JourneyState,
+    chapterId: string | number | null | undefined
+): string | number | null {
     if (chapterId !== undefined && chapterId !== null) return chapterId;
     const voyage = state.voyage;
-    if (voyage && (typeof voyage.startChapter === 'string' || Number.isInteger(voyage.startChapter))) return voyage.startChapter;
+    if (voyage && (typeof voyage.startChapter === 'string' || Number.isInteger(voyage.startChapter)))
+        return voyage.startChapter;
     if (voyage && Number.isInteger(voyage.chapterIndex)) return voyage.chapterIndex;
     return state.chapterId ?? null;
 }
@@ -107,7 +150,10 @@ function defaultNow() {
 // `quiet`: the player's « notices discrètes » option. `words`: Voyage / Zen show
 // words only, never numbers (ISS-030). Memories and chapter ends are voiced by
 // Simulation / the HUD story layer in Voyage, so the bridge stays silent on them.
-export function noticeFor(effect: MetaEffect, { quiet = false, words = false }: { quiet?: boolean, words?: boolean } = {}): string | null {
+export function noticeFor(
+    effect: MetaEffect,
+    { quiet = false, words = false }: { quiet?: boolean; words?: boolean } = {}
+): string | null {
     switch (effect.kind) {
         case 'missionComplete': {
             const label = effect.echo ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
@@ -132,13 +178,22 @@ export function noticeFor(effect: MetaEffect, { quiet = false, words = false }: 
     }
 }
 
-export function createMetaBridge(state: JourneyState, {
-    onMeta = null, onNotice = null, storage, features, levelIds,
-    now = defaultNow, clock = Date.now, random,
-    setTimeout: setTimer = globalThis.setTimeout?.bind(globalThis),
-    clearTimeout: clearTimer = globalThis.clearTimeout?.bind(globalThis),
-    target = typeof window !== 'undefined' ? window : null
-}: MetaBridgeOptions = {}) {
+export function createMetaBridge(
+    state: JourneyState,
+    {
+        onMeta = null,
+        onNotice = null,
+        storage,
+        features,
+        levelIds,
+        now = defaultNow,
+        clock = Date.now,
+        random,
+        setTimeout: setTimer = globalThis.setTimeout?.bind(globalThis),
+        clearTimeout: clearTimer = globalThis.clearTimeout?.bind(globalThis),
+        target = typeof window !== 'undefined' ? window : null,
+    }: MetaBridgeOptions = {}
+) {
     const bus = state.events ?? (state.events = createEventBus());
     const store = storage === undefined ? resolveStorage() : storage;
     const loaded = loadSave(store, { levelIds, now: clock, random });
@@ -150,18 +205,22 @@ export function createMetaBridge(state: JourneyState, {
     let mode = 'libre';
     let selfEmit = false;
     let disposed = false;
-    let lastReport: RunReport | null = null;          // report of a run finished by an external `run:end`
+    let lastReport: RunReport | null = null; // report of a run finished by an external `run:end`
     let saveTimer: TimerHandle | null = null;
     let metaTimer: TimerHandle | null = null;
     let noticeTimer: TimerHandle | null = null;
     let lastSave = -Infinity;
-    let lastMeta = -Infinity, metaDirty = false;
+    let lastMeta = -Infinity,
+        metaDirty = false;
     let lastNotice = -Infinity;
     const notices: string[] = [];
 
     // ------------------------------------------------------------ persistence
     function flush() {
-        if (saveTimer !== null) { clearTimer?.(saveTimer); saveTimer = null; }
+        if (saveTimer !== null) {
+            clearTimer?.(saveTimer);
+            saveTimer = null;
+        }
         if (!model.dirty) return saveStatus;
         const result = writeSave(store, model.save, { now: clock, readOnly });
         saveStatus = result.status;
@@ -174,8 +233,14 @@ export function createMetaBridge(state: JourneyState, {
     function scheduleSave() {
         if (disposed || saveTimer !== null || !model.dirty) return;
         const wait = Math.max(0, lastSave + SAVE_INTERVAL - now());
-        if (wait === 0 || !setTimer) { flush(); return; }
-        saveTimer = setTimer(() => { saveTimer = null; flush(); }, wait);
+        if (wait === 0 || !setTimer) {
+            flush();
+            return;
+        }
+        saveTimer = setTimer(() => {
+            saveTimer = null;
+            flush();
+        }, wait);
     }
 
     // ------------------------------------------------------------ meta push
@@ -183,27 +248,43 @@ export function createMetaBridge(state: JourneyState, {
         return Object.assign(metaSnapshot(model), {
             mode,
             features: { ...model.features },
-            save: { status: saveStatus, readOnly }
+            save: { status: saveStatus, readOnly },
         });
     }
 
     function sendMeta() {
-        if (metaTimer !== null) { clearTimer?.(metaTimer); metaTimer = null; }
+        if (metaTimer !== null) {
+            clearTimer?.(metaTimer);
+            metaTimer = null;
+        }
         metaDirty = false;
         lastMeta = now();
         if (typeof onMeta === 'function') {
-            try { onMeta(snapshot()); } catch (error) { console.error('[meta] onMeta failed', error); }
+            try {
+                onMeta(snapshot());
+            } catch (error) {
+                console.error('[meta] onMeta failed', error);
+            }
         }
     }
 
     function pushMeta(immediate = false) {
         if (disposed) return;
         metaDirty = true;
-        if (immediate) { sendMeta(); return; }
+        if (immediate) {
+            sendMeta();
+            return;
+        }
         if (metaTimer !== null) return;
         const wait = Math.max(0, lastMeta + META_INTERVAL - now());
-        if (wait === 0 || !setTimer) { sendMeta(); return; }
-        metaTimer = setTimer(() => { metaTimer = null; if (metaDirty && !disposed) sendMeta(); }, wait);
+        if (wait === 0 || !setTimer) {
+            sendMeta();
+            return;
+        }
+        metaTimer = setTimer(() => {
+            metaTimer = null;
+            if (metaDirty && !disposed) sendMeta();
+        }, wait);
     }
 
     // ------------------------------------------------------------ notices
@@ -212,13 +293,17 @@ export function createMetaBridge(state: JourneyState, {
         if (disposed || !notices.length) return;
         const message = notices.shift() as string;
         lastNotice = now();
-        try { onNotice?.(message); } catch (error) { console.error('[meta] onNotice failed', error); }
+        try {
+            onNotice?.(message);
+        } catch (error) {
+            console.error('[meta] onNotice failed', error);
+        }
         if (notices.length && setTimer) noticeTimer = setTimer(showNext, NOTICE_INTERVAL);
     }
 
     function queueNotice(message: string | null) {
         if (!message || typeof onNotice !== 'function') return;
-        if (notices.length >= NOTICE_QUEUE) notices.shift();   // keep the freshest
+        if (notices.length >= NOTICE_QUEUE) notices.shift(); // keep the freshest
         notices.push(message);
         if (noticeTimer !== null) return;
         const wait = Math.max(0, lastNotice + NOTICE_INTERVAL - now());
@@ -228,7 +313,10 @@ export function createMetaBridge(state: JourneyState, {
 
     function clearNotices() {
         notices.length = 0;
-        if (noticeTimer !== null) { clearTimer?.(noticeTimer); noticeTimer = null; }
+        if (noticeTimer !== null) {
+            clearTimer?.(noticeTimer);
+            noticeTimer = null;
+        }
     }
 
     // ------------------------------------------------------------ events
@@ -238,7 +326,10 @@ export function createMetaBridge(state: JourneyState, {
         const words = model.run?.mode === 'voyage' || model.run?.mode === 'zen';
         for (let i = 0; i < effects.length; i++) {
             const effect = effects[i];
-            if (effect.kind === 'runReport') { lastReport = effect.report as RunReport; continue; }
+            if (effect.kind === 'runReport') {
+                lastReport = effect.report as RunReport;
+                continue;
+            }
             if (IMPORTANT.has(effect.kind)) important = true;
             if (model.run) queueNotice(noticeFor(effect, { quiet, words }));
         }
@@ -254,8 +345,14 @@ export function createMetaBridge(state: JourneyState, {
             // Only when nobody called startRun (tests, future Simulation-driven runs).
             if (!model.run) {
                 lastReport = null;
-                beginRun(model, { mode, levelId: state.level?.id ?? null, chapterId: voyageChapter(state, null), x: state.x, t: 0,
-                    ...data });
+                beginRun(model, {
+                    mode,
+                    levelId: state.level?.id ?? null,
+                    chapterId: voyageChapter(state, null),
+                    x: state.x,
+                    t: 0,
+                    ...data,
+                });
                 pushMeta();
             }
             return;
@@ -270,7 +367,11 @@ export function createMetaBridge(state: JourneyState, {
 
     function emit(type: string, payload: unknown) {
         selfEmit = true;
-        try { bus.emit(type, payload); } finally { selfEmit = false; }
+        try {
+            bus.emit(type, payload);
+        } finally {
+            selfEmit = false;
+        }
     }
 
     function finish(report: RunReport | null) {
@@ -282,14 +383,29 @@ export function createMetaBridge(state: JourneyState, {
     }
 
     // ------------------------------------------------------------ lifecycle
-    function startRun(runMode: string = state.mode ?? 'libre', levelId: string | null = state.level?.id ?? null, chapterId?: string | number | null) {
+    function startRun(
+        runMode: string = state.mode ?? 'libre',
+        levelId: string | null = state.level?.id ?? null,
+        chapterId?: string | number | null
+    ) {
         if (disposed) return null;
         if (model.run) endRun('dispose');
         mode = MODES.includes(runMode) ? runMode : 'libre';
         lastReport = null;
         clearNotices();
-        const payload: { mode: string, levelId: string | null, chapterId: string | number | null, t: number, x: number } = { mode, levelId, chapterId: mode === 'voyage' ? voyageChapter(state, chapterId) : null,
-            t: 0, x: Number(state.x) || 0 };
+        const payload: {
+            mode: string;
+            levelId: string | null;
+            chapterId: string | number | null;
+            t: number;
+            x: number;
+        } = {
+            mode,
+            levelId,
+            chapterId: mode === 'voyage' ? voyageChapter(state, chapterId) : null,
+            t: 0,
+            x: Number(state.x) || 0,
+        };
         const run = beginRun(model, payload);
         // Normalised ids for other listeners (Hud, Audio): the start chapter and its level.
         payload.chapterId = run.chapterId;
@@ -302,21 +418,32 @@ export function createMetaBridge(state: JourneyState, {
     function runSummary(reason: string) {
         const seconds = Number.isFinite(state.runSeconds) ? state.runSeconds : 0;
         // The orchestrator ends every run with 'quit'; a Voyage arrival flag upgrades it.
-        const why = reason === 'quit' && model.run?.mode === 'voyage' && state.voyageArrived === true ? 'arrival' : reason;
+        const why =
+            reason === 'quit' && model.run?.mode === 'voyage' && state.voyageArrived === true ? 'arrival' : reason;
         const stats = state.runStats;
         const best = stats?.bestTrick;
         return {
-            reason: why, distance: Math.max(0, Math.floor(Number(state.x) || 0)), score: Number(state.score) || 0,
-            coins: Number(state.coins) || 0, seconds, mastery: Number(state.mastery) || 0,
+            reason: why,
+            distance: Math.max(0, Math.floor(Number(state.x) || 0)),
+            score: Number(state.score) || 0,
+            coins: Number(state.coins) || 0,
+            seconds,
+            mastery: Number(state.mastery) || 0,
             bestBank: { multiplier: state.finalCombo?.multiplier ?? 0, points: state.finalCombo?.points ?? 0 },
-            t: seconds, x: Number(state.x) || 0,
+            t: seconds,
+            x: Number(state.x) || 0,
             // Flow V4: records and challenges (read at run end only).
             seed: Number(state.runSeed) >>> 0,
             bestTrick: best ? { name: best.name, points: best.points, turns: best.turns } : null,
             perfects: stats?.perfects ?? 0,
             challenges: Array.isArray(state.challenges)
-                ? state.challenges.map(item => ({ id: item.id, done: item.done === true, progress: item.progress, target: item.target }))
-                : null
+                ? state.challenges.map((item) => ({
+                      id: item.id,
+                      done: item.done === true,
+                      progress: item.progress,
+                      target: item.target,
+                  }))
+                : null,
         };
     }
 
@@ -339,8 +466,13 @@ export function createMetaBridge(state: JourneyState, {
     // Flow V4: the trace of a new score record (Libre) becomes the level's ghost.
     function storeGhost(report: RunReport | null) {
         if (!report?.recordRun || !report.levelId || !(report.seed > 0) || readOnly) return false;
-        const text = encodeGhost(state.ghostRecorder, { seed: report.seed, levelId: report.levelId,
-            score: report.records?.score?.value ?? 0, distance: report.distance, seconds: report.seconds });
+        const text = encodeGhost(state.ghostRecorder, {
+            seed: report.seed,
+            levelId: report.levelId,
+            score: report.records?.score?.value ?? 0,
+            distance: report.distance,
+            seconds: report.seconds,
+        });
         if (!text || !saveGhostText(store, report.levelId, text)) return false;
         report.ghost = markGhost(model, report.levelId, report.seed);
         return report.ghost;
@@ -351,8 +483,13 @@ export function createMetaBridge(state: JourneyState, {
     function ghostPlan(levelId: string, seed: number) {
         const record = levelRecord(model, levelId);
         const best = Math.max(record?.distance ?? 0, model.save.libre.best[levelId] ?? 0);
-        const plan: { ghost: Ghost | null, flagX: number | null, flag: 'best' | 'record' | null, record: ReturnType<typeof levelRecord> } = { ghost: null, flagX: best > 0 ? best : null, flag: best > 0 ? 'best' : null, record };
-        if (record && record.ghost && record.seed > 0 && (seed >>> 0) === record.seed) {
+        const plan: {
+            ghost: Ghost | null;
+            flagX: number | null;
+            flag: 'best' | 'record' | null;
+            record: ReturnType<typeof levelRecord>;
+        } = { ghost: null, flagX: best > 0 ? best : null, flag: best > 0 ? 'best' : null, record };
+        if (record && record.ghost && record.seed > 0 && seed >>> 0 === record.seed) {
             const ghost = loadGhost(store, levelId);
             if (ghost && ghost.seed === record.seed) {
                 plan.ghost = ghost;
@@ -369,16 +506,22 @@ export function createMetaBridge(state: JourneyState, {
     // `id`: mission id ('M07') or slot index. Never mid-run (Progression rule).
     function swapMission(id: string | number) {
         const active = model.save.missions.active;
-        const slot = Number.isInteger(id) ? id as number : active.findIndex(entry => entry?.id === id);
+        const slot = Number.isInteger(id) ? (id as number) : active.findIndex((entry) => entry?.id === id);
         if (slot < 0) return { ok: false, id: null };
         const result = swapSlot(model, slot);
-        if (result.ok) { scheduleSave(); pushMeta(true); }
+        if (result.ok) {
+            scheduleSave();
+            pushMeta(true);
+        }
         return result;
     }
 
     function equip(slot: string, id: string) {
         const ok = equipItem(model, slot, id);
-        if (ok) { scheduleSave(); pushMeta(true); }
+        if (ok) {
+            scheduleSave();
+            pushMeta(true);
+        }
         return ok;
     }
 
@@ -386,27 +529,38 @@ export function createMetaBridge(state: JourneyState, {
         if (!isFeatureName(name) || typeof on !== 'boolean') return false;
         if (model.features[name] === on) return true;
         const ok = setFeatures(model, { ...model.features, [name]: on });
-        if (ok) { scheduleSave(); pushMeta(true); }
+        if (ok) {
+            scheduleSave();
+            pushMeta(true);
+        }
         return ok;
     }
 
     // Voyage menu commands (never mid-run).
     function markEpilogueSeen() {
         const ok = markEpilogue(model);
-        if (ok) { scheduleSave(); pushMeta(true); }
+        if (ok) {
+            scheduleSave();
+            pushMeta(true);
+        }
         return ok;
     }
 
     function resetStory() {
         const ok = resetStoryModel(model);
-        if (ok) { scheduleSave(); pushMeta(true); }
+        if (ok) {
+            scheduleSave();
+            pushMeta(true);
+        }
         return ok;
     }
 
     const isChapterUnlocked = (id: string) => chapterUnlocked(model, id);
 
     const onPageHide = () => flush();
-    const onVisibility = () => { if (target?.document?.hidden) flush(); };
+    const onVisibility = () => {
+        if (target?.document?.hidden) flush();
+    };
     target?.addEventListener?.('pagehide', onPageHide);
     target?.document?.addEventListener?.('visibilitychange', onVisibility);
 
@@ -420,7 +574,10 @@ export function createMetaBridge(state: JourneyState, {
             finishRun(model, payload);
         }
         clearNotices();
-        if (metaTimer !== null) { clearTimer?.(metaTimer); metaTimer = null; }
+        if (metaTimer !== null) {
+            clearTimer?.(metaTimer);
+            metaTimer = null;
+        }
         flush();
         disposed = true;
         off();
@@ -428,7 +585,23 @@ export function createMetaBridge(state: JourneyState, {
         target?.document?.removeEventListener?.('visibilitychange', onVisibility);
     }
 
-    return { startRun, endRun, snapshot, swapMission, equip, setFlag, markEpilogueSeen, resetStory, isChapterUnlocked,
-        ghostPlan, record, flush, dispose, model,
-        get inRun() { return model.run !== null; } };
+    return {
+        startRun,
+        endRun,
+        snapshot,
+        swapMission,
+        equip,
+        setFlag,
+        markEpilogueSeen,
+        resetStory,
+        isChapterUnlocked,
+        ghostPlan,
+        record,
+        flush,
+        dispose,
+        model,
+        get inRun() {
+            return model.run !== null;
+        },
+    };
 }

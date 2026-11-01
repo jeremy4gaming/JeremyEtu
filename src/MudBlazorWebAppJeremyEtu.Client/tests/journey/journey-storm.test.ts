@@ -16,17 +16,29 @@ import type { BotState, Policy, RecordedEvent, RideSummary } from './journey-bot
 // Hud.js (summary data) without its DOM / three.js neighbours.
 const hudStubs: Record<string, string> = {
     'Feedback.ts': 'export function announce() {}',
-    'HudView.ts': ['mountHudView', 'unmountHudView', 'renderHud', 'setPhase', 'setLayout', 'setMode', 'renderStory',
-        'clearStory', 'storyEvent', 'storyEnterChapter'].map(name => `export function ${name}() {}`).join('\n')
+    'HudView.ts': [
+        'mountHudView',
+        'unmountHudView',
+        'renderHud',
+        'setPhase',
+        'setLayout',
+        'setMode',
+        'renderStory',
+        'clearStory',
+        'storyEvent',
+        'storyEnterChapter',
+    ]
+        .map((name) => `export function ${name}() {}`)
+        .join('\n'),
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (context.parentURL?.includes('/runtime/Hud.ts')) {
-            const name = Object.keys(hudStubs).find(file => specifier.startsWith(`./${file}`));
+            const name = Object.keys(hudStubs).find((file) => specifier.startsWith(`./${file}`));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(hudStubs[name])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
-    }
+    },
 });
 
 const S = await import('../../Scripts/journey/Storm.ts');
@@ -39,7 +51,7 @@ function stormOf(state: BotState) {
 }
 
 // ------------------------------------------------------------------ pure model
-test('storm speed: forming during the grace, then a tightening ramp, capped, + the late tiers, × Flow', () => {
+void test('storm speed: forming during the grace, then a tightening ramp, capped, + the late tiers, × Flow', () => {
     assert.equal(stormSpeed(0), STORM.graceSpeed);
     assert.equal(stormSpeed(STORM.grace - 0.01), STORM.graceSpeed);
     assert.equal(stormSpeed(STORM.grace), STORM.baseSpeed);
@@ -59,10 +71,14 @@ test('storm speed: forming during the grace, then a tightening ramp, capped, + t
     assert.equal(dangerOf(STORM.dangerRange), 0);
     assert.equal(dangerOf(0), 1);
     // Event contract.
-    for (const type of ['storm:warn', 'storm:caught', 'gap:clear']) assert.ok((EVENT_CONTRACT as Record<string, unknown>)[type] && (STEP_ORDER as readonly string[]).includes(type), type);
+    for (const type of ['storm:warn', 'storm:caught', 'gap:clear'])
+        assert.ok(
+            (EVENT_CONTRACT as Record<string, unknown>)[type] && (STEP_ORDER as readonly string[]).includes(type),
+            type
+        );
 });
 
-test('storm pushes, surges and the capped lead; a surge never reaches into the last-chance window', () => {
+void test('storm pushes, surges and the capped lead; a surge never reaches into the last-chance window', () => {
     const storm = createStorm(true, 100);
     assert.equal(storm.gap, STORM.startGap);
     assert.equal(pushStorm(storm, 10, 100), 10);
@@ -80,9 +96,13 @@ test('storm pushes, surges and the capped lead; a surge never reaches into the l
     assert.equal(pushStorm(off, 5, 0), 0);
 });
 
-test('storm telegraph: warn 1 then 2, a last-chance window of >= 3 s whatever the rider does, then the catch', () => {
+void test('storm telegraph: warn 1 then 2, a last-chance window of >= 3 s whatever the rider does, then the catch', () => {
     const storm = createStorm(true, 0);
-    let x = 0, t = STORM.grace + 200, codes: number[] = [], lastChanceAt = null as number | null, caughtAt = null as number | null;
+    let x = 0,
+        t = STORM.grace + 200,
+        codes: number[] = [],
+        lastChanceAt = null as number | null,
+        caughtAt = null as number | null;
     // A stalled rider at 5 u/s against a fast front.
     for (let i = 0; i < 120 * 120 && caughtAt === null; i++) {
         x += 5 * DT;
@@ -94,8 +114,10 @@ test('storm telegraph: warn 1 then 2, a last-chance window of >= 3 s whatever th
     }
     assert.deepEqual(codes, [STORM_EVENT.warn, STORM_EVENT.warn, STORM_EVENT.lastChance, STORM_EVENT.caught]);
     assert.ok(caughtAt !== null && lastChanceAt !== null);
-    assert.ok(caughtAt - lastChanceAt >= STORM.lastChanceGap / STORM.lastChanceClose - 0.1,
-        `last chance lasted ${(caughtAt - lastChanceAt).toFixed(2)} s`);
+    assert.ok(
+        caughtAt - lastChanceAt >= STORM.lastChanceGap / STORM.lastChanceClose - 0.1,
+        `last chance lasted ${(caughtAt - lastChanceAt).toFixed(2)} s`
+    );
     assert.equal(storm.caught, true);
     assert.equal(storm.gap, 0);
     assert.equal(updateStorm(storm, DT, x, 5, t), STORM_EVENT.none, 'caught is final');
@@ -109,7 +131,7 @@ test('storm telegraph: warn 1 then 2, a last-chance window of >= 3 s whatever th
     assert.equal(updateStorm(escape, DT, 0, 20, 300), STORM_EVENT.calm);
 });
 
-test('V6 (ISS-038): while the front forms (grace) the storm is inactive — danger 0, no warning; active from the chase on', () => {
+void test('V6 (ISS-038): while the front forms (grace) the storm is inactive — danger 0, no warning; active from the chase on', () => {
     const storm = createStorm(true, 0);
     assert.equal(storm.active, false);
     assert.equal(storm.danger, 0, 'no danger at the start (was .5)');
@@ -137,10 +159,12 @@ test('V6 (ISS-038): while the front forms (grace) the storm is inactive — dang
     const state = makeRun('aube-des-dunes', 11);
     assert.equal(stormOf(state).active, false);
     assert.equal(stormOf(state).danger, 0);
-    ride(state, 'passive', STORM.grace - 0.1, { onStep: s => {
-        assert.equal(stormOf(s).active, false);
-        assert.equal(stormOf(s).danger, 0);
-    } });
+    ride(state, 'passive', STORM.grace - 0.1, {
+        onStep: (s) => {
+            assert.equal(stormOf(s).active, false);
+            assert.equal(stormOf(s).danger, 0);
+        },
+    });
     assert.ok(!state.recorded.some(([type]) => type.startsWith('storm:')), 'no storm event in the grace');
     ride(state, 'passive', 0.2);
     assert.equal(stormOf(state).active, true);
@@ -151,23 +175,29 @@ test('V6 (ISS-038): while the front forms (grace) the storm is inactive — dang
 });
 
 // ---------------------------------------------------------- runtime (step())
-test('runtime: the storm warns, gives a last chance, catches a passive rider, freezes the step; events validate', () => {
+void test('runtime: the storm warns, gives a last chance, catches a passive rider, freezes the step; events validate', () => {
     const state = makeRun('aube-des-dunes', 11);
     const result = ride(state, 'passive', 400);
     assert.ok(result.caughtAt, 'caught');
     const storm = state.recorded.filter(([type]) => type.startsWith('storm:'));
     const warns = storm.filter(([type]) => type === 'storm:warn').map(([, p]) => p);
-    assert.ok(warns.some(p => p.level === 1) && warns.some(p => p.level === 2) && warns.some(p => p.lastChance));
+    assert.ok(warns.some((p) => p.level === 1) && warns.some((p) => p.level === 2) && warns.some((p) => p.lastChance));
     const [caughtType, caught] = storm.at(-1) as RecordedEvent;
     assert.equal(caughtType, 'storm:caught');
-    const last = warns.filter(p => p.lastChance).at(-1);
+    const last = warns.filter((p) => p.lastChance).at(-1);
     assert.ok(last);
-    assert.ok((caught.t as number) - (last.t as number) >= 2.9, `last chance ${((caught.t as number) - (last.t as number)).toFixed(2)} s`);
+    assert.ok(
+        (caught.t as number) - (last.t as number) >= 2.9,
+        `last chance ${((caught.t as number) - (last.t as number)).toFixed(2)} s`
+    );
     assert.equal(caught.distance, Math.floor(state.x));
     assert.equal(state.runStats?.endReason, 'storm');
-    assert.ok(((globalThis as { __notices?: string[] }).__notices ?? []).some(text => /TEMPÊTE T.A RATTRAPÉE/.test(text)));
+    assert.ok(
+        ((globalThis as { __notices?: string[] }).__notices ?? []).some((text) => /TEMPÊTE T.A RATTRAPÉE/.test(text))
+    );
     // Frozen until the orchestrator ends the run.
-    const x = state.x, seconds = state.runSeconds;
+    const x = state.x,
+        seconds = state.runSeconds;
     for (let i = 0; i < 60; i++) Sim.step(state, DT);
     assert.equal(state.x, x);
     assert.equal(state.runSeconds, seconds);
@@ -177,7 +207,7 @@ test('runtime: the storm warns, gives a last chance, catches a passive rider, fr
     assert.equal(stormOf(state).gap, STORM.startGap);
 });
 
-test('runtime: no storm in Voyage or Zen; good play pushes it back, a wipeout lets it surge', () => {
+void test('runtime: no storm in Voyage or Zen; good play pushes it back, a wipeout lets it surge', () => {
     for (const mode of ['voyage', 'zen'] as const) {
         const state = makeRun('aube-des-dunes', 11, mode);
         const result = ride(state, 'passive', 300);
@@ -198,38 +228,49 @@ test('runtime: no storm in Voyage or Zen; good play pushes it back, a wipeout le
     // A wipeout lets it surge (bounded by the last-chance edge).
     const fall = makeRun('aube-des-dunes', 11);
     ride(fall, 'hold', 240);
-    assert.ok(stormOf(fall).surged > 0, 'surged on the holder\'s wipeouts');
+    assert.ok(stormOf(fall).surged > 0, "surged on the holder's wipeouts");
 });
 
 // -------------------------------------------------- bot survival (tuning table)
 const SEEDS = [11, 2026, 7];
-type Run = { id: string, seed: number, minutes: number, result: RideSummary, state: BotState };
-type Survival = { runs: Run[], sorted: number[], median: number };
+type Run = { id: string; seed: number; minutes: number; result: RideSummary; state: BotState };
+type Survival = { runs: Run[]; sorted: number[]; median: number };
 const table: Partial<Record<Policy, Survival>> = {};
 function survival(policy: Policy, seconds: number): Survival {
     const cached = table[policy];
     if (cached) return cached;
     const runs: Run[] = [];
-    for (const id of IDS) for (const seed of SEEDS) {
-        const state = makeRun(id, seed);
-        const result = ride(state, policy, seconds);
-        runs.push({ id, seed, minutes: (result.caughtAt ?? Infinity) / 60, result, state });
-    }
-    const sorted = runs.map(run => run.minutes).sort((a, b) => a - b);
+    for (const id of IDS)
+        for (const seed of SEEDS) {
+            const state = makeRun(id, seed);
+            const result = ride(state, policy, seconds);
+            runs.push({ id, seed, minutes: (result.caughtAt ?? Infinity) / 60, result, state });
+        }
+    const sorted = runs.map((run) => run.minutes).sort((a, b) => a - b);
     return (table[policy] = { runs, sorted, median: sorted[Math.floor(sorted.length / 2)] });
 }
-const fmt = (minutes: number) => Number.isFinite(minutes) ? minutes.toFixed(1) : '∞';
+const fmt = (minutes: number) => (Number.isFinite(minutes) ? minutes.toFixed(1) : '∞');
 
-test('bot survival on seeded Libre terrain (5 levels × 3 seeds): passive < holding ≈ human < crest rhythm < crest + tricks', t => {
-    const passive = survival('passive', 600), hold = survival('hold', 600), human = survival('human', 600);
-    const crest = survival('crest', 900), singles = survival('singles', 900), tricks = survival('tricks', 900);
+void test('bot survival on seeded Libre terrain (5 levels × 3 seeds): passive < holding ≈ human < crest rhythm < crest + tricks', (t) => {
+    const passive = survival('passive', 600),
+        hold = survival('hold', 600),
+        human = survival('human', 600);
+    const crest = survival('crest', 900),
+        singles = survival('singles', 900),
+        tricks = survival('tricks', 900);
     const rows = { passive, hold, human, crest, singles, tricks };
-    const speed = (row: Survival) => row.runs.map(run => run.result.average).sort((a, b) => a - b)[Math.floor(row.runs.length / 2)];
+    const speed = (row: Survival) =>
+        row.runs.map((run) => run.result.average).sort((a, b) => a - b)[Math.floor(row.runs.length / 2)];
     for (const [name, row] of Object.entries(rows)) {
-        t.diagnostic(`${name}: median ${fmt(row.median)} min [${fmt(row.sorted[0])}–${fmt((row.sorted.at(-1) as number))}], speed ${speed(row).toFixed(1)}`);
+        t.diagnostic(
+            `${name}: median ${fmt(row.median)} min [${fmt(row.sorted[0])}–${fmt(row.sorted.at(-1) as number)}], speed ${speed(row).toFixed(1)}`
+        );
     }
     // Passive: caught in ~2 min.
-    assert.ok(passive.sorted[0] >= 1.5 && (passive.sorted.at(-1) as number) <= 3, `passive ${passive.sorted.map(fmt).join(',')}`);
+    assert.ok(
+        passive.sorted[0] >= 1.5 && (passive.sorted.at(-1) as number) <= 3,
+        `passive ${passive.sorted.map(fmt).join(',')}`
+    );
     // Holding only (dives, never times a release): ~3 min.
     assert.ok(hold.median >= 2.5 && hold.median <= 3.8, `hold median ${fmt(hold.median)}`);
     assert.ok(hold.sorted[0] >= 2 && (hold.sorted.at(-1) as number) <= 4.5, `hold ${hold.sorted.map(fmt).join(',')}`);
@@ -242,12 +283,20 @@ test('bot survival on seeded Libre terrain (5 levels × 3 seeds): passive < hold
     // The expert (planned multi-flips): 10+, some runs endless (15 min cap). Its
     // early catches (≈ 4 min) are two chasm falls in a row at tier-4 speed (the
     // bot's big arcs come down in the pit: 45 → 20 → 9 u/s), never silent.
-    assert.ok(tricks.median >= 10 && tricks.sorted.filter(m => m >= 10).length >= 9 && tricks.sorted[0] >= 3.5,
-        `tricks ${tricks.sorted.map(fmt).join(',')}`);
+    assert.ok(
+        tricks.median >= 10 && tricks.sorted.filter((m) => m >= 10).length >= 9 && tricks.sorted[0] >= 3.5,
+        `tricks ${tricks.sorted.map(fmt).join(',')}`
+    );
     // Skill ceiling in speed: every step up the ladder is clearly faster.
-    assert.ok(speed(human) >= 17 && speed(human) > speed(hold), `human ${speed(human).toFixed(1)} vs hold ${speed(hold).toFixed(1)}`);
+    assert.ok(
+        speed(human) >= 17 && speed(human) > speed(hold),
+        `human ${speed(human).toFixed(1)} vs hold ${speed(hold).toFixed(1)}`
+    );
     assert.ok(speed(crest) > speed(human) + 8, `crest ${speed(crest).toFixed(1)}`);
-    assert.ok(speed(tricks) > speed(singles) && speed(singles) > speed(crest) + 4, `tricks ${speed(tricks).toFixed(1)}`);
+    assert.ok(
+        speed(tricks) > speed(singles) && speed(singles) > speed(crest) + 4,
+        `tricks ${speed(tricks).toFixed(1)}`
+    );
     // Ordering, run by run on the same terrain.
     for (let i = 0; i < passive.runs.length; i++) {
         const name = `${passive.runs[i].id}/${passive.runs[i].seed}`;
@@ -257,27 +306,35 @@ test('bot survival on seeded Libre terrain (5 levels × 3 seeds): passive < hold
     }
 });
 
-test('every catch is telegraphed (warn 1, warn 2, last chance >= 2.9 s) and every storm event validates', () => {
+void test('every catch is telegraphed (warn 1, warn 2, last chance >= 2.9 s) and every storm event validates', () => {
     for (const policy of ['passive', 'hold', 'human', 'crest', 'singles', 'tricks'] as const) {
         for (const run of survival(policy, ['passive', 'hold', 'human'].includes(policy) ? 600 : 900).runs) {
             if (!Number.isFinite(run.minutes)) continue;
             const events = run.state.recorded;
             const caught = events.findIndex(([type]) => type === 'storm:caught');
             assert.ok(caught >= 0);
-            const before = events.slice(0, caught).filter(([type]) => type === 'storm:warn').map(([, p]) => p);
-            const lastChance = before.filter(p => p.lastChance).at(-1);
+            const before = events
+                .slice(0, caught)
+                .filter(([type]) => type === 'storm:warn')
+                .map(([, p]) => p);
+            const lastChance = before.filter((p) => p.lastChance).at(-1);
             assert.ok(lastChance);
-            assert.ok(before.some(p => p.level === 1) && before.some(p => p.level === 2),
-                `${policy} ${run.id}/${run.seed}: telegraphed`);
-            assert.ok(((events[caught] as RecordedEvent)[1].t as number) - (lastChance.t as number) >= 2.9, `${policy} ${run.id}/${run.seed}: last chance`);
+            assert.ok(
+                before.some((p) => p.level === 1) && before.some((p) => p.level === 2),
+                `${policy} ${run.id}/${run.seed}: telegraphed`
+            );
+            assert.ok(
+                ((events[caught] as RecordedEvent)[1].t as number) - (lastChance.t as number) >= 2.9,
+                `${policy} ${run.id}/${run.seed}: last chance`
+            );
             assert.equal((events.at(-1) as RecordedEvent)[0], 'storm:caught', 'nothing after the catch');
         }
     }
 });
 
-test('run summary data is complete (Hud.runSummaryStats): seconds, best trick, flows, end reason', async () => {
+void test('run summary data is complete (Hud.runSummaryStats): seconds, best trick, flows, end reason', async () => {
     const { runSummaryStats } = await import('../../Scripts/journey/runtime/Hud.ts');
-    const run = survival('tricks', 900).runs.find(entry => Number.isFinite(entry.minutes));
+    const run = survival('tricks', 900).runs.find((entry) => Number.isFinite(entry.minutes));
     assert.ok(run);
     const stats = runSummaryStats(run.state);
     assert.equal(stats.endReason, 'storm');
@@ -286,5 +343,6 @@ test('run summary data is complete (Hud.runSummaryStats): seconds, best trick, f
     assert.equal(stats.flows, run.state.flow?.count);
     assert.ok(stats.flows > 0 && stats.flowSeconds > 0 && stats.maxMultiplier >= 4);
     assert.equal(stats.stormClosest, 0);
-    for (const key of ['closeCalls', 'hazardClears', 'perfects']) assert.equal(typeof stats[key as keyof typeof stats], 'number', key);
+    for (const key of ['closeCalls', 'hazardClears', 'perfects'])
+        assert.equal(typeof stats[key as keyof typeof stats], 'number', key);
 });

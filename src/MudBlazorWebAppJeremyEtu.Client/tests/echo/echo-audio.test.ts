@@ -1,22 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMusicPreview, MAX_PREVIEW_VOICES, previewNotes, STINGER_NAMES } from '../../Scripts/echo/MusicPreview.ts';
+import {
+    createMusicPreview,
+    MAX_PREVIEW_VOICES,
+    previewNotes,
+    STINGER_NAMES,
+} from '../../Scripts/echo/MusicPreview.ts';
 import { EXPERIENCES, getExperience } from '../../Scripts/echo/Catalog.ts';
 import { SCORES, scoreTrack } from '../../Scripts/echo/game/Score.ts';
 import {
-    getMusicScore, resolveScoreId, stepEvents, harmonyAt, layerWeights, hash,
-    barEvents, position, validateMusicScore, SCORE_IDS
+    getMusicScore,
+    resolveScoreId,
+    stepEvents,
+    harmonyAt,
+    layerWeights,
+    hash,
+    barEvents,
+    position,
+    validateMusicScore,
+    SCORE_IDS,
 } from '../../Scripts/echo/MusicScores.ts';
 import type { MusicScore } from '../../Scripts/echo/MusicScores.ts';
-import { renderPluck, renderDrum, renderImpulse, renderPink, createRng, midiHz } from '../../Scripts/echo/Instruments.ts';
+import {
+    renderPluck,
+    renderDrum,
+    renderImpulse,
+    renderPink,
+    createRng,
+    midiHz,
+} from '../../Scripts/echo/Instruments.ts';
 
 class Param {
     value: number;
-    constructor(value = 0) { this.value = value; }
-    setValueAtTime(value: number) { this.value = value; }
-    linearRampToValueAtTime(value: number) { this.value = value; }
-    exponentialRampToValueAtTime(value: number) { this.value = value; }
-    setTargetAtTime(value: number) { this.value = value; }
+    constructor(value = 0) {
+        this.value = value;
+    }
+    setValueAtTime(value: number) {
+        this.value = value;
+    }
+    linearRampToValueAtTime(value: number) {
+        this.value = value;
+    }
+    exponentialRampToValueAtTime(value: number) {
+        this.value = value;
+    }
+    setTargetAtTime(value: number) {
+        this.value = value;
+    }
     cancelScheduledValues() {}
     cancelAndHoldAtTime() {}
 }
@@ -49,9 +79,15 @@ class Node {
         context.nodes.push(this);
     }
     connect() {}
-    disconnect() { this.disconnections++; }
-    start(when = this.context.currentTime) { this.started = when; }
-    stop(when = this.context.currentTime) { this.stopped = when; }
+    disconnect() {
+        this.disconnections++;
+    }
+    start(when = this.context.currentTime) {
+        this.started = when;
+    }
+    stop(when = this.context.currentTime) {
+        this.stopped = when;
+    }
     setPeriodicWave() {}
 }
 
@@ -62,20 +98,51 @@ class Context {
     nodes: Node[] = [];
     destination = {};
     closed = 0;
-    resume(): Promise<void> { this.state = 'running'; return Promise.resolve(); }
-    suspend() { this.state = 'suspended'; return Promise.resolve(); }
-    close() { this.state = 'closed'; this.closed++; return Promise.resolve(); }
-    createGain() { return new Node(this, 'gain'); }
-    createOscillator() { return new Node(this, 'oscillator'); }
-    createBufferSource() { return new Node(this, 'source'); }
-    createBiquadFilter() { return new Node(this, 'filter'); }
-    createConvolver() { return new Node(this, 'convolver'); }
-    createDelay() { return new Node(this, 'delay'); }
-    createStereoPanner() { return new Node(this, 'panner'); }
-    createPeriodicWave() { return { mock: true }; }
+    resume(): Promise<void> {
+        this.state = 'running';
+        return Promise.resolve();
+    }
+    suspend() {
+        this.state = 'suspended';
+        return Promise.resolve();
+    }
+    close() {
+        this.state = 'closed';
+        this.closed++;
+        return Promise.resolve();
+    }
+    createGain() {
+        return new Node(this, 'gain');
+    }
+    createOscillator() {
+        return new Node(this, 'oscillator');
+    }
+    createBufferSource() {
+        return new Node(this, 'source');
+    }
+    createBiquadFilter() {
+        return new Node(this, 'filter');
+    }
+    createConvolver() {
+        return new Node(this, 'convolver');
+    }
+    createDelay() {
+        return new Node(this, 'delay');
+    }
+    createStereoPanner() {
+        return new Node(this, 'panner');
+    }
+    createPeriodicWave() {
+        return { mock: true };
+    }
     createBuffer(channels: number, size: number) {
         const stores = Array.from({ length: channels }, () => new Float32Array(size));
-        return { numberOfChannels: channels, length: size, sampleRate: this.sampleRate, getChannelData: (index: number) => stores[index] };
+        return {
+            numberOfChannels: channels,
+            length: size,
+            sampleRate: this.sampleRate,
+            getChannelData: (index: number) => stores[index],
+        };
     }
     createDynamicsCompressor() {
         const node = new Node(this, 'limiter');
@@ -94,8 +161,8 @@ function scoreOf(id: string): MusicScore {
     return score;
 }
 
-test('sketch note grid loops predictably, with distinct melodies and deliberate rests', () => {
-    for (const track of EXPERIENCES.filter(experience => experience.kind === 'musical')) {
+void test('sketch note grid loops predictably, with distinct melodies and deliberate rests', () => {
+    for (const track of EXPERIENCES.filter((experience) => experience.kind === 'musical')) {
         const { melody = [], roots = [] } = track;
         for (let step = 0; step < 64; step++) {
             const notes = previewNotes(track, step);
@@ -109,7 +176,7 @@ test('sketch note grid loops predictably, with distinct melodies and deliberate 
     }
 });
 
-test('scores are real compositions: 16-32 bars, sections, count-in, in-key', () => {
+void test('scores are real compositions: 16-32 bars, sections, count-in, in-key', () => {
     for (const id of SCORE_IDS) {
         const score = scoreOf(id);
         assert.ok(score.bars >= 16 && score.bars <= 32, `${id} has ${score.bars} bars`);
@@ -119,14 +186,17 @@ test('scores are real compositions: 16-32 bars, sections, count-in, in-key', () 
     for (const id of ['cadence-aube', 'cadence-cuivre', 'cadence-verre']) {
         const score = scoreOf(id);
         assert.equal(score.introSteps, score.grid, `${id} has a one-bar count-in`);
-        assert.ok(stepEvents(score, 0).some(event => event.count), `${id} counts in`);
+        assert.ok(
+            stepEvents(score, 0).some((event) => event.count),
+            `${id} counts in`
+        );
         assert.ok(stepEvents(score, score.introSteps).length > 0, `${id} loops after the count`);
     }
     assert.equal(resolveScoreId({ id: 'cadence-aube' }), 'cadence-aube');
     assert.equal(resolveScoreId(getExperience('jardins'), 'gallery'), 'galerie');
 });
 
-test('scheduling is deterministic: same step, same events, no randomness', () => {
+void test('scheduling is deterministic: same step, same events, no randomness', () => {
     const score = scoreOf('jardins');
     assert.equal(hash(3, 5, 7), hash(3, 5, 7));
     assert.notEqual(hash(3, 5, 7), hash(3, 5, 8));
@@ -140,7 +210,7 @@ test('scheduling is deterministic: same step, same events, no randomness', () =>
     assert.ok(stepEvents(score, score.introSteps + score.loopSteps).length > 0, 'the loop restarts');
 });
 
-test('intensity layers fade in order and stay bounded', () => {
+void test('intensity layers fade in order and stay bounded', () => {
     const low = layerWeights(0);
     const mid = layerWeights(0.5);
     const high = layerWeights(1);
@@ -149,40 +219,52 @@ test('intensity layers fade in order and stay bounded', () => {
     assert.deepEqual(high, [1, 1, 1, 1]);
     for (let value = 0; value <= 1.001; value += 0.05) {
         const weights = layerWeights(value);
-        assert.ok(weights.every(weight => weight >= 0 && weight <= 1));
+        assert.ok(weights.every((weight) => weight >= 0 && weight <= 1));
     }
 });
 
-test('synthesis is deterministic, bounded and click-free', () => {
+void test('synthesis is deterministic, bounded and click-free', () => {
     const a = renderPluck(22050, 60, {});
     const b = renderPluck(22050, 60, {});
     assert.deepEqual([...a.data.slice(0, 64)], [...b.data.slice(0, 64)]);
     let peak = 0;
-    for (const value of a.data) { assert.ok(Number.isFinite(value)); peak = Math.max(peak, Math.abs(value)); }
+    for (const value of a.data) {
+        assert.ok(Number.isFinite(value));
+        peak = Math.max(peak, Math.abs(value));
+    }
     assert.ok(peak <= 0.9001 && peak > 0.1);
     for (const name of ['kick', 'snare', 'hat', 'shaker', 'wood', 'tom']) {
         const { data } = renderDrum(22050, name);
         assert.ok(data.length > 100);
         for (const value of data) assert.ok(Number.isFinite(value));
     }
-    const left = new Float32Array(2205); const right = new Float32Array(2205);
+    const left = new Float32Array(2205);
+    const right = new Float32Array(2205);
     renderImpulse(22050, 0.1, [left, right], {});
-    assert.ok(left.some(value => value !== 0) && right.some(value => value !== 0));
+    assert.ok(left.some((value) => value !== 0) && right.some((value) => value !== 0));
     // Past the pre-delay the two channels are decorrelated for width.
     assert.notDeepEqual([...left.slice(300, 332)], [...right.slice(300, 332)]);
     const rng = createRng(7);
     assert.equal(rng(), createRng(7)());
     assert.ok(Math.abs(midiHz(69) - 440) < 1e-9);
     const pink = renderPink(22050, 0.5, 99);
-    assert.ok(pink.length > 100 && pink.every(value => Number.isFinite(value)));
+    assert.ok(pink.length > 100 && pink.every((value) => Number.isFinite(value)));
 });
 
-test('audio never initializes or plays before explicit activation, and each instance owns its graph', async context => {
+void test('audio never initializes or plays before explicit activation, and each instance owns its graph', async (context) => {
     let created = 0;
     const audio = new Context();
-    const music = createMusicPreview({ contextFactory: () => { created++; return asAudio(audio); } });
+    const music = createMusicPreview({
+        contextFactory: () => {
+            created++;
+            return asAudio(audio);
+        },
+    });
     const other = createMusicPreview({ contextFactory: () => asAudio(new Context()) });
-    context.after(async () => { await music.dispose(); await other.dispose(); });
+    context.after(async () => {
+        await music.dispose();
+        await other.dispose();
+    });
     assert.equal(created, 0);
     assert.equal(music.snapshot().state, 'uninitialized');
     music.effect('jump');
@@ -196,23 +278,26 @@ test('audio never initializes or plays before explicit activation, and each inst
     assert.equal(created, 1);
 });
 
-test('independent volume buses normalize settings and are disconnected on disposal', async context => {
+void test('independent volume buses normalize settings and are disconnected on disposal', async (context) => {
     const audio = new Context();
     const music = createMusicPreview({ contextFactory: () => asAudio(audio) });
     context.after(() => music.dispose());
     await music.play();
     music.setVolumes({ master: 35, music: 65, effects: 1000, ambient: -2 });
-    const buses = audio.nodes.filter(node => node.kind === 'gain').slice(0, 4);
-    assert.deepEqual(buses.map(node => node.gain.value), [0.35, 0.65, 1, 0]);
+    const buses = audio.nodes.filter((node) => node.kind === 'gain').slice(0, 4);
+    assert.deepEqual(
+        buses.map((node) => node.gain.value),
+        [0.35, 0.65, 1, 0]
+    );
     await music.dispose();
-    assert.ok(buses.every(node => node.disconnections === 1));
+    assert.ok(buses.every((node) => node.disconnections === 1));
     assert.equal(audio.closed, 1);
     assert.equal(music.snapshot().voices, 0);
     await music.dispose();
     assert.equal(audio.closed, 1);
 });
 
-test('pause retires voices, freezes the beat and resumes without a duplicate downbeat', async context => {
+void test('pause retires voices, freezes the beat and resumes without a duplicate downbeat', async (context) => {
     const audio = new Context();
     const music = createMusicPreview({ contextFactory: () => asAudio(audio) });
     context.after(() => music.dispose());
@@ -222,9 +307,9 @@ test('pause retires voices, freezes the beat and resumes without a duplicate dow
     music.pause();
     assert.equal(music.snapshot().voices, 0);
     assert.equal(music.snapshot().paused, true);
-    assert.ok(audio.nodes.filter(node => node.kind === 'source').every(node => node.stopped !== null));
+    assert.ok(audio.nodes.filter((node) => node.kind === 'source').every((node) => node.stopped !== null));
     // The gate fades out first; the context suspends ~90 ms later to let the fade land.
-    await new Promise(resolve => setTimeout(resolve, 130));
+    await new Promise((resolve) => setTimeout(resolve, 130));
     assert.equal(audio.state, 'suspended');
     audio.currentTime = 600;
     assert.deepEqual(music.position(), before);
@@ -233,12 +318,12 @@ test('pause retires voices, freezes the beat and resumes without a duplicate dow
     // The next note sits just outside the lookahead; let the clock run so the
     // scheduler reaches it, then the frozen phrase sounds again.
     audio.currentTime += 0.1;
-    await new Promise(resolve => setTimeout(resolve, 60));
+    await new Promise((resolve) => setTimeout(resolve, 60));
     assert.ok(music.snapshot().voices > 0, 'resume re-schedules the frozen phrase');
     assert.equal(music.snapshot().playing, true);
 });
 
-test('track changes reset the sketch, but mute never starts a new track or an ambient loop', async context => {
+void test('track changes reset the sketch, but mute never starts a new track or an ambient loop', async (context) => {
     const audio = new Context();
     const music = createMusicPreview({ contextFactory: () => asAudio(audio) });
     context.after(() => music.dispose());
@@ -258,7 +343,7 @@ test('track changes reset the sketch, but mute never starts a new track or an am
     assert.equal(music.position().bpm, 128);
 });
 
-test('voice cap, note end and disposal release every owned oscillator/gain/source', async context => {
+void test('voice cap, note end and disposal release every owned oscillator/gain/source', async (context) => {
     const audio = new Context();
     const music = createMusicPreview({ contextFactory: () => asAudio(audio) });
     context.after(() => music.dispose());
@@ -270,14 +355,17 @@ test('voice cap, note end and disposal release every owned oscillator/gain/sourc
     assert.equal(music.snapshot().voices, 0);
     await music.dispose();
     assert.equal(await music.play(), false);
-    assert.ok(audio.nodes.every(node => node.disconnections > 0));
+    assert.ok(audio.nodes.every((node) => node.disconnections > 0));
     assert.equal(audio.state, 'closed');
 });
 
-test('late AudioContext resume after mute or disposal never starts a ghost soundtrack', async () => {
+void test('late AudioContext resume after mute or disposal never starts a ghost soundtrack', async () => {
     const audio = new Context();
     let resume = () => {};
-    audio.resume = () => new Promise<void>(resolve => { resume = resolve; });
+    audio.resume = () =>
+        new Promise<void>((resolve) => {
+            resume = resolve;
+        });
     const music = createMusicPreview({ contextFactory: () => asAudio(audio) });
     const opening = music.play();
     music.stop();
@@ -294,9 +382,16 @@ test('late AudioContext resume after mute or disposal never starts a ghost sound
     assert.equal(audio.closed, 1);
 });
 
-test('unsupported / failing audio is recoverable, leaves silence and reports once', async () => {
+void test('unsupported / failing audio is recoverable, leaves silence and reports once', async () => {
     let errors = 0;
-    const music = createMusicPreview({ contextFactory: () => { throw new Error('No audio device'); }, onError: () => { errors++; } });
+    const music = createMusicPreview({
+        contextFactory: () => {
+            throw new Error('No audio device');
+        },
+        onError: () => {
+            errors++;
+        },
+    });
     assert.equal(await music.play(), false);
     assert.equal(errors, 1);
     assert.equal(music.snapshot().voices, 0);
@@ -304,7 +399,7 @@ test('unsupported / failing audio is recoverable, leaves silence and reports onc
     await music.dispose();
 });
 
-test('seek moves the transport to a checkpoint: no stale voices, the beat follows, and it works while paused', async context => {
+void test('seek moves the transport to a checkpoint: no stale voices, the beat follows, and it works while paused', async (context) => {
     const audio = new Context();
     const music = createMusicPreview({ contextFactory: () => asAudio(audio), track: scoreTrack(SCORES[0]) });
     context.after(() => music.dispose());
@@ -312,7 +407,7 @@ test('seek moves the transport to a checkpoint: no stale voices, the beat follow
     audio.currentTime = 3;
     music.seek(12.5);
     assert.ok(Math.abs(music.time() - 12.5) < 1e-9, 'the transport starts at the target');
-    assert.ok(Math.abs(music.position().beats - 12.5 * 96 / 60) < 1e-6);
+    assert.ok(Math.abs(music.position().beats - (12.5 * 96) / 60) < 1e-6);
     assert.ok(music.snapshot().voices > 0, 'notes of the new position are scheduled');
     audio.currentTime = 3.4;
     assert.ok(Math.abs(music.time() - 12.9) < 0.1, `time advances from the sought position (${music.time()})`);
@@ -326,16 +421,16 @@ test('seek moves the transport to a checkpoint: no stale voices, the beat follow
     assert.equal(music.time(), 0);
 });
 
-test('effects stay in key, never schedule in the past, and respect the voice cap', async context => {
+void test('effects stay in key, never schedule in the past, and respect the voice cap', async (context) => {
     const audio = new Context();
     const track = scoreTrack(SCORES[1]);
     const music = createMusicPreview({ contextFactory: () => asAudio(audio), track });
     context.after(() => music.dispose());
     await music.play();
     music.seek(2);
-    const before = audio.nodes.filter(node => node.kind === 'oscillator').length;
+    const before = audio.nodes.filter((node) => node.kind === 'oscillator').length;
     music.effect('jump', { melodic: true });
-    const made = audio.nodes.filter(node => node.kind === 'oscillator').slice(before);
+    const made = audio.nodes.filter((node) => node.kind === 'oscillator').slice(before);
     assert.ok(made.length >= 1, 'a melodic effect sounds');
     for (const node of made) {
         assert.ok(node.started !== null && node.started >= audio.currentTime - 1e-9, 'never scheduled in the past');
@@ -345,7 +440,7 @@ test('effects stay in key, never schedule in the past, and respect the voice cap
         // The breath scoop and detune glide up to a semitone, so allow ±1.
         const allowed = new Set([...harmony.tones, ...harmony.scale]);
         const pc = ((midi % 12) + 12) % 12;
-        const near = [...allowed].some(tone => Math.min((pc - tone + 12) % 12, (tone - pc + 12) % 12) <= 1);
+        const near = [...allowed].some((tone) => Math.min((pc - tone + 12) % 12, (tone - pc + 12) % 12) <= 1);
         assert.ok(near, `near-key pitch ${midi}`);
     }
     for (let index = 0; index < 100; index++) {
@@ -359,7 +454,7 @@ test('effects stay in key, never schedule in the past, and respect the voice cap
     await silent.dispose();
 });
 
-test('intensity, mood and stingers extend the transport without breaking it', async context => {
+void test('intensity, mood and stingers extend the transport without breaking it', async (context) => {
     const audio = new Context();
     // Clamping commits immediately while stopped.
     const stopped = createMusicPreview({ contextFactory: () => asAudio(new Context()) });

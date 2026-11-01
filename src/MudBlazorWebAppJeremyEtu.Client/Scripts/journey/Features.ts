@@ -37,34 +37,86 @@
 //   thermals over each chasm first (jump the lip, open the wing: the combo),
 //            else a zone-B column; top = the higher lip + THERMAL_HEIGHT
 // Rails never cross an obstacle (± 3 u) or a void; demands stay >= 40 u apart.
-import { ACT_LENGTH, SKYWAY_START, SKYWAY_END, biomeKind, hash, skywayHeight, actLayout, GRAVITY as BASE_GRAVITY,
-    SPEED_CAP as FLOW_SPEED_CAP } from './WorldSequence.ts';
+import {
+    ACT_LENGTH,
+    SKYWAY_START,
+    SKYWAY_END,
+    biomeKind,
+    hash,
+    skywayHeight,
+    actLayout,
+    GRAVITY as BASE_GRAVITY,
+    SPEED_CAP as FLOW_SPEED_CAP,
+} from './WorldSequence.ts';
 import { terrainHeight } from './Terrain.ts';
 import type { Level as JourneyLevel } from './Terrain.ts';
 import type { BiomeKind } from './WorldSequence.ts';
 
 export interface SequenceSource {
-    segmentAt: unknown
-    terrainHeight: (x: number) => number
-    levelOfAct: (act: number) => JourneyLevel
-    localAct: (act: number) => number
+    segmentAt: unknown;
+    terrainHeight: (x: number) => number;
+    levelOfAct: (act: number) => JourneyLevel;
+    localAct: (act: number) => number;
 }
-export type FeatureSource = JourneyLevel | SequenceSource
+export type FeatureSource = JourneyLevel | SequenceSource;
 export type Rail = Readonly<{
-    id: number, act: number, kind: 'rail', route: string, surface: string,
-    x0: number, x1: number, y0: number, y1: number, slope: number, length: number, joints: number,
-    phase: number, plinth: number, telegraph: number
-}>
+    id: number;
+    act: number;
+    kind: 'rail';
+    route: string;
+    surface: string;
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number;
+    slope: number;
+    length: number;
+    joints: number;
+    phase: number;
+    plinth: number;
+    telegraph: number;
+}>;
 export type Thermal = Readonly<{
-    id: number, act: number, kind: 'thermal', x0: number, x1: number, center: number,
-    width: number, base: number, top: number, telegraph: number, gap?: boolean
-}>
-export type ActFeatures = Readonly<{ rails: readonly Rail[], thermals: readonly Thermal[] }>
-export interface RailFit { x0: number, x1: number, y0: number, slope: number }
-export interface FeatureGap { x0: number, x1: number, lipY0: number, lipY1: number }
-export interface FeatureRock { x: number, x0: number, x1: number }
-export interface FeatureFork { start: number, end: number, ramp: number }
-export interface FeatureLayout { rocks: readonly FeatureRock[], gaps: readonly FeatureGap[], fork: FeatureFork | null }
+    id: number;
+    act: number;
+    kind: 'thermal';
+    x0: number;
+    x1: number;
+    center: number;
+    width: number;
+    base: number;
+    top: number;
+    telegraph: number;
+    gap?: boolean;
+}>;
+export type ActFeatures = Readonly<{ rails: readonly Rail[]; thermals: readonly Thermal[] }>;
+export interface RailFit {
+    x0: number;
+    x1: number;
+    y0: number;
+    slope: number;
+}
+export interface FeatureGap {
+    x0: number;
+    x1: number;
+    lipY0: number;
+    lipY1: number;
+}
+export interface FeatureRock {
+    x: number;
+    x0: number;
+    x1: number;
+}
+export interface FeatureFork {
+    start: number;
+    end: number;
+    ramp: number;
+}
+export interface FeatureLayout {
+    rocks: readonly FeatureRock[];
+    gaps: readonly FeatureGap[];
+    fork: FeatureFork | null;
+}
 
 function isSequenceSource(source: FeatureSource): source is SequenceSource {
     return Boolean('segmentAt' in source && source.segmentAt);
@@ -77,45 +129,55 @@ function isSequenceSource(source: FeatureSource): source is SequenceSource {
 export const GRAVITY = BASE_GRAVITY;
 export const SPEED_FLOOR = 7.2;
 export const SPEED_CAP = FLOW_SPEED_CAP;
-export const RIDER_FOOT = 0.45;          // rider origin above the surface it rides
-export const RAIL_JOINT = 4;             // u between singing joints
+export const RIDER_FOOT = 0.45; // rider origin above the surface it rides
+export const RAIL_JOINT = 4; // u between singing joints
 const RAIL_LATCH_TOLERANCE = 0.35; // u above the rail top that still latches
-export const RAIL_ENTRY_MARGIN = 0.3;    // latch window starts x0 + margin
-const RAIL_EXIT_MARGIN = 1.0;     // ... and ends x1 - margin
-const RAIL_ALIGNMENT = 1.3;       // rad from upright (= Combo DIFFICULT_ALIGNMENT)
-export const RAIL_FRICTION = 0.08;       // vs 0.22 on sand; holding never brakes on stone
-export const RAIL_PLINTH_LEAD = 12;      // u: low plinth before x0 (portrait lead-in telegraph)
-const CADENCE_MIN = 3;            // u: last-joint window is max(3 u, 0.22 s × speed)
+export const RAIL_ENTRY_MARGIN = 0.3; // latch window starts x0 + margin
+const RAIL_EXIT_MARGIN = 1.0; // ... and ends x1 - margin
+const RAIL_ALIGNMENT = 1.3; // rad from upright (= Combo DIFFICULT_ALIGNMENT)
+export const RAIL_FRICTION = 0.08; // vs 0.22 on sand; holding never brakes on stone
+export const RAIL_PLINTH_LEAD = 12; // u: low plinth before x0 (portrait lead-in telegraph)
+const CADENCE_MIN = 3; // u: last-joint window is max(3 u, 0.22 s × speed)
 const CADENCE_TIME = 0.22;
-const GRAB_MIN_AIR = 0.23;        // s of air time at the press (same as the spin delay)
-const GRAB_MAX_ANGLE = 0.6;       // rad: near upright only; mid-flip taps stay nudges
-export const GRAB_TAP = 0.16;            // s: released within this is a tap
-export const GRAB_POSE = 0.4;            // s of grab pose
-export const GRAB_REWIND = 0.15;         // s to ease the tap's rotation back
-export const GRAB_MAX = 3;               // grabs per jump
-export const THERMAL_HEIGHT = 12;        // column top above its local ground
-const THERMAL_FADE = 2;           // lift fades over the top 2 u
-export const THERMAL_EDGE = 0.5;         // u of tolerance for opening the wing
+const GRAB_MIN_AIR = 0.23; // s of air time at the press (same as the spin delay)
+const GRAB_MAX_ANGLE = 0.6; // rad: near upright only; mid-flip taps stay nudges
+export const GRAB_TAP = 0.16; // s: released within this is a tap
+export const GRAB_POSE = 0.4; // s of grab pose
+export const GRAB_REWIND = 0.15; // s to ease the tap's rotation back
+export const GRAB_MAX = 3; // grabs per jump
+export const THERMAL_HEIGHT = 12; // column top above its local ground
+const THERMAL_FADE = 2; // lift fades over the top 2 u
+export const THERMAL_EDGE = 0.5; // u of tolerance for opening the wing
 const THERMAL_TELEGRAPH_TIME = 1.5; // s of warning ahead of a column ...
-const THERMAL_TELEGRAPH_MIN = 18;   // ... and never less than 18 u
-const WING_LIFT = 36;             // m/s² inside a column (net +16 with gravity)
-export const WING_RISE_MAX = 6;          // m/s
-const WING_GRAVITY_SCALE = 0.28;  // outside a column, wing held
-export const WING_SINK_MAX = 2.4;        // m/s
-const WING_SINK_RECOVERY = 14;    // m/s² toward the sink cap when opened falling fast
-const WING_DRAG_INSIDE = 1.5;     // m/s² horizontal
+const THERMAL_TELEGRAPH_MIN = 18; // ... and never less than 18 u
+const WING_LIFT = 36; // m/s² inside a column (net +16 with gravity)
+export const WING_RISE_MAX = 6; // m/s
+const WING_GRAVITY_SCALE = 0.28; // outside a column, wing held
+export const WING_SINK_MAX = 2.4; // m/s
+const WING_SINK_RECOVERY = 14; // m/s² toward the sink cap when opened falling fast
+const WING_DRAG_INSIDE = 1.5; // m/s² horizontal
 const WING_DRAG_OUTSIDE = 0.35;
-export const WING_UPRIGHT_RATE = 8;      // rad/s ease to upright once open
+export const WING_UPRIGHT_RATE = 8; // rad/s ease to upright once open
 
 const NOTE_CONTOUR = Object.freeze([0, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 7]);
-const CADENCE_NOTE = 4;                  // last joint asks (dominant); the cadence answers
-const SURFACES: Readonly<Record<BiomeKind, string>> = Object.freeze({ desert: 'beam', canyon: 'bridge', oasis: 'canal', ruins: 'lintel' });
-const FEATURE_SALT: Readonly<Record<BiomeKind, number>> = Object.freeze({ desert: 311, canyon: 353, oasis: 397, ruins: 431 });
+const CADENCE_NOTE = 4; // last joint asks (dominant); the cadence answers
+const SURFACES: Readonly<Record<BiomeKind, string>> = Object.freeze({
+    desert: 'beam',
+    canyon: 'bridge',
+    oasis: 'canal',
+    ruins: 'lintel',
+});
+const FEATURE_SALT: Readonly<Record<BiomeKind, number>> = Object.freeze({
+    desert: 311,
+    canyon: 353,
+    oasis: 397,
+    ruins: 431,
+});
 const EMPTY: ActFeatures = Object.freeze({ rails: Object.freeze([]), thermals: Object.freeze([]) });
 
 // --- Placement ---
 const CACHE_SIZE = 64;
-const caches = new WeakMap<object, ({ act: number, features: ActFeatures } | undefined)[]>();
+const caches = new WeakMap<object, ({ act: number; features: ActFeatures } | undefined)[]>();
 
 // Frozen { rails, thermals } for one act; bounded direct-mapped cache per level
 // (or per sequence).
@@ -193,25 +255,35 @@ function buildAct(source: FeatureSource, globalAct: number): ActFeatures {
     if ((ruins && roll(6) < 0.85) || (!ruins && act >= 4 && roll(6) < 0.3)) {
         zoneA = addRail(fitRail(ground, 12, 36, 36, [24, 20, 16, 14, 12], 0.9, 3.2, 0.45), 4, 'ground', surface);
     }
-    if (!zoneA && act >= 6 && roll(7) < 0.3) thermals.push(makeThermal(source, globalAct, 6, 20 + roll(8) * 10, roll(10), ground));
+    if (!zoneA && act >= 6 && roll(7) < 0.3)
+        thermals.push(makeThermal(source, globalAct, 6, 20 + roll(8) * 10, roll(10), ground));
 
     // Lower route under the passage (the lower line gains its own expression).
     const longest = act === 1 ? 28 : [20, 24, 28][Math.floor(roll(1) * 3)];
-    const lengths = [28, 24, 20, 16, 14, 12].filter(length => length <= longest);
+    const lengths = [28, 24, 20, 16, 14, 12].filter((length) => length <= longest);
     const clearance = act === 1 ? 0.8 : 0.8 + roll(11) * 0.4;
     const lower = addRail(fitRail(ground, 94, 144, 144, lengths, clearance, 2.2, 0.45), 0, 'ground', surface);
     if (lower && act >= 5 && roll(2) < 0.3) {
         const start = lower.x1 + 5;
-        addRail(fitRail(ground, start, Math.min(146, start + 18), start + 2, [16, 14, 12], clearance, 2.2, 0.45),
-            1, 'ground', surface);
+        addRail(
+            fitRail(ground, start, Math.min(146, start + 18), start + 2, [16, 14, 12], clearance, 2.2, 0.45),
+            1,
+            'ground',
+            surface
+        );
     }
 
     // Parapet above the skyway deck (the aqueduct itself sings in the ruins).
     if (act >= 2 && roll(3) < (ruins ? 0.85 : 0.45)) {
         const deck = new Float64Array(ACT_LENGTH + 1).fill(Number.NaN);
-        for (let i = SKYWAY_START; i < SKYWAY_END; i++) deck[i] = skywayHeight(level, base + i, ground[i]) ?? Number.NaN;
-        addRail(fitRail(deck, 100, 146, 146, ruins ? [44, 40, 36, 32, 28, 24, 20] : [32, 28, 24, 20, 16], 1.1, 2.6, 0.3),
-            2, 'skyway', 'parapet');
+        for (let i = SKYWAY_START; i < SKYWAY_END; i++)
+            deck[i] = skywayHeight(level, base + i, ground[i]) ?? Number.NaN;
+        addRail(
+            fitRail(deck, 100, 146, 146, ruins ? [44, 40, 36, 32, 28, 24, 20] : [32, 28, 24, 20, 16], 1.1, 2.6, 0.3),
+            2,
+            'skyway',
+            'parapet'
+        );
     }
 
     // Zone B: a thermal after the passage, or a last rail.
@@ -239,7 +311,8 @@ function buildGeneratedAct(source: FeatureSource, globalAct: number, level: Jour
     // Obstacles and voids are no place for a rail (NaN = rejected by fitRail).
     const free = Float64Array.from(ground);
     const block = (x0: number, x1: number) => {
-        for (let i = Math.max(0, Math.floor(x0 - base)); i <= Math.min(ACT_LENGTH, Math.ceil(x1 - base)); i++) free[i] = Number.NaN;
+        for (let i = Math.max(0, Math.floor(x0 - base)); i <= Math.min(ACT_LENGTH, Math.ceil(x1 - base)); i++)
+            free[i] = Number.NaN;
     };
     for (const rock of layout.rocks) block(rock.x0 - 3, rock.x1 + 3);
     for (const gap of layout.gaps) block(gap.x0 - 1, gap.x1 + 1);
@@ -252,7 +325,9 @@ function buildGeneratedAct(source: FeatureSource, globalAct: number, level: Jour
         return fit;
     };
     const fork = layout.fork;
-    const start = fork ? fork.start - base : 0, end = fork ? fork.end - base : 0, ramp = fork ? fork.ramp : 0;
+    const start = fork ? fork.start - base : 0,
+        end = fork ? fork.end - base : 0,
+        ramp = fork ? fork.ramp : 0;
 
     const zoneAEnd = fork ? Math.min(start - 44, 110) : 104;
     if (zoneAEnd - 12 >= 14 && ((ruins && roll(6) < 0.85) || (!ruins && act >= 3 && roll(6) < 0.35))) {
@@ -260,64 +335,112 @@ function buildGeneratedAct(source: FeatureSource, globalAct: number, level: Jour
     }
     if (fork) {
         const longest = act === 1 ? 28 : [20, 24, 28][Math.floor(roll(1) * 3)];
-        const lengths = [28, 24, 20, 16, 14, 12].filter(length => length <= longest);
+        const lengths = [28, 24, 20, 16, 14, 12].filter((length) => length <= longest);
         const clearance = act === 1 ? 0.8 : 0.8 + roll(11) * 0.4;
-        const from = start + ramp + 8, to = end - ramp - 2;
-        const lower = to - from >= 12 ? addRail(fitRail(free, from, to, to, lengths, clearance, 2.2, 0.45), 0, 'ground', surface) : null;
+        const from = start + ramp + 8,
+            to = end - ramp - 2;
+        const lower =
+            to - from >= 12
+                ? addRail(fitRail(free, from, to, to, lengths, clearance, 2.2, 0.45), 0, 'ground', surface)
+                : null;
         if (lower && act >= 5 && roll(2) < 0.3) {
             const next = lower.x1 + 5;
-            addRail(fitRail(free, next, Math.min(to + 2, next + 18), next + 2, [16, 14, 12], clearance, 2.2, 0.45),
-                1, 'ground', surface);
+            addRail(
+                fitRail(free, next, Math.min(to + 2, next + 18), next + 2, [16, 14, 12], clearance, 2.2, 0.45),
+                1,
+                'ground',
+                surface
+            );
         }
         if (act >= 2 && roll(3) < (ruins ? 0.85 : 0.45)) {
             const deck = new Float64Array(ACT_LENGTH + 1).fill(Number.NaN);
             for (let i = start; i < end; i++) deck[i] = skywayHeight(source, base + i, ground[i]) ?? Number.NaN;
-            const d0 = start + 38, d1 = end - 28;
-            if (d1 - d0 >= 16) addRail(fitRail(deck, d0, d1, d1, ruins ? [44, 40, 36, 32, 28, 24, 20] : [32, 28, 24, 20, 16],
-                1.1, 2.6, 0.3), 2, 'skyway', 'parapet');
+            const d0 = start + 38,
+                d1 = end - 28;
+            if (d1 - d0 >= 16)
+                addRail(
+                    fitRail(
+                        deck,
+                        d0,
+                        d1,
+                        d1,
+                        ruins ? [44, 40, 36, 32, 28, 24, 20] : [32, 28, 24, 20, 16],
+                        1.1,
+                        2.6,
+                        0.3
+                    ),
+                    2,
+                    'skyway',
+                    'parapet'
+                );
         }
     }
     const zoneB = fork ? end + 10 : 130;
     for (let g = 0; g < layout.gaps.length && g < 2; g++) {
         if (act >= 2) thermals.push(makeGapThermal(globalAct, 6 + g, layout.gaps[g], roll(12 + g), ground, base));
     }
-    const thermalB = !thermals.length && act >= 3 && ((level.difficulty ?? 1) >= 3 || roll(4) < 0.6) && 222 - zoneB >= 12;
+    const thermalB =
+        !thermals.length && act >= 3 && ((level.difficulty ?? 1) >= 3 || roll(4) < 0.6) && 222 - zoneB >= 12;
     if (thermalB) {
         const center = zoneB + 6 + roll(5) * (222 - zoneB - 12);
-        if (!layout.rocks.some(rock => Math.abs(rock.x - base - center) < 8)) {
+        if (!layout.rocks.some((rock) => Math.abs(rock.x - base - center) < 8)) {
             thermals.push(makeThermal(source, globalAct, 5, center, roll(12), ground));
         }
     } else if (228 - zoneB >= 14 && ((ruins && act >= 1) || (act >= 3 && roll(5) < 0.4))) {
         addRail(fitRail(free, zoneB, 228, 228, [28, 24, 20, 16, 14, 12], 0.9, 3.2, 0.45), 3, 'ground', surface);
     }
     // Demands >= 40 u apart (the second rail of a lower phrase belongs to it).
-    const demands = [...rails.filter(rail => rail.route === 'ground' && rail.id % 8 !== 1), ...thermals]
-        .sort((a, b) => a.x0 - b.x0);
+    const demands = [...rails.filter((rail) => rail.route === 'ground' && rail.id % 8 !== 1), ...thermals].sort(
+        (a, b) => a.x0 - b.x0
+    );
     const dropped = new Set<Rail | Thermal>();
     let last = -Infinity;
     for (const demand of demands) {
         if (demand.x0 - last < 40) dropped.add(demand);
         else last = demand.x0;
     }
-    const keptRails = rails.filter(rail => !dropped.has(rail)
-        && !(rail.id % 8 === 1 && rails.some(other => other.id === rail.id - 1 && dropped.has(other))));
-    const keptThermals = thermals.filter(thermal => !dropped.has(thermal));
+    const keptRails = rails.filter(
+        (rail) =>
+            !dropped.has(rail) &&
+            !(rail.id % 8 === 1 && rails.some((other) => other.id === rail.id - 1 && dropped.has(other)))
+    );
+    const keptThermals = thermals.filter((thermal) => !dropped.has(thermal));
     keptRails.sort((a, b) => a.x0 - b.x0);
     keptThermals.sort((a, b) => a.x0 - b.x0);
     return Object.freeze({ rails: Object.freeze(keptRails), thermals: Object.freeze(keptThermals) });
 }
 
 // A column over a chasm: from the pit up to the higher lip + THERMAL_HEIGHT.
-function makeGapThermal(act: number, slot: number, gap: FeatureGap, widthRoll: number, ground: Float64Array, base: number): Thermal {
-    const width = 8 + widthRoll * 4, center = (gap.x0 + gap.x1) / 2;
+function makeGapThermal(
+    act: number,
+    slot: number,
+    gap: FeatureGap,
+    widthRoll: number,
+    ground: Float64Array,
+    base: number
+): Thermal {
+    const width = 8 + widthRoll * 4,
+        center = (gap.x0 + gap.x1) / 2;
     let low = Infinity;
-    for (let i = Math.max(0, Math.floor(center - width / 2 - base)); i <= Math.min(ACT_LENGTH, Math.ceil(center + width / 2 - base)); i++) {
+    for (
+        let i = Math.max(0, Math.floor(center - width / 2 - base));
+        i <= Math.min(ACT_LENGTH, Math.ceil(center + width / 2 - base));
+        i++
+    ) {
         low = Math.min(low, ground[i]);
     }
     return Object.freeze({
-        id: act * 8 + slot, act, kind: 'thermal',
-        x0: center - width / 2, x1: center + width / 2, center, width,
-        base: low, top: Math.max(gap.lipY0, gap.lipY1) + THERMAL_HEIGHT, telegraph: THERMAL_TELEGRAPH_MIN, gap: true
+        id: act * 8 + slot,
+        act,
+        kind: 'thermal',
+        x0: center - width / 2,
+        x1: center + width / 2,
+        center,
+        width,
+        base: low,
+        top: Math.max(gap.lipY0, gap.lipY1) + THERMAL_HEIGHT,
+        telegraph: THERMAL_TELEGRAPH_MIN,
+        gap: true,
     });
 }
 
@@ -337,29 +460,45 @@ const RAIL_APPROACH_SPAN = 8;
 
 const SLOPE_OFFSETS = Object.freeze([0, -0.08, 0.08, -0.16, 0.16, -0.24, 0.24]);
 
-function fitRail(samples: ArrayLike<number>, from: number, to: number, maxStart: number, lengths: readonly number[], clearance: number, maxHeight: number, maxSlope: number): RailFit | null {
+function fitRail(
+    samples: ArrayLike<number>,
+    from: number,
+    to: number,
+    maxStart: number,
+    lengths: readonly number[],
+    clearance: number,
+    maxHeight: number,
+    maxSlope: number
+): RailFit | null {
     for (const length of lengths) {
         let best: RailFit | null = null;
         let bestScore = Infinity;
         for (let start = from; start <= maxStart && start + length <= to; start += 2) {
             const end = start + length;
-            const y0 = samples[start], y1 = samples[end];
+            const y0 = samples[start],
+                y1 = samples[end];
             if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
             const chord = (y1 - y0) / length;
             for (const offset of SLOPE_OFFSETS) {
                 const slope = chord + offset;
                 if (Math.abs(slope) > maxSlope) continue;
-                let low = Infinity, high = -Infinity, entryLow = Infinity, valid = true;
+                let low = Infinity,
+                    high = -Infinity,
+                    entryLow = Infinity,
+                    valid = true;
                 for (let i = start; i <= end; i++) {
                     const value = samples[i];
-                    if (!Number.isFinite(value)) { valid = false; break; }
+                    if (!Number.isFinite(value)) {
+                        valid = false;
+                        break;
+                    }
                     const residual = value - (y0 + slope * (i - start));
                     if (residual < low) low = residual;
                     if (residual > high) high = residual;
                     if (i <= start + RAIL_ENTRY_SPAN && residual < entryLow) entryLow = residual;
                 }
-                if (!valid || high - low + clearance > maxHeight
-                    || high - entryLow + clearance > RAIL_ENTRY_HEIGHT) continue;
+                if (!valid || high - low + clearance > maxHeight || high - entryLow + clearance > RAIL_ENTRY_HEIGHT)
+                    continue;
                 const top = y0 + high + clearance;
                 for (let i = Math.max(0, start - RAIL_APPROACH_SPAN); i < start && valid; i++) {
                     if (Number.isFinite(samples[i]) && top - samples[i] > RAIL_APPROACH_HEIGHT) valid = false;
@@ -380,27 +519,53 @@ function fitRail(samples: ArrayLike<number>, from: number, to: number, maxStart:
 function makeRail(act: number, slot: number, fit: RailFit, route: string, surface: string, phase: number): Rail {
     const base = act * ACT_LENGTH;
     const length = fit.x1 - fit.x0;
-    const x0 = base + fit.x0, x1 = base + fit.x1;
+    const x0 = base + fit.x0,
+        x1 = base + fit.x1;
     return Object.freeze({
-        id: act * 8 + slot, act, kind: 'rail', route, surface,
-        x0, x1, y0: fit.y0, y1: fit.y0 + fit.slope * length, slope: fit.slope, length,
+        id: act * 8 + slot,
+        act,
+        kind: 'rail',
+        route,
+        surface,
+        x0,
+        x1,
+        y0: fit.y0,
+        y1: fit.y0 + fit.slope * length,
+        slope: fit.slope,
+        length,
         joints: Math.max(1, Math.floor((length - 0.5) / RAIL_JOINT)),
         phase: Math.floor(phase * NOTE_CONTOUR.length),
-        plinth: x0 - RAIL_PLINTH_LEAD, telegraph: RAIL_PLINTH_LEAD
+        plinth: x0 - RAIL_PLINTH_LEAD,
+        telegraph: RAIL_PLINTH_LEAD,
     });
 }
 
-function makeThermal(source: FeatureSource, act: number, slot: number, center: number, widthRoll: number, ground: Float64Array): Thermal {
+function makeThermal(
+    source: FeatureSource,
+    act: number,
+    slot: number,
+    center: number,
+    widthRoll: number,
+    ground: Float64Array
+): Thermal {
     const width = 8 + widthRoll * 4;
-    const from = Math.max(0, Math.floor(center - width / 2)), to = Math.min(ACT_LENGTH, Math.ceil(center + width / 2));
+    const from = Math.max(0, Math.floor(center - width / 2)),
+        to = Math.min(ACT_LENGTH, Math.ceil(center + width / 2));
     let low = Infinity;
     for (let i = from; i <= to; i++) low = Math.min(low, ground[i]);
     const base = act * ACT_LENGTH;
     const middle = terrainHeight(source, base + center);
     return Object.freeze({
-        id: act * 8 + slot, act, kind: 'thermal',
-        x0: base + center - width / 2, x1: base + center + width / 2, center: base + center, width,
-        base: low, top: middle + THERMAL_HEIGHT, telegraph: THERMAL_TELEGRAPH_MIN
+        id: act * 8 + slot,
+        act,
+        kind: 'thermal',
+        x0: base + center - width / 2,
+        x1: base + center + width / 2,
+        center: base + center,
+        width,
+        base: low,
+        top: middle + THERMAL_HEIGHT,
+        telegraph: THERMAL_TELEGRAPH_MIN,
     });
 }
 
@@ -412,11 +577,18 @@ export function railY(rail: Pick<Rail, 'y0' | 'slope' | 'x0'>, x: number) {
 // Descending swept contact from above: the previous step's feet were over the
 // rail top and this step is at most RAIL_LATCH_TOLERANCE above it. Misaligned
 // riders (> RAIL_ALIGNMENT) pass through and resolve on the ground as usual.
-export function railLatch(rail: Pick<Rail, 'y0' | 'slope' | 'x0' | 'x1'>, previousX: number, previousY: number, x: number, y: number, vy: number, alignment: number) {
+export function railLatch(
+    rail: Pick<Rail, 'y0' | 'slope' | 'x0' | 'x1'>,
+    previousX: number,
+    previousY: number,
+    x: number,
+    y: number,
+    vy: number,
+    alignment: number
+) {
     if (!(vy < 0) || alignment > RAIL_ALIGNMENT) return false;
     if (x < rail.x0 + RAIL_ENTRY_MARGIN || x > rail.x1 - RAIL_EXIT_MARGIN) return false;
-    return previousY >= railY(rail, previousX) + RIDER_FOOT
-        && y <= railY(rail, x) + RIDER_FOOT + RAIL_LATCH_TOLERANCE;
+    return previousY >= railY(rail, previousX) + RIDER_FOOT && y <= railY(rail, x) + RIDER_FOOT + RAIL_LATCH_TOLERANCE;
 }
 
 export function railTravelSpeed(speed: number, slope: number, dt: number, cap = SPEED_CAP) {
@@ -467,8 +639,12 @@ export function grabAmount(remaining: number, total = GRAB_POSE) {
 
 // --- Thermal and wing rules ---
 export function thermalAt(thermal: Pick<Thermal, 'x0' | 'x1' | 'top' | 'base'>, x: number, y: number, tolerance = 0) {
-    return x >= thermal.x0 - tolerance && x <= thermal.x1 + tolerance
-        && y <= thermal.top + tolerance && y >= thermal.base - 2;
+    return (
+        x >= thermal.x0 - tolerance &&
+        x <= thermal.x1 + tolerance &&
+        y <= thermal.top + tolerance &&
+        y >= thermal.base - 2
+    );
 }
 
 // 1 inside the column, fading linearly to 0 over its top THERMAL_FADE u.

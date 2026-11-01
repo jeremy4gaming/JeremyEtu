@@ -26,11 +26,28 @@ const TRANSITION_LENGTH = 96;
 export const TRANSITION_HALF = TRANSITION_LENGTH / 2;
 const PROP_SALT = 13;
 
-export type ChapterSpec = { id?: string, levelId: string, acts: number, time?: string | null };
-export type SegmentSpec = { levelId: string, acts: number, time?: string | null, chapterIndex?: number, chapterId?: string | null,
-    seed?: number, mode?: string };
-export type SequenceSegment = Readonly<{ index: number, levelId: string, level: JourneyLevel, acts: number, startAct: number,
-    start: number, end: number, chapterIndex: number, chapterId: string | null, time: string | null }>;
+export type ChapterSpec = { id?: string; levelId: string; acts: number; time?: string | null };
+export type SegmentSpec = {
+    levelId: string;
+    acts: number;
+    time?: string | null;
+    chapterIndex?: number;
+    chapterId?: string | null;
+    seed?: number;
+    mode?: string;
+};
+export type SequenceSegment = Readonly<{
+    index: number;
+    levelId: string;
+    level: JourneyLevel;
+    acts: number;
+    startAct: number;
+    start: number;
+    end: number;
+    chapterIndex: number;
+    chapterId: string | null;
+    time: string | null;
+}>;
 export type LevelsById = Map<string, JourneyLevel> | Record<string, JourneyLevel>;
 
 function smooth(t: number) {
@@ -49,12 +66,19 @@ function lookupLevel(levelsById: LevelsById, id: string): JourneyLevel | null {
 // Flow V2: each chapter gets a fixed terrain seed (from its id, never the start
 // chapter or the run), so the story is authored-stable while the land varies;
 // `{ procedural: false }` keeps the historical looping profiles.
-export function segmentsFromChapters(chapters: ChapterSpec[], startIndex = 0, { procedural = true }: { procedural?: boolean } = {}): SegmentSpec[] {
+export function segmentsFromChapters(
+    chapters: ChapterSpec[],
+    startIndex = 0,
+    { procedural = true }: { procedural?: boolean } = {}
+): SegmentSpec[] {
     const first = Math.max(0, Math.floor(startIndex) || 0);
     return chapters.slice(first).map((chapter, offset) => ({
-        levelId: chapter.levelId, acts: chapter.acts, time: chapter.time ?? null,
-        chapterIndex: first + offset, chapterId: chapter.id ?? null,
-        ...(procedural ? { seed: seedFromString(chapter.id ?? chapter.levelId), mode: 'voyage' } : {})
+        levelId: chapter.levelId,
+        acts: chapter.acts,
+        time: chapter.time ?? null,
+        chapterIndex: first + offset,
+        chapterId: chapter.id ?? null,
+        ...(procedural ? { seed: seedFromString(chapter.id ?? chapter.levelId), mode: 'voyage' } : {}),
     }));
 }
 
@@ -62,24 +86,36 @@ export function segmentsFromChapters(chapters: ChapterSpec[], startIndex = 0, { 
 // levelsById: Map or plain object. A segment with a numeric `seed` rides its
 // level's seeded terrain (Terrain.seededLevel, mode default 'voyage').
 export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) {
-    if (!Array.isArray(segments) || segments.length === 0) throw new Error('Sequence: at least one segment is required.');
+    if (!Array.isArray(segments) || segments.length === 0)
+        throw new Error('Sequence: at least one segment is required.');
     let startAct = 0;
-    const list = Object.freeze(segments.map((entry, index) => {
-        const authored = lookupLevel(levelsById, entry?.levelId);
-        if (!authored) throw new Error(`Sequence: unknown level '${entry?.levelId}'.`);
-        const level = Number.isFinite(entry.seed) ? seededLevel(authored, entry.seed, entry.mode ?? 'voyage') as JourneyLevel : authored;
-        const acts = entry.acts;
-        // One act (240 u) is longer than the 96 u zone, so zones never overlap.
-        if (!Number.isInteger(acts) || acts < 1) throw new Error(`Sequence: segment ${index} needs a whole number of acts >= 1.`);
-        const segment: SequenceSegment = Object.freeze({
-            index, levelId: level.id, level, acts, startAct,
-            start: startAct * ACT_LENGTH, end: (startAct + acts) * ACT_LENGTH,
-            chapterIndex: Number.isInteger(entry.chapterIndex) ? entry.chapterIndex as number : index,
-            chapterId: entry.chapterId ?? null, time: entry.time ?? null
-        });
-        startAct += acts;
-        return segment;
-    }));
+    const list = Object.freeze(
+        segments.map((entry, index) => {
+            const authored = lookupLevel(levelsById, entry?.levelId);
+            if (!authored) throw new Error(`Sequence: unknown level '${entry?.levelId}'.`);
+            const level = Number.isFinite(entry.seed)
+                ? (seededLevel(authored, entry.seed, entry.mode ?? 'voyage') as JourneyLevel)
+                : authored;
+            const acts = entry.acts;
+            // One act (240 u) is longer than the 96 u zone, so zones never overlap.
+            if (!Number.isInteger(acts) || acts < 1)
+                throw new Error(`Sequence: segment ${index} needs a whole number of acts >= 1.`);
+            const segment: SequenceSegment = Object.freeze({
+                index,
+                levelId: level.id,
+                level,
+                acts,
+                startAct,
+                start: startAct * ACT_LENGTH,
+                end: (startAct + acts) * ACT_LENGTH,
+                chapterIndex: Number.isInteger(entry.chapterIndex) ? (entry.chapterIndex as number) : index,
+                chapterId: entry.chapterId ?? null,
+                time: entry.time ?? null,
+            });
+            startAct += acts;
+            return segment;
+        })
+    );
     const count = list.length;
     const last = list[count - 1];
     let hint = 0;
@@ -94,7 +130,8 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     }
 
     function terrainHeight(x: number) {
-        const i = indexAt(x), segment = list[i];
+        const i = indexAt(x),
+            segment = list[i];
         const own = levelTerrainHeight(segment.level, x - segment.start);
         if (i + 1 < count && x > segment.end - TRANSITION_HALF) {
             const next = list[i + 1];
@@ -117,7 +154,9 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     // Transition blend of the boundary nearest x, probed at x + lead (lead > 0:
     // the change arrives earlier, e.g. far layers). 0 outside every zone.
     function blendAt(x: number, lead = 0) {
-        const probe = x + lead, i = indexAt(probe), segment = list[i];
+        const probe = x + lead,
+            i = indexAt(probe),
+            segment = list[i];
         if (i + 1 < count && probe > segment.end - TRANSITION_HALF)
             return smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
         if (i > 0 && probe < segment.start + TRANSITION_HALF)
@@ -125,15 +164,37 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
         return 0;
     }
 
-    const current: { index: number, level: JourneyLevel, next: JourneyLevel | null, blend: number, start: number, end: number,
-        chapterIndex: number, chapterId: string | null, time: string | null, boundary: number } = { index: 0, level: list[0].level, next: null, blend: 0, start: 0, end: 0,
-        chapterIndex: 0, chapterId: null, time: null, boundary: Infinity };
+    const current: {
+        index: number;
+        level: JourneyLevel;
+        next: JourneyLevel | null;
+        blend: number;
+        start: number;
+        end: number;
+        chapterIndex: number;
+        chapterId: string | null;
+        time: string | null;
+        boundary: number;
+    } = {
+        index: 0,
+        level: list[0].level,
+        next: null,
+        blend: 0,
+        start: 0,
+        end: 0,
+        chapterIndex: 0,
+        chapterId: null,
+        time: null,
+        boundary: Infinity,
+    };
 
     // Reused object (no allocation). `next` is the following segment's level
     // whenever there is one (blend 0 until its zone), so a far layer can lead.
     function segmentAt(x: number) {
         const i = indexAt(x);
-        let segment = list[i], following = i + 1 < count ? list[i + 1] : null, blend = 0;
+        let segment = list[i],
+            following = i + 1 < count ? list[i + 1] : null,
+            blend = 0;
         if (i > 0 && x < segment.start + TRANSITION_HALF) {
             following = segment;
             segment = list[i - 1];
@@ -156,27 +217,43 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
 
     // Dominant level: the smoothstep is exactly .5 at B, so this is the level of
     // the act holding x (skyway, rewards, rails, hero gate and moods follow it).
-    function levelAt(x: number) { return list[indexAt(x)].level; }
-    function segmentOfX(x: number) { return list[indexAt(x)]; }
-    function timeAt(x: number) { return list[indexAt(x)].time; }
+    function levelAt(x: number) {
+        return list[indexAt(x)].level;
+    }
+    function segmentOfX(x: number) {
+        return list[indexAt(x)];
+    }
+    function timeAt(x: number) {
+        return list[indexAt(x)].time;
+    }
 
-    function segmentOfAct(act: number) { return segmentOfX(Math.max(0, Math.floor(act)) * ACT_LENGTH); }
-    function levelOfAct(act: number) { return segmentOfAct(act).level; }
+    function segmentOfAct(act: number) {
+        return segmentOfX(Math.max(0, Math.floor(act)) * ACT_LENGTH);
+    }
+    function levelOfAct(act: number) {
+        return segmentOfAct(act).level;
+    }
     // Act index inside its segment (the chapter's own act 0, 1, ...).
-    function localAct(act: number) { return Math.max(0, Math.floor(act)) - segmentOfAct(act).startAct; }
+    function localAct(act: number) {
+        return Math.max(0, Math.floor(act)) - segmentOfAct(act).startAct;
+    }
 
     // Props mix across a transition: a deterministic dither on `key` picks the
     // incoming segment with probability w(x + lead). Outside zones: the owner.
     function pickAt(x: number, key: number, lead = 0) {
-        const probe = x + lead, i = indexAt(probe), segment = list[i];
+        const probe = x + lead,
+            i = indexAt(probe),
+            segment = list[i];
         let a: SequenceSegment;
         let b: SequenceSegment;
         let w: number;
         if (i + 1 < count && probe > segment.end - TRANSITION_HALF) {
-            a = segment; b = list[i + 1];
+            a = segment;
+            b = list[i + 1];
             w = smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
         } else if (i > 0 && probe < segment.start + TRANSITION_HALF) {
-            a = list[i - 1]; b = segment;
+            a = list[i - 1];
+            b = segment;
             w = smooth((probe - (segment.start - TRANSITION_HALF)) / TRANSITION_LENGTH);
         } else {
             return segment;
@@ -191,13 +268,33 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
         const span = segment === last ? Infinity : segment.end - segment.start;
         const local = Math.min(Math.max(x - segment.start, 0), span - 1e-6);
         const act = worldAct(segment.levelId, local);
-        return { index: act.index + segment.startAct, localIndex: act.index, kind: act.kind, variant: act.variant,
-            name: act.name, start: act.start + segment.start, segment: segment.index, level: segment.level };
+        return {
+            index: act.index + segment.startAct,
+            localIndex: act.index,
+            kind: act.kind,
+            variant: act.variant,
+            name: act.name,
+            start: act.start + segment.start,
+            segment: segment.index,
+            level: segment.level,
+        };
     }
 
     return Object.freeze({
-        segments: list, length: last.end,
-        segmentAt, levelAt, terrainHeight, terrainSlope, blendAt, timeAt,
-        indexAt, segmentOfX, segmentOfAct, levelOfAct, localAct, pickAt, actAt
+        segments: list,
+        length: last.end,
+        segmentAt,
+        levelAt,
+        terrainHeight,
+        terrainSlope,
+        blendAt,
+        timeAt,
+        indexAt,
+        segmentOfX,
+        segmentOfAct,
+        levelOfAct,
+        localAct,
+        pickAt,
+        actAt,
     });
 }

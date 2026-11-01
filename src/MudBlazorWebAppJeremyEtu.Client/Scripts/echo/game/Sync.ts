@@ -3,7 +3,7 @@
 // (a stalled tab, a slow resume) moves the music to the simulation instead.
 export const SYNC = Object.freeze({ tolerance: 0.012, maxNudge: 0.004, seekAbove: 0.12 });
 
-export function syncAdjust(drift: number): { seek: boolean, nudge: number } {
+export function syncAdjust(drift: number): { seek: boolean; nudge: number } {
     if (!Number.isFinite(drift)) return { seek: false, nudge: 0 };
     if (Math.abs(drift) > SYNC.seekAbove) return { seek: true, nudge: 0 };
     if (Math.abs(drift) <= SYNC.tolerance) return { seek: false, nudge: 0 };

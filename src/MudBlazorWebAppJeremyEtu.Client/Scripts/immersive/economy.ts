@@ -3,7 +3,7 @@
 
 import { BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP } from './config.ts';
 
-export type BigCoinsByLevel = Record<string, unknown>
+export type BigCoinsByLevel = Record<string, unknown>;
 
 export function countTotalBigCoins(bigCoinsByLevel: BigCoinsByLevel): number {
     return Object.values(bigCoinsByLevel).reduce((total: number, coins) => {
@@ -16,7 +16,11 @@ export function collectedCoinSet(bigCoinsByLevel: BigCoinsByLevel, levelId: stri
     return new Set(Array.isArray(coins) ? coins.map(String) : []);
 }
 
-export interface Economy { ownedColors: Set<string>, totalBigCoins: number, bigCoinsByLevel: BigCoinsByLevel }
+export interface Economy {
+    ownedColors: Set<string>;
+    totalBigCoins: number;
+    bigCoinsByLevel: BigCoinsByLevel;
+}
 
 export function economyBalance(economy: Economy) {
     const spent = COLOR_SHOP.reduce((total, item) => total + (economy.ownedColors.has(item.color) ? item.price : 0), 0);
@@ -30,11 +34,11 @@ export function economyView(economy: Economy, levelId: string | null | undefined
         currentLevelBigCoins: collectedCoinSet(economy.bigCoinsByLevel, levelId).size,
         maxBigCoinsPerLevel: BIG_COIN_COUNT_PER_LEVEL,
         balance,
-        shop: COLOR_SHOP.map(item => ({
+        shop: COLOR_SHOP.map((item) => ({
             ...item,
             owned: economy.ownedColors.has(item.color),
             selected: selectedColor.toLowerCase() === item.color.toLowerCase(),
-            affordable: balance >= item.price
-        }))
+            affordable: balance >= item.price,
+        })),
     };
 }

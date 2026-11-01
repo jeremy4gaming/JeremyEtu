@@ -6,8 +6,17 @@ const client = new URL('../../', import.meta.url);
 const server = new URL('../MudBlazorWebAppJeremyEtu/', client);
 const read = (path: string) => readFileSync(new URL(path, server), 'utf8');
 
-interface Icon { src: string; sizes: string; type: string; purpose?: string }
-interface Shortcut { name: string; url: string; icons?: Icon[] }
+interface Icon {
+    src: string;
+    sizes: string;
+    type: string;
+    purpose?: string;
+}
+interface Shortcut {
+    name: string;
+    url: string;
+    icons?: Icon[];
+}
 
 const manifest = JSON.parse(read('wwwroot/site.webmanifest')) as {
     id: string;
@@ -23,7 +32,7 @@ const manifest = JSON.parse(read('wwwroot/site.webmanifest')) as {
     shortcuts: Shortcut[];
 };
 
-test('manifeste PWA : identité, portée et mode autonome', () => {
+void test('manifeste PWA : identité, portée et mode autonome', () => {
     assert.equal(manifest.id, '/');
     assert.equal(manifest.name, 'Jeremy Lab');
     assert.equal(manifest.short_name, 'Jeremy Lab');
@@ -35,15 +44,15 @@ test('manifeste PWA : identité, portée et mode autonome', () => {
     assert.match(manifest.background_color, /^#[0-9a-f]{6}$/i);
 });
 
-test('manifeste PWA : icônes 192/512 et variante maskable valides', () => {
+void test('manifeste PWA : icônes 192/512 et variante maskable valides', () => {
     for (const size of ['192x192', '512x512']) {
         assert.ok(
-            manifest.icons.some(icon => icon.sizes === size && (icon.purpose ?? 'any').split(' ').includes('any')),
+            manifest.icons.some((icon) => icon.sizes === size && (icon.purpose ?? 'any').split(' ').includes('any')),
             `icône ${size} manquante`
         );
     }
     assert.ok(
-        manifest.icons.some(icon => icon.sizes === '512x512' && (icon.purpose ?? '').split(' ').includes('maskable')),
+        manifest.icons.some((icon) => icon.sizes === '512x512' && (icon.purpose ?? '').split(' ').includes('maskable')),
         'icône maskable manquante'
     );
 
@@ -58,8 +67,20 @@ test('manifeste PWA : icônes 192/512 et variante maskable valides', () => {
     }
 });
 
-test('raccourcis du manifeste : routes du site et icônes existantes', () => {
-    const routes = new Set(['/', '/jeux', '/projets', '/contact', '/a-propos', '/mentions-legales', '/journey', '/echo', '/immersive', '/draw', '/demo']);
+void test('raccourcis du manifeste : routes du site et icônes existantes', () => {
+    const routes = new Set([
+        '/',
+        '/jeux',
+        '/projets',
+        '/contact',
+        '/a-propos',
+        '/mentions-legales',
+        '/journey',
+        '/echo',
+        '/immersive',
+        '/draw',
+        '/demo',
+    ]);
     assert.ok(manifest.shortcuts.length > 0);
     for (const shortcut of manifest.shortcuts) {
         assert.ok(routes.has(shortcut.url), `route inconnue : ${shortcut.url}`);
@@ -69,7 +90,7 @@ test('raccourcis du manifeste : routes du site et icônes existantes', () => {
     }
 });
 
-test('service worker : précache, repli hors ligne et exclusions réseau', () => {
+void test('service worker : précache, repli hors ligne et exclusions réseau', () => {
     const sw = read('wwwroot/sw.js');
     assert.ok(sw.includes("addEventListener('install'"));
     assert.ok(sw.includes("addEventListener('activate'"));
@@ -84,10 +105,14 @@ test('service worker : précache, repli hors ligne et exclusions réseau', () =>
     assert.ok(existsSync(new URL('wwwroot/offline.html', server)), 'page de repli manquante');
     const offline = read('wwwroot/offline.html');
     assert.match(offline, /<html lang="fr">/);
-    assert.doesNotMatch(offline, /<script/i, 'la page de repli doit rester sans script : elle reçoit la CSP sans nonce');
+    assert.doesNotMatch(
+        offline,
+        /<script/i,
+        'la page de repli doit rester sans script : elle reçoit la CSP sans nonce'
+    );
 });
 
-test('App.razor déclare le manifeste et les métadonnées mobiles, et charge les modules de l’hôte', () => {
+void test('App.razor déclare le manifeste et les métadonnées mobiles, et charge les modules de l’hôte', () => {
     const app = read('Components/App.razor');
     assert.ok(app.includes('<link rel="manifest" href="@Assets["site.webmanifest"]" />'));
     assert.ok(app.includes('name="theme-color"'));
@@ -99,7 +124,7 @@ test('App.razor déclare le manifeste et les métadonnées mobiles, et charge le
     assert.doesNotMatch(app, /<script nonce="@Nonce">/, 'le JS inline doit vivre dans Scripts/, sous lint et tsc');
 });
 
-test('le service worker est enregistré par le module de l’hôte', () => {
+void test('le service worker est enregistré par le module de l’hôte', () => {
     const app = readFileSync(new URL('Scripts/host/app.ts', client), 'utf8');
     assert.ok(app.includes("navigator.serviceWorker.register('/sw.js')"));
 });

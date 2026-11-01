@@ -1,0 +1,6 @@
+package-lock.json
+packages.lock.json
+wwwroot/dist
+bin
+obj
+node_modules

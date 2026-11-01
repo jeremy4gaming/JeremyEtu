@@ -9,7 +9,8 @@ import type { RunMode } from './State.ts';
 import type { SimState } from './Simulation.ts';
 
 // Flow V1 onboarding thresholds (act 0 only; see teachPump).
-const PUMP_HINT_SLOPE = -0.12, CREST_HINT_SLOPE = 0.1;
+const PUMP_HINT_SLOPE = -0.12,
+    CREST_HINT_SLOPE = 0.1;
 
 // --- Onboarding (R4; research/mechanics.md §2.3) ---
 // The first time a mechanic shows up in a run, one short hint names the gesture:
@@ -31,17 +32,23 @@ export const ONBOARD_TEXT = Object.freeze({
     grab: 'TAPOTEZ EN L\u2019AIR · SAISIE',
     thermal: 'SOUFFLE · SAUTEZ, PUIS APPUYEZ DEDANS',
     wing: 'GARDEZ L\u2019APPUI · L\u2019AILE PLANE',
-    pump: 'DESCENTE · MAINTENEZ POUR PLONGER',   // Flow V4 UI: same verbs as the touch button
-    crest: 'RELÂCHEZ AU SOMMET · SAUT PARFAIT'
+    pump: 'DESCENTE · MAINTENEZ POUR PLONGER', // Flow V4 UI: same verbs as the touch button
+    crest: 'RELÂCHEZ AU SOMMET · SAUT PARFAIT',
 });
 export const ONBOARD_RUN_LIMIT = 6;
 export const ONBOARD_GRAB_ACT = 2;
-const ONBOARD_INTRO = ONBOARD.rail | ONBOARD.grab | ONBOARD.thermal | ONBOARD.pump;   // one new verb per act
-const ONBOARD_TRICKS: readonly (readonly [string, number])[] = Object.freeze([['grind', ONBOARD.rail], ['cadence', ONBOARD.cadence], ['grab', ONBOARD.grab]]);
-const ONBOARD_HOLD = 1300, ONBOARD_SHOW = 2600;   // ms (a pickup cannot wipe it before it is read)
-const RAIL_TELEGRAPH_TIME = 2, RAIL_TELEGRAPH_MIN = 20;   // s / u ahead of a rail start
-export const GRAB_HINT_VY = 9;                                  // a real jump (≥ 0.9 s of air), not a drop
-const CADENCE_HINT_LEAD = 0.8;                           // s left before the window to read it
+const ONBOARD_INTRO = ONBOARD.rail | ONBOARD.grab | ONBOARD.thermal | ONBOARD.pump; // one new verb per act
+const ONBOARD_TRICKS: readonly (readonly [string, number])[] = Object.freeze([
+    ['grind', ONBOARD.rail],
+    ['cadence', ONBOARD.cadence],
+    ['grab', ONBOARD.grab],
+]);
+const ONBOARD_HOLD = 1300,
+    ONBOARD_SHOW = 2600; // ms (a pickup cannot wipe it before it is read)
+const RAIL_TELEGRAPH_TIME = 2,
+    RAIL_TELEGRAPH_MIN = 20; // s / u ahead of a rail start
+export const GRAB_HINT_VY = 9; // a real jump (≥ 0.9 s of air), not a drop
+const CADENCE_HINT_LEAD = 0.8; // s left before the window to read it
 
 // Flow V4 UI (UiAgent): first-run hints for the arcade verbs, in their own mask
 // (state.onboardFlow) so ONBOARD_ALL and every caller of state.onboard stay as
@@ -54,16 +61,20 @@ export const ONBOARD_FLOW_ALL = 7;
 export const ONBOARD_FLOW_TEXT = Object.freeze({
     back: 'APPUI APRÈS LE SOMMET · SALTO ARRIÈRE',
     flow: 'ENCHAÎNEZ LES FIGURES · JAUGE FLOW',
-    storm: 'FIGURES ET VITESSE REPOUSSENT LA TEMPÊTE'
+    storm: 'FIGURES ET VITESSE REPOUSSENT LA TEMPÊTE',
 });
-const FLOW_HINT_GAUGE = 0.45, STORM_HINT_LEAD = 6;   // gauge share / s before the chase
+const FLOW_HINT_GAUGE = 0.45,
+    STORM_HINT_LEAD = 6; // gauge share / s before the chase
 
-export function onboardingFlowMask(save: { stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined, mode: RunMode) {
+export function onboardingFlowMask(
+    save: { stats?: { runs?: unknown; trickKinds?: unknown } } | null | undefined,
+    mode: RunMode
+) {
     return onboardingMask(save, mode) === ONBOARD_ALL ? ONBOARD_FLOW_ALL : 0;
 }
 
 export function teachFlow(state: SimState, bit: number, text: string) {
-    if (((state.onboardFlow ?? ONBOARD_FLOW_ALL) & bit) || !noticeFree(state, 1)) return false;
+    if ((state.onboardFlow ?? ONBOARD_FLOW_ALL) & bit || !noticeFree(state, 1)) return false;
     state.onboardFlow |= bit;
     announce(state, text, 1, false, ONBOARD_HOLD, ONBOARD_SHOW);
     return true;
@@ -71,11 +82,16 @@ export function teachFlow(state: SimState, bit: number, text: string) {
 
 export function onboardFlowScan(state: SimState) {
     if ((state.onboardFlow ?? ONBOARD_FLOW_ALL) === ONBOARD_FLOW_ALL || state.wipeout > 0) return;
-    if (state.spinDir > 0) state.onboardFlow |= ONBOARD_FLOW.back;   // found it alone: no hint
+    if (state.spinDir > 0) state.onboardFlow |= ONBOARD_FLOW.back; // found it alone: no hint
     const flow = state.flow;
     if (flow?.active) state.onboardFlow |= ONBOARD_FLOW.flow;
-    else if (flow?.enabled && state.grounded && flow.gauge >= FLOW_HINT_GAUGE
-        && teachFlow(state, ONBOARD_FLOW.flow, ONBOARD_FLOW_TEXT.flow)) return;
+    else if (
+        flow?.enabled &&
+        state.grounded &&
+        flow.gauge >= FLOW_HINT_GAUGE &&
+        teachFlow(state, ONBOARD_FLOW.flow, ONBOARD_FLOW_TEXT.flow)
+    )
+        return;
     const storm = state.storm;
     if (!storm?.enabled) return;
     if (storm.warn > 0) state.onboardFlow |= ONBOARD_FLOW.storm;
@@ -85,7 +101,10 @@ export function onboardFlowScan(state: SimState) {
 }
 
 // Bits already known (never hinted) from a save (meta/Save.js shape) and the mode. Pure.
-export function onboardingMask(save: { stats?: { runs?: unknown, trickKinds?: unknown } } | null | undefined, mode: RunMode) {
+export function onboardingMask(
+    save: { stats?: { runs?: unknown; trickKinds?: unknown } } | null | undefined,
+    mode: RunMode
+) {
     const stats = save?.stats;
     if (!stats || typeof stats !== 'object') return 0;
     const runs = Number(stats.runs) || 0;
@@ -125,11 +144,12 @@ export function onboardScan(state: SimState) {
         if (pending & ONBOARD.rail) {
             const rails = features.rails;
             for (let i = 0; i < rails.length; i++) {
-                const rail = rails[i], ahead = rail.x0 - state.x;
+                const rail = rails[i],
+                    ahead = rail.x0 - state.x;
                 if (ahead <= 0 || ahead > railReach || rail.route !== route) continue;
                 // A lower rail under the deck waits until the fork is behind (the rider may still climb).
-                if (rail.route === 'ground' && a === act && fork && state.x < fork.start + 4
-                    && rail.x0 >= fork.start) continue;
+                if (rail.route === 'ground' && a === act && fork && state.x < fork.start + 4 && rail.x0 >= fork.start)
+                    continue;
                 if (teach(state, ONBOARD.rail, ONBOARD_TEXT.rail)) return;
             }
         }
@@ -147,7 +167,7 @@ export function onboardScan(state: SimState) {
 // then the first climb taken while diving names the crest release.
 export function teachPump(state: SimState, slope: number) {
     if (state.x >= ACT_LENGTH) {
-        state.onboard |= ONBOARD.pump | ONBOARD.crest;   // past act 0: never shown mid-run
+        state.onboard |= ONBOARD.pump | ONBOARD.crest; // past act 0: never shown mid-run
         return;
     }
     if (!(state.onboard & ONBOARD.pump)) {
@@ -161,6 +181,6 @@ export function teachPump(state: SimState, slope: number) {
 export function teachCadence(state: SimState) {
     const rail = state.rail;
     if (!rail) return;
-    if ((rail.x1 - state.x) - cadenceWindow(state.speed) < CADENCE_HINT_LEAD * state.speed) return;
+    if (rail.x1 - state.x - cadenceWindow(state.speed) < CADENCE_HINT_LEAD * state.speed) return;
     teach(state, ONBOARD.cadence, ONBOARD_TEXT.cadence);
 }

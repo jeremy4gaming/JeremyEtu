@@ -24,36 +24,50 @@ import { announce } from './Feedback.ts';
 import type { JourneyState } from './State.ts';
 import type { Ghost, GhostPose } from '../meta/GhostTrace.ts';
 
-export interface GhostPlan { ghost?: Ghost | null, flagX?: number | null, flag?: string | null }
-export interface GhostView {
-    ghost: Ghost | null
-    rider: THREE.Group | null
-    flag: THREE.Group | null
-    flagX: number | null
-    flagKind: string | null
-    passed: boolean
-    pose: GhostPose
+export interface GhostPlan {
+    ghost?: Ghost | null;
+    flagX?: number | null;
+    flag?: string | null;
 }
-export interface GhostBake { position: Float32Array, color: Float32Array, index: Uint16Array | Uint32Array, parts: number }
+export interface GhostView {
+    ghost: Ghost | null;
+    rider: THREE.Group | null;
+    flag: THREE.Group | null;
+    flagX: number | null;
+    flagKind: string | null;
+    passed: boolean;
+    pose: GhostPose;
+}
+export interface GhostBake {
+    position: Float32Array;
+    color: Float32Array;
+    index: Uint16Array | Uint32Array;
+    parts: number;
+}
 
 export const GHOST_OPACITY = 0.34;
-const GHOST_Z = 0.82;           // just behind the rider (z 1)
+const GHOST_Z = 0.82; // just behind the rider (z 1)
 const FLAG_Z = 0.35;
 const GHOST_COLOR = '#c6eff7';
 const RECORD_COLOR = '#ffd27a';
 const BEST_COLOR = '#f4efe2';
-const MAX_CATCH_UP = 8;         // samples recorded per frame at most (after a hitch)
+const MAX_CATCH_UP = 8; // samples recorded per frame at most (after a hitch)
 // Parts left out of the bake: the hand wing is hidden unless gliding.
 const SKIPPED_PARTS = new Set(['HandWing']);
 // Baked light (rider-local; the ghost only turns about z, the camera looks down −z).
-const LIGHT = (() => { const l = [0.35, 0.8, 0.5], n = Math.hypot(...l); return l.map(v => v / n); })();
-const SHADE_MIN = 0.62;         // shade = SHADE_MIN + (1 − SHADE_MIN)·max(0, n·L)
+const LIGHT = (() => {
+    const l = [0.35, 0.8, 0.5],
+        n = Math.hypot(...l);
+    return l.map((v) => v / n);
+})();
+const SHADE_MIN = 0.62; // shade = SHADE_MIN + (1 − SHADE_MIN)·max(0, n·L)
 
 // ---------------------------------------------------------------- bake (once per rider template)
 function multiply4(a: number[], b: number[], out: number[]) {
     for (let c = 0; c < 4; c++) {
         for (let r = 0; r < 4; r++) {
-            out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+            out[c * 4 + r] =
+                a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
         }
     }
     return out;
@@ -66,10 +80,22 @@ function invertAffine(m: number[]): number[] {
     if (!det) return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const k = 1 / det;
     const r = [
-        (e * i - f * h) * k, (c * h - b * i) * k, (b * f - c * e) * k, 0,
-        (f * g - d * i) * k, (a * i - c * g) * k, (c * d - a * f) * k, 0,
-        (d * h - e * g) * k, (b * g - a * h) * k, (a * e - b * d) * k, 0,
-        0, 0, 0, 1
+        (e * i - f * h) * k,
+        (c * h - b * i) * k,
+        (b * f - c * e) * k,
+        0,
+        (f * g - d * i) * k,
+        (a * i - c * g) * k,
+        (c * d - a * f) * k,
+        0,
+        (d * h - e * g) * k,
+        (b * g - a * h) * k,
+        (a * e - b * d) * k,
+        0,
+        0,
+        0,
+        0,
+        1,
     ];
     const [tx, ty, tz] = [m[12], m[13], m[14]];
     r[12] = -(r[0] * tx + r[4] * ty + r[8] * tz);
@@ -94,14 +120,22 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
     template.updateMatrixWorld(true);
     const toRoot = invertAffine(template.matrixWorld.elements);
     const tintColor = new THREE.Color(tint);
-    const parts = visibleParts(template, []).map(mesh => {
-        const matrix = multiply4(toRoot, mesh.matrixWorld.elements, new Array(16));
-        const position = mesh.geometry.getAttribute('position');
-        let z = 0;
-        for (let i = 0; i < position.count; i++) z += matrix[2] * position.getX(i) + matrix[6] * position.getY(i) + matrix[10] * position.getZ(i) + matrix[14];
-        return { mesh, matrix, depth: position.count ? z / position.count : 0 };
-    }).sort((a, b) => a.depth - b.depth);
-    let vertices = 0, indices = 0;
+    const parts = visibleParts(template, [])
+        .map((mesh) => {
+            const matrix = multiply4(toRoot, mesh.matrixWorld.elements, new Array(16));
+            const position = mesh.geometry.getAttribute('position');
+            let z = 0;
+            for (let i = 0; i < position.count; i++)
+                z +=
+                    matrix[2] * position.getX(i) +
+                    matrix[6] * position.getY(i) +
+                    matrix[10] * position.getZ(i) +
+                    matrix[14];
+            return { mesh, matrix, depth: position.count ? z / position.count : 0 };
+        })
+        .sort((a, b) => a.depth - b.depth);
+    let vertices = 0,
+        indices = 0;
     for (const { mesh } of parts) {
         const count = mesh.geometry.getAttribute('position').count;
         vertices += count;
@@ -110,7 +144,8 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
     const position = new Float32Array(vertices * 3);
     const color = new Float32Array(vertices * 3);
     const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
-    let v = 0, n = 0;
+    let v = 0,
+        n = 0;
     for (const { mesh, matrix: m } of parts) {
         const geometry = mesh.geometry;
         const source = geometry.getAttribute('position');
@@ -122,20 +157,27 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
         const light = 0.74 + 0.36 * Math.min(1, Math.sqrt(Math.max(0, lum)));
         // Normal matrix: the upper 3×3 is rotation × axis scale S in the GLB rig,
         // so its inverse-transpose is M·S⁻² (then normalised).
-        const sx2 = (m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) || 1;
-        const sy2 = (m[4] * m[4] + m[5] * m[5] + m[6] * m[6]) || 1;
-        const sz2 = (m[8] * m[8] + m[9] * m[9] + m[10] * m[10]) || 1;
+        const sx2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2] || 1;
+        const sy2 = m[4] * m[4] + m[5] * m[5] + m[6] * m[6] || 1;
+        const sz2 = m[8] * m[8] + m[9] * m[9] + m[10] * m[10] || 1;
         for (let i = 0; i < source.count; i++) {
-            const x = source.getX(i), y = source.getY(i), z = source.getZ(i);
+            const x = source.getX(i),
+                y = source.getY(i),
+                z = source.getZ(i);
             position[(v + i) * 3] = m[0] * x + m[4] * y + m[8] * z + m[12];
             position[(v + i) * 3 + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
             position[(v + i) * 3 + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
             let shade = 1;
             if (normals) {
-                const ax = normals.getX(i) / sx2, ay = normals.getY(i) / sy2, az = normals.getZ(i) / sz2;
-                const nx = m[0] * ax + m[4] * ay + m[8] * az, ny = m[1] * ax + m[5] * ay + m[9] * az, nz = m[2] * ax + m[6] * ay + m[10] * az;
+                const ax = normals.getX(i) / sx2,
+                    ay = normals.getY(i) / sy2,
+                    az = normals.getZ(i) / sz2;
+                const nx = m[0] * ax + m[4] * ay + m[8] * az,
+                    ny = m[1] * ax + m[5] * ay + m[9] * az,
+                    nz = m[2] * ax + m[6] * ay + m[10] * az;
                 const len = Math.hypot(nx, ny, nz) || 1;
-                shade = SHADE_MIN + (1 - SHADE_MIN) * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / len);
+                shade =
+                    SHADE_MIN + (1 - SHADE_MIN) * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / len);
             }
             const k = light * shade;
             color[(v + i) * 3] = Math.min(1, tintColor.r * k);
@@ -161,8 +203,14 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
 const bakes = new WeakMap<THREE.Object3D, GhostBake>();
 
 function ghostMaterial(color: string, opacity: number, vertexColors: boolean) {
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false,
-        side: THREE.FrontSide, vertexColors });
+    const material = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        vertexColors,
+    });
     material.forceSinglePass = true;
     material.userData.sharedJourneyAsset = false;
     return material;
@@ -172,7 +220,10 @@ function ghostRider(state: JourneyState): THREE.Group | null {
     const template = state.assets?.rider;
     if (!template) return null;
     let bake = bakes.get(template);
-    if (!bake) { bake = bakeGhostRider(template); bakes.set(template, bake); }
+    if (!bake) {
+        bake = bakeGhostRider(template);
+        bakes.set(template, bake);
+    }
     if (!bake.index.length) return null;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(bake.position, 3));
@@ -197,21 +248,85 @@ function ghostRider(state: JourneyState): THREE.Group | null {
 // Pole (0.07 × 3.2 × 0.07 box standing on y 0) + pennant (1.05 × 0.62 triangle
 // at the top, facing the camera): one indexed geometry, one draw.
 function flagGeometry() {
-    const w = 0.035, top = 3.2;
-    const px = 0.035, py = 3.18;
+    const w = 0.035,
+        top = 3.2;
+    const px = 0.035,
+        py = 3.18;
     const position = new Float32Array([
-        -w, 0, -w, w, 0, -w, w, 0, w, -w, 0, w,
-        -w, top, -w, w, top, -w, w, top, w, -w, top, w,
-        px, py, 0, px, py - 0.62, 0, px + 1.05, py - 0.3, 0
+        -w,
+        0,
+        -w,
+        w,
+        0,
+        -w,
+        w,
+        0,
+        w,
+        -w,
+        0,
+        w,
+        -w,
+        top,
+        -w,
+        w,
+        top,
+        -w,
+        w,
+        top,
+        w,
+        -w,
+        top,
+        w,
+        px,
+        py,
+        0,
+        px,
+        py - 0.62,
+        0,
+        px + 1.05,
+        py - 0.3,
+        0,
     ]);
     const index = new Uint16Array([
-        0, 1, 2, 0, 2, 3,          // bottom
-        4, 6, 5, 4, 7, 6,          // top
-        3, 2, 6, 3, 6, 7,          // +z
-        1, 0, 4, 1, 4, 5,          // −z
-        2, 1, 5, 2, 5, 6,          // +x
-        0, 3, 7, 0, 7, 4,          // −x
-        8, 9, 10                   // pennant, counter-clockwise from +z
+        0,
+        1,
+        2,
+        0,
+        2,
+        3, // bottom
+        4,
+        6,
+        5,
+        4,
+        7,
+        6, // top
+        3,
+        2,
+        6,
+        3,
+        6,
+        7, // +z
+        1,
+        0,
+        4,
+        1,
+        4,
+        5, // −z
+        2,
+        1,
+        5,
+        2,
+        5,
+        6, // +x
+        0,
+        3,
+        7,
+        0,
+        7,
+        4, // −x
+        8,
+        9,
+        10, // pennant, counter-clockwise from +z
     ]);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -253,7 +368,9 @@ export function prepareGhostWarmup(state: JourneyState) {
         object.position.set(PARK_X, -100, GHOST_Z);
         object.visible = false;
         // The warm-up frame only un-culls the root: children must draw off-screen too.
-        object.traverse(child => { child.frustumCulled = false; });
+        object.traverse((child) => {
+            child.frustumCulled = false;
+        });
         state.scene.add(object);
         meshes.push(object);
     }
@@ -267,7 +384,7 @@ export function disposeGhost(state: JourneyState) {
     for (const object of [view.rider, view.flag]) {
         if (!object) continue;
         object.parent?.remove(object);
-        object.traverse(node => {
+        object.traverse((node) => {
             const child = node as THREE.Mesh;
             if (!child.isMesh) return;
             child.dispatchEvent?.({ type: 'dispose' });
@@ -286,8 +403,15 @@ export function setupGhost(state: JourneyState, plan: GhostPlan | null): GhostVi
         return null;
     }
     state.ghostRecorder = state.ghostRecorder ? resetGhostRecorder(state.ghostRecorder) : createGhostRecorder();
-    const view: GhostView = { ghost: plan.ghost ?? null, rider: null, flag: null, flagX: null, flagKind: plan.flag ?? null,
-        passed: false, pose: { x: 0, y: 0, angle: 0, done: false } };
+    const view: GhostView = {
+        ghost: plan.ghost ?? null,
+        rider: null,
+        flag: null,
+        flagX: null,
+        flagKind: plan.flag ?? null,
+        passed: false,
+        pose: { x: 0, y: 0, angle: 0, done: false },
+    };
     if (view.ghost && state.scene) {
         view.rider = ghostRider(state);
         if (view.rider) state.scene.add(view.rider);
@@ -309,17 +433,25 @@ export function updateGhost(state: JourneyState, delta: number) {
     if (recorder && live && state.rider) {
         const rider = state.rider;
         for (let i = 0; i < MAX_CATCH_UP; i++) {
-            if (!recordGhost(recorder, state.runSeconds ?? 0, rider.position.x, rider.position.y, rider.rotation.z)) break;
+            if (!recordGhost(recorder, state.runSeconds ?? 0, rider.position.x, rider.position.y, rider.rotation.z))
+                break;
         }
     }
     const view = state.ghostView;
     if (!view) return;
     if (view.flag && view.flagX !== null && !view.passed && live && state.x >= view.flagX) {
         view.passed = true;
-        announce(state, view.flagKind === 'record' ? 'LE DRAPEAU DU RECORD EST DERRIÈRE TOI' : 'MEILLEURE DISTANCE DÉPASSÉE', 1);
+        announce(
+            state,
+            view.flagKind === 'record' ? 'LE DRAPEAU DU RECORD EST DERRIÈRE TOI' : 'MEILLEURE DISTANCE DÉPASSÉE',
+            1
+        );
     }
     if (!view.rider || !view.ghost) return;
-    if (!state.playing) { view.rider.visible = false; return; }
+    if (!state.playing) {
+        view.rider.visible = false;
+        return;
+    }
     const pose = ghostPoseAt(view.ghost, state.runSeconds ?? 0, view.pose);
     const rider = view.rider;
     rider.visible = !pose.done;

@@ -1,45 +1,72 @@
 // Deterministic visual acts: each five-act phrase visits every mood once.
 // Pure functions keep distant chunks identical regardless of loading order.
 import type { ChasmGap } from './Terrain.ts';
-export type BiomeKind = 'desert' | 'canyon' | 'oasis' | 'ruins'
-export type DeckGap = { x0: number, x1: number }
-export type Fork = { act: number, start: number, end: number, ramp: number, arch: number, skew: number, gaps: readonly DeckGap[] }
-export type Chasm = { id: number, x0: number, x1: number, lipY0: number, lipY1: number, depth: number }
-export type Obstacle = { id: number, kind: 'rock' | 'pillar', x: number, x0: number, x1: number, height: number, top: number, width: number, ground: number }
-export type Relic = { id: number, kind: string, x: number, y: number, route: string | null, points: number }
-export type TerrainPhrase = { type: string, x0: number, x1: number, lip?: number, edge?: number, land?: number, crest?: number, [key: string]: unknown }
+export type BiomeKind = 'desert' | 'canyon' | 'oasis' | 'ruins';
+export type DeckGap = { x0: number; x1: number };
+export type Fork = {
+    act: number;
+    start: number;
+    end: number;
+    ramp: number;
+    arch: number;
+    skew: number;
+    gaps: readonly DeckGap[];
+};
+export type Chasm = { id: number; x0: number; x1: number; lipY0: number; lipY1: number; depth: number };
+export type Obstacle = {
+    id: number;
+    kind: 'rock' | 'pillar';
+    x: number;
+    x0: number;
+    x1: number;
+    height: number;
+    top: number;
+    width: number;
+    ground: number;
+};
+export type Relic = { id: number; kind: string; x: number; y: number; route: string | null; points: number };
+export type TerrainPhrase = {
+    type: string;
+    x0: number;
+    x1: number;
+    lip?: number;
+    edge?: number;
+    land?: number;
+    crest?: number;
+    [key: string]: unknown;
+};
 export interface Layout {
-    act: number
-    start: number
-    procedural: boolean
-    difficulty: number
-    tier: number
-    fork: Fork | null
-    gaps: readonly ChasmGap[]
-    rocks: readonly Obstacle[]
-    relics: readonly Relic[] | null
-    phrases: readonly TerrainPhrase[]
+    act: number;
+    start: number;
+    procedural: boolean;
+    difficulty: number;
+    tier: number;
+    fork: Fork | null;
+    gaps: readonly ChasmGap[];
+    rocks: readonly Obstacle[];
+    relics: readonly Relic[] | null;
+    phrases: readonly TerrainPhrase[];
 }
 // A Level, a seeded level (`plan`) or a Sequence (`segmentAt`).
 export interface LayoutSource {
-    id?: string
-    segmentAt?: unknown
-    segmentOfAct?: (act: number) => { level: LayoutSource, startAct: number, start: number }
-    plan?: { actPlan: (act: number) => Layout }
+    id?: string;
+    segmentAt?: unknown;
+    segmentOfAct?: (act: number) => { level: LayoutSource; startAct: number; start: number };
+    plan?: { actPlan: (act: number) => Layout };
 }
 export interface TravelProfile {
-    floor: number
-    cap: number
-    slopeGravity: number
-    friction: number
-    airDrag: number
-    pumpDown: number
-    pumpUp: number
-    capEase: number
-    landGain: number
-    landGainMax: number
-    landLoss: number
-    landLossMax: number
+    floor: number;
+    cap: number;
+    slopeGravity: number;
+    friction: number;
+    airDrag: number;
+    pumpDown: number;
+    pumpUp: number;
+    capEase: number;
+    landGain: number;
+    landGainMax: number;
+    landLoss: number;
+    landLossMax: number;
 }
 
 export const ACT_LENGTH = 240;
@@ -55,11 +82,21 @@ const BIOME_KINDS: Readonly<Record<string, BiomeKind>> = Object.freeze({
     'jardins-du-ciel': 'oasis',
     'arches-de-lune': 'ruins',
     // Voyage finale (story-exclusive): a dunes-rhythm desert under its own dawn palette.
-    'aube-retrouvee': 'desert'
+    'aube-retrouvee': 'desert',
 });
 // Per-biome seeds and relief; the first three values predate 'ruins' and must not change.
-const BIOME_SALTS: Readonly<Record<BiomeKind, number>> = Object.freeze({ desert: 43, canyon: 71, oasis: 109, ruins: 157 });
-const RELIEF_AMPLITUDES: Readonly<Record<BiomeKind, number>> = Object.freeze({ desert: 1, canyon: 1.25, oasis: .8, ruins: .7 });
+const BIOME_SALTS: Readonly<Record<BiomeKind, number>> = Object.freeze({
+    desert: 43,
+    canyon: 71,
+    oasis: 109,
+    ruins: 157,
+});
+const RELIEF_AMPLITUDES: Readonly<Record<BiomeKind, number>> = Object.freeze({
+    desert: 1,
+    canyon: 1.25,
+    oasis: 0.8,
+    ruins: 0.7,
+});
 
 export function biomeKind(levelId: string | null | undefined): BiomeKind {
     return typeof levelId === 'string' && Object.hasOwn(BIOME_KINDS, levelId) ? BIOME_KINDS[levelId] : 'desert';
@@ -73,23 +110,31 @@ export function rewardOffset(levelId: string | null | undefined, actIndex: numbe
 
 export function hash(index: number, salt: number = 0) {
     let value = (Math.imul(index | 0, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) >>> 0;
-    value = Math.imul(value ^ value >>> 16, 0x7feb352d);
-    value = Math.imul(value ^ value >>> 15, 0x846ca68b);
-    return ((value ^ value >>> 16) >>> 0) / 4294967296;
+    value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+    value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
+    return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
 }
 
 const moods: Record<BiomeKind, string[]> = {
     desert: ['Dunes de verre', 'Vestiges ensablés', 'Caravane des vents', 'Mer dorée', 'Sanctuaires oubliés'],
     canyon: ['Portes de pierre', 'Gorges écarlates', 'Forêt de flèches', 'Ponts anciens', 'Hauts plateaux'],
     oasis: ['Jardins suspendus', 'Rives des lucioles', 'Bosquets bleus', 'Temple des sources', 'Palmeraie nocturne'],
-    ruins: ['Colonnade du silence', "Terrasses d'argent", 'Aqueduc endormi', 'Cour des lanternes', 'Veille des étoiles']
+    ruins: [
+        'Colonnade du silence',
+        "Terrasses d'argent",
+        'Aqueduc endormi',
+        'Cour des lanternes',
+        'Veille des étoiles',
+    ],
 };
 
 // Direct-mapped, fixed-size phrase cache per biome. A miss always reconstructs
 // from phrase indices, never from cache history; distant chunks stay identical
 // regardless of loading order. Each entry holds all five corrected slots.
 const PHRASE_CACHE_SIZE = 32;
-const phraseCache: Record<string, ({ phrase: number, order: number[] } | undefined)[]> = Object.fromEntries(Object.keys(moods).map(kind => [kind, Array(PHRASE_CACHE_SIZE)]));
+const phraseCache: Record<string, ({ phrase: number; order: number[] } | undefined)[]> = Object.fromEntries(
+    Object.keys(moods).map((kind) => [kind, Array(PHRASE_CACHE_SIZE)])
+);
 
 function actVariant(index: number, kind: BiomeKind) {
     const phrase = Math.floor(index / 5);
@@ -134,8 +179,7 @@ export function journeyRelief(levelId: string | null | undefined, x: number) {
     const envelope = Math.sin(Math.PI * t) ** 2;
     const seed = hash(act.index, 18) * Math.PI * 2;
     const amplitude = RELIEF_AMPLITUDES[act.kind];
-    return envelope * amplitude * (Math.sin(t * Math.PI * 6 + seed) * .63
-        + Math.sin(t * Math.PI * 12 - seed) * .24);
+    return envelope * amplitude * (Math.sin(t * Math.PI * 6 + seed) * 0.63 + Math.sin(t * Math.PI * 12 - seed) * 0.24);
 }
 
 // FNV-1a of a string: fixed seeds (Voyage chapters) from their ids.
@@ -191,10 +235,26 @@ function buildLayout(source: LayoutSource, act: number): Layout {
 // Also Terrain.js's act 0 of a seeded level (the authored intro keeps its fork).
 export function legacyLayout(level: LayoutSource | null | undefined, act: number, difficulty: number = 0): Layout {
     const start = act * ACT_LENGTH;
-    return Object.freeze({ act, start, procedural: false, difficulty, tier: 0,
-        fork: Object.freeze({ act, start: start + SKYWAY_START, end: start + SKYWAY_END, ramp: SKYWAY_RAMP,
-            arch: biomeKind(level?.id) === 'canyon' ? 5 : 4, skew: 1, gaps: EMPTY_LIST }),
-        gaps: EMPTY_LIST, rocks: EMPTY_LIST, relics: null, phrases: EMPTY_LIST });
+    return Object.freeze({
+        act,
+        start,
+        procedural: false,
+        difficulty,
+        tier: 0,
+        fork: Object.freeze({
+            act,
+            start: start + SKYWAY_START,
+            end: start + SKYWAY_END,
+            ramp: SKYWAY_RAMP,
+            arch: biomeKind(level?.id) === 'canyon' ? 5 : 4,
+            skew: 1,
+            gaps: EMPTY_LIST,
+        }),
+        gaps: EMPTY_LIST,
+        rocks: EMPTY_LIST,
+        relics: null,
+        phrases: EMPTY_LIST,
+    });
 }
 
 // Deep copy with world positions shifted (a Voyage segment); ids and act indices
@@ -204,7 +264,7 @@ const ID_STRIDE = 16;
 function shiftLayout(layout: Layout, offset: number, act: number): Layout {
     if (offset === 0 && layout.act === act) return layout;
     const dAct = act - layout.act;
-    const shift: (value: unknown) => unknown = value => {
+    const shift: (value: unknown) => unknown = (value) => {
         if (Array.isArray(value)) return value.length ? Object.freeze(value.map(shift)) : EMPTY_LIST;
         if (!value || typeof value !== 'object') return value;
         const out: Record<string, unknown> = {};
@@ -212,8 +272,13 @@ function shiftLayout(layout: Layout, offset: number, act: number): Layout {
         for (const key of Object.keys(record)) {
             const item = record[key];
             if (typeof item === 'number') {
-                out[key] = POSITION_KEYS.has(key) ? item + offset : key === 'id' ? item + dAct * ID_STRIDE
-                    : key === 'act' ? item + dAct : item;
+                out[key] = POSITION_KEYS.has(key)
+                    ? item + offset
+                    : key === 'id'
+                      ? item + dAct * ID_STRIDE
+                      : key === 'act'
+                        ? item + dAct
+                        : item;
             } else out[key] = shift(item);
         }
         return Object.freeze(out);
@@ -275,7 +340,7 @@ function deckHeight(fork: Fork, x: number, groundHeight: number) {
     const local = x - fork.start;
     const t = local / (fork.end - fork.start);
     const arch = Math.sin(Math.PI * (fork.skew === 1 ? t : t ** fork.skew)) ** 2;
-    const undulation = Math.sin(t * Math.PI * 6) * arch * .32;
+    const undulation = Math.sin(t * Math.PI * 6) * arch * 0.32;
     const rampIn = Math.min(1, local / fork.ramp);
     const rampOut = Math.min(1, (fork.end - x) / fork.ramp);
     const rise = Math.max(0, Math.min(rampIn, rampOut));
@@ -294,7 +359,11 @@ export function skywayHeight(level: LayoutSource | null | undefined, x: number, 
 }
 
 // The deck as if unbroken (gaps ignored): rendering over a gap, landing sweeps.
-export function skywayProfileHeight(level: LayoutSource | null | undefined, x: number, groundHeight: number): number | null {
+export function skywayProfileHeight(
+    level: LayoutSource | null | undefined,
+    x: number,
+    groundHeight: number
+): number | null {
     const fork = forkAt(level, x);
     if (fork === null || x < fork.start || x >= fork.end) return null;
     return deckHeight(fork, x, groundHeight);
@@ -321,24 +390,36 @@ export function skywayProfileHeight(level: LayoutSource | null | undefined, x: n
 export const SPEED_FLOOR = 5;
 export const SPEED_CAP = 40;
 export const FLOW: Readonly<TravelProfile> = Object.freeze({
-    floor: SPEED_FLOOR, cap: SPEED_CAP,
-    slopeGravity: 11,    // u/s² per unit of slope, both ways (unchanged)
-    friction: 0.3,       // u/s² grounded rolling loss (was 0.22)
-    airDrag: 0.055,      // u/s² airborne (unchanged)
-    pumpDown: 11,        // extra u/s² per unit of downslope while holding (V1: 9)
-    pumpUp: 1,           // extra loss per unit of upslope while holding (V1: 5)
-    capEase: 6,          // u/s² decay toward the cap when above it (a bonus ended)
-    landGain: 0.5, landGainMax: 6,   // landing onto a down-face converts the fall
-    landLoss: 0.2, landLossMax: 2    // landing into an up-face costs speed (V1: 0.45 / 5)
+    floor: SPEED_FLOOR,
+    cap: SPEED_CAP,
+    slopeGravity: 11, // u/s² per unit of slope, both ways (unchanged)
+    friction: 0.3, // u/s² grounded rolling loss (was 0.22)
+    airDrag: 0.055, // u/s² airborne (unchanged)
+    pumpDown: 11, // extra u/s² per unit of downslope while holding (V1: 9)
+    pumpUp: 1, // extra loss per unit of upslope while holding (V1: 5)
+    capEase: 6, // u/s² decay toward the cap when above it (a bonus ended)
+    landGain: 0.5,
+    landGainMax: 6, // landing onto a down-face converts the fall
+    landLoss: 0.2,
+    landLossMax: 2, // landing into an up-face costs speed (V1: 0.45 / 5)
 });
 // Voyage: the same controls and losses, but the historical 7.2 floor, so every
 // reachability guarantee (memories, rails, thermals: proven from 7.2 m/s up)
 // holds even for a rider with a poor rhythm.
 export const VOYAGE_FLOW: Readonly<TravelProfile> = Object.freeze({ ...FLOW, floor: 7.2 });
 export const ZEN_FLOW: Readonly<TravelProfile> = Object.freeze({
-    floor: 7.2, cap: 32, slopeGravity: 11, friction: 0.22, airDrag: 0.055,
-    pumpDown: 7, pumpUp: 0, capEase: 6,
-    landGain: 0.5, landGainMax: 5, landLoss: 0, landLossMax: 0
+    floor: 7.2,
+    cap: 32,
+    slopeGravity: 11,
+    friction: 0.22,
+    airDrag: 0.055,
+    pumpDown: 7,
+    pumpUp: 0,
+    capEase: 6,
+    landGain: 0.5,
+    landGainMax: 5,
+    landLoss: 0,
+    landLossMax: 0,
 });
 
 // 'libre' (and any unknown mode) → FLOW, 'voyage' → VOYAGE_FLOW, 'zen' → ZEN_FLOW.
@@ -356,7 +437,15 @@ function capSpeed(speed: number, next: number, cap: number, ease: number, dt: nu
     return next <= cap ? next : Math.max(cap, Math.min(next, speed - ease * dt));
 }
 
-export function nextTravelSpeed(speed: number, slope: number, grounded: boolean, dt: number, pumping: boolean = false, profile: Readonly<TravelProfile> = FLOW, capBonus: number = 0) {
+export function nextTravelSpeed(
+    speed: number,
+    slope: number,
+    grounded: boolean,
+    dt: number,
+    pumping: boolean = false,
+    profile: Readonly<TravelProfile> = FLOW,
+    capBonus: number = 0
+) {
     let acceleration;
     if (grounded) {
         acceleration = -slope * profile.slopeGravity - profile.friction;
@@ -372,7 +461,13 @@ export function nextTravelSpeed(speed: number, slope: number, grounded: boolean,
 // the board. A down-face (vy · slope > 0) gives speed like Tiny Wings, flat
 // ground changes nothing, an up-face costs speed. Bounded both ways; never
 // pushes under the floor or over the cap (a speed already outside is kept).
-export function landingSpeed(speed: number, vy: number, slope: number, profile: Readonly<TravelProfile> = FLOW, capBonus: number = 0) {
+export function landingSpeed(
+    speed: number,
+    vy: number,
+    slope: number,
+    profile: Readonly<TravelProfile> = FLOW,
+    capBonus: number = 0
+) {
     // A rising contact (ground climbing faster than the rider) converts nothing.
     if (!(vy < 0)) return speed;
     const conversion = vy * slope;
@@ -404,11 +499,11 @@ export function airGravity(speed: number) {
 // to the ground's own climb rate plus JUMP_MIN_LIFT. Gentle slopes are
 // unchanged; a steep terrace can no longer outrun a tap jump and swallow it.
 export const JUMP_MIN_LIFT = 6;
-export const JUMP_LOOKAHEAD = .1;
+export const JUMP_LOOKAHEAD = 0.1;
 // Flow V1: above FLOAT_SPEED a second look-ahead sample (0.2 s) also counts, so
 // a 40 u/s jump at the foot of a steep climb still reads as a hop. At 7.2–20 m/s
 // launches are unchanged (Story.js places crest memories with one sample).
-const JUMP_LOOKAHEAD_FAST = .2;
+const JUMP_LOOKAHEAD_FAST = 0.2;
 
 // Climb ahead of a launch: slope at +JUMP_LOOKAHEAD s and, when fast, at
 // +JUMP_LOOKAHEAD_FAST s. `slopeAt(x)` reads the launch route.
@@ -421,15 +516,15 @@ export function launchAheadSlope(slopeAt: (x: number) => number, x: number, trav
 // tangent (big speed on a kicker = big air), and a release inside the crest
 // window is « parfait ». faceSlope = steepest climb over the last FACE_LOOKBACK
 // seconds (so a release on the crest itself still carries its face).
-export const LAUNCH_CARRY = 0.6;     // share of the face climb rate (slope × speed) carried
-export const LAUNCH_VY_MAX = 18;     // carried lift never pushes a launch above this
-export const FACE_LOOKBACK = .12;    // s behind the rider read as the up-face
-export const CREST_EARLY = .1;       // s: a crest this close ahead is inside the window ...
-export const CREST_LATE = .06;       // ... or this far behind
-const CREST_FACE_MIN = .06;   // a real climb leads to the crest
-const CREST_TURN = -.02;      // ... and the ground turns down after it
-export const PERFECT_LIFT = 2.5;     // u/s of vy for a perfect release
-export const PERFECT_SPEED = 1.5;    // u/s of travel speed for a perfect release
+export const LAUNCH_CARRY = 0.6; // share of the face climb rate (slope × speed) carried
+export const LAUNCH_VY_MAX = 18; // carried lift never pushes a launch above this
+export const FACE_LOOKBACK = 0.12; // s behind the rider read as the up-face
+export const CREST_EARLY = 0.1; // s: a crest this close ahead is inside the window ...
+export const CREST_LATE = 0.06; // ... or this far behind
+const CREST_FACE_MIN = 0.06; // a real climb leads to the crest
+const CREST_TURN = -0.02; // ... and the ground turns down after it
+export const PERFECT_LIFT = 2.5; // u/s of vy for a perfect release
+export const PERFECT_SPEED = 1.5; // u/s of travel speed for a perfect release
 
 // behindSlope: slope CREST_LATE s behind; aheadSlope: slope CREST_EARLY s ahead.
 export function isCrestRelease(behindSlope: number, aheadSlope: number) {
@@ -445,8 +540,15 @@ export function launchSpeed(speed: number, charge: number, cap: number = SPEED_C
 // Four-argument calls are the historical launch (bit for bit below the old
 // 28 cap; Story.js and the reachability tests use them for 7.2–20 m/s
 // placements). The flow terms only add lift, bounded by LAUNCH_VY_MAX.
-export function launchVelocity(speed: number, slope: number, charge: number, aheadSlope: number = slope, faceSlope: number = 0, perfect: boolean = false) {
-    const impulse = 9 + charge * 5.8 + Math.max(0, -slope) * 1.4 + Math.min(2, speed * .07);
+export function launchVelocity(
+    speed: number,
+    slope: number,
+    charge: number,
+    aheadSlope: number = slope,
+    faceSlope: number = 0,
+    perfect: boolean = false
+) {
+    const impulse = 9 + charge * 5.8 + Math.max(0, -slope) * 1.4 + Math.min(2, speed * 0.07);
     const launch = launchSpeed(speed, charge);
     const climb = Math.max(0, slope, aheadSlope) * launch;
     const base = Math.max(impulse, climb + JUMP_MIN_LIFT);
@@ -458,8 +560,19 @@ export function launchVelocity(speed: number, slope: number, charge: number, ahe
 // Contact is resolved by position, whatever the vertical velocity: ground (or a
 // deck) rising faster than the rider is a landing, never a pass-through. The
 // velocity argument is kept for call compatibility only.
-export function landingRoute(level: LayoutSource | null | undefined, x: number, previousY: number, currentY: number, velocity: number, groundHeight: number,
-    { previousX = x, previousGroundHeight = groundHeight, skipSkywayRamp = false }: { previousX?: number, previousGroundHeight?: number, skipSkywayRamp?: boolean } = {}): 'skyway' | 'ground' | null {
+export function landingRoute(
+    level: LayoutSource | null | undefined,
+    x: number,
+    previousY: number,
+    currentY: number,
+    velocity: number,
+    groundHeight: number,
+    {
+        previousX = x,
+        previousGroundHeight = groundHeight,
+        skipSkywayRamp = false,
+    }: { previousX?: number; previousGroundHeight?: number; skipSkywayRamp?: boolean } = {}
+): 'skyway' | 'ground' | null {
     const upper = skywayHeight(level, x, groundHeight);
     // Compare both ends of the fixed step against the same rendered surface.
     // The deck is one-way (it only catches a rider who was above it). The
@@ -470,10 +583,16 @@ export function landingRoute(level: LayoutSource | null | undefined, x: number, 
     if (upper !== null) {
         const previousUpper = skywayProfileHeight(level, previousX, previousGroundHeight);
         const fork = forkAt(level, x);
-        if (fork !== null && previousUpper !== null && (!skipSkywayRamp || x >= fork.start + fork.ramp)
-            && previousY >= previousUpper + .45 && currentY <= upper + .45) return 'skyway';
+        if (
+            fork !== null &&
+            previousUpper !== null &&
+            (!skipSkywayRamp || x >= fork.start + fork.ramp) &&
+            previousY >= previousUpper + 0.45 &&
+            currentY <= upper + 0.45
+        )
+            return 'skyway';
     }
-    if (currentY <= groundHeight + .45) return 'ground';
+    if (currentY <= groundHeight + 0.45) return 'ground';
     return null;
 }
 
@@ -482,15 +601,28 @@ export function landingRoute(level: LayoutSource | null | undefined, x: number, 
 // to keep the lower path. Since Horizons 3.0 holding means diving, so a rider
 // who holds (pumps) onto the ramp takes the skyway like one who rolls in.
 // Flow V2: the entrance is the first 4 u of the act's own fork (if any).
-export function skywayEntrance(level: LayoutSource | null | undefined, x: number, riderY: number, groundHeight: number, jumping: boolean = false) {
+export function skywayEntrance(
+    level: LayoutSource | null | undefined,
+    x: number,
+    riderY: number,
+    groundHeight: number,
+    jumping: boolean = false
+) {
     if (jumping || !(x >= 0)) return false;
     const fork = forkAt(level, x);
     if (fork === null || x < fork.start || x >= fork.start + 4) return false;
     const upper = skywayHeight(level, x, groundHeight);
-    return upper !== null && Math.abs(riderY - (upper + .45)) < .35;
+    return upper !== null && Math.abs(riderY - (upper + 0.45)) < 0.35;
 }
 
-export function routeDecision(level: LayoutSource | null | undefined, x: number, groundHeight: number, riderY: number, jumped: boolean, route: string = 'ground') {
+export function routeDecision(
+    level: LayoutSource | null | undefined,
+    x: number,
+    groundHeight: number,
+    riderY: number,
+    jumped: boolean,
+    route: string = 'ground'
+) {
     if (route !== 'ground') return route;
     return skywayEntrance(level, x, riderY, groundHeight, jumped) ? 'skyway' : 'ground';
 }

@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DAY_LENGTH, dayCycle, timeOfDay, horizonColor, patternOrigin, patternPhase, PATTERN_WRAP,
-    NIGHT_HUE, NIGHT_TINT, LAYER_LEADS, layerBlend, TIME_PRESETS, TIME_EASE_SECONDS, timePreset, createTimeOverride,
-    setTimeTarget, advanceTimeOverride, applyTimeOverride } from '../../Scripts/journey/TimeOfDay.ts';
+import {
+    DAY_LENGTH,
+    dayCycle,
+    timeOfDay,
+    horizonColor,
+    patternOrigin,
+    patternPhase,
+    PATTERN_WRAP,
+    NIGHT_HUE,
+    NIGHT_TINT,
+    LAYER_LEADS,
+    layerBlend,
+    TIME_PRESETS,
+    TIME_EASE_SECONDS,
+    timePreset,
+    createTimeOverride,
+    setTimeTarget,
+    advanceTimeOverride,
+    applyTimeOverride,
+} from '../../Scripts/journey/TimeOfDay.ts';
 import type { DayClock, RgbLike } from '../../Scripts/journey/TimeOfDay.ts';
 import type { BufferGeometry } from 'three/webgpu';
 
@@ -17,13 +34,16 @@ function historical(distance: number, sunsetCap = 1, nightCap = 1) {
     const t = (distance / 3500) % 1;
     return {
         sunset: Math.min(sunsetCap, smoothstepThree(t, 0.32, 0.56) * (1 - smoothstepThree(t, 0.67, 0.82))),
-        night: Math.min(nightCap, smoothstepThree(t, 0.62, 0.85))
+        night: Math.min(nightCap, smoothstepThree(t, 0.62, 0.85)),
     };
 }
 
-const CAPS = [[1, 1], [0.15, 0.35]]; // default biomes, ruins
+const CAPS = [
+    [1, 1],
+    [0.15, 0.35],
+]; // default biomes, ruins
 
-test('first 3255 u are bit-identical to the historical curve, with no dawn', () => {
+void test('first 3255 u are bit-identical to the historical curve, with no dawn', () => {
     const out = {} as DayClock;
     for (const [sunsetCap, nightCap] of CAPS) {
         for (let d = 0; d < 0.93 * DAY_LENGTH; d += 0.37) {
@@ -36,7 +56,7 @@ test('first 3255 u are bit-identical to the historical curve, with no dawn', () 
     }
 });
 
-test('clock matches the historical (x / 3500) % 1 and counts cycles', () => {
+void test('clock matches the historical (x / 3500) % 1 and counts cycles', () => {
     for (const d of [0, 2, 1234.5, 3499.9, 3500, 7000.25, 123456]) {
         assert.equal(timeOfDay(d), (d / 3500) % 1);
         assert.equal(dayCycle(d).cycle, Math.floor(d / 3500));
@@ -44,14 +64,15 @@ test('clock matches the historical (x / 3500) % 1 and counts cycles', () => {
     assert.ok(timeOfDay(-10) >= 0 && timeOfDay(-10) < 1);
 });
 
-test('no factor jumps anywhere over four full cycles (the old 3500 u snap is gone)', () => {
+void test('no factor jumps anywhere over four full cycles (the old 3500 u snap is gone)', () => {
     const out = {} as DayClock;
     for (const [sunsetCap, nightCap] of CAPS) {
         let previous = { ...dayCycle(0, sunsetCap, nightCap, out) };
         let worst = 0;
         for (let d = 1; d <= 4 * DAY_LENGTH + 10; d += 1) {
             dayCycle(d, sunsetCap, nightCap, out);
-            for (const key of ['sunset', 'night', 'dawn'] as const) worst = Math.max(worst, Math.abs(out[key] - previous[key]));
+            for (const key of ['sunset', 'night', 'dawn'] as const)
+                worst = Math.max(worst, Math.abs(out[key] - previous[key]));
             previous = { ...out };
         }
         // Steepest ramp: dawn fade-in over 0.06 cycles = 210 u -> max slope 1.5 / 210 per u.
@@ -59,7 +80,7 @@ test('no factor jumps anywhere over four full cycles (the old 3500 u snap is gon
     }
 });
 
-test('deep night, then dawn across the wrap, then full day again', () => {
+void test('deep night, then dawn across the wrap, then full day again', () => {
     const deep = dayCycle(0.88 * DAY_LENGTH);
     assert.equal(deep.night, 1);
     assert.equal(deep.dawn, 0);
@@ -77,7 +98,7 @@ test('deep night, then dawn across the wrap, then full day again', () => {
     assert.equal(dayCycle(1.88 * DAY_LENGTH).night, 1);
 });
 
-test('ruins caps hold for night, sunset and dawn', () => {
+void test('ruins caps hold for night, sunset and dawn', () => {
     const out = {} as DayClock;
     for (let d = 0; d < 3 * DAY_LENGTH; d += 7) {
         dayCycle(d, 0.15, 0.35, out);
@@ -86,12 +107,12 @@ test('ruins caps hold for night, sunset and dawn', () => {
     assert.equal(dayCycle(0.88 * DAY_LENGTH, 0.15, 0.35).night, 0.35);
 });
 
-test('dayCycle writes into the given object (no per-frame allocation)', () => {
+void test('dayCycle writes into the given object (no per-frame allocation)', () => {
     const out = {} as DayClock;
     assert.equal(dayCycle(100, 1, 1, out), out);
 });
 
-test('fog/horizon colour: day is exactly the sky bottom, night goes to the night sky', () => {
+void test('fog/horizon colour: day is exactly the sky bottom, night goes to the night sky', () => {
     const bottom = { r: 0.8, g: 0.6, b: 0.4 };
     const day = horizonColor({} as RgbLike, bottom, 0, 0, 0);
     assert.deepEqual(day, bottom);
@@ -107,7 +128,7 @@ test('fog/horizon colour: day is exactly the sky bottom, night goes to the night
     assert.notDeepEqual(alias, bottom);
 });
 
-test('pattern re-basing keeps sin(f * x) identical at large x and across origin steps', () => {
+void test('pattern re-basing keeps sin(f * x) identical at large x and across origin steps', () => {
     assert.equal(patternOrigin(0), 0);
     assert.equal(patternOrigin(PATTERN_WRAP - 0.01), 0);
     assert.equal(patternOrigin(PATTERN_WRAP), PATTERN_WRAP);
@@ -127,7 +148,7 @@ test('pattern re-basing keeps sin(f * x) identical at large x and across origin 
     }
 });
 
-test('layer blend: exact endpoints, monotonic, far layers ahead of near ones', () => {
+void test('layer blend: exact endpoints, monotonic, far layers ahead of near ones', () => {
     const order = ['sky', 'ridgeFar', 'ridgeMid', 'light', 'ridgeNear', 'ground'] as const;
     for (const key of order) {
         assert.equal(layerBlend(0, LAYER_LEADS[key]), 0);
@@ -138,7 +159,10 @@ test('layer blend: exact endpoints, monotonic, far layers ahead of near ones', (
     assert.equal(layerBlend(0.37, LAYER_LEADS.ground), 0.37);
     for (let b = 0.01; b < 1; b += 0.01) {
         for (let i = 1; i < order.length; i++) {
-            assert.ok(layerBlend(b, LAYER_LEADS[order[i - 1]]) >= layerBlend(b, LAYER_LEADS[order[i]]), `${order[i - 1]} at ${b}`);
+            assert.ok(
+                layerBlend(b, LAYER_LEADS[order[i - 1]]) >= layerBlend(b, LAYER_LEADS[order[i]]),
+                `${order[i - 1]} at ${b}`
+            );
         }
         assert.ok(layerBlend(b, LAYER_LEADS.sky) > layerBlend(b - 0.01, LAYER_LEADS.sky));
     }
@@ -146,7 +170,7 @@ test('layer blend: exact endpoints, monotonic, far layers ahead of near ones', (
     assert.ok(layerBlend(0.3, LAYER_LEADS.sky) > 0.55);
 });
 
-test('time override: named presets, smooth ease in, retarget without a jump, fade back to the clock', () => {
+void test('time override: named presets, smooth ease in, retarget without a jump, fade back to the clock', () => {
     assert.equal(timePreset('crépuscule'), TIME_PRESETS['crépuscule']);
     assert.equal(timePreset('Aube retrouvée'), TIME_PRESETS['aube retrouvée']);
     assert.equal(timePreset('midi'), null);
@@ -160,7 +184,10 @@ test('time override: named presets, smooth ease in, retarget without a jump, fad
             advanceTimeOverride(state, frame);
             const now = state.mix + state.night + state.sunset + state.dawn;
             // Smoothstep over 3.5 s: max step ~1.5 * frame / 3.5 per factor.
-            assert.ok(Math.abs(now - previous) < 4 * 1.5 * frame / TIME_EASE_SECONDS + 1e-9, `jump ${now - previous}`);
+            assert.ok(
+                Math.abs(now - previous) < (4 * 1.5 * frame) / TIME_EASE_SECONDS + 1e-9,
+                `jump ${now - previous}`
+            );
             previous = now;
             check?.();
         }
@@ -192,11 +219,16 @@ test('time override: named presets, smooth ease in, retarget without a jump, fad
     assert.equal(state.dawn, TIME_PRESETS.aube.dawn);
 });
 
-test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {
-    const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } = await import('../../Scripts/journey/TimeOfDay.ts');
+void test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {
+    const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } =
+        await import('../../Scripts/journey/TimeOfDay.ts');
     const out = { offset: 0, count: 0 };
     for (const factor of PARALLAX_FACTORS) {
-        for (const [left, right] of [[-16, 16], [-21, 21], [-8, 8]]) {
+        for (const [left, right] of [
+            [-16, 16],
+            [-21, 21],
+            [-8, 8],
+        ]) {
             let previousShift = null;
             for (let camera = 0; camera < 5000; camera += 3.7) {
                 parallaxLayout(camera, left, right, factor, out);
@@ -205,9 +237,11 @@ test('parallax layers: tiles always cover the view, scroll at their factor, stay
                 assert.ok(out.offset <= camera + left + 1e-9);
                 assert.ok(out.offset + out.count * PARALLAX_TILE >= camera + right - 1e-9);
                 // Tile boundaries (the ridge pattern) move by `factor` x camera on screen.
-                const shift = ((out.offset - camera) % PARALLAX_TILE + PARALLAX_TILE) % PARALLAX_TILE;
-                const expected = ((-camera * factor) % PARALLAX_TILE + PARALLAX_TILE) % PARALLAX_TILE;
-                assert.ok(Math.abs(shift - expected) < 1e-6 || Math.abs(Math.abs(shift - expected) - PARALLAX_TILE) < 1e-6);
+                const shift = (((out.offset - camera) % PARALLAX_TILE) + PARALLAX_TILE) % PARALLAX_TILE;
+                const expected = (((-camera * factor) % PARALLAX_TILE) + PARALLAX_TILE) % PARALLAX_TILE;
+                assert.ok(
+                    Math.abs(shift - expected) < 1e-6 || Math.abs(Math.abs(shift - expected) - PARALLAX_TILE) < 1e-6
+                );
                 previousShift = shift;
             }
             assert.ok(previousShift !== null);
@@ -225,7 +259,7 @@ function historicalSurface(kind: string, size: number) {
     const waveX = new Float32Array(size);
     const waveY = new Float32Array(size);
     for (let i = 0; i < size; i++) {
-        const angle = i * Math.PI * 2 / size;
+        const angle = (i * Math.PI * 2) / size;
         waveX[i] = Math.sin(angle * (rock ? 7 : 12)) * 16 + Math.sin(angle * (rock ? 23 : 37)) * 9;
         waveY[i] = Math.sin(angle * (rock ? 15 : 22)) * 18 + Math.cos(angle * (rock ? 31 : 41)) * 7;
     }
@@ -233,7 +267,8 @@ function historicalSurface(kind: string, size: number) {
         for (let x = 0; x < size; x++) {
             const hash = Math.imul(x ^ (y * 65537), 0x45d9f3b) >>> 0;
             const grain = ((hash ^ (hash >>> 13)) & 255) - 128;
-            const strata = rock ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
+            const strata = rock
+                ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
                 : waveX[x] * 0.8 + waveY[(y + x * 2) % size] * 0.6;
             const value = Math.max(0, Math.min(255, 128 + strata + grain * (rock ? 0.2 : 0.28)));
             const index = (y * size + x) * 4;
@@ -253,45 +288,50 @@ async function surfaceModule() {
         export const RedFormat = 1028, UnsignedByteType = 1009, RepeatWrapping = 1000, LinearFilter = 1006, LinearMipmapLinearFilter = 1008;`;
     registerHooks({
         resolve(specifier, context, nextResolve) {
-            if (specifier === 'three/webgpu') return { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true };
+            if (specifier === 'three/webgpu')
+                return { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true };
             return nextResolve(specifier, context);
-        }
+        },
     });
     return import('../../Scripts/journey/SurfaceTextures.ts');
 }
 
 // Box-filtered mip chain level `levels` below `size` (what the GPU samples when minified).
 function mip(values: ArrayLike<number>, size: number, levels: number) {
-    let current = Float32Array.from(values), edge = size;
+    let current = Float32Array.from(values),
+        edge = size;
     for (let level = 0; level < levels; level++) {
-        const half = edge >> 1, next = new Float32Array(half * half);
-        for (let y = 0; y < half; y++) for (let x = 0; x < half; x++) {
-            const i = 2 * y * edge + 2 * x;
-            next[y * half + x] = (current[i] + current[i + 1] + current[i + edge] + current[i + edge + 1]) / 4;
-        }
+        const half = edge >> 1,
+            next = new Float32Array(half * half);
+        for (let y = 0; y < half; y++)
+            for (let x = 0; x < half; x++) {
+                const i = 2 * y * edge + 2 * x;
+                next[y * half + x] = (current[i] + current[i + 1] + current[i + edge] + current[i + edge + 1]) / 4;
+            }
         current = next;
         edge = half;
     }
     return { values: current, size: edge };
 }
 
-test('surface maps: R8 heights reproduce the historical canvas (flipped rows) at the reference grain', async () => {
+void test('surface maps: R8 heights reproduce the historical canvas (flipped rows) at the reference grain', async () => {
     const { surfaceHeights } = await surfaceModule();
     for (const kind of ['sand', 'rock']) {
         const size = 256;
         const heights = surfaceHeights(kind, size, undefined, 1);
         const canvas = historicalSurface(kind, size);
         let worst = 0;
-        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-            // CanvasTexture flipY: canvas row y is texture row size - 1 - y.
-            worst = Math.max(worst, Math.abs(heights[(size - 1 - y) * size + x] - canvas[y * size + x]));
-        }
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++) {
+                // CanvasTexture flipY: canvas row y is texture row size - 1 - y.
+                worst = Math.max(worst, Math.abs(heights[(size - 1 - y) * size + x] - canvas[y * size + x]));
+            }
         // Only round-half-even (clamped array) vs Math.round ties may differ.
         assert.ok(worst <= 1, `${kind}: ${worst}`);
     }
 });
 
-test('surface maps: 2048² matches the 4096² reference at every mip level gameplay samples', async () => {
+void test('surface maps: 2048² matches the 4096² reference at every mip level gameplay samples', async () => {
     const { surfaceHeights, SURFACE_REFERENCE_SIZE } = await surfaceModule();
     // Sand tile = 1 world unit (u = x / 5, repeat 5): ~40 px/unit at 1280×720, <= ~180 px
     // at photo zoom 2.2 on DPR 2, so the sampled footprint is <= 128 texels/unit.
@@ -301,15 +341,22 @@ test('surface maps: 2048² matches the 4096² reference at every mip level gamep
         for (const texels of [128, 64]) {
             const a = mip(reference, SURFACE_REFERENCE_SIZE, Math.log2(SURFACE_REFERENCE_SIZE / texels));
             const b = mip(candidate, 2048, Math.log2(2048 / texels));
-            let height = 0, gradient = 0, gradientRef = 0;
-            for (let y = 0; y < texels; y++) for (let x = 0; x < texels; x++) {
-                const i = y * texels + x, right = y * texels + (x + 1) % texels, up = ((y + 1) % texels) * texels + x;
-                height += (a.values[i] - b.values[i]) ** 2;
-                const ax = a.values[right] - a.values[i], bx = b.values[right] - b.values[i];
-                const ay = a.values[up] - a.values[i], by = b.values[up] - b.values[i];
-                gradient += (ax - bx) ** 2 + (ay - by) ** 2;
-                gradientRef += ax * ax + ay * ay;
-            }
+            let height = 0,
+                gradient = 0,
+                gradientRef = 0;
+            for (let y = 0; y < texels; y++)
+                for (let x = 0; x < texels; x++) {
+                    const i = y * texels + x,
+                        right = y * texels + ((x + 1) % texels),
+                        up = ((y + 1) % texels) * texels + x;
+                    height += (a.values[i] - b.values[i]) ** 2;
+                    const ax = a.values[right] - a.values[i],
+                        bx = b.values[right] - b.values[i];
+                    const ay = a.values[up] - a.values[i],
+                        by = b.values[up] - b.values[i];
+                    gradient += (ax - bx) ** 2 + (ay - by) ** 2;
+                    gradientRef += ax * ax + ay * ay;
+                }
             const rmsHeight = Math.sqrt(height / (texels * texels));
             const gradientError = Math.sqrt(gradient / gradientRef);
             // < 0.6 of 255 levels and < 7 % of the bump slope (8-bit rounding and aliasing of the 37-cycle term).
@@ -319,7 +366,7 @@ test('surface maps: 2048² matches the 4096² reference at every mip level gamep
     }
 });
 
-test('surface maps: single-channel DataTexture with mipmapped linear sampling', async () => {
+void test('surface maps: single-channel DataTexture with mipmapped linear sampling', async () => {
     const { createSurfaceTextures } = await surfaceModule();
     const sand = createSurfaceTextures('sand', 64);
     assert.equal(sand.format, 1028);
@@ -334,8 +381,9 @@ test('surface maps: single-channel DataTexture with mipmapped linear sampling', 
     assert.deepEqual([rock.repeat.x, rock.repeat.y], [2, 2]);
 });
 
-test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surface sizes', async () => {
-    const { effectsTier, graphicsMode, surfaceTextureSize, EFFECT_TIERS, GRAPHICS_MODES } = await import('../../Scripts/journey/RenderQuality.ts');
+void test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surface sizes', async () => {
+    const { effectsTier, graphicsMode, surfaceTextureSize, EFFECT_TIERS, GRAPHICS_MODES } =
+        await import('../../Scripts/journey/RenderQuality.ts');
     assert.deepEqual([...GRAPHICS_MODES], ['auto', 'full', 'reduced']);
     assert.equal(graphicsMode(undefined), 'auto');
     assert.equal(graphicsMode({ graphics: 'bogus' }), 'auto');
@@ -356,12 +404,16 @@ test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surf
     assert.equal(surfaceTextureSize(reduced, 1920), 1024);
 });
 
-test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is cached until an input changes', async () => {
-    const { createRenderQuality, measureRenderQuality, resolveEffectsTier, LOW_FPS_MEASUREMENTS, EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
+void test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is cached until an input changes', async () => {
+    const { createRenderQuality, measureRenderQuality, resolveEffectsTier, LOW_FPS_MEASUREMENTS, EFFECT_TIERS } =
+        await import('../../Scripts/journey/RenderQuality.ts');
     const quality = createRenderQuality();
     let timestamp = 0;
     const measure = (fps: number, seconds: number) => {
-        for (let t = 0; t < seconds; t += 1 / fps) { timestamp += 1000 / fps; measureRenderQuality(quality, 1 / fps, timestamp, 2); }
+        for (let t = 0; t < seconds; t += 1 / fps) {
+            timestamp += 1000 / fps;
+            measureRenderQuality(quality, 1 / fps, timestamp, 2);
+        }
     };
     quality.pixelRatio = 1.5;
     measure(60, 3);
@@ -369,7 +421,10 @@ test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is ca
     measure(30, 2.6 * LOW_FPS_MEASUREMENTS);
     assert.equal(quality.lowFps, false);
     // Walk down to the floor, then stay slow.
-    for (let i = 0; i < 10 && quality.pixelRatio > 0.801; i++) { timestamp += 7100; measure(30, 2.6); }
+    for (let i = 0; i < 10 && quality.pixelRatio > 0.801; i++) {
+        timestamp += 7100;
+        measure(30, 2.6);
+    }
     assert.ok(quality.pixelRatio <= 0.801, `ratio ${quality.pixelRatio}`);
     quality.slowMeasurements = 0;
     measure(30, 2.6 * (LOW_FPS_MEASUREMENTS - 1));
@@ -398,11 +453,14 @@ test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is ca
     assert.equal(fresh.tierReason, 'low-fps');
 });
 
-test('ISS-032: meshes with an empty draw range are detected (warm-up never forces them visible)', async () => {
+void test('ISS-032: meshes with an empty draw range are detected (warm-up never forces them visible)', async () => {
     const { hasDrawRange } = await import('../../Scripts/journey/RenderQuality.ts');
-    const geometry = (indexCount: number | null, positions: number, start = 0, count = Infinity) => ({
-        index: indexCount === null ? null : { count: indexCount }, attributes: { position: { count: positions } },
-        drawRange: { start, count } } as unknown as BufferGeometry);
+    const geometry = (indexCount: number | null, positions: number, start = 0, count = Infinity) =>
+        ({
+            index: indexCount === null ? null : { count: indexCount },
+            attributes: { position: { count: positions } },
+            drawRange: { start, count },
+        }) as unknown as BufferGeometry;
     assert.equal(hasDrawRange({ geometry: geometry(6, 4) }), true);
     assert.equal(hasDrawRange({ geometry: geometry(1320, 880, 0, 0) }), false, 'idle weather streaks');
     assert.equal(hasDrawRange({ geometry: geometry(0, 4) }), false, 'zero-index geometry');

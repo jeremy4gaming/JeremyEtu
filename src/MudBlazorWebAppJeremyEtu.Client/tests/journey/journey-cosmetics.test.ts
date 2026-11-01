@@ -3,8 +3,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COSMETICS, COSMETIC_SLOTS, DEFAULT_EQUIPPED } from '../../Scripts/journey/meta/Catalog.ts';
-import { COSMETIC_LUMA, applyCosmetics, clampLuminance, cosmeticColor, hexToLinear, luminance, resolveCosmetics }
-    from '../../Scripts/journey/runtime/Cosmetics.ts';
+import {
+    COSMETIC_LUMA,
+    applyCosmetics,
+    clampLuminance,
+    cosmeticColor,
+    hexToLinear,
+    luminance,
+    resolveCosmetics,
+} from '../../Scripts/journey/runtime/Cosmetics.ts';
 import type { CosmeticSlot, CosmeticsState, LinearColor } from '../../Scripts/journey/runtime/Cosmetics.ts';
 
 type Colors = Parameters<NonNullable<NonNullable<NonNullable<CosmeticsState['rider']>['userData']>['setCosmetics']>>[0];
@@ -18,12 +25,24 @@ function linear(color: LinearColor | null): LinearColor {
 }
 
 function fakeColor(r: number, g: number, b: number) {
-    return { r, g, b, setRGB(nr: number, ng: number, nb: number) { this.r = nr; this.g = ng; this.b = nb; return this; } };
+    return {
+        r,
+        g,
+        b,
+        setRGB(nr: number, ng: number, nb: number) {
+            this.r = nr;
+            this.g = ng;
+            this.b = nb;
+            return this;
+        },
+    };
 }
 
-test('hex -> linear follows the sRGB transfer (three ColorManagement)', () => {
+void test('hex -> linear follows the sRGB transfer (three ColorManagement)', () => {
     const white = linear(hexToLinear('#ffffff'));
-    close(white.r, 1); close(white.g, 1); close(white.b, 1);
+    close(white.r, 1);
+    close(white.g, 1);
+    close(white.b, 1);
     const mid = linear(hexToLinear('#808080'));
     close(mid.r, 0.2158605, 1e-6);
     assert.deepEqual(hexToLinear('#abc'), hexToLinear('#aabbcc'));
@@ -31,18 +50,24 @@ test('hex -> linear follows the sRGB transfer (three ColorManagement)', () => {
     assert.equal(hexToLinear(null), null);
 });
 
-test('every catalog colour resolves inside its slot band; in-band colours keep their value', () => {
+void test('every catalog colour resolves inside its slot band; in-band colours keep their value', () => {
     for (const item of COSMETICS) {
         const found = cosmeticColor(item.id, item.slot);
-        if (!item.color) { assert.equal(found, null, item.id); continue; }
+        if (!item.color) {
+            assert.equal(found, null, item.id);
+            continue;
+        }
         const color = linear(found);
         const [lo, hi] = COSMETIC_LUMA[item.slot as CosmeticSlot];
         const y = luminance(color);
         assert.ok(y >= lo - 1e-9 && y <= hi + 1e-9, `${item.id} luminance ${y}`);
         const raw = linear(hexToLinear(item.color));
         const rawY = luminance(raw);
-        if (rawY >= lo && rawY <= hi) { close(color.r, raw.r); close(color.g, raw.g); close(color.b, raw.b); }
-        else {
+        if (rawY >= lo && rawY <= hi) {
+            close(color.r, raw.r);
+            close(color.g, raw.g);
+            close(color.b, raw.b);
+        } else {
             // Hue kept: channel ratios unchanged (no channel saturates in the catalog).
             close(color.r * raw.g, color.g * raw.r, 1e-9);
             close(color.g * raw.b, color.b * raw.g, 1e-9);
@@ -59,7 +84,7 @@ test('every catalog colour resolves inside its slot band; in-band colours keep t
     close(linear(cosmeticColor('B3', 'board')).g, brass.g);
 });
 
-test('clampLuminance handles black and unknown slots', () => {
+void test('clampLuminance handles black and unknown slots', () => {
     const black = clampLuminance({ r: 0, g: 0, b: 0 }, 'scarf');
     close(luminance(black), COSMETIC_LUMA.scarf[0]);
     const same = { r: 0.9, g: 0.9, b: 0.9 };
@@ -67,7 +92,7 @@ test('clampLuminance handles black and unknown slots', () => {
     close(same.r, 0.9);
 });
 
-test('defaults resolve to null colours (current look)', () => {
+void test('defaults resolve to null colours (current look)', () => {
     const resolved = resolveCosmetics(DEFAULT_EQUIPPED);
     assert.deepEqual(resolved.ids, { ...DEFAULT_EQUIPPED });
     for (const slot of COSMETIC_SLOTS as CosmeticSlot[]) assert.equal(resolved[slot], null, slot);
@@ -75,7 +100,7 @@ test('defaults resolve to null colours (current look)', () => {
     assert.deepEqual(resolveCosmetics(null).ids, { ...DEFAULT_EQUIPPED });
 });
 
-test('unknown, missing and wrong-slot ids fall back to the slot default', () => {
+void test('unknown, missing and wrong-slot ids fall back to the slot default', () => {
     const resolved = resolveCosmetics({ scarf: 'S999', board: 'S2', outfit: 42, trail: undefined });
     assert.deepEqual(resolved.ids, { ...DEFAULT_EQUIPPED });
     for (const slot of COSMETIC_SLOTS as CosmeticSlot[]) assert.equal(resolved[slot], null, slot);
@@ -83,10 +108,11 @@ test('unknown, missing and wrong-slot ids fall back to the slot default', () => 
     assert.equal(cosmeticColor('??', 'scarf'), null);
     const mixed = resolveCosmetics({ scarf: 'S4', board: 'B3', outfit: 'O2', trail: 'T3' });
     assert.deepEqual(mixed.ids, { scarf: 'S4', board: 'B3', outfit: 'O2', trail: 'T3' });
-    for (const slot of COSMETIC_SLOTS as CosmeticSlot[]) assert.ok(mixed[slot] && Number.isFinite(mixed[slot]?.r), slot);
+    for (const slot of COSMETIC_SLOTS as CosmeticSlot[])
+        assert.ok(mixed[slot] && Number.isFinite(mixed[slot]?.r), slot);
 });
 
-test('applyCosmetics: safe before the rider, tints local rider and trail, restores trail default', () => {
+void test('applyCosmetics: safe before the rider, tints local rider and trail, restores trail default', () => {
     assert.equal(applyCosmetics(null, DEFAULT_EQUIPPED), null);
     const state: TestState = { rider: null, trailMaterial: null, remote: new Map() };
     const early = applyCosmetics(state, { scarf: 'S5', board: 'B2', outfit: 'O3', trail: 'T2' });
@@ -95,9 +121,17 @@ test('applyCosmetics: safe before the rider, tints local rider and trail, restor
     // Level scene created later: re-apply the remembered set.
     const calls: Colors[] = [];
     const remoteCalls: Colors[] = [];
-    state.rider = { userData: { setCosmetics: (value: Colors) => { calls.push(value); } } };
+    state.rider = {
+        userData: {
+            setCosmetics: (value: Colors) => {
+                calls.push(value);
+            },
+        },
+    };
     state.remote.set('peer', { group: { userData: { setCosmetics: (value: Colors) => remoteCalls.push(value) } } });
-    state.trailMaterial = { color: fakeColor(1, 0.75, 0.35), userData: {} } as unknown as NonNullable<TestState['trailMaterial']>;
+    state.trailMaterial = { color: fakeColor(1, 0.75, 0.35), userData: {} } as unknown as NonNullable<
+        TestState['trailMaterial']
+    >;
     const trailColor = () => state.trailMaterial?.color as LinearColor;
     applyCosmetics(state);
     assert.equal(calls.length, 1);

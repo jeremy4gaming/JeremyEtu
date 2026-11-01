@@ -27,66 +27,102 @@
 // wildlife, storm wall, photo mode) keeps working; Environment refits the sky
 // plane to the zoomed frustum every frame (no edge at any zoom).
 import * as THREE from 'three/webgpu';
-import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt, gapAt, actLayout, skywayHeight, skywayProfileHeight, airGravity,
-    nextTravelSpeed, travelProfile, landingRoute } from '../WorldSequence.ts';
+import {
+    ACT_LENGTH,
+    SKYWAY_START,
+    SPEED_CAP,
+    forkAt,
+    gapAt,
+    actLayout,
+    skywayHeight,
+    skywayProfileHeight,
+    airGravity,
+    nextTravelSpeed,
+    travelProfile,
+    landingRoute,
+} from '../WorldSequence.ts';
 import { prefersReducedMotion } from './Settings.ts';
 import { course, terrainHeight } from './Track.ts';
 import { GRAB_TAP } from '../Features.ts';
 import { stormDanger } from '../VfxRules.ts';
 import type { JourneyState } from './State.ts';
 
-export type LayoutClass = 'desktop' | 'compact' | 'portrait'
-export type Vec2 = { x: number, y: number }
-export type FrameProfile = { x: number, y: number, band: readonly number[], viewHeight: number, forkX: number }
-export type ViewBounds = { base: number, max: number, scale?: number }
-export type MenuProfile = { x: number, y: number, lift: number, cover: number }
-export type StormFrame = { from: number, to: number, shift: number, zoom: number, margin: number, rate: number }
-export type Landing = { valid: boolean, x: number, y: number, t: number, ground: number }
-export type HazardAhead = { x: number, kind: string | null, distance: number }
-export type HazardCue = HazardAhead & { seconds: number, inView: boolean, cue: boolean, cueX: number, cueKind: string | null, cueSeconds: number }
-export type AirSim = { x: number, y: number, vy: number, speed: number, hold: number, t: number, g: number, prevX: number, prevY: number }
-export type CourseSource = Parameters<typeof forkAt>[0]
-export type PhotoView = { x: number, y: number, zoom: number }
-export type PhotoState = { active: boolean, view?: PhotoView, snap?: boolean }
-export type CameraState = JourneyState & { photo: PhotoState | null, chasmFalls?: number, diving?: boolean }
-export type PhotoLimits = { minZoom: number, maxZoom: number, left: number, right: number, bottom: number, top: number }
-export type Frustum = { width: number, height: number }
+export type LayoutClass = 'desktop' | 'compact' | 'portrait';
+export type Vec2 = { x: number; y: number };
+export type FrameProfile = { x: number; y: number; band: readonly number[]; viewHeight: number; forkX: number };
+export type ViewBounds = { base: number; max: number; scale?: number };
+export type MenuProfile = { x: number; y: number; lift: number; cover: number };
+export type StormFrame = { from: number; to: number; shift: number; zoom: number; margin: number; rate: number };
+export type Landing = { valid: boolean; x: number; y: number; t: number; ground: number };
+export type HazardAhead = { x: number; kind: string | null; distance: number };
+export type HazardCue = HazardAhead & {
+    seconds: number;
+    inView: boolean;
+    cue: boolean;
+    cueX: number;
+    cueKind: string | null;
+    cueSeconds: number;
+};
+export type AirSim = {
+    x: number;
+    y: number;
+    vy: number;
+    speed: number;
+    hold: number;
+    t: number;
+    g: number;
+    prevX: number;
+    prevY: number;
+};
+export type CourseSource = Parameters<typeof forkAt>[0];
+export type PhotoView = { x: number; y: number; zoom: number };
+export type PhotoState = { active: boolean; view?: PhotoView; snap?: boolean };
+export type CameraState = JourneyState & { photo: PhotoState | null; chasmFalls?: number; diving?: boolean };
+export type PhotoLimits = {
+    minZoom: number;
+    maxZoom: number;
+    left: number;
+    right: number;
+    bottom: number;
+    top: number;
+};
+export type Frustum = { width: number; height: number };
 export interface CameraFrame {
-    layout: LayoutClass
-    zoom: number
-    look: number
-    mode: string
-    menuTime: number
-    drift: Vec2
-    riderScreen: { x: number, y: number, pxPerUnit: number }
-    viewHeight: number
-    targetHeight: number
-    speed: number
-    speedHold: number
-    flow: number
-    storm: number
-    shake: number
-    punch: number
-    lastChance: boolean
-    kick: number
-    kickV: number
-    offX: number
-    offY: number
-    time: number
-    shakeOut: Vec2
-    wasGrounded: boolean
-    airVy: number
-    airTime: number
-    lastX: number
-    falls: number
-    respawnT: number
-    respawnFromX: number
-    respawnFromY: number
-    caughtTime: number
-    bounds: ViewBounds
-    landing: Landing
-    hazard: HazardCue
-    hazardBeyond: HazardAhead
+    layout: LayoutClass;
+    zoom: number;
+    look: number;
+    mode: string;
+    menuTime: number;
+    drift: Vec2;
+    riderScreen: { x: number; y: number; pxPerUnit: number };
+    viewHeight: number;
+    targetHeight: number;
+    speed: number;
+    speedHold: number;
+    flow: number;
+    storm: number;
+    shake: number;
+    punch: number;
+    lastChance: boolean;
+    kick: number;
+    kickV: number;
+    offX: number;
+    offY: number;
+    time: number;
+    shakeOut: Vec2;
+    wasGrounded: boolean;
+    airVy: number;
+    airTime: number;
+    lastX: number;
+    falls: number;
+    respawnT: number;
+    respawnFromX: number;
+    respawnFromY: number;
+    caughtTime: number;
+    bounds: ViewBounds;
+    landing: Landing;
+    hazard: HazardCue;
+    hazardBeyond: HazardAhead;
 }
 
 function cameraOf(state: CameraState) {
@@ -114,9 +150,9 @@ const FOLLOW_RATE = 3.2;
 // (40 u/s), and a rider high above the ground is framed higher in its band so
 // more of the landing shows. V4: the lean is a rider x-fraction shift (same
 // size), never past the band's left edge.
-export const SPEED_LEAN_MAX = 0.07;         // fraction of the view width at the cap
-export const AIR_FRAME_CLEARANCE = Object.freeze([4, 12]);   // u above the ground: ease in → full
-const AIR_FRAME_TOP = 0.06;                 // full air framing: band top − this (inside the hard clamp)
+export const SPEED_LEAN_MAX = 0.07; // fraction of the view width at the cap
+export const AIR_FRAME_CLEARANCE = Object.freeze([4, 12]); // u above the ground: ease in → full
+const AIR_FRAME_TOP = 0.06; // full air framing: band top − this (inside the hard clamp)
 
 // Rider target as fractions of the viewport (x from left, y from top), the band
 // [xMin, xMax, yMin, yMax] the rider must stay in, and the base view height
@@ -124,9 +160,27 @@ const AIR_FRAME_TOP = 0.06;                 // full air framing: band top − th
 // Render.js's 15 u at rest. Portrait also leans further ahead near each fork
 // so the upper-route ramp enters the frame before the decision (ISS-023).
 export const FRAME_PROFILES: Readonly<Record<LayoutClass, FrameProfile>> = Object.freeze({
-    desktop: Object.freeze({ x: 0.34, y: 0.64, band: Object.freeze([0.25, 0.45, 0.55, 0.75]), viewHeight: 0, forkX: 0.34 }),
-    compact: Object.freeze({ x: 0.36, y: 0.66, band: Object.freeze([0.30, 0.45, 0.58, 0.78]), viewHeight: 0, forkX: 0.36 }),
-    portrait: Object.freeze({ x: 0.27, y: 0.64, band: Object.freeze([0.20, 0.45, 0.55, 0.78]), viewHeight: 17.25, forkX: 0.2 })
+    desktop: Object.freeze({
+        x: 0.34,
+        y: 0.64,
+        band: Object.freeze([0.25, 0.45, 0.55, 0.75]),
+        viewHeight: 0,
+        forkX: 0.34,
+    }),
+    compact: Object.freeze({
+        x: 0.36,
+        y: 0.66,
+        band: Object.freeze([0.3, 0.45, 0.58, 0.78]),
+        viewHeight: 0,
+        forkX: 0.36,
+    }),
+    portrait: Object.freeze({
+        x: 0.27,
+        y: 0.64,
+        band: Object.freeze([0.2, 0.45, 0.55, 0.78]),
+        viewHeight: 17.25,
+        forkX: 0.2,
+    }),
 });
 
 // ---------------------------------------------------------------- V4 constants
@@ -139,7 +193,7 @@ export const MIN_PX_PER_UNIT = 18;
 export const VIEW_HEIGHTS: Readonly<Record<LayoutClass, ViewBounds>> = Object.freeze({
     desktop: Object.freeze({ base: 18, max: 26 }),
     compact: Object.freeze({ base: 0, max: 0, scale: 1.4 }),
-    portrait: Object.freeze({ base: 17.25, max: 23 })
+    portrait: Object.freeze({ base: 17.25, max: 23 }),
 });
 // Flow / storm / punch, and the ground of a big air (transient, ≤ a few s), may
 // push the view this far past max (desktop 29.9 u, portrait 26.5 u).
@@ -157,7 +211,10 @@ export const VIEW_OVERSHOOT = 1.15;
 export const AIR_OVERSHOOT = 1.3;
 export const AIR_MIN_PX_PER_UNIT = 14.5;
 export function airViewCap(bounds: { max: number }, stageHeight: number = Infinity) {
-    return Math.max(bounds.max * VIEW_OVERSHOOT, Math.min(bounds.max * AIR_OVERSHOOT, stageHeight / AIR_MIN_PX_PER_UNIT));
+    return Math.max(
+        bounds.max * VIEW_OVERSHOOT,
+        Math.min(bounds.max * AIR_OVERSHOOT, stageHeight / AIR_MIN_PX_PER_UNIT)
+    );
 }
 // Route visible ahead of the rider (seconds at the look speed) + a margin (u).
 export const LOOK_AHEAD_SECONDS = 1.2;
@@ -180,7 +237,8 @@ const AIR_GROUND_HARD = 0.97;
 const LANDING_GUARD = 1.5;
 // Ballistic prediction: the runtime's fixed step (Render.js FIXED_STEP), ≤ 7 s of
 // air (V6 Flow-speed airs off the skyway reach 5.6 s).
-const LAND_DT = 1 / 120, LAND_STEPS = 840;
+const LAND_DT = 1 / 120,
+    LAND_STEPS = 840;
 // V6 « plongée » (Simulation.js DIVE_GRAVITY, pinned equal by journey-camera):
 // an air press held past a grab tap within DIVE_WINDOW s of touchdown falls faster.
 export const DIVE_GRAVITY = 1.5;
@@ -234,13 +292,13 @@ export const MENU_PROFILES: Readonly<Record<LayoutClass, MenuProfile>> = Object.
     desktop: Object.freeze({ x: 0.64, y: 0.6, lift: 0.5, cover: 0.4 }),
     compact: Object.freeze({ x: 0.7, y: 0.58, lift: 0.4, cover: 0.5 }),
     // Portrait menus are a bottom sheet (≤ 62 % of the height): rider in the top part.
-    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: 0.3, cover: 0 })
+    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: 0.3, cover: 0 }),
 });
 // Drift: two slow, incommensurate sines (≥ 10 s periods, presentation.md §5.3),
 // amplitudes in world units. Off with reduced motion (static pose).
 export const TITLE_DRIFT = Object.freeze({ ax: 0.85, periodX: 29, ay: 0.16, periodY: 13 });
 const RESULTS_LIFT = 1.4;
-const MENU_RATE = 1.4;       // slower blend than the follow (≈ 1.6 s to settle)
+const MENU_RATE = 1.4; // slower blend than the follow (≈ 1.6 s to settle)
 const MENU_SCREENS = new Set(['title', 'modes', 'missions', 'collection', 'premise']);
 // Voyage ending (after chapter V): the results composition, lifted to the sky.
 const RESULT_SCREENS = new Set(['results', 'ending']);
@@ -293,7 +351,7 @@ export function forkLook(x: number, source: CourseSource = null) {
         if (!fork) return 0;
         relative = x - fork.start;
     } else {
-        relative = ((x % ACT_LENGTH) + ACT_LENGTH) % ACT_LENGTH - SKYWAY_START;
+        relative = (((x % ACT_LENGTH) + ACT_LENGTH) % ACT_LENGTH) - SKYWAY_START;
     }
     const rise = THREE.MathUtils.smoothstep(relative, -36, -24);
     const fall = 1 - THREE.MathUtils.smoothstep(relative, 6, 18);
@@ -302,7 +360,13 @@ export function forkLook(x: number, source: CourseSource = null) {
 
 function frameState(state: CameraState): CameraFrame {
     if (!state.cameraFrame) {
-        const created: CameraFrame = { layout: 'desktop', zoom: 1, look: 0, mode: 'title', menuTime: 0, drift: { x: 0, y: 0 },
+        const created: CameraFrame = {
+            layout: 'desktop',
+            zoom: 1,
+            look: 0,
+            mode: 'title',
+            menuTime: 0,
+            drift: { x: 0, y: 0 },
             riderScreen: { x: 0, y: 0, pxPerUnit: 0 },
             // V4 (read-only outside Camera.js): current / target view height (u),
             // filtered speed and its hysteresis hold, eased Flow / storm blends,
@@ -310,15 +374,45 @@ function frameState(state: CameraState): CameraFrame {
             // damped pose without shake/kick (base) and those offsets, respawn
             // progress (1 = idle; VFX may fade on it), seconds held after a catch,
             // the ballistic landing prediction and the next hazard telegraph.
-            viewHeight: 0, targetHeight: 0, speed: 0, speedHold: 0, flow: 0, storm: 0, shake: 0, punch: 0,
-            lastChance: false, kick: 0, kickV: 0, offX: 0, offY: 0, time: 0, shakeOut: { x: 0, y: 0 },
-            wasGrounded: true, airVy: 0, airTime: 0, lastX: NaN, falls: 0,
-            respawnT: 1, respawnFromX: 0, respawnFromY: 0, caughtTime: 0,
+            viewHeight: 0,
+            targetHeight: 0,
+            speed: 0,
+            speedHold: 0,
+            flow: 0,
+            storm: 0,
+            shake: 0,
+            punch: 0,
+            lastChance: false,
+            kick: 0,
+            kickV: 0,
+            offX: 0,
+            offY: 0,
+            time: 0,
+            shakeOut: { x: 0, y: 0 },
+            wasGrounded: true,
+            airVy: 0,
+            airTime: 0,
+            lastX: NaN,
+            falls: 0,
+            respawnT: 1,
+            respawnFromX: 0,
+            respawnFromY: 0,
+            caughtTime: 0,
             bounds: { base: 18, max: 26 },
             landing: { valid: false, x: 0, y: 0, t: 0, ground: 0 },
-            hazard: { x: Infinity, kind: null, distance: Infinity, seconds: Infinity, inView: false,
-                cue: false, cueX: Infinity, cueKind: null, cueSeconds: Infinity },
-            hazardBeyond: { x: Infinity, kind: null, distance: Infinity } };
+            hazard: {
+                x: Infinity,
+                kind: null,
+                distance: Infinity,
+                seconds: Infinity,
+                inView: false,
+                cue: false,
+                cueX: Infinity,
+                cueKind: null,
+                cueSeconds: Infinity,
+            },
+            hazardBeyond: { x: Infinity, kind: null, distance: Infinity },
+        };
         state.cameraFrame = created;
     }
     return state.cameraFrame;
@@ -349,7 +443,12 @@ function clampCameraY(state: CameraState, y: number, target: number, band: reado
 // ---------------------------------------------------------------- V4 pure framing math
 // { base, max } view heights (u) for a layout, Render.js frustum height and
 // the stage height in CSS px (readability floor; Infinity = none).
-export function viewBounds(layout: LayoutClass, frustumHeight: number, stageHeight: number = Infinity, out: ViewBounds = { base: 0, max: 0 }) {
+export function viewBounds(
+    layout: LayoutClass,
+    frustumHeight: number,
+    stageHeight: number = Infinity,
+    out: ViewBounds = { base: 0, max: 0 }
+) {
     const spec = VIEW_HEIGHTS[layout] ?? VIEW_HEIGHTS.desktop;
     out.base = spec.base > 0 ? spec.base : frustumHeight;
     const max = spec.max > 0 ? spec.max : out.base * (spec.scale ?? 1);
@@ -359,7 +458,12 @@ export function viewBounds(layout: LayoutClass, frustumHeight: number, stageHeig
 
 // View height (u) that shows `seconds` of route at `speed` ahead of a rider
 // at x-fraction `fraction`, for a viewport `aspect` (width / height).
-export function lookAheadViewHeight(speed: number, fraction: number, aspect: number, seconds: number = LOOK_AHEAD_SECONDS) {
+export function lookAheadViewHeight(
+    speed: number,
+    fraction: number,
+    aspect: number,
+    seconds: number = LOOK_AHEAD_SECONDS
+) {
     return (Math.max(0, speed) * seconds + LOOK_MARGIN) / (Math.max(0.05, 1 - fraction) * Math.max(aspect, 0.05));
 }
 
@@ -373,7 +477,14 @@ export function speedFraction(profile: FrameProfile, speed: number) {
 // Rider x fraction for the follow: the speed lean, the fork look (forkX) and,
 // once the look-ahead need exceeds the widest view (`maxHeight`), a further
 // lean toward the band's left edge so as much route as possible shows ahead.
-function leadFraction(profile: FrameProfile, speedHold: number, lookSpeed: number, look: number, aspect: number, maxHeight: number) {
+function leadFraction(
+    profile: FrameProfile,
+    speedHold: number,
+    lookSpeed: number,
+    look: number,
+    aspect: number,
+    maxHeight: number
+) {
     const lean = Math.min(speedFraction(profile, speedHold), profile.x + (profile.forkX - profile.x) * look);
     const reach = 1 - (Math.max(0, lookSpeed) * LOOK_AHEAD_SECONDS + LOOK_MARGIN) / Math.max(1e-6, maxHeight * aspect);
     return Math.min(lean, Math.max(profile.band[0] + 0.005, reach));
@@ -381,10 +492,18 @@ function leadFraction(profile: FrameProfile, speedHold: number, lookSpeed: numbe
 
 // Low-pass + backlash speed filter (in place on frame.speed / frame.speedHold).
 // Returns the look speed: the hold's upper edge (never under a steady speed).
-function filterSpeed(frame: { speed: number, speedHold: number }, speed: number, dt: number, filter: { rise: number, fall: number, hysteresis: number } = SPEED_FILTER) {
+function filterSpeed(
+    frame: { speed: number; speedHold: number },
+    speed: number,
+    dt: number,
+    filter: { rise: number; fall: number; hysteresis: number } = SPEED_FILTER
+) {
     const rate = speed > frame.speed ? filter.rise : filter.fall;
     frame.speed += (speed - frame.speed) * (1 - Math.exp(-rate * dt));
-    frame.speedHold = Math.max(frame.speed - filter.hysteresis, Math.min(frame.speed + filter.hysteresis, frame.speedHold));
+    frame.speedHold = Math.max(
+        frame.speed - filter.hysteresis,
+        Math.min(frame.speed + filter.hysteresis, frame.speedHold)
+    );
     return frame.speedHold + filter.hysteresis;
 }
 
@@ -396,9 +515,15 @@ export function airViewHeight(riderY: number, groundY: number, top: number = AIR
 
 // Eases the view height toward the target: out fast in the air, out slowly on
 // speed, in slowly and only once grounded (never in the air). Pure.
-function stepViewHeight(current: number, target: number, dt: number, airborne: boolean, rates: { out: number, air: number, in: number } = ZOOM_RATES) {
+function stepViewHeight(
+    current: number,
+    target: number,
+    dt: number,
+    airborne: boolean,
+    rates: { out: number; air: number; in: number } = ZOOM_RATES
+) {
     if (!(current > 0)) return target;
-    const rate = target > current ? (airborne ? rates.air : rates.out) : (airborne ? 0 : rates.in);
+    const rate = target > current ? (airborne ? rates.air : rates.out) : airborne ? 0 : rates.in;
     return current + (target - current) * (1 - Math.exp(-rate * dt));
 }
 
@@ -424,15 +549,29 @@ function groundUnder(state: CameraState, source: CourseSource, x: number, riderY
 // queried every LAND_PROBE steps; a probe near or past a surface re-runs those
 // steps with the exact per-step contact test. ≤ 7 s of air (LAND_STEPS).
 // Writes { valid, x, y (rider y at touchdown), ground (surface y), t (s) }.
-const LAND_PROBE = 4, LAND_NEAR = 0.2;
+const LAND_PROBE = 4,
+    LAND_NEAR = 0.2;
 const sim: AirSim = { x: 0, y: 0, vy: 0, speed: 0, hold: 0, t: 0, g: 0, prevX: 0, prevY: 0 };
 const probe: AirSim = { x: 0, y: 0, vy: 0, speed: 0, hold: 0, t: 0, g: 0, prevX: 0, prevY: 0 };
 function copySim(to: AirSim, from: AirSim) {
-    to.x = from.x; to.y = from.y; to.vy = from.vy; to.speed = from.speed; to.hold = from.hold; to.t = from.t;
-    to.g = from.g; to.prevX = from.prevX; to.prevY = from.prevY;
+    to.x = from.x;
+    to.y = from.y;
+    to.vy = from.vy;
+    to.speed = from.speed;
+    to.hold = from.hold;
+    to.t = from.t;
+    to.g = from.g;
+    to.prevX = from.prevX;
+    to.prevY = from.prevY;
 }
 // capBonus lasts flowEnd s (Flow's timeLeft: it ends on schedule in the air).
-function airStep(s: AirSim, profile: ReturnType<typeof travelProfile>, capBonus: number, flowEnd: number, diving: boolean) {
+function airStep(
+    s: AirSim,
+    profile: ReturnType<typeof travelProfile>,
+    capBonus: number,
+    flowEnd: number,
+    diving: boolean
+) {
     s.t += LAND_DT;
     s.speed = nextTravelSpeed(s.speed, 0, false, LAND_DT, false, profile, s.t <= flowEnd ? capBonus : 0);
     s.prevX = s.x;
@@ -448,8 +587,11 @@ function airStep(s: AirSim, profile: ReturnType<typeof travelProfile>, capBonus:
 function contactOf(state: CameraState, source: CourseSource, s: AirSim): number | null {
     const ground = terrainHeight(state, s.x);
     if (gapAt(source, s.x)) return s.y <= ground + RIDER_FOOT ? ground : null;
-    const route = landingRoute(source, s.x, s.prevY, s.y, s.vy, ground,
-        { previousX: s.prevX, previousGroundHeight: terrainHeight(state, s.prevX), skipSkywayRamp: !!state.skipSkywayRamp });
+    const route = landingRoute(source, s.x, s.prevY, s.y, s.vy, ground, {
+        previousX: s.prevX,
+        previousGroundHeight: terrainHeight(state, s.prevX),
+        skipSkywayRamp: !!state.skipSkywayRamp,
+    });
     if (route === 'skyway') return skywayHeight(source, s.x, ground);
     return route === 'ground' ? ground : null;
 }
@@ -467,11 +609,19 @@ export function predictLanding(state: CameraState, out: Landing = { valid: false
         out.valid = true;
         return out;
     }
-    const profile = travelProfile(state.mode), capBonus = state.speedCapBonus ?? 0;
+    const profile = travelProfile(state.mode),
+        capBonus = state.speedCapBonus ?? 0;
     const diving = !!state.diving && !!state.pressed;
     const flowEnd = state.flow?.active && capBonus > 0 ? Math.max(0, state.flow.timeLeft ?? Infinity) : Infinity;
-    sim.x = state.x; sim.y = state.y; sim.vy = state.vy; sim.speed = state.speed; sim.hold = state.holdTime ?? 0; sim.t = 0;
-    sim.g = 0; sim.prevX = state.x; sim.prevY = state.y;
+    sim.x = state.x;
+    sim.y = state.y;
+    sim.vy = state.vy;
+    sim.speed = state.speed;
+    sim.hold = state.holdTime ?? 0;
+    sim.t = 0;
+    sim.g = 0;
+    sim.prevX = state.x;
+    sim.prevY = state.y;
     // Deck (as if unbroken) under the probe start: the deck only catches a rider above it.
     let deckBefore = skywayProfileHeight(source, sim.x, terrainHeight(state, sim.x));
     for (let i = 0; i < LAND_STEPS; i += LAND_PROBE) {
@@ -480,9 +630,10 @@ export function predictLanding(state: CameraState, out: Landing = { valid: false
         for (let k = 0; k < LAND_PROBE; k++) airStep(sim, profile, capBonus, flowEnd, diving);
         const ground = terrainHeight(state, sim.x);
         const deck = skywayProfileHeight(source, sim.x, ground);
-        const near = sim.y <= ground + RIDER_FOOT + LAND_NEAR
-            || (aboveDeck && deck !== null && sim.y <= deck + RIDER_FOOT + LAND_NEAR)
-            || (gapAt(source, probe.x) !== gapAt(source, sim.x));
+        const near =
+            sim.y <= ground + RIDER_FOOT + LAND_NEAR ||
+            (aboveDeck && deck !== null && sim.y <= deck + RIDER_FOOT + LAND_NEAR) ||
+            gapAt(source, probe.x) !== gapAt(source, sim.x);
         deckBefore = deck;
         if (!near) continue;
         // Re-run these steps with the runtime's per-step contact test.
@@ -491,12 +642,18 @@ export function predictLanding(state: CameraState, out: Landing = { valid: false
             airStep(sim, profile, capBonus, flowEnd, diving);
             const surface = contactOf(state, source, sim);
             if (surface === null) continue;
-            out.x = sim.x; out.t = (i + k + 1) * LAND_DT; out.ground = surface; out.y = surface + RIDER_FOOT;
+            out.x = sim.x;
+            out.t = (i + k + 1) * LAND_DT;
+            out.ground = surface;
+            out.y = surface + RIDER_FOOT;
             out.valid = true;
             return out;
         }
     }
-    out.x = sim.x; out.t = LAND_STEPS * LAND_DT; out.ground = terrainHeight(state, sim.x); out.y = out.ground + RIDER_FOOT;
+    out.x = sim.x;
+    out.t = LAND_STEPS * LAND_DT;
+    out.ground = terrainHeight(state, sim.x);
+    out.y = out.ground + RIDER_FOOT;
     out.valid = true;
     return out;
 }
@@ -521,10 +678,19 @@ function lowestGround(state: CameraState, toX: number) {
 // line past the deck's end (where the rider comes back down). Writes { x
 // (start), kind, distance } (Infinity when none). Pure, allocation-free (reads
 // the cached act layouts).
-export function nextHazard(source: CourseSource, x: number, reach: number, route: string = 'ground', out: HazardAhead = { x: Infinity, kind: null, distance: Infinity }) {
-    out.x = Infinity; out.kind = null; out.distance = Infinity;
+export function nextHazard(
+    source: CourseSource,
+    x: number,
+    reach: number,
+    route: string = 'ground',
+    out: HazardAhead = { x: Infinity, kind: null, distance: Infinity }
+) {
+    out.x = Infinity;
+    out.kind = null;
+    out.distance = Infinity;
     if (!source || !(x >= 0)) return out;
-    const first = Math.floor(x / ACT_LENGTH), last = Math.floor((x + reach) / ACT_LENGTH);
+    const first = Math.floor(x / ACT_LENGTH),
+        last = Math.floor((x + reach) / ACT_LENGTH);
     for (let act = first; act <= last; act++) {
         const layout = actLayout(source, act);
         if (!layout) continue;
@@ -534,9 +700,11 @@ export function nextHazard(source: CourseSource, x: number, reach: number, route
             for (let i = 0; i < deck.length; i++) consider(out, deck[i].x0, x, reach, 'deck');
             from = layout.fork.end;
         }
-        const gaps = layout.gaps ?? [], rocks = layout.rocks ?? [];
+        const gaps = layout.gaps ?? [],
+            rocks = layout.rocks ?? [];
         for (let i = 0; i < gaps.length; i++) if (gaps[i].x0 >= from) consider(out, gaps[i].x0, x, reach, 'chasm');
-        for (let i = 0; i < rocks.length; i++) if (rocks[i].x0 >= from) consider(out, rocks[i].x0, x, reach, rocks[i].kind ?? 'rock');
+        for (let i = 0; i < rocks.length; i++)
+            if (rocks[i].x0 >= from) consider(out, rocks[i].x0, x, reach, rocks[i].kind ?? 'rock');
     }
     return out;
 }
@@ -544,7 +712,9 @@ export function nextHazard(source: CourseSource, x: number, reach: number, route
 function consider(out: HazardAhead, start: number, x: number, reach: number, kind: string) {
     const distance = start - x;
     if (distance > 0 && distance <= reach && distance < out.distance) {
-        out.distance = distance; out.x = start; out.kind = kind;
+        out.distance = distance;
+        out.x = start;
+        out.kind = kind;
     }
 }
 
@@ -562,7 +732,7 @@ export function kickSeverity(fallVy: number, airTime: number) {
 }
 
 // Critically damped kick spring (in place), sub-stepped for stability.
-function stepKick(frame: { kick: number, kickV: number }, dt: number) {
+function stepKick(frame: { kick: number; kickV: number }, dt: number) {
     let left = dt;
     while (left > 1e-6) {
         const h = Math.min(left, 1 / 120);
@@ -570,7 +740,10 @@ function stepKick(frame: { kick: number, kickV: number }, dt: number) {
         frame.kick += frame.kickV * h;
         left -= h;
     }
-    if (Math.abs(frame.kick) < 1e-4 && Math.abs(frame.kickV) < 1e-3) { frame.kick = 0; frame.kickV = 0; }
+    if (Math.abs(frame.kick) < 1e-4 && Math.abs(frame.kickV) < 1e-3) {
+        frame.kick = 0;
+        frame.kickV = 0;
+    }
 }
 
 function smootherstep(t: number) {
@@ -623,9 +796,19 @@ function profileFor(state: CameraState) {
 
 function resetDynamics(state: CameraState, frame: CameraFrame) {
     frame.speed = frame.speedHold = Math.max(0, state.speed ?? 0);
-    frame.flow = 0; frame.storm = 0; frame.shake = 0; frame.punch = 0; frame.lastChance = false;
-    frame.kick = 0; frame.kickV = 0; frame.respawnT = 1; frame.caughtTime = 0;
-    frame.wasGrounded = true; frame.airVy = 0; frame.airTime = 0; frame.lastX = state.x;
+    frame.flow = 0;
+    frame.storm = 0;
+    frame.shake = 0;
+    frame.punch = 0;
+    frame.lastChance = false;
+    frame.kick = 0;
+    frame.kickV = 0;
+    frame.respawnT = 1;
+    frame.caughtTime = 0;
+    frame.wasGrounded = true;
+    frame.airVy = 0;
+    frame.airTime = 0;
+    frame.lastX = state.x;
     frame.falls = state.chasmFalls ?? 0;
     frame.landing.valid = false;
 }
@@ -655,8 +838,11 @@ export function snapCameraToSpawn(state: CameraState) {
     applyViewHeight(state, frame, height);
     frame.targetHeight = height;
     const width = height * aspect;
-    setPose(state, state.x + (0.5 - fraction) * width,
-        clampCameraY(state, state.y, cameraYFor(state, state.y, profile.y), profile.band));
+    setPose(
+        state,
+        state.x + (0.5 - fraction) * width,
+        clampCameraY(state, state.y, cameraYFor(state, state.y, profile.y), profile.band)
+    );
     updateRiderScreen(state);
 }
 
@@ -669,7 +855,13 @@ function vistaLift(x: number) {
 
 // Title / results pose around the idle rider (no simulation step, no scoring).
 // The view height eases back to the frustum (zoom 1); reduced motion cuts.
-function frameMenu(state: CameraState, frame: CameraFrame, mode: 'title' | 'results', delta: number, rate: number = MENU_RATE) {
+function frameMenu(
+    state: CameraState,
+    frame: CameraFrame,
+    mode: 'title' | 'results',
+    delta: number,
+    rate: number = MENU_RATE
+) {
     const menu = MENU_PROFILES[frame.layout];
     const still = prefersReducedMotion(state.settings);
     frame.look = 0;
@@ -737,8 +929,10 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     // reposition) ease instead of cutting. Vertical snaps (rail latches, deck
     // landings) are ordinary follow moves.
     const falls = state.chasmFalls ?? 0;
-    const teleported = running && Number.isFinite(frame.lastX) && (falls !== frame.falls
-        || Math.abs(state.x - frame.lastX) > TELEPORT_MIN + Math.abs(state.speed) * step * 1.5);
+    const teleported =
+        running &&
+        Number.isFinite(frame.lastX) &&
+        (falls !== frame.falls || Math.abs(state.x - frame.lastX) > TELEPORT_MIN + Math.abs(state.speed) * step * 1.5);
     frame.lastX = state.x;
     frame.falls = falls;
     // Fork look-ahead eases in/out (≈0.5 s) instead of snapping.
@@ -755,7 +949,8 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     const stormTarget = stormOn ? THREE.MathUtils.smoothstep(stormDanger(storm), stormFrame.from, stormFrame.to) : 0;
     // V6: the framing holds through the engulf (caught, still running ≤ 0.8 s):
     // the rider no longer drifts back left while the sand sweeps in.
-    if (!(running && storm?.enabled && storm.caught)) frame.storm += (stormTarget - frame.storm) * (1 - Math.exp(-stormFrame.rate * step));
+    if (!(running && storm?.enabled && storm.caught))
+        frame.storm += (stormTarget - frame.storm) * (1 - Math.exp(-stormFrame.rate * step));
     const lastChance = stormOn && !!storm.lastChance;
     if (lastChance && !frame.lastChance && !still) frame.punch = STORM_PUNCH;
     frame.lastChance = lastChance;
@@ -769,19 +964,26 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     const currentWidth = frame.viewHeight * aspect;
     if (frame.storm > 0 && storm) {
         const needed = (Math.max(0, state.x - storm.x) + stormFrame.margin) / currentWidth;
-        fraction = Math.min(band[1] - 0.03, fraction + THREE.MathUtils.clamp(needed - fraction, 0, stormFrame.shift) * frame.storm);
+        fraction = Math.min(
+            band[1] - 0.03,
+            fraction + THREE.MathUtils.clamp(needed - fraction, 0, stormFrame.shift) * frame.storm
+        );
     }
 
     // --- view height: look-ahead need, big-air need, Flow / storm feel.
     let target = THREE.MathUtils.clamp(lookAheadViewHeight(lookSpeed, lookFraction, aspect), bounds.base, bounds.max);
     const landing = frame.landing;
-    let groundRef = Infinity, airNeed = 0;
+    let groundRef = Infinity,
+        airNeed = 0;
     if (airborne && source) {
         predictLanding(state, landing);
         const rightEdge = state.x + (1 - fraction) * currentWidth;
         groundRef = lowestGround(state, Math.min(landing.valid ? landing.x : rightEdge, rightEdge));
         if (landing.valid && landing.x <= rightEdge) groundRef = Math.min(groundRef, landing.ground);
-        airNeed = Math.min(airViewCap(bounds, stageOf(state).clientHeight), airViewHeight(state.y, groundRef, AIR_TOP, AIR_GROUND));
+        airNeed = Math.min(
+            airViewCap(bounds, stageOf(state).clientHeight),
+            airViewHeight(state.y, groundRef, AIR_TOP, AIR_GROUND)
+        );
         target = Math.max(target, airNeed);
     } else landing.valid = false;
     target *= (1 + FLOW_ZOOM * frame.flow) * (1 + stormFrame.zoom * frame.storm) * (1 + frame.punch);
@@ -797,8 +999,12 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     // way down so the landing zone never trails above the frame).
     const lag = running ? state.speed / FOLLOW_RATE : 0;
     const targetX = state.x + (0.5 - fraction) * width + lag;
-    let targetY = clampCameraY(state, state.y,
-        cameraYFor(state, state.y, airFraming(state, profile)) + vistaLift(state.x % ACT_LENGTH), band);
+    let targetY = clampCameraY(
+        state,
+        state.y,
+        cameraYFor(state, state.y, airFraming(state, profile)) + vistaLift(state.x % ACT_LENGTH),
+        band
+    );
     const yLead = airborne && running && state.vy < 0 ? state.vy / FOLLOW_RATE : 0;
     if (airborne) {
         targetY += yLead;
@@ -807,7 +1013,8 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     }
 
     // --- damped follow from the base pose (without last frame's shake / kick).
-    const baseX = camera.position.x - frame.offX, baseY = camera.position.y - frame.offY;
+    const baseX = camera.position.x - frame.offX,
+        baseY = camera.position.y - frame.offY;
     // Match follow time to the actual fixed steps on slow frames. RAF may
     // stall while the accumulator catches up by more than Timer's 50 ms cap.
     const damping = 1 - Math.exp(-FOLLOW_RATE * step);
@@ -817,8 +1024,12 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
         frame.respawnFromX = baseX;
         frame.respawnFromY = baseY;
         frame.respawnT = still ? 1 : 0;
-        frame.kick = 0; frame.kickV = 0;
-        if (still) { x = targetX - lag; y = targetY - yLead; }
+        frame.kick = 0;
+        frame.kickV = 0;
+        if (still) {
+            x = targetX - lag;
+            y = targetY - yLead;
+        }
     }
     const respawning = frame.respawnT < 1;
     if (respawning) {
@@ -846,14 +1057,28 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
     if (!teleported && grounded && !frame.wasGrounded && !still && running) {
         frame.kickV -= KICK_SPEED * kickSeverity(frame.airVy, frame.airTime) * (frame.viewHeight / 18);
     }
-    if (airborne) { frame.airVy = state.vy; frame.airTime = state.airTime ?? 0; }
+    if (airborne) {
+        frame.airVy = state.vy;
+        frame.airTime = state.airTime ?? 0;
+    }
     frame.wasGrounded = grounded;
-    if (still) { frame.kick = 0; frame.kickV = 0; } else stepKick(frame, step);
-    let offX = 0, offY = frame.kick;
+    if (still) {
+        frame.kick = 0;
+        frame.kickV = 0;
+    } else stepKick(frame, step);
+    let offX = 0,
+        offY = frame.kick;
     if (frame.shake > 1e-3 && !still) {
         const params = storm?.params;
-        const closeness = storm && params && params.lastChanceGap > 0 ? 1 - THREE.MathUtils.clamp((state.x - storm.x) / params.lastChanceGap, 0, 1) : 1;
-        const shake = shakeOffset(frame.time, SHAKE_AMP * frame.shake * (0.6 + 0.4 * closeness) * (frame.viewHeight / 18), frame.shakeOut);
+        const closeness =
+            storm && params && params.lastChanceGap > 0
+                ? 1 - THREE.MathUtils.clamp((state.x - storm.x) / params.lastChanceGap, 0, 1)
+                : 1;
+        const shake = shakeOffset(
+            frame.time,
+            SHAKE_AMP * frame.shake * (0.6 + 0.4 * closeness) * (frame.viewHeight / 18),
+            frame.shakeOut
+        );
         offX += shake.x;
         offY += shake.y;
     }
@@ -873,7 +1098,8 @@ export function followRider(state: CameraState, delta: number, simulationTime: n
 // Portrait cannot show 1.2 s of route at Flow speeds (≈ 8 u ahead at max
 // zoom): the cue covers the difference. Allocation-free.
 function updateHazardCue(state: CameraState, frame: CameraFrame, source: CourseSource, rightEdge: number) {
-    const hazard = frame.hazard, beyond = frame.hazardBeyond;
+    const hazard = frame.hazard,
+        beyond = frame.hazardBeyond;
     const speed = Math.max(1, state.speed);
     const reach = speed * LOOK_AHEAD_SECONDS * 1.5 + 4;
     nextHazard(source, state.x, reach, state.route, hazard);
@@ -899,7 +1125,8 @@ export function airFraming(state: CameraState, profile: FrameProfile = FRAME_PRO
 // tooling); allocation-free.
 function updateRiderScreen(state: CameraState) {
     const frame = frameState(state);
-    const width = Math.max(state.stage?.clientWidth ?? 1, 1), height = Math.max(state.stage?.clientHeight ?? 1, 1);
+    const width = Math.max(state.stage?.clientWidth ?? 1, 1),
+        height = Math.max(state.stage?.clientHeight ?? 1, 1);
     const viewHeight = (cameraOf(state).top - cameraOf(state).bottom) / cameraOf(state).zoom;
     const viewWidth = (cameraOf(state).right - cameraOf(state).left) / cameraOf(state).zoom;
     const screenX = state.x - cameraOf(state).position.x;
@@ -924,7 +1151,7 @@ function updateRiderScreen(state: CameraState) {
 //    photo framing inside the streamed, already-seen world).
 export const PHOTO_PAN = Object.freeze({ x: 8, y: 4 });
 export const PHOTO_ZOOM_MAX = 2.2;
-const PHOTO_RATE = 14;       // keyboard / wheel easing (pointer drags are direct)
+const PHOTO_RATE = 14; // keyboard / wheel easing (pointer drags are direct)
 
 // Resting play view height (world units; Environment.resize's base sky size).
 export function skyViewHeight(width: number, height: number) {
@@ -933,8 +1160,9 @@ export function skyViewHeight(width: number, height: number) {
 }
 
 // [min, max) world x covered by the streamed chunks, or null when none.
-export function loadedRange(chunkIndices: Iterable<number>, chunkSize: number): { min: number, max: number } | null {
-    let first = Infinity, last = -Infinity;
+export function loadedRange(chunkIndices: Iterable<number>, chunkSize: number): { min: number; max: number } | null {
+    let first = Infinity,
+        last = -Infinity;
     for (const index of chunkIndices) {
         if (index < first) first = index;
         if (index > last) last = index;
@@ -944,18 +1172,31 @@ export function loadedRange(chunkIndices: Iterable<number>, chunkSize: number): 
 
 // entry: { x, y, zoom } camera pose when photo mode opened; frustum: { width,
 // height } of the camera at zoom 1; loaded: loadedRange(). Pure.
-export function photoLimits(entry: PhotoView, frustum: Frustum, skyHeight: number, loaded: { min: number, max: number } | null = null, pan: Vec2 = PHOTO_PAN, zoomMax: number = PHOTO_ZOOM_MAX): PhotoLimits {
+export function photoLimits(
+    entry: PhotoView,
+    frustum: Frustum,
+    skyHeight: number,
+    loaded: { min: number; max: number } | null = null,
+    pan: Vec2 = PHOTO_PAN,
+    zoomMax: number = PHOTO_ZOOM_MAX
+): PhotoLimits {
     const entryZoom = entry.zoom > 0 ? entry.zoom : 1;
-    const halfWidth = frustum.width / (2 * entryZoom), halfHeight = frustum.height / (2 * entryZoom);
+    const halfWidth = frustum.width / (2 * entryZoom),
+        halfHeight = frustum.height / (2 * entryZoom);
     const skyZoom = skyHeight > 0 ? frustum.height / skyHeight : entryZoom;
-    let left = entry.x - halfWidth - pan.x, right = entry.x + halfWidth + pan.x;
+    let left = entry.x - halfWidth - pan.x,
+        right = entry.x + halfWidth + pan.x;
     if (loaded) {
         left = Math.min(entry.x - halfWidth, Math.max(left, loaded.min));
         right = Math.max(entry.x + halfWidth, Math.min(right, loaded.max));
     }
     return {
-        minZoom: Math.min(entryZoom, skyZoom), maxZoom: entryZoom * zoomMax,
-        left, right, bottom: entry.y - halfHeight - pan.y, top: entry.y + halfHeight + pan.y
+        minZoom: Math.min(entryZoom, skyZoom),
+        maxZoom: entryZoom * zoomMax,
+        left,
+        right,
+        bottom: entry.y - halfHeight - pan.y,
+        top: entry.y + halfHeight + pan.y,
     };
 }
 
@@ -966,7 +1207,8 @@ function clampCentered(value: number, low: number, high: number) {
 // Clamps view { x, y, zoom } in place so the visible rectangle stays inside limits.
 export function clampPhotoView(view: PhotoView, limits: PhotoLimits, frustum: Frustum) {
     view.zoom = Math.max(limits.minZoom, Math.min(limits.maxZoom, view.zoom));
-    const halfWidth = frustum.width / (2 * view.zoom), halfHeight = frustum.height / (2 * view.zoom);
+    const halfWidth = frustum.width / (2 * view.zoom),
+        halfHeight = frustum.height / (2 * view.zoom);
     view.x = clampCentered(view.x, limits.left + halfWidth, limits.right - halfWidth);
     view.y = clampCentered(view.y, limits.bottom + halfHeight, limits.top - halfHeight);
     return view;
@@ -974,7 +1216,14 @@ export function clampPhotoView(view: PhotoView, limits: PhotoLimits, frustum: Fr
 
 // Zooms by `factor` about a focus point (camera-plane units) that stays under
 // the cursor / pinch centre, then clamps. Pure apart from mutating `view`.
-export function zoomPhotoView(view: PhotoView, factor: number, limits: PhotoLimits, frustum: Frustum, focusX: number = view.x, focusY: number = view.y) {
+export function zoomPhotoView(
+    view: PhotoView,
+    factor: number,
+    limits: PhotoLimits,
+    frustum: Frustum,
+    focusX: number = view.x,
+    focusY: number = view.y
+) {
     const zoom = Math.max(limits.minZoom, Math.min(limits.maxZoom, view.zoom * factor));
     const keep = view.zoom / zoom;
     view.x = focusX - (focusX - view.x) * keep;
@@ -986,14 +1235,19 @@ export function zoomPhotoView(view: PhotoView, factor: number, limits: PhotoLimi
 // Per frame while photo mode is active: ease toward the target view, or cut
 // (pointer drags, capture, reduced motion). No horizon roll, no drift.
 function framePhoto(state: CameraState, delta: number) {
-    const photo = state.photo, camera = cameraOf(state);
+    const photo = state.photo,
+        camera = cameraOf(state);
     if (!photo || !photo.view) return;
     const view = photo.view;
     const cut = photo.snap || prefersReducedMotion(state.settings);
     photo.snap = false;
     const t = cut ? 1 : 1 - Math.exp(-PHOTO_RATE * delta);
     applyZoom(state, cut ? view.zoom : THREE.MathUtils.lerp(camera.zoom, view.zoom, t));
-    setPose(state, THREE.MathUtils.lerp(camera.position.x, view.x, t), THREE.MathUtils.lerp(camera.position.y, view.y, t));
+    setPose(
+        state,
+        THREE.MathUtils.lerp(camera.position.x, view.x, t),
+        THREE.MathUtils.lerp(camera.position.y, view.y, t)
+    );
     updateRiderScreen(state);
 }
 
