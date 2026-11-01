@@ -43,3 +43,14 @@ document.addEventListener('click', (event) => {
     button.setAttribute('aria-expanded', String(opening));
     pendingOpen = opening;
 }, { capture: true });
+
+// PWA : cache des fichiers statiques et repli hors ligne. Sans service worker, le site
+// reste utilisable, mais il n'est pas disponible hors ligne et Chrome n'affiche pas
+// son invitation d'installation automatique.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+            /* optionnel : le site fonctionne normalement sans cache */
+        });
+    });
+}
