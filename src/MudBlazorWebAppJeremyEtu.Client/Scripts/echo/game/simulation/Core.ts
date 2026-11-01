@@ -1,0 +1,127 @@
+import { FOES, resetBoss } from '../Foes.ts';
+import type { FoeKind } from '../Foes.ts';
+import { platformTop } from '../Levels.ts';
+import { MOVES, PLAYER } from './Tuning.ts';
+import type { Platform, PlayerState, Rect, SimEvent, SimState } from './Types.ts';
+
+export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+export const approach = (value: number, target: number, amount: number) =>
+    value < target ? Math.min(target, value + amount) : Math.max(target, value - amount);
+export const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export const specOf = (kind: string): Readonly<FoeKind> => FOES[kind] ?? FOES.ronceur;
+export const box = (player: { x: number; y: number }): Rect => ({
+    x: player.x - PLAYER.width / 2,
+    y: player.y,
+    w: PLAYER.width,
+    h: PLAYER.height,
+});
+
+export function emit(state: SimState, type: string, detail: Omit<SimEvent, 'type'> = {}) {
+    state.events.push({ type, ...detail });
+}
+
+// A freeze would pull the simulation off the music, so musical levels never use one.
+export function stopTime(state: SimState, seconds: number) {
+    if (!state.level.autoRun) state.hitstop = Math.max(state.hitstop, seconds);
+}
+
+// In a musical level, report how close an action fell to the nearest beat. It only ever scores.
+export function timing(state: SimState, kind: string) {
+    const auto = state.level.autoRun;
+    if (!auto) return;
+    const beats = (state.time * auto.bpm) / 60;
+    const error = (Math.abs(beats - Math.round(beats)) * 60) / auto.bpm;
+    const perfect = error <= MOVES.beatWindow;
+    state.timing.total++;
+    if (perfect) {
+        state.timing.perfect++;
+        state.score += 25;
+    }
+    emit(state, 'timing', { kind, perfect, error });
+}
+
+export function endWallRun(player: PlayerState) {
+    player.wallRun = false;
+    player.wallDir = 0;
+}
+
+export function respawn(state: SimState, reason: string) {
+    const player = state.player;
+    player.x = state.checkpoint.x;
+    player.y = state.checkpoint.y + 0.04;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
+    player.pounding = false;
+    player.gliding = false;
+    player.jumpBuffer = 0;
+    player.jumpArmed = false;
+    player.health = 3;
+    player.invulnerable = 1.4;
+    player.hurt = 0;
+    player.attack = -1;
+    player.charging = false;
+    player.charge = 0;
+    endWallRun(player);
+    state.hitstop = 0;
+    for (const platform of state.level.platforms) {
+        if (platform.crumble && platform.broken && (platform.crumble.regrow ?? 0) <= 0) {
+            platform.broken = false;
+            platform.armed = false;
+            platform.timer = 0;
+        }
+    }
+    // A musical level rewinds to the checkpoint's beat so the music can follow.
+    if (state.checkpoint.time !== undefined) state.time = state.checkpoint.time;
+    state.shots.length = 0;
+    state.chase = null;
+    for (const foe of state.foes) if (foe.alive && specOf(foe.kind).boss) resetBoss(foe);
+    state.combo = 0;
+    state.comboTime = 0;
+    state.deaths++;
+    state.score = Math.max(0, state.score - 150);
+    emit(state, 'respawn', { reason });
+}
+
+export function damage(state: SimState, direction: number) {
+    const player = state.player;
+    if (player.invulnerable > 0 || state.level.kind === 'hub') return;
+    player.health--;
+    player.invulnerable = 1.15;
+    player.hurt = 0.23;
+    if (!state.level.autoRun) player.vx = direction * 7;
+    player.vy = 6;
+    player.grounded = false;
+    player.jumpArmed = false;
+    player.charging = false;
+    player.charge = 0;
+    endWallRun(player);
+    state.combo = 0;
+    state.comboTime = 0;
+    emit(state, 'hurt');
+    if (player.health <= 0) respawn(state, 'enemy');
+}
+
+export function reward(state: SimState, points: number) {
+    state.combo++;
+    state.comboTime = 2.4;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.score += points;
+}
+
+export function decayCombo(state: SimState, dt: number) {
+    state.comboTime = Math.max(0, state.comboTime - dt);
+    if (!state.comboTime) state.combo = 0;
+}
+
+// The platform the player stands on (or would stand on) under the current x.
+export function findFooting(state: SimState): Platform | undefined {
+    const player = state.player;
+    return state.level.platforms.find(
+        (item) =>
+            !item.broken &&
+            player.x + PLAYER.width / 2 > item.x &&
+            player.x - PLAYER.width / 2 < item.x + item.w &&
+            Math.abs(platformTop(item, state.time) - player.y) < 0.14
+    );
+}

@@ -1,0 +1,250 @@
+import type { Foe as BaseFoe, FoeKind, FoeSpec } from '../Foes.ts';
+
+export interface Platform {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    kind: string;
+    oneWay?: boolean;
+    runnable?: boolean;
+    slick?: boolean;
+    face?: number;
+    motion?: { amplitude: number; period: number; phase: number } | null;
+    crumble?: { delay: number; regrow?: number | undefined };
+    broken?: boolean;
+    armed?: boolean;
+    timer?: number | undefined;
+    regrow?: number | undefined;
+}
+
+export interface Pickup {
+    id: string;
+    x: number;
+    y: number;
+    kind: string;
+    letter?: string;
+    collected?: boolean;
+}
+
+export interface Hazard {
+    id?: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    jet?: { on: number; off: number; phase?: number };
+    // Un piège armé par un interrupteur : il ne blesse qu'une fois l'interrupteur allumé.
+    when?: string;
+}
+
+export interface Spring {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    power: number;
+    angle?: number;
+    at?: number;
+}
+
+export interface Updraft {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    lift: number;
+    cap?: number;
+}
+
+export interface Gate {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    foes: string[];
+    switch?: string;
+    open?: boolean;
+}
+export interface Switch {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    on?: boolean;
+}
+
+export interface ChaseZone {
+    id: string;
+    from: number;
+    to: number;
+    speed: number;
+    lead: number;
+}
+export interface Portal {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+export interface LevelEvent {
+    x: number;
+    text: string;
+    hint: string;
+}
+export interface Checkpoint {
+    x: number;
+    y: number;
+    time?: number;
+}
+export type FoeSeed = FoeSpec;
+export interface Level {
+    id: string;
+    title: string;
+    theme: string;
+    kind: string;
+    length: number;
+    spawn: { x: number; y: number };
+    platforms: Platform[];
+    enemies: FoeSeed[];
+    hazards: Hazard[];
+    pickups: Pickup[];
+    checkpoints: Checkpoint[];
+    events: LevelEvent[];
+    springs?: Spring[];
+    updrafts?: Updraft[];
+    gates?: Gate[];
+    switches?: Switch[];
+    chases?: ChaseZone[];
+    portals: Portal[];
+    autoRun?: { speed: number; bpm: number };
+    bpm?: number;
+    gateX?: number;
+    revision: number;
+    seed?: number;
+    firstChunk?: number;
+    lastChunk?: number;
+}
+
+export type Foe = BaseFoe & { launch?: { dir: number; power: number } };
+export interface Shot {
+    id: number;
+    alive: boolean;
+    kind: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    w: number;
+    h: number;
+    life: number;
+    solid?: boolean;
+}
+
+export interface SimEvent {
+    type: string;
+    x?: number;
+    y?: number;
+    radius?: number;
+    direction?: number;
+    count?: number;
+    charge?: number;
+    hp?: number;
+    max?: number;
+    error?: number;
+    heavy?: boolean;
+    perfect?: boolean;
+    id?: string;
+    kind?: string;
+    source?: string;
+    reason?: string;
+    letter?: string;
+    text?: string;
+    hint?: string;
+}
+
+export interface PlayerState {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    facing: number;
+    grounded: boolean;
+    wall: number;
+    wallRunnable: boolean;
+    wallRun: boolean;
+    wallDir: number;
+    wallRunTime: number;
+    coyote: number;
+    jumpBuffer: number;
+    jumpArmed: boolean;
+    jumpCut: boolean;
+    jumpHeld: boolean;
+    momentum: number;
+    gliding: boolean;
+    pounding: boolean;
+    attack: number;
+    attackKind: 'light' | 'heavy';
+    attackId: number;
+    attackBuffer: number;
+    charging: boolean;
+    charge: number;
+    invulnerable: number;
+    hurt: number;
+    health: number;
+    landing: number;
+}
+
+export interface SimState {
+    level: Level;
+    time: number;
+    tick: number;
+    hitstop: number;
+    player: PlayerState;
+    checkpoint: Checkpoint;
+    score: number;
+    shards: number;
+    memories: number;
+    letters: string[];
+    combo: number;
+    comboTime: number;
+    bestCombo: number;
+    deaths: number;
+    finished: boolean;
+    entering: string | null;
+    nearPortal: string | null;
+    chapter: number;
+    events: SimEvent[];
+    previous: { x: number; y: number };
+    chase: { id: string; x: number; speed: number; from: number; to: number } | null;
+    foes: Foe[];
+    shots: Shot[];
+    shotId: number;
+    boss: Foe | null;
+    timing: { total: number; perfect: number };
+    lastHubX: number;
+    endReason: string | null;
+}
+
+export interface Intent {
+    x?: number;
+    run?: boolean;
+    jumpPressed?: boolean;
+    jumpHeld?: boolean;
+    attackPressed?: boolean;
+    attackHeld?: boolean;
+    downPressed?: boolean;
+}
+
+export type { FoeKind };
+export interface Rect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
