@@ -22,22 +22,42 @@ const notices = () => (globalThis as unknown as { __notices: string[] }).__notic
 
 const TAU = Math.PI * 2;
 const FOOT = 0.45;
-const X0 = 180;  // authored intro (act 0) past its fork (62–174): no hazards, no deck overhead
+const X0 = 180; // authored intro (act 0) past its fork (62–174): no hazards, no deck overhead
 
 function assertStepOrder(events: RecordedEvent[]) {
     for (let i = 1; i < events.length; i++) {
         if (events[i][1].t !== events[i - 1][1].t) continue;
-        assert.ok(STEP_ORDER.indexOf(events[i][0]) >= STEP_ORDER.indexOf(events[i - 1][0]),
-            `${events[i - 1][0]} then ${events[i][0]} in one step`);
+        assert.ok(
+            STEP_ORDER.indexOf(events[i][0]) >= STEP_ORDER.indexOf(events[i - 1][0]),
+            `${events[i - 1][0]} then ${events[i][0]} in one step`
+        );
     }
 }
 
 // Airborne at x, `height` above the ground, with vy and a finished spin.
-function air(state: Run, x: number, height: number, vy: number,
-    { turns = 0, dir = -1, airTime = 1 }: { turns?: number, dir?: number, airTime?: number } = {}) {
-    Object.assign(state, { x, y: T.terrainHeight(state.level, x) + FOOT + height, vy, grounded: false, coyote: 0,
-        airTime, rotation: dir * turns * TAU, airRotation: turns * TAU, spinDir: turns ? dir : 0, route: 'ground',
-        wipeout: 0, pressed: false, holdTime: 0, speed: 12 });
+function air(
+    state: Run,
+    x: number,
+    height: number,
+    vy: number,
+    { turns = 0, dir = -1, airTime = 1 }: { turns?: number; dir?: number; airTime?: number } = {}
+) {
+    Object.assign(state, {
+        x,
+        y: T.terrainHeight(state.level, x) + FOOT + height,
+        vy,
+        grounded: false,
+        coyote: 0,
+        airTime,
+        rotation: dir * turns * TAU,
+        airRotation: turns * TAU,
+        spinDir: turns ? dir : 0,
+        route: 'ground',
+        wipeout: 0,
+        pressed: false,
+        holdTime: 0,
+        speed: 12,
+    });
 }
 
 function land(state: Run, seconds = 4) {
@@ -45,7 +65,10 @@ function land(state: Run, seconds = 4) {
     assert.ok(state.grounded, 'landed');
 }
 
-function press(state: Run) { state.pressed = true; state.inputOwner = 'Space'; }
+function press(state: Run) {
+    state.pressed = true;
+    state.inputOwner = 'Space';
+}
 function unpress(state: Run) {
     if (!state.grounded && state.coyote <= 0) Sim.releaseInAir(state);
     state.pressed = false;
@@ -62,7 +85,7 @@ function startFlow(state: Run) {
 const tricksOf = (state: Run) => state.recorded.filter(([type]) => type === 'trick').map(([, p]) => p);
 
 // ------------------------------------------------------------------ pure rules
-test('Flow gauge: fills from gains, decays after a pause, drops on a hard landing, collapses on a wipeout', () => {
+void test('Flow gauge: fills from gains, decays after a pause, drops on a hard landing, collapses on a wipeout', () => {
     const flow = createFlow();
     assert.equal(flowGain(flow, FLOW_GAIN.flip), 0);
     assert.equal(flow.gauge, FLOW_GAIN.flip);
@@ -81,7 +104,7 @@ test('Flow gauge: fills from gains, decays after a pause, drops on a hard landin
     assert.equal(flow.active, false);
 });
 
-test('Flow mode: starts full or at ×4 (once per chain), lasts, extends with tricks up to maxTime, deepens, ends', () => {
+void test('Flow mode: starts full or at ×4 (once per chain), lasts, extends with tricks up to maxTime, deepens, ends', () => {
     const flow = createFlow();
     flowGain(flow, 1);
     assert.equal(flowTick(flow, DT, 0), 'start');
@@ -95,8 +118,12 @@ test('Flow mode: starts full or at ×4 (once per chain), lasts, extends with tri
     for (let i = 0; i < 40; i++) flowGain(flow, FLOW_GAIN.flip);
     assert.equal(flow.timeLeft, FLOW_MODE.maxTime);
     assert.equal(flow.level, FLOW_MODE.maxLevel, 'chaining deepens the Flow');
-    let edge = null, seconds = 0;
-    while (edge !== 'end' && seconds < 30) { edge = flowTick(flow, DT, 0); seconds += DT; }
+    let edge = null,
+        seconds = 0;
+    while (edge !== 'end' && seconds < 30) {
+        edge = flowTick(flow, DT, 0);
+        seconds += DT;
+    }
     assert.equal(edge, 'end');
     assert.ok(Math.abs(seconds - FLOW_MODE.maxTime) < 0.02);
     assert.equal(flow.gauge, 0);
@@ -120,7 +147,7 @@ test('Flow mode: starts full or at ×4 (once per chain), lasts, extends with tri
     assert.equal(combo.gauge, 0);
 });
 
-test('Flow rules per mode: Libre ×2 and +8 u/s (+2 per level); Voyage speed only; Zen none', () => {
+void test('Flow rules per mode: Libre ×2 and +8 u/s (+2 per level); Voyage speed only; Zen none', () => {
     assert.deepEqual([FLOW_RULES.libre.score, FLOW_RULES.voyage.score], [2, 1]);
     const flow = createFlow();
     assert.equal(flowCapBonus(flow, flowRules('libre')), 0, 'idle: no bonus');
@@ -136,11 +163,12 @@ test('Flow rules per mode: Libre ×2 and +8 u/s (+2 per level); Voyage speed onl
     assert.equal(flowTick(zen, DT, 5), null);
     assert.equal(flowRules('zen').enabled, false);
     // Event contract.
-    for (const type of ['flow:start', 'flow:end']) assert.ok((EVENT_CONTRACT as Record<string, unknown>)[type] && STEP_ORDER.includes(type), type);
+    for (const type of ['flow:start', 'flow:end'])
+        assert.ok((EVENT_CONTRACT as Record<string, unknown>)[type] && STEP_ORDER.includes(type), type);
 });
 
 // ------------------------------------------------------ trick grammar (runtime)
-test('one-button spin direction: a spin started rising turns forward, one started after the apex backward (locked per air)', () => {
+void test('one-button spin direction: a spin started rising turns forward, one started after the apex backward (locked per air)', () => {
     const rising = makeRun('aube-des-dunes', 3);
     air(rising, X0, 6, 8, { airTime: 0.3 });
     press(rising);
@@ -173,7 +201,7 @@ test('one-button spin direction: a spin started rising turns forward, one starte
     assert.equal(falling.challenges?.length, 3, 'Libre draws three run challenges');
 });
 
-test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a tap that was the first spin never locks the direction', () => {
+void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a tap that was the first spin never locks the direction', () => {
     const apex = makeRun('aube-des-dunes', 3);
     air(apex, X0, 9, 1, { airTime: 0.5 });
     press(apex);
@@ -202,21 +230,27 @@ test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a tap tha
     assert.equal(mixed.stretchGrabs, 0);
     assert.equal(mixed.spinDir, 0);
     while (mixed.vy > 0) Sim.step(mixed, DT);
-    for (let i = 0; i < 60; i++) Sim.step(mixed, DT);   // let the grab pose end
+    for (let i = 0; i < 60; i++) Sim.step(mixed, DT); // let the grab pose end
     press(mixed);
     for (let t = 0; t < 2 && mixed.airRotation < TAU - 0.3; t += DT) Sim.step(mixed, DT);
     assert.equal(mixed.spinDir, 1);
     unpress(mixed);
     land(mixed);
     const tricks = tricksOf(mixed);
-    assert.deepEqual(tricks.map(p => [p.kind, p.direction ?? null]), [['flip', 'back'], ['grab', null]]);
+    assert.deepEqual(
+        tricks.map((p) => [p.kind, p.direction ?? null]),
+        [
+            ['flip', 'back'],
+            ['grab', null],
+        ]
+    );
     assert.equal(tricks[0].name, 'Salto arrière saisi');
     // Flip 275 + grab 120 + « saisi » bonus 200 at stake (+ a boost style link if it landed on a down-face).
     assert.equal(mixed.combo.pending, 275 + 120 + 200 + mixed.combo.style * STYLE.boost.points);
     assert.match(mixed.trickCallout.text!, /^SALTO ARRIÈRE SAISI/);
 });
 
-test('style links: a down-face landing boost supports a live chain; a clean landing feeds the gauge and pushes the storm', () => {
+void test('style links: a down-face landing boost supports a live chain; a clean landing feeds the gauge and pushes the storm', () => {
     const state = makeRun('aube-des-dunes', 3);
     // A descent in the intro for the boost.
     let x = 30;
@@ -229,13 +263,16 @@ test('style links: a down-face landing boost supports a live chain; a clean land
     assert.ok(comboActive(state.combo));
     assert.equal(state.combo.style, 1, 'the boost is a style link');
     assert.equal(state.combo.pending, 250 + STYLE.boost.points);
-    assert.ok(Math.abs(state.flow!.gauge - (FLOW_GAIN.flip + FLOW_GAIN.clean + FLOW_GAIN.boost)) < 1e-9, `gauge ${state.flow!.gauge}`);
+    assert.ok(
+        Math.abs(state.flow!.gauge - (FLOW_GAIN.flip + FLOW_GAIN.clean + FLOW_GAIN.boost)) < 1e-9,
+        `gauge ${state.flow!.gauge}`
+    );
     assert.ok(state.storm!.gap > gapBefore, 'pushed back');
     assert.equal(state.runStats!.tricks, 1);
     assert.equal(state.runStats!.bestTrick!.name, 'Salto');
 });
 
-test('Flow effects on the real step: Libre doubles trick points and raises the cap; Voyage keeps the speed only; Zen has no Flow', () => {
+void test('Flow effects on the real step: Libre doubles trick points and raises the cap; Voyage keeps the speed only; Zen has no Flow', () => {
     const pointsOf = (mode: RunMode, flow: boolean) => {
         const state = makeRun('aube-des-dunes', 3, mode);
         if (flow) startFlow(state);
@@ -243,7 +280,8 @@ test('Flow effects on the real step: Libre doubles trick points and raises the c
         land(state);
         return { points: tricksOf(state)[0].points, bonus: state.speedCapBonus, state };
     };
-    const calm = pointsOf('libre', false), flowing = pointsOf('libre', true);
+    const calm = pointsOf('libre', false),
+        flowing = pointsOf('libre', true);
     assert.equal(calm.points, 650);
     assert.equal(flowing.points, 1300, 'Flow ×2 in Libre');
     assert.equal(flowing.bonus, 8);
@@ -263,17 +301,28 @@ test('Flow effects on the real step: Libre doubles trick points and raises the c
     startFlow(push);
     Object.assign(push, { x: X0, y: T.terrainHeight(push.level, X0) + FOOT, grounded: true, speed: 20, vy: 0 });
     const reference = makeRun('aube-des-dunes', 3);
-    Object.assign(reference, { x: X0, y: T.terrainHeight(reference.level, X0) + FOOT, grounded: true, speed: 20, vy: 0 });
-    for (let i = 0; i < 60; i++) { Sim.step(push, DT); Sim.step(reference, DT); }
+    Object.assign(reference, {
+        x: X0,
+        y: T.terrainHeight(reference.level, X0) + FOOT,
+        grounded: true,
+        speed: 20,
+        vy: 0,
+    });
+    for (let i = 0; i < 60; i++) {
+        Sim.step(push, DT);
+        Sim.step(reference, DT);
+    }
     assert.ok(push.speed > reference.speed + 0.5, `flow ${push.speed.toFixed(2)} vs ${reference.speed.toFixed(2)}`);
 });
 
-test('Flow magnet: relics are gathered from a little further during Flow', () => {
+void test('Flow magnet: relics are gathered from a little further during Flow', () => {
     const reach = (flowOn: boolean) => {
         const state = makeRun('aube-des-dunes', 3);
         if (flowOn) startFlow(state);
         Object.assign(state, { x: X0, y: T.terrainHeight(state.level, X0) + FOOT, grounded: true, speed: 0.001 });
-        state.collectibles = [{ id: 'level:magnet', x: X0 + 1.1, y: state.y + 1.6, points: 50, route: null, mesh: { visible: true } }] as unknown as Run['collectibles'];
+        state.collectibles = [
+            { id: 'level:magnet', x: X0 + 1.1, y: state.y + 1.6, points: 50, route: null, mesh: { visible: true } },
+        ] as unknown as Run['collectibles'];
         Sim.step(state, DT);
         return state.coins;
     };
@@ -281,12 +330,12 @@ test('Flow magnet: relics are gathered from a little further during Flow', () =>
     assert.equal(reach(true), 1);
 });
 
-test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge collapsed, cap bonus removed; the storm surges', () => {
+void test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge collapsed, cap bonus removed; the storm surges', () => {
     const state = makeRun('aube-des-dunes', 3);
     startFlow(state);
     const gap = state.storm!.gap;
     air(state, X0, 0.3, -2);
-    state.rotation = Math.PI;   // upside down: a wipeout
+    state.rotation = Math.PI; // upside down: a wipeout
     land(state);
     Sim.step(state, DT);
     const types = state.recorded.map(([type]) => type);
@@ -301,8 +350,11 @@ test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge collap
     assertStepOrder(state.recorded);
 });
 
-test('a tricks rider on seeded Libre terrain enters Flow repeatedly; events alternate and validate; cap = 40 + Flow bonus', () => {
-    for (const [id, seed] of [['aube-des-dunes', 11], ['les-falaises-roses', 2026]] as [string, number][]) {
+void test('a tricks rider on seeded Libre terrain enters Flow repeatedly; events alternate and validate; cap = 40 + Flow bonus', () => {
+    for (const [id, seed] of [
+        ['aube-des-dunes', 11],
+        ['les-falaises-roses', 2026],
+    ] as [string, number][]) {
         const state = makeRun(id, seed);
         let maxOver = 0;
         const probe = () => {
@@ -312,13 +364,21 @@ test('a tricks rider on seeded Libre terrain enters Flow repeatedly; events alte
         };
         ride(state, 'tricks', 300, { onStep: probe });
         assert.ok(maxOver <= 1e-9, `speed beyond 52: ${maxOver}`);
-        const flows = state.recorded.filter(([type]) => type === 'flow:start' || type === 'flow:end').map(([type]) => type);
-        assert.ok(flows.filter(type => type === 'flow:start').length >= 2, `${id}: ${flows.length} flow events`);
+        const flows = state.recorded
+            .filter(([type]) => type === 'flow:start' || type === 'flow:end')
+            .map(([type]) => type);
+        assert.ok(flows.filter((type) => type === 'flow:start').length >= 2, `${id}: ${flows.length} flow events`);
         for (let i = 0; i < flows.length; i++) assert.equal(flows[i], i % 2 === 0 ? 'flow:start' : 'flow:end');
         assert.ok(state.runStats!.perfects! > 5 && state.runStats!.tricks! > 20);
-        assert.ok(state.recorded.some(([type, p]) => type === 'trick' && p.direction === 'back'), 'back flips used');
+        assert.ok(
+            state.recorded.some(([type, p]) => type === 'trick' && p.direction === 'back'),
+            'back flips used'
+        );
         assert.ok(state.runStats!.bestTrick!.points >= 1200, `best ${state.runStats!.bestTrick!.name}`);
-        assert.ok(state.recorded.some(([type]) => type === 'gap:clear' || type === 'obstacle:clear'), 'hazards cleared');
+        assert.ok(
+            state.recorded.some(([type]) => type === 'gap:clear' || type === 'obstacle:clear'),
+            'hazards cleared'
+        );
         assertStepOrder(state.recorded);
     }
 });
@@ -332,18 +392,21 @@ test('a tricks rider on seeded Libre terrain enters Flow repeatedly; events alte
 const { rideHuman, journeyRelease, HUMAN, IDS: LEVELS } = await import('./journey-bots.ts');
 const { readFile } = await import('node:fs/promises');
 
-test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/s (median, first 30 s) on every level, 3 seeds', () => {
+void test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/s (median, first 30 s) on every level, 3 seeds', () => {
     const rows: string[] = [];
     for (const id of LEVELS) {
         for (const seed of [11, 2026, 7]) {
             const state = makeRun(id, seed);
             const speeds: number[] = [];
-            let t20 = null as number | null, floorTime = 0;
-            const result = rideHuman(state, 30, { onStep: s => {
-                speeds.push(s.speed);
-                if (t20 === null && s.speed >= 20) t20 = s.runSeconds;
-                if (s.speed <= W.FLOW.floor + .5) floorTime += DT;
-            } });
+            let t20 = null as number | null,
+                floorTime = 0;
+            const result = rideHuman(state, 30, {
+                onStep: (s) => {
+                    speeds.push(s.speed);
+                    if (t20 === null && s.speed >= 20) t20 = s.runSeconds;
+                    if (s.speed <= W.FLOW.floor + 0.5) floorTime += DT;
+                },
+            });
             speeds.sort((a, b) => a - b);
             const median = speeds[Math.floor(speeds.length / 2)];
             const jumps = state.recorded.filter(([type]) => type === 'landing').length;
@@ -354,26 +417,34 @@ test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/s (me
             assert.ok(floorTime < 4, `${id}/${seed}: ${floorTime.toFixed(1)} s at the floor`);
             // Hazards start at act 2 (480 u); a missed chasm lip there is forgiven (HAZARD.softChasmKeep).
             assert.ok(result.wipeouts <= 1, `${id}/${seed}: ${result.wipeouts} wipeouts in the first 30 s`);
-            assert.ok(!state.recorded.some(([type, p]) => (type === 'wipeout' || type === 'obstacle:hit') && (p.x as number) < 2 * W.ACT_LENGTH),
-                `${id}/${seed}: nothing to hit in the first two acts`);
+            assert.ok(
+                !state.recorded.some(
+                    ([type, p]) => (type === 'wipeout' || type === 'obstacle:hit') && (p.x as number) < 2 * W.ACT_LENGTH
+                ),
+                `${id}/${seed}: nothing to hit in the first two acts`
+            );
             assert.equal(result.caughtAt, null);
         }
     }
     assert.equal(rows.length, 15);
 });
 
-test('V6: the bots\' release mirror is Scripts/entries/journey.js release(), statement for statement', async () => {
+void test("V6: the bots' release mirror is Scripts/entries/journey.js release(), statement for statement", async () => {
     const source = await readFile(new URL('../../Scripts/entries/journey.ts', import.meta.url), 'utf8');
-    const body = (fn: string) => fn.slice(fn.indexOf('{') + 1, fn.lastIndexOf('}'))
-        .replace(/\/\/[^\n]*/g, '').replace(/\b(Sim|Input)\./g, '').replace(/\s+/g, '');
+    const body = (fn: string) =>
+        fn
+            .slice(fn.indexOf('{') + 1, fn.lastIndexOf('}'))
+            .replace(/\/\/[^\n]*/g, '')
+            .replace(/\b(Sim|Input)\./g, '')
+            .replace(/\s+/g, '');
     const start = source.indexOf('export function release(');
     assert.ok(start >= 0);
     const end = source.indexOf('\n}\n', start);
     assert.equal(body(journeyRelease.toString()), body(source.slice(start, end + 2)));
-    assert.ok(HUMAN.latency >= .15, 'a human reaction time');
+    assert.ok(HUMAN.latency >= 0.15, 'a human reaction time');
 });
 
-test('V6 « plongée »: an air press too close to the ground to finish a turn dives (no spin, no crash) and pumps on touchdown', () => {
+void test('V6 « plongée »: an air press too close to the ground to finish a turn dives (no spin, no crash) and pumps on touchdown', () => {
     // Falling toward the ground, 0.4 s away: the press dives.
     const state = makeRun('aube-des-dunes', 11);
     air(state, X0, 1.2, -2, { airTime: 1 });
@@ -398,7 +469,10 @@ test('V6 « plongée »: an air press too close to the ground to finish a turn d
         air(s, X0, 1.2, -2);
         if (held) press(s);
         let t = 0;
-        while (!s.grounded && t < 2) { Sim.step(s, DT); t += DT; }
+        while (!s.grounded && t < 2) {
+            Sim.step(s, DT);
+            t += DT;
+        }
         return t;
     };
     assert.ok(fall(true) < fall(false), 'dive gravity');
@@ -412,7 +486,7 @@ test('V6 « plongée »: an air press too close to the ground to finish a turn d
     assert.ok(Math.abs(high.rotation) > 2, `spins (${high.rotation})`);
 });
 
-test('V6 « élan du calme » and start: Libre starts at 12 u/s; holding in the first acts pushes toward 22 (never passive, never later, never Voyage / Zen)', () => {
+void test('V6 « élan du calme » and start: Libre starts at 12 u/s; holding in the first acts pushes toward 22 (never passive, never later, never Voyage / Zen)', () => {
     assert.equal(makeRun('aube-des-dunes', 11).speed, Sim.LIBRE_START_SPEED);
     assert.equal(makeRun('aube-des-dunes', 11, 'zen').speed, 8);
     assert.equal(makeRun('aube-des-dunes', 11, 'voyage').speed, 8);
@@ -430,13 +504,20 @@ test('V6 « élan du calme » and start: Libre starts at 12 u/s; holding in the 
     };
     // Same spot and speed: the only difference between modes / distances is the élan.
     const x = 140;
-    const libre = gain('libre', x, 14, true), voyage = gain('voyage', x, 14, true);
-    assert.ok(Math.abs(libre.delta - voyage.delta - Sim.CALM_ELAN.accel * DT) < 1e-9, `élan ${libre.delta - voyage.delta}`);
-    const passive = gain('libre', x, 14, false), passiveVoyage = gain('voyage', x, 14, false);
+    const libre = gain('libre', x, 14, true),
+        voyage = gain('voyage', x, 14, true);
+    assert.ok(
+        Math.abs(libre.delta - voyage.delta - Sim.CALM_ELAN.accel * DT) < 1e-9,
+        `élan ${libre.delta - voyage.delta}`
+    );
+    const passive = gain('libre', x, 14, false),
+        passiveVoyage = gain('voyage', x, 14, false);
     assert.ok(Math.abs(passive.delta - passiveVoyage.delta) < 1e-9, 'a passive rider gets nothing');
-    const fast = gain('libre', x, Sim.CALM_ELAN.target + 1, true), fastVoyage = gain('voyage', x, Sim.CALM_ELAN.target + 1, true);
+    const fast = gain('libre', x, Sim.CALM_ELAN.target + 1, true),
+        fastVoyage = gain('voyage', x, Sim.CALM_ELAN.target + 1, true);
     assert.ok(Math.abs(fast.delta - fastVoyage.delta) < 1e-9, 'nothing above the target');
     const late = Sim.CALM_ELAN.until + 150;
-    const later = gain('libre', late, 14, true), laterVoyage = gain('voyage', late, 14, true);
+    const later = gain('libre', late, 14, true),
+        laterVoyage = gain('voyage', late, 14, true);
     assert.ok(Math.abs(later.delta - laterVoyage.delta) < 1e-6, 'nothing past the calm acts');
 });

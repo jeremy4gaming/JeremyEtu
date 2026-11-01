@@ -20,138 +20,271 @@ import type { AudioState } from '../../Scripts/journey/runtime/Audio.ts';
 
 export type ParamEvent = [kind: string, ...values: number[]];
 export interface MockParam {
-    value: number
-    events: ParamEvent[]
-    setValueAtTime(value: number, time: number): void
-    linearRampToValueAtTime(value: number, time: number): void
-    exponentialRampToValueAtTime(value: number, time: number): void
-    setTargetAtTime(value: number, time: number, tau: number): void
-    cancelScheduledValues(time: number): void
-    cancelAndHoldAtTime(time: number): void
+    value: number;
+    events: ParamEvent[];
+    setValueAtTime(value: number, time: number): void;
+    linearRampToValueAtTime(value: number, time: number): void;
+    exponentialRampToValueAtTime(value: number, time: number): void;
+    setTargetAtTime(value: number, time: number, tau: number): void;
+    cancelScheduledValues(time: number): void;
+    cancelAndHoldAtTime(time: number): void;
 }
 export interface MockNode {
-    kind: string
-    outputs: MockNode[]
-    inputs: MockNode[]
-    disconnected: boolean
-    connect(next: MockNode): MockNode
-    disconnect(): void
-    gain: MockParam
-    frequency: MockParam
-    Q: MockParam
-    pan: MockParam
-    playbackRate: MockParam
-    delayTime: MockParam
-    threshold: MockParam
-    knee: MockParam
-    ratio: MockParam
-    attack: MockParam
-    release: MockParam
-    type: string
-    buffer?: object
-    start?: (time: number, offset?: number) => void
-    stop?: (time: number) => void
-    started?: number
-    offset?: number | undefined
-    stopped?: number
+    kind: string;
+    outputs: MockNode[];
+    inputs: MockNode[];
+    disconnected: boolean;
+    connect(next: MockNode): MockNode;
+    disconnect(): void;
+    gain: MockParam;
+    frequency: MockParam;
+    Q: MockParam;
+    pan: MockParam;
+    playbackRate: MockParam;
+    delayTime: MockParam;
+    threshold: MockParam;
+    knee: MockParam;
+    ratio: MockParam;
+    attack: MockParam;
+    release: MockParam;
+    type: string;
+    buffer?: object;
+    start?: (time: number, offset?: number) => void;
+    stop?: (time: number) => void;
+    started?: number;
+    offset?: number | undefined;
+    stopped?: number;
 }
 export interface MockBuffer {
-    duration: number
-    numberOfChannels: number
-    getChannelData(index: number): Float32Array
+    duration: number;
+    numberOfChannels: number;
+    getChannelData(index: number): Float32Array;
 }
 export interface MockContext {
-    state: AudioContextState
-    currentTime: number
-    sampleRate: number
-    nodes: MockNode[]
-    destination: MockNode
-    createGain(): MockNode
-    createBiquadFilter(): MockNode
-    createStereoPanner(): MockNode
-    createDynamicsCompressor(): MockNode
-    createDelay(): MockNode
-    createConvolver(): MockNode
-    createOscillator(): MockNode
-    createBufferSource(): MockNode
-    createBuffer(channels: number, length: number, rate: number): MockBuffer
-    decodeAudioData(tagged: { decoded: unknown }): Promise<unknown>
-    resume(): Promise<void>
-    close(): Promise<void>
+    state: AudioContextState;
+    currentTime: number;
+    sampleRate: number;
+    nodes: MockNode[];
+    destination: MockNode;
+    createGain(): MockNode;
+    createBiquadFilter(): MockNode;
+    createStereoPanner(): MockNode;
+    createDynamicsCompressor(): MockNode;
+    createDelay(): MockNode;
+    createConvolver(): MockNode;
+    createOscillator(): MockNode;
+    createBufferSource(): MockNode;
+    createBuffer(channels: number, length: number, rate: number): MockBuffer;
+    decodeAudioData(tagged: { decoded: unknown }): Promise<unknown>;
+    resume(): Promise<void>;
+    close(): Promise<void>;
 }
 export type RecordingContext = Omit<AudioContext, keyof MockContext> & MockContext;
-export interface RecordingOptions { sampleRate?: number, realBuffers?: boolean }
-export interface Volumes { master: number, music: number, sfx: number, ambient: number }
-export interface LevelRow { group: string, name: string, variant?: string, role: string, rms: number, peak: number }
-export interface RoleSpreadRow { role: string, name: string, level: number, median: number, offset: number }
-export interface Component { param: MockParam, factor: number, gain?: number }
-export interface Measurement { rms: number, peak: number }
-export interface FilterRegion { rate?: number, from?: number, to?: number }
+export interface RecordingOptions {
+    sampleRate?: number;
+    realBuffers?: boolean;
+}
+export interface Volumes {
+    master: number;
+    music: number;
+    sfx: number;
+    ambient: number;
+}
+export interface LevelRow {
+    group: string;
+    name: string;
+    variant?: string;
+    role: string;
+    rms: number;
+    peak: number;
+}
+export interface RoleSpreadRow {
+    role: string;
+    name: string;
+    level: number;
+    median: number;
+    offset: number;
+}
+export interface Component {
+    param: MockParam;
+    factor: number;
+    gain?: number;
+}
+export interface Measurement {
+    rms: number;
+    peak: number;
+}
+export interface FilterRegion {
+    rate?: number;
+    from?: number;
+    to?: number;
+}
 export type MusicHandle = ReturnType<typeof createMusic>;
-export interface MusicExtra { at: number, run: (music: MusicHandle) => void, range?: [number, number] }
+export interface MusicExtra {
+    at: number;
+    run: (music: MusicHandle) => void;
+    range?: [number, number];
+}
 export interface MusicRunOptions {
-    speed: number, level: number, seconds?: number, extra?: MusicExtra | null, flow?: number, storm?: [number, number] | null
+    speed: number;
+    level: number;
+    seconds?: number;
+    extra?: MusicExtra | null;
+    flow?: number;
+    storm?: [number, number] | null;
 }
 export interface MusicRun {
-    layers: Map<string, Component[]>, all: Component[], cue: Component[], start: number, seconds: number, makeup: number
+    layers: Map<string, Component[]>;
+    all: Component[];
+    cue: Component[];
+    start: number;
+    seconds: number;
+    makeup: number;
 }
-export interface AmbientWeather { kind: string, gust?: number, front?: number }
+export interface AmbientWeather {
+    kind: string;
+    gust?: number;
+    front?: number;
+}
 
 export const RATE = 48000;
 export const MASTER = 0.24; // runtime/Audio.js master gain at volume 1
 export const DEFAULT_VOLUMES: Readonly<Volumes> = Object.freeze({ master: 1, music: 1, sfx: 1, ambient: 0.35 });
 // Measured with afconvert + a 300 ms sliding RMS (peak 0.707 for all files).
-const SAMPLE_RMS: Record<string, [number, number]> = { 'cello-C2': [0.301, 3.82], 'cello-C3': [0.309, 3.1], 'cello-C4': [0.305, 3.29],
-    'flute-A5': [0.328, 7.34], 'flute-C5': [0.298, 7.59], 'flute-E5': [0.321, 8.1], 'french-horn-C4': [0.345, 14.28],
-    'french-horn-D5': [0.39, 8.19], 'french-horn-F3': [0.269, 12.26], 'harp-C3': [0.302, 8.96], 'harp-C5': [0.115, 7.01],
-    'harp-D4': [0.216, 10.89], 'trumpet-As4': [0.191, 6.36], 'trumpet-C4': [0.195, 4.6], 'trumpet-D5': [0.323, 5.64],
-    'trumpet-F4': [0.229, 5.54], 'trumpet-F5': [0.311, 5.71], 'violin-C4': [0.268, 13.23], 'violin-C5': [0.279, 14.16],
-    'violin-E5': [0.204, 13.41] };
+const SAMPLE_RMS: Record<string, [number, number]> = {
+    'cello-C2': [0.301, 3.82],
+    'cello-C3': [0.309, 3.1],
+    'cello-C4': [0.305, 3.29],
+    'flute-A5': [0.328, 7.34],
+    'flute-C5': [0.298, 7.59],
+    'flute-E5': [0.321, 8.1],
+    'french-horn-C4': [0.345, 14.28],
+    'french-horn-D5': [0.39, 8.19],
+    'french-horn-F3': [0.269, 12.26],
+    'harp-C3': [0.302, 8.96],
+    'harp-C5': [0.115, 7.01],
+    'harp-D4': [0.216, 10.89],
+    'trumpet-As4': [0.191, 6.36],
+    'trumpet-C4': [0.195, 4.6],
+    'trumpet-D5': [0.323, 5.64],
+    'trumpet-F4': [0.229, 5.54],
+    'trumpet-F5': [0.311, 5.71],
+    'violin-C4': [0.268, 13.23],
+    'violin-C5': [0.279, 14.16],
+    'violin-E5': [0.204, 13.41],
+};
 
-const SAMPLE_ROOTS: Record<string, number> = Object.fromEntries(Object.entries(SAMPLE_NOTES).flatMap(([instrument, notes]) =>
-    Object.entries(notes).map(([name, root]) => [`${instrument}-${name}`, root])));
+const SAMPLE_ROOTS: Record<string, number> = Object.fromEntries(
+    Object.entries(SAMPLE_NOTES).flatMap(([instrument, notes]) =>
+        Object.entries(notes).map(([name, root]) => [`${instrument}-${name}`, root])
+    )
+);
 
-export const db = (value: number) => value > 0 ? 20 * Math.log10(value) : -Infinity;
+export const db = (value: number) => (value > 0 ? 20 * Math.log10(value) : -Infinity);
 
 // ---------------------------------------------------------------- mock graph
 export function recordingContext({ sampleRate = RATE, realBuffers = false }: RecordingOptions = {}): RecordingContext {
     const nodes: MockNode[] = [];
-    const param = (initial: number): MockParam => ({ value: initial, events: [],
-        setValueAtTime(value, time) { this.events.push(['set', value, time]); this.value = value; },
-        linearRampToValueAtTime(value, time) { this.events.push(['linear', value, time]); this.value = value; },
-        exponentialRampToValueAtTime(value, time) { this.events.push(['exponential', value, time]); this.value = value; },
-        setTargetAtTime(value, time, tau) { this.events.push(['target', value, time, tau]); this.value = value; },
-        cancelScheduledValues(time) { this.events.push(['cancel', time]); },
-        cancelAndHoldAtTime(time) { this.events.push(['hold', time]); } });
+    const param = (initial: number): MockParam => ({
+        value: initial,
+        events: [],
+        setValueAtTime(value, time) {
+            this.events.push(['set', value, time]);
+            this.value = value;
+        },
+        linearRampToValueAtTime(value, time) {
+            this.events.push(['linear', value, time]);
+            this.value = value;
+        },
+        exponentialRampToValueAtTime(value, time) {
+            this.events.push(['exponential', value, time]);
+            this.value = value;
+        },
+        setTargetAtTime(value, time, tau) {
+            this.events.push(['target', value, time, tau]);
+            this.value = value;
+        },
+        cancelScheduledValues(time) {
+            this.events.push(['cancel', time]);
+        },
+        cancelAndHoldAtTime(time) {
+            this.events.push(['hold', time]);
+        },
+    });
     const node = (kind: string, extra: Partial<MockNode> = {}): MockNode => {
-        const result: MockNode = { kind, outputs: [], inputs: [], disconnected: false,
-            connect(next: MockNode) { this.outputs.push(next); next.inputs?.push(this); return next; },
-            disconnect() { this.disconnected = true; },
-            gain: param(1), frequency: param(350), Q: param(1), pan: param(0), playbackRate: param(1),
-            delayTime: param(0), threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003),
-            release: param(0.25), type: 'lowpass', ...extra };
+        const result: MockNode = {
+            kind,
+            outputs: [],
+            inputs: [],
+            disconnected: false,
+            connect(next: MockNode) {
+                this.outputs.push(next);
+                next.inputs?.push(this);
+                return next;
+            },
+            disconnect() {
+                this.disconnected = true;
+            },
+            gain: param(1),
+            frequency: param(350),
+            Q: param(1),
+            pan: param(0),
+            playbackRate: param(1),
+            delayTime: param(0),
+            threshold: param(-24),
+            knee: param(30),
+            ratio: param(12),
+            attack: param(0.003),
+            release: param(0.25),
+            type: 'lowpass',
+            ...extra,
+        };
         nodes.push(result);
         return result;
     };
     const source = (kind: string) => {
         const result = node(kind);
-        result.start = (time: number, offset?: number) => { result.started = time; result.offset = offset; };
-        result.stop = (time: number) => { result.stopped = time; };
+        result.start = (time: number, offset?: number) => {
+            result.started = time;
+            result.offset = offset;
+        };
+        result.stop = (time: number) => {
+            result.stopped = time;
+        };
         return result;
     };
-    const context: MockContext = { state: 'running', currentTime: 10, sampleRate, nodes,
+    const context: MockContext = {
+        state: 'running',
+        currentTime: 10,
+        sampleRate,
+        nodes,
         destination: node('destination'),
-        createGain: () => node('gain'), createBiquadFilter: () => node('filter'),
-        createStereoPanner: () => node('panner'), createDynamicsCompressor: () => node('compressor'),
-        createDelay: () => node('delay'), createConvolver: () => node('room'),
-        createOscillator: () => { const osc = source('oscillator'); osc.type = 'sine'; return osc; },
+        createGain: () => node('gain'),
+        createBiquadFilter: () => node('filter'),
+        createStereoPanner: () => node('panner'),
+        createDynamicsCompressor: () => node('compressor'),
+        createDelay: () => node('delay'),
+        createConvolver: () => node('room'),
+        createOscillator: () => {
+            const osc = source('oscillator');
+            osc.type = 'sine';
+            return osc;
+        },
         createBufferSource: () => source('buffer'),
         createBuffer: (channels: number, length: number, rate: number): MockBuffer => {
-            const data = Array.from({ length: channels }, () => realBuffers ? new Float32Array(length) : new Float32Array(1));
-            return { duration: length / rate, numberOfChannels: channels, getChannelData: (index: number) => data[index] };
+            const data = Array.from({ length: channels }, () =>
+                realBuffers ? new Float32Array(length) : new Float32Array(1)
+            );
+            return {
+                duration: length / rate,
+                numberOfChannels: channels,
+                getChannelData: (index: number) => data[index],
+            };
         },
         decodeAudioData: async (tagged: { decoded: unknown }) => tagged.decoded,
-        resume: async () => {}, close: async () => {} };
+        resume: async () => {},
+        close: async () => {},
+    };
     return context as unknown as RecordingContext;
 }
 
@@ -162,7 +295,7 @@ export function paramAt(param: MockParam, time: number) {
     for (const [kind, target, at] of param.events) {
         if (kind === 'cancel' || kind === 'hold') continue;
         if (at > time) {
-            if (from && kind === 'linear') return from[0] + (target - from[0]) * (time - from[1]) / (at - from[1]);
+            if (from && kind === 'linear') return from[0] + ((target - from[0]) * (time - from[1])) / (at - from[1]);
             if (from && kind === 'exponential' && from[0] > 0 && target > 0) {
                 return from[0] * (target / from[0]) ** ((time - from[1]) / (at - from[1]));
             }
@@ -177,28 +310,50 @@ export function paramAt(param: MockParam, time: number) {
 // ------------------------------------------------------------- noise models
 function biquad(type: string, frequency: number, q: number, rate = RATE) {
     const f = Math.min(frequency, rate * 0.49);
-    const w = 2 * Math.PI * f / rate;
+    const w = (2 * Math.PI * f) / rate;
     const cos = Math.cos(w);
     // Web Audio: lowpass/highpass Q is in dB, bandpass Q is linear.
     const alpha = type === 'bandpass' ? Math.sin(w) / (2 * Math.max(q, 1e-4)) : Math.sin(w) / (2 * 10 ** (q / 20));
     let b0: number, b1: number, b2: number;
-    if (type === 'lowpass') { b0 = (1 - cos) / 2; b1 = 1 - cos; b2 = b0; }
-    else if (type === 'highpass') { b0 = (1 + cos) / 2; b1 = -(1 + cos); b2 = b0; }
-    else { b0 = alpha; b1 = 0; b2 = -alpha; }
+    if (type === 'lowpass') {
+        b0 = (1 - cos) / 2;
+        b1 = 1 - cos;
+        b2 = b0;
+    } else if (type === 'highpass') {
+        b0 = (1 + cos) / 2;
+        b1 = -(1 + cos);
+        b2 = b0;
+    } else {
+        b0 = alpha;
+        b1 = 0;
+        b2 = -alpha;
+    }
     const a0 = 1 + alpha;
-    return [b0 / a0, b1 / a0, b2 / a0, -2 * cos / a0, (1 - alpha) / a0];
+    return [b0 / a0, b1 / a0, b2 / a0, (-2 * cos) / a0, (1 - alpha) / a0];
 }
 
-export function filteredRms(data: ArrayLike<number>, type: string, frequency: number, q: number,
-    { rate = 1, from = 0, to = data.length }: FilterRegion = {}) {
+export function filteredRms(
+    data: ArrayLike<number>,
+    type: string,
+    frequency: number,
+    q: number,
+    { rate = 1, from = 0, to = data.length }: FilterRegion = {}
+) {
     // A playback rate r moves the spectrum: filter at f / r on the original data.
     const [b0, b1, b2, a1, a2] = biquad(type, frequency / rate, q);
-    let x1 = 0, x2 = 0, y1 = 0, y2 = 0, sum = 0;
+    let x1 = 0,
+        x2 = 0,
+        y1 = 0,
+        y2 = 0,
+        sum = 0;
     const settle = Math.min(2000, (to - from) >> 2);
     for (let index = from; index < to; index++) {
         const x = data[index];
         const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
         if (index - from >= settle) sum += y * y;
     }
     return Math.sqrt(sum / (to - from - settle));
@@ -206,10 +361,12 @@ export function filteredRms(data: ArrayLike<number>, type: string, frequency: nu
 
 // ITU-R BS.1770 K-weighting at 48 kHz (pre-filter shelf + RLB high-pass): the
 // LUFS view, so a low bass or sub swell is not over- or under-counted.
-const K_STAGES = [[1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
-    [1, -2, 1, -1.99004745483398, 0.99007225036621]];
+const K_STAGES = [
+    [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
+    [1, -2, 1, -1.99004745483398, 0.99007225036621],
+];
 export function kWeight(frequency: number) {
-    const w = 2 * Math.PI * frequency / RATE;
+    const w = (2 * Math.PI * frequency) / RATE;
     let gain = 1;
     for (const [b0, b1, b2, a1, a2] of K_STAGES) {
         const re = (c0: number, c1: number, c2: number) => c0 + c1 * Math.cos(w) + c2 * Math.cos(2 * w);
@@ -222,11 +379,17 @@ function kFiltered(data: ArrayLike<number>, from = 0, to = data.length) {
     const out = new Float32Array(to - from);
     for (let index = 0; index < out.length; index++) out[index] = data[from + index];
     for (const [b0, b1, b2, a1, a2] of K_STAGES) {
-        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        let x1 = 0,
+            x2 = 0,
+            y1 = 0,
+            y2 = 0;
         for (let index = 0; index < out.length; index++) {
             const x = out[index];
             const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            x2 = x1;
+            x1 = x;
+            y2 = y1;
+            y1 = y;
             out[index] = y;
         }
     }
@@ -253,7 +416,9 @@ function noiseRms(type: string, frequency: number, q: number, rate = 1) {
 }
 // Swept filters: the geometric mean of the start and end frequencies.
 function filterFrequency(filter: MockNode) {
-    const values = filter.frequency.events.filter((event: ParamEvent) => event[0] !== 'cancel' && event[0] !== 'hold').map((event: ParamEvent) => event[1]);
+    const values = filter.frequency.events
+        .filter((event: ParamEvent) => event[0] !== 'cancel' && event[0] !== 'hold')
+        .map((event: ParamEvent) => event[1]);
     if (!values.length) return filter.frequency.value;
     return Math.sqrt(Math.min(...values) * Math.max(...values));
 }
@@ -266,7 +431,8 @@ function measure(components: Component[], from: number, to: number, scale = 1, d
     let peak = 0;
     for (let index = 0; index < steps; index++) {
         const time = from + index * dt;
-        let sum = 0, amplitude = 0;
+        let sum = 0,
+            amplitude = 0;
         for (const { param, factor, gain = 1 } of components) {
             const value = paramAt(param, time) * gain;
             sum += (value * factor) ** 2;
@@ -276,7 +442,8 @@ function measure(components: Component[], from: number, to: number, scale = 1, d
         peak = Math.max(peak, amplitude);
     }
     const width = Math.max(1, Math.round(window / dt));
-    let running = 0, best = 0;
+    let running = 0,
+        best = 0;
     for (let index = 0; index < steps; index++) {
         running += power[index];
         if (index >= width) running -= power[index - width];
@@ -292,25 +459,47 @@ const WAVE: Record<string, number> = { sine: Math.SQRT1_2, triangle: 1 / Math.sq
 // as a quadratic, then 1/ratio) and its fixed makeup gain (1/curve(0 dB))^0.6.
 export function compressorCurve(x: number, threshold: number, knee: number, ratio: number) {
     if (x <= threshold) return x;
-    if (knee > 0 && x < threshold + knee) return x + (1 / ratio - 1) * (x - threshold) ** 2 / (2 * knee);
-    const end = knee > 0 ? threshold + knee * (1 + 1 / ratio) / 2 : threshold;
+    if (knee > 0 && x < threshold + knee) return x + ((1 / ratio - 1) * (x - threshold) ** 2) / (2 * knee);
+    const end = knee > 0 ? threshold + (knee * (1 + 1 / ratio)) / 2 : threshold;
     return end + (x - threshold - knee) / ratio;
 }
-export const makeupDb = (threshold: number, knee: number, ratio: number) => -0.6 * compressorCurve(0, threshold, knee, ratio);
+export const makeupDb = (threshold: number, knee: number, ratio: number) =>
+    -0.6 * compressorCurve(0, threshold, knee, ratio);
 
 // ------------------------------------------------------------------- SFX
 export const SFX_ROLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
     ui: ['uiClick', 'pause', 'resume'],
     frequent: ['jump', 'landOrdinary', 'pickup', 'grindStart', 'grindJoint', 'grab', 'glideClose', 'spin', 'boost'],
-    notable: ['landClean', 'landDifficult', 'comboBank', 'comboLost', 'skyway', 'cadence', 'glideOpen',
-        'perfect', 'chain', 'closeCall', 'gapClear', 'rockHit', 'flowEnd', 'stormWarn'],
+    notable: [
+        'landClean',
+        'landDifficult',
+        'comboBank',
+        'comboLost',
+        'skyway',
+        'cadence',
+        'glideOpen',
+        'perfect',
+        'chain',
+        'closeCall',
+        'gapClear',
+        'rockHit',
+        'flowEnd',
+        'stormWarn',
+    ],
     big: ['wipeout', 'milestone', 'act', 'rareEvent', 'flowStart', 'stormCaught'],
-    bed: ['glideLoop', 'thermalNear', 'carve']
+    bed: ['glideLoop', 'thermalNear', 'carve'],
 });
-const SFX_VARIANTS: Record<string, Record<string, unknown>[]> = { jump: [{ charge: 0 }, { charge: 1 }], landClean: [{ turns: 1 }, { turns: 4 }],
-    pickup: [{ chainIndex: 0 }, { chainIndex: 7 }], comboBank: [{ multiplier: 2 }, { multiplier: 8 }],
-    grindJoint: [{ index: 0, noteIndex: 0 }, { index: 3, noteIndex: 7 }], glideLoop: [{ lift: 0.2 }, { lift: 0.5 }, { lift: 1 }],
-    rareEvent: RARE_EVENT_KINDS.map(kind => ({ kind })),
+const SFX_VARIANTS: Record<string, Record<string, unknown>[]> = {
+    jump: [{ charge: 0 }, { charge: 1 }],
+    landClean: [{ turns: 1 }, { turns: 4 }],
+    pickup: [{ chainIndex: 0 }, { chainIndex: 7 }],
+    comboBank: [{ multiplier: 2 }, { multiplier: 8 }],
+    grindJoint: [
+        { index: 0, noteIndex: 0 },
+        { index: 3, noteIndex: 7 },
+    ],
+    glideLoop: [{ lift: 0.2 }, { lift: 0.5 }, { lift: 1 }],
+    rareEvent: RARE_EVENT_KINDS.map((kind) => ({ kind })),
     // Flow V4.
     wipeout: [{}, { cause: 'rock' }, { cause: 'chasm' }],
     grab: [{}, { stretch: true }],
@@ -321,14 +510,19 @@ const SFX_VARIANTS: Record<string, Record<string, unknown>[]> = { jump: [{ charg
     gapClear: [{ width: 4 }, { width: 12, close: true }],
     rockHit: [{ kind: 'rock' }, { kind: 'pillar' }],
     flowStart: [{ level: 1 }, { level: 3 }],
-    stormWarn: [{ level: 1 }, { level: 2 }, { level: 3 }] };
+    stormWarn: [{ level: 1 }, { level: 2 }, { level: 3 }],
+};
 
 export function sfxLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
     const rows: LevelRow[] = [];
     for (const name of SFX_EVENTS) {
         for (const params of SFX_VARIANTS[name] ?? [undefined]) {
             const context = recordingContext();
-            const sfx = createSfx(context as unknown as AudioContext, context.destination as unknown as AudioNode, () => 0.5);
+            const sfx = createSfx(
+                context as unknown as AudioContext,
+                context.destination as unknown as AudioNode,
+                () => 0.5
+            );
             const before = context.nodes.length;
             sfx.play(name, params);
             const created = context.nodes.slice(before);
@@ -340,19 +534,29 @@ export function sfxLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
                 if (!input) continue;
                 if (input.kind === 'oscillator') {
                     const frequency = input.frequency.events[0]?.[1] ?? input.frequency.value;
-                    components.push({ param: gain.gain, factor: (WAVE[input.type] ?? WAVE.triangle) * kWeight(frequency) });
-                }
-                else if (input.kind === 'filter') {
+                    components.push({
+                        param: gain.gain,
+                        factor: (WAVE[input.type] ?? WAVE.triangle) * kWeight(frequency),
+                    });
+                } else if (input.kind === 'filter') {
                     const noise = input.inputs[0];
                     if (noise?.kind !== 'buffer') continue;
-                    components.push({ param: gain.gain, factor: noiseRms(input.type, filterFrequency(input), input.Q.value,
-                        noise.playbackRate.value) });
+                    components.push({
+                        param: gain.gain,
+                        factor: noiseRms(input.type, filterFrequency(input), input.Q.value, noise.playbackRate.value),
+                    });
                 }
             }
             const scale = out.gain.value * volumes.sfx * MASTER * volumes.master;
             const { rms, peak } = measure(components, 10, name === 'glideLoop' || name === 'carve' ? 10.4 : 16, scale);
-            rows.push({ group: 'sfx', name, variant: params ? Object.values(params).join('/') : '', role: roleOf(name),
-                rms: db(rms), peak: db(peak) });
+            rows.push({
+                group: 'sfx',
+                name,
+                variant: params ? Object.values(params).join('/') : '',
+                role: roleOf(name),
+                rms: db(rms),
+                peak: db(peak),
+            });
             sfx.dispose();
         }
     }
@@ -382,10 +586,12 @@ function musicLayer(timbre: string, pan: number, volume: number) {
     return 'flourish/other';
 }
 
-async function musicRun(biome: string,
-    { speed, level, seconds = 12, extra = null, flow = 0, storm = null }: MusicRunOptions): Promise<MusicRun> {
+async function musicRun(
+    biome: string,
+    { speed, level, seconds = 12, extra = null, flow = 0, storm = null }: MusicRunOptions
+): Promise<MusicRun> {
     const context = recordingContext();
-    const tags = new Map<object, { name: string, rms: number }>();
+    const tags = new Map<object, { name: string; rms: number }>();
     const previousFetch = globalThis.fetch;
     globalThis.fetch = (async (url: unknown) => {
         const name = String(url).split('/').pop()!.replace('.mp3', '');
@@ -396,9 +602,9 @@ async function musicRun(biome: string,
     }) as unknown as typeof fetch;
     const music = createMusic(context as unknown as AudioContext, context.destination as unknown as AudioNode, biome);
     globalThis.fetch = previousFetch;
-    await new Promise(resolve => setImmediate(resolve));
-    await new Promise(resolve => setImmediate(resolve));
-    const bus = context.nodes.find(node => node.kind === 'gain' && node.outputs[0]?.kind === 'compressor')!;
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    const bus = context.nodes.find((node) => node.kind === 'gain' && node.outputs[0]?.kind === 'compressor')!;
     const { threshold, knee, ratio } = bus.outputs[0];
     const makeup = makeupDb(threshold.value, knee.value, ratio.value);
     music.start();
@@ -421,7 +627,10 @@ async function musicRun(biome: string,
     for (const [index, envelope] of context.nodes.entries()) {
         if (envelope.kind !== 'gain' || !envelope.gain.events.length) continue;
         const next = envelope.outputs[0];
-        let timbre: string, factor: number, volume = 0, pan = 0;
+        let timbre: string,
+            factor: number,
+            volume = 0,
+            pan = 0;
         const input = envelope.inputs[0];
         if (next?.kind === 'panner' && input?.kind === 'buffer' && tags.has(input.buffer!)) {
             const tag = tags.get(input.buffer!)!;
@@ -433,12 +642,29 @@ async function musicRun(biome: string,
             volume = Math.max(...envelope.gain.events.map((event: ParamEvent) => event[1] ?? 0)) / 1.7;
         } else if (next?.kind === 'panner' && input?.kind === 'filter') {
             const partials = input.inputs;
-            const oscillators = partials.map(partial => partial.inputs[0]);
-            factor = Math.sqrt(partials.reduce((sum, partial, partialIndex) => sum + (partial.gain.value
-                * (WAVE[oscillators[partialIndex]?.type] ?? WAVE.triangle) * kWeight(oscillators[partialIndex]?.frequency.events[0]?.[1] ?? 440)) ** 2, 0));
-            const amounts = partials.map(partial => partial.gain.value.toFixed(3)).join(',');
-            timbre = ({ '0.520,0.240,0.110': 'strings', '0.480,0.320,0.150': 'horn', '0.830,0.100,0.035': 'flute',
-                '0.800,0.180': 'bass', '0.750,0.220': oscillators[0]?.type === 'sine' ? 'harp' : 'trumpet' } as Record<string, string>)[amounts] ?? 'synth';
+            const oscillators = partials.map((partial) => partial.inputs[0]);
+            factor = Math.sqrt(
+                partials.reduce(
+                    (sum, partial, partialIndex) =>
+                        sum +
+                        (partial.gain.value *
+                            (WAVE[oscillators[partialIndex]?.type] ?? WAVE.triangle) *
+                            kWeight(oscillators[partialIndex]?.frequency.events[0]?.[1] ?? 440)) **
+                            2,
+                    0
+                )
+            );
+            const amounts = partials.map((partial) => partial.gain.value.toFixed(3)).join(',');
+            timbre =
+                (
+                    {
+                        '0.520,0.240,0.110': 'strings',
+                        '0.480,0.320,0.150': 'horn',
+                        '0.830,0.100,0.035': 'flute',
+                        '0.800,0.180': 'bass',
+                        '0.750,0.220': oscillators[0]?.type === 'sine' ? 'harp' : 'trumpet',
+                    } as Record<string, string>
+                )[amounts] ?? 'synth';
             if (timbre === 'strings' && input.frequency.value === 650) timbre = 'cello';
             if (timbre === 'bass' && next.pan.value === 0) timbre = 'bass';
             pan = next.pan.value;
@@ -472,22 +698,44 @@ export async function musicLevels(volumes: Volumes = DEFAULT_VOLUMES): Promise<L
         ['jardins L2 speed 20', 'jardins-du-ciel', { speed: 20, level: 2 }],
         // Flow V4: Flow III at Flow speed, and the storm's last chance (tone and lead dip, ostinato, heartbeat).
         ['flow III speed 44', 'aube-des-dunes', { speed: 44, level: 2, flow: 3 }],
-        ['storm last chance L2 speed 20', 'aube-des-dunes', { speed: 20, level: 2, storm: [1, 2] }]];
+        ['storm last chance L2 speed 20', 'aube-des-dunes', { speed: 20, level: 2, storm: [1, 2] }],
+    ];
     for (const [label, biome, options] of scenarios) {
         const run = await musicRun(biome, options);
-        const from = run.start + 1, to = run.start + run.seconds - 0.5;
+        const from = run.start + 1,
+            to = run.start + run.seconds - 0.5;
         const total = measure(run.all, from, to, scale, 0.004);
-        rows.push({ group: 'music', name: `full mix · ${label}`, role: 'music', rms: db(total.rms), peak: db(total.peak) });
-        if (label.startsWith('combo') || label.startsWith('calm') || label.startsWith('flow') || label.startsWith('storm')) {
+        rows.push({
+            group: 'music',
+            name: `full mix · ${label}`,
+            role: 'music',
+            rms: db(total.rms),
+            peak: db(total.peak),
+        });
+        if (
+            label.startsWith('combo') ||
+            label.startsWith('calm') ||
+            label.startsWith('flow') ||
+            label.startsWith('storm')
+        ) {
             for (const [layer, components] of [...run.layers].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) {
                 const level = measure(components, from, to, scale, 0.004);
-                rows.push({ group: 'music', name: `${layer} · ${label}`, role: 'music layer', rms: db(level.rms), peak: db(level.peak) });
+                rows.push({
+                    group: 'music',
+                    name: `${layer} · ${label}`,
+                    role: 'music layer',
+                    rms: db(level.rms),
+                    peak: db(level.peak),
+                });
             }
         }
     }
     // Stings and accent, measured over a running calm score.
-    const cues: [string, (music: MusicHandle) => void][] = [['sting comboBank', m => m.sting('comboBank')],
-        ['sting wipeout', m => m.sting('wipeout')], ['accent (horn)', m => m.accent()]];
+    const cues: [string, (music: MusicHandle) => void][] = [
+        ['sting comboBank', (m) => m.sting('comboBank')],
+        ['sting wipeout', (m) => m.sting('wipeout')],
+        ['accent (horn)', (m) => m.accent()],
+    ];
     for (const [label, run] of cues) {
         const withCue = await musicRun('aube-des-dunes', { speed: 7, level: 0, seconds: 4, extra: { at: 2, run } });
         const level = measure(withCue.cue, withCue.start + 1.9, withCue.start + 4, scale, 0.004);
@@ -501,12 +749,23 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
     const context = recordingContext({ realBuffers: true });
     const previousWindow = globalThis.window;
     const previousFetch = globalThis.fetch;
-    globalThis.window = { AudioContext: function AudioContext() { return context; } } as unknown as typeof window;
+    globalThis.window = {
+        AudioContext: function AudioContext() {
+            return context;
+        },
+    } as unknown as typeof window;
     globalThis.fetch = (() => Promise.reject(Error('offline'))) as typeof fetch;
     const rows: LevelRow[] = [];
     try {
-        const state = { sound: true, volumes: { ...volumes }, level: { id: 'aube-des-dunes' }, playing: true, paused: false,
-            speed: 7, weather: null } as unknown as AudioState;
+        const state = {
+            sound: true,
+            volumes: { ...volumes },
+            level: { id: 'aube-des-dunes' },
+            playing: true,
+            paused: false,
+            speed: 7,
+            weather: null,
+        } as unknown as AudioState;
         initAudio(state);
         const { wind, windFilter, windLevel, weather: layers } = state.audio!;
         const layerNodes = layers!.nodes as unknown as MockNode[];
@@ -518,39 +777,80 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
         const filterOf = (gain: MockNode) => gain.inputs[0];
         const layer = (gain: MockNode, region: FilterRegion, rate: number) => {
             const filter = filterOf(gain);
-            return gain.gain.value * filteredRms(data, filter.type, filter.frequency.value, filter.Q.value, { ...region, rate });
+            return (
+                gain.gain.value *
+                filteredRms(data, filter.type, filter.frequency.value, filter.Q.value, { ...region, rate })
+            );
         };
         const scenarios: [string, number, AmbientWeather | null, number?][] = [
-            ['wind · clear, speed 7', 7, null], ['wind · clear, speed 28', 28, null],
-            ['breeze (full), speed 20', 20, { kind: 'breeze' }], ['breeze + gust, speed 20', 20, { kind: 'breeze', gust: 1 }],
-            ['mist (full), speed 20', 20, { kind: 'mist' }], ['drizzle (full), speed 20', 20, { kind: 'drizzle' }],
+            ['wind · clear, speed 7', 7, null],
+            ['wind · clear, speed 28', 28, null],
+            ['breeze (full), speed 20', 20, { kind: 'breeze' }],
+            ['breeze + gust, speed 20', 20, { kind: 'breeze', gust: 1 }],
+            ['mist (full), speed 20', 20, { kind: 'mist' }],
+            ['drizzle (full), speed 20', 20, { kind: 'drizzle' }],
             ['sandstorm (full), speed 20', 20, { kind: 'sandstorm' }],
             ['sandstorm + gust, speed 28', 28, { kind: 'sandstorm', gust: 1 }],
-            ['heat (full), speed 20', 20, { kind: 'heat' }], ['storm front, clear, speed 20', 20, { kind: 'clear', front: 1 }],
+            ['heat (full), speed 20', 20, { kind: 'heat' }],
+            ['storm front, clear, speed 20', 20, { kind: 'clear', front: 1 }],
             // Flow V4: wind at the cap and at Flow speed; the Libre storm chase.
-            ['wind · clear, speed 40', 40, null], ['wind · Flow, speed 52', 52, null],
-            ['storm chase danger 0.5, speed 20', 20, null, 0.5], ['storm chase danger 0.8, speed 20', 20, null, 0.8],
-            ['storm chase danger 1, speed 20', 20, null, 1]];
+            ['wind · clear, speed 40', 40, null],
+            ['wind · Flow, speed 52', 52, null],
+            ['storm chase danger 0.5, speed 20', 20, null, 0.5],
+            ['storm chase danger 0.8, speed 20', 20, null, 0.8],
+            ['storm chase danger 1, speed 20', 20, null, 1],
+        ];
         for (const [label, speed, weather, danger] of scenarios) {
             state.speed = speed;
             state.mode = 'libre';
-            state.storm = danger === undefined ? null : { enabled: true, danger, warn: danger >= 0.8 ? 2 : 1, lastChance: danger >= 1 } as unknown as AudioState['storm'];
-            state.weather = (weather && { intensity: 1, visibility: 1, gust: 0, front: 0, ...weather }) as unknown as AudioState['weather'];
+            state.storm =
+                danger === undefined
+                    ? null
+                    : ({
+                          enabled: true,
+                          danger,
+                          warn: danger >= 0.8 ? 2 : 1,
+                          lastChance: danger >= 1,
+                      } as unknown as AudioState['storm']);
+            state.weather = (weather && {
+                intensity: 1,
+                visibility: 1,
+                gust: 0,
+                front: 0,
+                ...weather,
+            }) as unknown as AudioState['weather'];
             context.currentTime += 3;
             updateAmbient(state);
             const parts = {
-                wind: windLevel.gain.value * filteredRms(data, 'lowpass', windFilter.frequency.value, windFilter.Q.value, whiteRegion),
+                wind:
+                    windLevel.gain.value *
+                    filteredRms(data, 'lowpass', windFilter.frequency.value, windFilter.Q.value, whiteRegion),
                 patter: layer(layerNodes[1], patter, 1),
-                drizzle: layer(layerNodes[3], whiteRegion, 0.87), storm: layer(layerNodes[5], whiteRegion, 0.87),
-                mist: layer(layerNodes[7], whiteRegion, 0.87), heat: layer(layerNodes[9], whiteRegion, 0.87),
+                drizzle: layer(layerNodes[3], whiteRegion, 0.87),
+                storm: layer(layerNodes[5], whiteRegion, 0.87),
+                mist: layer(layerNodes[7], whiteRegion, 0.87),
+                heat: layer(layerNodes[9], whiteRegion, 0.87),
                 // Flow V4: roar = nodes[10] (low-pass) -> panner -> nodes[11]; rumble = nodes[12] -> nodes[13].
-                roar: layerNodes[11].gain.value * filteredRms(data, 'lowpass', layerNodes[10].frequency.value,
-                    layerNodes[10].Q.value, { ...whiteRegion, rate: 0.87 }),
-                rumble: layer(layerNodes[13], whiteRegion, 0.87) };
+                roar:
+                    layerNodes[11].gain.value *
+                    filteredRms(data, 'lowpass', layerNodes[10].frequency.value, layerNodes[10].Q.value, {
+                        ...whiteRegion,
+                        rate: 0.87,
+                    }),
+                rumble: layer(layerNodes[13], whiteRegion, 0.87),
+            };
             const total = Math.sqrt(Object.values(parts).reduce((sum, value) => sum + value * value, 0));
-            const main = Object.entries(parts).filter(([, value]) => value > total * 0.3).map(([key]) => key).join('+');
-            rows.push({ group: 'ambient', name: `${label} (${main})`, role: 'ambient', rms: db(total * scale),
-                peak: db(total * scale * 3.5) });
+            const main = Object.entries(parts)
+                .filter(([, value]) => value > total * 0.3)
+                .map(([key]) => key)
+                .join('+');
+            rows.push({
+                group: 'ambient',
+                name: `${label} (${main})`,
+                role: 'ambient',
+                rms: db(total * scale),
+                peak: db(total * scale * 3.5),
+            });
         }
     } finally {
         globalThis.window = previousWindow;
@@ -562,30 +862,31 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
 // Role spread: per event the mean of its variants (dB), per role the median;
 // returns [{ role, name, level, median, offset }].
 export function roleSpread(rows: LevelRow[]): RoleSpreadRow[] {
-    const byName = new Map<string, { role: string, levels: number[] }>();
+    const byName = new Map<string, { role: string; levels: number[] }>();
     for (const row of rows) {
         const key = row.name === 'rareEvent' ? `rareEvent (${row.variant})` : row.name;
         const role = row.name === 'rareEvent' ? 'rare' : row.role;
         if (!byName.has(key)) byName.set(key, { role, levels: [] });
         byName.get(key)!.levels.push(row.rms);
     }
-    const roles = new Map<string, { name: string, level: number }[]>();
+    const roles = new Map<string, { name: string; level: number }[]>();
     for (const [name, { role, levels }] of byName) {
         if (!roles.has(role)) roles.set(role, []);
         roles.get(role)!.push({ name, level: levels.reduce((a, b) => a + b, 0) / levels.length });
     }
     const out: RoleSpreadRow[] = [];
     for (const [role, items] of roles) {
-        const sorted = items.map(item => item.level).sort((a, b) => a - b);
+        const sorted = items.map((item) => item.level).sort((a, b) => a - b);
         const middle = sorted.length >> 1;
         const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-        for (const item of items) out.push({ role, name: item.name, level: item.level, median, offset: item.level - median });
+        for (const item of items)
+            out.push({ role, name: item.name, level: item.level, median, offset: item.level - median });
     }
     return out;
 }
 
 export async function levelTable(volumes: Volumes = DEFAULT_VOLUMES): Promise<LevelRow[]> {
-    return [...await musicLevels(volumes), ...sfxLevels(volumes), ...ambientLevels(volumes)];
+    return [...(await musicLevels(volumes)), ...sfxLevels(volumes), ...ambientLevels(volumes)];
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -593,10 +894,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log('| group | source | role | RMS dBFS | peak dBFS |');
     console.log('| --- | --- | --- | ---: | ---: |');
     for (const row of rows) {
-        console.log(`| ${row.group} | ${row.name}${row.variant ? ` (${row.variant})` : ''} | ${row.role} | ${row.rms.toFixed(1)} | ${row.peak.toFixed(1)} |`);
+        console.log(
+            `| ${row.group} | ${row.name}${row.variant ? ` (${row.variant})` : ''} | ${row.role} | ${row.rms.toFixed(1)} | ${row.peak.toFixed(1)} |`
+        );
     }
     console.log('\nSFX role spread (event mean vs role median, dB):');
-    for (const item of roleSpread(rows.filter(row => row.group === 'sfx'))) {
-        console.log(`${item.role.padEnd(9)} ${item.name.padEnd(26)} ${item.level.toFixed(1)}  median ${item.median.toFixed(1)}  ${item.offset >= 0 ? '+' : ''}${item.offset.toFixed(1)}`);
+    for (const item of roleSpread(rows.filter((row) => row.group === 'sfx'))) {
+        console.log(
+            `${item.role.padEnd(9)} ${item.name.padEnd(26)} ${item.level.toFixed(1)}  median ${item.median.toFixed(1)}  ${item.offset >= 0 ? '+' : ''}${item.offset.toFixed(1)}`
+        );
     }
 }

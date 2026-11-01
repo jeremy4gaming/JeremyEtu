@@ -5,56 +5,56 @@ import { intersects, isBigCoin, readPayloadNumber, type Bounds } from './util.ts
 import type { RaceState } from './race-phase.ts';
 
 export interface Physics {
-    x: number
-    y: number
-    width: number
-    height: number
-    velocityY: number
-    gravityDirection: number
-    grounded: boolean
-    usedPads: Set<string>
-    usedRings: Set<string>
-    collectedCoins: Set<string>
-    portalTouches: Map<string, number>
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    velocityY: number;
+    gravityDirection: number;
+    grounded: boolean;
+    usedPads: Set<string>;
+    usedRings: Set<string>;
+    collectedCoins: Set<string>;
+    portalTouches: Map<string, number>;
 }
 
 export interface ObjectData {
-    id: string
-    type: string
-    color?: string
-    solid?: boolean
-    payload?: string | null
+    id: string;
+    type: string;
+    color?: string;
+    solid?: boolean;
+    payload?: string | null;
 }
 
 export interface LevelObject {
-    data: ObjectData
-    bounds: Bounds
-    mesh: Object3D
+    data: ObjectData;
+    bounds: Bounds;
+    mesh: Object3D;
 }
 
-export type GameRace = RaceState & { physics: Physics, input: { jumpConsumed: boolean }, progress: number }
+export type GameRace = RaceState & { physics: Physics; input: { jumpConsumed: boolean }; progress: number };
 
 export interface CollisionFx {
-    killPlayer: (reason: string) => void
-    triggerHeldJumpIfReady: () => void
+    killPlayer: (reason: string) => void;
+    triggerHeldJumpIfReady: () => void;
 }
 
 export interface TriggerFx {
-    playSound: (name: string) => void
-    spawnPulse: (position: Vector3, color: string) => void
-    applyPortal: (data: ObjectData, position: Vector3) => void
-    collectBigCoin: (data: ObjectData) => void
-    sendState: () => void
+    playSound: (name: string) => void;
+    spawnPulse: (position: Vector3, color: string) => void;
+    applyPortal: (data: ObjectData, position: Vector3) => void;
+    collectBigCoin: (data: ObjectData) => void;
+    sendState: () => void;
 }
 
 export interface CompletionFx {
-    setMessage: (message: string) => void
-    playSound: (name: string) => void
-    stopMusic: () => void
-    spawnFinishCelebration: () => void
-    broadcastLocalPresence: (force: boolean) => void
-    submitScore: () => void
-    sendState: () => void
+    setMessage: (message: string) => void;
+    playSound: (name: string) => void;
+    stopMusic: () => void;
+    spawnFinishCelebration: () => void;
+    broadcastLocalPresence: (force: boolean) => void;
+    submitScore: () => void;
+    sendState: () => void;
 }
 
 function getPlayerBounds(physics: Physics): Bounds {
@@ -62,11 +62,17 @@ function getPlayerBounds(physics: Physics): Bounds {
         left: physics.x - physics.width / 2,
         right: physics.x + physics.width / 2,
         bottom: physics.y - physics.height / 2,
-        top: physics.y + physics.height / 2
+        top: physics.y + physics.height / 2,
     };
 }
 
-export function applyCollisions(race: GameRace, objects: LevelObject[], fx: CollisionFx, previousBottom: number, previousTop: number) {
+export function applyCollisions(
+    race: GameRace,
+    objects: LevelObject[],
+    fx: CollisionFx,
+    previousBottom: number,
+    previousTop: number
+) {
     const physics = race.physics;
     const playerBounds = getPlayerBounds(physics);
     for (const object of objects) {

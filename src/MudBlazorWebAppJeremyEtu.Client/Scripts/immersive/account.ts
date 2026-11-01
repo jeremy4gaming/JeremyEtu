@@ -8,9 +8,9 @@ export async function requestAuth(mode: string, userName: string, password: stri
     const response = await fetch(`${API_BASE}/auth/${mode}`, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ userName, password })
+        body: JSON.stringify({ userName, password }),
     });
     return response.ok ? response.json() : null;
 }
@@ -41,7 +41,7 @@ export function persistLocalProfile(storage: Pick<Storage, 'setItem' | 'removeIt
     }
 }
 
-export function colorPurchaseStatus(item: { color: string, price: number }, ownedColors: Set<string>, balance: number) {
+export function colorPurchaseStatus(item: { color: string; price: number }, ownedColors: Set<string>, balance: number) {
     if (ownedColors.has(item.color)) {
         return 'owned';
     }

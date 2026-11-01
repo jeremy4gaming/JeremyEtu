@@ -6,17 +6,40 @@
 // One star per finished level, one for all its memories, one for no checkpoint return.
 const PROGRESS_KEY = 'journey-next:progress:v1';
 
-export interface BestResult { score: number, time: number, memories: number, deaths: number, wins: number, letters: string }
-export interface ProgressEntry { best: BestResult, stars: number }
-export interface Progress { levels: Record<string, ProgressEntry> }
-export interface RunResult { score?: number, time?: number, memories?: number, deaths?: number, memoryTotal?: number, letters?: string | string[] }
-export interface Medals { gold: number, silver: number, bronze: number }
+export interface BestResult {
+    score: number;
+    time: number;
+    memories: number;
+    deaths: number;
+    wins: number;
+    letters: string;
+}
+export interface ProgressEntry {
+    best: BestResult;
+    stars: number;
+}
+export interface Progress {
+    levels: Record<string, ProgressEntry>;
+}
+export interface RunResult {
+    score?: number;
+    time?: number;
+    memories?: number;
+    deaths?: number;
+    memoryTotal?: number;
+    letters?: string | string[];
+}
+export interface Medals {
+    gold: number;
+    silver: number;
+    bronze: number;
+}
 
 const blankBest = (): BestResult => ({ score: 0, time: 0, memories: 0, deaths: 0, wins: 0, letters: '' });
 
 function normalizeEntry(value: unknown): ProgressEntry {
     if (!value || typeof value !== 'object') return { best: blankBest(), stars: 0 };
-    const entry = value as { best?: Partial<BestResult>, stars?: unknown };
+    const entry = value as { best?: Partial<BestResult>; stars?: unknown };
     const best = { ...blankBest(), ...entry.best };
     return {
         best: {
@@ -25,13 +48,15 @@ function normalizeEntry(value: unknown): ProgressEntry {
             memories: Math.max(0, Math.floor(Number(best.memories) || 0)),
             deaths: Math.max(0, Math.floor(Number(best.deaths) || 0)),
             wins: Math.max(0, Math.floor(Number(best.wins) || 0)),
-            letters: String(best.letters ?? '').slice(0, 4)
+            letters: String(best.letters ?? '').slice(0, 4),
         },
-        stars: Math.max(0, Math.min(3, Math.floor(Number(entry.stars) || 0)))
+        stars: Math.max(0, Math.min(3, Math.floor(Number(entry.stars) || 0))),
     };
 }
 
-export function blankProgress(): Progress { return { levels: {} }; }
+export function blankProgress(): Progress {
+    return { levels: {} };
+}
 
 export function loadProgress(storage: Pick<Storage, 'getItem'> | null | undefined): Progress {
     try {
@@ -48,8 +73,11 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | null | undefine
 }
 
 export function saveProgress(progress: Progress, storage: Pick<Storage, 'setItem'> | null | undefined) {
-    try { storage?.setItem(PROGRESS_KEY, JSON.stringify(progress)); }
-    catch { /* Private browsing: the session progress is enough. */ }
+    try {
+        storage?.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch {
+        /* Private browsing: the session progress is enough. */
+    }
     return progress;
 }
 

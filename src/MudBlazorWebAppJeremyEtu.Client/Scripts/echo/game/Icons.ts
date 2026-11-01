@@ -6,7 +6,8 @@ export const icon = (name: string, className = ''): string => {
         back: '<path d="m14 5-7 7 7 7M7 12h13"/>',
         play: '<path d="m9 5 10 7-10 7z"/>',
         pause: '<path d="M8 5v14M16 5v14"/>',
-        settings: '<path d="M4 7h8m5 0h3M4 12h3m5 0h8M4 17h10m5 0h1"/><circle cx="14.5" cy="7" r="2"/><circle cx="9.5" cy="12" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+        settings:
+            '<path d="M4 7h8m5 0h3M4 12h3m5 0h8M4 17h10m5 0h1"/><circle cx="14.5" cy="7" r="2"/><circle cx="9.5" cy="12" r="2"/><circle cx="16.5" cy="17" r="2"/>',
         sound: '<path d="M4 9v6h4l4 4V5L8 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
         mute: '<path d="M4 9v6h4l4 4V5L8 9zM17 9l5 6m0-6-5 6"/>',
         shard: '<path d="m12 3 5 9-5 9-5-9z"/>',
@@ -30,7 +31,7 @@ export const icon = (name: string, className = ''): string => {
         infinity: '<path d="M12 12C4-1-4 15 5 17c3 1 5-2 7-5 8-13 16 3 7 5-3 1-5-2-7-5Z"/>',
         mobile: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',
         desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>',
-        music: '<path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>'
+        music: '<path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
     };
     return `<svg class="jn-icon ${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] ?? paths.circle}</svg>`;
 };

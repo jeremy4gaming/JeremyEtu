@@ -14,11 +14,11 @@ const MAX_INTERVAL = 1 / 24;
 const STANDARD_RATES = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240, 360];
 
 export interface FramePacer {
-    samples: Float64Array
-    count: number
-    next: number
-    interval: number
-    sinceRefresh: number
+    samples: Float64Array;
+    count: number;
+    next: number;
+    interval: number;
+    sinceRefresh: number;
 }
 
 export function createFramePacer(): FramePacer {
@@ -57,10 +57,11 @@ export function paceFrame(pacer: FramePacer, rawDelta: number): number {
 }
 
 // Median of the window, then the mean of the samples close to it (outliers such as a dropped frame are ignored).
-function estimateInterval(pacer: FramePacer): { interval: number, standard: boolean } {
+function estimateInterval(pacer: FramePacer): { interval: number; standard: boolean } {
     const values = Array.from(pacer.samples.subarray(0, pacer.count)).sort((a, b) => a - b);
     const median = values[values.length >> 1];
-    let sum = 0, used = 0;
+    let sum = 0,
+        used = 0;
     for (const value of values) {
         if (Math.abs(value - median) <= median * 0.15) {
             sum += value;

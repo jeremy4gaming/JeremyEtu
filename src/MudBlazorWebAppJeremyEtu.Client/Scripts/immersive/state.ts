@@ -11,72 +11,87 @@ import type { Quality } from './storage.ts';
 import { createResources } from './resources.ts';
 import { DEFAULT_CUBE_COLOR, WORLD } from './config.ts';
 
-export type { LevelObject, Physics, PlayerRig, Quality }
+export type { LevelObject, Physics, PlayerRig, Quality };
 
-export type LoadedLevel = Omit<LevelData, 'metadata'> & { metadata: NonNullable<LevelData['metadata']> & { theme?: string } }
+export type LoadedLevel = Omit<LevelData, 'metadata'> & {
+    metadata: NonNullable<LevelData['metadata']> & { theme?: string };
+};
 
 export interface LevelCatalogEntry {
-    id: string
-    name: string
-    difficulty: number
+    id: string;
+    name: string;
+    difficulty: number;
 }
 
 export interface SessionProfile {
-    id?: string
-    displayName?: string
-    bio?: string
+    id?: string;
+    displayName?: string;
+    bio?: string;
 }
 
 export interface DotNetRef {
-    invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>
+    invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;
 }
 
 export interface ImmersiveState {
-    bridge: { dotNet: DotNetRef | null, lifecycleVersion: number }
-    runtime: ReturnType<typeof createResources>
+    bridge: { dotNet: DotNetRef | null; lifecycleVersion: number };
+    runtime: ReturnType<typeof createResources>;
     view: {
-        container: HTMLElement | null
-        scene: Scene | null
-        camera: OrthographicCamera | null
-        renderer: WebGPURenderer | null
-        timer: Timer | null
-        stars: StarField | null
-        groundLine: ReturnType<typeof createGroundGuide> | null
-        player: PlayerRig | null
-        particles: ReturnType<typeof createParticles> | null
-    }
+        container: HTMLElement | null;
+        scene: Scene | null;
+        camera: OrthographicCamera | null;
+        renderer: WebGPURenderer | null;
+        timer: Timer | null;
+        stars: StarField | null;
+        groundLine: ReturnType<typeof createGroundGuide> | null;
+        player: PlayerRig | null;
+        particles: ReturnType<typeof createParticles> | null;
+    };
     level: {
-        current: LoadedLevel | null
-        id: string | null
-        catalog: LevelCatalogEntry[]
-        leaderboard: unknown[]
-        meshes: Object3D[]
-        objects: LevelObject[]
-        finishGate: Object3D | null
-        presence: Record<string, number>
-    }
+        current: LoadedLevel | null;
+        id: string | null;
+        catalog: LevelCatalogEntry[];
+        leaderboard: unknown[];
+        meshes: Object3D[];
+        objects: LevelObject[];
+        finishGate: Object3D | null;
+        presence: Record<string, number>;
+    };
     race: {
-        phase: string
-        mode: string
-        attempts: number
-        progress: number
-        rotationZ: number
-        physics: Physics & { speed: number }
-        input: { keyboardPressed: boolean, pointerPressed: boolean, activePointerId: number | null, jumpConsumed: boolean }
-        sync: { lastProgress: number, lastSyncAt: number }
-    }
-    hud: { message: string }
+        phase: string;
+        mode: string;
+        attempts: number;
+        progress: number;
+        rotationZ: number;
+        physics: Physics & { speed: number };
+        input: {
+            keyboardPressed: boolean;
+            pointerPressed: boolean;
+            activePointerId: number | null;
+            jumpConsumed: boolean;
+        };
+        sync: { lastProgress: number; lastSyncAt: number };
+    };
+    hud: { message: string };
     presence: {
-        connection: HubConnection | null
-        color: string
-        lastBroadcastAt: number
-        broadcastIntervalMs: number
-        remotePlayers: RemotePlayers
-    }
-    session: { token: string | null, profile: SessionProfile | null }
-    audio: { enabled: boolean, musicVolume: number, sfxVolume: number, musicTimer: number, nextBeatTime: number, beat: number, currentLevelId: string | null }
-    settings: { quality: Quality, reducedEffects: boolean }
-    economy: Economy
+        connection: HubConnection | null;
+        color: string;
+        lastBroadcastAt: number;
+        broadcastIntervalMs: number;
+        remotePlayers: RemotePlayers;
+    };
+    session: { token: string | null; profile: SessionProfile | null };
+    audio: {
+        enabled: boolean;
+        musicVolume: number;
+        sfxVolume: number;
+        musicTimer: number;
+        nextBeatTime: number;
+        beat: number;
+        currentLevelId: string | null;
+    };
+    settings: { quality: Quality; reducedEffects: boolean };
+    economy: Economy;
 }
 
 function createPhysics(): ImmersiveState['race']['physics'] {
@@ -92,7 +107,7 @@ function createPhysics(): ImmersiveState['race']['physics'] {
         usedRings: new Set(),
         usedPads: new Set(),
         collectedCoins: new Set(),
-        portalTouches: new Map()
+        portalTouches: new Map(),
     };
 }
 
@@ -100,7 +115,7 @@ export function createImmersiveState(): ImmersiveState {
     return {
         bridge: {
             dotNet: null,
-            lifecycleVersion: 0
+            lifecycleVersion: 0,
         },
         runtime: createResources(window),
         view: {
@@ -112,7 +127,7 @@ export function createImmersiveState(): ImmersiveState {
             stars: null,
             groundLine: null,
             player: null,
-            particles: null
+            particles: null,
         },
         level: {
             current: null,
@@ -122,7 +137,7 @@ export function createImmersiveState(): ImmersiveState {
             meshes: [],
             objects: [],
             finishGate: null,
-            presence: {}
+            presence: {},
         },
         race: {
             phase: 'lobby',
@@ -135,26 +150,26 @@ export function createImmersiveState(): ImmersiveState {
                 keyboardPressed: false,
                 pointerPressed: false,
                 activePointerId: null,
-                jumpConsumed: false
+                jumpConsumed: false,
             },
             sync: {
                 lastProgress: -1,
-                lastSyncAt: 0
-            }
+                lastSyncAt: 0,
+            },
         },
         hud: {
-            message: 'Chargement...'
+            message: 'Chargement...',
         },
         presence: {
             connection: null,
             color: '#22d3ee',
             lastBroadcastAt: 0,
             broadcastIntervalMs: 80,
-            remotePlayers: new Map()
+            remotePlayers: new Map(),
         },
         session: {
             token: null,
-            profile: null
+            profile: null,
         },
         audio: {
             enabled: true,
@@ -163,16 +178,16 @@ export function createImmersiveState(): ImmersiveState {
             musicTimer: 0,
             nextBeatTime: 0,
             beat: 0,
-            currentLevelId: null
+            currentLevelId: null,
         },
         settings: {
             quality: 'balanced',
-            reducedEffects: false
+            reducedEffects: false,
         },
         economy: {
             bigCoinsByLevel: {},
             ownedColors: new Set([DEFAULT_CUBE_COLOR]),
-            totalBigCoins: 0
-        }
+            totalBigCoins: 0,
+        },
     };
 }

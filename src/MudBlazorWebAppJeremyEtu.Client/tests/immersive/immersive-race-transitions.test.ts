@@ -1,17 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isRaceRunning } from '../../Scripts/immersive/race-phase.ts';
-import { completeRace, crashRace, resetRace, resumeRace, startRace, togglePauseRace } from '../../Scripts/immersive/race-transitions.ts';
+import {
+    completeRace,
+    crashRace,
+    resetRace,
+    resumeRace,
+    startRace,
+    togglePauseRace,
+} from '../../Scripts/immersive/race-transitions.ts';
 
 const fresh = () => ({ phase: 'lobby' });
 
-test('reset to a waiting run leaves the lobby phase', () => {
+void test('reset to a waiting run leaves the lobby phase', () => {
     const race = fresh();
     resetRace(race, false);
     assert.equal(race.phase, 'lobby');
 });
 
-test('start then pause toggle then resume walks lobby → running → paused → running', () => {
+void test('start then pause toggle then resume walks lobby → running → paused → running', () => {
     const race = fresh();
     startRace(race);
     assert.equal(race.phase, 'running');
@@ -22,7 +29,7 @@ test('start then pause toggle then resume walks lobby → running → paused →
     assert.equal(race.phase, 'running');
 });
 
-test('a crash ends the run as crashed and the next reset starts a fresh run', () => {
+void test('a crash ends the run as crashed and the next reset starts a fresh run', () => {
     const race = fresh();
     startRace(race);
     crashRace(race);
@@ -31,7 +38,7 @@ test('a crash ends the run as crashed and the next reset starts a fresh run', ()
     assert.equal(race.phase, 'running');
 });
 
-test('completing the level finishes the race whatever came before', () => {
+void test('completing the level finishes the race whatever came before', () => {
     const race = fresh();
     startRace(race);
     completeRace(race);

@@ -8,9 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const CLI = '@gltf-transform/cli@4.5.1';
 const directory = fileURLToPath(new URL('../wwwroot/models/journey/', import.meta.url));
-const files = process.argv.length > 2
-    ? process.argv.slice(2)
-    : readdirSync(directory).filter(name => name.endsWith('.glb')).map(name => directory + name);
+const files =
+    process.argv.length > 2
+        ? process.argv.slice(2)
+        : readdirSync(directory)
+              .filter((name) => name.endsWith('.glb'))
+              .map((name) => directory + name);
 
 for (const file of files) {
     const before = statSync(file).size;

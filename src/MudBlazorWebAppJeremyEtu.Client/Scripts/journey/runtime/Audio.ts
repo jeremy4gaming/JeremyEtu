@@ -13,15 +13,32 @@ import { comboActive, comboMultiplier } from '../Combo.ts';
 
 import type { JourneyState } from './State.ts';
 
-export type Channel = { param: AudioParam, last: number };
-export type StormAudio = { danger: number, roar: number, rumble: number, tone: number, pan: number, tension: number };
-export type WeatherMix = { breeze: number, mist: number, drizzle: number, sandstorm: number, heat: number, gust: number, front: number,
-    visibility: number, brightness: number, density: number };
+export type Channel = { param: AudioParam; last: number };
+export type StormAudio = { danger: number; roar: number; rumble: number; tone: number; pan: number; tension: number };
+export type WeatherMix = {
+    breeze: number;
+    mist: number;
+    drizzle: number;
+    sandstorm: number;
+    heat: number;
+    gust: number;
+    front: number;
+    visibility: number;
+    brightness: number;
+    density: number;
+};
 export type WeatherMoodKind = 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat';
 export type VolumeChannel = 'master' | 'music' | 'sfx' | 'ambient';
-export type WeatherInput = { intensity?: number, blend?: number, kind?: string, next?: string, gust?: number, front?: number,
-    visibility?: number };
-export type StormInput = { enabled?: boolean, caught?: boolean, danger?: number, lastChance?: boolean, warn?: number };
+export type WeatherInput = {
+    intensity?: number;
+    blend?: number;
+    kind?: string;
+    next?: string;
+    gust?: number;
+    front?: number;
+    visibility?: number;
+};
+export type StormInput = { enabled?: boolean; caught?: boolean; danger?: number; lastChance?: boolean; warn?: number };
 export interface WeatherLayers {
     sources: AudioBufferSourceNode[];
     nodes: AudioNode[];
@@ -42,11 +59,17 @@ export interface WeatherLayers {
     windLevel: Channel;
     fades: Channel[];
     mix: WeatherMix;
-    mood: { brightness: number, density: number };
+    mood: { brightness: number; density: number };
     stormed: boolean;
 }
-export type RideState = { carving: boolean, carve: { speed: number, pump: number }, turns: number, spin: { turn: number, back: boolean } };
-export type BusEvent = { level?: number, reason?: string, lastChance?: boolean, close?: boolean, width?: number } | null | undefined;
+export type RideState = {
+    carving: boolean;
+    carve: { speed: number; pump: number };
+    turns: number;
+    spin: { turn: number; back: boolean };
+};
+export type BusEvent =
+    { level?: number; reason?: string; lastChance?: boolean; close?: boolean; width?: number } | null | undefined;
 export interface AudioGraph {
     context: AudioContext;
     master: GainNode;
@@ -58,7 +81,7 @@ export interface AudioGraph {
     windFilter: BiquadFilterNode;
     windLevel: GainNode;
     weather: WeatherLayers | null;
-    events?: { bus: NonNullable<JourneyState['events']>, off: Array<() => void> } | null;
+    events?: { bus: NonNullable<JourneyState['events']>; off: Array<() => void> } | null;
     ride?: RideState;
 }
 export type AudioState = Omit<JourneyState, 'audio'> & { audio: AudioGraph | null };
@@ -85,7 +108,8 @@ function createLimiter(context: AudioContext) {
     if (typeof context.createDynamicsCompressor !== 'function') return null;
     try {
         const limiter = context.createDynamicsCompressor();
-        for (const name of ['threshold', 'knee', 'ratio', 'attack', 'release'] as Array<keyof typeof LIMITER>) limiter[name].value = LIMITER[name];
+        for (const name of ['threshold', 'knee', 'ratio', 'attack', 'release'] as Array<keyof typeof LIMITER>)
+            limiter[name].value = LIMITER[name];
         return limiter;
     } catch {
         return null;
@@ -107,8 +131,14 @@ export function initAudio(state: AudioState) {
     master.gain.value = masterGain(state, limiter !== null);
     if (limiter) master.connect(limiter).connect(context.destination);
     else master.connect(context.destination);
-    const music = context.createGain(), sfx = context.createGain(), ambient = context.createGain();
-    for (const [name, node] of [['music', music], ['sfx', sfx], ['ambient', ambient]] as Array<[VolumeChannel, GainNode]>) {
+    const music = context.createGain(),
+        sfx = context.createGain(),
+        ambient = context.createGain();
+    for (const [name, node] of [
+        ['music', music],
+        ['sfx', sfx],
+        ['ambient', ambient],
+    ] as Array<[VolumeChannel, GainNode]>) {
         node.gain.value = state.volumes[name];
         node.connect(master);
     }
@@ -121,8 +151,18 @@ export function initAudio(state: AudioState) {
     windLevel.gain.value = 0;
     wind.connect(windFilter).connect(windLevel).connect(ambient);
     wind.start(0, 0);
-    state.audio = { context, master, limiter, music, sfx, ambient, wind, windFilter, windLevel,
-        weather: createWeatherLayers(context, ambient, buffer, whiteEnd, windFilter, windLevel) };
+    state.audio = {
+        context,
+        master,
+        limiter,
+        music,
+        sfx,
+        ambient,
+        wind,
+        windFilter,
+        windLevel,
+        weather: createWeatherLayers(context, ambient, buffer, whiteEnd, windFilter, windLevel),
+    };
     state.scoreMusic = createMusic(context, music, state.level?.id);
     state.sfx = createSfx(context, sfx);
     const levelId = state.level?.id;
@@ -152,13 +192,13 @@ function createAmbientBuffer(context: AudioContext) {
         const size = Math.random();
         const amplitude = 0.12 + 0.88 * size * size;
         const decay = Math.exp(-1 / (rate * (0.0012 + Math.random() * 0.004)));
-        const step = 2 * Math.PI * (1400 + Math.random() * 2800) / rate;
+        const step = (2 * Math.PI * (1400 + Math.random() * 2800)) / rate;
         let envelope = amplitude;
         for (let index = position, phase = 0; index < end && envelope > 0.002; index++, phase += step) {
             data[index] += envelope * ((Math.random() * 2 - 1) * 0.55 + Math.sin(phase) * 0.45);
             envelope *= decay;
         }
-        position += 1 + Math.floor(-Math.log(1 - Math.random() * 0.999) * rate / 70);
+        position += 1 + Math.floor((-Math.log(1 - Math.random() * 0.999) * rate) / 70);
     }
     return { buffer, whiteEnd: white / rate };
 }
@@ -179,7 +219,14 @@ function loopSource(context: AudioContext, buffer: AudioBuffer, from: number, to
 // sandstorm hiss, the mist hush and the heat shimmer (a narrow in-key band);
 // the rain source (patter region) plus a high air hiss make the drizzle.
 // Gusts, breeze and the storm's roar reuse the existing wind loop.
-function createWeatherLayers(context: AudioContext, ambient: GainNode, buffer: AudioBuffer, whiteEnd: number, windFilter: BiquadFilterNode, windLevel: GainNode): WeatherLayers {
+function createWeatherLayers(
+    context: AudioContext,
+    ambient: GainNode,
+    buffer: AudioBuffer,
+    whiteEnd: number,
+    windFilter: BiquadFilterNode,
+    windLevel: GainNode
+): WeatherLayers {
     const air = loopSource(context, buffer, 0, whiteEnd, 0.87);
     const rain = loopSource(context, buffer, whiteEnd, whiteEnd + PATTER_SECONDS, 1);
     const layer = (source: AudioBufferSourceNode, type: BiquadFilterType, frequency: number, q: number) => {
@@ -216,37 +263,86 @@ function createWeatherLayers(context: AudioContext, ambient: GainNode, buffer: A
     const channel = (param: AudioParam): Channel => ({ param, last: NaN });
     const layers = {
         sources: [air, rain],
-        nodes: [patter.filter, patter.level, drizzle.filter, drizzle.level, storm.filter, storm.level,
-            mist.filter, mist.level, heat.filter, heat.level, roarFilter, roarLevel, rumble.filter, rumble.level,
-            ...(roarPan ? [roarPan] : [])],
-        roar: channel(roarLevel.gain), roarTone: channel(roarFilter.frequency),
-        roarPan: roarPan ? channel(roarPan.pan) : null, rumble: channel(rumble.level.gain), chase: createStormAudio(),
-        patter: channel(patter.level.gain), patterTone: channel(patter.filter.frequency),
-        drizzle: channel(drizzle.level.gain), storm: channel(storm.level.gain),
-        stormTone: channel(storm.filter.frequency), mist: channel(mist.level.gain),
-        heat: channel(heat.level.gain), heatTone: channel(heat.filter.frequency),
-        windTone: channel(windFilter.frequency), windLevel: channel(windLevel.gain),
-        fades: [] as Channel[], mix: createWeatherMix(), mood: { brightness: 0.5, density: 0.5 }, stormed: false
+        nodes: [
+            patter.filter,
+            patter.level,
+            drizzle.filter,
+            drizzle.level,
+            storm.filter,
+            storm.level,
+            mist.filter,
+            mist.level,
+            heat.filter,
+            heat.level,
+            roarFilter,
+            roarLevel,
+            rumble.filter,
+            rumble.level,
+            ...(roarPan ? [roarPan] : []),
+        ],
+        roar: channel(roarLevel.gain),
+        roarTone: channel(roarFilter.frequency),
+        roarPan: roarPan ? channel(roarPan.pan) : null,
+        rumble: channel(rumble.level.gain),
+        chase: createStormAudio(),
+        patter: channel(patter.level.gain),
+        patterTone: channel(patter.filter.frequency),
+        drizzle: channel(drizzle.level.gain),
+        storm: channel(storm.level.gain),
+        stormTone: channel(storm.filter.frequency),
+        mist: channel(mist.level.gain),
+        heat: channel(heat.level.gain),
+        heatTone: channel(heat.filter.frequency),
+        windTone: channel(windFilter.frequency),
+        windLevel: channel(windLevel.gain),
+        fades: [] as Channel[],
+        mix: createWeatherMix(),
+        mood: { brightness: 0.5, density: 0.5 },
+        stormed: false,
     };
-    layers.fades = [layers.windLevel, layers.patter, layers.drizzle, layers.storm, layers.mist, layers.heat, layers.roar,
-        layers.rumble];
+    layers.fades = [
+        layers.windLevel,
+        layers.patter,
+        layers.drizzle,
+        layers.storm,
+        layers.mist,
+        layers.heat,
+        layers.roar,
+        layers.rumble,
+    ];
     return layers;
 }
 
 const WEATHER_MOODS = Object.freeze({
     // [brightness, density] at full intensity; clear is the neutral 0.5/0.5.
-    breeze: [0.56, 0.5], mist: [0.4, 0.28], drizzle: [0.44, 0.74], sandstorm: [0.12, 0.34], heat: [0.62, 0.38]
+    breeze: [0.56, 0.5],
+    mist: [0.4, 0.28],
+    drizzle: [0.44, 0.74],
+    sandstorm: [0.12, 0.34],
+    heat: [0.62, 0.38],
 });
 
 export function createWeatherMix(): WeatherMix {
-    return { breeze: 0, mist: 0, drizzle: 0, sandstorm: 0, heat: 0, gust: 0, front: 0, visibility: 1,
-        brightness: 0.5, density: 0.5 };
+    return {
+        breeze: 0,
+        mist: 0,
+        drizzle: 0,
+        sandstorm: 0,
+        heat: 0,
+        gust: 0,
+        front: 0,
+        visibility: 1,
+        brightness: 0.5,
+        density: 0.5,
+    };
 }
 
-const unit = (value: unknown, fallback: number) => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
+const unit = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
 
 function addWeather(out: WeatherMix, kind: unknown, weight: number) {
-    if (weight > 0 && typeof kind === 'string' && Object.hasOwn(WEATHER_MOODS, kind)) out[kind as WeatherMoodKind] += weight;
+    if (weight > 0 && typeof kind === 'string' && Object.hasOwn(WEATHER_MOODS, kind))
+        out[kind as WeatherMoodKind] += weight;
 }
 
 // Pure: turns `state.weather` (may be null or partial) into per-layer weights
@@ -305,7 +401,7 @@ const AMBIENT_TRIM = 4;
 export const WIND_SPEED = Object.freeze({ min: 5, max: 52, level: 0.006, levelSpan: 0.03, tone: 350, toneSpan: 900 });
 export function windIntensity(speed: number) {
     const value = (speed - WIND_SPEED.min) / (WIND_SPEED.max - WIND_SPEED.min);
-    return value > 0 ? value < 1 ? value : 1 : 0;
+    return value > 0 ? (value < 1 ? value : 1) : 0;
 }
 
 // Flow V4: the Libre storm chase, from state.storm (Storm.js: gap u, danger
@@ -314,8 +410,14 @@ export function windIntensity(speed: number) {
 // and its low-pass opens from toneFar (distant, muffled) to toneNear (the
 // wall on top of the rider); it pans from behind-left toward the centre; the
 // rumble grows as danger^1.5. Zen and Voyage have no storm (silent).
-export const STORM_AUDIO = Object.freeze({ roar: 0.045, rumble: 0.05, toneFar: 180, toneNear: 2600, panFar: -0.75,
-    panNear: -0.15 });
+export const STORM_AUDIO = Object.freeze({
+    roar: 0.045,
+    rumble: 0.05,
+    toneFar: 180,
+    toneNear: 2600,
+    panFar: -0.75,
+    panNear: -0.15,
+});
 function createStormAudio(): StormAudio {
     return { danger: 0, roar: 0, rumble: 0, tone: STORM_AUDIO.toneFar, pan: STORM_AUDIO.panFar, tension: 0 };
 }
@@ -323,7 +425,8 @@ export function stormAudio(storm: StormInput | null | undefined, mode: string, o
     out.danger = out.roar = out.rumble = out.tension = 0;
     out.tone = STORM_AUDIO.toneFar;
     out.pan = STORM_AUDIO.panFar;
-    if (!storm || typeof storm !== 'object' || storm.enabled !== true || mode === 'zen' || mode === 'voyage') return out;
+    if (!storm || typeof storm !== 'object' || storm.enabled !== true || mode === 'zen' || mode === 'voyage')
+        return out;
     const danger = storm.caught === true ? 1 : unit(storm.danger, 0);
     out.danger = danger;
     out.roar = STORM_AUDIO.roar * danger * danger;
@@ -367,19 +470,36 @@ export function updateAmbient(state: AudioState) {
         const flutter = Math.sin(now * 1.9) * 0.5 + Math.sin(now * 0.71 + 0.4) * 0.5;
         // Wind: speed as before; breeze and storm lift it, mist hushes it,
         // gusts swell and brighten it (400 -> ~1400 Hz sweep).
-        ramp(layers.windTone, Math.min(2200, windTone + breeze * 140 + sandstorm * 260 + gust * 900 - mist * 90),
-            now, 0.15, 0.4);
+        ramp(
+            layers.windTone,
+            Math.min(2200, windTone + breeze * 140 + sandstorm * 260 + gust * 900 - mist * 90),
+            now,
+            0.15,
+            0.4
+        );
         // (The sandstorm's share is 4 dB lower than R3: it was the one weather
         // more than 6 dB above the others at equal intensity, and 3 dB was not
         // enough margin: it still sat at +5.98 dB against the 6 dB tolerance.)
-        ramp(layers.windLevel, (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107
-            + gust * (0.012 + sandstorm * 0.01)) * AMBIENT_TRIM, now, 0.15, 0.45);
+        ramp(
+            layers.windLevel,
+            (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107 + gust * (0.012 + sandstorm * 0.01)) *
+                AMBIENT_TRIM,
+            now,
+            0.15,
+            0.45
+        );
         ramp(layers.patter, drizzle * 0.013 * (0.85 + flutter * 0.15) * AMBIENT_TRIM, now, 0.6);
         if (drizzle > 0) ramp(layers.patterTone, 1100 * (1 + drift * 0.12), now, 0.8);
         ramp(layers.drizzle, drizzle * 0.0018 * AMBIENT_TRIM, now, 0.6);
         // Storm: sand hiss, plus a distant muffled roar while a front approaches.
-        ramp(layers.storm, (sandstorm * (0.0107 + gust * 0.008) + front * (1 - sandstorm) * 0.007) * AMBIENT_TRIM, now, 0.6);
-        if (sandstorm > 0 || front > 0) ramp(layers.stormTone, (sandstorm > front ? 950 : 520) * (1 + drift * 0.18), now, 0.8);
+        ramp(
+            layers.storm,
+            (sandstorm * (0.0107 + gust * 0.008) + front * (1 - sandstorm) * 0.007) * AMBIENT_TRIM,
+            now,
+            0.6
+        );
+        if (sandstorm > 0 || front > 0)
+            ramp(layers.stormTone, (sandstorm > front ? 950 : 520) * (1 + drift * 0.18), now, 0.8);
         ramp(layers.mist, mist * 0.004 * AMBIENT_TRIM, now, 0.8);
         const biome = state.scoreMusic?.getBiome?.() ?? state.level?.id;
         const root = biome !== undefined && Object.hasOwn(BIOME_ROOTS, biome) ? BIOME_ROOTS[biome] : DEFAULT_ROOT;
@@ -414,15 +534,20 @@ export function updateAmbient(state: AudioState) {
 // about 0.1 s in, hold, 0.25 s back) so the cue reads clearly. Only when the
 // cue really played (rate limits, voice cap) and the score is running and
 // unmuted; frequent cues (pickups, landings, joints) never duck.
-export type MusicDuck = readonly [db: number, hold: number]
-export const MUSIC_DUCKS: Readonly<Record<'wipeout' | 'act' | 'rareEvent' | 'stormCaught', MusicDuck>> = Object.freeze({ __proto__: null,
+export type MusicDuck = readonly [db: number, hold: number];
+export const MUSIC_DUCKS: Readonly<Record<'wipeout' | 'act' | 'rareEvent' | 'stormCaught', MusicDuck>> = Object.freeze({
+    __proto__: null,
     wipeout: Object.freeze<MusicDuck>([-3, 0.45]), // tumble: the thud and sand slide over the score's sigh
     act: Object.freeze<MusicDuck>([-2, 0.8]), // chapter / act arrival ("Nouvel horizon"): the swell blooms
     rareEvent: Object.freeze<MusicDuck>([-3, 1.2]), // a leviathan, cranes, a mirage...: soft, long gestures
-    stormCaught: Object.freeze<MusicDuck>([-4, 1.5]) // Flow V4: the storm engulfs the rider (the run ends)
+    stormCaught: Object.freeze<MusicDuck>([-4, 1.5]), // Flow V4: the storm engulfs the rider (the run ends)
 });
 
-export function playSfx(state: AudioState, name: string, params?: Parameters<NonNullable<AudioState['sfx']>['play']>[1]) {
+export function playSfx(
+    state: AudioState,
+    name: string,
+    params?: Parameters<NonNullable<AudioState['sfx']>['play']>[1]
+) {
     if (!state.sound || !(state.volumes.sfx > 0) || !state.sfx) return;
     if (state.sfx.play(name, params) !== true) return;
     const duck = Object.hasOwn(MUSIC_DUCKS, name) ? MUSIC_DUCKS[name as keyof typeof MUSIC_DUCKS] : undefined;
@@ -445,14 +570,17 @@ export function setAudioBiome(state: AudioState, id: string) {
 // Voyage arrival: a soft tonic coda that rings through the following
 // scoreMusic.stop(). Call it just before ending the run with 'arrival'.
 export function musicResolve(state: AudioState) {
-    return state.sound && state.volumes.music > 0 ? state.scoreMusic?.resolve() ?? false : false;
+    return state.sound && state.volumes.music > 0 ? (state.scoreMusic?.resolve() ?? false) : false;
 }
 
 // Voyage (R2b): the score follows the dominant level of the sequence. Per
 // sequence and score, the last followed id is kept, so a frame allocates
 // nothing and transitionTo only runs when the dominant level changes. Sfx
 // changes key on the musical switch downbeat. Libre/Zen (no sequence): no-op.
-const followed = new WeakMap<object, { id: string | null, score: unknown, options: { bars: number, onSwitch: (next: string) => void } }>();
+const followed = new WeakMap<
+    object,
+    { id: string | null; score: unknown; options: { bars: number; onSwitch: (next: string) => void } }
+>();
 
 function followSequence(state: AudioState) {
     const sequence = state.sequence;
@@ -502,7 +630,7 @@ const TURN = Math.PI * 2;
 export const SPIN_LEAD = 0.3;
 
 function rideState(audio: AudioGraph): RideState {
-    return audio.ride ??= { carving: false, carve: { speed: 0, pump: 0 }, turns: 0, spin: { turn: 0, back: false } };
+    return (audio.ride ??= { carving: false, carve: { speed: 0, pump: 0 }, turns: 0, spin: { turn: 0, back: false } });
 }
 
 // Board carve while riding sand (not on a rail, not in a recovery); hushed the
@@ -544,20 +672,27 @@ export function attachAudioEvents(state: AudioState) {
     const bus = state.events;
     if (!audio || audio.events || typeof bus?.on !== 'function') return false;
     const off: Array<() => void> = [];
-    const on = (type: string, listener: (event: BusEvent) => void) => off.push(bus.on(type, payload => listener(payload as BusEvent)));
+    const on = (type: string, listener: (event: BusEvent) => void) =>
+        off.push(bus.on(type, (payload) => listener(payload as BusEvent)));
     on('flow:start', (event: BusEvent) => {
         if (state.mode === 'zen') return;
         playSfx(state, 'flowStart', { level: event?.level });
         musicSting(state, 'flow');
     });
-    on('flow:end', (event: BusEvent) => { if (event?.reason === 'timeout') playSfx(state, 'flowEnd'); });
+    on('flow:end', (event: BusEvent) => {
+        if (event?.reason === 'timeout') playSfx(state, 'flowEnd');
+    });
     on('storm:warn', (event: BusEvent) => {
         const level = event?.lastChance ? 3 : event?.level;
         if ((level ?? 0) >= 1) playSfx(state, 'stormWarn', { level });
     });
     on('storm:caught', () => playSfx(state, 'stormCaught'));
-    on('gap:clear', (event: BusEvent) => playSfx(state, 'gapClear', { close: event?.close === true, width: event?.width }));
-    on('obstacle:clear', (event: BusEvent) => { if (event?.close === true) playSfx(state, 'closeCall'); });
+    on('gap:clear', (event: BusEvent) =>
+        playSfx(state, 'gapClear', { close: event?.close === true, width: event?.width })
+    );
+    on('obstacle:clear', (event: BusEvent) => {
+        if (event?.close === true) playSfx(state, 'closeCall');
+    });
     audio.events = { bus, off };
     return true;
 }
@@ -565,15 +700,23 @@ export function attachAudioEvents(state: AudioState) {
 function detachAudioEvents(audio: AudioGraph | null) {
     if (!audio?.events) return;
     for (const off of audio.events.off) {
-        try { off(); } catch { /* Bus already cleared. */ }
+        try {
+            off();
+        } catch {
+            /* Bus already cleared. */
+        }
     }
     audio.events = null;
 }
 
 export function setSound(state: AudioState, enabled: boolean) {
     state.sound = enabled;
-    if (state.audio) state.audio.master.gain.setTargetAtTime(masterGain(state, !!state.audio.limiter),
-        state.audio.context.currentTime, 0.03);
+    if (state.audio)
+        state.audio.master.gain.setTargetAtTime(
+            masterGain(state, !!state.audio.limiter),
+            state.audio.context.currentTime,
+            0.03
+        );
 }
 
 export function setVolume(state: AudioState, channel: string, value: number) {
@@ -595,11 +738,19 @@ export async function disposeAudio(state: AudioState) {
     detachAudioEvents(state.audio);
     if (state.audio) {
         const { context, wind, windFilter, windLevel, ambient, sfx, music, master, limiter, weather } = state.audio;
-        try { wind.stop(); } catch { /* Already stopped. */ }
+        try {
+            wind.stop();
+        } catch {
+            /* Already stopped. */
+        }
         wind.disconnect();
         if (weather) {
             for (const source of weather.sources) {
-                try { source.stop(); } catch { /* Already stopped. */ }
+                try {
+                    source.stop();
+                } catch {
+                    /* Already stopped. */
+                }
                 source.disconnect();
             }
             for (const node of weather.nodes) node.disconnect();

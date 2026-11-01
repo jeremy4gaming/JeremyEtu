@@ -1,6 +1,0 @@
-{
-  // Build tooling and tests run by Node (type stripping): same strict settings, Node types available.
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["node"], "lib": ["ES2025", "DOM", "DOM.Iterable"] },
-  "include": ["vite.config.ts", "tools/**/*.ts", "tests/**/*.ts"]
-}

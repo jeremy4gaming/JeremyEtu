@@ -3,10 +3,13 @@
 import * as THREE from 'three';
 import { WORLD } from './config.ts';
 
-export function cameraTarget(physics: { x: number, y: number, gravityDirection: number }, viewport: { playerLead: number, verticalBias: number }) {
+export function cameraTarget(
+    physics: { x: number; y: number; gravityDirection: number },
+    viewport: { playerLead: number; verticalBias: number }
+) {
     return {
         x: physics.x + viewport.playerLead,
-        y: physics.y + WORLD.cameraHeight * viewport.verticalBias * physics.gravityDirection
+        y: physics.y + WORLD.cameraHeight * viewport.verticalBias * physics.gravityDirection,
     };
 }
 
@@ -14,7 +17,11 @@ export function smoothCameraAxis(current: number, target: number, delta: number)
     return THREE.MathUtils.lerp(current, target, 1 - Math.pow(0.001, delta));
 }
 
-export function nextPlayerRotation(rotation: number, { runStarted, alive, grounded }: { runStarted: boolean, alive: boolean, grounded: boolean }, delta: number) {
+export function nextPlayerRotation(
+    rotation: number,
+    { runStarted, alive, grounded }: { runStarted: boolean; alive: boolean; grounded: boolean },
+    delta: number
+) {
     if (!runStarted || !alive) {
         return 0;
     }

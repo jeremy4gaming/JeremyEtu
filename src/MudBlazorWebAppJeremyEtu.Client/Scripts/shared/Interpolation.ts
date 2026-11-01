@@ -5,15 +5,23 @@
 // simulated pose back so the next step is untouched (the simulation stays deterministic).
 
 // `rotation` is optional: bodies without one are interpolated on x and y only.
-export interface RiderPose { x: number, y: number, rotation?: number }
+export interface RiderPose {
+    x: number;
+    y: number;
+    rotation?: number;
+}
 
-interface Sample { x: number, y: number, rotation: number }
+interface Sample {
+    x: number;
+    y: number;
+    rotation: number;
+}
 
 export interface RenderInterpolation {
-    prev: Sample
-    saved: Sample
-    shown: Sample
-    blended: boolean
+    prev: Sample;
+    saved: Sample;
+    shown: Sample;
+    blended: boolean;
 }
 
 // A bigger move than these within one step is a teleport (chasm fall, restart, rail latch):
@@ -21,7 +29,12 @@ export interface RenderInterpolation {
 export const MAX_STEP_JUMP = { x: 1, y: 2, rotation: 1.2 };
 
 export function createInterpolation(): RenderInterpolation {
-    return { prev: { x: 0, y: 0, rotation: 0 }, saved: { x: 0, y: 0, rotation: 0 }, shown: { x: 0, y: 0, rotation: 0 }, blended: false };
+    return {
+        prev: { x: 0, y: 0, rotation: 0 },
+        saved: { x: 0, y: 0, rotation: 0 },
+        shown: { x: 0, y: 0, rotation: 0 },
+        blended: false,
+    };
 }
 
 export function captureBeforeStep(interpolation: RenderInterpolation, pose: RiderPose) {
@@ -35,10 +48,13 @@ export function captureBeforeStep(interpolation: RenderInterpolation, pose: Ride
 export function blendPose(interpolation: RenderInterpolation, pose: RiderPose, alpha: number): boolean {
     interpolation.blended = false;
     if (!(alpha > 0) || !Number.isFinite(alpha)) return false;
-    const t = Math.min(alpha, 1), prev = interpolation.prev, rotation = pose.rotation ?? prev.rotation;
-    const smooth = Math.abs(pose.x - prev.x) <= MAX_STEP_JUMP.x
-        && Math.abs(pose.y - prev.y) <= MAX_STEP_JUMP.y
-        && Math.abs(rotation - prev.rotation) <= MAX_STEP_JUMP.rotation;
+    const t = Math.min(alpha, 1),
+        prev = interpolation.prev,
+        rotation = pose.rotation ?? prev.rotation;
+    const smooth =
+        Math.abs(pose.x - prev.x) <= MAX_STEP_JUMP.x &&
+        Math.abs(pose.y - prev.y) <= MAX_STEP_JUMP.y &&
+        Math.abs(rotation - prev.rotation) <= MAX_STEP_JUMP.rotation;
     if (!smooth) return false;
     const saved = interpolation.saved;
     saved.x = pose.x;

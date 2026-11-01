@@ -3,107 +3,540 @@
 import { loadInstrumentSamples, nearestSample } from './InstrumentSamples.ts';
 
 export interface Theme {
-    lead: string, counter: string, tempo: number, chords: number[][], melody: (number | null)[],
-    answer: (number | null)[], bass: number[], offbeat: number[]
+    lead: string;
+    counter: string;
+    tempo: number;
+    chords: number[][];
+    melody: (number | null)[];
+    answer: (number | null)[];
+    bass: number[];
+    offbeat: number[];
 }
-export type SwitchHook = (id: string, time: number) => void
+export type SwitchHook = (id: string, time: number) => void;
 export interface Transition {
-    to: Theme | null, toId: string | null, begin: number, switchStep: number, thinFrom: number, peak: number,
-    tempoFrom: number, tempoTo: number, span: number, onSwitch: SwitchHook | null
+    to: Theme | null;
+    toId: string | null;
+    begin: number;
+    switchStep: number;
+    thinFrom: number;
+    peak: number;
+    tempoFrom: number;
+    tempoTo: number;
+    span: number;
+    onSwitch: SwitchHook | null;
 }
-export interface Sample { buffer: AudioBuffer, root: number }
-export interface Continuation { note: number, length: number, timbre: string, volume: number, pan: number, sample: Sample | null }
-export type HeldVoice = Continuation & { elapsed: number }
+export interface Sample {
+    buffer: AudioBuffer;
+    root: number;
+}
+export interface Continuation {
+    note: number;
+    length: number;
+    timbre: string;
+    volume: number;
+    pan: number;
+    sample: Sample | null;
+}
+export type HeldVoice = Continuation & { elapsed: number };
 export interface Voice {
-    sources: (AudioBufferSourceNode | OscillatorNode)[], gain: AudioParam, at: number, end?: number | undefined,
-    continuation?: Continuation | undefined, coda: boolean, silenced?: boolean
+    sources: (AudioBufferSourceNode | OscillatorNode)[];
+    gain: AudioParam;
+    at: number;
+    end?: number | undefined;
+    continuation?: Continuation | undefined;
+    coda: boolean;
+    silenced?: boolean;
 }
 export interface PendingStep {
-    step: number, time: number, level: number, levelStep: number, direction: number, urgent: boolean,
-    mixPulse: number, mixBright: number, mixDrums: number, mixArp: number, mixPad: number, mixOstinato: number,
-    mixHeart: number, theme: Theme, biomeId: string, origin: number, transition: Transition | null,
-    sounding: Theme, local: number
+    step: number;
+    time: number;
+    level: number;
+    levelStep: number;
+    direction: number;
+    urgent: boolean;
+    mixPulse: number;
+    mixBright: number;
+    mixDrums: number;
+    mixArp: number;
+    mixPad: number;
+    mixOstinato: number;
+    mixHeart: number;
+    theme: Theme;
+    biomeId: string;
+    origin: number;
+    transition: Transition | null;
+    sounding: Theme;
+    local: number;
 }
-export interface FlowShape { level: number, gentle: boolean, drums: number, thumps: number, arp: number, pad: number }
-export interface StormShapeValues { danger: number, tone: number, lead: number, ostinato: number, heartbeat: number }
-export interface MoodShape { lead: number, sparse: number, arpeggio: number, room: number, tone: number }
+export interface FlowShape {
+    level: number;
+    gentle: boolean;
+    drums: number;
+    thumps: number;
+    arp: number;
+    pad: number;
+}
+export interface StormShapeValues {
+    danger: number;
+    tone: number;
+    lead: number;
+    ostinato: number;
+    heartbeat: number;
+}
+export interface MoodShape {
+    lead: number;
+    sparse: number;
+    arpeggio: number;
+    room: number;
+    tone: number;
+}
 
 // Original eight-bar themes with syncopated call-and-response. Offsets are
 // relative to each bar's root; nulls leave space for the rhythm section.
 export const THEMES: Record<string, Theme> = {
     'aube-des-dunes': {
-        lead: 'trumpet', counter: 'flute', tempo: 144,
+        lead: 'trumpet',
+        counter: 'flute',
+        tempo: 144,
         // D - G - Bm - A / D - G - Em - A: bright, with a short rising cadence.
-        chords: [[50, 57, 62, 66, 69], [43, 50, 55, 59, 62], [47, 54, 59, 62, 66], [45, 52, 57, 61, 64],
-            [50, 57, 62, 66, 69], [43, 50, 55, 59, 62], [40, 47, 52, 55, 59], [45, 52, 57, 61, 64]],
-        melody: [12, null, 16, 19, null, 24, 19, 16, 12, 16, null, 19, 21, null, 19, 16,
-            19, 24, null, 21, 19, null, 16, 14, 16, null, 19, 16, 14, 12, null, 19],
-        answer: [24, null, 21, 19, 16, 19, null, 21, 19, 21, null, 24, 26, null, 24, 21,
-            19, null, 16, 14, 16, 19, 21, null, 24, 21, 19, null, 16, 14, 12, null],
+        chords: [
+            [50, 57, 62, 66, 69],
+            [43, 50, 55, 59, 62],
+            [47, 54, 59, 62, 66],
+            [45, 52, 57, 61, 64],
+            [50, 57, 62, 66, 69],
+            [43, 50, 55, 59, 62],
+            [40, 47, 52, 55, 59],
+            [45, 52, 57, 61, 64],
+        ],
+        melody: [
+            12,
+            null,
+            16,
+            19,
+            null,
+            24,
+            19,
+            16,
+            12,
+            16,
+            null,
+            19,
+            21,
+            null,
+            19,
+            16,
+            19,
+            24,
+            null,
+            21,
+            19,
+            null,
+            16,
+            14,
+            16,
+            null,
+            19,
+            16,
+            14,
+            12,
+            null,
+            19,
+        ],
+        answer: [
+            24,
+            null,
+            21,
+            19,
+            16,
+            19,
+            null,
+            21,
+            19,
+            21,
+            null,
+            24,
+            26,
+            null,
+            24,
+            21,
+            19,
+            null,
+            16,
+            14,
+            16,
+            19,
+            21,
+            null,
+            24,
+            21,
+            19,
+            null,
+            16,
+            14,
+            12,
+            null,
+        ],
         bass: [0, 0, 7, 12, 0, 7, 12, 7],
-        offbeat: [2, 3, 4, 3]
+        offbeat: [2, 3, 4, 3],
     },
     'les-falaises-roses': {
-        lead: 'horn', counter: 'trumpet', tempo: 140,
+        lead: 'horn',
+        counter: 'trumpet',
+        tempo: 140,
         // Bb - Eb - Gm - F / Bb - Eb - Cm - F.
-        chords: [[46, 53, 58, 62, 65], [39, 46, 51, 55, 58], [43, 50, 55, 58, 62], [41, 48, 53, 57, 60],
-            [46, 53, 58, 62, 65], [39, 46, 51, 55, 58], [36, 43, 48, 51, 55], [41, 48, 53, 57, 60]],
-        melody: [12, 19, 24, 21, 19, 16, 19, null, 12, 16, 19, 24, 21, 19, 16, null,
-            19, 21, 24, 21, 19, 16, 14, 12, 14, 16, 19, 21, 19, 16, 12, null],
-        answer: [24, 21, 19, 16, 19, 21, 24, null, 19, 21, 24, 26, 24, 21, 19, null,
-            16, 19, 21, 24, 21, 19, 16, 14, 19, 16, 14, 12, 14, 16, 12, null],
+        chords: [
+            [46, 53, 58, 62, 65],
+            [39, 46, 51, 55, 58],
+            [43, 50, 55, 58, 62],
+            [41, 48, 53, 57, 60],
+            [46, 53, 58, 62, 65],
+            [39, 46, 51, 55, 58],
+            [36, 43, 48, 51, 55],
+            [41, 48, 53, 57, 60],
+        ],
+        melody: [
+            12,
+            19,
+            24,
+            21,
+            19,
+            16,
+            19,
+            null,
+            12,
+            16,
+            19,
+            24,
+            21,
+            19,
+            16,
+            null,
+            19,
+            21,
+            24,
+            21,
+            19,
+            16,
+            14,
+            12,
+            14,
+            16,
+            19,
+            21,
+            19,
+            16,
+            12,
+            null,
+        ],
+        answer: [
+            24,
+            21,
+            19,
+            16,
+            19,
+            21,
+            24,
+            null,
+            19,
+            21,
+            24,
+            26,
+            24,
+            21,
+            19,
+            null,
+            16,
+            19,
+            21,
+            24,
+            21,
+            19,
+            16,
+            14,
+            19,
+            16,
+            14,
+            12,
+            14,
+            16,
+            12,
+            null,
+        ],
         bass: [0, 0, 7, 10, 0, 7, 12, 7],
-        offbeat: [2, 3, 4, 3]
+        offbeat: [2, 3, 4, 3],
     },
     'jardins-du-ciel': {
-        lead: 'flute', counter: 'trumpet', tempo: 136,
+        lead: 'flute',
+        counter: 'trumpet',
+        tempo: 136,
         // E - A - C#m - B / E - A - F#m - B.
-        chords: [[52, 59, 64, 68, 71], [45, 52, 57, 61, 64], [49, 56, 61, 64, 68], [47, 54, 59, 63, 66],
-            [52, 59, 64, 68, 71], [45, 52, 57, 61, 64], [42, 49, 54, 57, 61], [47, 54, 59, 63, 66]],
-        melody: [19, 16, 19, 24, 21, 19, 16, null, 12, 16, 19, 21, 24, 21, 19, null,
-            16, 19, 21, 24, 21, 19, 16, 14, 12, 14, 16, 19, 21, 19, 16, null],
-        answer: [24, 26, 24, 21, 19, 16, 19, null, 19, 21, 24, 21, 19, 16, 14, null,
-            12, 16, 19, 21, 24, 21, 19, 16, 19, 16, 14, 12, 14, 16, 12, null],
+        chords: [
+            [52, 59, 64, 68, 71],
+            [45, 52, 57, 61, 64],
+            [49, 56, 61, 64, 68],
+            [47, 54, 59, 63, 66],
+            [52, 59, 64, 68, 71],
+            [45, 52, 57, 61, 64],
+            [42, 49, 54, 57, 61],
+            [47, 54, 59, 63, 66],
+        ],
+        melody: [
+            19,
+            16,
+            19,
+            24,
+            21,
+            19,
+            16,
+            null,
+            12,
+            16,
+            19,
+            21,
+            24,
+            21,
+            19,
+            null,
+            16,
+            19,
+            21,
+            24,
+            21,
+            19,
+            16,
+            14,
+            12,
+            14,
+            16,
+            19,
+            21,
+            19,
+            16,
+            null,
+        ],
+        answer: [
+            24,
+            26,
+            24,
+            21,
+            19,
+            16,
+            19,
+            null,
+            19,
+            21,
+            24,
+            21,
+            19,
+            16,
+            14,
+            null,
+            12,
+            16,
+            19,
+            21,
+            24,
+            21,
+            19,
+            16,
+            19,
+            16,
+            14,
+            12,
+            14,
+            16,
+            12,
+            null,
+        ],
         bass: [0, 0, 7, 12, 0, 7, 12, 7],
-        offbeat: [2, 3, 4, 3]
+        offbeat: [2, 3, 4, 3],
     },
     'arches-de-lune': {
-        lead: 'strings', counter: 'flute', tempo: 128,
+        lead: 'strings',
+        counter: 'flute',
+        tempo: 128,
         // Am - F - C - G / Am - F - Dm - E: A minor, with a harmonic-minor
         // E major cadence (G# -> A). Slower, with more space than the other
         // themes. A violin lead sighs down from A4 and rises again. Its range
         // is A3-C5 (57-72), above the violin's G3 floor. It rests on the C bar's
         // downbeat, and the dominant bar ends on a G#-A-G# appoggiatura.
-        chords: [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62],
-            [45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [38, 45, 50, 53, 57], [40, 47, 52, 56, 59]],
-        melody: [24, null, 19, 16, null, 12, 14, null, 16, null, 19, 24, null, 23, 19, null,
-            null, 19, null, 24, 23, null, 19, null, 19, null, 16, 14, 16, null, 19, null],
-        answer: [12, 16, 19, null, 24, 19, null, 17, 24, null, 21, 19, null, 16, 19, null,
-            24, null, 27, null, 26, 24, null, 21, 19, null, 24, null, 28, 29, 28, null],
+        chords: [
+            [45, 52, 57, 60, 64],
+            [41, 48, 53, 57, 60],
+            [48, 55, 60, 64, 67],
+            [43, 50, 55, 59, 62],
+            [45, 52, 57, 60, 64],
+            [41, 48, 53, 57, 60],
+            [38, 45, 50, 53, 57],
+            [40, 47, 52, 56, 59],
+        ],
+        melody: [
+            24,
+            null,
+            19,
+            16,
+            null,
+            12,
+            14,
+            null,
+            16,
+            null,
+            19,
+            24,
+            null,
+            23,
+            19,
+            null,
+            null,
+            19,
+            null,
+            24,
+            23,
+            null,
+            19,
+            null,
+            19,
+            null,
+            16,
+            14,
+            16,
+            null,
+            19,
+            null,
+        ],
+        answer: [
+            12,
+            16,
+            19,
+            null,
+            24,
+            19,
+            null,
+            17,
+            24,
+            null,
+            21,
+            19,
+            null,
+            16,
+            19,
+            null,
+            24,
+            null,
+            27,
+            null,
+            26,
+            24,
+            null,
+            21,
+            19,
+            null,
+            24,
+            null,
+            28,
+            29,
+            28,
+            null,
+        ],
         // Root held through the half-bar, then the octave and the fifth.
         bass: [0, 0, 0, 7, 0, 7, 12, 7],
         // Descending harp offbeats (fifth, third, root, third) instead of rising ones.
-        offbeat: [4, 3, 2, 3]
+        offbeat: [4, 3, 2, 3],
     },
     'aube-retrouvee': {
-        lead: 'flute', counter: 'harp', tempo: 132,
+        lead: 'flute',
+        counter: 'harp',
+        tempo: 132,
         // Voyage finale (R2b). G - Bm - C - G / Em - C - D - G: the dunes'
         // D major reached again as the dominant of G, so the phrase closes on
         // a V-I instead of dunes' open half cadence. Slower, with more
         // space than the dunes. The flute opens on the dunes' rising
         // fifth-root-third, sings from D4 to G5 over a harp counter, and the
         // answer sinks through the F# leading tone back to G.
-        chords: [[43, 50, 55, 59, 62], [47, 54, 59, 62, 66], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62],
-            [40, 47, 52, 55, 59], [48, 55, 60, 64, 67], [50, 57, 62, 66, 69], [43, 50, 55, 59, 62]],
-        melody: [19, null, 24, null, 28, null, 26, 28, 27, null, 24, null, 19, null, 22, null,
-            19, null, 24, null, 28, 26, 24, null, 28, null, 26, null, 24, null, null, null],
-        answer: [31, null, 27, null, 36, null, 34, null, 24, null, 28, null, 31, null, 28, null,
-            28, null, 26, 24, null, 19, null, 16, 28, 26, 24, null, null, null, null, null],
+        chords: [
+            [43, 50, 55, 59, 62],
+            [47, 54, 59, 62, 66],
+            [48, 55, 60, 64, 67],
+            [43, 50, 55, 59, 62],
+            [40, 47, 52, 55, 59],
+            [48, 55, 60, 64, 67],
+            [50, 57, 62, 66, 69],
+            [43, 50, 55, 59, 62],
+        ],
+        melody: [
+            19,
+            null,
+            24,
+            null,
+            28,
+            null,
+            26,
+            28,
+            27,
+            null,
+            24,
+            null,
+            19,
+            null,
+            22,
+            null,
+            19,
+            null,
+            24,
+            null,
+            28,
+            26,
+            24,
+            null,
+            28,
+            null,
+            26,
+            null,
+            24,
+            null,
+            null,
+            null,
+        ],
+        answer: [
+            31,
+            null,
+            27,
+            null,
+            36,
+            null,
+            34,
+            null,
+            24,
+            null,
+            28,
+            null,
+            31,
+            null,
+            28,
+            null,
+            28,
+            null,
+            26,
+            24,
+            null,
+            19,
+            null,
+            16,
+            28,
+            26,
+            24,
+            null,
+            null,
+            null,
+            null,
+            null,
+        ],
         // Root through the bar, lifting to the fifth and octave, back to the root.
         bass: [0, 0, 0, 7, 12, 7, 7, 0],
         // Harp offbeats hover between the third and the fifth.
-        offbeat: [2, 4, 3, 4]
-    }
+        offbeat: [2, 4, 3, 4],
+    },
 };
 
 // Adaptive intensity (GAME-024). Level 0 is the original arrangement; level 1
@@ -115,7 +548,12 @@ export const THEMES: Record<string, Theme> = {
 export const INTENSITY = Object.freeze({ CALM: 0, FLOWING: 1, COMBO: 2 });
 // [chord tone, octave shift] on beats 0/2/4/6; with the existing offbeat harp
 // this forms one continuous eighth-note line (e.g. A D A F# D' A D F# in D).
-const ARPEGGIO = [[1, 0], [4, 0], [2, 12], [2, 0]];
+const ARPEGGIO = [
+    [1, 0],
+    [4, 0],
+    [2, 12],
+    [2, 0],
+];
 const LAYER_RISE = 0.25; // mix per step: full after half a bar
 const LAYER_FALL = 0.125; // one-bar decrescendo
 export const MIN_DWELL_STEPS = 8; // one bar between reversals
@@ -140,7 +578,11 @@ export function intensityLevel(speed: number, comboMultiplier = 1, previous = 0)
 // pad. `gentle` (Voyage) softens every tier and drops the thumps. Targets
 // only; the scheduler glides each tier in over half a bar and out over a bar.
 export const FLOW_LEVELS = 3;
-export function flowShape(level: number, gentle = false, out: FlowShape = { level: 0, gentle: false, drums: 0, thumps: 0, arp: 0, pad: 0 }): FlowShape {
+export function flowShape(
+    level: number,
+    gentle = false,
+    out: FlowShape = { level: 0, gentle: false, drums: 0, thumps: 0, arp: 0, pad: 0 }
+): FlowShape {
     const depth = Number.isFinite(level) ? Math.max(0, Math.min(FLOW_LEVELS, Math.floor(level))) : 0;
     const scale = gentle ? 0.6 : 1;
     out.level = depth;
@@ -153,7 +595,16 @@ export function flowShape(level: number, gentle = false, out: FlowShape = { leve
 }
 // Chord indices of the flow pluck per eighth: two sixteenths each, rising
 // through the chord and turning at the top (one bar = one arch).
-const FLOW_ARP = [[1, 2], [3, 4], [2, 3], [4, 3], [1, 2], [3, 4], [4, 3], [2, 1]];
+const FLOW_ARP = [
+    [1, 2],
+    [3, 4],
+    [2, 3],
+    [4, 3],
+    [1, 2],
+    [3, 4],
+    [4, 3],
+    [2, 1],
+];
 const FLOW_PLUCK_PAN = 0.28;
 const FLOW_PAD_PANS = [-0.72, 0.08, 0.72];
 
@@ -163,7 +614,11 @@ const FLOW_PAD_PANS = [-0.72, 0.08, 0.72];
 // and optional voices dip (-3.7 dB at contact). tension 1 (warn 2) adds a
 // low cello ostinato (3+3+2 accents), 2 (« dernière chance ») a heartbeat.
 export const STORM_SHAPE = Object.freeze({ from: 0.4, tone: 1500, lead: 0.35 });
-export function stormShape(danger: number, tension = 0, out: StormShapeValues = { danger: 0, tone: 0, lead: 0, ostinato: 0, heartbeat: 0 }): StormShapeValues {
+export function stormShape(
+    danger: number,
+    tension = 0,
+    out: StormShapeValues = { danger: 0, tone: 0, lead: 0, ostinato: 0, heartbeat: 0 }
+): StormShapeValues {
     const d = Number.isFinite(danger) ? Math.max(0, Math.min(1, danger)) : 0;
     const s = Math.max(0, (d - STORM_SHAPE.from) / (1 - STORM_SHAPE.from));
     const level = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;
@@ -184,7 +639,9 @@ export function scoreAt(theme: Theme, step: number, speed: number) {
     const offset = motif[step % 32];
     const arpeggio = ARPEGGIO[beat >> 1];
     return {
-        chord, beat, bar,
+        chord,
+        beat,
+        bar,
         note: offset === null ? null : chord[0] + offset - (offset === 16 && chord[3] - chord[2] === 3 ? 1 : 0),
         bassNote: chord[0] - 12 + theme.bass[beat],
         rhythmNote: chord[theme.offbeat[Math.floor(beat / 2)]],
@@ -195,8 +652,10 @@ export function scoreAt(theme: Theme, step: number, speed: number) {
         // Layer 2: half-note descant (third, then fifth) above the melody...
         descant: beat === 0 ? chord[3] + 12 : beat === 4 ? chord[4] + 12 : null,
         // ...and short answers in rests, clear of the descant and speed counter (beats 3/7).
-        fill: offset === null && beat !== 0 && beat !== 3 && beat !== 4 && beat !== 7
-            ? chord[beat % 2 ? 3 : 4] + 12 : null
+        fill:
+            offset === null && beat !== 0 && beat !== 3 && beat !== 4 && beat !== 7
+                ? chord[beat % 2 ? 3 : 4] + 12
+                : null,
     };
 }
 const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
@@ -205,7 +664,9 @@ const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 // timbre (the loader's 10-semitone rule), whether or not it has decoded yet.
 const PRESENT_BUFFER = {} as AudioBuffer;
 class AnySampleBank extends Map<string, AudioBuffer> {
-    override get() { return PRESENT_BUFFER; }
+    override get() {
+        return PRESENT_BUFFER;
+    }
 }
 const ANY_SAMPLE = new AnySampleBank();
 export const inSampleRange = (timbre: string, note: number) => nearestSample(timbre, note, ANY_SAMPLE) !== null;
@@ -215,9 +676,11 @@ export const inSampleRange = (timbre: string, note: number) => nearestSample(tim
 // figure would drop to the synth fallback, mixing two timbres in one gesture.
 // In that case the whole figure moves up an octave when it fits there.
 export function stingLift(timbre: string, chord: number[]) {
-    const figure = chord.slice(1, 5).map(note => note + 12);
-    return !figure.every(note => inSampleRange(timbre, note))
-        && figure.every(note => inSampleRange(timbre, note + 12)) ? 12 : 0;
+    const figure = chord.slice(1, 5).map((note) => note + 12);
+    return !figure.every((note) => inSampleRange(timbre, note)) &&
+        figure.every((note) => inSampleRange(timbre, note + 12))
+        ? 12
+        : 0;
 }
 
 // Seamless biome transitions (H2-010). `transitionTo` thins the score to its
@@ -228,8 +691,8 @@ export function stingLift(timbre: string, chord: number[]) {
 const TRANSITION_BARS = 2;
 const MAX_TRANSITION_BARS = 8;
 const MIN_THIN_STEPS = 4; // at least half a bar of thinning before a switch
-const biomeOf = (id: string) => Object.hasOwn(THEMES, id) ? id : 'aube-des-dunes';
-const clamp01 = (value: number) => value > 0 ? value < 1 ? value : 1 : 0;
+const biomeOf = (id: string) => (Object.hasOwn(THEMES, id) ? id : 'aube-des-dunes');
+const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
 
 // Weather mood (R3). 0.5/0.5 is neutral and leaves the arrangement exactly as
 // it was. Darker brightness closes a low-pass on the score (about 3.2 kHz at
@@ -240,7 +703,11 @@ const clamp01 = (value: number) => value > 0 ? value < 1 ? value : 1 : 0;
 // slow parameter glides, so a mood change never cuts or clicks.
 const TONE_OPEN = 20000;
 const TONE_DARK = 1800;
-function moodShape(brightness: number, density: number, out: MoodShape = { lead: 0, sparse: 0, arpeggio: 0, room: 0, tone: 0 }): MoodShape {
+function moodShape(
+    brightness: number,
+    density: number,
+    out: MoodShape = { lead: 0, sparse: 0, arpeggio: 0, room: 0, tone: 0 }
+): MoodShape {
     out.lead = brightness < 0.5 ? 1 - (0.5 - brightness) * 1.3 : 1;
     out.sparse = density < 0.5 ? 1 - (0.5 - density) * 1.2 : 1;
     out.arpeggio = density > 0.5 ? (density - 0.5) * 1.2 : 0;
@@ -360,7 +827,11 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     // the phrase's first step) is snapshotted per pending step, so a pause
     // replays unsounded transition decisions exactly once. Transition objects
     // are immutable: a new request replaces them.
-    let wanted: { id: string, bars: number, onSwitch: SwitchHook | null } = { id: biomeId, bars: TRANSITION_BARS, onSwitch: null };
+    let wanted: { id: string; bars: number; onSwitch: SwitchHook | null } = {
+        id: biomeId,
+        bars: TRANSITION_BARS,
+        onSwitch: null,
+    };
     let transition: Transition | null = null;
     let origin = 0;
     let cueThin = 0;
@@ -394,8 +865,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         mixDrums = mixArp = mixPad = mixOstinato = mixHeart = 0;
     }
 
-    const approach = (mix: number, target: number) => target > mix ? Math.min(target, mix + LAYER_RISE)
-        : Math.max(target, mix - LAYER_FALL);
+    const approach = (mix: number, target: number) =>
+        target > mix ? Math.min(target, mix + LAYER_RISE) : Math.max(target, mix - LAYER_FALL);
 
     // Runs once per scheduled step, before its notes are written.
     function advanceIntensity() {
@@ -437,21 +908,44 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                 // Back to the running theme before the switch: no switch, no
                 // phrase restart; it blooms back from its current thinness.
                 const peak = thinAt(current, step - 1);
-                transition = { to: null, toId: null, begin: step, switchStep: step, thinFrom: peak,
-                    peak, tempoFrom: tempoAt(current, step), tempoTo: theme.tempo, span, onSwitch: null };
+                transition = {
+                    to: null,
+                    toId: null,
+                    begin: step,
+                    switchStep: step,
+                    thinFrom: peak,
+                    peak,
+                    tempoFrom: tempoAt(current, step),
+                    tempoTo: theme.tempo,
+                    span,
+                    onSwitch: null,
+                };
             } else if (thinning) {
                 // A newer destination keeps the downbeat already being thinned toward.
-                transition = { ...current, to: THEMES[wanted.id], toId: wanted.id, tempoTo: THEMES[wanted.id].tempo,
-                    onSwitch: wanted.onSwitch };
+                transition = {
+                    ...current,
+                    to: THEMES[wanted.id],
+                    toId: wanted.id,
+                    tempoTo: THEMES[wanted.id].tempo,
+                    onSwitch: wanted.onSwitch,
+                };
             } else {
                 // From the full score, or from partway through a bloom.
                 const beat = (step - origin) % 8;
                 let lead = span - beat;
                 if (lead < MIN_THIN_STEPS) lead += 8;
-                transition = { to: THEMES[wanted.id], toId: wanted.id, begin: step, switchStep: step + lead,
-                    thinFrom: current ? thinAt(current, step - 1) : 0, peak: 1,
-                    tempoFrom: current ? tempoAt(current, step) : theme.tempo, tempoTo: THEMES[wanted.id].tempo,
-                    span, onSwitch: wanted.onSwitch };
+                transition = {
+                    to: THEMES[wanted.id],
+                    toId: wanted.id,
+                    begin: step,
+                    switchStep: step + lead,
+                    thinFrom: current ? thinAt(current, step - 1) : 0,
+                    peak: 1,
+                    tempoFrom: current ? tempoAt(current, step) : theme.tempo,
+                    tempoTo: THEMES[wanted.id].tempo,
+                    span,
+                    onSwitch: wanted.onSwitch,
+                };
             }
         }
         const active = transition;
@@ -467,8 +961,11 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             theme = active.to;
             biomeId = active.toId as string;
             origin = step;
-            try { active.onSwitch?.(biomeId, nextTime); }
-            catch { /* A caller's hook must never stop the score. */ }
+            try {
+                active.onSwitch?.(biomeId, nextTime);
+            } catch {
+                /* A caller's hook must never stop the score. */
+            }
         }
         cueThin = thinAt(active, step);
         cueTempo = tempoAt(active, step);
@@ -478,7 +975,11 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         const now = context.currentTime;
         duckDepth = 0;
         duckEnd = -Infinity;
-        const controls: [AudioParam, number][] = [[bus.gain, BUS_LEVEL], [wet.gain, 0.1], [roomWet.gain, shape.room]];
+        const controls: [AudioParam, number][] = [
+            [bus.gain, BUS_LEVEL],
+            [wet.gain, 0.1],
+            [roomWet.gain, shape.room],
+        ];
         for (const [control, controlLevel] of controls) {
             control.cancelScheduledValues(now);
             control.setTargetAtTime(active ? controlLevel : 0, now, active ? 0.035 : 0.015);
@@ -501,13 +1002,23 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             gain.setValueAtTime(at > now ? 0 : gain.value, now);
             if (at <= now) gain.linearRampToValueAtTime(0, now + 0.025);
             for (const source of sources) {
-                try { source.stop(Math.max(at + 0.001, now + 0.03)); }
-                catch { /* Source already ended. */ }
+                try {
+                    source.stop(Math.max(at + 0.001, now + 0.03));
+                } catch {
+                    /* Source already ended. */
+                }
             }
         }
     }
 
-    function track(sources: (AudioBufferSourceNode | OscillatorNode)[], gain: AudioParam, nodes: AudioNode[], at: number, end?: number, continuation?: Continuation) {
+    function track(
+        sources: (AudioBufferSourceNode | OscillatorNode)[],
+        gain: AudioParam,
+        nodes: AudioNode[],
+        at: number,
+        end?: number,
+        continuation?: Continuation
+    ) {
         const voice: Voice = { sources, gain, at, end, continuation, coda: marking };
         voices.add(voice);
         let left = sources.length;
@@ -522,7 +1033,15 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         }
     }
 
-    function play(note: number, at: number, length: number, timbre: string, volume: number, pan = 0, resumed: HeldVoice | null = null) {
+    function play(
+        note: number,
+        at: number,
+        length: number,
+        timbre: string,
+        volume: number,
+        pan = 0,
+        resumed: HeldVoice | null = null
+    ) {
         if (!Number.isFinite(note)) return;
         // Keep the same arrangement while the recordings load, then switch
         // voices independently to real instrumental attacks and body.
@@ -547,9 +1066,12 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             const end = sustain + release;
             if (resumed) {
                 const fade = Math.min(0.025, (end - elapsed) / 2);
-                const levelAt = (t: number) => t < peakAt ? 0.0001 + (volume * 1.7 - 0.0001) * t / peakAt
-                    : t < sustain ? volume * 1.7
-                        : volume * 1.25 * Math.max(0, 1 - (t - sustain) / release);
+                const levelAt = (t: number) =>
+                    t < peakAt
+                        ? 0.0001 + ((volume * 1.7 - 0.0001) * t) / peakAt
+                        : t < sustain
+                          ? volume * 1.7
+                          : volume * 1.25 * Math.max(0, 1 - (t - sustain) / release);
                 envelope.gain.setValueAtTime(0, at);
                 envelope.gain.linearRampToValueAtTime(levelAt(elapsed + fade), at + fade);
                 if (peakAt > elapsed + fade) envelope.gain.linearRampToValueAtTime(volume * 1.7, at + peakAt - elapsed);
@@ -572,19 +1094,37 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         const filter = context.createBiquadFilter();
         const stereo = context.createStereoPanner();
         filter.type = 'lowpass';
-        filter.frequency.value = timbre === 'horn' ? 1450 : timbre === 'flute' ? 2600
-            : timbre === 'harp' ? 4200 : timbre === 'bass' || timbre === 'cello' ? 650 : 1800;
+        filter.frequency.value =
+            timbre === 'horn'
+                ? 1450
+                : timbre === 'flute'
+                  ? 2600
+                  : timbre === 'harp'
+                    ? 4200
+                    : timbre === 'bass' || timbre === 'cello'
+                      ? 650
+                      : 1800;
         stereo.pan.value = pan;
         filter.connect(envelope).connect(stereo).connect(bus);
-        const attack = timbre === 'strings' || timbre === 'cello' ? 0.15 : timbre === 'horn' ? 0.08
-            : timbre === 'flute' ? 0.045 : 0.008;
+        const attack =
+            timbre === 'strings' || timbre === 'cello'
+                ? 0.15
+                : timbre === 'horn'
+                  ? 0.08
+                  : timbre === 'flute'
+                    ? 0.045
+                    : 0.008;
         const release = timbre === 'harp' ? 0.32 : timbre === 'strings' || timbre === 'cello' ? 0.42 : 0.23;
         const peakAt = Math.min(attack, length * 0.4);
         const end = length + release;
         if (resumed) {
             const fade = Math.min(0.025, (end - elapsed) / 2);
-            const levelAt = (t: number) => t < peakAt ? 0.0001 + (volume - 0.0001) * t / peakAt
-                : t < length ? volume : volume * 0.8 * (0.0001 / (volume * 0.8)) ** ((t - length) / release);
+            const levelAt = (t: number) =>
+                t < peakAt
+                    ? 0.0001 + ((volume - 0.0001) * t) / peakAt
+                    : t < length
+                      ? volume
+                      : volume * 0.8 * (0.0001 / (volume * 0.8)) ** ((t - length) / release);
             envelope.gain.setValueAtTime(0, at);
             envelope.gain.linearRampToValueAtTime(levelAt(elapsed + fade), at + fade);
             if (peakAt > elapsed + fade) envelope.gain.linearRampToValueAtTime(volume, at + peakAt - elapsed);
@@ -596,10 +1136,34 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             if (timbre !== 'harp') envelope.gain.setValueAtTime(volume * 0.8, at + length);
             envelope.gain.exponentialRampToValueAtTime(0.0001, at + end);
         }
-        const harmonics = timbre === 'strings' || timbre === 'cello' ? [[1, 0.52], [2, 0.24], [3, 0.11]]
-            : timbre === 'horn' ? [[1, 0.48], [2, 0.32], [3, 0.15]]
-                : timbre === 'flute' ? [[1, 0.83], [2, 0.1], [3, 0.035]]
-                    : timbre === 'bass' ? [[1, 0.8], [2, 0.18]] : [[1, 0.75], [2, 0.22]];
+        const harmonics =
+            timbre === 'strings' || timbre === 'cello'
+                ? [
+                      [1, 0.52],
+                      [2, 0.24],
+                      [3, 0.11],
+                  ]
+                : timbre === 'horn'
+                  ? [
+                        [1, 0.48],
+                        [2, 0.32],
+                        [3, 0.15],
+                    ]
+                  : timbre === 'flute'
+                    ? [
+                          [1, 0.83],
+                          [2, 0.1],
+                          [3, 0.035],
+                      ]
+                    : timbre === 'bass'
+                      ? [
+                            [1, 0.8],
+                            [2, 0.18],
+                        ]
+                      : [
+                            [1, 0.75],
+                            [2, 0.22],
+                        ];
         const oscillators: OscillatorNode[] = [];
         const partials: GainNode[] = [];
         for (const [multiple, amount] of harmonics) {
@@ -614,7 +1178,14 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             oscillator.start(at);
             oscillator.stop(at + end - elapsed + 0.03);
         }
-        track(oscillators, envelope.gain, [...partials, filter, envelope, stereo], at, at + end - elapsed, continuation);
+        track(
+            oscillators,
+            envelope.gain,
+            [...partials, filter, envelope, stereo],
+            at,
+            at + end - elapsed,
+            continuation
+        );
     }
 
     function percussion(at: number, kind: string, volume: number) {
@@ -703,12 +1274,18 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         // point. A note starting exactly at `now` has not sounded: its step is
         // still pending and will be replayed. It must not also be held, or its
         // downbeat would play twice.
-        if (!wasMuted) for (const voice of voices) {
-            if (!voice.silenced && (voice.continuation?.timbre === 'strings' || voice.continuation?.timbre === 'cello')
-                && voice.at < now && voice.end !== undefined && voice.end > now) {
-                heldVoices.push({ ...voice.continuation, elapsed: now - voice.at });
+        if (!wasMuted)
+            for (const voice of voices) {
+                if (
+                    !voice.silenced &&
+                    (voice.continuation?.timbre === 'strings' || voice.continuation?.timbre === 'cello') &&
+                    voice.at < now &&
+                    voice.end !== undefined &&
+                    voice.end > now
+                ) {
+                    heldVoices.push({ ...voice.continuation, elapsed: now - voice.at });
+                }
             }
-        }
         paused = true;
         silenceVoices();
         setMix(false);
@@ -720,9 +1297,10 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         nextTime = context.currentTime + remaining;
         setMix(true);
         marking = coda;
-        if (!wasMuted) for (const voice of heldVoices) {
-            play(voice.note, context.currentTime, voice.length, voice.timbre, voice.volume, voice.pan, voice);
-        }
+        if (!wasMuted)
+            for (const voice of heldVoices) {
+                play(voice.note, context.currentTime, voice.length, voice.timbre, voice.volume, voice.pan, voice);
+            }
         marking = false;
         heldVoices.length = 0;
     }
@@ -761,15 +1339,24 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     // audioTime)` runs when the switch downbeat is scheduled (about 0.17 s
     // ahead, for example to call `Sfx.setBiome`); a pause may replay it, so it
     // must be idempotent. When the score is not running, this is `setBiome`.
-    function transitionTo(id: string, { bars = TRANSITION_BARS, onSwitch = null }: { bars?: number, onSwitch?: SwitchHook | null | undefined } = {}) {
+    function transitionTo(
+        id: string,
+        { bars = TRANSITION_BARS, onSwitch = null }: { bars?: number; onSwitch?: SwitchHook | null | undefined } = {}
+    ) {
         const target = biomeOf(id);
         if (!running) {
             setBiome(target);
-            try { onSwitch?.(target, context.currentTime); }
-            catch { /* A caller's hook must never stop the score. */ }
+            try {
+                onSwitch?.(target, context.currentTime);
+            } catch {
+                /* A caller's hook must never stop the score. */
+            }
             return false;
         }
-        const span = Math.min(MAX_TRANSITION_BARS, Math.max(1, Math.round(Number.isFinite(bars) ? bars : TRANSITION_BARS)));
+        const span = Math.min(
+            MAX_TRANSITION_BARS,
+            Math.max(1, Math.round(Number.isFinite(bars) ? bars : TRANSITION_BARS))
+        );
         if (target !== wanted.id || span !== wanted.bars || onSwitch !== wanted.onSwitch) {
             wanted = { id: target, bars: span, onSwitch: typeof onSwitch === 'function' ? onSwitch : null };
         }
@@ -784,9 +1371,27 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         if (nextTime < context.currentTime - 0.2) nextTime = context.currentTime + 0.02;
         while (pending.length && pending[0].time < context.currentTime) pending.shift();
         while (nextTime < context.currentTime + 0.17) {
-            const entry: PendingStep = { step, time: nextTime, level, levelStep, direction, urgent, mixPulse, mixBright,
-                mixDrums, mixArp, mixPad, mixOstinato, mixHeart,
-                theme, biomeId, origin, transition, sounding: theme, local: 0 };
+            const entry: PendingStep = {
+                step,
+                time: nextTime,
+                level,
+                levelStep,
+                direction,
+                urgent,
+                mixPulse,
+                mixBright,
+                mixDrums,
+                mixArp,
+                mixPad,
+                mixOstinato,
+                mixHeart,
+                theme,
+                biomeId,
+                origin,
+                transition,
+                sounding: theme,
+                local: 0,
+            };
             pending.push(entry);
             advanceTransition();
             advanceIntensity();
@@ -809,24 +1414,44 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                     play(chord[0], nextTime, pulse * 5.5, 'cello', 0.018, -0.4);
                 }
                 if (beat % 2 === 0 || beat === 7) {
-                    play(bassNote, nextTime, pulse * 1.55, 'bass', beat === 0 || beat === 4 ? BASS_DOWNBEAT : BASS_OFFBEAT, -0.25);
+                    play(
+                        bassNote,
+                        nextTime,
+                        pulse * 1.55,
+                        'bass',
+                        beat === 0 || beat === 4 ? BASS_DOWNBEAT : BASS_OFFBEAT,
+                        -0.25
+                    );
                 }
                 if (beat % 2 === 1) {
                     play(rhythmNote + (airborne ? 12 : 0), nextTime, pulse * 0.64, 'harp', 0.058, -0.38);
                 }
                 if (keep > 0.001) {
                     if (note !== null) {
-                        play(note, nextTime, pulse * (beat % 2 ? 0.85 : 1.4), theme.lead,
-                            (0.053 + intensity * 0.016) * keep * shape.lead * stormTarget.lead, 0.2);
+                        play(
+                            note,
+                            nextTime,
+                            pulse * (beat % 2 ? 0.85 : 1.4),
+                            theme.lead,
+                            (0.053 + intensity * 0.016) * keep * shape.lead * stormTarget.lead,
+                            0.2
+                        );
                     }
                     if ((beat === 3 || beat === 7) && intensity > 0.24) {
-                        play(chord[3] + 12, nextTime, pulse * 0.88, theme.counter,
-                            (0.024 + intensity * 0.012) * keep * shape.sparse * stormTarget.lead, -0.35);
+                        play(
+                            chord[3] + 12,
+                            nextTime,
+                            pulse * 0.88,
+                            theme.counter,
+                            (0.024 + intensity * 0.012) * keep * shape.sparse * stormTarget.lead,
+                            -0.35
+                        );
                     }
                     if (beat === 0 || beat === 4) {
                         percussion(nextTime, 'timpani', (0.09 + intensity * 0.025) * keep);
                     }
-                    if (beat % 2 === 1) percussion(nextTime, 'shaker', (0.012 + intensity * 0.006) * keep * shape.sparse);
+                    if (beat % 2 === 1)
+                        percussion(nextTime, 'shaker', (0.012 + intensity * 0.006) * keep * shape.sparse);
                 }
                 if (beat === 2 || beat === 6) percussion(nextTime, 'brush', 0.043 + intensity * 0.009);
                 // The phrase-end flourish only plays in a settled score.
@@ -846,8 +1471,17 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                     if (pulseMix > 0.001) percussion(nextTime, 'shaker', 0.008 * pulseMix);
                 }
                 if (brightMix > 0.001) {
-                    if (descant !== null) play(descant, nextTime, pulse * 3.6, 'strings', DESCANT_VOLUME * brightMix, -0.5);
-                    if (fill !== null) play(fill, nextTime, pulse * 0.8, theme.counter, 0.028 * brightMix * shape.sparse * stormTarget.lead, 0.62);
+                    if (descant !== null)
+                        play(descant, nextTime, pulse * 3.6, 'strings', DESCANT_VOLUME * brightMix, -0.5);
+                    if (fill !== null)
+                        play(
+                            fill,
+                            nextTime,
+                            pulse * 0.8,
+                            theme.counter,
+                            0.028 * brightMix * shape.sparse * stormTarget.lead,
+                            0.62
+                        );
                 }
                 // Flow V4: the Flow layer (thinned by transitions like the
                 // other layers) and the storm's tension (never thinned: the
@@ -867,7 +1501,14 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                 }
                 if (pad > 0.001 && beat === 0) {
                     for (let index = 0; index < 3; index++) {
-                        play(chord[index + 2] + 12, nextTime, pulse * 7.4, 'strings', 0.0145 * pad, FLOW_PAD_PANS[index]);
+                        play(
+                            chord[index + 2] + 12,
+                            nextTime,
+                            pulse * 7.4,
+                            'strings',
+                            0.0145 * pad,
+                            FLOW_PAD_PANS[index]
+                        );
                     }
                 }
                 if (mixOstinato > 0.001) {
@@ -888,7 +1529,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         if (!running || paused || wasMuted) return;
         const chord = theme.chords[Math.floor((step - origin) / 8) % theme.chords.length];
         const at = context.currentTime + 0.015;
-        for (const [index, note] of chord.slice(2).entries()) play(note + 12, at + index * 0.06, 0.75, 'horn', 0.035, (index - 1) * 0.3);
+        for (const [index, note] of chord.slice(2).entries())
+            play(note + 12, at + index * 0.06, 0.75, 'horn', 0.035, (index - 1) * 0.3);
     }
 
     // Cheap and idempotent: safe to call every frame or HUD tick. Only records
@@ -916,11 +1558,17 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         if (now - lastSting < 0.3) return false;
         let at = nextTime;
         // The next unscheduled step: a queued switch there already belongs to the new theme.
-        const switchTo = transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
+        const switchTo =
+            transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
         let atTheme = switchTo ?? theme;
         let atStep = switchTo ? 0 : step - origin;
         for (const entry of pending) {
-            if (entry.time >= now + 0.012) { at = entry.time; atTheme = entry.sounding; atStep = entry.local; break; }
+            if (entry.time >= now + 0.012) {
+                at = entry.time;
+                atTheme = entry.sounding;
+                atStep = entry.local;
+                break;
+            }
         }
         if (at < now + 0.012 || at > now + 0.3) at = now + 0.015;
         lastSting = now;
@@ -930,8 +1578,14 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             // Flow V4: a rising pluck run through the chord (sixteenths), into
             // a held high string chord on the following beat.
             for (let index = 0; index < 5; index++) {
-                play(chord[index] + 12, at + index * pulse / 2, pulse * 0.45, 'pluck', 0.03 + index * 0.002,
-                    -0.3 + index * 0.15);
+                play(
+                    chord[index] + 12,
+                    at + (index * pulse) / 2,
+                    pulse * 0.45,
+                    'pluck',
+                    0.03 + index * 0.002,
+                    -0.3 + index * 0.15
+                );
             }
             for (let index = 0; index < 3; index++) {
                 play(chord[index + 2] + 12, at + pulse * 2.5, pulse * 5, 'strings', 0.016, FLOW_PAD_PANS[index]);
@@ -941,7 +1595,14 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             // Rising sixteenths through the chord, landing on a held fifth.
             const lift = stingLift(atTheme.counter, chord);
             for (let index = 1; index <= 3; index++) {
-                play(chord[index] + 12 + lift, at + (index - 1) * pulse / 2, pulse * 0.45, atTheme.counter, 0.036, -0.2 + index * 0.1);
+                play(
+                    chord[index] + 12 + lift,
+                    at + ((index - 1) * pulse) / 2,
+                    pulse * 0.45,
+                    atTheme.counter,
+                    0.036,
+                    -0.2 + index * 0.1
+                );
             }
             play(chord[4] + 12 + lift, at + pulse * 1.5, pulse * 2.4, atTheme.counter, 0.042, 0.25);
             play(chord[4], at + pulse * 1.5, pulse * 1.6, 'harp', 0.045, -0.15);
@@ -949,7 +1610,14 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             // A soft descending sigh over the low root; the phrase keeps going.
             play(chord[0], at, pulse * 5, 'cello', 0.016, -0.2);
             for (let index = 0; index < 4; index++) {
-                play(chord[4 - index], at + index * pulse, pulse * 0.9, 'harp', 0.042 - index * 0.006, 0.3 - index * 0.15);
+                play(
+                    chord[4 - index],
+                    at + index * pulse,
+                    pulse * 0.9,
+                    'harp',
+                    0.042 - index * 0.006,
+                    0.3 - index * 0.15
+                );
             }
         }
         return true;
@@ -966,7 +1634,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         if (!running || paused || wasMuted || coda) return false;
         const now = context.currentTime;
         while (pending.length && pending[0].time < now) pending.shift();
-        const switchTo = transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
+        const switchTo =
+            transition !== null && transition.to !== null && step === transition.switchStep ? transition.to : null;
         const home = switchTo ?? theme;
         const chord = home.chords[0];
         // The first unscheduled step, at most one eighth past the look-ahead.
@@ -976,11 +1645,19 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         coda = true;
         marking = true;
         const hold = pulse * 14;
-        for (const [index, note] of chord.slice(2).entries()) play(note, at, hold, 'strings', 0.016, (index - 1) * 0.55);
+        for (const [index, note] of chord.slice(2).entries())
+            play(note, at, hold, 'strings', 0.016, (index - 1) * 0.55);
         play(chord[0], at, hold, 'cello', 0.02, -0.4);
         play(chord[0] - 12, at, pulse * 4, 'bass', 0.09, -0.25);
         for (let index = 1; index <= 4; index++) {
-            play(chord[index], at + (index - 1) * pulse, pulse * 2.4, 'harp', 0.046 - index * 0.004, -0.3 + index * 0.15);
+            play(
+                chord[index],
+                at + (index - 1) * pulse,
+                pulse * 2.4,
+                'harp',
+                0.046 - index * 0.004,
+                -0.3 + index * 0.15
+            );
         }
         play(chord[2] + 12, at + pulse * 4, pulse * 8, home.lead, 0.05, 0.2);
         marking = false;
@@ -1025,8 +1702,13 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     function getTransition() {
         if (transition === null) return null;
         const thinning = transition.to !== null && step <= transition.switchStep;
-        return { to: thinning ? transition.toId : biomeId, phase: thinning ? 'thin' : 'bloom',
-            thin: cueThin, tempo: cueTempo, stepsToSwitch: thinning ? transition.switchStep - step : 0 };
+        return {
+            to: thinning ? transition.toId : biomeId,
+            phase: thinning ? 'thin' : 'bloom',
+            thin: cueThin,
+            tempo: cueTempo,
+            stepsToSwitch: thinning ? transition.switchStep - step : 0,
+        };
     }
 
     // The theme being scheduled (it changes on the switch downbeat).
@@ -1039,7 +1721,10 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     // safe every frame. See moodShape for what each axis does. Note volumes
     // follow from the next scheduled step; the tone low-pass and the room
     // glide slowly (about a second), never while paused or stopped.
-    function setMood({ brightness = mood.brightness, density = mood.density }: { brightness?: number, density?: number } = {}) {
+    function setMood({
+        brightness = mood.brightness,
+        density = mood.density,
+    }: { brightness?: number; density?: number } = {}) {
         const nextBrightness = Number.isFinite(brightness) ? clamp01(brightness) : mood.brightness;
         const nextDensity = Number.isFinite(density) ? clamp01(density) : mood.density;
         if (nextBrightness === mood.brightness && nextDensity === mood.density) return;
@@ -1124,6 +1809,28 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         roomWet.disconnect();
     }
 
-    return { start, pause, resume, setBiome, transitionTo, update, accent, setIntensity, sting, resolve, duck, getIntensity,
-        getTransition, getBiome, setMood, getMood, setFlow, getFlow, setStorm, getStorm, stop, dispose };
+    return {
+        start,
+        pause,
+        resume,
+        setBiome,
+        transitionTo,
+        update,
+        accent,
+        setIntensity,
+        sting,
+        resolve,
+        duck,
+        getIntensity,
+        getTransition,
+        getBiome,
+        setMood,
+        getMood,
+        setFlow,
+        getFlow,
+        setStorm,
+        getStorm,
+        stop,
+        dispose,
+    };
 }

@@ -8,7 +8,11 @@ export function targetDurationSeconds(difficulty: number | string | null | undef
     return Math.max(LEVEL_DURATION.minSeconds, Math.min(60, 27 + clamped * 3.3));
 }
 
-export function playLength(authoredLength: number | string | null | undefined, computedLength: number, difficulty: number | string | null | undefined) {
+export function playLength(
+    authoredLength: number | string | null | undefined,
+    computedLength: number,
+    difficulty: number | string | null | undefined
+) {
     const authored = Math.max(Number(authoredLength) || 0, computedLength);
     const minLength = WORLD.runSpeed * targetDurationSeconds(difficulty);
     const maxLength = WORLD.runSpeed * LEVEL_DURATION.maxSeconds;

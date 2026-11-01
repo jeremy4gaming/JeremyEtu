@@ -17,7 +17,7 @@ import type { Material } from 'three/webgpu';
 import { COSMETIC_SLOTS, DEFAULT_EQUIPPED, cosmeticById } from '../meta/Catalog.ts';
 
 export type CosmeticSlot = 'outfit' | 'board' | 'scarf' | 'trail';
-export type LinearColor = { r: number, g: number, b: number };
+export type LinearColor = { r: number; g: number; b: number };
 export type EquippedIds = Partial<Record<CosmeticSlot, unknown>>;
 export interface ResolvedCosmetics {
     ids: Record<CosmeticSlot, string>;
@@ -27,8 +27,20 @@ export interface ResolvedCosmetics {
     trail: LinearColor | null;
 }
 export interface CosmeticsState {
-    rider?: { userData: { setCosmetics?: (colors: { scarf: LinearColor | null, board: LinearColor | null, outfit: LinearColor | null }) => void } } | null;
-    trailMaterial?: (Material & { color?: { r: number, g: number, b: number, setRGB?: (r: number, g: number, b: number) => unknown } }) | null;
+    rider?: {
+        userData: {
+            setCosmetics?: (colors: {
+                scarf: LinearColor | null;
+                board: LinearColor | null;
+                outfit: LinearColor | null;
+            }) => void;
+        };
+    } | null;
+    trailMaterial?:
+        | (Material & {
+              color?: { r: number; g: number; b: number; setRGB?: (r: number, g: number, b: number) => unknown };
+          })
+        | null;
 }
 
 // Readability band per slot: linear relative luminance of the colour factor
@@ -38,10 +50,10 @@ export interface CosmeticsState {
 // the sand it rides on, the scarf never turns pure white or ink-black.
 // Authored defaults sit inside every band (coat 0.25, board 0.40, scarf ~0.3-0.4).
 export const COSMETIC_LUMA = Object.freeze({
-    outfit: Object.freeze([0.06, 0.40]),
-    board: Object.freeze([0.05, 0.50]),
-    scarf: Object.freeze([0.04, 0.60]),
-    trail: Object.freeze([0.12, 1])
+    outfit: Object.freeze([0.06, 0.4]),
+    board: Object.freeze([0.05, 0.5]),
+    scarf: Object.freeze([0.04, 0.6]),
+    trail: Object.freeze([0.12, 1]),
 });
 
 const toLinear = (c: number) => (c <= 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
@@ -111,7 +123,10 @@ export function resolveCosmetics(equipped: EquippedIds | null | undefined): Reso
 
 const lastEquipped = new WeakMap<object, EquippedIds>();
 
-export function applyCosmetics(state: CosmeticsState | null | undefined, equipped?: EquippedIds): ResolvedCosmetics | null {
+export function applyCosmetics(
+    state: CosmeticsState | null | undefined,
+    equipped?: EquippedIds
+): ResolvedCosmetics | null {
     if (!state || typeof state !== 'object') return null;
     if (equipped && typeof equipped === 'object') lastEquipped.set(state, { ...equipped });
     const resolved = resolveCosmetics(lastEquipped.get(state) ?? DEFAULT_EQUIPPED);
@@ -123,8 +138,9 @@ export function applyCosmetics(state: CosmeticsState | null | undefined, equippe
     if (trail?.color && typeof trail.color.setRGB === 'function') {
         trail.userData ??= {};
         // The level accent the material was created with = the T0 look (captured once per material).
-        const base = trail.userData.cosmeticDefault
-            ?? (trail.userData.cosmeticDefault = { r: trail.color.r, g: trail.color.g, b: trail.color.b });
+        const base =
+            trail.userData.cosmeticDefault ??
+            (trail.userData.cosmeticDefault = { r: trail.color.r, g: trail.color.g, b: trail.color.b });
         const color = resolved.trail ?? base;
         trail.color.setRGB(color.r, color.g, color.b);
     }

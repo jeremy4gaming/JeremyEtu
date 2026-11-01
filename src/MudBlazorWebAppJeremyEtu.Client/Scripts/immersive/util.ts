@@ -1,10 +1,10 @@
 import { BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP } from './config.ts';
 
 export interface Bounds {
-    left: number
-    right: number
-    bottom: number
-    top: number
+    left: number;
+    right: number;
+    bottom: number;
+    top: number;
 }
 
 export function normalizePlayerName(name: unknown): string {
@@ -23,11 +23,15 @@ export function clampUnit(value: unknown, fallback = 0): number {
 }
 
 export function isShopColor(color: unknown): boolean {
-    return COLOR_SHOP.some(item => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase());
+    return COLOR_SHOP.some(
+        (item) => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase()
+    );
 }
 
 export function getShopItem(color: unknown) {
-    return COLOR_SHOP.find(item => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase());
+    return COLOR_SHOP.find(
+        (item) => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase()
+    );
 }
 
 export function getBigCoinY(index: number, difficulty: number, seed: number): number {
@@ -50,8 +54,8 @@ export function hashText(text: string): number {
     return hash;
 }
 
-export function overlapsPit(startX: number, endX: number, pits: { x: number, width: number }[]): boolean {
-    return pits.some(pit => startX < pit.x + pit.width + 4 && endX > pit.x - 4);
+export function overlapsPit(startX: number, endX: number, pits: { x: number; width: number }[]): boolean {
+    return pits.some((pit) => startX < pit.x + pit.width + 4 && endX > pit.x - 4);
 }
 
 export function intersects(left: Bounds, right: Bounds): boolean {
@@ -67,7 +71,10 @@ export function getBigCoinIndex(object: { payload?: string | null }): string {
 }
 
 export function isEditableTarget(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
+    return (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))
+    );
 }
 
 export function parsePayload(payload: string | null | undefined): Record<string, unknown> {
@@ -89,12 +96,12 @@ export function readPayloadNumber<T>(payload: string | null | undefined, key: st
     return Number.isFinite(value) ? value : fallback;
 }
 
-export function computeBounds(object: { x: number, y: number, width: number, height: number, type?: string }): Bounds {
+export function computeBounds(object: { x: number; y: number; width: number; height: number; type?: string }): Bounds {
     const bounds = {
         left: object.x,
         right: object.x + object.width,
         bottom: object.y,
-        top: object.y + object.height
+        top: object.y + object.height,
     };
     if (object.type === 'Spike') {
         const inset = object.width * 0.18;

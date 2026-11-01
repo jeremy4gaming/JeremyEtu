@@ -11,33 +11,46 @@ import { resetInput } from './Input.ts';
 import { updateChunks } from './World.ts';
 import { announce, landingFeedback, noticeFree } from './Feedback.ts';
 import { playSfx } from './Audio.ts';
-import { CLOSE_GAP, CLOSE_GAP_LANDING, CLOSE_ROCK, clearAirTricks, closeWing, creditStyle, emit, flowScale, isZen, noticePoints,
-    runStatsOf, startWipeout, stormSurge } from './Simulation.ts';
+import {
+    CLOSE_GAP,
+    CLOSE_GAP_LANDING,
+    CLOSE_ROCK,
+    clearAirTricks,
+    closeWing,
+    creditStyle,
+    emit,
+    flowScale,
+    isZen,
+    noticePoints,
+    runStatsOf,
+    startWipeout,
+    stormSurge,
+} from './Simulation.ts';
 import type { Chasm, Obstacle } from '../WorldSequence.ts';
 import type { SimState } from './Simulation.ts';
 
 // Chasms (Libre) and obstacles (Libre full, Voyage gentle; Zen has none) come
 // from the course layout (WorldSequence.actLayout, Terrain.js placement rules).
 export const HAZARD = Object.freeze({
-    respawnAfter: 2,      // u past the far lip where a fallen rider reappears
-    chasmKeep: 0.45,      // speed × this after a fall (heavy), never under the floor
-    lipCatch: 0.6,        // u: feet this far under the far lip still land on it
-    rockKeep: 0.6,        // Libre: an obstacle is a wipeout at speed × this
-    stumbleKeep: 0.8,     // Voyage: a stumble (short, chain kept) at speed × this
-    stumble: 0.35,        // s of stumble (jump input refused like a wipeout)
-    hitbox: 0.8,          // share of the visual width that collides
-    clearTolerance: 0.1,  // feet above top − this pass over
-    risingGrace: 0.3,     // u: rising within this of the front face passes
-    telegraphTime: 1.6,   // s ahead (and at least telegraphMin u) for the notice
+    respawnAfter: 2, // u past the far lip where a fallen rider reappears
+    chasmKeep: 0.45, // speed × this after a fall (heavy), never under the floor
+    lipCatch: 0.6, // u: feet this far under the far lip still land on it
+    rockKeep: 0.6, // Libre: an obstacle is a wipeout at speed × this
+    stumbleKeep: 0.8, // Voyage: a stumble (short, chain kept) at speed × this
+    stumble: 0.35, // s of stumble (jump input refused like a wipeout)
+    hitbox: 0.8, // share of the visual width that collides
+    clearTolerance: 0.1, // feet above top − this pass over
+    risingGrace: 0.3, // u: rising within this of the front face passes
+    telegraphTime: 1.6, // s ahead (and at least telegraphMin u) for the notice
     telegraphMin: 24,
-    rockCues: 3,          // first obstacles of a run named by a notice
+    rockCues: 3, // first obstacles of a run named by a notice
     // V6 (ISS-042): the first softUntil u of a Libre run forgive hazards. A rock
     // is a stumble (speed × softKeep, the chain is lost, no wipeout, the storm
     // surges like a hard landing) and a chasm fall keeps softChasmKeep. Hazards
     // only start at act 2 (480 u, Terrain.js), so this covers ~2 acts of them.
     softUntil: 1000,
     softKeep: 0.85,
-    softChasmKeep: 0.7
+    softChasmKeep: 0.7,
 });
 
 // V6: a Libre hazard in the forgiving opening (Voyage has its own gentle rules).
@@ -89,15 +102,19 @@ export function obstacleContact(state: SimState) {
             if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
                 state.obstacleClears++;
                 const close = state.obstacleMargin < CLOSE_ROCK;
-                emit(state, 'obstacle:clear', { kind: rock.kind, method: state.wing ? 'glide' : 'jump', close,
-                    margin: Math.round(state.obstacleMargin * 100) / 100 });
+                emit(state, 'obstacle:clear', {
+                    kind: rock.kind,
+                    method: state.wing ? 'glide' : 'jump',
+                    close,
+                    margin: Math.round(state.obstacleMargin * 100) / 100,
+                });
                 clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
             }
             state.obstacleMargin = Infinity;
             continue;
         }
         if (state.obstacleHit === rock.id || state.wipeout > 0 || state.route === 'skyway') continue;
-        const half = rock.width * HAZARD.hitbox / 2;
+        const half = (rock.width * HAZARD.hitbox) / 2;
         const front = rock.x - half;
         if (state.x < front || state.x > rock.x + half) continue;
         const feet = state.y - RIDER_FOOT;
@@ -123,7 +140,10 @@ export function hitObstacle(state: SimState, rock: Obstacle) {
         // storm surges like a hard landing.
         const soft = state.mode !== 'voyage';
         const lost = soft ? loseCombo(state.combo) : null;
-        state.speed = Math.max(travelProfile(state.mode).floor, state.speed * (soft ? HAZARD.softKeep : HAZARD.stumbleKeep));
+        state.speed = Math.max(
+            travelProfile(state.mode).floor,
+            state.speed * (soft ? HAZARD.softKeep : HAZARD.stumbleKeep)
+        );
         state.wipeout = HAZARD.stumble;
         state.wipeoutAngle = 0;
         state.wipeoutSpan = 0;
@@ -132,10 +152,16 @@ export function hitObstacle(state: SimState, rock: Obstacle) {
         state.diving = false;
         landingFeedback(state, 'difficult', terrainHeight(state, state.x) + RIDER_FOOT);
         announce(state, lost?.links ? 'TRÉBUCHÉ · COMBO PERDU' : 'TRÉBUCHÉ · ON REPART', 2);
-        if (state.flow) flowBreak(state.flow, 'difficult');   // Flow V3
+        if (state.flow) flowBreak(state.flow, 'difficult'); // Flow V3
         if (soft && state.storm) surgeStorm(state.storm, stormSurge(state).difficult, state.x);
         playSfx(state, 'rockHit', { kind: rock.kind }); // Flow V4 audio
-        if (lost?.links) emit(state, 'combo:lost', { points: lost.points, multiplier: lost.multiplier, links: lost.links, cause: 'obstacle' });
+        if (lost?.links)
+            emit(state, 'combo:lost', {
+                points: lost.points,
+                multiplier: lost.multiplier,
+                links: lost.links,
+                cause: 'obstacle',
+            });
     } else {
         startWipeout(state, terrainHeight(state, state.x) + RIDER_FOOT, HAZARD.rockKeep, rock.kind);
     }
@@ -183,8 +209,12 @@ export function clearGap(state: SimState) {
     const margin = Number.isFinite(state.gapMargin) ? state.gapMargin : 0;
     const close = margin < CLOSE_GAP || state.x - gap.x1 < CLOSE_GAP_LANDING;
     state.gapMargin = Infinity;
-    emit(state, 'gap:clear', { gapId: gap.id, width: Math.round((gap.x1 - gap.x0) * 10) / 10, close,
-        margin: Math.round(margin * 100) / 100 });
+    emit(state, 'gap:clear', {
+        gapId: gap.id,
+        width: Math.round((gap.x1 - gap.x0) * 10) / 10,
+        close,
+        margin: Math.round(margin * 100) / 100,
+    });
     clearedHazard(state, close, 'RAVIN');
 }
 
@@ -198,7 +228,11 @@ function clearedHazard(state: SimState, close: boolean, what: string) {
     if (!close) return;
     // Words only in Voyage / Zen (the points ride on the chain or score directly).
     const points = Math.round(STYLE.close.points * flowScale(state));
-    announce(state, isZen(state) ? `AU RAS ! · ${what}` : `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
+    announce(
+        state,
+        isZen(state) ? `AU RAS ! · ${what}` : `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`,
+        1
+    );
 }
 
 // Flow gauge / mode, once per step: triggers, time, effects, events.

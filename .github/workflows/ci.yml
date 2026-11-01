@@ -35,6 +35,8 @@ jobs:
           cache-dependency-path: src/MudBlazorWebAppJeremyEtu.Client/package-lock.json
       - run: npm --prefix "$CLIENT" ci --ignore-scripts
       - run: npm --prefix "$CLIENT" run lint
+      - run: npm --prefix "$CLIENT" run lint:css
+      - run: npm --prefix "$CLIENT" run format:check
       - run: npm --prefix "$CLIENT" run typecheck
       - run: npm --prefix "$CLIENT" run test:stack
       - run: npm --prefix "$CLIENT" run test:journey

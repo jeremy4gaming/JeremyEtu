@@ -1,4 +1,14 @@
-import { clampUnit, reportIgnoredError, computeBounds, getBigCoinIndex, getShopItem, isBigCoin, isEditableTarget, normalizePlayerName, parsePayload } from '../immersive/util.ts';
+import {
+    clampUnit,
+    reportIgnoredError,
+    computeBounds,
+    getBigCoinIndex,
+    getShopItem,
+    isBigCoin,
+    isEditableTarget,
+    normalizePlayerName,
+    parsePayload,
+} from '../immersive/util.ts';
 import { createImmersiveConnection, isConnected } from '../immersive/realtime.ts';
 import { audioProfileFor, visualProfileFor, themeKeyFor } from '../immersive/themes.ts';
 import { applyCollisions, applyTriggers, checkCompletion as checkLevelCompletion } from '../immersive/gameplay.ts';
@@ -9,16 +19,54 @@ import { authHeaders, buildScorePayload } from '../immersive/api.ts';
 import { localProfile, readStoredSession } from '../immersive/session.ts';
 import { acceptsInput, isAlive, isFinished, isRaceRunning, hasStarted } from '../immersive/race-phase.ts';
 import { crashRace, resetRace, resumeRace, startRace, togglePauseRace } from '../immersive/race-transitions.ts';
-import { authFailureMessage, authSuccessMessage, colorPurchaseStatus, persistAccount, persistLocalProfile, requestAuth } from '../immersive/account.ts';
-import { applyRendererQuality, createGroundGuide, createPlayerRig, createScene, createStarField, disposeStars, paintPlayerRig, resizeScene, viewportProfile } from '../immersive/scene.ts';
+import {
+    authFailureMessage,
+    authSuccessMessage,
+    colorPurchaseStatus,
+    persistAccount,
+    persistLocalProfile,
+    requestAuth,
+} from '../immersive/account.ts';
+import {
+    applyRendererQuality,
+    createGroundGuide,
+    createPlayerRig,
+    createScene,
+    createStarField,
+    disposeStars,
+    paintPlayerRig,
+    resizeScene,
+    viewportProfile,
+} from '../immersive/scene.ts';
 import { animateDecorations } from '../immersive/decor.ts';
 import { createParticles } from '../immersive/effects.ts';
 import { collectedCoinSet, countTotalBigCoins, economyBalance, economyView } from '../immersive/economy.ts';
-import { clearRemotes, levelPresenceCounts, removeRemote, sortedOnlinePlayers, updateRemotes, upsertRemote } from '../immersive/presence.ts';
+import {
+    clearRemotes,
+    levelPresenceCounts,
+    removeRemote,
+    sortedOnlinePlayers,
+    updateRemotes,
+    upsertRemote,
+} from '../immersive/presence.ts';
 import { buildLevelLayout, levelPlayLength } from '../immersive/level-builder.ts';
-import { applyAudioMix, bindAudioMix, closeAudio, playSfx, prepareAudio, scheduleMusicBeat } from '../immersive/sound.ts';
+import {
+    applyAudioMix,
+    bindAudioMix,
+    closeAudio,
+    playSfx,
+    prepareAudio,
+    scheduleMusicBeat,
+} from '../immersive/sound.ts';
 import { createResources } from '../immersive/resources.ts';
-import { API_BASE, BIG_COIN_COUNT_PER_LEVEL, DEFAULT_CUBE_COLOR, HUB_URL, SETTINGS_STORAGE_KEY, WORLD } from '../immersive/config.ts';
+import {
+    API_BASE,
+    BIG_COIN_COUNT_PER_LEVEL,
+    DEFAULT_CUBE_COLOR,
+    HUB_URL,
+    SETTINGS_STORAGE_KEY,
+    WORLD,
+} from '../immersive/config.ts';
 import { disposeMesh, buildMeshForObject } from '../immersive/meshes.ts';
 import { createImmersiveState } from '../immersive/state.ts';
 import type { ObjectData } from '../immersive/gameplay.ts';
@@ -26,7 +74,6 @@ import type { LevelObjectData, VisualProfile } from '../immersive/level-builder.
 import type { PresenceData } from '../immersive/meshes.ts';
 import type { DotNetRef, LoadedLevel, Quality } from '../immersive/state.ts';
 import type { ColorRepresentation, Object3D, Scene, Vector3 } from 'three';
-
 
 const state = createImmersiveState();
 
@@ -46,7 +93,7 @@ const gameplayEffects = {
     submitScore,
     setMessage: (text: string) => {
         state.hud.message = text;
-    }
+    },
 };
 
 export async function initializeImmersiveGame(dotNetRef: DotNetRef) {
@@ -98,7 +145,7 @@ function createPlayer(scene: Scene) {
 async function initializeRealtime() {
     state.presence.color = pickPlayerColor();
     const connection = createImmersiveConnection(HUB_URL, {
-        onPlayers: players => {
+        onPlayers: (players) => {
             clearRemotePlayers();
             if (Array.isArray(players)) {
                 for (const player of players) {
@@ -106,12 +153,14 @@ async function initializeRealtime() {
                 }
             }
         },
-        onPlayerJoined: player => upsertRemotePlayer(player),
-        onPlayerUpdated: player => upsertRemotePlayer(player),
-        onPlayerLeft: connectionId => removeRemotePlayer(connectionId),
-        onLevelPresence: presence => updateLevelPresence(presence),
-        onReconnected: () => { void joinRealtimeLevel(true).catch(error => reportIgnoredError('realtime.reconnect', error)); },
-        onClose: () => clearRemotePlayers()
+        onPlayerJoined: (player) => upsertRemotePlayer(player),
+        onPlayerUpdated: (player) => upsertRemotePlayer(player),
+        onPlayerLeft: (connectionId) => removeRemotePlayer(connectionId),
+        onLevelPresence: (presence) => updateLevelPresence(presence),
+        onReconnected: () => {
+            void joinRealtimeLevel(true).catch((error) => reportIgnoredError('realtime.reconnect', error));
+        },
+        onClose: () => clearRemotePlayers(),
     });
     state.presence.connection = connection;
 
@@ -160,7 +209,7 @@ function presenceFields() {
         mode: race.mode,
         progress: race.progress,
         attempts: race.attempts,
-        color: state.presence.color
+        color: state.presence.color,
     };
 }
 
@@ -176,14 +225,16 @@ function broadcastLocalPresence(force: boolean = false) {
     }
 
     state.presence.lastBroadcastAt = now;
-    connection.send('UpdatePlayer', {
-        connectionId: '',
-        ...presenceFields(),
-        updatedAtUtc: new Date().toISOString()
-    }).catch(() => {
-        state.hud.message = 'Synchronisation multijoueur interrompue';
-        void sendState().catch(error => reportIgnoredError('state.send', error));
-    });
+    connection
+        .send('UpdatePlayer', {
+            connectionId: '',
+            ...presenceFields(),
+            updatedAtUtc: new Date().toISOString(),
+        })
+        .catch(() => {
+            state.hud.message = 'Synchronisation multijoueur interrompue';
+            void sendState().catch((error) => reportIgnoredError('state.send', error));
+        });
 }
 
 function stopRealtime() {
@@ -198,7 +249,12 @@ function stopRealtime() {
 }
 
 function upsertRemotePlayer(player: unknown) {
-    upsertRemote(state.presence.remotePlayers, state.view.scene, player as PresenceData | null | undefined, state.presence.connection?.connectionId);
+    upsertRemote(
+        state.presence.remotePlayers,
+        state.view.scene,
+        player as PresenceData | null | undefined,
+        state.presence.connection?.connectionId
+    );
 }
 
 function updateRemotePlayers(delta: number) {
@@ -215,7 +271,7 @@ function clearRemotePlayers() {
 
 function updateLevelPresence(presence: unknown) {
     state.level.presence = levelPresenceCounts(presence);
-    void sendState().catch(error => reportIgnoredError('state.send', error));
+    void sendState().catch((error) => reportIgnoredError('state.send', error));
 }
 
 function getPlayerName() {
@@ -262,13 +318,16 @@ function startMusicForLevel(force: boolean = false) {
     state.audio.beat = 0;
     state.audio.nextBeatTime = context.currentTime + 0.06;
     scheduleMusicBeat(profile);
-    state.audio.musicTimer = state.runtime.interval(() => {
-        if (isRaceRunning(state.race)) {
-            while (state.audio.nextBeatTime < context.currentTime + 0.18) {
-                scheduleMusicBeat(getAudioProfile());
+    state.audio.musicTimer = state.runtime.interval(
+        () => {
+            if (isRaceRunning(state.race)) {
+                while (state.audio.nextBeatTime < context.currentTime + 0.18) {
+                    scheduleMusicBeat(getAudioProfile());
+                }
             }
-        }
-    }, Math.min(50, Math.max(25, beatMs / 8)));
+        },
+        Math.min(50, Math.max(25, beatMs / 8))
+    );
 }
 
 function pickPlayerColor() {
@@ -291,33 +350,43 @@ function applyPlayerColor(color: string | null | undefined) {
 }
 
 function getOnlinePlayers() {
-    return sortedOnlinePlayers({
-        connectionId: state.presence.connection?.connectionId || 'local',
-        ...presenceFields(),
-        isLocal: true
-    }, state.presence.remotePlayers);
+    return sortedOnlinePlayers(
+        {
+            connectionId: state.presence.connection?.connectionId || 'local',
+            ...presenceFields(),
+            isLocal: true,
+        },
+        state.presence.remotePlayers
+    );
 }
 
 function registerEvents(container: HTMLElement) {
     const { runtime } = state;
     runtime.listen(window, 'resize', () => handleResize());
-    runtime.listen(container, 'pointerdown', rawEvent => {
-        const event = rawEvent as PointerEvent;
-        if (event.pointerType === 'mouse' && event.button !== 0) {
-            return;
-        }
+    runtime.listen(
+        container,
+        'pointerdown',
+        (rawEvent) => {
+            const event = rawEvent as PointerEvent;
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
 
-        event.preventDefault();
-        state.race.input.pointerPressed = true;
-        state.race.input.activePointerId = event.pointerId;
-        performPrimaryAction();
-    }, { passive: false });
+            event.preventDefault();
+            state.race.input.pointerPressed = true;
+            state.race.input.activePointerId = event.pointerId;
+            performPrimaryAction();
+        },
+        { passive: false }
+    );
     runtime.listen(window, 'pointerup', releasePointer);
     runtime.listen(window, 'pointercancel', releasePointer);
     runtime.listen(window, 'keydown', onKeyDown);
     runtime.listen(window, 'keyup', onKeyUp);
     runtime.listen(document, 'fullscreenchange', () => {
-        void state.bridge.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement)).catch(error => reportIgnoredError('fullscreen.notify', error));
+        void state.bridge.dotNet
+            ?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement))
+            .catch((error) => reportIgnoredError('fullscreen.notify', error));
     });
 }
 
@@ -418,13 +487,16 @@ function restoreGameSettings() {
 
 function saveGameSettings() {
     try {
-        localStorage.setItem(SETTINGS_STORAGE_KEY, serializeGameSettings({
-            enabled: state.audio.enabled,
-            musicVolume: state.audio.musicVolume,
-            sfxVolume: state.audio.sfxVolume,
-            quality: state.settings.quality,
-            reducedEffects: state.settings.reducedEffects
-        }));
+        localStorage.setItem(
+            SETTINGS_STORAGE_KEY,
+            serializeGameSettings({
+                enabled: state.audio.enabled,
+                musicVolume: state.audio.musicVolume,
+                sfxVolume: state.audio.sfxVolume,
+                quality: state.settings.quality,
+                reducedEffects: state.settings.reducedEffects,
+            })
+        );
     } catch (error) {
         reportIgnoredError('settings.save', error);
     }
@@ -437,7 +509,7 @@ function getSettingsSnapshot() {
         sfxVolume: Math.round(state.audio.sfxVolume * 100),
         quality: state.settings.quality,
         reducedEffects: state.settings.reducedEffects,
-        isFullscreen: Boolean(document.fullscreenElement)
+        isFullscreen: Boolean(document.fullscreenElement),
     };
 }
 
@@ -447,11 +519,14 @@ export function getGameSettings() {
 
 function saveEconomy() {
     updateTotalBigCoins();
-    localStorage.setItem('immersive-economy', JSON.stringify({
-        bigCoinsByLevel: state.economy.bigCoinsByLevel,
-        ownedColors: [...state.economy.ownedColors],
-        selectedColor: state.presence.color
-    }));
+    localStorage.setItem(
+        'immersive-economy',
+        JSON.stringify({
+            bigCoinsByLevel: state.economy.bigCoinsByLevel,
+            ownedColors: [...state.economy.ownedColors],
+            selectedColor: state.presence.color,
+        })
+    );
 }
 
 function updateTotalBigCoins() {
@@ -554,7 +629,7 @@ function rebuildLevel() {
         visual,
         accent: getAudioProfile().accent,
         quality: state.settings.quality,
-        collected: getCollectedBigCoinSet(level.id)
+        collected: getCollectedBigCoinSet(level.id),
     });
 
     for (const entry of layout.objects) {
@@ -621,7 +696,8 @@ function resetRun(resetAttempts = true, startImmediately = false) {
 
     for (const object of level.objects) {
         if (object.data.type === 'Coin') {
-            object.mesh.visible = !isBigCoin(object.data) || !getCollectedBigCoinSet(level.id).has(getBigCoinIndex(object.data));
+            object.mesh.visible =
+                !isBigCoin(object.data) || !getCollectedBigCoinSet(level.id).has(getBigCoinIndex(object.data));
         }
     }
 
@@ -754,7 +830,7 @@ function maybeSyncHud() {
     if (race.progress !== race.sync.lastProgress || now - race.sync.lastSyncAt > 600) {
         race.sync.lastProgress = race.progress;
         race.sync.lastSyncAt = now;
-        void sendState().catch(error => reportIgnoredError('state.send', error));
+        void sendState().catch((error) => reportIgnoredError('state.send', error));
     }
 }
 
@@ -767,16 +843,16 @@ async function submitScore() {
         profile: state.session.profile,
         level: state.level.current,
         attempts: state.race.attempts,
-        progress: state.race.progress
+        progress: state.race.progress,
     });
 
     const response = await fetch(`${API_BASE}/scores`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            ...createAuthHeaders()
+            ...createAuthHeaders(),
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
     });
 
     if (response.ok) {
@@ -794,13 +870,16 @@ function killPlayer(message: string) {
     }
     broadcastLocalPresence(true);
     state.runtime.timeout(() => {
-        void sendState().catch(error => reportIgnoredError('state.send', error));
+        void sendState().catch((error) => reportIgnoredError('state.send', error));
     }, 520);
 }
 
 function updateDecorations(delta: number) {
     const { view, level } = state;
-    animateDecorations({ finishGate: level.finishGate, stars: view.stars, objects: level.objects, meshes: level.meshes }, delta);
+    animateDecorations(
+        { finishGate: level.finishGate, stars: view.stars, objects: level.objects, meshes: level.meshes },
+        delta
+    );
     view.particles?.update(delta);
 }
 
@@ -825,11 +904,15 @@ function syncPlayerTransform(delta: number = 0.016) {
 
     const { race } = state;
     const physics = race.physics;
-    race.rotationZ = nextPlayerRotation(race.rotationZ, {
-        runStarted: hasStarted(race),
-        alive: isAlive(race),
-        grounded: physics.grounded
-    }, delta);
+    race.rotationZ = nextPlayerRotation(
+        race.rotationZ,
+        {
+            runStarted: hasStarted(race),
+            alive: isAlive(race),
+            grounded: physics.grounded,
+        },
+        delta
+    );
 
     player.position.set(physics.x, physics.y, 0);
     player.rotation.x = 0;
@@ -884,7 +967,7 @@ function performJump() {
     }
     state.hud.message = 'Saut';
     broadcastLocalPresence(true);
-    void sendState().catch(error => reportIgnoredError('state.send', error));
+    void sendState().catch((error) => reportIgnoredError('state.send', error));
     return true;
 }
 
@@ -893,7 +976,7 @@ export function restartLevel() {
     resumeRace(state.race);
     state.hud.message = 'Nouvelle tentative';
     broadcastLocalPresence(true);
-    void sendState().catch(error => reportIgnoredError('state.send', error));
+    void sendState().catch((error) => reportIgnoredError('state.send', error));
 }
 
 export function togglePause() {
@@ -903,7 +986,7 @@ export function togglePause() {
         startMusicForLevel();
     }
     broadcastLocalPresence(true);
-    void sendState().catch(error => reportIgnoredError('state.send', error));
+    void sendState().catch((error) => reportIgnoredError('state.send', error));
 }
 
 export async function authenticate(payload: string) {
@@ -1000,7 +1083,7 @@ export function setSfxVolume(volume: unknown) {
 
 export function setQuality(quality: string) {
     const qualities: Quality[] = ['performance', 'balanced', 'high'];
-    state.settings.quality = qualities.find(candidate => candidate === quality) ?? 'balanced';
+    state.settings.quality = qualities.find((candidate) => candidate === quality) ?? 'balanced';
     if (state.view.renderer) {
         applyRendererQuality(state.view.renderer, state.settings.quality);
     }
@@ -1049,14 +1132,14 @@ async function sendState() {
             isGameOver: !isAlive(race),
             isLevelComplete: isFinished(race),
             mode: race.mode,
-            message: hud.message
+            message: hud.message,
         },
-        levels: level.catalog.map(entry => ({ id: entry.id, name: entry.name, difficulty: entry.difficulty })),
+        levels: level.catalog.map((entry) => ({ id: entry.id, name: entry.name, difficulty: entry.difficulty })),
         leaderboard: level.leaderboard,
         onlinePlayers: getOnlinePlayers(),
         levelPresence: level.presence,
         profile: state.session.profile,
-        economy: getEconomyState()
+        economy: getEconomyState(),
     };
 
     await state.bridge.dotNet.invokeMethodAsync('OnGameStateChanged', JSON.stringify(payload));
@@ -1100,7 +1183,7 @@ export async function disposeImmersiveGame() {
     }
 
     if (view.player) {
-        view.player.group.traverse(child => {
+        view.player.group.traverse((child) => {
             if ((child as { isMesh?: boolean }).isMesh) {
                 disposeMesh(child);
             }

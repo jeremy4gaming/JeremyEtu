@@ -36,6 +36,6 @@
             }
             writeCookie(value);
             document.documentElement.dataset.theme = value;
-        }
+        },
     };
 })();

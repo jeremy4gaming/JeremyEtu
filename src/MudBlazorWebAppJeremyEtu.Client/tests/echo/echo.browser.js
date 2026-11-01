@@ -1,24 +1,27 @@
 // Run in an isolated browser opened on the atelier, never a user's persistent
 // profile: playwright-cli -s=next-qa run-code --filename=.../tests/echo/echo.browser.js
 // oxlint-disable-next-line no-unused-expressions -- Playwright CLI evaluates one function expression, not an ES module.
-async page => {
-    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+async (page) => {
+    const assert = (condition, message) => {
+        if (!condition) throw new Error(message);
+    };
     const reports = [];
     const { origin, path } = await page.evaluate(() => ({ origin: location.origin, path: location.pathname }));
     const errors = [];
     const oldRequests = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('request', request => {
-        if (/\/js\/journey\/|\/Pages\/Journey\.razor\.js|\/api\/journey|\/hubs\//.test(request.url())) oldRequests.push(request.url());
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => {
+        if (/\/js\/journey\/|\/Pages\/Journey\.razor\.js|\/api\/journey|\/hubs\//.test(request.url()))
+            oldRequests.push(request.url());
     });
-    const open = async query => {
+    const open = async (query) => {
         await page.goto(`${origin}${path}?${query}`);
         await page.waitForFunction(() => document.querySelector('.jn-lab')?.dataset.renderer === 'webgl');
-        assert(await page.locator('canvas').count() === 1, 'The atelier must own exactly one canvas');
+        assert((await page.locator('canvas').count()) === 1, 'The atelier must own exactly one canvas');
     };
-    const board = async name => {
+    const board = async (name) => {
         await page.locator(`.jn-board-nav [data-board="${name}"]`).click();
-        await page.waitForFunction(boardName => document.querySelector('.jn-lab')?.dataset.board === boardName, name);
+        await page.waitForFunction((boardName) => document.querySelector('.jn-lab')?.dataset.board === boardName, name);
     };
     const stats = () => page.evaluate(() => JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats || '{}'));
     const settings = async () => {
@@ -53,20 +56,32 @@ async page => {
     await page.waitForFunction(() => document.querySelector('[data-binding="attack"]').textContent === 'K');
     await page.locator('[data-binding="left"]').click();
     await page.keyboard.press('k');
-    assert(await page.locator('.jn-binding-message').innerText().then(text => text.includes('déjà attribuée')), 'Conflicting bindings must be rejected');
+    assert(
+        await page
+            .locator('.jn-binding-message')
+            .innerText()
+            .then((text) => text.includes('déjà attribuée')),
+        'Conflicting bindings must be rejected'
+    );
     await page.keyboard.press('Escape');
-    assert(await page.locator('.jn-settings').evaluate(dialog => dialog.open), 'Escape cancels binding capture before closing the modal');
+    assert(
+        await page.locator('.jn-settings').evaluate((dialog) => dialog.open),
+        'Escape cancels binding capture before closing the modal'
+    );
     await closeSettings();
     const beforeOldKey = await page.locator('.jn-lab').getAttribute('data-last-input');
     await page.locator('.jn-scene').focus();
     await page.keyboard.press('f');
-    assert(await page.locator('.jn-lab').getAttribute('data-last-input') === beforeOldKey, 'Old attack binding still fires');
+    assert(
+        (await page.locator('.jn-lab').getAttribute('data-last-input')) === beforeOldKey,
+        'Old attack binding still fires'
+    );
     await page.keyboard.press('k');
     await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats).enemies === 2);
     await page.reload();
     await page.waitForFunction(() => document.querySelector('.jn-lab')?.dataset.renderer === 'webgl');
     await settings();
-    assert(await page.locator('[data-binding="attack"]').innerText() === 'K', 'Bindings did not persist');
+    assert((await page.locator('[data-binding="attack"]').innerText()) === 'K', 'Bindings did not persist');
     await closeSettings();
     reports.push('Remap F → K, conflict rejection, persistence and enemy reaction');
 
@@ -83,9 +98,9 @@ async page => {
     await board('musical');
     for (const track of ['jardins', 'marees', 'orage']) {
         await page.locator(`[data-action="track"][data-experience="${track}"]`).click();
-        assert(await page.locator('.jn-lab').getAttribute('data-experience') === track, 'Track selection failed');
-        assert(await page.locator('.jn-rhythm-step').count() === 8, 'Musical partition is incomplete');
-        assert(await page.locator('canvas').count() === 1, 'Track changes created multiple canvases');
+        assert((await page.locator('.jn-lab').getAttribute('data-experience')) === track, 'Track selection failed');
+        assert((await page.locator('.jn-rhythm-step').count()) === 8, 'Musical partition is incomplete');
+        assert((await page.locator('canvas').count()) === 1, 'Track changes created multiple canvases');
     }
     await page.locator('.jn-screen [data-action="sound"]').first().click();
     await page.waitForFunction(() => document.querySelector('.jn-lab').dataset.audio === 'playing');
@@ -93,7 +108,7 @@ async page => {
     await page.waitForFunction(() => document.querySelector('.jn-lab').dataset.audio === 'paused');
     const frozen = await page.locator('.jn-lab').getAttribute('data-preview-frames');
     await page.locator('[data-action="motion"]').click();
-    await page.waitForFunction(old => document.querySelector('.jn-lab').dataset.previewFrames !== old, frozen);
+    await page.waitForFunction((old) => document.querySelector('.jn-lab').dataset.previewFrames !== old, frozen);
     await page.locator('.jn-screen [data-action="sound"]').first().click();
     await page.waitForFunction(() => document.querySelector('.jn-lab').dataset.audio === 'muted');
     reports.push('Three musical worlds, original audio, frozen transport and mute');
@@ -101,17 +116,17 @@ async page => {
     await board('infini');
     const seed = await page.locator('[data-action="seed"]').innerText();
     await page.locator('[data-action="seed"]').click();
-    assert(await page.locator('[data-action="seed"]').innerText() !== seed, 'Infinite seed did not change');
+    assert((await page.locator('[data-action="seed"]').innerText()) !== seed, 'Infinite seed did not change');
     await page.locator('[data-action="tier"][data-tier="2"]').click();
-    assert(await page.locator('.jn-segment-plan > div').count() === 4, 'Infinite visual plan is incomplete');
+    assert((await page.locator('.jn-segment-plan > div').count()) === 4, 'Infinite visual plan is incomplete');
     await board('histoire');
     await page.locator('.jn-variant-bar [data-story="2"]').click();
-    assert(await page.locator('.jn-story-heading h2').innerText() === 'Le réveil', 'Story transition failed');
+    assert((await page.locator('.jn-story-heading h2').innerText()) === 'Le réveil', 'Story transition failed');
     await board('bilan');
     await page.locator('[data-action="result"][data-result="fin"]').click();
-    assert(await page.locator('.jn-result-card h2').innerText() === 'Belle résonance.', 'Results mockup failed');
+    assert((await page.locator('.jn-result-card h2').innerText()) === 'Belle résonance.', 'Results mockup failed');
     await page.locator('[data-action="replay"]').click();
-    assert(await page.locator('.jn-lab').getAttribute('data-board') !== 'bilan', 'Replay button is inactive');
+    assert((await page.locator('.jn-lab').getAttribute('data-board')) !== 'bilan', 'Replay button is inactive');
     reports.push('Infinite plans, all story chapters, pause/results and replay navigation');
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -140,17 +155,22 @@ async page => {
     await page.waitForFunction(() => document.querySelector('.jn-lab').dataset.stick === '0,0');
     await page.waitForFunction(() => !JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats).input.jumpHeld);
     await cdp.detach();
-    assert(await page.locator('.is-pressed').count() === 0, 'Touch cancellation left a stuck button');
+    assert((await page.locator('.is-pressed').count()) === 0, 'Touch cancellation left a stuck button');
     reports.push('390 px portrait: real multi-touch joystick + held jump/glide, then pointer cancellation');
 
     await page.setViewportSize({ width: 844, height: 390 });
     await page.locator('[data-action="orientation"][data-orientation="landscape"]').click();
-    await page.waitForFunction(() => JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats).portrait === false);
-    assert(await page.locator('.jn-screen').getAttribute('data-format') === 'landscape', 'Landscape variant failed');
+    await page.waitForFunction(
+        () => JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats).portrait === false
+    );
+    assert((await page.locator('.jn-screen').getAttribute('data-format')) === 'landscape', 'Landscape variant failed');
     const landscapeJoy = await page.locator('.jn-joystick').boundingBox();
     const landscapeJump = await page.locator('[data-input="jump"]').boundingBox();
     assert(landscapeJoy.x + landscapeJoy.width < landscapeJump.x, 'Landscape controls overlap');
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Horizontal overflow on mobile');
+    assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'Horizontal overflow on mobile'
+    );
     reports.push('844 × 390 landscape: control sizes, separation and no page overflow');
 
     await page.locator('.jn-toolbar [data-action="immersion"]').click();
@@ -161,10 +181,19 @@ async page => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => document.querySelector('.jn-screen').dataset.format === 'portrait');
     await page.locator('.jn-immersion-exit').click();
-    assert(await page.locator('.jn-lab').getAttribute('data-immersion') === 'false', 'Immersive preview cannot be exited');
+    assert(
+        (await page.locator('.jn-lab').getAttribute('data-immersion')) === 'false',
+        'Immersive preview cannot be exited'
+    );
     reports.push('Full-viewport immersion, automatic rotation and return to the seven boards');
 
     assert(oldRequests.length === 0, `Next loaded an old game system: ${oldRequests.join(', ')}`);
     assert(errors.length === 0, `Uncaught browser errors: ${errors.join(', ')}`);
-    return { passed: reports, canvas: await page.locator('canvas').count(), oldGameRequests: oldRequests, errors, renderer: await stats() };
-}
+    return {
+        passed: reports,
+        canvas: await page.locator('canvas').count(),
+        oldGameRequests: oldRequests,
+        errors,
+        renderer: await stats(),
+    };
+};

@@ -36,47 +36,69 @@ import type { FlowVisual } from '../VfxRules.ts';
 import type { buildStory } from '../Story.ts';
 import type { Obstacle } from '../WorldSequence.ts';
 
-export type RingMesh = Mesh<RingGeometry, MeshBasicMaterial>
-export type SpeedStreaks = { mesh: InstancedMesh, relative: Float32Array }
+export type RingMesh = Mesh<RingGeometry, MeshBasicMaterial>;
+export type SpeedStreaks = { mesh: InstancedMesh; relative: Float32Array };
 // the last launch (state.lastLaunch)
-export type LaunchInfo = { x: number, t: number, speed: number, perfect?: boolean, route?: TrackRoute }
+export type LaunchInfo = { x: number; t: number; speed: number; perfect?: boolean; route?: TrackRoute };
 // state.vfx
 export type FeedbackVfx = {
-    pool: ReturnType<typeof createBurstPool>,
-    ribbon: ReturnType<typeof createFlowRibbon>,
-    storm: ReturnType<typeof createStormFx>,
-    streaks: SpeedStreaks | null,
-    tier: ReturnType<typeof vfxTier>,
-    motion: boolean,
-    keeperMeshes: Mesh[],
-    flow: number, flowLevel: number,
-    visual: FlowVisual,
-    trailWarm: number,
-    trailBase: Color | null,
-    warm: Color,
-    lastLaunchT: number, landingPending: boolean, chasmClock: number, seed: number, lastX: number,
-    color: { r: number, g: number, b: number }
-}
+    pool: ReturnType<typeof createBurstPool>;
+    ribbon: ReturnType<typeof createFlowRibbon>;
+    storm: ReturnType<typeof createStormFx>;
+    streaks: SpeedStreaks | null;
+    tier: ReturnType<typeof vfxTier>;
+    motion: boolean;
+    keeperMeshes: Mesh[];
+    flow: number;
+    flowLevel: number;
+    visual: FlowVisual;
+    trailWarm: number;
+    trailBase: Color | null;
+    warm: Color;
+    lastLaunchT: number;
+    landingPending: boolean;
+    chasmClock: number;
+    seed: number;
+    lastX: number;
+    color: { r: number; g: number; b: number };
+};
 // state.memoryRelics
 export type MemoryRelicPool = {
-    bells: InstancedMesh,
-    halos: InstancedMesh,
-    story: ReturnType<typeof buildStory> | null,
-    first: number,
-    pop: Float64Array, seen: Uint8Array,
-    dummy: Object3D
-}
+    bells: InstancedMesh;
+    halos: InstancedMesh;
+    story: ReturnType<typeof buildStory> | null;
+    first: number;
+    pop: Float64Array;
+    seen: Uint8Array;
+    dummy: Object3D;
+};
 
 // Created right after the world (scene child order is preserved).
 export function createFeedback(state: JourneyState, level: JourneyLevel) {
     const scene = state.scene;
     if (!scene) return;
-    state.landingPulse = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.44, 32),
-        new THREE.MeshBasicMaterial({ color: level.accentColor, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }));
+    state.landingPulse = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.44, 32),
+        new THREE.MeshBasicMaterial({
+            color: level.accentColor,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+        })
+    );
     state.landingPulse.position.set(-100, -100, 0.2);
     scene.add(state.landingPulse);
-    state.pickupConfirmation = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.29, 20),
-        new THREE.MeshBasicMaterial({ color: level.accentColor, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    state.pickupConfirmation = new THREE.Mesh(
+        new THREE.RingGeometry(0.22, 0.29, 20),
+        new THREE.MeshBasicMaterial({
+            color: level.accentColor,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+        })
+    );
     state.pickupConfirmation.visible = false;
     scene.add(state.pickupConfirmation);
     createVfx(state);
@@ -96,17 +118,29 @@ function createVfx(state: JourneyState) {
     // Render.js warm-up keeps using these two names (storm body + dust streaks).
     state.stormWall = { wall: storm.body, streaks: storm.streaks };
     state.speedStreaks = streaks ? [streaks.mesh] : [];
-    state.sparkPool = null;   // grind sparks live in the burst pool since V4
+    state.sparkPool = null; // grind sparks live in the burst pool since V4
     state.stormHold = 0;
     state.vfx = {
-        pool, ribbon, storm, streaks, tier: vfxTier(state.performance?.tier), motion: false,
+        pool,
+        ribbon,
+        storm,
+        streaks,
+        tier: vfxTier(state.performance?.tier),
+        motion: false,
         // Plain meshes whose pipelines World.createPipelineKeepers holds warm.
         keeperMeshes: [pool.mesh, ribbon.mesh, storm.body, storm.overlay],
-        flow: 0, flowLevel: 1, visual: flowVisual(1, 0, { ribbon: 0, width: 0, aura: 0, streakBoost: 0, trailWarm: 0 }), trailWarm: 0,
+        flow: 0,
+        flowLevel: 1,
+        visual: flowVisual(1, 0, { ribbon: 0, width: 0, aura: 0, streakBoost: 0, trailWarm: 0 }),
+        trailWarm: 0,
         trailBase: state.trailMaterial ? state.trailMaterial.color.clone() : null,
         warm: new THREE.Color(FLOW_WARM.r, FLOW_WARM.g, FLOW_WARM.b),
-        lastLaunchT: state.lastLaunch?.t ?? -1, landingPending: false, chasmClock: 0, seed: 7, lastX: state.x,
-        color: { r: 0, g: 0, b: 0 }
+        lastLaunchT: state.lastLaunch?.t ?? -1,
+        landingPending: false,
+        chasmClock: 0,
+        seed: 7,
+        lastX: state.x,
+        color: { r: 0, g: 0, b: 0 },
     };
     subscribeVfx(state);
 }
@@ -115,7 +149,9 @@ function createSpeedStreaks(state: JourneyState): SpeedStreaks | null {
     const asset = state.assets?.scenery.getObjectByName('WindStreak');
     // Assigned inside the traverse callback, so the initial `null` must not narrow.
     let source = null as Mesh | null;
-    asset?.traverse(object => { if (!source && (object as Mesh).isMesh) source = object as Mesh; });
+    asset?.traverse((object) => {
+        if (!source && (object as Mesh).isMesh) source = object as Mesh;
+    });
     if (!asset || !source) return null;
     // The mesh transform relative to the asset node (the old clones kept it).
     asset.updateMatrixWorld(true);
@@ -124,7 +160,7 @@ function createSpeedStreaks(state: JourneyState): SpeedStreaks | null {
     mesh.name = 'JourneySpeedStreaks';
     mesh.frustumCulled = false;
     mesh.visible = false;
-    mesh.count = 1;   // one parked zero-scale instance keeps the warm-up drawable
+    mesh.count = 1; // one parked zero-scale instance keeps the warm-up drawable
     if (THREE.DynamicDrawUsage !== undefined) mesh.instanceMatrix.setUsage?.(THREE.DynamicDrawUsage);
     mesh.instanceMatrix.array.fill(0);
     mesh.position.set(-100, -100, 0);
@@ -143,17 +179,38 @@ function subscribeVfx(state: JourneyState) {
     if (!vfx) return;
     const live = () => state.vfx === vfx;
     const offs = [
-        bus.on('run:start', () => { if (live()) resetVfx(state); }),
-        bus.on('landing', () => { if (live()) vfx.landingPending = true; }),
-        bus.on('obstacle:clear', payload => { if (live() && (payload as { close?: boolean }).close) closeCallRock(state); }),
-        bus.on('gap:clear', payload => { if (live() && (payload as { close?: boolean }).close) closeCallGap(state, (payload as { gapId: number }).gapId); }),
-        bus.on('wipeout', payload => { if (live()) debrisPuff(state, (payload as { cause?: string | null }).cause ?? null, 1); }),
-        bus.on('obstacle:hit', payload => { if (live() && !(state.wipeout > 0)) debrisPuff(state, (payload as { kind: string }).kind, 0.5); }),
-        bus.on('flow:start', () => { if (live()) flowBurst(state); }),
-        bus.on('storm:warn', payload => { if (live()) stormGust(state, vfx.storm, vfx.pool, BURST.lift, (payload as { level: number }).level); }),
-        bus.on('storm:caught', () => { if (live()) startEngulf(state, vfx.storm); })
+        bus.on('run:start', () => {
+            if (live()) resetVfx(state);
+        }),
+        bus.on('landing', () => {
+            if (live()) vfx.landingPending = true;
+        }),
+        bus.on('obstacle:clear', (payload) => {
+            if (live() && (payload as { close?: boolean }).close) closeCallRock(state);
+        }),
+        bus.on('gap:clear', (payload) => {
+            if (live() && (payload as { close?: boolean }).close)
+                closeCallGap(state, (payload as { gapId: number }).gapId);
+        }),
+        bus.on('wipeout', (payload) => {
+            if (live()) debrisPuff(state, (payload as { cause?: string | null }).cause ?? null, 1);
+        }),
+        bus.on('obstacle:hit', (payload) => {
+            if (live() && !(state.wipeout > 0)) debrisPuff(state, (payload as { kind: string }).kind, 0.5);
+        }),
+        bus.on('flow:start', () => {
+            if (live()) flowBurst(state);
+        }),
+        bus.on('storm:warn', (payload) => {
+            if (live()) stormGust(state, vfx.storm, vfx.pool, BURST.lift, (payload as { level: number }).level);
+        }),
+        bus.on('storm:caught', () => {
+            if (live()) startEngulf(state, vfx.storm);
+        }),
     ];
-    state.vfxOff = () => { for (const off of offs) off(); };
+    state.vfxOff = () => {
+        for (const off of offs) off();
+    };
 }
 
 // Restart / replay: nothing from the previous run lingers.
@@ -185,8 +242,15 @@ function spawnSparks(state: JourneyState, count: number, spread: number, lift: n
     for (let index = 0; index < count; index++) {
         // Deterministic fan: backwards and up, like chips off the stone.
         const fan = (index + 1) / (count + 1);
-        pool.spawn(BURST.grindSpark, state.x - 0.25 + (fan - 0.5) * 0.3, footY + 0.02, 0.75,
-            direction * (1.4 + fan * spread), lift * (0.6 + Math.sin(fan * 9.1) * 0.3 + 0.4), 0.7 + fan * 0.3);
+        pool.spawn(
+            BURST.grindSpark,
+            state.x - 0.25 + (fan - 0.5) * 0.3,
+            footY + 0.02,
+            0.75,
+            direction * (1.4 + fan * spread),
+            lift * (0.6 + Math.sin(fan * 9.1) * 0.3 + 0.4),
+            0.7 + fan * 0.3
+        );
     }
 }
 
@@ -253,7 +317,15 @@ function crestSpark(state: JourneyState, launch: LaunchInfo) {
         pool.spawn(BURST.spark, launch.x + 0.1, y + 0.1, 0.55, 1.5 + i * 1.4 + launch.speed * 0.08, 3.6 + i * 1.2);
     }
     for (let i = 0; i < 4; i++) {
-        pool.spawn(BURST.dust, launch.x - 0.2 - i * 0.15, y + 0.05, 0.3 + i * 0.05, -(1.4 + i * 0.8), 0.35 + i * 0.2, 0.75);
+        pool.spawn(
+            BURST.dust,
+            launch.x - 0.2 - i * 0.15,
+            y + 0.05,
+            0.3 + i * 0.05,
+            -(1.4 + i * 0.8),
+            0.35 + i * 0.2,
+            0.75
+        );
     }
 }
 
@@ -264,8 +336,14 @@ function boostLines(state: JourneyState, boost: number) {
     const pool = vfx.pool;
     const lines = vfx.motion ? 3 : 5;
     for (let i = 0; i < lines; i++) {
-        pool.spawn(BURST.speedLine, state.x - 0.9 - (i % 2) * 0.45, state.y - 0.35 + i * 0.22, 0.6,
-            -(5 + boost * 1.4 + i * 0.6), 0);
+        pool.spawn(
+            BURST.speedLine,
+            state.x - 0.9 - (i % 2) * 0.45,
+            state.y - 0.35 + i * 0.22,
+            0.6,
+            -(5 + boost * 1.4 + i * 0.6),
+            0
+        );
     }
     pool.spawn(BURST.dust, state.x - 0.4, state.y - 0.4, 0.4, -2.2, 0.4, 0.8);
 }
@@ -277,7 +355,11 @@ function closeCallRock(state: JourneyState) {
     const rocks = layout?.rocks;
     if (!rocks) return;
     let rock: Obstacle | null = null;
-    for (let i = 0; i < rocks.length; i++) if (rocks[i].id === state.obstacleCursor) { rock = rocks[i]; break; }
+    for (let i = 0; i < rocks.length; i++)
+        if (rocks[i].id === state.obstacleCursor) {
+            rock = rocks[i];
+            break;
+        }
     if (!rock) return;
     edgeFlash(state, rock.x, terrainHeight(state, rock.x) + rock.height * 0.93, 0.8, rock.width * 0.6);
 }
@@ -324,13 +406,30 @@ function debrisPuff(state: JourneyState, cause: string | null | undefined, amoun
     const rocky = cause === 'rock' || cause === 'pillar';
     const chips = Math.round((rocky ? 6 : 3) * amount);
     for (let i = 0; i < chips; i++) {
-        pool.spawn(BURST.chip, state.x + 0.3, ground + 0.25, 0.6, (i - chips / 2) * 1.3 + 1 + rand(vfx), 3 + (i % 3) * 1.4 + rand(vfx),
-            0.8 + rand(vfx) * 0.5, NaN, null, rand(vfx) * 3);
+        pool.spawn(
+            BURST.chip,
+            state.x + 0.3,
+            ground + 0.25,
+            0.6,
+            (i - chips / 2) * 1.3 + 1 + rand(vfx),
+            3 + (i % 3) * 1.4 + rand(vfx),
+            0.8 + rand(vfx) * 0.5,
+            NaN,
+            null,
+            rand(vfx) * 3
+        );
     }
     const puffs = Math.max(1, Math.round((rocky ? 3 : 4) * amount));
     for (let i = 0; i < puffs; i++) {
-        pool.spawn(rocky ? BURST.debris : BURST.dust, state.x + (i - puffs / 2) * 0.35, ground + 0.15, 0.5 + i * 0.03,
-            (i - puffs / 2) * 0.9, 0.5 + rand(vfx) * 0.6, rocky ? 1 : 1.1);
+        pool.spawn(
+            rocky ? BURST.debris : BURST.dust,
+            state.x + (i - puffs / 2) * 0.35,
+            ground + 0.15,
+            0.5 + i * 0.03,
+            (i - puffs / 2) * 0.9,
+            0.5 + rand(vfx) * 0.6,
+            rocky ? 1 : 1.1
+        );
     }
 }
 
@@ -345,23 +444,40 @@ function flowBurst(state: JourneyState) {
 
 // Chasms on screen: sand trickling off both lips into the void.
 function chasmDust(state: JourneyState, dt: number) {
-    const vfx = state.vfx, camera = state.camera, source = course(state);
+    const vfx = state.vfx,
+        camera = state.camera,
+        source = course(state);
     if (!vfx || !source || !camera || !(dt > 0)) return;
     vfx.chasmClock += dt * vfx.tier.chasmRate;
     if (vfx.chasmClock < 1) return;
     vfx.chasmClock -= Math.floor(vfx.chasmClock);
     const zoom = camera.zoom || 1;
-    const left = camera.position.x + camera.left / zoom - 2, right = camera.position.x + camera.right / zoom + 2;
+    const left = camera.position.x + camera.left / zoom - 2,
+        right = camera.position.x + camera.right / zoom + 2;
     for (let act = Math.max(0, Math.floor(left / ACT_LENGTH)); act * ACT_LENGTH < right; act++) {
         const gaps = actLayout(source, act)?.gaps;
         if (!gaps) continue;
         for (let i = 0; i < gaps.length; i++) {
             const gap = gaps[i];
             if (gap.x1 < left || gap.x0 > right) continue;
-            vfx.pool.spawn(BURST.grain, gap.x0 + rand(vfx) * 0.5, gap.lipY0 - 0.05, -1.2 + rand(vfx) * 0.8,
-                0.3 + rand(vfx) * 0.4, -0.2, 0.8 + rand(vfx) * 0.5);
-            vfx.pool.spawn(BURST.grain, gap.x1 - rand(vfx) * 0.5, gap.lipY1 - 0.05, -1.2 + rand(vfx) * 0.8,
-                -(0.3 + rand(vfx) * 0.4), -0.2, 0.8 + rand(vfx) * 0.5);
+            vfx.pool.spawn(
+                BURST.grain,
+                gap.x0 + rand(vfx) * 0.5,
+                gap.lipY0 - 0.05,
+                -1.2 + rand(vfx) * 0.8,
+                0.3 + rand(vfx) * 0.4,
+                -0.2,
+                0.8 + rand(vfx) * 0.5
+            );
+            vfx.pool.spawn(
+                BURST.grain,
+                gap.x1 - rand(vfx) * 0.5,
+                gap.lipY1 - 0.05,
+                -1.2 + rand(vfx) * 0.8,
+                -(0.3 + rand(vfx) * 0.4),
+                -0.2,
+                0.8 + rand(vfx) * 0.5
+            );
         }
     }
 }
@@ -375,7 +491,8 @@ function applyTrailWarmth(vfx: FeedbackVfx, state: JourneyState, warm: number) {
 
 // Flow on/off easing, ribbon + aura, trail warmth.
 function updateFlowFx(state: JourneyState, dt: number) {
-    const vfx = state.vfx, flow = state.flow;
+    const vfx = state.vfx,
+        flow = state.flow;
     if (!vfx) return;
     const on = !!flow?.enabled && !!flow.active && state.playing && !(state.wipeout > 0);
     if (on) vfx.flowLevel = flow.level || 1;
@@ -389,23 +506,32 @@ function updateFlowFx(state: JourneyState, dt: number) {
 
 // Speed streaks: one InstancedMesh (T·S·assetLocal per instance, camera-anchored).
 function updateSpeedStreaks(state: JourneyState, timestamp: number) {
-    const vfx = state.vfx, camera = state.camera;
+    const vfx = state.vfx,
+        camera = state.camera;
     const streaks = vfx?.streaks;
     if (!vfx || !streaks || !camera) return;
     const flowing = vfx.flow > 0.05;
     const capacity = Math.min(VFX_CAPACITY.speedStreaks, flowing ? vfx.tier.flowStreaks : vfx.tier.speedStreaks);
     const boost = vfx.visual.streakBoost;
     const count = state.playing ? speedStreakCount(state.speed, capacity, boost, vfx.motion) : 0;
-    if (count === 0) { streaks.mesh.visible = false; return; }
+    if (count === 0) {
+        streaks.mesh.visible = false;
+        return;
+    }
     const rush = Math.min(1.4, Math.max(0, (state.speed - 10) / 18) + boost);
-    const camX = camera.position.x, camY = camera.position.y;
-    const m = streaks.relative, out = streaks.mesh.instanceMatrix.array;
-    const sx = 0.65 + rush * 1.6, sy = 0.6;
+    const camX = camera.position.x,
+        camY = camera.position.y;
+    const m = streaks.relative,
+        out = streaks.mesh.instanceMatrix.array;
+    const sx = 0.65 + rush * 1.6,
+        sy = 0.6;
     // CameraAgent V4 zoom (view up to ~53 u wide): the pattern spreads with 1 / zoom.
     const spread = 1 / (camera.zoom || 1);
     for (let index = 0; index < count; index++) {
         const cycle = (timestamp * (0.0002 + rush * 0.0005) + index * 0.618) % 1;
-        const px = (16 - cycle * 38) * spread, py = (-5 + (index % 5) * 2.1) * spread, pz = 3.8 - index * 0.18;
+        const px = (16 - cycle * 38) * spread,
+            py = (-5 + (index % 5) * 2.1) * spread,
+            pz = 3.8 - index * 0.18;
         const o = index * 16;
         for (let c = 0; c < 4; c++) {
             out[o + c * 4] = sx * m[c * 4];
@@ -413,7 +539,9 @@ function updateSpeedStreaks(state: JourneyState, timestamp: number) {
             out[o + c * 4 + 2] = m[c * 4 + 2];
             out[o + c * 4 + 3] = m[c * 4 + 3];
         }
-        out[o + 12] += px; out[o + 13] += py; out[o + 14] += pz;
+        out[o + 12] += px;
+        out[o + 13] += py;
+        out[o + 14] += pz;
     }
     streaks.mesh.position.set(camX, camY, 0);
     streaks.mesh.count = count;
@@ -423,7 +551,11 @@ function updateSpeedStreaks(state: JourneyState, timestamp: number) {
 
 // Called only on a resolved airborne -> grounded landing, never during ground following.
 // The single ring and the rider's existing scale are reused; updateRider eases the pose back.
-export function landingFeedback(state: JourneyState, kind: 'clean' | 'difficult' | 'wipeout' | 'ordinary', ground: number) {
+export function landingFeedback(
+    state: JourneyState,
+    kind: 'clean' | 'difficult' | 'wipeout' | 'ordinary',
+    ground: number
+) {
     // A resolved landing takes visual precedence even if a pickup was collected earlier in this frame.
     if (state.pickupConfirmation) state.pickupConfirmation.visible = false;
     state.pickupTime = 0;
@@ -467,7 +599,7 @@ export function landingFeedback(state: JourneyState, kind: 'clean' | 'difficult'
 }
 
 // Shows the pickup ring unless a landing ring is live (the landing wins).
-export function pickupFeedback(state: JourneyState, pickup: { x: number, y: number }) {
+export function pickupFeedback(state: JourneyState, pickup: { x: number; y: number }) {
     if (!state.landingPulse?.visible && state.pickupConfirmation) {
         state.pickupConfirmation.position.set(pickup.x, pickup.y, -1.1);
         state.pickupConfirmation.scale.setScalar(1);
@@ -483,10 +615,19 @@ export function pickupFeedback(state: JourneyState, pickup: { x: number, y: numb
 // hold a little longer so a pickup cannot wipe them before they are read.
 const NOTICE_DURATION = 1800;
 
-export function announce(state: JourneyState, message: string, priority: number = 0, deferOnEqual: boolean = false, hold: number = -1, duration: number = NOTICE_DURATION) {
+export function announce(
+    state: JourneyState,
+    message: string,
+    priority: number = 0,
+    deferOnEqual: boolean = false,
+    hold: number = -1,
+    duration: number = NOTICE_DURATION
+) {
     const now = performance.now();
-    if ((priority < state.noticePriority || (deferOnEqual && priority === state.noticePriority))
-        && now < state.noticeHoldUntil) {
+    if (
+        (priority < state.noticePriority || (deferOnEqual && priority === state.noticePriority)) &&
+        now < state.noticeHoldUntil
+    ) {
         if (priority === 1) state.pendingMilestone = message;
         else if (deferOnEqual) state.pendingReward = message;
         return;
@@ -509,15 +650,27 @@ export function noticeFree(state: JourneyState, priority: number) {
 }
 
 // Gust edges: fire above GUST_ON, re-arm below GUST_OFF (hysteresis, no flicker).
-const GUST_ON = 0.55, GUST_OFF = 0.25;
+const GUST_ON = 0.55,
+    GUST_OFF = 0.25;
 
 // true when a gust dust puff should fire this frame (pure edge logic, state.gustCue).
 function gustCueEdge(state: JourneyState) {
     const weather = state.weather;
     const gust = weather && weather.gust > 0 ? weather.gust : 0;
     if (state.gustCue && gust < GUST_OFF) state.gustCue = 0;
-    if (state.gustCue || gust < GUST_ON || state.mode === 'zen' || !state.playing || state.finished
-        || state.userPaused || state.photo?.active || !state.grounded || state.rail || state.wipeout > 0) return false;
+    if (
+        state.gustCue ||
+        gust < GUST_ON ||
+        state.mode === 'zen' ||
+        !state.playing ||
+        state.finished ||
+        state.userPaused ||
+        state.photo?.active ||
+        !state.grounded ||
+        state.rail ||
+        state.wipeout > 0
+    )
+        return false;
     state.gustCue = 1;
     return true;
 }
@@ -555,13 +708,16 @@ export function updateFeedback(state: JourneyState, delta: number, timestamp: nu
         const growth = delta * state.pulseGrowth;
         state.landingPulse.scale.x += growth * (state.pulseEllipse ? 1.55 : 1);
         state.landingPulse.scale.y += growth;
-        state.landingPulse.material.opacity = Math.max(0, state.landingPulse.material.opacity - delta * state.pulseFade);
+        state.landingPulse.material.opacity = Math.max(
+            0,
+            state.landingPulse.material.opacity - delta * state.pulseFade
+        );
         if (state.landingPulse.material.opacity <= 0.001) state.landingPulse.visible = false;
     }
     if (state.pickupConfirmation?.visible) {
         state.pickupTime = Math.max(0, state.pickupTime - delta);
         state.pickupConfirmation.visible = state.pickupTime > 0;
-        state.pickupConfirmation.material.opacity = 0.58 * state.pickupTime / 0.16;
+        state.pickupConfirmation.material.opacity = (0.58 * state.pickupTime) / 0.16;
         state.pickupConfirmation.scale.setScalar(1 + (1 - state.pickupTime / 0.16) * 0.45);
     }
 }
@@ -572,14 +728,32 @@ export function updateFeedback(state: JourneyState, delta: number, timestamp: nu
 // A found memory pops (swells and fades for MEMORY_POP s), then stays hidden.
 const MEMORY_SLOTS = 6;
 const MEMORY_POP = 0.45;
-const MEMORY_VIEW = 90;   // u around the rider where relics are drawn
+const MEMORY_VIEW = 90; // u around the rider where relics are drawn
 
 function createMemoryRelics(state: JourneyState): MemoryRelicPool {
-    const profile = [[0.02, 0.44], [0.07, 0.42], [0.1, 0.36], [0.12, 0.24], [0.15, 0.12], [0.22, 0.03], [0.25, 0],
-        [0.21, 0.01], [0.13, 0.1], [0.1, 0.22], [0.06, 0.34], [0.02, 0.37]].map(([x, y]) => new THREE.Vector2(x, y - 0.2));
+    const profile = [
+        [0.02, 0.44],
+        [0.07, 0.42],
+        [0.1, 0.36],
+        [0.12, 0.24],
+        [0.15, 0.12],
+        [0.22, 0.03],
+        [0.25, 0],
+        [0.21, 0.01],
+        [0.13, 0.1],
+        [0.1, 0.22],
+        [0.06, 0.34],
+        [0.02, 0.37],
+    ].map(([x, y]) => new THREE.Vector2(x, y - 0.2));
     const bellMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.3, 0.55) });
-    const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xffc978, transparent: true, opacity: 0.32,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const haloMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffc978,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+    });
     const bells = new THREE.InstancedMesh(new THREE.LatheGeometry(profile, 10), bellMaterial, MEMORY_SLOTS);
     const halos = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.62, 24), haloMaterial, MEMORY_SLOTS);
     for (const mesh of [bells, halos]) {
@@ -591,14 +765,27 @@ function createMemoryRelics(state: JourneyState): MemoryRelicPool {
         state.scene?.add(mesh);
     }
     state.memoryRelics = {
-        bells, halos, story: null, first: -1,
-        pop: new Float64Array(MEMORY_SLOTS), seen: new Uint8Array(MEMORY_SLOTS),
-        dummy: new THREE.Object3D()
+        bells,
+        halos,
+        story: null,
+        first: -1,
+        pop: new Float64Array(MEMORY_SLOTS),
+        seen: new Uint8Array(MEMORY_SLOTS),
+        dummy: new THREE.Object3D(),
     };
     return state.memoryRelics;
 }
 
-function writeRelic(pool: MemoryRelicPool, slot: number, x: number, y: number, z: number, scale: number, sway: number, spin: number) {
+function writeRelic(
+    pool: MemoryRelicPool,
+    slot: number,
+    x: number,
+    y: number,
+    z: number,
+    scale: number,
+    sway: number,
+    spin: number
+) {
     const dummy = pool.dummy;
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, spin, sway);
@@ -614,7 +801,8 @@ function writeRelic(pool: MemoryRelicPool, slot: number, x: number, y: number, z
 
 function hideRelic(pool: MemoryRelicPool, slot: number) {
     const offset = slot * 16;
-    const bells = pool.bells.instanceMatrix.array, halos = pool.halos.instanceMatrix.array;
+    const bells = pool.bells.instanceMatrix.array,
+        halos = pool.halos.instanceMatrix.array;
     bells[offset] = bells[offset + 5] = bells[offset + 10] = 0;
     halos[offset] = halos[offset + 5] = halos[offset + 10] = 0;
 }
@@ -632,14 +820,14 @@ function updateMemoryRelics(state: JourneyState, delta: number, timestamp: numbe
         pool.first = first;
         pool.pop.fill(0);
         for (let slot = 0; slot < MEMORY_SLOTS; slot++) {
-            const memory = chapters[first + (slot / 3 | 0)]?.memories[slot % 3];
+            const memory = chapters[first + ((slot / 3) | 0)]?.memories[slot % 3];
             pool.seen[slot] = memory ? state.storyFound[memory.slot] : 1;
         }
     }
     const t = timestamp * 0.001;
     let visible = false;
     for (let slot = 0; slot < MEMORY_SLOTS; slot++) {
-        const memory = chapters[first + (slot / 3 | 0)]?.memories[slot % 3];
+        const memory = chapters[first + ((slot / 3) | 0)]?.memories[slot % 3];
         if (!memory || Math.abs(memory.x - state.x) > MEMORY_VIEW) {
             hideRelic(pool, slot);
             continue;
@@ -658,10 +846,27 @@ function updateMemoryRelics(state: JourneyState, delta: number, timestamp: numbe
             }
             pool.pop[slot] = Math.max(0, pool.pop[slot] - delta);
             const k = pool.pop[slot] / MEMORY_POP;
-            writeRelic(pool, slot, memory.x, memory.y + bob + (1 - k) * 0.6, -1.2, 1.35 * (1 + (1 - k) * 1.2) * k,
-                0, t * 6 + phase);
+            writeRelic(
+                pool,
+                slot,
+                memory.x,
+                memory.y + bob + (1 - k) * 0.6,
+                -1.2,
+                1.35 * (1 + (1 - k) * 1.2) * k,
+                0,
+                t * 6 + phase
+            );
         } else {
-            writeRelic(pool, slot, memory.x, memory.y + bob, -1.2, 1.35, Math.sin(t * 1.7 + phase) * 0.22, t * 0.9 + phase);
+            writeRelic(
+                pool,
+                slot,
+                memory.x,
+                memory.y + bob,
+                -1.2,
+                1.35,
+                Math.sin(t * 1.7 + phase) * 0.22,
+                t * 0.9 + phase
+            );
         }
         visible = true;
     }

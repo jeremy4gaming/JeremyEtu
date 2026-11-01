@@ -9,35 +9,35 @@ import { GRAPHICS_MODES } from '../RenderQuality.ts';
 import { setJumpHint } from './HudView.ts';
 import type { InputState } from './Input.ts';
 
-export type VolumeChannel = 'master' | 'music' | 'sfx' | 'ambient'
-export type TouchButtonMode = 'right' | 'left' | 'hidden'
-export type ReducedMotionMode = 'system' | 'on' | 'off'
-export type RunMode = 'libre' | 'zen' | 'voyage'
-export type HudContrast = 'standard' | 'high'
-export type Palette = 'standard' | 'colorblind'
-export type JumpMode = 'hold' | 'toggle'
-export type SubtitleSize = 's' | 'm' | 'l'
-export type GraphicsMode = 'auto' | 'full' | 'reduced'
+export type VolumeChannel = 'master' | 'music' | 'sfx' | 'ambient';
+export type TouchButtonMode = 'right' | 'left' | 'hidden';
+export type ReducedMotionMode = 'system' | 'on' | 'off';
+export type RunMode = 'libre' | 'zen' | 'voyage';
+export type HudContrast = 'standard' | 'high';
+export type Palette = 'standard' | 'colorblind';
+export type JumpMode = 'hold' | 'toggle';
+export type SubtitleSize = 's' | 'm' | 'l';
+export type GraphicsMode = 'auto' | 'full' | 'reduced';
 export interface Settings {
-    version: number
-    sound: boolean
-    volumes: Record<VolumeChannel, number>
-    touchButton: TouchButtonMode
-    reducedMotion: ReducedMotionMode
-    lastMode: RunMode
-    lastLevel: string | null
-    lastChapter: string | null
-    premiseSeen: boolean
-    textSize: 100 | 125 | 150
-    hudContrast: HudContrast
-    palette: Palette
-    jumpMode: JumpMode
-    subtitleSize: SubtitleSize
-    graphics: GraphicsMode
+    version: number;
+    sound: boolean;
+    volumes: Record<VolumeChannel, number>;
+    touchButton: TouchButtonMode;
+    reducedMotion: ReducedMotionMode;
+    lastMode: RunMode;
+    lastLevel: string | null;
+    lastChapter: string | null;
+    premiseSeen: boolean;
+    textSize: 100 | 125 | 150;
+    hudContrast: HudContrast;
+    palette: Palette;
+    jumpMode: JumpMode;
+    subtitleSize: SubtitleSize;
+    graphics: GraphicsMode;
 }
 // Runtime state touched by applySettings (audio gains, HUD, input).
-export type SettingsRuntime = AudioState & Pick<InputState, 'touchInput'>
-export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
+export type SettingsRuntime = AudioState & Pick<InputState, 'touchInput'>;
+export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export const SETTINGS_KEY = 'journey-settings-v1';
 const SETTINGS_VERSION = 1;
@@ -88,21 +88,23 @@ export function defaultSettings(): Settings {
         palette: 'standard',
         jumpMode: 'hold',
         subtitleSize: 'm',
-        graphics: 'auto'
+        graphics: 'auto',
     };
 }
 
 function clampVolume(value: unknown, fallback: number | null) {
     const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-    return typeof number === 'number' && Number.isFinite(number) ? Math.round(Math.max(0, Math.min(100, number))) : fallback;
+    return typeof number === 'number' && Number.isFinite(number)
+        ? Math.round(Math.max(0, Math.min(100, number)))
+        : fallback;
 }
 
 function pick<T>(list: readonly T[], value: unknown, fallback: T): T {
-    return (list as readonly unknown[]).includes(value) ? value as T : fallback;
+    return (list as readonly unknown[]).includes(value) ? (value as T) : fallback;
 }
 
 function asRecord(value: unknown) {
-    return value && typeof value === 'object' ? value as Record<string, unknown> : {};
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
 // Accepts anything (corrupt JSON, older shapes) and returns a complete, valid object.
@@ -118,8 +120,10 @@ export function normalizeSettings(raw: unknown): Settings {
     settings.touchButton = pick(TOUCH_BUTTON_MODES, source.touchButton, defaults.touchButton);
     settings.reducedMotion = pick(REDUCED_MOTION_MODES, source.reducedMotion, defaults.reducedMotion);
     settings.lastMode = pick(RUN_MODES, source.lastMode, defaults.lastMode);
-    settings.lastLevel = typeof source.lastLevel === 'string' && /^[\w-]{1,64}$/.test(source.lastLevel) ? source.lastLevel : null;
-    settings.lastChapter = typeof source.lastChapter === 'string' && /^[\w-]{1,32}$/.test(source.lastChapter) ? source.lastChapter : null;
+    settings.lastLevel =
+        typeof source.lastLevel === 'string' && /^[\w-]{1,64}$/.test(source.lastLevel) ? source.lastLevel : null;
+    settings.lastChapter =
+        typeof source.lastChapter === 'string' && /^[\w-]{1,32}$/.test(source.lastChapter) ? source.lastChapter : null;
     settings.premiseSeen = source.premiseSeen === true;
     const textSize = typeof source.textSize === 'string' ? Number(source.textSize) : source.textSize;
     settings.textSize = pick(TEXT_SIZES, textSize, defaults.textSize);
@@ -138,12 +142,19 @@ export function mergeSettings(current: unknown, partial?: Record<string, unknown
     return normalizeSettings({
         ...base,
         ...partial,
-        volumes: { ...base.volumes, ...(partial.volumes && typeof partial.volumes === 'object' ? partial.volumes : {}) }
+        volumes: {
+            ...base.volumes,
+            ...(partial.volumes && typeof partial.volumes === 'object' ? partial.volumes : {}),
+        },
     });
 }
 
 function defaultStorage() {
-    try { return globalThis.localStorage ?? null; } catch { return null; }
+    try {
+        return globalThis.localStorage ?? null;
+    } catch {
+        return null;
+    }
 }
 
 // Reads the v1 key; if absent, migrates the legacy per-channel keys once.
@@ -151,15 +162,27 @@ function defaultStorage() {
 export function loadSettings(storage: SettingsStorage | null = defaultStorage()): Settings {
     if (!storage) return defaultSettings();
     let stored: string | null;
-    try { stored = storage.getItem(SETTINGS_KEY); } catch { return defaultSettings(); }
+    try {
+        stored = storage.getItem(SETTINGS_KEY);
+    } catch {
+        return defaultSettings();
+    }
     if (stored !== null) {
-        try { return normalizeSettings(JSON.parse(stored)); } catch { return defaultSettings(); }
+        try {
+            return normalizeSettings(JSON.parse(stored));
+        } catch {
+            return defaultSettings();
+        }
     }
     const migrated = defaultSettings();
     let found = false;
     for (const channel of VOLUME_CHANNELS) {
         let legacy = null;
-        try { legacy = storage.getItem(LEGACY_VOLUME_KEY(channel)); } catch { /* ignored */ }
+        try {
+            legacy = storage.getItem(LEGACY_VOLUME_KEY(channel));
+        } catch {
+            /* ignored */
+        }
         if (legacy === null) continue;
         const value = clampVolume(legacy, null);
         if (value === null) continue;
@@ -172,25 +195,39 @@ export function loadSettings(storage: SettingsStorage | null = defaultStorage())
 
 export function saveSettings(settings: unknown, storage: SettingsStorage | null = defaultStorage()): Settings {
     const normalized = normalizeSettings(settings);
-    try { storage?.setItem(SETTINGS_KEY, JSON.stringify(normalized)); } catch { /* Storage can be disabled. */ }
+    try {
+        storage?.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+    } catch {
+        /* Storage can be disabled. */
+    }
     return normalized;
 }
 
 // Merge + persist; returns the stored settings (what Razor renders).
-export function updateSettings(partial: Record<string, unknown> | null | undefined, storage: SettingsStorage | null = defaultStorage()): Settings {
+export function updateSettings(
+    partial: Record<string, unknown> | null | undefined,
+    storage: SettingsStorage | null = defaultStorage()
+): Settings {
     return saveSettings(mergeSettings(loadSettings(storage), partial), storage);
 }
 
 // Effective reduced-motion flag: explicit setting, else the OS preference. The
 // MediaQueryList is created once (Camera.js reads this every rendered frame).
 let motionQuery: MediaQueryList | null | undefined;
-export function prefersReducedMotion(settings: { reducedMotion?: string } | null | undefined, query?: { matches?: boolean } | null) {
+export function prefersReducedMotion(
+    settings: { reducedMotion?: string } | null | undefined,
+    query?: { matches?: boolean } | null
+) {
     const mode = settings?.reducedMotion ?? 'system';
     if (mode === 'on') return true;
     if (mode === 'off') return false;
     if (query !== undefined) return query?.matches === true;
     if (motionQuery === undefined) {
-        try { motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null; } catch { motionQuery = null; }
+        try {
+            motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+        } catch {
+            motionQuery = null;
+        }
     }
     return motionQuery?.matches === true;
 }
@@ -222,6 +259,6 @@ export function applySettings(state: SettingsRuntime, settings: unknown): Settin
 // Accessible name of the on-screen jump button for the chosen charge mode.
 export function jumpButtonLabel(mode: JumpMode) {
     return mode === 'toggle'
-        ? 'Sauter : toucher pour plonger dans les descentes, toucher encore pour sauter au sommet ; en l\'air, toucher pour tourner, toucher encore pour arrêter'
-        : 'Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s\'envoler, maintenir en l\'air pour tourner';
+        ? "Sauter : toucher pour plonger dans les descentes, toucher encore pour sauter au sommet ; en l'air, toucher pour tourner, toucher encore pour arrêter"
+        : "Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s'envoler, maintenir en l'air pour tourner";
 }

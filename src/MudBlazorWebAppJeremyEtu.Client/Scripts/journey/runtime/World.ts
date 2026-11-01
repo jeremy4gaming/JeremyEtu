@@ -38,19 +38,40 @@ import { createParticles, createTrailPool, createWeatherParticles } from '../Par
 import { createWeatherSchedule, createWeatherState, createWeatherFx } from '../Weather.ts';
 import { createRider } from '../Rider.ts';
 import { createLandmarks } from '../Landmarks.ts';
-import { createSceneryChunk, animateScenery, pebbleMatrices, PEBBLES_PER_CHUNK,
-    createChunkInstancePool, fillChunkInstancePool } from '../Scenery.ts';
-import { ACT_LENGTH, SKYWAY_START, SKYWAY_END, skywayHeight, skywayProfileHeight, rewardOffset, biomeKind, actLayout }
-    from '../WorldSequence.ts';
+import {
+    createSceneryChunk,
+    animateScenery,
+    pebbleMatrices,
+    PEBBLES_PER_CHUNK,
+    createChunkInstancePool,
+    fillChunkInstancePool,
+} from '../Scenery.ts';
+import {
+    ACT_LENGTH,
+    SKYWAY_START,
+    SKYWAY_END,
+    skywayHeight,
+    skywayProfileHeight,
+    rewardOffset,
+    biomeKind,
+    actLayout,
+} from '../WorldSequence.ts';
 import { railsInRange, thermalsInRange, railY, RAIL_JOINT } from '../Features.ts';
 import { CHUNK_SIZE, type JourneyState, type JourneyLevel } from './State.ts';
 import { EFFECT_TIERS, resolveEffectsTier, surfaceTextureSize, applyVisibilityFloor } from '../RenderQuality.ts';
 import { terrainHeight, course, levelAt } from './Track.ts';
 
-export type MeshLike = Object3D & { geometry?: BufferGeometry, material?: Material | Material[] };
-export type KeeperSource = { isMesh?: boolean, isInstancedMesh?: boolean, geometry?: BufferGeometry, material?: Material | Material[], receiveShadow?: boolean, castShadow: boolean };
+export type MeshLike = Object3D & { geometry?: BufferGeometry; material?: Material | Material[] };
+export type KeeperSource = {
+    isMesh?: boolean;
+    isInstancedMesh?: boolean;
+    geometry?: BufferGeometry;
+    material?: Material | Material[];
+    receiveShadow?: boolean;
+    castShadow: boolean;
+};
 export type MatrixArray = { [index: number]: number };
-export type RailColors = { body: Color, post: Color, edge: Color };
+export type RailColors = { body: Color; post: Color; edge: Color };
 export interface FeatureMeshes {
     rails: InstancedMesh;
     thermals: InstancedMesh;
@@ -61,9 +82,15 @@ export interface FeatureMeshes {
     railList: Rail[];
     thermalList: Thermal[];
 }
-export type ChunkInstances = { pebbles: ReturnType<typeof createChunkInstancePool>, piers: ReturnType<typeof createChunkInstancePool> | null, first: number, last: number, dirty: boolean };
-export type PipelineWarmup = { keepers?: Group | null, keeperMeshes?: Mesh[] };
-export type ChunkPickup = { mesh: Object3D, x: number, y: number, id: string, route: string | null, points: number };
+export type ChunkInstances = {
+    pebbles: ReturnType<typeof createChunkInstancePool>;
+    piers: ReturnType<typeof createChunkInstancePool> | null;
+    first: number;
+    last: number;
+    dirty: boolean;
+};
+export type PipelineWarmup = { keepers?: Group | null; keeperMeshes?: Mesh[] };
+export type ChunkPickup = { mesh: Object3D; x: number; y: number; id: string; route: string | null; points: number };
 export type AddPickup = (x: number, y: number, id: string, route: string | null, points?: number) => void;
 
 const featureMeshesOf = (state: JourneyState) => state.featureMeshes;
@@ -78,7 +105,10 @@ const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object && objec
 
 const weatherParticlesOf = (state: JourneyState) => state.weatherParticles;
 
-function settingUniform(environment: NonNullable<JourneyState['environment']>, name: string): { value: number } | undefined {
+function settingUniform(
+    environment: NonNullable<JourneyState['environment']>,
+    name: string
+): { value: number } | undefined {
     return (environment.settings as Record<string, { value: number } | undefined>)[name];
 }
 
@@ -91,8 +121,10 @@ function effects(state: JourneyState) {
 // loaded level (scene child order is part of the render order: keep it).
 export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     // Surface maps are sized per level scene (the only tier input that is not live).
-    const stage = required(state.stage, 'stage'), assets = required(state.assets, 'assets');
-    const camera = required(state.camera, 'camera'), scene = required(state.scene, 'scene');
+    const stage = required(state.stage, 'stage'),
+        assets = required(state.assets, 'assets');
+    const camera = required(state.camera, 'camera'),
+        scene = required(state.scene, 'scene');
     const width = stage.clientWidth;
     const tier = state.performance ? resolveEffectsTier(state.performance, state.settings, width) : EFFECT_TIERS.full;
     const environment = createEnvironment(level, surfaceTextureSize(tier, width), assets.sky, assets);
@@ -115,14 +147,18 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     state.trailPool = createTrailPool(THREE, scene, trailGeometry, trailMaterial);
     // Weather visuals: created once per level at full capacity, hidden (0 draws)
     // in clear weather; the effects tier limits the live counts every frame.
-    const weatherParticles = createWeatherParticles(THREE, { streaks: EFFECT_TIERS.full.streaks, banks: EFFECT_TIERS.full.banks });
+    const weatherParticles = createWeatherParticles(THREE, {
+        streaks: EFFECT_TIERS.full.streaks,
+        banks: EFFECT_TIERS.full.banks,
+    });
     state.weatherParticles = weatherParticles;
     weatherParticles.setLimits(tier.streaks, tier.banks);
     scene.add(...weatherParticles.meshes);
 }
 
 function buildWorld(state: JourneyState, level: JourneyLevel) {
-    const scene = required(state.scene, 'scene'), environment = required(state.environment, 'environment');
+    const scene = required(state.scene, 'scene'),
+        environment = required(state.environment, 'environment');
     scene.fog = new THREE.FogExp2(level.skyBottom, state.art.fogDensity);
     scene.add(environment.hemisphere, environment.sunlight, environment.sunlight.target);
     // Parallax far layers replace the per-chunk distant ridges (Environment.js).
@@ -133,7 +169,9 @@ function buildWorld(state: JourneyState, level: JourneyLevel) {
     state.shadow = null;
     const rider = createRider(level.accentColor, required(state.assets, 'assets').rider);
     state.rider = rider;
-    rider.traverse(child => { if (isMesh(child)) child.castShadow = true; });
+    rider.traverse((child) => {
+        if (isMesh(child)) child.castShadow = true;
+    });
     scene.add(rider);
 }
 
@@ -151,7 +189,10 @@ export function setArtSetting(state: JourneyState, name: string, value: number) 
 }
 
 function terrainAsset(state: JourneyState, name: string, start: number, material: Material) {
-    const template = required(required(state.assets, 'assets').landscape.getObjectByName(name), `terrain asset ${name}`);
+    const template = required(
+        required(state.assets, 'assets').landscape.getObjectByName(name),
+        `terrain asset ${name}`
+    );
     if (!isMesh(template)) throw new TypeError(`Journey terrain asset ${name} is not a mesh`);
     // The sculpted GLB tile is bent to the deterministic level height at runtime.
     // Geometry is copied per chunk; UVs, normals and material maps come from the asset.
@@ -180,26 +221,27 @@ function buildSkywayGeometry(state: JourneyState, template: BufferGeometry, from
     const columns = position.count / rows;
     const indices = [];
     for (let col = 0; col < columns - 1; col++) {
-        const a = col * rows, b = a + rows;
+        const a = col * rows,
+            b = a + rows;
         // Two bands make a thin, readable suspended surface above the lower lane.
         for (let row = 0; row < 2; row++) {
-            indices.push(a + row, b + row, a + row + 1,
-                b + row, b + row + 1, a + row + 1);
+            indices.push(a + row, b + row, a + row + 1, b + row, b + row + 1, a + row + 1);
         }
     }
     geometry.setIndex(indices);
     // Environment-owned visual thickness (ruins 0.55, other biomes 0.3).
-    const fascia = state.sequence ? sequenceFascia(state, required(levelAt(state, from), 'level')) : state.environment?.skywayFascia ?? 0;
+    const fascia = state.sequence
+        ? sequenceFascia(state, required(levelAt(state, from), 'level'))
+        : (state.environment?.skywayFascia ?? 0);
     for (let i = 0; i < position.count; i++) {
         const localX = position.getX(i) / 48;
         const x = from + localX * (to - from);
         const lip = i % rows;
         const deck = skywayProfileHeight(course(state), x, terrainHeight(state, x)) ?? terrainHeight(state, x);
         // The back row drops into a front face, tapered into the ramps.
-        const face = fascia && lip === 2
-            ? fascia * THREE.MathUtils.clamp((deck - terrainHeight(state, x)) / 1.5, 0, 1) : 0;
-        position.setXYZ(i, x - from, deck - lip * .085 - face,
-            -2.57 - lip * .23);
+        const face =
+            fascia && lip === 2 ? fascia * THREE.MathUtils.clamp((deck - terrainHeight(state, x)) / 1.5, 0, 1) : 0;
+        position.setXYZ(i, x - from, deck - lip * 0.085 - face, -2.57 - lip * 0.23);
         uvAttribute.setX(i, uvAttribute.getX(i) + from / 5);
     }
     position.needsUpdate = true;
@@ -236,7 +278,7 @@ function addSkyways(state: JourneyState, group: Group, start: number, end: numbe
 }
 
 function addSkywayPiece(state: JourneyState, group: Group, template: Mesh, from: number, to: number) {
-    if (to - from < .1) return;
+    if (to - from < 0.1) return;
     // The imported asset supplies the profile and UVs; each chunk only
     // bends its own copy along the chosen upper path.
     const geometry = buildSkywayGeometry(state, template.geometry, from, to);
@@ -249,12 +291,21 @@ function addSkywayPiece(state: JourneyState, group: Group, template: Mesh, from:
 // three r186 frees a mesh's per-object renderer data (uniform buffers, bindings,
 // material listeners) only on the object's own 'dispose' event, not on remove().
 export function disposeObject(state: JourneyState, object: Object3D) {
-    object.traverse(node => {
+    object.traverse((node) => {
         const child = node as MeshLike;
         child.dispatchEvent({ type: 'dispose' });
         if (!child.geometry?.userData.sharedJourneyAsset) child.geometry?.dispose();
         const materials = Array.isArray(child.material) ? child.material : [child.material];
-        for (const entry of materials) if (entry && !entry.userData.sharedJourneyAsset && entry !== state.environment?.sandMaterial && entry !== state.environment?.sandWallMaterial && entry !== state.environment?.skywayMaterial && entry !== state.environment?.rockMaterial) entry.dispose();
+        for (const entry of materials)
+            if (
+                entry &&
+                !entry.userData.sharedJourneyAsset &&
+                entry !== state.environment?.sandMaterial &&
+                entry !== state.environment?.sandWallMaterial &&
+                entry !== state.environment?.skywayMaterial &&
+                entry !== state.environment?.rockMaterial
+            )
+                entry.dispose();
     });
     object.parent?.remove(object);
 }
@@ -264,15 +315,23 @@ const LIVE_CHUNKS = 5;
 const PIER_CAPACITY = 30;
 
 function createChunkInstances(state: JourneyState, level: JourneyLevel) {
-    const assets = required(state.assets, 'assets'), scene = required(state.scene, 'scene');
+    const assets = required(state.assets, 'assets'),
+        scene = required(state.scene, 'scene');
     const pebble = required(assets.scenery.getObjectByName('Pebble'), 'pebble asset').children[0];
     if (!isMesh(pebble)) throw new TypeError('Journey pebble asset is not ready');
-    const pebbles = createChunkInstancePool(pebble, LIVE_CHUNKS * PEBBLES_PER_CHUNK, 'Journey_pebbles', 'pebbleMatrices');
+    const pebbles = createChunkInstancePool(
+        pebble,
+        LIVE_CHUNKS * PEBBLES_PER_CHUNK,
+        'Journey_pebbles',
+        'pebbleMatrices'
+    );
     // Piers exist only in ruins chunks (Scenery.js createSceneryChunk).
-    const ruins = state.sequence ? state.sequence.segments.some(segment => biomeKind(segment.levelId) === 'ruins')
+    const ruins = state.sequence
+        ? state.sequence.segments.some((segment) => biomeKind(segment.levelId) === 'ruins')
         : biomeKind(level.id) === 'ruins';
     const pier = ruins ? assets.scenery.getObjectByName('RuinsPier')?.children[0] : null;
-    const piers = pier && isMesh(pier) ? createChunkInstancePool(pier, PIER_CAPACITY, 'Aqueduct_piers', 'pierMatrices') : null;
+    const piers =
+        pier && isMesh(pier) ? createChunkInstancePool(pier, PIER_CAPACITY, 'Aqueduct_piers', 'pierMatrices') : null;
     if (piers) piers.mesh.receiveShadow = true;
     // first/last: chunk range currently written (visible chunks only).
     state.chunkInstances = { pebbles, piers, first: 0, last: -1, dirty: true };
@@ -297,9 +356,11 @@ const INSTANCE_MARGIN = 3;
 // as the per-chunk meshes' frustum culling did. The camera never yaws, so the
 // orthographic x range is exact. Rewrites only when the range or set changes.
 function cullChunkInstances(state: JourneyState) {
-    const pools = chunkInstancesOf(state), camera = state.camera;
+    const pools = chunkInstancesOf(state),
+        camera = state.camera;
     if (!pools) return;
-    let first = -Infinity, last = Infinity;
+    let first = -Infinity,
+        last = Infinity;
     if (camera?.isOrthographicCamera) {
         const zoom = camera.zoom || 1;
         first = Math.floor((camera.position.x + camera.left / zoom - INSTANCE_MARGIN) / CHUNK_SIZE);
@@ -316,11 +377,17 @@ function cullChunkInstances(state: JourneyState) {
 }
 
 // --- R2 features ---
-const RAIL_CAPACITY = 96;       // ~4 visible rails x (body + <= 12 edges + posts + plinth)
-const RAIL_BODY = 0.34, RAIL_DEPTH = 0.56, RAIL_Z = 0.6;
-const EDGE_HEIGHT = 0.07, EDGE_GAP = 0.08;
-const POST_WIDTH = 0.34, POST_SPACING = 9;
-const THERMAL_SLOTS = 2, THERMAL_HAZE = 2, THERMAL_MOTES = 36;
+const RAIL_CAPACITY = 96; // ~4 visible rails x (body + <= 12 edges + posts + plinth)
+const RAIL_BODY = 0.34,
+    RAIL_DEPTH = 0.56,
+    RAIL_Z = 0.6;
+const EDGE_HEIGHT = 0.07,
+    EDGE_GAP = 0.08;
+const POST_WIDTH = 0.34,
+    POST_SPACING = 9;
+const THERMAL_SLOTS = 2,
+    THERMAL_HAZE = 2,
+    THERMAL_MOTES = 36;
 const THERMAL_STRIDE = THERMAL_HAZE + THERMAL_MOTES;
 const THERMAL_DUST = Object.freeze({ desert: 0xf6dcb4, canyon: 0xf3cdbb, oasis: 0xf4ecd8, ruins: 0xefe4d6 });
 
@@ -335,7 +402,8 @@ function stoneColor(target: Color, hex: number | string, shade = 1) {
 }
 
 function createFeatureMeshes(state: JourneyState, level: JourneyLevel) {
-    const material = required(state.environment, 'environment').rockMaterial ?? new THREE.MeshStandardMaterial({ roughness: 0.9 });
+    const material =
+        required(state.environment, 'environment').rockMaterial ?? new THREE.MeshStandardMaterial({ roughness: 0.9 });
     const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, RAIL_CAPACITY);
     rails.name = 'Journey_rails';
     rails.count = 0;
@@ -346,17 +414,26 @@ function createFeatureMeshes(state: JourneyState, level: JourneyLevel) {
     const colors = {
         body: stoneColor(new THREE.Color(), base.getHex()),
         post: stoneColor(new THREE.Color(), base.getHex(), 0.78),
-        edge: stoneColor(new THREE.Color(), 0xfbe9c8, 1.05)
+        edge: stoneColor(new THREE.Color(), 0xfbe9c8, 1.05),
     };
     for (let i = 0; i < RAIL_CAPACITY; i++) rails.setColorAt(i, colors.body);
     const dust = new THREE.Color(THERMAL_DUST[biomeKind(level.id)] ?? 0xf6dcb4);
     // Voyage: rail stone per level (built once per level id, never per frame).
     const levelColors = new Map([[level.id, colors]]);
-    const thermalMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false,
-        side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const thermalMaterial = new THREE.MeshBasicNodeMaterial({
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+    });
     thermalMaterial.colorNode = uniform(dust);
     thermalMaterial.opacityNode = smoothstep(0.5, 0.08, length(uv().sub(vec2(0.5)))).mul(uniform(0.9));
-    const thermals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), thermalMaterial, THERMAL_SLOTS * THERMAL_STRIDE);
+    const thermals = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(1, 1),
+        thermalMaterial,
+        THERMAL_SLOTS * THERMAL_STRIDE
+    );
     thermals.name = 'Journey_thermals';
     thermals.count = 0;
     thermals.visible = false;
@@ -377,7 +454,9 @@ function createFeatureMeshes(state: JourneyState, level: JourneyLevel) {
 
 // --- Flow V2 hazards: obstacles and chasm lip stones (one InstancedMesh) ---
 const HAZARD_CAPACITY = 48;
-const HAZARD_Z = 0.8, HAZARD_DEPTH = 1.3, LIP_Z = -1.9;
+const HAZARD_Z = 0.8,
+    HAZARD_DEPTH = 1.3,
+    LIP_Z = -1.9;
 // Lip edge slab: 1 u along the lip, 0.1 u thick, spanning the playfield depth
 // (z −2.6…+0.8, just behind the rider at z 1), with its outer end at the edge.
 const LIP_EDGE = Object.freeze({ length: 1, thickness: 0.1, depth: 3.4, z: -0.9 });
@@ -394,8 +473,11 @@ function createHazardMesh(material: Material, level: JourneyLevel) {
     // the lip stones that mark a chasm's edges are pale.
     const dark = stoneColor(new THREE.Color(), new THREE.Color(level.groundColor).multiplyScalar(0.55).getHex());
     for (let i = 0; i < HAZARD_CAPACITY; i++) mesh.setColorAt(i, dark);
-    mesh.userData.colors = { dark, lip: stoneColor(new THREE.Color(), 0xeee4d2, 1.02),
-        edge: stoneColor(new THREE.Color(), 0xf6ddb0, 1.08) };
+    mesh.userData.colors = {
+        dark,
+        lip: stoneColor(new THREE.Color(), 0xeee4d2, 1.02),
+        edge: stoneColor(new THREE.Color(), 0xf6ddb0, 1.08),
+    };
     return mesh;
 }
 
@@ -405,7 +487,9 @@ function fillHazards(state: JourneyState, first: number, last: number) {
     if (!mesh || !state.level) return;
     const from = Number.isFinite(first) ? first * CHUNK_SIZE : state.x - 2 * CHUNK_SIZE;
     const to = Number.isFinite(last) ? (last + 1) * CHUNK_SIZE : state.x + 3 * CHUNK_SIZE;
-    const source = course(state), matrices = mesh.instanceMatrix.array, colors = mesh.userData.colors;
+    const source = course(state),
+        matrices = mesh.instanceMatrix.array,
+        colors = mesh.userData.colors;
     const anchor = Math.floor(from);
     let count = 0;
     const put = (color: Color, x: number, y: number, z: number, angle: number, sx: number, sy: number, sz: number) => {
@@ -420,17 +504,42 @@ function fillHazards(state: JourneyState, first: number, last: number) {
         for (const rock of layout.rocks) {
             if (rock.x1 < from || rock.x0 > to) continue;
             const ground = terrainHeight(state, rock.x);
-            const tilt = rock.kind === 'pillar' ? 0.04 : (rock.id % 5 - 2) * 0.12;
-            put(colors.dark, rock.x, ground + rock.height * 0.45, HAZARD_Z, tilt, rock.width, rock.height * 1.05, HAZARD_DEPTH);
+            const tilt = rock.kind === 'pillar' ? 0.04 : ((rock.id % 5) - 2) * 0.12;
+            put(
+                colors.dark,
+                rock.x,
+                ground + rock.height * 0.45,
+                HAZARD_Z,
+                tilt,
+                rock.width,
+                rock.height * 1.05,
+                HAZARD_DEPTH
+            );
         }
         for (const gap of layout.gaps) {
             if (gap.x1 + 1 < from || gap.x0 - 1 > to) continue;
             put(colors.lip, gap.x0 - 0.35, gap.lipY0 + 0.5, LIP_Z, 0.1, 0.5, 1.6, 0.5);
             put(colors.lip, gap.x1 + 0.35, gap.lipY1 + 0.5, LIP_Z, -0.1, 0.5, 1.6, 0.5);
-            put(colors.edge, gap.x0 - LIP_EDGE.length / 2, gap.lipY0 + 0.02, LIP_EDGE.z, 0,
-                LIP_EDGE.length, LIP_EDGE.thickness, LIP_EDGE.depth);
-            put(colors.edge, gap.x1 + LIP_EDGE.length / 2, gap.lipY1 + 0.02, LIP_EDGE.z, 0,
-                LIP_EDGE.length, LIP_EDGE.thickness, LIP_EDGE.depth);
+            put(
+                colors.edge,
+                gap.x0 - LIP_EDGE.length / 2,
+                gap.lipY0 + 0.02,
+                LIP_EDGE.z,
+                0,
+                LIP_EDGE.length,
+                LIP_EDGE.thickness,
+                LIP_EDGE.depth
+            );
+            put(
+                colors.edge,
+                gap.x1 + LIP_EDGE.length / 2,
+                gap.lipY1 + 0.02,
+                LIP_EDGE.z,
+                0,
+                LIP_EDGE.length,
+                LIP_EDGE.thickness,
+                LIP_EDGE.depth
+            );
         }
     }
     mesh.position.set(anchor, 0, 0);
@@ -440,12 +549,36 @@ function fillHazards(state: JourneyState, first: number, last: number) {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
-function writeInstance(matrices: MatrixArray, index: number, x: number, y: number, z: number, angle: number, sx: number, sy: number, sz: number) {
-    const offset = index * 16, c = Math.cos(angle), s = Math.sin(angle);
-    matrices[offset] = c * sx; matrices[offset + 1] = s * sx; matrices[offset + 2] = 0; matrices[offset + 3] = 0;
-    matrices[offset + 4] = -s * sy; matrices[offset + 5] = c * sy; matrices[offset + 6] = 0; matrices[offset + 7] = 0;
-    matrices[offset + 8] = 0; matrices[offset + 9] = 0; matrices[offset + 10] = sz; matrices[offset + 11] = 0;
-    matrices[offset + 12] = x; matrices[offset + 13] = y; matrices[offset + 14] = z; matrices[offset + 15] = 1;
+function writeInstance(
+    matrices: MatrixArray,
+    index: number,
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    sx: number,
+    sy: number,
+    sz: number
+) {
+    const offset = index * 16,
+        c = Math.cos(angle),
+        s = Math.sin(angle);
+    matrices[offset] = c * sx;
+    matrices[offset + 1] = s * sx;
+    matrices[offset + 2] = 0;
+    matrices[offset + 3] = 0;
+    matrices[offset + 4] = -s * sy;
+    matrices[offset + 5] = c * sy;
+    matrices[offset + 6] = 0;
+    matrices[offset + 7] = 0;
+    matrices[offset + 8] = 0;
+    matrices[offset + 9] = 0;
+    matrices[offset + 10] = sz;
+    matrices[offset + 11] = 0;
+    matrices[offset + 12] = x;
+    matrices[offset + 13] = y;
+    matrices[offset + 14] = z;
+    matrices[offset + 15] = 1;
 }
 
 function railColors(features: FeatureMeshes, level: JourneyLevel): RailColors {
@@ -455,7 +588,7 @@ function railColors(features: FeatureMeshes, level: JourneyLevel): RailColors {
         colors = {
             body: stoneColor(new THREE.Color(), base.getHex()),
             post: stoneColor(new THREE.Color(), base.getHex(), 0.78),
-            edge: stoneColor(new THREE.Color(), 0xfbe9c8, 1.05)
+            edge: stoneColor(new THREE.Color(), 0xfbe9c8, 1.05),
         };
         features.levelColors.set(level.id, colors);
     }
@@ -474,7 +607,8 @@ function fillRails(state: JourneyState, first: number, last: number) {
     const from = Number.isFinite(first) ? first * CHUNK_SIZE : state.x - 2 * CHUNK_SIZE;
     const to = Number.isFinite(last) ? (last + 1) * CHUNK_SIZE : state.x + 3 * CHUNK_SIZE;
     const list = railsInRange(course(state), from, to, features.railList);
-    const mesh = features.rails, matrices = mesh.instanceMatrix.array;
+    const mesh = features.rails,
+        matrices = mesh.instanceMatrix.array;
     let colors = features.colors;
     const anchor = list.length ? list[0].plinth : 0;
     let count = 0;
@@ -487,21 +621,33 @@ function fillRails(state: JourneyState, first: number, last: number) {
     for (let r = 0; r < list.length; r++) {
         const rail = list[r];
         if (state.sequence) colors = railColors(features, state.sequence.levelOfAct(rail.act));
-        const angle = Math.atan(rail.slope), stretch = 1 / Math.cos(angle);
+        const angle = Math.atan(rail.slope),
+            stretch = 1 / Math.cos(angle);
         const midX = (rail.x0 + rail.x1) / 2;
         put(colors.body, midX, railY(rail, midX) - RAIL_BODY / 2, angle, rail.length * stretch, RAIL_BODY, RAIL_DEPTH);
         // Warm top edge cut at every singing joint, so the rhythm is readable.
         for (let start = rail.x0; start < rail.x1 - 0.2; start += RAIL_JOINT) {
             const end = Math.min(rail.x1, start + RAIL_JOINT);
-            const a = start + (start > rail.x0 ? EDGE_GAP : 0), b = end - (end < rail.x1 ? EDGE_GAP : 0);
+            const a = start + (start > rail.x0 ? EDGE_GAP : 0),
+                b = end - (end < rail.x1 ? EDGE_GAP : 0);
             const x = (a + b) / 2;
-            put(colors.edge, x, railY(rail, x) + EDGE_HEIGHT / 2 - 0.02, angle, (b - a) * stretch, EDGE_HEIGHT, RAIL_DEPTH + 0.04);
+            put(
+                colors.edge,
+                x,
+                railY(rail, x) + EDGE_HEIGHT / 2 - 0.02,
+                angle,
+                (b - a) * stretch,
+                EDGE_HEIGHT,
+                RAIL_DEPTH + 0.04
+            );
         }
         const posts = Math.max(1, Math.ceil((rail.length - 1.4) / POST_SPACING));
         for (let p = 0; p <= posts; p++) {
-            const x = rail.x0 + 0.7 + (rail.length - 1.4) * p / posts;
-            const top = railY(rail, x) - RAIL_BODY, bottom = railSurface(state, rail, x) - 0.4;
-            if (top - bottom > 0.1) put(colors.post, x, (top + bottom) / 2, 0, POST_WIDTH, top - bottom, RAIL_DEPTH - 0.12);
+            const x = rail.x0 + 0.7 + ((rail.length - 1.4) * p) / posts;
+            const top = railY(rail, x) - RAIL_BODY,
+                bottom = railSurface(state, rail, x) - 0.4;
+            if (top - bottom > 0.1)
+                put(colors.post, x, (top + bottom) / 2, 0, POST_WIDTH, top - bottom, RAIL_DEPTH - 0.12);
         }
         // Low plinth lead-in before the rail: a telegraph that also reads in portrait.
         const plinthGround = railSurface(state, rail, rail.plinth);
@@ -516,7 +662,8 @@ function fillRails(state: JourneyState, first: number, last: number) {
 
 // Per frame: thermal haze and motes of the (at most two) visible columns.
 function animateThermals(state: JourneyState) {
-    const features = featureMeshesOf(state), camera = state.camera;
+    const features = featureMeshesOf(state),
+        camera = state.camera;
     if (!features || !state.level || !camera) return;
     const zoom = camera.zoom || 1;
     const left = camera.isOrthographicCamera ? camera.position.x + camera.left / zoom - 8 : state.x - 40;
@@ -525,16 +672,31 @@ function animateThermals(state: JourneyState) {
     const mesh = features.thermals;
     const visible = Math.min(THERMAL_SLOTS, list.length);
     if (visible === 0) {
-        if (mesh.visible) { mesh.visible = false; mesh.count = 0; }
+        if (mesh.visible) {
+            mesh.visible = false;
+            mesh.count = 0;
+        }
         return;
     }
     const matrices = mesh.instanceMatrix.array;
     const time = state.environment?.shared.time.value ?? 0;
     const anchor = list[0].center;
     for (let slot = 0; slot < visible; slot++) {
-        const thermal = list[slot], index = slot * THERMAL_STRIDE;
-        const height = thermal.top - thermal.base + 1.5, middle = thermal.base + height / 2 - 0.5;
-        writeInstance(matrices, index, thermal.center - anchor, middle, -0.95, 0, thermal.width * 1.25, height * 1.15, 1);
+        const thermal = list[slot],
+            index = slot * THERMAL_STRIDE;
+        const height = thermal.top - thermal.base + 1.5,
+            middle = thermal.base + height / 2 - 0.5;
+        writeInstance(
+            matrices,
+            index,
+            thermal.center - anchor,
+            middle,
+            -0.95,
+            0,
+            thermal.width * 1.25,
+            height * 1.15,
+            1
+        );
         writeInstance(matrices, index + 1, thermal.center - anchor, middle, -0.9, 0, thermal.width * 0.5, height, 1);
         for (let i = 0; i < THERMAL_MOTES; i++) {
             const rate = 0.16 + (i % 7) * 0.025;
@@ -591,22 +753,27 @@ export function createPipelineKeepers(state: JourneyState) {
         keeper.userData.pipelineKeeper = true;
         group.add(keeper);
     };
-    for (const chunk of state.chunks.values()) chunk.traverse(object => add(object));
+    for (const chunk of state.chunks.values()) chunk.traverse((object) => add(object));
     const assets = required(state.assets, 'assets');
-    assets.scenery.traverse(object => add(object));
+    assets.scenery.traverse((object) => add(object));
     // Landmarks.js sets receiveShadow on its sandstone clones.
-    assets.sandstone.traverse(object => add(object, true));
-    const environment = state.environment, landscape = assets.landscape;
+    assets.sandstone.traverse((object) => add(object, true));
+    const environment = state.environment,
+        landscape = assets.landscape;
     const terrain = (name: string) => landscape.getObjectByName(name) as MeshLike | undefined;
-    const fake = (template: MeshLike | undefined, material: Material | null | undefined, receiveShadow: boolean) => template?.geometry && material
-        && add({ isMesh: true, geometry: template.geometry, material, castShadow: false }, receiveShadow);
+    const fake = (template: MeshLike | undefined, material: Material | null | undefined, receiveShadow: boolean) =>
+        template?.geometry &&
+        material &&
+        add({ isMesh: true, geometry: template.geometry, material, castShadow: false }, receiveShadow);
     fake(terrain('Track'), environment?.sandMaterial, true);
     fake(terrain('Foreground'), environment?.sandMaterial, true);
     fake(terrain('Cliff_fill'), environment?.sandWallMaterial, false);
     fake(terrain('Track'), environment?.skywayMaterial, true);
     // Ridges are per-chunk meshes only without the parallax layers (always in the scene).
     if (!environment?.parallaxMeshes) {
-        environment?.ridgeMaterials?.forEach((material: Material, layer: number) => fake(terrain(`Distant_ridge_${layer}`), material, false));
+        environment?.ridgeMaterials?.forEach((material: Material, layer: number) =>
+            fake(terrain(`Distant_ridge_${layer}`), material, false)
+        );
     }
     // Weather streaks / banks are plain meshes hidden until a storm: keep their pipelines.
     for (const mesh of weatherParticlesOf(state)?.meshes ?? []) add(mesh, false);
@@ -634,10 +801,19 @@ function keeperGeometry(source: BufferGeometry) {
     const geometry = new THREE.BufferGeometry();
     for (const name of Object.keys(source.attributes)) {
         const attribute = source.attributes[name];
-        geometry.setAttribute(name, new THREE.BufferAttribute(new (attribute.array.constructor as TypedArrayConstructor)(attribute.itemSize * 3),
-            attribute.itemSize, attribute.normalized));
+        geometry.setAttribute(
+            name,
+            new THREE.BufferAttribute(
+                new (attribute.array.constructor as TypedArrayConstructor)(attribute.itemSize * 3),
+                attribute.itemSize,
+                attribute.normalized
+            )
+        );
     }
-    if (source.index) geometry.setIndex(new THREE.BufferAttribute(new (source.index.array.constructor as TypedArrayConstructor)([0, 1, 2]), 1));
+    if (source.index)
+        geometry.setIndex(
+            new THREE.BufferAttribute(new (source.index.array.constructor as TypedArrayConstructor)([0, 1, 2]), 1)
+        );
     geometry.userData.pipelineKeeper = true;
     return geometry;
 }
@@ -668,13 +844,16 @@ export function updateChunks(state: JourneyState) {
         state.chunks.delete(index);
     }
     refreshChunkInstances(state);
-    state.collectibles = [...state.chunks.values()].flatMap(chunk => chunk.userData.pickups);
+    state.collectibles = [...state.chunks.values()].flatMap((chunk) => chunk.userData.pickups);
 }
 
 function buildChunk(state: JourneyState, index: number) {
-    const level = required(state.level, 'level'), assets = required(state.assets, 'assets');
-    const environment = required(state.environment, 'environment'), track = required(state.track, 'track');
-    const start = index * CHUNK_SIZE, end = start + CHUNK_SIZE;
+    const level = required(state.level, 'level'),
+        assets = required(state.assets, 'assets');
+    const environment = required(state.environment, 'environment'),
+        track = required(state.track, 'track');
+    const start = index * CHUNK_SIZE,
+        end = start + CHUNK_SIZE;
     const group = new THREE.Group();
     group.userData.pickups = [];
     required(state.scene, 'scene').add(group);
@@ -713,7 +892,7 @@ function buildChunk(state: JourneyState, index: number) {
                 const x = cycle * level.length + pickup.x;
                 if (x < start || x >= end || x >= limit) return;
                 const id = `${cycle}:${number}`;
-                addPickup(x, terrainHeight(state, x) + Math.min(pickup.y * .43, 2.2) + .35, id, null);
+                addPickup(x, terrainHeight(state, x) + Math.min(pickup.y * 0.43, 2.2) + 0.35, id, null);
             });
         }
     }
@@ -725,7 +904,8 @@ function buildChunk(state: JourneyState, index: number) {
         if (relics) {
             for (let i = 0; i < relics.length; i++) {
                 const relic = relics[i];
-                if (relic.x >= start && relic.x < end) addPickup(relic.x, relic.y, `p:${relic.id}`, relic.route, relic.points);
+                if (relic.x >= start && relic.x < end)
+                    addPickup(relic.x, relic.y, `p:${relic.id}`, relic.route, relic.points);
             }
         }
         const fork = layout?.fork;
@@ -735,14 +915,15 @@ function buildChunk(state: JourneyState, index: number) {
         const rewardAct = sequence ? sequence.localAct(act) : act;
         // The historical rows (act-local 92…156 on the 62–174 fork) scale onto this fork.
         const scale = (fork.end - fork.start) / (SKYWAY_END - SKYWAY_START);
-        const along = (offset: number) => fork.start + (offset - SKYWAY_START) * scale
-            + (layout.procedural ? 0 : rewardOffset(required(actLevel, 'act level').id, rewardAct, offset));
+        const along = (offset: number) =>
+            fork.start +
+            (offset - SKYWAY_START) * scale +
+            (layout.procedural ? 0 : rewardOffset(required(actLevel, 'act level').id, rewardAct, offset));
         // A short visible lead-in and reward line identify the decision well
         // before the fork; each lane offers a different collection opportunity.
         for (const offset of [SKYWAY_START - 18, SKYWAY_START - 12, SKYWAY_START - 6]) {
             const x = fork.start + offset - SKYWAY_START;
-            if (x >= start && x < end) addPickup(x, terrainHeight(state, x) + 1.05,
-                `guide:${act}:${offset}`, null, 50);
+            if (x >= start && x < end) addPickup(x, terrainHeight(state, x) + 1.05, `guide:${act}:${offset}`, null, 50);
         }
         for (const offset of [92, 108, 124, 140, 156]) {
             const x = along(offset);
@@ -750,16 +931,20 @@ function buildChunk(state: JourneyState, index: number) {
             const ground = terrainHeight(state, x);
             // Over a deck gap the shard hangs higher: jump the gap to take it.
             const deck = skywayHeight(source, x, ground);
-            addPickup(x, deck !== null ? deck + 1.05 : (skywayProfileHeight(source, x, ground) ?? 0) + 1.9,
-                `high:${act}:${offset}`, 'skyway', 150);
+            addPickup(
+                x,
+                deck !== null ? deck + 1.05 : (skywayProfileHeight(source, x, ground) ?? 0) + 1.9,
+                `high:${act}:${offset}`,
+                'skyway',
+                150
+            );
             if ((offset === 108 || offset === 140) && x + 2 < end) {
-                addPickup(x + 2, terrainHeight(state, x + 2) + 1.1,
-                    `low:${act}:${offset}`, 'ground', 100);
+                addPickup(x + 2, terrainHeight(state, x + 2) + 1.1, `low:${act}:${offset}`, 'ground', 100);
             }
         }
         const lowX = along(90);
-        if (lowX >= start && lowX < end) addPickup(lowX, terrainHeight(state, lowX) + 1.1,
-            `low:${act}:90`, 'ground', 100);
+        if (lowX >= start && lowX < end)
+            addPickup(lowX, terrainHeight(state, lowX) + 1.1, `low:${act}:90`, 'ground', 100);
     }
     return group;
 }
@@ -767,20 +952,35 @@ function buildChunk(state: JourneyState, index: number) {
 // Voyage: each segment's authored relics with segment-local laps, only inside
 // the segment (the last one continues), placed on the blended terrain with the
 // same offsets as Libre, so ground reach is unchanged across a transition.
-function addSequencePickups(state: JourneyState, sequence: NonNullable<JourneyState['sequence']>, start: number, end: number, addPickup: AddPickup) {
+function addSequencePickups(
+    state: JourneyState,
+    sequence: NonNullable<JourneyState['sequence']>,
+    start: number,
+    end: number,
+    addPickup: AddPickup
+) {
     const segments = sequence.segments;
     for (let i = 0; i < segments.length; i++) {
-        const segment = segments[i], level = segment.level, origin = segment.start;
+        const segment = segments[i],
+            level = segment.level,
+            origin = segment.start;
         // Flow V2: a seeded chapter keeps its authored relics in its intro act only.
-        const limit = Math.min(i === segments.length - 1 ? Infinity : segment.end, level.plan ? origin + ACT_LENGTH : Infinity);
+        const limit = Math.min(
+            i === segments.length - 1 ? Infinity : segment.end,
+            level.plan ? origin + ACT_LENGTH : Infinity
+        );
         if (origin >= end || limit <= start) continue;
         const lap = Math.floor((start - origin) / level.length);
         for (let cycle = Math.max(0, lap - 1); cycle <= lap + 1; cycle++) {
             level.pickups.forEach((pickup, number) => {
                 const x = origin + cycle * level.length + pickup.x;
                 if (x < start || x >= end || x >= limit) return;
-                addPickup(x, terrainHeight(state, x) + Math.min(pickup.y * .43, 2.2) + .35,
-                    `${segment.index}:${cycle}:${number}`, null);
+                addPickup(
+                    x,
+                    terrainHeight(state, x) + Math.min(pickup.y * 0.43, 2.2) + 0.35,
+                    `${segment.index}:${cycle}:${number}`,
+                    null
+                );
             });
         }
     }
@@ -797,7 +997,7 @@ export function clearScene(state: JourneyState) {
     // (the rock material is shared and kept).
     state.featureMeshes = null;
     state.sparkPool = null;
-    state.stormWall = null;   // storm wall + streaks (scene children, disposed below)
+    state.stormWall = null; // storm wall + streaks (scene children, disposed below)
     // V4 VFX (scene children, disposed below): unsubscribe from the bus first.
     state.vfxOff?.();
     state.vfxOff = null;
@@ -813,12 +1013,28 @@ export function clearScene(state: JourneyState) {
     const particleMaterial = state.particles?.points.material;
     const particleGeometry = state.particles?.points.geometry;
     for (const child of [...state.scene.children]) {
-        child.traverse(node => {
+        child.traverse((node) => {
             const object = node as MeshLike;
             object.dispatchEvent({ type: 'dispose' });
-            if (object.geometry !== particleGeometry && object.geometry !== state.trailGeometry && !object.geometry?.userData.sharedJourneyAsset) object.geometry?.dispose();
+            if (
+                object.geometry !== particleGeometry &&
+                object.geometry !== state.trailGeometry &&
+                !object.geometry?.userData.sharedJourneyAsset
+            )
+                object.geometry?.dispose();
             const materials = Array.isArray(object.material) ? object.material : [object.material];
-            for (const item of materials) if (item && !item.userData.sharedJourneyAsset && item !== sharedSand && item !== sharedWall && item !== sharedSkyway && item !== sharedRock && item !== particleMaterial && item !== state.trailMaterial) item.dispose();
+            for (const item of materials)
+                if (
+                    item &&
+                    !item.userData.sharedJourneyAsset &&
+                    item !== sharedSand &&
+                    item !== sharedWall &&
+                    item !== sharedSkyway &&
+                    item !== sharedRock &&
+                    item !== particleMaterial &&
+                    item !== state.trailMaterial
+                )
+                    item.dispose();
         });
         state.scene.remove(child);
     }
@@ -850,7 +1066,11 @@ export function animateWorld(state: JourneyState, delta: number) {
     cullChunkInstances(state);
     animateThermals(state);
     // V6 (CameraAgent, ISS-041): the camera keeps the dunes balloon in its sky band (not in photo mode).
-    animateScenery(state.chunks.values(), state.environment?.shared.time.value ?? 0, state.photo?.active ? null : state.camera);
+    animateScenery(
+        state.chunks.values(),
+        state.environment?.shared.time.value ?? 0,
+        state.photo?.active ? null : state.camera
+    );
     for (const pickup of state.collectibles) {
         if (pickup.mesh.visible) pickup.mesh.rotation.y += delta * 1.8;
     }
@@ -858,14 +1078,18 @@ export function animateWorld(state: JourneyState, delta: number) {
 
 // Voyage driving memory per environment: { sequence, index, time }. Keyed by the
 // environment so a rebuilt scene (new environment) starts clean.
-const driven = new WeakMap<object, { sequence: JourneyState['sequence'], index: number, time: string | null | undefined }>();
+const driven = new WeakMap<
+    object,
+    { sequence: JourneyState['sequence']; index: number; time: string | null | undefined }
+>();
 
 // Contract R2b: per frame setTransition(next, blend); adoptLevel(level) once a
 // segment is fully entered (index change, i.e. x >= B + 48); setTimeOverride(time)
 // when the dominant chapter's time changes (null once back in Libre / Zen).
 // Environment methods are optional (`?.`). No allocation per frame.
 function driveSequence(state: JourneyState) {
-    const environment = required(state.environment, 'environment'), sequence = state.sequence;
+    const environment = required(state.environment, 'environment'),
+        sequence = state.sequence;
     let record = driven.get(environment);
     if (!sequence) {
         if (record && record.time !== null) {
@@ -906,7 +1130,15 @@ function adoptFeatureLevel(state: JourneyState, level: JourneyLevel) {
 }
 
 // Weather schedule per state, rebuilt when the run seed or the course changes.
-const weatherRuns = new WeakMap<JourneyState, { seed: number, source: ReturnType<typeof course>, schedule: ReturnType<typeof createWeatherSchedule>, fx: WeatherFx }>();
+const weatherRuns = new WeakMap<
+    JourneyState,
+    {
+        seed: number;
+        source: ReturnType<typeof course>;
+        schedule: ReturnType<typeof createWeatherSchedule>;
+        fx: WeatherFx;
+    }
+>();
 
 // Writes state.weather (contract R3: one reused object, written once per frame)
 // for Libre / Zen (the level) and Voyage (the sequence). Returns the renderer
@@ -934,7 +1166,8 @@ function updateWeather(state: JourneyState) {
 // V4: ramps in from danger 0.55 only (eased), so the whole-screen weather sand
 // does not compete with the storm's own edge vignette and forward streaks at the
 // first warning (was linear from danger 0: ~0.3 sand 60 u away); same 0.65 peak.
-const STORM_SAND = 0.65, STORM_SAND_FROM = 0.55;
+const STORM_SAND = 0.65,
+    STORM_SAND_FROM = 0.55;
 
 function stormWeather(state: JourneyState, fx: WeatherFx) {
     const storm = state.storm;
@@ -948,11 +1181,31 @@ function stormWeather(state: JourneyState, fx: WeatherFx) {
 }
 
 // Reused frame for the weather particles (no allocation per frame).
-const weatherFrame: { camX: number, camY: number, viewW: number, viewH: number, delta: number, ground: number, weather: JourneyState['weather'], fx: WeatherFx | null, colors: NonNullable<JourneyState['environment']>['weatherColors'] } = { camX: 0, camY: 0, viewW: 32, viewH: 18, delta: 0, ground: 0, weather: null, fx: null,
-    colors: { rain: new THREE.Color(), dust: new THREE.Color(), haze: new THREE.Color() } };
+const weatherFrame: {
+    camX: number;
+    camY: number;
+    viewW: number;
+    viewH: number;
+    delta: number;
+    ground: number;
+    weather: JourneyState['weather'];
+    fx: WeatherFx | null;
+    colors: NonNullable<JourneyState['environment']>['weatherColors'];
+} = {
+    camX: 0,
+    camY: 0,
+    viewW: 32,
+    viewH: 18,
+    delta: 0,
+    ground: 0,
+    weather: null,
+    fx: null,
+    colors: { rain: new THREE.Color(), dust: new THREE.Color(), haze: new THREE.Color() },
+};
 
 function updateWeatherParticles(state: JourneyState, delta: number, fx: WeatherFx | null) {
-    const particles = weatherParticlesOf(state), camera = state.camera;
+    const particles = weatherParticlesOf(state),
+        camera = state.camera;
     if (!particles || !camera) return;
     const frame = weatherFrame;
     const zoom = camera.zoom || 1;
@@ -982,6 +1235,13 @@ export function updateEnvironment(state: JourneyState, delta: number) {
     // Visibility thickens the fog (fogScale 1 in clear weather: the art density as is).
     const fog = state.scene?.fog;
     if (fog && 'density' in fog) fog.density = state.art.fogDensity * (environment.fogScale ?? 1);
-    state.particles?.update(state.x, state.y, delta, state.speed, !state.grounded, environment.shared.nightFactor.value);
+    state.particles?.update(
+        state.x,
+        state.y,
+        delta,
+        state.speed,
+        !state.grounded,
+        environment.shared.nightFactor.value
+    );
     updateWeatherParticles(state, delta, fx);
 }

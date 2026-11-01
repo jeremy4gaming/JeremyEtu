@@ -12,31 +12,23 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_prefer_primary_constructors = true:suggestion
 dotnet_sort_system_directives_first = true
+
+# Règles d'analyse communes à toute la solution (serveur, client, tests).
+# Une application ASP.NET Core et Blazor n'a pas de SynchronizationContext à protéger : ConfigureAwait n'apporte rien.
+dotnet_diagnostic.CA2007.severity = none
+# Une application n'est pas une bibliothèque : ses types n'ont pas à être exposés publiquement ou non.
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1034.severity = none
 dotnet_diagnostic.IDE0305.severity = warning
 dotnet_diagnostic.IDE0028.severity = warning
 dotnet_diagnostic.IDE0130.severity = warning
 dotnet_diagnostic.SYSLIB1045.severity = warning
 
-# Composants Blazor : Razor génère des `public partial class` dont les types imbriqués
-# sont des paramètres publics. Reprise sur le dispatcher du renderer requise (Blazor Server).
-[{src/MudBlazorWebAppJeremyEtu.Client/Pages/**,src/MudBlazorWebAppJeremyEtu.Client/Layout/**}.{cs,razor}]
-dotnet_diagnostic.CA2007.severity = none
-dotnet_diagnostic.CA1515.severity = none
-dotnet_diagnostic.CA1034.severity = none
-
-# xUnit exige des classes de test publiques (xUnit1000).
-[tests/**.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-# Contrats d'API : les DTO doivent rester publics, le générateur de validation
-# Minimal API (.NET 10) ignore les types internes (attributs [Required], [StringLength]).
-[src/MudBlazorWebAppJeremyEtu/Contracts/**.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-# Migrations EF générées : exclues de l'analyse.
+# Code généré par EF Core : hors analyse.
 [**/Migrations/*.cs]
 generated_code = true
 
+[*.{json,csproj,props,targets,yml,yaml}]
 indent_size = 2
 
 [*.md]

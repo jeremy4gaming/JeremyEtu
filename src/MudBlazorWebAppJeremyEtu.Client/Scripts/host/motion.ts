@@ -6,15 +6,18 @@
 
     document.documentElement.classList.add('js-motion');
 
-    const observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            if (entry.isIntersecting) {
-                entry.target.classList.remove('is-hidden');
-                entry.target.classList.add('is-visible');
-                observer.unobserve(entry.target);
+    const observer = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.remove('is-hidden');
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
             }
-        }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
 
     const track = (el: Element): void => {
         if (el.classList.contains('is-visible')) {
@@ -47,27 +50,35 @@
     const tiltTarget = (event: Event): HTMLElement | null =>
         event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tilt], [data-tilt-card]') : null;
 
-    document.addEventListener('pointermove', (event: PointerEvent) => {
-        const card = tiltTarget(event);
-        if (!card || event.pointerType !== 'mouse') {
-            return;
-        }
-        const rect = card.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        const max = card.hasAttribute('data-tilt') ? 7 : 4;
-        card.style.setProperty('--ry', `${((x - 0.5) * max * 2).toFixed(2)}deg`);
-        card.style.setProperty('--rx', `${((0.5 - y) * max * 2).toFixed(2)}deg`);
-        card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-        card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-    }, { passive: true });
+    document.addEventListener(
+        'pointermove',
+        (event: PointerEvent) => {
+            const card = tiltTarget(event);
+            if (!card || event.pointerType !== 'mouse') {
+                return;
+            }
+            const rect = card.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            const max = card.hasAttribute('data-tilt') ? 7 : 4;
+            card.style.setProperty('--ry', `${((x - 0.5) * max * 2).toFixed(2)}deg`);
+            card.style.setProperty('--rx', `${((0.5 - y) * max * 2).toFixed(2)}deg`);
+            card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+            card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+        },
+        { passive: true }
+    );
 
-    document.addEventListener('pointerout', (event: PointerEvent) => {
-        const card = tiltTarget(event);
-        if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) {
-            return;
-        }
-        card.style.setProperty('--rx', '0deg');
-        card.style.setProperty('--ry', '0deg');
-    }, { passive: true });
+    document.addEventListener(
+        'pointerout',
+        (event: PointerEvent) => {
+            const card = tiltTarget(event);
+            if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) {
+                return;
+            }
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+        },
+        { passive: true }
+    );
 })();

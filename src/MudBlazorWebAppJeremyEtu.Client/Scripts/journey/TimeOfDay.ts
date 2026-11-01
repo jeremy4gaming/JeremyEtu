@@ -10,37 +10,37 @@
 // to the historical curve.
 
 export interface DayClock {
-    t: number
-    cycle: number
-    sunset: number
-    night: number
-    dawn: number
+    t: number;
+    cycle: number;
+    sunset: number;
+    night: number;
+    dawn: number;
 }
 export interface RgbLike {
-    r: number
-    g: number
-    b: number
+    r: number;
+    g: number;
+    b: number;
 }
 export interface TimePreset {
-    sunset: number
-    night: number
-    dawn: number
+    sunset: number;
+    night: number;
+    dawn: number;
 }
 export interface TimeOverride {
-    target: TimePreset | null
-    progress: number
-    mix: number
-    sunset: number
-    night: number
-    dawn: number
-    fromMix: number
-    fromSunset: number
-    fromNight: number
-    fromDawn: number
-    toMix: number
-    toSunset: number
-    toNight: number
-    toDawn: number
+    target: TimePreset | null;
+    progress: number;
+    mix: number;
+    sunset: number;
+    night: number;
+    dawn: number;
+    fromMix: number;
+    fromSunset: number;
+    fromNight: number;
+    fromDawn: number;
+    toMix: number;
+    toSunset: number;
+    toNight: number;
+    toDawn: number;
 }
 
 export const DAY_LENGTH = 3500;
@@ -95,15 +95,31 @@ export function dayCycle(distance: number, sunsetCap = 1, nightCap = 1, out = {}
 // CPU copy of the sky shader at the horizon (uv.y < .1, where clouds, stars
 // and the sun disc are zero): bottom -> sunset glow -> dawn glow -> night.
 // `out` and `bottom` are { r, g, b } (THREE.Color works); `out` may be `bottom`.
-export function horizonColor<T extends RgbLike>(out: T, bottom: RgbLike, sunset: number, dawn: number, night: number): T {
-    let r = bottom.r, g = bottom.g, b = bottom.b;
+export function horizonColor<T extends RgbLike>(
+    out: T,
+    bottom: RgbLike,
+    sunset: number,
+    dawn: number,
+    night: number
+): T {
+    let r = bottom.r,
+        g = bottom.g,
+        b = bottom.b;
     const glow = sunset * HORIZON_TINT;
-    r += (SUNSET_HUE[0] - r) * glow; g += (SUNSET_HUE[1] - g) * glow; b += (SUNSET_HUE[2] - b) * glow;
+    r += (SUNSET_HUE[0] - r) * glow;
+    g += (SUNSET_HUE[1] - g) * glow;
+    b += (SUNSET_HUE[2] - b) * glow;
     const rose = dawn * HORIZON_TINT;
-    r += (DAWN_HUE[0] - r) * rose; g += (DAWN_HUE[1] - g) * rose; b += (DAWN_HUE[2] - b) * rose;
+    r += (DAWN_HUE[0] - r) * rose;
+    g += (DAWN_HUE[1] - g) * rose;
+    b += (DAWN_HUE[2] - b) * rose;
     const dark = night * NIGHT_TINT;
-    r += (NIGHT_HUE[0] - r) * dark; g += (NIGHT_HUE[1] - g) * dark; b += (NIGHT_HUE[2] - b) * dark;
-    out.r = r; out.g = g; out.b = b;
+    r += (NIGHT_HUE[0] - r) * dark;
+    g += (NIGHT_HUE[1] - g) * dark;
+    b += (NIGHT_HUE[2] - b) * dark;
+    out.r = r;
+    out.g = g;
+    out.b = b;
     return out;
 }
 
@@ -131,7 +147,12 @@ export function patternPhase(frequency: number, origin: number) {
 // b = 1 (so start and end of a transition never pop) and a larger lead runs
 // ahead of a smaller one everywhere in between.
 export const LAYER_LEADS = Object.freeze({
-    sky: 1.4, ridgeFar: 1, ridgeMid: 0.65, light: 0.5, ridgeNear: 0.3, ground: 0
+    sky: 1.4,
+    ridgeFar: 1,
+    ridgeMid: 0.65,
+    light: 0.5,
+    ridgeNear: 0.3,
+    ground: 0,
 });
 
 export function layerBlend(blend: number, lead = 0) {
@@ -148,12 +169,12 @@ export function layerBlend(blend: number, lead = 0) {
 // fades back to the distance clock.
 export const TIME_EASE_SECONDS = 3.5;
 export const TIME_PRESETS: Readonly<Record<string, Readonly<TimePreset>>> = Object.freeze({
-    'aube': Object.freeze({ sunset: 0, night: 0.12, dawn: 0.9 }),
-    'jour': Object.freeze({ sunset: 0, night: 0, dawn: 0 }),
-    'crépuscule': Object.freeze({ sunset: 1, night: 0.18, dawn: 0 }),
-    'nuit': Object.freeze({ sunset: 0, night: 1, dawn: 0 }),
+    aube: Object.freeze({ sunset: 0, night: 0.12, dawn: 0.9 }),
+    jour: Object.freeze({ sunset: 0, night: 0, dawn: 0 }),
+    crépuscule: Object.freeze({ sunset: 1, night: 0.18, dawn: 0 }),
+    nuit: Object.freeze({ sunset: 0, night: 1, dawn: 0 }),
     // The finale's dawn: fuller and warmer than the first one.
-    'aube retrouvée': Object.freeze({ sunset: 0.3, night: 0, dawn: 1 })
+    'aube retrouvée': Object.freeze({ sunset: 0.3, night: 0, dawn: 1 }),
 });
 
 export function timePreset(name: unknown): Readonly<TimePreset> | null {
@@ -163,9 +184,22 @@ export function timePreset(name: unknown): Readonly<TimePreset> | null {
 }
 
 export function createTimeOverride(): TimeOverride {
-    return { target: null, progress: 1, mix: 0, sunset: 0, night: 0, dawn: 0,
-        fromMix: 0, fromSunset: 0, fromNight: 0, fromDawn: 0,
-        toMix: 0, toSunset: 0, toNight: 0, toDawn: 0 };
+    return {
+        target: null,
+        progress: 1,
+        mix: 0,
+        sunset: 0,
+        night: 0,
+        dawn: 0,
+        fromMix: 0,
+        fromSunset: 0,
+        fromNight: 0,
+        fromDawn: 0,
+        toMix: 0,
+        toSunset: 0,
+        toNight: 0,
+        toDawn: 0,
+    };
 }
 
 // Returns true when the target changed. `immediate` snaps (run start).
@@ -174,10 +208,15 @@ export function setTimeTarget(state: TimeOverride, name: unknown, immediate = fa
     if (preset === state.target && !immediate) return false;
     if (preset && state.mix === 0) {
         // Entering from the free clock: only the override weight ramps.
-        state.sunset = preset.sunset; state.night = preset.night; state.dawn = preset.dawn;
+        state.sunset = preset.sunset;
+        state.night = preset.night;
+        state.dawn = preset.dawn;
     }
     state.target = preset;
-    state.fromMix = state.mix; state.fromSunset = state.sunset; state.fromNight = state.night; state.fromDawn = state.dawn;
+    state.fromMix = state.mix;
+    state.fromSunset = state.sunset;
+    state.fromNight = state.night;
+    state.fromDawn = state.dawn;
     state.toMix = preset ? 1 : 0;
     // Leaving (null): hold the factors, fade the weight out.
     state.toSunset = preset ? preset.sunset : state.sunset;
@@ -200,7 +239,12 @@ export function advanceTimeOverride(state: TimeOverride, deltaTime: number, seco
 }
 
 // Mixes the override into the clock factors written by dayCycle (in place).
-export function applyTimeOverride<T extends { sunset: number, night: number, dawn: number }>(state: TimeOverride, clock: T, sunsetCap = 1, nightCap = 1): T {
+export function applyTimeOverride<T extends { sunset: number; night: number; dawn: number }>(
+    state: TimeOverride,
+    clock: T,
+    sunsetCap = 1,
+    nightCap = 1
+): T {
     const w = state.mix;
     if (w === 0) return clock;
     clock.sunset = Math.min(sunsetCap, clock.sunset + (state.sunset - clock.sunset) * w);
@@ -219,7 +263,13 @@ export const PARALLAX_TILE = 48;
 export const PARALLAX_TILES = 6;
 
 // Visible tile range of a layer: { offset (mesh x), count } written into `out`.
-export function parallaxLayout(cameraX: number, left: number, right: number, factor: number, out: { offset: number, count: number } = { offset: 0, count: 0 }) {
+export function parallaxLayout(
+    cameraX: number,
+    left: number,
+    right: number,
+    factor: number,
+    out: { offset: number; count: number } = { offset: 0, count: 0 }
+) {
     const first = Math.floor((cameraX * factor + left) / PARALLAX_TILE);
     const last = Math.floor((cameraX * factor + right) / PARALLAX_TILE);
     out.offset = cameraX * (1 - factor) + first * PARALLAX_TILE;
@@ -237,7 +287,14 @@ export function parallaxLayout(cameraX: number, left: number, right: number, fac
 // Environment.resize size. The parallax strips already follow the zoomed range
 // (parallaxLayout gets camera.left / zoom): PARALLAX_TILES × PARALLAX_TILE =
 // 288 u covers any view up to 240 u wide (a 32:9 screen at 26 u is 92 u).
-export function skyPlaneScale(left: number, right: number, top: number, bottom: number, zoom: number, out: { x: number, y: number } = { x: 1, y: 1 }) {
+export function skyPlaneScale(
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    zoom: number,
+    out: { x: number; y: number } = { x: 1, y: 1 }
+) {
     const z = zoom > 0 ? zoom : 1;
     out.x = (right - left) / (2 * z);
     out.y = (top - bottom) / (2 * z);
@@ -249,5 +306,9 @@ export function skyPlaneScale(left: number, right: number, top: number, bottom: 
 export const SHADOW_HALF_WIDTH = Object.freeze([18, 26]);
 export function shadowHalfWidth(viewWidth: number) {
     const half = viewWidth / 2 + 1;
-    return half < SHADOW_HALF_WIDTH[0] ? SHADOW_HALF_WIDTH[0] : half > SHADOW_HALF_WIDTH[1] ? SHADOW_HALF_WIDTH[1] : half;
+    return half < SHADOW_HALF_WIDTH[0]
+        ? SHADOW_HALF_WIDTH[0]
+        : half > SHADOW_HALF_WIDTH[1]
+          ? SHADOW_HALF_WIDTH[1]
+          : half;
 }

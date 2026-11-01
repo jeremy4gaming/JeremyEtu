@@ -2,12 +2,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { ACT_LENGTH } from '../../Scripts/journey/WorldSequence.ts';
 import {
-    ACT_LENGTH
-} from '../../Scripts/journey/WorldSequence.ts';
-import {
-    createConditions, createFaunaPlan, faunaPlan, eventPlan, isEventSlot, eventEnvelope, dominantWeather,
-    weatherWeight, RARE_EVENT_IDS, EVENT_WINDOW
+    createConditions,
+    createFaunaPlan,
+    faunaPlan,
+    eventPlan,
+    isEventSlot,
+    eventEnvelope,
+    dominantWeather,
+    weatherWeight,
+    RARE_EVENT_IDS,
+    EVENT_WINDOW,
 } from '../../Scripts/journey/Wildlife.ts';
 import type { Conditions } from '../../Scripts/journey/Wildlife.ts';
 import type { EffectsTier } from '../../Scripts/journey/RenderQuality.ts';
@@ -16,18 +22,31 @@ import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 const BIOMES = ['desert', 'canyon', 'oasis', 'ruins'];
 const WEATHERS = ['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat'];
 
-function conditions(overrides: Partial<Conditions> = {}) { return Object.assign(createConditions(), overrides); }
-function planKey(plan: unknown) { return JSON.stringify(plan); }
+function conditions(overrides: Partial<Conditions> = {}) {
+    return Object.assign(createConditions(), overrides);
+}
+function planKey(plan: unknown) {
+    return JSON.stringify(plan);
+}
 
-test('wildlife schedule is a pure function of (seed, biome, act, conditions), in any order', () => {
+void test('wildlife schedule is a pure function of (seed, biome, act, conditions), in any order', () => {
     const seeds = [0, 1, 20260925, 0xffffffff];
     const acts = Array.from({ length: 60 }, (_, act) => act);
     const sequential = new Map<string, string>();
-    for (const seed of seeds) for (const biome of BIOMES) for (const act of acts) {
-        const c = conditions({ weather: WEATHERS[act % WEATHERS.length], previous: 'drizzle', night: (act % 5) / 4,
-            sunset: (act % 3) / 2 });
-        sequential.set(`${seed}|${biome}|${act}`, planKey(faunaPlan(seed, biome, act, c)) + eventPlan(seed, biome, act, c));
-    }
+    for (const seed of seeds)
+        for (const biome of BIOMES)
+            for (const act of acts) {
+                const c = conditions({
+                    weather: WEATHERS[act % WEATHERS.length],
+                    previous: 'drizzle',
+                    night: (act % 5) / 4,
+                    sunset: (act % 3) / 2,
+                });
+                sequential.set(
+                    `${seed}|${biome}|${act}`,
+                    planKey(faunaPlan(seed, biome, act, c)) + eventPlan(seed, biome, act, c)
+                );
+            }
     // Shuffled (deterministic LCG order), reusing one output object throughout.
     const keys = [...sequential.keys()];
     let state = 7;
@@ -40,13 +59,20 @@ test('wildlife schedule is a pure function of (seed, biome, act, conditions), in
     for (const key of keys) {
         const [seed, biome, act] = key.split('|');
         const a = Number(act);
-        const c = conditions({ weather: WEATHERS[a % WEATHERS.length], previous: 'drizzle', night: (a % 5) / 4,
-            sunset: (a % 3) / 2 });
-        assert.equal(planKey(faunaPlan(Number(seed), biome, a, c, out)) + eventPlan(Number(seed), biome, a, c),
-            sequential.get(key), key);
+        const c = conditions({
+            weather: WEATHERS[a % WEATHERS.length],
+            previous: 'drizzle',
+            night: (a % 5) / 4,
+            sunset: (a % 3) / 2,
+        });
+        assert.equal(
+            planKey(faunaPlan(Number(seed), biome, a, c, out)) + eventPlan(Number(seed), biome, a, c),
+            sequential.get(key),
+            key
+        );
     }
     // Different seeds give different worlds.
-    const flocks = (seed: number) => acts.map(act => faunaPlan(seed, 'desert', act, conditions()).flock).join();
+    const flocks = (seed: number) => acts.map((act) => faunaPlan(seed, 'desert', act, conditions()).flock).join();
     assert.notEqual(flocks(1), flocks(2));
     // Fauna stays out of the fork / skyway decision stretch (act-local 44..174 for ground fauna).
     for (const act of acts) {
@@ -58,7 +84,7 @@ test('wildlife schedule is a pure function of (seed, biome, act, conditions), in
     }
 });
 
-test('rare-event slots are every third act (never act 0) and fire at a rare, bounded rate', () => {
+void test('rare-event slots are every third act (never act 0) and fire at a rare, bounded rate', () => {
     for (const seed of [0, 5, 99, 20260925, 123456789]) {
         const slots: number[] = [];
         for (let act = 0; act < 300; act++) if (isEventSlot(seed, act)) slots.push(act);
@@ -72,7 +98,8 @@ test('rare-event slots are every third act (never act 0) and fire at a rare, bou
         }
     }
     // Frequency over many acts (daytime desert, clear): ~1/3 slots x 0.8 fill.
-    let events = 0, flocks = 0;
+    let events = 0,
+        flocks = 0;
     const acts = 6000;
     for (let act = 0; act < acts; act++) {
         if (eventPlan(42, 'desert', act, conditions())) events++;
@@ -86,9 +113,10 @@ test('rare-event slots are every third act (never act 0) and fire at a rare, bou
     assert.equal(eventEnvelope(5, 10), 1);
 });
 
-test('weather gates fauna and events (storm clears the sky, rain brings flowers and fogbows)', () => {
+void test('weather gates fauna and events (storm clears the sky, rain brings flowers and fogbows)', () => {
     const acts = 1500;
-    let clearBirds = 0, wetBirds = 0;
+    let clearBirds = 0,
+        wetBirds = 0;
     for (let act = 0; act < acts; act++) {
         const storm = faunaPlan(8, 'desert', act, conditions({ weather: 'sandstorm' }));
         assert.equal(storm.flock, 0);
@@ -146,40 +174,89 @@ export class MeshBasicNodeMaterial extends Material {}
 export class Color { constructor(hex) { this.r = (hex >> 16 & 255) / 255; this.g = (hex >> 8 & 255) / 255; this.b = (hex & 255) / 255; } }
 export const DoubleSide = 2, AdditiveBlending = 2, DynamicDrawUsage = 35048;
 `;
-const probe = globalThis as unknown as { __tslNode?: unknown, __wildlifeMeshes?: number };
-const node = (): object => new Proxy(function () {}, { get: (target, key) => key === 'then' ? undefined : node(), apply: () => node() });
+const probe = globalThis as unknown as { __tslNode?: unknown; __wildlifeMeshes?: number };
+const node = (): object =>
+    new Proxy(function () {}, { get: (target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
 probe.__tslNode = node;
-const tslStub = 'const n = globalThis.__tslNode; export const uniform = n, uv = n, length = n, vec2 = n, smoothstep = n;';
+const tslStub =
+    'const n = globalThis.__tslNode; export const uniform = n, uv = n, length = n, vec2 = n, smoothstep = n;';
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (specifier === 'three/webgpu') return { url: `data:text/javascript,${encodeURIComponent(threeStub)}`, shortCircuit: true };
-        if (specifier === 'three/tsl') return { url: `data:text/javascript,${encodeURIComponent(tslStub)}`, shortCircuit: true };
+        if (specifier === 'three/webgpu')
+            return { url: `data:text/javascript,${encodeURIComponent(threeStub)}`, shortCircuit: true };
+        if (specifier === 'three/tsl')
+            return { url: `data:text/javascript,${encodeURIComponent(tslStub)}`, shortCircuit: true };
         return nextResolve(specifier, context);
-    }
+    },
 });
 
-interface FakeNode { parent: FakeScene | null }
-interface FakeScene { children: FakeNode[], add(o: FakeNode): void, remove(o: FakeNode): void }
-const fakeScene = (): FakeScene => ({ children: [], add(o) { o.parent = this; this.children.push(o); },
-    remove(o) { this.children.splice(this.children.indexOf(o), 1); o.parent = null; } });
+interface FakeNode {
+    parent: FakeScene | null;
+}
+interface FakeScene {
+    children: FakeNode[];
+    add(o: FakeNode): void;
+    remove(o: FakeNode): void;
+}
+const fakeScene = (): FakeScene => ({
+    children: [],
+    add(o) {
+        o.parent = this;
+        this.children.push(o);
+    },
+    remove(o) {
+        this.children.splice(this.children.indexOf(o), 1);
+        o.parent = null;
+    },
+});
 
-test('runtime wildlife pools once, idles for warm-up, stays behind the lane and cues rare events', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
-    const level = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
+void test('runtime wildlife pools once, idles for warm-up, stays behind the lane and cues rare events', async () => {
+    const { createWildlife, updateWildlife, disposeWildlife } =
+        await import('../../Scripts/journey/runtime/Wildlife.ts');
+    const level = JSON.parse(
+        await readFile(
+            new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url),
+            'utf8'
+        )
+    );
     const cues: [string, string][] = [];
     const scene = fakeScene();
     const state = {
-        scene, level, sequence: null, x: 2, y: 0, speed: 14, playing: true, paused: false, finished: false,
-        runSeed: 0, sound: true, volumes: { sfx: 1 }, sfx: { play: (name: string, params: { kind: string }) => cues.push([name, params.kind]) },
+        scene,
+        level,
+        sequence: null,
+        x: 2,
+        y: 0,
+        speed: 14,
+        playing: true,
+        paused: false,
+        finished: false,
+        runSeed: 0,
+        sound: true,
+        volumes: { sfx: 1 },
+        sfx: { play: (name: string, params: { kind: string }) => cues.push([name, params.kind]) },
         weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0.5, visibility: 1 },
         environment: { clock: { night: 0.6, sunset: 0.3, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
-        camera: { position: { x: 7, y: 7, z: 32 }, left: -16, right: 16, top: 9, bottom: -9, zoom: 1,
-            matrixWorld: { elements: [1, 0, 0, 0, 0, 0.999, -0.035, 0, 0, 0.035, 0.999, 0, 0, 0, 0, 1] } }
+        camera: {
+            position: { x: 7, y: 7, z: 32 },
+            left: -16,
+            right: 16,
+            top: 9,
+            bottom: -9,
+            zoom: 1,
+            matrixWorld: { elements: [1, 0, 0, 0, 0, 0.999, -0.035, 0, 0, 0.035, 0.999, 0, 0, 0, 0, 1] },
+        },
     } as unknown as JourneyState;
     // Find a seed whose first slot fires in this oasis at dusk after drizzle.
     const c = conditions({ weather: 'clear', previous: 'drizzle', night: 0.6, sunset: 0.3 });
-    let seed = 0, act = -1;
-    for (; seed < 500 && act < 0; seed++) for (let a = 1; a <= 3; a++) if (eventPlan(seed, 'oasis', a, c)) { act = a; break; }
+    let seed = 0,
+        act = -1;
+    for (; seed < 500 && act < 0; seed++)
+        for (let a = 1; a <= 3; a++)
+            if (eventPlan(seed, 'oasis', a, c)) {
+                act = a;
+                break;
+            }
     state.runSeed = seed - 1;
     const wildlife = createWildlife(state);
     const { camera, weather } = state;
@@ -192,7 +269,8 @@ test('runtime wildlife pools once, idles for warm-up, stays behind the lane and 
         assert.ok(mesh.instanceColor, 'instance colours exist before the first compile');
     }
     const created = probe.__wildlifeMeshes;
-    let maxZ = -Infinity, peak = 0;
+    let maxZ = -Infinity,
+        peak = 0;
     // Record drizzle in act-1's middle so "previous" is drizzle for the event act.
     for (let frame = 0; frame < 5200 && state.x < (act + 1) * ACT_LENGTH; frame++) {
         state.x += state.speed / 60;
@@ -224,30 +302,52 @@ test('runtime wildlife pools once, idles for warm-up, stays behind the lane and 
     disposeWildlife(state);
     assert.equal(state.wildlife, null);
     assert.equal(scene.children.length, 0);
-    assert.ok(wildlife.meshes.every(mesh => (mesh as unknown as { disposed: number }).disposed === 1));
+    assert.ok(wildlife.meshes.every((mesh) => (mesh as unknown as { disposed: number }).disposed === 1));
     disposeWildlife(state);
 });
 
-test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } = await import('../../Scripts/journey/runtime/Wildlife.ts');
+void test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
+    const { createWildlife, updateWildlife, disposeWildlife } =
+        await import('../../Scripts/journey/runtime/Wildlife.ts');
     const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
-    const level = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url), 'utf8'));
+    const level = JSON.parse(
+        await readFile(
+            new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/jardins-du-ciel.json', import.meta.url),
+            'utf8'
+        )
+    );
     const run = (tier: EffectsTier, night: number) => {
         const scene = fakeScene();
         const state = {
-            scene, level, sequence: null, x: 2, y: 0, speed: 14, playing: false, paused: false, finished: false,
-            runSeed: 7, performance: { tier },
+            scene,
+            level,
+            sequence: null,
+            x: 2,
+            y: 0,
+            speed: 14,
+            playing: false,
+            paused: false,
+            finished: false,
+            runSeed: 7,
+            performance: { tier },
             weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0, visibility: 1 },
             environment: { clock: { night, sunset: 0, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
-            camera: { position: { x: 7, y: 7, z: 32 }, left: -16, right: 16, top: 9, bottom: -9, zoom: 1,
-                matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } }
+            camera: {
+                position: { x: 7, y: 7, z: 32 },
+                left: -16,
+                right: 16,
+                top: 9,
+                bottom: -9,
+                zoom: 1,
+                matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+            },
         } as unknown as JourneyState;
         const wildlife = createWildlife(state);
         const { camera } = state;
         assert.ok(wildlife && camera);
         const created = probe.__wildlifeMeshes;
         const peak = { birds: 0, motes: 0, total: 0 };
-        for (let frame = 0; frame < 3 * ACT_LENGTH * 60 / state.speed; frame++) {
+        for (let frame = 0; frame < (3 * ACT_LENGTH * 60) / state.speed; frame++) {
             state.x += state.speed / 60;
             camera.position.x = state.x + 5;
             updateWildlife(state, 1 / 60);
@@ -261,11 +361,13 @@ test('reduced effects tier halves fauna density (motes, flock, perch) without ne
         return peak;
     };
     // Night oasis: fireflies (36 world-locked cells per view).
-    const fullNight = run(EFFECT_TIERS.full, 0.8), reducedNight = run(EFFECT_TIERS.reduced, 0.8);
+    const fullNight = run(EFFECT_TIERS.full, 0.8),
+        reducedNight = run(EFFECT_TIERS.reduced, 0.8);
     assert.ok(fullNight.motes > 0);
     assert.equal(reducedNight.motes, Math.max(1, Math.round(fullNight.motes * EFFECT_TIERS.reduced.wildlife)));
     // Day: flocks and perched groups.
-    const fullDay = run(EFFECT_TIERS.full, 0), reducedDay = run(EFFECT_TIERS.reduced, 0);
+    const fullDay = run(EFFECT_TIERS.full, 0),
+        reducedDay = run(EFFECT_TIERS.reduced, 0);
     assert.ok(fullDay.birds > 0);
     assert.ok(reducedDay.birds <= Math.ceil(fullDay.birds * 0.5) + 1, `${reducedDay.birds} vs ${fullDay.birds}`);
     assert.ok(reducedDay.total < fullDay.total * 0.75, `${reducedDay.total} vs ${fullDay.total}`);

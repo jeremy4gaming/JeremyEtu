@@ -17,12 +17,17 @@ export const SURFACE_REFERENCE_SIZE = 4096;
 
 // Pure generator (Node-testable): heights 0..255 in `out` (Uint8Array size²),
 // row 0 = v 0 (the bottom row of the historical canvas).
-export function surfaceHeights(kind: string, size: number, out: Uint8Array = new Uint8Array(size * size), grainScale: number = size / SURFACE_REFERENCE_SIZE): Uint8Array {
+export function surfaceHeights(
+    kind: string,
+    size: number,
+    out: Uint8Array = new Uint8Array(size * size),
+    grainScale: number = size / SURFACE_REFERENCE_SIZE
+): Uint8Array {
     const rock = kind === 'rock';
     const waveX = new Float32Array(size);
     const waveY = new Float32Array(size);
     for (let i = 0; i < size; i++) {
-        const angle = i * Math.PI * 2 / size;
+        const angle = (i * Math.PI * 2) / size;
         waveX[i] = Math.sin(angle * (rock ? 7 : 12)) * 16 + Math.sin(angle * (rock ? 23 : 37)) * 9;
         waveY[i] = Math.sin(angle * (rock ? 15 : 22)) * 18 + Math.cos(angle * (rock ? 31 : 41)) * 7;
     }
@@ -32,7 +37,8 @@ export function surfaceHeights(kind: string, size: number, out: Uint8Array = new
         for (let x = 0; x < size; x++) {
             const hash = Math.imul(x ^ (y * 65537), 0x45d9f3b) >>> 0;
             const grain = ((hash ^ (hash >>> 13)) & 255) - 128;
-            const strata = rock ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
+            const strata = rock
+                ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
                 : waveX[x] * 0.8 + waveY[(y + x * 2) % size] * 0.6;
             // Uint8Array stores truncate; round like the canvas' Uint8ClampedArray.
             const value = 128 + strata + grain * grainAmount;
@@ -56,4 +62,3 @@ export function createSurfaceTextures(kind: string, size: number) {
     bump.needsUpdate = true;
     return bump;
 }
-

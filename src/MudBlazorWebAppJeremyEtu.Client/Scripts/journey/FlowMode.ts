@@ -19,65 +19,65 @@
 //   level), extra grounded acceleration and a small relic magnet; Voyage keeps
 //   the speed and feel only (no score effect); Zen has no Flow at all.
 export interface FlowRule {
-    enabled: boolean
-    score: number
-    capBonus: number
-    capPerLevel: number
-    accel: number
-    magnet: boolean
+    enabled: boolean;
+    score: number;
+    capBonus: number;
+    capPerLevel: number;
+    accel: number;
+    magnet: boolean;
 }
 export interface Flow {
-    enabled: boolean
-    gauge: number
-    active: boolean
-    timeLeft: number
-    level: number
-    count: number
-    seconds: number
-    total: number
-    best: number
-    idle: number
-    extended: number
-    armed: boolean
-    trigger: 'gauge' | 'combo' | null
+    enabled: boolean;
+    gauge: number;
+    active: boolean;
+    timeLeft: number;
+    level: number;
+    count: number;
+    seconds: number;
+    total: number;
+    best: number;
+    idle: number;
+    extended: number;
+    armed: boolean;
+    trigger: 'gauge' | 'combo' | null;
 }
 
 export const FLOW_MODE = Object.freeze({
-    decay: 0.035,          // gauge per second, outside Flow
-    decayDelay: 1.5,       // s after the last gain before the gauge decays
-    difficultDrop: 0.25,   // gauge lost on a difficult landing
-    wipeoutKeep: 0.3,      // gauge × this after a wipeout
-    enterMultiplier: 4,    // a live ×4 chain also starts Flow
-    duration: 8,           // s of Flow on entry
-    extendPerGauge: 10,    // s of Flow per unit of gain while active (a trick ≈ +1 s)
-    maxTime: 14,           // s: time left never exceeds this
-    levelEvery: 5,         // s of accumulated extension per extra level
+    decay: 0.035, // gauge per second, outside Flow
+    decayDelay: 1.5, // s after the last gain before the gauge decays
+    difficultDrop: 0.25, // gauge lost on a difficult landing
+    wipeoutKeep: 0.3, // gauge × this after a wipeout
+    enterMultiplier: 4, // a live ×4 chain also starts Flow
+    duration: 8, // s of Flow on entry
+    extendPerGauge: 10, // s of Flow per unit of gain while active (a trick ≈ +1 s)
+    maxTime: 14, // s: time left never exceeds this
+    levelEvery: 5, // s of accumulated extension per extra level
     maxLevel: 3,
-    difficultCost: 2       // s lost on a difficult landing during Flow
+    difficultCost: 2, // s lost on a difficult landing during Flow
 });
 
 // Gauge gains per source (0..1 of the gauge).
 export const FLOW_GAIN = Object.freeze({
-    flip: 0.1,             // per trick …
-    turn: 0.07,            // … plus per rotation past the first
+    flip: 0.1, // per trick …
+    turn: 0.07, // … plus per rotation past the first
     reverse: 0.12,
     grab: 0.05,
     stretch: 0.07,
     grind: 0.08,
     cadence: 0.1,
     flipGrab: 0.06,
-    named: 0.1,            // a named chain (Combo.chainCallout special)
-    perfect: 0.05,         // perfect launch
-    clean: 0.03,           // any clean landing
-    boost: 0.03,           // down-face landing boost
-    hazard: 0.05,          // obstacle / chasm cleared
-    close: 0.08            // … « au ras ! »
+    named: 0.1, // a named chain (Combo.chainCallout special)
+    perfect: 0.05, // perfect launch
+    clean: 0.03, // any clean landing
+    boost: 0.03, // down-face landing boost
+    hazard: 0.05, // obstacle / chasm cleared
+    close: 0.08, // … « au ras ! »
 });
 
 export const FLOW_RULES: Readonly<Record<'libre' | 'voyage' | 'zen', Readonly<FlowRule>>> = Object.freeze({
     libre: Object.freeze({ enabled: true, score: 2, capBonus: 8, capPerLevel: 2, accel: 1.6, magnet: true }),
     voyage: Object.freeze({ enabled: true, score: 1, capBonus: 4, capPerLevel: 1, accel: 0.8, magnet: true }),
-    zen: Object.freeze({ enabled: false, score: 1, capBonus: 0, capPerLevel: 0, accel: 0, magnet: false })
+    zen: Object.freeze({ enabled: false, score: 1, capBonus: 0, capPerLevel: 0, accel: 0, magnet: false }),
 });
 
 export function flowRules(mode: string): Readonly<FlowRule> {
@@ -145,7 +145,7 @@ export function flowBreak(flow: Flow, kind: 'difficult' | 'wipeout') {
     if (flow.active) {
         flow.timeLeft = Math.max(0, flow.timeLeft - FLOW_MODE.difficultCost);
         flow.gauge = Math.min(1, flow.timeLeft / FLOW_MODE.duration);
-        return false;   // the tick ends it if the time ran out (reason 'timeout')
+        return false; // the tick ends it if the time ran out (reason 'timeout')
     }
     flow.gauge = Math.max(0, flow.gauge - FLOW_MODE.difficultDrop);
     return false;

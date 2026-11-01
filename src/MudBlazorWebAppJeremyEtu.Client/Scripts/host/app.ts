@@ -13,36 +13,40 @@ window.jlNav = {
         const value = pendingOpen;
         pendingOpen = false;
         return value;
-    }
+    },
 };
 
 function blazorReady(): boolean {
     return document.documentElement.dataset.appReady === 'true';
 }
 
-document.addEventListener('click', (event) => {
-    if (blazorReady()) {
-        return;
-    }
+document.addEventListener(
+    'click',
+    (event) => {
+        if (blazorReady()) {
+            return;
+        }
 
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest('.app-menu-button');
-    if (!button) {
-        return;
-    }
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target?.closest('.app-menu-button');
+        if (!button) {
+            return;
+        }
 
-    const drawer = document.querySelector('.app-drawer');
-    if (!drawer) {
-        return;
-    }
+        const drawer = document.querySelector('.app-drawer');
+        if (!drawer) {
+            return;
+        }
 
-    const opening = drawer.classList.contains('mud-drawer--closed');
-    drawer.classList.toggle('mud-drawer--open', opening);
-    drawer.classList.toggle('mud-drawer--closed', !opening);
-    drawer.classList.remove('mud-drawer--initial');
-    button.setAttribute('aria-expanded', String(opening));
-    pendingOpen = opening;
-}, { capture: true });
+        const opening = drawer.classList.contains('mud-drawer--closed');
+        drawer.classList.toggle('mud-drawer--open', opening);
+        drawer.classList.toggle('mud-drawer--closed', !opening);
+        drawer.classList.remove('mud-drawer--initial');
+        button.setAttribute('aria-expanded', String(opening));
+        pendingOpen = opening;
+    },
+    { capture: true }
+);
 
 // PWA : cache des fichiers statiques et repli hors ligne. Sans service worker, le site
 // reste utilisable, mais il n'est pas disponible hors ligne et Chrome n'affiche pas

@@ -10,26 +10,68 @@
 // Size cap: GHOST_MAX_BYTES for the whole string. When the recorder reaches
 // GHOST_MAX_SAMPLES it keeps every other sample and doubles its interval, so a
 // run of any length fits (15 min at 10 Hz is 9 000 samples ≈ 60 KB).
-export interface GhostRecorder { interval: number, capacity: number, count: number, next: number, x: Float32Array, y: Float32Array, a: Float32Array }
-export interface GhostMeta { seed?: number, levelId?: unknown, score?: unknown, distance?: unknown, seconds?: unknown }
-export interface Ghost { v: number, seed: number, levelId: string, score: number, distance: number, seconds: number, dt: number, n: number, x: Float32Array, y: Float32Array, a: Float32Array }
-export interface GhostPose { x: number, y: number, angle: number, done: boolean }
-export interface GhostStorage { getItem?: Storage['getItem'], setItem?: Storage['setItem'] }
+export interface GhostRecorder {
+    interval: number;
+    capacity: number;
+    count: number;
+    next: number;
+    x: Float32Array;
+    y: Float32Array;
+    a: Float32Array;
+}
+export interface GhostMeta {
+    seed?: number;
+    levelId?: unknown;
+    score?: unknown;
+    distance?: unknown;
+    seconds?: unknown;
+}
+export interface Ghost {
+    v: number;
+    seed: number;
+    levelId: string;
+    score: number;
+    distance: number;
+    seconds: number;
+    dt: number;
+    n: number;
+    x: Float32Array;
+    y: Float32Array;
+    a: Float32Array;
+}
+export interface GhostPose {
+    x: number;
+    y: number;
+    angle: number;
+    done: boolean;
+}
+export interface GhostStorage {
+    getItem?: Storage['getItem'];
+    setItem?: Storage['setItem'];
+}
 const GHOST_VERSION = 1;
 export const GHOST_INTERVAL = 0.1;
 export const GHOST_MAX_BYTES = 60 * 1024;
 const GHOST_KEY_PREFIX = 'horizons-ghost-';
 const SAMPLE_BYTES = 5;
 const HEADER_BUDGET = 320;
-const GHOST_MAX_SAMPLES = Math.floor(((GHOST_MAX_BYTES - HEADER_BUDGET) * 3 / 4) / SAMPLE_BYTES);
+const GHOST_MAX_SAMPLES = Math.floor(((GHOST_MAX_BYTES - HEADER_BUDGET) * 3) / 4 / SAMPLE_BYTES);
 const TAU = Math.PI * 2;
 const LEVEL_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
-export function createGhostRecorder({ interval = GHOST_INTERVAL, maxSamples = GHOST_MAX_SAMPLES }: { interval?: number, maxSamples?: number } = {}): GhostRecorder {
+export function createGhostRecorder({
+    interval = GHOST_INTERVAL,
+    maxSamples = GHOST_MAX_SAMPLES,
+}: { interval?: number; maxSamples?: number } = {}): GhostRecorder {
     const capacity = Math.max(8, maxSamples | 0);
     return {
-        interval, capacity, count: 0, next: 0,
-        x: new Float32Array(capacity), y: new Float32Array(capacity), a: new Float32Array(capacity)
+        interval,
+        capacity,
+        count: 0,
+        next: 0,
+        x: new Float32Array(capacity),
+        y: new Float32Array(capacity),
+        a: new Float32Array(capacity),
     };
 }
 
@@ -53,7 +95,13 @@ function decimate(recorder: GhostRecorder) {
 }
 
 // Records while t crosses the next sample time (call it every frame or step). No allocation.
-export function recordGhost(recorder: GhostRecorder | null | undefined, t: number, x: number, y: number, angle: number) {
+export function recordGhost(
+    recorder: GhostRecorder | null | undefined,
+    t: number,
+    x: number,
+    y: number,
+    angle: number
+) {
     if (!recorder || !(t >= recorder.next) || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (recorder.count >= recorder.capacity) decimate(recorder);
     const i = recorder.count++;
@@ -89,8 +137,10 @@ function toBase64(bytes: Uint8Array) {
 
 function fromBase64(text: string) {
     const clean = text.replace(/=+$/, '');
-    const bytes = new Uint8Array(Math.floor(clean.length * 3 / 4));
-    let buffer = 0, bits = 0, o = 0;
+    const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
+    let buffer = 0,
+        bits = 0,
+        o = 0;
     for (let i = 0; i < clean.length; i++) {
         const code = clean.charCodeAt(i);
         const value = code < 128 ? LOOKUP[code] : -1;
@@ -120,11 +170,11 @@ export function encodeGhost(recorder: GhostRecorder | null | undefined, meta: Gh
         const o = i * SAMPLE_BYTES;
         const xq = Math.round(recorder.x[i] * 100);
         const dx = clampInt(xq - previous, 0, 65535);
-        previous += dx;   // decoder-side reconstruction: clamped drift never accumulates
+        previous += dx; // decoder-side reconstruction: clamped drift never accumulates
         view.setUint16(o, dx, true);
         view.setInt16(o + 2, clampInt(recorder.y[i] * 100, -32768, 32767), true);
         const angle = ((recorder.a[i] % TAU) + TAU) % TAU;
-        view.setUint8(o + 4, clampInt(angle / TAU * 256, 0, 256) & 255);
+        view.setUint8(o + 4, clampInt((angle / TAU) * 256, 0, 256) & 255);
     }
     const header = {
         v: GHOST_VERSION,
@@ -133,7 +183,9 @@ export function encodeGhost(recorder: GhostRecorder | null | undefined, meta: Gh
         score: Math.max(0, Math.floor(Number(meta.score) || 0)),
         distance: Math.max(0, Math.floor(Number(meta.distance) || 0)),
         seconds: Math.max(0, Math.round((Number(meta.seconds) || 0) * 10) / 10),
-        dt: recorder.interval, n: count, x0
+        dt: recorder.interval,
+        n: count,
+        x0,
     };
     const text = JSON.stringify({ ...header, d: toBase64(bytes) });
     return text.length <= GHOST_MAX_BYTES ? text : null;
@@ -145,23 +197,36 @@ export function decodeGhost(text: unknown): Ghost | null {
         if (typeof text !== 'string' || text.length > GHOST_MAX_BYTES) return null;
         const raw = JSON.parse(text);
         if (!raw || raw.v !== GHOST_VERSION || typeof raw.d !== 'string') return null;
-        const n = raw.n | 0, dt = Number(raw.dt);
+        const n = raw.n | 0,
+            dt = Number(raw.dt);
         if (!(n >= 2) || !(dt > 0) || !Number.isFinite(raw.x0)) return null;
         const bytes = fromBase64(raw.d);
         if (bytes.length < n * SAMPLE_BYTES) return null;
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const x = new Float32Array(n), y = new Float32Array(n), a = new Float32Array(n);
+        const x = new Float32Array(n),
+            y = new Float32Array(n),
+            a = new Float32Array(n);
         let xq = Math.round(raw.x0 * 100);
         for (let i = 0; i < n; i++) {
             const o = i * SAMPLE_BYTES;
             xq += view.getUint16(o, true);
             x[i] = xq / 100;
             y[i] = view.getInt16(o + 2, true) / 100;
-            a[i] = view.getUint8(o + 4) / 256 * TAU;
+            a[i] = (view.getUint8(o + 4) / 256) * TAU;
         }
-        return { v: raw.v, seed: raw.seed >>> 0, levelId: typeof raw.levelId === 'string' ? raw.levelId : '',
-            score: Number(raw.score) || 0, distance: Number(raw.distance) || 0, seconds: Number(raw.seconds) || 0,
-            dt, n, x, y, a };
+        return {
+            v: raw.v,
+            seed: raw.seed >>> 0,
+            levelId: typeof raw.levelId === 'string' ? raw.levelId : '',
+            score: Number(raw.score) || 0,
+            distance: Number(raw.distance) || 0,
+            seconds: Number(raw.seconds) || 0,
+            dt,
+            n,
+            x,
+            y,
+            a,
+        };
     } catch {
         return null;
     }
@@ -178,7 +243,8 @@ export function ghostPoseAt(ghost: Ghost, t: number, out: GhostPose) {
     out.y = ghost.y[i] + (ghost.y[j] - ghost.y[i]) * k;
     // Shortest way around the circle.
     let da = ghost.a[j] - ghost.a[i];
-    if (da > Math.PI) da -= TAU; else if (da < -Math.PI) da += TAU;
+    if (da > Math.PI) da -= TAU;
+    else if (da < -Math.PI) da += TAU;
     out.angle = ghost.a[i] + da * k;
     out.done = f >= last;
     return out;
@@ -191,15 +257,25 @@ export function ghostKey(levelId: unknown): string | null {
 
 export function saveGhostText(storage: GhostStorage | null | undefined, levelId: unknown, text: unknown) {
     const key = ghostKey(levelId);
-    if (!key || typeof text !== 'string' || text.length > GHOST_MAX_BYTES || typeof storage?.setItem !== 'function') return false;
-    try { storage.setItem(key, text); return true; } catch { return false; }
+    if (!key || typeof text !== 'string' || text.length > GHOST_MAX_BYTES || typeof storage?.setItem !== 'function')
+        return false;
+    try {
+        storage.setItem(key, text);
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 export function loadGhost(storage: GhostStorage | null | undefined, levelId: unknown): Ghost | null {
     const key = ghostKey(levelId);
     if (!key || typeof storage?.getItem !== 'function') return null;
     let text: string | null;
-    try { text = storage.getItem(key); } catch { return null; }
+    try {
+        text = storage.getItem(key);
+    } catch {
+        return null;
+    }
     const ghost = decodeGhost(text);
     return ghost && (!ghost.levelId || ghost.levelId === levelId) ? ghost : null;
 }

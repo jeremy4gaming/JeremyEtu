@@ -27,14 +27,14 @@ export default defineConfig({
                 app: source('Scripts/host/app.ts'),
                 theme: source('Scripts/host/theme.ts'),
                 motion: source('Scripts/host/motion.ts'),
-                intro: source('Scripts/host/intro.ts')
+                intro: source('Scripts/host/intro.ts'),
             },
             preserveEntrySignatures: 'strict',
             output: {
                 entryFileNames: '[name].js',
                 chunkFileNames: 'chunks/[name]-[hash].js',
-                assetFileNames: 'assets/[name]-[hash][extname]'
-            }
-        }
-    }
+                assetFileNames: 'assets/[name]-[hash][extname]',
+            },
+        },
+    },
 });

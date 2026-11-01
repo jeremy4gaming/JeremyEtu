@@ -7,7 +7,12 @@ import type { PresenceData, RemotePlayer } from './meshes.ts';
 
 export type RemotePlayers = Map<string, RemotePlayer>;
 
-export function upsertRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | null | undefined, player: PresenceData | null | undefined, localConnectionId: string | null | undefined) {
+export function upsertRemote(
+    remotePlayers: RemotePlayers,
+    scene: THREE.Scene | null | undefined,
+    player: PresenceData | null | undefined,
+    localConnectionId: string | null | undefined
+) {
     if (!player?.connectionId || player.connectionId === localConnectionId) {
         return;
     }
@@ -30,15 +35,19 @@ export function upsertRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | 
     updateRemoteLabel(remote, player.playerName || 'Invite');
 }
 
-export function removeRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | null | undefined, connectionId: string) {
+export function removeRemote(
+    remotePlayers: RemotePlayers,
+    scene: THREE.Scene | null | undefined,
+    connectionId: string
+) {
     const remote = remotePlayers.get(connectionId);
     if (!remote) {
         return;
     }
 
     scene?.remove(remote.group);
-    remote.group.traverse(child => {
-        const node = child as THREE.Object3D & { isMesh?: boolean, isSprite?: boolean };
+    remote.group.traverse((child) => {
+        const node = child as THREE.Object3D & { isMesh?: boolean; isSprite?: boolean };
         if (node.isMesh || node.isSprite) {
             disposeMesh(node);
         }
@@ -55,11 +64,20 @@ export function clearRemotes(remotePlayers: RemotePlayers, scene: THREE.Scene | 
 export function updateRemotes(remotePlayers: RemotePlayers, delta: number) {
     for (const remote of remotePlayers.values()) {
         remote.group.position.lerp(remote.target, Math.min(1, delta * 14));
-        remote.group.rotation.z = THREE.MathUtils.lerp(remote.group.rotation.z, remote.rotation, Math.min(1, delta * 14));
+        remote.group.rotation.z = THREE.MathUtils.lerp(
+            remote.group.rotation.z,
+            remote.rotation,
+            Math.min(1, delta * 14)
+        );
     }
 }
 
-interface LevelPresenceItem { levelId?: string, LevelId?: string, playerCount?: unknown, PlayerCount?: unknown }
+interface LevelPresenceItem {
+    levelId?: string;
+    LevelId?: string;
+    playerCount?: unknown;
+    PlayerCount?: unknown;
+}
 
 export function levelPresenceCounts(presence: unknown): Record<string, number> {
     const counts: Record<string, number> = {};

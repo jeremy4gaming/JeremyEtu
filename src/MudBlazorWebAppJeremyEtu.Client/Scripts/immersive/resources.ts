@@ -7,7 +7,12 @@ export function createResources(host: Window & typeof globalThis) {
     let frameId = 0;
 
     return {
-        listen(target: EventTarget, type: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) {
+        listen(
+            target: EventTarget,
+            type: string,
+            handler: EventListenerOrEventListenerObject,
+            options?: boolean | AddEventListenerOptions
+        ) {
             target.addEventListener(type, handler, options);
             cleanups.push(() => target.removeEventListener(type, handler, options));
         },
@@ -46,6 +51,6 @@ export function createResources(host: Window & typeof globalThis) {
                 host.cancelAnimationFrame(frameId);
                 frameId = 0;
             }
-        }
+        },
     };
 }

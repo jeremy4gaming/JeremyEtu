@@ -10,171 +10,318 @@
 // Runtime wiring (R2, not done here): a bridge subscribes `applyEvent` to
 // `state.events` ('*'), persists with Save.writeSave when `model.dirty`, and
 // forwards effects/report to the HUD/Razor through a low-frequency channel.
-import { ACHIEVEMENTS, BIOMES, CHAPTERS, COSMETICS, COSMETIC_SLOTS, DISTANCE_XP_CAP, DISTANCE_XP_METERS,
-    ECHO_XP_RATIO, HINT_IDLE_RUNS, LEVEL_CAP, MASTERY_ALL, MASTERY_XP, MEMORY_TOTAL, MEMORY_XP, MISSIONS, MISSION_SLOTS,
-    MISSION_XP, ORIGINAL_LEVEL_IDS, SCOPE_LABELS, STORY, TRICK_KINDS, XP_MAX, achievementById, biomeById, chapterById, comboXp,
-    cosmeticById, enabledTrickKinds, featuresAllow, isMechanicMission, levelForXp, missionById, resolveFeatures,
-    starsForXp, tierForLevel, titleFor, xpForLevel, xpToReachLevel,
-    MEDALS, MEDAL_NAMES, medalForScore, RECORD_XP, CHALLENGE_XP, CHALLENGE_SET_XP, starRewards } from './Catalog.ts';
+import {
+    ACHIEVEMENTS,
+    BIOMES,
+    CHAPTERS,
+    COSMETICS,
+    COSMETIC_SLOTS,
+    DISTANCE_XP_CAP,
+    DISTANCE_XP_METERS,
+    ECHO_XP_RATIO,
+    HINT_IDLE_RUNS,
+    LEVEL_CAP,
+    MASTERY_ALL,
+    MASTERY_XP,
+    MEMORY_TOTAL,
+    MEMORY_XP,
+    MISSIONS,
+    MISSION_SLOTS,
+    MISSION_XP,
+    ORIGINAL_LEVEL_IDS,
+    SCOPE_LABELS,
+    STORY,
+    TRICK_KINDS,
+    XP_MAX,
+    achievementById,
+    biomeById,
+    chapterById,
+    comboXp,
+    cosmeticById,
+    enabledTrickKinds,
+    featuresAllow,
+    isMechanicMission,
+    levelForXp,
+    missionById,
+    resolveFeatures,
+    starsForXp,
+    tierForLevel,
+    titleFor,
+    xpForLevel,
+    xpToReachLevel,
+    MEDALS,
+    MEDAL_NAMES,
+    medalForScore,
+    RECORD_XP,
+    CHALLENGE_XP,
+    CHALLENGE_SET_XP,
+    starRewards,
+} from './Catalog.ts';
 import { createDefaultSave, sanitizeSave, emptyRecord } from './Save.ts';
 import type { Save, SaveRecord, ActiveMission } from './Save.ts';
 import type { FeatureFlags } from './Catalog.ts';
 import { challengeById, CHALLENGE_COUNT } from './Challenges.ts';
 import type { ChallengeDef } from './Challenges.ts';
 
-export type Mission = NonNullable<ReturnType<typeof missionById>>
-export type Biome = NonNullable<ReturnType<typeof biomeById>>
-export type Cosmetic = NonNullable<ReturnType<typeof cosmeticById>>
-export type Chapter = NonNullable<ReturnType<typeof chapterById>>
-export type Achievement = NonNullable<ReturnType<typeof achievementById>>
-export type Condition = string | number | boolean | null | unknown[] | { min?: number, max?: number }
-export type Where = Record<string, Condition | undefined>
-export interface GoalStep { type: string, where?: Where }
+export type Mission = NonNullable<ReturnType<typeof missionById>>;
+export type Biome = NonNullable<ReturnType<typeof biomeById>>;
+export type Cosmetic = NonNullable<ReturnType<typeof cosmeticById>>;
+export type Chapter = NonNullable<ReturnType<typeof chapterById>>;
+export type Achievement = NonNullable<ReturnType<typeof achievementById>>;
+export type Condition = string | number | boolean | null | unknown[] | { min?: number; max?: number };
+export type Where = Record<string, Condition | undefined>;
+export interface GoalStep {
+    type: string;
+    where?: Where;
+}
 export interface Goal {
-    on?: string | string[], eval?: string, where?: Where, sum?: string, field?: string, target: number,
-    faults?: GoalStep[], steps?: GoalStep[], within?: number
+    on?: string | string[];
+    eval?: string;
+    where?: Where;
+    sum?: string;
+    field?: string;
+    target: number;
+    faults?: GoalStep[];
+    steps?: GoalStep[];
+    within?: number;
 }
-export interface GoalState { progress: number, set: unknown[] | null, streak: number, cursor: number, t0: number, faultX: number }
-export interface GoalContext { levelId?: string | null, startT?: number, startX?: number }
+export interface GoalState {
+    progress: number;
+    set: unknown[] | null;
+    streak: number;
+    cursor: number;
+    t0: number;
+    faultX: number;
+}
+export interface GoalContext {
+    levelId?: string | null;
+    startT?: number;
+    startX?: number;
+}
 export interface Payload {
-    t?: number, x?: number, kind?: string, direction?: string, turns?: number, seconds?: number, close?: boolean,
-    multiplier?: number, points?: number, flag?: number, challengeId?: string, chapterId?: string, index?: number,
-    memories?: boolean[], [key: string]: unknown
+    t?: number;
+    x?: number;
+    kind?: string;
+    direction?: string;
+    turns?: number;
+    seconds?: number;
+    close?: boolean;
+    multiplier?: number;
+    points?: number;
+    flag?: number;
+    challengeId?: string;
+    chapterId?: string;
+    index?: number;
+    memories?: boolean[];
+    [key: string]: unknown;
 }
-export interface Effect { kind: string, [key: string]: unknown }
-export interface CosmeticSource { type: string, id?: string, level?: number, stars?: number, tier?: number, count?: number }
+export interface Effect {
+    kind: string;
+    [key: string]: unknown;
+}
+export interface CosmeticSource {
+    type: string;
+    id?: string;
+    level?: number;
+    stars?: number;
+    tier?: number;
+    count?: number;
+}
 export interface AchievementMeta {
-    kind: string, meters?: number, id?: string, seconds?: number, level?: number, tier?: number, count?: number,
-    key?: string, value?: number
+    kind: string;
+    meters?: number;
+    id?: string;
+    seconds?: number;
+    level?: number;
+    tier?: number;
+    count?: number;
+    key?: string;
+    value?: number;
 }
-export type LevelRecord = SaveRecord
-export type RecordTrick = NonNullable<LevelRecord['trick']>
+export type LevelRecord = SaveRecord;
+export type RecordTrick = NonNullable<LevelRecord['trick']>;
 export interface ChapterEntry {
-    chapterId: string, seconds: number, bestSeconds: number, newBest: boolean, memoriesFound: number,
-    memoriesTotal: number, xp: number, first: boolean
+    chapterId: string;
+    seconds: number;
+    bestSeconds: number;
+    newBest: boolean;
+    memoriesFound: number;
+    memoriesTotal: number;
+    xp: number;
+    first: boolean;
 }
-export interface RunMission { slot: number, mission: Mission, st: GoalState, done: boolean, startProgress: number, shown: number }
+export interface RunMission {
+    slot: number;
+    mission: Mission;
+    st: GoalState;
+    done: boolean;
+    startProgress: number;
+    shown: number;
+}
 export interface Run {
-    mode: string
-    levelId: string | null
-    chapterId: string | null
-    inert: boolean
-    startX: number
-    startT: number
-    lastT: number
-    maxX: number
-    chapter: string | null
-    chapterT0: number
-    segment: { levelId: string | null, startX: number }
-    levels: string[]
-    visited: string[]
-    chapters: ChapterEntry[]
-    ending: boolean
-    epilogue: boolean
-    xpBefore: number
-    levelBefore: number
-    xp: Record<string, number>
-    bestMultiplier: number
-    bestBankPoints: number
-    mastery: number
-    flips: number
-    wipeouts: number
-    challengeIds: string[]
-    missions: RunMission[]
-    achievementState: Map<string, GoalState>
-    completed: string[]
-    achievements: string[]
-    memories: string[]
-    unlocks: string[]
-    biomes: string[]
+    mode: string;
+    levelId: string | null;
+    chapterId: string | null;
+    inert: boolean;
+    startX: number;
+    startT: number;
+    lastT: number;
+    maxX: number;
+    chapter: string | null;
+    chapterT0: number;
+    segment: { levelId: string | null; startX: number };
+    levels: string[];
+    visited: string[];
+    chapters: ChapterEntry[];
+    ending: boolean;
+    epilogue: boolean;
+    xpBefore: number;
+    levelBefore: number;
+    xp: Record<string, number>;
+    bestMultiplier: number;
+    bestBankPoints: number;
+    mastery: number;
+    flips: number;
+    wipeouts: number;
+    challengeIds: string[];
+    missions: RunMission[];
+    achievementState: Map<string, GoalState>;
+    completed: string[];
+    achievements: string[];
+    memories: string[];
+    unlocks: string[];
+    biomes: string[];
 }
-export interface ProgressionIndex { achievementsByType: Map<string, Achievement[]>, trickKinds: string[] }
+export interface ProgressionIndex {
+    achievementsByType: Map<string, Achievement[]>;
+    trickKinds: string[];
+}
 export interface Model {
-    save: Save
-    features: ReturnType<typeof resolveFeatures>
-    now: () => number
-    run: Run | null
-    dirty: boolean
-    index: ProgressionIndex
+    save: Save;
+    features: ReturnType<typeof resolveFeatures>;
+    now: () => number;
+    run: Run | null;
+    dirty: boolean;
+    index: ProgressionIndex;
 }
-export interface RecordLine { value: number, previous: number, delta: number, isNew: boolean, first: boolean }
+export interface RecordLine {
+    value: number;
+    previous: number;
+    delta: number;
+    isNew: boolean;
+    first: boolean;
+}
 export interface TrickLine {
-    name: string | null, points: number, previousName: string | null, previous: number, delta: number,
-    isNew: boolean, first: boolean
+    name: string | null;
+    points: number;
+    previousName: string | null;
+    previous: number;
+    delta: number;
+    isNew: boolean;
+    first: boolean;
 }
 export interface RecordLines {
-    score: RecordLine, distance: RecordLine, seconds: RecordLine, combo: RecordLine, comboPoints: RecordLine,
-    trick: TrickLine
+    score: RecordLine;
+    distance: RecordLine;
+    seconds: RecordLine;
+    combo: RecordLine;
+    comboPoints: RecordLine;
+    trick: TrickLine;
 }
 export interface MedalReport {
-    tier: number, name: string | null, previous: number, previousName: string | null, best: number,
-    isNew: boolean, next: ReturnType<typeof nextMedal>
+    tier: number;
+    name: string | null;
+    previous: number;
+    previousName: string | null;
+    best: number;
+    isNew: boolean;
+    next: ReturnType<typeof nextMedal>;
 }
 export interface ChallengeReport {
-    id: string, label: string, type: string, tier: number, done: boolean, progress: number, target: number,
-    xp: number
+    id: string;
+    label: string;
+    type: string;
+    tier: number;
+    done: boolean;
+    progress: number;
+    target: number;
+    xp: number;
 }
-export type MissionCard = ReturnType<typeof missionCards>[number]
+export type MissionCard = ReturnType<typeof missionCards>[number];
 export interface RunReport {
-    mode: string
-    levelId: string | null
-    chapterId: string | null
-    reason: string
-    distance: number
-    seconds: number
-    score: number
-    coins: number
-    best: number
-    newBest: boolean
-    bestMultiplier: number
-    mastery: number
-    xp: Record<string, number>
-    xpBefore: number
-    xpAfter: number
-    levelBefore: number
-    levelAfter: number
-    levelUp: boolean
-    stars: number
-    missions: MissionCard[]
-    completedMissions: string[]
-    achievements: string[]
-    memories: string[]
-    unlocks: string[]
-    biomes: string[]
-    newMissions: string[]
-    chapter: string | null
-    chapters: ChapterEntry[]
-    nextChapter: string | null
-    arrival: boolean
-    ending: boolean
-    epilogue: boolean
-    records: RecordLines | null
-    medal: MedalReport | null
-    challenges: ChallengeReport[]
-    seed: number
-    recordRun: boolean
-    anyRecord: boolean
-    ghost: boolean
+    mode: string;
+    levelId: string | null;
+    chapterId: string | null;
+    reason: string;
+    distance: number;
+    seconds: number;
+    score: number;
+    coins: number;
+    best: number;
+    newBest: boolean;
+    bestMultiplier: number;
+    mastery: number;
+    xp: Record<string, number>;
+    xpBefore: number;
+    xpAfter: number;
+    levelBefore: number;
+    levelAfter: number;
+    levelUp: boolean;
+    stars: number;
+    missions: MissionCard[];
+    completedMissions: string[];
+    achievements: string[];
+    memories: string[];
+    unlocks: string[];
+    biomes: string[];
+    newMissions: string[];
+    chapter: string | null;
+    chapters: ChapterEntry[];
+    nextChapter: string | null;
+    arrival: boolean;
+    ending: boolean;
+    epilogue: boolean;
+    records: RecordLines | null;
+    medal: MedalReport | null;
+    challenges: ChallengeReport[];
+    seed: number;
+    recordRun: boolean;
+    anyRecord: boolean;
+    ghost: boolean;
 }
-export interface ChallengeInfo { id?: string, done?: boolean, progress?: number }
+export interface ChallengeInfo {
+    id?: string;
+    done?: boolean;
+    progress?: number;
+}
 export interface RunSummary {
-    reason?: string, t?: number, x?: number, distance?: number, seconds?: number, score?: number, coins?: number,
-    mastery?: number, seed?: number, perfects?: number, bestBank?: { multiplier?: number, points?: number },
-    bestTrick?: { name?: unknown, points?: unknown, turns?: unknown } | null,
-    challenges?: Array<ChallengeInfo | null | undefined> | null
+    reason?: string;
+    t?: number;
+    x?: number;
+    distance?: number;
+    seconds?: number;
+    score?: number;
+    coins?: number;
+    mastery?: number;
+    seed?: number;
+    perfects?: number;
+    bestBank?: { multiplier?: number; points?: number };
+    bestTrick?: { name?: unknown; points?: unknown; turns?: unknown } | null;
+    challenges?: Array<ChallengeInfo | null | undefined> | null;
 }
 
 export { xpForLevel, xpToReachLevel, levelForXp, starsForXp, tierForLevel } from './Catalog.ts';
 
 export const MODES = Object.freeze(['libre', 'voyage', 'zen']);
 export const EMPTY: readonly Effect[] = Object.freeze([]);
-const TRICK_IDS = new Set(TRICK_KINDS.map(t => t.kind));
+const TRICK_IDS = new Set(TRICK_KINDS.map((t) => t.kind));
 const OPTION_KEYS = new Set(['showScoreInVoyage', 'quietNotices']);
 
 // ---------------------------------------------------------------- goals
 // Flow V4: `on` may be a list of event types; `eval: 'time'` tracks the run
 // seconds (any event's t − the run start); a goal's `mode` restricts it to one mode.
-const onType = (on: string | string[] | undefined, type: string) => on === type || (Array.isArray(on) && on.includes(type));
+const onType = (on: string | string[] | undefined, type: string) =>
+    on === type || (Array.isArray(on) && on.includes(type));
 
 // Trick kind for the reducer: the V3 back flip (`kind: 'flip', direction: 'back'`)
 // counts as the catalogue kind 'reverse' (« Contre-salto », flag `reverse`).
@@ -213,7 +360,13 @@ function isFault(faults: GoalStep[], type: string, payload: Payload | null | und
 }
 
 // Advances one goal with one event. Returns true when `st.progress` changed.
-export function stepGoal(goal: Goal, st: GoalState, type: string, payload: Payload | null | undefined, context?: GoalContext | null) {
+export function stepGoal(
+    goal: Goal,
+    st: GoalState,
+    type: string,
+    payload: Payload | null | undefined,
+    context?: GoalContext | null
+) {
     switch (goal.eval) {
         case 'count': {
             if (!onType(goal.on, type) || !matches(payload, goal.where)) return false;
@@ -242,7 +395,10 @@ export function stepGoal(goal: Goal, st: GoalState, type: string, payload: Paylo
         }
         case 'streak': {
             if (type !== goal.on) return false;
-            if (!matches(payload, goal.where)) { st.streak = 0; return false; }
+            if (!matches(payload, goal.where)) {
+                st.streak = 0;
+                return false;
+            }
             st.streak++;
             if (st.streak <= st.progress) return false;
             st.progress = st.streak;
@@ -260,14 +416,17 @@ export function stepGoal(goal: Goal, st: GoalState, type: string, payload: Paylo
             const x = payload?.x;
             if (typeof x !== 'number' || !Number.isFinite(x)) return false;
             if (Number.isNaN(st.faultX)) st.faultX = context?.startX ?? 0;
-            if (isFault(goal.faults as GoalStep[], type, payload)) { st.faultX = x; return false; }
+            if (isFault(goal.faults as GoalStep[], type, payload)) {
+                st.faultX = x;
+                return false;
+            }
             const clean = Math.floor(x - st.faultX);
             if (clean <= st.progress) return false;
             st.progress = clean;
             return true;
         }
         case 'sequence': {
-            const { steps, within } = goal as { steps: GoalStep[], within: number };
+            const { steps, within } = goal as { steps: GoalStep[]; within: number };
             const t = typeof payload?.t === 'number' ? payload.t : 0;
             if (st.cursor > 0 && t - st.t0 > within) st.cursor = 0;
             if (st.cursor > 0 && type === steps[st.cursor].type) {
@@ -280,7 +439,7 @@ export function stepGoal(goal: Goal, st: GoalState, type: string, payload: Paylo
                     }
                     return false;
                 }
-                st.cursor = 0;   // strict: the awaited step happened the wrong way
+                st.cursor = 0; // strict: the awaited step happened the wrong way
             }
             if (type === steps[0].type && matches(payload, steps[0].where)) {
                 st.cursor = 1;
@@ -295,7 +454,7 @@ export function stepGoal(goal: Goal, st: GoalState, type: string, payload: Paylo
 
 export function goalTypes(goal: Goal): string[] {
     if (goal.eval === 'cleanDistance' || goal.eval === 'time' || goal.on === '*') return ['*'];
-    if (goal.eval === 'sequence') return [...new Set((goal.steps as GoalStep[]).map(step => step.type))];
+    if (goal.eval === 'sequence') return [...new Set((goal.steps as GoalStep[]).map((step) => step.type))];
     return Array.isArray(goal.on) ? [...goal.on] : [goal.on as string];
 }
 
@@ -306,14 +465,25 @@ function buildIndex(features: FeatureFlags): ProgressionIndex {
         if (!achievement.goal || !featuresAllow(achievement.requires, features)) continue;
         for (const type of goalTypes(achievement.goal)) {
             let list = achievementsByType.get(type);
-            if (!list) achievementsByType.set(type, list = []);
+            if (!list) achievementsByType.set(type, (list = []));
             list.push(achievement);
         }
     }
     return { achievementsByType, trickKinds: enabledTrickKinds(features) };
 }
 
-export function createModel(save?: unknown, { features, now = Date.now, random }: { features?: Record<string, unknown> | null | undefined, now?: (() => number) | undefined, random?: (() => number) | undefined } = {}): Model {
+export function createModel(
+    save?: unknown,
+    {
+        features,
+        now = Date.now,
+        random,
+    }: {
+        features?: Record<string, unknown> | null | undefined;
+        now?: (() => number) | undefined;
+        random?: (() => number) | undefined;
+    } = {}
+): Model {
     const resolved = resolveFeatures(features);
     const model: Model = {
         save: sanitizeSave(save ?? createDefaultSave({ now, random }), { now, random }),
@@ -321,7 +491,7 @@ export function createModel(save?: unknown, { features, now = Date.now, random }
         now,
         run: null,
         dirty: false,
-        index: buildIndex(resolved)
+        index: buildIndex(resolved),
     };
     reconcile(model);
     return model;
@@ -360,7 +530,7 @@ export function levelProgress(xp: number) {
         into: level >= LEVEL_CAP ? 0 : xp - xpToReachLevel(level),
         needed,
         stars: starsForXp(xp),
-        capped: level >= LEVEL_CAP
+        capped: level >= LEVEL_CAP,
     };
 }
 
@@ -399,13 +569,20 @@ function grantBiomes(model: Model) {
 }
 
 function biomeList(model: Model) {
-    return BIOMES.filter(b => b.original || featuresAllow(b.requires, model.features) || model.save.unlocks.biomes.includes(b.levelId))
-        .map(biome => {
-            const unlocked = model.save.unlocks.biomes.includes(biome.levelId);
-            return { levelId: biome.levelId, name: biome.name, order: biome.order, unlocked,
-                best: model.save.libre.best[biome.levelId] ?? 0, hint: unlocked ? null : biome.hint,
-                record: recordView(model.save.records?.[biome.levelId] ?? null) };
-        });
+    return BIOMES.filter(
+        (b) => b.original || featuresAllow(b.requires, model.features) || model.save.unlocks.biomes.includes(b.levelId)
+    ).map((biome) => {
+        const unlocked = model.save.unlocks.biomes.includes(biome.levelId);
+        return {
+            levelId: biome.levelId,
+            name: biome.name,
+            order: biome.order,
+            unlocked,
+            best: model.save.libre.best[biome.levelId] ?? 0,
+            hint: unlocked ? null : biome.hint,
+            record: recordView(model.save.records?.[biome.levelId] ?? null),
+        };
+    });
 }
 
 // ---------------------------------------------------------------- cosmetics
@@ -420,18 +597,28 @@ function activeSource(model: Model, item: Cosmetic): CosmeticSource {
 function sourceMet(model: Model, loose: CosmeticSource) {
     const save = model.save;
     // The catalogue gives each source type the fields it reads.
-    const source = loose as { type: string, id: string, level: number, stars: number, tier: number, count?: number };
+    const source = loose as { type: string; id: string; level: number; stars: number; tier: number; count?: number };
     switch (source.type) {
-        case 'default': return true;
-        case 'level': return save.profile.level >= source.level;
-        case 'mission': return save.missions.done.includes(source.id);
-        case 'chapter': return save.story.chapters[source.id]?.done === true;
-        case 'ending': return save.story.endingSeen;
-        case 'memories': return countMemories(save) >= MEMORY_TOTAL;
-        case 'achievement': return save.achievements[source.id] !== undefined;
-        case 'stars': return save.profile.stars >= source.stars;
-        case 'medal': return medalCount(save, source.tier) >= (source.count ?? 1);
-        default: return false;
+        case 'default':
+            return true;
+        case 'level':
+            return save.profile.level >= source.level;
+        case 'mission':
+            return save.missions.done.includes(source.id);
+        case 'chapter':
+            return save.story.chapters[source.id]?.done === true;
+        case 'ending':
+            return save.story.endingSeen;
+        case 'memories':
+            return countMemories(save) >= MEMORY_TOTAL;
+        case 'achievement':
+            return save.achievements[source.id] !== undefined;
+        case 'stars':
+            return save.profile.stars >= source.stars;
+        case 'medal':
+            return medalCount(save, source.tier) >= (source.count ?? 1);
+        default:
+            return false;
     }
 }
 
@@ -446,7 +633,8 @@ function isCosmeticVisible(model: Model, item: Cosmetic) {
     if (!featuresAllow(item.requires, model.features)) return model.save.cosmetics.owned.includes(item.id);
     if (item.source.type === 'mission') {
         const mission = missionById(item.source.id as string);
-        if (mission && !featuresAllow(mission.requires, model.features) && !item.fallback) return model.save.cosmetics.owned.includes(item.id);
+        if (mission && !featuresAllow(mission.requires, model.features) && !item.fallback)
+            return model.save.cosmetics.owned.includes(item.id);
     }
     return true;
 }
@@ -471,7 +659,8 @@ function grantCosmetics(model: Model) {
 
 export function equip(model: Model, slot: string, id: string) {
     const item = cosmeticById(id);
-    if (!COSMETIC_SLOTS.includes(slot) || !item || item.slot !== slot || !model.save.cosmetics.owned.includes(id)) return false;
+    if (!COSMETIC_SLOTS.includes(slot) || !item || item.slot !== slot || !model.save.cosmetics.owned.includes(id))
+        return false;
     model.save.cosmetics.equipped[slot] = id;
     markSeen(model, [id]);
     model.dirty = true;
@@ -481,43 +670,72 @@ export function equip(model: Model, slot: string, id: string) {
 function markSeen(model: Model, ids?: string[] | null) {
     const unseen = model.save.cosmetics.unseen;
     const before = unseen.length;
-    model.save.cosmetics.unseen = ids ? unseen.filter(id => !ids.includes(id)) : [];
+    model.save.cosmetics.unseen = ids ? unseen.filter((id) => !ids.includes(id)) : [];
     if (model.save.cosmetics.unseen.length !== before) model.dirty = true;
 }
 
 export function cosmeticList(model: Model) {
     const save = model.save;
-    return COSMETICS.filter(item => isCosmeticVisible(model, item)).map(item => {
+    return COSMETICS.filter((item) => isCosmeticVisible(model, item)).map((item) => {
         const source = activeSource(model, item);
-        return { id: item.id, slot: item.slot, name: item.name, color: item.color, owned: save.cosmetics.owned.includes(item.id),
-            equipped: save.cosmetics.equipped[item.slot] === item.id, unseen: save.cosmetics.unseen.includes(item.id),
-            source: { ...source } };
+        return {
+            id: item.id,
+            slot: item.slot,
+            name: item.name,
+            color: item.color,
+            owned: save.cosmetics.owned.includes(item.id),
+            equipped: save.cosmetics.equipped[item.slot] === item.id,
+            unseen: save.cosmetics.unseen.includes(item.id),
+            source: { ...source },
+        };
     });
 }
 
 // ---------------------------------------------------------------- achievements
 function countMemories(save: Save) {
     let count = 0;
-    for (const chapter of CHAPTERS) for (const found of save.story.chapters[chapter.id]?.memories ?? []) if (found) count++;
+    for (const chapter of CHAPTERS)
+        for (const found of save.story.chapters[chapter.id]?.memories ?? []) if (found) count++;
     return count;
 }
 
 function metaMet(model: Model, loose: AchievementMeta) {
     const save = model.save;
     // The catalogue gives each meta kind the fields it reads.
-    const meta = loose as { kind: string, meters: number, id: string, seconds: number, level: number, tier: number, count?: number, key: string, value: number };
+    const meta = loose as {
+        kind: string;
+        meters: number;
+        id: string;
+        seconds: number;
+        level: number;
+        tier: number;
+        count?: number;
+        key: string;
+        value: number;
+    };
     switch (meta.kind) {
-        case 'bestAll': return ORIGINAL_LEVEL_IDS.every(id => (save.libre.best[id] ?? 0) >= meta.meters);
-        case 'masteryAll': return ORIGINAL_LEVEL_IDS.every(id => save.libre.masteryAll[id] === true);
-        case 'chapter': return save.story.chapters[meta.id]?.done === true;
-        case 'ending': return save.story.endingSeen;
-        case 'memoriesAll': return countMemories(save) >= MEMORY_TOTAL;
-        case 'zenSeconds': return save.stats.zenSeconds >= meta.seconds;
-        case 'trickKinds': return model.index.trickKinds.every(kind => save.stats.trickKinds.includes(kind));
-        case 'level': return save.profile.level >= meta.level;
-        case 'medal': return medalCount(save, meta.tier) >= (meta.count ?? 1);
-        case 'lifetime': return (save.lifetime?.[meta.key] ?? 0) >= meta.value;
-        default: return false;
+        case 'bestAll':
+            return ORIGINAL_LEVEL_IDS.every((id) => (save.libre.best[id] ?? 0) >= meta.meters);
+        case 'masteryAll':
+            return ORIGINAL_LEVEL_IDS.every((id) => save.libre.masteryAll[id] === true);
+        case 'chapter':
+            return save.story.chapters[meta.id]?.done === true;
+        case 'ending':
+            return save.story.endingSeen;
+        case 'memoriesAll':
+            return countMemories(save) >= MEMORY_TOTAL;
+        case 'zenSeconds':
+            return save.stats.zenSeconds >= meta.seconds;
+        case 'trickKinds':
+            return model.index.trickKinds.every((kind) => save.stats.trickKinds.includes(kind));
+        case 'level':
+            return save.profile.level >= meta.level;
+        case 'medal':
+            return medalCount(save, meta.tier) >= (meta.count ?? 1);
+        case 'lifetime':
+            return (save.lifetime?.[meta.key] ?? 0) >= meta.value;
+        default:
+            return false;
     }
 }
 
@@ -542,14 +760,22 @@ function checkMetaAchievements(model: Model) {
 }
 
 export function achievementList(model: Model) {
-    return ACHIEVEMENTS.filter(a => featuresAllow(a.requires, model.features) || model.save.achievements[a.id] !== undefined)
-        .map(a => {
-            const at = model.save.achievements[a.id];
-            const unlocked = at !== undefined;
-            const masked = a.hidden && !unlocked;
-            return { id: a.id, name: masked ? '???' : a.name, text: masked ? 'Un succès discret.' : a.text,
-                xp: a.xp, hidden: a.hidden === true, unlocked, at: unlocked ? at : null };
-        });
+    return ACHIEVEMENTS.filter(
+        (a) => featuresAllow(a.requires, model.features) || model.save.achievements[a.id] !== undefined
+    ).map((a) => {
+        const at = model.save.achievements[a.id];
+        const unlocked = at !== undefined;
+        const masked = a.hidden && !unlocked;
+        return {
+            id: a.id,
+            name: masked ? '???' : a.name,
+            text: masked ? 'Un succès discret.' : a.text,
+            xp: a.xp,
+            hidden: a.hidden === true,
+            unlocked,
+            at: unlocked ? at : null,
+        };
+    });
 }
 
 // Commits every persistent consequence (meta achievements → XP → cosmetics →
@@ -578,8 +804,10 @@ function missionEligible(model: Model, mission: Mission) {
 
 function hash32(a: number, b: number) {
     let h = (a ^ Math.imul((b + 0x9e3779b9) | 0, 0x85ebca6b)) >>> 0;
-    h ^= h >>> 16; h = Math.imul(h, 0x7feb352d);
-    h ^= h >>> 15; h = Math.imul(h, 0x846ca68b);
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x7feb352d);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x846ca68b);
     h ^= h >>> 16;
     return h >>> 0;
 }
@@ -587,31 +815,38 @@ function hash32(a: number, b: number) {
 function pickMission(model: Model, slot: number, exclude: string[]): ActiveMission | null {
     const missions = model.save.missions;
     const others = missions.active.filter((entry, index) => index !== slot && entry && !entry.done);
-    const taken = new Set([...others.map(entry => entry.id), ...exclude]);
-    let base = MISSIONS.filter(m => missionEligible(model, m) && !taken.has(m.id) && !missions.done.includes(m.id));
+    const taken = new Set([...others.map((entry) => entry.id), ...exclude]);
+    let base = MISSIONS.filter((m) => missionEligible(model, m) && !taken.has(m.id) && !missions.done.includes(m.id));
     let echo = false;
     if (!base.length) {
         // Pool exhausted: completed tier II–IV missions return as « échos » (XP only, 50 %).
-        base = MISSIONS.filter(m => m.tier >= 2 && missionEligible(model, m) && !taken.has(m.id) && missions.done.includes(m.id));
+        base = MISSIONS.filter(
+            (m) => m.tier >= 2 && missionEligible(model, m) && !taken.has(m.id) && missions.done.includes(m.id)
+        );
         echo = true;
     }
     if (!base.length) return null;
-    const otherDefs = others.map(entry => missionById(entry.id)).filter((m): m is Mission => !!m);
-    const hasBiome = otherDefs.some(m => m.biome), hasMech = otherDefs.some(isMechanicMission),
-        hasCumul = otherDefs.some(m => m.scope === 'cumul');
-    let candidates = base.filter(m => !(m.biome && hasBiome) && !(isMechanicMission(m) && hasMech) && !(m.scope === 'cumul' && hasCumul));
+    const otherDefs = others.map((entry) => missionById(entry.id)).filter((m): m is Mission => !!m);
+    const hasBiome = otherDefs.some((m) => m.biome),
+        hasMech = otherDefs.some(isMechanicMission),
+        hasCumul = otherDefs.some((m) => m.scope === 'cumul');
+    let candidates = base.filter(
+        (m) => !(m.biome && hasBiome) && !(isMechanicMission(m) && hasMech) && !(m.scope === 'cumul' && hasCumul)
+    );
     if (!candidates.length) candidates = base;
-    const topTier = Math.max(...candidates.map(m => m.tier));
-    if (!otherDefs.some(m => m.tier === topTier)) candidates = candidates.filter(m => m.tier === topTier);
-    const fresh = candidates.filter(m => !missions.backOfQueue.includes(m.id));
+    const topTier = Math.max(...candidates.map((m) => m.tier));
+    if (!otherDefs.some((m) => m.tier === topTier)) candidates = candidates.filter((m) => m.tier === topTier);
+    const fresh = candidates.filter((m) => !missions.backOfQueue.includes(m.id));
     let chosen: Mission;
     if (fresh.length) {
         chosen = fresh[hash32(model.save.seed, missions.draws) % fresh.length];
         missions.draws++;
     } else {
-        chosen = candidates.slice().sort((a, b) => missions.backOfQueue.indexOf(a.id) - missions.backOfQueue.indexOf(b.id))[0];
+        chosen = candidates
+            .slice()
+            .sort((a, b) => missions.backOfQueue.indexOf(a.id) - missions.backOfQueue.indexOf(b.id))[0];
     }
-    missions.backOfQueue = missions.backOfQueue.filter(id => id !== chosen.id);
+    missions.backOfQueue = missions.backOfQueue.filter((id) => id !== chosen.id);
     return { id: chosen.id, best: 0, idleRuns: 0, done: false, echo };
 }
 
@@ -645,7 +880,7 @@ export function swapMission(model: Model, slot: number) {
     if (model.run || !entry || entry.done) return { ok: false, id: entry?.id ?? null };
     const next = pickMission(model, slot, [entry.id]);
     if (!next) return { ok: false, id: entry.id };
-    missions.backOfQueue = [...missions.backOfQueue.filter(id => id !== entry.id), entry.id];
+    missions.backOfQueue = [...missions.backOfQueue.filter((id) => id !== entry.id), entry.id];
     missions.active[slot] = next;
     model.dirty = true;
     return { ok: true, previous: entry.id, id: next.id };
@@ -655,25 +890,34 @@ function missionProgress(model: Model, slot: number) {
     const entry = model.save.missions.active[slot];
     const mission = entry && missionById(entry.id);
     if (!mission) return 0;
-    const running = model.run?.missions.find(r => r.slot === slot);
+    const running = model.run?.missions.find((r) => r.slot === slot);
     if (running) return running.st.progress;
-    return mission.scope === 'cumul' ? model.save.missions.cumul[mission.id]?.progress ?? 0 : 0;
+    return mission.scope === 'cumul' ? (model.save.missions.cumul[mission.id]?.progress ?? 0) : 0;
 }
 
 export function missionCards(model: Model) {
     return model.save.missions.active.map((entry, slot) => {
-        const mission = missionById(entry.id) as Mission;   // sanitizeSave drops unknown ids
+        const mission = missionById(entry.id) as Mission; // sanitizeSave drops unknown ids
         const target = mission.goal.target;
         const reward = mission.reward && !entry.echo ? cosmeticById(mission.reward) : null;
         const biome = mission.biome ? biomeById(mission.biome) : null;
         return {
-            slot, id: mission.id, tier: mission.tier, scope: mission.scope, scopeLabel: (SCOPE_LABELS as Record<string, string>)[mission.scope],
-            text: mission.text, biome: mission.biome ?? null, biomeName: biome?.name ?? null,
-            progress: entry.done ? target : Math.min(target, Math.floor(missionProgress(model, slot))), target,
-            best: Math.min(target, Math.floor(entry.best)), done: entry.done, echo: entry.echo,
+            slot,
+            id: mission.id,
+            tier: mission.tier,
+            scope: mission.scope,
+            scopeLabel: (SCOPE_LABELS as Record<string, string>)[mission.scope],
+            text: mission.text,
+            biome: mission.biome ?? null,
+            biomeName: biome?.name ?? null,
+            progress: entry.done ? target : Math.min(target, Math.floor(missionProgress(model, slot))),
+            target,
+            best: Math.min(target, Math.floor(entry.best)),
+            done: entry.done,
+            echo: entry.echo,
             xp: missionXp(mission, entry.echo),
             reward: reward ? { id: reward.id, slot: reward.slot, name: reward.name } : null,
-            hint: entry.idleRuns >= HINT_IDLE_RUNS ? mission.hint : null
+            hint: entry.idleRuns >= HINT_IDLE_RUNS ? mission.hint : null,
         };
     });
 }
@@ -695,32 +939,81 @@ function completeMission(model: Model, running: RunMission) {
     if (mission.scope === 'cumul') delete save.missions.cumul[mission.id];
     (model.run as Run).completed.push(mission.id);
     model.dirty = true;
-    return { kind: 'missionComplete', slot: running.slot, id: mission.id, text: mission.text, tier: mission.tier, xp,
-        reward: entry.echo ? null : mission.reward ?? null, echo: entry.echo };
+    return {
+        kind: 'missionComplete',
+        slot: running.slot,
+        id: mission.id,
+        text: mission.text,
+        tier: mission.tier,
+        xp,
+        reward: entry.echo ? null : (mission.reward ?? null),
+        echo: entry.echo,
+    };
 }
 
 // ---------------------------------------------------------------- run lifecycle
-export function beginRun(model: Model, { mode = 'libre', levelId = null, chapterId = null, x = 0, t = 0 }: { mode?: string, levelId?: string | null, chapterId?: string | number | null, x?: number, t?: number } = {}): Run {
+export function beginRun(
+    model: Model,
+    {
+        mode = 'libre',
+        levelId = null,
+        chapterId = null,
+        x = 0,
+        t = 0,
+    }: { mode?: string; levelId?: string | null; chapterId?: string | number | null; x?: number; t?: number } = {}
+): Run {
     if (model.run) finishRun(model, { reason: 'dispose' });
     const runMode = MODES.includes(mode) ? mode : 'libre';
     const save = model.save;
     // Voyage (R2b): one continuous descent from `chapterId` to the end. The
     // current chapter / level advance on every `chapter:end`.
     const chapter = runMode === 'voyage' ? resolveChapter(chapterId, levelId) : null;
-    const startX = Number.isFinite(x) ? x : 0, startT = Number.isFinite(t) ? t : 0;
+    const startX = Number.isFinite(x) ? x : 0,
+        startT = Number.isFinite(t) ? t : 0;
     const runLevel = chapter ? chapter.levelId : levelId;
     const run: Run = {
-        mode: runMode, levelId: runLevel, chapterId: chapter?.id ?? null,
+        mode: runMode,
+        levelId: runLevel,
+        chapterId: chapter?.id ?? null,
         inert: runMode === 'zen',
-        startX, startT, lastT: 0, maxX: 0,
-        chapter: chapter?.id ?? null, chapterT0: startT, segment: { levelId: runLevel, startX },
-        levels: runLevel ? [runLevel] : [], visited: chapter ? [chapter.id] : [], chapters: [],
-        ending: false, epilogue: false,
-        xpBefore: save.profile.xp, levelBefore: save.profile.level,
-        xp: { distance: 0, mastery: 0, combo: 0, missions: 0, chapter: 0, memories: 0, achievements: 0, medals: 0, records: 0 },
-        bestMultiplier: 0, bestBankPoints: 0, mastery: 0, flips: 0, wipeouts: 0, challengeIds: [],
-        missions: [], achievementState: new Map(),
-        completed: [], achievements: [], memories: [], unlocks: [], biomes: []
+        startX,
+        startT,
+        lastT: 0,
+        maxX: 0,
+        chapter: chapter?.id ?? null,
+        chapterT0: startT,
+        segment: { levelId: runLevel, startX },
+        levels: runLevel ? [runLevel] : [],
+        visited: chapter ? [chapter.id] : [],
+        chapters: [],
+        ending: false,
+        epilogue: false,
+        xpBefore: save.profile.xp,
+        levelBefore: save.profile.level,
+        xp: {
+            distance: 0,
+            mastery: 0,
+            combo: 0,
+            missions: 0,
+            chapter: 0,
+            memories: 0,
+            achievements: 0,
+            medals: 0,
+            records: 0,
+        },
+        bestMultiplier: 0,
+        bestBankPoints: 0,
+        mastery: 0,
+        flips: 0,
+        wipeouts: 0,
+        challengeIds: [],
+        missions: [],
+        achievementState: new Map(),
+        completed: [],
+        achievements: [],
+        memories: [],
+        unlocks: [],
+        biomes: [],
     };
     if (!run.inert) {
         save.missions.active.forEach((entry, slot) => {
@@ -728,14 +1021,22 @@ export function beginRun(model: Model, { mode = 'libre', levelId = null, chapter
             if (!mission || entry.done) return;
             let st: GoalState;
             if (mission.scope === 'cumul') {
-                const stored = save.missions.cumul[mission.id] ?? (save.missions.cumul[mission.id] = { progress: 0, set: [] });
+                const stored =
+                    save.missions.cumul[mission.id] ?? (save.missions.cumul[mission.id] = { progress: 0, set: [] });
                 // Only progress and set are persisted; the transient fields (streak, cursor, t0, faultX)
                 // are filled in so every goal kind steps from a defined state.
                 st = Object.assign(stored, { ...createGoalState(), ...stored }) as GoalState;
             } else {
                 st = createGoalState();
             }
-            run.missions.push({ slot, mission, st, done: false, startProgress: st.progress, shown: Math.floor(st.progress) });
+            run.missions.push({
+                slot,
+                mission,
+                st,
+                done: false,
+                startProgress: st.progress,
+                shown: Math.floor(st.progress),
+            });
         });
         for (const list of model.index.achievementsByType.values()) {
             for (const achievement of list) {
@@ -749,7 +1050,13 @@ export function beginRun(model: Model, { mode = 'libre', levelId = null, chapter
     return run;
 }
 
-function stepMissions(model: Model, run: Run, type: string, payload: Payload | null | undefined, effects: Effect[] | null): Effect[] | null {
+function stepMissions(
+    model: Model,
+    run: Run,
+    type: string,
+    payload: Payload | null | undefined,
+    effects: Effect[] | null
+): Effect[] | null {
     for (let i = 0; i < run.missions.length; i++) {
         const running = run.missions[i];
         if (running.done) continue;
@@ -768,14 +1075,27 @@ function stepMissions(model: Model, run: Run, type: string, payload: Payload | n
         const shown = Math.floor(running.st.progress);
         if (shown !== running.shown) {
             running.shown = shown;
-            (effects ??= []).push({ kind: 'missionProgress', slot: running.slot, id: mission.id, text: mission.text,
-                progress: shown, target: mission.goal.target });
+            (effects ??= []).push({
+                kind: 'missionProgress',
+                slot: running.slot,
+                id: mission.id,
+                text: mission.text,
+                progress: shown,
+                target: mission.goal.target,
+            });
         }
     }
     return effects;
 }
 
-function stepAchievementList(model: Model, run: Run, list: Achievement[] | undefined, type: string, payload: Payload | null | undefined, effects: Effect[] | null): Effect[] | null {
+function stepAchievementList(
+    model: Model,
+    run: Run,
+    list: Achievement[] | undefined,
+    type: string,
+    payload: Payload | null | undefined,
+    effects: Effect[] | null
+): Effect[] | null {
     if (!list) return effects;
     for (let i = 0; i < list.length; i++) {
         const achievement = list[i];
@@ -798,7 +1118,8 @@ function stepAchievementList(model: Model, run: Run, list: Achievement[] | undef
 function onMemory(model: Model, run: Run, payload: Payload | null | undefined) {
     const chapter = chapterById(payload?.chapterId as string);
     const index = payload?.index;
-    if (!chapter || typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= chapter.memories) return null;
+    if (!chapter || typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= chapter.memories)
+        return null;
     const story = model.save.story;
     const state = story.chapters[chapter.id];
     const first = !state.memories[index];
@@ -817,8 +1138,8 @@ function onMemory(model: Model, run: Run, payload: Payload | null | undefined) {
 
 function onChapterEnd(model: Model, run: Run, payload: Payload | null | undefined) {
     const chapter = chapterById(payload?.chapterId as string);
-    if (!chapter || run.chapters.some(entry => entry.chapterId === chapter.id)) return null;   // once per run
-    const data = payload as Payload;   // the chapter id was read from it
+    if (!chapter || run.chapters.some((entry) => entry.chapterId === chapter.id)) return null; // once per run
+    const data = payload as Payload; // the chapter id was read from it
     const story = model.save.story;
     const state = story.chapters[chapter.id];
     if (Array.isArray(data.memories)) {
@@ -852,23 +1173,47 @@ function onChapterEnd(model: Model, run: Run, payload: Payload | null | undefine
         run.chapterT0 = Number.isFinite(t) ? t : run.lastT;
         if (next) {
             run.levelId = next.levelId;
-            run.segment = { levelId: next.levelId, startX: typeof data.x === 'number' && Number.isFinite(data.x) ? data.x : run.maxX };
+            run.segment = {
+                levelId: next.levelId,
+                startX: typeof data.x === 'number' && Number.isFinite(data.x) ? data.x : run.maxX,
+            };
             if (!run.levels.includes(next.levelId)) run.levels.push(next.levelId);
             if (!run.visited.includes(next.id)) run.visited.push(next.id);
         }
     }
     const found = state.memories.filter(Boolean).length;
-    const entry = { chapterId: chapter.id, seconds, bestSeconds: state.bestSeconds, newBest: newBest && previous > 0,
-        memoriesFound: found, memoriesTotal: chapter.memories, xp, first };
+    const entry = {
+        chapterId: chapter.id,
+        seconds,
+        bestSeconds: state.bestSeconds,
+        newBest: newBest && previous > 0,
+        memoriesFound: found,
+        memoriesTotal: chapter.memories,
+        xp,
+        first,
+    };
     run.chapters.push(entry);
     model.dirty = true;
-    return { kind: 'chapterComplete', ...entry, numeral: chapter.numeral, title: chapter.title,
-        arrival: chapter.arrival, ending: chapter.ending === true, next: next?.id ?? null };
+    return {
+        kind: 'chapterComplete',
+        ...entry,
+        numeral: chapter.numeral,
+        title: chapter.title,
+        arrival: chapter.arrival,
+        ending: chapter.ending === true,
+        next: next?.id ?? null,
+    };
 }
 
-function resolveChapter(chapterId: string | number | null | undefined, levelId: string | null | undefined): Chapter | null {
+function resolveChapter(
+    chapterId: string | number | null | undefined,
+    levelId: string | null | undefined
+): Chapter | null {
     if (typeof chapterId === 'number') return CHAPTERS[chapterId] ?? null;
-    return chapterById(chapterId as string) ?? (chapterId == null ? CHAPTERS.find(c => c.levelId === levelId) ?? null : null);
+    return (
+        chapterById(chapterId as string) ??
+        (chapterId == null ? (CHAPTERS.find((c) => c.levelId === levelId) ?? null) : null)
+    );
 }
 
 // Epilogue tableau: ending seen and all fifteen memories.
@@ -885,14 +1230,14 @@ function epilogueEffect(model: Model, run: Run, before: boolean, effects: Effect
 
 // Chapter I is always open; each next chapter opens when the previous one is done.
 export function isChapterUnlocked(model: Model, chapterId: string) {
-    const index = CHAPTERS.findIndex(c => c.id === chapterId);
+    const index = CHAPTERS.findIndex((c) => c.id === chapterId);
     if (index < 0) return false;
     return index === 0 || model.save.story.chapters[CHAPTERS[index - 1].id].done === true;
 }
 
 // Where « Continuer le voyage » starts: the first unlocked chapter not yet done (null when all are done).
 function resumeChapter(model: Model) {
-    return CHAPTERS.find(c => !model.save.story.chapters[c.id].done && isChapterUnlocked(model, c.id))?.id ?? null;
+    return CHAPTERS.find((c) => !model.save.story.chapters[c.id].done && isChapterUnlocked(model, c.id))?.id ?? null;
 }
 
 export function markEpilogueSeen(model: Model) {
@@ -919,20 +1264,31 @@ export function applyEvent(model: Model, type: string, payload?: Payload | null)
     let effects: Effect[] | null = null;
     switch (type) {
         case 'combo:bank':
-            if (payload?.multiplier !== undefined && payload.multiplier > run.bestMultiplier) run.bestMultiplier = Math.min(5, payload.multiplier);
-            if (payload?.points !== undefined && payload.points > run.bestBankPoints) run.bestBankPoints = Math.floor(payload.points);
+            if (payload?.multiplier !== undefined && payload.multiplier > run.bestMultiplier)
+                run.bestMultiplier = Math.min(5, payload.multiplier);
+            if (payload?.points !== undefined && payload.points > run.bestBankPoints)
+                run.bestBankPoints = Math.floor(payload.points);
             break;
         case 'mastery:complete':
             run.mastery |= (payload?.flag ?? 0) & MASTERY_ALL;
             // Flow V4: a Libre run challenge (meta/Challenges.js) behind the bit.
-            if (payload?.challengeId !== undefined && challengeById(payload.challengeId) && !run.challengeIds.includes(payload.challengeId)
-                && run.challengeIds.length < CHALLENGE_COUNT) run.challengeIds.push(payload.challengeId);
+            if (
+                payload?.challengeId !== undefined &&
+                challengeById(payload.challengeId) &&
+                !run.challengeIds.includes(payload.challengeId) &&
+                run.challengeIds.length < CHALLENGE_COUNT
+            )
+                run.challengeIds.push(payload.challengeId);
             break;
         case 'trick': {
             if (payload?.kind === 'flip') run.flips += Math.max(0, Math.floor(Number(payload.turns)) || 0);
             const kind = trickKindOf(payload);
-            if (kind !== undefined && TRICK_IDS.has(kind) && featuresAllow(TRICK_KINDS.find(t => t.kind === kind)?.requires, model.features)
-                && !model.save.stats.trickKinds.includes(kind)) {
+            if (
+                kind !== undefined &&
+                TRICK_IDS.has(kind) &&
+                featuresAllow(TRICK_KINDS.find((t) => t.kind === kind)?.requires, model.features) &&
+                !model.save.stats.trickKinds.includes(kind)
+            ) {
                 model.save.stats.trickKinds.push(kind);
                 model.dirty = true;
             }
@@ -980,40 +1336,78 @@ const popcount3 = (bits: number) => (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2
 
 // ---------------------------------------------------------------- Flow V4 records, medals, challenges, lifetime
 // In-run lifetime counters (Libre and Voyage; Zen is inert). Discrete events only.
-function countLifetime(lifetime: Record<string, number> | null | undefined, type: string, payload: Payload | null | undefined) {
+function countLifetime(
+    lifetime: Record<string, number> | null | undefined,
+    type: string,
+    payload: Payload | null | undefined
+) {
     if (!lifetime) return;
     switch (type) {
         case 'trick':
             lifetime.tricks++;
             if (payload?.kind === 'flip' && payload.direction === 'back') lifetime.backFlips++;
-            if (payload?.kind === 'flip' && payload.turns !== undefined && payload.turns > lifetime.maxTurns) lifetime.maxTurns = Math.floor(payload.turns);
+            if (payload?.kind === 'flip' && payload.turns !== undefined && payload.turns > lifetime.maxTurns)
+                lifetime.maxTurns = Math.floor(payload.turns);
             break;
-        case 'flow:start': lifetime.flows++; break;
-        case 'flow:end': if (payload?.seconds !== undefined && payload.seconds > 0) lifetime.flowSeconds = Math.round((lifetime.flowSeconds + payload.seconds) * 10) / 10; break;
-        case 'gap:clear': lifetime.chasms++; if (payload?.close === true) lifetime.closeCalls++; break;
-        case 'obstacle:clear': lifetime.hazards++; if (payload?.close === true) lifetime.closeCalls++; break;
-        default: break;
+        case 'flow:start':
+            lifetime.flows++;
+            break;
+        case 'flow:end':
+            if (payload?.seconds !== undefined && payload.seconds > 0)
+                lifetime.flowSeconds = Math.round((lifetime.flowSeconds + payload.seconds) * 10) / 10;
+            break;
+        case 'gap:clear':
+            lifetime.chasms++;
+            if (payload?.close === true) lifetime.closeCalls++;
+            break;
+        case 'obstacle:clear':
+            lifetime.hazards++;
+            if (payload?.close === true) lifetime.closeCalls++;
+            break;
+        default:
+            break;
     }
 }
 
-const recordLine = (value: number, previous: number): RecordLine => ({ value, previous, delta: value - previous,
-    isNew: value > previous && value > 0, first: !(previous > 0) && value > 0 });
+const recordLine = (value: number, previous: number): RecordLine => ({
+    value,
+    previous,
+    delta: value - previous,
+    isNew: value > previous && value > 0,
+    first: !(previous > 0) && value > 0,
+});
 
 function runTrick(raw: RunSummary['bestTrick']): RecordTrick | null {
     if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) return null;
-    return { name: raw.name.trim().slice(0, 64), points: Math.max(0, Math.floor(Number(raw.points) || 0)),
-        turns: Math.max(0, Math.floor(Number(raw.turns) || 0)) };
+    return {
+        name: raw.name.trim().slice(0, 64),
+        points: Math.max(0, Math.floor(Number(raw.points) || 0)),
+        turns: Math.max(0, Math.floor(Number(raw.turns) || 0)),
+    };
 }
 
 // Next medal above `score` (the results card's « prochaine médaille »), or null.
 function nextMedal(score: unknown) {
-    const next = MEDALS.find(medal => medal.score > (Number(score) || 0));
-    return next ? { tier: next.tier, name: next.name, score: next.score, remaining: next.score - Math.floor(Number(score) || 0) } : null;
+    const next = MEDALS.find((medal) => medal.score > (Number(score) || 0));
+    return next
+        ? {
+              tier: next.tier,
+              name: next.name,
+              score: next.score,
+              remaining: next.score - Math.floor(Number(score) || 0),
+          }
+        : null;
 }
 
 // Libre run end: records of the level, its medal, the record-run seed (ghost),
 // and the skill XP (first time each medal tier on the level, a beaten score record).
-function commitRecords(model: Model, run: Run, info: RunSummary, { distance, seconds, bestMultiplier }: { distance: number, seconds: number, bestMultiplier: number }, report: RunReport) {
+function commitRecords(
+    model: Model,
+    run: Run,
+    info: RunSummary,
+    { distance, seconds, bestMultiplier }: { distance: number; seconds: number; bestMultiplier: number },
+    report: RunReport
+) {
     const save = model.save;
     const levelKey = String(run.levelId);
     const record = save.records[levelKey] ?? (save.records[levelKey] = emptyRecord());
@@ -1028,15 +1422,21 @@ function commitRecords(model: Model, run: Run, info: RunSummary, { distance, sec
         seconds: recordLine(time, record.seconds),
         combo: recordLine(bestMultiplier, record.combo),
         comboPoints: recordLine(bankPoints, record.comboPoints),
-        trick: { name: trick?.name ?? null, points: trick?.points ?? 0, previousName: record.trick?.name ?? null,
-            previous: record.trick?.points ?? 0, delta: (trick?.points ?? 0) - (record.trick?.points ?? 0),
-            isNew: !!trick && trick.points > (record.trick?.points ?? 0), first: !!trick && !record.trick }
+        trick: {
+            name: trick?.name ?? null,
+            points: trick?.points ?? 0,
+            previousName: record.trick?.name ?? null,
+            previous: record.trick?.points ?? 0,
+            delta: (trick?.points ?? 0) - (record.trick?.points ?? 0),
+            isNew: !!trick && trick.points > (record.trick?.points ?? 0),
+            first: !!trick && !record.trick,
+        },
     };
     if (records.score.isNew) {
         record.score = score;
         // The record run (best score) keeps its seed: « Défier mon record » / the ghost.
         record.seed = seed;
-        record.ghost = false;   // the bridge sets it once the trace is stored
+        record.ghost = false; // the bridge sets it once the trace is stored
         record.ghostDistance = distance;
         report.recordRun = seed > 0;
         if (!records.score.first) addXp(model, RECORD_XP, 'records');
@@ -1056,12 +1456,18 @@ function commitRecords(model: Model, run: Run, info: RunSummary, { distance, sec
         for (const medal of MEDALS) if (medal.tier > previous && medal.tier <= tier) xp += medal.xp;
         addXp(model, xp, 'medals');
     }
-    report.medal = { tier, name: MEDAL_NAMES[tier] || null, previous, previousName: MEDAL_NAMES[previous] || null,
-        best: Math.max(tier, previous), isNew: tier > previous, next: nextMedal(score) };
+    report.medal = {
+        tier,
+        name: MEDAL_NAMES[tier] || null,
+        previous,
+        previousName: MEDAL_NAMES[previous] || null,
+        best: Math.max(tier, previous),
+        isNew: tier > previous,
+        next: nextMedal(score),
+    };
     report.records = records;
     const recordKeys: Array<keyof RecordLines> = ['score', 'distance', 'seconds', 'combo', 'comboPoints', 'trick'];
-    report.anyRecord = recordKeys
-        .some(key => records[key].isNew && !records[key].first);
+    report.anyRecord = recordKeys.some((key) => records[key].isNew && !records[key].first);
     model.dirty = true;
 }
 
@@ -1072,7 +1478,8 @@ function doneChallenges(run: Run, info: RunSummary) {
     if (Array.isArray(info.challenges)) {
         for (const entry of info.challenges) {
             if (ids.length >= CHALLENGE_COUNT) break;
-            if (entry?.done === true && entry.id !== undefined && challengeById(entry.id) && !ids.includes(entry.id)) ids.push(entry.id);
+            if (entry?.done === true && entry.id !== undefined && challengeById(entry.id) && !ids.includes(entry.id))
+                ids.push(entry.id);
         }
     }
     return ids;
@@ -1080,24 +1487,37 @@ function doneChallenges(run: Run, info: RunSummary) {
 
 function challengeXp(run: Run, info: RunSummary, mastery: number) {
     const ids = doneChallenges(run, info);
-    if (!ids.length) return popcount3(mastery) * MASTERY_XP;   // legacy mastery (no challenge ids)
+    if (!ids.length) return popcount3(mastery) * MASTERY_XP; // legacy mastery (no challenge ids)
     let xp = 0;
-    for (const id of ids) xp += CHALLENGE_XP[(challengeById(id) as ChallengeDef).tier] ?? 0;   // ids come from doneChallenges (known ids)
+    for (const id of ids) xp += CHALLENGE_XP[(challengeById(id) as ChallengeDef).tier] ?? 0; // ids come from doneChallenges (known ids)
     return xp + (ids.length >= CHALLENGE_COUNT ? CHALLENGE_SET_XP : 0);
 }
 
 function runChallenges(run: Run, info: RunSummary): ChallengeReport[] {
     if (run.mode !== 'libre') return [];
     const done = doneChallenges(run, info);
-    const list: Array<ChallengeInfo & { id: string }> = Array.isArray(info.challenges) ? info.challenges.filter((entry): entry is ChallengeInfo & { id: string } => entry?.id !== undefined && !!challengeById(entry.id)).slice(0, CHALLENGE_COUNT)
-        : done.map(id => ({ id, done: true }));
-    return list.map(entry => {
-        const def = challengeById(entry.id) as ChallengeDef;   // filtered above / from doneChallenges
+    const list: Array<ChallengeInfo & { id: string }> = Array.isArray(info.challenges)
+        ? info.challenges
+              .filter(
+                  (entry): entry is ChallengeInfo & { id: string } =>
+                      entry?.id !== undefined && !!challengeById(entry.id)
+              )
+              .slice(0, CHALLENGE_COUNT)
+        : done.map((id) => ({ id, done: true }));
+    return list.map((entry) => {
+        const def = challengeById(entry.id) as ChallengeDef; // filtered above / from doneChallenges
         const isDone = done.includes(def.id);
         const target = def.goal.target;
-        return { id: def.id, label: def.label, type: def.type, tier: def.tier, done: isDone,
-            progress: isDone ? target : Math.max(0, Math.min(target, Math.floor(Number(entry.progress) || 0))), target,
-            xp: CHALLENGE_XP[def.tier] ?? 0 };
+        return {
+            id: def.id,
+            label: def.label,
+            type: def.type,
+            tier: def.tier,
+            done: isDone,
+            progress: isDone ? target : Math.max(0, Math.min(target, Math.floor(Number(entry.progress) || 0))),
+            target,
+            xp: CHALLENGE_XP[def.tier] ?? 0,
+        };
     });
 }
 
@@ -1109,7 +1529,7 @@ function commitLifetime(save: Save, run: Run, info: RunSummary, report: RunRepor
     if (seconds > lifetime.longestStorm) lifetime.longestStorm = Math.round(seconds * 10) / 10;
     if (report.reason === 'storm') lifetime.stormCatches++;
     lifetime.perfects += Math.max(0, Math.floor(Number(info.perfects) || 0));
-    const done = report.challenges.filter(entry => entry.done).length;
+    const done = report.challenges.filter((entry) => entry.done).length;
     lifetime.challenges += done;
     if (done >= CHALLENGE_COUNT) lifetime.challengeSets++;
     const score = Math.max(0, Math.floor(Number(info.score) || 0));
@@ -1118,16 +1538,26 @@ function commitLifetime(save: Save, run: Run, info: RunSummary, report: RunRepor
 
 function recordView(record: LevelRecord | null | undefined) {
     if (!record) return null;
-    return { score: record.score, distance: record.distance, seconds: record.seconds, combo: record.combo,
-        comboPoints: record.comboPoints, trick: record.trick ? { ...record.trick } : null, medal: record.medal,
-        medalName: MEDAL_NAMES[record.medal] || null, seed: record.seed, ghost: record.ghost === true,
-        ghostDistance: record.ghostDistance, runs: record.runs };
+    return {
+        score: record.score,
+        distance: record.distance,
+        seconds: record.seconds,
+        combo: record.combo,
+        comboPoints: record.comboPoints,
+        trick: record.trick ? { ...record.trick } : null,
+        medal: record.medal,
+        medalName: MEDAL_NAMES[record.medal] || null,
+        seed: record.seed,
+        ghost: record.ghost === true,
+        ghostDistance: record.ghostDistance,
+        runs: record.runs,
+    };
 }
 
 // Bridge command after the ghost trace of the record run was stored.
 export function markGhost(model: Model, levelId: string, seed: number) {
     const record = model.save.records?.[levelId];
-    if (!record || !(seed > 0) || record.seed !== (seed >>> 0)) return false;
+    if (!record || !(seed > 0) || record.seed !== seed >>> 0) return false;
     record.ghost = true;
     model.dirty = true;
     return true;
@@ -1148,27 +1578,64 @@ export function finishRun(model: Model, summary: RunSummary | null = {}): RunRep
     if (run.mode === 'voyage' && reason === 'arrival' && run.chapter && chapterById(run.chapter)?.ending) {
         // Safety net: the final arrival completes the last chapter even if its `chapter:end` was missed.
         const before = epilogueAvailable(model);
-        if (onChapterEnd(model, run, { chapterId: run.chapter, t: typeof info.t === 'number' && Number.isFinite(info.t) ? info.t : run.lastT,
-            x: typeof info.x === 'number' && Number.isFinite(info.x) ? info.x : run.maxX })) epilogueEffect(model, run, before, null);
+        if (
+            onChapterEnd(model, run, {
+                chapterId: run.chapter,
+                t: typeof info.t === 'number' && Number.isFinite(info.t) ? info.t : run.lastT,
+                x: typeof info.x === 'number' && Number.isFinite(info.x) ? info.x : run.maxX,
+            })
+        )
+            epilogueEffect(model, run, before, null);
     }
     const distance = Math.max(0, Math.floor(Math.max(Number(info.distance) || 0, run.maxX)));
     const seconds = Math.max(0, Number(info.seconds) || 0, run.lastT - run.startT);
     const report: RunReport = {
-        mode: run.mode, levelId: run.levelId, chapterId: run.chapterId, reason,
-        distance, seconds, score: Number(info.score) || 0, coins: Number(info.coins) || 0,
-        best: save.libre.best[String(run.levelId)] ?? 0, newBest: false, bestMultiplier: 0, mastery: 0,
-        xp: { ...run.xp, total: 0 }, xpBefore: run.xpBefore, xpAfter: run.xpBefore,
-        levelBefore: run.levelBefore, levelAfter: run.levelBefore, levelUp: false, stars: save.profile.stars,
-        missions: [], completedMissions: [], achievements: [], memories: [], unlocks: [], biomes: [], newMissions: [],
-        chapter: null, chapters: [], nextChapter: null, arrival: false, ending: false, epilogue: false,
+        mode: run.mode,
+        levelId: run.levelId,
+        chapterId: run.chapterId,
+        reason,
+        distance,
+        seconds,
+        score: Number(info.score) || 0,
+        coins: Number(info.coins) || 0,
+        best: save.libre.best[String(run.levelId)] ?? 0,
+        newBest: false,
+        bestMultiplier: 0,
+        mastery: 0,
+        xp: { ...run.xp, total: 0 },
+        xpBefore: run.xpBefore,
+        xpAfter: run.xpBefore,
+        levelBefore: run.levelBefore,
+        levelAfter: run.levelBefore,
+        levelUp: false,
+        stars: save.profile.stars,
+        missions: [],
+        completedMissions: [],
+        achievements: [],
+        memories: [],
+        unlocks: [],
+        biomes: [],
+        newMissions: [],
+        chapter: null,
+        chapters: [],
+        nextChapter: null,
+        arrival: false,
+        ending: false,
+        epilogue: false,
         // Flow V4 (Libre): records {score, distance, seconds, combo, comboPoints, trick}, medal, challenges, seed.
-        records: null, medal: null, challenges: [], seed: 0, recordRun: false, anyRecord: false, ghost: false
+        records: null,
+        medal: null,
+        challenges: [],
+        seed: 0,
+        recordRun: false,
+        anyRecord: false,
+        ghost: false,
     };
     if (run.inert) {
         // Zen: nothing is awarded. Only the hidden cumulative time is tracked.
         save.stats.zenSeconds = Math.min(1e12, save.stats.zenSeconds + seconds);
         model.dirty = true;
-        checkMetaAchievements(model);   // A16 « Silence » (0 XP), revealed later in the Carnet
+        checkMetaAchievements(model); // A16 « Silence » (0 XP), revealed later in the Carnet
         model.run = null;
         report.xpAfter = save.profile.xp;
         report.levelAfter = save.profile.level;
@@ -1194,7 +1661,8 @@ export function finishRun(model: Model, summary: RunSummary | null = {}): RunRep
             report.newBest = previous > 0;
         }
         report.best = Math.max(previous, distance);
-        if (bestMultiplier > (save.libre.bestCombo[run.levelId] ?? 0)) save.libre.bestCombo[run.levelId] = bestMultiplier;
+        if (bestMultiplier > (save.libre.bestCombo[run.levelId] ?? 0))
+            save.libre.bestCombo[run.levelId] = bestMultiplier;
         if (mastery === MASTERY_ALL) save.libre.masteryAll[run.levelId] = true;
         // Flow V4: records, medal and their skill XP (never raw score).
         commitRecords(model, run, info, { distance, seconds, bestMultiplier }, report);
@@ -1222,7 +1690,7 @@ export function finishRun(model: Model, summary: RunSummary | null = {}): RunRep
     report.biomes = [...run.biomes];
     report.chapter = run.chapters.at(-1)?.chapterId ?? null;
     if (run.mode === 'voyage') {
-        report.chapters = run.chapters.map(entry => ({ ...entry }));
+        report.chapters = run.chapters.map((entry) => ({ ...entry }));
         report.nextChapter = resumeChapter(model);
         report.arrival = reason === 'arrival';
         report.ending = run.ending;
@@ -1248,10 +1716,16 @@ export function reconcile(model: Model): Effect[] {
     const missions = model.save.missions;
     if (!model.run) {
         const before = missions.active.length;
-        missions.active = missions.active.filter(entry => {
+        missions.active = missions.active.filter((entry) => {
             const mission = missionById(entry.id);
-            return mission && (entry.done || (featuresAllow(mission.requires, model.features)
-                && (!mission.biome || model.save.unlocks.biomes.includes(mission.biome) || biomeMet(model, biomeById(mission.biome) as Biome))));
+            return (
+                mission &&
+                (entry.done ||
+                    (featuresAllow(mission.requires, model.features) &&
+                        (!mission.biome ||
+                            model.save.unlocks.biomes.includes(mission.biome) ||
+                            biomeMet(model, biomeById(mission.biome) as Biome))))
+            );
         });
         if (missions.active.length !== before) model.dirty = true;
     }
@@ -1263,7 +1737,7 @@ export function reconcile(model: Model): Effect[] {
 export function setOption(model: Model, key: string, value: unknown) {
     if (model.run && key === 'openAll') return false;
     if (key === 'openAll') {
-        if (value !== true) return false;   // unlocks are never removed
+        if (value !== true) return false; // unlocks are never removed
         model.save.unlocks.openAll = true;
         model.dirty = true;
         reconcile(model);
@@ -1283,7 +1757,12 @@ export function resetStory(model: Model) {
     for (const chapter of CHAPTERS) {
         // Best times are records (like Libre bests): kept.
         const bestSeconds = story.chapters[chapter.id]?.bestSeconds ?? 0;
-        story.chapters[chapter.id] = { done: false, memories: new Array(chapter.memories).fill(false), runs: 0, bestSeconds };
+        story.chapters[chapter.id] = {
+            done: false,
+            memories: new Array(chapter.memories).fill(false),
+            runs: 0,
+            bestSeconds,
+        };
     }
     story.endingSeen = false;
     story.epilogueSeen = false;
@@ -1301,22 +1780,40 @@ export function storySnapshot(model: Model) {
         enabled: model.features.voyage,
         heroine: STORY.heroine,
         premise: [...STORY.premise],
-        chapters: CHAPTERS.map(c => {
+        chapters: CHAPTERS.map((c) => {
             const state = story.chapters[c.id];
             const found = state.memories.filter(Boolean).length;
-            return { id: c.id, numeral: c.numeral, title: c.title, levelId: c.levelId, biomeName: biomeById(c.levelId)?.name ?? null,
-                time: c.time, acts: c.acts, introduces: [...c.introduces], arrival: c.arrival, ending: c.ending === true,
-                unlocked: isChapterUnlocked(model, c.id), completed: state.done, done: state.done,
-                memoriesFound: found, memoriesTotal: c.memories, memories: found, memoryCount: c.memories,
-                memorySlots: [...state.memories], bestSeconds: state.bestSeconds > 0 ? state.bestSeconds : null, runs: state.runs,
-                firstXp: story.claimed.includes(c.id) ? 0 : c.firstXp };
+            return {
+                id: c.id,
+                numeral: c.numeral,
+                title: c.title,
+                levelId: c.levelId,
+                biomeName: biomeById(c.levelId)?.name ?? null,
+                time: c.time,
+                acts: c.acts,
+                introduces: [...c.introduces],
+                arrival: c.arrival,
+                ending: c.ending === true,
+                unlocked: isChapterUnlocked(model, c.id),
+                completed: state.done,
+                done: state.done,
+                memoriesFound: found,
+                memoriesTotal: c.memories,
+                memories: found,
+                memoryCount: c.memories,
+                memorySlots: [...state.memories],
+                bestSeconds: state.bestSeconds > 0 ? state.bestSeconds : null,
+                runs: state.runs,
+                firstXp: story.claimed.includes(c.id) ? 0 : c.firstXp,
+            };
         }),
         resume: resumeChapter(model),
-        complete: CHAPTERS.every(c => story.chapters[c.id].done),
+        complete: CHAPTERS.every((c) => story.chapters[c.id].done),
         endingSeen: story.endingSeen,
         ending: STORY.ending,
         epilogue: { available, seen: story.epilogueSeen, text: available ? STORY.epilogue : null },
-        memories, memoryTotal: MEMORY_TOTAL
+        memories,
+        memoryTotal: MEMORY_TOTAL,
     };
 }
 
@@ -1324,21 +1821,31 @@ export function metaSnapshot(model: Model) {
     const save = model.save;
     const progress = levelProgress(save.profile.xp);
     return {
-        profile: { name: save.profile.name, xp: save.profile.xp, level: progress.level, into: progress.into,
-            needed: progress.needed, stars: progress.stars, capped: progress.capped, title: titleFor(progress.level, progress.stars) },
+        profile: {
+            name: save.profile.name,
+            xp: save.profile.xp,
+            level: progress.level,
+            into: progress.into,
+            needed: progress.needed,
+            stars: progress.stars,
+            capped: progress.capped,
+            title: titleFor(progress.level, progress.stars),
+        },
         missions: missionCards(model),
         biomes: biomeList(model),
         equipped: { ...save.cosmetics.equipped },
         unseen: save.cosmetics.unseen.length,
         story: storySnapshot(model),
-        achievements: { unlocked: Object.keys(save.achievements).length,
-            total: ACHIEVEMENTS.filter(a => featuresAllow(a.requires, model.features)).length },
+        achievements: {
+            unlocked: Object.keys(save.achievements).length,
+            total: ACHIEVEMENTS.filter((a) => featuresAllow(a.requires, model.features)).length,
+        },
         options: { ...save.options, openAll: save.unlocks.openAll },
         // Flow V4: medal thresholds, lifetime stats, star rewards (past level 20).
-        medals: MEDALS.map(medal => ({ tier: medal.tier, id: medal.id, name: medal.name, score: medal.score })),
+        medals: MEDALS.map((medal) => ({ tier: medal.tier, id: medal.id, name: medal.name, score: medal.score })),
         lifetime: { ...save.lifetime },
-        starRewards: starRewards().map(entry => ({ ...entry, reached: save.profile.stars >= entry.stars })),
-        inRun: model.run !== null
+        starRewards: starRewards().map((entry) => ({ ...entry, reached: save.profile.stars >= entry.stars })),
+        inRun: model.run !== null,
     };
 }
 

@@ -28,26 +28,26 @@
 //   always ≥ lastChanceGap / lastChanceClose s to answer, and a surge never
 //   crosses into that window (it stops at its edge).
 export const STORM = Object.freeze({
-    startGap: 60,          // u behind the spawn
-    grace: 35,             // s of free riding while the front forms
-    graceSpeed: 3,         // u/s while forming
-    baseSpeed: 9,          // u/s when the chase starts …
-    ramp: 0.02,            // … + this per second …
-    rampAccel: 0.00018,    // … + this per second² (the chase tightens over time) …
-    maxSpeed: 48,          // … up to this (above the 40 cap: late, only Flow outruns it) …
-    tierSpeed: 0.8,        // … + this per difficulty tier above tierFrom (expert +1.6)
+    startGap: 60, // u behind the spawn
+    grace: 35, // s of free riding while the front forms
+    graceSpeed: 3, // u/s while forming
+    baseSpeed: 9, // u/s when the chase starts …
+    ramp: 0.02, // … + this per second …
+    rampAccel: 0.00018, // … + this per second² (the chase tightens over time) …
+    maxSpeed: 48, // … up to this (above the 40 cap: late, only Flow outruns it) …
+    tierSpeed: 0.8, // … + this per difficulty tier above tierFrom (expert +1.6)
     tierFrom: 2,
-    flowFactor: 0.85,      // speed × this while the rider is in Flow
-    maxGap: 220,           // u: the front never lags further behind …
-    gapShrink: 0.2,        // … minus this per second of chase …
-    minGap: 90,            // … down to this
-    dangerRange: 120,      // u: danger 0 beyond, 1 at contact
-    warn: Object.freeze([0.5, 0.8]),   // danger thresholds of warn levels 1 and 2
+    flowFactor: 0.85, // speed × this while the rider is in Flow
+    maxGap: 220, // u: the front never lags further behind …
+    gapShrink: 0.2, // … minus this per second of chase …
+    minGap: 90, // … down to this
+    dangerRange: 120, // u: danger 0 beyond, 1 at contact
+    warn: Object.freeze([0.5, 0.8]), // danger thresholds of warn levels 1 and 2
     warnHysteresis: 0.25,
-    lastChanceGap: 12,     // u
-    lastChanceClose: 4,    // u/s max closing speed inside the window (≥ 3 s)
+    lastChanceGap: 12, // u
+    lastChanceClose: 4, // u/s max closing speed inside the window (≥ 3 s)
     push: Object.freeze({ trick: 8, turn: 6, perfect: 4, clean: 2, hazard: 5, close: 9, named: 10, flowStart: 30 }),
-    surge: Object.freeze({ wipeout: 5, difficult: 3 })
+    surge: Object.freeze({ wipeout: 5, difficult: 3 }),
 });
 
 export type StormParams = typeof STORM;
@@ -108,12 +108,22 @@ export function dangerOf(gap: number, params: StormParams = STORM) {
 export function stormSpeed(seconds: number, tier = 0, params: StormParams = STORM) {
     if (seconds < params.grace) return params.graceSpeed;
     const chase = seconds - params.grace;
-    return Math.min(params.maxSpeed, params.baseSpeed + params.ramp * chase + (params.rampAccel ?? 0) * chase * chase)
-        + params.tierSpeed * Math.max(0, tier - (params.tierFrom ?? 0));
+    return (
+        Math.min(params.maxSpeed, params.baseSpeed + params.ramp * chase + (params.rampAccel ?? 0) * chase * chase) +
+        params.tierSpeed * Math.max(0, tier - (params.tierFrom ?? 0))
+    );
 }
 
 // One fixed step, after the rider moved. Returns a STORM_EVENT code.
-export function updateStorm(storm: StormState, delta: number, riderX: number, riderSpeed: number, seconds: number, tier = 0, flowActive = false) {
+export function updateStorm(
+    storm: StormState,
+    delta: number,
+    riderX: number,
+    riderSpeed: number,
+    seconds: number,
+    tier = 0,
+    flowActive = false
+) {
     if (!storm.enabled || storm.caught) return STORM_EVENT.none;
     const params = storm.params ?? STORM;
     const wasActive = storm.active;
@@ -124,7 +134,8 @@ export function updateStorm(storm: StormState, delta: number, riderX: number, ri
     let advance = storm.speed * delta;
     const gapBefore = riderX - storm.x;
     // Last chance: inside the window the front gains at most lastChanceClose u/s.
-    if (gapBefore <= params.lastChanceGap) advance = Math.min(advance, (Math.max(0, riderSpeed) + params.lastChanceClose) * delta);
+    if (gapBefore <= params.lastChanceGap)
+        advance = Math.min(advance, (Math.max(0, riderSpeed) + params.lastChanceClose) * delta);
     storm.x = Math.max(storm.x + advance, riderX - stormMaxGap(seconds, params));
     return settle(storm, riderX);
 }

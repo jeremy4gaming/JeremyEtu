@@ -7,37 +7,108 @@
 import type { FlowView, StormView, CalloutView, BadgeView, HazardView, ChallengeRow } from './HudModel.ts';
 import type { SettingsRuntime } from './Settings.ts';
 
-export type StoryItem = { kind: 'card', numeral: string, title: string, time: string, ms: number, text: string } | { kind: 'line', text: string, ms: number }
-export interface Story { queue: StoryItem[], active: StoryItem | null, until: number, memory: string | null, memoryUntil: number, beatUntil: number, beats: number, chapter: string | null, found: Map<string, Set<number>>, mask: number, pausedAt: number }
-export interface StoryBeat { id?: string, kind?: string, text?: string, line?: string }
-export interface StoryChapter { id: string, numeral?: string, title?: string, time?: string, memories?: number, beats?: readonly StoryBeat[], arrival?: string | null, ending?: boolean }
-export type SavedMemories = (chapterId: string) => readonly boolean[] | null | undefined
-export interface StoryPayload { chapterId?: string | null, beat?: StoryBeat | string | null, arrival?: string, index?: number, text?: unknown, memories?: readonly boolean[], seconds?: number, memoryId?: string | number }
-export interface LiveState { pending: string | null, priority: number, last: number, lastRoute: string | null, comboOpen: boolean, flow?: boolean, stormRise?: boolean }
-export interface Hud {
-    root: HTMLElement
-    refs: Record<string, HTMLElement>
-    format: Intl.NumberFormat
-    values: Record<string, unknown>
-    phase: string
-    layout: string
-    mode: string
-    bestCombo: number
-    summaryMeta: unknown
-    noticeUntil: number
-    pulse: boolean
-    comboPulse: boolean
-    badgePulse?: boolean
-    trickPulse?: boolean
-    live: LiveState
-    story: Story
-    storyShown: StoryItem | null | undefined
-    storyBeats: number
-    memoryShown: string | undefined
-    trap: ((event: KeyboardEvent) => void) | null
-    storyOff?: ((() => void) | undefined)[]
+export type StoryItem =
+    | { kind: 'card'; numeral: string; title: string; time: string; ms: number; text: string }
+    | { kind: 'line'; text: string; ms: number };
+export interface Story {
+    queue: StoryItem[];
+    active: StoryItem | null;
+    until: number;
+    memory: string | null;
+    memoryUntil: number;
+    beatUntil: number;
+    beats: number;
+    chapter: string | null;
+    found: Map<string, Set<number>>;
+    mask: number;
+    pausedAt: number;
 }
-export type HudRenderModel = Readonly<{ biome: string, distance: number, coins: number, score: number, speed: number, online: number, milestone: number, challenges: ChallengeRow[], masteryText: string, comboMultiplier: number, comboPoints: number, comboGrace: number, notice: string | null, noticeHidden: boolean, noticeUntil: number, noticePriority: number, routeHint: string | null, showControls: boolean, flowV: FlowView, stormV: StormView, callout: CalloutView, badge: BadgeView, hazard: HazardView, hazardY: number, air: boolean }>
+export interface StoryBeat {
+    id?: string;
+    kind?: string;
+    text?: string;
+    line?: string;
+}
+export interface StoryChapter {
+    id: string;
+    numeral?: string;
+    title?: string;
+    time?: string;
+    memories?: number;
+    beats?: readonly StoryBeat[];
+    arrival?: string | null;
+    ending?: boolean;
+}
+export type SavedMemories = (chapterId: string) => readonly boolean[] | null | undefined;
+export interface StoryPayload {
+    chapterId?: string | null;
+    beat?: StoryBeat | string | null;
+    arrival?: string;
+    index?: number;
+    text?: unknown;
+    memories?: readonly boolean[];
+    seconds?: number;
+    memoryId?: string | number;
+}
+export interface LiveState {
+    pending: string | null;
+    priority: number;
+    last: number;
+    lastRoute: string | null;
+    comboOpen: boolean;
+    flow?: boolean;
+    stormRise?: boolean;
+}
+export interface Hud {
+    root: HTMLElement;
+    refs: Record<string, HTMLElement>;
+    format: Intl.NumberFormat;
+    values: Record<string, unknown>;
+    phase: string;
+    layout: string;
+    mode: string;
+    bestCombo: number;
+    summaryMeta: unknown;
+    noticeUntil: number;
+    pulse: boolean;
+    comboPulse: boolean;
+    badgePulse?: boolean;
+    trickPulse?: boolean;
+    live: LiveState;
+    story: Story;
+    storyShown: StoryItem | null | undefined;
+    storyBeats: number;
+    memoryShown: string | undefined;
+    trap: ((event: KeyboardEvent) => void) | null;
+    storyOff?: ((() => void) | undefined)[];
+}
+export type HudRenderModel = Readonly<{
+    biome: string;
+    distance: number;
+    coins: number;
+    score: number;
+    speed: number;
+    online: number;
+    milestone: number;
+    challenges: ChallengeRow[];
+    masteryText: string;
+    comboMultiplier: number;
+    comboPoints: number;
+    comboGrace: number;
+    notice: string | null;
+    noticeHidden: boolean;
+    noticeUntil: number;
+    noticePriority: number;
+    routeHint: string | null;
+    showControls: boolean;
+    flowV: FlowView;
+    stormV: StormView;
+    callout: CalloutView;
+    badge: BadgeView;
+    hazard: HazardView;
+    hazardY: number;
+    air: boolean;
+}>;
 
 // One charge hint at a time (hold / toggle). `hidden` in the DOM, not only CSS:
 // with a late or stale Journey.css both spans showed glued together right after
@@ -50,7 +121,8 @@ export function setJumpHint(controls: HTMLElement | null | undefined, mode: stri
     }
 }
 
-const ICON = (name: string) => `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
+const ICON = (name: string) =>
+    `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
 
 // Flow V4 icons used only by the HUD (the Razor sprite holds the shared ones).
 const SPRITE = `<svg class="journey-icon-sprite" aria-hidden="true" focusable="false">
@@ -149,20 +221,33 @@ const TEMPLATE = `${SPRITE}
 
 const LIVE_INTERVAL = 1500; // ms between polite announcements (R6)
 
-export function mountHudView(state: Pick<SettingsRuntime, 'settings'>, root: HTMLElement | null | undefined): Hud | null {
+export function mountHudView(
+    state: Pick<SettingsRuntime, 'settings'>,
+    root: HTMLElement | null | undefined
+): Hud | null {
     if (!root) return null;
     root.innerHTML = TEMPLATE;
     const refs: Record<string, HTMLElement> = {};
     for (const node of root.querySelectorAll<HTMLElement>('[data-ref]')) refs[node.dataset.ref as string] = node;
     const hud: Hud = {
-        root, refs,
+        root,
+        refs,
         format: new Intl.NumberFormat('fr-FR'),
         values: Object.create(null),
-        phase: '', layout: '', mode: '', bestCombo: 0, summaryMeta: null,
-        noticeUntil: 0, pulse: false, comboPulse: false,
+        phase: '',
+        layout: '',
+        mode: '',
+        bestCombo: 0,
+        summaryMeta: null,
+        noticeUntil: 0,
+        pulse: false,
+        comboPulse: false,
         live: { pending: null, priority: 0, last: 0, lastRoute: null, comboOpen: false },
-        story: createStory(), storyShown: null, storyBeats: 0, memoryShown: '',
-        trap: null
+        story: createStory(),
+        storyShown: null,
+        storyBeats: 0,
+        memoryShown: '',
+        trap: null,
     };
     root.dataset.phase = 'idle';
     root.dataset.callout = 'off';
@@ -170,21 +255,36 @@ export function mountHudView(state: Pick<SettingsRuntime, 'settings'>, root: HTM
     // Toggle charge (R4): Settings.applySettings rewrites the label and hint on change.
     setJumpHint(refs.controls, state.settings?.jumpMode);
     if (state.settings?.jumpMode === 'toggle') {
-        refs.touch?.setAttribute('aria-label', 'Sauter : toucher pour charger, toucher encore pour sauter ; en l\'air, toucher pour tourner, toucher encore pour arrêter');
+        refs.touch?.setAttribute(
+            'aria-label',
+            "Sauter : toucher pour charger, toucher encore pour sauter ; en l'air, toucher pour tourner, toucher encore pour arrêter"
+        );
     }
     // Tab stays inside an open modal dialog (pause card); rare event, one listener.
     const scope = root.parentElement;
-    hud.trap = event => {
+    hud.trap = (event) => {
         if (event.key !== 'Tab') return;
         const dialog = scope?.querySelector('[aria-modal="true"]');
         if (!dialog) return;
-        const focusable = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-            .filter(element => element.offsetParent !== null);
-        if (focusable.length === 0) { event.preventDefault(); return; }
-        const first = focusable[0], last = focusable[focusable.length - 1];
+        const focusable = [
+            ...dialog.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            ),
+        ].filter((element) => element.offsetParent !== null);
+        if (focusable.length === 0) {
+            event.preventDefault();
+            return;
+        }
+        const first = focusable[0],
+            last = focusable[focusable.length - 1];
         const inside = dialog.contains(document.activeElement);
-        if (event.shiftKey && (document.activeElement === first || !inside)) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && (document.activeElement === last || !inside)) { event.preventDefault(); first.focus(); }
+        if (event.shiftKey && (document.activeElement === first || !inside)) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !inside)) {
+            event.preventDefault();
+            first.focus();
+        }
     };
     scope?.addEventListener('keydown', hud.trap);
     return hud;
@@ -268,8 +368,19 @@ export function setPhase(hud: Hud, phase: string, now = 0) {
 export const STORY_MS = Object.freeze({ line: 4200, card: 2800, memory: 2600, beat: 1800 });
 
 export function createStory(): Story {
-    return { queue: [], active: null, until: 0, memory: null, memoryUntil: 0, beatUntil: 0, beats: 0,
-        chapter: null, found: new Map(), mask: 0, pausedAt: 0 };
+    return {
+        queue: [],
+        active: null,
+        until: 0,
+        memory: null,
+        memoryUntil: 0,
+        beatUntil: 0,
+        beats: 0,
+        chapter: null,
+        found: new Map(),
+        mask: 0,
+        pausedAt: 0,
+    };
 }
 
 export function resetStory(story: Story) {
@@ -289,19 +400,35 @@ function enqueue(story: Story, item: StoryItem) {
 }
 
 function chapterCard(chapter: StoryChapter): StoryItem {
-    return { kind: 'card', numeral: chapter.numeral ?? '', title: chapter.title ?? '', time: chapter.time ?? '', ms: STORY_MS.card,
-        text: `Chapitre ${chapter.numeral ?? ''} · ${chapter.title ?? ''}${chapter.time ? ` · ${chapter.time}` : ''}` };
+    return {
+        kind: 'card',
+        numeral: chapter.numeral ?? '',
+        title: chapter.title ?? '',
+        time: chapter.time ?? '',
+        ms: STORY_MS.card,
+        text: `Chapitre ${chapter.numeral ?? ''} · ${chapter.title ?? ''}${chapter.time ? ` · ${chapter.time}` : ''}`,
+    };
 }
 
 // Beat payloads may carry the beat object or its id / kind; text is optional.
-export function beatText(chapter: StoryChapter | null | undefined, beat: StoryBeat | string | null | undefined, payload?: StoryPayload | null) {
-    const entry = beat && typeof beat === 'object' ? beat
-        : chapter?.beats?.find(b => b.id === beat || b.kind === beat) ?? null;
+export function beatText(
+    chapter: StoryChapter | null | undefined,
+    beat: StoryBeat | string | null | undefined,
+    payload?: StoryPayload | null
+) {
+    const entry =
+        beat && typeof beat === 'object'
+            ? beat
+            : (chapter?.beats?.find((b) => b.id === beat || b.kind === beat) ?? null);
     const beatLine = entry?.text ?? entry?.line ?? payload?.text ?? null;
     return typeof beatLine === 'string' && beatLine.trim() ? beatLine.trim() : null;
 }
 
-function memoryMask(story: Story, chapter: StoryChapter | null | undefined, saved: readonly boolean[] | null | undefined) {
+function memoryMask(
+    story: Story,
+    chapter: StoryChapter | null | undefined,
+    saved: readonly boolean[] | null | undefined
+) {
     const total = Math.max(0, Math.min(3, chapter?.memories ?? 3));
     const set = chapter ? story.found.get(chapter.id) : undefined;
     let mask = 0;
@@ -313,7 +440,12 @@ const popcount = (mask: number) => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2)
 
 // A chapter begins (run start or next segment): title card + memory dots.
 // `saved(chapterId)` → the saved memory slots (bool[]) or null.
-export function storyEnterChapter(story: Story, chapter: StoryChapter | null | undefined, saved: SavedMemories | null = null, card = true) {
+export function storyEnterChapter(
+    story: Story,
+    chapter: StoryChapter | null | undefined,
+    saved: SavedMemories | null = null,
+    card = true
+) {
     if (!chapter) return;
     story.chapter = chapter.id;
     story.mask = memoryMask(story, chapter, saved?.(chapter.id));
@@ -321,8 +453,15 @@ export function storyEnterChapter(story: Story, chapter: StoryChapter | null | u
 }
 
 // Bus events → story state. Discrete and cheap (no DOM): safe inside step().
-export function storyEvent(story: Story, type: string, payload: StoryPayload | null | undefined, now: number, chapters: readonly StoryChapter[], saved: SavedMemories | null = null) {
-    const find = (id: string | null | undefined) => chapters.find(c => c.id === id) ?? null;
+export function storyEvent(
+    story: Story,
+    type: string,
+    payload: StoryPayload | null | undefined,
+    now: number,
+    chapters: readonly StoryChapter[],
+    saved: SavedMemories | null = null
+) {
+    const find = (id: string | null | undefined) => chapters.find((c) => c.id === id) ?? null;
     switch (type) {
         case 'chapter:beat': {
             const chapter = find(payload?.chapterId);
@@ -333,12 +472,12 @@ export function storyEvent(story: Story, type: string, payload: StoryPayload | n
             return true;
         }
         case 'chapter:end': {
-            const index = chapters.findIndex(c => c.id === payload?.chapterId);
+            const index = chapters.findIndex((c) => c.id === payload?.chapterId);
             const chapter = chapters[index];
             if (!chapter) return false;
             const line = typeof payload?.arrival === 'string' ? payload.arrival : chapter.arrival;
             if (line) enqueue(story, { kind: 'line', text: line, ms: STORY_MS.line + 600 });
-            const next = chapter.ending ? null : chapters[index + 1] ?? null;
+            const next = chapter.ending ? null : (chapters[index + 1] ?? null);
             if (next) storyEnterChapter(story, next, saved);
             return true;
         }
@@ -347,10 +486,13 @@ export function storyEvent(story: Story, type: string, payload: StoryPayload | n
             const index = payload?.index;
             if (!chapter || typeof index !== 'number' || !Number.isInteger(index)) return false;
             let set = story.found.get(chapter.id);
-            if (!set) story.found.set(chapter.id, set = new Set<number>());
+            if (!set) story.found.set(chapter.id, (set = new Set<number>()));
             set.add(index);
             const mask = memoryMask(story, chapter, saved?.(chapter.id));
-            if (chapter.id === story.chapter || story.chapter === null) { story.chapter = chapter.id; story.mask = mask; }
+            if (chapter.id === story.chapter || story.chapter === null) {
+                story.chapter = chapter.id;
+                story.mask = mask;
+            }
             story.memory = `Souvenir ${popcount(mask)}/${Math.min(3, chapter.memories ?? 3)}`;
             story.memoryUntil = now + STORY_MS.memory;
             return true;
@@ -392,7 +534,8 @@ export function renderStory(hud: Hud, now: number) {
     const active = storyTick(story, now);
     if (hud.storyShown !== active) {
         hud.storyShown = active;
-        const card = active?.kind === 'card', line = active?.kind === 'line';
+        const card = active?.kind === 'card',
+            line = active?.kind === 'line';
         if (card) {
             hud.refs.cardNumeral.textContent = active.numeral ? `Chapitre ${active.numeral}` : '';
             hud.refs.cardTitle.textContent = active.title;
@@ -416,8 +559,12 @@ export function renderStory(hud: Hud, now: number) {
         }
     }
     for (let index = 0; index < 3; index++) {
-        const key = `s${index}`, done = (story.mask & (1 << index)) !== 0;
-        if (hud.values[key] !== done) { hud.values[key] = done; hud.refs[key].classList.toggle('done', done); }
+        const key = `s${index}`,
+            done = (story.mask & (1 << index)) !== 0;
+        if (hud.values[key] !== done) {
+            hud.values[key] = done;
+            hud.refs[key].classList.toggle('done', done);
+        }
     }
     // Wordless beat: a soft light breathes across the sky (restarted per beat);
     // data-beat also warms the chapter thread (the reduced-motion cue).
@@ -429,7 +576,8 @@ export function renderStory(hud: Hud, now: number) {
     const glowing = !story.pausedAt && now < story.beatUntil;
     if (hud.values.beatOn !== glowing) {
         hud.values.beatOn = glowing;
-        if (glowing) hud.root.dataset.beat = 'on'; else delete hud.root.dataset.beat;
+        if (glowing) hud.root.dataset.beat = 'on';
+        else delete hud.root.dataset.beat;
     }
 }
 
@@ -444,7 +592,10 @@ export function clearStory(hud: Hud) {
     refs.beat.className = 'hz-beat';
     hud.root.dataset.story = 'none';
     delete hud.root.dataset.beat;
-    for (let index = 0; index < 3; index++) { hud.values[`s${index}`] = false; refs[`s${index}`].classList.remove('done'); }
+    for (let index = 0; index < 3; index++) {
+        hud.values[`s${index}`] = false;
+        refs[`s${index}`].classList.remove('done');
+    }
 }
 
 // 'libre' | 'zen' | 'voyage'. Zen hides every number (distance, shards,
@@ -524,8 +675,14 @@ export function renderHud(hud: Hud, model: HudRenderModel, now: number) {
         text(hud, 'comboPoints', points);
         scaleX(hud, 'grace', model.comboGrace);
         const closing = model.comboGrace <= 0.35;
-        if (hud.values.closing !== closing) { hud.values.closing = closing; hud.refs.combo.classList.toggle('closing', closing); }
-        if (!hud.live.comboOpen && hud.mode !== 'zen') { hud.live.comboOpen = true; queueLive(hud, `Combo ×${model.comboMultiplier}`, 1); }
+        if (hud.values.closing !== closing) {
+            hud.values.closing = closing;
+            hud.refs.combo.classList.toggle('closing', closing);
+        }
+        if (!hud.live.comboOpen && hud.mode !== 'zen') {
+            hud.live.comboOpen = true;
+            queueLive(hud, `Combo ×${model.comboMultiplier}`, 1);
+        }
     } else {
         hud.values.comboMult = 0;
         hud.values.grace = undefined;
@@ -556,7 +713,10 @@ export function renderHud(hud: Hud, model: HudRenderModel, now: number) {
     // decision) beats pickup notices; landing results and milestones beat the hint.
     const visibleNotice = noticeOn && !model.noticeHidden;
     const slot = visibleNotice && routeOn ? (model.noticePriority >= 1 ? 'notice' : 'route') : 'both';
-    if (hud.values.slot !== slot) { hud.values.slot = slot; hud.root.dataset.slot = slot; }
+    if (hud.values.slot !== slot) {
+        hud.values.slot = slot;
+        hud.root.dataset.slot = slot;
+    }
     shown(hud, 'controls', model.showControls);
 
     renderFlow(hud, model.flowV);
@@ -573,7 +733,10 @@ export function renderHud(hud: Hud, model: HudRenderModel, now: number) {
 function renderFlow(hud: Hud, flow: FlowView) {
     shown(hud, 'flow', flow.on);
     const rootFlow = flow.active ? 'on' : 'off';
-    if (hud.values.rootFlow !== rootFlow) { hud.values.rootFlow = rootFlow; hud.root.dataset.flow = rootFlow; }
+    if (hud.values.rootFlow !== rootFlow) {
+        hud.values.rootFlow = rootFlow;
+        hud.root.dataset.flow = rootFlow;
+    }
     if (!flow.on) return;
     gauge(hud, 'flowFill', flow.bar);
     flag(hud, 'flow', 'active', flow.active);
@@ -581,8 +744,10 @@ function renderFlow(hud: Hud, flow: FlowView) {
     flag(hud, 'flow', 'ready', flow.ready);
     text(hud, 'flowLabel', flow.label);
     text(hud, 'flowTime', flow.time);
-    if (flow.active && !hud.live.flow) { hud.live.flow = true; queueLive(hud, flow.label, 1); }
-    else if (!flow.active) hud.live.flow = false;
+    if (flow.active && !hud.live.flow) {
+        hud.live.flow = true;
+        queueLive(hud, flow.label, 1);
+    } else if (!flow.active) hud.live.flow = false;
 }
 
 // Storm meter: bar (--hz-v = danger), pips = warn level (shape), word + metres;
@@ -594,14 +759,23 @@ function renderStorm(hud: Hud, storm: StormView) {
     const visible = storm.on && storm.active !== false;
     shown(hud, 'storm', visible);
     const rootStorm = visible ? 'on' : 'off';
-    if (hud.values.rootStorm !== rootStorm) { hud.values.rootStorm = rootStorm; hud.root.dataset.storm = rootStorm; }
+    if (hud.values.rootStorm !== rootStorm) {
+        hud.values.rootStorm = rootStorm;
+        hud.root.dataset.storm = rootStorm;
+    }
     const warn = String(storm.warn);
     data(hud, 'stormEdge', 'warn', visible ? warn : '0');
     const rising = visible && storm.rising === true;
     flag(hud, 'stormEdge', 'rise', rising);
-    if (!visible) { hud.live.stormRise = false; return; }
+    if (!visible) {
+        hud.live.stormRise = false;
+        return;
+    }
     flag(hud, 'storm', 'rise', rising);
-    if (rising && !hud.live.stormRise) { hud.live.stormRise = true; queueLive(hud, storm.label, 1); }
+    if (rising && !hud.live.stormRise) {
+        hud.live.stormRise = true;
+        queueLive(hud, storm.label, 1);
+    }
     gauge(hud, 'stormFill', storm.danger);
     data(hud, 'storm', 'warn', warn);
     text(hud, 'stormLabel', storm.label);
@@ -646,7 +820,11 @@ function renderCallout(hud: Hud, callout: CalloutView, badge: BadgeView) {
 }
 
 // Right-edge hazard marker: icon + word (+ metres in Libre), at rider height.
-const HAZARD_ICON: Readonly<Record<string, string>> = Object.freeze({ gap: '#hz-i-chasm', rock: '#hz-i-rock', pillar: '#hz-i-rock' });
+const HAZARD_ICON: Readonly<Record<string, string>> = Object.freeze({
+    gap: '#hz-i-chasm',
+    rock: '#hz-i-rock',
+    pillar: '#hz-i-rock',
+});
 
 function renderHazard(hud: Hud, hazard: HazardView, y: number) {
     shown(hud, 'hazard', hazard.on);
@@ -672,7 +850,10 @@ function renderChallenges(hud: Hud, model: HudRenderModel) {
         const row = rows[index];
         const done = !!row?.on && row.done;
         const key = `m${index}`;
-        if (hud.values[key] !== done) { hud.values[key] = done; hud.refs[key].classList.toggle('done', done); }
+        if (hud.values[key] !== done) {
+            hud.values[key] = done;
+            hud.refs[key].classList.toggle('done', done);
+        }
         const li = `c${index}`;
         shown(hud, li, !!row?.on);
         if (!row?.on) continue;

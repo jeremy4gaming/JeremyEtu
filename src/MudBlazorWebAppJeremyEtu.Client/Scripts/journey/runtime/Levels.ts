@@ -16,7 +16,7 @@ export async function fetchJson(url: string): Promise<unknown> {
 }
 
 export async function loadLevels(): Promise<Partial<JourneyLevel>[]> {
-    return await fetchJson('/api/journey/levels') as Partial<JourneyLevel>[];
+    return (await fetchJson('/api/journey/levels')) as Partial<JourneyLevel>[];
 }
 
 export function levelUrl(id: string) {
@@ -32,12 +32,14 @@ export function isCompleteLevel(level: JourneyLevel) {
 // (same URLs as selectLevel). Returns Map<id, level> for Sequence.createSequence.
 export async function loadLevelsById(ids: string[]): Promise<Map<string, JourneyLevel>> {
     const unique = [...new Set(ids)];
-    const levels = await Promise.all(unique.map(async id => {
-        const level = await fetchJson(levelUrl(id)) as JourneyLevel | null;
-        if (!level || level.id !== id || !isCompleteLevel(level)) {
-            throw new Error(`Les données du biome « ${id} » sont incomplètes.`);
-        }
-        return level;
-    }));
+    const levels = await Promise.all(
+        unique.map(async (id) => {
+            const level = (await fetchJson(levelUrl(id))) as JourneyLevel | null;
+            if (!level || level.id !== id || !isCompleteLevel(level)) {
+                throw new Error(`Les données du biome « ${id} » sont incomplètes.`);
+            }
+            return level;
+        })
+    );
     return new Map(unique.map((id, index) => [id, levels[index]]));
 }

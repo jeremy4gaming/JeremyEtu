@@ -18,13 +18,31 @@ const STORM_CLEAR = 0.5;
 // are built once at full size, and the tier only lowers live counts.
 export const VFX_TIERS = Object.freeze({
     full: Object.freeze({
-        name: 'full', burst: 64, ribbon: 40, speedStreaks: 12, flowStreaks: 18, stormStreaks: 24,
-        stormLayerStart: 0, stormDetail: 1, chasmRate: 5, stormLiftRate: 6, chromatic: true
+        name: 'full',
+        burst: 64,
+        ribbon: 40,
+        speedStreaks: 12,
+        flowStreaks: 18,
+        stormStreaks: 24,
+        stormLayerStart: 0,
+        stormDetail: 1,
+        chasmRate: 5,
+        stormLiftRate: 6,
+        chromatic: true,
     }),
     reduced: Object.freeze({
-        name: 'reduced', burst: 32, ribbon: 24, speedStreaks: 8, flowStreaks: 10, stormStreaks: 12,
-        stormLayerStart: 1, stormDetail: 0, chasmRate: 2, stormLiftRate: 2.5, chromatic: false
-    })
+        name: 'reduced',
+        burst: 32,
+        ribbon: 24,
+        speedStreaks: 8,
+        flowStreaks: 10,
+        stormStreaks: 12,
+        stormLayerStart: 1,
+        stormDetail: 0,
+        chasmRate: 2,
+        stormLiftRate: 2.5,
+        chromatic: false,
+    }),
 });
 export const VFX_CAPACITY = Object.freeze({ burst: 64, ribbon: 40, speedStreaks: 18, stormStreaks: 24 });
 
@@ -41,19 +59,75 @@ export function vfxTier(effectsTier: { reducedEffects?: boolean } | null | undef
 //   kind    0 billowing wall, 1 low ground band (lifted sand hugging the dunes)
 //   shade   brightness factor; scroll = noise drift speed; seed decorrelates layers
 export const STORM_LAYERS = Object.freeze([
-    Object.freeze({ name: 'far', kind: 0, z: -9, x0: -72, y0: -6, y1: 30, front: -1, lean: 5, wobble: 1.6, soft: 1.8, shade: 0.7, scroll: 0.35, seed: 0.13 }),
-    Object.freeze({ name: 'body', kind: 0, z: -2.2, x0: -60, y0: -9, y1: 22, front: 0, lean: 1.8, wobble: 1.6, soft: 1.2, shade: 0.9, scroll: 0.6, seed: 0.51 }),
-    Object.freeze({ name: 'ground', kind: 1, z: -0.4, x0: -26, y0: -2.4, y1: 2.6, front: 5, lean: 0, wobble: 0.4, soft: 1.5, shade: 1.05, scroll: 1.6, seed: 0.77 }),
-    Object.freeze({ name: 'veil', kind: 0, z: 2.6, x0: -52, y0: -16, y1: 16, front: -4.2, lean: 0.6, wobble: 0.8, soft: 1.1, shade: 0.78, scroll: 0.9, seed: 0.29 })
+    Object.freeze({
+        name: 'far',
+        kind: 0,
+        z: -9,
+        x0: -72,
+        y0: -6,
+        y1: 30,
+        front: -1,
+        lean: 5,
+        wobble: 1.6,
+        soft: 1.8,
+        shade: 0.7,
+        scroll: 0.35,
+        seed: 0.13,
+    }),
+    Object.freeze({
+        name: 'body',
+        kind: 0,
+        z: -2.2,
+        x0: -60,
+        y0: -9,
+        y1: 22,
+        front: 0,
+        lean: 1.8,
+        wobble: 1.6,
+        soft: 1.2,
+        shade: 0.9,
+        scroll: 0.6,
+        seed: 0.51,
+    }),
+    Object.freeze({
+        name: 'ground',
+        kind: 1,
+        z: -0.4,
+        x0: -26,
+        y0: -2.4,
+        y1: 2.6,
+        front: 5,
+        lean: 0,
+        wobble: 0.4,
+        soft: 1.5,
+        shade: 1.05,
+        scroll: 1.6,
+        seed: 0.77,
+    }),
+    Object.freeze({
+        name: 'veil',
+        kind: 0,
+        z: 2.6,
+        x0: -52,
+        y0: -16,
+        y1: 16,
+        front: -4.2,
+        lean: 0.6,
+        wobble: 0.8,
+        soft: 1.1,
+        shade: 0.78,
+        scroll: 0.9,
+        seed: 0.29,
+    }),
 ]);
 
 export interface StormLayerShape {
-    name: string
-    z: number
-    front: number
-    lean: number
-    wobble: number
-    soft: number
+    name: string;
+    z: number;
+    front: number;
+    lean: number;
+    wobble: number;
+    soft: number;
 }
 
 // Rightmost x (relative to the front) where a layer can still have density.
@@ -64,7 +138,11 @@ export function stormLayerExtent(layer: StormLayerShape) {
 
 // Pure depth-ordering check. Returns the names of the layers that could cover a
 // rider standing right of the front: an empty array means the layers are safe.
-export function stormLayerViolations(layers: readonly StormLayerShape[] = STORM_LAYERS, riderZ = RIDER_Z, clear = STORM_CLEAR) {
+export function stormLayerViolations(
+    layers: readonly StormLayerShape[] = STORM_LAYERS,
+    riderZ = RIDER_Z,
+    clear = STORM_CLEAR
+) {
     const bad: string[] = [];
     for (const layer of layers) {
         if (layer.z >= riderZ - 0.05 && stormLayerExtent(layer) > -clear) bad.push(layer.name);
@@ -110,7 +188,9 @@ export function stormStreakCount(capacity: number, danger: number) {
 // Danger the storm *visuals and framing* use (0..1). No storm (Voyage / Zen), and
 // the grace period while the front only forms (Storm.js `active === false`, set by
 // GameplayAgent), read as 0. A catch reads as 1.
-export function stormDanger(storm: { enabled?: boolean, caught?: boolean, active?: boolean, danger?: number } | null | undefined) {
+export function stormDanger(
+    storm: { enabled?: boolean; caught?: boolean; active?: boolean; danger?: number } | null | undefined
+) {
     if (!storm?.enabled) return 0;
     if (storm.caught) return 1;
     if (storm.active === false) return 0;
@@ -132,45 +212,72 @@ export function stormDanger(storm: { enabled?: boolean, caught?: boolean, active
 // `reach` is a fraction of the view width (danger `from` → `full`, eased out so
 // danger 0.6 already shows), scaled per layout (desktop also sees the real wall).
 export const STORM_PLUME = Object.freeze({
-    from: 0.5, full: 0.95, fade: 0.08,
+    from: 0.5,
+    full: 0.95,
+    fade: 0.08,
     reach: Object.freeze([0.06, 0.3]),
     scale: Object.freeze({ desktop: 0.75, compact: 0.85, portrait: 1 }),
-    wobble: Object.freeze([0.1, 1.2, 3.2]),   // × view width, clamped to [min, max] u
+    wobble: Object.freeze([0.1, 1.2, 3.2]), // × view width, clamped to [min, max] u
     soft: Object.freeze([0.07, 0.8, 2.2]),
-    lean: 0.08,                               // extra reach at the top of the view (× width)
-    freq: 2.2,                                // noise frequency × the wall's (finer tendrils)
-    backZ: -1.6, backClear: 0.9,
-    frontZ: 2.4, frontClear: 1.7, frontFrom: 0.6, frontTo: 0.8, frontReach: 0.6, frontWobble: 0.6, frontSoft: 0.9,
-    frontHeight: 2.6
+    lean: 0.08, // extra reach at the top of the view (× width)
+    freq: 2.2, // noise frequency × the wall's (finer tendrils)
+    backZ: -1.6,
+    backClear: 0.9,
+    frontZ: 2.4,
+    frontClear: 1.7,
+    frontFrom: 0.6,
+    frontTo: 0.8,
+    frontReach: 0.6,
+    frontWobble: 0.6,
+    frontSoft: 0.9,
+    frontHeight: 2.6,
 });
 
 export interface StormPlumeFront {
-    strength: number
-    edge: number
-    extent: number
-    wobble: number
-    soft: number
+    strength: number;
+    edge: number;
+    extent: number;
+    wobble: number;
+    soft: number;
 }
 
 export interface StormPlume {
-    strength: number
-    edge: number
-    extent: number
-    wobble: number
-    soft: number
-    lean: number
-    front: StormPlumeFront
+    strength: number;
+    edge: number;
+    extent: number;
+    wobble: number;
+    soft: number;
+    lean: number;
+    front: StormPlumeFront;
 }
 
 // Plume geometry for this frame, in u from the view's left edge. `riderOffset` is
 // the rider x minus the left edge. Writes { strength, edge, extent, wobble, soft,
 // lean, front: { strength, edge, extent, wobble, soft } } (extent = the quad's
 // right end). Pure and allocation-free.
-export function stormPlume(danger: number, layout: string, viewWidth: number, riderOffset: number, out: StormPlume = { strength: 0, edge: 0, extent: 0, wobble: 0, soft: 0, lean: 0, front: { strength: 0, edge: 0, extent: 0, wobble: 0, soft: 0 } }) {
-    const p = STORM_PLUME, w = Math.max(1, viewWidth);
+export function stormPlume(
+    danger: number,
+    layout: string,
+    viewWidth: number,
+    riderOffset: number,
+    out: StormPlume = {
+        strength: 0,
+        edge: 0,
+        extent: 0,
+        wobble: 0,
+        soft: 0,
+        lean: 0,
+        front: { strength: 0, edge: 0, extent: 0, wobble: 0, soft: 0 },
+    }
+) {
+    const p = STORM_PLUME,
+        w = Math.max(1, viewWidth);
     const t = clamp01((danger - p.from) / (p.full - p.from));
     const ease = 1 - (1 - t) * (1 - t);
-    const reach = w * ((p.scale as Readonly<Record<string, number | undefined>>)[layout] ?? p.scale.desktop) * (p.reach[0] + (p.reach[1] - p.reach[0]) * ease);
+    const reach =
+        w *
+        ((p.scale as Readonly<Record<string, number | undefined>>)[layout] ?? p.scale.desktop) *
+        (p.reach[0] + (p.reach[1] - p.reach[0]) * ease);
     out.wobble = Math.min(p.wobble[2], Math.max(p.wobble[1], w * p.wobble[0]));
     out.soft = Math.min(p.soft[2], Math.max(p.soft[1], w * p.soft[0]));
     out.lean = w * p.lean * ease;
@@ -204,7 +311,7 @@ export function stormOvertakeCount(streakCount: number, danger: number, reducedM
 // Catch: the screen fills with sand over ENGULF_TIME s before the results.
 // Render.js waits on state.stormHold, which is set to this value on storm:caught.
 export const ENGULF_TIME = 0.8;
-export const ENGULF_REST = 0.55;   // veil kept behind the results card
+export const ENGULF_REST = 0.55; // veil kept behind the results card
 export function engulfAmount(t: number) {
     const k = clamp01(t / ENGULF_TIME);
     return k * k * (3 - 2 * k);
@@ -222,20 +329,24 @@ export function speedStreakCount(speed: number, capacity: number, flowBoost = 0,
 // Flow visuals for level 1..3 at strength 0..1 (eased on/off by Feedback), written into `out`.
 export const FLOW_WARM = Object.freeze({ r: 1.25, g: 0.78, b: 0.36 });
 export interface FlowVisual {
-    ribbon: number
-    width: number
-    aura: number
-    streakBoost: number
-    trailWarm: number
+    ribbon: number;
+    width: number;
+    aura: number;
+    streakBoost: number;
+    trailWarm: number;
 }
-export function flowVisual(level: number, strength: number, out: FlowVisual = { ribbon: 0, width: 0, aura: 0, streakBoost: 0, trailWarm: 0 }): FlowVisual {
+export function flowVisual(
+    level: number,
+    strength: number,
+    out: FlowVisual = { ribbon: 0, width: 0, aura: 0, streakBoost: 0, trailWarm: 0 }
+): FlowVisual {
     const l = Math.max(1, Math.min(3, Math.round(level) || 1)) - 1;
     const s = clamp01(strength);
-    out.ribbon = (0.3 + 0.1 * l) * s;          // ribbon opacity (additive)
-    out.width = 0.24 + 0.07 * l;               // half-width at the head (u)
-    out.aura = (0.16 + 0.07 * l) * s;          // warm glow behind the rider
-    out.streakBoost = (0.2 + 0.12 * l) * s;    // extra speed-streak density
-    out.trailWarm = 0.85 * s;                  // trail fleck colour → warm
+    out.ribbon = (0.3 + 0.1 * l) * s; // ribbon opacity (additive)
+    out.width = 0.24 + 0.07 * l; // half-width at the head (u)
+    out.aura = (0.16 + 0.07 * l) * s; // warm glow behind the rider
+    out.streakBoost = (0.2 + 0.12 * l) * s; // extra speed-streak density
+    out.trailWarm = 0.85 * s; // trail fleck colour → warm
     return out;
 }
 
@@ -247,21 +358,24 @@ export function flowVisual(level: number, strength: number, out: FlowVisual = { 
 //   Saisie tendue (long grab)      stretched grab, legs and free arm extended
 //   flip + grab in one air         tucked grab (spinDir locked in this air)
 export interface TrickPoseInput {
-    grounded: boolean
-    wing: boolean
-    pressed: boolean
-    spinDir: number
-    wipeout: number
-    grab: number
-    grabTotal: number
-    grabBase: number
+    grounded: boolean;
+    wing: boolean;
+    pressed: boolean;
+    spinDir: number;
+    wipeout: number;
+    grab: number;
+    grabTotal: number;
+    grabBase: number;
 }
 export interface TrickPoseTargets {
-    tuck: number
-    layout: number
-    stretch: number
+    tuck: number;
+    layout: number;
+    stretch: number;
 }
-export function trickPoseTargets(input: TrickPoseInput, out: TrickPoseTargets = { tuck: 0, layout: 0, stretch: 0 }): TrickPoseTargets {
+export function trickPoseTargets(
+    input: TrickPoseInput,
+    out: TrickPoseTargets = { tuck: 0, layout: 0, stretch: 0 }
+): TrickPoseTargets {
     out.tuck = 0;
     out.layout = 0;
     out.stretch = 0;
@@ -276,10 +390,17 @@ export function trickPoseTargets(input: TrickPoseInput, out: TrickPoseTargets = 
     }
     return out;
 }
-const TRICK_EASE_IN = 14, TRICK_EASE_OUT = 8;   // 1/s
+const TRICK_EASE_IN = 14,
+    TRICK_EASE_OUT = 8; // 1/s
 
 // One eased step toward a target (no allocation).
-export function easeToward(value: number, target: number, delta: number, rateIn = TRICK_EASE_IN, rateOut = TRICK_EASE_OUT) {
+export function easeToward(
+    value: number,
+    target: number,
+    delta: number,
+    rateIn = TRICK_EASE_IN,
+    rateOut = TRICK_EASE_OUT
+) {
     const rate = target > value ? rateIn : rateOut;
     return value + (target - value) * Math.min(1, delta * rate);
 }

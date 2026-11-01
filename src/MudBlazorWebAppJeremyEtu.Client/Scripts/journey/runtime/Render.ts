@@ -6,7 +6,13 @@ import { blendPose, captureBeforeStep, restorePose } from '../../shared/Interpol
 import * as THREE from 'three/webgpu';
 import { pass, saturation, uniform, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { createRenderQuality, maximumPixelRatio, measureRenderQuality, resolveEffectsTier, hasDrawRange } from '../RenderQuality.ts';
+import {
+    createRenderQuality,
+    maximumPixelRatio,
+    measureRenderQuality,
+    resolveEffectsTier,
+    hasDrawRange,
+} from '../RenderQuality.ts';
 import { step } from './Simulation.ts';
 import { createCamera, followRider, frustumViewHeight } from './Camera.ts';
 import { animateWorld, updateEnvironment, createPipelineKeepers } from './World.ts';
@@ -20,21 +26,21 @@ import type { JourneyLevel, JourneyState } from './State.ts';
 const FIXED_STEP = 1 / 120;
 
 export interface PipelineWarmup {
-    level: JourneyLevel | null
-    renderer: THREE.WebGPURenderer
-    done: boolean
-    compiling: boolean
-    error: string | null
-    started: number
-    compileMs: number
-    ms: number
-    programs: number
-    keepers: THREE.Group | null
-    keeperMeshes: THREE.Mesh[]
-    queue: THREE.Object3D[]
-    cursor: number
-    batchEnd: number
-    saved: boolean[]
+    level: JourneyLevel | null;
+    renderer: THREE.WebGPURenderer;
+    done: boolean;
+    compiling: boolean;
+    error: string | null;
+    started: number;
+    compileMs: number;
+    ms: number;
+    programs: number;
+    keepers: THREE.Group | null;
+    keeperMeshes: THREE.Mesh[];
+    queue: THREE.Object3D[];
+    cursor: number;
+    batchEnd: number;
+    saved: boolean[];
 }
 export type StagedQuality = JourneyState['performance'] & { stageWidth?: number };
 
@@ -86,8 +92,12 @@ export async function createRenderer(state: JourneyState, stage: HTMLElement) {
     state.pipeline.outputNode = vec4(saturation(gradedColor.rgb, grade.saturation).mul(grade.tint), gradedColor.a);
     const quality: StagedQuality = createRenderQuality();
     state.performance = quality;
-    quality.pixelRatio = maximumPixelRatio(stage.clientWidth, stage.clientHeight,
-        window.devicePixelRatio, stage.clientWidth < 700);
+    quality.pixelRatio = maximumPixelRatio(
+        stage.clientWidth,
+        stage.clientHeight,
+        window.devicePixelRatio,
+        stage.clientWidth < 700
+    );
     state.renderer.setPixelRatio(quality.pixelRatio);
     quality.stageWidth = stage.clientWidth;
     resolveEffectsTier(quality, state.settings, stage.clientWidth);
@@ -110,7 +120,10 @@ function watchGpuLoss(state: JourneyState, stage: HTMLElement) {
         if (state.frame) cancelAnimationFrame(state.frame);
         showGpuLostNotice(stage);
     };
-    renderer.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); report(); });
+    renderer.domElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        report();
+    });
     const device = (renderer.backend as { device?: { lost?: Promise<unknown> } } | undefined)?.device;
     void device?.lost?.then(report);
 }
@@ -121,31 +134,56 @@ function installQualityDebug(state: JourneyState) {
     if (typeof window === 'undefined' || !new URLSearchParams(window.location?.search ?? '').has('debug')) return;
     window.__JOURNEY_QUALITY__ = {
         motion: () => {
-            const count = Math.min(motionCount, MOTION_FRAMES), first = motionCount > MOTION_FRAMES ? motionCount % MOTION_FRAMES : 0;
+            const count = Math.min(motionCount, MOTION_FRAMES),
+                first = motionCount > MOTION_FRAMES ? motionCount % MOTION_FRAMES : 0;
             const frames: number[][] = [];
             for (let index = 0; index < count; index++) {
                 const at = ((first + index) % MOTION_FRAMES) * 5;
-                frames.push([motionLog[at], motionLog[at + 1], motionLog[at + 2], motionLog[at + 3], motionLog[at + 4]]);
+                frames.push([
+                    motionLog[at],
+                    motionLog[at + 1],
+                    motionLog[at + 2],
+                    motionLog[at + 3],
+                    motionLog[at + 4],
+                ]);
             }
             return frames;
         },
         snapshot: () => {
-            const quality = state.performance, memory = state.renderer?.info.memory;
-            return { stepsPerFrame: [...stepsPerFrame], mode: quality.tierMode, tier: quality.tier.name, reducedEffects: quality.tier.reducedEffects,
-                reason: quality.tierReason, lowFps: quality.lowFps, fps: quality.fps, pixelRatio: quality.pixelRatio,
-                limits: { ...quality.tier }, surfaceSize: state.environment?.surfaceSize ?? null,
-                weatherLimits: weatherParticlesOf(state)?.limits ?? null, wildlifeDensity: wildlifeOf(state)?.density ?? null,
+            const quality = state.performance,
+                memory = state.renderer?.info.memory;
+            return {
+                stepsPerFrame: [...stepsPerFrame],
+                mode: quality.tierMode,
+                tier: quality.tier.name,
+                reducedEffects: quality.tier.reducedEffects,
+                reason: quality.tierReason,
+                lowFps: quality.lowFps,
+                fps: quality.fps,
+                pixelRatio: quality.pixelRatio,
+                limits: { ...quality.tier },
+                surfaceSize: state.environment?.surfaceSize ?? null,
+                weatherLimits: weatherParticlesOf(state)?.limits ?? null,
+                wildlifeDensity: wildlifeOf(state)?.density ?? null,
                 visibility: state.weather?.visibility ?? null,
-                memory: { total: memory?.total, texturesSize: memory?.texturesSize, textures: memory?.textures,
-                    geometries: memory?.geometries, programs: memory?.programs, uniformBuffers: memory?.uniformBuffers,
-                    attributesSize: memory?.attributesSize } };
-        }
+                memory: {
+                    total: memory?.total,
+                    texturesSize: memory?.texturesSize,
+                    textures: memory?.textures,
+                    geometries: memory?.geometries,
+                    programs: memory?.programs,
+                    uniformBuffers: memory?.uniformBuffers,
+                    attributesSize: memory?.attributesSize,
+                },
+            };
+        },
     };
 }
 
 export function resize(state: JourneyState) {
     if (!state.stage || !state.renderer || !state.camera) return;
-    const width = Math.max(state.stage.clientWidth, 1), height = Math.max(state.stage.clientHeight, 1);
+    const width = Math.max(state.stage.clientWidth, 1),
+        height = Math.max(state.stage.clientHeight, 1);
     qualityOf(state).stageWidth = width;
     resolveEffectsTier(state.performance, state.settings, width);
     const maximum = maximumPixelRatio(width, height, window.devicePixelRatio, width < 700);
@@ -158,8 +196,8 @@ export function resize(state: JourneyState) {
     // and Environment refits the sky plane to the zoomed frustum every frame.
     const viewHeight = frustumViewHeight(width);
     const aspect = width / height;
-    state.camera.left = -viewHeight * aspect / 2;
-    state.camera.right = viewHeight * aspect / 2;
+    state.camera.left = (-viewHeight * aspect) / 2;
+    state.camera.right = (viewHeight * aspect) / 2;
     state.camera.top = viewHeight / 2;
     state.camera.bottom = -viewHeight / 2;
     state.camera.updateProjectionMatrix();
@@ -170,8 +208,12 @@ export function resize(state: JourneyState) {
 function adjustRenderingQuality(state: JourneyState, deltaTime: number, timestamp: number) {
     if (state.paused || !state.playing) return;
     const stage = required(state.stage, 'stage');
-    const maximum = maximumPixelRatio(stage.clientWidth, stage.clientHeight,
-        window.devicePixelRatio, stage.clientWidth < 700);
+    const maximum = maximumPixelRatio(
+        stage.clientWidth,
+        stage.clientHeight,
+        window.devicePixelRatio,
+        stage.clientWidth < 700
+    );
     const target = measureRenderQuality(state.performance, deltaTime, timestamp, maximum);
     if (target === null) return;
     required(state.renderer, 'renderer').setPixelRatio(target);
@@ -197,7 +239,8 @@ export function startRenderLoop(state: JourneyState) {
         // Settings key `graphics` and the low-FPS latch (no allocation when unchanged).
         resolveEffectsTier(state.performance, state.settings, qualityOf(state).stageWidth ?? 1280);
         state.accumulator = Math.min(0.1, state.accumulator + (state.paused ? 0 : delta));
-        let simulationTime = 0, steps = 0;
+        let simulationTime = 0,
+            steps = 0;
         while (state.accumulator >= FIXED_STEP) {
             captureBeforeStep(state.interpolation, state);
             step(state, FIXED_STEP);
@@ -221,10 +264,15 @@ export function startRenderLoop(state: JourneyState) {
             if (state.playing && !state.paused) {
                 updateMusic(state);
                 if (timestamp - state.lastHud > 210) updateAmbient(state);
-                if (timestamp - state.lastBroadcast > 120) { broadcast(state); state.lastBroadcast = timestamp; }
+                if (timestamp - state.lastBroadcast > 120) {
+                    broadcast(state);
+                    state.lastBroadcast = timestamp;
+                }
             }
             if (timestamp - state.lastHud > 210 || (state.finished && !state.hudFinished)) {
-                updateHud(state); state.lastHud = timestamp; state.hudFinished = state.finished;
+                updateHud(state);
+                state.lastHud = timestamp;
+                state.hudFinished = state.finished;
             }
         }
         if (motionEnabled && state.rider && state.camera) {
@@ -253,8 +301,13 @@ export function startRenderLoop(state: JourneyState) {
         if (warmFrame) endWarmupFrame(state, warmup);
         // Once per level, after selectLevel resolved (levelReady; the scene pass
         // has rendered the level by then), so it never competes with loading.
-        if (state.levelReady && state.level && state.landingPulse && (!warmup || ((warmup.done || warmup.renderer !== state.renderer)
-            && !sameScene(warmup.level, state.level)))) startPipelineWarmup(state);
+        if (
+            state.levelReady &&
+            state.level &&
+            state.landingPulse &&
+            (!warmup || ((warmup.done || warmup.renderer !== state.renderer) && !sameScene(warmup.level, state.level)))
+        )
+            startPipelineWarmup(state);
     };
     render();
 }
@@ -290,24 +343,52 @@ function sameScene(a: JourneyLevel | null | undefined, b: JourneyLevel | null | 
 const WARMUP_BATCH = 4;
 
 function startPipelineWarmup(state: JourneyState) {
-    const renderer = required(state.renderer, 'renderer'), scene = required(state.scene, 'scene');
-    const camera = required(state.camera, 'camera'), level = state.level;
+    const renderer = required(state.renderer, 'renderer'),
+        scene = required(state.scene, 'scene');
+    const camera = required(state.camera, 'camera'),
+        level = state.level;
     const warmup: PipelineWarmup = {
-        level, renderer, done: false, compiling: false, error: null, started: performance.now(),
-        compileMs: 0, ms: 0, programs: 0, keepers: null, keeperMeshes: [], queue: [], cursor: 0, batchEnd: 0, saved: [],
+        level,
+        renderer,
+        done: false,
+        compiling: false,
+        error: null,
+        started: performance.now(),
+        compileMs: 0,
+        ms: 0,
+        programs: 0,
+        keepers: null,
+        keeperMeshes: [],
+        queue: [],
+        cursor: 0,
+        batchEnd: 0,
+        saved: [],
     };
     state.pipelineWarmup = warmup;
     const programsBefore = renderer.info.memory.programs ?? 0;
     const keepers = createPipelineKeepers(state);
     warmup.keepers = keepers;
-    const featureMeshes = featureMeshesOf(state), stormWall = stormWallOf(state);
-    const candidates: (THREE.Object3D | null | undefined)[] = [state.landingPulse, state.pickupConfirmation, state.trailPool?.mesh,
-        chunkInstancesOf(state)?.piers?.mesh, featureMeshes?.rails, featureMeshes?.thermals,
+    const featureMeshes = featureMeshesOf(state),
+        stormWall = stormWallOf(state);
+    const candidates: (THREE.Object3D | null | undefined)[] = [
+        state.landingPulse,
+        state.pickupConfirmation,
+        state.trailPool?.mesh,
+        chunkInstancesOf(state)?.piers?.mesh,
+        featureMeshes?.rails,
+        featureMeshes?.thermals,
         featureMeshes?.hazards,
-        sparkPoolOf(state)?.mesh, stormWall?.wall, stormWall?.streaks, state.memoryRelics?.bells, state.memoryRelics?.halos, ...(wildlifeOf(state)?.meshes ?? []), ...(weatherParticlesOf(state)?.meshes ?? []),
+        sparkPoolOf(state)?.mesh,
+        stormWall?.wall,
+        stormWall?.streaks,
+        state.memoryRelics?.bells,
+        state.memoryRelics?.halos,
+        ...(wildlifeOf(state)?.meshes ?? []),
+        ...(weatherParticlesOf(state)?.meshes ?? []),
         // V5: parked ghost rider + record flag (Ghost.prepareGhostWarmup), so the first record-seed run does not compile them.
         ...(state.ghostWarm ?? []),
-        ...state.speedStreaks];
+        ...state.speedStreaks,
+    ];
     const transients = candidates.filter((object): object is THREE.Object3D => Boolean(object));
     const roots = [keepers, ...transients];
     // compileAsync only projects objects that are visible and in the frustum,
@@ -316,35 +397,44 @@ function startPipelineWarmup(state: JourneyState) {
     for (const root of roots) {
         saved.push(root.visible);
         root.visible = true;
-        root.traverse(object => { saved.push(object.frustumCulled); object.frustumCulled = false; });
+        root.traverse((object) => {
+            saved.push(object.frustumCulled);
+            object.frustumCulled = false;
+        });
     }
     let compile: Promise<unknown>;
     try {
         warmup.compiling = true;
-        compile = Promise.all(roots.map(root => renderer.compileAsync(root, camera, scene)));
+        compile = Promise.all(roots.map((root) => renderer.compileAsync(root, camera, scene)));
     } catch (error) {
         compile = Promise.reject(error);
     } finally {
         let cursor = 0;
         for (const root of roots) {
             root.visible = saved[cursor++];
-            root.traverse(object => { object.frustumCulled = saved[cursor++]; });
+            root.traverse((object) => {
+                object.frustumCulled = saved[cursor++];
+            });
         }
     }
     warmup.keeperMeshes = [...keepers.children] as THREE.Mesh[];
     warmup.queue = [...warmup.keeperMeshes, ...transients];
     keepers.clear();
-    void compile.catch(error => { warmup.error = String(error?.message ?? error); }).then(() => {
-        warmup.compiling = false;
-        warmup.compileMs = performance.now() - warmup.started;
-        warmup.programs = (renderer.info.memory.programs ?? programsBefore) - programsBefore;
-        if (!sameScene(state.level, level) || state.renderer !== renderer || warmup.error) {
-            // Level switch or dispose meanwhile: clearScene already released these
-            // objects, but compileAsync may have re-created renderer data since.
-            releaseWarmupObjects(warmup.queue);
-            finishWarmup(state, warmup);
-        }
-    });
+    void compile
+        .catch((error) => {
+            warmup.error = String(error?.message ?? error);
+        })
+        .then(() => {
+            warmup.compiling = false;
+            warmup.compileMs = performance.now() - warmup.started;
+            warmup.programs = (renderer.info.memory.programs ?? programsBefore) - programsBefore;
+            if (!sameScene(state.level, level) || state.renderer !== renderer || warmup.error) {
+                // Level switch or dispose meanwhile: clearScene already released these
+                // objects, but compileAsync may have re-created renderer data since.
+                releaseWarmupObjects(warmup.queue);
+                finishWarmup(state, warmup);
+            }
+        });
 }
 
 function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
@@ -359,7 +449,10 @@ function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     const end = Math.min(warmup.queue.length, warmup.cursor + WARMUP_BATCH);
     for (let index = warmup.cursor; index < end; index++) {
         const item = warmup.queue[index];
-        if (item.userData.pipelineKeeper) { warmup.keepers.add(item); continue; }
+        if (item.userData.pipelineKeeper) {
+            warmup.keepers.add(item);
+            continue;
+        }
         saved.push(item.visible, item.frustumCulled);
         // ISS-032: an idle mesh with an empty draw range (weather streaks / banks
         // in clear weather) would issue a zero-index draw. Its pipeline is held by
@@ -395,12 +488,14 @@ function finishWarmup(state: JourneyState, warmup: PipelineWarmup) {
 
 function releaseWarmupObjects(objects: THREE.Object3D[]) {
     for (const root of objects) {
-        root.traverse(object => {
+        root.traverse((object) => {
             try {
                 object.dispatchEvent({ type: 'dispose' });
                 const geometry = (object as { geometry?: THREE.BufferGeometry }).geometry;
                 if (geometry?.userData.pipelineKeeper) geometry.dispose();
-            } catch { /* renderer already disposed */ }
+            } catch {
+                /* renderer already disposed */
+            }
         });
     }
 }
@@ -408,6 +503,6 @@ export function disposeRenderer(state: JourneyState) {
     if (typeof window !== 'undefined') delete window.__JOURNEY_QUALITY__;
     state.pipeline?.dispose();
     state.pipeline = null;
-    void state.renderer?.dispose().catch(error => console.warn('Journey renderer dispose failed:', error));
+    void state.renderer?.dispose().catch((error) => console.warn('Journey renderer dispose failed:', error));
     state.renderer?.domElement.remove();
 }
