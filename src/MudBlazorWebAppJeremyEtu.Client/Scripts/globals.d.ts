@@ -3,4 +3,5 @@ interface Window {
     webkitAudioContext?: typeof AudioContext;
     __JOURNEY_DIAGNOSTICS__?: unknown;
     __JOURNEY_QUALITY__?: unknown;
+    jlNav: { consumeOpenIntent: () => boolean };
 }

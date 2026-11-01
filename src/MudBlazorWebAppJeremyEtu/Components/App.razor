@@ -154,6 +154,18 @@
         (function () {
             var root = document.documentElement;
             var ambient = function () { root.classList.add('ambient'); };
+            // The intro animation is gated by `html:not(.intro-done)`. A Blazor
+            // navigation keeps the document, so MainLayout asks for a replay:
+            // drop the class, let the new page animate, then freeze it again.
+            window.jlIntro = {
+                replay: function () {
+                    root.classList.remove('intro-done');
+                    clearTimeout(window.jlIntro.timer);
+                    window.jlIntro.timer = setTimeout(function () {
+                        root.classList.add('intro-done');
+                    }, 1400);
+                }
+            };
             var start = function () {
                 root.classList.add('intro-done');
                 // Looping animations only start once Blazor has replaced the prerendered DOM, otherwise they restart.

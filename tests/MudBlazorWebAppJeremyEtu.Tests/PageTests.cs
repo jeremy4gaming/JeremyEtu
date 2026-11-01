@@ -118,7 +118,7 @@ public sealed class PageTests : BunitContext
     {
         var cut = Render<NavMenu>(parameters => parameters.Add(p => p.Class, "app-nav-inline"));
         Assert.Equal(["Accueil", "Jeux", "Projets", "À propos", "Contact"], cut.FindAll("a.mud-nav-link").Select(a => a.TextContent.Trim()));
-        Assert.Contains("app-nav-inline", cut.Find("nav").ClassName);
+        Assert.Contains("app-nav-inline", cut.Find("nav").ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -153,8 +153,8 @@ public sealed class PageTests : BunitContext
     {
         var cut = RenderLayout();
         Assert.Equal("contenu", cut.Find(".page-content #body").TextContent);
-        Assert.Contains("Jeremy Lab", cut.Find(".app-brand").TextContent);
-        Assert.Contains("standard-page", cut.Find(".page-content").ClassName);
+        Assert.Contains("Jeremy Lab", cut.Find(".app-brand").TextContent, StringComparison.Ordinal);
+        Assert.Contains("standard-page", cut.Find(".page-content").ClassName, StringComparison.Ordinal);
         Assert.NotEmpty(cut.FindAll(".app-nav-inline"));
         Assert.Equal("Ouvrir le menu de navigation", cut.Find(".app-menu-button").GetAttribute("aria-label"));
     }
@@ -168,7 +168,7 @@ public sealed class PageTests : BunitContext
         var cut = RenderLayout(path: path);
         Assert.Empty(cut.FindAll(".app-header"));
         Assert.Empty(cut.FindAll(".app-drawer"));
-        Assert.Contains("immersive-page", cut.Find(".page-content").ClassName);
+        Assert.Contains("immersive-page", cut.Find(".page-content").ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -183,12 +183,12 @@ public sealed class PageTests : BunitContext
     public void ThemeToggleSwitchesModeLabelAndPersistsTheChoice()
     {
         var cut = RenderLayout();
-        Assert.Contains("is-dark", cut.Find(".app-shell").ClassName);
+        Assert.Contains("is-dark", cut.Find(".app-shell").ClassName, StringComparison.Ordinal);
         Assert.Equal("Activer le thème clair", cut.Find(".app-header-button").GetAttribute("aria-label"));
 
         cut.Find(".app-header-button").Click();
 
-        Assert.Contains("is-light", cut.Find(".app-shell").ClassName);
+        Assert.Contains("is-light", cut.Find(".app-shell").ClassName, StringComparison.Ordinal);
         Assert.Equal("Activer le thème sombre", cut.Find(".app-header-button").GetAttribute("aria-label"));
         Assert.Contains(JSInterop.Invocations, call => call.Identifier == "jlTheme.set" && Equals(call.Arguments[0], "light"));
     }
@@ -200,14 +200,14 @@ public sealed class PageTests : BunitContext
         JSInterop.Setup<string?>("jlTheme.get").SetException(new Microsoft.JSInterop.JSException("blocked"));
         var cut = RenderLayout();
         cut.Find(".app-header-button").Click();
-        Assert.Contains("is-light", cut.Find(".app-shell").ClassName);
+        Assert.Contains("is-light", cut.Find(".app-shell").ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ServerKnownLightThemeIsAppliedOnFirstRender()
     {
         var cut = RenderLayout("light");
-        Assert.Contains("is-light", cut.Find(".app-shell").ClassName);
+        Assert.Contains("is-light", cut.Find(".app-shell").ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class PageTests : BunitContext
     {
         JSInterop.Setup<string?>("jlTheme.get").SetResult("light");
         var cut = RenderLayout();
-        cut.WaitForAssertion(() => Assert.Contains("is-light", cut.Find(".app-shell").ClassName));
+        cut.WaitForAssertion(() => Assert.Contains("is-light", cut.Find(".app-shell").ClassName, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -230,6 +230,29 @@ public sealed class PageTests : BunitContext
         Services.GetRequiredService<BunitNavigationManager>().NavigateTo("contact");
 
         cut.WaitForAssertion(() => Assert.Equal("false", cut.Find(".app-menu-button").GetAttribute("aria-expanded")));
+    }
+
+    [Fact]
+    public void MenuOpenedBeforeBlazorStartedIsReopenedOnceTheLayoutIsInteractive()
+    {
+        JSInterop.Setup<bool>("jlNav.consumeOpenIntent").SetResult(true);
+
+        var cut = RenderLayout();
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".app-menu-button").GetAttribute("aria-expanded")));
+        Assert.Contains("mud-drawer--open", cut.Find(".app-drawer").ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InternalNavigationReplaysTheIntroAnimation()
+    {
+        var cut = RenderLayout();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".page-content")));
+
+        Services.GetRequiredService<BunitNavigationManager>().NavigateTo("jeux");
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(JSInterop.Invocations, invocation => invocation.Identifier == "jlIntro.replay"));
     }
 
     private sealed class FixedTheme(string theme) : IInitialTheme
