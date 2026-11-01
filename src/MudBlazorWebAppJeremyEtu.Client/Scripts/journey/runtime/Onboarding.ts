@@ -83,21 +83,24 @@ export function teachFlow(state: SimState, bit: number, text: string) {
 export function onboardFlowScan(state: SimState) {
     if ((state.onboardFlow ?? ONBOARD_FLOW_ALL) === ONBOARD_FLOW_ALL || state.wipeout > 0) return;
     if (state.spinDir > 0) state.onboardFlow |= ONBOARD_FLOW.back; // found it alone: no hint
-    const flow = state.flow;
-    if (flow?.active) state.onboardFlow |= ONBOARD_FLOW.flow;
-    else if (
-        flow?.enabled &&
-        state.grounded &&
-        flow.gauge >= FLOW_HINT_GAUGE &&
-        teachFlow(state, ONBOARD_FLOW.flow, ONBOARD_FLOW_TEXT.flow)
-    )
-        return;
+    if (scanFlowGauge(state)) return;
     const storm = state.storm;
     if (!storm?.enabled) return;
     if (storm.warn > 0) state.onboardFlow |= ONBOARD_FLOW.storm;
     else if ((state.runSeconds ?? 0) >= (storm.params ?? STORM).grace - STORM_HINT_LEAD) {
         teachFlow(state, ONBOARD_FLOW.storm, ONBOARD_FLOW_TEXT.storm);
     }
+}
+
+// True only when the gauge hint was shown (the storm scan then waits for the next step).
+function scanFlowGauge(state: SimState): boolean {
+    const flow = state.flow;
+    if (flow?.active) {
+        state.onboardFlow |= ONBOARD_FLOW.flow;
+        return false;
+    }
+    if (!flow?.enabled || !state.grounded) return false;
+    return flow.gauge >= FLOW_HINT_GAUGE && teachFlow(state, ONBOARD_FLOW.flow, ONBOARD_FLOW_TEXT.flow);
 }
 
 // Bits already known (never hinted) from a save (meta/Save.js shape) and the mode. Pure.
@@ -141,26 +144,42 @@ export function onboardScan(state: SimState) {
     const thermalReach = thermalTelegraph(state.speed);
     for (let a = act; a <= act + 1; a++) {
         const features = actFeatures(source, a);
-        if (pending & ONBOARD.rail) {
-            const rails = features.rails;
-            for (let i = 0; i < rails.length; i++) {
-                const rail = rails[i],
-                    ahead = rail.x0 - state.x;
-                if (ahead <= 0 || ahead > railReach || rail.route !== route) continue;
-                // A lower rail under the deck waits until the fork is behind (the rider may still climb).
-                if (rail.route === 'ground' && a === act && fork && state.x < fork.start + 4 && rail.x0 >= fork.start)
-                    continue;
-                if (teach(state, ONBOARD.rail, ONBOARD_TEXT.rail)) return;
-            }
-        }
-        if (pending & ONBOARD.thermal) {
-            const thermals = features.thermals;
-            for (let i = 0; i < thermals.length; i++) {
-                const ahead = thermals[i].x0 - state.x;
-                if (ahead > 0 && ahead <= thermalReach && teach(state, ONBOARD.thermal, ONBOARD_TEXT.thermal)) return;
-            }
-        }
+        if (pending & ONBOARD.rail && telegraphRails(state, features.rails, a === act, fork, route, railReach)) return;
+        if (pending & ONBOARD.thermal && telegraphThermals(state, features.thermals, thermalReach)) return;
     }
+}
+
+// True when a rail telegraph was shown. A lower rail under the deck waits until
+// the fork is behind (the rider may still climb).
+function telegraphRails(
+    state: SimState,
+    rails: ReturnType<typeof actFeatures>['rails'],
+    currentAct: boolean,
+    fork: ReturnType<typeof forkAt>,
+    route: string,
+    railReach: number
+): boolean {
+    for (let i = 0; i < rails.length; i++) {
+        const rail = rails[i],
+            ahead = rail.x0 - state.x;
+        if (ahead <= 0 || ahead > railReach || rail.route !== route) continue;
+        if (rail.route === 'ground' && currentAct && fork && state.x < fork.start + 4 && rail.x0 >= fork.start)
+            continue;
+        if (teach(state, ONBOARD.rail, ONBOARD_TEXT.rail)) return true;
+    }
+    return false;
+}
+
+function telegraphThermals(
+    state: SimState,
+    thermals: ReturnType<typeof actFeatures>['thermals'],
+    thermalReach: number
+): boolean {
+    for (let i = 0; i < thermals.length; i++) {
+        const ahead = thermals[i].x0 - state.x;
+        if (ahead > 0 && ahead <= thermalReach && teach(state, ONBOARD.thermal, ONBOARD_TEXT.thermal)) return true;
+    }
+    return false;
 }
 
 // Flow V1, act 0 only (grounded on sand): the first real descent names the dive,
