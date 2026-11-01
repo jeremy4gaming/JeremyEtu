@@ -504,6 +504,12 @@
     opacity: 0.88;
 }
 
+.settings-display-section .mud-button-root {
+    width: 100%;
+    color: var(--immersive-text) !important;
+    border-color: var(--immersive-field-border) !important;
+}
+
 .stack-row.start-actions .mud-button-root {
     width: 100%;
     min-width: 0 !important;
@@ -658,17 +664,6 @@
     white-space: nowrap;
 }
 
-.race-player-label > span:last-child {
-    color: var(--immersive-muted);
-}
-
-.race-progress {
-    height: 3px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.12);
-}
-
 .race-progress span {
     display: block;
     height: 100%;
@@ -676,6 +671,13 @@
     border-radius: inherit;
     box-shadow: 0 0 8px currentColor;
     transition: width 180ms linear;
+}
+
+.race-progress {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
 }
 
 .immersive-secondary-button,
@@ -752,6 +754,22 @@
 .status-text {
     color: var(--immersive-muted);
     font-size: 0.86rem;
+}
+
+.settings-field span {
+    color: var(--immersive-muted);
+    font-size: 0.78rem;
+    line-height: 1;
+}
+
+.coin-wallet span,
+.coin-wallet small {
+    color: var(--immersive-muted);
+    font-size: 0.78rem;
+}
+
+.race-player-label > span:last-child {
+    color: var(--immersive-muted);
 }
 
 .hud-stats div {
@@ -842,12 +860,6 @@
     color: var(--immersive-text);
 }
 
-.settings-field span {
-    color: var(--immersive-muted);
-    font-size: 0.78rem;
-    line-height: 1;
-}
-
 .settings-field input,
 .settings-field select {
     width: 100%;
@@ -862,6 +874,17 @@
     outline: none;
 }
 
+.settings-toggle input {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--immersive-accent);
+}
+
+.settings-range input {
+    width: 100%;
+    accent-color: var(--immersive-accent);
+}
+
 .settings-field input:focus,
 .settings-field select:focus {
     border-color: var(--immersive-accent);
@@ -873,30 +896,13 @@
     align-items: center;
 }
 
-.settings-toggle input {
-    width: 1.15rem;
-    height: 1.15rem;
-    accent-color: var(--immersive-accent);
-}
-
 .settings-range {
     grid-template-columns: auto minmax(0, 1fr) 3.1rem;
     align-items: center;
 }
 
-.settings-range input {
-    width: 100%;
-    accent-color: var(--immersive-accent);
-}
-
 .settings-range strong {
     text-align: right;
-}
-
-.settings-display-section .mud-button-root {
-    width: 100%;
-    color: var(--immersive-text) !important;
-    border-color: var(--immersive-field-border) !important;
 }
 
 .settings-hint {
@@ -912,12 +918,6 @@
     border-radius: 8px;
     background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(103, 232, 249, 0.08));
     border: 1px solid rgba(251, 191, 36, 0.28);
-}
-
-.coin-wallet span,
-.coin-wallet small {
-    color: var(--immersive-muted);
-    font-size: 0.78rem;
 }
 
 .coin-wallet strong {
@@ -997,6 +997,12 @@
 .immersive-root .mud-input-slot input,
 .immersive-root .mud-input-slot textarea {
     color: var(--immersive-field-text) !important;
+}
+
+.online-player-stats div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
 }
 
 .immersive-root .mud-input-label,
@@ -1090,12 +1096,6 @@
     flex-direction: row;
 }
 
-.online-player-stats div {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-}
-
 .online-player-stats strong {
     font-size: 1rem;
 }
@@ -1171,6 +1171,9 @@
 
     .stack-row.start-actions {
         margin-top: 0.75rem;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
     }
 
     .start-level-picker {
@@ -1198,12 +1201,6 @@
 
     .start-level-choice {
         min-height: 3.15rem;
-    }
-
-    .stack-row.start-actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.45rem;
     }
 
     .stack-row.start-actions .mud-button-root {
