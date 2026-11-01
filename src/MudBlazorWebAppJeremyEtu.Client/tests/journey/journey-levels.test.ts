@@ -27,57 +27,83 @@ const nonBlank = (value: unknown) => typeof value === 'string' && value.trim().l
 
 /** Returns the list of schema violations; empty means valid. */
 export function validateLevel(document: unknown, fileId: string) {
-    const errors: string[] = [];
     if (document === null || typeof document !== 'object' || Array.isArray(document))
         return ['document is not an object'];
     const level = document as LevelDoc;
-    if (typeof level.id !== 'string' || level.id.length > 64 || !ID_PATTERN.test(level.id)) {
-        errors.push(`id '${level.id}' is not a lower-case slug of at most 64 characters`);
-    } else if (level.id !== fileId) {
-        errors.push(`id '${level.id}' does not match file name '${fileId}.json'`);
-    }
+    const lengthValid = finite(level.length) && level.length > 0;
+    return [
+        ...identityErrors(level, fileId),
+        ...textErrors(level),
+        ...colourErrors(level),
+        ...scalarErrors(level, lengthValid),
+        ...terrainErrors(level),
+        ...pickupErrors(level, lengthValid),
+    ];
+}
+
+function identityErrors(level: LevelDoc, fileId: string) {
+    if (typeof level.id !== 'string' || level.id.length > 64 || !ID_PATTERN.test(level.id))
+        return [`id '${level.id}' is not a lower-case slug of at most 64 characters`];
+    if (level.id !== fileId) return [`id '${level.id}' does not match file name '${fileId}.json'`];
+    return [];
+}
+
+function textErrors(level: LevelDoc) {
+    const errors: string[] = [];
     if (!nonBlank(level.name)) errors.push('name is required');
     if (!nonBlank(level.biome)) errors.push('biome is required');
     if (level.subtitle !== undefined && level.subtitle !== null && typeof level.subtitle !== 'string') {
         errors.push('subtitle must be a string when present');
     }
+    return errors;
+}
+
+function colourErrors(level: LevelDoc) {
+    const errors: string[] = [];
     for (const field of COLOR_FIELDS) {
         if (typeof level[field] !== 'string' || !COLOR_PATTERN.test(level[field])) {
             errors.push(`${field} must be a #rrggbb colour (got '${String(level[field])}')`);
         }
     }
+    return errors;
+}
+
+function scalarErrors(level: LevelDoc, lengthValid: boolean) {
+    const errors: string[] = [];
     if (!Number.isInteger(level.difficulty) || level.difficulty < 1) {
         errors.push(`difficulty must be an integer >= 1 (got ${level.difficulty})`);
     }
-    const lengthValid = finite(level.length) && level.length > 0;
     if (!lengthValid) errors.push(`length must be a finite number > 0 (got ${level.length})`);
-    if (!Array.isArray(level.terrain) || level.terrain.length < 2) {
-        errors.push('terrain requires at least 2 points');
-    } else {
-        level.terrain.forEach((point: LevelPoint, i: number) => {
-            if (!point || !finite(point.x) || !finite(point.y)) {
-                errors.push(`terrain[${i}] must have finite x and y`);
-                return;
-            }
-            const previous = level.terrain[i - 1];
-            if (previous && finite(previous.x) && point.x <= previous.x) {
-                errors.push(
-                    `terrain[${i}].x (${point.x}) must be strictly greater than terrain[${i - 1}].x (${previous.x})`
-                );
-            }
-        });
-    }
-    if (!Array.isArray(level.pickups)) {
-        errors.push('pickups array is required (may be empty)');
-    } else {
-        level.pickups.forEach((pickup: LevelPoint, i: number) => {
-            if (!pickup || !finite(pickup.x) || !finite(pickup.y))
-                errors.push(`pickups[${i}] must have finite x and y`);
-            else if (lengthValid && (pickup.x < 0 || pickup.x > level.length)) {
-                errors.push(`pickups[${i}].x (${pickup.x}) must be within [0, ${level.length}]`);
-            }
-        });
-    }
+    return errors;
+}
+
+function terrainErrors(level: LevelDoc) {
+    if (!Array.isArray(level.terrain) || level.terrain.length < 2) return ['terrain requires at least 2 points'];
+    const errors: string[] = [];
+    level.terrain.forEach((point: LevelPoint, i: number) => {
+        if (!point || !finite(point.x) || !finite(point.y)) {
+            errors.push(`terrain[${i}] must have finite x and y`);
+            return;
+        }
+        const previous = level.terrain[i - 1];
+        if (previous && finite(previous.x) && point.x <= previous.x) {
+            errors.push(
+                `terrain[${i}].x (${point.x}) must be strictly greater than terrain[${i - 1}].x (${previous.x})`
+            );
+        }
+    });
+    return errors;
+}
+
+function pickupErrors(level: LevelDoc, lengthValid: boolean) {
+    if (!Array.isArray(level.pickups)) return ['pickups array is required (may be empty)'];
+    const errors: string[] = [];
+    level.pickups.forEach((pickup: LevelPoint, i: number) => {
+        if (!pickup || !finite(pickup.x) || !finite(pickup.y)) errors.push(`pickups[${i}] must have finite x and y`);
+        else if (lengthValid && (pickup.x < 0 || pickup.x > level.length)) {
+            errors.push(`pickups[${i}].x (${pickup.x}) must be within [0, ${level.length}]`);
+        }
+    });
     return errors;
 }
 
