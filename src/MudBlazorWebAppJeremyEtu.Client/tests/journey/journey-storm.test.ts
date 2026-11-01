@@ -33,8 +33,8 @@ const hudStubs: Record<string, string> = {
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (context.parentURL?.includes('/runtime/Hud.ts')) {
-            const name = Object.keys(hudStubs).find((file) => specifier.startsWith(`./${file}`));
+        if (context.parentURL?.includes('/runtime/Hud.ts') || context.parentURL?.includes('/runtime/hud/')) {
+            const name = Object.keys(hudStubs).find((file) => specifier.endsWith(file));
             if (name) return { url: `data:text/javascript,${encodeURIComponent(hudStubs[name])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);

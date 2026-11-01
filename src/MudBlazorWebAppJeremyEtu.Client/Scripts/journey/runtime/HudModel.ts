@@ -3,8 +3,9 @@
 // at the ~210 ms HUD cadence and HudView.js writes it (on change only). Every
 // helper fills a caller-owned `out` object (no allocation per update besides the
 // strings that change). Node-tested in tests/journey-hud.test.mjs.
-import { ACT_LENGTH, actLayout, type LayoutSource } from '../WorldSequence.ts';
 import { FLOW_MODE } from '../FlowMode.ts';
+
+export * from './hudmodel/hazards.ts';
 
 export interface FlowInput {
     enabled?: boolean;
@@ -124,14 +125,24 @@ export function sentenceCase(text: unknown) {
 export function flowView(flow: FlowInput | null | undefined, mode: string, out: FlowView = {} as FlowView): FlowView {
     out.on = !!flow?.enabled && mode !== 'zen';
     out.active = out.on && flow?.active === true;
-    out.level = out.active ? Math.max(1, Math.min(3, (flow?.level ?? 0) | 0)) : 0;
+    out.level = out.active ? flowLevel(flow) : 0;
     const time = out.active ? Math.max(0, flow?.timeLeft ?? 0) : 0;
-    out.bar = !out.on ? 0 : out.active ? Math.min(1, time / FLOW_MODE.duration) : clamp01(flow?.gauge);
+    out.bar = flowBar(out, flow, time);
     out.label = out.active ? `Flow ${ROMAN[out.level]}` : 'Flow';
     out.time = out.active && mode === 'libre' ? `${Math.ceil(time)} s` : '';
     // « Presque » once the gauge is nearly full: the next trick starts Flow.
     out.ready = out.on && !out.active && out.bar >= 0.8;
     return out;
+}
+
+function flowLevel(flow: FlowInput | null | undefined) {
+    return Math.max(1, Math.min(3, (flow?.level ?? 0) | 0));
+}
+
+function flowBar(out: FlowView, flow: FlowInput | null | undefined, time: number) {
+    if (!out.on) return 0;
+    if (out.active) return Math.min(1, time / FLOW_MODE.duration);
+    return clamp01(flow?.gauge);
 }
 
 // ---------------------------------------------------------------- storm meter
@@ -158,39 +169,55 @@ export function stormView(
     seconds: number = NaN
 ): StormView {
     out.on = !!storm?.enabled && mode === 'libre';
-    out.warn = !out.on ? 0 : storm?.lastChance ? 3 : Math.max(0, Math.min(2, (storm?.warn ?? 0) | 0));
+    out.warn = stormWarn(storm, out.on);
     out.danger = out.on ? clamp01(storm?.danger) : 0;
     out.gap = out.on ? Math.max(0, Math.round(storm?.gap ?? 0)) : 0;
     const timed = Number.isFinite(seconds);
-    // A new run (the clock went back) forgets the latch and the rise.
-    if (timed && out.clock !== undefined && Number.isFinite(out.clock) && seconds < out.clock - 0.5) {
+    stormNewRun(out, seconds);
+    if (timed) out.clock = seconds;
+    const active = stormActive(storm, out, timed, seconds);
+    stormLatch(out, active, timed, seconds);
+    out.active = active;
+    out.rising = stormRising(out, active, timed, seconds);
+    if (!active) out.danger = 0;
+    out.label = out.rising ? STORM_RISE_LABEL : STORM_LABELS[out.warn];
+    return out;
+}
+
+function stormRising(out: StormView, active: boolean, timed: boolean, seconds: number) {
+    return active && timed && out.warn === 0 && seconds < (out.riseUntil ?? -1);
+}
+
+function stormWarn(storm: StormInput | null | undefined, on: boolean) {
+    if (!on) return 0;
+    if (storm?.lastChance) return 3;
+    return Math.max(0, Math.min(2, (storm?.warn ?? 0) | 0));
+}
+
+// A new run (the clock went back) forgets the latch and the rise.
+function stormNewRun(out: StormView, seconds: number) {
+    if (
+        Number.isFinite(seconds) &&
+        out.clock !== undefined &&
+        Number.isFinite(out.clock) &&
+        seconds < out.clock - 0.5
+    ) {
         out.latched = false;
         out.riseUntil = -1;
     }
-    if (timed) out.clock = seconds;
-    const explicit = typeof storm?.active === 'boolean';
-    let active = false;
-    if (out.on) {
-        if (explicit) active = storm?.active === true;
-        else {
-            const grace = storm?.params?.grace ?? STORM_GRACE_FALLBACK;
-            active =
-                out.latched === true ||
-                out.warn > 0 ||
-                out.danger >= STORM_FALLBACK_DANGER ||
-                (timed && seconds >= grace);
-        }
-    }
+}
+
+function stormLatch(out: StormView, active: boolean, timed: boolean, seconds: number) {
     if (active && out.latched !== true && timed) out.riseUntil = seconds + STORM_RISE_S;
     out.latched = active;
     if (!active) out.riseUntil = -1;
-    out.active = active;
-    out.rising = active && timed && out.warn === 0 && seconds < (out.riseUntil ?? -1);
-    if (!active) {
-        out.danger = 0;
-    }
-    out.label = out.rising ? STORM_RISE_LABEL : STORM_LABELS[out.warn];
-    return out;
+}
+
+function stormActive(storm: StormInput | null | undefined, out: StormView, timed: boolean, seconds: number) {
+    if (!out.on) return false;
+    if (typeof storm?.active === 'boolean') return storm?.active === true;
+    const grace = storm?.params?.grace ?? STORM_GRACE_FALLBACK;
+    return out.latched === true || out.warn > 0 || out.danger >= STORM_FALLBACK_DANGER || (timed && seconds >= grace);
 }
 
 // ---------------------------------------------------------------- route hint
@@ -245,24 +272,45 @@ export function calloutView(
     out: CalloutView = {} as CalloutView
 ): CalloutView {
     out.tags ??= [];
-    const text = typeof callout?.text === 'string' && callout.text ? callout.text : null;
+    const text = calloutText(callout);
     const dup = !!text && noticeOn && typeof notice === 'string' && notice.startsWith(text);
-    const fresh = !!text && ((runSeconds ?? 0) - (callout?.t ?? -10) < TRICK_CALLOUT_S || dup);
+    const fresh = calloutFresh(callout, runSeconds, text, dup);
     out.dup = dup;
     out.on = fresh;
     out.key = fresh ? callout?.t : -1;
     out.tags.length = 0;
-    if (!fresh) {
+    if (!fresh || !text) {
         out.name = '';
         out.points = '';
         return out;
     }
     const parts = text.split(' · ');
     out.name = sentenceCase(parts[0]);
-    for (let i = 1; i < parts.length && out.tags.length < CALLOUT_TAGS; i++) if (parts[i]) out.tags.push(parts[i]);
+    calloutTags(parts, out.tags);
     if (dup) out.points = notice.slice(text.length).replace(/^\s*·\s*/, '');
-    else out.points = !quiet && (callout?.points ?? 0) > 0 ? `+${callout?.points}` : '';
+    else out.points = calloutPoints(callout, quiet);
     return out;
+}
+
+function calloutText(callout: CalloutInput | null | undefined) {
+    return typeof callout?.text === 'string' && callout.text ? callout.text : null;
+}
+
+function calloutFresh(
+    callout: CalloutInput | null | undefined,
+    runSeconds: number | null | undefined,
+    text: string | null,
+    dup: boolean
+) {
+    return !!text && ((runSeconds ?? 0) - (callout?.t ?? -10) < TRICK_CALLOUT_S || dup);
+}
+
+function calloutTags(parts: string[], tags: string[]) {
+    for (let i = 1; i < parts.length && tags.length < CALLOUT_TAGS; i++) if (parts[i]) tags.push(parts[i]);
+}
+
+function calloutPoints(callout: CalloutInput | null | undefined, quiet: boolean) {
+    return !quiet && (callout?.points ?? 0) > 0 ? `+${callout?.points}` : '';
 }
 
 // ---------------------------------------------------------------- style badge
@@ -314,28 +362,36 @@ export function challengeRows(
     const list = Array.isArray(challenges) && challenges.length ? challenges : null;
     for (let i = 0; i < CHALLENGE_ROWS; i++) {
         const row = (out[i] ??= { on: false, label: '', count: '', done: false, ratio: 0 });
-        if (list) {
-            const entry = list[i];
-            const target = Math.max(0, Number(entry?.target) || 0);
-            const progress = Math.max(0, Number(entry?.progress) || 0);
-            const on = !!entry && typeof entry.label === 'string' && entry.label !== '';
-            row.on = on;
-            row.label = (on && entry?.label) || '';
-            row.done = on && (entry.done === true || (target > 0 && progress >= target));
-            row.ratio = row.done ? 1 : target > 0 ? clamp01(progress / target) : 0;
-            row.count = on && target > 1 ? progressText(Math.min(progress, target), target, entry.unit) : '';
-        } else {
-            const bits = mastery | 0;
-            row.on = true;
-            row.done = (bits & (1 << i)) !== 0;
-            row.label = MASTERY_LABELS[i];
-            const high = Math.max(0, Math.min(2, highPickups | 0));
-            row.count = i === 2 && !row.done ? `${high}/2` : '';
-            row.ratio = row.done ? 1 : i === 2 ? high / 2 : 0;
-        }
+        if (list) fillChallengeRow(row, list[i]);
+        else fillMasteryRow(row, i, mastery, highPickups);
     }
     out.length = CHALLENGE_ROWS;
     return out;
+}
+
+function fillChallengeRow(row: ChallengeRow, entry: ChallengeInput | undefined) {
+    const target = nonNegative(entry?.target);
+    const progress = nonNegative(entry?.progress);
+    const on = !!entry && typeof entry.label === 'string' && entry.label !== '';
+    row.on = on;
+    row.label = (on && entry?.label) || '';
+    row.done = on && (entry.done === true || (target > 0 && progress >= target));
+    row.ratio = row.done ? 1 : target > 0 ? clamp01(progress / target) : 0;
+    row.count = on && target > 1 ? progressText(Math.min(progress, target), target, entry.unit) : '';
+}
+
+function nonNegative(value: unknown) {
+    return Math.max(0, Number(value) || 0);
+}
+
+function fillMasteryRow(row: ChallengeRow, i: number, mastery: number, highPickups: number) {
+    const bits = mastery | 0;
+    row.on = true;
+    row.done = (bits & (1 << i)) !== 0;
+    row.label = MASTERY_LABELS[i];
+    const high = Math.max(0, Math.min(2, highPickups | 0));
+    row.count = i === 2 && !row.done ? `${high}/2` : '';
+    row.ratio = row.done ? 1 : i === 2 ? high / 2 : 0;
 }
 
 // Same notation as meta/Challenges.formatProgress (clock for seconds, m/s for speed).
@@ -357,101 +413,6 @@ export function challengesDone(rows: ChallengeRow[]) {
     let done = 0;
     for (let i = 0; i < rows.length; i++) if (rows[i].on && rows[i].done) done++;
     return done;
-}
-
-// ---------------------------------------------------------------- hazard telegraph
-// Next lower-line hazard (chasm or rock / pillar) whose near edge is ahead of x,
-// within `reach` u. Pure queries on the act layouts (WorldSequence.actLayout,
-// the data behind gapAt / hazardAt), allocation-free.
-const HAZARD_LABELS: Readonly<Record<HazardKind, string>> = Object.freeze({
-    gap: 'Ravin',
-    rock: 'Rocher',
-    pillar: 'Colonne',
-});
-
-export function nextHazard(
-    source: LayoutSource | null | undefined,
-    x: number,
-    reach: number,
-    out: HazardHit = {} as HazardHit
-): HazardHit {
-    out.kind = null;
-    out.ahead = Infinity;
-    out.id = -1;
-    if (!source || !(x >= 0) || !(reach > 0)) return out;
-    const first = Math.floor(x / ACT_LENGTH),
-        last = Math.floor((x + reach) / ACT_LENGTH);
-    for (let act = first; act <= last && out.kind === null; act++) {
-        const layout = actLayout(source, act);
-        if (!layout) continue;
-        const gaps = layout.gaps ?? [],
-            rocks = layout.rocks ?? [];
-        let best = Infinity,
-            id = -1;
-        let kind: HazardKind | null = null;
-        for (let i = 0; i < gaps.length; i++) {
-            const ahead = gaps[i].x0 - x;
-            if (ahead > 0 && ahead <= reach && ahead < best) {
-                best = ahead;
-                kind = 'gap';
-                id = gaps[i].id;
-            }
-        }
-        for (let i = 0; i < rocks.length; i++) {
-            const ahead = rocks[i].x0 - x;
-            if (ahead > 0 && ahead <= reach && ahead < best) {
-                best = ahead;
-                kind = rocks[i].kind === 'pillar' ? 'pillar' : 'rock';
-                id = rocks[i].id;
-            }
-        }
-        if (kind !== null) {
-            out.kind = kind;
-            out.ahead = best;
-            out.id = id;
-        }
-    }
-    return out;
-}
-
-// Edge marker: only while the hazard is still beyond the visible look-ahead
-// (`visibleSpan` u from the rider to the right edge, minus a small margin),
-// within HAZARD_LEAD_S of travel (at least HAZARD_REACH_MIN u), on the lower
-// line, never in Zen. Libre adds the distance in metres; Voyage words only.
-const HAZARD_LEAD_S = 2.2;
-const HAZARD_REACH_MIN = 24;
-const HAZARD_EDGE_MARGIN = 1.5;
-
-export function hazardView(
-    source: LayoutSource | null | undefined,
-    x: number,
-    speed: number,
-    visibleSpan: number,
-    route: string,
-    mode: string,
-    out: HazardView = {} as HazardView
-): HazardView {
-    out.on = false;
-    out.kind = '';
-    out.label = '';
-    out.distance = '';
-    const hazard = (out.hazard ??= {} as HazardHit);
-    if (mode === 'zen' || route !== 'ground' || !(visibleSpan > 0)) return out;
-    const reach = Math.max(HAZARD_REACH_MIN, HAZARD_LEAD_S * Math.max(0, speed || 0));
-    nextHazard(source, x, reach, hazard);
-    if (hazard.kind === null || hazard.ahead <= visibleSpan - HAZARD_EDGE_MARGIN) return out;
-    out.on = true;
-    out.kind = hazard.kind;
-    out.label = HAZARD_LABELS[hazard.kind];
-    out.distance = mode === 'libre' ? `${Math.max(1, Math.round(hazard.ahead))} m` : '';
-    return out;
-}
-
-// World units visible from the rider to the right edge (Camera play frame).
-export function visibleAhead(frame: PlayFrame | null | undefined, width: number) {
-    const rider = frame?.riderScreen;
-    if (!rider || !(rider.pxPerUnit > 0) || !(width > 0)) return 0;
-    return Math.max(0, (width - rider.x) / rider.pxPerUnit);
 }
 
 function clamp01(value: number | undefined) {
