@@ -104,7 +104,7 @@ public partial class Journey
             return v.ValueKind == JsonValueKind.Array ? [.. v.EnumerateArray()] : [];
         }
         public static List<string> Ids(JsonElement e, string name) =>
-            Arr(e, name).Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : Str(x, "id")).OfType<string>().ToList();
+            [.. Arr(e, name).Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : Str(x, "id")).OfType<string>()];
     }
 
     public sealed record MetaProfile(string Name, int Level, int Into, int Needed, int Stars, bool Capped, string Title);
@@ -199,7 +199,7 @@ public partial class Journey
                     ? new MetaProfile(J.Str(p, "name") ?? "Voyageur", Math.Max(1, J.Int(p, "level", 1)), Math.Max(0, J.Int(p, "into")),
                         Math.Max(0, J.Int(p, "needed")), Math.Max(0, J.Int(p, "stars")), J.Bool(p, "capped"), J.Str(p, "title") ?? "Voyageur")
                     : null,
-                Missions = J.Arr(s, "missions").Select(MetaMission.Parse).OfType<MetaMission>().ToList(),
+                Missions = [.. J.Arr(s, "missions").Select(MetaMission.Parse).OfType<MetaMission>()],
                 Biomes = biomes,
                 Unseen = Math.Max(0, J.Int(s, "unseen")),
                 AchievementsUnlocked = Math.Max(0, J.Int(achievements, "unlocked")),
@@ -207,8 +207,7 @@ public partial class Journey
                 InRun = J.Bool(s, "inRun"),
                 Story = MetaStory.Parse(J.Get(s, "story")),
                 SaveStatus = J.Str(J.Get(s, "save"), "status"),
-                Medals = J.Arr(s, "medals").Select(m => J.Str(m, "name") is { } name ? new MedalScale(J.Int(m, "tier"), name, (long)J.Num(m, "score")) : null)
-                    .OfType<MedalScale>().ToList()
+                Medals = [.. J.Arr(s, "medals").Select(m => J.Str(m, "name") is { } name ? new MedalScale(J.Int(m, "tier"), name, (long)J.Num(m, "score")) : null).OfType<MedalScale>()]
             };
         }
     }
@@ -268,7 +267,7 @@ public partial class Journey
                 XpTotal = Math.Max(0, J.Int(xp, "total", rows.Values.Sum())),
                 LevelAfter = J.Int(r, "levelAfter"),
                 LevelUp = J.Bool(r, "levelUp"),
-                Missions = J.Arr(r, "missions").Select(MetaMission.Parse).OfType<MetaMission>().ToList(),
+                Missions = [.. J.Arr(r, "missions").Select(MetaMission.Parse).OfType<MetaMission>()],
                 CompletedMissions = J.Ids(r, "completedMissions"),
                 Achievements = J.Ids(r, "achievements"),
                 Unlocks = J.Ids(r, "unlocks"),
@@ -276,18 +275,18 @@ public partial class Journey
                 Reason = J.Str(r, "reason"),
                 Arrival = J.Bool(r, "arrival") || J.Str(r, "reason") == "arrival",
                 Epilogue = J.Bool(r, "epilogue"),
-                Chapters = J.Arr(r, "chapters").Select(c => J.Str(c, "chapterId") is { } id
+                Chapters = [.. J.Arr(r, "chapters").Select(c => J.Str(c, "chapterId") is { } id
                     ? new ReportChapter(id, Math.Max(0, J.Num(c, "seconds")), J.Bool(c, "newBest"), Math.Max(0, J.Int(c, "memoriesFound")),
                         Math.Max(1, J.Int(c, "memoriesTotal", 3)), Math.Max(0, J.Int(c, "xp")))
-                    : null).OfType<ReportChapter>().ToList(),
+                    : null).OfType<ReportChapter>()],
                 NextChapter = J.Str(r, "nextChapter"),
                 MemoriesRun = J.Arr(r, "memories").Length,
                 Records = RunRecords.Parse(J.Get(r, "records")),
                 Medal = MedalInfo.Parse(J.Get(r, "medal")),
-                Challenges = J.Arr(r, "challenges").Select(c => J.Str(c, "id") is { } id
+                Challenges = [.. J.Arr(r, "challenges").Select(c => J.Str(c, "id") is { } id
                     ? new ChallengeResult(id, J.Str(c, "label") ?? id, J.Bool(c, "done"), Math.Max(0, J.Int(c, "progress")), Math.Max(0, J.Int(c, "target")),
                         Math.Max(0, J.Int(c, "xp")))
-                    : null).OfType<ChallengeResult>().ToList(),
+                    : null).OfType<ChallengeResult>()],
                 Seed = (long)Math.Max(0, J.Num(r, "seed")),
                 Ghost = J.Bool(r, "ghost")
             };
@@ -337,8 +336,8 @@ public partial class Journey
             var epilogue = J.Get(s, "epilogue");
             return new MetaStory
             {
-                Chapters = J.Arr(s, "chapters").Select(MetaChapter.Parse).OfType<MetaChapter>().ToList(),
-                Premise = J.Arr(s, "premise").Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(x => x.Length > 0).ToList(),
+                Chapters = [.. J.Arr(s, "chapters").Select(MetaChapter.Parse).OfType<MetaChapter>()],
+                Premise = [.. J.Arr(s, "premise").Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(x => x.Length > 0)],
                 Heroine = J.Str(s, "heroine"),
                 Resume = J.Str(s, "resume"),
                 Complete = J.Bool(s, "complete"),
@@ -451,14 +450,14 @@ public partial class Journey
                     if (entry.Value.ValueKind == JsonValueKind.Number && entry.Value.TryGetDouble(out var value) && double.IsFinite(value)) lifetime[entry.Name] = value;
             return new RecordsData
             {
-                Levels = J.Arr(r, "levels").Select(l => J.Str(l, "levelId") is { } id
+                Levels = [.. J.Arr(r, "levels").Select(l => J.Str(l, "levelId") is { } id
                     ? new LevelRecordRow(id, J.Str(l, "name") ?? id, (long)Math.Max(0, J.Num(l, "score")), Math.Max(0, J.Int(l, "distance")),
                         Math.Max(0, J.Num(l, "seconds")), Math.Max(0, J.Int(l, "combo")), Math.Clamp(J.Int(l, "medal"), 0, 4), J.Str(l, "medalName"),
                         J.Str(J.Get(l, "trick"), "name"))
-                    : null).OfType<LevelRecordRow>().ToList(),
+                    : null).OfType<LevelRecordRow>()],
                 Lifetime = lifetime,
                 Stars = Math.Max(0, J.Int(r, "stars")),
-                StarRewards = J.Arr(r, "starRewards").Select(x => new StarReward(J.Int(x, "stars"), J.Str(x, "kind") ?? "none", J.Str(x, "name"), J.Bool(x, "reached"))).ToList()
+                StarRewards = [.. J.Arr(r, "starRewards").Select(x => new StarReward(J.Int(x, "stars"), J.Str(x, "kind") ?? "none", J.Str(x, "name"), J.Bool(x, "reached")))]
             };
         }
     }
@@ -474,13 +473,13 @@ public partial class Journey
             if (c.ValueKind != JsonValueKind.Object) return null;
             return new CollectionData
             {
-                Cosmetics = J.Arr(c, "cosmetics").Select(x => J.Str(x, "id") is { } id
+                Cosmetics = [.. J.Arr(c, "cosmetics").Select(x => J.Str(x, "id") is { } id
                     ? new CosmeticItem(id, J.Str(x, "slot") ?? "", J.Str(x, "slotLabel") ?? J.Str(x, "slot") ?? "", J.Str(x, "name") ?? id,
                         J.Str(x, "color"), J.Bool(x, "owned"), J.Bool(x, "equipped"), J.Bool(x, "unseen"), J.Str(x, "hint"))
-                    : null).OfType<CosmeticItem>().ToList(),
-                Achievements = J.Arr(c, "achievements").Select(x => J.Str(x, "id") is { } id
+                    : null).OfType<CosmeticItem>()],
+                Achievements = [.. J.Arr(c, "achievements").Select(x => J.Str(x, "id") is { } id
                     ? new AchievementItem(id, J.Str(x, "name") ?? id, J.Str(x, "text") ?? "", Math.Max(0, J.Int(x, "xp")), J.Bool(x, "unlocked"))
-                    : null).OfType<AchievementItem>().ToList(),
+                    : null).OfType<AchievementItem>()],
                 Records = RecordsData.Parse(J.Get(c, "records"))
             };
         }

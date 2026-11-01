@@ -49,9 +49,8 @@ internal sealed class PlayerPresenceRegistry
         return new PresenceRemoval(player, levelId);
     }
 
-    public LevelPresenceDto[] LevelPresence() => _players.Values
+    public LevelPresenceDto[] LevelPresence() => [.. _players.Values
         .Where(PresenceRules.AffectsCount)
         .GroupBy(player => player.LevelId)
-        .Select(group => new LevelPresenceDto(group.Key, group.Count()))
-        .ToArray();
+        .Select(group => new LevelPresenceDto(group.Key, group.Count()))];
 }

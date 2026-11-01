@@ -69,13 +69,13 @@ public sealed class GameApiFixture : IDisposable
 
 public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
 {
-    public static TheoryData<Uri> InvalidIds => new()
-    {
+    public static TheoryData<Uri> InvalidIds =>
+    [
         new Uri("/api/game/levels/..%5Cauth%5Cusers", UriKind.Relative),
         new Uri("/api/game/profiles/..%5Cauth%5Cusers", UriKind.Relative),
         new Uri("/api/journey/levels/--invalid--", UriKind.Relative),
         new Uri("/api/journey/levels/name.json", UriKind.Relative)
-    };
+    ];
 
     [Theory]
     [MemberData(nameof(InvalidIds))]
