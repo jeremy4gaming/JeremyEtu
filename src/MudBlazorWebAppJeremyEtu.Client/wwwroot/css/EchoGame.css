@@ -51,6 +51,12 @@
     outline-offset: 3px;
     box-shadow: 0 0 0 5px #142c37aa;
 }
+.jn-game .jg-stage,
+.jn-game .jg-canvas,
+.jn-game .jg-vignette {
+    position: absolute;
+    inset: 0;
+}
 .jn-game .jg-stage:focus {
     outline: none;
     box-shadow: none;
@@ -65,12 +71,6 @@
     stroke-linejoin: round;
     vertical-align: middle;
     flex: none;
-}
-.jn-game .jg-stage,
-.jn-game .jg-canvas,
-.jn-game .jg-vignette {
-    position: absolute;
-    inset: 0;
 }
 .jn-game .jg-canvas canvas {
     display: block;
@@ -153,6 +153,12 @@
     font-size: 9px;
     letter-spacing: 0.18em;
     font-weight: 600;
+}
+.jn-game dialog p {
+    font-size: 11px;
+    line-height: 1.65;
+    color: #c9d1ad;
+    margin-bottom: 17px;
 }
 .jn-game .jg-hub-heading p {
     margin-top: 14px;
@@ -291,6 +297,25 @@
     background: #2f4a50;
     border: 2px solid #f0c98a66;
 }
+.jn-game .jg-boss-bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #e0805f, #f5d58b);
+    transition: width 0.25s ease;
+}
+.jn-game .jg-transition > i {
+    width: 64px;
+    height: 2px;
+    background: #e3ce8d;
+}
+.jn-game .jg-load-bar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #d99b5b, #f5d58b);
+    transition: width 0.25s ease;
+}
 .jn-game[data-beat='0'] .jg-beat i:nth-child(1),
 .jn-game[data-beat='1'] .jg-beat i:nth-child(2),
 .jn-game[data-beat='2'] .jg-beat i:nth-child(3),
@@ -396,13 +421,6 @@
     background: #0d171d;
     border: 1px solid #f0c98a55;
     overflow: hidden;
-}
-.jn-game .jg-boss-bar i {
-    display: block;
-    height: 100%;
-    width: 100%;
-    background: linear-gradient(90deg, #e0805f, #f5d58b);
-    transition: width 0.25s ease;
 }
 .jn-game[data-contrast='high'] .jg-boss {
     background: #0d292b;
@@ -610,11 +628,6 @@
     letter-spacing: -0.04em;
     text-align: center;
 }
-.jn-game .jg-transition > i {
-    width: 64px;
-    height: 2px;
-    background: #e3ce8d;
-}
 .jn-game .jg-hub-stars {
     margin-top: 8px;
     font-size: 12px;
@@ -631,13 +644,6 @@
     border: 1px solid #f0c98a44;
     overflow: hidden;
 }
-.jn-game .jg-load-bar i {
-    display: block;
-    height: 100%;
-    width: 0;
-    background: linear-gradient(90deg, #d99b5b, #f5d58b);
-    transition: width 0.25s ease;
-}
 .jn-game .jg-loading small,
 .jn-game .jg-transition small {
     min-height: 16px;
@@ -652,6 +658,10 @@
 .jn-game .jg-transition small {
     opacity: 0;
     transition: opacity 0.3s 0.35s;
+}
+.jn-game .jg-result-numbers small {
+    font-size: 9px;
+    color: #c0cea6;
 }
 .jn-game[data-loading='true'] .jg-transition .jg-load-bar,
 .jn-game[data-loading='true'] .jg-transition small {
@@ -700,6 +710,10 @@
     gap: 14px;
     margin-bottom: 16px;
 }
+.jn-game .jg-result-numbers span {
+    display: grid;
+    gap: 8px;
+}
 .jn-game .jg-dialog-header > span,
 .jn-game .jg-dialog-header div > span {
     font-size: 8px;
@@ -712,12 +726,6 @@
         400 35px/1.1 Georgia,
         serif;
     letter-spacing: -0.04em;
-}
-.jn-game dialog p {
-    font-size: 11px;
-    line-height: 1.65;
-    color: #c9d1ad;
-    margin-bottom: 17px;
 }
 .jn-game .jg-pause {
     text-align: center;
@@ -759,14 +767,6 @@
     margin: 20px 0 14px;
     padding: 17px 0;
     border-block: 1px solid #839c664f;
-}
-.jn-game .jg-result-numbers span {
-    display: grid;
-    gap: 8px;
-}
-.jn-game .jg-result-numbers small {
-    font-size: 9px;
-    color: #c0cea6;
 }
 .jn-game .jg-result-numbers b {
     font-size: 26px;

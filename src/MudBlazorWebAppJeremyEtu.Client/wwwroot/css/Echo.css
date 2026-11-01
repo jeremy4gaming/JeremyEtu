@@ -11,8 +11,6 @@
     font-family: 'Space Grotesk', system-ui, sans-serif;
     line-height: 1.5;
     isolation: isolate;
-}
-.jn-host {
     position: relative;
     min-height: 100dvh;
     background: #f0f2eb;
