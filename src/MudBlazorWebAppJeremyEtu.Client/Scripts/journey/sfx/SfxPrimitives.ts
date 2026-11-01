@@ -1,7 +1,7 @@
 import type { SfxSynth, Voice } from './SfxTypes.ts';
 import { SILENT, finite } from './SfxMath.ts';
 
-const STONE_PARTIALS = Object.freeze([2.31, 4.12]);
+const STONE_PARTIALS = Object.freeze({ low: 2.31, high: 4.12 });
 
 export type SfxPrimitives = ReturnType<typeof createPrimitives>;
 
@@ -128,14 +128,14 @@ export function createPrimitives(synth: SfxSynth) {
         const stretch = 1 + spread(0.005);
         tone(voice, { freq, at, attack: 0.004, decay, peak });
         tone(voice, {
-            freq: freq * STONE_PARTIALS[0] * stretch,
+            freq: freq * STONE_PARTIALS.low * stretch,
             at,
             attack: 0.002,
             decay: decay * 0.3,
             peak: peak * 0.22,
         });
         tone(voice, {
-            freq: freq * STONE_PARTIALS[1] * stretch,
+            freq: freq * STONE_PARTIALS.high * stretch,
             at,
             attack: 0.001,
             decay: decay * 0.1,

@@ -14,6 +14,7 @@ import {
     rewardOffset,
 } from '../../Scripts/journey/WorldSequence.ts';
 import { levelFiles, readLevel } from './journey-core-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('upper route connects across chunks and offers a genuine choice of landing', async () => {
     for (const fileName of levelFiles) {
@@ -279,7 +280,7 @@ void test('later reward lines vary deterministically without moving the introduc
                 slots.map((slot) => act * ACT_LENGTH + slot + rewardOffset(level.id, act, slot)),
                 'loading order must not affect reward positions'
             );
-            assert.ok(line.every((x, index) => index === 0 || x > line[index - 1]));
+            assert.ok(line.every((x, index) => index === 0 || x > required(line[index - 1], 'line[index - 1]')));
             assert.equal(rewardOffset(level.id, act, 92), 0);
             assert.equal(rewardOffset(level.id, act, 156), 0);
             if (act === 0)

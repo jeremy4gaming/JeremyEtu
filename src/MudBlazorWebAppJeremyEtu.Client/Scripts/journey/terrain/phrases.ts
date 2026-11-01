@@ -4,6 +4,7 @@
 // donc la séquence reste inchangée.
 import { ROLL_UP_SHARE, RECOVER_GRADE } from './constants.ts';
 import { clamp, lerp, round2 } from './math.ts';
+import { required } from '../../shared/required.ts';
 import type { ActState, Crest, Knots } from './types.ts';
 
 export function pushKnot(s: ActState, x: number, y: number, m: number) {
@@ -14,6 +15,10 @@ function cone(s: ActState, px: number, py: number) {
     return Math.abs(py - s.line(px)) <= 1.5 + 0.035 * Math.max(0, s.runEnd - px);
 }
 
+function knotParts(knot: number[]): [number, number, number] {
+    return [required(knot[0], 'knot[0]'), required(knot[1], 'knot[1]'), required(knot[2], 'knot[2]')];
+}
+
 // Valide une phrase candidate (ses nœuds, son enregistrement et x / y de l'état).
 export function commit(
     s: ActState,
@@ -21,12 +26,12 @@ export function commit(
     phrase: { type: string; [key: string]: unknown },
     extra?: () => unknown
 ) {
-    const last = list[list.length - 1];
-    if (!cone(s, last[0], last[1])) return false;
-    for (const knot of list) pushKnot(s, knot[0], knot[1], knot[2]);
-    s.phrases.push({ ...phrase, x0: round2(s.x), x1: round2(last[0]) });
-    s.x = last[0];
-    s.y = last[1];
+    const [lastX, lastY] = knotParts(required(list.at(-1), 'list.at(-1)'));
+    if (!cone(s, lastX, lastY)) return false;
+    for (const knot of list) pushKnot(s, ...knotParts(knot));
+    s.phrases.push({ ...phrase, x0: round2(s.x), x1: round2(lastX) });
+    s.x = lastX;
+    s.y = lastY;
     extra?.();
     return true;
 }
@@ -34,7 +39,11 @@ export function commit(
 export function roll(s: ActState, room: number, gentle?: boolean) {
     const { random, amp, maxSlope, d, line, ctx } = s;
     const { x, y } = s;
-    let lambda = lerp(ctx.style.wave[0], ctx.style.wave[1], random()) * (gentle ? 1.12 : 1) * (1 + 0.15 * d);
+    const wave = ctx.style.wave;
+    let lambda =
+        lerp(required(wave[0], 'wave[0]'), required(wave[1], 'wave[1]'), random()) *
+        (gentle ? 1.12 : 1) *
+        (1 + 0.15 * d);
     let n = Math.min(2 + Math.floor(random() * 3), Math.floor(room / lambda));
     if (n < 1) {
         if (room < 16) return false;
@@ -68,7 +77,10 @@ export function roll(s: ActState, room: number, gentle?: boolean) {
         for (const crest of crests) {
             if (crest.a >= 0.9 * ctx.style.amp) s.rockSpots.push({ x: crest.x + 2.2 + random(), kind: 'rock' });
         }
-        s.relicSpots.push({ kind: 'crest', x: crests[Math.min(1, crests.length - 1)].x });
+        s.relicSpots.push({
+            kind: 'crest',
+            x: required(crests[Math.min(1, crests.length - 1)], 'crests[min(1, length - 1)]').x,
+        });
     });
 }
 

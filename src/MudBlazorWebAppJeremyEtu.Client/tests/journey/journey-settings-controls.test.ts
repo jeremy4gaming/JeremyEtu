@@ -17,6 +17,7 @@ import { collectionView, unlockHint } from '../../Scripts/journey/runtime/MetaVi
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 import type { StoryChapter, StoryItem } from '../../Scripts/journey/runtime/HudView.ts';
 import { memoryStorage } from './journey-settings-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 function titleState(screen = 'title') {
     const host = { dataset: { screen, busy: 'false' } as DOMStringMap };
@@ -108,32 +109,33 @@ const { createStory, storyEvent, storyTick, storyEnterChapter, storyPause, story
     await import('../../Scripts/journey/runtime/HudView.ts');
 const { CHAPTERS: CATALOG_CHAPTERS } = await import('../../Scripts/journey/meta/Catalog.ts');
 const CHAPTERS: readonly StoryChapter[] = CATALOG_CHAPTERS;
+const chapterAt = (index: number) => required(CHAPTERS[index], `CHAPTERS[${index}]`);
 function cardOf(item: StoryItem | null | undefined) {
-    assert.equal(item?.kind, 'card');
-    return item as Extract<StoryItem, { kind: 'card' }>;
+    assert.ok(item?.kind === 'card');
+    return item;
 }
 
 void test('R2b story layer: wordless beats, one arrival line then the next chapter card', () => {
     const story = createStory();
-    storyEnterChapter(story, CHAPTERS[0]);
+    storyEnterChapter(story, chapterAt(0));
     assert.equal(storyTick(story, 0)?.kind, 'card');
-    assert.equal(cardOf(story.active).title, CHAPTERS[0].title);
+    assert.equal(cardOf(story.active).title, chapterAt(0).title);
     // A catalogue beat has no text: soft cue only, nothing queued.
     storyEvent(story, 'chapter:beat', { chapterId: 'ch1', beat: 'B1' }, 100, CHAPTERS);
     assert.equal(story.beats, 1);
     assert.ok(story.beatUntil > 100);
     assert.equal(story.queue.length, 0);
-    assert.equal(beatText(CHAPTERS[0], { id: 'B9', text: ' Une cloche. ' }), 'Une cloche.');
+    assert.equal(beatText(chapterAt(0), { id: 'B9', text: ' Une cloche. ' }), 'Une cloche.');
     storyEvent(story, 'chapter:beat', { chapterId: 'ch1', beat: { id: 'B9', text: 'Une cloche.' } }, 200, CHAPTERS);
-    assert.equal(story.queue[0].text, 'Une cloche.');
+    assert.equal(required(story.queue[0], 'story queue[0]').text, 'Une cloche.');
     story.queue.length = 0;
     storyTick(story, STORY_MS.card + 1);
     assert.equal(story.active, null);
     storyEvent(story, 'chapter:end', { chapterId: 'ch1', memories: [true, false, false], seconds: 90 }, 5000, CHAPTERS);
-    assert.equal(storyTick(story, 5000)?.text, CHAPTERS[0].arrival);
+    assert.equal(storyTick(story, 5000)?.text, chapterAt(0).arrival);
     assert.equal(story.chapter, 'ch2');
     const card = cardOf(storyTick(story, 5000 + STORY_MS.line + 601));
-    assert.deepEqual([card.kind, card.numeral, card.time], ['card', 'II', CHAPTERS[1].time]);
+    assert.deepEqual([card.kind, card.numeral, card.time], ['card', 'II', chapterAt(1).time]);
     // Final chapter: no arrival line (the ending screen carries it), no next card.
     storyEvent(story, 'chapter:end', { chapterId: 'ch5' }, 20000, CHAPTERS);
     assert.equal(story.queue.length, 0);

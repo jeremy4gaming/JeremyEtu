@@ -31,14 +31,13 @@ function considerAct(out: HazardAhead, layout: Layout, x: number, reach: number,
     let from = -Infinity;
     if (route === 'skyway' && layout.fork) {
         const deck = layout.fork.gaps ?? [];
-        for (let i = 0; i < deck.length; i++) consider(out, deck[i].x0, x, reach, 'deck');
+        for (const gap of deck) consider(out, gap.x0, x, reach, 'deck');
         from = layout.fork.end;
     }
     const gaps = layout.gaps ?? [],
         rocks = layout.rocks ?? [];
-    for (let i = 0; i < gaps.length; i++) if (gaps[i].x0 >= from) consider(out, gaps[i].x0, x, reach, 'chasm');
-    for (let i = 0; i < rocks.length; i++)
-        if (rocks[i].x0 >= from) consider(out, rocks[i].x0, x, reach, rocks[i].kind ?? 'rock');
+    for (const gap of gaps) if (gap.x0 >= from) consider(out, gap.x0, x, reach, 'chasm');
+    for (const rock of rocks) if (rock.x0 >= from) consider(out, rock.x0, x, reach, rock.kind ?? 'rock');
 }
 
 function consider(out: HazardAhead, start: number, x: number, reach: number, kind: string) {

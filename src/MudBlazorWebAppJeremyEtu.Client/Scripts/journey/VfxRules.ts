@@ -1,3 +1,5 @@
+import { required } from '../shared/required.ts';
+
 // Horizons 3.0 V4 (VfxAgent): pure VFX rules, with no three.js and no DOM.
 // runtime/Feedback.js, runtime/StormFx.js and runtime/RiderPose.js read these
 // numbers. tests/journey-particles.test.mjs pins them: tier budgets, storm depth
@@ -147,7 +149,11 @@ export function stormLayerViolations(
     for (const layer of layers) {
         if (layer.z >= riderZ - 0.05 && stormLayerExtent(layer) > -clear) bad.push(layer.name);
     }
-    for (let i = 1; i < layers.length; i++) if (layers[i].z < layers[i - 1].z) bad.push(`order:${layers[i].name}`);
+    for (let i = 1; i < layers.length; i++) {
+        const previous = required(layers[i - 1], `layers[${i - 1}]`);
+        const layer = required(layers[i], `layers[${i}]`);
+        if (layer.z < previous.z) bad.push(`order:${layer.name}`);
+    }
     return bad;
 }
 
@@ -215,10 +221,10 @@ export const STORM_PLUME = Object.freeze({
     from: 0.5,
     full: 0.95,
     fade: 0.08,
-    reach: Object.freeze([0.06, 0.3]),
+    reach: Object.freeze<readonly [number, number]>([0.06, 0.3]),
     scale: Object.freeze({ desktop: 0.75, compact: 0.85, portrait: 1 }),
-    wobble: Object.freeze([0.1, 1.2, 3.2]), // × view width, clamped to [min, max] u
-    soft: Object.freeze([0.07, 0.8, 2.2]),
+    wobble: Object.freeze<readonly [number, number, number]>([0.1, 1.2, 3.2]), // × view width, clamped to [min, max] u
+    soft: Object.freeze<readonly [number, number, number]>([0.07, 0.8, 2.2]),
     lean: 0.08, // extra reach at the top of the view (× width)
     freq: 2.2, // noise frequency × the wall's (finer tendrils)
     backZ: -1.6,

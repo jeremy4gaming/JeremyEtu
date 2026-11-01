@@ -12,6 +12,7 @@ import {
     THERMAL_TELEGRAPH_MIN,
 } from './FeatureTuning.ts';
 import type { ActFeatures, FeatureGap, FeatureSource, Rail, RailFit, Thermal } from './FeatureTypes.ts';
+import { required } from '../shared/required.ts';
 
 export const EMPTY: ActFeatures = Object.freeze({ rails: Object.freeze([]), thermals: Object.freeze([]) });
 
@@ -102,7 +103,7 @@ export function makeThermal(ctx: ActContext, slot: number, center: number, width
     const from = Math.max(0, Math.floor(center - width / 2));
     const to = Math.min(ACT_LENGTH, Math.ceil(center + width / 2));
     let low = Infinity;
-    for (let i = from; i <= to; i++) low = Math.min(low, ctx.ground[i]);
+    for (let i = from; i <= to; i++) low = Math.min(low, required(ctx.ground[i], 'ground[i]'));
     const middle = terrainHeight(ctx.source, ctx.base + center);
     return Object.freeze({
         id: ctx.globalAct * 8 + slot,
@@ -128,7 +129,7 @@ export function makeGapThermal(ctx: ActContext, slot: number, gap: FeatureGap, w
         i <= Math.min(ACT_LENGTH, Math.ceil(center + width / 2 - ctx.base));
         i++
     ) {
-        low = Math.min(low, ctx.ground[i]);
+        low = Math.min(low, required(ctx.ground[i], 'ground[i]'));
     }
     return Object.freeze({
         id: ctx.globalAct * 8 + slot,
@@ -147,7 +148,9 @@ export function makeGapThermal(ctx: ActContext, slot: number, gap: FeatureGap, w
 
 export function buildDeck(ctx: ActContext, sky: FeatureSource, from: number, to: number): Float64Array {
     const deck = new Float64Array(ACT_LENGTH + 1).fill(Number.NaN);
-    for (let i = from; i < to; i++) deck[i] = skywayHeight(sky, ctx.base + i, ctx.ground[i]) ?? Number.NaN;
+    for (let i = from; i < to; i++) {
+        deck[i] = skywayHeight(sky, ctx.base + i, required(ctx.ground[i], 'ground[i]')) ?? Number.NaN;
+    }
     return deck;
 }
 
@@ -197,7 +200,7 @@ export function placeEndRail(ctx: ActContext, samples: ArrayLike<number>, from: 
 // follows the first one after a 5 u gap.
 export function placeLower(ctx: ActContext, samples: ArrayLike<number>, from: number, to: number): void {
     const { act, roll } = ctx;
-    const longest = act === 1 ? 28 : [20, 24, 28][Math.floor(roll(1) * 3)];
+    const longest = act === 1 ? 28 : required([20, 24, 28][Math.floor(roll(1) * 3)], 'longest rail length');
     const lengths = [28, 24, 20, 16, 14, 12].filter((length) => length <= longest);
     const clearance = act === 1 ? 0.8 : 0.8 + roll(11) * 0.4;
     const lower = pushRail(

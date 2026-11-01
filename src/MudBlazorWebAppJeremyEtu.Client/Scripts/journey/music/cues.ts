@@ -2,8 +2,10 @@ import type { Engine } from './engine.ts';
 import { BUS_LEVEL } from './mixBus.ts';
 import { FLOW_PAD_PANS } from './shapes.ts';
 import { stingLift } from './instruments.ts';
+import { chordAt, toneAt } from './score.ts';
 import { pendingSwitchTheme } from './transition.ts';
 import type { Theme } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Short dip of the whole score (R4) so a big SFX moment reads clearly:
 // `db` is clamped to -4...0, `hold` (s) to 0...2. The bus glides down in
@@ -16,7 +18,7 @@ const DUCK_LIMITS = Object.freeze({ min: -4, hold: 2, attack: 0.035, release: 0.
 
 export function accent(e: Engine) {
     if (!e.running || e.paused || e.wasMuted) return;
-    const chord = e.theme.chords[Math.floor((e.step - e.origin) / 8) % e.theme.chords.length];
+    const chord = chordAt(e.theme, Math.floor((e.step - e.origin) / 8));
     const at = e.context.currentTime + 0.015;
     for (const [index, note] of chord.slice(2).entries()) {
         e.voices.play(note + 12, at + index * 0.06, 0.75, 'horn', 0.035, (index - 1) * 0.3);
@@ -39,7 +41,7 @@ export function sting(e: Engine, kind: string) {
     const placed = stingPlacement(e, now);
     e.lastSting = now;
     const { at, theme, local } = placed;
-    const chord = theme.chords[Math.floor(local / 8) % theme.chords.length];
+    const chord = chordAt(theme, Math.floor(local / 8));
     const pulse = e.lastPulse;
     if (kind === 'flow') playFlowSting(e, at, chord, pulse);
     else if (kind === 'comboBank') playComboSting(e, at, chord, pulse, theme);
@@ -71,7 +73,7 @@ function playFlowSting(e: Engine, at: number, chord: number[], pulse: number) {
     const { play } = e.voices;
     for (let index = 0; index < 5; index++) {
         play(
-            chord[index] + 12,
+            toneAt(chord, index) + 12,
             at + (index * pulse) / 2,
             pulse * 0.45,
             'pluck',
@@ -80,9 +82,16 @@ function playFlowSting(e: Engine, at: number, chord: number[], pulse: number) {
         );
     }
     for (let index = 0; index < 3; index++) {
-        play(chord[index + 2] + 12, at + pulse * 2.5, pulse * 5, 'strings', 0.016, FLOW_PAD_PANS[index]);
+        play(
+            toneAt(chord, index + 2) + 12,
+            at + pulse * 2.5,
+            pulse * 5,
+            'strings',
+            0.016,
+            required(FLOW_PAD_PANS[index], 'FLOW_PAD_PANS[index]')
+        );
     }
-    play(chord[4], at + pulse * 2.5, pulse * 1.6, 'harp', 0.045, -0.15);
+    play(toneAt(chord, 4), at + pulse * 2.5, pulse * 1.6, 'harp', 0.045, -0.15);
 }
 
 // Rising sixteenths through the chord, landing on a held fifth.
@@ -91,7 +100,7 @@ function playComboSting(e: Engine, at: number, chord: number[], pulse: number, t
     const lift = stingLift(theme.counter, chord);
     for (let index = 1; index <= 3; index++) {
         play(
-            chord[index] + 12 + lift,
+            toneAt(chord, index) + 12 + lift,
             at + ((index - 1) * pulse) / 2,
             pulse * 0.45,
             theme.counter,
@@ -99,16 +108,23 @@ function playComboSting(e: Engine, at: number, chord: number[], pulse: number, t
             -0.2 + index * 0.1
         );
     }
-    play(chord[4] + 12 + lift, at + pulse * 1.5, pulse * 2.4, theme.counter, 0.042, 0.25);
-    play(chord[4], at + pulse * 1.5, pulse * 1.6, 'harp', 0.045, -0.15);
+    play(toneAt(chord, 4) + 12 + lift, at + pulse * 1.5, pulse * 2.4, theme.counter, 0.042, 0.25);
+    play(toneAt(chord, 4), at + pulse * 1.5, pulse * 1.6, 'harp', 0.045, -0.15);
 }
 
 // A soft descending sigh over the low root; the phrase keeps going.
 function playSigh(e: Engine, at: number, chord: number[], pulse: number) {
     const { play } = e.voices;
-    play(chord[0], at, pulse * 5, 'cello', 0.016, -0.2);
+    play(toneAt(chord, 0), at, pulse * 5, 'cello', 0.016, -0.2);
     for (let index = 0; index < 4; index++) {
-        play(chord[4 - index], at + index * pulse, pulse * 0.9, 'harp', 0.042 - index * 0.006, 0.3 - index * 0.15);
+        play(
+            toneAt(chord, 4 - index),
+            at + index * pulse,
+            pulse * 0.9,
+            'harp',
+            0.042 - index * 0.006,
+            0.3 - index * 0.15
+        );
     }
 }
 
@@ -122,9 +138,9 @@ function playSigh(e: Engine, at: number, chord: number[], pulse: number) {
 export function resolve(e: Engine) {
     if (!e.running || e.paused || e.wasMuted || e.coda) return false;
     const now = e.context.currentTime;
-    while (e.pending.length && e.pending[0].time < now) e.pending.shift();
+    while (e.pending.length && required(e.pending[0], 'pending[0]').time < now) e.pending.shift();
     const home = pendingSwitchTheme(e) ?? e.theme;
-    const chord = home.chords[0];
+    const chord = chordAt(home, 0);
     // The first unscheduled step, at most one eighth past the look-ahead.
     const pulse = e.lastPulse;
     let at = e.nextTime;
@@ -134,12 +150,19 @@ export function resolve(e: Engine) {
     const { play } = e.voices;
     const hold = pulse * 14;
     for (const [index, note] of chord.slice(2).entries()) play(note, at, hold, 'strings', 0.016, (index - 1) * 0.55);
-    play(chord[0], at, hold, 'cello', 0.02, -0.4);
-    play(chord[0] - 12, at, pulse * 4, 'bass', 0.09, -0.25);
+    play(toneAt(chord, 0), at, hold, 'cello', 0.02, -0.4);
+    play(toneAt(chord, 0) - 12, at, pulse * 4, 'bass', 0.09, -0.25);
     for (let index = 1; index <= 4; index++) {
-        play(chord[index], at + (index - 1) * pulse, pulse * 2.4, 'harp', 0.046 - index * 0.004, -0.3 + index * 0.15);
+        play(
+            toneAt(chord, index),
+            at + (index - 1) * pulse,
+            pulse * 2.4,
+            'harp',
+            0.046 - index * 0.004,
+            -0.3 + index * 0.15
+        );
     }
-    play(chord[2] + 12, at + pulse * 4, pulse * 8, home.lead, 0.05, 0.2);
+    play(toneAt(chord, 2) + 12, at + pulse * 4, pulse * 8, home.lead, 0.05, 0.2);
     e.voices.setMarking(false);
     e.codaEnd = at + hold + 0.5;
     return true;

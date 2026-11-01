@@ -8,6 +8,7 @@
 //   paintSprite(ctx, rect, painter)  paints one cell (also usable on a stand-in context in tests)
 //   createAtlas({ size })    browser only: -> { texture, rects, size, dispose() }
 import * as THREE from 'three';
+import { required } from '../../shared/required.ts';
 import { inUnits } from './fxart/Paint.ts';
 import type { CellSize, Ctx } from './fxart/Paint.ts';
 import { leaf, petal } from './fxart/Leaves.ts';
@@ -135,7 +136,8 @@ export function createAtlas({ size = ATLAS_SIZE }: { size?: number } = {}) {
     image.width = image.height = size;
     const ctx = image.getContext('2d');
     if (!ctx) throw new Error('FxArt: canvas 2D context unavailable');
-    for (const sprite of SPRITES) paintSprite(ctx, layout.rects[sprite.name], sprite);
+    for (const sprite of SPRITES)
+        paintSprite(ctx, required(layout.rects[sprite.name], `atlas rect ${sprite.name}`), sprite);
     const texture = new THREE.CanvasTexture(image);
     // Premultiplied so the soft edges never pick up a dark fringe; mipmapped so tiny motes stay smooth.
     texture.colorSpace = THREE.NoColorSpace;

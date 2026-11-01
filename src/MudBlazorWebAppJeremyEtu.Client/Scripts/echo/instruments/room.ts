@@ -1,4 +1,5 @@
 import { createRng } from './dsp.ts';
+import { required } from '../../shared/required.ts';
 
 // A deterministic stereo room: pre-delay, a few early reflections, then a noise tail that
 // gets darker as it decays. L and R are decorrelated for width.
@@ -8,7 +9,7 @@ export function renderImpulse(
     channels: Float32Array[],
     { predelay = 0.012, seed = 7 }: { predelay?: number; seed?: number } = {}
 ) {
-    const length = channels[0].length;
+    const length = required(channels[0], 'channels[0]').length;
     const taps = [0.019, 0.027, 0.041, 0.057, 0.071, 0.089];
     channels.forEach((data, channel) => {
         const random = createRng(seed + channel * 977);
@@ -25,10 +26,13 @@ export function renderImpulse(
         }
         taps.forEach((tap, index) => {
             const at = Math.floor((tap * (1 + channel * 0.11) + predelay) * sampleRate);
-            if (at < length) data[at] += (index % 2 ? -1 : 1) * 0.5 * 0.8 ** index;
+            if (at < length) data[at] = required(data[at], 'data[at]') + (index % 2 ? -1 : 1) * 0.5 * 0.8 ** index;
         });
         const fade = Math.floor(length * 0.06);
-        for (let index = 0; index < fade; index++) data[length - 1 - index] *= index / fade;
+        for (let index = 0; index < fade; index++) {
+            const at = length - 1 - index;
+            data[at] = required(data[at], 'data[at]') * (index / fade);
+        }
     });
     return channels;
 }

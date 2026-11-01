@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 import { ACT_LENGTH } from '../../Scripts/journey/WorldSequence.ts';
 import {
     createConditions,
@@ -21,6 +22,11 @@ import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 
 const BIOMES = ['desert', 'canyon', 'oasis', 'ruins'];
 const WEATHERS = ['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat'];
+const weatherOf = (act: number) => required(WEATHERS[act % WEATHERS.length], 'WEATHERS[act]');
+const parseKey = (key: string) => {
+    const [seed, biome, act] = key.split('|');
+    return { seed: Number(required(seed, 'seed')), biome: required(biome, 'biome'), act: Number(required(act, 'act')) };
+};
 
 function conditions(overrides: Partial<Conditions> = {}) {
     return Object.assign(createConditions(), overrides);
@@ -37,7 +43,7 @@ void test('wildlife schedule is a pure function of (seed, biome, act, conditions
         for (const biome of BIOMES)
             for (const act of acts) {
                 const c = conditions({
-                    weather: WEATHERS[act % WEATHERS.length],
+                    weather: weatherOf(act),
                     previous: 'drizzle',
                     night: (act % 5) / 4,
                     sunset: (act % 3) / 2,
@@ -53,20 +59,19 @@ void test('wildlife schedule is a pure function of (seed, biome, act, conditions
     for (let index = keys.length - 1; index > 0; index--) {
         state = (Math.imul(state, 1103515245) + 12345) >>> 0;
         const swap = state % (index + 1);
-        [keys[index], keys[swap]] = [keys[swap], keys[index]];
+        [keys[index], keys[swap]] = [required(keys[swap], 'keys[swap]'), required(keys[index], 'keys[index]')];
     }
     const out = createFaunaPlan();
     for (const key of keys) {
-        const [seed, biome, act] = key.split('|');
-        const a = Number(act);
+        const { seed, biome, act: a } = parseKey(key);
         const c = conditions({
-            weather: WEATHERS[a % WEATHERS.length],
+            weather: weatherOf(a),
             previous: 'drizzle',
             night: (a % 5) / 4,
             sunset: (a % 3) / 2,
         });
         assert.equal(
-            planKey(faunaPlan(Number(seed), biome, a, c, out)) + eventPlan(Number(seed), biome, a, c),
+            planKey(faunaPlan(seed, biome, a, c, out)) + eventPlan(seed, biome, a, c),
             sequential.get(key),
             key
         );
@@ -89,8 +94,10 @@ void test('rare-event slots are every third act (never act 0) and fire at a rare
         const slots: number[] = [];
         for (let act = 0; act < 300; act++) if (isEventSlot(seed, act)) slots.push(act);
         assert.ok(!slots.includes(0));
-        assert.ok(slots[0] >= 1 && slots[0] <= 3);
-        for (let index = 1; index < slots.length; index++) assert.equal(slots[index] - slots[index - 1], 3);
+        const first = required(slots[0], 'slots[0]');
+        assert.ok(first >= 1 && first <= 3);
+        for (let index = 1; index < slots.length; index++)
+            assert.equal(required(slots[index], 'slots[index]') - required(slots[index - 1], 'slots[index - 1]'), 3);
         // Events only on slots, at most one per slot.
         for (let act = 0; act < 300; act++) {
             const id = eventPlan(seed, 'desert', act, conditions());
@@ -282,9 +289,9 @@ void test('runtime wildlife pools once, idles for warm-up, stays behind the lane
             if (!mesh.visible) continue;
             peak = Math.max(peak, mesh.count);
             for (let index = 0; index < mesh.count; index++) {
-                const z = mesh.instanceMatrix.array[index * 16 + 14];
+                const z = required(mesh.instanceMatrix.array[index * 16 + 14], 'instance z');
                 maxZ = Math.max(maxZ, z);
-                assert.ok(Number.isFinite(mesh.instanceMatrix.array[index * 16 + 12]));
+                assert.ok(Number.isFinite(required(mesh.instanceMatrix.array[index * 16 + 12], 'instance x')));
             }
         }
     }
@@ -292,8 +299,9 @@ void test('runtime wildlife pools once, idles for warm-up, stays behind the lane
     assert.ok(maxZ <= -4.8, `instance z ${maxZ} must stay behind the playfield band`);
     assert.ok(peak > 0, 'something was drawn');
     assert.equal(cues.length, 1);
-    assert.equal(cues[0][0], 'rareEvent');
-    assert.ok(RARE_EVENT_IDS.includes(cues[0][1]));
+    const cue = required(cues[0], 'cues[0]');
+    assert.equal(cue[0], 'rareEvent');
+    assert.ok(RARE_EVENT_IDS.includes(cue[1]));
     // Photo/pause: time freezes, nothing new triggers.
     state.paused = true;
     const time = wildlife.time;

@@ -81,34 +81,37 @@ function createThemeFade(
     rim: THREE.DirectionalLight,
     initial: ThemeName
 ) {
-    const colors = [hemi.color, hemi.groundColor, key.color, rim.color];
-    const fromColors = colors.map(() => new THREE.Color());
-    const toColors = colors.map(() => new THREE.Color());
-    const lights = [hemi, key, rim];
-    const fromIntensity = [0, 0, 0];
-    const toIntensity = [0, 0, 0];
+    const colorChannel = (live: THREE.Color) => ({ live, from: new THREE.Color(), to: new THREE.Color() });
+    const lightLevel = (light: THREE.Light) => ({ light, from: 0, to: 0 });
+    const sky = colorChannel(hemi.color);
+    const ground = colorChannel(hemi.groundColor);
+    const keyColor = colorChannel(key.color);
+    const rimColor = colorChannel(rim.color);
+    const colors = [sky, ground, keyColor, rimColor];
+    const hemiLevel = lightLevel(hemi);
+    const keyLevel = lightLevel(key);
+    const rimLevel = lightLevel(rim);
+    const lights = [hemiLevel, keyLevel, rimLevel];
     let progress = 1;
     let lastTime = NaN;
     let name = initial;
     const blend = () => {
         const eased = progress * progress * (3 - 2 * progress);
-        for (let index = 0; index < colors.length; index++)
-            colors[index].lerpColors(fromColors[index], toColors[index], eased);
-        for (let index = 0; index < lights.length; index++)
-            lights[index].intensity = fromIntensity[index] + (toIntensity[index] - fromIntensity[index]) * eased;
+        for (const { live, from, to } of colors) live.lerpColors(from, to, eased);
+        for (const { light, from, to } of lights) light.intensity = from + (to - from) * eased;
     };
     const retint = (next: ThemeName, snap: boolean) => {
         const t = LIGHT_THEMES[next];
         name = next;
-        for (let index = 0; index < colors.length; index++) fromColors[index].copy(colors[index]);
-        for (let index = 0; index < lights.length; index++) fromIntensity[index] = lights[index].intensity;
-        toColors[0].set(t.hemi.sky);
-        toColors[1].set(t.hemi.ground);
-        toColors[2].set(t.key.color);
-        toColors[3].set(t.rim.color);
-        toIntensity[0] = t.hemi.intensity;
-        toIntensity[1] = t.key.intensity;
-        toIntensity[2] = t.rim.intensity;
+        for (const color of colors) color.from.copy(color.live);
+        for (const level of lights) level.from = level.light.intensity;
+        sky.to.set(t.hemi.sky);
+        ground.to.set(t.hemi.ground);
+        keyColor.to.set(t.key.color);
+        rimColor.to.set(t.rim.color);
+        hemiLevel.to = t.hemi.intensity;
+        keyLevel.to = t.key.intensity;
+        rimLevel.to = t.rim.intensity;
         progress = snap ? 1 : 0;
         blend();
     };

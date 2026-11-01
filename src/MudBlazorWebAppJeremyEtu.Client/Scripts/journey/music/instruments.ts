@@ -1,4 +1,5 @@
 import { nearestSample } from '../InstrumentSamples.ts';
+import { required } from '../../shared/required.ts';
 
 export const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
@@ -27,7 +28,7 @@ export function stingLift(timbre: string, chord: number[]) {
 
 // Réglages par timbre ; un timbre absent d'une table prend la valeur de repli.
 export function pickTimbre<T>(table: Record<string, T>, timbre: string, fallback: T): T {
-    return Object.hasOwn(table, timbre) ? table[timbre] : fallback;
+    return Object.hasOwn(table, timbre) ? required(table[timbre], 'timbre table') : fallback;
 }
 
 export const SAMPLE_ATTACK: Record<string, number> = { strings: 0.055, cello: 0.055 };

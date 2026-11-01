@@ -22,6 +22,7 @@ import {
     withLevel,
 } from './journey-meta-helpers.ts';
 import type { GameEvent } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void describe('Progression — unlocks', () => {
     void test('biomes: 1200 m in one run in the previous biome, openAll, never removed', () => {
@@ -105,7 +106,7 @@ void describe('Progression — Voyage', () => {
         assert.equal(report.xp.mastery, 0);
         const xp = m.save.profile.xp;
         assert.equal(P.resetStory(m), true);
-        assert.equal(m.save.story.chapters.ch1.done, false);
+        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').done, false);
         start(m, 'voyage', DUNES, 'ch1');
         feed(m, [
             memory(0, 10),
@@ -117,7 +118,11 @@ void describe('Progression — Voyage', () => {
             [0, 0, 0],
             'no double XP after « Nouveau voyage »'
         );
-        assert.equal(m.save.profile.xp, xp + replay.xp.distance, 'only the capped distance XP of the ride');
+        assert.equal(
+            m.save.profile.xp,
+            xp + required(replay.xp.distance, 'xp.distance'),
+            'only the capped distance XP of the ride'
+        );
         assert.ok(m.save.cosmetics.owned.includes('S1'), 'cosmetics kept');
         assert.ok(m.save.unlocks.biomes.includes(CANYON), 'biomes kept');
         start(m, 'voyage', LEVEL_IDS.finale, 'ch5');
@@ -132,7 +137,7 @@ void describe('Progression — Voyage', () => {
         const m = model({ features: { voyage: true } });
         start(m, 'libre');
         feed(m, [['chapter:end', { chapterId: 'ch1', memories: [true, true, true], seconds: 1, t: 1, x: 10 }]]);
-        assert.equal(m.save.story.chapters.ch1.done, false);
+        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').done, false);
     });
 });
 
@@ -183,7 +188,7 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
             chapters.map((e) => e.next),
             ['ch2', 'ch3', 'ch4', 'ch5', null]
         );
-        assert.equal(chapters[0].arrival, CHAPTERS[0].arrival);
+        assert.equal(required(chapters[0], 'chapters[0]').arrival, required(CHAPTERS[0], 'CHAPTERS[0]').arrival);
         assert.equal(m.run?.levelId, LEVEL_IDS.finale, 'current level follows the chapters');
         assert.equal(effects.filter((e) => e.kind === 'epilogue').length, 1);
         assert.ok(effects.some((e) => e.kind === 'biome' && e.levelId === LEVEL_IDS.finale));
@@ -196,7 +201,7 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
         assert.equal(report.chapters.length, 5);
         assert.equal(report.xp.chapter, 1400);
         assert.equal(report.xp.memories, 15 * Catalog.MEMORY_XP);
-        assert.ok(report.xp.distance <= Catalog.DISTANCE_XP_CAP);
+        assert.ok(required(report.xp.distance, 'xp.distance') <= Catalog.DISTANCE_XP_CAP);
         const story = P.storySnapshot(m);
         assert.ok(story.chapters.every((c) => c.unlocked && c.completed && c.memoriesFound === 3 && c.firstXp === 0));
         assert.deepEqual(
@@ -227,11 +232,16 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
                 [0, false, 110],
             ]
         );
-        assert.equal(m.save.story.chapters.ch4.bestSeconds, 90);
-        assert.equal(m.save.story.chapters.ch5.bestSeconds, 104);
+        assert.equal(required(m.save.story.chapters.ch4, 'chapters.ch4').bestSeconds, 90);
+        assert.equal(required(m.save.story.chapters.ch5, 'chapters.ch5').bestSeconds, 104);
         assert.equal(replay.epilogue, false);
-        assert.equal(m.save.profile.xp, xp + replay.xp.total);
-        assert.equal(replay.xp.chapter + replay.xp.memories + replay.xp.mastery, 0);
+        assert.equal(m.save.profile.xp, xp + required(replay.xp.total, 'xp.total'));
+        assert.equal(
+            required(replay.xp.chapter, 'xp.chapter') +
+                required(replay.xp.memories, 'xp.memories') +
+                required(replay.xp.mastery, 'xp.mastery'),
+            0
+        );
     });
 
     void test('stopping mid-way saves reached chapters; resume/unlock; arrival safety net; resetStory keeps best times', () => {
@@ -250,30 +260,37 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
             [1, 1, 0, 0, 0],
             'ch2 was ridden'
         );
-        assert.deepEqual(story.chapters[1].memorySlots, [false, true, false]);
+        assert.deepEqual(required(story.chapters[1], 'chapters[1]').memorySlots, [false, true, false]);
         assert.equal(story.resume, 'ch2');
         assert.equal(P.isChapterUnlocked(m, 'ch3'), false);
         // Index as start chapter; 'arrival' at the end of the final chapter completes it even without chapter:end.
-        for (const id of ['ch2', 'ch3', 'ch4']) m.save.story.chapters[id].done = true;
+        for (const id of ['ch2', 'ch3', 'ch4']) required(m.save.story.chapters[id], `chapters ${id}`).done = true;
         start(m, 'voyage', null, 4);
         assert.equal(m.run?.chapterId, 'ch5');
         const arrival = end(m, { reason: 'arrival', t: 120, x: 960 });
-        assert.deepEqual([arrival.chapter, arrival.ending, arrival.chapters[0].seconds], ['ch5', true, 120]);
+        assert.deepEqual(
+            [arrival.chapter, arrival.ending, required(arrival.chapters[0], 'chapters[0]').seconds],
+            ['ch5', true, 120]
+        );
         assert.ok(m.save.story.endingSeen);
         assert.equal(P.storySnapshot(m).epilogue.available, false, 'epilogue needs all fifteen memories');
         P.resetStory(m);
-        assert.equal(m.save.story.chapters.ch1.bestSeconds, 80);
+        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').bestSeconds, 80);
         assert.equal(P.storySnapshot(m).resume, 'ch1');
     });
 
     void test('biome missions measure from their own segment in a multi-chapter run', () => {
         const m = model({ features: { voyage: true } }, withLevel(7));
-        for (const id of ['ch1', 'ch2', 'ch3']) m.save.story.chapters[id].done = true;
+        for (const id of ['ch1', 'ch2', 'ch3']) required(m.save.story.chapters[id], `chapters ${id}`).done = true;
         P.reconcile(m);
         forceMissions(m, ['M14']);
         start(m, 'voyage', OASIS, 'ch3');
         feed(m, [chapterEnd('ch3', 100, 1440), ['distance', { meters: 1500, t: 110, x: 1500 }]]);
-        assert.equal(m.run?.missions[0].st.progress, 60, 'clean distance counted from the ruins segment start');
+        assert.equal(
+            required(m.run?.missions[0], 'run.missions[0]').st.progress,
+            60,
+            'clean distance counted from the ruins segment start'
+        );
         end(m);
     });
 });

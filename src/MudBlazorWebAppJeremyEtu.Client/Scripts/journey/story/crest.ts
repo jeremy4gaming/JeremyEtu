@@ -27,8 +27,7 @@ export function tapCeiling(ground: GroundFn, x: number) {
     for (let x0 = x - CREST_RUN_UP; x0 <= far; x0 += 1) {
         const y0 = ground(x0) + RIDER_FOOT;
         const slope = (ground(x0 + 0.25) - ground(x0 - 0.25)) * 2;
-        for (let i = 0; i < CREST_SPEEDS.length; i++) {
-            const v = CREST_SPEEDS[i];
+        for (const v of CREST_SPEEDS) {
             const x1 = x0 + v * JUMP_LOOKAHEAD;
             const ahead = (ground(x1 + 0.25) - ground(x1 - 0.25)) * 2;
             const vy =
@@ -95,8 +94,7 @@ export function placeCrest(world: StoryWorld, base: number, maxLocal = MAX_LOCAL
     const ground = memoGround(world.ground);
     let best: Memory | null = null,
         bestLift = Infinity;
-    for (let i = 0; i < CREST_SLIDE.length; i++) {
-        const local = CREST_SLIDE[i];
+    for (const local of CREST_SLIDE) {
         if (local > maxLocal) continue;
         const x = base + local;
         const y = tapCeiling(ground, x) + MEMORY_REACH_Y + CREST_TAP_MARGIN;

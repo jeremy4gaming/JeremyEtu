@@ -5,6 +5,7 @@ import { clamp, fbm2, FACE_Z, GROUND_DEPTH, hashString, makeRandom, mix, noise1,
 import { _c, scaleC } from './Color.ts';
 import { decorate } from './PlatformDecor.ts';
 import { paintFace, styleFor } from './Styles.ts';
+import { required } from '../../../shared/required.ts';
 
 type MassCtx = {
     P: PlatformParams;
@@ -47,7 +48,20 @@ function faceLoop(ctx: MassCtx, x: number): LoopVert[] {
     const D = depthAt(x);
     const d = dripAt(x);
     const loop: LoopVert[] = [];
-    const ptop = b.vert(x, 0, 0, 0, 1, 0, scaleC(_c.copy(st.lip[1]), 0.9), (x + half) * tileU + uOff, 0, 0, 0, 0);
+    const ptop = b.vert(
+        x,
+        0,
+        0,
+        0,
+        1,
+        0,
+        scaleC(_c.copy(required(st.lip[1], 'st.lip[1]')), 0.9),
+        (x + half) * tileU + uOff,
+        0,
+        0,
+        0,
+        0
+    );
     loop.push([ptop, x, 0, 0, 0, 1, 0]);
     for (let r = 0; r <= rows; r++) {
         const s = Math.pow(r / rows, power);
@@ -106,37 +120,48 @@ function faceLoop(ctx: MassCtx, x: number): LoopVert[] {
     return loop;
 }
 
+function rowId(loop: LoopVert[], r: number): number {
+    return required(loop[r], 'loop[r]')[0];
+}
+
 function stitchStrips(b: Mesher, loops: LoopVert[][], n: number): void {
-    for (let i = 0; i < n; i++)
-        for (let r = 0; r < loops[i].length - 1; r++) {
-            const a = loops[i][r][0];
-            const bb = loops[i + 1][r][0];
-            const c = loops[i + 1][r + 1][0];
-            const d = loops[i][r + 1][0];
+    for (let i = 0; i < n; i++) {
+        const cur = required(loops[i], 'loops[i]');
+        const next = required(loops[i + 1], 'loops[i + 1]');
+        for (let r = 0; r < cur.length - 1; r++) {
+            const a = rowId(cur, r);
+            const bb = rowId(next, r);
+            const c = rowId(next, r + 1);
+            const d = rowId(cur, r + 1);
             b.tri(a, c, bb);
             b.tri(a, d, c);
         }
+    }
 }
 
 // the back strip closes the volume for shadows: top-back to bottom-back
 function backStrip(b: Mesher, loops: LoopVert[][], n: number): void {
     for (let i = 0; i < n; i++) {
-        const first = loops[i][0][0];
-        const nextFirst = loops[i + 1][0][0];
-        const last = loops[i][loops[i].length - 1][0];
-        const nextLast = loops[i + 1][loops[i + 1].length - 1][0];
+        const cur = required(loops[i], 'loops[i]');
+        const next = required(loops[i + 1], 'loops[i + 1]');
+        const first = rowId(cur, 0);
+        const nextFirst = rowId(next, 0);
+        const last = rowId(cur, cur.length - 1);
+        const nextLast = rowId(next, next.length - 1);
         b.quad(first, nextFirst, nextLast, last);
     }
 }
 
 // end caps (only at the true ends of the platform)
 function capEnds(b: Mesher, st: Style, loops: LoopVert[][], xs: number[], half: number, n: number): void {
-    for (const [i, side] of [
+    const ends: [number, number][] = [
         [0, -1],
         [n, 1],
-    ]) {
-        if ((side < 0 && Math.abs(xs[i] + half) > 1e-6) || (side > 0 && Math.abs(xs[i] - half) > 1e-6)) continue;
-        endCap(b, st, loops[i], xs[i], side);
+    ];
+    for (const [i, side] of ends) {
+        const x = required(xs[i], 'xs[i]');
+        if ((side < 0 && Math.abs(x + half) > 1e-6) || (side > 0 && Math.abs(x - half) > 1e-6)) continue;
+        endCap(b, st, required(loops[i], 'loops[i]'), x, side);
     }
 }
 
@@ -152,11 +177,15 @@ function endCap(b: Mesher, st: Style, loop: LoopVert[], centreX: number, side: n
     const ids = loop.map((p) => b.vert(p[1], p[2], p[3], side, 0, 0, scaleC(_c.copy(st.deep), 0.9), 0, 0));
     const centre = b.vert(centreX, cy, cz, side, 0, 0, scaleC(_c.copy(st.deep), 0.9), 0, 0);
     for (let k = 0; k < ids.length - 1; k++) {
-        if (side > 0) b.tri(centre, ids[k], ids[k + 1]);
-        else b.tri(centre, ids[k + 1], ids[k]);
+        const cur = required(ids[k], 'ids[k]');
+        const next = required(ids[k + 1], 'ids[k + 1]');
+        if (side > 0) b.tri(centre, cur, next);
+        else b.tri(centre, next, cur);
     }
-    if (side > 0) b.tri(centre, ids[ids.length - 1], ids[0]);
-    else b.tri(centre, ids[0], ids[ids.length - 1]);
+    const first = required(ids[0], 'ids[0]');
+    const last = required(ids[ids.length - 1], 'ids[last]');
+    if (side > 0) b.tri(centre, last, first);
+    else b.tri(centre, first, last);
 }
 
 // Build the geometry of one chunk of a platform body, then its decoration.
@@ -183,7 +212,8 @@ function massChunk(P: PlatformParams, x0: number, x1: number, chunk: number): Me
     const decor = new Mesher();
     decorate(decor, P, x0, x1, rng);
     // decoration may overhang the exact collision width by a few centimetres only
-    for (let i = 0; i < decor.pos.length; i += 3) decor.pos[i] = clamp(decor.pos[i], -half - 0.1, half + 0.1);
+    for (let i = 0; i < decor.pos.length; i += 3)
+        decor.pos[i] = clamp(required(decor.pos[i], 'decor.pos[i]'), -half - 0.1, half + 0.1);
     return b.append(decor);
 }
 

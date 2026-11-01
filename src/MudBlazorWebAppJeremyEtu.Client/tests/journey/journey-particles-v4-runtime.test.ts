@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import type { JourneyLevel, JourneyState } from '../../Scripts/journey/runtime/State.ts';
 import { bag } from './journey-particles-stubs.ts';
+import { floatAt } from './journey-particles-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const { createFeedback, updateFeedback } = await import('../../Scripts/journey/runtime/Feedback.ts');
 const { createEventBus } = await import('../../Scripts/journey/meta/Events.ts');
@@ -111,7 +113,7 @@ async function setupV4Runtime() {
     createFeedback(state, ACCENT_LEVEL);
     const vfx = state.vfx,
         storm = vfx.storm;
-    const streak = () => state.speedStreaks[0] as unknown as StubInstanced;
+    const streak = () => required(state.speedStreaks[0], 'speedStreaks[0]') as unknown as StubInstanced;
     assert.equal(state.speedStreaks.length, 1, 'speed streaks: one InstancedMesh');
     assert.ok(streak().isInstancedMesh);
     assert.equal(state.stormWall.wall, storm.body);
@@ -134,11 +136,11 @@ type V4Runtime = Awaited<ReturnType<typeof setupV4Runtime>>;
 // Front plume quad (z > rider) must end ≥ 0.5 u left of the rider; the vignette
 // stops short of the rider.
 function clearOf({ state, storm }: V4Runtime) {
-    const pos = storm.body.geometry.attributes.position.array;
+    const pos = required(storm.body.geometry.attributes.position, 'storm position attribute').array;
     for (let i = 0; i < pos.length / 12; i++) {
-        if (pos[i * 12 + 2] < RIDER_Z) continue; // behind the rider: the depth test keeps it
+        if (floatAt(pos, i * 12 + 2) < RIDER_Z) continue; // behind the rider: the depth test keeps it
         for (let v = 0; v < 4; v++) {
-            const x = storm.body.position.x + pos[i * 12 + v * 3];
+            const x = storm.body.position.x + floatAt(pos, i * 12 + v * 3);
             assert.ok(x <= state.x - 0.5 + 1e-6, `quad ${i} vertex at ${x - state.x} u from the rider`);
         }
     }
@@ -149,8 +151,8 @@ function clearOf({ state, storm }: V4Runtime) {
 function countOvertakingStreaks({ state, storm }: V4Runtime, m: ArrayLike<number>) {
     let overtaking = 0;
     for (let i = 0; i < storm.streaks.count; i++) {
-        const z = m[i * 16 + 14],
-            x = storm.streaks.position.x + m[i * 16 + 12];
+        const z = floatAt(m, i * 16 + 14),
+            x = storm.streaks.position.x + floatAt(m, i * 16 + 12);
         assert.ok(z >= STORM_STREAK_Z.min - 1e-6 && z < RIDER_Z, 'streak behind the rider');
         if (x > state.x - 1.5 + 1e-6) overtaking++;
     }
@@ -160,7 +162,7 @@ function countOvertakingStreaks({ state, storm }: V4Runtime, m: ArrayLike<number
 function checkNoOvertaking({ state, storm }: V4Runtime, m: ArrayLike<number>) {
     for (let i = 0; i < storm.streaks.count; i++) {
         assert.ok(
-            storm.streaks.position.x + m[i * 16 + 12] <= state.x - 1.5 + 1e-6,
+            storm.streaks.position.x + floatAt(m, i * 16 + 12) <= state.x - 1.5 + 1e-6,
             'reduced motion: no overtaking streaks'
         );
     }
@@ -252,8 +254,8 @@ function streakSpread(streak: () => StubInstanced) {
     let lo = Infinity,
         hi = -Infinity;
     for (let i = 0; i < streak().count; i++) {
-        lo = Math.min(lo, a[i * 16 + 13]);
-        hi = Math.max(hi, a[i * 16 + 13]);
+        lo = Math.min(lo, floatAt(a, i * 16 + 13));
+        hi = Math.max(hi, floatAt(a, i * 16 + 13));
     }
     return hi - lo;
 }

@@ -1,5 +1,6 @@
 // Obstacles d'un acte : posés sur un sol lisible, jamais sur une zone d'atterrissage.
 import { EMPTY, ROCK_MAX_SLOPE } from './constants.ts';
+import { required } from '../../shared/required.ts';
 import { slopeOf } from './heights.ts';
 import { freezeList, round2 } from './math.ts';
 import type { ActState, HeightFn, Rock, RockSpot } from './types.ts';
@@ -14,7 +15,9 @@ function rockTarget(s: ActState) {
 function shuffle<T>(list: T[], random: () => number) {
     for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
+        const current = required(list[i], 'list[i]');
+        list[i] = required(list[j], 'list[j]');
+        list[j] = current;
     }
 }
 

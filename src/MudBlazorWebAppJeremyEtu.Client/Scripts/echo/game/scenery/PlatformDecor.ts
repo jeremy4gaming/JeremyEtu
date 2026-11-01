@@ -3,6 +3,7 @@ import type { PlatformParams, Rng, Vec3 } from './Types.ts';
 import { clamp, FACE_Z, GROUND_DEPTH, mix, sample, smooth } from './MathUtil.ts';
 import { _c, _c2, col, lerpC, ramp, scaleC } from './Color.ts';
 import { blade, crystal, flower, hangIvy, hangRoot, mushroom, rock, tuft } from './Props.ts';
+import { required } from '../../../shared/required.ts';
 
 export function decorate(b: Mesher, P: PlatformParams, x0: number, x1: number, rng: Rng): void {
     const { w, kind } = P;
@@ -29,12 +30,12 @@ function decorateTop(b: Mesher, P: PlatformParams, lo: number, hi: number, rng: 
         ramp(
             _c,
             [
-                [0, st.lip[0]],
-                [1, st.lip[2]],
+                [0, required(st.lip[0], 'st.lip[0]')],
+                [1, required(st.lip[2], 'st.lip[2]')],
             ],
             0.2 + rng() * 0.5
         );
-        lerpC(_c2, st.lip[1], st.lip[2], 0.6 + rng() * 0.4);
+        lerpC(_c2, required(st.lip[1], 'st.lip[1]'), required(st.lip[2], 'st.lip[2]'), 0.6 + rng() * 0.4);
         blade(b, x, -0.04, zAt(x, -0.1) + 0.04, -len, 0.1 + rng() * 0.07, (rng() - 0.5) * 0.24, _c, _c2, rng());
     }
 }
@@ -68,8 +69,8 @@ function decorateGround(b: Mesher, P: PlatformParams, lo: number, hi: number, rn
             const y = -(1.3 + Math.pow(rng(), 1.3) * (GROUND_DEPTH - 3));
             const z = zAt(x, y) + 0.07;
             for (let j = 0; j < 4; j++) {
-                lerpC(_c, st.moss, st.lip[2], rng() * 0.7);
-                lerpC(_c2, st.lip[1], st.moss, rng());
+                lerpC(_c, st.moss, required(st.lip[2], 'st.lip[2]'), rng() * 0.7);
+                lerpC(_c2, required(st.lip[1], 'st.lip[1]'), st.moss, rng());
                 blade(
                     b,
                     x + (j - 1.5) * 0.09,
@@ -162,7 +163,7 @@ function accents(b: Mesher, P: PlatformParams, lo: number, hi: number, rng: Rng,
 function accentsJardins(b: Mesher, P: PlatformParams, lo: number, hi: number, rng: Rng, ground: boolean): void {
     const { zAt, thin, plank } = P;
     const area = hi - lo;
-    const pals = [
+    const pals: [string, string][] = [
         ['#fff1c4', '#f0a63a'],
         ['#ffd2dc', '#e8587f'],
         ['#ffffff', '#f7c548'],
@@ -170,7 +171,7 @@ function accentsJardins(b: Mesher, P: PlatformParams, lo: number, hi: number, rn
     ];
     if (!plank)
         for (let k = 0; k < Math.floor(area / (thin ? 3.2 : 4.4)) + (area > 1 ? 1 : 0); k++) {
-            const [p, c] = pals[(rng() * pals.length) | 0];
+            const [p, c] = required(pals[(rng() * pals.length) | 0], 'pals[index]');
             flower(b, mix(lo, hi, rng()), -0.02, 0.9 + rng() * 0.9, 0.2 + rng() * 0.09, col(p), col(c), rng);
         }
     if (!plank)
@@ -259,14 +260,14 @@ function accentsMarees(b: Mesher, P: PlatformParams, lo: number, hi: number, rng
 function accentsOrage(b: Mesher, P: PlatformParams, lo: number, hi: number, rng: Rng, ground: boolean): void {
     const { zAt, thin, plank } = P;
     const area = hi - lo;
-    const cols = [
+    const cols: [string, string][] = [
         ['#2a4ea8', '#7fe9ff'],
         ['#5a2f9c', '#d6a4ff'],
         ['#2a6ea8', '#a6fff0'],
     ];
     const topCount = plank ? 0 : Math.floor(area / (thin ? 4 : 3.6)) + 1;
     for (let k = 0; k < topCount; k++) {
-        const [a, c] = cols[(rng() * cols.length) | 0];
+        const [a, c] = required(cols[(rng() * cols.length) | 0], 'cols[index]');
         const x = mix(lo, hi, rng());
         const z = 0.8 + rng() * 1.1;
         for (let j = 0; j < 3; j++)
@@ -285,7 +286,7 @@ function accentsOrage(b: Mesher, P: PlatformParams, lo: number, hi: number, rng:
     }
     if (ground)
         for (let k = 0; k < Math.floor(area / 3); k++) {
-            const [a, c] = cols[(rng() * cols.length) | 0];
+            const [a, c] = required(cols[(rng() * cols.length) | 0], 'cols[index]');
             const x = mix(lo, hi, rng());
             const y = -(0.9 + rng() * 3.8);
             const z = zAt(x, y) + 0.04;

@@ -1,4 +1,5 @@
 import { createRng } from './dsp.ts';
+import { required } from '../../shared/required.ts';
 
 // Pink noise (Paul Kellet's filter) for beds and breath, normalised to `level` RMS.
 export function renderPink(sampleRate: number, seconds: number, seed: number, level: number = 0.25) {
@@ -26,12 +27,13 @@ export function renderPink(sampleRate: number, seconds: number, seed: number, le
         energy += value * value;
     }
     const gain = level / Math.sqrt(energy / out.length || 1);
+    for (let index = 0; index < out.length; index++) out[index] = required(out[index], 'out[index]') * gain;
     // Cross-fade the loop point so a looped bed has no seam.
     const fade = Math.min(Math.floor(out.length / 8), Math.floor(sampleRate * 0.25));
-    for (let index = 0; index < out.length; index++) out[index] *= gain;
     for (let index = 0; index < fade; index++) {
         const mix = index / fade;
-        out[index] = out[index] * mix + out[out.length - fade + index] * (1 - mix);
+        const tail = required(out[out.length - fade + index], 'out[out.length - fade + index]');
+        out[index] = required(out[index], 'out[index]') * mix + tail * (1 - mix);
     }
     return out.subarray(0, out.length - fade);
 }

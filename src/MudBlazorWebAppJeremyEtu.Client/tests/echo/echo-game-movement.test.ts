@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { courseLevel } from '../../Scripts/echo/game/Levels.ts';
 import { createSimulation, stepSimulation, PLAYER } from '../../Scripts/echo/game/Simulation.ts';
 import { source, must, run, arena } from './echo-game-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import type { Platform } from '../../Scripts/echo/game/Simulation.ts';
 
 void test('jump buffer, coyote time and variable height behave like a precise platformer', () => {
@@ -29,7 +30,7 @@ void test('jump buffer, coyote time and variable height behave like a precise pl
     assert.ok(buffered.player.vy > 0 || buffered.player.y > 0.6, 'a press just before landing is kept');
 
     const coyote = createSimulation(courseLevel('jardins'));
-    const edge = coyote.level.platforms[0];
+    const edge = required(coyote.level.platforms[0], 'platforms[0]');
     coyote.player.x = edge.x + edge.w + PLAYER.width / 2 + 0.05;
     coyote.player.grounded = false;
     coyote.player.coyote = PLAYER.coyote;
@@ -320,7 +321,7 @@ void test('forge jets only burn while their cycle is on, shifted by phase', () =
     assert.equal(state.player.health, 2, 'harmless while off');
     state.player.invulnerable = 0;
     state.time = 0.5;
-    must(state.level.hazards[0].jet).phase = 0.7;
+    must(required(state.level.hazards[0], 'hazards[0]').jet).phase = 0.7;
     stepSimulation(state, {});
     assert.equal(state.player.health, 2, 'phase shifts the cycle (0.5 + 0.7 is off)');
 });

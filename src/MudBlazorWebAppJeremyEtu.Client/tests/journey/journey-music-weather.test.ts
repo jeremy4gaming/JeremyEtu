@@ -4,6 +4,7 @@ import { createWeatherMix, weatherMix } from '../../Scripts/journey/runtime/Audi
 import { audioRig, disposeAudio, host, initAudio, stub, updateAmbient } from './journey-music-rig.ts';
 import type { AudioRig, FakeParam } from './journey-music-rig.ts';
 import { downbeats, lastOf, near, run, voiceList } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('setMood: neutral is untouched; a storm darkens and softens the lead; rain lets the harp in; pads never move', () => {
     const neutral = audioRig();
@@ -20,7 +21,7 @@ void test('setMood: neutral is untouched; a storm darkens and softens the lead; 
         (item) => item.kind === 'filter' && item.frequency.events.some(([kind]) => kind === 'target')
     );
     assert.ok(tone, 'a darker mood adds one low-pass at the end of the chain');
-    const cutoff = lastOf(tone.frequency.events)[1];
+    const cutoff = required(lastOf(tone.frequency.events)[1], 'cutoff');
     assert.ok(cutoff > 2900 && cutoff < 3500, `storm cutoff ${cutoff}`);
     assert.equal(tone.to, storm.context.destination);
     for (const item of [neutral, back, storm, rain]) {
@@ -35,9 +36,10 @@ void test('setMood: neutral is untouched; a storm darkens and softens the lead; 
             .filter((voice) => near(voice.pan, 0.2, 1e-9))
             .map((voice) => voice.volume);
     assert.ok(leads(neutral).length > 4);
+    const neutralLead = required(leads(neutral)[0], 'leads(neutral)[0]');
     assert.deepEqual(
         leads(storm)
-            .map((value) => +(value / leads(neutral)[0]).toFixed(2))
+            .map((value) => +(value / neutralLead).toFixed(2))
             .slice(0, 1),
         [0.51],
         'lead about -6 dB'
@@ -90,7 +92,10 @@ void test('weather ambience: blend crossfade, gust swell, null-safe, steady-stat
         assert.ok(layers && layers.sources.length === 2, 'two persistent weather loops');
         const buffers = new Set([state.audio.wind, ...layers.sources].map((item) => item.buffer));
         assert.equal(buffers.size, 1, 'one shared ambience buffer');
-        assert.ok(layers.sources[1].loopStart >= state.audio.wind.loopEnd, 'rain loops the patter region');
+        assert.ok(
+            required(layers.sources[1], 'layers.sources[1]').loopStart >= state.audio.wind.loopEnd,
+            'rain loops the patter region'
+        );
         const value = (channel: { param: FakeParam }) => channel.param.value;
         updateAmbient(state);
         for (const name of ['patter', 'drizzle', 'storm', 'mist', 'heat'] as const)

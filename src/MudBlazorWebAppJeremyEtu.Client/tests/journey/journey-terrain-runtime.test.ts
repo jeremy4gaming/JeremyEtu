@@ -10,7 +10,7 @@ import {
     num,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     DT,
     FOOT,
     solidSlope,
@@ -38,7 +38,7 @@ void test('no tunnelling on seeded terrain: honest landings at 13–40 u/s acros
     let flights = 0,
         worst = 0;
     for (const id of ORIGINAL) {
-        const level = seededLevel(raw[id], 4242),
+        const level = seededLevel(rawLevel(id), 4242),
             ground: Surface = (x) => terrainHeight(level, x);
         for (let x0 = 2 * ACT_LENGTH; x0 < 12 * ACT_LENGTH; x0 += 3.3) {
             if (inVoid(level, x0, 2)) continue;
@@ -130,7 +130,7 @@ function crestAutopilot(state: JourneyState, level: JourneyLevel) {
 
 void test('runtime on seeded terrain: a crest-rhythm rider crosses 4 km of Libre with bounded speed; tier and act reports follow', () => {
     for (const id of ['aube-des-dunes', 'arches-de-lune']) {
-        const level = seededLevel(raw[id], 77);
+        const level = seededLevel(rawLevel(id), 77);
         const state = makeRun(level);
         // Flow V3: this ride tests the terrain; the Libre storm (tests/journey-storm)
         // would end it before 4 km for a trick-less rider.

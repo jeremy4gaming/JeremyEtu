@@ -5,6 +5,7 @@ import { createEventBus } from '../../Scripts/journey/meta/Events.ts';
 import { SPIN_LEAD, STORM_AUDIO, WIND_SPEED, stormAudio, windIntensity } from '../../Scripts/journey/runtime/Audio.ts';
 import type { StormInput } from '../../Scripts/journey/runtime/Audio.ts';
 import { attachAudioEvents, disposeAudio, stub, updateAmbient, updateMusic, withAudio } from './journey-music-rig.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('Flow V4 audio mapping: storm bed monotonic in danger, silent in Zen and Voyage; wind scales to 52 u/s', () => {
     let previous: ReturnType<typeof stormAudio> | null = null;
@@ -68,7 +69,7 @@ void test('Flow V4 storm ambience: roar and rumble follow the danger on the ambi
     });
     await withAudio(state, async (rig) => {
         const layers = state.audio.weather;
-        const levels = [];
+        const levels: [number, number, number][] = [];
         for (const danger of [0.3, 0.6, 0.9]) {
             state.storm.danger = danger;
             rig.context.currentTime += 1;
@@ -76,8 +77,9 @@ void test('Flow V4 storm ambience: roar and rumble follow the danger on the ambi
             levels.push([layers.roar.param.value, layers.rumble.param.value, layers.roarTone.param.value]);
         }
         for (let index = 1; index < levels.length; index++) {
-            for (let channel = 0; channel < 3; channel++)
-                assert.ok(levels[index][channel] > levels[index - 1][channel]);
+            const [roar, rumble, tone] = required(levels[index], 'levels[index]');
+            const [previousRoar, previousRumble, previousTone] = required(levels[index - 1], 'levels[index - 1]');
+            assert.ok(roar > previousRoar && rumble > previousRumble && tone > previousTone);
         }
         state.mode = 'zen';
         rig.context.currentTime += 1;

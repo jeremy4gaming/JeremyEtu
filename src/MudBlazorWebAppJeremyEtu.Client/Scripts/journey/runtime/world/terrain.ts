@@ -88,11 +88,11 @@ export function addSkyways(state: JourneyState, group: Group, start: number, end
         if (!fork) continue;
         // Flow V2: one deck piece per span between deck gaps.
         let from = fork.start;
-        for (let g = 0; g <= fork.gaps.length; g++) {
-            const to = g < fork.gaps.length ? fork.gaps[g].x0 : fork.end;
-            addSkywayPiece(state, group, template, Math.max(start, from), Math.min(end, to));
-            if (g < fork.gaps.length) from = fork.gaps[g].x1;
+        for (const gap of fork.gaps) {
+            addSkywayPiece(state, group, template, Math.max(start, from), Math.min(end, gap.x0));
+            from = gap.x1;
         }
+        addSkywayPiece(state, group, template, Math.max(start, from), Math.min(end, fork.end));
     }
 }
 

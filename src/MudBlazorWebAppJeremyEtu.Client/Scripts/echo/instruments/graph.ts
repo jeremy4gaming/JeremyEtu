@@ -1,5 +1,6 @@
 import { renderImpulse } from './room.ts';
 import type { StripSpec } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 const STRIPS: Record<string, StripSpec> = {
     pad: { level: 0.5, pan: 0, verb: 0.65, delay: 0 },
@@ -112,8 +113,8 @@ export function createKitGraph(
     }
     const strips: Record<string, GainNode> = {};
     for (const [name, definition] of Object.entries(STRIPS))
-        strips[name] = strip(definition, music, rooms.music, delayIn);
-    const fxStrip = strip({ level: 0.9, pan: 0, verb: 0.3 }, effects, rooms.fx, null);
+        strips[name] = strip(definition, music, required(rooms.music, 'rooms.music'), delayIn);
+    const fxStrip = strip({ level: 0.9, pan: 0, verb: 0.3 }, effects, required(rooms.fx, 'rooms.fx'), null);
 
     return { owned, strips, fxStrip, delay };
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { required } from '../../shared/required.ts';
 import type { ChunkInstancePool } from './types.ts';
 
 // One level-lifetime InstancedMesh reused by every streamed chunk: one shader
@@ -47,13 +48,13 @@ export function fillChunkInstancePool(
     const target = mesh.instanceMatrix.array;
     let total = 0;
     pool.overflow = 0;
-    for (let i = 0; i < order.length; i++) {
-        const matrices = (chunks.get(order[i]) as THREE.Object3D).userData[key];
+    for (const index of order) {
+        const matrices = required(chunks.get(index), `chunk ${index}`).userData[key];
         const count = Math.min(matrices.length / 16, capacity - total);
         pool.overflow += matrices.length / 16 - count;
         if (count <= 0) continue;
         target.set(count * 16 === matrices.length ? matrices : matrices.subarray(0, count * 16), total * 16);
-        layout.push(order[i], count);
+        layout.push(index, count);
         total += count;
     }
     mesh.count = total;

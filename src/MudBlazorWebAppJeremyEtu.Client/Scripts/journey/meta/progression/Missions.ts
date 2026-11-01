@@ -17,6 +17,7 @@ import { addXp } from './Core.ts';
 import { grantCosmetics } from './Cosmetics.ts';
 import { stepGoal } from './Goals.ts';
 import type { Effect, Mission, Model, Payload, Run, RunMission } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 function missionEligible(model: Model, mission: Mission) {
     if (!featuresAllow(mission.requires, model.features)) return false;
@@ -75,12 +76,15 @@ function pickMission(model: Model, slot: number, exclude: string[]): ActiveMissi
     const fresh = candidates.filter((m) => !missions.backOfQueue.includes(m.id));
     let chosen: Mission;
     if (fresh.length) {
-        chosen = fresh[hash32(model.save.seed, missions.draws) % fresh.length];
+        chosen = required(fresh[hash32(model.save.seed, missions.draws) % fresh.length], 'fresh mission');
         missions.draws++;
     } else {
-        chosen = candidates
-            .slice()
-            .sort((a, b) => missions.backOfQueue.indexOf(a.id) - missions.backOfQueue.indexOf(b.id))[0];
+        chosen = required(
+            candidates
+                .slice()
+                .sort((a, b) => missions.backOfQueue.indexOf(a.id) - missions.backOfQueue.indexOf(b.id))[0],
+            'candidate mission'
+        );
     }
     missions.backOfQueue = missions.backOfQueue.filter((id) => id !== chosen.id);
     return { id: chosen.id, best: 0, idleRuns: 0, done: false, echo };
@@ -132,7 +136,7 @@ function missionProgress(model: Model, slot: number) {
 }
 
 function missionXp(mission: Mission, echo: boolean) {
-    const xp = (MISSION_XP as Record<number, number>)[mission.tier];
+    const xp = required((MISSION_XP as Record<number, number>)[mission.tier], 'MISSION_XP[tier]');
     return echo ? Math.round(xp * ECHO_XP_RATIO) : xp;
 }
 
@@ -165,7 +169,7 @@ export function missionCards(model: Model) {
 
 function completeMission(model: Model, running: RunMission) {
     const save = model.save;
-    const entry = save.missions.active[running.slot];
+    const entry = required(save.missions.active[running.slot], 'missions.active[slot]');
     const mission = running.mission;
     running.done = true;
     entry.done = true;
@@ -194,8 +198,7 @@ export function stepMissions(
     payload: Payload | null | undefined,
     effects: Effect[] | null
 ): Effect[] | null {
-    for (let i = 0; i < run.missions.length; i++) {
-        const running = run.missions[i];
+    for (const running of run.missions) {
         if (running.done) continue;
         const mission = running.mission;
         if (mission.biome && mission.biome !== run.levelId) continue;

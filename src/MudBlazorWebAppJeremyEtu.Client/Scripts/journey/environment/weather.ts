@@ -6,6 +6,7 @@ import { clamp01 } from './math.ts';
 import { WEATHER_LOOK } from './tuning.ts';
 import type { EnvironmentView, EnvLevel } from './types.ts';
 import type { WeatherUniforms } from './uniforms.ts';
+import { required } from '../../shared/required.ts';
 
 export interface WeatherDeps {
     level: EnvLevel;
@@ -17,6 +18,11 @@ export interface WeatherDeps {
     hemisphere: THREE.HemisphereLight;
     biome: BiomeMaterials;
     view: EnvironmentView;
+}
+
+// Sets `color` from an RGB triple of the tuning table (three components by construction).
+function setTint(color: THREE.Color, rgb: readonly number[]) {
+    return color.setRGB(required(rgb[0], 'rgb[0]'), required(rgb[1], 'rgb[1]'), required(rgb[2], 'rgb[2]'));
 }
 
 export function createWeather(deps: WeatherDeps) {
@@ -78,20 +84,10 @@ export function createWeather(deps: WeatherDeps) {
         const tint = WEATHER_LOOK;
         mistColor
             .copy(clearFog)
-            .lerp(
-                weatherScratch
-                    .setRGB(tint.mistTint[0], tint.mistTint[1], tint.mistTint[2])
-                    .multiplyScalar(1 - 0.75 * nightFactor),
-                0.45
-            );
+            .lerp(setTint(weatherScratch, tint.mistTint).multiplyScalar(1 - 0.75 * nightFactor), 0.45);
         rainColor
             .copy(clearFog)
-            .lerp(
-                weatherScratch
-                    .setRGB(tint.rainTint[0], tint.rainTint[1], tint.rainTint[2])
-                    .multiplyScalar(1 - 0.7 * nightFactor),
-                0.5
-            );
+            .lerp(setTint(weatherScratch, tint.rainTint).multiplyScalar(1 - 0.7 * nightFactor), 0.5);
         dustColor
             .copy(sandLight.value)
             .lerp(clearFog, 0.35)
@@ -138,8 +134,11 @@ export function createWeather(deps: WeatherDeps) {
         else frontColor.copy(rainColor).multiplyScalar(0.85);
         const veilTotal = haze + front;
         weatherLook.ridgeVeilColor.value.copy(hazeColor).lerp(frontColor, veilTotal > 0 ? front / veilTotal : 0);
-        for (let layer = 0; layer < 3; layer++) {
-            weatherLook.ridgeVeil[layer].value = clamp01(haze * tint.ridgeHaze[layer] + front * tint.ridgeFront[layer]);
+        for (const [layer, veil] of weatherLook.ridgeVeil.entries()) {
+            veil.value = clamp01(
+                haze * required(tint.ridgeHaze[layer], 'ridgeHaze[layer]') +
+                    front * required(tint.ridgeFront[layer], 'ridgeFront[layer]')
+            );
         }
         weatherLook.heat.value = heat;
         const visibility = Number.isFinite(state.visibility) ? state.visibility : 1;
@@ -150,12 +149,7 @@ export function createWeather(deps: WeatherDeps) {
         biome.setBeaconWeight(beacon, nightFactor);
         weatherColors.rain
             .copy(clearFog)
-            .lerp(
-                weatherScratch
-                    .setRGB(tint.rainStreak[0], tint.rainStreak[1], tint.rainStreak[2])
-                    .multiplyScalar(1 - 0.6 * nightFactor),
-                0.6
-            );
+            .lerp(setTint(weatherScratch, tint.rainStreak).multiplyScalar(1 - 0.6 * nightFactor), 0.6);
         weatherColors.dust.copy(dustColor).multiplyScalar(1.1);
         weatherColors.haze.copy(hazeColor);
     }

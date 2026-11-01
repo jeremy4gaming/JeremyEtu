@@ -1,5 +1,6 @@
 import type { FxPlayer, FxView, ParticleSink, ThemeFx } from './Types.ts';
-import { CREAM, MINT, THEME_FX } from './Palette.ts';
+import { CREAM, MINT } from './Palette.ts';
+import { themeFxOf } from './Primitives.ts';
 
 const REDUCED_AMBIENT = Object.freeze({ calm: true, alpha: 0.7 });
 interface Timers {
@@ -178,7 +179,7 @@ export function fxContinuous(
     const reduced = !!(options && options.reduced);
     const view = options ? options.view : null;
     const t = timersOf(particles);
-    const theme = THEME_FX[state?.level?.theme ?? ''] ?? THEME_FX.jardins;
+    const theme = themeFxOf(state?.level?.theme ?? '');
     t.run -= dt;
     t.wall -= dt;
     t.wallPuff -= dt;

@@ -40,6 +40,7 @@ import {
     safeLevelId,
     uniqueKnown,
 } from './SaveValues.ts';
+import { required } from '../../shared/required.ts';
 
 export const DEFAULT_COSMETICS = COSMETICS.filter((c) => c.source.type === 'default').map((c) => c.id);
 const EQUIPPED_DEFAULTS: Readonly<Record<string, string>> = DEFAULT_EQUIPPED;
@@ -85,7 +86,10 @@ function sanitizeProfile(save: Save, raw: UnknownRecord) {
 
 function sanitizeUnlocks(save: Save, raw: UnknownRecord) {
     const unlocks = objectOr(raw.unlocks);
-    save.unlocks.biomes = uniqueKnown([BIOMES[0].levelId, ...arrayOr(unlocks.biomes)], BIOME_IDS);
+    save.unlocks.biomes = uniqueKnown(
+        [required(BIOMES[0], 'BIOMES[0]').levelId, ...arrayOr(unlocks.biomes)],
+        BIOME_IDS
+    );
     save.unlocks.openAll = bool(unlocks.openAll);
 }
 
@@ -102,7 +106,7 @@ function sanitizeStory(save: Save, raw: UnknownRecord) {
     const story = objectOr(raw.story);
     const chapters = objectOr(story.chapters);
     for (const chapter of CHAPTERS) {
-        sanitizeChapter(save.story.chapters[chapter.id], objectOr(chapters[chapter.id]));
+        sanitizeChapter(required(save.story.chapters[chapter.id], 'story.chapters'), objectOr(chapters[chapter.id]));
     }
     save.story.endingSeen = bool(story.endingSeen);
     save.story.epilogueSeen = bool(story.epilogueSeen);
@@ -119,13 +123,13 @@ function sanitizeLibre(save: Save, raw: UnknownRecord) {
 // v2 records: the distance best is never below the v1 / legacy one (rollback merges).
 function sanitizeRecords(save: Save, raw: UnknownRecord) {
     save.records = sanitizeLevelMap(raw.records, (value) => (isObject(value) ? sanitizeRecord(value) : undefined));
-    for (const id of Object.keys(save.libre.best)) {
+    for (const [id, meters] of Object.entries(save.libre.best)) {
         const record = ensureRecord(save.records, id);
-        if (record && record.distance < save.libre.best[id]) record.distance = save.libre.best[id];
+        if (record && record.distance < meters) record.distance = meters;
     }
-    for (const id of Object.keys(save.libre.bestCombo)) {
+    for (const [id, combo] of Object.entries(save.libre.bestCombo)) {
         const record = ownEntry(save.records, id);
-        if (record && record.combo < save.libre.bestCombo[id]) record.combo = save.libre.bestCombo[id];
+        if (record && record.combo < combo) record.combo = combo;
     }
 }
 
@@ -218,7 +222,9 @@ function sanitizeCosmetics(save: Save, raw: UnknownRecord) {
 
 function equippedId(slot: string, id: unknown, owned: string[]): string {
     const item = COSMETICS.find((c) => c.id === id);
-    return item && item.slot === slot && typeof id === 'string' && owned.includes(id) ? id : EQUIPPED_DEFAULTS[slot];
+    return item && item.slot === slot && typeof id === 'string' && owned.includes(id)
+        ? id
+        : required(EQUIPPED_DEFAULTS[slot], 'DEFAULT_EQUIPPED[slot]');
 }
 
 function sanitizeStats(save: Save, raw: UnknownRecord) {

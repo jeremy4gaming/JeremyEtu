@@ -1,9 +1,10 @@
 import { canvasTexture, context2d, makeCanvas, path, random } from './Canvas.ts';
 import { tree } from './Foliage.ts';
 import { WORLD_PALETTES } from './Palettes.ts';
+import { required } from '../../../shared/required.ts';
 
 export function portraitPainting(experience: { theme: string; id: string; number: number | string }) {
-    const p = WORLD_PALETTES[experience.theme];
+    const p = required(WORLD_PALETTES[experience.theme], `WORLD_PALETTES[${experience.theme}]`);
     const image = makeCanvas(512, 448);
     const ctx = context2d(image);
     const sky = ctx.createLinearGradient(0, 0, 0, 448);
@@ -32,11 +33,12 @@ export function portraitPainting(experience: { theme: string; id: string; number
             ctx.stroke();
         }
     } else if (experience.id === 'orage') {
-        for (const [x, y] of [
+        const spires: [number, number][] = [
             [70, 330],
             [165, 285],
             [275, 340],
-        ])
+        ];
+        for (const [x, y] of spires)
             path(
                 ctx,
                 [

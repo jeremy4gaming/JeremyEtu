@@ -7,6 +7,7 @@ import { LEGACY_BEST_PREFIX, SAVE_KEY, createMemoryStorage } from '../../Scripts
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 import type { MetaBridgeOptions, MetaTarget, TimerHandle } from '../../Scripts/journey/runtime/MetaBridge.ts';
 import { DUNES, forceMissions, now } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---------------------------------------------------------------- MetaBridge (R2)
 void describe('MetaBridge', async () => {
@@ -171,8 +172,10 @@ void describe('MetaBridge', async () => {
             `queued notices: ${h.notices.map((n) => n.message).join(',')}`
         );
         const times = h.notices.map((n) => n.at);
-        for (let i = 1; i < times.length; i++)
-            assert.ok(times[i] - times[i - 1] >= NOTICE_INTERVAL, `notice spacing ${times[i] - times[i - 1]}`);
+        for (let i = 1; i < times.length; i++) {
+            const spacing = required(times[i], `times[${i}]`) - required(times[i - 1], `times[${i - 1}]`);
+            assert.ok(spacing >= NOTICE_INTERVAL, `notice spacing ${spacing}`);
+        }
         h.bridge.endRun();
         const count = h.notices.length;
         h.emit('trick', flip(40, 400));
@@ -196,10 +199,13 @@ void describe('MetaBridge', async () => {
 
     void test('commands: swapMission by id, equip, setFlag; refused mid-run; dispose ends the run and unsubscribes', () => {
         const h = harness();
-        const first = h.bridge.snapshot().missions[0].id;
+        const first = required(h.bridge.snapshot().missions[0], 'missions[0]').id;
         const swapped = h.bridge.swapMission(first);
         assert.equal(swapped.ok, true);
-        assert.equal((h.metas.at(-1) as { missions: { id: string }[] }).missions[0].id, swapped.id);
+        assert.equal(
+            required((h.metas.at(-1) as { missions: { id: string }[] }).missions[0], 'missions[0]').id,
+            swapped.id
+        );
         assert.equal(h.bridge.swapMission('nope').ok, false);
         assert.equal(h.bridge.equip('scarf', 'S0'), true);
         assert.equal(h.bridge.equip('scarf', 'S9'), false, 'not owned');
@@ -248,7 +254,8 @@ void describe('MetaBridge', async () => {
         const report = h.report();
         assert.equal(report.reason, 'arrival', "'quit' is upgraded when state.voyageArrived");
         const chapters = h.bridge.snapshot().story.chapters;
-        assert.deepEqual([chapters[0].completed, chapters[0].bestSeconds, chapters[1].unlocked], [true, 95, true]);
+        const [chapter, nextChapter] = [required(chapters[0], 'chapters[0]'), required(chapters[1], 'chapters[1]')];
+        assert.deepEqual([chapter.completed, chapter.bestSeconds, nextChapter.unlocked], [true, 95, true]);
         assert.equal(h.bridge.resetStory(), true);
         assert.equal(h.bridge.isChapterUnlocked('ch2'), false);
     });

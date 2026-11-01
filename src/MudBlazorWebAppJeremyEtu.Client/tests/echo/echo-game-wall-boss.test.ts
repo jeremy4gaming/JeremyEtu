@@ -5,6 +5,7 @@ import { BOSS } from '../../Scripts/echo/game/Foes.ts';
 import { createSimulation, stepSimulation, placePlayer, PLAYER, MOVES } from '../../Scripts/echo/game/Simulation.ts';
 import { must, run, arena, wall, bossArena } from './echo-game-helpers.ts';
 import { bot } from './echo-game-bots.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('running into a marked wall climbs it and vaults onto the top; the same wall unmarked stops the player', () => {
     const marked = arena(wall(8, 5, true, 40));
@@ -276,9 +277,13 @@ void test('a switch opens its gate when a strike lights it, and nothing else doe
     state.player.x = 19;
     state.player.facing = 1;
     run(state, 0.2, () => ({}));
-    assert.equal(state.level.gates[0].open, undefined, 'a switch gate stays shut before the strike');
+    assert.equal(
+        required(state.level.gates[0], 'gates[0]').open,
+        undefined,
+        'a switch gate stays shut before the strike'
+    );
     const events = run(state, 0.3, (_, index) => ({ attackPressed: index === 0 }));
-    assert.equal(state.level.switches[0].on, true, 'the strike lights the switch');
+    assert.equal(required(state.level.switches[0], 'switches[0]').on, true, 'the strike lights the switch');
     assert.ok(events.some((event) => event.type === 'switch' && event.id === 'lamp'));
-    assert.equal(state.level.gates[0].open, true, 'the door opens with the switch');
+    assert.equal(required(state.level.gates[0], 'gates[0]').open, true, 'the door opens with the switch');
 });

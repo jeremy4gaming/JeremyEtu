@@ -21,7 +21,9 @@ import {
     run,
     stepOf,
     synthVoices,
+    themeOf,
 } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('intensity layers are chord tones of every biome and bar, clear of the existing voices', () => {
     for (const theme of Object.values(THEMES)) {
@@ -88,12 +90,13 @@ void test('setIntensity is idempotent and a rise enters on the next beat with a 
     );
     const arpeggio = synthVoices(once.rig, { pan: ARPEGGIO_PAN });
     assert.ok(arpeggio.length >= 4);
-    const first = stepOf(arpeggio[0].start);
+    const first = stepOf(required(arpeggio[0], 'arpeggio[0]').start);
     assert.equal(first % 2, 0, 'the layer starts on a beat');
     assert.ok(first > once.called && first <= once.called + 2, 'without waiting for the next bar');
     assert.ok(arpeggio.every((voice) => Math.abs(stepOf(voice.start) * PULSE + 10.05 - voice.start) < 1e-6));
     const volumes = arpeggio.map((voice) => voice.volume);
-    assert.ok(Math.abs(volumes[0] - 0.036 * 0.25) < 1e-9 && volumes[0] < volumes[1] && volumes[1] < volumes[2]);
+    const volumeAt = (index: number) => required(volumes[index], `volumes[${index}]`);
+    assert.ok(Math.abs(volumeAt(0) - 0.036 * 0.25) < 1e-9 && volumeAt(0) < volumeAt(1) && volumeAt(1) < volumeAt(2));
     assert.ok(Math.abs((volumes.at(-1) ?? NaN) - 0.036) < 1e-9, 'crescendo settles at the layer level');
     assert.equal(once.rig.music.getIntensity(), 1);
     once.rig.music.dispose();
@@ -189,7 +192,7 @@ void test('intensity respects mute, replays unsounded decisions after pause, res
     run(rig, 14);
     const back = synthVoices(rig, { pan: ARPEGGIO_PAN, from: unmuted });
     assert.ok(
-        back.length && Math.abs(back[0].volume - 0.036) < 1e-9,
+        back.length && Math.abs(required(back[0], 'back[0]').volume - 0.036) < 1e-9,
         'unmute resumes the layer in place at full level'
     );
 
@@ -212,7 +215,10 @@ void test('intensity respects mute, replays unsounded decisions after pause, res
     const resumedFrom = fresh.sources.length;
     run(fresh, 51);
     const replay = synthVoices(fresh, { pan: ARPEGGIO_PAN, from: resumedFrom });
-    assert.ok(Math.abs(replay[0].volume - 0.036 * 0.25) < 1e-9, 'crescendo restarts from the rolled-back step');
+    assert.ok(
+        Math.abs(required(replay[0], 'replay[0]').volume - 0.036 * 0.25) < 1e-9,
+        'crescendo restarts from the rolled-back step'
+    );
     assert.equal(new Set(replay.map((voice) => voice.start.toFixed(6))).size, replay.length, 'no doubled layer notes');
     assert.ok(
         queued.filter.to.gain.events.some((event) => event[0] === 'cancel'),
@@ -235,7 +241,7 @@ void test('intensity respects mute, replays unsounded decisions after pause, res
     const origin = rig.context.currentTime + 0.05;
     run(rig, rig.context.currentTime + 4);
     assert.equal(music.getIntensity(), 1, 'intensity survives the biome switch');
-    const jardins = THEMES['jardins-du-ciel'];
+    const jardins = themeOf('jardins-du-ciel');
     const jardinsPulse = scoreAt(jardins, 0, 7).pulse;
     const arpeggio = synthVoices(rig, { pan: ARPEGGIO_PAN, from: switched });
     assert.ok(arpeggio.length >= 8);
@@ -275,10 +281,10 @@ void test('stings land on the grid in key, are guarded, and wipeout calms the sc
     assert.equal(music.sting('fanfare'), false, 'unknown kinds are ignored');
     const bank = synthVoices(rig, { from });
     assert.equal(bank.length, 5);
-    const at = bank[0].start;
+    const at = required(bank[0], 'bank[0]').start;
     assert.ok(at > now && at - now < 0.3);
     assert.ok(Math.abs(stepOf(at) * PULSE + 10.05 - at) < 1e-6, 'sting starts on an eighth of the running phrase');
-    const chord = scoreAt(THEMES['aube-des-dunes'], stepOf(at), 7).chord;
+    const chord = scoreAt(themeOf('aube-des-dunes'), stepOf(at), 7).chord;
     assert.ok(
         bank.every((voice) => pitchClasses(chord).has(midiOf(voice.frequency) % 12)),
         'in key'

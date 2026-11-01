@@ -9,6 +9,7 @@ import { createAuthHeaders } from './account.ts';
 import { state } from './context.ts';
 import { getCollectedBigCoinSet } from './economy-store.ts';
 import { joinRealtimeLevel } from './realtime.ts';
+import { required } from '../../shared/required.ts';
 import { resetRun } from './run.ts';
 import { sendState } from './sync.ts';
 import { getAudioProfile, getVisualProfile } from './theme.ts';
@@ -16,7 +17,7 @@ import { getAudioProfile, getVisualProfile } from './theme.ts';
 export async function refreshGameData() {
     await loadLevelIndex();
     if (!state.level.id && state.level.catalog.length > 0) {
-        state.level.id = state.level.catalog[0].id;
+        state.level.id = required(state.level.catalog[0], 'level.catalog[0]').id;
     }
     if (state.level.id) {
         await loadLevel(state.level.id, false);

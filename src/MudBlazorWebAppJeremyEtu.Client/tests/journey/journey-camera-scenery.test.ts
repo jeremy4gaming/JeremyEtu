@@ -6,6 +6,7 @@ import type { Group, Object3D, OrthographicCamera } from 'three/webgpu';
 import { Cam, SCREENS, bots, botRun, fakeCamera, rideBot } from './journey-camera-rig.ts';
 import type { ScreenSpec } from './journey-camera-rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './journey-camera-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     skyPlaneScale,
     shadowHalfWidth,
@@ -38,7 +39,10 @@ void test('sky plane, parallax strips and sun shadow cover the view at every zoo
             const sky = skyPlaneScale(camera.left, camera.right, camera.top, camera.bottom, zoom);
             assert.ok(sky.y * 2 >= height - 1e-9 && sky.x * 2 >= (height * w) / h - 1e-9, `${name}: sky at ${height}`);
             const half = shadowHalfWidth((height * w) / h);
-            assert.ok(half >= SHADOW_HALF_WIDTH[0] && half <= SHADOW_HALF_WIDTH[1]);
+            assert.ok(
+                half >= required(SHADOW_HALF_WIDTH[0], 'SHADOW_HALF_WIDTH[0]') &&
+                    half <= required(SHADOW_HALF_WIDTH[1], 'SHADOW_HALF_WIDTH[1]')
+            );
             for (const factor of PARALLAX_FACTORS)
                 for (const x of [0, 137.5, 5000.25]) {
                     const left = camera.left / zoom,

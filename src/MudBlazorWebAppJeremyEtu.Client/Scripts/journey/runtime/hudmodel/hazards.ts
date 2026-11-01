@@ -38,20 +38,20 @@ function nearestInLayout(layout: Layout, x: number, reach: number, out: HazardHi
     let best = Infinity,
         id = -1;
     let kind: HazardKind | null = null;
-    for (let i = 0; i < gaps.length; i++) {
-        const ahead = gaps[i].x0 - x;
+    for (const gap of gaps) {
+        const ahead = gap.x0 - x;
         if (ahead > 0 && ahead <= reach && ahead < best) {
             best = ahead;
             kind = 'gap';
-            id = gaps[i].id;
+            id = gap.id;
         }
     }
-    for (let i = 0; i < rocks.length; i++) {
-        const ahead = rocks[i].x0 - x;
+    for (const rock of rocks) {
+        const ahead = rock.x0 - x;
         if (ahead > 0 && ahead <= reach && ahead < best) {
             best = ahead;
-            kind = rocks[i].kind === 'pillar' ? 'pillar' : 'rock';
-            id = rocks[i].id;
+            kind = rock.kind === 'pillar' ? 'pillar' : 'rock';
+            id = rock.id;
         }
     }
     if (kind !== null) {

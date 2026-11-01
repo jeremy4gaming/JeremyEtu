@@ -224,8 +224,7 @@ export function createMetaBridge(
         let important = false;
         const quiet = model.save.options.quietNotices === true;
         const words = model.run?.mode === 'voyage' || model.run?.mode === 'zen';
-        for (let i = 0; i < effects.length; i++) {
-            const effect = effects[i];
+        for (const effect of effects) {
             if (effect.kind === 'runReport') {
                 lastReport = effect.report as RunReport;
                 continue;

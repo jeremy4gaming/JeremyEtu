@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { DT, HUMAN, IDS as LEVELS, journeyRelease, rideHuman, Sim, T, W } from './journey-bots.ts';
 import type { RunMode } from '../../Scripts/journey/runtime/State.ts';
 import { air, FOOT, makeRun, press, X0 } from './journey-flow-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ------------------------------------------------ V6 (ISS-042): the first minute
 // Reproduces ISS-042 through the real input API (Input.press / resetInput and
@@ -30,7 +31,7 @@ void test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/
                 },
             });
             speeds.sort((a, b) => a - b);
-            const median = speeds[Math.floor(speeds.length / 2)];
+            const median = required(speeds[Math.floor(speeds.length / 2)], 'median speed');
             const jumps = state.recorded.filter(([type]) => type === 'landing').length;
             rows.push(`${id}/${seed} ${median.toFixed(1)}`);
             assert.ok(median >= 18, `${id}/${seed}: median ${median.toFixed(1)} u/s in the first 30 s`);

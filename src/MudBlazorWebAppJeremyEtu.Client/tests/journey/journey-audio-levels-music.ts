@@ -3,9 +3,10 @@ import { createMusic } from '../../Scripts/journey/Music.ts';
 import { SAMPLE_NOTES } from '../../Scripts/journey/InstrumentSamples.ts';
 import { recordingContext } from './journey-audio-levels-graph.ts';
 import type { MockNode, RecordingContext } from './journey-audio-levels-graph.ts';
-import { WAVE, kWeight, noiseRms } from './journey-audio-levels-noise.ts';
+import { waveFactor, kWeight, noiseRms } from './journey-audio-levels-noise.ts';
 import { DEFAULT_VOLUMES, MASTER, db, makeupDb, measure } from './journey-audio-levels-measure.ts';
 import type { Component, LevelRow, Volumes } from './journey-audio-levels-measure.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 export type MusicHandle = ReturnType<typeof createMusic>;
 export interface MusicExtra {
@@ -131,7 +132,7 @@ function createScore(context: RecordingContext, biome: string, tags: SampleTags)
 
 function sampledVoice(envelope: MockNode, panner: MockNode, input: MockNode, tag: SampleTag): Classified {
     const instrument = tag.name.replace(/-[A-G]s?\d$/, '');
-    const root = SAMPLE_ROOTS[tag.name];
+    const root = required(SAMPLE_ROOTS[tag.name], `SAMPLE_ROOTS[${tag.name}]`);
     return {
         timbre: SAMPLE_TIMBRES[instrument] ?? instrument,
         factor: tag.rms * kWeight(440 * 2 ** ((root - 69) / 12) * input.playbackRate.value),
@@ -140,7 +141,7 @@ function sampledVoice(envelope: MockNode, panner: MockNode, input: MockNode, tag
     };
 }
 
-function synthTimbre(filter: MockNode, oscillators: MockNode[]): string {
+function synthTimbre(filter: MockNode, oscillators: (MockNode | undefined)[]): string {
     const amounts = filter.inputs.map((partial) => partial.gain.value.toFixed(3)).join(',');
     // 0.750/0.220 : harpe si l'oscillateur est un sinus, sinon trompette.
     if (amounts === '0.750,0.220') return oscillators[0]?.type === 'sine' ? 'harp' : 'trumpet';
@@ -155,7 +156,7 @@ function synthVoice(envelope: MockNode, panner: MockNode, filter: MockNode): Cla
             (sum, partial, partialIndex) =>
                 sum +
                 (partial.gain.value *
-                    (WAVE[oscillators[partialIndex]?.type] ?? WAVE.triangle) *
+                    waveFactor(oscillators[partialIndex]?.type) *
                     kWeight(oscillators[partialIndex]?.frequency.events[0]?.[1] ?? 440)) **
                     2,
             0
@@ -236,7 +237,7 @@ async function musicRun(
     await new Promise((resolve) => setImmediate(resolve));
     await new Promise((resolve) => setImmediate(resolve));
     const bus = context.nodes.find((node) => node.kind === 'gain' && node.outputs[0]?.kind === 'compressor')!;
-    const { threshold, knee, ratio } = bus.outputs[0];
+    const { threshold, knee, ratio } = required(bus.outputs[0], 'bus.outputs[0]');
     const makeup = makeupDb(threshold.value, knee.value, ratio.value);
     music.start();
     music.setIntensity(level);

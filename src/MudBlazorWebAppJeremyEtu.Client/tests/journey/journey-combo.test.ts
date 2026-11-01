@@ -25,6 +25,7 @@ import {
 } from '../../Scripts/journey/Combo.ts';
 import type { Combo } from '../../Scripts/journey/Combo.ts';
 import { STEP, present } from './journey-combo-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 type Opener = (combo: Combo) => unknown;
 interface SupportEvent {
@@ -49,7 +50,7 @@ function ridePassively(
     let peak = comboMultiplier(combo);
     let collectedInChain = 0;
     for (let time = 0; time < horizon; time += STEP) {
-        while (queue.length && queue[0].at <= time) {
+        while (queue.length && required(queue[0], 'queue[0]').at <= time) {
             const event = queue.shift() as SupportEvent;
             if (event.kind === 'relic') {
                 if (collectComboRelic(combo, event.points ?? 0)) collectedInChain++;

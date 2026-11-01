@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groundRuns, runContour, STEP_SMOOTH } from '../../Scripts/echo/game/TerrainSkin.ts';
 import type { SkinPlatform } from '../../Scripts/echo/game/TerrainSkin.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 type TestPlatform = SkinPlatform & { id: string };
 
@@ -32,15 +33,19 @@ void test('touching static ground rectangles form one run; gaps, ledges and movi
 void test('small steps melt into a continuous ramp, the walking height stays within half the step of the collision top', () => {
     const run = [ground('a', 0, 8, 0), ground('b', 8, 8, 0.35)];
     const points = runContour(run);
-    for (let index = 1; index < points.length; index++)
-        assert.ok(points[index].x >= points[index - 1].x, 'monotonic x');
+    for (let index = 1; index < points.length; index++) {
+        const current = required(points[index], 'points[index]');
+        const previous = required(points[index - 1], 'points[index - 1]');
+        assert.ok(current.x >= previous.x, 'monotonic x');
+    }
     const at = (x: number) => {
-        for (let i = 1; i < points.length; i++)
-            if (points[i].x >= x) {
-                const p = points[i - 1];
-                const n = points[i];
+        for (let i = 1; i < points.length; i++) {
+            const n = required(points[i], 'points[i]');
+            if (n.x >= x) {
+                const p = required(points[i - 1], 'points[i - 1]');
                 return p.y + (n.y - p.y) * ((x - p.x) / (n.x - p.x || 1));
             }
+        }
         return NaN;
     };
     assert.ok(
@@ -48,18 +53,23 @@ void test('small steps melt into a continuous ramp, the walking height stays wit
         'far from the joint the picture is exactly on the collision top'
     );
     assert.ok(Math.abs(at(8) - 0.175) < 0.02, 'the joint is half way');
-    for (let i = 1; i < points.length; i++)
+    for (let i = 1; i < points.length; i++) {
+        const current = required(points[i], 'points[i]');
+        const previous = required(points[i - 1], 'points[i - 1]');
         assert.ok(
-            Math.abs(points[i].y - points[i - 1].y) < 0.2 || points[i].s > 0 || points[i - 1].s > 0,
+            Math.abs(current.y - previous.y) < 0.2 || current.s > 0 || previous.s > 0,
             'no vertical cliff inside a smoothed step'
         );
+    }
     assert.ok(STEP_SMOOTH >= 0.35);
 });
 
 void test('run ends are rounded and flagged as hill flanks; tall steps keep a (rounded) wall', () => {
     const points = runContour([ground('a', 0, 8, 0), ground('b', 8, 8, 2)]);
-    assert.equal(points[0].s, 1);
-    assert.equal(points[points.length - 1].s, 1);
-    assert.ok(points[0].y < 0 && points[points.length - 1].y < 2);
+    const first = required(points[0], 'points[0]');
+    const last = required(points.at(-1), 'points.at(-1)');
+    assert.equal(first.s, 1);
+    assert.equal(last.s, 1);
+    assert.ok(first.y < 0 && last.y < 2);
     assert.ok(points.some((p) => Math.abs(p.x - 8) < 0.2 && p.y > 0.5 && p.y < 2));
 });

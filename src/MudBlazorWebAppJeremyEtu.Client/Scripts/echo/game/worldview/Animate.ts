@@ -1,6 +1,7 @@
 import type { SimState } from '../Simulation.ts';
 import { platformTop } from '../Levels.ts';
 import type { World } from './Build.ts';
+import { required } from '../../../shared/required.ts';
 
 export function animateTerrain(world: World, state: SimState, reduced: boolean) {
     for (const item of world.terrain) {
@@ -39,7 +40,7 @@ export function animateUpdrafts(world: World, state: SimState, dt: number, reduc
 export function animateShots(world: World, state: SimState) {
     for (let index = 0; index < world.shots.length; index++) {
         const shot = state.shots[index];
-        const sprites = world.shots[index];
+        const sprites = required(world.shots[index], 'world.shots[index]');
         sprites.seed.visible = !!shot && shot.kind === 'seed';
         sprites.wave.visible = !!shot && shot.kind === 'wave';
         if (!shot) continue;

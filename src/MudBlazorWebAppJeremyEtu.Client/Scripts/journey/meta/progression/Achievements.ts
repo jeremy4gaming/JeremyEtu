@@ -108,8 +108,7 @@ export function stepAchievementList(
     effects: Effect[] | null
 ): Effect[] | null {
     if (!list) return effects;
-    for (let i = 0; i < list.length; i++) {
-        const achievement = list[i];
+    for (const achievement of list) {
         const goal = achievement.goal;
         const st = run.achievementState.get(achievement.id);
         if (!goal || !st || st.progress >= goal.target) continue;

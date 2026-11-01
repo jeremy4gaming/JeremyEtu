@@ -6,11 +6,12 @@ import { weatherThree } from './journey-particles-mocks.ts';
 
 void test('weather particles: wrapped scroll phases and live counts', async () => {
     const { scrollPhase, weatherCount } = await import('../../Scripts/journey/Particles.ts');
-    for (const [v, t, cam, f, box] of [
+    const cases: [number, number, number, number, number][] = [
         [-13, 1e5, 123456.7, 1.3, 38],
         [4, 0, -50, 0.75, 22],
         [-15, 12.5, 9e5, 1, 66],
-    ]) {
+    ];
+    for (const [v, t, cam, f, box] of cases) {
         const phase = scrollPhase(v, t, cam, f, box);
         assert.ok(phase >= 0 && phase < 1);
         const exact = ((v * t - cam) * f) / box;

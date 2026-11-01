@@ -15,6 +15,7 @@ import {
     worldAct,
 } from '../../Scripts/journey/WorldSequence.ts';
 import { lowerLineRun, readLevel } from './journey-core-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---------------------------------------------------------------------------
 // GAME-026 — « Les arches de lune » (biome kind 'ruins').
@@ -76,10 +77,16 @@ void test('existing biomes keep their deterministic acts, rewards, relief and sk
             id
         );
         [100, 1234.5, 5000.25].forEach((x, index) =>
-            assert.ok(Math.abs(journeyRelief(id, x) - relief[index]) < 1e-9, `${id} relief ${x}`)
+            assert.ok(
+                Math.abs(journeyRelief(id, x) - required(relief[index], 'relief[index]')) < 1e-9,
+                `${id} relief ${x}`
+            )
         );
         [70, 112, 2530].forEach((x, index) =>
-            assert.ok(Math.abs(skywayHeight({ id }, x, 0.5)! - skyway[index]) < 1e-9, `${id} skyway ${x}`)
+            assert.ok(
+                Math.abs(skywayHeight({ id }, x, 0.5)! - required(skyway[index], 'skyway[index]')) < 1e-9,
+                `${id} skyway ${x}`
+            )
         );
     }
     // The new biome uses its own salt, so its shuffles and reward rhythm differ from every other biome.

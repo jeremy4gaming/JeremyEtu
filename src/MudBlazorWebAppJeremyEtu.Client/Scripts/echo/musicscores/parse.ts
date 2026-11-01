@@ -1,11 +1,19 @@
 import type { Chord, LineNote, PatternNote } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const pitchClass = (letter: string): number => required(PC[letter], `PC[${letter}]`);
+const groupOf = (match: RegExpExecArray, index: number): string => required(match[index], `match[${index}]`);
 
 function noteNumber(name: string): number | null {
     const match = /^([A-G])([#b]?)(-?\d)$/.exec(name);
     if (!match) return null;
-    return (Number(match[3]) + 1) * 12 + PC[match[1]] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0);
+    const accidental = groupOf(match, 2);
+    return (
+        (Number(groupOf(match, 3)) + 1) * 12 +
+        pitchClass(groupOf(match, 1)) +
+        (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0)
+    );
 }
 
 // Four tones per chord: root, third, fifth, colour (7th, 6th, 9th or 4th).
@@ -24,10 +32,15 @@ const QUALITY: Record<string, number[]> = {
 
 export function parseChord(symbol: string): Chord {
     const match = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(symbol);
-    if (!match || !(match[3] in QUALITY)) throw new Error(`Unknown chord ${symbol}`);
-    const root = (PC[match[1]] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0) + 12) % 12;
-    const bass = match[4] ? (PC[match[4]] + (match[5] === '#' ? 1 : match[5] === 'b' ? -1 : 0) + 12) % 12 : root;
-    const intervals = QUALITY[match[3]];
+    if (!match) throw new Error(`Unknown chord ${symbol}`);
+    const quality = groupOf(match, 3);
+    if (!(quality in QUALITY)) throw new Error(`Unknown chord ${symbol}`);
+    const root = (pitchClass(groupOf(match, 1)) + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0) + 12) % 12;
+    const bassLetter = match[4];
+    const bass = bassLetter
+        ? (pitchClass(bassLetter) + (match[5] === '#' ? 1 : match[5] === 'b' ? -1 : 0) + 12) % 12
+        : root;
+    const intervals = required(QUALITY[quality], `QUALITY[${quality}]`);
     return { symbol, root, bass, intervals, tones: intervals.map((interval) => (root + interval) % 12) };
 }
 
@@ -42,8 +55,9 @@ export function parseLine(text: string, grid: number): LineNote[] {
     const notes: LineNote[] = [];
     let step = 0;
     for (const token of text.trim().split(/\s+/)) {
-        const [name, length] = token.split(':');
-        const dur = Number(length);
+        const parts = token.split(':');
+        const name = required(parts[0], 'token name');
+        const dur = Number(parts[1]);
         if (!Number.isInteger(dur) || dur < 1) throw new Error(`Bad duration in "${text}"`);
         if (name !== 'r') {
             const midi = noteNumber(name);
@@ -60,7 +74,7 @@ export function parsePattern(text: string, grid: number): PatternNote[] {
     if (text.length !== grid) throw new Error(`Pattern "${text}" has ${text.length} steps, expected ${grid}`);
     const notes: PatternNote[] = [];
     for (let step = 0; step < grid; step++) {
-        const token = text[step];
+        const token = required(text[step], 'pattern token');
         if (token === '.' || token === '-') continue;
         let dur = 1;
         while (text[step + dur] === '-') dur++;

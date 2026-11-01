@@ -176,11 +176,13 @@ function settle(storm: StormState, riderX: number) {
     }
     if (storm.lastChance && storm.gap > params.lastChanceGap * 1.5) storm.lastChance = false;
     const warn = params.warn;
-    if (storm.warn < warn.length && storm.danger >= warn[storm.warn]) {
+    const nextWarn = warn[storm.warn];
+    if (storm.warn < warn.length && nextWarn !== undefined && storm.danger >= nextWarn) {
         storm.warn++;
         return STORM_EVENT.warn;
     }
-    if (storm.warn > 0 && storm.danger < warn[storm.warn - 1] - params.warnHysteresis) {
+    const passedWarn = warn[storm.warn - 1];
+    if (storm.warn > 0 && passedWarn !== undefined && storm.danger < passedWarn - params.warnHysteresis) {
         storm.warn--;
         return storm.warn === 0 ? STORM_EVENT.calm : STORM_EVENT.none;
     }

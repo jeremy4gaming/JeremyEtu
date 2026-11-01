@@ -7,7 +7,11 @@ import { emit } from './events.ts';
 import { stormPush } from './scoring.ts';
 import type { SimState } from './types.ts';
 
-const STORM_TEXT = Object.freeze(['', 'LA TEMPÊTE APPROCHE', 'LA TEMPÊTE GAGNE DU TERRAIN · FIGURES !']);
+const STORM_TEXT: readonly [string, string, string] = Object.freeze([
+    '',
+    'LA TEMPÊTE APPROCHE',
+    'LA TEMPÊTE GAGNE DU TERRAIN · FIGURES !',
+]);
 
 // --- Flow V2 (WorldGenerationAgent): hazards -------------------------------
 export function flowStep(state: SimState, delta: number) {

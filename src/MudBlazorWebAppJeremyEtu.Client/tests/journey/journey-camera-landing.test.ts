@@ -6,6 +6,7 @@ import { Cam, bots, botRun, rideBot, rideScripted, scriptedState, syntheticLevel
 import type { RigState } from './journey-camera-rig.ts';
 import { DESKTOP, FRAME, PORTRAIT } from './journey-camera-helpers.ts';
 import type { BotState } from './journey-bots.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Pitch constants mirrored from Camera.js (screenFractionY for a past pose).
 const PITCH = Math.atan2(1.4, 40),
@@ -45,12 +46,12 @@ void test('big airs on seeded terrain: rider always in frame, landing zone in fr
                         const rider = v.fy(s.y);
                         riderTop = Math.min(riderTop, rider);
                         assert.ok(
-                            rider >= Cam.AIR_TOP_HARD - 0.01 && rider <= band[3] + 1e-4,
+                            rider >= Cam.AIR_TOP_HARD - 0.01 && rider <= required(band[3], 'band[3]') + 1e-4,
                             `${name} ${id}: rider y fraction ${rider}`
                         );
                         const fx = v.fx(s.x);
                         assert.ok(
-                            fx >= band[0] - 1e-4 && fx <= band[1] + 1e-4,
+                            fx >= required(band[0], 'band[0]') - 1e-4 && fx <= required(band[1], 'band[1]') + 1e-4,
                             `${name} ${id}: rider x fraction ${fx}`
                         );
                         air.poses.push({ right: v.right, camY: s.camera!.position.y, height: v.height });
@@ -69,7 +70,7 @@ void test('big airs on seeded terrain: rider always in frame, landing zone in fr
                                 i < air.poses.length;
                                 i++
                             ) {
-                                const pose = air.poses[i];
+                                const pose = required(air.poses[i], `air.poses[${i}]`);
                                 if (pose.right < landX) continue;
                                 checked++;
                                 const fy = fractionIn(pose, surface);
@@ -111,11 +112,10 @@ void test('ballistic landing prediction matches the runtime touchdown', () => {
     assert.ok(errors.length >= 20, `${errors.length} airs`);
     // V6 (ISS-043): the prediction mirrors the runtime air step (was an approximation:
     // p90 < 8 %, median < 3 %). Measured p90 0.4 %, median 0: tightened to 1 % / 0.2 %.
-    assert.ok(
-        errors[Math.floor(errors.length * 0.9)] < 0.01,
-        `90th percentile ${errors[Math.floor(errors.length * 0.9)]}`
-    );
-    assert.ok(errors[Math.floor(errors.length / 2)] < 0.002, `median ${errors[Math.floor(errors.length / 2)]}`);
+    const p90 = required(errors[Math.floor(errors.length * 0.9)], 'errors p90');
+    assert.ok(p90 < 0.01, `90th percentile ${p90}`);
+    const median = required(errors[Math.floor(errors.length / 2)], 'errors median');
+    assert.ok(median < 0.002, `median ${median}`);
 });
 
 // V6 (ISS-043): predictLanding mirrors the runtime air step, so a held

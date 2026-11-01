@@ -27,6 +27,8 @@ const freeze = <T>(value: T): T => {
     }
     return value;
 };
+type Triple = [number, number, number];
+const triple = (r: number, g: number, b: number): Triple => [r, g, b];
 
 export const DEFAULT_THEME = 'jardins';
 
@@ -38,9 +40,9 @@ export const POSTFX_THEMES = freeze({
     jardins: {
         bloom: { strength: 0.5, threshold: 0.92, radius: 0.6, knee: 0.35 },
         grade: {
-            lift: [-0.004, 0.009, 0.006],
+            lift: triple(-0.004, 0.009, 0.006),
             gamma: 1.02,
-            gain: [1.05, 1.02, 0.94],
+            gain: triple(1.05, 1.02, 0.94),
             saturation: 1.14,
             contrast: 0.26,
         },
@@ -50,21 +52,39 @@ export const POSTFX_THEMES = freeze({
     },
     marees: {
         bloom: { strength: 0.48, threshold: 0.92, radius: 0.62, knee: 0.35 },
-        grade: { lift: [-0.006, 0.007, 0.011], gamma: 1.02, gain: [1.08, 1.0, 0.88], saturation: 1.17, contrast: 0.24 },
+        grade: {
+            lift: triple(-0.006, 0.007, 0.011),
+            gamma: 1.02,
+            gain: triple(1.08, 1.0, 0.88),
+            saturation: 1.17,
+            contrast: 0.24,
+        },
         vignette: 0.28,
         blur: 0.0042,
         band: 0.5,
     },
     orage: {
         bloom: { strength: 0.58, threshold: 0.85, radius: 0.66, knee: 0.35 },
-        grade: { lift: [0.005, 0.004, 0.016], gamma: 1.04, gain: [0.95, 0.98, 1.1], saturation: 1.08, contrast: 0.26 },
+        grade: {
+            lift: triple(0.005, 0.004, 0.016),
+            gamma: 1.04,
+            gain: triple(0.95, 0.98, 1.1),
+            saturation: 1.08,
+            contrast: 0.26,
+        },
         vignette: 0.36,
         blur: 0.0046,
         band: 0.48,
     },
     galerie: {
         bloom: { strength: 0.52, threshold: 0.88, radius: 0.6, knee: 0.35 },
-        grade: { lift: [0.006, 0.003, -0.002], gamma: 1.03, gain: [1.09, 1.0, 0.84], saturation: 1.12, contrast: 0.26 },
+        grade: {
+            lift: triple(0.006, 0.003, -0.002),
+            gamma: 1.03,
+            gain: triple(1.09, 1.0, 0.84),
+            saturation: 1.12,
+            contrast: 0.26,
+        },
         vignette: 0.4,
         blur: 0.0038,
         band: 0.52,

@@ -17,6 +17,7 @@ import {
     Scene,
     trailPool,
 } from './journey-particles-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('trail pool reproduces the original per-mesh trail exactly at the fixed 120 Hz step', () => {
     const pool = trailPool(new Scene(), geometry, material);
@@ -88,7 +89,7 @@ void test('variable deltas, inactive spans and resets match the original', () =>
     let x = 0;
     const deltas = [1 / 60, 1 / 144, 0.033, 0.004, 0.05, 1 / 120, 0.07];
     for (let stepIndex = 0; stepIndex < 3000; stepIndex++) {
-        const delta = deltas[stepIndex % deltas.length];
+        const delta = required(deltas[stepIndex % deltas.length], 'deltas[stepIndex]');
         x += delta * 12;
         if (stepIndex % 500 > 450) continue; // step() early-returns when paused/finished: trail freezes in both
         pool.update(delta, x, ground);

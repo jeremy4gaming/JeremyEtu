@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RunMode } from '../../Scripts/journey/runtime/State.ts';
 import type { SimState } from '../../Scripts/journey/runtime/Simulation.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     ACT_LENGTH,
     assertStepOrder,
@@ -157,7 +158,8 @@ void test('balance: rolling off a rail end onto the next rail is support, not a 
         for (let act = 5; act <= 40 && checked < 3; act++) {
             const rails = F.actFeatures(levels[id], act).rails;
             for (let i = 0; i + 1 < rails.length; i++) {
-                const [a, b] = [rails[i], rails[i + 1]];
+                const a = required(rails[i], `rails[${i}]`);
+                const b = required(rails[i + 1], `rails[${i + 1}]`);
                 if (a.route !== 'ground' || b.route !== 'ground' || b.x0 - a.x1 > 8) continue;
                 const { state, events } = makeRun(id);
                 fly(state, a.x0 + 1, F.railY(a, a.x0 + 1) + 0.6);

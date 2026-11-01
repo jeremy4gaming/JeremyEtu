@@ -16,12 +16,14 @@ import {
     withRecords,
 } from './journey-progression-helpers.ts';
 import type { GameEvent } from './journey-progression-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const Catalog = await import('../../Scripts/journey/meta/Catalog.ts');
 const P = await import('../../Scripts/journey/meta/Progression.ts');
 const S = await import('../../Scripts/journey/meta/Save.ts');
 
 const { MEDALS } = Catalog;
+const medalAt = (tier: number) => required(MEDALS[tier], `MEDALS[${tier}]`);
 
 // ---------------------------------------------------------------- save v2
 void describe('Save v2 (records, lifetime) and the v1 migration', () => {
@@ -121,7 +123,7 @@ void describe('Libre records and medals', () => {
         assert.equal(first.recordRun, true);
         assert.deepEqual([first.medal.tier, first.medal.name, first.medal.isNew], [1, 'Bronze', true]);
         assert.deepEqual(first.medal.next, { tier: 2, name: 'Argent', score: 8000, remaining: 2000 });
-        assert.equal(first.xp.medals, MEDALS[0].xp);
+        assert.equal(first.xp.medals, medalAt(0).xp);
         start(m);
         const better = withRecords(
             end(m, {
@@ -141,7 +143,7 @@ void describe('Libre records and medals', () => {
         assert.equal(better.records.trick.isNew, true);
         assert.equal(better.anyRecord, true);
         assert.equal(better.xp.records, Catalog.RECORD_XP);
-        assert.deepEqual([better.medal.tier, better.medal.previous, better.xp.medals], [2, 1, MEDALS[1].xp]);
+        assert.deepEqual([better.medal.tier, better.medal.previous, better.xp.medals], [2, 1, medalAt(1).xp]);
         const record = recordOf(m.save, DUNES);
         assert.deepEqual(
             [
@@ -160,7 +162,7 @@ void describe('Libre records and medals', () => {
         const worse = withRecords(end(m, { distance: 300, score: 2300, seconds: 30, seed: 44 }));
         assert.equal(worse.anyRecord, false);
         assert.deepEqual([worse.xp.records, worse.xp.medals, worse.medal.tier, worse.medal.best], [0, 0, 1, 2]);
-        assert.equal(m.save.records[DUNES].seed, 43, 'the record run keeps its seed');
+        assert.equal(recordOf(m.save, DUNES).seed, 43, 'the record run keeps its seed');
         assert.equal(m.save.libre.best[DUNES], 1500, 'the legacy distance best is still maintained');
     });
 
@@ -187,7 +189,7 @@ void describe('Libre records and medals', () => {
         start(m, 'libre', CANYON);
         assert.equal(
             end(m, { score: 60000, seed: 9 }).xp.medals,
-            MEDALS[0].xp + MEDALS[1].xp + MEDALS[2].xp,
+            medalAt(0).xp + medalAt(1).xp + medalAt(2).xp,
             'per level'
         );
         for (const mode of ['voyage', 'zen']) {

@@ -6,6 +6,7 @@ import { MODELS } from './Assets.ts';
 import type { BuildContext } from './Context.ts';
 import { context2d } from './Context.ts';
 import type { CageView, FoeActorView, FoeView, WispView } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type Enemy = Level['enemies'][number];
 
@@ -225,8 +226,9 @@ function addSpriteFoe(
     foeTexture: (kind: string, pose?: string) => THREE.Texture,
     actors: FoeActorView[]
 ): FoeView {
-    const [width, height, lift] = FOE_SPRITES[foe.kind] ?? FOE_SPRITES.ronceur;
-    const actor = MODELS[foe.kind] ? createFoeActor(foe.kind, MODELS[foe.kind]) : null;
+    const [width, height, lift] = FOE_SPRITES[foe.kind] ?? required(FOE_SPRITES.ronceur, 'FOE_SPRITES.ronceur');
+    const model = MODELS[foe.kind];
+    const actor = model ? createFoeActor(foe.kind, model) : null;
     if (actor) {
         ctx.root.add(actor.root);
         actors.push(actor);

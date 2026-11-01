@@ -2,6 +2,7 @@ import { midiHz } from './dsp.ts';
 import { pitchedRef } from './oneshot.ts';
 import { voiceBuilder } from './voices.ts';
 import type { KitContext, SfxParams, Voice } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 type ToneSpec = {
     hz: number;
@@ -110,7 +111,7 @@ function createScope(
         longest = Math.max(longest, startDelay + length);
     };
     const hit = (name: string, midi: number, vel: number, startDelay: number = 0, hold?: number) => {
-        const reference = banks[name] ? pitchedRef(banks, name, midi) : drums[name];
+        const reference = banks[name] ? pitchedRef(banks, name, midi) : required(drums[name], 'drums[name]');
         const rate = banks[name] || name === 'wood' || name === 'tom' ? midiHz(midi) / reference.hz : 1;
         const maxLength = reference.length / rate;
         const source = context.createBufferSource();
@@ -187,12 +188,13 @@ const RECIPES: Record<string, Recipe> = {
         s.tone({ hz: midiHz(note + 12), vel: 0.07, decay: 0.07, length: 0.4, delay: 0.01 });
     },
     memory: (s, { root, third, fifth }) => {
-        [
+        const bells: [number, number][] = [
             [root + 12, 0],
             [fifth + 12, 0.085],
             [root + 24, 0.17],
             [third + 24, 0.27],
-        ].forEach(([note, startDelay], index) => s.hit('bell', note, 0.5 - index * 0.06, startDelay, 1.8));
+        ];
+        bells.forEach(([note, startDelay], index) => s.hit('bell', note, 0.5 - index * 0.06, startDelay, 1.8));
         s.tone({ hz: midiHz(root), vel: 0.12, decay: 0.4, attack: 0.12, length: 2, type: 'triangle', filter: 800 });
     },
     spring: (s, { root }) => {
@@ -272,7 +274,7 @@ export function sfxVoice(k: KitContext, kind: string, p: SfxParams): Voice {
     out.gain.value = 1;
     out.connect(k.fxStrip);
     const scope = createScope(k, built, out, when, velocity);
-    const recipe = Object.hasOwn(RECIPES, kind) ? RECIPES[kind] : RECIPES.crumble;
+    const recipe = required(Object.hasOwn(RECIPES, kind) ? RECIPES[kind] : RECIPES.crumble, 'recipe');
     recipe(scope, { root, third, fifth, note: p.note });
     const voice = built.finish(out);
     voice.end = when + scope.longest();

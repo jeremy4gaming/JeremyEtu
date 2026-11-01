@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFramePacer, paceFrame } from '../../Scripts/shared/FramePacer.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const jittered = (interval: number, count: number, amplitude: number, seed = 7) => {
     let state = seed;
@@ -22,7 +23,7 @@ void test('a fixed-step accumulator runs exactly one step per frame once the pac
     const pacer = createFramePacer();
     let accumulator = 0;
     const step = 1 / 120,
-        counts = [0, 0, 0, 0];
+        counts: [number, number, number, number] = [0, 0, 0, 0];
     for (const [index, raw] of jittered(1 / 120, 1200, 0.001).entries()) {
         accumulator += paceFrame(pacer, raw);
         let steps = 0;
@@ -30,7 +31,10 @@ void test('a fixed-step accumulator runs exactly one step per frame once the pac
             accumulator -= step;
             steps++;
         }
-        if (index > 100) counts[Math.min(steps, 3)]++;
+        if (index > 100) {
+            const bucket = Math.min(steps, 3);
+            counts[bucket] = required(counts[bucket], 'counts[bucket]') + 1;
+        }
     }
     assert.ok(counts[1] >= 1090, `one step per frame expected, got ${counts.join(',')}`);
     assert.ok(counts[2] + counts[3] <= 2);

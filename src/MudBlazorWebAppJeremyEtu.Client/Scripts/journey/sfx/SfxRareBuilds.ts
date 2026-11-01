@@ -2,6 +2,7 @@ import type { BuildFn, RareFn, RareKind, SfxSynth } from './SfxTypes.ts';
 import { rareEventKind } from './SfxTables.ts';
 import { hz } from './SfxMath.ts';
 import type { SfxPrimitives } from './SfxPrimitives.ts';
+import { required } from '../../shared/required.ts';
 
 // rareEvent voicings (semitones above the tonic, major pentatonic / chord tones).
 const CARAVAN_BELLS = Object.freeze([12, 16, 19, 14, 24]);
@@ -101,7 +102,10 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             voice.nodes.push(far);
             let when = at;
             for (let index = 0; index < 5; index++) {
-                const freq = hz(synth.root + CARAVAN_BELLS[(index + turn) % CARAVAN_BELLS.length]) * cents(8);
+                const freq =
+                    hz(
+                        synth.root + required(CARAVAN_BELLS[(index + turn) % CARAVAN_BELLS.length], 'CARAVAN_BELLS[i]')
+                    ) * cents(8);
                 tone(voice, { freq, at: when, attack: 0.004, decay: 0.8 + rand() * 0.3, peak: 0.045, into: far });
                 tone(voice, { freq: freq * 2.76, at: when, attack: 0.002, decay: 0.2, peak: 0.008, into: far });
                 when += 0.26 + rand() * 0.26;
@@ -111,7 +115,7 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         constellation(voice, at, turn) {
             const start = turn % 2;
             for (let index = 0; index < 4; index++) {
-                const freq = hz(synth.root + 12 + STAR_LINES[start + index]) * cents(5);
+                const freq = hz(synth.root + 12 + required(STAR_LINES[start + index], 'STAR_LINES[i]')) * cents(5);
                 const when = at + index * (0.3 + rand() * 0.06);
                 tone(voice, { freq, at: when, attack: 0.005, decay: 1.1, peak: 0.05 - index * 0.006 });
                 tone(voice, { freq: freq * 2, at: when, attack: 0.003, decay: 0.3, peak: 0.01 });
@@ -143,7 +147,7 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         archChoir(voice, at, turn) {
             hiss(voice, { at, attack: 0.6, decay: 1.8, peak: 0.03, freq: 900, to: 1300, q: 3 });
             for (let index = 0; index < 3; index++) {
-                const interval = CHOIR[(index + turn) % CHOIR.length];
+                const interval = required(CHOIR[(index + turn) % CHOIR.length], 'CHOIR[i]');
                 tone(voice, {
                     type: 'triangle',
                     freq: hz(synth.root + interval) * cents(6),
@@ -158,7 +162,7 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // Generic shimmer (unknown kinds, fogbow, bloom): a quick high sparkle.
         shimmer(voice, at, turn) {
             for (let index = 0; index < SHIMMER.length; index++) {
-                const interval = SHIMMER[(index + turn) % SHIMMER.length];
+                const interval = required(SHIMMER[(index + turn) % SHIMMER.length], 'SHIMMER[i]');
                 tone(voice, {
                     freq: hz(synth.root + interval) * cents(6),
                     at: at + index * (0.07 + rand() * 0.02),

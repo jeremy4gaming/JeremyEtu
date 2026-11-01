@@ -6,6 +6,7 @@
 // hint, presentation.md §3.6): they never stack, and a card waits for the
 // arrival line before it.
 import { queueLive } from './live.ts';
+import { refOf } from './writers.ts';
 import type { Hud, SavedMemories, Story, StoryBeat, StoryChapter, StoryItem, StoryPayload } from './types.ts';
 
 export const STORY_MS = Object.freeze({ line: 4200, card: 2800, memory: 2600, beat: 1800 });
@@ -215,13 +216,13 @@ function renderCaption(hud: Hud, active: StoryItem | null) {
     const card = active?.kind === 'card',
         line = active?.kind === 'line';
     if (card) {
-        hud.refs.cardNumeral.textContent = active.numeral ? `Chapitre ${active.numeral}` : '';
-        hud.refs.cardTitle.textContent = active.title;
-        hud.refs.cardTime.textContent = active.time;
+        refOf(hud, 'cardNumeral').textContent = active.numeral ? `Chapitre ${active.numeral}` : '';
+        refOf(hud, 'cardTitle').textContent = active.title;
+        refOf(hud, 'cardTime').textContent = active.time;
     }
-    if (line) hud.refs.caption.textContent = active.text;
-    hud.refs.card.hidden = !card;
-    hud.refs.caption.hidden = !line;
+    if (line) refOf(hud, 'caption').textContent = active.text;
+    refOf(hud, 'card').hidden = !card;
+    refOf(hud, 'caption').hidden = !line;
     hud.root.dataset.story = card ? 'card' : line ? 'line' : 'none';
     if (active) queueLive(hud, active.text, 2);
 }
@@ -229,10 +230,10 @@ function renderCaption(hud: Hud, active: StoryItem | null) {
 function renderMemory(hud: Hud, memory: string) {
     if (hud.memoryShown === memory) return;
     hud.memoryShown = memory;
-    hud.refs.memory.hidden = !memory;
+    refOf(hud, 'memory').hidden = !memory;
     if (!memory) return;
-    hud.refs.memoryText.textContent = memory;
-    const node = hud.refs.memory;
+    refOf(hud, 'memoryText').textContent = memory;
+    const node = refOf(hud, 'memory');
     node.className = node.className === 'hz-memory in-a' ? 'hz-memory in-b' : 'hz-memory in-a';
     queueLive(hud, memory, 2);
 }
@@ -243,7 +244,7 @@ function renderMask(hud: Hud, mask: number) {
             done = (mask & (1 << index)) !== 0;
         if (hud.values[key] === done) continue;
         hud.values[key] = done;
-        hud.refs[key].classList.toggle('done', done);
+        refOf(hud, key).classList.toggle('done', done);
     }
 }
 
@@ -252,7 +253,7 @@ function renderMask(hud: Hud, mask: number) {
 function renderBeat(hud: Hud, story: Story, now: number) {
     if (hud.storyBeats !== story.beats) {
         hud.storyBeats = story.beats;
-        const beat = hud.refs.beat;
+        const beat = refOf(hud, 'beat');
         beat.className = beat.className === 'hz-beat glow-a' ? 'hz-beat glow-b' : 'hz-beat glow-a';
     }
     const glowing = !story.pausedAt && now < story.beatUntil;
@@ -269,13 +270,12 @@ export function clearStory(hud: Hud) {
     hud.storyShown = undefined;
     hud.memoryShown = undefined;
     hud.storyBeats = hud.story.beats;
-    const refs = hud.refs;
-    refs.card.hidden = refs.caption.hidden = refs.memory.hidden = true;
-    refs.beat.className = 'hz-beat';
+    refOf(hud, 'card').hidden = refOf(hud, 'caption').hidden = refOf(hud, 'memory').hidden = true;
+    refOf(hud, 'beat').className = 'hz-beat';
     hud.root.dataset.story = 'none';
     delete hud.root.dataset.beat;
     for (let index = 0; index < 3; index++) {
         hud.values[`s${index}`] = false;
-        refs[`s${index}`].classList.remove('done');
+        refOf(hud, `s${index}`).classList.remove('done');
     }
 }

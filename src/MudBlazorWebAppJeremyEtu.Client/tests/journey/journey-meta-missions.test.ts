@@ -26,6 +26,7 @@ import {
     withLevel,
 } from './journey-meta-helpers.ts';
 import type { GameEvent } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void describe('Progression — missions', () => {
     void test('new players get 3 tier-I missions; draw is deterministic per seed', () => {
@@ -41,11 +42,12 @@ void describe('Progression — missions', () => {
     });
 
     void test('tier gating and "at least one of the highest unlocked tier"', () => {
-        for (const [level, tier] of [
+        const cases: [number, number][] = [
             [3, 2],
             [7, 3],
             [12, 4],
-        ]) {
+        ];
+        for (const [level, tier] of cases) {
             const m = model({}, withLevel(level));
             const tiers = m.save.missions.active.map((e) => missionOf(e.id).tier);
             assert.ok(Math.max(...tiers) === tier, `level ${level}: ${tiers.join(',')}`);
@@ -99,13 +101,13 @@ void describe('Progression — missions', () => {
         assert.equal(m.dirty, true, 'bridge must save now (progress never lost)');
         assert.equal(m.save.profile.xp, 60 + 50, 'mission + A01 committed before run end');
         assert.equal(feed(m, [trick(4, 40), trick(5, 50)]).filter((e) => e.kind === 'missionComplete').length, 0);
-        assert.equal(m.save.missions.active[0].id, 'M01', 'no mid-run redraw');
+        assert.equal(required(m.save.missions.active[0], 'active[0]').id, 'M01', 'no mid-run redraw');
         assert.equal(P.swapMission(m, 1).ok, false, 'no swap mid-run');
         const report = end(m);
         assert.deepEqual(report.completedMissions, ['M01']);
         assert.equal(report.xp.missions, 60);
         assert.equal(report.newMissions.length, 1);
-        assert.notEqual(m.save.missions.active[0].id, 'M01');
+        assert.notEqual(required(m.save.missions.active[0], 'active[0]').id, 'M01');
         assert.ok(m.save.missions.done.includes('M01'));
     });
 
@@ -135,7 +137,7 @@ void describe('Progression — missions', () => {
             m,
             Array.from({ length: 10 }, (_, i) => low(i))
         );
-        assert.equal(P.missionCards(m)[0].progress, 0);
+        assert.equal(required(P.missionCards(m)[0], 'missionCards[0]').progress, 0);
         end(m);
         start(m, 'libre', OASIS);
         assert.equal(
@@ -150,7 +152,7 @@ void describe('Progression — missions', () => {
     void test('swap is free, deterministic, and sends the mission to the back of the queue', () => {
         const a = model({}, createDefaultSave({ now, seed: 7 }));
         const b = model({}, createDefaultSave({ now, seed: 7 }));
-        const first = a.save.missions.active[0].id;
+        const first = required(a.save.missions.active[0], 'active[0]').id;
         const swapA = P.swapMission(a, 0),
             swapB = P.swapMission(b, 0);
         assert.equal(swapA.ok, true);
@@ -173,12 +175,12 @@ void describe('Progression — missions', () => {
             start(m);
             end(m);
         }
-        assert.ok(P.missionCards(m)[0].hint);
+        assert.ok(required(P.missionCards(m)[0], 'missionCards[0]').hint);
         start(m);
         feed(m, [trick(1, 10)]);
         end(m);
-        assert.equal(P.missionCards(m)[1].hint, null);
-        assert.equal(m.save.missions.active[1].idleRuns, 0);
+        assert.equal(required(P.missionCards(m)[1], 'missionCards[1]').hint, null);
+        assert.equal(required(m.save.missions.active[1], 'active[1]').idleRuns, 0);
     });
 
     void test('cumulative mission progress persists across runs and saves (M30 per biome)', () => {
@@ -194,7 +196,7 @@ void describe('Progression — missions', () => {
             writeSave(storage, m.save, { now });
             m = model({}, load(storage, { now }).save);
         }
-        assert.equal(P.missionCards(m)[0].progress, 3);
+        assert.equal(required(P.missionCards(m)[0], 'missionCards[0]').progress, 3);
         start(m, 'libre', RUINS);
         const done = feed(m, [bank(1, 50, 3)]).filter((e) => e.kind === 'missionComplete');
         assert.deepEqual(
@@ -216,7 +218,7 @@ void describe('Progression — missions', () => {
             assert.equal(card.echo, true);
             assert.ok(card.tier >= 2);
             assert.equal(card.reward, null);
-            assert.equal(card.xp, Math.round(Catalog.MISSION_XP[card.tier] / 2));
+            assert.equal(card.xp, Math.round(required(Catalog.MISSION_XP[card.tier], `MISSION_XP[${card.tier}]`) / 2));
         }
     });
 
@@ -233,7 +235,11 @@ void describe('Progression — missions', () => {
             { kind, route: 'ground', turns: 1, tricks: 1, airTime: 1, enteredSkyway: false, t, x: t * 10 },
         ];
         feed(m, [grindEnd(1), landing(2, 'ordinary'), landing(3, 'clean')]);
-        assert.equal(P.missionCards(m)[0].progress, 0, 'the landing right after the grind must be clean');
+        assert.equal(
+            required(P.missionCards(m)[0], 'missionCards[0]').progress,
+            0,
+            'the landing right after the grind must be clean'
+        );
         const done = feed(m, [grindEnd(10), landing(11, 'clean')]).filter((e) => e.kind === 'missionComplete');
         assert.equal(done[0]?.id, 'M25');
         end(m);
@@ -246,7 +252,7 @@ void describe('Cumulative missions', () => {
         const m = model();
         forceMissions(m, ['M15']);
         const run = P.beginRun(m, { mode: 'voyage' });
-        const running = run.missions[0];
+        const running = required(run.missions[0], 'missions[0]');
         assert.equal(running.st.streak, 0);
         assert.equal(running.st.cursor, 0);
         const goal: Goal = { on: 'act:end', eval: 'streak', target: 3 };

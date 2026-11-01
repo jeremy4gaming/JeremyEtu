@@ -2,6 +2,7 @@ import { MIN_DWELL_STEPS } from './score.ts';
 import { flowShape, moodShape, stormShape } from './shapes.ts';
 import { biomeOf, THEMES } from './themes.ts';
 import type { MixGraph } from './mixBus.ts';
+import { required } from '../../shared/required.ts';
 import type { VoiceBank } from './voices.ts';
 import type {
     FlowShape,
@@ -70,7 +71,7 @@ export function createEngine(
     biome: string
 ): Engine {
     const biomeId = biomeOf(biome);
-    const theme = THEMES[biomeId];
+    const theme = required(THEMES[biomeId], 'THEMES[biomeId]');
     const mood = { brightness: 0.5, density: 0.5 };
     return {
         context,

@@ -24,6 +24,7 @@ import { ACT_LENGTH, biomeKind } from './WorldSequence.ts';
 import type { BiomeKind } from './WorldSequence.ts';
 import { dayCycle, timePreset } from './TimeOfDay.ts';
 import type { DayClock } from './TimeOfDay.ts';
+import { required } from '../shared/required.ts';
 
 export type WeatherKind = 'clear' | 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat';
 export type WeatherState = {
@@ -72,6 +73,10 @@ const CLEAR = 0,
     SANDSTORM = 4,
     HEAT = 5;
 
+// Per-state values (state = index into WEATHER_KINDS, always 0..5).
+const stateValue = (table: ArrayLike<number>, state: number): number => required(table[state], 'weather state value');
+const kindOf = (state: number): WeatherKind => required(WEATHER_KINDS[state], 'weather kind');
+
 // Base weights per cell, in WEATHER_KINDS order (living-world §2.3).
 const WEATHER_TABLES: Readonly<Record<BiomeKind, readonly number[]>> = Object.freeze({
     desert: Object.freeze([0.4, 0.28, 0.04, 0, 0.14, 0.14]),
@@ -86,7 +91,7 @@ const WEATHER_BLEND_HALF = 48;
 export const VISIBILITY_MIN = 0.45;
 export const FORK_VISIBILITY = 0.75;
 // Act-local fork window: floor eases in over [18, 30], holds, eases out over [90, 102].
-const FORK_WINDOW = Object.freeze([18, 30, 90, 102]);
+const FORK_WINDOW = Object.freeze<readonly [number, number, number, number]>([18, 30, 90, 102]);
 const GUST_SLOT = 24;
 // Gust envelope inside a 24 u slot: visual/audio rise [2, 6], hold, fall [10, 14];
 // the push follows GUST_LEAD u later (≈ .5 s at 12 u/s), ≤ ~1 s at the speed floor.
@@ -153,27 +158,27 @@ function modifiedWeights(
     out: Float64Array
 ) {
     const { night, sunset, dawn } = light;
-    out[CLEAR] = table[CLEAR];
-    out[BREEZE] = table[BREEZE];
-    out[MIST] = table[MIST] * (1 + dawn);
-    out[DRIZZLE] = table[DRIZZLE] * (1 + 0.4 * sunset);
-    out[SANDSTORM] = night > 0.5 ? 0 : table[SANDSTORM] * (1 - 0.5 * sunset);
-    out[HEAT] = table[HEAT] * (1 - Math.max(night, sunset, dawn));
+    out[CLEAR] = stateValue(table, CLEAR);
+    out[BREEZE] = stateValue(table, BREEZE);
+    out[MIST] = stateValue(table, MIST) * (1 + dawn);
+    out[DRIZZLE] = stateValue(table, DRIZZLE) * (1 + 0.4 * sunset);
+    out[SANDSTORM] = night > 0.5 ? 0 : stateValue(table, SANDSTORM) * (1 - 0.5 * sunset);
+    out[HEAT] = stateValue(table, HEAT) * (1 - Math.max(night, sunset, dawn));
     return out;
 }
 
 // Weighted pick with `h` in [0, 1); `mask` bit k excludes state k.
 function pick(weights: Float64Array, h: number, mask: number): number {
     let total = 0;
-    for (let k = 0; k < 6; k++) if (!(mask & (1 << k))) total += weights[k];
+    for (let k = 0; k < 6; k++) if (!(mask & (1 << k))) total += stateValue(weights, k);
     if (!(total > 0)) return CLEAR;
     let target = h * total;
     for (let k = 0; k < 6; k++) {
         if (mask & (1 << k)) continue;
-        target -= weights[k];
+        target -= stateValue(weights, k);
         if (target < 0) return k;
     }
-    for (let k = 5; k >= 0; k--) if (!(mask & (1 << k)) && weights[k] > 0) return k;
+    for (let k = 5; k >= 0; k--) if (!(mask & (1 << k)) && stateValue(weights, k) > 0) return k;
     return CLEAR;
 }
 
@@ -235,7 +240,7 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
 
     function cell(act: number): WeatherCell {
         const index = Math.max(0, Math.floor(act));
-        const entry = cache[index & 7];
+        const entry = required(cache[index & 7], 'weather cache entry');
         if (entry.act === index) return entry;
         const biome = biomeOfAct(source, index);
         modifiedWeights(WEATHER_TABLES[biome], lightOfAct(source, index, scratchLight), scratchWeights);
@@ -260,7 +265,7 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
 
     // Gust envelope (visual lead, or the push when `lead` = GUST_LEAD) of a cell at x.
     function gustOf(entry: WeatherCell, x: number, lead: number) {
-        const chance = GUST_CHANCE[entry.state] + GUST_CHANCE_I[entry.state] * entry.intensity;
+        const chance = stateValue(GUST_CHANCE, entry.state) + stateValue(GUST_CHANCE_I, entry.state) * entry.intensity;
         if (chance <= 0) return 0;
         const probe = x - lead;
         const slot = Math.floor(probe / GUST_SLOT);
@@ -272,19 +277,20 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
     function pushOf(entry: WeatherCell, x: number, fork: number) {
         const state = entry.state,
             i = entry.intensity;
-        let push = STEADY_HEAD[state] * i;
+        let push = stateValue(STEADY_HEAD, state) * i;
         const gust = gustOf(entry, x, GUST_LEAD);
         if (gust > 0) {
             const slot = Math.floor((x - GUST_LEAD) / GUST_SLOT);
             // 70 % headwind gusts, 30 % gentle tailwind.
             const side = weatherHash(runSeed, slot, SALT_GUST_SIDE) < 0.7 ? 1 : -0.6;
-            push += side * gust * (GUST_PUSH[state] + GUST_PUSH_I[state] * i) * (1 - 0.8 * fork);
+            push +=
+                side * gust * (stateValue(GUST_PUSH, state) + stateValue(GUST_PUSH_I, state) * i) * (1 - 0.8 * fork);
         }
         return push;
     }
 
-    const visibilityOf = (entry: WeatherCell): number => 1 - VISIBILITY_LOSS[entry.state] * entry.intensity;
-    const frontOf = (entry: WeatherCell): number => FRONT_WEIGHT[entry.state] * entry.intensity;
+    const visibilityOf = (entry: WeatherCell): number => 1 - stateValue(VISIBILITY_LOSS, entry.state) * entry.intensity;
+    const frontOf = (entry: WeatherCell): number => stateValue(FRONT_WEIGHT, entry.state) * entry.intensity;
 
     function sample(x: number, out: WeatherState = createWeatherState(), fx: WeatherFx | null = null): WeatherState {
         const position = x > 0 ? x : 0;
@@ -320,8 +326,8 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
         const pushFrom = pushOf(from, position, fork),
             pushTo = pushOf(to, position, fork);
         const headwind = pushFrom + (pushTo - pushFrom) * w;
-        out.kind = WEATHER_KINDS[from.state];
-        out.next = WEATHER_KINDS[to.state];
+        out.kind = kindOf(from.state);
+        out.next = kindOf(to.state);
         out.blend = w;
         out.intensity = from.intensity + (to.intensity - from.intensity) * w;
         out.headwind = headwind > 1 ? 1 : headwind < -1 ? -1 : headwind;
@@ -335,13 +341,13 @@ export function createWeatherSchedule(seed = 0, source: WeatherSource | null = n
             fx.drizzle = 0;
             fx.sandstorm = 0;
             fx.heat = 0;
-            fx[WEATHER_KINDS[from.state]] += (1 - w) * from.intensity;
-            fx[WEATHER_KINDS[to.state]] += w * to.intensity;
+            fx[kindOf(from.state)] += (1 - w) * from.intensity;
+            fx[kindOf(to.state)] += w * to.intensity;
             fx.clear = Math.max(0, 1 - fx.breeze - fx.mist - fx.drizzle - fx.sandstorm - fx.heat);
             fx.dusty = dusty(from.biome) + (dusty(to.biome) - dusty(from.biome)) * w;
             fx.rawVisibility = rawVisibility;
             fx.thin = rawVisibility < 1 ? Math.min(1, (1 - visibility) / (1 - rawVisibility)) : 1;
-            fx.frontKind = front > 0 ? WEATHER_KINDS[to.state] : 'clear';
+            fx.frontKind = front > 0 ? kindOf(to.state) : 'clear';
         }
         return out;
     }

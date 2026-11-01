@@ -1,5 +1,6 @@
 import { uniform, length, vec2, smoothstep, attribute, mix, float } from 'three/tsl';
 import type { ThreeLib } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // ---------------------------------------------------------------------------
 // V4 Flow ribbon and aura: one additive plain Mesh, i.e. one draw call while
@@ -30,8 +31,8 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
     }
     const auraCorners = [-1, -1, 1, -1, 1, 1, -1, 1];
     for (let v = 0; v < 4; v++) {
-        rib[v * 4 + 1] = auraCorners[v * 2];
-        rib[v * 4 + 2] = auraCorners[v * 2 + 1];
+        rib[v * 4 + 1] = required(auraCorners[v * 2], 'auraCorners[v * 2]');
+        rib[v * 4 + 2] = required(auraCorners[v * 2 + 1], 'auraCorners[v * 2 + 1]');
         rib[v * 4 + 3] = 1;
     }
     for (let p = 0; p < cap; p++) {
@@ -83,16 +84,20 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
 
     // Ages every point by dt, then drops the expired ones at the old end. Returns the live count.
     function ageHistory(count: number, dt: number) {
-        for (let i = 0; i < count; i++) hage[(state[0] - i + cap) % cap] += dt;
-        while (count > 0 && hage[(state[0] - count + 1 + cap) % cap] >= RIBBON.life) count--;
+        const head = required(state[0], 'state[0]');
+        for (let i = 0; i < count; i++) {
+            const slot = (head - i + cap) % cap;
+            hage[slot] = required(hage[slot], 'hage[slot]') + dt;
+        }
+        while (count > 0 && required(hage[(head - count + 1 + cap) % cap], 'hage[oldest]') >= RIBBON.life) count--;
         return count;
     }
 
     // Makes (x, y) the newest point once the rider moved far enough (or the history is empty).
     function pushPoint(x: number, y: number, count: number, limit: number) {
-        const head = state[0];
-        const mx = x - hx[head],
-            my = y - hy[head];
+        const head = required(state[0], 'state[0]');
+        const mx = x - required(hx[head], 'hx[head]'),
+            my = y - required(hy[head], 'hy[head]');
         const moved = count === 0 || mx * mx + my * my >= RIBBON.spacing * RIBBON.spacing;
         if (!moved) return count;
         const slot = count === 0 ? head : (head + 1) % cap;
@@ -107,8 +112,8 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
     function writeAura(x: number, y: number, ax: number, ay: number, auraAlpha: number, halfWidth: number) {
         const size = RIBBON.auraSize + halfWidth * 2;
         for (let v = 0; v < 4; v++) {
-            positions[v * 3] = x - ax + AURA_X[v] * size;
-            positions[v * 3 + 1] = y - ay + AURA_Y[v] * size - 0.05;
+            positions[v * 3] = x - ax + required(AURA_X[v], 'AURA_X[v]') * size;
+            positions[v * 3 + 1] = y - ay + required(AURA_Y[v], 'AURA_Y[v]') * size - 0.05;
             positions[v * 3 + 2] = RIBBON.auraZ - RIBBON.z;
             rib[v * 4] = auraAlpha;
         }
@@ -116,16 +121,17 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
 
     // Strip: point 0 = the rider (live head), then the history newest → oldest.
     function writeStrip(x: number, y: number, segments: number, ribbonAlpha: number, halfWidth: number) {
+        const head = required(state[0], 'state[0]');
         for (let i = 0; i < segments; i++) {
-            const slot = (state[0] - i + cap) % cap;
-            const px = i === 0 ? x : hx[slot],
-                py = i === 0 ? y : hy[slot];
+            const slot = (head - i + cap) % cap;
+            const px = i === 0 ? x : required(hx[slot], 'hx[slot]'),
+                py = i === 0 ? y : required(hy[slot], 'hy[slot]');
             const prev = (slot + 1) % cap,
                 next = (slot - 1 + cap) % cap;
-            const fromX = i === 0 ? x : hx[prev],
-                fromY = i === 0 ? y : hy[prev];
-            const bx = i === segments - 1 ? px : hx[next],
-                by = i === segments - 1 ? py : hy[next];
+            const fromX = i === 0 ? x : required(hx[prev], 'hx[prev]'),
+                fromY = i === 0 ? y : required(hy[prev], 'hy[prev]');
+            const bx = i === segments - 1 ? px : required(hx[next], 'hx[next]'),
+                by = i === segments - 1 ? py : required(hy[next], 'hy[next]');
             let dx = fromX - bx,
                 dy = fromY - by;
             const len = Math.sqrt(dx * dx + dy * dy);
@@ -137,7 +143,7 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
                 dy = 0;
             }
             const k = i / Math.max(1, segments - 1);
-            const fade = (1 - hage[slot] / RIBBON.life) * (1 - k);
+            const fade = (1 - required(hage[slot], 'hage[slot]') / RIBBON.life) * (1 - k);
             const width = halfWidth * (1 - k * 0.8);
             const a = (4 + i * 2) * 3,
                 b = a + 3;
@@ -165,14 +171,14 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
         if (disposed) return 0;
         live[0] = riderX;
         live[1] = riderY;
-        const x = live[0],
-            y = live[1];
+        const x = required(live[0], 'live[0]'),
+            y = required(live[1], 'live[1]');
         // Integer anchor (small offsets, and Smi arguments to position.set).
         const ax = Math.round(x),
             ay = Math.round(y);
         const dt = delta > 0 ? delta : 0;
-        const limit = state[2];
-        let count = ageHistory(Math.min(state[1], limit), dt);
+        const limit = required(state[2], 'state[2]');
+        let count = ageHistory(Math.min(required(state[1], 'state[1]'), limit), dt);
         if (ribbonAlpha > 0.004) count = pushPoint(x, y, count, limit);
         state[1] = count;
         const aura = auraAlpha > 0.004;
@@ -221,7 +227,7 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
         setLimit,
         dispose,
         get points() {
-            return state[1];
+            return required(state[1], 'state[1]');
         },
         get capacity() {
             return cap;

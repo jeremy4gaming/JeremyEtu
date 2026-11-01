@@ -17,6 +17,7 @@ import type { LevelRow, Volumes } from './journey-audio-levels-measure.ts';
 import { musicLevels } from './journey-audio-levels-music.ts';
 import { sfxLevels } from './journey-audio-levels-sfx.ts';
 import { ambientLevels } from './journey-audio-levels-ambient.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 export type {
     ParamEvent,
@@ -64,8 +65,9 @@ export function roleSpread(rows: LevelRow[]): RoleSpreadRow[] {
     const out: RoleSpreadRow[] = [];
     for (const [role, items] of roles) {
         const sorted = items.map((item) => item.level).sort((a, b) => a - b);
+        const at = (index: number) => required(sorted[index], `sorted[${index}]`);
         const middle = sorted.length >> 1;
-        const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+        const median = sorted.length % 2 ? at(middle) : (at(middle - 1) + at(middle)) / 2;
         for (const item of items)
             out.push({ role, name: item.name, level: item.level, median, offset: item.level - median });
     }

@@ -1,6 +1,7 @@
 // Bruit et filtres simulés : biquad RBJ, K-pondération BS.1770 et RMS des filtres.
 import { RATE } from './journey-audio-levels-graph.ts';
 import type { MockNode, ParamEvent } from './journey-audio-levels-graph.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 export interface FilterRegion {
     rate?: number;
@@ -8,7 +9,8 @@ export interface FilterRegion {
     to?: number;
 }
 // ------------------------------------------------------------- noise models
-function biquad(type: string, frequency: number, q: number, rate = RATE) {
+type Biquad = [number, number, number, number, number];
+function biquad(type: string, frequency: number, q: number, rate = RATE): Biquad {
     const f = Math.min(frequency, rate * 0.49);
     const w = (2 * Math.PI * f) / rate;
     const cos = Math.cos(w);
@@ -48,7 +50,7 @@ export function filteredRms(
         sum = 0;
     const settle = Math.min(2000, (to - from) >> 2);
     for (let index = from; index < to; index++) {
-        const x = data[index];
+        const x = required(data[index], 'data[index]');
         const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
         x2 = x1;
         x1 = x;
@@ -61,7 +63,7 @@ export function filteredRms(
 
 // ITU-R BS.1770 K-weighting at 48 kHz (pre-filter shelf + RLB high-pass): the
 // LUFS view, so a low bass or sub swell is not over- or under-counted.
-const K_STAGES = [
+const K_STAGES: Biquad[] = [
     [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
     [1, -2, 1, -1.99004745483398, 0.99007225036621],
 ];
@@ -77,14 +79,13 @@ export function kWeight(frequency: number) {
 }
 export function kFiltered(data: ArrayLike<number>, from = 0, to = data.length) {
     const out = new Float32Array(to - from);
-    for (let index = 0; index < out.length; index++) out[index] = data[from + index];
+    for (let index = 0; index < out.length; index++) out[index] = required(data[from + index], 'data[from + index]');
     for (const [b0, b1, b2, a1, a2] of K_STAGES) {
         let x1 = 0,
             x2 = 0,
             y1 = 0,
             y2 = 0;
-        for (let index = 0; index < out.length; index++) {
-            const x = out[index];
+        for (const [index, x] of out.entries()) {
             const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
             x2 = x1;
             x1 = x;
@@ -118,9 +119,13 @@ export function noiseRms(type: string, frequency: number, q: number, rate = 1) {
 export function filterFrequency(filter: MockNode) {
     const values = filter.frequency.events
         .filter((event: ParamEvent) => event[0] !== 'cancel' && event[0] !== 'hold')
-        .map((event: ParamEvent) => event[1]);
+        .map((event: ParamEvent) => required(event[1], 'event[1]'));
     if (!values.length) return filter.frequency.value;
     return Math.sqrt(Math.min(...values) * Math.max(...values));
 }
 
-export const WAVE: Record<string, number> = { sine: Math.SQRT1_2, triangle: 1 / Math.sqrt(3) };
+const TRIANGLE = 1 / Math.sqrt(3);
+export const WAVE: Record<string, number> = { sine: Math.SQRT1_2, triangle: TRIANGLE };
+export function waveFactor(type: string | undefined): number {
+    return (type === undefined ? undefined : WAVE[type]) ?? TRIANGLE;
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { stylize } from '../Look.ts';
+import { required } from '../../../shared/required.ts';
 import type { Disposable, Gltf, PropActor } from './Types.ts';
 
 // Un squelette de prop issu du fichier partagé : son propre clone, son mixeur, et seulement les clips qui s'y lient.
@@ -21,7 +22,7 @@ export function spawn(gltf: Gltf, name: string): PropActor | null {
     for (const clip of gltf.animations) {
         // Only clips whose tracks bind inside this node are kept, so a shared file never warns.
         const bound = clip.tracks.some((track) => {
-            const target = track.name.split('.')[0];
+            const target = required(track.name.split('.')[0], 'track name');
             return root.getObjectByName(target) || target === root.name;
         });
         if (bound) actions.set(clip.name, mixer.clipAction(clip));

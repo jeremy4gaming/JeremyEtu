@@ -1,7 +1,7 @@
 // Modèle météo pur : transforme `state.weather` en poids par couche (sans Web Audio).
 import type { WeatherInput, WeatherMix, WeatherMoodKind } from './types.ts';
 
-const WEATHER_MOODS = Object.freeze({
+const WEATHER_MOODS: Readonly<Record<WeatherMoodKind, readonly [number, number]>> = Object.freeze({
     // [brightness, density] at full intensity; clear is the neutral 0.5/0.5.
     breeze: [0.56, 0.5],
     mist: [0.4, 0.28],

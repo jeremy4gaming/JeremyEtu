@@ -1,3 +1,5 @@
+import { required } from '../../shared/required.ts';
+
 // Horizons 3.0 Flow V4 — ghost trace of the best Libre run (pure codec + an
 // allocation-free recorder). Terrain is seeded per run, so a ghost is only
 // meaningful on the same seed: the trace carries its seed and level id.
@@ -85,9 +87,9 @@ export function resetGhostRecorder(recorder: GhostRecorder, interval = GHOST_INT
 function decimate(recorder: GhostRecorder) {
     const half = recorder.count >> 1;
     for (let i = 0; i < half; i++) {
-        recorder.x[i] = recorder.x[i * 2];
-        recorder.y[i] = recorder.y[i * 2];
-        recorder.a[i] = recorder.a[i * 2];
+        recorder.x[i] = required(recorder.x[i * 2], 'recorder.x');
+        recorder.y[i] = required(recorder.y[i * 2], 'recorder.y');
+        recorder.a[i] = required(recorder.a[i * 2], 'recorder.a');
     }
     recorder.count = half;
     recorder.interval *= 2;
@@ -117,20 +119,28 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 const LOOKUP = new Int16Array(128).fill(-1);
 for (let i = 0; i < ALPHABET.length; i++) LOOKUP[ALPHABET.charCodeAt(i)] = i;
 
+function symbol(index: number) {
+    return ALPHABET.charAt(index);
+}
+
+function byteAt(bytes: Uint8Array, index: number) {
+    return required(bytes[index], 'bytes');
+}
+
 function toBase64(bytes: Uint8Array) {
     let out = '';
     let i = 0;
     for (; i + 2 < bytes.length; i += 3) {
-        const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-        out += ALPHABET[n >> 18] + ALPHABET[(n >> 12) & 63] + ALPHABET[(n >> 6) & 63] + ALPHABET[n & 63];
+        const n = (byteAt(bytes, i) << 16) | (byteAt(bytes, i + 1) << 8) | byteAt(bytes, i + 2);
+        out += symbol(n >> 18) + symbol((n >> 12) & 63) + symbol((n >> 6) & 63) + symbol(n & 63);
     }
     const rest = bytes.length - i;
     if (rest === 1) {
-        const n = bytes[i] << 16;
-        out += ALPHABET[n >> 18] + ALPHABET[(n >> 12) & 63] + '==';
+        const n = byteAt(bytes, i) << 16;
+        out += symbol(n >> 18) + symbol((n >> 12) & 63) + '==';
     } else if (rest === 2) {
-        const n = (bytes[i] << 16) | (bytes[i + 1] << 8);
-        out += ALPHABET[n >> 18] + ALPHABET[(n >> 12) & 63] + ALPHABET[(n >> 6) & 63] + '=';
+        const n = (byteAt(bytes, i) << 16) | (byteAt(bytes, i + 1) << 8);
+        out += symbol(n >> 18) + symbol((n >> 12) & 63) + symbol((n >> 6) & 63) + '=';
     }
     return out;
 }
@@ -143,7 +153,7 @@ function fromBase64(text: string) {
         o = 0;
     for (let i = 0; i < clean.length; i++) {
         const code = clean.charCodeAt(i);
-        const value = code < 128 ? LOOKUP[code] : -1;
+        const value = code < 128 ? required(LOOKUP[code], 'LOOKUP') : -1;
         if (value < 0) throw new TypeError('invalid base64');
         buffer = (buffer << 6) | value;
         bits += 6;
@@ -164,16 +174,16 @@ export function encodeGhost(recorder: GhostRecorder | null | undefined, meta: Gh
     const count = recorder.count;
     const bytes = new Uint8Array(count * SAMPLE_BYTES);
     const view = new DataView(bytes.buffer);
-    const x0 = Math.round(recorder.x[0] * 100) / 100;
+    const x0 = Math.round(required(recorder.x[0], 'recorder.x') * 100) / 100;
     let previous = Math.round(x0 * 100);
     for (let i = 0; i < count; i++) {
         const o = i * SAMPLE_BYTES;
-        const xq = Math.round(recorder.x[i] * 100);
+        const xq = Math.round(required(recorder.x[i], 'recorder.x') * 100);
         const dx = clampInt(xq - previous, 0, 65535);
         previous += dx; // decoder-side reconstruction: clamped drift never accumulates
         view.setUint16(o, dx, true);
-        view.setInt16(o + 2, clampInt(recorder.y[i] * 100, -32768, 32767), true);
-        const angle = ((recorder.a[i] % TAU) + TAU) % TAU;
+        view.setInt16(o + 2, clampInt(required(recorder.y[i], 'recorder.y') * 100, -32768, 32767), true);
+        const angle = ((required(recorder.a[i], 'recorder.a') % TAU) + TAU) % TAU;
         view.setUint8(o + 4, clampInt((angle / TAU) * 256, 0, 256) & 255);
     }
     const header = {
@@ -245,13 +255,19 @@ export function ghostPoseAt(ghost: Ghost, t: number, out: GhostPose) {
     const i = Math.min(last, Math.floor(f));
     const j = Math.min(last, i + 1);
     const k = i === j ? 0 : f - i;
-    out.x = ghost.x[i] + (ghost.x[j] - ghost.x[i]) * k;
-    out.y = ghost.y[i] + (ghost.y[j] - ghost.y[i]) * k;
+    const x0 = required(ghost.x[i], 'ghost.x');
+    const x1 = required(ghost.x[j], 'ghost.x');
+    const y0 = required(ghost.y[i], 'ghost.y');
+    const y1 = required(ghost.y[j], 'ghost.y');
+    const a0 = required(ghost.a[i], 'ghost.a');
+    const a1 = required(ghost.a[j], 'ghost.a');
+    out.x = x0 + (x1 - x0) * k;
+    out.y = y0 + (y1 - y0) * k;
     // Shortest way around the circle.
-    let da = ghost.a[j] - ghost.a[i];
+    let da = a1 - a0;
     if (da > Math.PI) da -= TAU;
     else if (da < -Math.PI) da += TAU;
-    out.angle = ghost.a[i] + da * k;
+    out.angle = a0 + da * k;
     out.done = f >= last;
     return out;
 }

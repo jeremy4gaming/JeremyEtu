@@ -2,6 +2,7 @@
 // fourche, franchissables au sol ; comportement runtime (wipeout en Libre, trébuchement en Voyage, saut).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 import type { Phrase, SeededLevel, TerrainLayout, Surface } from './journey-terrain-helpers.ts';
 import {
@@ -9,7 +10,7 @@ import {
     IDS,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     SEEDS,
     ACTS,
     DT,
@@ -94,8 +95,8 @@ function floorArcClears(ground: Surface, rock: Rock, x0: number, charge: number)
 
 // Voyage : doux (≤ 1 petit rocher par acte, avant sa zone de jointure) ; Zen : aucun.
 function checkGentleModes(id: string, seed: number) {
-    const voyage = seededLevel(raw[id], seed, 'voyage'),
-        zen = seededLevel(raw[id], seed, 'zen');
+    const voyage = seededLevel(rawLevel(id), seed, 'voyage'),
+        zen = seededLevel(rawLevel(id), seed, 'zen');
     for (let act = 0; act < ACTS; act++) {
         const v = actLayout(voyage, act);
         assert.ok(
@@ -114,23 +115,21 @@ void test('obstacles: readable ground, never on landing zones, near chasms or th
         pillars = 0;
     for (const id of IDS) {
         for (const seed of SEEDS) {
-            const level = seededLevel(raw[id], seed, 'libre'),
+            const level = seededLevel(rawLevel(id), seed, 'libre'),
                 ground: Surface = (x) => terrainHeight(level, x);
             for (let act = 0; act < ACTS; act++) {
                 const layout = actLayout(level, act),
                     base = act * ACT_LENGTH;
                 if (act < 2) assert.equal(layout.rocks.length, 0, 'calm first 400 m');
                 const lands = layout.phrases.filter((p) => p.land !== undefined && p.type !== 'chasm');
-                for (let i = 0; i < layout.rocks.length; i++) {
-                    const rock = layout.rocks[i],
-                        label = `${id} ${seed} act ${act} ${rock.kind} ${rock.x}`;
+                for (const [i, rock] of layout.rocks.entries()) {
+                    const label = `${id} ${seed} act ${act} ${rock.kind} ${rock.x}`;
                     if (rock.kind === 'pillar') pillars++;
                     else rocks++;
-                    if (i > 0)
-                        assert.ok(
-                            rock.x - layout.rocks[i - 1].x >= 36 && rock.id > layout.rocks[i - 1].id,
-                            `${label}: spacing`
-                        );
+                    if (i > 0) {
+                        const previous = required(layout.rocks[i - 1], 'layout.rocks[i - 1]');
+                        assert.ok(rock.x - previous.x >= 36 && rock.id > previous.id, `${label}: spacing`);
+                    }
                     assert.ok(rock.x - base >= 24 && rock.x - base <= 216, `${label}: act seams`);
                     rockOffLandings(rock, lands, label);
                     rockSiteReadable(ground, layout, rock, label);
@@ -189,7 +188,7 @@ function jumpedOverRock(libre: SeededLevel, rock: Rock) {
 
 // Voyage : un trébuchement garde la chaîne et n'émet aucun wipeout.
 function voyageStumbles() {
-    const voyageLevel = seededLevel(raw['aube-des-dunes'], 11, 'voyage');
+    const voyageLevel = seededLevel(rawLevel('aube-des-dunes'), 11, 'voyage');
     const soft = findRock(voyageLevel);
     assert.ok(soft);
     const stumble = makeRun(voyageLevel, 'voyage');
@@ -208,7 +207,7 @@ function voyageStumbles() {
 // V6 (ISS-042): an early Libre rock (x < HAZARD.softUntil) is a stumble too,
 // but the live chain is lost and the storm surges like a hard landing.
 function earlyRockStumbles(seed: number) {
-    const level = seededLevel(raw['aube-des-dunes'], seed);
+    const level = seededLevel(rawLevel('aube-des-dunes'), seed);
     const early = findRock(level, 0, HAZARD.softUntil);
     if (!early) return false;
     const run = makeRun(level);
@@ -240,7 +239,7 @@ function earlyRockStumbles(seed: number) {
 }
 
 void test('obstacles (runtime): riding into one is a wipeout (Libre) or a stumble (Voyage); jumping it emits obstacle:clear', () => {
-    const libre = seededLevel(raw['aube-des-dunes'], 11);
+    const libre = seededLevel(rawLevel('aube-des-dunes'), 11);
     // V6: past the forgiving opening (HAZARD.softUntil) a Libre rock is a wipeout.
     const rock = findRock(libre, HAZARD.softUntil);
     assert.ok(rock);

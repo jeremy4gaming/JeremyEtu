@@ -87,19 +87,19 @@ function tidesPickups(): Pickup[] {
         [2, 66, 2.4],
         [3, 93, 1.5],
         [4, 123, 1.2],
-    ])
+    ] satisfies [number, number, number][])
         arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
     for (const [index, x, y] of [
         [5, 158, 1.8],
         [6, 189, 2.4],
         [7, 225, 1.6],
-    ])
+    ] satisfies [number, number, number][])
         arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
     arc(pickups, 'lift-notes', 206, 4.0, 7, 0.7, 0.5);
     for (const [index, x, y] of [
         [8, 256, 2.2],
         [9, 287, 1.8],
-    ])
+    ] satisfies [number, number, number][])
         arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
     arc(pickups, 'surge-blast', 248, 2.6, 6, 0.7, 1.6);
     arc(pickups, 'great-surge', 318, 1.6, 10, 0.85, 2.2);

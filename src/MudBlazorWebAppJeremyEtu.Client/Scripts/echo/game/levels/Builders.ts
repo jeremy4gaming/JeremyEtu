@@ -54,8 +54,8 @@ export function rolling(
 ) {
     const out: Platform[] = [];
     const w = totalW / profile.length;
-    for (let index = 0; index < profile.length; index++)
-        out.push(ground(`${prefix}-${index}`, x + index * w, w, y + profile[index], extra));
+    for (const [index, offset] of profile.entries())
+        out.push(ground(`${prefix}-${index}`, x + index * w, w, y + offset, extra));
     return out;
 }
 

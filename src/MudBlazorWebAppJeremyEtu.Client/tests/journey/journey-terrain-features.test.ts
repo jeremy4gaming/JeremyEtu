@@ -2,6 +2,7 @@
 // au-dessus des chasms, demandes espacées.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 import type { SeededLevel, TerrainLayout } from './journey-terrain-helpers.ts';
 import {
     F,
@@ -9,7 +10,7 @@ import {
     num,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     SEEDS,
     terrainHeight,
     ACT_LENGTH,
@@ -62,7 +63,10 @@ function checkThermal(layout: TerrainLayout, thermal: Thermal, base: number) {
 // Deux demandes (rail au sol ou ascendance) d'un même acte sont espacées d'au moins 40 u.
 function checkDemandsApart(demands: number[], prefix: string) {
     demands.sort((a, b) => a - b);
-    for (let i = 1; i < demands.length; i++) assert.ok(demands[i] - demands[i - 1] >= 40, `${prefix}: demands apart`);
+    for (let i = 1; i < demands.length; i++) {
+        const gap = required(demands[i], 'demands[i]') - required(demands[i - 1], 'demands[i - 1]');
+        assert.ok(gap >= 40, `${prefix}: demands apart`);
+    }
 }
 
 void test('features on seeded terrain: rails on compatible ground clear of hazards, thermals over chasms, demands apart', () => {
@@ -71,7 +75,7 @@ void test('features on seeded terrain: rails on compatible ground clear of hazar
         gapThermals = 0;
     for (const id of ORIGINAL) {
         for (const seed of SEEDS) {
-            const level = seededLevel(raw[id], seed);
+            const level = seededLevel(rawLevel(id), seed);
             for (let act = 0; act < 60; act++) {
                 const features = F.actFeatures(level, act),
                     layout = actLayout(level, act),

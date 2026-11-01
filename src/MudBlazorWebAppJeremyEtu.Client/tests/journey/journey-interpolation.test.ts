@@ -7,6 +7,7 @@ import {
     restorePose,
     MAX_STEP_JUMP,
 } from '../../Scripts/shared/Interpolation.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const pose = (x: number, y: number, rotation: number) => ({ x, y, rotation });
 
@@ -75,7 +76,7 @@ void test('the interpolation is a no-op for the simulation: steps see the restor
         restorePose(interpolation, rider);
     }
     assert.ok(Math.abs(rider.x - 1) < 1e-9);
-    assert.ok(trail.every((x, index) => index === 0 || x >= trail[index - 1] - 0.1));
+    assert.ok(trail.every((x, index) => index === 0 || x >= required(trail[index - 1], 'trail[index - 1]') - 0.1));
 });
 
 void test('bodies without a rotation are interpolated on x and y only', () => {

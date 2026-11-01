@@ -1,6 +1,7 @@
 // Titres du carnet (par niveau puis par étoiles) et récompenses d'étoiles.
 import { deepFreeze } from './Freeze.ts';
 import { COSMETICS } from './Cosmetics.ts';
+import { required } from '../../../shared/required.ts';
 
 // Carnet titles (text under the name), by level; no gameplay effect.
 const TITLES = deepFreeze([
@@ -13,7 +14,7 @@ const TITLES = deepFreeze([
 ]);
 
 function titleForLevel(level: number) {
-    let title = TITLES[0].name;
+    let title = required(TITLES[0], 'TITLES[0]').name;
     for (const entry of TITLES) if (level >= entry.level) title = entry.name;
     return title;
 }

@@ -1,3 +1,4 @@
+import { required } from '../../../shared/required.ts';
 import { forkAt } from '../../WorldSequence.ts';
 import { chainCallout, comboActive, comboMultiplier, comboTrick, styleCombo, trickName, STYLE } from '../../Combo.ts';
 import { flowGain, flowRules, FLOW_GAIN } from '../../FlowMode.ts';
@@ -51,7 +52,11 @@ export function trickLabel(turns: number, grabs: number, mode: RunMode, back = f
     }
     if (grabs <= 0) return '';
     if (grabs === 1) return stretches > 0 ? 'SAISIE TENDUE' : 'SAISIE';
-    const label = quiet ? (grabs > 3 ? 'SAISIES EN CASCADE' : QUIET_GRABS[grabs]) : `SAISIE ×${grabs}`;
+    const label = quiet
+        ? grabs > 3
+            ? 'SAISIES EN CASCADE'
+            : required(QUIET_GRABS[grabs], 'saisie silencieuse')
+        : `SAISIE ×${grabs}`;
     return stretches > 0 ? `${label} · TENDUE` : label;
 }
 
@@ -93,7 +98,7 @@ export function creditStyle(state: SimState, source: 'perfect' | 'boost' | 'haza
     const scale = flowScale(state);
     let multiplier = styleCombo(state.combo, source, scale);
     if (!multiplier && (source === 'hazard' || source === 'close')) {
-        state.score += Math.round(STYLE[source].points * scale);
+        state.score += Math.round(required(STYLE[source], 'STYLE[source]').points * scale);
         multiplier = 0;
     }
     if (state.flow) flowGain(state.flow, FLOW_GAIN_BY[source] ?? 0);

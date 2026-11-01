@@ -11,9 +11,14 @@ import type {
 } from './Types.ts';
 import { mix, noise2, TAU } from './MathUtil.ts';
 import { _c, _leafC } from './Color.ts';
+import { required } from '../../../shared/required.ts';
+
+function posAt(pos: number[], k: number): number {
+    return required(pos[k], 'pos[k]');
+}
 
 function radiusAt(radii: number | number[] | ((t: number) => number), i: number, t: number): number {
-    return typeof radii === 'function' ? radii(t) : typeof radii === 'number' ? radii : radii[i];
+    return typeof radii === 'function' ? radii(t) : typeof radii === 'number' ? radii : required(radii[i], 'radii[i]');
 }
 
 // Accumulates vertices for one merged BufferGeometry. Attributes: position, normal, color (rgb or rgba), uv, aFx = (sway weight, glow, phase).
@@ -75,29 +80,32 @@ export class Mesher {
         const n = new Float64Array(this.pos.length);
         const p = this.pos;
         for (let i = 0; i < this.idx.length; i += 3) {
-            const a = this.idx[i] * 3;
-            const b = this.idx[i + 1] * 3;
-            const c = this.idx[i + 2] * 3;
-            const ux = p[b] - p[a];
-            const uy = p[b + 1] - p[a + 1];
-            const uz = p[b + 2] - p[a + 2];
-            const vx = p[c] - p[a];
-            const vy = p[c + 1] - p[a + 1];
-            const vz = p[c + 2] - p[a + 2];
+            const a = required(this.idx[i], 'idx[i]') * 3;
+            const b = required(this.idx[i + 1], 'idx[i + 1]') * 3;
+            const c = required(this.idx[i + 2], 'idx[i + 2]') * 3;
+            const ux = posAt(p, b) - posAt(p, a);
+            const uy = posAt(p, b + 1) - posAt(p, a + 1);
+            const uz = posAt(p, b + 2) - posAt(p, a + 2);
+            const vx = posAt(p, c) - posAt(p, a);
+            const vy = posAt(p, c + 1) - posAt(p, a + 1);
+            const vz = posAt(p, c + 2) - posAt(p, a + 2);
             const nx = uy * vz - uz * vy;
             const ny = uz * vx - ux * vz;
             const nz = ux * vy - uy * vx;
             for (const k of [a, b, c]) {
-                n[k] += nx;
-                n[k + 1] += ny;
-                n[k + 2] += nz;
+                n[k] = required(n[k], 'n[k]') + nx;
+                n[k + 1] = required(n[k + 1], 'n[k + 1]') + ny;
+                n[k + 2] = required(n[k + 2], 'n[k + 2]') + nz;
             }
         }
         for (let i = 0; i < n.length; i += 3) {
-            const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
-            this.nor[i] = n[i] / l;
-            this.nor[i + 1] = n[i + 1] / l;
-            this.nor[i + 2] = n[i + 2] / l;
+            const sx = required(n[i], 'n[i]');
+            const sy = required(n[i + 1], 'n[i + 1]');
+            const sz = required(n[i + 2], 'n[i + 2]');
+            const l = Math.hypot(sx, sy, sz) || 1;
+            this.nor[i] = sx / l;
+            this.nor[i + 1] = sy / l;
+            this.nor[i + 2] = sz / l;
         }
         return this;
     }
@@ -154,9 +162,9 @@ export class Mesher {
         const n2 = new THREE.Vector3();
         const Z = new THREE.Vector3(0, 0, 1);
         for (let i = 0; i < count; i++) {
-            const a = points[Math.max(0, i - 1)];
-            const b = points[Math.min(count - 1, i + 1)];
-            const p = points[i];
+            const a = required(points[Math.max(0, i - 1)], 'points[i - 1]');
+            const b = required(points[Math.min(count - 1, i + 1)], 'points[i + 1]');
+            const p = required(points[i], 'points[i]');
             T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
             n1.crossVectors(T, Z);
             if (n1.lengthSq() < 1e-4) n1.set(1, 0, 0);
@@ -303,8 +311,8 @@ export class Mesher {
     }
     // Any three.js geometry, baked with a transform and a colour function (x, y, z, nx, ny, nz) -> Color.
     geo(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, color: GeoColor, o: GeoOptions = {}) {
-        const pos = geometry.attributes.position;
-        const nor = geometry.attributes.normal;
+        const pos = required(geometry.attributes.position, 'position attribute');
+        const nor = required(geometry.attributes.normal, 'normal attribute');
         const uv = geometry.attributes.uv;
         const base = this.n;
         const v = new THREE.Vector3();

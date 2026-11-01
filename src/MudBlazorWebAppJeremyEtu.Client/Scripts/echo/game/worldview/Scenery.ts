@@ -6,6 +6,7 @@ import { createTerrainSprites } from '../TerrainSprites.ts';
 import type { Level } from '../Simulation.ts';
 import type { BuildContext } from './Context.ts';
 import type { Backdrop2DView, BackgroundLayer, ThemePictures, WorldReuse } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type SceneryRig = ReturnType<typeof createScenery>;
 type TerrainRig = ReturnType<typeof createTerrainSprites>;
@@ -95,7 +96,7 @@ function paintedBackdrops(ctx: BuildContext, level: Level): BackgroundLayer[] {
         });
         const painting = ctx.mesh(ctx.plane, material, 0, 0, -30 + layer * 7, 1, 1, 1);
         painting.renderOrder = -10 + layer;
-        layers.push({ painting, map, speed: [0.09, 0.17, 0.27][layer] });
+        layers.push({ painting, map, speed: required([0.09, 0.17, 0.27][layer], 'speeds[layer]') });
     }
     return layers;
 }

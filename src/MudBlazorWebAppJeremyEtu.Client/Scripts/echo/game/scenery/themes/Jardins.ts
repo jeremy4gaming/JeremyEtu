@@ -34,13 +34,14 @@ export function buildJardins(K: Kit) {
     );
     {
         const b = new Mesher({ lit: false, alpha: true });
-        for (const [ang, w, len] of [
+        const shafts: [number, number, number][] = [
             [-18, 2.6, 34],
             [-30, 3.4, 40],
             [-43, 2.2, 36],
             [-56, 3.0, 32],
             [-68, 1.8, 28],
-        ]) {
+        ];
+        for (const [ang, w, len] of shafts) {
             const a = (ang * Math.PI) / 180;
             shaft(b, 0, 0, Math.cos(a) * len, Math.sin(a) * len, 1, w * 2.8, col('#ffe7a0'), 0.24, 0);
         }
@@ -137,13 +138,13 @@ export function buildJardins(K: Kit) {
     }
     {
         const b = new Mesher({ lit: false, alpha: true });
-        for (const [x, w] of [
+        const bars: [number, number][] = [
             [-26, 4.8],
             [-4, 3.6],
             [18, 5.2],
             [38, 3.2],
-        ])
-            shaft(b, x, 22, x + 15, -9, 1.6, w * 1.6, col('#ffecab'), 0.2, 0.0);
+        ];
+        for (const [x, w] of bars) shaft(b, x, 22, x + 15, -9, 1.6, w * 1.6, col('#ffecab'), 0.2, 0.0);
         K.periodic(mid, b, mats.rays, -22, 2);
     }
 

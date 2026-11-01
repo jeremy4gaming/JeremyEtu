@@ -26,6 +26,7 @@ import { createRideBuilds } from './sfx/SfxRideBuilds.ts';
 import { createWingBuilds } from './sfx/SfxWingBuilds.ts';
 import { createFlowBuilds } from './sfx/SfxFlowBuilds.ts';
 import { createRareBuilds } from './sfx/SfxRareBuilds.ts';
+import { required } from '../shared/required.ts';
 
 export type {
     BuildFn,
@@ -111,7 +112,7 @@ export function createSfx(
 
     const synth: SfxSynth = {
         context,
-        root: finite(options.root, BIOME_ROOTS['aube-des-dunes']),
+        root: finite(options.root, required(BIOME_ROOTS['aube-des-dunes'], "BIOME_ROOTS['aube-des-dunes']")),
         rand,
         spread,
         cents,
@@ -204,7 +205,7 @@ export function createSfx(
         const live = audible(now);
         const same = live.filter((voice) => voice.name === name).sort((a, b) => a.start - b.start);
         if (same.length >= spec.max) {
-            steal(same[0], now);
+            steal(required(same[0], 'same[0]'), now);
             return true;
         }
         if (live.length < maxVoices) return true;
@@ -276,7 +277,7 @@ export function createSfx(
         const voice = createVoice(name, spec, at);
         voices.add(voice);
         try {
-            BUILD[name](voice, at, values);
+            required(BUILD[name], `build '${name}'`)(voice, at, values);
         } catch (error) {
             for (const source of voice.sources) {
                 try {
@@ -327,7 +328,7 @@ export function createSfx(
     function play(name: string, params?: SfxInput): boolean {
         if (disposed || !Object.hasOwn(EVENTS, name)) return false;
         try {
-            return trigger(name, EVENTS[name], params);
+            return trigger(name, required(EVENTS[name], `event '${name}'`), params);
         } catch {
             counters.dropped++;
             return false;
@@ -335,7 +336,7 @@ export function createSfx(
     }
 
     function setBiome(id: string) {
-        if (Object.hasOwn(BIOME_ROOTS, id)) synth.root = BIOME_ROOTS[id];
+        if (Object.hasOwn(BIOME_ROOTS, id)) synth.root = required(BIOME_ROOTS[id], `biome root '${id}'`);
     }
 
     function setKey(midi: number) {

@@ -5,11 +5,14 @@ import { DEFAULT_LIGHT, RUINS_LIGHT, SKYWAY_FASCIA } from './tuning.ts';
 import { lerp } from './math.ts';
 import type { EnvLevel, Look, LookColorKey, LookScalarKey, LookWeights } from './types.ts';
 import { LAYER_LEADS, layerBlend } from '../TimeOfDay.ts';
+import { required } from '../../shared/required.ts';
 
 export const skywayFasciaFor = (level: EnvLevel | null | undefined) =>
     level ? (biomeKind(level.id) === 'ruins' ? RUINS_LIGHT.deckFascia : SKYWAY_FASCIA) : 0;
 const STONE_CREAM = new THREE.Color(0xe6d9c3);
 const scratchColor = new THREE.Color();
+// The entry of a ridge layer (far to near); a look always holds three.
+export const ridgeAt = <T>(layers: readonly T[], layer: number) => required(layers[layer], 'ridge layer');
 
 export function createLook(): Look {
     const c = () => new THREE.Color();
@@ -66,12 +69,12 @@ export function writeLook(look: Look, level: EnvLevel, baseStone: THREE.Color) {
     look.sandBase.copy(look.ground);
     look.sandLight.copy(look.mid);
     // Far is closest to the horizon; the near silhouette is the darkest.
-    look.ridgeDays[0].copy(look.bottom).lerp(look.mid, 0.23);
-    look.ridgeDays[1].copy(look.bottom).lerp(look.mid, 0.55);
-    look.ridgeDays[2].copy(look.mid).lerp(look.ground, 0.46);
-    look.ridgeNights[0].copy(look.top).lerp(look.bottom, 0.35).multiplyScalar(0.16);
-    look.ridgeNights[1].copy(look.top).lerp(look.mid, 0.25).multiplyScalar(0.12);
-    look.ridgeNights[2].copy(look.top).lerp(look.ground, 0.3).multiplyScalar(0.09);
+    ridgeAt(look.ridgeDays, 0).copy(look.bottom).lerp(look.mid, 0.23);
+    ridgeAt(look.ridgeDays, 1).copy(look.bottom).lerp(look.mid, 0.55);
+    ridgeAt(look.ridgeDays, 2).copy(look.mid).lerp(look.ground, 0.46);
+    ridgeAt(look.ridgeNights, 0).copy(look.top).lerp(look.bottom, 0.35).multiplyScalar(0.16);
+    ridgeAt(look.ridgeNights, 1).copy(look.top).lerp(look.mid, 0.25).multiplyScalar(0.12);
+    ridgeAt(look.ridgeNights, 2).copy(look.top).lerp(look.ground, 0.3).multiplyScalar(0.09);
     // Ruins: lavender sky fill with a warm ground bounce, and a cool, weaker
     // moon key, so decor reads cool while warm brass/accent stays interactive.
     look.hemisphereSky.set(ruins ? RUINS_LIGHT.hemisphereSky : level.accentColor);
@@ -129,9 +132,9 @@ export function mixLooks(target: Look, a: Look, b: Look, weights: LookWeights) {
     lerpS('directionalScale', light);
     lerpS('nightCap', light);
     lerpS('sunsetCap', light);
-    for (let i = 0; i < 3; i++) {
-        target.ridgeDays[i].copy(a.ridgeDays[i]).lerp(b.ridgeDays[i], ridges[i]);
-        target.ridgeNights[i].copy(a.ridgeNights[i]).lerp(b.ridgeNights[i], ridges[i]);
+    for (const [i, weight] of ridges.entries()) {
+        ridgeAt(target.ridgeDays, i).copy(ridgeAt(a.ridgeDays, i)).lerp(ridgeAt(b.ridgeDays, i), weight);
+        ridgeAt(target.ridgeNights, i).copy(ridgeAt(a.ridgeNights, i)).lerp(ridgeAt(b.ridgeNights, i), weight);
     }
     for (const key of ['accent', 'mid', 'ground', 'sandDark', 'sandBase', 'sandLight', 'rockTint'] as LookColorKey[])
         lerpC(key, ground);

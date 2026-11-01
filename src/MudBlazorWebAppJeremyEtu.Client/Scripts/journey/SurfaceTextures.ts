@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { required } from '../shared/required.ts';
 
 // A deterministic, seamless bump (height) map per surface kind. World UVs repeat
 // these maps; they are generated once per level and shared by every streamed chunk.
@@ -38,8 +39,8 @@ export function surfaceHeights(
             const hash = Math.imul(x ^ (y * 65537), 0x45d9f3b) >>> 0;
             const grain = ((hash ^ (hash >>> 13)) & 255) - 128;
             const strata = rock
-                ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
-                : waveX[x] * 0.8 + waveY[(y + x * 2) % size] * 0.6;
+                ? required(waveY[y], 'waveY[y]') * 1.8 + required(waveX[(x + y * 3) % size], 'waveX[x + 3y]') * 0.3
+                : required(waveX[x], 'waveX[x]') * 0.8 + required(waveY[(y + x * 2) % size], 'waveY[y + 2x]') * 0.6;
             // Uint8Array stores truncate; round like the canvas' Uint8ClampedArray.
             const value = 128 + strata + grain * grainAmount;
             out[row + x] = value <= 0 ? 0 : value >= 255 ? 255 : Math.round(value);

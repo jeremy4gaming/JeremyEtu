@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { THEMES, scoreAt, stingLift } from '../../Scripts/journey/Music.ts';
 import type { SwitchHook, Theme } from '../../Scripts/journey/Music.ts';
 import type { AudioRig, FakeNode } from './journey-music-rig.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
+export const themeOf = (id: string) => required(THEMES[id], `theme ${id}`);
 export const transitionOf = (music: AudioRig['music']) => {
     const transition = music.getTransition();
     assert.ok(transition);
     return transition;
 };
-export const lastOf = <T>(items: readonly T[]): T => items[items.length - 1];
-export const PULSE = scoreAt(THEMES['aube-des-dunes'], 0, 7).pulse; // start at 10.05, speed 7
+export const lastOf = <T>(items: readonly T[]): T => required(items[items.length - 1], 'last item');
+export const PULSE = scoreAt(themeOf('aube-des-dunes'), 0, 7).pulse; // start at 10.05, speed 7
 export const stepOf = (time: number) => Math.round((time - 10.05) / PULSE);
 export const midiOf = (frequency: number) => Math.round(69 + 12 * Math.log2(frequency / 440));
 export const pitchClasses = (chord: readonly number[]) => new Set(chord.map((note) => ((note % 12) + 12) % 12));
@@ -35,7 +37,10 @@ export function synthVoices(rig: Pick<AudioRig, 'sources'>, { pan, from = 0 }: {
             frequency: Infinity,
             filter,
             panner,
-            volume: filter.to.gain.events.find((event) => event[0] === 'linear')?.[1] as number,
+            volume: required(
+                filter.to.gain.events.find((event) => event[0] === 'linear')?.[1],
+                'linear envelope volume'
+            ),
         };
         voice.frequency = Math.min(voice.frequency, item.frequency.value);
         voices.set(filter, voice);
@@ -61,14 +66,14 @@ export function run(
 // Every step has a noise hit (timpani/brush/shaker) in the synth rig; stings and flourishes are pitched.
 export const lastScheduledStep = (rig: AudioRig) =>
     stepOf(Math.max(...rig.sources.filter((item) => item.kind === 'buffer').map((item) => item.started)));
-export const ARCHES = THEMES['arches-de-lune'];
+export const ARCHES = themeOf('arches-de-lune');
 export const ARCHES_PULSE = scoreAt(ARCHES, 0, 7).pulse; // start at 10.05, speed 7
 export const archesStep = (time: number) => Math.round((time - 10.05) / ARCHES_PULSE);
 export const LEAD_PAN = 0.2;
 export const FILL_PAN = 0.62;
-export const AUBE = THEMES['aube-des-dunes'];
-export const JARDINS = THEMES['jardins-du-ciel'];
-export const FALAISES = THEMES['les-falaises-roses'];
+export const AUBE = themeOf('aube-des-dunes');
+export const JARDINS = themeOf('jardins-du-ciel');
+export const FALAISES = themeOf('les-falaises-roses');
 export const PAD_PANS = [-0.55, 0, 0.55];
 export const near = (a: number, b: number, epsilon = 1e-6) => Math.abs(a - b) < epsilon;
 
@@ -104,7 +109,10 @@ export function voiceList(rig: Pick<AudioRig, 'sources'>, from = 0): HeardVoice[
                 frequency: item.frequency.value,
                 pan: panner.pan.value,
                 envelope,
-                volume: envelope.gain.events.find((event) => event[0] === 'linear')?.[1] as number,
+                volume: required(
+                    envelope.gain.events.find((event) => event[0] === 'linear')?.[1],
+                    'linear envelope volume'
+                ),
             };
             map.set(filter, voice);
         }
@@ -116,7 +124,7 @@ export function voiceList(rig: Pick<AudioRig, 'sources'>, from = 0): HeardVoice[
             ...voice,
             midi: midiOf(voice.frequency),
             replayed: voice.envelope.gain.events.some(
-                ([kind, time]) => kind === 'cancel' && time <= voice.start + 1e-9
+                ([kind, time]) => kind === 'cancel' && required(time, 'cancel time') <= voice.start + 1e-9
             ),
             continuation: voice.envelope.gain.events[0]?.[0] === 'set' && voice.envelope.gain.events[0][1] === 0,
         }))
@@ -143,7 +151,7 @@ export function downbeats(voices: readonly HeardVoice[]) {
 }
 export const cellos = (voices: readonly HeardVoice[]) =>
     voices.filter((voice) => near(voice.volume, 0.018, 1e-12) && near(voice.pan, -0.4, 1e-9));
-export const padsOf = (theme: Theme, bar: number) => theme.chords[bar % 8].slice(2);
+export const padsOf = (theme: Theme, bar: number) => required(theme.chords[bar % 8], 'chord of bar').slice(2);
 export const envelopesOf = (rig: Pick<AudioRig, 'nodes'>) =>
     rig.nodes.filter((item) => item.kind === 'gain' && item.to?.kind === 'panner');
 // The heard volume at time t (peak levels of every sounding voice).
@@ -151,10 +159,12 @@ export const loudness = (voices: readonly HeardVoice[], time: number) =>
     voices.reduce((sum, voice) => (voice.start <= time && time < voice.end ? sum + voice.volume : sum), 0);
 // Step times of a transition's bloom: the base tempo glides linearly over `span` steps.
 export function bloomTimes(from: Theme, to: Theme, switchTime: number, count: number, span = 16) {
-    const times = [switchTime];
+    let time = switchTime;
+    const times = [time];
     for (let index = 0; index < count; index++) {
         const tempo = from.tempo + (to.tempo - from.tempo) * Math.min(1, index / span);
-        times.push(times[times.length - 1] + 60 / tempo / 2);
+        time += 60 / tempo / 2;
+        times.push(time);
     }
     return times;
 }
@@ -197,13 +207,13 @@ export function sampleRanges(theme: Theme): [string, number | null][] {
         );
         if (beat === 0) {
             for (const pad of chord.slice(2)) ranges.push(['strings', pad], ['horn', pad + 12]);
-            ranges.push(['cello', chord[0]]);
+            ranges.push(['cello', required(chord[0], 'chord root')]);
             // comboBank sting (with its octave lift) and wipeout sigh.
             const lift = stingLift(theme.counter, chord);
             for (const tone of chord.slice(1, 5)) ranges.push([theme.counter, tone + 12 + lift], ['harp', tone]);
         }
-        if (beat === 3 || beat === 7) ranges.push([theme.counter, chord[3] + 12]);
+        if (beat === 3 || beat === 7) ranges.push([theme.counter, required(chord[3], 'chord[3]') + 12]);
     }
-    for (const pitch of theme.chords[7].slice(2)) ranges.push(['horn', pitch + 12]);
+    for (const pitch of required(theme.chords[7], 'chords[7]').slice(2)) ranges.push(['horn', pitch + 12]);
     return ranges;
 }

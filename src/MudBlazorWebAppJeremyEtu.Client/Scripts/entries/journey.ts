@@ -50,6 +50,7 @@ import { createSequence, segmentsFromChapters } from '../journey/Sequence.ts';
 import { seededLevel } from '../journey/Terrain.ts';
 import { createMetaBridge, createEventBus } from '../journey/runtime/MetaBridge.ts';
 import { setupGhost, updateGhost, disposeGhost, prepareGhostWarmup } from '../journey/runtime/Ghost.ts';
+import { required } from '../shared/required.ts';
 
 const state = createState();
 // Meta event bus (R2 contract): Simulation emits, MetaBridge/Hud/Audio listen.
@@ -194,10 +195,12 @@ export async function startVoyage(chapterId: string, name: string) {
     state.sequence = sequence;
     state.voyage = { chapterIndex: index, startChapter: chapterId };
     state.chapterId = chapterId;
-    await prepareScene(sequence.segments[0].level, version);
+    await prepareScene(required(sequence.segments[0], 'sequence.segments[0]').level, version);
     if (state.disposed || version !== state.loading) return false;
     // Start in the chapter's light instead of fading in from daylight.
-    state.environment?.setTimeOverride?.(CHAPTERS[index].time ?? null, { immediate: true });
+    state.environment?.setTimeOverride?.(required(CHAPTERS[index], 'CHAPTERS[index]').time ?? null, {
+        immediate: true,
+    });
     return start(name);
 }
 

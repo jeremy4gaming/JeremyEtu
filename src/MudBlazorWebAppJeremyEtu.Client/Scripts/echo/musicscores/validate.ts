@@ -1,5 +1,6 @@
 import type { MusicScore } from './types.ts';
 import { LINE_PARTS } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Objective writing checks, used by the tests (and by anyone adding a score).
 export function validateMusicScore(score: MusicScore): string[] {
@@ -9,7 +10,7 @@ export function validateMusicScore(score: MusicScore): string[] {
         for (const part of LINE_PARTS) {
             section.lines[part]?.forEach((line, index) => {
                 if (!line) return;
-                const chord = score.chords[section.startBar + index];
+                const chord = required(score.chords[section.startBar + index], `chords[${section.startBar + index}]`);
                 for (const note of line) {
                     if (!scale.has(note.midi % 12))
                         issues.push(

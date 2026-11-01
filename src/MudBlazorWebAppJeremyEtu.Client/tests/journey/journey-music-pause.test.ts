@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { THEMES, scoreAt } from '../../Scripts/journey/Music.ts';
+import { scoreAt } from '../../Scripts/journey/Music.ts';
 import { audioRig } from './journey-music-rig.ts';
+import { themeOf } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('short pause preserves the next unsounded phrase step and cancels old attacks', () => {
     const rig = audioRig();
     const { music, sources } = rig;
     music.start();
     music.update(7, false, false);
-    const pulse = scoreAt(THEMES['aube-des-dunes'], 0, 7).pulse;
+    const pulse = scoreAt(themeOf('aube-des-dunes'), 0, 7).pulse;
     // Pause before the first attack; it must be replayed exactly once.
     const old = [...sources];
     rig.tick(10.01);
@@ -55,12 +57,17 @@ void test('loaded sample pads resume from their recorded offset, not a fresh sam
     music.resume();
     const continued = sources.slice(old.length);
     assert.equal(continued.length, 4);
-    assert.ok(continued.every((item, index) => item.buffer === held[index].buffer));
+    assert.ok(continued.every((item, index) => item.buffer === required(held[index], 'held[index]').buffer));
     assert.ok(
         continued.every((item) => item.offset > 0 && item.offset < item.buffer.duration),
         'new buffer sources seek to the elapsed part of the original notes'
     );
-    assert.ok(continued.every((item, index) => item.stopped - item.started < originalDurations[index]));
+    assert.ok(
+        continued.every(
+            (item, index) =>
+                item.stopped - item.started < required(originalDurations[index], 'originalDurations[index]')
+        )
+    );
     music.update(7, false, false);
     assert.equal(sources.filter((item) => item.started === 100).length, 4);
     music.dispose();
@@ -123,7 +130,10 @@ void test('an already sounding pad and cello survive a pause as sustains, withou
         'the same pad and cello pitches continue without a new chord'
     );
     assert.ok(
-        continued.every((item, index) => item.stopped - item.started < originalDurations[index]),
+        continued.every(
+            (item, index) =>
+                item.stopped - item.started < required(originalDurations[index], 'originalDurations[index]')
+        ),
         'elapsed note time is not restarted'
     );
     assert.ok(
@@ -138,7 +148,9 @@ void test('an already sounding pad and cello survive a pause as sustains, withou
     );
     assert.equal(envelopes.length, 4);
     assert.ok(
-        envelopes.every((item) => item.gain.events.some((event) => event[0] === 'linear' && event[2] <= 900.025)),
+        envelopes.every((item) =>
+            item.gain.events.some((event) => event[0] === 'linear' && required(event[2], 'linear ramp time') <= 900.025)
+        ),
         'sustains fade back in rather than replaying the original attack'
     );
     music.update(7, false, false);

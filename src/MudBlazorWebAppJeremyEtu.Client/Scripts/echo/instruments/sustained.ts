@@ -1,6 +1,7 @@
 import { midiHz } from './dsp.ts';
 import { voiceBuilder } from './voices.ts';
 import type { KitContext, Voice } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 export function padVoice(
     k: KitContext,
@@ -35,7 +36,7 @@ export function padVoice(
     env.gain.setTargetAtTime(velocity * 0.06, when, attack / 3);
     env.gain.setTargetAtTime(0, when + duration, release / 3);
     filter.connect(env);
-    env.connect(strips.pad);
+    env.connect(required(strips.pad, 'strips.pad'));
     const stop = when + duration + release * 1.6 + 0.05;
     for (const note of notes)
         for (const cents of [-8, 8]) {
@@ -72,7 +73,7 @@ export function bassVoice(
     env.gain.setTargetAtTime(0, when + Math.max(0.05, duration), 0.035);
     oscillator.connect(filter);
     filter.connect(env);
-    env.connect(strips.bass);
+    env.connect(required(strips.bass, 'strips.bass'));
     built.source(oscillator, when, when + Math.max(0.05, duration) + 0.3);
     return built.finish(env);
 }
@@ -130,7 +131,7 @@ export function fluteVoice(
     breath.connect(band);
     band.connect(air);
     air.connect(out);
-    out.connect(strips.lead);
+    out.connect(required(strips.lead, 'strips.lead'));
     built.source(oscillator, when, stop);
     built.source(vibrato, when, stop);
     built.source(breath, when, stop);
@@ -158,7 +159,7 @@ export function riserVoice(
     env.gain.setTargetAtTime(0, when + duration, 0.02);
     source.connect(filter);
     filter.connect(env);
-    env.connect(strips.hat);
+    env.connect(required(strips.hat, 'strips.hat'));
     built.source(source, when, when + duration + 0.12);
     return built.finish(env);
 }

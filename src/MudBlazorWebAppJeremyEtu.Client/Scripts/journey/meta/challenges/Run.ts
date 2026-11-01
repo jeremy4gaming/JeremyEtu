@@ -1,6 +1,7 @@
 // État d'une course : création, progression des défis et prime d'ensemble.
 import { deepFreeze } from '../catalog/Freeze.ts';
 import type { ChallengeDef, ChallengeGoalState, ChallengeItem, ChallengeRun } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 // In-run score bonus per challenge tier (never scaled by Flow) and the set bonus ratio.
 const CHALLENGE_BONUS: Readonly<Record<number, number>> = deepFreeze<Record<number, number>>({
     1: 400,
@@ -47,8 +48,8 @@ export function createChallengeRun(
 }
 
 export function advance(run: ChallengeRun, index: number, value: number) {
-    const goal = run.goals[index];
-    const item = run.items[index];
+    const goal = required(run.goals[index], 'run.goals[index]');
+    const item = required(run.items[index], 'run.items[index]');
     if (value <= goal.value) return 0;
     goal.value = value;
     const shown = Math.min(item.target, Math.floor(value));

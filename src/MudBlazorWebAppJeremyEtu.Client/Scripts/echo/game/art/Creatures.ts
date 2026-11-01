@@ -105,13 +105,14 @@ function drawCarapace(ctx: CanvasRenderingContext2D) {
     ctx.quadraticCurveTo(80, 82, 126, 62);
     ctx.stroke();
     ctx.fillStyle = '#ffd678';
-    for (const [x, y] of [
+    const pearls: [number, number][] = [
         [30, 106],
         [52, 98],
         [80, 95],
         [108, 98],
         [130, 106],
-    ]) {
+    ];
+    for (const [x, y] of pearls) {
         ctx.beginPath();
         ctx.arc(x, y, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -159,10 +160,11 @@ function drawTireur(ctx: CanvasRenderingContext2D) {
     ctx.beginPath();
     ctx.ellipse(146, 96, 9, 25, 0, 0, Math.PI * 2);
     ctx.stroke();
-    for (const [x, y] of [
+    const motes: [number, number][] = [
         [44, 92],
         [62, 86],
-    ]) {
+    ];
+    for (const [x, y] of motes) {
         ctx.fillStyle = '#ffe19b';
         ctx.beginPath();
         ctx.ellipse(x, y, 8, 10, 0.1, 0, Math.PI * 2);
@@ -270,12 +272,13 @@ function drawGardienTrunk(ctx: CanvasRenderingContext2D) {
     );
     ctx.strokeStyle = '#1e170f';
     ctx.lineWidth = 3;
-    for (const [x, y, x2, y2] of [
+    const cracks: [number, number, number, number][] = [
         [120, 130, 108, 230],
         [168, 112, 176, 250],
         [212, 140, 222, 238],
         [90, 256, 142, 290],
-    ]) {
+    ];
+    for (const [x, y, x2, y2] of cracks) {
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.quadraticCurveTo((x + x2) / 2 + 12, (y + y2) / 2, x2, y2);
@@ -283,12 +286,13 @@ function drawGardienTrunk(ctx: CanvasRenderingContext2D) {
     }
     ctx.fillStyle = '#6f9a4e';
     ctx.globalAlpha = 0.85;
-    for (const [x, y, r] of [
+    const moss: [number, number, number][] = [
         [96, 150, 16],
         [226, 176, 20],
         [150, 318, 22],
         [200, 120, 12],
-    ]) {
+    ];
+    for (const [x, y, r] of moss) {
         ctx.beginPath();
         ctx.ellipse(x, y, r * 1.3, r, 0.3, 0, Math.PI * 2);
         ctx.fill();
@@ -327,7 +331,7 @@ function drawGardienArms(ctx: CanvasRenderingContext2D, lift: number) {
 }
 
 function drawGardienCrown(ctx: CanvasRenderingContext2D) {
-    const crown = [
+    const crown: [number, number, number, number][] = [
         [104, 100, -0.9, 74],
         [136, 76, -0.35, 86],
         [182, 74, 0.3, 90],
@@ -369,11 +373,12 @@ function drawGardienEyes(ctx: CanvasRenderingContext2D, pose: string) {
 
 function drawDazeMarks(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = '#ffe19b';
-    for (const [x, y] of [
+    const marks: [number, number][] = [
         [104, 62],
         [160, 42],
         [216, 62],
-    ]) {
+    ];
+    for (const [x, y] of marks) {
         path(
             ctx,
             [

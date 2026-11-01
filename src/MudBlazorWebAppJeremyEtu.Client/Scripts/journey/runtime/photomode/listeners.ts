@@ -2,6 +2,7 @@
 // wheel. Input.js stands aside while photo mode is active (see Input.ts). `exit`
 // is the session's exit action (PhotoMode.exitPhoto), passed in to keep the
 // modules acyclic.
+import { required } from '../../../shared/required.ts';
 import { isTextEntry, isTyping } from '../Input.ts';
 import type { JourneyState } from '../State.ts';
 import { capturePhoto } from './capture.ts';
@@ -183,7 +184,9 @@ export function attachListeners(state: JourneyState, exit: () => unknown) {
         }
         last.x = event.clientX;
         last.y = event.clientY;
-        const [a, b] = photo.pointers.values();
+        const pinched = [...photo.pointers.values()];
+        const a = required(pinched[0], 'pinch pointer'),
+            b = required(pinched[1], 'pinch pointer');
         const distance = Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
         const midX = (a.x + b.x) / 2,
             midY = (a.y + b.y) / 2;

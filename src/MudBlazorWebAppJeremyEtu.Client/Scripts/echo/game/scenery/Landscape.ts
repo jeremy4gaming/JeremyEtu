@@ -4,6 +4,7 @@ import { Mesher } from './Mesher.ts';
 import type { HillOptions, Layer, Rng } from './Types.ts';
 import { mix, noise2, periodicNoise, sample, smooth, TAU } from './MathUtil.ts';
 import { _c, _leafC, lerpC, scaleC } from './Color.ts';
+import { required } from '../../../shared/required.ts';
 
 // An additive light shaft between two points, soft on both sides.
 export function shaft(
@@ -101,7 +102,7 @@ export function flatTree(
         8
     );
     b.tube(pts, (t) => R * (1 - 0.5 * t) + 0.12, { sides: 6, color: trunkC });
-    const top = pts[pts.length - 1];
+    const top = required(pts[pts.length - 1], 'pts[last]');
     for (let k = 0; k < lobes; k++) {
         const a = (k / lobes) * TAU + rng();
         const r = k === 0 ? 0 : R * (2.4 + rng() * 1.6);

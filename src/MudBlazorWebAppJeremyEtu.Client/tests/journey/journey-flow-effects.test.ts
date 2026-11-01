@@ -6,6 +6,7 @@ import { DT, ride, Sim, T, W } from './journey-bots.ts';
 import type { RecordedEvent } from './journey-bots.ts';
 import type { RunMode } from '../../Scripts/journey/runtime/State.ts';
 import { air, FOOT, land, makeRun, type Run, startFlow, tricksOf, X0 } from './journey-flow-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const F = await import('../../Scripts/journey/FlowMode.ts');
 const { flowGain } = F;
@@ -13,10 +14,12 @@ const { STEP_ORDER } = await import('../../Scripts/journey/meta/Events.ts');
 
 function assertStepOrder(events: RecordedEvent[]) {
     for (let i = 1; i < events.length; i++) {
-        if (events[i][1].t !== events[i - 1][1].t) continue;
+        const current = required(events[i], `events[${i}]`);
+        const previous = required(events[i - 1], `events[${i - 1}]`);
+        if (current[1].t !== previous[1].t) continue;
         assert.ok(
-            STEP_ORDER.indexOf(events[i][0]) >= STEP_ORDER.indexOf(events[i - 1][0]),
-            `${events[i - 1][0]} then ${events[i][0]} in one step`
+            STEP_ORDER.indexOf(current[0]) >= STEP_ORDER.indexOf(previous[0]),
+            `${previous[0]} then ${current[0]} in one step`
         );
     }
 }
@@ -27,7 +30,7 @@ void test('Flow effects on the real step: Libre doubles trick points and raises 
         if (flow) startFlow(state);
         air(state, X0, 0.3, -2, { turns: 2 });
         land(state);
-        return { points: tricksOf(state)[0].points, bonus: state.speedCapBonus, state };
+        return { points: required(tricksOf(state)[0], 'tricks[0]').points, bonus: state.speedCapBonus, state };
     };
     const calm = pointsOf('libre', false),
         flowing = pointsOf('libre', true);

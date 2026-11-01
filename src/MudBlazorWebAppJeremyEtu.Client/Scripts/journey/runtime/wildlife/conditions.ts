@@ -1,5 +1,6 @@
 // Wildlife conditions and fauna planning, read once per frame from the environment,
 // the weather and the act (pure reads, plan refresh on act or seed change).
+import { required } from '../../../shared/required.ts';
 import { dayFactor, dominantWeather, faunaPlan, weatherWeight } from '../../Wildlife.ts';
 import type { Conditions, FaunaPlan } from '../../Wildlife.ts';
 import { ACT_LENGTH, biomeKind, worldAct } from '../../WorldSequence.ts';
@@ -15,7 +16,8 @@ export function readConditions(state: JourneyState, wildlife: WildlifeSystem, ac
     c.weather = dominantWeather(weather);
     c.visibility = weather && Number.isFinite(weather.visibility) ? weather.visibility : 1;
     const slot = (act - 1) & 7;
-    c.previous = act > 0 && wildlife.memoryTag[slot] === act - 1 ? wildlife.memory[slot] : 'clear';
+    c.previous =
+        act > 0 && wildlife.memoryTag[slot] === act - 1 ? required(wildlife.memory[slot], 'memory[slot]') : 'clear';
     readWeatherWeights(wildlife, weather, c);
 }
 

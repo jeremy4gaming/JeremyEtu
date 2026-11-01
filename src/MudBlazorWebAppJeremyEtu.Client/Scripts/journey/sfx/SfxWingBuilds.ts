@@ -2,6 +2,7 @@ import type { BuildFn, SfxSynth } from './SfxTypes.ts';
 import { PICKUP_LADDER } from './SfxTables.ts';
 import { hz } from './SfxMath.ts';
 import type { SfxPrimitives } from './SfxPrimitives.ts';
+import { required } from '../../shared/required.ts';
 
 // Cadence voicing: low stone tonic, fifth, tenth, then the tonic octave that
 // resolves the passing ninth. Stone partials sit half-way between semitones
@@ -41,7 +42,7 @@ export function createWingBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             stone(
                 voice,
                 at,
-                hz(synth.root + PICKUP_LADDER[step]) * cents(5),
+                hz(synth.root + required(PICKUP_LADDER[step], 'PICKUP_LADDER[step]')) * cents(5),
                 0.11 * accent * (1 - step * 0.03),
                 0.42 + rand() * 0.1
             );
@@ -53,8 +54,7 @@ export function createWingBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             stone(voice, at, hz(synth.root + 14) * cents(5), 0.07, 0.16);
             const land = at + 0.09 + rand() * 0.02;
             const strum = 0.03 + rand() * 0.012;
-            for (let index = 0; index < CADENCE.length; index++) {
-                const interval = CADENCE[index];
+            for (const [index, interval] of CADENCE.entries()) {
                 stone(
                     voice,
                     land + index * strum,
@@ -113,9 +113,9 @@ export function createWingBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         thermalNear(voice, at) {
             hiss(voice, { at, attack: 0.5, decay: 0.8, peak: 0.05, freq: 700, to: 3200, q: 1.6, rate: 1.1 });
             const step = 0.11 + rand() * 0.03;
-            for (let index = 0; index < THERMAL_SHIMMER.length; index++) {
+            for (const [index, interval] of THERMAL_SHIMMER.entries()) {
                 tone(voice, {
-                    freq: hz(synth.root + THERMAL_SHIMMER[index]) * cents(8),
+                    freq: hz(synth.root + interval) * cents(8),
                     at: at + 0.15 + index * step,
                     attack: 0.12,
                     decay: 0.5,

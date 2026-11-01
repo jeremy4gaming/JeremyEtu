@@ -18,12 +18,13 @@ export function createBanks(context: BaseAudioContext, sampleRate: number) {
         length: data.length / sampleRate,
     });
     const banks: Record<string, PitchedRef[]> = {};
-    banks.pluck = [
+    const pluckSpecs: [number, number][] = [
         [48, 1.7],
         [60, 1.2],
         [72, 0.9],
         [84, 0.65],
-    ].map(([midi, t60]) => {
+    ];
+    banks.pluck = pluckSpecs.map(([midi, t60]) => {
         const rendered = renderPluck(sampleRate, midi, { t60 });
         return { midi, ...bank(rendered.data, rendered.hz) };
     });

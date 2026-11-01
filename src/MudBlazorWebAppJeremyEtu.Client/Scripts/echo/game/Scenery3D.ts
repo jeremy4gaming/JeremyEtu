@@ -11,25 +11,33 @@ import { buildGalerie } from './scenery/themes/Galerie.ts';
 import { buildJardins } from './scenery/themes/Jardins.ts';
 import { buildMarees } from './scenery/themes/Marees.ts';
 import { buildOrage } from './scenery/themes/Orage.ts';
+import { required } from '../../shared/required.ts';
 
 // Lit 3D terrain and layered scenery for the orthographic camera. Everything is built from code:
 // merged vertex-coloured geometry, a few procedural canvas textures and small shader tweaks
 // (wind sway and per-vertex glow) shared by a handful of materials.
 const BASE_Y = 2.2; // camera Y while the hero stands on y = 0 ground
 
-const THEME_BUILDERS: Record<string, (K: Kit) => void> = {
+type ThemeId = 'jardins' | 'marees' | 'orage' | 'galerie';
+const THEME_BUILDERS: Record<ThemeId, (K: Kit) => void> = {
     jardins: buildJardins,
     marees: buildMarees,
     orage: buildOrage,
     galerie: buildGalerie,
 };
-const FOG_FOR: Record<string, [string, number, number]> = {
+const FOG_FOR: Record<ThemeId, [string, number, number]> = {
     jardins: ['#4da6a0', 55, 150],
     marees: ['#8db9a4', 55, 150],
     orage: ['#777aa0', 55, 150],
     galerie: ['#59715b', 55, 150],
 };
-const SKY_FOR: Record<string, string> = { jardins: '#2c6f6c', marees: '#28657a', orage: '#1b294b', galerie: '#172b2c' };
+const SKY_FOR: Record<ThemeId, string> = {
+    jardins: '#2c6f6c',
+    marees: '#28657a',
+    orage: '#1b294b',
+    galerie: '#172b2c',
+};
+const isThemeId = (id: string): id is ThemeId => Object.hasOwn(THEME_BUILDERS, id);
 const _mat = new THREE.Matrix4();
 const _pos = new THREE.Vector3();
 const _quat = new THREE.Quaternion();
@@ -62,8 +70,7 @@ function updateMotes(kit: Kit, f: Frame): void {
     const spanX = f.viewW * 1.3;
     const spanY = f.viewH * 1.2;
     for (const mote of kit.motes) {
-        for (let i = 0; i < mote.count; i++) {
-            const d = mote.data[i];
+        for (const [i, d] of mote.data.entries()) {
             const sx = mod(d.fx * spanX + t * d.vx - cameraX * mote.parallax, spanX) - spanX / 2;
             const sy =
                 mod(d.fy * spanY + t * d.vy - (cameraY - BASE_Y) * mote.py + Math.sin(t * 0.6 + d.phase) * 0.3, spanY) -
@@ -81,8 +88,8 @@ export function createScenery(
     { theme, palette, reduced = false }: { theme?: string; palette?: WorldPalette; reduced?: boolean } = {}
 ) {
     const themeId = theme ?? level?.theme ?? 'jardins';
-    const resolved = THEME_BUILDERS[themeId] ? themeId : 'jardins';
-    const pal = palette ?? WORLD_PALETTES[resolved] ?? WORLD_PALETTES.jardins;
+    const resolved: ThemeId = isThemeId(themeId) ? themeId : 'jardins';
+    const pal = palette ?? required(WORLD_PALETTES[resolved], `WORLD_PALETTES[${resolved}]`);
     const uniforms = { time: uniform(0) };
     const mats = createMaterials(resolved, uniforms);
     const kit = new Kit(resolved, pal, mats);
@@ -92,8 +99,8 @@ export function createScenery(
     for (const layer of kit.layers) root.add(layer.object);
     for (const extra of kit.extras) root.add(extra);
     for (const mote of kit.motes) root.add(mote.mesh);
-    const [mist, near, far] = FOG_FOR[resolved] ?? FOG_FOR.jardins;
-    root.userData.background = new THREE.Color(SKY_FOR[resolved] ?? pal.sky);
+    const [mist, near, far] = FOG_FOR[resolved];
+    root.userData.background = new THREE.Color(SKY_FOR[resolved]);
     root.userData.fog = { color: new THREE.Color(mist), near, far };
     const terrain = new Map<string, THREE.BufferGeometry[]>();
     let disposed = false;
@@ -120,7 +127,7 @@ export function createScenery(
                 mesh.name = `platform-${platform.id ?? ''}`;
                 return mesh;
             };
-            const object = geometries.length === 1 ? make(geometries[0]) : new THREE.Group();
+            const object = geometries.length === 1 ? make(required(geometries[0], 'geometries[0]')) : new THREE.Group();
             if (geometries.length > 1) for (const geometry of geometries) object.add(make(geometry));
             object.position.set(platform.x + platform.w / 2, platform.y + platform.h, 0);
             instances.add(object);
@@ -148,7 +155,7 @@ export function createScenery(
             const frame: Frame = { t, cameraX, cameraY, viewW, viewH };
             updateLayers(kit, frame);
             updateMotes(kit, frame);
-            for (let ti = 0; ti < kit.ticks.length; ti++) kit.ticks[ti](t, calm);
+            for (const tick of kit.ticks) tick(t, calm);
         },
         dispose() {
             if (disposed) return;

@@ -1,4 +1,5 @@
 import { ACT_LENGTH } from '../WorldSequence.ts';
+import { required } from '../../shared/required.ts';
 import { LAST_ACT_MAX_LOCAL, MAX_LOCAL, MEMORIES_PER_CHAPTER } from './constants.ts';
 import { deepFreeze } from './freeze.ts';
 import { placeKind } from './place.ts';
@@ -38,7 +39,10 @@ function defaultPlan(acts: number): [MemoryKind, number][] {
     const plan: [MemoryKind, number][] = [];
     const kinds: MemoryKind[] = ['skyway', 'cadence', 'crest'];
     for (let i = 0; i < MEMORIES_PER_CHAPTER; i++) {
-        plan.push([kinds[i], Math.max(1, Math.round(((i + 1) * acts) / (MEMORIES_PER_CHAPTER + 1)))]);
+        plan.push([
+            required(kinds[i], 'kinds[i]'),
+            Math.max(1, Math.round(((i + 1) * acts) / (MEMORIES_PER_CHAPTER + 1))),
+        ]);
     }
     return plan;
 }
@@ -86,7 +90,7 @@ export function placeMemories(
         return null;
     };
     for (let index = 0; index < count; index++) {
-        const [kind, preferred] = plan[index] ?? plan[plan.length - 1];
+        const [kind, preferred] = required(plan[index] ?? plan.at(-1), 'memory plan entry');
         const found = place([kind], preferred) ?? place(FALLBACK_KINDS, preferred);
         if (!found) continue;
         const placed = found.memory;

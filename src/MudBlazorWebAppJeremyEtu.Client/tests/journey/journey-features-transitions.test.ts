@@ -18,6 +18,7 @@ import {
     tap,
     terrainHeight,
 } from './journey-features-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('grind: latch from above, joints sing, grace held, cadence hop in the last-joint window', () => {
     const { state, events } = makeRun();
@@ -30,14 +31,14 @@ void test('grind: latch from above, joints sing, grace held, cadence hop in the 
         events.slice(0, 2).map((e) => e.type),
         ['grind:start', 'trick']
     );
-    assert.equal(events[1].kind, 'grind');
+    assert.equal(required(events[1], 'events[1]').kind, 'grind');
     assert.ok(state.combo.hold === true && comboActive(state.combo), 'rail hold');
     const speed = state.speed;
     run(state, 0.4);
     assert.ok(Math.abs(state.speed - F.railTravelSpeed(speed, rail.slope, 0.4)) < 0.05, 'rail friction, no brake');
     assert.ok(run(state, 6, () => F.inCadenceWindow(rail, state.x, state.speed)));
     const joints = events.filter((e) => e.type === 'grind:joint');
-    assert.ok(joints.length >= 2 && joints.every((e, i) => e.index === joints[0].index + i));
+    assert.ok(joints.length >= 2 && joints.every((e, i) => e.index === required(joints[0], 'joints[0]').index + i));
     const notes = sink.__sfx.filter(([name]) => name === 'grindJoint');
     assert.equal(notes.length, joints.length);
     assert.ok(notes.every(([, p]) => Number.isInteger(p.noteIndex) && Number.isInteger(p.index)));
@@ -57,7 +58,7 @@ void test('grind: latch from above, joints sing, grace held, cadence hop in the 
             ['grind:end', 'hop'],
         ]
     );
-    assert.equal(tail[1].cadence, true);
+    assert.equal(required(tail[1], 'tail[1]').cadence, true);
     assert.equal(state.combo.hold === true && comboActive(state.combo), false, 'cadence releases the hold');
     assert.ok(sink.__sfx.some(([name]) => name === 'cadence'));
     run(state, 3, () => state.grounded);

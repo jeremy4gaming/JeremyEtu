@@ -1,5 +1,6 @@
 // Courbe d'XP, médailles, records et XP des défis de course.
 import { deepFreeze } from './Freeze.ts';
+import { required } from '../../../shared/required.ts';
 
 // ---------------------------------------------------------------- XP curve
 export const LEVEL_CAP = 20;
@@ -45,13 +46,13 @@ export function starsForXp(xp: number) {
 
 export function tierForLevel(level: number) {
     let tier = 1;
-    for (const key of [2, 3, 4]) if (level >= TIER_LEVELS[key]) tier = key;
+    for (const key of [2, 3, 4]) if (level >= required(TIER_LEVELS[key], 'TIER_LEVELS[key]')) tier = key;
     return tier;
 }
 
 export function comboXp(multiplier: number) {
     const m = Math.min(5, Math.floor(multiplier) || 0);
-    return m >= 2 ? COMBO_XP[m] : 0;
+    return m >= 2 ? required(COMBO_XP[m], 'COMBO_XP[m]') : 0;
 }
 
 // ---------------------------------------------------------------- Flow V4 records, medals, challenges

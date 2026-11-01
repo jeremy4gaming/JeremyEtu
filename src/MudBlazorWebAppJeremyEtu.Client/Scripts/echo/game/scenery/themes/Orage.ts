@@ -1,10 +1,12 @@
 import { Mesher } from '../Mesher.ts';
 import { motes, type Kit } from '../Kit.ts';
+import type * as THREE from 'three';
 import type { Rng } from '../Types.ts';
 import { makeRandom } from '../MathUtil.ts';
 import { col } from '../Color.ts';
 import { aurora, island, peaks, stars } from '../Landscape.ts';
 import { spire, crystal } from '../Props.ts';
+import { required } from '../../../../shared/required.ts';
 
 export function buildOrage(K: Kit) {
     const rng = makeRandom(8080);
@@ -147,14 +149,14 @@ function buildOrageMid(K: Kit, rng: Rng): void {
     const mid = K.layer('mid', 0.45, 0.3, 84);
     {
         const S = { solid: new Mesher(), glassM: new Mesher(), floating: new Mesher() };
-        const icy = [
+        const icy: [THREE.Color, THREE.Color][] = [
             [col('#0c1a52'), col('#4ab0f0')],
             [col('#1c1058'), col('#a07af0')],
             [col('#0a3560'), col('#52d8d0')],
         ];
         for (const cx of [-28, 24])
             for (let k = 0; k < 3; k++) {
-                const [c0, c1] = icy[(rng() * icy.length) | 0];
+                const [c0, c1] = required(icy[(rng() * icy.length) | 0], 'icy[index]');
                 const h = (k === 1 ? 15 : 7) + rng() * 4;
                 spire(
                     S.glassM,
@@ -169,11 +171,12 @@ function buildOrageMid(K: Kit, rng: Rng): void {
                     K.tint(col('#9fe8ff'), 0.12)
                 );
             }
-        for (const [x, y, rx] of [
+        const floats: [number, number, number][] = [
             [-14, 8.5, 3.6],
             [17, 11, 3],
             [41, 7, 2.6],
-        ]) {
+        ];
+        for (const [x, y, rx] of floats) {
             S.floating.phaseAdd = rng();
             S.floating.swayAdd = 1;
             island(S.floating, x, y, 0, rx, 2.4, rng, {
@@ -223,16 +226,17 @@ function buildOrageNear(K: Kit, rng: Rng): void {
     const near = K.layer('near', 0.75, 0.5, 96);
     {
         const S = { glassM: new Mesher(), floating: new Mesher() };
-        const icy = [
+        const icy: [THREE.Color, THREE.Color][] = [
             [col('#0a1850'), col('#44a8ee')],
             [col('#1a1056'), col('#9a72f0')],
         ];
-        for (const [cx, n] of [
+        const clusters: [number, number][] = [
             [-26, 3],
             [31, 1],
-        ])
+        ];
+        for (const [cx, n] of clusters)
             for (let k = 0; k < n; k++) {
-                const [c0, c1] = icy[(k + (cx > 0 ? 1 : 0)) % 2];
+                const [c0, c1] = required(icy[(k + (cx > 0 ? 1 : 0)) % 2], 'icy[index]');
                 spire(
                     S.glassM,
                     cx + (k - (n - 1) / 2) * 3.6 + (rng() - 0.5),
@@ -246,10 +250,11 @@ function buildOrageNear(K: Kit, rng: Rng): void {
                     col('#aef4ff')
                 );
             }
-        for (const [x, y, rx] of [
+        const islands: [number, number, number][] = [
             [0, 13, 4.4],
             [50, 15, 3.6],
-        ]) {
+        ];
+        for (const [x, y, rx] of islands) {
             S.floating.phaseAdd = rng();
             S.floating.swayAdd = 1;
             island(S.floating, x, y, 0, rx, 3, rng, {

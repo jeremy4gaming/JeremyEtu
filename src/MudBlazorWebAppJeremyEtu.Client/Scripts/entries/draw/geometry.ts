@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { state } from './state.ts';
 import { createOptimizedAngleText, createOptimizedDistanceTexture } from './texture.ts';
+import { required } from '../../shared/required.ts';
 
 const PIXELS_PER_MM = 2;
+
+const pointAt = (index: number) => required(state.points[index], `points[${index}]`);
 
 function requireScene() {
     if (!state.scene) throw new Error('Scène de dessin indisponible.');
@@ -29,12 +32,12 @@ export function addPoint(point: THREE.Vector2) {
 
     // Création optimisée des éléments connectés
     if (state.points.length > 1) {
-        const prevPoint = state.points[state.points.length - 2];
+        const prevPoint = required(state.points[state.points.length - 2], 'points[length - 2]');
         createLineOptimized(prevPoint, point);
         createDistanceLabelOptimized(prevPoint, point);
 
         if (state.points.length > 2) {
-            const prevPrevPoint = state.points[state.points.length - 3];
+            const prevPrevPoint = required(state.points[state.points.length - 3], 'points[length - 3]');
             createAngleLabelOptimized(prevPrevPoint, prevPoint, point);
         }
     }
@@ -114,12 +117,12 @@ function updateAngleLabelOptimized(
     point3Index: number
 ) {
     if (angleLabelIndex < state.angleLabels.length && angleLabelIndex >= 0) {
-        const point1 = state.points[point1Index];
-        const point2 = state.points[point2Index];
-        const point3 = state.points[point3Index];
+        const point1 = pointAt(point1Index);
+        const point2 = pointAt(point2Index);
+        const point3 = pointAt(point3Index);
 
         // Suppression optimisée de l'ancien groupe
-        requireScene().remove(state.angleLabels[angleLabelIndex]);
+        requireScene().remove(required(state.angleLabels[angleLabelIndex], `angleLabels[${angleLabelIndex}]`));
 
         // Recréation optimisée de l'angle
         createAngleLabelAtIndexOptimized(point1, point2, point3, angleLabelIndex);
@@ -224,17 +227,19 @@ export function updateAllConnectedElementsOptimized() {
  */
 function updateLineOptimized(lineIndex: number, startIndex: number, endIndex: number) {
     if (lineIndex < state.lines.length) {
-        const start = state.points[startIndex];
-        const end = state.points[endIndex];
+        const start = pointAt(startIndex);
+        const end = pointAt(endIndex);
 
         // Accès direct au buffer pour de meilleures performances
-        const positions = state.lines[lineIndex].geometry.attributes.position.array;
+        const line = required(state.lines[lineIndex], `lines[${lineIndex}]`);
+        const attribute = required(line.geometry.attributes.position, 'line position attribute');
+        const positions = attribute.array;
         positions[0] = start.x;
         positions[1] = start.y;
         positions[3] = end.x;
         positions[4] = end.y;
 
-        state.lines[lineIndex].geometry.attributes.position.needsUpdate = true;
+        attribute.needsUpdate = true;
     }
 }
 
@@ -243,8 +248,8 @@ function updateLineOptimized(lineIndex: number, startIndex: number, endIndex: nu
  */
 function updateDistanceLabelOptimized(labelIndex: number, startIndex: number, endIndex: number) {
     if (labelIndex < state.labels.length) {
-        const start = state.points[startIndex];
-        const end = state.points[endIndex];
+        const start = pointAt(startIndex);
+        const end = pointAt(endIndex);
 
         // Calcul optimisé de la distance
         const dx = end.x - start.x;
@@ -264,7 +269,7 @@ function updateDistanceLabelOptimized(labelIndex: number, startIndex: number, en
         const labelY = midY + perpY * 15;
 
         // Mise à jour directe de la position
-        const label = state.labels[labelIndex];
+        const label = required(state.labels[labelIndex], `labels[${labelIndex}]`);
         label.position.set(labelX, labelY, 0);
 
         // Orientation optimisée

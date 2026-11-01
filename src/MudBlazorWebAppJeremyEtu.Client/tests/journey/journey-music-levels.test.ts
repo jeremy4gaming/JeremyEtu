@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ambientLevels, musicLevels } from './journey-audio-levels.ts';
+import { required } from '../../Scripts/shared/required.ts';
+
+const valueAt = (values: readonly number[], index: number) => required(values[index], `values[${index}]`);
 
 void test('R4 level table: music layers within 6 dB of their role, ambience under the score, weather balanced', async () => {
     const music = await musicLevels();
@@ -20,8 +23,8 @@ void test('R4 level table: music layers within 6 dB of their role, ambience unde
         const sorted = [...levels].sort((a, b) => a - b);
         const median =
             sorted.length % 2
-                ? sorted[sorted.length >> 1]
-                : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+                ? valueAt(sorted, sorted.length >> 1)
+                : (valueAt(sorted, sorted.length / 2 - 1) + valueAt(sorted, sorted.length / 2)) / 2;
         levels.forEach((value, index) =>
             assert.ok(Math.abs(value - median) <= 6, `${role} ${names[index]} ${(value - median).toFixed(1)} dB`)
         );
@@ -44,7 +47,7 @@ void test('R4 level table: music layers within 6 dB of their role, ambience unde
         'storm front',
     ].map(amb);
     const sorted = [...weathers].sort((a, b) => a - b);
-    const median = (sorted[2] + sorted[3]) / 2;
+    const median = (valueAt(sorted, 2) + valueAt(sorted, 3)) / 2;
     for (const value of weathers)
         assert.ok(Math.abs(value - median) <= 6, `weather ${(value - median).toFixed(1)} dB off`);
 });
@@ -61,7 +64,7 @@ void test('Flow V4 level table: Flow layers sit with the other layers, the storm
     const layers = ['L1 arpeggio', 'L2 descant', 'L2 fills', 'speed counter']
         .map((name) => level(`${name} · combo L2 speed 20`))
         .sort((a, b) => a - b);
-    const median = (layers[1] + layers[2]) / 2;
+    const median = (valueAt(layers, 1) + valueAt(layers, 2)) / 2;
     for (const name of ['flow arpeggio', 'flow pad']) {
         const offset = level(`${name} · flow III speed 44`) - median;
         assert.ok(Math.abs(offset) <= 6, `${name} ${offset.toFixed(1)} dB from the layer median`);
@@ -81,10 +84,13 @@ void test('Flow V4 level table: Flow layers sit with the other layers, the storm
     );
     assert.ok(amb('wind · Flow, speed 52') < mix - 12, 'Flow wind is still a bed');
     const chase = [0.5, 0.8, 1].map((danger) => amb(`storm chase danger ${danger},`));
-    assert.ok(chase[0] < chase[1] - 4 && chase[1] < chase[2] - 4, 'the roar grows as the front closes in');
     assert.ok(
-        chase[2] < mix - 6 && chase[2] > mix - 18,
-        `the wall on the rider: ${(chase[2] - mix).toFixed(1)} dB under the score`
+        valueAt(chase, 0) < valueAt(chase, 1) - 4 && valueAt(chase, 1) < valueAt(chase, 2) - 4,
+        'the roar grows as the front closes in'
     );
-    assert.ok(chase[0] < amb('wind · clear, speed 28') + 2, 'a distant storm does not dominate the ride');
+    assert.ok(
+        valueAt(chase, 2) < mix - 6 && valueAt(chase, 2) > mix - 18,
+        `the wall on the rider: ${(valueAt(chase, 2) - mix).toFixed(1)} dB under the score`
+    );
+    assert.ok(valueAt(chase, 0) < amb('wind · clear, speed 28') + 2, 'a distant storm does not dominate the ride');
 });

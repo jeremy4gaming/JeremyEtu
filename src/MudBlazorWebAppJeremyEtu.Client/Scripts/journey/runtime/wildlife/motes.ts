@@ -2,6 +2,7 @@
 // world-locked cells across the view, so a scrolling cell always shows the same mote.
 import { smooth } from '../../Wildlife.ts';
 import type { Conditions } from '../../Wildlife.ts';
+import { required } from '../../../shared/required.ts';
 import { hash } from '../../WorldSequence.ts';
 import type { JourneyState } from '../State.ts';
 import { terrainHeight } from '../Track.ts';
@@ -64,7 +65,8 @@ function drawMote(
         h1 = hash(cell, 312),
         h2 = hash(cell, 313);
     let mx = (cell + h0) * spacing + Math.sin(t * 0.37 + h1 * TAU) * 0.6;
-    let my = wildlife.moteGround[slot] + 0.45 + h1 * 2.2 + Math.sin(t * 0.53 + h2 * TAU) * 0.3;
+    let my =
+        required(wildlife.moteGround[slot], 'moteGround[slot]') + 0.45 + h1 * 2.2 + Math.sin(t * 0.53 + h2 * TAU) * 0.3;
     let mz = Z.motes - h2 * 4;
     if (!fireflies) {
         mx += Math.cos(t * 1.3 + h0 * TAU) * 0.6;

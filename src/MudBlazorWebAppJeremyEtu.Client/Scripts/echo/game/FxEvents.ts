@@ -19,7 +19,7 @@ import { IMPACT_HANDLERS } from './fxevents/Impact.ts';
 import { LEVEL_HANDLERS } from './fxevents/Level.ts';
 import { MOVEMENT_HANDLERS } from './fxevents/Movement.ts';
 import { THEME_FX } from './fxevents/Palette.ts';
-import { context } from './fxevents/Primitives.ts';
+import { context, themeFxOf } from './fxevents/Primitives.ts';
 import type { FxEvent, FxEventInput, FxHandler, FxPlayer, ParticleSink } from './fxevents/Types.ts';
 
 export { THEME_FX };
@@ -85,7 +85,7 @@ export function fxForEvent(
     context.m = reduced ? 0.4 : 1;
     context.v = reduced ? 0.7 : 1;
     context.calm = reduced;
-    context.theme = THEME_FX[theme] ?? THEME_FX.jardins;
+    context.theme = themeFxOf(theme);
     const before = particles.spawned;
     // Events without x / y are player-anchored (NEEDS_PLAYER, POSITION_FROM_PLAYER): their handlers read the player or fall back to it.
     handler(event as FxEvent, player as FxPlayer, particles);

@@ -8,6 +8,7 @@ import {
 } from '../../Scripts/echo/MusicPreview.ts';
 import { EXPERIENCES, getExperience } from '../../Scripts/echo/Catalog.ts';
 import { SCORES, scoreTrack } from '../../Scripts/echo/game/Score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     getMusicScore,
     resolveScoreId,
@@ -215,7 +216,8 @@ void test('intensity layers fade in order and stay bounded', () => {
     const mid = layerWeights(0.5);
     const high = layerWeights(1);
     assert.deepEqual(low, [1, 0, 0, 0]);
-    assert.ok(mid[1] > 0 && mid[1] >= mid[2] && mid[2] >= mid[3]);
+    const [one, two, three] = [required(mid[1], 'mid[1]'), required(mid[2], 'mid[2]'), required(mid[3], 'mid[3]')];
+    assert.ok(one > 0 && one >= two && two >= three);
     assert.deepEqual(high, [1, 1, 1, 1]);
     for (let value = 0; value <= 1.001; value += 0.05) {
         const weights = layerWeights(value);
@@ -401,7 +403,10 @@ void test('unsupported / failing audio is recoverable, leaves silence and report
 
 void test('seek moves the transport to a checkpoint: no stale voices, the beat follows, and it works while paused', async (context) => {
     const audio = new Context();
-    const music = createMusicPreview({ contextFactory: () => asAudio(audio), track: scoreTrack(SCORES[0]) });
+    const music = createMusicPreview({
+        contextFactory: () => asAudio(audio),
+        track: scoreTrack(required(SCORES[0], 'SCORES[0]')),
+    });
     context.after(() => music.dispose());
     await music.play();
     audio.currentTime = 3;
@@ -423,7 +428,7 @@ void test('seek moves the transport to a checkpoint: no stale voices, the beat f
 
 void test('effects stay in key, never schedule in the past, and respect the voice cap', async (context) => {
     const audio = new Context();
-    const track = scoreTrack(SCORES[1]);
+    const track = scoreTrack(required(SCORES[1], 'SCORES[1]'));
     const music = createMusicPreview({ contextFactory: () => asAudio(audio), track });
     context.after(() => music.dispose());
     await music.play();

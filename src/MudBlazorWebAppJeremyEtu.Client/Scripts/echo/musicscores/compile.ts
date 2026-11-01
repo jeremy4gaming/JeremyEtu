@@ -3,6 +3,7 @@ import { LINE_PARTS } from './types.ts';
 import { parseChord, parseLine, parsePattern } from './parse.ts';
 import { voicePad } from './voicing.ts';
 import { SCORE_DATA } from './catalog.ts';
+import { required } from '../../shared/required.ts';
 
 const LAYER_DEFAULT: Record<string, number> = {
     pad: 0,
@@ -41,10 +42,9 @@ function compile(data: ScoreData): MusicScore {
         }
         const drums = section.drums
             ? Object.fromEntries(
-                  Object.entries(data.patterns.drums[section.drums]).map(([voice, text]) => [
-                      voice,
-                      parsePattern(text, grid),
-                  ])
+                  Object.entries(required(data.patterns.drums[section.drums], 'patterns.drums[section.drums]')).map(
+                      ([voice, text]) => [voice, parsePattern(text, grid)]
+                  )
               )
             : null;
         sections.push({ name: section.name, startBar: bar, bars: names.length, source: section, lines, drums });
@@ -59,8 +59,9 @@ function compile(data: ScoreData): MusicScore {
     let previous: number[] | null = null;
     for (let pass = 0; pass < 2; pass++)
         for (let index = 0; index < chords.length; index++) {
-            voicings[index] = voicePad(chords[index], previous);
-            previous = voicings[index];
+            const voicing = voicePad(required(chords[index], 'chords[index]'), previous);
+            voicings[index] = voicing;
+            previous = voicing;
         }
     const patterns: MusicScore['parsed'] = { bass: {}, pluck: {} };
     for (const kind of ['bass', 'pluck'] as const)

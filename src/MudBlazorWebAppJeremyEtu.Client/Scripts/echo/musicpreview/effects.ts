@@ -3,6 +3,7 @@ import { nearestPitch } from './schedule.ts';
 import { audible, seconds } from './session.ts';
 import type { PreviewSession } from './session.ts';
 import { register } from './voices.ts';
+import { required } from '../../shared/required.ts';
 
 const EFFECT_ALIASES: Record<string, string> = {
     jump: 'jump',
@@ -39,7 +40,12 @@ export function currentHarmony(s: PreviewSession) {
     const step = Math.floor(seconds(s) / s.score.stepSeconds);
     const harmony = harmonyAt(s.score, step);
     const root = nearestPitch(harmony.root, 62);
-    return { harmony, root, third: root + harmony.intervals[1], fifth: root + harmony.intervals[2] };
+    return {
+        harmony,
+        root,
+        third: root + required(harmony.intervals[1], 'harmony.intervals[1]'),
+        fifth: root + required(harmony.intervals[2], 'harmony.intervals[2]'),
+    };
 }
 
 // The pickup climbs a pentatonic ladder, one note per pickup, and resets after a pause.
@@ -47,7 +53,7 @@ function ladderNote(s: PreviewSession, harmony: ReturnType<typeof harmonyAt>) {
     const scale = harmony.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
     const base = nearestPitch(harmony.tonic % 12, 69);
     const index = Math.min(s.ladder, 9) - (s.ladder > 9 ? s.ladder % 2 : 0);
-    return base + scale[index % 5] + 12 * Math.floor(index / 5);
+    return base + required(scale[index % 5], 'scale[index % 5]') + 12 * Math.floor(index / 5);
 }
 
 // Every effect is pitched from the current chord; a melodic one lands on the next grid step.

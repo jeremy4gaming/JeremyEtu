@@ -4,6 +4,7 @@
 // helper fills a caller-owned `out` object (no allocation per update besides the
 // strings that change). Node-tested in tests/journey-hud.test.mjs.
 import { FLOW_MODE } from '../FlowMode.ts';
+import { required } from '../../shared/required.ts';
 
 export * from './hudmodel/hazards.ts';
 
@@ -180,7 +181,7 @@ export function stormView(
     out.active = active;
     out.rising = stormRising(out, active, timed, seconds);
     if (!active) out.danger = 0;
-    out.label = out.rising ? STORM_RISE_LABEL : STORM_LABELS[out.warn];
+    out.label = out.rising ? STORM_RISE_LABEL : required(STORM_LABELS[out.warn], 'STORM_LABELS[warn]');
     return out;
 }
 
@@ -306,7 +307,10 @@ function calloutFresh(
 }
 
 function calloutTags(parts: string[], tags: string[]) {
-    for (let i = 1; i < parts.length && tags.length < CALLOUT_TAGS; i++) if (parts[i]) tags.push(parts[i]);
+    for (let i = 1; i < parts.length && tags.length < CALLOUT_TAGS; i++) {
+        const part = parts[i];
+        if (part) tags.push(part);
+    }
 }
 
 function calloutPoints(callout: CalloutInput | null | undefined, quiet: boolean) {
@@ -388,7 +392,7 @@ function fillMasteryRow(row: ChallengeRow, i: number, mastery: number, highPicku
     const bits = mastery | 0;
     row.on = true;
     row.done = (bits & (1 << i)) !== 0;
-    row.label = MASTERY_LABELS[i];
+    row.label = required(MASTERY_LABELS[i], 'MASTERY_LABELS[i]');
     const high = Math.max(0, Math.min(2, highPickups | 0));
     row.count = i === 2 && !row.done ? `${high}/2` : '';
     row.ratio = row.done ? 1 : i === 2 ? high / 2 : 0;
@@ -411,7 +415,7 @@ const MASTERY_LABELS = Object.freeze(['Une figure propre', 'Figure sur la voie h
 
 export function challengesDone(rows: ChallengeRow[]) {
     let done = 0;
-    for (let i = 0; i < rows.length; i++) if (rows[i].on && rows[i].done) done++;
+    for (const row of rows) if (row.on && row.done) done++;
     return done;
 }
 

@@ -5,6 +5,7 @@ import type { PreviewSession } from './session.ts';
 import type { Graph } from './graph.ts';
 import type { Stinger } from './types.ts';
 import { register } from './voices.ts';
+import { required } from '../../shared/required.ts';
 
 // Stingers: short figures on the current chord. Each entry is [instrument, pitch, delay in
 // seconds, velocity, duration]; pitches are `r` root, `t` third, `f` fifth plus an octave offset.
@@ -81,7 +82,12 @@ function stingerPad(
     const tonic = nearestPitch(harmony.root, 55);
     const triad = pad.fifth
         ? [tonic, tonic + 7, tonic + 12, tonic + 19]
-        : [tonic, tonic + (pad.major ? 4 : harmony.intervals[1]), tonic + 7, tonic + 12];
+        : [
+              tonic,
+              tonic + (pad.major ? 4 : required(harmony.intervals[1], 'harmony.intervals[1]')),
+              tonic + 7,
+              tonic + 12,
+          ];
     register(
         s,
         graph.kit.play('pad', {
@@ -115,7 +121,12 @@ export function stinger(s: PreviewSession, name: string): boolean {
     for (const [instrument, degree, octave, delay, velocity, duration] of spec.notes) {
         register(
             s,
-            graph.kit.play(instrument, { when: start + delay, midi: pitch[degree] + octave, duration, velocity }),
+            graph.kit.play(instrument, {
+                when: start + delay,
+                midi: required(pitch[degree], 'pitch[degree]') + octave,
+                duration,
+                velocity,
+            }),
             4,
             'music'
         );

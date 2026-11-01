@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLOW_LEVELS, STORM_SHAPE, THEMES, flowShape, scoreAt, stormShape } from '../../Scripts/journey/Music.ts';
+import { FLOW_LEVELS, STORM_SHAPE, flowShape, scoreAt, stormShape } from '../../Scripts/journey/Music.ts';
 import { audioRig } from './journey-music-rig.ts';
 import type { AudioRig } from './journey-music-rig.ts';
-import { PULSE, lastOf, midiOf, pitchClasses, run, stepOf, synthVoices } from './journey-music-score.ts';
+import { PULSE, lastOf, midiOf, pitchClasses, run, stepOf, synthVoices, themeOf } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const HAT = 7200;
 const hatsOf = (rig: Pick<AudioRig, 'sources'>, from = 0) =>
     rig.sources
         .slice(from)
         .filter((item) => item.kind === 'buffer' && item.to?.frequency?.value === HAT)
-        .map((item) => ({ start: item.started, volume: item.to.to.gain.events[0][1] }));
+        .map((item) => ({
+            start: item.started,
+            volume: required(required(item.to.to.gain.events[0], 'hat envelope')[1], 'hat volume'),
+        }));
 const thumpsOf = (rig: Pick<AudioRig, 'sources'>, hz: number, from = 0) =>
     rig.sources
         .slice(from)
@@ -54,7 +58,7 @@ void test('Flow V4 shapes: tiers per Flow level, gentle Voyage, storm tone close
 });
 
 void test('Flow V4 layer: on the grid and in key, deeper per level, gentle in Voyage, fades out over a bar, idempotent', () => {
-    const theme = THEMES['aube-des-dunes'];
+    const theme = themeOf('aube-des-dunes');
     const withFlow = (level: number, gentle: boolean, calls = 1) => {
         const rig = audioRig();
         rig.music.start();
@@ -78,7 +82,10 @@ void test('Flow V4 layer: on the grid and in key, deeper per level, gentle in Vo
         hats.every((hat) => onGrid(hat.start, 2)),
         'hats sit on the sixteenth grid'
     );
-    assert.ok(hats[0].volume < hats[hats.length - 2].volume, 'the kit fades in');
+    assert.ok(
+        required(hats[0], 'hats[0]').volume < required(hats[hats.length - 2], 'hats[length - 2]').volume,
+        'the kit fades in'
+    );
     const kicks = thumpsOf(once.rig, 116, once.from);
     assert.ok(
         kicks.length >= 3 && kicks.every((time) => onGrid(time) && [3, 6].includes(stepOf(time) % 8)),
@@ -112,7 +119,8 @@ void test('Flow V4 layer: on the grid and in key, deeper per level, gentle in Vo
     run(rig, 17, () => rig.music.setFlow(0));
     const tail = hatsOf(rig, exitFrom);
     assert.ok(tail.length >= 4 && tail.length <= 20, `a one-bar fade (${tail.length} hats)`);
-    for (let index = 2; index < tail.length; index += 2) assert.ok(tail[index].volume < tail[index - 2].volume);
+    for (let index = 2; index < tail.length; index += 2)
+        assert.ok(required(tail[index], 'tail[index]').volume < required(tail[index - 2], 'tail[index - 2]').volume);
     assert.ok(lastOf(tail).start < 17 - PULSE * 8, 'silent after the fade');
     assert.deepEqual(rig.music.getFlow(), { level: 0, drums: 0, arp: 0, pad: 0 });
     // A new run starts without the layer.
@@ -131,14 +139,17 @@ void test('Flow V4 sting: a rising pluck run through the chord on the grid, then
     const from = rig.sources.length;
     assert.equal(rig.music.sting('flow'), true);
     const pans = [-0.3, -0.15, 0, 0.15, 0.3];
-    const run5 = pans.map((pan) => synthVoices({ sources: rig.sources.slice(from) }, { pan })[0]).filter(Boolean);
+    const run5 = pans.flatMap((pan) => synthVoices({ sources: rig.sources.slice(from) }, { pan }).slice(0, 1));
     assert.equal(run5.length, 5);
     for (let index = 1; index < 5; index++) {
-        assert.ok(run5[index].frequency > run5[index - 1].frequency, 'rising');
-        assert.ok(Math.abs(run5[index].start - run5[index - 1].start - PULSE / 2) < 1e-6, 'sixteenths');
+        const voice = required(run5[index], 'run5[index]');
+        const previous = required(run5[index - 1], 'run5[index - 1]');
+        assert.ok(voice.frequency > previous.frequency, 'rising');
+        assert.ok(Math.abs(voice.start - previous.start - PULSE / 2) < 1e-6, 'sixteenths');
     }
-    assert.ok(onGrid(run5[0].start), 'on the next eighth');
-    const chord = scoreAt(THEMES['aube-des-dunes'], stepOf(run5[0].start), 7).chord;
+    const first = required(run5[0], 'run5[0]');
+    assert.ok(onGrid(first.start), 'on the next eighth');
+    const chord = scoreAt(themeOf('aube-des-dunes'), stepOf(first.start), 7).chord;
     for (const voice of run5) assert.ok(pitchClasses(chord).has(midiOf(voice.frequency) % 12));
     assert.equal(rig.music.sting('flow'), false, 'no stacked stings');
     rig.music.dispose();
@@ -155,7 +166,8 @@ void test('Flow V4 storm on the score: tone closes as it approaches, lead dips, 
         (item) => item.kind === 'filter' && item.frequency.events.some(([kind]) => kind === 'target')
     );
     assert.ok(tone, 'the tone low-pass is created on demand');
-    const target = () => lastOf(tone.frequency.events.filter(([kind]) => kind === 'target'))[1];
+    const target = () =>
+        required(lastOf(tone.frequency.events.filter(([kind]) => kind === 'target'))[1], 'target value');
     assert.ok(Math.abs(target() - stormShape(0.9).tone) < 1e-6);
     const events = tone.frequency.events.length;
     for (let frame = 0; frame < 30; frame++) music.setStorm(0.9, 1);
@@ -169,7 +181,7 @@ void test('Flow V4 storm on the score: tone closes as it approaches, lead dips, 
     for (const voice of ostinato)
         assert.equal(
             midiOf(voice.frequency) % 12,
-            scoreAt(THEMES['aube-des-dunes'], stepOf(voice.start), 7).chord[0] % 12
+            required(scoreAt(themeOf('aube-des-dunes'), stepOf(voice.start), 7).chord[0], 'chord root') % 12
         );
     assert.equal(thumpsOf(rig, 70, from).length, 0, 'no heartbeat before the last chance');
     const last = rig.sources.length;
@@ -182,7 +194,9 @@ void test('Flow V4 storm on the score: tone closes as it approaches, lead dips, 
         'lub on beats 0 and 4'
     );
     assert.equal(dubs.length, beats.length);
-    dubs.forEach((time, index) => assert.ok(Math.abs(time - beats[index] - PULSE * 0.62) < 1e-6, 'dub just after'));
+    dubs.forEach((time, index) =>
+        assert.ok(Math.abs(time - required(beats[index], 'beats[index]') - PULSE * 0.62) < 1e-6, 'dub just after')
+    );
     assert.deepEqual(music.getStorm().heartbeat, 1);
     // The front recedes: the tone reopens, the tension layers fade out.
     music.setStorm(0.1, 0);

@@ -30,7 +30,7 @@ export function featuresAllow(
     features: FeatureFlags | null | undefined
 ) {
     if (!requires || requires.length === 0) return true;
-    for (let i = 0; i < requires.length; i++) if (!features?.[requires[i]]) return false;
+    for (const flag of requires) if (!features?.[flag]) return false;
     return true;
 }
 

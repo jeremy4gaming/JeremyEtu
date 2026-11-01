@@ -1,3 +1,4 @@
+import { required } from '../../shared/required.ts';
 import type { Theme } from './types.ts';
 
 // Adaptive intensity (GAME-024). Level 0 is the original arrangement; level 1
@@ -9,7 +10,8 @@ import type { Theme } from './types.ts';
 export const INTENSITY = Object.freeze({ CALM: 0, FLOWING: 1, COMBO: 2 });
 // [chord tone, octave shift] on beats 0/2/4/6; with the existing offbeat harp
 // this forms one continuous eighth-note line (e.g. A D A F# D' A D F# in D).
-const ARPEGGIO = [
+type Pair = [number, number];
+const ARPEGGIO: [Pair, Pair, Pair, Pair] = [
     [1, 0],
     [4, 0],
     [2, 12],
@@ -47,31 +49,44 @@ export interface StepEvent {
     fill: number | null;
 }
 
+// The chord of a bar; themes cycle through their chords.
+export function chordAt(theme: Theme, bar: number) {
+    return required(theme.chords[bar % theme.chords.length], 'chords[bar]');
+}
+
+// Tone `index` of a chord (every chord of a theme holds five tones).
+export function toneAt(chord: readonly number[], index: number) {
+    return required(chord[index], 'chord tone');
+}
+
 export function scoreAt(theme: Theme, step: number, speed: number): StepEvent {
     const bar = Math.floor(step / 8);
     const beat = step % 8;
-    const chord = theme.chords[bar % theme.chords.length];
+    const chord = chordAt(theme, bar);
     const phrase = Math.floor(step / 32) % 2;
     const motif = phrase ? theme.answer : theme.melody;
-    const offset = motif[step % 32];
-    const arpeggio = ARPEGGIO[beat >> 1];
+    const offset = required(motif[step % 32], 'motif[step % 32]');
+    const arpeggio = required(ARPEGGIO[beat >> 1], 'ARPEGGIO[beat >> 1]');
     return {
         chord,
         beat,
         bar,
-        note: offset === null ? null : chord[0] + offset - (offset === 16 && chord[3] - chord[2] === 3 ? 1 : 0),
-        bassNote: chord[0] - 12 + theme.bass[beat],
-        rhythmNote: chord[theme.offbeat[Math.floor(beat / 2)]],
+        note:
+            offset === null
+                ? null
+                : toneAt(chord, 0) + offset - (offset === 16 && toneAt(chord, 3) - toneAt(chord, 2) === 3 ? 1 : 0),
+        bassNote: toneAt(chord, 0) - 12 + required(theme.bass[beat], 'bass[beat]'),
+        rhythmNote: toneAt(chord, required(theme.offbeat[Math.floor(beat / 2)], 'offbeat')),
         intensity: Math.min(1, Math.max(0, (speed - 7) / 10)),
         pulse: 60 / (theme.tempo + Math.min(1, Math.max(0, (speed - 7) / 10)) * 22) / 2,
         // Layer 1: even eighths, between the existing offbeat harp notes.
-        arpeggio: beat % 2 === 0 ? chord[arpeggio[0]] + arpeggio[1] : null,
+        arpeggio: beat % 2 === 0 ? toneAt(chord, arpeggio[0]) + arpeggio[1] : null,
         // Layer 2: half-note descant (third, then fifth) above the melody...
-        descant: beat === 0 ? chord[3] + 12 : beat === 4 ? chord[4] + 12 : null,
+        descant: beat === 0 ? toneAt(chord, 3) + 12 : beat === 4 ? toneAt(chord, 4) + 12 : null,
         // ...and short answers in rests, clear of the descant and speed counter (beats 3/7).
         fill:
             offset === null && beat !== 0 && beat !== 3 && beat !== 4 && beat !== 7
-                ? chord[beat % 2 ? 3 : 4] + 12
+                ? toneAt(chord, beat % 2 ? 3 : 4) + 12
                 : null,
     };
 }

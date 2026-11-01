@@ -1,6 +1,7 @@
 // Rare events: triggered once per act in its event window, drawn by envelope and
 // ended by their own schedule. This file holds the trigger, the dispatch and the
 // ground events (bloom, caravan); the sky and sea events are in rareSky.ts.
+import { required } from '../../../shared/required.ts';
 import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, smooth } from '../../Wildlife.ts';
 import type { JourneyState } from '../State.ts';
 import { terrainHeight } from '../Track.ts';
@@ -28,10 +29,11 @@ export function triggerEvent(
     if (wildlife.event) return;
     const id = eventPlan(seed, wildlife.plan.biome, act, wildlife.conditions);
     if (!id) return;
-    wildlife.event = RARE[id].seconds > 0 ? id : null;
+    const rare = required(RARE[id], 'RARE[id]');
+    wildlife.event = rare.seconds > 0 ? id : null;
     wildlife.eventAct = act;
     wildlife.eventAge = 0;
-    wildlife.eventSeconds = RARE[id].seconds;
+    wildlife.eventSeconds = rare.seconds;
     wildlife.eventVariant = eventVariant(seed, act);
     wildlife.eventCamX = frame.camX;
     wildlife.eventX = state.x;
@@ -144,13 +146,13 @@ function drawBloom(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, x: 
     const petal = wildlife.inks.petal;
     let passed = true;
     for (let index = 0; index < FLOWERS; index++) {
-        const fx = wildlife.flowerX[index];
+        const fx = required(wildlife.flowerX[index], 'flowerX[index]');
         if (fx > frame.camX - frame.halfW - 2) passed = false;
         if (!onScreen(frame, fx, 1)) continue;
         const open = smooth(x, fx - 20, fx - 12);
         if (open <= 0) continue;
-        const fy = wildlife.flowerY[index],
-            fz = wildlife.flowerZ[index];
+        const fy = required(wildlife.flowerY[index], 'flowerY[index]'),
+            fz = required(wildlife.flowerZ[index], 'flowerZ[index]');
         const sway = Math.sin(t * 1.3 + index * 1.7) * 0.12;
         put(wildlife.figures, fx, fy + 0.2 * open, fz, sway * 0.5, 0.035, 0.42 * open, 0.035, stem.r, stem.g, stem.b);
         const tone = index % 3 === 0 ? p.petalA : index % 3 === 1 ? p.petalB : p.petalC;

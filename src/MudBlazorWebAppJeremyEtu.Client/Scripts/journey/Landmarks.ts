@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { biomeKind, type LayoutSource } from './WorldSequence.ts';
 import { deckFloor, DECK_CLEARANCE } from './Scenery.ts';
+import { required } from '../shared/required.ts';
 
 // Distant sandstone silhouettes behind the scenery. Slot count leaves sky room;
 // the skipped slot keeps the act hero (x = 20 of each act's first chunk) clear.
@@ -12,14 +13,16 @@ const layouts: Record<string, { slots: number; skip: number }> = {
     // and the moon gate stay open above the terraces.
     ruins: { slots: 6, skip: 2 },
 };
+const DEFAULT_LAYOUT = required(layouts.desert, 'layouts.desert');
 
 // Stone tint per biome (multiplies the authored base colour; strata textures
 // stay). Warm is reserved for interactives: the orange sandstone was the most
 // saturated warm mass in the teal oasis and under the ruins moon, louder than
 // the relics. Desert and canyon keep their authored sandstone (their identity).
-const LANDMARK_TINTS: Readonly<Record<string, readonly number[]>> = Object.freeze({
-    oasis: Object.freeze([0.5, 0.74, 0.95]), // weathered blue-grey limestone
-    ruins: Object.freeze([0.6, 0.72, 1.12]), // moonlit lilac stone
+type StoneTint = readonly [number, number, number];
+const LANDMARK_TINTS: Readonly<Record<string, StoneTint>> = Object.freeze({
+    oasis: Object.freeze<StoneTint>([0.5, 0.74, 0.95]), // weathered blue-grey limestone
+    ruins: Object.freeze<StoneTint>([0.6, 0.72, 1.12]), // moonlit lilac stone
 });
 // Authored top of the formation (local y max 1.29) and its half width (x ±0.8).
 const FORMATION_TOP = 1.29;
@@ -115,7 +118,7 @@ export function createLandmarks(
     const group = new THREE.Group();
     const chunk = Math.floor(start / 48);
     const kind = sequence ? biomeKind(sequence.pickAt(start + 24, chunk, LANDMARK_LEAD).levelId) : biomeKind(level.id);
-    const { slots, skip } = layouts[kind] ?? layouts.desert;
+    const { slots, skip } = layouts[kind] ?? DEFAULT_LAYOUT;
     let style = kind;
     // Geometry and baked material maps are shared with the GLB. Only transforms
     // are copied, so streaming five chunks does not duplicate their textures.

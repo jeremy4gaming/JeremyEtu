@@ -34,8 +34,7 @@ function addRuinsDetail(build: SceneryBuild) {
     if (sequence) {
         group.userData.pierMatrices = pierMatrices(level, start, end, heightAt, sequence);
         const segments = sequence.segments;
-        for (let i = 0; i < segments.length; i++) {
-            const segment = segments[i];
+        for (const [i, segment] of segments.entries()) {
             const limit = i === segments.length - 1 ? Infinity : segment.end;
             if (biomeKind(segment.levelId) !== 'ruins' || segment.start >= end || limit <= start) continue;
             addStepCairns(build, { start, end, origin: segment.start, limit }, segment.level, sequence);

@@ -1,6 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import { cosmeticInput, isMesh, type CosmeticsInput, type OwnedMesh, type Rgb } from './shared.ts';
 import { OUTFIT_MATERIAL, SCARF_GLOW } from './rig.ts';
+import { required } from '../../shared/required.ts';
 
 // R3 cosmetics: setCosmetics({ scarf, board, outfit }), each a colour (see
 // cosmeticInput) or null/undefined = default look (level-accent scarf,
@@ -24,17 +25,20 @@ export function createCosmetics(
     collectOutfit(group);
     const scarfDefaults = scarfMeshes.map((mesh) => mesh.material.color.clone());
     const deckDefault = deck ? deck.material.color.clone() : null;
-    const outfitDefault = outfitMeshes.length ? outfitMeshes[0].material.color.clone() : null;
+    const outfitDefault = outfitMeshes.length
+        ? required(outfitMeshes[0], 'outfitMeshes[0]').material.color.clone()
+        : null;
     let outfitMaterial: THREE.MeshStandardMaterial | null = null;
     const picked: Rgb = { r: 0, g: 0, b: 0 };
 
     const applyScarf = (value: unknown) => {
         const scarfColor = cosmeticInput(value, 'scarf', picked);
         for (let i = 0; i < scarfMeshes.length; i++) {
-            const color = scarfMeshes[i].material.color;
+            const mesh = required(scarfMeshes[i], 'scarfMeshes[i]');
+            const color = mesh.material.color;
             if (scarfColor) color.setRGB(scarfColor.r, scarfColor.g, scarfColor.b);
-            else color.copy(scarfDefaults[i]);
-            scarfMeshes[i].material.emissive?.copy(color).multiplyScalar(SCARF_GLOW);
+            else color.copy(required(scarfDefaults[i], 'scarfDefaults[i]'));
+            mesh.material.emissive?.copy(color).multiplyScalar(SCARF_GLOW);
         }
     };
 
@@ -49,7 +53,7 @@ export function createCosmetics(
     const applyOutfit = (value: unknown) => {
         const outfitColor = cosmeticInput(value, 'outfit', picked);
         if (outfitColor && !outfitMaterial && outfitMeshes.length) {
-            outfitMaterial = outfitMeshes[0].material.clone();
+            outfitMaterial = required(outfitMeshes[0], 'outfitMeshes[0]').material.clone();
             outfitMaterial.userData.sharedJourneyAsset = false;
             for (const mesh of outfitMeshes) {
                 mesh.material = outfitMaterial;

@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { THEMES, inSampleRange, scoreAt, stingLift } from '../../Scripts/journey/Music.ts';
 import { SAMPLE_NOTES, nearestSample } from '../../Scripts/journey/InstrumentSamples.ts';
+import { themeOf } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('each biome has a distinct, pitched theme with playable phrasing', () => {
     const themes = Object.values(THEMES);
@@ -22,8 +24,8 @@ void test('each biome has a distinct, pitched theme with playable phrasing', () 
             assert.ok(event.pulse > 0);
         }
     }
-    assert.notDeepEqual(themes[0].melody, themes[1].melody);
-    assert.notDeepEqual(themes[1].melody, themes[2].melody);
+    assert.notDeepEqual(required(themes[0], 'themes[0]').melody, required(themes[1], 'themes[1]').melody);
+    assert.notDeepEqual(required(themes[1], 'themes[1]').melody, required(themes[2], 'themes[2]').melody);
     for (const [index, theme] of themes.entries()) {
         for (const other of themes.slice(index + 1)) {
             assert.notDeepEqual(theme.melody, other.melody);
@@ -39,7 +41,7 @@ void test('each biome has a distinct, pitched theme with playable phrasing', () 
     assert.equal(new Set(themes.map((theme) => theme.tempo)).size, themes.length, 'distinct tempi');
 });
 void test('combo-bank sting moves up an octave only when the counter would leave its samples', () => {
-    const arches = THEMES['arches-de-lune'];
+    const arches = themeOf('arches-de-lune');
     // Am, C, G stay put. F, Dm and E would drop below the flute's C5-10 floor.
     assert.deepEqual(
         arches.chords.map((chord) => stingLift('flute', chord)),
@@ -59,11 +61,15 @@ void test('combo-bank sting moves up an octave only when the counter would leave
                 );
         }
     }
-    assert.equal(stingLift('trumpet', THEMES['jardins-du-ciel'].chords[6]), 0, 'trumpet counters never move');
+    assert.equal(
+        stingLift('trumpet', required(themeOf('jardins-du-ciel').chords[6], 'chords[6]')),
+        0,
+        'trumpet counters never move'
+    );
 });
 
 void test('tempo responds to travel speed without changing the harmonic phrase', () => {
-    const theme = THEMES['aube-des-dunes'];
+    const theme = themeOf('aube-des-dunes');
     const quiet = scoreAt(theme, 18, 7);
     const fast = scoreAt(theme, 18, 18);
     assert.equal(quiet.note, fast.note);

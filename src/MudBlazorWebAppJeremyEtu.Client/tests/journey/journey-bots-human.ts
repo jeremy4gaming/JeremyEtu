@@ -2,6 +2,7 @@
 // entrées via l'API d'entrée réelle. Voir journey-bots.ts pour la description.
 import { DT, FOOT, Input, newTally, noteCatch, Sim, summarize, T, tallyStep, W } from './journey-bots-runtime.ts';
 import type { BotState, HumanOptions, RideSummary } from './journey-bots-runtime.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // V6 (ISS-042) — the « average human » through the real input API.
 // Unlike the policies (which write state.pressed directly before every
@@ -167,8 +168,8 @@ function humanIntent(state: BotState, mind: HumanMind, random: () => number) {
 
 // Envoie les touches échues à `now` : frappe via Input.press, relâchement via journeyRelease.
 function deliverKeys(state: BotState, keys: KeyState, now: number) {
-    while (keys.queue.length && keys.queue[0][0] <= now + 1e-9) {
-        const [, down] = keys.queue.shift()!;
+    while (keys.queue.length && required(keys.queue[0], 'queue[0]')[0] <= now + 1e-9) {
+        const [, down] = required(keys.queue.shift(), 'queue.shift()');
         if (down) keys.down = Input.press(state, 'Space');
         else if (keys.down) {
             journeyRelease(state, 'Space');
@@ -179,7 +180,7 @@ function deliverKeys(state: BotState, keys: KeyState, now: number) {
 
 // Programme le changement de touche après le temps de réaction humain, bruité.
 function scheduleKey(keys: KeyState, want: boolean, now: number, random: () => number) {
-    const last = keys.queue.length ? keys.queue[keys.queue.length - 1][1] : keys.down;
+    const last = keys.queue.length ? required(keys.queue.at(-1), 'queue.at(-1)')[1] : keys.down;
     if (want !== last) keys.queue.push([now + HUMAN.latency + (random() - 0.5) * 2 * HUMAN.jitter, want]);
 }
 

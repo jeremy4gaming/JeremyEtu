@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT, Sim, T } from './journey-bots.ts';
 import { air, land, makeRun, press, TAU, tricksOf, unpress, X0 } from './journey-flow-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const F = await import('../../Scripts/journey/FlowMode.ts');
 const { comboActive, STYLE } = await import('../../Scripts/journey/Combo.ts');
@@ -34,7 +35,7 @@ void test('one-button spin direction: a spin started rising turns forward, one s
     assert.ok(falling.rotation > TAU - 0.4, `back: rotation ${falling.rotation}`);
     unpress(falling);
     land(falling);
-    const [flip] = tricksOf(falling);
+    const flip = required(tricksOf(falling)[0], 'tricks[0]');
     assert.equal(flip.kind, 'flip', 'missions still count a flip');
     assert.equal(flip.turns, 1);
     assert.equal(flip.direction, 'back');
@@ -57,7 +58,7 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
     assert.equal(apex.grabPose, Sim.GRAB_POSE_STRETCH);
     assert.equal(apex.spinDir, 0, 'a grab tap does not lock the spin');
     land(apex);
-    const [grab] = tricksOf(apex);
+    const grab = required(tricksOf(apex)[0], 'tricks[0]');
     assert.equal(grab.kind, 'grab');
     assert.equal(grab.variant, 'stretch');
     assert.equal(grab.name, 'Saisie tendue');
@@ -89,9 +90,12 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
             ['grab', null],
         ]
     );
-    assert.equal(tricks[0].name, 'Salto arrière saisi');
+    assert.equal(required(tricks[0], 'tricks[0]').name, 'Salto arrière saisi');
     // Flip 275 + grab 120 + « saisi » bonus 200 at stake (+ a boost style link if it landed on a down-face).
-    assert.equal(mixed.combo.pending, 275 + 120 + 200 + mixed.combo.style * STYLE.boost.points);
+    assert.equal(
+        mixed.combo.pending,
+        275 + 120 + 200 + mixed.combo.style * required(STYLE.boost, 'STYLE.boost').points
+    );
     assert.match(mixed.trickCallout.text!, /^SALTO ARRIÈRE SAISI/);
 });
 
@@ -107,7 +111,7 @@ void test('style links: a down-face landing boost supports a live chain; a clean
     assert.ok(state.lastLandingBoost >= 0.5, `boost ${state.lastLandingBoost}`);
     assert.ok(comboActive(state.combo));
     assert.equal(state.combo.style, 1, 'the boost is a style link');
-    assert.equal(state.combo.pending, 250 + STYLE.boost.points);
+    assert.equal(state.combo.pending, 250 + required(STYLE.boost, 'STYLE.boost').points);
     assert.ok(
         Math.abs(state.flow!.gauge - (FLOW_GAIN.flip + FLOW_GAIN.clean + FLOW_GAIN.boost)) < 1e-9,
         `gauge ${state.flow!.gauge}`

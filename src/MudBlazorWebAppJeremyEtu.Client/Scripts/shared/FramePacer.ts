@@ -5,6 +5,8 @@
 // whole number of intervals when it is within tolerance. Real stalls (a dropped frame, a slow
 // frame) are left untouched.
 
+import { required } from './required.ts';
+
 const WINDOW = 64;
 const REFRESH_EVERY = 8;
 const TOLERANCE = 0.22;
@@ -59,7 +61,7 @@ export function paceFrame(pacer: FramePacer, rawDelta: number): number {
 // Median of the window, then the mean of the samples close to it (outliers such as a dropped frame are ignored).
 function estimateInterval(pacer: FramePacer): { interval: number; standard: boolean } {
     const values = Array.from(pacer.samples.subarray(0, pacer.count)).sort((a, b) => a - b);
-    const median = values[values.length >> 1];
+    const median = required(values[values.length >> 1], 'median sample');
     let sum = 0,
         used = 0;
     for (const value of values) {

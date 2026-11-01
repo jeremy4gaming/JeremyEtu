@@ -10,7 +10,7 @@ import {
     ORIGINAL,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     ACTS,
     DT,
     FOOT,
@@ -32,7 +32,7 @@ void test('chasms: every generated gap is cleared by a rider holding from the fl
         widest = 0;
     for (const id of IDS) {
         for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 4242, 0xdeadbeef]) {
-            const level = seededLevel(raw[id], seed, 'libre'),
+            const level = seededLevel(rawLevel(id), seed, 'libre'),
                 ground: Surface = (x) => terrainHeight(level, x);
             for (let act = 0; act < ACTS; act++) {
                 const layout = actLayout(level, act);
@@ -131,7 +131,7 @@ void test('chasms (runtime): a holder releasing at the lip clears; a passive rid
     let cleared = 0,
         fell = 0;
     for (const id of ORIGINAL) {
-        const level = seededLevel(raw[id], 7);
+        const level = seededLevel(rawLevel(id), 7);
         const gaps = [];
         for (let act = 2; act < 40 && gaps.length < 6; act++) gaps.push(...actLayout(level, act).gaps);
         assert.ok(gaps.length >= 3, `${id}: gaps to test`);

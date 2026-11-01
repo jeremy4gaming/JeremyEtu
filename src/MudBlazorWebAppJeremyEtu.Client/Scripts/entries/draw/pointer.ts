@@ -3,6 +3,7 @@ import { addPoint, updateAllConnectedElementsOptimized } from './geometry.ts';
 import { panDelta } from './layout.ts';
 import { state } from './state.ts';
 import { propagateMovementWithConservation, storeOriginalMeasurements } from './drag.ts';
+import { required } from '../../shared/required.ts';
 
 /**
  * Gestionnaire optimisé de double-clic pour créer un nouveau point
@@ -53,10 +54,11 @@ export function onMouseDown(event: MouseEvent) {
     state.raycaster.setFromCamera(state.mouse, state.camera);
     const intersects = state.raycaster.intersectObjects(state.pointMeshes);
 
-    if (intersects.length > 0) {
+    const hit = intersects[0];
+    if (hit !== undefined) {
         // Début du déplacement avec optimisations
         state.isDragging = true;
-        state.draggedPointIndex = state.pointMeshes.indexOf(intersects[0].object);
+        state.draggedPointIndex = state.pointMeshes.indexOf(hit.object);
         state.canvas.style.cursor = 'move';
 
         // Sauvegarde optimisée des mesures originales
@@ -111,9 +113,11 @@ export function onMouseMove(event: MouseEvent) {
     state.tempVector3.unproject(state.camera);
 
     // Mise à jour directe de la position (évite la création d'objets)
-    const point = state.points[state.draggedPointIndex];
+    const index = state.draggedPointIndex;
+    const point = required(state.points[index], `points[${index}]`);
     point.set(state.tempVector3.x, state.tempVector3.y);
-    state.pointMeshes[state.draggedPointIndex].position.set(state.tempVector3.x, state.tempVector3.y, 0);
+    const mesh = required(state.pointMeshes[index], `pointMeshes[${index}]`);
+    mesh.position.set(state.tempVector3.x, state.tempVector3.y, 0);
 
     // Propagation optimisée du déplacement
     propagateMovementWithConservation(state.draggedPointIndex);

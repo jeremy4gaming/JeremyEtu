@@ -108,7 +108,8 @@ export function fillRails(state: JourneyState, first: number, last: number) {
     const mesh = features.rails,
         matrices = mesh.instanceMatrix.array;
     let colors = features.colors;
-    const anchor = list.length ? list[0].plinth : 0;
+    const [head] = list;
+    const anchor = head ? head.plinth : 0;
     let count = 0;
     const put = (color: Color, x: number, y: number, angle: number, sx: number, sy: number, sz: number) => {
         if (count >= RAIL_CAPACITY) return;
@@ -116,8 +117,7 @@ export function fillRails(state: JourneyState, first: number, last: number) {
         mesh.setColorAt(count, color);
         count++;
     };
-    for (let r = 0; r < list.length; r++) {
-        const rail = list[r];
+    for (const rail of list) {
         if (state.sequence) colors = railColors(features, state.sequence.levelOfAct(rail.act));
         const angle = Math.atan(rail.slope),
             stretch = 1 / Math.cos(angle);
@@ -178,9 +178,9 @@ export function animateThermals(state: JourneyState) {
     }
     const matrices = mesh.instanceMatrix.array;
     const time = state.environment?.shared.time.value ?? 0;
-    const anchor = list[0].center;
+    const anchor = required(list[0], 'list[0]').center;
     for (let slot = 0; slot < visible; slot++) {
-        const thermal = list[slot],
+        const thermal = required(list[slot], 'list[slot]'),
             index = slot * THERMAL_STRIDE;
         const height = thermal.top - thermal.base + 1.5,
             middle = thermal.base + height / 2 - 0.5;

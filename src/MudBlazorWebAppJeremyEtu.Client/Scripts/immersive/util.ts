@@ -1,4 +1,5 @@
 import { BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP } from './config.ts';
+import { required } from '../shared/required.ts';
 
 export interface Bounds {
     left: number;
@@ -36,14 +37,14 @@ export function getShopItem(color: unknown) {
 
 export function getBigCoinY(index: number, difficulty: number, seed: number): number {
     if (difficulty <= 3) {
-        return [2.55, 3.45, 3.05][index];
+        return required([2.55, 3.45, 3.05][index], `bigCoinY[${index}]`);
     }
 
     if (difficulty <= 6) {
-        return [3.4, 4.35, 3.9][(index + seed) % 3];
+        return required([3.4, 4.35, 3.9][(index + seed) % 3], 'bigCoinY (mid)');
     }
 
-    return [4.2, 5.05, 3.7][(index + seed) % 3];
+    return required([4.2, 5.05, 3.7][(index + seed) % 3], 'bigCoinY (high)');
 }
 
 export function hashText(text: string): number {

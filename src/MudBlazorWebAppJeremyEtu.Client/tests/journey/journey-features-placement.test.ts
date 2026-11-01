@@ -16,6 +16,7 @@ import {
     terrainHeight,
     terrainSlope,
 } from './journey-features-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 function surfaceAt(level: JourneyLevel, rail: Rail, x: number) {
     const groundY = terrainHeight(level, x);
@@ -73,8 +74,10 @@ function assertActPlacement(level: JourneyLevel, id: string, act: number, featur
         entries.push(thermal.x0);
     }
     entries.sort((a, b) => a - b);
-    for (let i = 1; i < entries.length; i++)
-        assert.ok(entries[i] - entries[i - 1] >= 40, `${id} act ${act}: demands 40 u apart`);
+    for (let i = 1; i < entries.length; i++) {
+        const gap = required(entries[i], `entries[${i}]`) - required(entries[i - 1], `entries[${i - 1}]`);
+        assert.ok(gap >= 40, `${id} act ${act}: demands 40 u apart`);
+    }
 }
 
 void test('features: deterministic, cached, placed outside forbidden zones, rails ride above their surface', () => {
@@ -115,7 +118,7 @@ void test('features: range queries reuse the output array and match the act list
     const rail = all.find((r) => r.act === 3)!;
     F.railsInRange(level, rail.plinth - 0.5, rail.plinth - 0.4, out);
     assert.ok(out.includes(rail), 'the plinth lead-in makes the rail visible early');
-    const thermal = F.actFeatures(level, 4).thermals[0];
+    const thermal = required(F.actFeatures(level, 4).thermals[0], 'thermals[0]');
     assert.deepEqual(F.thermalsInRange(level, thermal.x0 + 1, thermal.x0 + 2, []), [thermal]);
     assert.deepEqual(F.thermalsInRange(level, thermal.x1 + 1, thermal.x1 + 2, []).includes(thermal), false);
 });
@@ -141,7 +144,8 @@ void test('features: contact rules (latch, hop, cadence, notes, grab tap, wing)'
     assert.equal(F.jointIndex(rail, 103.9), 0);
     assert.equal(F.jointIndex(rail, 108.1), 2);
     assert.equal(F.jointNote(rail, 4), 4, 'the last joint asks the dominant');
-    assert.ok(Number.isInteger(F.jointNote(rail, 1)) && F.jointNote(rail, 1) <= 7);
+    const note = required(F.jointNote(rail, 1), 'jointNote(rail, 1)');
+    assert.ok(Number.isInteger(note) && note <= 7);
     assert.equal(F.isGrabTap(0.3, 0.2, 0.1), true);
     assert.equal(F.isGrabTap(0.2, 0.2, 0.1), false, 'too early in the air');
     assert.equal(F.isGrabTap(0.3, 0.7, 0.1), false, 'mid-flip: nudge, not grab');

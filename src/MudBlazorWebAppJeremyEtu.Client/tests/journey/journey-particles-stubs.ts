@@ -1,4 +1,5 @@
 import { registerHooks } from 'node:module';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Particles.js imports three from the browser import map; stub those specifiers for Node.
 // TSL nodes are chainable proxies; `uniform(v).value` is the real v (the CPU writes into it).
@@ -68,7 +69,10 @@ const stubs: Record<string, string> = {
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (specifier in stubs)
-            return { url: `data:text/javascript,${encodeURIComponent(stubs[specifier])}`, shortCircuit: true };
+            return {
+                url: `data:text/javascript,${encodeURIComponent(required(stubs[specifier], `stub ${specifier}`))}`,
+                shortCircuit: true,
+            };
         return nextResolve(specifier, context);
     },
 });

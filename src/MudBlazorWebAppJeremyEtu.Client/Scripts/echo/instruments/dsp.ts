@@ -1,3 +1,5 @@
+import { required } from '../../shared/required.ts';
+
 export const midiHz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 export function createRng(seed: number = 1): () => number {
@@ -58,10 +60,16 @@ export function biquad(
 
 export function normalize(data: Float32Array, peak: number) {
     let max = 0;
-    for (let index = 0; index < data.length; index++) max = Math.max(max, Math.abs(data[index]));
-    if (max > 0) for (let index = 0; index < data.length; index++) data[index] *= peak / max;
+    for (const sample of data) max = Math.max(max, Math.abs(sample));
+    if (max > 0) {
+        const scale = peak / max;
+        for (let index = 0; index < data.length; index++) data[index] = required(data[index], 'data[index]') * scale;
+    }
     // A short fade keeps every one-shot click-free even when it is cut by its length.
     const fade = Math.min(data.length, 256);
-    for (let index = 0; index < fade; index++) data[data.length - 1 - index] *= index / fade;
+    for (let index = 0; index < fade; index++) {
+        const at = data.length - 1 - index;
+        data[at] = required(data[at], 'data[at]') * (index / fade);
+    }
     return data;
 }

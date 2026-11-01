@@ -6,6 +6,7 @@ import { DT, Sim, T, makeRun, ride } from './journey-bots.ts';
 import type { RecordedEvent } from './journey-bots.ts';
 import type { Payload } from '../../Scripts/journey/meta/Progression.ts';
 import { CANYON, DUNES, TAU, botRun, challengeDefs, emit, model, now, notices } from './journey-progression-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const Catalog = await import('../../Scripts/journey/meta/Catalog.ts');
 const P = await import('../../Scripts/journey/meta/Progression.ts');
@@ -18,8 +19,8 @@ const { LEVEL_IDS } = Catalog;
 // ---------------------------------------------------------------- simulation hooks (real step)
 function assertStepOrder(events: RecordedEvent[]) {
     for (let i = 1; i < events.length; i++) {
-        const [type, payload] = events[i] as RecordedEvent,
-            [previousType, previous] = events[i - 1] as RecordedEvent;
+        const [type, payload] = required(events[i], `recorded event ${i}`),
+            [previousType, previous] = required(events[i - 1], `recorded event ${i - 1}`);
         if (payload.t !== previous.t) continue;
         assert.ok(
             STEP_ORDER.indexOf(type) >= STEP_ORDER.indexOf(previousType),
@@ -43,7 +44,8 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
             a.challenges.map((c) => c.id),
             Ch.drawChallenges(987654, { level: 1, difficulty: 1 }).map((d) => d.id)
         );
-        assert.match(a.challengeText as string, /^Défis 0\/3 · /);
+        assert.ok(a.challengeText);
+        assert.match(a.challengeText, /^Défis 0\/3 · /);
         for (const mode of ['voyage', 'zen'] as const) {
             const other = makeRun(DUNES, 11, mode);
             assert.equal(other.challenges, null, mode);
@@ -73,7 +75,8 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
         );
         assert.equal(state.mastery, 7);
         assert.equal(state.challengeRun.allDone, true);
-        assert.match(state.challengeText as string, /tous réussis/);
+        assert.ok(state.challengeText);
+        assert.match(state.challengeText, /tous réussis/);
         assert.ok(notices().some((n) => /TOUS LES DÉFIS/.test(n)));
         const bonuses = masteries.reduce((sum, p) => sum + (p.bonus as number), 0) + state.challengeRun.setBonus;
         assert.equal(bonuses, 400 * 3 + 600);
@@ -146,8 +149,8 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
                 ['grab', null],
             ]
         );
-        assert.equal(state.challengeRun.items[0].done, true, 'C08');
-        assert.equal(state.challengeRun.items[1].done, true, 'C05');
+        assert.equal(required(state.challengeRun.items[0], 'challenge C08').done, true, 'C08');
+        assert.equal(required(state.challengeRun.items[1], 'challenge C05').done, true, 'C05');
     });
 });
 

@@ -1,5 +1,6 @@
 // Ambiance : le buffer de bruit partagé, les couches météo sur le bus ambiant, le
 // vent (piloté par la vitesse) et les lits météo / tempête / chaleur à chaque image.
+import { required } from '../../../shared/required.ts';
 import { BIOME_ROOTS } from '../../Sfx.ts';
 import { musicAccent } from './cues.ts';
 import { createStormAudio, STORM_AUDIO, stormAudio } from './storm.ts';
@@ -31,7 +32,9 @@ export function createAmbientBuffer(context: AudioContext) {
         const step = (2 * Math.PI * (1400 + Math.random() * 2800)) / rate;
         let envelope = amplitude;
         for (let index = position, phase = 0; index < end && envelope > 0.002; index++, phase += step) {
-            data[index] += envelope * ((Math.random() * 2 - 1) * 0.55 + Math.sin(phase) * 0.45);
+            data[index] =
+                required(data[index], 'ambient buffer sample') +
+                envelope * ((Math.random() * 2 - 1) * 0.55 + Math.sin(phase) * 0.45);
             envelope *= decay;
         }
         position += 1 + Math.floor((-Math.log(1 - Math.random() * 0.999) * rate) / 70);
@@ -157,7 +160,7 @@ function ramp(channel: Channel, value: number, now: number, rise: number, fall: 
     channel.param.setTargetAtTime(value, now, value > last || last !== last ? rise : fall);
 }
 
-const DEFAULT_ROOT = BIOME_ROOTS['aube-des-dunes'];
+const DEFAULT_ROOT = required(BIOME_ROOTS['aube-des-dunes'], "BIOME_ROOTS['aube-des-dunes']");
 
 // R4 level analysis (K-weighted, from the code; .opencode/notes/agents/audio.md § R4):
 // at the default ambient volume (35 %) the wind at full speed sat about 33 dB
@@ -211,7 +214,7 @@ export function updateAmbient(state: AudioState) {
 function fadeBeds(state: AudioState, layers: WeatherLayers, now: number) {
     state.sfx?.hush?.();
     ramp(layers.windTone, 350, now, 0.3);
-    for (let index = 0; index < layers.fades.length; index++) ramp(layers.fades[index], 0, now, 0.3);
+    for (const fade of layers.fades) ramp(fade, 0, now, 0.3);
     if (!state.playing) layers.stormed = false;
 }
 
@@ -282,7 +285,8 @@ function airBed(state: AudioState, layers: WeatherLayers, mix: WeatherMix, flutt
     const { mist, heat } = mix;
     ramp(layers.mist, mist * 0.004 * AMBIENT_TRIM, now, 0.8);
     const biome = state.scoreMusic?.getBiome?.() ?? state.level?.id;
-    const root = biome !== undefined && Object.hasOwn(BIOME_ROOTS, biome) ? BIOME_ROOTS[biome] : DEFAULT_ROOT;
+    const known = biome !== undefined && Object.hasOwn(BIOME_ROOTS, biome) ? BIOME_ROOTS[biome] : undefined;
+    const root = known ?? DEFAULT_ROOT;
     ramp(layers.heatTone, 440 * 2 ** ((root + 24 - 69) / 12), now, heat > 0 ? 0.5 : 0.01);
     ramp(layers.heat, heat * 0.02 * (0.75 + flutter * 0.25) * AMBIENT_TRIM, now, 0.5);
 }

@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import type { Layout, LayoutSource, Relic as WorldRelic, TerrainPhrase } from '../../Scripts/journey/WorldSequence.ts';
 import type { ChasmGap, TerrainPlan } from '../../Scripts/journey/Terrain.ts';
 import type { JourneyLevel, JourneyState, RunMode } from '../../Scripts/journey/runtime/State.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Simulation's presentation imports pull three.js: replaced by recording stubs.
 const stubs: Record<string, string> = {
@@ -23,8 +24,8 @@ export function musicSting() {} export function musicAccent() {}`,
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (/\/runtime\/(Simulation|Onboarding|Hazards|sim\/[A-Za-z]+)\.ts/.test(context.parentURL ?? '')) {
-            const name = Object.keys(stubs).find((file) => specifier.replace(/^(\.\.?\/)+/, '') === file);
-            if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
+            const stub = Object.entries(stubs).find(([file]) => specifier.replace(/^(\.\.?\/)+/, '') === file);
+            if (stub) return { url: `data:text/javascript,${encodeURIComponent(stub[1])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
     },
@@ -101,6 +102,7 @@ export const readLevel = async (id: string): Promise<JourneyLevel> =>
 export const raw = Object.fromEntries(
     await Promise.all(IDS.map(async (id): Promise<[LevelId, JourneyLevel]> => [id, await readLevel(id)]))
 ) as Record<LevelId, JourneyLevel>;
+export const rawLevel = (id: string): JourneyLevel => required(raw[id], `raw[${id}]`);
 export const MODES = ['libre', 'voyage', 'zen'];
 export const SEEDS = [1, 4242, 0xdeadbeef];
 export const ACTS = 84; // 20.16 km

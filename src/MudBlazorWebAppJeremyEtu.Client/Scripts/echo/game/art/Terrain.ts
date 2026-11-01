@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { canvasTexture, context2d, leaf, makeCanvas, random } from './Canvas.ts';
 import { WORLD_PALETTES } from './Palettes.ts';
+import { required } from '../../../shared/required.ts';
 
 export function terrainPainting(theme: string, width = 768) {
-    const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
+    const p = WORLD_PALETTES[theme] ?? required(WORLD_PALETTES.jardins, 'WORLD_PALETTES.jardins');
     const image = makeCanvas(width, 384);
     const ctx = context2d(image);
     const rng = random(9827);
@@ -48,7 +49,7 @@ export function terrainPainting(theme: string, width = 768) {
 // Foreground framing: big dark leaves along the lower and upper edges only, so depth is
 // felt at the screen's rim while the playing field stays clear.
 export function foregroundPainting(theme: string) {
-    const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
+    const p = WORLD_PALETTES[theme] ?? required(WORLD_PALETTES.jardins, 'WORLD_PALETTES.jardins');
     const image = makeCanvas(1536, 864);
     const ctx = context2d(image);
     const rng = random(7741);

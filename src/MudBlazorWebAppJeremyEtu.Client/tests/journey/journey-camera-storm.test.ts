@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ReducedMotionMode } from '../../Scripts/journey/runtime/Settings.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import { Cam, botRun, rideBot, rideScripted, scriptedState, syntheticLevel, view } from './journey-camera-rig.ts';
 import type { RigState, ScreenSpec } from './journey-camera-rig.ts';
 import { DESKTOP, FRAME, PORTRAIT } from './journey-camera-helpers.ts';
@@ -138,7 +139,10 @@ void test('V6 storm in portrait (ISS-036): danger shifts the rider right (more t
                     `${name} @${speed} d${danger}: rider x ${base.toFixed(3)}→${p.fx.toFixed(3)}, wall ${p.wall.toFixed(0)} px, plume ${p.plume.toFixed(0)} px, ahead ${p.ahead.toFixed(1)} u`
                 );
                 const band = Cam.FRAME_PROFILES[layout].band;
-                assert.ok(p.fx <= band[1] - 0.03 + 1e-6, `${name}: rider stays in its band (${p.fx})`);
+                assert.ok(
+                    p.fx <= required(band[1], 'band[1]') - 0.03 + 1e-6,
+                    `${name}: rider stays in its band (${p.fx})`
+                );
                 if (layout === 'portrait') {
                     // Thresholds (× the stage width): V5 showed 0 px of storm here at d .6
                     // and 0 px of wall at d .9 (the front 12 u behind, ≈ 8 u off screen).

@@ -68,8 +68,9 @@ export type FoeHooks = {
 };
 export type FoeState = { player: { x: number; y: number } };
 
+export const DEFAULT_FOE_KIND: Readonly<FoeKind> = Object.freeze({ w: 0.88, h: 1.35, hp: 1 });
 export const FOES: Readonly<Record<string, Readonly<FoeKind>>> = Object.freeze({
-    ronceur: Object.freeze({ w: 0.88, h: 1.35, hp: 1 }),
+    ronceur: DEFAULT_FOE_KIND,
     carapace: Object.freeze({ w: 1.0, h: 1.4, hp: 1, armor: true }),
     tireur: Object.freeze({ w: 0.9, h: 1.35, hp: 1, shooter: true }),
     luciole: Object.freeze({ w: 0.8, h: 0.9, hp: 1, flying: true }),
@@ -109,7 +110,7 @@ export const BOSS = Object.freeze({
 });
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-const kindOf = (foe: { kind: string }): Readonly<FoeKind> => FOES[foe.kind] ?? FOES.ronceur;
+const kindOf = (foe: { kind: string }): Readonly<FoeKind> => FOES[foe.kind] ?? DEFAULT_FOE_KIND;
 
 export function makeFoe(foe: FoeSpec): Foe {
     const kind = kindOf(foe);

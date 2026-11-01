@@ -1,4 +1,5 @@
 import { getChordProgression, noteFrequency } from '../util.ts';
+import { required } from '../../shared/required.ts';
 import { playLayeredTone, playNoise, playPluck, playTone } from './tones.ts';
 import type { BarFrame, Groove } from './types.ts';
 
@@ -38,11 +39,15 @@ function leadPlays(groove: Groove, barBeat: number, isDrop: boolean) {
 function leadSemitone({ profile, barBeat, phrase }: BarFrame, isDrop: boolean) {
     const melodyOffset = phrase * 2 + (isDrop ? 1 : 0);
     const melodyIndex = (barBeat + melodyOffset) % profile.melody.length;
-    return profile.melody[melodyIndex] + (phrase === 3 && barBeat > 8 ? 12 : 0) + (isDrop && barBeat > 7 ? 12 : 0);
+    return (
+        required(profile.melody[melodyIndex], 'melody[melodyIndex]') +
+        (phrase === 3 && barBeat > 8 ? 12 : 0) +
+        (isDrop && barBeat > 7 ? 12 : 0)
+    );
 }
 
 function playLeadOctave({ profile, groove, barBeat, phrase, start, step }: BarFrame) {
-    const scaleNote = profile.scale[(barBeat + phrase) % profile.scale.length];
+    const scaleNote = required(profile.scale[(barBeat + phrase) % profile.scale.length], 'scale[barBeat + phrase]');
     playTone(
         noteFrequency(profile.bass, scaleNote + 24),
         step * 0.95,
@@ -64,11 +69,11 @@ export function scheduleArpeggio({ profile, groove, barBeat, phrase, sectionBeat
     }
 
     const progression = getChordProgression(phrase);
-    const transpose = progression[Math.floor(barBeat / 4) % progression.length];
+    const transpose = required(progression[Math.floor(barBeat / 4) % progression.length], 'progression[bar]');
     const arpeggio = [0, 7, 12, 19, 24, 19, 12, 7];
     const hits = isDrop ? 4 : 2;
     for (let index = 0; index < hits; index += 1) {
-        const note = arpeggio[(barBeat + index + phrase) % arpeggio.length] + transpose;
+        const note = required(arpeggio[(barBeat + index + phrase) % arpeggio.length], 'arpeggio[step]') + transpose;
         const pan = index % 2 === 0 ? -0.2 : 0.2;
         playPluck(
             noteFrequency(profile.bass, note),
@@ -84,7 +89,7 @@ export function scheduleArpeggio({ profile, groove, barBeat, phrase, sectionBeat
 export function scheduleEarCandy({ profile, groove, barBeat, phrase, sectionBeat, start, step }: BarFrame) {
     if (barBeat === 15) {
         for (let index = 0; index < 4; index += 1) {
-            const note = profile.scale[(index + phrase) % profile.scale.length] + 24;
+            const note = required(profile.scale[(index + phrase) % profile.scale.length], 'scale[index + phrase]') + 24;
             playTone(
                 noteFrequency(profile.bass, note),
                 step * 0.7,

@@ -11,7 +11,19 @@ import {
 } from '../../Scripts/journey/Sfx.ts';
 import { THEMES } from '../../Scripts/journey/Music.ts';
 import type { SfxInput } from '../../Scripts/journey/Sfx.ts';
-import { PARAMS, audioRig, defined, pickupPitches, seeded, sfxOn } from './journey-sfx-helpers.ts';
+import {
+    PARAMS,
+    audioRig,
+    defined,
+    eventValue,
+    firstValue,
+    itemAt,
+    pickupPitches,
+    seeded,
+    sfxOn,
+    startOf,
+} from './journey-sfx-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('every event plays without throwing, even with missing or invalid params', () => {
     const rig = audioRig();
@@ -40,14 +52,15 @@ void test('every event plays without throwing, even with missing or invalid para
     );
     assert.ok(
         audible.every((item) =>
-            item.frequency.events.every(([, value]) => Number.isFinite(value) && value > 20 && value < 8000)
+            item.frequency.events.map(eventValue).every((value) => Number.isFinite(value) && value > 20 && value < 8000)
         )
     );
     const lfos = rig.nodes.filter(
         (item) => item.kind === 'oscillator' && item.outputs.some((next) => modulators.has(next))
     );
     assert.ok(
-        lfos.length > 0 && lfos.every((item) => item.frequency.events.every(([, value]) => value >= 4 && value <= 30))
+        lfos.length > 0 &&
+            lfos.every((item) => item.frequency.events.map(eventValue).every((value) => value >= 4 && value <= 30))
     );
     sfx.dispose();
 });
@@ -64,7 +77,8 @@ void test('each event routes into the supplied SFX bus and is audibly distinct',
         sfx.play(name, PARAMS[name]);
         const created = rig.nodes.slice(before);
         const kinds = created.map((item) => item.kind).join(',');
-        const firstPitch = created.find((item) => item.kind === 'oscillator')?.frequency.events[0][1] ?? 0;
+        const oscillator = created.find((item) => item.kind === 'oscillator');
+        const firstPitch = oscillator ? firstValue(oscillator.frequency) : 0;
         signatures.add(`${kinds}|${Math.round(firstPitch)}`);
         rig.tick(rig.context.currentTime + 3);
     }
@@ -124,15 +138,16 @@ void test('rapid pickups never stack: spaced into a short arpeggio, at most thre
     const starts: number[] = [];
     for (let index = 0; index < 12; index++) {
         const before = rig.sources.length;
-        if (sfx.play('pickup')) starts.push(rig.sources[before].started);
+        if (sfx.play('pickup')) starts.push(startOf(required(rig.sources[before], `rig.sources[${before}]`)));
         const live = sfx.stats();
         assert.ok(live.active <= 3, 'pickup voices are capped');
     }
     assert.ok(starts.length >= 3 && starts.length <= 5, `deferred within queue only (${starts.length})`);
     for (let index = 1; index < starts.length; index++) {
-        assert.ok(starts[index] - starts[index - 1] >= 0.05 - 1e-9, 'same-event starts keep the minimum gap');
+        const gap = itemAt(starts, index) - itemAt(starts, index - 1);
+        assert.ok(gap >= 0.05 - 1e-9, 'same-event starts keep the minimum gap');
     }
-    assert.ok((starts.at(-1) as number) - 10 <= 0.17);
+    assert.ok(required(starts.at(-1), 'last pickup start') - 10 <= 0.17);
     assert.ok(sfx.stats().dropped >= 7);
     // Same-event cap: a fourth concurrent pickup fades the oldest (gain cancel + short target).
     const stolen = rig.nodes.filter(
@@ -155,19 +170,29 @@ void test('pickup ladder rises within the pentatonic scale, then resets after a 
     const sfx = sfxOn(rig, seeded(6));
     const times = PICKUP_LADDER.map((_, index) => 10 + index * 0.3);
     const rising = pickupPitches(rig, sfx, times);
-    for (let index = 1; index < rising.length; index++) assert.ok(rising[index] > rising[index - 1], 'ladder rises');
-    const tonic = 440 * 2 ** ((BIOME_ROOTS['aube-des-dunes'] + 12 - 69) / 12);
+    for (let index = 1; index < rising.length; index++)
+        assert.ok(itemAt(rising, index) > itemAt(rising, index - 1), 'ladder rises');
+    const tonic = 440 * 2 ** ((required(BIOME_ROOTS['aube-des-dunes'], 'BIOME_ROOTS.aube-des-dunes') + 12 - 69) / 12);
     for (const [index, pitch] of rising.entries()) {
-        const expected = tonic * 2 ** (PICKUP_LADDER[index] / 12);
+        const expected = tonic * 2 ** (itemAt(PICKUP_LADDER, index) / 12);
         assert.ok(Math.abs(1200 * Math.log2(pitch / expected)) <= 5.01, 'only a few cents of humanising detune');
     }
-    const [reset] = pickupPitches(rig, sfx, [(times.at(-1) as number) + PICKUP_CHAIN_WINDOW + 0.1]);
+    const reset = itemAt(
+        pickupPitches(rig, sfx, [required(times.at(-1), 'last pickup time') + PICKUP_CHAIN_WINDOW + 0.1]),
+        0
+    );
     assert.ok(Math.abs(1200 * Math.log2(reset / tonic)) <= 5.01, 'a pause restarts the ladder');
-    const explicit = pickupPitches(rig, sfx, [30, 30.3, 30.6, 30.9], (index) => ({ chainIndex: [0, 1, 2, 0][index] }));
-    assert.ok(explicit[1] > explicit[0] && explicit[2] > explicit[1]);
-    assert.ok(Math.abs(1200 * Math.log2(explicit[3] / tonic)) <= 5.01, 'explicit chainIndex 0 resets');
+    const chainIndexes = [0, 1, 2, 0];
+    const explicit = pickupPitches(rig, sfx, [30, 30.3, 30.6, 30.9], (index) => ({
+        chainIndex: itemAt(chainIndexes, index),
+    }));
+    assert.ok(itemAt(explicit, 1) > itemAt(explicit, 0) && itemAt(explicit, 2) > itemAt(explicit, 1));
+    assert.ok(Math.abs(1200 * Math.log2(itemAt(explicit, 3) / tonic)) <= 5.01, 'explicit chainIndex 0 resets');
     sfx.setBiome('les-falaises-roses');
-    const [bflat] = pickupPitches(rig, sfx, [40], () => ({ chainIndex: 0 }));
+    const bflat = itemAt(
+        pickupPitches(rig, sfx, [40], () => ({ chainIndex: 0 })),
+        0
+    );
     assert.ok(bflat < tonic, 'biome key follows the score');
     sfx.dispose();
 });
@@ -194,9 +219,9 @@ void test('biome roots stay in the key of each Music.js theme', () => {
         'thermalNear',
     ];
     for (const [id, theme] of Object.entries(THEMES)) {
-        const [first] = theme.chords;
-        const minor = first[3] - first[2] === 3;
-        assert.equal(BIOME_ROOTS[id], first[0] + 12 + (minor ? 3 : 0), id);
+        const first = itemAt(theme.chords, 0);
+        const minor = itemAt(first, 3) - itemAt(first, 2) === 3;
+        assert.equal(BIOME_ROOTS[id], itemAt(first, 0) + 12 + (minor ? 3 : 0), id);
         assert.ok(BIOME_ROOTS[id] >= 40 && BIOME_ROOTS[id] <= 84, `${id}: root within setKey's clamp`);
         // The union of the theme's chord tones is its key (including the
         // harmonic-minor G# of 'arches-de-lune').
@@ -223,7 +248,7 @@ void test('biome roots stay in the key of each Music.js theme', () => {
         // inharmonic x2.76 bell partials (about 43 cents off) are skipped.
         const pitches = rig.sources
             .filter((item) => item.kind === 'oscillator')
-            .map((item) => 69 + 12 * Math.log2(item.frequency.events[0][1] / 440))
+            .map((item) => 69 + 12 * Math.log2(firstValue(item.frequency) / 440))
             .filter((pitch) => Math.abs(pitch - Math.round(pitch)) < 0.25)
             .map(Math.round);
         assert.ok(pitches.length > 30);
@@ -262,7 +287,7 @@ void test('variation is deterministic with an injected random and differs across
         rig.tick(10 + index);
         const before = rig.nodes.length;
         sfx.play('landOrdinary');
-        thumps.push(defined(rig.nodes.slice(before).find((item) => item.kind === 'oscillator')).frequency.events[0][1]);
+        thumps.push(firstValue(defined(rig.nodes.slice(before).find((item) => item.kind === 'oscillator')).frequency));
     }
     assert.equal(new Set(thumps).size, thumps.length);
     // A broken random source cannot produce NaN parameters.

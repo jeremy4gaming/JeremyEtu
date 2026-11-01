@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three/webgpu';
+import { required } from '../shared/required.ts';
 
 // Only completed active-play intervals count. RAF paces presentation; physics
 // remains fixed-step, independently of device refresh and internal resolution.
@@ -80,7 +81,7 @@ export function measureRenderQuality(
     quality.fps = Math.round(quality.samples / quality.elapsed);
     if (quality.frameIntervals.length >= 30) {
         const sorted = [...quality.frameIntervals].sort((left, right) => left - right);
-        const interval = sorted[Math.floor(sorted.length * 0.2)];
+        const interval = required(sorted[Math.floor(sorted.length * 0.2)], 'sorted frame interval');
         quality.refreshRate = Math.min(240, Math.round(1 / interval));
     }
     quality.samples = 0;

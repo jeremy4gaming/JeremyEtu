@@ -1,6 +1,7 @@
 import type { BufferGeometry, Mesh } from 'three';
 import { uniform, attribute, vec2, vec3, fract, mix, step, abs, float, clamp } from 'three/tsl';
 import type { ThreeLib, WeatherFrame, WeatherFx } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // ---------------------------------------------------------------------------
 // R3 weather visuals (living-world §2): rain / sand streaks and mist / dust banks.
@@ -43,8 +44,8 @@ function quadGeometry(three: ThreeLib, count: number, salt: number) {
             c = quadSeed(q, salt + 2);
         for (let v = 0; v < 4; v++) {
             const i = q * 4 + v;
-            corners[i * 2] = cx[v];
-            corners[i * 2 + 1] = cy[v];
+            corners[i * 2] = required(cx[v], 'cx[v]');
+            corners[i * 2 + 1] = required(cy[v], 'cy[v]');
             seeds[i * 3] = a;
             seeds[i * 3 + 1] = b;
             seeds[i * 3 + 2] = c;
@@ -109,8 +110,12 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
     const streakColor = uniform(new three.Color(0xdfe8f2));
     const streakOpacity = uniform(0);
     const streakPhase = mix(
-        mix(streakScroll[0], streakScroll[1], step(0.34, seed.z)),
-        streakScroll[2],
+        mix(
+            required(streakScroll[0], 'streakScroll[0]'),
+            required(streakScroll[1], 'streakScroll[1]'),
+            step(0.34, seed.z)
+        ),
+        required(streakScroll[2], 'streakScroll[2]'),
         step(0.67, seed.z)
     );
     const streakCell = fract(seed.xy.add(streakPhase)).sub(0.5).mul(streakBox.xy);
@@ -145,7 +150,11 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
     const bankSize = uniform(new three.Vector2(16, 3));
     const bankColor = uniform(new three.Color(0xe8e6ea));
     const bankOpacity = uniform(0);
-    const bankPhase = mix(bankScroll[0], bankScroll[1], step(0.5, seed.z));
+    const bankPhase = mix(
+        required(bankScroll[0], 'bankScroll[0]'),
+        required(bankScroll[1], 'bankScroll[1]'),
+        step(0.5, seed.z)
+    );
     const bankX = fract(seed.x.add(bankPhase)).sub(0.5).mul(bankBox.x);
     const bankScale = bankSize.mul(seed.z.mul(0.6).add(0.7));
     bankMaterial.positionNode = vec3(
@@ -206,9 +215,10 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         streakBox.value.set(boxX, boxY, 15);
         const classes = WEATHER_PARTICLES.streakClasses;
         for (let k = 0; k < classes.length; k++) {
-            streakScroll[k].value.set(
-                scrollPhase(vx, time, frame.camX, classes[k], boxX),
-                scrollPhase(vy, time, frame.camY, classes[k], boxY)
+            const factor = required(classes[k], 'classes[k]');
+            required(streakScroll[k], 'streakScroll[k]').value.set(
+                scrollPhase(vx, time, frame.camX, factor, boxX),
+                scrollPhase(vy, time, frame.camY, factor, boxY)
             );
         }
         streaks.position.set(frame.camX, frame.camY, 0);
@@ -240,8 +250,15 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         const boxX = frame.viewW + 34;
         bankBox.value.set(boxX, 3.5);
         const classes = WEATHER_PARTICLES.bankClasses;
-        for (let k = 0; k < classes.length; k++)
-            bankScroll[k].value = scrollPhase(vx, time, frame.camX, classes[k], boxX);
+        for (let k = 0; k < classes.length; k++) {
+            required(bankScroll[k], 'bankScroll[k]').value = scrollPhase(
+                vx,
+                time,
+                frame.camX,
+                required(classes[k], 'classes[k]'),
+                boxX
+            );
+        }
         const ground = Number.isFinite(frame.ground) ? frame.ground : frame.camY - 4;
         // Low over the dunes, eased so skyway jumps do not drag the banks along.
         bankGround = Number.isFinite(bankGround)

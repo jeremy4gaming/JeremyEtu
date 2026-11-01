@@ -19,6 +19,7 @@ import {
     transitionOf,
     voiceList,
 } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('transitionTo: rapid requests retarget one downbeat, cancel cleanly, and chain from mid-bloom without jumps', () => {
     retargetsOneDownbeat();
@@ -60,17 +61,19 @@ function cancelsBackToRunningTheme() {
     const leads = voices.filter(
         (voice) => near(voice.pan, 0.2, 1e-9) && voice.start > 10.05 + cancelled.next * PULSE - 1e-6
     );
-    const lowest = leads.reduce((min, voice, index) => (voice.volume < leads[min].volume ? index : min), 0);
-    assert.ok(leads[lowest].volume > 0 && leads[lowest].volume < 0.053);
+    const volumeAt = (index: number) => required(leads[index], `leads[${index}]`).volume;
+    const lowest = leads.reduce((min, voice, index) => (voice.volume < volumeAt(min) ? index : min), 0);
+    assert.ok(volumeAt(lowest) > 0 && volumeAt(lowest) < 0.053);
     assert.ok(
-        leads
-            .slice(0, lowest + 1)
-            .every((voice, index) => index === 0 || voice.volume <= leads[index - 1].volume + 1e-12)
+        leads.slice(0, lowest + 1).every((voice, index) => index === 0 || voice.volume <= volumeAt(index - 1) + 1e-12)
     );
     assert.ok(
         leads
             .slice(lowest)
-            .every((voice, index, list) => index === 0 || voice.volume >= list[index - 1].volume - 1e-12),
+            .every(
+                (voice, index, list) =>
+                    index === 0 || voice.volume >= required(list[index - 1], 'list[index - 1]').volume - 1e-12
+            ),
         'the lead blooms back from where it was'
     );
     assert.ok(near(lastOf(leads).volume, 0.053, 1e-12));
@@ -112,13 +115,13 @@ function chainsFromMidBloom() {
     // Step spacing (from the bass/harp grid) never jumps by more than one glide increment.
     const grid = [...new Set(chained.filter((voice) => voice.start > 12).map((voice) => voice.start.toFixed(6)))]
         .map(Number)
-        .filter((time, index, list) => index === 0 || time - list[index - 1] > 0.1);
+        .filter((time, index, list) => index === 0 || time - required(list[index - 1], 'list[index - 1]') > 0.1);
     const gaps = grid
         .slice(1)
-        .map((time, index) => time - grid[index])
+        .map((time, index) => time - required(grid[index], 'grid[index]'))
         .filter((gap) => gap < 0.3);
     assert.ok(
-        gaps.slice(1).every((gap, index) => Math.abs(gap / gaps[index] - 1) < 0.012),
+        gaps.slice(1).every((gap, index) => Math.abs(gap / required(gaps[index], 'gaps[index]') - 1) < 0.012),
         'the tempo glides without a jump'
     );
     assert.ok(
@@ -199,8 +202,10 @@ void test('transitionTo: stop mid-transition cuts cleanly and the next run start
     music.start();
     run(rig, 32);
     const bars = downbeats(voiceList(rig, count));
-    assert.deepEqual(bars[0].pads, padsOf(JARDINS, 0), 'a fresh run starts the destination at bar 1');
-    assert.ok(near(bars[1].time - bars[0].time, (8 * 60) / JARDINS.tempo / 2), 'at its own tempo');
+    const firstBar = required(bars[0], 'bars[0]');
+    const secondBar = required(bars[1], 'bars[1]');
+    assert.deepEqual(firstBar.pads, padsOf(JARDINS, 0), 'a fresh run starts the destination at bar 1');
+    assert.ok(near(secondBar.time - firstBar.time, (8 * 60) / JARDINS.tempo / 2), 'at its own tempo');
 
     // Stop during the bloom.
     music.transitionTo('arches-de-lune', { bars: 1 });
@@ -226,7 +231,7 @@ void test('transitionTo: stop mid-transition cuts cleanly and the next run start
     assert.equal(menu.music.getTransition(), null);
     const before = menu.sources.length;
     run(menu, 21);
-    assert.deepEqual(downbeats(voiceList(menu, before))[0].pads, padsOf(JARDINS, 0));
+    assert.deepEqual(required(downbeats(voiceList(menu, before))[0], 'downbeats[0]').pads, padsOf(JARDINS, 0));
     menu.music.dispose();
 
     // The weather-mood hook is clamped and stored; see the dedicated mood test.

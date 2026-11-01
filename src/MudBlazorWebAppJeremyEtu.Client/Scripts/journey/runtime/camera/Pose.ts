@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { required } from '../../../shared/required.ts';
 import { PITCH_COS, PITCH_SHIFT } from './Tuning.ts';
 import { cameraOf, frameState } from './Frame.ts';
 import type { CameraFrame, CameraState } from './Types.ts';
@@ -27,8 +28,8 @@ export function screenFractionY(state: CameraState, y: number) {
 // Keeps the classic [1, 14] clamp, relaxed only as far as needed to keep the
 // rider inside its vertical band (low arches routes, high canyon skyways).
 export function clampCameraY(state: CameraState, y: number, target: number, band: readonly number[]) {
-    const low = Math.min(1, cameraYFor(state, y, band[3] - 0.02));
-    const high = Math.max(14, cameraYFor(state, y, band[2] + 0.02));
+    const low = Math.min(1, cameraYFor(state, y, required(band[3], 'band[3]') - 0.02));
+    const high = Math.max(14, cameraYFor(state, y, required(band[2], 'band[2]') + 0.02));
     return THREE.MathUtils.clamp(target, low, high);
 }
 

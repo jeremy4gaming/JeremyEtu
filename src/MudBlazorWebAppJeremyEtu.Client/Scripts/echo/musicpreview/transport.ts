@@ -5,6 +5,7 @@ import { scheduleStep } from './schedule.ts';
 import { audible, clearTimer, scoreOf, seconds, target } from './session.ts';
 import type { PreviewSession } from './session.ts';
 import { flushRetired, releaseVoice, register, silence } from './voices.ts';
+import { required } from '../../shared/required.ts';
 
 const LOOKAHEAD = 0.15;
 const START_DELAY = 0.065;
@@ -12,7 +13,7 @@ const START_DELAY = 0.065;
 export function snapLevels(s: PreviewSession) {
     s.committed = target(s);
     const weights = layerWeights(s.committed);
-    for (let index = 1; index < 4; index++) s.levels[index] = weights[index];
+    for (let index = 1; index < 4; index++) s.levels[index] = required(weights[index], 'weights[index]');
 }
 
 // Layers commit on the beat and glide over about a bar: a rise is a crescendo, a fall a decrescendo.
@@ -20,9 +21,10 @@ function advanceLevels(s: PreviewSession, step: number) {
     if (step % s.score.stepsPerBeat === 0) s.committed = target(s);
     const weights = layerWeights(s.committed);
     for (let index = 1; index < 4; index++) {
-        const rising = weights[index] > s.levels[index];
-        s.levels[index] +=
-            (weights[index] - s.levels[index]) * (1 - Math.exp(-s.score.stepSeconds / (rising ? 1.1 : 2)));
+        const weight = required(weights[index], 'weights[index]');
+        const level = required(s.levels[index], 's.levels[index]');
+        const rising = weight > level;
+        s.levels[index] = level + (weight - level) * (1 - Math.exp(-s.score.stepSeconds / (rising ? 1.1 : 2)));
     }
 }
 
