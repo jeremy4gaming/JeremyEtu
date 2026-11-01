@@ -207,14 +207,7 @@ export async function startVoyage(chapterId: string, name: string) {
 export function start(name: string, seed: number | null = null) {
     if (!state.level || !state.levelReady || state.disposed) return false;
     state.playerName = (name || 'Voyageur').trim().slice(0, 24) || 'Voyageur';
-    const requested = Number(seed);
-    // Weather / wildlife seed: fixed per chapter in Voyage, fresh per run otherwise (no daily seed).
-    state.runSeed =
-        state.mode === 'voyage'
-            ? chapterSeed(state.voyage?.startChapter ?? 'ch1')
-            : Number.isInteger(requested) && requested > 0 && requested <= 0xffffffff
-              ? requested >>> 0
-              : (Math.random() * 0x100000000) >>> 0 || 1;
+    state.runSeed = pickRunSeed(seed);
     // Flow V2: Libre / Zen ride fresh seeded terrain every run (act 0 stays the
     // authored intro); Voyage chapters carry fixed seeds in their sequence.
     if (!state.sequence) {
@@ -230,12 +223,7 @@ export function start(name: string, seed: number | null = null) {
     state.metaReport = null;
     state.metaBridge?.startRun(state.mode, state.level.id);
     // Flow V4 (Libre): best-distance flag, the record-run ghost on its seed, the trace recorder.
-    setupGhost(
-        state,
-        state.mode === 'libre'
-            ? (state.metaBridge?.ghostPlan?.(state.level.id, state.runSeed) ?? { flagX: null })
-            : null
-    );
+    setupGhost(state, ghostPlanFor(state.level.id, state.runSeed));
     initAudio(state);
     state.scoreMusic?.start();
     if (state.paused) state.scoreMusic?.pause();
@@ -243,6 +231,19 @@ export function start(name: string, seed: number | null = null) {
     void join(state);
     updateHud(state);
     return true;
+}
+
+function pickRunSeed(seed: number | null) {
+    // Weather / wildlife seed: fixed per chapter in Voyage, fresh per run otherwise (no daily seed).
+    if (state.mode === 'voyage') return chapterSeed(state.voyage?.startChapter ?? 'ch1');
+    const requested = Number(seed);
+    return Number.isInteger(requested) && requested > 0 && requested <= 0xffffffff
+        ? requested >>> 0
+        : (Math.random() * 0x100000000) >>> 0 || 1;
+}
+
+function ghostPlanFor(levelId: string, runSeed: number) {
+    return state.mode === 'libre' ? (state.metaBridge?.ghostPlan?.(levelId, runSeed) ?? { flagX: null }) : null;
 }
 
 // reason: 'quit' (player), 'arrival' (end of the Voyage, from the render loop)
@@ -282,13 +283,21 @@ export function togglePause() {
     resetInput(state);
     state.accumulator = 0;
     state.clock?.update();
+    syncPauseMusic();
+    announcePauseChange();
+    return state.userPaused;
+}
+
+function syncPauseMusic() {
     if (state.paused) state.scoreMusic?.pause();
     else state.scoreMusic?.resume();
+}
+
+function announcePauseChange() {
     if (!document.hidden) playSfx(state, state.userPaused ? 'pause' : 'resume');
     updateAmbient(state);
     state.dotnet?.invokeMethodAsync('SetPaused', state.userPaused).catch(() => {});
     updateHud(state);
-    return state.userPaused;
 }
 
 // Run mode ('libre' | 'zen' | 'voyage'), set before start(); ignored mid-run.

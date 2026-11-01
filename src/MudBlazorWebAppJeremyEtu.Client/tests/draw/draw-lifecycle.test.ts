@@ -1,23 +1,10 @@
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
 
-// Exercise the real layout wait without WebGL or the CDN. Only the reusable
-// vectors are constructed when the drawing module is imported.
-const dataUrl = (source: string) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-const three = dataUrl('export class Vector2 {} export class Vector3 {}');
-const gpuLoss = dataUrl('export function watchGpuLoss() {}');
-const webgpu = dataUrl('export class WebGPURenderer {}');
-const source = stripTypeScriptTypes(
-    (await readFile(new URL('../../Scripts/entries/draw.ts', import.meta.url), 'utf8'))
-        .replace(/^\uFEFF/, '')
-        .replace(/^import \* as THREE from [^;]+;/m, `import * as THREE from '${three}';`)
-        .replace(/^import \{ watchGpuLoss \} from [^;]+;/m, `import { watchGpuLoss } from '${gpuLoss}';`)
-        .replace(/^import \{ WebGPURenderer \} from [^;]+;/m, `import { WebGPURenderer } from '${webgpu}';`)
-);
-const { waitForLayout, panDelta } = await import(dataUrl(`${source}\nexport { waitForLayout };`));
+// Exercise the real layout wait without WebGL or the CDN: draw/layout.ts has no
+// imports, so it loads as-is (draw.ts pulls in three/webgpu).
+import { panDelta, waitForLayout } from '../../Scripts/entries/draw/layout.ts';
 
 function mockFrames(context: TestContext) {
     let nextId = 1;
