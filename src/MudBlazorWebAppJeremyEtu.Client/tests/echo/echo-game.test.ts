@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { hubLevel, courseLevel, platformTop, infiniteChunk } from '../../Scripts/echo/game/Levels.ts';
 import {
     SCORES,
@@ -54,6 +54,9 @@ import type { Score } from '../../Scripts/echo/game/Score.ts';
 
 const client = new URL('../../', import.meta.url);
 const source = (path: string) => readFileSync(new URL(path, client), 'utf8');
+// Le jeu est découpé : Game.ts assemble, les sous-systèmes sont dans game/game/.
+const GAME_MODULES = readdirSync(new URL('Scripts/echo/game/game/', client)).map((file) => `game/${file}`);
+const gameSource = () => ['Game.ts', ...GAME_MODULES].map((file) => source(`Scripts/echo/game/${file}`)).join('\n');
 
 type IntentFn = (state: SimState, index: number) => Intent;
 type HubPortal = Portal & { art?: { theme?: string }; label?: string };
@@ -1393,6 +1396,7 @@ void test('the playable page is the only Echo route and has a standalone page', 
         'Loading.ts',
         'Progress.ts',
         ...loaders,
+        ...GAME_MODULES,
     ];
     for (const file of files) {
         const text = source(`Scripts/echo/game/${file}`);
@@ -1569,13 +1573,17 @@ void test('the loading text is friendly, escalates when slow and the percentage 
 });
 
 void test('the game blocks input and the simulation while a level is loading, and never lets a stale load win', () => {
-    const game = source('Scripts/echo/game/Game.ts');
-    assert.match(game, /function blocked\(\) \{\s*return busy \|\|/, 'loading blocks the simulation');
+    const game = gameSource();
+    assert.match(game, /function blocked\(g: GameContext\) \{\s*return g\.busy \|\|/, 'loading blocks the simulation');
     assert.match(game, /async function enter\(/);
     assert.match(game, /view\.warm\(/);
-    assert.match(game, /ticket !== loadTicket/);
-    assert.match(game, /if \(busy \|\| !view\) return;/, 'a second entry while loading is ignored');
-    assert.match(game, /if \(busy \|\| transition \|\| state\.finished\) return;/, 'pause is refused while loading');
+    assert.match(game, /ticket !== g\.loadTicket/);
+    assert.match(game, /if \(g\.busy \|\| !view\) return;/, 'a second entry while loading is ignored');
+    assert.match(
+        game,
+        /if \(g\.busy \|\| g\.transition \|\| g\.state\.finished\) return;/,
+        'pause is refused while loading'
+    );
     const loaderHtml = source('Scripts/echo/game/ShellView.ts');
     assert.equal(
         (loaderHtml.match(/class="jg-load-bar" role="progressbar"/g) ?? []).length,
@@ -1906,11 +1914,11 @@ void test('progress survives corrupt storage, records bests, and awards arrival/
 });
 
 void test('the game loads progress, shows stars on frames and results, and totals them in the hub', () => {
-    const game = source('Scripts/echo/game/Game.ts');
+    const game = gameSource();
     assert.match(game, /loadProgress\(storage\)/, 'progress loaded with the isolated Next storage');
-    assert.match(game, /recordResult\(progress, state\.level\.id/, 'every finish is recorded');
-    assert.match(game, /saveProgress\(progress, storage\)/);
-    assert.match(game, /setProgress\?\.?\(progress\)/, 'the view refreshes its frame labels');
+    assert.match(game, /recordResult\(g\.progress, g\.state\.level\.id/, 'every finish is recorded');
+    assert.match(game, /saveProgress\(g\.progress, g\.storage\)/);
+    assert.match(game, /setProgress\?\.?\(g\.progress\)/, 'the view refreshes its frame labels');
     assert.match(game, /result-stars/, 'the results dialog shows the stars');
     assert.match(game, /total-stars/, 'the hub totals the stars');
     const shell = source('Scripts/echo/game/ShellView.ts');
