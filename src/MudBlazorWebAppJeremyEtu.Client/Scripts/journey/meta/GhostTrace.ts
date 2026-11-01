@@ -191,6 +191,23 @@ export function encodeGhost(recorder: GhostRecorder | null | undefined, meta: Gh
     return text.length <= GHOST_MAX_BYTES ? text : null;
 }
 
+// Décode les n échantillons (dx, y, a) à partir du flux binaire ; x repart de x0.
+function decodeSamples(bytes: Uint8Array, n: number, x0: number) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const x = new Float32Array(n),
+        y = new Float32Array(n),
+        a = new Float32Array(n);
+    let xq = Math.round(x0 * 100);
+    for (let i = 0; i < n; i++) {
+        const o = i * SAMPLE_BYTES;
+        xq += view.getUint16(o, true);
+        x[i] = xq / 100;
+        y[i] = view.getInt16(o + 2, true) / 100;
+        a[i] = (view.getUint8(o + 4) / 256) * TAU;
+    }
+    return { x, y, a };
+}
+
 // -> { v, seed, levelId, score, distance, seconds, dt, n, x, y, a (Float32Array) } | null (never throws).
 export function decodeGhost(text: unknown): Ghost | null {
     try {
@@ -202,18 +219,7 @@ export function decodeGhost(text: unknown): Ghost | null {
         if (!(n >= 2) || !(dt > 0) || !Number.isFinite(raw.x0)) return null;
         const bytes = fromBase64(raw.d);
         if (bytes.length < n * SAMPLE_BYTES) return null;
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const x = new Float32Array(n),
-            y = new Float32Array(n),
-            a = new Float32Array(n);
-        let xq = Math.round(raw.x0 * 100);
-        for (let i = 0; i < n; i++) {
-            const o = i * SAMPLE_BYTES;
-            xq += view.getUint16(o, true);
-            x[i] = xq / 100;
-            y[i] = view.getInt16(o + 2, true) / 100;
-            a[i] = (view.getUint8(o + 4) / 256) * TAU;
-        }
+        const { x, y, a } = decodeSamples(bytes, n, raw.x0);
         return {
             v: raw.v,
             seed: raw.seed >>> 0,
