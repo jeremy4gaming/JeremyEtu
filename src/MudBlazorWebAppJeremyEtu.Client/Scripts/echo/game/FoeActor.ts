@@ -37,50 +37,77 @@ export function createFoeActor(kind: string, gltf: Parameters<typeof instantiate
             clip = name;
         }
     };
+    const trackMotion = (x: number) => {
+        const moving = lastX !== null && Math.abs(x - lastX) > 0.0005;
+        if (lastX !== null && Math.abs(x - lastX) > 0.0005) direction = Math.sign(x - lastX);
+        lastX = x;
+        return moving;
+    };
+    const trackFire = (foe: Foe, step: number) => {
+        fireTime = Math.max(0, fireTime - step);
+        if (wasTelegraph && foe.telegraph <= 0 && kind === 'tireur') fireTime = 0.35;
+        wasTelegraph = foe.telegraph > 0;
+    };
+    const guardedNow = (foe: Foe, now: number) => {
+        const guarded = foe.guardAt > lastGuard && now - foe.guardAt < 0.4;
+        if (guarded) lastGuard = foe.guardAt;
+        return guarded;
+    };
+    const hurtNow = (foe: Foe, now: number) => {
+        const hurt = foe.hurtAt > lastHurt && now - foe.hurtAt < 0.3;
+        if (hurt) lastHurt = foe.hurtAt;
+        return hurt;
+    };
+    const pickGardienClip = (foe: Foe) => {
+        if (foe.phase === 'stun') loop('Stun');
+        else if (foe.phase === 'telegraph') loop('Raise');
+        else if (foe.phase === 'slam') once('Slam');
+        else if (foe.phase === 'walk') loop('Walk');
+        else loop('Idle');
+    };
+    const pickTireurClip = (foe: Foe) => {
+        if (foe.telegraph > 0) loop('Telegraph');
+        else if (fireTime > 0) once('Fire');
+        else loop('Idle');
+    };
+    const pickCarapaceClip = (foe: Foe, guarded: boolean, moving: boolean) => {
+        if (guarded) once('Guard', { restart: true, fade: 0.03 });
+        else if (clip === 'Guard' && model.current?.isRunning()) {
+            /* let it finish */
+        } else if (foe.exposed > 0) loop('Stagger');
+        else if (moving) loop('Walk');
+        else loop('Idle');
+    };
+    const pickRonceurClip = (hurt: boolean, moving: boolean) => {
+        if (hurt) once('Hurt', { restart: true });
+        else if (clip === 'Hurt' && model.current?.isRunning()) {
+            /* finish */
+        } else if (moving) loop('Walk');
+        else loop('Idle');
+    };
+    const pickClip = (foe: Foe, moving: boolean, guarded: boolean, hurt: boolean) => {
+        if (kind === 'gardien') pickGardienClip(foe);
+        else if (kind === 'tireur') pickTireurClip(foe);
+        else if (kind === 'carapace') pickCarapaceClip(foe, guarded, moving);
+        else if (kind === 'ronceur') pickRonceurClip(hurt, moving);
+        else loop('Idle');
+    };
+    const turnToward = (facing: number, step: number) => {
+        const target = facing >= 0 ? FACE_RIGHT : FACE_LEFT;
+        yaw += wrap(target - yaw) * (1 - Math.exp(-step * 14));
+        turn.rotation.y =
+            kind === 'gardien' || kind === 'luciole' ? yaw * 0.6 + (facing >= 0 ? 0 : Math.PI * 0.4) : yaw;
+    };
     return {
         root,
         update(foe: Foe, state: SimState, dt: number, { reduced = false }: { reduced?: boolean } = {}) {
             const step = Math.min(dt, 0.05);
-            if (lastX !== null && Math.abs(foe.x - lastX) > 0.0005) direction = Math.sign(foe.x - lastX);
-            const moving = lastX !== null && Math.abs(foe.x - lastX) > 0.0005;
-            lastX = foe.x;
+            const moving = trackMotion(foe.x);
             const facing = kind === 'tireur' || kind === 'gardien' ? foe.facing : direction;
-            fireTime = Math.max(0, fireTime - step);
-            if (wasTelegraph && foe.telegraph <= 0 && kind === 'tireur') fireTime = 0.35;
-            wasTelegraph = foe.telegraph > 0;
-            const guarded = foe.guardAt > lastGuard && state.time - foe.guardAt < 0.4;
-            if (guarded) lastGuard = foe.guardAt;
-            const hurt = foe.hurtAt > lastHurt && state.time - foe.hurtAt < 0.3;
-            if (hurt) lastHurt = foe.hurtAt;
-            if (kind === 'gardien') {
-                if (foe.phase === 'stun') loop('Stun');
-                else if (foe.phase === 'telegraph') loop('Raise');
-                else if (foe.phase === 'slam') once('Slam');
-                else if (foe.phase === 'walk') loop('Walk');
-                else loop('Idle');
-            } else if (kind === 'tireur') {
-                if (foe.telegraph > 0) loop('Telegraph');
-                else if (fireTime > 0) once('Fire');
-                else loop('Idle');
-            } else if (kind === 'carapace') {
-                if (guarded) once('Guard', { restart: true, fade: 0.03 });
-                else if (clip === 'Guard' && model.current?.isRunning()) {
-                    /* let it finish */
-                } else if (foe.exposed > 0) loop('Stagger');
-                else if (moving) loop('Walk');
-                else loop('Idle');
-            } else if (kind === 'ronceur') {
-                if (hurt) once('Hurt', { restart: true });
-                else if (clip === 'Hurt' && model.current?.isRunning()) {
-                    /* finish */
-                } else if (moving) loop('Walk');
-                else loop('Idle');
-            } else loop('Idle');
+            trackFire(foe, step);
+            pickClip(foe, moving, guardedNow(foe, state.time), hurtNow(foe, state.time));
             if (reduced && model.current && (clip === 'Idle' || clip === 'Walk')) model.current.timeScale = 0.3;
-            const target = facing >= 0 ? FACE_RIGHT : FACE_LEFT;
-            yaw += wrap(target - yaw) * (1 - Math.exp(-step * 14));
-            turn.rotation.y =
-                kind === 'gardien' || kind === 'luciole' ? yaw * 0.6 + (facing >= 0 ? 0 : Math.PI * 0.4) : yaw;
+            turnToward(facing, step);
             root.position.set(foe.x, foe.y, 3.6);
             model.update(step);
         },

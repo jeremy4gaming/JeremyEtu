@@ -25,7 +25,7 @@ import {
     vec4,
 } from 'three/tsl';
 import { particleLook } from './Particles.ts';
-import type { Particle } from './Particles.ts';
+import type { Particle, ParticleLook } from './Particles.ts';
 import { createAtlas } from './FxArt.ts';
 import type { AtlasRect } from './FxArt.ts';
 
@@ -44,21 +44,20 @@ export type FxLayer = {
 };
 export type FxParticleSource = { items: readonly Particle[] };
 export type FxAtlas = { texture: THREE.Texture; rects: Record<string, AtlasRect>; dispose?: () => void };
+type FxCamera = THREE.OrthographicCamera | THREE.PerspectiveCamera;
+type ViewBounds = { minX: number; maxX: number; minY: number; maxY: number };
 
 // Instanced quads: per-instance position/size (iPos), atlas rect (iUv), colour + alpha (iCol, authored in sRGB) and rotation (iRot).
 // The atlas is uploaded premultiplied, so the shader emits premultiplied colour and both blends use explicit factors.
 function createLayerMaterial(
     texture: THREE.Texture,
     additive: boolean,
-    pos: THREE.InstancedBufferAttribute,
-    uv: THREE.InstancedBufferAttribute,
-    col: THREE.InstancedBufferAttribute,
-    rot: THREE.InstancedBufferAttribute
+    attributes: Pick<FxLayer, 'pos' | 'uv' | 'col' | 'rot'>
 ) {
-    const iPos = instancedBufferAttribute(pos) as unknown as Node<'vec4'>;
-    const iUv = instancedBufferAttribute(uv) as unknown as Node<'vec4'>;
-    const iCol = instancedBufferAttribute(col) as unknown as Node<'vec4'>;
-    const iRot = instancedBufferAttribute(rot) as unknown as Node<'float'>;
+    const iPos = instancedBufferAttribute(attributes.pos) as unknown as Node<'vec4'>;
+    const iUv = instancedBufferAttribute(attributes.uv) as unknown as Node<'vec4'>;
+    const iCol = instancedBufferAttribute(attributes.col) as unknown as Node<'vec4'>;
+    const iRot = instancedBufferAttribute(attributes.rot) as unknown as Node<'float'>;
     const c = cos(iRot);
     const s = sin(iRot);
     const q = positionGeometry.xy.mul(iPos.zw);
@@ -101,7 +100,7 @@ function createLayer(capacity: number, texture: THREE.Texture, additive: boolean
     geometry.setAttribute('iCol', col);
     geometry.setAttribute('iRot', rot);
     geometry.instanceCount = 0;
-    const material = createLayerMaterial(texture, additive, pos, uv, col, rot);
+    const material = createLayerMaterial(texture, additive, { pos, uv, col, rot });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.renderOrder = order;
@@ -119,6 +118,49 @@ function flush(layer: FxLayer) {
         attribute.addUpdateRange(0, count * attribute.itemSize);
         attribute.needsUpdate = true;
     }
+}
+
+function viewBounds(camera: FxCamera | null): ViewBounds | null {
+    if (!camera || !('isOrthographicCamera' in camera) || !camera.isOrthographicCamera) return null;
+    const halfW = (camera.right - camera.left) / (2 * camera.zoom);
+    const halfH = (camera.top - camera.bottom) / (2 * camera.zoom);
+    return {
+        minX: camera.position.x - halfW,
+        maxX: camera.position.x + halfW,
+        minY: camera.position.y - halfH,
+        maxY: camera.position.y + halfH,
+    };
+}
+
+function isOutside(item: Particle, bounds: ViewBounds, width: number, height: number) {
+    const reach = (width > height ? width : height) * 0.75;
+    return (
+        item.x < bounds.minX - reach ||
+        item.x > bounds.maxX + reach ||
+        item.y < bounds.minY - reach ||
+        item.y > bounds.maxY + reach
+    );
+}
+
+function writeInstance(layer: FxLayer, item: Particle, rect: AtlasRect, look: ParticleLook) {
+    const at = layer.count++;
+    const pos = layer.pos.array;
+    const uv = layer.uv.array;
+    const col = layer.col.array;
+    const p4 = at * 4;
+    pos[p4] = item.x;
+    pos[p4 + 1] = item.y;
+    pos[p4 + 2] = look.width * rect.ax;
+    pos[p4 + 3] = look.height * rect.ay;
+    uv[p4] = rect.u0;
+    uv[p4 + 1] = rect.v0;
+    uv[p4 + 2] = rect.du;
+    uv[p4 + 3] = rect.dv;
+    col[p4] = look.r;
+    col[p4 + 1] = look.g;
+    col[p4 + 2] = look.b;
+    col[p4 + 3] = look.alpha;
+    layer.rot.array[at] = look.rot;
 }
 
 export function createFxRenderer({
@@ -141,24 +183,11 @@ export function createFxRenderer({
     return {
         object,
         stats,
-        update(particles: FxParticleSource, camera: THREE.OrthographicCamera | THREE.PerspectiveCamera | null = null) {
+        update(particles: FxParticleSource, camera: FxCamera | null = null) {
             if (disposed) return;
             const items = particles.items;
             const rects = art.rects;
-            let ortho = false;
-            let minX = 0;
-            let maxX = 0;
-            let minY = 0;
-            let maxY = 0;
-            if (camera && 'isOrthographicCamera' in camera && camera.isOrthographicCamera) {
-                const halfW = (camera.right - camera.left) / (2 * camera.zoom);
-                const halfH = (camera.top - camera.bottom) / (2 * camera.zoom);
-                minX = camera.position.x - halfW;
-                maxX = camera.position.x + halfW;
-                minY = camera.position.y - halfH;
-                maxY = camera.position.y + halfH;
-                ortho = true;
-            }
+            const bounds = viewBounds(camera);
             normal.count = 0;
             additive.count = 0;
             let culled = 0;
@@ -168,40 +197,13 @@ export function createFxRenderer({
                 if (!rect) continue;
                 particleLook(item, look);
                 if (look.alpha < MIN_ALPHA) continue;
-                const width = look.width * rect.ax;
-                const height = look.height * rect.ay;
-                if (ortho) {
-                    const reach = (width > height ? width : height) * 0.75;
-                    if (
-                        item.x < minX - reach ||
-                        item.x > maxX + reach ||
-                        item.y < minY - reach ||
-                        item.y > maxY + reach
-                    ) {
-                        culled++;
-                        continue;
-                    }
+                if (bounds && isOutside(item, bounds, look.width * rect.ax, look.height * rect.ay)) {
+                    culled++;
+                    continue;
                 }
                 const layer = item.base.blend === 'add' ? additive : normal;
                 if (layer.count >= capacity) continue;
-                const at = layer.count++;
-                const pos = layer.pos.array;
-                const uv = layer.uv.array;
-                const col = layer.col.array;
-                const p4 = at * 4;
-                pos[p4] = item.x;
-                pos[p4 + 1] = item.y;
-                pos[p4 + 2] = width;
-                pos[p4 + 3] = height;
-                uv[p4] = rect.u0;
-                uv[p4 + 1] = rect.v0;
-                uv[p4 + 2] = rect.du;
-                uv[p4 + 3] = rect.dv;
-                col[p4] = look.r;
-                col[p4 + 1] = look.g;
-                col[p4 + 2] = look.b;
-                col[p4 + 3] = look.alpha;
-                layer.rot.array[at] = look.rot;
+                writeInstance(layer, item, rect, look);
             }
             flush(normal);
             flush(additive);

@@ -1,0 +1,198 @@
+import type { FxPlayer, FxView, ParticleSink, ThemeFx } from './Types.ts';
+import { CREAM, MINT, THEME_FX } from './Palette.ts';
+
+const REDUCED_AMBIENT = Object.freeze({ calm: true, alpha: 0.7 });
+interface Timers {
+    run: number;
+    wall: number;
+    wallPuff: number;
+    glide: number;
+    glideStar: number;
+    charge: number;
+    pound: number;
+    speed: number;
+    mote: number;
+}
+
+const TIMERS = new WeakMap<ParticleSink, Timers>();
+const timersOf = (particles: ParticleSink) => {
+    let timers = TIMERS.get(particles);
+    if (!timers) {
+        timers = { run: 0, wall: 0, wallPuff: 0, glide: 0, glideStar: 0, charge: 0, pound: 0, speed: 0, mote: 0 };
+        TIMERS.set(particles, timers);
+    }
+    return timers;
+};
+
+// Dust kicked up behind a running hero.
+function runDust(player: FxPlayer, particles: ParticleSink, t: Timers, theme: Readonly<ThemeFx>, reduced: boolean) {
+    const speed = Math.abs(player.vx);
+    if (player.grounded && speed > 6 && t.run <= 0) {
+        t.run = (reduced ? 0.32 : 0.1) - Math.min(0.03, (speed - 6) * 0.006);
+        const side = player.vx > 0 ? -1 : 1;
+        particles.spawn(
+            'dust',
+            player.x + side * 0.3,
+            player.y + 0.08,
+            side * (0.5 + particles.random() * 1.1),
+            0.3 + particles.random() * 0.5,
+            { scale: 0.62, color: theme.dust, alpha: reduced ? 0.7 : 1, calm: reduced }
+        );
+    }
+}
+
+// Wall run: mint streaks trail below the hero, a little dust is scraped off the wall.
+function wallRunFx(player: FxPlayer, particles: ParticleSink, t: Timers, theme: Readonly<ThemeFx>, reduced: boolean) {
+    if (!player.wallRun) return;
+    if (t.wall <= 0) {
+        t.wall = reduced ? 0.14 : 0.055;
+        particles.spawn('streak', player.x + player.wallDir * 0.35, player.y + 0.3 + particles.random() * 0.9, 0, 0.8, {
+            scale: 0.75,
+            alpha: 0.85,
+            calm: reduced,
+        });
+    }
+    if (t.wallPuff <= 0) {
+        t.wallPuff = reduced ? 0.4 : 0.16;
+        particles.spawn(
+            'dust',
+            player.x + player.wallDir * 0.4,
+            player.y + 0.2 + particles.random() * 0.8,
+            -player.wallDir * 0.5,
+            -0.4,
+            { scale: 0.5, color: theme.dust, alpha: 0.8, calm: reduced }
+        );
+    }
+}
+
+// A glide sheds leaves (and the odd glint) behind it.
+function glideFx(player: FxPlayer, particles: ParticleSink, t: Timers, theme: Readonly<ThemeFx>, reduced: boolean) {
+    if (!player.gliding) return;
+    if (t.glide <= 0) {
+        t.glide = reduced ? 0.3 : 0.11;
+        particles.spawn(
+            theme.trail,
+            player.x - player.facing * 0.45,
+            player.y + 1.1 + particles.random() * 0.4,
+            -player.facing * (0.5 + particles.random()),
+            -0.2,
+            { scale: 0.62, calm: reduced }
+        );
+    }
+    if (!reduced && t.glideStar <= 0) {
+        t.glideStar = 0.3;
+        particles.spawn(
+            'sparkle',
+            player.x - player.facing * 0.7,
+            player.y + 1 + particles.random() * 0.6,
+            -player.facing * 0.6,
+            0.1,
+            { scale: 0.32, color: CREAM }
+        );
+    }
+}
+
+// Charging: motes of the hero's own mint energy gather on the chest.
+function chargeFx(player: FxPlayer, particles: ParticleSink, t: Timers, reduced: boolean) {
+    if (!(player.charging && player.charge > 0.1 && t.charge <= 0)) return;
+    t.charge = reduced ? 0.22 : 0.075;
+    const angle = particles.random() * 6.2832;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const cx = player.x + player.facing * 0.3;
+    const cy = player.y + 1.1;
+    particles.spawn('gather', cx + c * 1.35, cy + s * 1.35, -c * 3.3, -s * 3.3, {
+        scale: 0.7,
+        color: MINT,
+        calm: reduced,
+    });
+}
+
+// Pound: speed streaks above the falling hero, head down.
+function poundFx(player: FxPlayer, particles: ParticleSink, t: Timers, reduced: boolean) {
+    if (!(player.pounding && t.pound <= 0)) return;
+    t.pound = reduced ? 0.14 : 0.05;
+    particles.spawn(
+        'streak',
+        player.x + (particles.random() - 0.5) * 0.9,
+        player.y + 1.7 + particles.random() * 1.1,
+        0,
+        -0.5,
+        {
+            scale: 1.1,
+            color: [0.84, 1, 0.92],
+            alpha: 0.8,
+            calm: reduced,
+        }
+    );
+}
+
+// Speed lines, only at full tilt and only when motion is welcome: faint, sparse, left where they appeared.
+function speedLines(player: FxPlayer, particles: ParticleSink, t: Timers, reduced: boolean) {
+    const speed = Math.abs(player.vx);
+    if (reduced || !(speed > 9.8 && !player.wallRun && t.speed <= 0)) return;
+    t.speed = 0.24;
+    particles.spawn(
+        'streak',
+        player.x + (particles.random() - 0.35) * 11,
+        player.y + 0.2 + particles.random() * 3.2,
+        0,
+        0,
+        {
+            scale: 2.1,
+            alpha: 0.28,
+            color: CREAM,
+            rot: 0,
+            calm: false,
+            life: 1.1,
+        }
+    );
+}
+
+// Ambient motes of the world, scattered over the visible area.
+function ambientMotes(
+    player: FxPlayer,
+    particles: ParticleSink,
+    t: Timers,
+    theme: Readonly<ThemeFx>,
+    reduced: boolean,
+    view: FxView | null | undefined
+) {
+    if (t.mote <= 0) {
+        t.mote = reduced ? 0.8 : 0.3;
+        const x = view ? view.x + (particles.random() - 0.5) * view.w : player.x + (particles.random() - 0.4) * 28;
+        const y = view
+            ? view.y + (particles.random() - 0.5) * view.h * 0.8
+            : player.y + 1 + (particles.random() - 0.5) * 10;
+        particles.ambient(x, y, theme.ambient, reduced ? REDUCED_AMBIENT : null);
+    }
+}
+
+export function fxContinuous(
+    player: FxPlayer,
+    state: { level?: { theme?: string } | null } | null | undefined,
+    particles: ParticleSink,
+    dt: number,
+    options: { reduced?: boolean; view?: FxView | null } | null = null
+) {
+    const reduced = !!(options && options.reduced);
+    const view = options ? options.view : null;
+    const t = timersOf(particles);
+    const theme = THEME_FX[state?.level?.theme ?? ''] ?? THEME_FX.jardins;
+    t.run -= dt;
+    t.wall -= dt;
+    t.wallPuff -= dt;
+    t.glide -= dt;
+    t.glideStar -= dt;
+    t.charge -= dt;
+    t.pound -= dt;
+    t.speed -= dt;
+    t.mote -= dt;
+    runDust(player, particles, t, theme, reduced);
+    wallRunFx(player, particles, t, theme, reduced);
+    glideFx(player, particles, t, theme, reduced);
+    chargeFx(player, particles, t, reduced);
+    poundFx(player, particles, t, reduced);
+    speedLines(player, particles, t, reduced);
+    ambientMotes(player, particles, t, theme, reduced, view);
+}
