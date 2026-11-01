@@ -5,23 +5,24 @@ import type { Bindings, BindingAction } from './Settings.ts';
 
 export type KeyInput = string | { key?: string; code?: string } | null | undefined;
 
+const NAMED_KEYS: Record<string, string> = {
+    ' ': 'Space',
+    Spacebar: 'Space',
+    Shift: 'ShiftLeft',
+    Control: 'ControlLeft',
+    Alt: 'AltLeft',
+    Enter: 'Enter',
+};
+
 // Letter-based tokens intentionally use KeyboardEvent.key, not the physical
 // QWERTY position of event.code. ZQSD therefore also means ZQSD on AZERTY.
 export function keyToken(event: KeyInput): string | null {
     if (typeof event === 'string') return isBindingKey(event) ? event : null;
-    const key = typeof event === 'string' ? undefined : event?.key;
+    const key = event?.key;
     if (/^[a-z]$/i.test(key ?? '')) return `Key${(key as string).toUpperCase()}`;
     if (/^[0-9]$/.test(key ?? '')) return `Digit${key}`;
-    const named: Record<string, string> = {
-        ' ': 'Space',
-        Spacebar: 'Space',
-        Shift: 'ShiftLeft',
-        Control: 'ControlLeft',
-        Alt: 'AltLeft',
-        Enter: 'Enter',
-    };
-    const code = typeof event === 'string' ? undefined : event?.code;
-    const token = (key === undefined ? undefined : named[key]) ?? key ?? code;
+    const code = event?.code;
+    const token = (key === undefined ? undefined : NAMED_KEYS[key]) ?? key ?? code;
     return isBindingKey(token) ? token : isBindingKey(code) ? code : null;
 }
 
