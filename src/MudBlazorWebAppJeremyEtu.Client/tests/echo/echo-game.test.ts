@@ -1917,7 +1917,11 @@ void test('the game loads progress, shows stars on frames and results, and total
     assert.ok(shell.includes('data-field="result-stars"') && shell.includes('data-field="total-stars"'));
     const view = source('Scripts/echo/game/WorldView.ts');
     assert.match(view, /setProgress\(progress(?:: [^)]+)?\) \{\s*progressData = progress;\s*\}/);
-    assert.match(view, /formatStars\(stars\)/);
+    assert.match(
+        source('Scripts/echo/game/worldview/Props.ts'),
+        /formatStars\(stars\)/,
+        'portal labels show the stars'
+    );
 });
 
 void test('wild wisps bob until approached, then flee slowly and stay catchable for +150', () => {
