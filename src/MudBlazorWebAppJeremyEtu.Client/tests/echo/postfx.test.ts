@@ -18,7 +18,7 @@ import {
 } from '../../Scripts/echo/game/PostFx.ts';
 import type { ParamKey, ThemeParams, Vec3 } from '../../Scripts/echo/game/PostFx.ts';
 
-const run = (value: number, count: number) => new Array(count).fill(value);
+const run = (value: number, count: number) => Array.from({ length: count }, () => value);
 
 void test('autoQuality steps down on a slow median, never on spikes', () => {
     assert.equal(autoQuality({ current: 'high', frameMs: run(25, 30) }), 'medium');
@@ -92,38 +92,44 @@ void test('quality governor caps stalls and ignores invalid samples', () => {
     assert.equal(governor.quality, 'high');
 });
 
+type PostFxTheme = (typeof POSTFX_THEMES)[keyof typeof POSTFX_THEMES];
+type LightTheme = (typeof LIGHT_THEMES)[keyof typeof LIGHT_THEMES];
+
+function assertPostFxTuned(name: string, theme: PostFxTheme) {
+    const { bloom, grade } = theme;
+    assert.ok(bloom.strength >= 0.35 && bloom.strength <= 0.6, `${name} bloom strength`);
+    assert.ok(bloom.threshold >= 0.85 && bloom.threshold <= 0.95, `${name} bloom threshold`);
+    assert.ok(bloom.radius >= 0.5 && bloom.radius <= 0.7, `${name} bloom radius`);
+    assert.ok(grade.saturation >= 1.05 && grade.saturation <= 1.2, `${name} saturation`);
+    assert.ok(grade.contrast > 0 && grade.contrast <= 0.4, `${name} contrast`);
+    assert.ok(theme.vignette > 0 && theme.vignette <= 0.5, `${name} vignette`);
+    assert.ok(theme.blur > 0 && theme.blur < 0.01 && theme.band >= 0.3 && theme.band < 1, `${name} blur`);
+    for (const value of [...grade.lift, ...grade.gain]) assert.ok(Number.isFinite(value));
+    assert.ok(
+        grade.gain.every((value) => value > 0.7 && value < 1.3) && grade.lift.every((value) => Math.abs(value) < 0.05)
+    );
+    assert.ok(Object.isFrozen(theme) && Object.isFrozen(grade.lift));
+}
+
+function assertLightTuned(light: LightTheme) {
+    assert.ok(
+        Math.abs(light.hemi.intensity - 1.6) <= 0.4 &&
+            Math.abs(light.key.intensity - 2.4) <= 0.4 &&
+            Math.abs(light.rim.intensity - 1.2) <= 0.4
+    );
+    for (const color of [light.hemi.sky, light.hemi.ground, light.key.color, light.rim.color])
+        assert.match(color, /^#[0-9a-f]{6}$/);
+}
+
 void test('theme tables are complete, tuned and frozen', () => {
     assert.deepEqual(Object.keys(POSTFX_THEMES).sort(), ['galerie', 'jardins', 'marees', 'orage']);
     assert.deepEqual(Object.keys(LIGHT_THEMES).sort(), Object.keys(POSTFX_THEMES).sort());
-    for (const [name, theme] of Object.entries(POSTFX_THEMES)) {
-        const { bloom, grade } = theme;
-        assert.ok(bloom.strength >= 0.35 && bloom.strength <= 0.6, `${name} bloom strength`);
-        assert.ok(bloom.threshold >= 0.85 && bloom.threshold <= 0.95, `${name} bloom threshold`);
-        assert.ok(bloom.radius >= 0.5 && bloom.radius <= 0.7, `${name} bloom radius`);
-        assert.ok(grade.saturation >= 1.05 && grade.saturation <= 1.2, `${name} saturation`);
-        assert.ok(grade.contrast > 0 && grade.contrast <= 0.4, `${name} contrast`);
-        assert.ok(theme.vignette > 0 && theme.vignette <= 0.5, `${name} vignette`);
-        assert.ok(theme.blur > 0 && theme.blur < 0.01 && theme.band >= 0.3 && theme.band < 1, `${name} blur`);
-        for (const value of [...grade.lift, ...grade.gain]) assert.ok(Number.isFinite(value));
-        assert.ok(
-            grade.gain.every((value) => value > 0.7 && value < 1.3) &&
-                grade.lift.every((value) => Math.abs(value) < 0.05)
-        );
-        assert.ok(Object.isFrozen(theme) && Object.isFrozen(grade.lift));
-    }
+    for (const [name, theme] of Object.entries(POSTFX_THEMES)) assertPostFxTuned(name, theme);
     // warm highlights / cool shadows where the brief asks for it
     assert.ok(POSTFX_THEMES.jardins.grade.gain[0] > POSTFX_THEMES.jardins.grade.gain[2]);
     assert.ok(POSTFX_THEMES.orage.grade.gain[2] > POSTFX_THEMES.orage.grade.gain[0]);
     assert.ok(POSTFX_THEMES.galerie.grade.gain[0] > POSTFX_THEMES.galerie.grade.gain[2]);
-    for (const light of Object.values(LIGHT_THEMES)) {
-        assert.ok(
-            Math.abs(light.hemi.intensity - 1.6) <= 0.4 &&
-                Math.abs(light.key.intensity - 2.4) <= 0.4 &&
-                Math.abs(light.rim.intensity - 1.2) <= 0.4
-        );
-        for (const color of [light.hemi.sky, light.hemi.ground, light.key.color, light.rim.color])
-            assert.match(color, /^#[0-9a-f]{6}$/);
-    }
+    for (const light of Object.values(LIGHT_THEMES)) assertLightTuned(light);
 });
 
 void test('themeParams and mixParams blend without allocating or overshooting', () => {

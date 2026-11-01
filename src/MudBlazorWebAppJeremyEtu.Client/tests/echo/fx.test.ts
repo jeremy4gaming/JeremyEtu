@@ -17,7 +17,7 @@ function makeCtx() {
             get: (target, prop) => {
                 if (prop === 'calls') return calls;
                 if (typeof prop !== 'string') return undefined;
-                return (...args: unknown[]) => {
+                return () => {
                     calls.push(prop);
                     if (prop.endsWith('Gradient')) return gradient;
                     return undefined;
@@ -77,6 +77,12 @@ const EVENTS: Record<string, Record<string, unknown>> = {
     'boss-defeated': { x: 10, y: 2 },
 };
 
+type Box = { x: number; y: number; w: number; h: number };
+
+function overlaps(a: Box, b: Box) {
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
 void test('the atlas fits every sprite without overlap and with valid UVs', () => {
     const { size, rects } = layoutAtlas(SPRITES, ATLAS_SIZE);
     assert.equal(size, ATLAS_SIZE);
@@ -87,14 +93,8 @@ void test('the atlas fits every sprite without overlap and with valid UVs', () =
         assert.ok(rect.u0 >= 0 && rect.v0 >= 0 && rect.u0 + rect.du <= 1 && rect.v0 + rect.dv <= 1);
     }
     for (let a = 0; a < boxes.length; a++)
-        for (let b = a + 1; b < boxes.length; b++) {
-            const overlap =
-                boxes[a].x < boxes[b].x + boxes[b].w &&
-                boxes[b].x < boxes[a].x + boxes[a].w &&
-                boxes[a].y < boxes[b].y + boxes[b].h &&
-                boxes[b].y < boxes[a].y + boxes[a].h;
-            assert.equal(overlap, false, 'cells never share texels');
-        }
+        for (let b = a + 1; b < boxes.length; b++)
+            assert.equal(overlaps(boxes[a], boxes[b]), false, 'cells never share texels');
     assert.ok(
         rects.streak.w > rects.streak.h && rects.streak.ax === 1 && rects.streak.ay < 0.25,
         'the long streak keeps its aspect'
