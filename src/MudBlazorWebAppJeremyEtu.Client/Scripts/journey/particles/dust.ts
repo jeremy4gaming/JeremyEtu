@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ColorRepresentation } from 'three';
 import { uniform, uv, length, vec2, smoothstep } from 'three/tsl';
 import type { ThreeLib } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Rider dust: 72 soft discs trailing the board, one draw call.
 // V4 (VfxAgent audit): the matrices are written straight into the instance array
@@ -30,8 +31,8 @@ export function createParticles(level: { accentColor: ColorRepresentation }, thr
     for (let index = 0; index < count; index++) matrices[index * 16 + 15] = 1;
     const clock = new Float64Array(1); // no boxed closure double per frame
     function update(x: number, y: number, deltaTime: number, speed: number, airborne: boolean, nightFactor: number) {
-        clock[0] += deltaTime * (airborne ? 0.4 : 1.0);
-        const origin = clock[0];
+        clock[0] = required(clock[0], 'clock[0]') + deltaTime * (airborne ? 0.4 : 1.0);
+        const origin = required(clock[0], 'clock[0]');
         const back = airborne ? 2 : 1 + speed * 0.45;
         points.position.set(x, y, 0);
         for (let index = 0; index < count; index++) {
@@ -42,7 +43,8 @@ export function createParticles(level: { accentColor: ColorRepresentation }, thr
             matrices[offset + 5] = scale;
             matrices[offset + 10] = scale;
             matrices[offset + 12] = -age * back - 0.6;
-            matrices[offset + 13] = -0.35 + age * (0.25 + (index % 4) * 0.06) + DUST_SWAY[index] * age * 0.18;
+            matrices[offset + 13] =
+                -0.35 + age * (0.25 + (index % 4) * 0.06) + required(DUST_SWAY[index], 'DUST_SWAY[index]') * age * 0.18;
             matrices[offset + 14] = -0.4 + (index % 7) * 0.03;
         }
         points.instanceMatrix.needsUpdate = true;

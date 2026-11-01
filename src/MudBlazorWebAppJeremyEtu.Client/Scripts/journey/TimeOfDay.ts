@@ -46,10 +46,11 @@ export interface TimeOverride {
 export const DAY_LENGTH = 3500;
 
 // Linear working-space colours shared by the sky shader and the CPU fog copy.
-export const SUNSET_HUE = Object.freeze([0.98, 0.43, 0.31]);
+type Rgb = readonly [number, number, number];
+export const SUNSET_HUE = Object.freeze<Rgb>([0.98, 0.43, 0.31]);
 // Dawn reuses the sunset horizon term with a cooler rose hue.
-export const DAWN_HUE = Object.freeze([0.93, 0.5, 0.6]);
-export const NIGHT_HUE = Object.freeze([0.025, 0.065, 0.16]);
+export const DAWN_HUE = Object.freeze<Rgb>([0.93, 0.5, 0.6]);
+export const NIGHT_HUE = Object.freeze<Rgb>([0.025, 0.065, 0.16]);
 // Strength of the horizon glow (sunset/dawn) and of the night tint in the sky.
 export const HORIZON_TINT = 0.42;
 export const NIGHT_TINT = 0.84;
@@ -180,7 +181,7 @@ export const TIME_PRESETS: Readonly<Record<string, Readonly<TimePreset>>> = Obje
 export function timePreset(name: unknown): Readonly<TimePreset> | null {
     if (typeof name !== 'string') return null;
     const key = name.normalize('NFC').trim().toLowerCase();
-    return Object.hasOwn(TIME_PRESETS, key) ? TIME_PRESETS[key] : null;
+    return Object.hasOwn(TIME_PRESETS, key) ? (TIME_PRESETS[key] ?? null) : null;
 }
 
 export function createTimeOverride(): TimeOverride {
@@ -303,7 +304,7 @@ export function skyPlaneScale(
 
 // Sun shadow frustum half-width (u) for a visible width: the historical ±18
 // at rest, widened with the zoom (bounded: shadow-map texel density).
-export const SHADOW_HALF_WIDTH = Object.freeze([18, 26]);
+export const SHADOW_HALF_WIDTH = Object.freeze<readonly [number, number]>([18, 26]);
 export function shadowHalfWidth(viewWidth: number) {
     const half = viewWidth / 2 + 1;
     return half < SHADOW_HALF_WIDTH[0]

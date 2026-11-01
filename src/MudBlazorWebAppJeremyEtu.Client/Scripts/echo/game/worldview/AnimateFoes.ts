@@ -55,7 +55,7 @@ export function animateWispPool(world: World, pool: WispView[], root: THREE.Grou
         visual.group.visible = true;
         slot++;
     }
-    for (let index = slot; index < pool.length; index++) pool[index].group.visible = false;
+    for (const visual of pool.slice(slot)) visual.group.visible = false;
 }
 
 function hoverOf(foe: SimFoe, time: number, age: number, life: number, power: number): number {

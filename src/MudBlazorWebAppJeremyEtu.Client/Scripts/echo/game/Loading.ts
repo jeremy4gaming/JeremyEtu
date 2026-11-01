@@ -12,17 +12,26 @@ export interface Phases {
     fraction: number;
     phase: string;
 }
+interface PhaseState {
+    weight: number;
+    value: number;
+}
 export function createPhases(
     weights: Record<string, number>,
     onChange: (fraction: number, phase: string, label: string) => void = () => {},
     labels: Record<string, string> = {}
 ): Phases {
+    const phases = new Map(
+        Object.entries(weights).map(([name, weight]): [string, PhaseState] => [
+            name,
+            { weight: Math.max(0, weight), value: 0 },
+        ])
+    );
     const names = Object.keys(weights);
-    const total = names.reduce((sum, name) => sum + Math.max(0, weights[name]), 0) || 1;
-    const values: Record<string, number> = Object.fromEntries(names.map((name) => [name, 0]));
+    const total = [...phases.values()].reduce((sum, phase) => sum + phase.weight, 0) || 1;
     let shown = 0;
     let current = names[0] ?? '';
-    const compute = () => names.reduce((sum, name) => sum + Math.max(0, weights[name]) * values[name], 0) / total;
+    const compute = () => [...phases.values()].reduce((sum, phase) => sum + phase.weight * phase.value, 0) / total;
     function update(name?: string) {
         if (name) current = name;
         const next = Math.max(shown, compute());
@@ -32,8 +41,9 @@ export function createPhases(
     }
     return {
         report(name, fraction) {
-            if (!(name in values)) return;
-            values[name] = Math.max(values[name], clamp(fraction));
+            const phase = phases.get(name);
+            if (!phase) return;
+            phase.value = Math.max(phase.value, clamp(fraction));
             update(name);
         },
         done(name) {
@@ -41,7 +51,7 @@ export function createPhases(
         },
         // Starts a new session: the bar may go back to zero (a new level), never during one.
         reset() {
-            for (const name of names) values[name] = 0;
+            for (const phase of phases.values()) phase.value = 0;
             shown = 0;
             current = names[0] ?? '';
             onChange(0, current, labels[current] ?? '');

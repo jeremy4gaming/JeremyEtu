@@ -24,8 +24,8 @@ const GLIDE_LOOP_INTERVAL = 0.6;
 export function thermalNear(state: SimState, tolerance: number) {
     const act = Math.floor(state.x / ACT_LENGTH);
     const thermals = actFeatures(course(state), act).thermals;
-    for (let i = 0; i < thermals.length; i++) {
-        if (thermalAt(thermals[i], state.x, state.y, tolerance)) return thermals[i];
+    for (const thermal of thermals) {
+        if (thermalAt(thermal, state.x, state.y, tolerance)) return thermal;
     }
     return null;
 }
@@ -83,8 +83,7 @@ export function cueThermal(state: SimState) {
     const reach = thermalTelegraph(state.speed);
     for (let a = act; a <= act + 1; a++) {
         const thermals = actFeatures(course(state), a).thermals;
-        for (let i = 0; i < thermals.length; i++) {
-            const thermal = thermals[i];
+        for (const thermal of thermals) {
             const ahead = thermal.x0 - state.x;
             if (ahead > 0 && ahead <= reach && thermal.x0 > state.thermalCue) {
                 state.thermalCue = thermal.x0;

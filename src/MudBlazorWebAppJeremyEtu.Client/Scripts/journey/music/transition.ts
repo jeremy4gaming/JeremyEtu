@@ -2,6 +2,7 @@ import type { Engine } from './engine.ts';
 import { clamp01 } from './shapes.ts';
 import { biomeOf, THEMES } from './themes.ts';
 import type { Theme, Transition, TransitionOptions } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Seamless biome transitions (H2-010). `transitionTo` thins the score to its
 // pads, harp offbeats and bass over `bars` bars, switches theme, key and
@@ -34,7 +35,7 @@ export function pendingSwitchTheme(e: Engine): Theme | null {
 // s'amincit encore vers un thème qui n'a pas encore sonné.
 function retarget(e: Engine, current: Transition | null, thinning: boolean): Transition {
     const span = e.wanted.bars * 8;
-    const destination = THEMES[e.wanted.id];
+    const destination = required(THEMES[e.wanted.id], 'THEMES[wanted.id]');
     if (current !== null && thinning) {
         if (e.wanted.id === e.biomeId) {
             // Back to the running theme before the switch: no switch, no
@@ -121,7 +122,7 @@ export function setBiome(e: Engine, id: string) {
     e.heldVoices.length = 0;
     e.pending.length = 0;
     e.biomeId = biomeOf(id);
-    e.theme = THEMES[e.biomeId];
+    e.theme = required(THEMES[e.biomeId], 'THEMES[biomeId]');
     e.wanted = { id: e.biomeId, bars: TRANSITION_BARS, onSwitch: null };
     e.transition = null;
     e.cueThin = 0;

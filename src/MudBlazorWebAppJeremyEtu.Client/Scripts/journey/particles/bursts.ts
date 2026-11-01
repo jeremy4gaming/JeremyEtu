@@ -1,6 +1,7 @@
 import type { BufferAttribute } from 'three';
 import { attribute, length, smoothstep, mix, step } from 'three/tsl';
 import type { BurstPreset, RgbColor, ThreeLib } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // ---------------------------------------------------------------------------
 // Horizons 3.0 V4 (VfxAgent): pooled event bursts. One plain Mesh of merged
@@ -130,8 +131,8 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         cy = [-1, -1, 1, 1];
     for (let q = 0; q < cap; q++) {
         for (let v = 0; v < 4; v++) {
-            corners[q * 8 + v * 2] = cx[v];
-            corners[q * 8 + v * 2 + 1] = cy[v];
+            corners[q * 8 + v * 2] = required(cx[v], 'cx[v]');
+            corners[q * 8 + v * 2 + 1] = required(cy[v], 'cy[v]');
         }
         const o = q * 6,
             b = q * 4;
@@ -203,7 +204,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
 
     function setLimit(count: number) {
         counters[2] = count >= 1 ? Math.min(cap, Math.floor(count)) : cap;
-        if (counters[0] >= counters[2]) counters[0] = 0;
+        if (required(counters[0], 'counters[0]') >= required(counters[2], 'counters[2]')) counters[0] = 0;
     }
 
     // spawn(preset, x, y, z, vx, vy, scale = 1, stretch = NaN (preset), color = null {r,g,b}, angle = 0)
@@ -220,8 +221,8 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         angle = 0
     ) {
         if (disposed || !p) return -1;
-        const slot = counters[0];
-        counters[0] = (slot + 1) % counters[2];
+        const slot = required(counters[0], 'counters[0]');
+        counters[0] = (slot + 1) % required(counters[2], 'counters[2]');
         px[slot] = x;
         py[slot] = y;
         pz[slot] = z;
@@ -250,35 +251,43 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         const dt = delta > 0 ? delta : 0;
         let n = 0;
         for (let i = 0; i < cap; i++) {
-            if (age[i] >= life[i]) continue;
-            age[i] += dt;
-            if (age[i] >= life[i]) continue;
-            vy[i] -= gravity[i] * dt;
-            if (drag[i] > 0) {
-                const damp = 1 / (1 + drag[i] * dt);
-                vx[i] *= damp;
-                vy[i] *= damp;
+            const lifeI = required(life[i], 'life[i]');
+            if (required(age[i], 'age[i]') >= lifeI) continue;
+            age[i] = required(age[i], 'age[i]') + dt;
+            const ageI = required(age[i], 'age[i]');
+            if (ageI >= lifeI) continue;
+            vy[i] = required(vy[i], 'vy[i]') - required(gravity[i], 'gravity[i]') * dt;
+            const dragI = required(drag[i], 'drag[i]');
+            if (dragI > 0) {
+                const damp = 1 / (1 + dragI * dt);
+                vx[i] = required(vx[i], 'vx[i]') * damp;
+                vy[i] = required(vy[i], 'vy[i]') * damp;
             }
-            px[i] += vx[i] * dt;
-            py[i] += vy[i] * dt;
-            const k = age[i] / life[i];
+            const vxI = required(vx[i], 'vx[i]');
+            const vyI = required(vy[i], 'vy[i]');
+            const pxI = required(px[i], 'px[i]') + vxI * dt;
+            const pyI = required(py[i], 'py[i]') + vyI * dt;
+            px[i] = pxI;
+            py[i] = pyI;
+            const k = ageI / lifeI;
             const ease = 1 - (1 - k) * (1 - k);
-            const size = size0[i] + (size1[i] - size0[i]) * ease;
-            const a = alpha[i] * Math.min(1, k / 0.12) * (1 - k);
-            let ux = cosA[i],
-                uy = sinA[i];
-            if (align[i]) {
-                const speed = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]); // Math.hypot boxes its args (not inlined)
+            const size0I = required(size0[i], 'size0[i]');
+            const size = size0I + (required(size1[i], 'size1[i]') - size0I) * ease;
+            const a = required(alpha[i], 'alpha[i]') * Math.min(1, k / 0.12) * (1 - k);
+            let ux = required(cosA[i], 'cosA[i]'),
+                uy = required(sinA[i], 'sinA[i]');
+            if (required(align[i], 'align[i]')) {
+                const speed = Math.sqrt(vxI * vxI + vyI * vyI); // Math.hypot boxes its args (not inlined)
                 if (speed > 1e-4) {
-                    ux = vx[i] / speed;
-                    uy = vy[i] / speed;
+                    ux = vxI / speed;
+                    uy = vyI / speed;
                 }
             }
             const hw = size * 0.5,
-                hl = hw * stretch[i];
-            const x = px[i] - anchorX,
-                y = py[i] - anchorY,
-                z = pz[i];
+                hl = hw * required(stretch[i], 'stretch[i]');
+            const x = pxI - anchorX,
+                y = pyI - anchorY,
+                z = required(pz[i], 'pz[i]');
             const lx = ux * hl,
                 ly = uy * hl,
                 wx = -uy * hw,
@@ -297,16 +306,20 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
             positions[o + 10] = y - ly + wy;
             positions[o + 11] = z;
             const c = n * 16;
+            const redI = required(red[i], 'red[i]'),
+                greenI = required(green[i], 'green[i]'),
+                blueI = required(blue[i], 'blue[i]'),
+                kindI = required(kind[i], 'kind[i]');
             for (let v = 0; v < 4; v++) {
-                colors[c + v * 4] = red[i];
-                colors[c + v * 4 + 1] = green[i];
-                colors[c + v * 4 + 2] = blue[i];
+                colors[c + v * 4] = redI;
+                colors[c + v * 4 + 1] = greenI;
+                colors[c + v * 4 + 2] = blueI;
                 colors[c + v * 4 + 3] = a;
-                shapes[n * 4 + v] = kind[i];
+                shapes[n * 4 + v] = kindI;
             }
             n++;
         }
-        const was = counters[1];
+        const was = required(counters[1], 'counters[1]');
         counters[1] = n;
         if (n === 0) {
             if (was !== 0 || mesh.visible) {
@@ -351,10 +364,10 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         setLimit,
         dispose,
         get live() {
-            return counters[1];
+            return required(counters[1], 'counters[1]');
         },
         get limit() {
-            return counters[2];
+            return required(counters[2], 'counters[2]');
         },
         get capacity() {
             return cap;

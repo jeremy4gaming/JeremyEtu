@@ -1,5 +1,6 @@
 import { ACT_LENGTH } from './constants.ts';
 import { hash } from './noise.ts';
+import { required } from '../../shared/required.ts';
 import type { BiomeKind } from './types.ts';
 
 // Authored level id -> biome kind. Exact ids only: an unknown id keeps the
@@ -27,13 +28,17 @@ const RELIEF_AMPLITUDES: Readonly<Record<BiomeKind, number>> = Object.freeze({
 });
 
 export function biomeKind(levelId: string | null | undefined): BiomeKind {
-    return typeof levelId === 'string' && Object.hasOwn(BIOME_KINDS, levelId) ? BIOME_KINDS[levelId] : 'desert';
+    if (typeof levelId !== 'string' || !Object.hasOwn(BIOME_KINDS, levelId)) return 'desert';
+    return required(BIOME_KINDS[levelId], `biome of level ${levelId}`);
 }
 
 // Small, seeded rhythmic variations; the first act teaches an unchanging line.
 export function rewardOffset(levelId: string | null | undefined, actIndex: number, slot: number) {
     if (actIndex === 0 || ![108, 124, 140].includes(slot)) return 0;
-    return [-2, 0, 1][Math.floor(hash(actIndex * 7 + slot, BIOME_SALTS[biomeKind(levelId)]) * 3)];
+    return required(
+        [-2, 0, 1][Math.floor(hash(actIndex * 7 + slot, BIOME_SALTS[biomeKind(levelId)]) * 3)],
+        'reward offset'
+    );
 }
 
 const moods: Record<BiomeKind, string[]> = {
@@ -60,36 +65,42 @@ const phraseCache: Record<string, ({ phrase: number; order: number[] } | undefin
 function actVariant(index: number, kind: BiomeKind) {
     const phrase = Math.floor(index / 5);
     const slot = index % 5;
-    const cache = phraseCache[kind];
+    const cache = required(phraseCache[kind], `phrase cache ${kind}`);
     const cacheSlot = phrase % PHRASE_CACHE_SIZE;
     const cached = cache[cacheSlot];
-    if (cached?.phrase === phrase) return cached.order[slot];
+    if (cached?.phrase === phrase) return required(cached.order[slot], 'phrase order slot');
 
     const salt = BIOME_SALTS[kind];
     const order = phraseOrder(phrase, salt);
     if (phrase > 0) {
         // Swapping only slots 0 and 1 never changes the preceding phrase's last slot.
         const previous = phraseOrder(phrase - 1, salt)[4];
-        if (order[0] === previous) [order[0], order[1]] = [order[1], order[0]];
+        if (order[0] === previous) exchange(order, 0, 1);
     }
     cache[cacheSlot] = { phrase, order };
-    return order[slot];
+    return required(order[slot], 'phrase order slot');
 }
 
 function phraseOrder(phrase: number, salt: number) {
     const order = [0, 1, 2, 3, 4];
     for (let position = 4; position > 0; position--) {
         const swap = Math.floor(hash(phrase * 5 + position, salt) * (position + 1));
-        [order[position], order[swap]] = [order[swap], order[position]];
+        exchange(order, position, swap);
     }
     return order;
+}
+
+function exchange(order: number[], i: number, j: number) {
+    const value = required(order[i], 'order[i]');
+    order[i] = required(order[j], 'order[j]');
+    order[j] = value;
 }
 
 export function worldAct(levelId: string | null | undefined, x: number) {
     const index = Math.max(0, Math.floor(x / ACT_LENGTH));
     const kind = biomeKind(levelId);
     const variant = actVariant(index, kind);
-    return { index, kind, variant, name: moods[kind][variant], start: index * ACT_LENGTH };
+    return { index, kind, variant, name: required(moods[kind][variant], 'mood name'), start: index * ACT_LENGTH };
 }
 
 // Zero at each act boundary, so the terrain and rider collision stay seamless.

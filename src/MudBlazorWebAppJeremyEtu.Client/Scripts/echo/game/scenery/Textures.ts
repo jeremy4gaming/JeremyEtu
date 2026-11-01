@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hashString, makeRandom, TAU } from './MathUtil.ts';
+import { required } from '../../../shared/required.ts';
 
 export const context2d = (canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext('2d');
@@ -23,11 +24,11 @@ export function bakeTexture(canvas: HTMLCanvasElement, fill = 224): THREE.DataTe
         for (let x = 0; x < width; x++) {
             const s = (y * width + x) * 4;
             const d = ((height - 1 - y) * width + x) * 4;
-            const solid = src[s + 3] > 0;
-            dst[d] = solid ? src[s] : fill;
-            dst[d + 1] = solid ? src[s + 1] : fill;
-            dst[d + 2] = solid ? src[s + 2] : fill;
-            dst[d + 3] = src[s + 3];
+            const solid = required(src[s + 3], 'src[s + 3]') > 0;
+            dst[d] = solid ? required(src[s], 'src[s]') : fill;
+            dst[d + 1] = solid ? required(src[s + 1], 'src[s + 1]') : fill;
+            dst[d + 2] = solid ? required(src[s + 2], 'src[s + 2]') : fill;
+            dst[d + 3] = required(src[s + 3], 'src[s + 3]');
         }
     const texture = new THREE.DataTexture(dst, width, height, THREE.RGBAFormat);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -108,7 +109,7 @@ export function paintTexture(theme: string, masonry = false): THREE.CanvasTextur
         const x = rng() * size;
         const y = rng() * size;
         ctx.strokeStyle = `rgba(28,22,22,${0.16 + rng() * 0.2})`;
-        const steps = Array.from({ length: 7 }, () => [(rng() - 0.35) * 14, rng() * 12]);
+        const steps = Array.from({ length: 7 }, (): [number, number] => [(rng() - 0.35) * 14, rng() * 12]);
         wrap(() => {
             let px = x;
             let py = y;

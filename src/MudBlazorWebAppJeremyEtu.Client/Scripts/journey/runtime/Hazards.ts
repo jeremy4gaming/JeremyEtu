@@ -28,6 +28,7 @@ import {
 } from './Simulation.ts';
 import type { Chasm, Obstacle } from '../WorldSequence.ts';
 import type { SimState } from './Simulation.ts';
+import { required } from '../../shared/required.ts';
 
 // Chasms (Libre) and obstacles (Libre full, Voyage gentle; Zen has none) come
 // from the course layout (WorldSequence.actLayout, Terrain.js placement rules).
@@ -93,8 +94,7 @@ export function fallIntoChasm(state: SimState, gap: Chasm) {
 export function obstacleContact(state: SimState) {
     const rocks = actLayout(course(state), Math.floor(state.x / ACT_LENGTH))?.rocks;
     if (!rocks?.length) return;
-    for (let i = 0; i < rocks.length; i++) {
-        const rock = rocks[i];
+    for (const rock of rocks) {
         if (rock.id <= state.obstacleCursor) continue;
         if (state.x < rock.x0) break;
         if (state.x > rock.x1) passObstacle(state, rock);
@@ -191,22 +191,22 @@ export function telegraphHazards(state: SimState) {
         const layout = actLayout(course(state), a);
         if (!layout) continue;
         const gaps = layout.gaps;
-        for (let i = 0; i < gaps.length; i++) {
-            const ahead = gaps[i].x0 - state.x;
-            if (ahead > 0 && ahead <= reach && gaps[i].id > state.gapCue && noticeFree(state, 1)) {
-                state.gapCue = gaps[i].id;
+        for (const gap of gaps) {
+            const ahead = gap.x0 - state.x;
+            if (ahead > 0 && ahead <= reach && gap.id > state.gapCue && noticeFree(state, 1)) {
+                state.gapCue = gap.id;
                 announce(state, 'RAVIN · SAUTEZ AU BORD', 1);
                 return;
             }
         }
         if (state.rockCues >= HAZARD.rockCues) continue;
         const rocks = layout.rocks;
-        for (let i = 0; i < rocks.length; i++) {
-            const ahead = rocks[i].x0 - state.x;
-            if (ahead > 0 && ahead <= reach && rocks[i].id > state.rockCue && noticeFree(state, 1)) {
-                state.rockCue = rocks[i].id;
+        for (const rock of rocks) {
+            const ahead = rock.x0 - state.x;
+            if (ahead > 0 && ahead <= reach && rock.id > state.rockCue && noticeFree(state, 1)) {
+                state.rockCue = rock.id;
                 state.rockCues++;
-                announce(state, rocks[i].kind === 'pillar' ? 'COLONNE · SAUTEZ' : 'ROCHER · SAUTEZ', 1);
+                announce(state, rock.kind === 'pillar' ? 'COLONNE · SAUTEZ' : 'ROCHER · SAUTEZ', 1);
                 return;
             }
         }
@@ -241,7 +241,7 @@ function clearedHazard(state: SimState, close: boolean, what: string) {
     const multiplier = creditStyle(state, close ? 'close' : 'hazard');
     if (!close) return;
     // Words only in Voyage / Zen (the points ride on the chain or score directly).
-    const points = Math.round(STYLE.close.points * flowScale(state));
+    const points = Math.round(required(STYLE.close, 'STYLE.close').points * flowScale(state));
     announce(
         state,
         isZen(state) ? `AU RAS ! · ${what}` : `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`,

@@ -9,6 +9,7 @@ import type {
     TickGoal,
     Where,
 } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 export function matches(payload: ChallengePayload | null | undefined, where: Where | null | undefined) {
     if (!where) return true;
@@ -35,7 +36,7 @@ function countEvent(run: ChallengeRun, index: number, shape: CountGoal, type: st
     if (!onType(shape.on, type) || !matches(payload, shape.where)) return 0;
     const add = shape.sum ? Number(payload?.[shape.sum]) : 1;
     if (!(add > 0)) return 0;
-    return advance(run, index, run.goals[index].value + add);
+    return advance(run, index, required(run.goals[index], 'run.goals[index]').value + add);
 }
 
 function sequenceEvent(
@@ -45,22 +46,26 @@ function sequenceEvent(
     type: string,
     payload?: ChallengePayload
 ) {
-    const goal = run.goals[index];
+    const goal = required(run.goals[index], 'run.goals[index]');
     const steps = shape.steps;
     const t = typeof payload?.t === 'number' ? payload.t : 0;
     if (goal.cursor > 0 && t - goal.t0 > shape.within) goal.cursor = 0;
-    if (goal.cursor > 0 && type === steps[goal.cursor].type) {
-        if (matches(payload, steps[goal.cursor].where)) {
-            goal.cursor++;
-            if (goal.cursor >= steps.length) {
-                goal.cursor = 0;
-                return advance(run, index, goal.value + 1);
+    if (goal.cursor > 0) {
+        const awaited = required(steps[goal.cursor], 'steps[cursor]');
+        if (type === awaited.type) {
+            if (matches(payload, awaited.where)) {
+                goal.cursor++;
+                if (goal.cursor >= steps.length) {
+                    goal.cursor = 0;
+                    return advance(run, index, goal.value + 1);
+                }
+                return 0;
             }
-            return 0;
+            goal.cursor = 0;
         }
-        goal.cursor = 0;
     }
-    if (type === steps[0].type && matches(payload, steps[0].where)) {
+    const opener = required(steps[0], 'steps[0]');
+    if (type === opener.type && matches(payload, opener.where)) {
         goal.cursor = 1;
         goal.t0 = t;
     }
@@ -75,9 +80,9 @@ export function challengeEvent(run: ChallengeRun | null | undefined, type: strin
         run.faultX = typeof x === 'number' && Number.isFinite(x) ? x : run.faultX;
     }
     let completed = 0;
-    for (let i = 0; i < run.goals.length; i++) {
-        if (run.items[i].done) continue;
-        const shape = run.goals[i].def.goal;
+    for (const [i, { def }] of run.goals.entries()) {
+        if (required(run.items[i], 'run.items[i]').done) continue;
+        const shape = def.goal;
         if (shape.tick) continue;
         completed |=
             shape.eval === 'sequence'
@@ -109,9 +114,9 @@ function tickValue(run: ChallengeRun, tick: TickGoal['tick'], sample: ChallengeS
 export function challengeTick(run: ChallengeRun | null | undefined, sample: ChallengeSample | null | undefined) {
     if (!run || run.allDone || !sample) return 0;
     let completed = 0;
-    for (let i = 0; i < run.goals.length; i++) {
-        if (run.items[i].done) continue;
-        const tick = run.goals[i].def.goal.tick;
+    for (const [i, { def }] of run.goals.entries()) {
+        if (required(run.items[i], 'run.items[i]').done) continue;
+        const tick = def.goal.tick;
         if (!tick) continue;
         completed |= advance(run, i, tickValue(run, tick, sample));
     }

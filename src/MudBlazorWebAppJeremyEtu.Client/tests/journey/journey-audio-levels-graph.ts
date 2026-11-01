@@ -1,4 +1,5 @@
 // Graphe Web Audio enregistreur : nœuds, paramètres et tampons gardent leur historique.
+import { required } from '../../Scripts/shared/required.ts';
 
 export type ParamEvent = [kind: string, ...values: number[]];
 export interface MockParam {
@@ -164,7 +165,7 @@ export function recordingContext({ sampleRate = RATE, realBuffers = false }: Rec
             return {
                 duration: length / rate,
                 numberOfChannels: channels,
-                getChannelData: (index: number) => data[index],
+                getChannelData: (index: number) => required(data[index], `channel ${index}`),
             };
         },
         decodeAudioData: async (tagged: { decoded: unknown }) => tagged.decoded,
@@ -178,8 +179,10 @@ export function recordingContext({ sampleRate = RATE, realBuffers = false }: Rec
 export function paramAt(param: MockParam, time: number) {
     let value = param.events.length ? 0 : param.value;
     let from: [number, number] | null = null;
-    for (const [kind, target, at] of param.events) {
+    for (const [kind, ...args] of param.events) {
         if (kind === 'cancel' || kind === 'hold') continue;
+        const target = required(args[0], 'target');
+        const at = required(args[1], 'at');
         if (at > time) {
             if (from && kind === 'linear') return from[0] + ((target - from[0]) * (time - from[1])) / (at - from[1]);
             if (from && kind === 'exponential' && from[0] > 0 && target > 0) {

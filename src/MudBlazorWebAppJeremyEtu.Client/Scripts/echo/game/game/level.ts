@@ -7,10 +7,12 @@ import type { GameContext } from './context.ts';
 import { transport } from './audio.ts';
 import { updateHud } from './hud.ts';
 
+const experienceOf = (id: string) => getExperience(id);
+
 function trackFor(level: Level) {
-    if (level.kind === 'hub') return getExperience('jardins');
+    if (level.kind === 'hub') return experienceOf('jardins');
     const score = getScore(level.id);
-    return score ? scoreTrack(score) : getExperience(getExperience(level.id).theme);
+    return score ? scoreTrack(score) : experienceOf(experienceOf(level.id).theme);
 }
 
 // Enters a level once everything it needs is ready: pictures downloaded, textures on the GPU, shaders compiled.

@@ -1,3 +1,4 @@
+import { required } from '../shared/required.ts';
 // Horizons 2.0 feature placement and contact rules (pure, deterministic, R2).
 // No DOM, audio or Three.js: Simulation reads the rules, World renders the same
 // objects. Everything derives from (level, act index), so distant acts are
@@ -151,9 +152,7 @@ export function railsInRange(level: FeatureSource | null | undefined, x0: number
     const first = Math.max(0, Math.floor((x0 - 1) / ACT_LENGTH));
     const last = Math.max(0, Math.floor((x1 + RAIL_PLINTH_LEAD + 1) / ACT_LENGTH));
     for (let act = first; act <= last; act++) {
-        const rails = actFeatures(level, act).rails;
-        for (let i = 0; i < rails.length; i++) {
-            const rail = rails[i];
+        for (const rail of actFeatures(level, act).rails) {
             if (rail.x1 >= x0 && rail.plinth - 1 <= x1) out.push(rail);
         }
     }
@@ -166,9 +165,7 @@ export function thermalsInRange(level: FeatureSource | null | undefined, x0: num
     const first = Math.max(0, Math.floor(x0 / ACT_LENGTH));
     const last = Math.max(0, Math.floor(x1 / ACT_LENGTH));
     for (let act = first; act <= last; act++) {
-        const thermals = actFeatures(level, act).thermals;
-        for (let i = 0; i < thermals.length; i++) {
-            const thermal = thermals[i];
+        for (const thermal of actFeatures(level, act).thermals) {
             if (thermal.x1 >= x0 && thermal.x0 <= x1) out.push(thermal);
         }
     }
@@ -227,7 +224,7 @@ export function jointIndex(rail: Pick<Rail, 'joints' | 'x0'>, x: number) {
 // the dominant so the cadence can answer.
 export function jointNote(rail: Pick<Rail, 'joints' | 'phase'>, index: number) {
     if (index >= rail.joints) return CADENCE_NOTE;
-    return NOTE_CONTOUR[(Math.max(1, index) - 1 + rail.phase) % NOTE_CONTOUR.length];
+    return required(NOTE_CONTOUR[(Math.max(1, index) - 1 + rail.phase) % NOTE_CONTOUR.length], 'note du contour');
 }
 
 // --- Grab rule (disambiguation rule 2) ---

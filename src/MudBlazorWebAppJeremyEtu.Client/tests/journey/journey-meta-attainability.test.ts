@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
 import type { Level } from '../../Scripts/journey/Terrain.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import * as Catalog from '../../Scripts/journey/meta/Catalog.ts';
 import * as P from '../../Scripts/journey/meta/Progression.ts';
 import type { Goal, Payload, Where } from '../../Scripts/journey/meta/Progression.ts';
@@ -219,7 +220,7 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
                 for (const thermal of F.actFeatures(level, act).thermals) glides.push(glideSeconds(level, thermal));
         }
         glides.sort((a, b) => a - b);
-        const median = glides[Math.floor(glides.length / 2)];
+        const median = required(glides[Math.floor(glides.length / 2)], 'median glide');
         const single = Math.max(
             ...goals().map(([, , g]) => (g.on === 'glide:end' && viewOf(g.where)?.seconds?.min) || 0)
         );
@@ -232,7 +233,7 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
             `sum ${total} s ≈ two glides (median ${median.toFixed(1)})`
         );
         assert.ok(glides.filter((s) => s >= single).length >= 3, `single glide ${single} s reached by a good line`);
-        assert.ok(glides[glides.length - 1] < single * 1.6, 'and it stays a feat');
+        assert.ok(required(glides.at(-1), 'slowest glide') < single * 1.6, 'and it stays a feat');
     });
 
     // Flow V1: the tier-I line is now a rider who simply keeps diving (holds, never
@@ -261,7 +262,11 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
         const flip = (t: number, turns: number, extra?: Payload) => trick(t, t * 10, { turns, ...extra });
         feed(m, [glideEnd(10), flip(11, 1)]);
         feed(m, [glideEnd(20), flip(23, 2)]);
-        assert.equal(P.missionCards(m)[0].progress, 0, 'single turn, or too late after the fold');
+        assert.equal(
+            required(P.missionCards(m)[0], 'missionCards[0]').progress,
+            0,
+            'single turn, or too late after the fold'
+        );
         const done = feed(m, [glideEnd(30), flip(31.1, 2)]).filter((e) => e.kind === 'missionComplete');
         assert.deepEqual(
             done.map((e) => [e.id, e.reward]),
@@ -298,7 +303,11 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
             m.save.missions.active.slice(0, 2).map((e) => e.id),
             ['M29', 'M17']
         );
-        assert.equal(P.missionCards(m)[1].best, 6, 'old best kept, below the new 10 s target');
+        assert.equal(
+            required(P.missionCards(m)[1], 'missionCards[1]').best,
+            6,
+            'old best kept, below the new 10 s target'
+        );
         assert.equal(m.save.missions.active.length, 3, 'free slot refilled');
     });
 

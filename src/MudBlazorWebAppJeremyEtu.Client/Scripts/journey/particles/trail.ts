@@ -1,5 +1,6 @@
 import type { BufferGeometry, Material, Object3D } from 'three';
 import type { ThreeLib } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Rider trail flecks (GAME-025). Same numbers as the original per-mesh trail in Journey.razor.js step().
 export const TRAIL = Object.freeze({
@@ -64,18 +65,18 @@ export function createTrailPool(
         // Anchor the object at the newest fleck: keeps transparent depth-sorting next to the rider (as the
         // individual meshes were) and keeps instance offsets small for float32 precision far down the track.
         const newest = (head + live - 1) % capacity;
-        const anchorX = fleckX[newest],
-            anchorY = fleckY[newest];
+        const anchorX = required(fleckX[newest], 'fleckX[newest]'),
+            anchorY = required(fleckY[newest], 'fleckY[newest]');
         mesh.position.set(anchorX, anchorY, z);
         for (let index = 0; index < live; index++) {
             const slot = (head + index) % capacity;
-            const scale = Math.max(minScale, fleckLife[slot] * scalePerLife);
+            const scale = Math.max(minScale, required(fleckLife[slot], 'fleckLife[slot]') * scalePerLife);
             const offset = index * 16;
             matrices[offset] = scale;
             matrices[offset + 5] = scale;
             matrices[offset + 10] = scale;
-            matrices[offset + 12] = fleckX[slot] - anchorX;
-            matrices[offset + 13] = fleckY[slot] - anchorY;
+            matrices[offset + 12] = required(fleckX[slot], 'fleckX[slot]') - anchorX;
+            matrices[offset + 13] = required(fleckY[slot], 'fleckY[slot]') - anchorY;
             matrices[offset + 14] = 0;
         }
         mesh.count = live;
@@ -86,8 +87,8 @@ export function createTrailPool(
     function update(delta: number, x: number, ground: number | ((x: number) => number), active = true) {
         if (disposed) return;
         if (active) {
-            clock[0] += delta;
-            if (clock[0] >= interval && live < capacity) {
+            clock[0] = required(clock[0], 'clock[0]') + delta;
+            if (required(clock[0], 'clock[0]') >= interval && live < capacity) {
                 clock[0] = 0;
                 const slot = (head + live) % capacity;
                 fleckX[slot] = x - backX;
@@ -99,10 +100,10 @@ export function createTrailPool(
         if (live === 0 && mesh.count === 0) return;
         for (let index = 0; index < live; index++) {
             const slot = (head + index) % capacity;
-            fleckLife[slot] -= delta;
-            fleckY[slot] += delta * rise;
+            fleckLife[slot] = required(fleckLife[slot], 'fleckLife[slot]') - delta;
+            fleckY[slot] = required(fleckY[slot], 'fleckY[slot]') + delta * rise;
         }
-        while (live > 0 && fleckLife[head] <= 0) {
+        while (live > 0 && required(fleckLife[head], 'fleckLife[head]') <= 0) {
             head = (head + 1) % capacity;
             live--;
         }
@@ -133,16 +134,17 @@ export function createTrailPool(
             return live;
         },
         get timer() {
-            return clock[0];
+            return required(clock[0], 'clock[0]');
         },
         // Test/diagnostic helper: world-space fleck i (0 = oldest), written into out.
         fleckAt(index: number, out: { x: number; y: number; z: number; life: number; scale: number }) {
             const slot = (head + index) % capacity;
-            out.x = fleckX[slot];
-            out.y = fleckY[slot];
+            const remaining = required(fleckLife[slot], 'fleckLife[slot]');
+            out.x = required(fleckX[slot], 'fleckX[slot]');
+            out.y = required(fleckY[slot], 'fleckY[slot]');
             out.z = z;
-            out.life = fleckLife[slot];
-            out.scale = Math.max(minScale, fleckLife[slot] * scalePerLife);
+            out.life = remaining;
+            out.scale = Math.max(minScale, remaining * scalePerLife);
             return out;
         },
     };

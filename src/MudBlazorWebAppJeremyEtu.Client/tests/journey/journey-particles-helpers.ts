@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { BufferGeometry, Material, Object3D as ThreeObject3D } from 'three/webgpu';
 import type { ThreeLib } from '../../Scripts/journey/Particles.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import './journey-particles-stubs.ts';
 
 export const { createTrailPool, createParticles, TRAIL } = await import('../../Scripts/journey/Particles.ts');
@@ -24,6 +25,7 @@ export interface Fleck {
     scale: number;
 }
 export const blankFleck = (): Fleck => ({ x: 0, y: 0, z: 0, life: 0, scale: 0 });
+export const floatAt = (values: ArrayLike<number>, index: number) => required(values[index], `values[${index}]`);
 
 // Minimal THREE mock with constructor counters.
 export const constructed = { Vector3: 0, Object3D: 0, Mesh: 0, InstancedMesh: 0, Attribute: 0 };
@@ -158,7 +160,7 @@ export function createReference(scene: Scene, capacity = 55) {
                 state.trail.push({ mesh: fleck, life: 0.5 });
             }
             for (let index = state.trail.length - 1; index >= 0; index--) {
-                const fleck = state.trail[index];
+                const fleck = required(state.trail[index], 'trail[index]');
                 fleck.life -= delta;
                 fleck.mesh.position.y += delta * 0.8;
                 fleck.mesh.scale.setScalar(Math.max(0.12, fleck.life * 1.2));
@@ -183,22 +185,33 @@ export function assertMatches(
     assert.equal(pool.mesh.count, trail.length, `${label}: instance count`);
     assert.equal(pool.mesh.visible, trail.length > 0, `${label}: visibility`);
     const m = pool.mesh.instanceMatrix.array;
+    const gpu = (index: number) => required(m[index], `instance matrix[${index}]`);
     const fleck = blankFleck();
     for (let index = 0; index < trail.length; index++) {
-        const expected = trail[index].mesh;
+        const live = required(trail[index], 'trail[index]');
+        const expected = live.mesh;
         pool.fleckAt(index, fleck);
         assert.equal(fleck.x, expected.position.x, `${label}: x[${index}]`);
         assert.equal(fleck.y, expected.position.y, `${label}: y[${index}]`);
         assert.equal(fleck.z, expected.position.z, `${label}: z[${index}]`);
-        assert.equal(fleck.life, trail[index].life, `${label}: life[${index}]`);
+        assert.equal(fleck.life, live.life, `${label}: life[${index}]`);
         assert.equal(fleck.scale, expected.scale.x, `${label}: scale[${index}]`);
         // What the GPU sees: object position + float32 instance translation/scale.
         const o = index * 16;
-        assert.ok(Math.abs(pool.mesh.position.x + m[o + 12] - expected.position.x) < 1e-5, `${label}: gpu x[${index}]`);
-        assert.ok(Math.abs(pool.mesh.position.y + m[o + 13] - expected.position.y) < 1e-5, `${label}: gpu y[${index}]`);
-        assert.ok(Math.abs(pool.mesh.position.z + m[o + 14] - expected.position.z) < 1e-6, `${label}: gpu z[${index}]`);
         assert.ok(
-            Math.abs(m[o] - expected.scale.x) < 1e-6 && m[o] === m[o + 5] && m[o] === m[o + 10],
+            Math.abs(pool.mesh.position.x + gpu(o + 12) - expected.position.x) < 1e-5,
+            `${label}: gpu x[${index}]`
+        );
+        assert.ok(
+            Math.abs(pool.mesh.position.y + gpu(o + 13) - expected.position.y) < 1e-5,
+            `${label}: gpu y[${index}]`
+        );
+        assert.ok(
+            Math.abs(pool.mesh.position.z + gpu(o + 14) - expected.position.z) < 1e-6,
+            `${label}: gpu z[${index}]`
+        );
+        assert.ok(
+            Math.abs(gpu(o) - expected.scale.x) < 1e-6 && m[o] === m[o + 5] && m[o] === m[o + 10],
             `${label}: gpu scale[${index}]`
         );
         assert.ok(

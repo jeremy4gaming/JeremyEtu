@@ -1,30 +1,36 @@
 // Écrivains texte / attribut / jauge : le DOM n'est touché que si la valeur en cache diffère.
+import { required } from '../../../shared/required.ts';
 import type { Hud } from './types.ts';
+
+// The HUD node for `key`; every key the writers touch is created by the HUD setup.
+export function refOf(hud: Hud, key: string) {
+    return required(hud.refs[key], key);
+}
 
 export function text(hud: Hud, key: string, value: string) {
     if (hud.values[key] === value) return;
     hud.values[key] = value;
-    hud.refs[key].textContent = value;
+    refOf(hud, key).textContent = value;
 }
 
 export function number(hud: Hud, key: string, value: number) {
     if (hud.values[key] === value) return;
     hud.values[key] = value;
-    hud.refs[key].textContent = hud.format.format(value);
+    refOf(hud, key).textContent = hud.format.format(value);
 }
 
 export function shown(hud: Hud, key: string, visible: boolean) {
     const cacheKey = `${key}:shown`;
     if (hud.values[cacheKey] === visible) return;
     hud.values[cacheKey] = visible;
-    hud.refs[key].hidden = !visible;
+    refOf(hud, key).hidden = !visible;
 }
 
 export function data(hud: Hud, key: string, name: string, value: string) {
     const cacheKey = `${key}:${name}`;
     if (hud.values[cacheKey] === value) return;
     hud.values[cacheKey] = value;
-    hud.refs[key].dataset[name] = value;
+    refOf(hud, key).dataset[name] = value;
 }
 
 export function scaleX(hud: Hud, key: string, value: number) {
@@ -32,7 +38,7 @@ export function scaleX(hud: Hud, key: string, value: number) {
     const previous = hud.values[key] as number | undefined;
     if (previous === rounded) return;
     hud.values[key] = rounded;
-    const node = hud.refs[key];
+    const node = refOf(hud, key);
     // Refills jump; drains glide over the ~210 ms HUD cadence.
     node.classList.toggle('snap', previous === undefined || rounded > previous);
     node.style.transform = `scaleX(${rounded})`;
@@ -45,7 +51,7 @@ export function gauge(hud: Hud, key: string, value: number) {
     const previous = hud.values[key] as number | undefined;
     if (previous === rounded) return;
     hud.values[key] = rounded;
-    const node = hud.refs[key];
+    const node = refOf(hud, key);
     // Refills jump; drains glide over the ~210 ms HUD cadence.
     node.classList.toggle('snap', previous === undefined || rounded > previous);
     node.style.setProperty('--hz-v', String(rounded));

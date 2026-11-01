@@ -31,11 +31,12 @@ function lint(source: string) {
     }
 }
 
-for (const [rule, source] of [
+const canaries: [string, string][] = [
     ['no-undef', 'undeclaredRuntimeFunction();'],
     ['no-useless-assignment', 'let value = 1; value = 2; console.log(value);'],
     ['no-const-assign', 'const value = 1; value = 2; console.log(value);'],
-]) {
+];
+for (const [rule, source] of canaries) {
     void test(`Oxlint rejects a real ${rule} violation`, () => {
         const result = lint(source);
         assert.notEqual(result.status, 0, `${rule} silently stopped detecting mistakes.`);

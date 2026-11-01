@@ -1,4 +1,5 @@
 import { hash, worldAct } from '../WorldSequence.ts';
+import { required } from '../../shared/required.ts';
 import { DECK_CLEARANCE, deckFloor } from './deck.ts';
 import { requiredNode } from './nodes.ts';
 import { PROP_MIN_FIT, PROP_TOPS, choice, smallAssets } from './palette.ts';
@@ -31,7 +32,7 @@ function fitUnderDeck(build: SceneryBuild, x: number, base: number, size: number
 function addProp(build: SceneryBuild, index: number, x: number) {
     const { heightAt, assets, group, animated } = build;
     const name = choice(propAct(build, x, index), index);
-    const family = name.split('_')[0];
+    const family = required(name.split('_')[0], 'prop family');
     const small = smallAssets.has(family);
     let size = (small ? 0.92 : 0.95) * (0.72 + hash(index, 4) * 0.62);
     const base = heightAt(x) - (small ? 0.15 : 0.6);

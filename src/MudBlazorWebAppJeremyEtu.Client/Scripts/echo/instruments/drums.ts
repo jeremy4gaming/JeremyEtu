@@ -1,5 +1,6 @@
 import { biquad, createRng, normalize } from './dsp.ts';
 import type { Rendered } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 type Noise = () => number;
 type DrumRenderer = (sampleRate: number, noise: Noise) => Rendered;
@@ -100,5 +101,6 @@ export function renderDrum(sampleRate: number, name: string): Rendered {
     const random = createRng(name.length * 977 + name.charCodeAt(0) * 131);
     const noise = () => random() * 2 - 1;
     if (!Object.hasOwn(DRUM_RENDERERS, name)) throw new Error(`Unknown drum ${name}`);
-    return DRUM_RENDERERS[name](sampleRate, noise);
+    const render = required(DRUM_RENDERERS[name], 'DRUM_RENDERERS[name]');
+    return render(sampleRate, noise);
 }

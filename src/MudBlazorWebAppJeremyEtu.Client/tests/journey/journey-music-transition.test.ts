@@ -25,6 +25,7 @@ import {
     JARDINS,
     type HeardVoice,
 } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('transitionTo: thins to the pads, switches on one bar downbeat, glides tempo and blooms, keeping intensity', () => {
     const rig = audioRig();
@@ -45,8 +46,9 @@ void test('transitionTo: thins to the pads, switches on one bar downbeat, glides
     assert.deepEqual(phases, [null, 'thin', 'bloom', null]);
     assert.equal(music.getBiome(), 'arches-de-lune');
     assert.equal(switches.length, 1);
-    assert.equal(switches[0][0], 'arches-de-lune');
-    assert.ok(near(switches[0][1], switchTime), 'onSwitch reports the downbeat on the audio clock');
+    const reported = required(switches[0], 'switches[0]');
+    assert.equal(reported[0], 'arches-de-lune');
+    assert.ok(near(reported[1], switchTime), 'onSwitch reports the downbeat on the audio clock');
 
     const voices = heard(rig);
     const bars = downbeats(voices);
@@ -73,14 +75,16 @@ void test('transitionTo: thins to the pads, switches on one bar downbeat, glides
         'no old or new lead on the switch downbeat'
     );
     // Tempo glide: bar lengths move monotonically from 144 to 128 BPM, then settle.
-    const lengths = bars.slice(1).map((bar, index) => bar.time - bars[index].time);
+    const lengths = bars.slice(1).map((bar, index) => bar.time - required(bars[index], 'bars[index]').time);
     const aubeBar = (8 * 60) / AUBE.tempo / 2;
     const archesBar = (8 * 60) / ARCHES.tempo / 2;
     assert.ok(
-        lengths.every((length, index) => index === 0 || length >= lengths[index - 1] - 1e-5),
+        lengths.every(
+            (length, index) => index === 0 || length >= required(lengths[index - 1], 'lengths[index - 1]') - 1e-5
+        ),
         'no tempo jump'
     );
-    assert.ok(near(lengths[0], aubeBar, 1e-5) && near(lastOf(lengths), archesBar, 1e-5));
+    assert.ok(near(required(lengths[0], 'lengths[0]'), aubeBar, 1e-5) && near(lastOf(lengths), archesBar, 1e-5));
     assert.ok(
         lengths.some((length) => length > aubeBar + 1e-3 && length < archesBar - 1e-3),
         'a real glide'
@@ -219,7 +223,7 @@ void test('transitionTo: pausing mid-thin and on a queued switch replays each de
     assert.equal(switches.length, 2, 'the rolled-back switch is announced again when it is rescheduled');
     const sounded = bars.find((bar) => bar.time > 90 && JSON.stringify(bar.pads) === JSON.stringify(padsOf(ARCHES, 0)));
     assert.ok(sounded);
-    assert.ok(near(switches[1][1], sounded.time));
+    assert.ok(near(required(switches[1], 'switches[1]')[1], sounded.time));
     assert.equal(music.getTransition(), null);
     music.stop();
     rig.tick(200);

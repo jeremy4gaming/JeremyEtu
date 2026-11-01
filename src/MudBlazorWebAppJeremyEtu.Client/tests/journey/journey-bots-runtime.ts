@@ -60,8 +60,8 @@ const stubs: Record<string, string> = {
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (/\/runtime\/(Simulation|Onboarding|Hazards|sim\/[A-Za-z]+)\.ts/.test(context.parentURL ?? '')) {
-            const name = Object.keys(stubs).find((file) => specifier.replace(/^(\.\.?\/)+/, '') === file);
-            if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
+            const stub = Object.entries(stubs).find(([file]) => specifier.replace(/^(\.\.?\/)+/, '') === file);
+            if (stub) return { url: `data:text/javascript,${encodeURIComponent(stub[1])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
     },

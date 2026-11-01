@@ -1,5 +1,6 @@
 // Qualités : le gouverneur pur qui fait descendre puis remonter la chaîne de post-traitement selon le temps des images,
 // et le nombre d'échantillons MSAA qui va avec chaque niveau. Rien ici ne touche au GPU, donc c'est testé en node.
+import { required } from '../../../shared/required.ts';
 export const POSTFX_QUALITIES = Object.freeze(['high', 'medium', 'low', 'off']);
 export const AUTO_LEVELS = ['high', 'medium', 'low'];
 
@@ -19,21 +20,24 @@ export function autoQuality({ current, frameMs }: { current: string; frameMs?: A
     const { downFrames, upFrames, downMs, upMs } = AUTO_QUALITY;
     if (count >= downFrames) {
         for (let item = 0; item < downFrames; item++) {
-            const value = frameMs[count - downFrames + item];
+            const value = required(frameMs[count - downFrames + item], 'frameMs[index]');
             sorted[item] = Number.isFinite(value) ? value : downMs;
         }
         sorted.sort();
-        const median = (sorted[downFrames / 2 - 1] + sorted[downFrames / 2]) / 2;
-        if (median > downMs) return AUTO_LEVELS[Math.min(index + 1, AUTO_LEVELS.length - 1)];
+        const lower = required(sorted[downFrames / 2 - 1], 'sorted[lower median]');
+        const upper = required(sorted[downFrames / 2], 'sorted[upper median]');
+        const median = (lower + upper) / 2;
+        if (median > downMs)
+            return required(AUTO_LEVELS[Math.min(index + 1, AUTO_LEVELS.length - 1)], 'AUTO_LEVELS[up]');
     }
     if (count >= upFrames) {
         let calm = true;
         for (let item = count - upFrames; item < count; item++)
-            if (!(frameMs[item] < upMs)) {
+            if (!(required(frameMs[item], 'frameMs[item]') < upMs)) {
                 calm = false;
                 break;
             }
-        if (calm) return AUTO_LEVELS[Math.max(index - 1, 0)];
+        if (calm) return required(AUTO_LEVELS[Math.max(index - 1, 0)], 'AUTO_LEVELS[down]');
     }
     return current;
 }

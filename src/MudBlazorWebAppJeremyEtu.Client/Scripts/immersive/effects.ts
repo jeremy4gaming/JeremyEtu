@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { disposeMesh } from './meshes.ts';
+import { required } from '../shared/required.ts';
 
 export interface Particle {
     mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -70,7 +71,7 @@ export function createParticles(scene: THREE.Scene, settings: { reducedEffects?:
             for (let index = 0; index < count; index += 1) {
                 const geometry = new THREE.BoxGeometry(0.16, 0.16, 0.16);
                 const material = new THREE.MeshBasicMaterial({
-                    color: colors[index % colors.length],
+                    color: required(colors[index % colors.length], 'celebration colors[index]'),
                     transparent: true,
                     opacity: 0.95,
                 });
@@ -84,7 +85,7 @@ export function createParticles(scene: THREE.Scene, settings: { reducedEffects?:
         },
         update(delta: number) {
             for (let index = particles.length - 1; index >= 0; index -= 1) {
-                const particle = particles[index];
+                const particle = required(particles[index], 'particles[index]');
                 particle.life -= delta;
                 particle.mesh.material.opacity = Math.max(particle.life / particle.maxLife, 0);
                 particle.mesh.scale.addScalar(delta * 2.5);

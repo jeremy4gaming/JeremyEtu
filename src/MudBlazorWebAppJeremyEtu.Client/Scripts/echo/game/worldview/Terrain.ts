@@ -5,6 +5,7 @@ import type { Level, Platform } from '../Simulation.ts';
 import type { BuildContext } from './Context.ts';
 import type { SceneryParts } from './Scenery.ts';
 import type { TerrainView } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type SkinRig = ReturnType<typeof createTerrainSkin>;
 
@@ -96,8 +97,8 @@ function paintedPlatform(ctx: BuildContext, platform: Platform, top: number): Te
             steps: 1,
         })
     );
-    const position = geo.attributes.position;
-    const uv = geo.attributes.uv;
+    const position = required(geo.attributes.position, 'position attribute');
+    const uv = required(geo.attributes.uv, 'uv attribute');
     for (let index = 0; index < position.count; index++)
         uv.setXY(
             index,

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { required } from '../../../shared/required.ts';
 import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt } from '../../WorldSequence.ts';
 import {
     AIR_FRAME_CLEARANCE,
@@ -56,7 +57,7 @@ export function vistaLift(x: number) {
 // SPEED_LEAN_MAX toward the cap, never past the band's left edge.
 export function speedFraction(profile: FrameProfile, speed: number) {
     const t = THREE.MathUtils.smoothstep(speed, 8, SPEED_CAP);
-    return Math.max(profile.band[0] + 0.005, profile.x - SPEED_LEAN_MAX * t);
+    return Math.max(required(profile.band[0], 'band[0]') + 0.005, profile.x - SPEED_LEAN_MAX * t);
 }
 
 // Rider x fraction for the follow: the speed lean, the fork look (forkX) and,
@@ -74,7 +75,7 @@ export function leadFraction(
         profile.x + (profile.forkX - profile.x) * frame.look
     );
     const reach = 1 - (Math.max(0, lookSpeed) * LOOK_AHEAD_SECONDS + LOOK_MARGIN) / Math.max(1e-6, maxHeight * aspect);
-    return Math.min(lean, Math.max(profile.band[0] + 0.005, reach));
+    return Math.min(lean, Math.max(required(profile.band[0], 'band[0]') + 0.005, reach));
 }
 
 // Low-pass + backlash speed filter (in place on frame.speed / frame.speedHold).
@@ -171,6 +172,10 @@ export function smootherstep(t: number) {
 export function airFraming(state: CameraState, profile: FrameProfile = FRAME_PROFILES.desktop) {
     if (state.grounded || !state.track) return profile.y;
     const clearance = state.y - state.track.terrainHeight(state.x);
-    const t = THREE.MathUtils.smoothstep(clearance, AIR_FRAME_CLEARANCE[0], AIR_FRAME_CLEARANCE[1]);
-    return THREE.MathUtils.lerp(profile.y, profile.band[2] - AIR_FRAME_TOP, t);
+    const t = THREE.MathUtils.smoothstep(
+        clearance,
+        required(AIR_FRAME_CLEARANCE[0], 'AIR_FRAME_CLEARANCE[0]'),
+        required(AIR_FRAME_CLEARANCE[1], 'AIR_FRAME_CLEARANCE[1]')
+    );
+    return THREE.MathUtils.lerp(profile.y, required(profile.band[2], 'band[2]') - AIR_FRAME_TOP, t);
 }

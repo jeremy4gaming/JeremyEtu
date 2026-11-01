@@ -1,7 +1,7 @@
 // Rendu du HUD à chaque image : écrit le modèle dans le DOM, seulement en cas de changement.
-import type { BadgeView, CalloutView, FlowView, HazardView, StormView } from '../HudModel.ts';
+import type { BadgeView, CalloutView, FlowView, HazardKind, HazardView, StormView } from '../HudModel.ts';
 import { flushLive, queueLive } from './live.ts';
-import { data, flag, gauge, number, scaleX, shown, text } from './writers.ts';
+import { data, flag, gauge, number, refOf, scaleX, shown, text } from './writers.ts';
 import type { Hud, HudRenderModel } from './types.ts';
 
 // model: plain numbers/strings assembled by Hud.js (no allocation here beyond
@@ -40,9 +40,9 @@ function renderCombo(hud: Hud, model: HudRenderModel) {
     }
     if (hud.values.comboMult !== model.comboMultiplier) {
         hud.values.comboMult = model.comboMultiplier;
-        hud.refs.comboMult.textContent = `×${model.comboMultiplier}`;
+        refOf(hud, 'comboMult').textContent = `×${model.comboMultiplier}`;
         hud.comboPulse = !hud.comboPulse;
-        hud.refs.comboMult.className = hud.comboPulse ? 'step-a' : 'step-b';
+        refOf(hud, 'comboMult').className = hud.comboPulse ? 'step-a' : 'step-b';
     }
     const points = model.comboPoints > 0 ? `+${hud.format.format(model.comboPoints)} en jeu` : 'combo';
     text(hud, 'comboPoints', points);
@@ -50,7 +50,7 @@ function renderCombo(hud: Hud, model: HudRenderModel) {
     const closing = model.comboGrace <= 0.35;
     if (hud.values.closing !== closing) {
         hud.values.closing = closing;
-        hud.refs.combo.classList.toggle('closing', closing);
+        refOf(hud, 'combo').classList.toggle('closing', closing);
     }
     if (!hud.live.comboOpen && hud.mode !== 'zen') {
         hud.live.comboOpen = true;
@@ -68,7 +68,7 @@ function renderNotices(hud: Hud, model: HudRenderModel) {
         hud.noticeUntil = model.noticeUntil;
         text(hud, 'notice', model.notice);
         hud.pulse = !hud.pulse;
-        hud.refs.notice.className = `hz-notice ${hud.pulse ? 'in-a' : 'in-b'}`;
+        refOf(hud, 'notice').className = `hz-notice ${hud.pulse ? 'in-a' : 'in-b'}`;
         queueLive(hud, model.notice, model.noticePriority);
     }
 
@@ -155,8 +155,8 @@ function renderCallout(hud: Hud, callout: CalloutView, badge: BadgeView) {
         text(hud, 'badgeText', badge.text);
         text(hud, 'badgeDetail', badge.detail);
         hud.badgePulse = !hud.badgePulse;
-        hud.refs.badge.className = `hz-trick-badge ${hud.badgePulse ? 'in-a' : 'in-b'}`;
-        hud.refs.badge.dataset.kind = badge.kind;
+        refOf(hud, 'badge').className = `hz-trick-badge ${hud.badgePulse ? 'in-a' : 'in-b'}`;
+        refOf(hud, 'badge').dataset.kind = badge.kind;
     }
     if (!callout.on) {
         text(hud, 'trickName', '');
@@ -175,12 +175,12 @@ function renderCallout(hud: Hud, callout: CalloutView, badge: BadgeView) {
         hud.values.trickKey = callout.key;
         text(hud, 'trickName', callout.name);
         hud.trickPulse = !hud.trickPulse;
-        hud.refs.trick.className = `hz-trick ${hud.trickPulse ? 'in-a' : 'in-b'}`;
+        refOf(hud, 'trick').className = `hz-trick ${hud.trickPulse ? 'in-a' : 'in-b'}`;
     }
 }
 
 // Right-edge hazard marker: icon + word (+ metres in Libre), at rider height.
-const HAZARD_ICON: Readonly<Record<string, string>> = Object.freeze({
+const HAZARD_ICON: Readonly<Record<HazardKind, string>> = Object.freeze({
     gap: '#hz-i-chasm',
     rock: '#hz-i-rock',
     pillar: '#hz-i-rock',
@@ -191,14 +191,14 @@ function renderHazard(hud: Hud, hazard: HazardView, y: number) {
     if (!hazard.on) return;
     if (hud.values.hazardKind !== hazard.kind) {
         hud.values.hazardKind = hazard.kind;
-        hud.refs.hazard.dataset.kind = hazard.kind;
-        hud.refs.hazardIcon.setAttribute('href', HAZARD_ICON[hazard.kind] ?? HAZARD_ICON.gap);
+        refOf(hud, 'hazard').dataset.kind = hazard.kind;
+        refOf(hud, 'hazardIcon').setAttribute('href', HAZARD_ICON[hazard.kind || 'gap']);
     }
     text(hud, 'hazardLabel', hazard.label);
     text(hud, 'hazardDistance', hazard.distance);
     if (hud.values.hazardY !== y) {
         hud.values.hazardY = y;
-        hud.refs.hazard.style.transform = `translate3d(0, ${y}px, 0)`;
+        refOf(hud, 'hazard').style.transform = `translate3d(0, ${y}px, 0)`;
     }
 }
 
@@ -212,7 +212,7 @@ function renderChallenges(hud: Hud, model: HudRenderModel) {
         const key = `m${index}`;
         if (hud.values[key] !== done) {
             hud.values[key] = done;
-            hud.refs[key].classList.toggle('done', done);
+            refOf(hud, key).classList.toggle('done', done);
         }
         const li = `c${index}`;
         shown(hud, li, !!row?.on);
@@ -224,7 +224,7 @@ function renderChallenges(hud: Hud, model: HudRenderModel) {
         if (previous !== state) {
             data(hud, li, 'done', state);
             // Tick only on a live transition (not when the HUD first fills).
-            hud.refs[li].classList.toggle('tick', previous === 'off' && done);
+            refOf(hud, li).classList.toggle('tick', previous === 'off' && done);
         }
     }
     text(hud, 'masteryText', model.masteryText);

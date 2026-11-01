@@ -27,6 +27,7 @@ import {
     ROTATION_BONUS_LINKS,
 } from '../../Scripts/journey/Combo.ts';
 import { STEP, present } from './journey-combo-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---- Horizons 3.0 Flow V3: extended trick grammar ----
 
@@ -63,7 +64,7 @@ void test('V3 grab variants and the « saisi » bonus: stretch keeps the steep g
         [0, 1, 2, 3, 4, 5].map(() => present(comboTrick(combo, 'stretch')).points),
         [180, 135, 90, 45, 20, 20]
     );
-    assert.equal(TRICKS.stretch.repeat, GRAB_REPEAT_FACTORS);
+    assert.equal(required(TRICKS.stretch, 'TRICKS.stretch').repeat, GRAB_REPEAT_FACTORS);
     const air = createCombo();
     comboTrick(air, 'flip', { turns: 1 });
     comboTrick(air, 'grab');
@@ -104,7 +105,8 @@ void test('V3 fatigue: one kind spammed decays down the ladder; a chain cycling 
     // Three kinds in rotation: each kind recovers 2 × VARIETY_RECOVERY per cycle (net +0.1),
     // so after 12 cycles the flip is still on the second rung; four kinds would never decay.
     assert.ok(
-        present(comboTrick(varied, 'flip', { turns: 1 })).factor >= COMBO_REPEAT_FACTORS[1],
+        present(comboTrick(varied, 'flip', { turns: 1 })).factor >=
+            required(COMBO_REPEAT_FACTORS[1], 'COMBO_REPEAT_FACTORS[1]'),
         `fatigue ${varied.fatigue.flip}`
     );
     assert.ok(VARIETY_RECOVERY < 0.5, 'two kinds alternating still decay (no infinite full-value ping-pong)');
@@ -133,7 +135,11 @@ void test('V3 style links: never open a chain, capped per trick, separate from r
     const links = combo.links;
     for (let i = 0; i < 5; i++) styleCombo(combo, 'perfect');
     assert.equal(combo.links, links + COMBO_STYLE_LINKS, 'capped');
-    assert.equal(combo.pending, 250 + 5 * STYLE.perfect.points, 'points keep adding to the stake');
+    assert.equal(
+        combo.pending,
+        250 + 5 * required(STYLE.perfect, 'STYLE.perfect').points,
+        'points keep adding to the stake'
+    );
     // Relic support has its own allowance on top.
     collectComboRelic(combo, 50);
     collectComboRelic(combo, 50);
@@ -220,6 +226,6 @@ void test('V3 trick names: saltos by rotations, « arrière », « saisi », gra
     assert.equal(trickName('stretch'), 'Saisie tendue');
     for (let turns = 1; turns < 9; turns++) {
         for (const kind of ['flip', 'reverse'])
-            assert.doesNotMatch(trickName(kind, turns, turns % 2 === 0, true), /\d/);
+            assert.doesNotMatch(required(trickName(kind, turns, turns % 2 === 0, true), 'trickName'), /\d/);
     }
 });

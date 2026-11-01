@@ -191,8 +191,7 @@ export function createFxRenderer({
             normal.count = 0;
             additive.count = 0;
             let culled = 0;
-            for (let index = 0; index < items.length; index++) {
-                const item = items[index];
+            for (const item of items) {
                 const rect = rects[item.sprite];
                 if (!rect) continue;
                 particleLook(item, look);

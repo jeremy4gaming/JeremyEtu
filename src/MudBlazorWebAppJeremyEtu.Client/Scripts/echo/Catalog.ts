@@ -1,3 +1,4 @@
+import { required } from '../shared/required.ts';
 // Échos: the playable experiences (musical courses, infinite, story). No dependency on the Horizons runtime.
 export const EXPERIENCES = Object.freeze([
     {
@@ -95,5 +96,17 @@ export const EXPERIENCES = Object.freeze([
 ]);
 
 export function getExperience(id: string) {
-    return EXPERIENCES.find((experience) => experience.id === id) ?? EXPERIENCES[0];
+    return EXPERIENCES.find((experience) => experience.id === id) ?? required(EXPERIENCES[0], 'premier parcours');
+}
+
+export function getMusicalExperience(id: string): MusicalExperience {
+    const experience = getExperience(id);
+    if (!isMusical(experience)) throw new Error(`Échos : ${id} n'est pas un parcours musical.`);
+    return experience;
+}
+
+type MusicalExperience = Extract<(typeof EXPERIENCES)[number], { melody: readonly number[]; roots: readonly number[] }>;
+
+function isMusical(experience: (typeof EXPERIENCES)[number]): experience is MusicalExperience {
+    return 'melody' in experience && 'roots' in experience;
 }

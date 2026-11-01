@@ -52,8 +52,8 @@ function placeCadence(world: StoryWorld, base: number, act: number, maxLocal: nu
     // Preference: a parapet on the deck (skyway + rail), then open-air rails, then under the deck.
     let best: Memory | null = null;
     let bestRank = Infinity;
-    for (let i = 0; i < rails.length; i++) {
-        const candidate = cadenceCandidate(world, rails[i], base, maxLocal);
+    for (const rail of rails) {
+        const candidate = cadenceCandidate(world, rail, base, maxLocal);
         if (candidate && candidate.rank < bestRank) {
             bestRank = candidate.rank;
             best = candidate.memory;
@@ -64,8 +64,7 @@ function placeCadence(world: StoryWorld, base: number, act: number, maxLocal: nu
 
 function placeThermal(world: StoryWorld, base: number, act: number, maxLocal: number): Memory | null {
     const thermals = world.features(act)?.thermals ?? [];
-    for (let i = 0; i < thermals.length; i++) {
-        const thermal = thermals[i];
+    for (const thermal of thermals) {
         const x = thermal.x1 - 1;
         const local = x - base;
         if (local < MIN_LOCAL || local > maxLocal) continue;

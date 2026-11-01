@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { required } from '../../../shared/required.ts';
 import { ACT_LENGTH } from '../../WorldSequence.ts';
 import { stormDanger } from '../../VfxRules.ts';
 import { prefersReducedMotion } from '../Settings.ts';
@@ -215,7 +216,7 @@ function stormBackOff(
     const stormFrame = stormFrameFor(frame.layout);
     const needed = (Math.max(0, state.x - storm.x) + stormFrame.margin) / currentWidth;
     return Math.min(
-        profile.band[1] - 0.03,
+        required(profile.band[1], 'band[1]') - 0.03,
         fraction + THREE.MathUtils.clamp(needed - fraction, 0, stormFrame.shift) * frame.storm
     );
 }
@@ -298,12 +299,21 @@ function followPose(f: FollowCtx): Vec2 {
 function clampToBand(f: FollowCtx, p: Vec2) {
     const { state, frame, airborne, width, band } = f;
     const landing = frame.landing;
-    p.x = THREE.MathUtils.clamp(p.x, state.x + (0.5 - band[1]) * width, state.x + (0.5 - band[0]) * width);
-    const top = airborne ? Math.min(band[2] - 0.08, AIR_TOP_HARD) : band[2] - 0.08;
+    const bandTop = required(band[2], 'band[2]');
+    p.x = THREE.MathUtils.clamp(
+        p.x,
+        state.x + (0.5 - required(band[1], 'band[1]')) * width,
+        state.x + (0.5 - required(band[0], 'band[0]')) * width
+    );
+    const top = airborne ? Math.min(bandTop - 0.08, AIR_TOP_HARD) : bandTop - 0.08;
     if (airborne && landing.valid && landing.t < LANDING_GUARD && state.vy < 0) {
         p.y = Math.min(p.y, cameraYFor(state, landing.ground, AIR_GROUND_HARD));
     }
-    p.y = THREE.MathUtils.clamp(p.y, cameraYFor(state, state.y, top), cameraYFor(state, state.y, band[3]));
+    p.y = THREE.MathUtils.clamp(
+        p.y,
+        cameraYFor(state, state.y, top),
+        cameraYFor(state, state.y, required(band[3], 'band[3]'))
+    );
 }
 
 // Décalages de réaction à l'atterrissage (grands sauts) et secousse de dernière chance, en plus de la pose de base.

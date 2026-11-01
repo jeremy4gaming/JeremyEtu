@@ -17,11 +17,12 @@ export function buildSprings(ctx: BuildContext, level: Level, kit: KitRig | null
         ctx.mesh(ctx.box, ctx.wood, 0, 0.05, 0, 0.14, 0.5, 0.14, group);
         const cap = ctx.mesh(ctx.sphere, ctx.basic('#e9806c'), 0, 0.42, 0, spring.w * 0.5, 0.36, 0.42, group);
         cap.userData.dynamic = true;
-        for (const [x, y] of [
+        const glints: [number, number][] = [
             [-0.35, 0.5],
             [0.1, 0.62],
             [0.42, 0.44],
-        ])
+        ];
+        for (const [x, y] of glints)
             ctx.mesh(
                 ctx.sphere,
                 ctx.basic('#fff0c8'),

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type * as ThreeModule from 'three/webgpu';
 import type { JourneyAssets } from '../../Scripts/journey/Assets.ts';
 import type { JourneyLevel } from '../../Scripts/journey/runtime/State.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // H2-006: per-level pebble/pier InstancedMesh pools (Scenery.js). Scenery.js imports
 // three from the browser import map; stub it with a minimal THREE whose Object3D
@@ -128,11 +129,12 @@ function legacyPebbles(level: JourneyLevel, start: number) {
 
 // Verbatim port of the pre-H2-006 Scenery.js addAqueductPiers (matrices only).
 const PIER_OFFSETS = [86, 98, 110, 122, 134, 146];
+const FIRST_PIER_OFFSET = required(PIER_OFFSETS[0], 'PIER_OFFSETS[0]');
 function legacyPiers(level: JourneyLevel, start: number, end: number, heightAt: HeightAt) {
     const scratch = new THREE.Object3D();
     let count = 0;
     const first = Math.max(0, Math.floor((start - SKYWAY_END) / ACT_LENGTH));
-    for (let act = first; act * ACT_LENGTH + PIER_OFFSETS[0] < end; act++) {
+    for (let act = first; act * ACT_LENGTH + FIRST_PIER_OFFSET < end; act++) {
         for (const offset of PIER_OFFSETS) {
             const x = act * ACT_LENGTH + offset;
             if (x >= start && x < end) count++;
@@ -141,7 +143,7 @@ function legacyPiers(level: JourneyLevel, start: number, end: number, heightAt: 
     if (count === 0) return null;
     const piers = new THREE.InstancedMesh(NO_GEOMETRY, NO_MATERIAL, count);
     let index = 0;
-    for (let act = first; act * ACT_LENGTH + PIER_OFFSETS[0] < end; act++) {
+    for (let act = first; act * ACT_LENGTH + FIRST_PIER_OFFSET < end; act++) {
         for (const offset of PIER_OFFSETS) {
             const x = act * ACT_LENGTH + offset;
             if (x < start || x >= end) continue;
@@ -311,7 +313,7 @@ void test('ruins scenery chunks carry pier matrices instead of their own Instanc
     const node = (name: string) => {
         if (!named.has(name)) {
             const group = new THREE.Group();
-            group.name = name.split('_')[0];
+            group.name = required(name.split('_')[0], 'scenery chunk name');
             const mesh = new THREE.Mesh(
                 { userData: {} } as unknown as ThreeModule.BufferGeometry,
                 { userData: {} } as unknown as ThreeModule.Material

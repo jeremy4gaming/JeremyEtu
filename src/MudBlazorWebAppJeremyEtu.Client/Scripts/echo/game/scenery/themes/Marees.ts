@@ -9,6 +9,7 @@ import { arcade, copperColor, drape, lamp, spinner, tower, wheel } from '../Arch
 import { rock } from '../Props.ts';
 import { place, sharedGeo } from '../Geometry.ts';
 import type { Rng, Vec3 } from '../Types.ts';
+import { required } from '../../../../shared/required.ts';
 
 export function buildMarees(K: Kit) {
     const rng = makeRandom(555);
@@ -67,11 +68,12 @@ function buildMareesSky(K: Kit, rng: Rng): void {
     }
     {
         const b = new Mesher({ lit: false, alpha: true });
-        for (const [ang, w, len] of [
+        const shafts: [number, number, number][] = [
             [-24, 2.4, 34],
             [-38, 3.2, 40],
             [-52, 2.0, 32],
-        ]) {
+        ];
+        for (const [ang, w, len] of shafts) {
             const a = (ang * Math.PI) / 180;
             shaft(b, 0, 0, Math.cos(a) * len, Math.sin(a) * len, 1, w * 2.4, col('#ffe0a8'), 0.14, 0);
         }
@@ -250,8 +252,8 @@ function buildMareesNear(K: Kit, rng: Rng): void {
             S.solid.sphere(x, -8 + h + 0.15, 0, 0.8, 0.32, 0.8, { seg: 10, rings: 4, color: col('#5a3d28') });
         }
         for (let k = 0; k < xs.length; k++) {
-            const x1 = xs[k];
-            const x2 = k + 1 < xs.length ? xs[k + 1] : xs[0] + 96;
+            const x1 = required(xs[k], 'xs[k]');
+            const x2 = k + 1 < xs.length ? required(xs[k + 1], 'xs[k + 1]') : required(xs[0], 'xs[0]') + 96;
             const y1 = 3.6 + (k % 2) * 1.4;
             const mx = (x1 + x2) / 2;
             const pts: Vec3[] = [];

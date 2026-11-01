@@ -3,6 +3,7 @@
 // line is placed exactly on the platform top. Manifest: img/echo/<theme>/terrain.json.
 import * as THREE from 'three';
 import { trackAll } from './Loading.ts';
+import { required } from '../../shared/required.ts';
 
 const BASE = new URL(/* @vite-ignore */ '/img/echo/', import.meta.url);
 const loader = new THREE.TextureLoader();
@@ -123,7 +124,7 @@ function tileRun(group: THREE.Group, quad: Quad, mids: TerrainPiece[], [from, to
     let cursor = from;
     let index = start;
     while (cursor < to - 1e-4) {
-        const piece = mids[index % mids.length];
+        const piece = required(mids[index % mids.length], 'mids[index]');
         const length = Math.min(piece.width, to - cursor);
         group.add(quad(piece, cursor, length, 0, length / piece.width));
         cursor += length;
@@ -137,22 +138,22 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
     const geometries = new Set<THREE.PlaneGeometry>();
     const materials = new Map<string, THREE.MeshBasicMaterial>();
     const material = (file: string) => {
-        if (!materials.has(file))
-            materials.set(
-                file,
-                new THREE.MeshBasicMaterial({
-                    map: textures.get(file) ?? null,
-                    transparent: true,
-                    depthWrite: false,
-                    toneMapped: false,
-                })
-            );
-        return materials.get(file) as THREE.MeshBasicMaterial;
+        let cached = materials.get(file);
+        if (!cached) {
+            cached = new THREE.MeshBasicMaterial({
+                map: textures.get(file) ?? null,
+                transparent: true,
+                depthWrite: false,
+                toneMapped: false,
+            });
+            materials.set(file, cached);
+        }
+        return cached;
     };
     // A plane whose uv is cropped to [u0, u1] horizontally so a partial tile never stretches.
     const quad: Quad = (piece, x, widthMetres, u0 = 0, u1 = 1) => {
         const geometry = new THREE.PlaneGeometry(1, 1);
-        const uv = geometry.attributes.uv;
+        const uv = required(geometry.attributes.uv, 'uv attribute');
         for (let index = 0; index < uv.count; index++) uv.setX(index, uv.getX(index) === 0 ? u0 : u1);
         geometries.add(geometry);
         const mesh = new THREE.Mesh(geometry, material(piece.file));

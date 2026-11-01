@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TerrainPoint } from '../../Scripts/journey/Terrain.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import type { Surface } from './journey-terrain-helpers.ts';
 import {
     F,
@@ -10,7 +11,7 @@ import {
     ORIGINAL,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     MODES,
     SEEDS,
     ACTS,
@@ -25,9 +26,9 @@ import {
 
 void test('seeded terrain: deterministic, order-independent, re-seedable; act 0 stays the authored intro', () => {
     for (const id of IDS) {
-        const a = seededLevel(raw[id], 4242),
-            b = seededLevel(raw[id], 4242),
-            other = seededLevel(raw[id], 4243);
+        const a = seededLevel(rawLevel(id), 4242),
+            b = seededLevel(rawLevel(id), 4242),
+            other = seededLevel(rawLevel(id), 4243);
         for (let act = 40; act >= 0; act--) actLayout(b, act); // reverse build order
         let differs = false;
         for (let act = 0; act <= 40; act++) {
@@ -45,13 +46,13 @@ void test('seeded terrain: deterministic, order-independent, re-seedable; act 0 
         assert.equal(JSON.stringify(actLayout(a, 5)), before);
         // Re-seeding a seeded level starts from its authored base.
         const again = seededLevel(a, 4242);
-        assert.equal(again.base, raw[id]);
+        assert.equal(again.base, rawLevel(id));
         assert.equal(terrainHeight(again, 3000.5), terrainHeight(a, 3000.5));
         // Act 0: the authored profile (outside the C1-fixed lap blend), fork 62–174, authored relics.
-        const blendStart = Math.min((raw[id].terrain.at(-1) as TerrainPoint).x - 8, raw[id].length - 8);
+        const blendStart = Math.min((rawLevel(id).terrain.at(-1) as TerrainPoint).x - 8, rawLevel(id).length - 8);
         for (let x = 0; x < ACT_LENGTH; x += 0.5) {
-            if (x % raw[id].length <= blendStart)
-                assert.equal(terrainHeight(a, x), terrainHeight(raw[id], x), `${id} intro ${x}`);
+            if (x % rawLevel(id).length <= blendStart)
+                assert.equal(terrainHeight(a, x), terrainHeight(rawLevel(id), x), `${id} intro ${x}`);
         }
         const intro = actLayout(a, 0);
         assert.ok(intro.fork);
@@ -61,8 +62,8 @@ void test('seeded terrain: deterministic, order-independent, re-seedable; act 0 
         );
         assert.equal(actLayout(a, 3).procedural, true);
         // Modes: unknown mode → libre; the plain level keeps the historical path.
-        assert.equal(seededLevel(raw[id], 1, 'nope').mode, 'libre');
-        assert.equal(actLayout(raw[id], 3).procedural, false);
+        assert.equal(seededLevel(rawLevel(id), 1, 'nope').mode, 'libre');
+        assert.equal(actLayout(rawLevel(id), 3).procedural, false);
     }
 });
 
@@ -72,7 +73,7 @@ void test('seeded terrain: continuous and C1 at every knot, act and chunk seam o
     for (const id of IDS) {
         for (const mode of MODES) {
             for (const seed of SEEDS) {
-                const level = seededLevel(raw[id], seed, mode),
+                const level = seededLevel(rawLevel(id), seed, mode),
                     h: Surface = (x) => terrainHeight(level, x);
                 const e = 1e-5;
                 for (let act = 1; act < ACTS; act++) {
@@ -81,12 +82,16 @@ void test('seeded terrain: continuous and C1 at every knot, act and chunk seam o
                     assert.equal(knots[0], act * ACT_LENGTH);
                     assert.equal(knots.at(-3), (act + 1) * ACT_LENGTH);
                     for (let i = 0; i < knots.length; i += 3) {
-                        const x: number = knots[i];
-                        if (i > 0) assert.ok(x > knots[i - 3] + 0.05, `${id} ${mode} act ${act}: knots increase`);
+                        const x: number = required(knots[i], 'knots[i]');
+                        if (i > 0)
+                            assert.ok(
+                                x > required(knots[i - 3], 'knots[i - 3]') + 0.05,
+                                `${id} ${mode} act ${act}: knots increase`
+                            );
                         const left = h(x - e),
                             mid = h(x),
                             right = h(x + e);
-                        assert.ok(Math.abs(mid - knots[i + 1]) < 1e-9, 'height on the knot');
+                        assert.ok(Math.abs(mid - required(knots[i + 1], 'knots[i + 1]')) < 1e-9, 'height on the knot');
                         assert.ok(Math.abs(right - left) < 1e-3, `${id} ${mode} ${seed}: C0 at ${x}`);
                         const dL = (mid - left) / e,
                             dR = (right - mid) / e;
@@ -134,7 +139,7 @@ void test('seeded terrain: heights stay bounded (shadows / parallax) and biomes 
             n = 0,
             steps = 0;
         for (const seed of SEEDS) {
-            const level = seededLevel(raw[id], seed),
+            const level = seededLevel(rawLevel(id), seed),
                 h: Surface = (x) => terrainHeight(level, x);
             for (let x = 0; x < 60 * ACT_LENGTH; x += 0.5) {
                 if (inVoid(level, x)) continue;
@@ -156,7 +161,7 @@ void test('seeded terrain: heights stay bounded (shadows / parallax) and biomes 
 });
 
 void test('hazard / phrase queries for later waves (storm, HUD) and a benchmark of the hot path', (t) => {
-    const level = seededLevel(raw['les-falaises-roses'], 5);
+    const level = seededLevel(rawLevel('les-falaises-roses'), 5);
     let seen = 0;
     for (let act = 2; act < 30; act++) {
         const layout = actLayout(level, act);
@@ -170,17 +175,17 @@ void test('hazard / phrase queries for later waves (storm, HUD) and a benchmark 
             assert.equal(phraseAt(level, (phrase.x0 + phrase.x1) / 2)?.type, phrase.type);
     }
     assert.ok(seen > 0);
-    assert.equal(hazardAt(raw['les-falaises-roses'], 500), null);
+    assert.equal(hazardAt(rawLevel('les-falaises-roses'), 500), null);
     assert.equal(phraseAt(level, 100), null, 'the authored intro has no phrases');
     // Benchmark: height queries on warm plans, and cold act builds.
-    const warm = seededLevel(raw['aube-des-dunes'], 1);
+    const warm = seededLevel(rawLevel('aube-des-dunes'), 1);
     for (let x = 0; x < 10 * ACT_LENGTH; x += 1) terrainHeight(warm, x);
     let sink = 0;
     const calls = 2e6;
     let start = performance.now();
     for (let i = 0; i < calls; i++) sink += terrainHeight(warm, 480 + (i % 1900) * 1.13);
     const perCall = ((performance.now() - start) * 1e6) / calls;
-    const cold = seededLevel(raw['les-falaises-roses'], 2);
+    const cold = seededLevel(rawLevel('les-falaises-roses'), 2);
     start = performance.now();
     for (let act = 1; act <= 60; act++) actLayout(cold, act);
     const perAct = (performance.now() - start) / 60;

@@ -134,7 +134,7 @@ export function createLoops(synth: SfxSynth, p: SfxPrimitives) {
         air.setTargetAtTime(SILENT, end, GLIDE_FADE);
         // Per spec a later stop() replaces an earlier one that has not fired yet.
         const stopAt = end + GLIDE_FADE * 5;
-        for (let index = 0; index < voice.sources.length; index++) voice.sources[index].stop(stopAt);
+        for (const source of voice.sources) source.stop(stopAt);
         voice.end = stopAt;
     }
 
@@ -208,7 +208,7 @@ export function createLoops(synth: SfxSynth, p: SfxPrimitives) {
         grit.gain.setTargetAtTime(SILENT, end, CARVE_FADE);
         depth.gain.setTargetAtTime(0, end, CARVE_FADE);
         const stopAt = end + CARVE_FADE * 6;
-        for (let index = 0; index < voice.sources.length; index++) voice.sources[index].stop(stopAt);
+        for (const source of voice.sources) source.stop(stopAt);
         voice.end = stopAt;
     }
 

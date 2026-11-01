@@ -1,5 +1,6 @@
 // Sky and sea rare events: the sand whales, the crane migration, the fogbow, the
 // moon veil and the constellation. Drawn into the shared pools, far behind the dunes.
+import { required } from '../../../shared/required.ts';
 import { smooth } from '../../Wildlife.ts';
 import { TAU, Z, jitter } from './constants.ts';
 import { shade } from './ink.ts';
@@ -9,8 +10,25 @@ import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
 
 const WHALE_PARALLAX = 0.08;
 // Constellation: star positions (x, y pairs, unit radius) and the lines between them.
-const STARS = Object.freeze([-1, 0, -0.71, 0.71, 0, 1, 0.71, 0.71, 1, 0, -0.2, -0.38, 0.25, -0.28]);
-const LINES = Object.freeze([0, 1, 1, 2, 2, 3, 3, 4, 5, 6]);
+const STARS: readonly (readonly [number, number])[] = Object.freeze([
+    [-1, 0],
+    [-0.71, 0.71],
+    [0, 1],
+    [0.71, 0.71],
+    [1, 0],
+    [-0.2, -0.38],
+    [0.25, -0.28],
+]);
+const LINES: readonly (readonly [number, number])[] = Object.freeze([
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [5, 6],
+]);
+function starAt(index: number) {
+    return required(STARS[index], 'STARS[index]');
+}
 
 // Les baleines de sable: 2-3 whales breach twice each far behind the dunes,
 // sand pouring off their backs and a plume at the crest of each arc.
@@ -221,14 +239,14 @@ export function drawConstellation(wildlife: WildlifeSystem, frame: WildlifeFrame
     const cx = frame.camX + 0.3 * frame.halfW,
         radius = 0.28 * frame.halfH;
     const cy = skyY(frame, cx, 0.42, Z.sky);
-    for (let index = 0; index < 7; index++) {
+    for (const [index, [starX, starY]] of STARS.entries()) {
         const appear = smooth(age, 1 + index * 1.2, 1.6 + index * 1.2);
         if (appear <= 0) continue;
         const k = env * appear * 0.8 * (0.8 + 0.2 * Math.sin(t * 1.9 + index));
         put(
             wildlife.motes,
-            cx + STARS[index * 2] * radius,
-            cy + STARS[index * 2 + 1] * radius,
+            cx + starX * radius,
+            cy + starY * radius,
             Z.sky,
             0,
             0.32,
@@ -239,16 +257,16 @@ export function drawConstellation(wildlife: WildlifeSystem, frame: WildlifeFrame
             p.b * k
         );
     }
-    for (let line = 0; line < LINES.length / 2; line++) {
-        const a = LINES[line * 2],
-            b = LINES[line * 2 + 1];
+    for (const [a, b] of LINES) {
         const begin = 1.9 + Math.max(a, b) * 1.2;
         const progress = smooth(age, begin, begin + 0.9);
         if (progress <= 0) continue;
-        const ax = cx + STARS[a * 2] * radius,
-            ay = cy + STARS[a * 2 + 1] * radius;
-        const dx = (STARS[b * 2] - STARS[a * 2]) * radius,
-            dy = (STARS[b * 2 + 1] - STARS[a * 2 + 1]) * radius;
+        const [fromX, fromY] = starAt(a),
+            [toX, toY] = starAt(b);
+        const ax = cx + fromX * radius,
+            ay = cy + fromY * radius;
+        const dx = (toX - fromX) * radius,
+            dy = (toY - fromY) * radius;
         const span = Math.hypot(dx, dy) * progress,
             k = env * 0.3;
         put(

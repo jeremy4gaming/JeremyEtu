@@ -15,6 +15,8 @@ import {
 } from '../../Scripts/echo/game/Score.ts';
 import { syncAdjust, SYNC } from '../../Scripts/echo/game/Sync.ts';
 import { createSimulation, stepSimulation } from '../../Scripts/echo/game/Simulation.ts';
+import { getExperience } from '../../Scripts/echo/Catalog.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import { must, run } from './echo-game-helpers.ts';
 import { rhythmBot } from './echo-game-bots.ts';
 import type { Score } from '../../Scripts/echo/game/Score.ts';
@@ -74,11 +76,12 @@ void test('a compiled score places every object on the beat grid and keeps the g
         assert.deepEqual(scoreLevel(score.id), level, 'compiling is deterministic');
         assert.deepEqual(courseLevel(score.id), level);
         for (let index = 1; index < level.platforms.length; index++) {
-            const gap = level.platforms[index].x - (level.platforms[index - 1].x + level.platforms[index - 1].w);
+            const previous = required(level.platforms[index - 1], 'platforms[index - 1]');
+            const gap = required(level.platforms[index], 'platforms[index]').x - (previous.x + previous.w);
             assert.ok(gap > 2.9 && gap < 5.1, `gap ${gap.toFixed(2)} m is jumpable`);
         }
         assert.equal(scoreTrack(score).bpm, score.bpm);
-        assert.ok((scoreTrack(score).melody ?? []).length > 0);
+        assert.ok((getExperience(score.theme).melody ?? []).length > 0);
     }
 });
 

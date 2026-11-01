@@ -4,10 +4,11 @@ import { courseLevel } from '../../Scripts/echo/game/Levels.ts';
 import { FOES, SHOOTER, CHARGER } from '../../Scripts/echo/game/Foes.ts';
 import { createSimulation, stepSimulation, MOVES } from '../../Scripts/echo/game/Simulation.ts';
 import { run, arena, foeAt } from './echo-game-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('a strike defeats one Ronceur once; contact hurts; three hits respawn at the checkpoint', () => {
     const state = createSimulation(courseLevel('jardins'));
-    const foe = state.foes[0];
+    const foe = required(state.foes[0], 'foes[0]');
     foe.patrol = 0;
     state.player.x = foe.x - 1.1;
     state.player.facing = 1;
@@ -19,7 +20,7 @@ void test('a strike defeats one Ronceur once; contact hurts; three hits respawn 
     assert.equal(state.score, score, 'no farming a defeated enemy');
 
     const hurt = createSimulation(courseLevel('jardins'));
-    const target = hurt.foes[0];
+    const target = required(hurt.foes[0], 'foes[0]');
     target.patrol = 0;
     for (let hit = 0; hit < 3; hit++) {
         hurt.player.x = target.x;

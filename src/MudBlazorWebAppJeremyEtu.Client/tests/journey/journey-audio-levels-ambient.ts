@@ -7,6 +7,7 @@ import { filteredRms, kFiltered } from './journey-audio-levels-noise.ts';
 import type { FilterRegion } from './journey-audio-levels-noise.ts';
 import { DEFAULT_VOLUMES, MASTER, db } from './journey-audio-levels-measure.ts';
 import type { LevelRow, Volumes } from './journey-audio-levels-measure.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 export interface AmbientWeather {
     kind: string;
@@ -39,12 +40,13 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
         initAudio(state);
         const { wind, windFilter, windLevel, weather: layers } = state.audio!;
         const layerNodes = layers!.nodes as unknown as MockNode[];
+        const nodeAt = (index: number) => required(layerNodes[index], `layerNodes[${index}]`);
         const data = kFiltered(wind.buffer!.getChannelData(0));
         const whiteEnd = Math.round(wind.loopEnd * RATE);
         const whiteRegion = { from: 0, to: whiteEnd };
         const patter = { from: whiteEnd, to: data.length };
         const scale = volumes.ambient * MASTER * volumes.master;
-        const filterOf = (gain: MockNode) => gain.inputs[0];
+        const filterOf = (gain: MockNode) => required(gain.inputs[0], 'inputs[0]');
         const layer = (gain: MockNode, region: FilterRegion, rate: number) => {
             const filter = filterOf(gain);
             return (
@@ -95,19 +97,19 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
                 wind:
                     windLevel.gain.value *
                     filteredRms(data, 'lowpass', windFilter.frequency.value, windFilter.Q.value, whiteRegion),
-                patter: layer(layerNodes[1], patter, 1),
-                drizzle: layer(layerNodes[3], whiteRegion, 0.87),
-                storm: layer(layerNodes[5], whiteRegion, 0.87),
-                mist: layer(layerNodes[7], whiteRegion, 0.87),
-                heat: layer(layerNodes[9], whiteRegion, 0.87),
+                patter: layer(nodeAt(1), patter, 1),
+                drizzle: layer(nodeAt(3), whiteRegion, 0.87),
+                storm: layer(nodeAt(5), whiteRegion, 0.87),
+                mist: layer(nodeAt(7), whiteRegion, 0.87),
+                heat: layer(nodeAt(9), whiteRegion, 0.87),
                 // Flow V4: roar = nodes[10] (low-pass) -> panner -> nodes[11]; rumble = nodes[12] -> nodes[13].
                 roar:
-                    layerNodes[11].gain.value *
-                    filteredRms(data, 'lowpass', layerNodes[10].frequency.value, layerNodes[10].Q.value, {
+                    nodeAt(11).gain.value *
+                    filteredRms(data, 'lowpass', nodeAt(10).frequency.value, nodeAt(10).Q.value, {
                         ...whiteRegion,
                         rate: 0.87,
                     }),
-                rumble: layer(layerNodes[13], whiteRegion, 0.87),
+                rumble: layer(nodeAt(13), whiteRegion, 0.87),
             };
             const total = Math.sqrt(Object.values(parts).reduce((sum, value) => sum + value * value, 0));
             const main = Object.entries(parts)

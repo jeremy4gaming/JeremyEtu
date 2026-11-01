@@ -10,7 +10,7 @@ import {
     num,
     actLayout,
     seededLevel,
-    raw,
+    rawLevel,
     SEEDS,
     ACTS,
     FOOT,
@@ -30,7 +30,7 @@ import {
 
 void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, level difficulty as an offset, density grows', () => {
     for (const id of ORIGINAL) {
-        const level = seededLevel(raw[id], 3);
+        const level = seededLevel(rawLevel(id), 3);
         let previous = -1;
         for (let act = 0; act < ACTS; act++) {
             const d = actLayout(level, act).difficulty;
@@ -45,8 +45,8 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
         assert.equal(W.actLayout(level, Math.floor(8000 / W.ACT_LENGTH))?.difficulty, 1, 'plateau');
     }
     assert.ok(
-        actLayout(seededLevel(raw['arches-de-lune'], 3), 2).difficulty >
-            actLayout(seededLevel(raw['aube-des-dunes'], 3), 2).difficulty,
+        actLayout(seededLevel(rawLevel('arches-de-lune'), 3), 2).difficulty >
+            actLayout(seededLevel(rawLevel('aube-des-dunes'), 3), 2).difficulty,
         'difficulty 4 starts ahead of difficulty 1'
     );
     // Density and relief grow with distance (averaged over seeds).
@@ -54,7 +54,7 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
         const early = { hazards: 0, width: 0, gaps: 0, acts: 0 },
             late = { hazards: 0, width: 0, gaps: 0, acts: 0 };
         for (let seed = 1; seed <= 12; seed++) {
-            const level = seededLevel(raw[id], seed);
+            const level = seededLevel(rawLevel(id), seed);
             for (let act = 2; act < 60; act++) {
                 const bucket = act < 10 ? early : act >= 24 ? late : null;
                 if (!bucket) continue;
@@ -76,8 +76,8 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
         );
     }
     // Voyage stays gentle, Zen calm.
-    const voyage = seededLevel(raw['les-falaises-roses'], 3, 'voyage'),
-        zen = seededLevel(raw['les-falaises-roses'], 3, 'zen');
+    const voyage = seededLevel(rawLevel('les-falaises-roses'), 3, 'voyage'),
+        zen = seededLevel(rawLevel('les-falaises-roses'), 3, 'zen');
     for (let act = 0; act < 30; act++) {
         assert.ok(actLayout(voyage, act).tier <= 2 && actLayout(voyage, act).difficulty <= 0.4);
         assert.equal(actLayout(zen, act).tier, 0);
@@ -87,7 +87,7 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
 void test('forks: position and length vary per act, some Libre acts have none (never two in a row); decks break at gaps', () => {
     for (const id of ORIGINAL) {
         for (const seed of SEEDS) {
-            const level = seededLevel(raw[id], seed);
+            const level = seededLevel(rawLevel(id), seed);
             const starts = new Set(),
                 lengths = new Set();
             let none = 0;
@@ -145,7 +145,7 @@ void test('forks: position and length vary per act, some Libre acts have none (n
             assert.ok(none >= 3 && none <= ACTS * 0.3, `${id} ${seed}: ${none} acts without a fork`);
         }
         // Voyage: always a fork, ending by 174 (story crest memories follow it).
-        const voyage = seededLevel(raw[id], 9, 'voyage');
+        const voyage = seededLevel(rawLevel(id), 9, 'voyage');
         for (let act = 0; act < ACTS; act++) {
             const fork = forkOfAct(voyage, act);
             assert.ok(fork && fork.end - act * ACT_LENGTH <= 174 && fork.gaps.length === 0);
@@ -187,7 +187,7 @@ void test('relics follow the generated line: crests ridden, arcs and gaps jumped
         jumped = 0;
     for (const id of IDS) {
         for (const seed of SEEDS) {
-            const level = seededLevel(raw[id], seed),
+            const level = seededLevel(rawLevel(id), seed),
                 ground: Surface = (x) => terrainHeight(level, x);
             for (let act = 1; act < 50; act++) {
                 const layout = actLayout(level, act);

@@ -3,6 +3,7 @@ import type { Mesher } from './Mesher.ts';
 import type { Rng, Style, Vec3 } from './Types.ts';
 import { noise2, smooth, TAU } from './MathUtil.ts';
 import { _c, _c2, lerpC, scaleC } from './Color.ts';
+import { required } from '../../../shared/required.ts';
 
 export function blade(
     b: Mesher,
@@ -22,14 +23,14 @@ export function blade(
     const tx = x + lean;
     const ty = y + h;
     const ny = down ? -0.3 : 0.4;
-    const ids = [
+    const ids: [number, number, number, number, number] = [
         b.vert(x - wd / 2, y, z, lean * 0.3, ny, 1, c0, 0, 0, 0, 0, phase),
         b.vert(x + wd / 2, y, z, lean * 0.3, ny, 1, c0, 1, 0, 0, 0, phase),
         b.vert(mx - wd * 0.36, my, z, lean * 0.3, ny, 1, c1, 0, 0.5, 0.45, 0, phase),
         b.vert(mx + wd * 0.36, my, z, lean * 0.3, ny, 1, c1, 1, 0.5, 0.45, 0, phase),
         b.vert(tx, ty, z, lean * 0.3, ny, 1, c1, 0.5, 1, 1, 0, phase),
     ];
-    const back = [
+    const back: [number, number, number, number, number] = [
         b.vert(x - wd / 2, y, z, lean * 0.3, ny, -1, c0, 0, 0, 0, 0, phase),
         b.vert(x + wd / 2, y, z, lean * 0.3, ny, -1, c0, 1, 0, 0, 0, phase),
         b.vert(mx - wd * 0.36, my, z, lean * 0.3, ny, -1, c1, 0, 0.5, 0.45, 0, phase),
@@ -59,8 +60,8 @@ export function tuft(b: Mesher, x: number, z: number, rng: Rng, st: Style, maxH:
         const h = maxH * (0.45 + rng() * 0.55);
         const lean = (rng() - 0.5) * 0.16;
         const t = rng();
-        lerpC(_c, st.grass[0], st.grass[1], t);
-        lerpC(_c2, st.grass[1], st.grass[2], rng());
+        lerpC(_c, required(st.grass[0], 'st.grass[0]'), required(st.grass[1], 'st.grass[1]'), t);
+        lerpC(_c2, required(st.grass[1], 'st.grass[1]'), required(st.grass[2], 'st.grass[2]'), rng());
         blade(
             b,
             x + (k - bladeCount / 2) * 0.04 + (rng() - 0.5) * 0.04,
@@ -88,7 +89,7 @@ export function rock(
     mossy = 0.7,
     angular = false
 ): void {
-    const pick = st.stone[(rng() * st.stone.length) | 0];
+    const pick = required(st.stone[(rng() * st.stone.length) | 0], 'st.stone[index]');
     const seed = (rng() * 1000) | 0;
     const bright = 0.86 + rng() * 0.3;
     b.sphere(x, y, z, rx, ry, rz, {
@@ -183,10 +184,10 @@ export function crystal(
     };
     for (let j = 0; j < sides; j++) {
         const k = (j + 1) % sides;
-        const a = ring0[j];
-        const bb = ring0[k];
-        const c = ring1[k];
-        const d = ring1[j];
+        const a = required(ring0[j], 'ring0[j]');
+        const bb = required(ring0[k], 'ring0[k]');
+        const c = required(ring1[k], 'ring1[k]');
+        const d = required(ring1[j], 'ring1[j]');
         const [nx, ny, nz] = face(a, bb, c);
         const shade = 0.78 + 0.22 * Math.cos(j * 1.7);
         const ia = b.vert(a[0], a[1], a[2], nx, ny, nz, scaleC(_c.copy(c0), shade), 0, 0, 0, glow * 0.25);

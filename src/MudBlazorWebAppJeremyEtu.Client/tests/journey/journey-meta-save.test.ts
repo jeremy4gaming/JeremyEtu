@@ -15,6 +15,7 @@ import {
 } from '../../Scripts/journey/meta/Save.ts';
 import type { UnknownRecord } from '../../Scripts/journey/meta/Save.ts';
 import { CANYON, DUNES, OASIS, RUINS, end, load, model, now, start } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---------------------------------------------------------------- Save
 void describe('Save', () => {
@@ -173,10 +174,10 @@ void describe('Save', () => {
             save.missions.active.map((e) => e.id),
             ['M01', 'M02', 'M03']
         );
-        assert.equal(save.missions.active[0].idleRuns, 0);
+        assert.equal(required(save.missions.active[0], 'active[0]').idleRuns, 0);
         assert.deepEqual(save.missions.done, ['M05']);
         assert.deepEqual(Object.keys(save.missions.cumul), ['M30']);
-        assert.deepEqual(save.missions.cumul.M30.set, [DUNES]);
+        assert.deepEqual(required(save.missions.cumul.M30, 'cumul.M30').set, [DUNES]);
         assert.deepEqual(save.achievements, { A01: 0 });
         assert.deepEqual(save.cosmetics.owned, ['S0', 'B0', 'T0', 'O0', 'S4']);
         assert.deepEqual(save.cosmetics.equipped, { outfit: 'O0', board: 'B0', scarf: 'S0', trail: 'T0' });

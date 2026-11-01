@@ -1,7 +1,7 @@
 import { DISTANCE_XP_CAP, DISTANCE_XP_METERS, MASTERY_ALL, chapterById, comboXp, missionById } from '../Catalog.ts';
 import type { Save } from '../Save.ts';
 import { checkMetaAchievements, settle } from './Achievements.ts';
-import { epilogueEffect, onChapterEnd, resolveChapter, resumeChapter } from './Chapters.ts';
+import { epilogueEffect, chapterState, onChapterEnd, resolveChapter, resumeChapter } from './Chapters.ts';
 import { addXp, epilogueAvailable, MODES } from './Core.ts';
 import { commitLifetime } from './Lifetime.ts';
 import { drawMissions, missionCards } from './Missions.ts';
@@ -290,7 +290,7 @@ export function finishRun(model: Model, summary: RunSummary | null = {}): RunRep
     report.challenges = runChallenges(run, info);
     if (run.mode === 'libre') commitLifetime(save, run, info, report, metrics.seconds);
     report.seed = Number.isFinite(Number(info.seed)) ? Number(info.seed) >>> 0 : 0;
-    for (const id of run.visited) save.story.chapters[id].runs++;
+    for (const id of run.visited) chapterState(save.story, id).runs++;
     updateMissionIdle(save, run);
     report.missions = missionCards(model);
     settle(model);

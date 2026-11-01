@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SFX_EVENTS, RARE_EVENT_KINDS, rareEventKind } from '../../Scripts/journey/Sfx.ts';
-import { PARAMS, audioRig, defined, envelopeAt, fundamentals, sfxOn } from './journey-sfx-helpers.ts';
+import { PARAMS, audioRig, defined, envelopeAt, fundamentals, sfxOn, stopOf } from './journey-sfx-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('event levels are balanced: gentle peaks, UI quieter than rewards', () => {
     const peaks: Record<string, number> = {};
@@ -11,7 +12,7 @@ void test('event levels are balanced: gentle peaks, UI quieter than rewards', ()
         const before = rig.nodes.length;
         sfx.play(name, PARAMS[name]);
         const created = rig.nodes.slice(before);
-        const out = created[0].gain.value;
+        const out = required(created[0], 'first node of a play').gain.value;
         const partials = created.filter((item) => item.kind === 'gain' && item.gain.events.length);
         let peak = 0;
         // Worst case: partial amplitudes summed in phase, sampled every 2 ms.
@@ -27,8 +28,9 @@ void test('event levels are balanced: gentle peaks, UI quieter than rewards', ()
     // The previous tone() cues peaked between 0.11 and 0.24 on the same bus.
     for (const [name, peak] of Object.entries(peaks))
         assert.ok(peak > 0.02 && peak < 0.26, `${name} peak ${peak.toFixed(3)}`);
-    assert.ok(peaks.uiClick < peaks.pickup && peaks.uiClick < peaks.milestone);
-    assert.ok(peaks.landOrdinary < peaks.landDifficult && peaks.landDifficult < peaks.wipeout);
+    const peakOf = (name: string) => required(peaks[name], `peak of ${name}`);
+    assert.ok(peakOf('uiClick') < peakOf('pickup') && peakOf('uiClick') < peakOf('milestone'));
+    assert.ok(peakOf('landOrdinary') < peakOf('landDifficult') && peakOf('landDifficult') < peakOf('wipeout'));
 });
 
 void test('rareEvent: one soft in-key cue per kind, generic shimmer for unknown kinds, rotated voicings, cleaned up', () => {
@@ -51,7 +53,7 @@ void test('rareEvent: one soft in-key cue per kind, generic shimmer for unknown 
         assert.equal(sfx.play('rareEvent', { kind }), true, kind);
         const created = rig.nodes.slice(before);
         // Soft: worst-case in-phase peak on the bus stays gentle.
-        const out = created[0].gain.value;
+        const out = required(created[0], 'first node of a play').gain.value;
         const partials = created.filter((item) => item.kind === 'gain' && item.gain.events.length);
         let peak = 0;
         for (let at = time; at < time + 7; at += 0.004) {
@@ -63,7 +65,7 @@ void test('rareEvent: one soft in-key cue per kind, generic shimmer for unknown 
         assert.ok(out * peak > 0.015 && out * peak < 0.2, `${kind} peak ${(out * peak).toFixed(3)}`);
         // Every source ends within about 7 s.
         assert.ok(
-            created.filter((item) => item.started !== undefined).every((item) => (item.stopped as number) < time + 7),
+            created.filter((item) => item.started !== undefined).every((item) => stopOf(item) < time + 7),
             kind
         );
         graphs.set(

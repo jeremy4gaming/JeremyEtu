@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 import type { JourneyLevel, JourneyState, RunMode } from '../../Scripts/journey/runtime/State.ts';
 import type { Memory } from '../../Scripts/journey/Story.ts';
 import type { Object3D } from 'three';
@@ -27,8 +28,8 @@ export function musicSting() {} export function musicAccent() {}`,
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (/\/runtime\/(Simulation|Onboarding|Hazards|sim\/[A-Za-z]+)\.ts/.test(context.parentURL ?? '')) {
-            const name = Object.keys(stubs).find((file) => specifier.replace(/^(\.\.?\/)+/, '') === file);
-            if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
+            const stub = Object.entries(stubs).find(([file]) => specifier.replace(/^(\.\.?\/)+/, '') === file);
+            if (stub) return { url: `data:text/javascript,${encodeURIComponent(stub[1])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
     },
@@ -211,7 +212,7 @@ void test('voyage chapters, beat positions and chapter lookup', () => {
         S.voyageChapters(segments.slice(2), CHAPTERS, 3).map((e) => e.catalogIndex),
         [3, 4]
     );
-    const beats = S.beatPositions(CHAPTERS[1], 1440);
+    const beats = S.beatPositions(required(CHAPTERS[1], 'CHAPTERS[1]'), 1440);
     assert.deepEqual(
         beats.map((b) => b.x),
         [1440 + 20, 1440 + 3 * 240 + 60, 1440 + 5 * 240 + 200]
@@ -270,7 +271,8 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
             ['ch2', 240, 480],
         ]
     );
-    const memory = state.story.chapters[0].memories[0];
+    const firstChapter = required(state.story.chapters[0], 'story.chapters[0]');
+    const memory = required(firstChapter.memories[0], 'chapters[0].memories[0]');
     // Airborne on the memory's line, one step before it.
     Object.assign(state, {
         x: memory.x - state.speed / 120,
@@ -305,7 +307,7 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
     assert.ok(end, 'chapter:end');
     assert.equal(end.chapterId, 'ch1');
     assert.equal(end.memories.length, 3);
-    assert.equal(end.memories[memory.index], true);
+    assert.equal(required(end.memories[memory.index], 'end.memories[memory.index]'), true);
     assert.equal(end.memories.filter(Boolean).length, 1);
     assert.ok(end.seconds > 0);
     assert.equal(state.voyageArrived, false);
@@ -316,7 +318,8 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
         ends.map(([, p]) => p.chapterId),
         ['ch1', 'ch2']
     );
-    assert.deepEqual(ends[1][1].memories, [false, false, false]);
+    const secondEnd = required(ends[1], 'chapter:end #2')[1];
+    assert.deepEqual(secondEnd.memories, [false, false, false]);
     assert.equal(state.voyageArrived, true);
     step(state, 1 / 120);
     assert.equal(events.filter(([type]) => type === 'chapter:end').length, 2, 'chapter:end once each');

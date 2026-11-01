@@ -43,10 +43,12 @@ export function settleCombo(state: SimState, delta: number) {
 
 export function speedEvents(state: SimState) {
     const tier = state.speedTier;
-    if (tier < SPEED_PEAKS.length && state.speed >= SPEED_PEAKS[tier]) {
+    const nextPeak = SPEED_PEAKS[tier];
+    const lastPeak = SPEED_PEAKS[tier - 1];
+    if (nextPeak !== undefined && state.speed >= nextPeak) {
         state.speedTier = tier + 1;
         emit(state, 'speed:peak', { speed: Math.round(state.speed * 10) / 10 });
-    } else if (tier > 0 && state.speed < SPEED_PEAKS[tier - 1] - 1) {
+    } else if (tier > 0 && lastPeak !== undefined && state.speed < lastPeak - 1) {
         state.speedTier = tier - 1;
     }
 }

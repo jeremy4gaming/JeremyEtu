@@ -14,6 +14,7 @@
 // eligible, and the event starts at act-local EVENT_WINDOW.start, i.e. while the
 // rider is on the skyway deck (62–174), the elevated vista.
 import { ACT_LENGTH, hash } from './WorldSequence.ts';
+import { required } from '../shared/required.ts';
 
 export const WILDLIFE_CAPACITY = Object.freeze({ birds: 48, motes: 64, figures: 64 });
 const EVENT_PERIOD = 3;
@@ -276,10 +277,13 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = Object.freeze({
 
 // Eligibility weight of one event under conditions (0: not eligible).
 function eventWeight(id: string, biome: string, conditions: Conditions) {
-    return Object.hasOwn(EVENT_RULES, id) ? EVENT_RULES[id](biome, conditions) : 0;
+    const rule = Object.hasOwn(EVENT_RULES, id) ? EVENT_RULES[id] : undefined;
+    return rule ? rule(biome, conditions) : 0;
 }
 
 const weights = new Float64Array(RARE_EVENT_IDS.length);
+const eventIdAt = (index: number) => required(RARE_EVENT_IDS[index], 'RARE_EVENT_IDS[index]');
+const weightAt = (index: number) => required(weights[index], 'event weight');
 
 // The rare event of `act` under conditions sampled at its trigger, or null.
 // Sandstorms and low visibility never host an event (it would not be seen).
@@ -294,17 +298,16 @@ export function eventPlan(
     if (roll(seed, act, CHANNEL.fill) >= EVENT_FILL) return null;
     let total = 0;
     for (let index = 0; index < RARE_EVENT_IDS.length; index++) {
-        weights[index] = eventWeight(RARE_EVENT_IDS[index], biome, conditions);
-        total += weights[index];
+        weights[index] = eventWeight(eventIdAt(index), biome, conditions);
+        total += weightAt(index);
     }
     if (total <= 0) return null;
     let target = roll(seed, act, CHANNEL.pick) * total;
     for (let index = 0; index < RARE_EVENT_IDS.length; index++) {
-        target -= weights[index];
-        if (target < 0 && weights[index] > 0) return RARE_EVENT_IDS[index];
+        target -= weightAt(index);
+        if (target < 0 && weightAt(index) > 0) return eventIdAt(index);
     }
-    for (let index = RARE_EVENT_IDS.length - 1; index >= 0; index--)
-        if (weights[index] > 0) return RARE_EVENT_IDS[index];
+    for (let index = RARE_EVENT_IDS.length - 1; index >= 0; index--) if (weightAt(index) > 0) return eventIdAt(index);
     return null;
 }
 

@@ -22,11 +22,12 @@ import {
     rotationWeight,
     supportCombo,
 } from './chain.ts';
+import { required } from '../../shared/required.ts';
 
 // A kind may carry its own ladder (spec.repeat); the last value is its floor.
 function repeatFactor(spec: Readonly<TrickSpec>, repeat: number) {
     const ladder = spec.repeat ?? COMBO_REPEAT_FACTORS;
-    return ladder[Math.min(repeat, ladder.length - 1)];
+    return required(ladder[Math.min(repeat, ladder.length - 1)], 'repeat ladder');
 }
 
 function decayPoints(base: number, factor: number) {
@@ -125,7 +126,9 @@ function addTrick(combo: Combo, spec: Readonly<TrickSpec>, opened: boolean, link
 
 // Fatigue : une figure comptée ajoute 1 à son type et fait retomber les autres.
 function recordFatigue(combo: Combo, kind: string, fatigue: KindCounts) {
-    for (const other in fatigue) if (other !== kind) fatigue[other] = Math.max(0, fatigue[other] - VARIETY_RECOVERY);
+    for (const [other, count] of Object.entries(fatigue)) {
+        if (other !== kind) fatigue[other] = Math.max(0, count - VARIETY_RECOVERY);
+    }
     const sequence = (combo.sequence ??= []);
     sequence.push(kind);
     if (sequence.length > COMBO_SEQUENCE_MEMORY) sequence.shift();
@@ -166,19 +169,20 @@ export function comboTrick(combo: Combo, kind: string, params?: TrickParams): Tr
     const railId = railOf(kind, spec, params);
     const turns = trickTurns(spec, params);
     if (turns === null) return null;
-    const repeat = combo.kinds[kind];
+    const repeat = required(combo.kinds[kind], 'combo.kinds[kind]');
     const fatigue = (combo.fatigue ??= createKindCounts());
     const support = repeatSupport(combo, kind, railId, repeat);
     if (support) return support;
+    const kindFatigue = required(fatigue[kind], 'fatigue[kind]');
     const opened = !comboActive(combo);
-    const factor = repeatFactor(spec, Math.floor(fatigue[kind] + 1e-9));
+    const factor = repeatFactor(spec, Math.floor(kindFatigue + 1e-9));
     const points = trickPoints(spec, turns, factor, params);
     const variety = repeat === 0;
     const links = trickLinks(spec, turns, variety, params);
     if (!addTrick(combo, spec, opened, links, points)) return null;
     combo.kinds[kind] = repeat + 1;
     if (variety) combo.variety++;
-    fatigue[kind] += 1;
+    fatigue[kind] = kindFatigue + 1;
     if (!spec.bonus) recordFatigue(combo, kind, fatigue);
     recordRail(combo, kind, railId);
     applyGrace(combo, spec);

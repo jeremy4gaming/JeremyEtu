@@ -1,9 +1,10 @@
 import type { Engine } from './engine.ts';
 import { advanceIntensity } from './intensity.ts';
 import { FLOW_ARP, FLOW_PAD_PANS, FLOW_PLUCK_PAN } from './shapes.ts';
-import { scoreAt, type StepEvent } from './score.ts';
+import { scoreAt, toneAt, type StepEvent } from './score.ts';
 import { advanceTransition } from './transition.ts';
 import type { PendingStep } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 const BASS_DOWNBEAT = 0.104;
 const BASS_OFFBEAT = 0.067;
@@ -15,7 +16,7 @@ export function update(e: Engine, speed: number, airborne: boolean, muted: boole
     e.wasMuted = muted;
     if (e.coda) return; // the score has resolved: no further steps
     if (e.nextTime < e.context.currentTime - 0.2) e.nextTime = e.context.currentTime + 0.02;
-    while (e.pending.length && e.pending[0].time < e.context.currentTime) e.pending.shift();
+    while (e.pending.length && required(e.pending[0], 'pending[0]').time < e.context.currentTime) e.pending.shift();
     while (e.nextTime < e.context.currentTime + 0.17) scheduleStep(e, speed, airborne, muted);
 }
 
@@ -76,7 +77,7 @@ function playBed(e: Engine, ev: StepEvent, pulse: number, airborne: boolean, at:
         for (const [index, chordNote] of chord.slice(2).entries()) {
             play(chordNote, at, pulse * 7.2, 'strings', 0.014, (index - 1) * 0.55);
         }
-        play(chord[0], at, pulse * 5.5, 'cello', 0.018, -0.4);
+        play(toneAt(chord, 0), at, pulse * 5.5, 'cello', 0.018, -0.4);
     }
     if (beat % 2 === 0 || beat === 7) {
         play(ev.bassNote, at, pulse * 1.55, 'bass', beat === 0 || beat === 4 ? BASS_DOWNBEAT : BASS_OFFBEAT, -0.25);
@@ -100,7 +101,7 @@ function playLead(e: Engine, ev: StepEvent, pulse: number, keep: number, at: num
     }
     if ((beat === 3 || beat === 7) && intensity > 0.24) {
         play(
-            chord[3] + 12,
+            toneAt(chord, 3) + 12,
             at,
             pulse * 0.88,
             e.theme.counter,
@@ -166,15 +167,28 @@ function playFlowKit(e: Engine, ev: StepEvent, pulse: number, drums: number, at:
 
 function playFlowPluck(e: Engine, ev: StepEvent, pulse: number, arp: number, at: number) {
     const { play } = e.voices;
-    const [first, second] = FLOW_ARP[ev.beat];
-    play(ev.chord[first] + 12, at, pulse * 0.42, 'pluck', 0.036 * arp, -FLOW_PLUCK_PAN);
-    play(ev.chord[second] + 12, at + pulse / 2, pulse * 0.42, 'pluck', 0.028 * arp, FLOW_PLUCK_PAN);
+    const [first, second] = flowPluckIndices(ev.beat);
+    play(toneAt(ev.chord, first) + 12, at, pulse * 0.42, 'pluck', 0.036 * arp, -FLOW_PLUCK_PAN);
+    play(toneAt(ev.chord, second) + 12, at + pulse / 2, pulse * 0.42, 'pluck', 0.028 * arp, FLOW_PLUCK_PAN);
+}
+
+// The two chord indices of the flow pluck on a beat (FLOW_ARP has one pair per beat).
+function flowPluckIndices(beat: number): [number, number] {
+    const [first, second] = required(FLOW_ARP[beat], 'FLOW_ARP[beat]');
+    return [required(first, 'FLOW_ARP[beat][0]'), required(second, 'FLOW_ARP[beat][1]')];
 }
 
 function playFlowPad(e: Engine, ev: StepEvent, pulse: number, pad: number, at: number) {
     const { play } = e.voices;
     for (let index = 0; index < 3; index++) {
-        play(ev.chord[index + 2] + 12, at, pulse * 7.4, 'strings', 0.0145 * pad, FLOW_PAD_PANS[index]);
+        play(
+            toneAt(ev.chord, index + 2) + 12,
+            at,
+            pulse * 7.4,
+            'strings',
+            0.0145 * pad,
+            required(FLOW_PAD_PANS[index], 'FLOW_PAD_PANS[index]')
+        );
     }
 }
 
@@ -183,7 +197,7 @@ function playStormTension(e: Engine, ev: StepEvent, pulse: number, at: number) {
     const { beat, chord } = ev;
     if (e.mixOstinato > 0.001) {
         const accented = beat === 0 || beat === 3 || beat === 6;
-        play(chord[0], at, pulse * 0.5, 'cello', (accented ? 0.026 : 0.014) * e.mixOstinato, -0.12);
+        play(toneAt(chord, 0), at, pulse * 0.5, 'cello', (accented ? 0.026 : 0.014) * e.mixOstinato, -0.12);
     }
     if (e.mixHeart > 0.001 && (beat === 0 || beat === 4)) {
         thump(at, 0.11 * e.mixHeart, 70);

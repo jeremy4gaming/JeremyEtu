@@ -51,7 +51,7 @@ function stormPickups(): Pickup[] {
         [3, 70, 5.9],
         [4, 100, 2.4],
         [5, 131, 1.6],
-    ])
+    ] satisfies [number, number, number][])
         arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
     for (const [index, x, y] of [
         [6, 158, 1.6],
@@ -59,7 +59,7 @@ function stormPickups(): Pickup[] {
         [8, 220, 5.9],
         [9, 250, 3.0],
         [10, 273, 2.0],
-    ])
+    ] satisfies [number, number, number][])
         arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
     arc(pickups, 'far-notes', 199, 4.4, 8, 0.7, 0.5);
     arc(pickups, 'chasm-notes', 260, 2.8, 7, 0.7, 1.8);

@@ -2,8 +2,7 @@ import { forkAt } from './layout.ts';
 import type { Fork, LayoutSource } from './types.ts';
 
 function inDeckGap(fork: Fork, x: number) {
-    const gaps = fork.gaps;
-    for (let i = 0; i < gaps.length; i++) if (x > gaps[i].x0 && x < gaps[i].x1) return true;
+    for (const gap of fork.gaps) if (x > gap.x0 && x < gap.x1) return true;
     return false;
 }
 

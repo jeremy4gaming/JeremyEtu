@@ -18,7 +18,7 @@ export function createChunkInstances(state: JourneyState, level: JourneyLevel) {
     const assets = required(state.assets, 'assets'),
         scene = required(state.scene, 'scene');
     const pebble = required(assets.scenery.getObjectByName('Pebble'), 'pebble asset').children[0];
-    if (!isMesh(pebble)) throw new TypeError('Journey pebble asset is not ready');
+    if (!pebble || !isMesh(pebble)) throw new TypeError('Journey pebble asset is not ready');
     const pebbles = createChunkInstancePool(
         pebble,
         LIVE_CHUNKS * PEBBLES_PER_CHUNK,

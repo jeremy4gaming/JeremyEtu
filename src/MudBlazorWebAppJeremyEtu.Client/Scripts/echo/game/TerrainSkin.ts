@@ -4,6 +4,7 @@
 // curve down into a hill flank that fades into the mist. Original Horizons look: warm earth,
 // lime grass lip that overhangs, blades and flowers standing on the walking line.
 import * as THREE from 'three';
+import { required } from '../../shared/required.ts';
 
 export interface SkinPlatform {
     kind: string;
@@ -57,8 +58,8 @@ const topOf = (p: SkinPlatform) => p.y + p.h;
 // Walking contour of a run: [{x, y, s}] where s in 0..1 marks the rounded outer end (hill flank).
 export function runContour(run: SkinPlatform[]): ContourPoint[] {
     const raw: ContourPoint[] = [];
-    const first = run[0];
-    const last = run[run.length - 1];
+    const first = required(run[0], 'run[0]');
+    const last = required(run[run.length - 1], 'run[last]');
     const r = Math.min(0.9, first.w / 3);
     raw.push(
         { x: first.x, y: topOf(first) - r * 0.75, s: 1 },
@@ -67,8 +68,8 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
         { x: first.x + r, y: topOf(first), s: 0 }
     );
     for (let index = 0; index < run.length - 1; index++) {
-        const a = run[index];
-        const b = run[index + 1];
+        const a = required(run[index], 'run[index]');
+        const b = required(run[index + 1], 'run[index + 1]');
         const joint = b.x;
         const ya = topOf(a);
         const yb = topOf(b);
@@ -112,7 +113,7 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
     // Densify so the ribbon columns are never wider than SPACING.
     const points: ContourPoint[] = [];
     for (let index = 0; index < raw.length; index++) {
-        const p = raw[index];
+        const p = required(raw[index], 'raw[index]');
         const n = raw[index + 1];
         points.push(p);
         if (!n) break;
@@ -211,7 +212,12 @@ function ribbon(
     points.forEach((point, i) => {
         const list = rows(point, i);
         rowCount = list.length;
-        const side = point.x === points[0].x ? 1 : point.x === points[points.length - 1].x ? -1 : 0;
+        const side =
+            point.x === required(points[0], 'points[0]').x
+                ? 1
+                : point.x === required(points[points.length - 1], 'points[last]').x
+                  ? -1
+                  : 0;
         for (const row of list) {
             const inset = side * point.s * Math.min(flank * row.d, 3.2);
             const x = point.x + inset;
@@ -248,6 +254,7 @@ const EARTH_ROWS: [number, string, number][] = [
 ];
 const GRASS_PALETTE = ['#b6ee2e', '#8ddb1c', '#d3f24a', '#6cc41a'];
 const FLOWERS = ['#ff9bb8', '#ffe066', '#fff4e0', '#ff7a5c', '#c9a6ff'];
+const pick = <T>(list: readonly T[], unit: number) => required(list[Math.floor(unit * list.length)], 'palette entry');
 
 // Blades and flowers standing on the contour; `tall` scales them, `seed` varies per layer.
 function bladeGeometry(
@@ -270,8 +277,8 @@ function bladeGeometry(
         colors.push(...ca, ...ca, ...cb);
     };
     for (let i = 0; i < points.length - 1; i++) {
-        const p = points[i];
-        const n = points[i + 1];
+        const p = required(points[i], 'points[i]');
+        const n = required(points[i + 1], 'points[i + 1]');
         const len = n.x - p.x;
         const count = Math.max(1, Math.round(len * density));
         for (let k = 0; k < count; k++) {
@@ -283,12 +290,12 @@ function bladeGeometry(
             const h = (0.16 + hash(i * 13 + k, seed + 1) * 0.34) * tall;
             const w = 0.045 + hash(i * 5 + k, seed + 2) * 0.05;
             const lean = (hash(i * 3 + k, seed + 3) - 0.5) * 0.3 * h * 3;
-            const base = GRASS_PALETTE[Math.floor(hash(i * 11 + k, seed + 4) * GRASS_PALETTE.length)];
+            const base = pick(GRASS_PALETTE, hash(i * 11 + k, seed + 4));
             tri(x - w, y - 0.04, x + w, y - 0.04, x + lean, y + h, color(base, 1, 0.55), color(base, 1, 1.12));
             if (flowers && hash(i * 17 + k, seed + 5) > 0.94) {
                 const fh = h + 0.12;
                 const fx = x + lean * 0.6;
-                const petal = FLOWERS[Math.floor(hash(i + k, seed + 6) * FLOWERS.length)];
+                const petal = pick(FLOWERS, hash(i + k, seed + 6));
                 const r = 0.07 + hash(k, seed + 7) * 0.04;
                 tri(x - 0.012, y - 0.02, x + 0.012, y - 0.02, fx, y + fh, color('#3f8f1c', 1, 0.9), color('#3f8f1c'));
                 tri(fx - r, y + fh, fx + r, y + fh, fx, y + fh + r * 1.6, color(petal), color(petal, 1, 1.1));

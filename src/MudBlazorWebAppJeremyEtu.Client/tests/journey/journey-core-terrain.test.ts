@@ -9,6 +9,7 @@ import {
 } from '../../Scripts/journey/RenderQuality.ts';
 import { ACT_LENGTH, hash, worldAct } from '../../Scripts/journey/WorldSequence.ts';
 import { levelFiles, readLevel } from './journey-core-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 for (const fileName of levelFiles) {
     void test(`${fileName}: continuous terrain over many laps and chunk boundaries`, async () => {
@@ -43,7 +44,9 @@ void test('level pickups offer grounded early rewards and optional elevated rewa
             `${level.id}: authored pickups must remain inside a lap`
         );
         assert.ok(
-            level.pickups.every((pickup, index) => index === 0 || pickup.x > level.pickups[index - 1].x),
+            level.pickups.every(
+                (pickup, index) => index === 0 || pickup.x > required(level.pickups[index - 1], 'pickups[index - 1]').x
+            ),
             `${level.id}: pickups should appear in travel order`
         );
 
@@ -147,13 +150,14 @@ void test('visual acts vary over long runs without breaking terrain at act bound
 void test('cached acts match the uncached phrase shuffle across biomes and out-of-order cache evictions', () => {
     const referenceOrder = (phrase: number, salt: number): number[] => {
         const order = [0, 1, 2, 3, 4];
+        const at = (index: number) => required(order[index], `order[${index}]`);
         for (let position = 4; position > 0; position--) {
             const swap = Math.floor(hash(phrase * 5 + position, salt) * (position + 1));
-            [order[position], order[swap]] = [order[swap], order[position]];
+            [order[position], order[swap]] = [at(swap), at(position)];
         }
         if (phrase > 0) {
             const previous = referenceOrder(phrase - 1, salt);
-            if (order[0] === previous[4]) [order[0], order[1]] = [order[1], order[0]];
+            if (at(0) === previous[4]) [order[0], order[1]] = [at(1), at(0)];
         }
         return order;
     };

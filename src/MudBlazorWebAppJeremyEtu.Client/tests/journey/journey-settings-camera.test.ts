@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { CameraState } from '../../Scripts/journey/runtime/Camera.ts';
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Camera.js imports three from the browser import map: a tiny stub is enough for
 // its pure helpers (cameraMode, titleDrift, profiles).
@@ -36,6 +37,8 @@ const {
     skyViewHeight: restingSky,
 } = await import('../../Scripts/journey/runtime/Camera.ts');
 
+const AIR_CLEARANCE_LOW = required(AIR_FRAME_CLEARANCE[0], 'AIR_FRAME_CLEARANCE[0]');
+
 // Horizons 3.0 Flow V1: big airs frame the rider higher in its band (more landing
 // visible); grounded and low hops keep the profile framing.
 void test('flow camera: air framing eases toward the band top with clearance, stays inside the band', () => {
@@ -44,14 +47,14 @@ void test('flow camera: air framing eases toward the band top with clearance, st
         fields as unknown as CameraState;
     for (const profile of Object.values(FRAME_PROFILES)) {
         assert.equal(airFraming(frame({ grounded: true, y: 30, x: 0, track }), profile), profile.y);
-        assert.equal(
-            airFraming(frame({ grounded: false, y: AIR_FRAME_CLEARANCE[0], x: 0, track }), profile),
-            profile.y
-        );
+        assert.equal(airFraming(frame({ grounded: false, y: AIR_CLEARANCE_LOW, x: 0, track }), profile), profile.y);
         let previous = profile.y;
-        for (let y = AIR_FRAME_CLEARANCE[0]; y <= 20; y += 0.5) {
+        for (let y = AIR_CLEARANCE_LOW; y <= 20; y += 0.5) {
             const fraction = airFraming(frame({ grounded: false, y, x: 0, track }), profile);
-            assert.ok(fraction <= previous + 1e-12 && fraction >= profile.band[2] - 0.08, `${y}: ${fraction}`);
+            assert.ok(
+                fraction <= previous + 1e-12 && fraction >= required(profile.band[2], 'profile band[2]') - 0.08,
+                `${y}: ${fraction}`
+            );
             previous = fraction;
         }
         assert.ok(previous < profile.y - 0.1, 'high air shows clearly more ground below');
@@ -67,11 +70,14 @@ void test('flow V4 camera: lean stays in the band, resting view heights unchange
         assert.equal(speedFraction(profile, 0), profile.x);
         for (let speed = 0; speed <= 60; speed += 4) {
             const fraction = speedFraction(profile, speed);
-            assert.ok(fraction <= profile.x && fraction >= profile.band[0], `${speed}: ${fraction}`);
+            assert.ok(
+                fraction <= profile.x && fraction >= required(profile.band[0], 'profile band[0]'),
+                `${speed}: ${fraction}`
+            );
         }
         assert.ok(profile.x - speedFraction(profile, 40) <= SPEED_LEAN_MAX + 1e-12);
     }
-    for (const [w, h] of [
+    const sizes: [number, number][] = [
         [1280, 720],
         [1920, 1080],
         [844, 390],
@@ -79,7 +85,8 @@ void test('flow V4 camera: lean stays in the band, resting view heights unchange
         [390, 844],
         [360, 800],
         [768, 1024],
-    ]) {
+    ];
+    for (const [w, h] of sizes) {
         const bounds = viewBounds(cameraLayout(w, h), frustumViewHeight(w), h);
         assert.equal(bounds.base, restingSky(w, h), `${w}×${h}`);
         assert.ok(bounds.max > bounds.base, `${w}×${h} zooms out at speed`);

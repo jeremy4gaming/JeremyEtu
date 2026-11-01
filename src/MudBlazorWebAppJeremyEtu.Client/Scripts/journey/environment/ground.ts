@@ -132,8 +132,8 @@ export function createGroundSurfaces(
         const origin = patternOrigin(distance);
         if (origin !== patternBase.value) {
             patternBase.value = origin;
-            for (let i = 0; i < patternPhases.length; i++) {
-                patternPhases[i].phase.value = patternPhase(patternPhases[i].frequency, origin);
+            for (const { frequency, phase } of patternPhases) {
+                phase.value = patternPhase(frequency, origin);
             }
         }
     }

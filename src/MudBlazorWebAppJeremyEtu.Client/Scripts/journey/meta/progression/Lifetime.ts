@@ -1,44 +1,58 @@
 import { CHALLENGE_COUNT } from '../Challenges.ts';
 import type { Save } from '../Save.ts';
 import type { Payload, RunReport, RunSummary, Run } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type LifetimeCounter = (lifetime: Record<string, number>, payload: Payload | null | undefined) => void;
+
+// Every save holds all lifetime keys (see emptyLifetime).
+function counter(lifetime: Record<string, number>, key: string) {
+    return required(lifetime[key], 'lifetime counter');
+}
+
+function bump(lifetime: Record<string, number>, key: string, amount = 1) {
+    lifetime[key] = counter(lifetime, key) + amount;
+}
 
 const LIFETIME_COUNTERS = new Map<string, LifetimeCounter>([
     [
         'trick',
         (lifetime, payload) => {
-            lifetime.tricks++;
-            if (payload?.kind === 'flip' && payload.direction === 'back') lifetime.backFlips++;
-            if (payload?.kind === 'flip' && payload.turns !== undefined && payload.turns > lifetime.maxTurns)
+            bump(lifetime, 'tricks');
+            if (payload?.kind === 'flip' && payload.direction === 'back') bump(lifetime, 'backFlips');
+            if (
+                payload?.kind === 'flip' &&
+                payload.turns !== undefined &&
+                payload.turns > counter(lifetime, 'maxTurns')
+            )
                 lifetime.maxTurns = Math.floor(payload.turns);
         },
     ],
     [
         'flow:start',
         (lifetime) => {
-            lifetime.flows++;
+            bump(lifetime, 'flows');
         },
     ],
     [
         'flow:end',
         (lifetime, payload) => {
             if (payload?.seconds !== undefined && payload.seconds > 0)
-                lifetime.flowSeconds = Math.round((lifetime.flowSeconds + payload.seconds) * 10) / 10;
+                lifetime.flowSeconds = Math.round((counter(lifetime, 'flowSeconds') + payload.seconds) * 10) / 10;
         },
     ],
     [
         'gap:clear',
         (lifetime, payload) => {
-            lifetime.chasms++;
-            if (payload?.close === true) lifetime.closeCalls++;
+            bump(lifetime, 'chasms');
+            if (payload?.close === true) bump(lifetime, 'closeCalls');
         },
     ],
     [
         'obstacle:clear',
         (lifetime, payload) => {
-            lifetime.hazards++;
-            if (payload?.close === true) lifetime.closeCalls++;
+            bump(lifetime, 'hazards');
+            if (payload?.close === true) bump(lifetime, 'closeCalls');
         },
     ],
 ]);
@@ -55,15 +69,15 @@ export function countLifetime(
 
 export function commitLifetime(save: Save, run: Run, info: RunSummary, report: RunReport, seconds: number) {
     const lifetime = save.lifetime;
-    lifetime.libreRuns++;
-    lifetime.stormRuns++;
-    lifetime.stormSeconds = Math.round((lifetime.stormSeconds + seconds) * 10) / 10;
-    if (seconds > lifetime.longestStorm) lifetime.longestStorm = Math.round(seconds * 10) / 10;
-    if (report.reason === 'storm') lifetime.stormCatches++;
-    lifetime.perfects += Math.max(0, Math.floor(Number(info.perfects) || 0));
+    bump(lifetime, 'libreRuns');
+    bump(lifetime, 'stormRuns');
+    lifetime.stormSeconds = Math.round((counter(lifetime, 'stormSeconds') + seconds) * 10) / 10;
+    if (seconds > counter(lifetime, 'longestStorm')) lifetime.longestStorm = Math.round(seconds * 10) / 10;
+    if (report.reason === 'storm') bump(lifetime, 'stormCatches');
+    bump(lifetime, 'perfects', Math.max(0, Math.floor(Number(info.perfects) || 0)));
     const done = report.challenges.filter((entry) => entry.done).length;
-    lifetime.challenges += done;
-    if (done >= CHALLENGE_COUNT) lifetime.challengeSets++;
+    bump(lifetime, 'challenges', done);
+    if (done >= CHALLENGE_COUNT) bump(lifetime, 'challengeSets');
     const score = Math.max(0, Math.floor(Number(info.score) || 0));
-    if (score > lifetime.bestScore) lifetime.bestScore = score;
+    if (score > counter(lifetime, 'bestScore')) lifetime.bestScore = score;
 }

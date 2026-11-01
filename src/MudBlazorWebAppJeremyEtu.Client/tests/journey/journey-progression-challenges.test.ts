@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
 import { DUNES, challengeDef, challengeDefs, end, family, feed, model, start } from './journey-progression-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const Catalog = await import('../../Scripts/journey/meta/Catalog.ts');
 const Ch = await import('../../Scripts/journey/meta/Challenges.ts');
@@ -31,7 +32,7 @@ void describe('Run challenges', () => {
                 const families: Record<string, number> = {};
                 for (const d of defs) families[family(d)] = (families[family(d)] ?? 0) + 1;
                 assert.ok(Math.max(...Object.values(families)) <= 2);
-                assert.equal(defs[0].tier, maxTier);
+                assert.equal(required(defs[0], 'defs[0]').tier, maxTier);
                 assert.ok(defs.every((d) => d.tier <= maxTier));
                 sets.add(defs.map((d) => d.id).join());
                 defs.forEach((d) => ids.add(d.id));
@@ -79,7 +80,7 @@ void describe('Run challenges', () => {
         assert.equal(Ch.challengeEvent(run, 'trick', { kind: 'flip', turns: 1, t: 1, x: 10 }), 0);
         assert.equal(Ch.challengeEvent(run, 'trick', { kind: 'flip', turns: 2, t: 2, x: 20 }), 1);
         assert.equal(Ch.challengeEvent(run, 'obstacle:clear', { kind: 'rock', close: true, t: 3, x: 30 }), 0);
-        assert.equal(run.items[1].progress, 1);
+        assert.equal(required(run.items[1], 'items[1]').progress, 1);
         assert.equal(Ch.challengeTick(run, { runSeconds: 4, x: 900 }), 0);
         Ch.challengeEvent(run, 'wipeout', { t: 5, x: 950 });
         assert.equal(Ch.challengeTick(run, { runSeconds: 6, x: 1900 }), 0, 'clean distance restarted at the fall');
@@ -96,9 +97,9 @@ void describe('Run challenges', () => {
         assert.equal(Ch.challengeEvent(seq, 'trick', { kind: 'grab', turns: 0, t: 2 }), 1, 'same landing');
         Ch.challengeEvent(seq, 'flow:end', { seconds: 35, t: 50 });
         assert.equal(Ch.challengeEvent(seq, 'flow:end', { seconds: 25, t: 90 }), 2);
-        assert.equal(seq.items[2].unit, 's');
+        assert.equal(required(seq.items[2], 'items[2]').unit, 's');
         Ch.challengeTick(seq, { runSeconds: 125.4 });
-        assert.equal(Ch.formatProgress(seq.items[2]), '2:05/5:00');
+        assert.equal(Ch.formatProgress(required(seq.items[2], 'items[2]')), '2:05/5:00');
     });
 
     void test('bench: challengeEvent / challengeTick cost nanoseconds and allocate nothing per call', () => {

@@ -1,3 +1,4 @@
+import { required } from '../../../shared/required.ts';
 // Constants shared by the wildlife modules (runtime/wildlife/): depths, the palette,
 // the per-slot jitter and the rare-event table.
 import { RARE_EVENTS } from '../../Wildlife.ts';
@@ -23,7 +24,7 @@ export const MAX_SKINKS = 4;
 const JITTER = new Float32Array(64 * 4);
 for (let index = 0; index < JITTER.length; index++) JITTER[index] = hash(index >> 2, 900 + (index & 3));
 export function jitter(slot: number, channel: number) {
-    return JITTER[((slot & 63) << 2) | channel];
+    return required(JITTER[((slot & 63) << 2) | channel], 'jitter');
 }
 
 // Linear-space palette ({ r, g, b }, filled from THREE.Color at creation).

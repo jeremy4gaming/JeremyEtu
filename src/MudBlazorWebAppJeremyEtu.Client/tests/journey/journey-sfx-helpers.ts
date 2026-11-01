@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSfx } from '../../Scripts/journey/Sfx.ts';
 import type { SfxInput, SfxOptions } from '../../Scripts/journey/Sfx.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Rig audio minimal (nœuds, paramètres et sources enregistrés) partagé par les
 // tests journey-sfx-*. Les tests eux-mêmes sont dans les fichiers journey-sfx-*.test.ts.
@@ -208,31 +209,43 @@ export function pickupPitches(
         rig.tick(time);
         const before = rig.nodes.length;
         assert.equal(sfx.play('pickup', params(index)), true);
-        return defined(rig.nodes.slice(before).find((item) => item.kind === 'oscillator')).frequency.events[0][1];
+        return firstValue(defined(rig.nodes.slice(before).find((item) => item.kind === 'oscillator')).frequency);
     });
+}
+export function firstValue(param: RigParam) {
+    return required(required(param.events[0], 'first event of a param')[1], 'first value of a param');
 }
 // Envelope value at `time` from recorded set/exponential automation events.
 export function envelopeAt(events: ParamEvent[], time: number) {
     let value = 0;
     let previous: [number, number] | null = null;
     for (const [kind, target, at] of events) {
-        if (at > time) {
+        const level = required(target, `${kind} target`);
+        const when = required(at, `${kind} time`);
+        if (when > time) {
             if (kind === 'exponential' && previous) {
-                const ratio = (time - previous[1]) / (at - previous[1]);
-                return previous[0] * (target / previous[0]) ** ratio;
+                const ratio = (time - previous[1]) / (when - previous[1]);
+                return previous[0] * (level / previous[0]) ** ratio;
             }
             return value;
         }
-        value = target;
-        previous = [target, at];
+        value = level;
+        previous = [level, when];
     }
     return value;
 }
 export const cents = (pitch: number, midi: number) =>
     Math.abs(1200 * Math.log2(pitch / (440 * 2 ** ((midi - 69) / 12))));
 export const fundamentals = (created: RigNode[]) =>
-    created.filter((item) => item.kind === 'oscillator').map((item) => item.frequency.events[0][1]);
+    created.filter((item) => item.kind === 'oscillator').map((item) => firstValue(item.frequency));
 export const lastEvent = (param: RigParam) => defined(param.events.at(-1));
+export const eventValue = (event: ParamEvent) => required(event[1], `${event[0]} value`);
+export const eventTime = (event: ParamEvent) => required(event[2], `${event[0]} time`);
+export const startOf = (node: RigNode) => required(node.started, `${node.kind} start`);
+export const stopOf = (node: RigNode) => required(node.stopped, `${node.kind} stop`);
+export function itemAt<T>(items: readonly T[], index: number): T {
+    return required(items[index], `items[${index}] of ${items.length}`);
+}
 export const midiPitch = (frequency: number) => 69 + 12 * Math.log2(frequency / 440);
 export const built = (rig: AudioRig, sfx: Sfx, name: string, params?: SfxInput): Built => {
     const before = rig.nodes.length;

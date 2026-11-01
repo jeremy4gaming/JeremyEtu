@@ -1,5 +1,6 @@
 import { createRng, midiHz, normalize } from './dsp.ts';
 import type { Rendered } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // A warm plucked string: a lowpassed, comb-shaped noise burst circulating in a delay line.
 export function renderPluck(
@@ -24,14 +25,16 @@ export function renderPluck(
         raw[index] = smooth;
     }
     const pick = Math.max(1, Math.round(delay * 0.18));
-    for (let index = 0; index < delay; index++) ring[index] = raw[index] - 0.55 * raw[(index + pick) % delay];
+    for (let index = 0; index < delay; index++)
+        ring[index] =
+            required(raw[index], 'raw[index]') - 0.55 * required(raw[(index + pick) % delay], 'raw[index + pick]');
     const loss = 10 ** (-3 / (t60 * exact));
     const out = new Float32Array(Math.floor(sampleRate * seconds));
     let at = 0;
     let body = 0;
     for (let index = 0; index < out.length; index++) {
-        const current = ring[at];
-        const next = ring[(at + 1) % delay];
+        const current = required(ring[at], 'ring[at]');
+        const next = required(ring[(at + 1) % delay], 'ring[(at + 1) % delay]');
         ring[at] = (current + next) * 0.5 * loss;
         body += 0.32 * (current - body);
         out[index] = body;

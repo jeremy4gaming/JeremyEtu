@@ -2,6 +2,7 @@
 // et les traînées de vitesse (un InstancedMesh, ancré à la caméra).
 import { flowVisual, speedStreakCount, VFX_CAPACITY } from '../../VfxRules.ts';
 import type { JourneyState } from '../State.ts';
+import { required } from '../../../shared/required.ts';
 import type { FeedbackVfx } from './types.ts';
 
 export function applyTrailWarmth(vfx: FeedbackVfx, state: JourneyState, warm: number) {
@@ -56,17 +57,22 @@ export function updateSpeedStreaks(state: JourneyState, timestamp: number) {
             pz = 3.8 - index * 0.18;
         const o = index * 16;
         for (let c = 0; c < 4; c++) {
-            out[o + c * 4] = sx * m[c * 4];
-            out[o + c * 4 + 1] = sy * m[c * 4 + 1];
-            out[o + c * 4 + 2] = m[c * 4 + 2];
-            out[o + c * 4 + 3] = m[c * 4 + 3];
+            out[o + c * 4] = sx * elementAt(m, c * 4);
+            out[o + c * 4 + 1] = sy * elementAt(m, c * 4 + 1);
+            out[o + c * 4 + 2] = elementAt(m, c * 4 + 2);
+            out[o + c * 4 + 3] = elementAt(m, c * 4 + 3);
         }
-        out[o + 12] += px;
-        out[o + 13] += py;
-        out[o + 14] += pz;
+        out[o + 12] = elementAt(out, o + 12) + px;
+        out[o + 13] = elementAt(out, o + 13) + py;
+        out[o + 14] = elementAt(out, o + 14) + pz;
     }
     streaks.mesh.position.set(camX, camY, 0);
     streaks.mesh.count = count;
     streaks.mesh.instanceMatrix.needsUpdate = true;
     streaks.mesh.visible = true;
+}
+
+// Instance and relative matrices are fixed-size (16 floats), indexed inside that size by construction.
+function elementAt(values: ArrayLike<number>, index: number) {
+    return required(values[index], 'matrix element');
 }

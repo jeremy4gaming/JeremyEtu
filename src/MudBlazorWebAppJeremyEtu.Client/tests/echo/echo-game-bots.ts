@@ -3,6 +3,7 @@ import { PLAYER } from '../../Scripts/echo/game/Simulation.ts';
 import type { Intent, Platform, SimState } from '../../Scripts/echo/game/Simulation.ts';
 import { STRIKE_REACH, THORN_OFFSET } from '../../Scripts/echo/game/Score.ts';
 import { must } from './echo-game-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 type Player = SimState['player'];
 type Boss = NonNullable<SimState['boss']>;
@@ -34,8 +35,9 @@ function platformsAfter(state: SimState, surface: Platform) {
 function atEdge(state: SimState, surface: Platform | undefined): boolean {
     const player = state.player;
     const following = surface ? platformsAfter(state, surface) : [];
-    const gapAfter = surface && following.length ? following[0].x - (surface.x + surface.w) : Infinity;
-    const nextTop = following.length ? platformTop(following[0], state.time) : -Infinity;
+    const [after] = following;
+    const gapAfter = surface && after ? after.x - (surface.x + surface.w) : Infinity;
+    const nextTop = after ? platformTop(after, state.time) : -Infinity;
     const nearEnd = !!surface && surface.x + surface.w - player.x < 2.1 && gapAfter > 0.3;
     return nearEnd && (gapAfter > 4 || nextTop > player.y - 0.5);
 }
@@ -145,9 +147,10 @@ export function rhythmBot(state: SimState, shift = 0): Intent {
     const v = must(state.level.autoRun).speed;
     const lead = -shift * v;
     const platforms = state.level.platforms;
-    const gaps = platforms
-        .slice(1)
-        .map((item, index) => ({ from: platforms[index].x + platforms[index].w, to: item.x }));
+    const gaps = platforms.slice(1).map((item, index) => {
+        const previous = required(platforms[index], 'platforms[index]');
+        return { from: previous.x + previous.w, to: item.x };
+    });
     const next = gaps.find((gap) => gap.to > player.x);
     const jumpEdge =
         !!next && player.grounded && next.from - player.x < v * 0.12 + lead && next.from - player.x > -v * 0.1;

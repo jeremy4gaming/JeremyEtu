@@ -13,11 +13,13 @@ import {
     resolveCosmetics,
 } from '../../Scripts/journey/runtime/Cosmetics.ts';
 import type { CosmeticSlot, CosmeticsState, LinearColor } from '../../Scripts/journey/runtime/Cosmetics.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 type Colors = Parameters<NonNullable<NonNullable<NonNullable<CosmeticsState['rider']>['userData']>['setCosmetics']>>[0];
 type TestState = CosmeticsState & { remote: Map<string, unknown> };
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
+const edge = (band: readonly number[], index: number) => required(band[index], `luma[${index}]`);
 
 function linear(color: LinearColor | null): LinearColor {
     assert.ok(color);
@@ -58,7 +60,9 @@ void test('every catalog colour resolves inside its slot band; in-band colours k
             continue;
         }
         const color = linear(found);
-        const [lo, hi] = COSMETIC_LUMA[item.slot as CosmeticSlot];
+        const band = COSMETIC_LUMA[item.slot as CosmeticSlot];
+        const lo = edge(band, 0),
+            hi = edge(band, 1);
         const y = luminance(color);
         assert.ok(y >= lo - 1e-9 && y <= hi + 1e-9, `${item.id} luminance ${y}`);
         const raw = linear(hexToLinear(item.color));
@@ -74,11 +78,11 @@ void test('every catalog colour resolves inside its slot band; in-band colours k
         }
     }
     // Known clamps (ArtDirection): ivory scarf, ink scarf, nacre/obsidian boards, pale outfit.
-    close(luminance(linear(cosmeticColor('S6', 'scarf'))), COSMETIC_LUMA.scarf[1]);
-    close(luminance(linear(cosmeticColor('S8', 'scarf'))), COSMETIC_LUMA.scarf[0]);
-    close(luminance(linear(cosmeticColor('B5', 'board'))), COSMETIC_LUMA.board[1]);
-    close(luminance(linear(cosmeticColor('B4', 'board'))), COSMETIC_LUMA.board[0]);
-    close(luminance(linear(cosmeticColor('O5', 'outfit'))), COSMETIC_LUMA.outfit[1]);
+    close(luminance(linear(cosmeticColor('S6', 'scarf'))), edge(COSMETIC_LUMA.scarf, 1));
+    close(luminance(linear(cosmeticColor('S8', 'scarf'))), edge(COSMETIC_LUMA.scarf, 0));
+    close(luminance(linear(cosmeticColor('B5', 'board'))), edge(COSMETIC_LUMA.board, 1));
+    close(luminance(linear(cosmeticColor('B4', 'board'))), edge(COSMETIC_LUMA.board, 0));
+    close(luminance(linear(cosmeticColor('O5', 'outfit'))), edge(COSMETIC_LUMA.outfit, 1));
     // Unchanged example: Laiton board.
     const brass = linear(hexToLinear('#c9a24a'));
     close(linear(cosmeticColor('B3', 'board')).g, brass.g);
@@ -86,7 +90,7 @@ void test('every catalog colour resolves inside its slot band; in-band colours k
 
 void test('clampLuminance handles black and unknown slots', () => {
     const black = clampLuminance({ r: 0, g: 0, b: 0 }, 'scarf');
-    close(luminance(black), COSMETIC_LUMA.scarf[0]);
+    close(luminance(black), edge(COSMETIC_LUMA.scarf, 0));
     const same = { r: 0.9, g: 0.9, b: 0.9 };
     assert.equal(clampLuminance(same, 'hat'), same);
     close(same.r, 0.9);
@@ -135,9 +139,10 @@ void test('applyCosmetics: safe before the rider, tints local rider and trail, r
     const trailColor = () => state.trailMaterial?.color as LinearColor;
     applyCosmetics(state);
     assert.equal(calls.length, 1);
-    assert.deepEqual(Object.keys(calls[0]).sort(), ['board', 'outfit', 'scarf']);
-    assert.deepEqual(calls[0].scarf, cosmeticColor('S5', 'scarf'));
-    assert.deepEqual(calls[0].outfit, cosmeticColor('O3', 'outfit'));
+    const applied = required(calls[0], 'calls[0]');
+    assert.deepEqual(Object.keys(applied).sort(), ['board', 'outfit', 'scarf']);
+    assert.deepEqual(applied.scarf, cosmeticColor('S5', 'scarf'));
+    assert.deepEqual(applied.outfit, cosmeticColor('O3', 'outfit'));
     const petals = linear(cosmeticColor('T2', 'trail'));
     close(trailColor().r, petals.r);
     close(trailColor().b, petals.b);

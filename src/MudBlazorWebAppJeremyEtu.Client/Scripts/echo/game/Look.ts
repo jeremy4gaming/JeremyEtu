@@ -16,6 +16,7 @@ import {
     saturate,
     vec3,
 } from 'three/tsl';
+import { required } from '../../shared/required.ts';
 
 export type ToonSource = THREE.MeshStandardMaterial & { isMeshToonMaterial?: boolean };
 
@@ -145,7 +146,9 @@ export function stylize<T extends THREE.Object3D>(
         }
         const geometry = object.geometry;
         if (!geometry.userData.outlineGroups) {
-            const count = geometry.index ? geometry.index.count : geometry.attributes.position.count;
+            const count = geometry.index
+                ? geometry.index.count
+                : required(geometry.attributes.position, 'geometry.attributes.position').count;
             geometry.clearGroups();
             geometry.addGroup(0, count, 0);
             geometry.addGroup(0, count, 1);

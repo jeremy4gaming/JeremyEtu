@@ -2,6 +2,7 @@
 // weekly in CI); normal builds remain reproducible and never fetch "latest" code.
 import { readFileSync } from 'node:fs';
 import { readProperties, resolveProperty } from './msbuild-properties.ts';
+import { required } from '../Scripts/shared/required.ts';
 
 const root = new URL('../../../', import.meta.url);
 const client = new URL('../', import.meta.url);
@@ -24,9 +25,12 @@ async function check() {
     const aspnetVersion = packages.match(/<AspNetCoreVersion>([^<]+)<\/AspNetCoreVersion>/)?.[1];
     if (!aspnetVersion) throw new Error('The centralized ASP.NET Core version is missing.');
     const aspnet = resolveProperty(aspnetVersion, properties);
-    const packageVersions = [...packages.matchAll(/<PackageVersion\s+Include="([^"]+)"\s+Version="([^"]+)"/g)].filter(
-        ([, name]) => !name.startsWith('Microsoft.AspNetCore.')
-    );
+    const packageVersions = [...packages.matchAll(/<PackageVersion\s+Include="([^"]+)"\s+Version="([^"]+)"/g)]
+        .map(([, name, version]) => ({
+            name: required(name, 'PackageVersion Include'),
+            version: required(version, 'PackageVersion Version'),
+        }))
+        .filter(({ name }) => !name.startsWith('Microsoft.AspNetCore.'));
     const requests = [
         getJson<{ 'latest-sdk': string; 'latest-release': string }>(
             'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json'
@@ -34,7 +38,7 @@ async function check() {
             row('.NET 10 SDK', global.sdk.version, releases['latest-sdk']),
             row('ASP.NET Core / Blazor 10', aspnet, releases['latest-release']),
         ]),
-        ...packageVersions.map(async ([, name, version]) => {
+        ...packageVersions.map(async ({ name, version }) => {
             const data = await getJson<{ versions: string[] }>(
                 `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`
             );

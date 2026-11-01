@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { BufferGeometry } from 'three';
 import { buildPlatformGeometries } from '../../Scripts/echo/game/scenery/PlatformBody.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     clamp,
     hashString,
@@ -20,18 +21,28 @@ const PLATFORMS = [
     { id: 'plank', x: 68.4, y: 0.4, w: 2.2, h: 0.6, kind: 'plank' },
 ];
 
+function attributeOf(geometry: BufferGeometry, name: string) {
+    return required(geometry.attributes[name], `${name} attribute`);
+}
+
+function firstGeometry(geometries: BufferGeometry[]) {
+    return required(geometries[0], 'platform geometry');
+}
+
 function bounds(geometries: BufferGeometry[]) {
     const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, tris: 0, verts: 0 };
     for (const geometry of geometries) {
-        const p = geometry.attributes.position.array;
+        const p = attributeOf(geometry, 'position').array;
         for (let i = 0; i < p.length; i += 3) {
-            box.minX = Math.min(box.minX, p[i]);
-            box.maxX = Math.max(box.maxX, p[i]);
-            box.minY = Math.min(box.minY, p[i + 1]);
-            box.maxY = Math.max(box.maxY, p[i + 1]);
+            const x = required(p[i], 'position x');
+            const y = required(p[i + 1], 'position y');
+            box.minX = Math.min(box.minX, x);
+            box.maxX = Math.max(box.maxX, x);
+            box.minY = Math.min(box.minY, y);
+            box.maxY = Math.max(box.maxY, y);
         }
-        box.tris += geometry.index!.count / 3;
-        box.verts += geometry.attributes.position.count;
+        box.tris += required(geometry.index ?? undefined, 'index').count / 3;
+        box.verts += attributeOf(geometry, 'position').count;
     }
     return box;
 }
@@ -75,7 +86,7 @@ void test('platform meshes keep the exact collision width, a flat top and stay i
                 `${theme}/${platform.id}: decoration may rise a few centimetres above the top only (${box.maxY})`
             );
             const body = geometries.flatMap((geometry) =>
-                [...geometry.attributes.position.array].filter((_, i) => i % 3 === 1)
+                [...attributeOf(geometry, 'position').array].filter((_, i) => i % 3 === 1)
             );
             assert.ok(
                 body.filter((y) => Math.abs(y) < 1e-6).length > platform.w,
@@ -86,12 +97,15 @@ void test('platform meshes keep the exact collision width, a flat top and stay i
             for (const geometry of geometries) {
                 for (const name of ['position', 'normal', 'color', 'uv', 'aFx'])
                     assert.ok(
-                        geometry.attributes[name].array.every(Number.isFinite),
+                        attributeOf(geometry, name).array.every(Number.isFinite),
                         `${theme}/${platform.id}: finite ${name}`
                     );
                 assert.ok(geometry.boundingSphere && Number.isFinite(geometry.boundingSphere.radius));
-                assert.equal(geometry.attributes.aFx.count, geometry.attributes.position.count);
-                assert.ok(Math.max(...geometry.index!.array) < geometry.attributes.position.count);
+                assert.equal(attributeOf(geometry, 'aFx').count, attributeOf(geometry, 'position').count);
+                assert.ok(
+                    Math.max(...required(geometry.index ?? undefined, 'index').array) <
+                        attributeOf(geometry, 'position').count
+                );
             }
             assert.ok(
                 box.tris < (platform.kind === 'ground' ? 14000 : platform.kind === 'ledge' ? 3200 : 1200),
@@ -101,14 +115,18 @@ void test('platform meshes keep the exact collision width, a flat top and stay i
 });
 
 void test('terrain is deterministic from the platform and different between platforms', () => {
-    const a = buildPlatformGeometries(PLATFORMS[0], 'jardins')[0].attributes.position.array;
-    const b = buildPlatformGeometries({ ...PLATFORMS[0], x: 500 }, 'jardins')[0].attributes.position.array;
+    const platform = required(PLATFORMS[0], 'PLATFORMS[0]');
+    const a = attributeOf(firstGeometry(buildPlatformGeometries(platform, 'jardins')), 'position').array;
+    const b = attributeOf(firstGeometry(buildPlatformGeometries({ ...platform, x: 500 }, 'jardins')), 'position').array;
     assert.deepEqual([...a], [...b], 'the world position does not change the shape');
-    const c = buildPlatformGeometries({ ...PLATFORMS[0], id: 'g1' }, 'jardins')[0].attributes.position.array;
+    const c = attributeOf(
+        firstGeometry(buildPlatformGeometries({ ...platform, id: 'g1' }, 'jardins')),
+        'position'
+    ).array;
     assert.notDeepEqual([...a.slice(0, 600)], [...c.slice(0, 600)], 'another platform gets its own relief');
     assert.notEqual(
-        buildPlatformGeometries(PLATFORMS[0], 'jardins')[0].attributes.color.array[300],
-        buildPlatformGeometries(PLATFORMS[0], 'orage')[0].attributes.color.array[300],
+        attributeOf(firstGeometry(buildPlatformGeometries(platform, 'jardins')), 'color').array[300],
+        attributeOf(firstGeometry(buildPlatformGeometries(platform, 'orage')), 'color').array[300],
         'themes recolour the same platform'
     );
 });
@@ -120,5 +138,8 @@ void test('very wide floors are split into chunks that can be culled', () => {
     const box = bounds(geometries);
     assert.ok(Math.abs(box.minX + 70) < 0.12 && Math.abs(box.maxX - 70) < 0.12);
     for (const geometry of geometries)
-        assert.ok(geometry.boundingSphere!.radius < 20, 'each chunk has a tight bounding sphere');
+        assert.ok(
+            required(geometry.boundingSphere ?? undefined, 'boundingSphere').radius < 20,
+            'each chunk has a tight bounding sphere'
+        );
 });

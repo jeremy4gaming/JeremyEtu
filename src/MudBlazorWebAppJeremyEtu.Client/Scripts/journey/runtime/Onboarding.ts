@@ -159,9 +159,8 @@ function telegraphRails(
     route: string,
     railReach: number
 ): boolean {
-    for (let i = 0; i < rails.length; i++) {
-        const rail = rails[i],
-            ahead = rail.x0 - state.x;
+    for (const rail of rails) {
+        const ahead = rail.x0 - state.x;
         if (ahead <= 0 || ahead > railReach || rail.route !== route) continue;
         if (rail.route === 'ground' && currentAct && fork && state.x < fork.start + 4 && rail.x0 >= fork.start)
             continue;
@@ -175,8 +174,8 @@ function telegraphThermals(
     thermals: ReturnType<typeof actFeatures>['thermals'],
     thermalReach: number
 ): boolean {
-    for (let i = 0; i < thermals.length; i++) {
-        const ahead = thermals[i].x0 - state.x;
+    for (const thermal of thermals) {
+        const ahead = thermal.x0 - state.x;
         if (ahead > 0 && ahead <= thermalReach && teach(state, ONBOARD.thermal, ONBOARD_TEXT.thermal)) return true;
     }
     return false;

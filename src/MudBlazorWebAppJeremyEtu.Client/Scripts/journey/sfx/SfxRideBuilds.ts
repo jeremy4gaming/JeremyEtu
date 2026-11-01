@@ -2,6 +2,7 @@ import type { BuildFn, SfxSynth } from './SfxTypes.ts';
 import { PICKUP_LADDER } from './SfxTables.ts';
 import { clamp, finite, hz } from './SfxMath.ts';
 import type { SfxPrimitives } from './SfxPrimitives.ts';
+import { required } from '../../shared/required.ts';
 
 // Timbres: soft sines/triangles for pitched cues, filtered sand hiss for
 // contact. Airy, restrained, short tails; everything is in the score's key.
@@ -187,7 +188,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         },
         pickup(voice, at, params) {
             const step = params.step;
-            const freq = hz(synth.root + 12 + PICKUP_LADDER[step]) * cents(5);
+            const freq = hz(synth.root + 12 + required(PICKUP_LADDER[step], 'PICKUP_LADDER[step]')) * cents(5);
             // Higher notes are perceived louder: trim them so the ladder stays even.
             const peak = 0.2 * (1 - step * 0.035);
             tone(voice, { freq, at, attack: 0.006, decay: 0.32 + rand() * 0.08, peak });

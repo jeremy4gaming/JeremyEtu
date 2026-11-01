@@ -1,4 +1,5 @@
 import { hash } from '../WorldSequence.ts';
+import { required } from '../../shared/required.ts';
 
 // Family order matters: `act.variant % 4` features families 0-3 (12 numbered
 // variants each); later entries are single, unnumbered props.
@@ -72,9 +73,9 @@ export const PROP_MIN_FIT = 0.55;
 
 export function choice(act: { kind: string; variant: number }, index: number) {
     // Each act has a recognizable composition, while its individual props vary.
-    const palette = palettes[act.kind] ?? palettes.desert;
+    const palette = palettes[act.kind] ?? required(palettes.desert, 'palettes.desert');
     const featured = act.variant % 4;
     const family = hash(index, 2) < 0.43 ? featured : Math.floor(hash(index, 3) * palette.length);
-    const base = palette[family];
+    const base = required(palette[family], 'palette[family]');
     return family < 4 ? `${base}_${String(Math.floor(hash(index, 7) * 12)).padStart(2, '0')}` : base;
 }

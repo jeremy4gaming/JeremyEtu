@@ -1,3 +1,5 @@
+import { required } from '../shared/required.ts';
+
 export const API_BASE = '/api/game';
 export const HUB_URL = '/hubs/immersive';
 export const WORLD = {
@@ -29,5 +31,5 @@ export const COLOR_SHOP = [
     { color: '#38bdf8', name: 'Azur', price: 10 },
     { color: '#ef4444', name: 'Rouge neon', price: 12 },
 ];
-export const DEFAULT_CUBE_COLOR = COLOR_SHOP[0].color;
+export const DEFAULT_CUBE_COLOR = required(COLOR_SHOP[0], 'COLOR_SHOP[0]').color;
 export const SETTINGS_STORAGE_KEY = 'immersive-settings-v1';

@@ -139,8 +139,7 @@ function addActPickups(chunk: ChunkContext, addPickup: AddPickup) {
         // Generated acts: relics on the generated line (crests, arcs, gaps).
         const relics = layout?.relics;
         if (relics) {
-            for (let i = 0; i < relics.length; i++) {
-                const relic = relics[i];
+            for (const relic of relics) {
                 if (relic.x >= start && relic.x < end)
                     addPickup(relic.x, relic.y, `p:${relic.id}`, relic.route, relic.points);
             }
@@ -220,9 +219,8 @@ function addSequencePickups(
     addPickup: AddPickup
 ) {
     const segments = sequence.segments;
-    for (let i = 0; i < segments.length; i++) {
-        const segment = segments[i],
-            level = segment.level,
+    for (const [i, segment] of segments.entries()) {
+        const level = segment.level,
             origin = segment.start;
         // Flow V2: a seeded chapter keeps its authored relics in its intro act only.
         const limit = Math.min(

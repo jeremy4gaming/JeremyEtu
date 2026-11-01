@@ -2,8 +2,14 @@ import { CHAPTERS, MEMORY_TOTAL, MEMORY_XP, STORY, biomeById, chapterById } from
 import type { Save } from '../Save.ts';
 import { addXp, countMemories, epilogueAvailable } from './Core.ts';
 import type { Chapter, Effect, Model, Payload, Run } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type ChapterState = Save['story']['chapters'][string];
+
+// The progress entry of a chapter; every save holds all chapters.
+export function chapterState(story: Save['story'], id: string): ChapterState {
+    return required(story.chapters[id], 'story.chapters');
+}
 
 export function resolveChapter(
     chapterId: string | number | null | undefined,
@@ -22,7 +28,7 @@ export function onMemory(model: Model, run: Run, payload: Payload | null | undef
     if (!chapter || typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= chapter.memories)
         return null;
     const story = model.save.story;
-    const state = story.chapters[chapter.id];
+    const state = chapterState(story, chapter.id);
     const first = !state.memories[index];
     state.memories[index] = true;
     model.save.stats.memories = countMemories(model.save);
@@ -87,7 +93,7 @@ export function onChapterEnd(model: Model, run: Run, payload: Payload | null | u
     const chapter = chapterById(payload?.chapterId as string);
     if (!chapter || run.chapters.some((entry) => entry.chapterId === chapter.id)) return null; // once per run
     const data = payload as Payload; // the chapter id was read from it
-    const state: ChapterState = model.save.story.chapters[chapter.id];
+    const state: ChapterState = chapterState(model.save.story, chapter.id);
     const first = completeChapter(model, run, chapter, state, data);
     const xp = claimFirstXp(model, chapter);
     const t = Number(data.t);
@@ -132,12 +138,16 @@ export function epilogueEffect(model: Model, run: Run, before: boolean, effects:
 export function isChapterUnlocked(model: Model, chapterId: string) {
     const index = CHAPTERS.findIndex((c) => c.id === chapterId);
     if (index < 0) return false;
-    return index === 0 || model.save.story.chapters[CHAPTERS[index - 1].id].done === true;
+    if (index === 0) return true;
+    const previous = required(CHAPTERS[index - 1], 'CHAPTERS[index - 1]');
+    return chapterState(model.save.story, previous.id).done === true;
 }
 
 // Where « Continuer le voyage » starts: the first unlocked chapter not yet done (null when all are done).
 export function resumeChapter(model: Model) {
-    return CHAPTERS.find((c) => !model.save.story.chapters[c.id].done && isChapterUnlocked(model, c.id))?.id ?? null;
+    return (
+        CHAPTERS.find((c) => !chapterState(model.save.story, c.id).done && isChapterUnlocked(model, c.id))?.id ?? null
+    );
 }
 
 export function markEpilogueSeen(model: Model) {
@@ -179,7 +189,7 @@ export function storySnapshot(model: Model) {
         heroine: STORY.heroine,
         premise: [...STORY.premise],
         chapters: CHAPTERS.map((c) => {
-            const state = story.chapters[c.id];
+            const state = chapterState(story, c.id);
             const found = state.memories.filter(Boolean).length;
             return {
                 id: c.id,
@@ -206,7 +216,7 @@ export function storySnapshot(model: Model) {
             };
         }),
         resume: resumeChapter(model),
-        complete: CHAPTERS.every((c) => story.chapters[c.id].done),
+        complete: CHAPTERS.every((c) => chapterState(story, c.id).done),
         endingSeen: story.endingSeen,
         ending: STORY.ending,
         epilogue: { available, seen: story.epilogueSeen, text: available ? STORY.epilogue : null },

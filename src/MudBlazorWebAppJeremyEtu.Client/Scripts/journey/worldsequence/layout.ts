@@ -111,7 +111,7 @@ export function forkAt(source: LayoutSource | null | undefined, x: number): Fork
 export function gapAt(source: LayoutSource | null | undefined, x: number): Chasm | null {
     if (!(x >= 0)) return null;
     const gaps = actLayout(source, Math.floor(x / ACT_LENGTH))?.gaps ?? EMPTY_LIST;
-    for (let i = 0; i < gaps.length; i++) if (x > gaps[i].x0 && x < gaps[i].x1) return gaps[i];
+    for (const gap of gaps) if (x > gap.x0 && x < gap.x1) return gap;
     return null;
 }
 
@@ -121,7 +121,7 @@ export function hazardAt(source: LayoutSource | null | undefined, x: number): Ch
     const gap = gapAt(source, x);
     if (gap || !(x >= 0)) return gap;
     const rocks = actLayout(source, Math.floor(x / ACT_LENGTH))?.rocks ?? EMPTY_LIST;
-    for (let i = 0; i < rocks.length; i++) if (x >= rocks[i].x0 && x <= rocks[i].x1) return rocks[i];
+    for (const rock of rocks) if (x >= rock.x0 && x <= rock.x1) return rock;
     return null;
 }
 
@@ -130,7 +130,7 @@ export function hazardAt(source: LayoutSource | null | undefined, x: number): Ch
 export function phraseAt(source: LayoutSource | null | undefined, x: number): TerrainPhrase | null {
     if (!(x >= 0)) return null;
     const phrases = actLayout(source, Math.floor(x / ACT_LENGTH))?.phrases ?? EMPTY_LIST;
-    for (let i = 0; i < phrases.length; i++) if (x >= phrases[i].x0 && x < phrases[i].x1) return phrases[i];
+    for (const phrase of phrases) if (x >= phrase.x0 && x < phrase.x1) return phrase;
     return null;
 }
 

@@ -1,3 +1,4 @@
+import { required } from '../../../shared/required.ts';
 import { skywayHeight, actLayout } from '../../WorldSequence.ts';
 import { actFeatures } from '../../Features.ts';
 import { voyageChapters, buildStory, memoryReach } from '../../Story.ts';
@@ -41,10 +42,8 @@ export function collectMemories(state: SimState) {
     const chapters = story.chapters;
     const last = Math.min(chapters.length - 1, state.storyChapter + 1);
     for (let c = state.storyChapter; c <= last; c++) {
-        const chapter = chapters[c],
-            memories = chapter.memories;
-        for (let m = 0; m < memories.length; m++) {
-            const memory = memories[m];
+        const chapter = required(chapters[c], 'chapters[c]');
+        for (const memory of chapter.memories) {
             if (found[memory.slot] || !memoryReach(memory, state.x, state.y, state.route)) continue;
             found[memory.slot] = 1;
             pickupFeedback(state, memory);
@@ -68,16 +67,16 @@ export function storyEvents(state: SimState) {
     if (!story || !found) return;
     const beats = story.beats,
         chapters = story.chapters;
-    while (state.storyBeat < beats.length && state.x >= beats[state.storyBeat].x) {
-        const beat = beats[state.storyBeat++];
+    while (state.storyBeat < beats.length && state.x >= required(beats[state.storyBeat], 'beats[storyBeat]').x) {
+        const beat = required(beats[state.storyBeat++], 'beats[storyBeat]');
         emit(state, 'chapter:beat', { chapterId: beat.chapterId, beat: beat.beat, kind: beat.kind });
     }
     while (
         !state.voyageArrived &&
         state.storyChapter < chapters.length &&
-        state.x >= chapters[state.storyChapter].end
+        state.x >= required(chapters[state.storyChapter], 'chapters[storyChapter]').end
     ) {
-        const chapter = chapters[state.storyChapter];
+        const chapter = required(chapters[state.storyChapter], 'chapters[storyChapter]');
         const memories = [false, false, false];
         for (const memory of chapter.memories) memories[memory.index] = found[memory.slot] === 1;
         emit(state, 'chapter:end', {

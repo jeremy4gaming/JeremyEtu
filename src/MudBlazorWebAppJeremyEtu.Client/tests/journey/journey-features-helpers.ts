@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import type { Rail } from '../../Scripts/journey/Features.ts';
 import type { JourneyLevel, RunMode } from '../../Scripts/journey/runtime/State.ts';
 import type { SimState } from '../../Scripts/journey/runtime/Simulation.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // Partagé par les tests de mécaniques (journey-features-*.test.ts). Les stubs
 // doivent être enregistrés avant tout import de Simulation.ts : ce module est
@@ -32,8 +33,8 @@ export function musicSting() {} export function musicAccent() {}`,
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (/\/runtime\/(Simulation|Onboarding|Hazards|sim\/[A-Za-z]+)\.ts/.test(context.parentURL ?? '')) {
-            const name = Object.keys(stubs).find((file) => specifier.replace(/^(\.\.?\/)+/, '') === file);
-            if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
+            const stub = Object.entries(stubs).find(([file]) => specifier.replace(/^(\.\.?\/)+/, '') === file);
+            if (stub) return { url: `data:text/javascript,${encodeURIComponent(stub[1])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
     },
@@ -124,10 +125,12 @@ export function run(state: SimState, seconds: number, until: () => boolean = () 
 
 export function assertStepOrder(events: SimEvent[]) {
     for (let i = 1; i < events.length; i++) {
-        if (events[i].t !== events[i - 1].t) continue;
+        const event = required(events[i], `events[${i}]`);
+        const previous = required(events[i - 1], `events[${i - 1}]`);
+        if (event.t !== previous.t) continue;
         assert.ok(
-            STEP_ORDER.indexOf(events[i].type) >= STEP_ORDER.indexOf(events[i - 1].type),
-            `${events[i - 1].type} then ${events[i].type} in one step`
+            STEP_ORDER.indexOf(event.type) >= STEP_ORDER.indexOf(previous.type),
+            `${previous.type} then ${event.type} in one step`
         );
     }
 }

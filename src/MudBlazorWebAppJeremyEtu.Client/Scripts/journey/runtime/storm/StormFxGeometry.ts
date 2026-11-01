@@ -38,11 +38,22 @@ export function bodyGeometry(): THREE.BufferGeometry {
         // Plume quads start collapsed (no area) until the first frame places them.
         const x1 = layer.plume ? 0 : stormLayerExtent(layer),
             x0 = layer.plume ? 0 : layer.x0;
-        const xs = [x0, x1, x1, x0],
-            ys = layer.plume ? [0, 0, 0, 0] : [layer.y0, layer.y0, layer.y1, layer.y1];
-        for (let v = 0; v < 4; v++) {
+        const corners: [number, number][] = layer.plume
+            ? [
+                  [0, 0],
+                  [0, 0],
+                  [0, 0],
+                  [0, 0],
+              ]
+            : [
+                  [x0, layer.y0],
+                  [x1, layer.y0],
+                  [x1, layer.y1],
+                  [x0, layer.y1],
+              ];
+        for (const [v, [x, y]] of corners.entries()) {
             const o = i * 4 + v;
-            positions.set([xs[v], ys[v], layer.z], o * 3);
+            positions.set([x, y, layer.z], o * 3);
             uvs.set([v === 1 || v === 2 ? 1 : 0, v >= 2 ? 1 : 0], o * 2);
             if (layer.plume) {
                 a.set([0, 0, 1, 1], o * 4);

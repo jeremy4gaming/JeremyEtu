@@ -43,9 +43,9 @@ export function latchRail(state: SimState, previousX: number, previousY: number)
     const rails = actFeatures(course(state), act).rails;
     if (!rails.length) return false;
     const alignment = alignmentOf(state.rotation);
-    for (let i = 0; i < rails.length; i++) {
-        if (railLatch(rails[i], previousX, previousY, state.x, state.y, state.vy, alignment)) {
-            enterRail(state, rails[i], alignment);
+    for (const rail of rails) {
+        if (railLatch(rail, previousX, previousY, state.x, state.y, state.vy, alignment)) {
+            enterRail(state, rail, alignment);
             return true;
         }
     }

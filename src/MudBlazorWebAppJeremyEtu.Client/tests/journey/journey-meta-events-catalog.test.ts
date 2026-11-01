@@ -29,6 +29,7 @@ import {
     RUINS,
     asGoal,
 } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---------------------------------------------------------------- Events
 void describe('Events bus', () => {
@@ -165,7 +166,7 @@ void describe('Events bus', () => {
 
     void test('mechanic events are flagged in the contract', () => {
         for (const type of ['grind:start', 'grind:end', 'glide:start', 'glide:end', 'obstacle:clear', 'obstacle:hit']) {
-            assert.ok(CONTRACT[type].flag, type);
+            assert.ok(required(CONTRACT[type], `CONTRACT[${type}]`).flag, type);
         }
     });
 });
@@ -196,7 +197,7 @@ void describe('Catalog', () => {
                 assert.equal(item?.source.id, mission.id, `${mission.id} reward source`);
             }
         }
-        assert.ok(Object.isFrozen(MISSIONS[0].goal));
+        assert.ok(Object.isFrozen(required(MISSIONS[0], 'MISSIONS[0]').goal));
     });
 
     void test('cosmetics (~30), 29 achievements, 5 chapters, 15 memories, unlock rules', () => {

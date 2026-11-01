@@ -2,6 +2,7 @@
 import { featuresAllow, tierForLevel } from '../Catalog.ts';
 import { CHALLENGE_COUNT, CHALLENGE_FAMILIES, CHALLENGES, FAMILY_LIMIT } from './Pool.ts';
 import type { ChallengeDef } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 // ---------------------------------------------------------------- draw
 function hash32(a: number, b: number) {
@@ -46,7 +47,8 @@ export function drawChallenges(
     for (let slot = 0; slot < count; slot++) {
         let candidates = pool.filter(
             (def) =>
-                !picked.some((p) => p.type === def.type) && (families[CHALLENGE_FAMILIES[def.type]] ?? 0) < FAMILY_LIMIT
+                !picked.some((p) => p.type === def.type) &&
+                (families[required(CHALLENGE_FAMILIES[def.type], 'CHALLENGE_FAMILIES[type]')] ?? 0) < FAMILY_LIMIT
         );
         // Slot 0: always a challenge of the player's highest tier.
         if (slot === 0) {
@@ -57,7 +59,7 @@ export function drawChallenges(
         let total = 0;
         for (const def of candidates) total += challengeWeight(def.tier, maxTier, difficulty);
         let roll = hash32(hash32(seed >>> 0, 0x51ed27), slot * 7919 + 17) % total;
-        let chosen = candidates[candidates.length - 1];
+        let chosen = required(candidates[candidates.length - 1], 'candidates');
         for (const def of candidates) {
             roll -= challengeWeight(def.tier, maxTier, difficulty);
             if (roll < 0) {
@@ -66,7 +68,7 @@ export function drawChallenges(
             }
         }
         picked.push(chosen);
-        const family = CHALLENGE_FAMILIES[chosen.type];
+        const family = required(CHALLENGE_FAMILIES[chosen.type], 'CHALLENGE_FAMILIES[type]');
         families[family] = (families[family] ?? 0) + 1;
     }
     return Object.freeze(picked);

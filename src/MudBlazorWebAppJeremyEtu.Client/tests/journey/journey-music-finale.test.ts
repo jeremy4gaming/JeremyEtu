@@ -4,18 +4,28 @@ import { createCombo } from '../../Scripts/journey/Combo.ts';
 import { THEMES, inSampleRange, scoreAt } from '../../Scripts/journey/Music.ts';
 import type { SwitchHook } from '../../Scripts/journey/Music.ts';
 import { audioRig, musicResolve, stub, updateMusic } from './journey-music-rig.ts';
-import { assertPitchesIn, lastOf, pitchClasses, run, sampleRanges, voiceList, near } from './journey-music-score.ts';
+import {
+    assertPitchesIn,
+    lastOf,
+    pitchClasses,
+    run,
+    sampleRanges,
+    themeOf,
+    voiceList,
+    near,
+} from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
-const FINALE = THEMES['aube-retrouvee'];
+const FINALE = themeOf('aube-retrouvee');
 
 void test('aube-retrouvee: an original G-major finale related to the dunes, in key and within the recorded ranges', () => {
-    const dunes = THEMES['aube-des-dunes'];
+    const dunes = themeOf('aube-des-dunes');
     assert.equal(FINALE.lead, 'flute');
     assert.equal(FINALE.counter, 'harp');
-    assert.ok(FINALE.tempo < dunes.tempo && FINALE.tempo > THEMES['arches-de-lune'].tempo, 'slower than the dunes');
+    assert.ok(FINALE.tempo < dunes.tempo && FINALE.tempo > themeOf('arches-de-lune').tempo, 'slower than the dunes');
     // Related: the dunes' tonic chord returns as the dominant, and the loop closes on the tonic (V-I).
-    assert.deepEqual(FINALE.chords[6], dunes.chords[0]);
-    assert.deepEqual(FINALE.chords[7], FINALE.chords[0]);
+    assert.deepEqual(required(FINALE.chords[6], 'FINALE.chords[6]'), required(dunes.chords[0], 'dunes.chords[0]'));
+    assert.deepEqual(required(FINALE.chords[7], 'FINALE.chords[7]'), required(FINALE.chords[0], 'FINALE.chords[0]'));
     // Own material: no bar of melody or answer is borrowed from any other theme.
     const bars = (motif: readonly (number | null)[]) =>
         Array.from({ length: 4 }, (_, bar) => JSON.stringify(motif.slice(bar * 8, bar * 8 + 8)));
@@ -96,14 +106,14 @@ void test('updateMusic follows the Voyage sequence only on change; Libre is unto
         calls.map(([id]) => id),
         ['aube-des-dunes', 'aube-retrouvee']
     );
-    const [, options] = calls[1];
+    const [, options] = required(calls[1], 'calls[1]');
     assert.ok(options);
     assert.equal(options.bars, 2);
-    assert.equal(options, calls[0][1], 'one options object per sequence: no per-change closure');
+    assert.equal(options, required(calls[0], 'calls[0]')[1], 'one options object per sequence: no per-change closure');
     options.onSwitch?.('aube-retrouvee', 0);
     assert.deepEqual(sfxKeys, ['aube-retrouvee']);
     // A new Voyage (new sequence object) acts on its first frame again.
-    state.sequence = { levelAt: () => levels[1] };
+    state.sequence = { levelAt: () => required(levels[1], 'levels[1]') };
     updateMusic(state);
     assert.equal(calls.length, 3);
     // Libre / Zen: no sequence, no transition request.
@@ -123,18 +133,18 @@ void test('resolve: a tonic coda on the grid ends the score and rings through st
     assert.equal(music.resolve(), true);
     assert.equal(music.resolve(), false, 'once per run');
     const coda = voiceList(rig, from);
-    const at = coda[0].start;
+    const at = required(coda[0], 'coda[0]').start;
     const onGrid = (at - 10.05) / pulse;
     assert.ok(Math.abs(onGrid - Math.round(onGrid)) < 1e-6, 'lands on the next eighth');
     assert.ok(at > 11.5 && at < 11.5 + 0.18 + pulse);
-    const tonic = FINALE.chords[0];
+    const tonic = required(FINALE.chords[0], 'FINALE.chords[0]');
     assert.ok(
         coda.every((voice) => pitchClasses(tonic).has(voice.midi % 12)),
         'tonic chord only'
     );
     assert.deepEqual(
         coda.filter((voice) => near(voice.pan, 0.2, 1e-9)).map((voice) => voice.midi),
-        [tonic[2] + 12],
+        [required(tonic[2], 'tonic[2]') + 12],
         'flute on the upper G'
     );
     // Nothing more is scheduled.

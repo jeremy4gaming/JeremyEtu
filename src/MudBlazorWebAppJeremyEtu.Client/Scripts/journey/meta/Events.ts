@@ -1,3 +1,5 @@
+import { required } from '../../shared/required.ts';
+
 // Horizons 2.0 gameplay event bus (H2-008). Tiny, synchronous, deterministic.
 //
 // - `emit` allocates nothing beyond the caller's payload: listener lists are
@@ -207,8 +209,7 @@ export function createEventBus({
 
     function deliver(list: readonly ListenerRecord[], payload: EventPayload, type: string) {
         let delivered = 0;
-        for (let i = 0; i < list.length; i++) {
-            const record = list[i];
+        for (const record of list) {
             if (!record.active) continue;
             delivered++;
             try {
@@ -277,7 +278,7 @@ export function createEventRecorder(bus: { on: (type: string, fn: EventListener)
             const start = (head - count + size) % size;
             for (let i = 0; i < count; i++) {
                 const index = (start + i) % size;
-                out.push({ type: types[index], payload: payloads[index] });
+                out.push({ type: required(types[index], 'types[index]'), payload: payloads[index] });
             }
             return out;
         },

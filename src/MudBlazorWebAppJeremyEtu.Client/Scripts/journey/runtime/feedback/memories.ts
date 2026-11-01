@@ -3,6 +3,7 @@
 // chapter's 3 memories each. No textures; the bright colour feeds the bloom.
 // A found memory pops (swells and fades for MEMORY_POP s), then stays hidden.
 import * as THREE from 'three/webgpu';
+import { required } from '../../../shared/required.ts';
 import type { JourneyState } from '../State.ts';
 import type { MemoryRelicPool } from './types.ts';
 
@@ -14,7 +15,7 @@ type StoryModel = NonNullable<JourneyState['story']>;
 type StoryFound = NonNullable<JourneyState['storyFound']>;
 
 function createMemoryRelics(state: JourneyState): MemoryRelicPool {
-    const profile = [
+    const profilePoints: [number, number][] = [
         [0.02, 0.44],
         [0.07, 0.42],
         [0.1, 0.36],
@@ -27,7 +28,8 @@ function createMemoryRelics(state: JourneyState): MemoryRelicPool {
         [0.1, 0.22],
         [0.06, 0.34],
         [0.02, 0.37],
-    ].map(([x, y]) => new THREE.Vector2(x, y - 0.2));
+    ];
+    const profile = profilePoints.map(([x, y]) => new THREE.Vector2(x, y - 0.2));
     const bellMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.3, 0.55) });
     const haloMaterial = new THREE.MeshBasicMaterial({
         color: 0xffc978,
@@ -101,7 +103,7 @@ function rebindRelics(pool: MemoryRelicPool, story: StoryModel, found: StoryFoun
     pool.pop.fill(0);
     for (let slot = 0; slot < MEMORY_SLOTS; slot++) {
         const memory = memoryAt(story.chapters, first, slot);
-        pool.seen[slot] = memory ? found[memory.slot] : 1;
+        pool.seen[slot] = memory ? required(found[memory.slot], 'storyFound[memory.slot]') : 1;
     }
 }
 
@@ -129,12 +131,14 @@ export function updateMemoryRelics(state: JourneyState, delta: number, timestamp
         const phase = slot * 1.9;
         const bob = Math.sin(t * 2.1 + phase) * 0.12;
         if (found) {
-            if (pool.pop[slot] <= 0) {
+            const popLeft = required(pool.pop[slot], 'pool.pop[slot]');
+            if (popLeft <= 0) {
                 hideRelic(pool, slot);
                 continue;
             }
-            pool.pop[slot] = Math.max(0, pool.pop[slot] - delta);
-            const k = pool.pop[slot] / MEMORY_POP;
+            const remaining = Math.max(0, popLeft - delta);
+            pool.pop[slot] = remaining;
+            const k = remaining / MEMORY_POP;
             writeRelic(
                 pool,
                 slot,

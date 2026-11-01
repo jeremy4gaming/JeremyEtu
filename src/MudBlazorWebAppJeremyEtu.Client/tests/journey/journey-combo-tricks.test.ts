@@ -31,6 +31,7 @@ import {
 } from '../../Scripts/journey/Combo.ts';
 import type { TrickParams, TrickResult } from '../../Scripts/journey/Combo.ts';
 import { STEP, present, comboHeld } from './journey-combo-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 type Step = [kind: string, params?: TrickParams];
 
@@ -61,8 +62,8 @@ void test('comboTrick: first kind in a chain earns a variety link; repeats decay
         flips.map((result) => result.factor),
         [1, 0.85, 0.7, 0.55, 0.4, 0.4]
     );
-    assert.equal(flips[0].opened, true);
-    assert.equal(flips[1].opened, false);
+    assert.equal(required(flips[0], 'flips[0]').opened, true);
+    assert.equal(required(flips[1], 'flips[1]').opened, false);
     assert.equal(combo.tricks, 6);
     assert.equal(combo.kinds.flip, 6);
     assert.equal(combo.variety, 1);
@@ -90,7 +91,7 @@ void test('comboTrick: a full line (flip onto a rail, accrual, cadence, grab) re
     const grind = comboTrick(combo, 'grind', { railId: 'a3-r0' });
     assert.ok(grind);
     assert.equal(grind.trick, true);
-    assert.equal(grind.points, TRICKS.grind.points);
+    assert.equal(grind.points, required(TRICKS.grind, 'TRICKS.grind').points);
     assert.equal(comboHeld(combo), true);
     // 3 s on the rail (fixed step): accrual capped at 120, grace frozen.
     let accrued = 0;
@@ -102,7 +103,7 @@ void test('comboTrick: a full line (flip onto a rail, accrual, cadence, grab) re
     assert.equal(combo.grace, COMBO_GRACE);
     const cadence = comboTrick(combo, 'cadence', { railId: 'a3-r0' });
     assert.ok(cadence);
-    assert.equal(cadence.points, TRICKS.cadence.points);
+    assert.equal(cadence.points, required(TRICKS.cadence, 'TRICKS.cadence').points);
     assert.equal(comboHeld(combo), false, 'the cadence hop releases the rail hold');
     comboTrick(combo, 'grab');
     assert.equal(combo.links, 9);

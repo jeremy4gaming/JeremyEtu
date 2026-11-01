@@ -6,6 +6,7 @@ import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../../Scripts/ech
 import { createFxRenderer } from '../../Scripts/echo/game/FxRenderer.ts';
 import type { FxAtlas } from '../../Scripts/echo/game/FxRenderer.ts';
 import type { OrthographicCamera } from 'three';
+import { required } from '../../Scripts/shared/required.ts';
 
 // A canvas stand-in that absorbs every paint call; gradients only need addColorStop.
 function makeCtx() {
@@ -92,13 +93,11 @@ void test('the atlas fits every sprite without overlap and with valid UVs', () =
         assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= size && rect.y + rect.h <= size);
         assert.ok(rect.u0 >= 0 && rect.v0 >= 0 && rect.u0 + rect.du <= 1 && rect.v0 + rect.dv <= 1);
     }
-    for (let a = 0; a < boxes.length; a++)
-        for (let b = a + 1; b < boxes.length; b++)
-            assert.equal(overlaps(boxes[a], boxes[b]), false, 'cells never share texels');
-    assert.ok(
-        rects.streak.w > rects.streak.h && rects.streak.ax === 1 && rects.streak.ay < 0.25,
-        'the long streak keeps its aspect'
-    );
+    for (const [a, first] of boxes.entries())
+        for (const second of boxes.slice(a + 1))
+            assert.equal(overlaps(first, second), false, 'cells never share texels');
+    const streak = required(rects.streak, 'rects.streak');
+    assert.ok(streak.w > streak.h && streak.ax === 1 && streak.ay < 0.25, 'the long streak keeps its aspect');
     for (const name of Object.keys(PARTICLE_KINDS).flatMap(
         (kind) => PARTICLE_KINDS[kind as keyof typeof PARTICLE_KINDS].sprites
     ))
@@ -109,7 +108,7 @@ void test('every sprite paints without a canvas', () => {
     const { rects } = layoutAtlas(SPRITES, ATLAS_SIZE);
     for (const sprite of SPRITES) {
         const ctx = makeCtx();
-        paintSprite(ctx, rects[sprite.name], sprite);
+        paintSprite(ctx, required(rects[sprite.name], `rects[${sprite.name}]`), sprite);
         assert.ok(ctx.calls.length > 0, `${sprite.name} draws something`);
     }
 });
@@ -249,7 +248,7 @@ void test('the renderer draws one batch per blend mode, culls off-screen and ski
     fx.update(particles, null);
     assert.equal(fx.stats.additive, 5, 'sparks batch into the additive draw');
     assert.equal(fx.stats.normal, 3, 'dust batches into the normal draw');
-    particles.items[0].sprite = 'nope';
+    required(particles.items[0], 'particles.items[0]').sprite = 'nope';
     fx.update(particles, null);
     assert.equal(fx.stats.additive + fx.stats.normal, 7, 'unknown sprites are skipped');
     const camera = {

@@ -1,12 +1,16 @@
 import type { FxPlayer, ParticleSink, Rgb, ThemeFx } from './Types.ts';
 import { CREAM, HOT, THEME_FX } from './Palette.ts';
+import { required } from '../../../shared/required.ts';
+
+const DEFAULT_THEME_FX: Readonly<ThemeFx> = required(THEME_FX.jardins, 'THEME_FX.jardins');
+export const themeFxOf = (key: string): Readonly<ThemeFx> => THEME_FX[key] ?? DEFAULT_THEME_FX;
 
 // Set by fxForEvent for the event being drawn: intensity (m), speed (v), reduced motion and the world's tint.
 export const context: { m: number; v: number; calm: boolean; theme: Readonly<ThemeFx> } = {
     m: 1,
     v: 1,
     calm: false,
-    theme: THEME_FX.jardins,
+    theme: DEFAULT_THEME_FX,
 };
 export const count = (base: number) => Math.max(1, Math.round(base * context.m));
 export const feetOf = (player: FxPlayer) => player.y + 0.05;

@@ -22,6 +22,10 @@ import {
 } from '../../Scripts/journey/TimeOfDay.ts';
 import type { DayClock, RgbLike } from '../../Scripts/journey/TimeOfDay.ts';
 import type { BufferGeometry } from 'three/webgpu';
+import { required } from '../../Scripts/shared/required.ts';
+
+// Reads inside the loops below are in range by construction (sizes come from the same arrays).
+const valueAt = (values: ArrayLike<number>, index: number) => required(values[index], 'value');
 
 // The historical Environment.update curve (THREE.MathUtils.smoothstep), kept here verbatim.
 function smoothstepThree(x: number, min: number, max: number) {
@@ -118,7 +122,7 @@ void test('fog/horizon colour: day is exactly the sky bottom, night goes to the 
     assert.deepEqual(day, bottom);
     const night = horizonColor({} as RgbLike, bottom, 0, 0, 1);
     for (const [index, key] of (['r', 'g', 'b'] as const).entries()) {
-        const expected = bottom[key] + (NIGHT_HUE[index] - bottom[key]) * NIGHT_TINT;
+        const expected = bottom[key] + (required(NIGHT_HUE[index], 'NIGHT_HUE[index]') - bottom[key]) * NIGHT_TINT;
         assert.ok(Math.abs(night[key] - expected) < 1e-12);
     }
     assert.ok(night.r < 0.2 && night.b < night.r + 0.2);
@@ -159,9 +163,11 @@ void test('layer blend: exact endpoints, monotonic, far layers ahead of near one
     assert.equal(layerBlend(0.37, LAYER_LEADS.ground), 0.37);
     for (let b = 0.01; b < 1; b += 0.01) {
         for (let i = 1; i < order.length; i++) {
+            const previous = required(order[i - 1], `order[${i - 1}]`);
+            const current = required(order[i], `order[${i}]`);
             assert.ok(
-                layerBlend(b, LAYER_LEADS[order[i - 1]]) >= layerBlend(b, LAYER_LEADS[order[i]]),
-                `${order[i - 1]} at ${b}`
+                layerBlend(b, LAYER_LEADS[previous]) >= layerBlend(b, LAYER_LEADS[current]),
+                `${previous} at ${b}`
             );
         }
         assert.ok(layerBlend(b, LAYER_LEADS.sky) > layerBlend(b - 0.01, LAYER_LEADS.sky));
@@ -216,19 +222,20 @@ void test('time override: named presets, smooth ease in, retarget without a jump
     // Run start snaps.
     setTimeTarget(state, 'aube', true);
     assert.equal(state.mix, 1);
-    assert.equal(state.dawn, TIME_PRESETS.aube.dawn);
+    assert.equal(state.dawn, required(TIME_PRESETS.aube, 'TIME_PRESETS.aube').dawn);
 });
 
 void test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {
     const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } =
         await import('../../Scripts/journey/TimeOfDay.ts');
     const out = { offset: 0, count: 0 };
+    const viewSpans: [number, number][] = [
+        [-16, 16],
+        [-21, 21],
+        [-8, 8],
+    ];
     for (const factor of PARALLAX_FACTORS) {
-        for (const [left, right] of [
-            [-16, 16],
-            [-21, 21],
-            [-8, 8],
-        ]) {
+        for (const [left, right] of viewSpans) {
             let previousShift = null;
             for (let camera = 0; camera < 5000; camera += 3.7) {
                 parallaxLayout(camera, left, right, factor, out);
@@ -268,8 +275,8 @@ function historicalSurface(kind: string, size: number) {
             const hash = Math.imul(x ^ (y * 65537), 0x45d9f3b) >>> 0;
             const grain = ((hash ^ (hash >>> 13)) & 255) - 128;
             const strata = rock
-                ? waveY[y] * 1.8 + waveX[(x + y * 3) % size] * 0.3
-                : waveX[x] * 0.8 + waveY[(y + x * 2) % size] * 0.6;
+                ? valueAt(waveY, y) * 1.8 + valueAt(waveX, (x + y * 3) % size) * 0.3
+                : valueAt(waveX, x) * 0.8 + valueAt(waveY, (y + x * 2) % size) * 0.6;
             const value = Math.max(0, Math.min(255, 128 + strata + grain * (rock ? 0.2 : 0.28)));
             const index = (y * size + x) * 4;
             data[index] = data[index + 1] = data[index + 2] = value;
@@ -277,7 +284,7 @@ function historicalSurface(kind: string, size: number) {
         }
     }
     const red = new Uint8Array(size * size);
-    for (let i = 0; i < size * size; i++) red[i] = data[i * 4];
+    for (let i = 0; i < size * size; i++) red[i] = valueAt(data, i * 4);
     return red;
 }
 
@@ -306,7 +313,12 @@ function mip(values: ArrayLike<number>, size: number, levels: number) {
         for (let y = 0; y < half; y++)
             for (let x = 0; x < half; x++) {
                 const i = 2 * y * edge + 2 * x;
-                next[y * half + x] = (current[i] + current[i + 1] + current[i + edge] + current[i + edge + 1]) / 4;
+                next[y * half + x] =
+                    (valueAt(current, i) +
+                        valueAt(current, i + 1) +
+                        valueAt(current, i + edge) +
+                        valueAt(current, i + edge + 1)) /
+                    4;
             }
         current = next;
         edge = half;
@@ -324,7 +336,10 @@ void test('surface maps: R8 heights reproduce the historical canvas (flipped row
         for (let y = 0; y < size; y++)
             for (let x = 0; x < size; x++) {
                 // CanvasTexture flipY: canvas row y is texture row size - 1 - y.
-                worst = Math.max(worst, Math.abs(heights[(size - 1 - y) * size + x] - canvas[y * size + x]));
+                worst = Math.max(
+                    worst,
+                    Math.abs(valueAt(heights, (size - 1 - y) * size + x) - valueAt(canvas, y * size + x))
+                );
             }
         // Only round-half-even (clamped array) vs Math.round ties may differ.
         assert.ok(worst <= 1, `${kind}: ${worst}`);
@@ -349,11 +364,11 @@ void test('surface maps: 2048² matches the 4096² reference at every mip level 
                     const i = y * texels + x,
                         right = y * texels + ((x + 1) % texels),
                         up = ((y + 1) % texels) * texels + x;
-                    height += (a.values[i] - b.values[i]) ** 2;
-                    const ax = a.values[right] - a.values[i],
-                        bx = b.values[right] - b.values[i];
-                    const ay = a.values[up] - a.values[i],
-                        by = b.values[up] - b.values[i];
+                    height += (valueAt(a.values, i) - valueAt(b.values, i)) ** 2;
+                    const ax = valueAt(a.values, right) - valueAt(a.values, i),
+                        bx = valueAt(b.values, right) - valueAt(b.values, i);
+                    const ay = valueAt(a.values, up) - valueAt(a.values, i),
+                        by = valueAt(b.values, up) - valueAt(b.values, i);
                     gradient += (ax - bx) ** 2 + (ay - by) ** 2;
                     gradientRef += ax * ax + ay * ay;
                 }

@@ -114,13 +114,7 @@ function installQualityDebug(state: JourneyState) {
             const frames: number[][] = [];
             for (let index = 0; index < count; index++) {
                 const at = ((first + index) % MOTION_FRAMES) * 5;
-                frames.push([
-                    motionLog[at],
-                    motionLog[at + 1],
-                    motionLog[at + 2],
-                    motionLog[at + 3],
-                    motionLog[at + 4],
-                ]);
+                frames.push(Array.from(motionLog.subarray(at, at + 5)));
             }
             return frames;
         },
@@ -264,7 +258,10 @@ function advanceSimulation(state: JourneyState): number {
         state.accumulator -= FIXED_STEP;
         steps++;
     }
-    if (state.playing && !state.paused) stepsPerFrame[Math.min(steps, 3)]++;
+    if (state.playing && !state.paused) {
+        const bucket = Math.min(steps, 3);
+        stepsPerFrame[bucket] = required(stepsPerFrame[bucket], 'stepsPerFrame[bucket]') + 1;
+    }
     return simulationTime;
 }
 

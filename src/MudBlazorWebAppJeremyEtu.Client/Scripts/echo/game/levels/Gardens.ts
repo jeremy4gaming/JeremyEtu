@@ -60,7 +60,7 @@ function gardenPickups(platforms: Platform[]): Pickup[] {
         [238, 248],
         [262, 268],
         [272, 330],
-    ])
+    ] satisfies [number, number][])
         guide(pickups, platforms, `l${from}`, from, to, { step: 1.2 });
     pickups.push(
         { id: 'heart-hall', x: 116, y: 1.8, kind: 'heart' },

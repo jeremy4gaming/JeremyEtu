@@ -1,8 +1,11 @@
 import { voiceBuilder } from './voices.ts';
 import type { KitContext, PitchedRef, SampleRef, Voice } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 export function pitchedRef(banks: Record<string, PitchedRef[]>, name: string, midi: number): PitchedRef {
-    return banks[name].reduce((best, ref) => (Math.abs(ref.midi - midi) < Math.abs(best.midi - midi) ? ref : best));
+    return required(banks[name], 'banks[name]').reduce((best, ref) =>
+        Math.abs(ref.midi - midi) < Math.abs(best.midi - midi) ? ref : best
+    );
 }
 
 // A replayed buffer with its own envelope: the sound already decays, `hold` cuts it earlier.

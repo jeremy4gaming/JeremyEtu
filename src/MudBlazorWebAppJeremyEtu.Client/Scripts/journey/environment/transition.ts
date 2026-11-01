@@ -1,7 +1,7 @@
 // Transitions de look (R2b) : emplacement A (niveau courant) et B (cible), mélangés dans les uniforms et lumières.
 import * as THREE from 'three/webgpu';
 import type { BiomeMaterials } from './biome.ts';
-import { computeWeights, copyLook, createWeights, mixLooks, writeLook } from './look.ts';
+import { computeWeights, copyLook, createWeights, mixLooks, ridgeAt, writeLook } from './look.ts';
 import { lerp } from './math.ts';
 import type { GroundSurfaces } from './ground.ts';
 import type { Landscape } from './landscape.ts';
@@ -53,9 +53,13 @@ export function createTransition(deps: TransitionDeps) {
         hemisphere.color.copy(lookA.hemisphereSky).lerp(lookB.hemisphereSky, w.light);
         hemisphere.groundColor.copy(lookA.hemisphereGround).lerp(lookB.hemisphereGround, w.light);
         sunlight.color.copy(lookA.directional).lerp(lookB.directional, w.light);
-        for (let i = 0; i < 3; i++) {
-            landscape.ridgeDays[i].value.copy(lookA.ridgeDays[i]).lerp(lookB.ridgeDays[i], w.ridges[i]);
-            landscape.ridgeNights[i].value.copy(lookA.ridgeNights[i]).lerp(lookB.ridgeNights[i], w.ridges[i]);
+        for (const [i, weight] of w.ridges.entries()) {
+            ridgeAt(landscape.ridgeDays, i)
+                .value.copy(ridgeAt(lookA.ridgeDays, i))
+                .lerp(ridgeAt(lookB.ridgeDays, i), weight);
+            ridgeAt(landscape.ridgeNights, i)
+                .value.copy(ridgeAt(lookA.ridgeNights, i))
+                .lerp(ridgeAt(lookB.ridgeNights, i), weight);
         }
         const g = w.ground;
         ground.sandDark.value.copy(lookA.sandDark).lerp(lookB.sandDark, g);

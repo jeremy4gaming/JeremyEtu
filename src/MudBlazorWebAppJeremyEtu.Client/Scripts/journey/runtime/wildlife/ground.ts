@@ -1,4 +1,5 @@
 // Skinks: small lizards on the backdrop edge that dart away within 6 u.
+import { required } from '../../../shared/required.ts';
 import type { JourneyState } from '../State.ts';
 import { Z, MAX_SKINKS } from './constants.ts';
 import { scaled, skinkX } from './conditions.ts';
@@ -23,13 +24,15 @@ export function drawSkinks(state: JourneyState, wildlife: WildlifeSystem, frame:
     const skinks = scaled(plan.skinks, wildlife.density);
     for (let index = 0; index < skinks && index < MAX_SKINKS; index++) {
         const sx = skinkX(plan, index);
-        if (wildlife.skinkDart[index] < 0 && state.playing && x > sx - 6) wildlife.skinkDart[index] = t;
-        const age = wildlife.skinkDart[index] < 0 ? -1 : t - wildlife.skinkDart[index];
+        if (required(wildlife.skinkDart[index], 'skinkDart[index]') < 0 && state.playing && x > sx - 6)
+            wildlife.skinkDart[index] = t;
+        const dart = required(wildlife.skinkDart[index], 'skinkDart[index]');
+        const age = dart < 0 ? -1 : t - dart;
         if (age > 0.55 || !onScreen(frame, sx, 1)) continue;
         const run = Math.max(0, age);
         const px = sx + run * 3.2,
             pz = Z.skink - run * 4.5,
-            py = wildlife.skinkGround[index] + 0.04;
+            py = required(wildlife.skinkGround[index], 'skinkGround[index]') + 0.04;
         const wiggle = Math.sin(t * (age >= 0 ? 40 : 3) + index * 2.1);
         put(wildlife.figures, px, py, pz, 0, 0.26, 0.055, 0.07, skin.r, skin.g, skin.b);
         put(wildlife.figures, px - 0.21, py + 0.005, pz, wiggle * 0.2, 0.2, 0.03, 0.03, skin.r, skin.g, skin.b);

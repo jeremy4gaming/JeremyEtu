@@ -81,14 +81,14 @@ export function ring(ctx: Ctx) {
 }
 export function ringSoft(ctx: Ctx) {
     const band = ctx.createRadialGradient(0, 0, 0.45, 0, 0, 1);
-    for (const [at, alpha] of [
+    const stops: [number, number][] = [
         [0, 0],
         [0.35, 0.3],
         [0.62, 0.95],
         [0.8, 0.4],
         [1, 0],
-    ])
-        band.addColorStop(at, grey(1, alpha));
+    ];
+    for (const [at, alpha] of stops) band.addColorStop(at, grey(1, alpha));
     ctx.fillStyle = band;
     circle(ctx, 0, 0, 1);
     ctx.fill();

@@ -35,8 +35,8 @@ function addLapCairns(place: CairnPlacer, level: JourneyLevel, span: CairnSpan, 
         origin + lap * length < Math.min(end, introEnd);
         lap++
     ) {
-        for (let edge = 0; edge < STEP_EDGES.length; edge++) {
-            const x = origin + lap * length + STEP_EDGES[edge] - 1;
+        for (const [edge, stepEdge] of STEP_EDGES.entries()) {
+            const x = origin + lap * length + stepEdge - 1;
             if (x < start || x >= end || x >= limit || x >= introEnd) continue;
             place(x, lap * 5 + edge);
         }
@@ -48,9 +48,9 @@ function addPhraseCairns(place: CairnPlacer, source: LayoutSource, span: CairnSp
     for (let act = Math.max(1, Math.floor(start / ACT_LENGTH)); act * ACT_LENGTH < end; act++) {
         if (act * ACT_LENGTH < introEnd || act * ACT_LENGTH >= limit) continue;
         const phrases = actLayout(source, act)?.phrases ?? [];
-        for (let i = 0; i < phrases.length; i++) {
-            if (phrases[i].type !== 'step') continue;
-            const edge = phrases[i].edge;
+        for (const [i, phrase] of phrases.entries()) {
+            if (phrase.type !== 'step') continue;
+            const edge = phrase.edge;
             if (typeof edge !== 'number') continue;
             const x = edge - 1;
             if (x >= start && x < end) place(x, act * 16 + i);

@@ -16,8 +16,9 @@ import type {
     SpringEntry,
 } from './Types.ts';
 
-const THORNS = ['ThornsA', 'ThornsB', 'ThornsC'];
-const THORN_WIDTH: Record<string, number> = { ThornsA: 1.3, ThornsB: 1.5, ThornsC: 1.6 };
+type Thorn = 'ThornsA' | 'ThornsB' | 'ThornsC';
+const THORNS: Thorn[] = ['ThornsA', 'ThornsB', 'ThornsC'];
+const THORN_WIDTH: Record<Thorn, number> = { ThornsA: 1.3, ThornsB: 1.5, ThornsC: 1.6 };
 const present = <T>(value: T | null): value is T => value !== null;
 
 // Gemmes : une seule InstancedMesh. Rotation et oscillation viennent de l'appelant, donc une centaine coûte un appel de dessin.
@@ -85,10 +86,9 @@ export function addCheckpoints(
 }
 
 // La maquette d'épine dont la largeur d'origine est la plus proche de celle du danger.
-function nearestThorn(width: number) {
-    return THORNS.reduce(
-        (best, name) => (Math.abs(THORN_WIDTH[name] - width) < Math.abs(THORN_WIDTH[best] - width) ? name : best),
-        THORNS[0]
+function nearestThorn(width: number): Thorn {
+    return THORNS.reduce((best, name) =>
+        Math.abs(THORN_WIDTH[name] - width) < Math.abs(THORN_WIDTH[best] - width) ? name : best
     );
 }
 

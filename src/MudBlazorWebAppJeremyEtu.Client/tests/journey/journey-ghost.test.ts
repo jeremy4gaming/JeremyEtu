@@ -11,6 +11,7 @@ import { test, describe } from 'node:test';
 import type * as Three from 'three/webgpu';
 import type { JourneyState } from '../../Scripts/journey/runtime/State.ts';
 import type { GhostView } from '../../Scripts/journey/runtime/Ghost.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const threeStub = `
 const counts = globalThis.__ghostCounts = { geometryDispose: 0, materialDispose: 0, meshDispose: 0 };
@@ -84,9 +85,9 @@ const stubs: Record<string, string> = {
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        const name = Object.keys(stubs).find((key) => specifier === key || specifier.startsWith(`${key}?`));
-        if (name && (name === 'three/webgpu' || context.parentURL?.includes('/runtime/Ghost.ts'))) {
-            return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
+        const stub = Object.entries(stubs).find(([key]) => specifier === key || specifier.startsWith(`${key}?`));
+        if (stub && (stub[0] === 'three/webgpu' || context.parentURL?.includes('/runtime/Ghost.ts'))) {
+            return { url: `data:text/javascript,${encodeURIComponent(stub[1])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
     },
@@ -115,9 +116,11 @@ interface Gltf {
 type TypedArrayCtor = Float32ArrayConstructor | Uint16ArrayConstructor | Uint32ArrayConstructor;
 
 type GhostMesh = Three.Mesh<Three.BufferGeometry & { disposed: boolean }, Three.Material & { disposed: boolean }>;
+type GhostCounts = { geometryDispose: number; materialDispose: number; meshDispose: number };
 const isMesh = (object: Three.Object3D): object is GhostMesh => (object as Three.Mesh).isMesh === true;
 const fakeMaterial = (params: object) => params as unknown as Three.Material;
-const counts = () => (globalThis as unknown as { __ghostCounts: Record<string, number> }).__ghostCounts;
+const counts = () => (globalThis as unknown as { __ghostCounts: GhostCounts }).__ghostCounts;
+const at = <T>(list: ArrayLike<T>, index: number, label: string) => required(list[index], `${label}[${index}]`);
 function warmup(state: JourneyState) {
     const warm = Ghost.prepareGhostWarmup(state);
     assert.ok(warm);
@@ -138,32 +141,30 @@ async function riderTemplate() {
     const types: Record<number, TypedArrayCtor> = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array };
     const sizes: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3 };
     const accessor = (index: number) => {
-        const a = gltf.accessors[index],
-            view = gltf.bufferViews[a.bufferView];
-        const T = types[a.componentType],
-            length = sizes[a.type] * a.count;
+        const a = at(gltf.accessors, index, 'accessors'),
+            view = at(gltf.bufferViews, a.bufferView, 'bufferViews');
+        const T = required(types[a.componentType], 'componentType'),
+            size = required(sizes[a.type], 'accessor type'),
+            length = size * a.count;
         const offset = bin.byteOffset + (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
-        return new THREE.BufferAttribute(
-            new T(bin.buffer.slice(offset, offset + length * T.BYTES_PER_ELEMENT)),
-            sizes[a.type]
-        );
+        return new THREE.BufferAttribute(new T(bin.buffer.slice(offset, offset + length * T.BYTES_PER_ELEMENT)), size);
     };
     const colors = gltf.materials.map((m) => {
         const [r, g, b] = m.pbrMetallicRoughness?.baseColorFactor ?? [1, 1, 1];
         return fakeMaterial({ color: { r, g, b } });
     });
     const node = (index: number): Three.Object3D => {
-        const n = gltf.nodes[index];
+        const n = at(gltf.nodes, index, 'nodes');
         const object: Three.Object3D =
             n.mesh === undefined
                 ? new THREE.Group()
                 : (() => {
-                      const primitive = gltf.meshes[n.mesh].primitives[0];
+                      const primitive = at(at(gltf.meshes, n.mesh, 'meshes').primitives, 0, 'primitives');
                       const geometry = new THREE.BufferGeometry();
-                      geometry.setAttribute('position', accessor(primitive.attributes.POSITION));
-                      geometry.setAttribute('normal', accessor(primitive.attributes.NORMAL));
+                      geometry.setAttribute('position', accessor(required(primitive.attributes.POSITION, 'POSITION')));
+                      geometry.setAttribute('normal', accessor(required(primitive.attributes.NORMAL, 'NORMAL')));
                       geometry.setIndex(accessor(primitive.indices));
-                      return new THREE.Mesh(geometry, colors[primitive.material]);
+                      return new THREE.Mesh(geometry, at(colors, primitive.material, 'materials'));
                   })();
         object.name = n.name.replace(/\s/g, '_');
         object.userData.name = n.name;
@@ -174,7 +175,7 @@ async function riderTemplate() {
         return object;
     };
     const root = new THREE.Group();
-    for (const index of gltf.scenes[0].nodes) root.add(node(index));
+    for (const index of at(gltf.scenes, 0, 'scenes').nodes) root.add(node(index));
     let vertices = 0,
         triangles = 0,
         wingVertices = 0,
@@ -277,10 +278,10 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
             minY = Infinity,
             maxY = -Infinity;
         for (let i = 0; i < vertices; i++) {
-            minX = Math.min(minX, bake.position[i * 3]);
-            maxX = Math.max(maxX, bake.position[i * 3]);
-            minY = Math.min(minY, bake.position[i * 3 + 1]);
-            maxY = Math.max(maxY, bake.position[i * 3 + 1]);
+            minX = Math.min(minX, at(bake.position, i * 3, 'position'));
+            maxX = Math.max(maxX, at(bake.position, i * 3, 'position'));
+            minY = Math.min(minY, at(bake.position, i * 3 + 1, 'position'));
+            maxY = Math.max(maxY, at(bake.position, i * 3 + 1, 'position'));
         }
         assert.ok(maxY - minY > 1.2 && maxX - minX > 1, `extent ${maxX - minX} × ${maxY - minY}`);
     });
@@ -324,7 +325,7 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
         );
         assert.deepEqual([...bake.index], [0, 1, 2, 3, 4, 5]);
         assert.ok(
-            bake.color[9] > bake.color[0],
+            at(bake.color, 9, 'color') > at(bake.color, 0, 'color'),
             'the camera-facing part is lit, the back-facing one gets the ambient floor'
         );
     });
@@ -350,9 +351,10 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
             assert.equal(mesh.castShadow, false);
             assert.equal(mesh.receiveShadow, false);
         }
-        assert.equal(meshesOf(view.rider)[0].material.opacity, Ghost.GHOST_OPACITY);
-        assert.equal(meshesOf(view.rider)[0].material.vertexColors, true);
-        assert.ok(meshesOf(view.rider)[0].geometry.getAttribute('color'));
+        const riderMesh = at(meshesOf(view.rider), 0, 'rider meshes');
+        assert.equal(riderMesh.material.opacity, Ghost.GHOST_OPACITY);
+        assert.equal(riderMesh.material.vertexColors, true);
+        assert.ok(riderMesh.geometry.getAttribute('color'));
         assert.equal(view.rider.scale.x, 1.35, 'rider scale');
         // The old clone: 15 visible meshes with double-sided transparent materials.
         assert.ok(glb.meshes - 3 >= 15);
@@ -362,11 +364,14 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
         const state = ghostState(glb.root);
         const view = setup(state, { ghost: null, flagX: 300, flag: 'best' });
         assert.equal(view.rider, null);
-        const [mesh] = meshesOf(view.flag);
+        const mesh = at(meshesOf(view.flag), 0, 'flag meshes');
         const position = mesh.geometry.getAttribute('position'),
             index = (mesh.geometry.index as Three.BufferAttribute).array;
         assert.equal(index.length / 3, 13);
-        const [a, b, c] = index.slice(-3);
+        const last = index.length - 3;
+        const a = at(index, last, 'index'),
+            b = at(index, last + 1, 'index'),
+            c = at(index, last + 2, 'index');
         const cross =
             (position.getX(b) - position.getX(a)) * (position.getY(c) - position.getY(a)) -
             (position.getY(b) - position.getY(a)) * (position.getX(c) - position.getX(a));
@@ -413,9 +418,11 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
             assert.equal(root.parent, state.scene);
         }
         const view = setup(state, { ghost: trace(), flagX: 240, flag: 'record' });
-        const [warmRider, warmFlag] = warm.map((root) => meshesOf(root)[0]);
-        const [rider] = meshesOf(view.rider),
-            [flag] = meshesOf(view.flag);
+        const warmMeshes = warm.map((root) => at(meshesOf(root), 0, 'warm meshes'));
+        const warmRider = at(warmMeshes, 0, 'warmMeshes'),
+            warmFlag = at(warmMeshes, 1, 'warmMeshes');
+        const rider = at(meshesOf(view.rider), 0, 'rider meshes'),
+            flag = at(meshesOf(view.flag), 0, 'flag meshes');
         assert.equal(materialKey(warmRider.material), materialKey(rider.material));
         assert.equal(materialKey(warmFlag.material), materialKey(flag.material));
         assert.deepEqual(Object.keys(warmRider.geometry.attributes), Object.keys(rider.geometry.attributes));
@@ -449,7 +456,7 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
         assert.equal(counts().meshDispose - before.meshDispose, 2);
         for (const root of warm) {
             assert.equal(root.parent, state.scene);
-            const [mesh] = meshesOf(root);
+            const mesh = at(meshesOf(root), 0, 'meshes');
             assert.equal(mesh.geometry.disposed, false);
             assert.equal(mesh.material.disposed, false);
         }
@@ -457,8 +464,8 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
         // The shared bake survives a disposal: the next ghost is built from it.
         const next = setup(state, { ghost: trace(), flagX: null, flag: null });
         assert.equal(
-            meshesOf(next.rider)[0].geometry.getAttribute('position').array,
-            meshesOf(warm[0])[0].geometry.getAttribute('position').array
+            at(meshesOf(next.rider), 0, 'rider meshes').geometry.getAttribute('position').array,
+            at(meshesOf(at(warm, 0, 'warm')), 0, 'warm meshes').geometry.getAttribute('position').array
         );
     });
 

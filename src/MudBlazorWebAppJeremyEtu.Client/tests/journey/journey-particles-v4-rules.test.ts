@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('V4 rules: tiers only degrade, the storm never covers the rider, engulf and pulse timing', async () => {
     const rules = await import('../../Scripts/journey/VfxRules.ts');
@@ -35,7 +36,7 @@ void test('V4 rules: tiers only degrade, the storm never covers the rider, engul
         rules.STORM_LAYERS.some((layer) => layer.z < rules.RIDER_Z && rules.stormLayerExtent(layer) > 0),
         'layers behind the rider may lean past the front (depth test keeps the rider)'
     );
-    const bad = [{ ...rules.STORM_LAYERS[3], name: 'bad', front: 0 }];
+    const bad = [{ ...required(rules.STORM_LAYERS[3], 'STORM_LAYERS[3]'), name: 'bad', front: 0 }];
     assert.deepEqual(rules.stormLayerViolations(bad), ['bad'], 'a front layer reaching the front is flagged');
     assert.ok(rules.STORM_STREAK_Z.max < rules.RIDER_Z, 'storm streaks stay behind the rider');
     // Vignette: nothing before the first warning, monotonic, capped.
@@ -151,11 +152,12 @@ void test('V6 rules (ISS-036): grace reads as danger 0, the plume reaches in wit
                     assert.ok(plume.edge <= offset - P.backClear + 1e-9, `back at w ${width} o ${offset} d ${d}`);
             }
     // Vignette reach stops short of the rider; overtaking dust from danger 0.6, none under reduced motion.
-    for (const [fx, w] of [
+    const vignetteCases: [number, number][] = [
         [0.2, 11],
         [0.38, 12],
         [0.44, 46],
-    ]) {
+    ];
+    for (const [fx, w] of vignetteCases) {
         assert.ok(
             rules.stormVignetteReach(fx, w) + 0.055 <= fx - 1.2 / w + 1e-9 || rules.stormVignetteReach(fx, w) === 0.1
         );

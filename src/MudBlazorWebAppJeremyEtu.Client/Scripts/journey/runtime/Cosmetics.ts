@@ -15,6 +15,7 @@
 // A null colour means "default look" (authored rider colours, level accent trail).
 import type { Material } from 'three/webgpu';
 import { COSMETIC_SLOTS, DEFAULT_EQUIPPED, cosmeticById } from '../meta/Catalog.ts';
+import { required } from '../../shared/required.ts';
 
 export type CosmeticSlot = 'outfit' | 'board' | 'scarf' | 'trail';
 export type LinearColor = { r: number; g: number; b: number };
@@ -63,7 +64,11 @@ export function hexToLinear(hex: unknown, out: LinearColor = { r: 0, g: 0, b: 0 
     if (typeof hex !== 'string') return null;
     let value = hex.trim();
     if (value[0] === '#') value = value.slice(1);
-    if (value.length === 3) value = value[0] + value[0] + value[1] + value[1] + value[2] + value[2];
+    if (value.length === 3)
+        value = value
+            .split('')
+            .map((digit) => digit + digit)
+            .join('');
     if (!/^[0-9a-fA-F]{6}$/.test(value)) return null;
     const n = parseInt(value, 16);
     out.r = toLinear(((n >> 16) & 255) / 255);
@@ -81,10 +86,12 @@ export function luminance(color: LinearColor) {
 export function clampLuminance<T extends LinearColor | null | undefined>(color: T, slot: string): T {
     const band = (COSMETIC_LUMA as Readonly<Record<string, readonly number[] | undefined>>)[slot];
     if (!band || !color) return color;
+    const low = required(band[0], 'band[0]'),
+        high = required(band[1], 'band[1]');
     const y = luminance(color);
     let target = y;
-    if (y < band[0]) target = band[0];
-    else if (y > band[1]) target = band[1];
+    if (y < low) target = low;
+    else if (y > high) target = high;
     if (target === y) return color;
     if (y <= 1e-6) {
         color.r = color.g = color.b = target;

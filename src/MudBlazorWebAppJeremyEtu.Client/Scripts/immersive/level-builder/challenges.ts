@@ -1,5 +1,6 @@
 import { addCoinArc, addPadRing, addPlatformSpike, addSpikeRun, addStairs, addTwinPlatforms } from './patterns.ts';
 import type { ChallengeFrame, LayoutContext } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 export function addGeneratedChallenge(
     ctx: LayoutContext,
@@ -65,9 +66,9 @@ export function addGeneratedChallenge(
 function choosePattern(sequence: number, seed: number, difficulty: number, lastPattern: number, isBreather: boolean) {
     let pattern = Math.abs((seed * 31 + sequence * 17 + difficulty * 13) % 6);
     if (difficulty <= 2) {
-        pattern = [0, 1, 4, 5][(sequence + seed) % 4];
+        pattern = required([0, 1, 4, 5][(sequence + seed) % 4], 'easy challenge pattern');
     } else if (difficulty <= 3) {
-        pattern = [0, 1, 2, 4, 5][(sequence + seed) % 5];
+        pattern = required([0, 1, 2, 4, 5][(sequence + seed) % 5], 'mid challenge pattern');
     }
     if (pattern === lastPattern) {
         pattern = (pattern + 1 + (seed % 3)) % 6;

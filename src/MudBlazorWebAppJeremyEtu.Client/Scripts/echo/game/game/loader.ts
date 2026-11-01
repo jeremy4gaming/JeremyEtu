@@ -1,5 +1,6 @@
 import { createPhases, slowHint } from '../Loading.ts';
 import type { Phases } from '../Loading.ts';
+import { required } from '../../../shared/required.ts';
 import type { GameContext } from './context.ts';
 
 const LOAD_LABELS: Record<string, string> = {
@@ -45,7 +46,8 @@ export function beginLoader(
         (fraction, phase, label) => paintLoader(g, fraction, phase, label),
         LOAD_LABELS
     ));
-    paintLoader(g, 0, Object.keys(weights)[0], LOAD_LABELS[Object.keys(weights)[0]]);
+    const firstPhase = required(Object.keys(weights)[0], 'first load phase');
+    paintLoader(g, 0, firstPhase, LOAD_LABELS[firstPhase]);
     const screen = g.$('.jg-loading');
     if (title) g.$('strong', screen).textContent = title;
     if (overlay === 'loading') {

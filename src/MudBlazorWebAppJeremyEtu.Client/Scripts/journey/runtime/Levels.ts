@@ -1,4 +1,5 @@
 import type { JourneyLevel } from './State.ts';
+import { required } from '../../shared/required.ts';
 
 // Level discovery and loading: levels live in the server database and are served by the API.
 export async function fetchJson(url: string): Promise<unknown> {
@@ -41,5 +42,5 @@ export async function loadLevelsById(ids: string[]): Promise<Map<string, Journey
             return level;
         })
     );
-    return new Map(unique.map((id, index) => [id, levels[index]]));
+    return new Map(unique.map((id, index) => [id, required(levels[index], 'levels[index]')]));
 }

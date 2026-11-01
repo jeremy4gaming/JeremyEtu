@@ -1,5 +1,6 @@
 import { DEFAULTS, KINDS_BY_NAME } from './Kinds.ts';
 import type { Particle, ParticleKind, ParticleOptions, Rgb } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type KindSpec = Readonly<ParticleKind>;
 
@@ -43,13 +44,16 @@ function spawnMotion(item: Particle, base: KindSpec, o: ParticleOptions | null, 
 
 function spriteOf(base: KindSpec, o: ParticleOptions | null, random: () => number): string {
     if (o && o.sprite) return o.sprite;
-    return base.sprites[base.sprites.length > 1 ? Math.floor(random() * base.sprites.length) : 0];
+    return required(
+        base.sprites[base.sprites.length > 1 ? Math.floor(random() * base.sprites.length) : 0],
+        'base.sprites'
+    );
 }
 
 function colorOf(base: KindSpec, o: ParticleOptions | null, random: () => number): Rgb {
     if (o && o.color) return o.color;
     const palette = base.palette;
-    return palette ? palette[Math.floor(random() * palette.length)] : base.color;
+    return palette ? required(palette[Math.floor(random() * palette.length)], 'palette') : base.color;
 }
 
 function initParticle(
@@ -100,8 +104,7 @@ export function createPool({ capacity, seed }: { capacity: number; seed: number 
         let best = -1;
         let bestPriority = 9;
         let bestProgress = -1;
-        for (let index = 0; index < items.length; index++) {
-            const item = items[index];
+        for (const [index, item] of items.entries()) {
             const rank = item.base.priority;
             if (rank > priority) continue;
             const progress = item.age <= 0 ? 0 : item.age / item.life;
@@ -130,7 +133,7 @@ export function createPool({ capacity, seed }: { capacity: number; seed: number 
         if (!item) {
             const slot = victim(base.priority);
             if (slot < 0) return null;
-            item = items[slot];
+            item = required(items[slot], 'items[slot]');
             if (item.base.ambient) ambientCount--;
         }
         initParticle(item, name, base, x, y, vx, vy, o, random);
@@ -142,8 +145,7 @@ export function createPool({ capacity, seed }: { capacity: number; seed: number 
 
     function update(dt: number) {
         let write = 0;
-        for (let read = 0; read < items.length; read++) {
-            const item = items[read];
+        for (const item of items) {
             item.age += dt;
             if (item.age >= item.life) {
                 if (item.base.ambient) ambientCount--;

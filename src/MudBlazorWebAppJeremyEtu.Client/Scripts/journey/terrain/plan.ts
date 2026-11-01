@@ -1,5 +1,6 @@
 // Plan à graine d'un niveau : générateur d'actes en cache, indépendant de l'ordre d'accès.
 import { ACT_LENGTH, biomeKind, hash, legacyLayout, travelProfile } from '../WorldSequence.ts';
+import { required } from '../../shared/required.ts';
 import { INTRO_SLOPE_H, TERRAIN_STYLES } from './constants.ts';
 import { buildAct, difficultyOf } from './acts.ts';
 import { evalKnots, introHeight } from './heights.ts';
@@ -10,7 +11,7 @@ import type { ActRecord, Level, PlanContext, TerrainPlan } from './types.ts';
 // biome, mode), mis en cache dans un anneau de 64 emplacements.
 export function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
     const kind = biomeKind(base.id);
-    const style = TERRAIN_STYLES[kind] ?? TERRAIN_STYLES.desert;
+    const style = TERRAIN_STYLES[kind] ?? required(TERRAIN_STYLES.desert, 'TERRAIN_STYLES.desert');
     const profile = travelProfile(mode);
     const offset = clamp(((base.difficulty ?? 1) - 1) * 0.07, 0, 0.3);
     const phaseA = hash(7, seed) * Math.PI * 2,

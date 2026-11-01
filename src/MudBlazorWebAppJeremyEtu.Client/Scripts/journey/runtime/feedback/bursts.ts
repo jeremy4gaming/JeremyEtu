@@ -5,7 +5,6 @@ import { ACT_LENGTH, actLayout } from '../../WorldSequence.ts';
 import { BURST } from '../../Particles.ts';
 import { course, pathHeight, terrainHeight } from '../Track.ts';
 import type { JourneyState } from '../State.ts';
-import type { Obstacle } from '../../WorldSequence.ts';
 import type { FeedbackVfx, LaunchInfo } from './types.ts';
 
 // Perfect launch: a small bright ring + sparks at the crest, dust kicked back.
@@ -57,12 +56,7 @@ export function closeCallRock(state: JourneyState) {
     const layout = actLayout(course(state), Math.floor(state.x / ACT_LENGTH));
     const rocks = layout?.rocks;
     if (!rocks) return;
-    let rock: Obstacle | null = null;
-    for (let i = 0; i < rocks.length; i++)
-        if (rocks[i].id === state.obstacleCursor) {
-            rock = rocks[i];
-            break;
-        }
+    const rock = rocks.find((candidate) => candidate.id === state.obstacleCursor);
     if (!rock) return;
     edgeFlash(state, rock.x, terrainHeight(state, rock.x) + rock.height * 0.93, 0.8, rock.width * 0.6);
 }
@@ -73,8 +67,7 @@ export function closeCallGap(state: JourneyState, gapId: number) {
     for (let a = act; a >= Math.max(0, act - 1); a--) {
         const gaps = actLayout(course(state), a)?.gaps;
         if (!gaps) continue;
-        for (let i = 0; i < gaps.length; i++) {
-            const gap = gaps[i];
+        for (const gap of gaps) {
             if (gap.id !== gapId) continue;
             edgeFlash(state, gap.x1 + 0.35, gap.lipY1 + 0.08, 0.2, 1.4);
             return;
@@ -160,8 +153,7 @@ export function chasmDust(state: JourneyState, dt: number) {
     for (let act = Math.max(0, Math.floor(left / ACT_LENGTH)); act * ACT_LENGTH < right; act++) {
         const gaps = actLayout(source, act)?.gaps;
         if (!gaps) continue;
-        for (let i = 0; i < gaps.length; i++) {
-            const gap = gaps[i];
+        for (const gap of gaps) {
             if (gap.x1 < left || gap.x0 > right) continue;
             vfx.pool.spawn(
                 BURST.grain,

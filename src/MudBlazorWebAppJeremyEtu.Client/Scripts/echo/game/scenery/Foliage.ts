@@ -4,6 +4,9 @@ import { Mesher } from './Mesher.ts';
 import type { CanopyOptions, GiantTreeOptions, LeafOptions, TreeStuff, Vec3 } from './Types.ts';
 import { clamp, cross, dot, makeRandom, noise2, sample, smooth, TAU, unit } from './MathUtil.ts';
 import { _c, col, lerpC, ramp, scaleC } from './Color.ts';
+import { required } from '../../../shared/required.ts';
+
+const leafCol = (S: TreeStuff, index: number) => required(S.leafCols[index], `leafCols[${index}]`);
 
 export function leafCard(
     b: Mesher,
@@ -43,7 +46,7 @@ export function canopyCluster(
         noise: 0.18,
         seed: (rng() * 99) | 0,
         color: (ux, uy) => {
-            lerpC(_c, S.leafCols[0], S.leafCols[1], 0.2 + 0.3 * uy);
+            lerpC(_c, leafCol(S, 0), leafCol(S, 1), 0.2 + 0.3 * uy);
             return scaleC(_c, 0.6);
         },
     });
@@ -53,7 +56,7 @@ export function canopyCluster(
         const px = cx + Math.cos(th) * r * sx;
         const py = cy + Math.sin(th) * r * sy;
         const ang = rng() * TAU;
-        lerpC(_c, S.leafCols[0], S.leafCols[1], rng() * 0.6);
+        lerpC(_c, leafCol(S, 0), leafCol(S, 1), rng() * 0.6);
         scaleC(_c, 0.8);
         leafCard(
             leaf,
@@ -84,9 +87,9 @@ export function canopyCluster(
         ramp(
             _c,
             [
-                [0, S.leafCols[0]],
-                [0.5, S.leafCols[1]],
-                [1, S.leafCols[2]],
+                [0, leafCol(S, 0)],
+                [0.5, leafCol(S, 1)],
+                [1, leafCol(S, 2)],
             ],
             lightness
         );
@@ -122,9 +125,9 @@ export function vine(
     const n = Math.floor(len / (leafLen * 0.9));
     for (let i = 1; i <= n; i++) {
         const t = i / (n + 1);
-        const p = pts[Math.min(seg, Math.round(t * seg))];
+        const p = required(pts[Math.min(seg, Math.round(t * seg))], 'pts[index]');
         const side = i % 2 ? 1 : -1;
-        lerpC(_c, S.leafCols[0], S.leafCols[2], rng() * 0.8);
+        lerpC(_c, leafCol(S, 0), leafCol(S, 2), rng() * 0.8);
         leafCard(
             leaf,
             [p[0], p[1], p[2] + 0.02],
@@ -143,7 +146,7 @@ export function fern(S: TreeStuff, x: number, y: number, z: number, size: number
     for (let i = 0; i < count; i++) {
         const a = (i / (count - 1) - 0.5) * 2.3 + (rng() - 0.5) * 0.25;
         const up: Vec3 = [Math.sin(a), Math.cos(a) * 0.9, 0.18 + rng() * 0.2];
-        lerpC(_c, S.leafCols[0], S.leafCols[1], 0.35 + rng() * 0.5);
+        lerpC(_c, leafCol(S, 0), leafCol(S, 1), 0.35 + rng() * 0.5);
         leafCard(
             leaf,
             [x, y, z + rng() * 0.3],
@@ -197,7 +200,7 @@ export function giantTree(
     for (let k = 0; k < (o.limbs ?? 3); k++) {
         const t0 = 0.5 + 0.18 * k + rng() * 0.05;
         const bi = Math.min(N, Math.round(t0 * N));
-        const base = pts[bi];
+        const base = required(pts[bi], 'pts[bi]');
         const side = k % 2 ? 1 : -1;
         const end: Vec3 = [
             base[0] + side * (o.reach ?? 6) * (0.7 + rng() * 0.6),
@@ -223,7 +226,7 @@ export function giantTree(
         });
         clusters.push(end);
     }
-    clusters.push(pts[N]);
+    clusters.push(required(pts[N], 'pts[N]'));
     for (const [cx, cy, cz] of clusters)
         canopyCluster(S, cx, cy, cz, (o.canopy ?? 4) * (0.8 + rng() * 0.45), o.leaves ?? 80, {
             len: o.leafLen,
@@ -260,7 +263,7 @@ function giantTreeRoots(S: TreeStuff, x: number, baseY: number, R: number, count
 function giantTreeVines(S: TreeStuff, clusters: Vec3[], count: number, canopy: number, vineLeaf?: number): void {
     const { rng } = S;
     for (let k = 0; k < count; k++) {
-        const [cx, cy] = clusters[(rng() * clusters.length) | 0];
+        const [cx, cy] = required(clusters[(rng() * clusters.length) | 0], 'clusters[index]');
         vine(S, cx + (rng() - 0.5) * canopy * 1.4, cy - canopy * 0.45, 3 + rng() * 6, 0.4, { leaf: vineLeaf });
     }
 }
@@ -287,7 +290,7 @@ export function reedClump(S: TreeStuff, x: number, y: number, z: number, height:
     const { rng, leaf } = S;
     for (let i = 0; i < count; i++) {
         const a = (rng() - 0.5) * 0.7;
-        lerpC(_c, S.leafCols[0], S.leafCols[2], rng());
+        lerpC(_c, leafCol(S, 0), leafCol(S, 2), rng());
         const h = height * (0.55 + rng() * 0.6);
         leafCard(
             leaf,

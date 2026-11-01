@@ -20,6 +20,7 @@ import {
 import { DAWN_HUE, HORIZON_TINT, NIGHT_HUE, NIGHT_TINT, SUNSET_HUE } from '../TimeOfDay.ts';
 import { RUINS_LIGHT } from './tuning.ts';
 import type { SharedUniforms, SkyLookUniforms, WeatherUniforms } from './uniforms.ts';
+import { required } from '../../shared/required.ts';
 
 // Dôme du ciel de l'environnement. Renvoie le matériau et le maillage du ciel, ainsi que
 // l'uniform d'aspect que resize() réécrit.
@@ -97,9 +98,11 @@ export function createSkyDome(
                 .mul(0.2)
                 .add(0.8);
             // Lower edge kept above ~half height so no star sits by the rider's head.
-            const band = smoothstep(RUINS_LIGHT.starBand[0], RUINS_LIGHT.starBand[1], height).mul(
-                smoothstep(0.95, 0.88, height)
-            );
+            const band = smoothstep(
+                required(RUINS_LIGHT.starBand[0], 'starBand[0]'),
+                required(RUINS_LIGHT.starBand[1], 'starBand[1]'),
+                height
+            ).mul(smoothstep(0.95, 0.88, height));
             light.assign(
                 step(0.985, seed)
                     .mul(point)

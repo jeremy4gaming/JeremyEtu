@@ -86,7 +86,8 @@ export function createKit(
     // The music instruments. `p.destination` is optional (stingers and ambience route elsewhere).
     function play(name: string, p: PlayParams): Voice | null {
         const { velocity = 0.5 } = p;
-        const destination = p.destination ?? graph.strips[STRIP_OF[name]];
+        const stripName = STRIP_OF[name];
+        const destination = p.destination ?? (stripName === undefined ? undefined : graph.strips[stripName]);
         if (!destination || !(velocity > 0)) return null;
         if (PITCHED_BANKS.includes(name)) return playPitched(name, p, velocity, destination);
         const handler = sustained.get(name);

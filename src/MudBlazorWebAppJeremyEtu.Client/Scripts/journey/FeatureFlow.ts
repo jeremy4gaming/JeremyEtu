@@ -24,6 +24,7 @@ import type {
     Thermal,
 } from './FeatureTypes.ts';
 import type { Level as JourneyLevel } from './Terrain.ts';
+import { required } from '../shared/required.ts';
 
 // Flow V2: demands of a generated act (see the header of Features.ts). Rolls use
 // the same salts and slots as the historical path, so the variety stays per biome.
@@ -76,7 +77,7 @@ function placeFork(ctx: ActContext, free: Float64Array, fork: FeatureFork): void
 function placeGapThermals(ctx: ActContext, gaps: readonly FeatureGap[]): void {
     if (ctx.act < 2) return;
     for (let g = 0; g < gaps.length && g < 2; g++) {
-        ctx.thermals.push(makeGapThermal(ctx, 6 + g, gaps[g], ctx.roll(12 + g)));
+        ctx.thermals.push(makeGapThermal(ctx, 6 + g, required(gaps[g], 'gaps[g]'), ctx.roll(12 + g)));
     }
 }
 

@@ -164,12 +164,13 @@ void test('light basis is orthonormal and snapToTexel lands on the texel grid', 
     const basis = lightBasis(forward);
     const texel = SHADOW.width / SHADOW.maps.high;
     const texelY = SHADOW.height / SHADOW.maps.high;
-    for (const [x, y] of [
+    const samples: [number, number][] = [
         [0, 0],
         [12.345, 2.2],
         [-3.3333, 7.77],
         [101.0123, -4.4],
-    ]) {
+    ];
+    for (const [x, y] of samples) {
         const out = snapToTexel({ x, y, z: 0 }, basis, texel, texelY);
         const gx = dot(out, basis.right) / texel;
         const gy = dot(out, basis.up) / texelY;

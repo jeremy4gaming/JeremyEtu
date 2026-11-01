@@ -138,13 +138,14 @@ function buildGalerieSky(K: Kit): void {
                 g.c = _c.set('#d8aa52');
             });
         }
-        for (const [fx, fy, fw, fh] of [
+        const frames: [number, number, number, number][] = [
             [-15, 7.6, 3.2, 2.7],
             [0, 6.6, 3.4, 4.2],
             [15, 7.6, 3.2, 2.7],
             [30, 6.6, 3.4, 4.2],
             [-30, 6.6, 3.4, 4.2],
-        ]) {
+        ];
+        for (const [fx, fy, fw, fh] of frames) {
             b.grid(1, 1, (i, j, u, v, g) => {
                 g.x = fx + (u - 0.5) * (fw + 0.5);
                 g.y = fy + (v - 0.5) * (fh + 0.5);
@@ -163,11 +164,12 @@ function buildGalerieSky(K: Kit): void {
     }
     {
         const b = new Mesher({ lit: false, alpha: true });
+        const shafts: [number, number][] = [
+            [-0.8, 1.3],
+            [0.5, 1.7],
+        ];
         for (const wx of [-22.5, -7.5, 7.5, 22.5])
-            for (const [dx, w] of [
-                [-0.8, 1.3],
-                [0.5, 1.7],
-            ])
+            for (const [dx, w] of shafts)
                 shaft(b, wx + dx, 6, wx + dx + 9 + dx, -16, w * 1.0, w * 2.6, col('#ffe0a0'), 0.16, 0.0);
         K.periodic(sky, b, mats.rays, -37.5, 1);
     }
@@ -234,20 +236,21 @@ function buildGalerieMid(K: Kit, rng: Rng, stone: GoldTone): void {
             column(S.solid, x + 36, -6, 13, 1.0, t, 4);
             archRib(S.solid, x, x + 36, 13.4, 0.55, t, 0, 0.5);
         }
-        for (const [x, y, l] of [
+        const lamps: [number, number, number][] = [
             [-8, 13, 4],
             [28, 13, 5.5],
             [-44, 13, 3.2],
-        ]) {
+        ];
+        for (const [x, y, l] of lamps) {
             lamp(S.solid, x, y, l, col('#ffd27a'));
             halo(halos, x, y - l - 0.6, 6, col('#ffc86a'), 0.5);
         }
-        for (const [x, w] of [
+        const drapes: [number, number][] = [
             [-3, 4.4],
             [-8, 4],
             [24, 4.6],
-        ])
-            drape(S.solid, x, 12.4, w, 11 + rng() * 3, col('#43101c'), col('#8e2e3a'), x);
+        ];
+        for (const [x, w] of drapes) drape(S.solid, x, 12.4, w, 11 + rng() * 3, col('#43101c'), col('#8e2e3a'), x);
         for (let k = 0; k < 6; k++) vine(S, (k + 0.3) * 12 - 36 + rng() * 4, 13.2, 3 + rng() * 3, 0.3, { leaf: 0.5 });
         K.periodic(mid, S.solid, mats.solid, -22);
         K.periodic(mid, S.leaf, mats.leaf, -22);
@@ -289,18 +292,19 @@ function buildGalerieNear(K: Kit, rng: Rng, stone: GoldTone): void {
             column(S.solid, x + 48, -9, 22, 1.7, t, 10);
             archRib(S.solid, x, x + 48, 22.3, 0.9, t, 0, 0.55);
         }
-        for (const [x, y, l] of [
+        const lamps: [number, number, number][] = [
             [-6, 21, 7],
             [42, 21, 5],
-        ]) {
+        ];
+        for (const [x, y, l] of lamps) {
             lamp(S.solid, x, y, l, col('#ffd27a'));
             halo(halos, x, y - l - 0.6, 8, col('#ffbf5e'), 0.55);
         }
-        for (const [x, w] of [
+        const drapes: [number, number][] = [
             [-34, 6],
             [14, 6.4],
-        ])
-            drape(S.solid, x, 20, w, 17, col('#3a0e1a'), col('#7d2433'), x * 0.3);
+        ];
+        for (const [x, w] of drapes) drape(S.solid, x, 20, w, 17, col('#3a0e1a'), col('#7d2433'), x * 0.3);
         for (let k = 0; k < 9; k++)
             vine(S, (k + 0.4) * 10.7 - 48 + rng() * 3, 21.4, 4 + rng() * 6, 0.6, { r: 0.05, leaf: 0.8 });
         K.periodic(near, S.solid, mats.solid, -8);

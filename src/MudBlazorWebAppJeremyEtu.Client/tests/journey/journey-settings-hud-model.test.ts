@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CalloutInput, StormInput, StormView } from '../../Scripts/journey/runtime/HudModel.ts';
 import type { LayoutSource } from '../../Scripts/journey/WorldSequence.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ---------------------------------------------------------------------------
 // Horizons 3.0 Flow V4 (UiAgent): pure HUD view-model (runtime/HudModel.js) and
@@ -115,11 +116,12 @@ void test('V6 HUD (ISS-038): storm meter hidden while storm.active is false, « 
 void test('V6 HUD: route hints — portrait uses one-line short wording, Zen/Voyage only name the routes', () => {
     for (const hint of Object.values(HM.ROUTE_HINTS))
         assert.ok(hint.short.length <= HM.ROUTE_HINT_SHORT_MAX, hint.short);
-    assert.equal(HM.routeHintText('before', false), HM.ROUTE_HINTS.before.libre);
+    const before = required(HM.ROUTE_HINTS.before, 'ROUTE_HINTS.before');
+    assert.equal(HM.routeHintText('before', false), before.libre);
     assert.equal(HM.routeHintText('before', false, true), 'Rampe = haut · sautez avant = bas');
     assert.equal(HM.routeHintText('low', false, true), 'Passage bas · accélérez');
     assert.equal(HM.routeHintText('high', true, true), 'Passage haut', 'quiet modes keep the bare route name');
-    assert.equal(HM.routeHintText('before', true, true), HM.ROUTE_HINTS.before.short);
+    assert.equal(HM.routeHintText('before', true, true), before.short);
     assert.equal(HM.routeHintText(null, false), null);
 });
 
@@ -183,7 +185,7 @@ void test('Flow V4 HUD: challenge rows from state.challenges (units, done), else
         ]
     );
     assert.equal(HM.challengesDone(rows), 2);
-    assert.equal(rows[0].ratio, 1 / 3);
+    assert.equal(required(rows[0], 'challenge rows[0]').ratio, 1 / 3);
     // Reused rows; a short list leaves the missing rows off.
     const again = HM.challengeRows([{ id: 'x', label: 'Seul', progress: 0, target: 1 }], 0, 0, rows);
     assert.equal(again, rows);
@@ -191,7 +193,7 @@ void test('Flow V4 HUD: challenge rows from state.challenges (units, done), else
         again.map((row) => row.on),
         [true, false, false]
     );
-    assert.equal(again[0].count, '', 'single-step goals show no count');
+    assert.equal(required(again[0], 'challenge again[0]').count, '', 'single-step goals show no count');
     // Absent field: the mastery bits (masteryText compatible).
     const legacy = HM.challengeRows(undefined, 0b001, 1);
     assert.deepEqual(

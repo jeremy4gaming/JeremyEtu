@@ -1,5 +1,6 @@
 import { beatPosition } from './BeatClock.ts';
-import { getExperience } from './Catalog.ts';
+import { getExperience, getMusicalExperience } from './Catalog.ts';
+import { required } from '../shared/required.ts';
 import { normalizeSettings } from './Settings.ts';
 import { applyVolumes } from './musicpreview/graph.ts';
 import { playEffect } from './musicpreview/effects.ts';
@@ -26,13 +27,13 @@ export { STINGER_NAMES } from './musicpreview/stingers.ts';
 const clamp01 = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
 
 export function previewNotes(track: { melody?: readonly number[]; roots?: readonly number[] }, step: number) {
-    const fallback = getExperience('jardins') as { melody: readonly number[]; roots: readonly number[] };
+    const fallback = getMusicalExperience('jardins');
     const melody = track.melody ?? fallback.melody;
     const roots = track.roots ?? fallback.roots;
     const index = Math.max(0, Math.trunc(step));
     return {
-        lead: melody[index % melody.length],
-        root: roots[Math.floor(index / 8) % roots.length],
+        lead: required(melody[index % melody.length], 'melody[step]'),
+        root: required(roots[Math.floor(index / 8) % roots.length], 'roots[step]'),
         chord: index % 8 === 0,
         bass: index % 2 === 0,
         kick: index % 4 === 0,

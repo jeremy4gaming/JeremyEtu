@@ -1,6 +1,7 @@
 // Un acte généré : sa fourche, le remplissage par phrases, le lancement, puis obstacles et reliques.
 import { ACT_LENGTH, SKYWAY_RAMP, hash } from '../WorldSequence.ts';
 import type { DeckGap, Fork } from '../WorldSequence.ts';
+import { required } from '../../shared/required.ts';
 import { CALM_DISTANCE, FORK_APPROACH, LAUNCH_LENGTH, NO_FORK, RAMP_DISTANCE } from './constants.ts';
 import { chasm } from './chasm.ts';
 import { evalKnots } from './heights.ts';
@@ -26,7 +27,7 @@ function tierOf(ctx: PlanContext, act: number, d: number) {
 function baselineOf(ctx: PlanContext, act: number) {
     if (act <= 1) return ctx.introEnd;
     return (
-        ctx.base.terrain[0].y +
+        required(ctx.base.terrain[0], 'terrain[0]').y +
         ctx.style.drift *
             (ctx.libre ? 1 : 0.6) *
             (1.5 * Math.sin(act * 0.83 + ctx.phaseA) +
@@ -128,18 +129,23 @@ function planFork(s: ActState): Fork {
     });
 }
 
-function pick(random: () => number, weights: Readonly<Record<string, number>>) {
+type PhraseKind = 'roll' | 'kicker' | 'descent' | 'step' | 'table' | 'recover';
+const PHRASE_KINDS: readonly PhraseKind[] = ['roll', 'kicker', 'descent', 'step', 'table', 'recover'];
+
+function pick(random: () => number, weights: Readonly<Record<PhraseKind, number>>): PhraseKind {
     let total = 0;
-    for (const key in weights) total += weights[key];
+    for (const key of PHRASE_KINDS) total += weights[key];
     let remaining = random() * total;
-    for (const key in weights) {
+    for (const key of PHRASE_KINDS) {
         remaining -= weights[key];
         if (remaining <= 0) return key;
     }
     return 'recover';
 }
 
-const BUILDERS: Record<string, (s: ActState, room: number, gentle?: boolean) => boolean> = {
+type Builder = (s: ActState, room: number, gentle?: boolean) => boolean;
+
+const BUILDERS: Record<PhraseKind, Builder> = {
     roll,
     kicker,
     descent,
@@ -153,13 +159,14 @@ function growPhrase(s: ActState, room: number) {
     const { d, ctx, line } = s;
     const above = s.y - line(s.x),
         w = ctx.style.w;
+    const weightOf = (key: PhraseKind) => required(w[key], `style.w.${key}`);
     const type = pick(s.random, {
-        roll: w.roll,
-        kicker: w.kicker * (0.6 + 1.2 * d) * (ctx.zen ? 0.5 : 1),
-        descent: w.descent * (above > -1.5 ? 1.3 : 0.25),
-        step: w.step * (0.5 + d) * (above > -2 ? 1 : 0.2) * (ctx.zen ? 0.3 : 1),
-        table: w.table * (0.7 + d),
-        recover: w.recover * (1.4 - 0.8 * d),
+        roll: weightOf('roll'),
+        kicker: weightOf('kicker') * (0.6 + 1.2 * d) * (ctx.zen ? 0.5 : 1),
+        descent: weightOf('descent') * (above > -1.5 ? 1.3 : 0.25),
+        step: weightOf('step') * (0.5 + d) * (above > -2 ? 1 : 0.2) * (ctx.zen ? 0.3 : 1),
+        table: weightOf('table') * (0.7 + d),
+        recover: weightOf('recover') * (1.4 - 0.8 * d),
     });
     if (!BUILDERS[type](s, room, false) && !roll(s, room, false)) recover(s, room);
 }

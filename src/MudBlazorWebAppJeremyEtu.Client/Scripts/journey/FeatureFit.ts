@@ -7,6 +7,12 @@ const RAIL_APPROACH_SPAN = 8;
 
 const SLOPE_OFFSETS = Object.freeze([0, -0.08, 0.08, -0.16, 0.16, -0.24, 0.24]);
 
+// A sample past the end of the array (or a hole) is missing, like NaN.
+function sampleAt(samples: ArrayLike<number>, index: number): number {
+    const value = samples[index];
+    return value === undefined ? Number.NaN : value;
+}
+
 interface FitSpec {
     from: number;
     to: number;
@@ -45,8 +51,8 @@ function bestFitOfLength(samples: ArrayLike<number>, spec: FitSpec, length: numb
     let bestScore = Infinity;
     for (let start = spec.from; start <= spec.maxStart && start + length <= spec.to; start += 2) {
         const end = start + length;
-        const y0 = samples[start];
-        const y1 = samples[end];
+        const y0 = sampleAt(samples, start);
+        const y1 = sampleAt(samples, end);
         if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
         const chord = (y1 - y0) / length;
         for (const offset of SLOPE_OFFSETS) {
@@ -79,7 +85,7 @@ function residualsOf(
     let high = -Infinity;
     let entryLow = Infinity;
     for (let i = start; i <= end; i++) {
-        const value = samples[i];
+        const value = sampleAt(samples, i);
         if (!Number.isFinite(value)) return null;
         const residual = value - (y0 + slope * (i - start));
         if (residual < low) low = residual;
@@ -98,7 +104,8 @@ function withinEnvelope(residuals: Residuals, spec: FitSpec): boolean {
 
 function clearsApproach(samples: ArrayLike<number>, start: number, top: number): boolean {
     for (let i = Math.max(0, start - RAIL_APPROACH_SPAN); i < start; i++) {
-        if (Number.isFinite(samples[i]) && top - samples[i] > RAIL_APPROACH_HEIGHT) return false;
+        const sample = sampleAt(samples, i);
+        if (Number.isFinite(sample) && top - sample > RAIL_APPROACH_HEIGHT) return false;
     }
     return true;
 }

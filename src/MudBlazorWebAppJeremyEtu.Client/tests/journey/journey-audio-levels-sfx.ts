@@ -2,9 +2,10 @@
 import { RARE_EVENT_KINDS, SFX_EVENTS, createSfx } from '../../Scripts/journey/Sfx.ts';
 import { recordingContext } from './journey-audio-levels-graph.ts';
 import type { MockNode, MockParam } from './journey-audio-levels-graph.ts';
-import { WAVE, filterFrequency, kWeight, noiseRms } from './journey-audio-levels-noise.ts';
+import { waveFactor, filterFrequency, kWeight, noiseRms } from './journey-audio-levels-noise.ts';
 import { DEFAULT_VOLUMES, MASTER, db, measure } from './journey-audio-levels-measure.ts';
 import type { Component, LevelRow, Volumes } from './journey-audio-levels-measure.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 // ------------------------------------------------------------------- SFX
 export const SFX_ROLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -57,7 +58,7 @@ type SfxName = (typeof SFX_EVENTS)[number];
 function sfxComponent(param: MockParam, input: MockNode): Component | null {
     if (input.kind === 'oscillator') {
         const frequency = input.frequency.events[0]?.[1] ?? input.frequency.value;
-        return { param, factor: (WAVE[input.type] ?? WAVE.triangle) * kWeight(frequency) };
+        return { param, factor: waveFactor(input.type) * kWeight(frequency) };
     }
     const noise = input.inputs[0];
     if (input.kind !== 'filter' || noise?.kind !== 'buffer') return null;
@@ -82,7 +83,7 @@ function sfxRow(name: SfxName, params: Record<string, unknown> | undefined, volu
     const before = context.nodes.length;
     sfx.play(name, params);
     const created = context.nodes.slice(before);
-    const out = created[0];
+    const out = required(created[0], 'created[0]');
     const components = sfxComponents(created, out);
     const scale = out.gain.value * volumes.sfx * MASTER * volumes.master;
     const { rms, peak } = measure(components, 10, name === 'glideLoop' || name === 'carve' ? 10.4 : 16, scale);

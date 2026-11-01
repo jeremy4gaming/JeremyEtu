@@ -13,6 +13,7 @@ import {
     view,
 } from './journey-camera-rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './journey-camera-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('zoom bounds: base / max per layout, readability floor, frustum and sky base agree', () => {
     assert.deepEqual({ ...boundsOf(...DESKTOP) }, { base: 18, max: 26 });
@@ -36,7 +37,10 @@ void test('zoom bounds: base / max per layout, readability floor, frustum and sk
         assert.ok(need >= previous);
         previous = need;
         const fraction = Cam.speedFraction(Cam.FRAME_PROFILES.desktop, v);
-        assert.ok(fraction >= Cam.FRAME_PROFILES.desktop.band[0] && fraction <= Cam.FRAME_PROFILES.desktop.x);
+        assert.ok(
+            fraction >= required(Cam.FRAME_PROFILES.desktop.band[0], 'desktop band[0]') &&
+                fraction <= Cam.FRAME_PROFILES.desktop.x
+        );
     }
     assert.equal(Cam.airViewHeight(5, 8), 0, 'a rider under the ground reference asks nothing');
     assert.ok(Cam.airViewHeight(16, 0) > 26, '16 u of clearance asks more than the desktop max');
@@ -102,10 +106,11 @@ void test('damping: speed wobble and bumps never make the frame breathe; the fol
     Cam.snapCameraToSpawn(flat);
     const offsets: number[] = [];
     rideScripted(flat, 10, 30, (s) => offsets.push(s.camera!.position.x - s.x));
+    const at = (index: number) => required(offsets[index], `offsets[${index}]`);
     let reversals = 0;
     for (let i = 2; i < offsets.length; i++) {
-        const a = offsets[i - 1] - offsets[i - 2],
-            b = offsets[i] - offsets[i - 1];
+        const a = at(i - 1) - at(i - 2),
+            b = at(i) - at(i - 1);
         if (a * b < 0 && Math.abs(b) > 1e-4) reversals++;
     }
     assert.equal(reversals, 0);

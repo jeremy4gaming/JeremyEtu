@@ -15,10 +15,12 @@ import {
     run,
     sampleRanges,
     synthVoices,
+    themeOf,
 } from './journey-music-score.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('arches-de-lune: an original A-minor theme, in key and within the recorded ranges', () => {
-    const theme = THEMES['arches-de-lune'];
+    const theme = themeOf('arches-de-lune');
     assert.equal(theme.lead, 'strings');
     assert.equal(theme.counter, 'flute');
     assert.ok(
@@ -42,7 +44,9 @@ void test('arches-de-lune: an original A-minor theme, in key and within the reco
     const A_MINOR = new Set([9, 11, 0, 2, 4, 5, 7]);
     const HARMONIC = new Set([...A_MINOR, 8]);
     assert.deepEqual(new Set(theme.chords.flat().map((note) => note % 12)), HARMONIC);
-    const flourish = theme.chords[7].slice(2).map((note) => note + 12);
+    const flourish = required(theme.chords[7], 'chords[7]')
+        .slice(2)
+        .map((note) => note + 12);
     assert.ok(flourish.includes(68), 'E major flourish carries the G# leading tone');
     const lead: number[] = [];
     for (let step = 0; step < 64; step++) {
@@ -55,7 +59,7 @@ void test('arches-de-lune: an original A-minor theme, in key and within the reco
             assert.ok((bar === 7 ? HARMONIC : A_MINOR).has(note % 12), `lead ${note} at step ${step}`);
             // The Am/Dm thirds use the existing minor-third correction.
             if ([0, 4, 6].includes(bar))
-                assert.notEqual((note - chord[0]) % 12, 4, 'no major third over a minor chord');
+                assert.notEqual((note - required(chord[0], 'chord root')) % 12, 4, 'no major third over a minor chord');
         }
         assertPitchesIn(event, HARMONIC);
     }
@@ -79,9 +83,10 @@ void test('arches-de-lune: a sounding violin lead continues through pause, no se
     music.update(7, false, false); // step 1 (a lead rest, harp offbeat) is queued
     const opening = synthVoices(rig, { pan: LEAD_PAN });
     assert.equal(opening.length, 1);
-    assert.equal(midiOf(opening[0].frequency), 69, 'the violin opens on A4');
+    const violin = required(opening[0], 'opening[0]');
+    assert.equal(midiOf(violin.frequency), 69, 'the violin opens on A4');
     const originalEnd = Math.max(
-        ...sources.filter((item) => item.to?.to === opening[0].filter).map((item) => item.stopped)
+        ...sources.filter((item) => item.to?.to === violin.filter).map((item) => item.stopped)
     );
     const before = sources.length;
     music.pause();
@@ -92,15 +97,16 @@ void test('arches-de-lune: a sounding violin lead continues through pause, no se
     assert.equal(continued.length, 5, 'three pads, the cello and the violin lead continue');
     const lead = continued.filter((voice) => Math.abs(voice.panner.pan.value - LEAD_PAN) < 1e-9);
     assert.equal(lead.length, 1);
-    assert.equal(midiOf(lead[0].frequency), 69, 'the same A4, not a new note');
+    const resumedLead = required(lead[0], 'lead[0]');
+    assert.equal(midiOf(resumedLead.frequency), 69, 'the same A4, not a new note');
     assert.ok(
-        lead[0].filter.to.gain.events.some(([kind, value, time]) => kind === 'set' && value === 0 && time === 900),
+        resumedLead.filter.to.gain.events.some(([kind, value, time]) => kind === 'set' && value === 0 && time === 900),
         'the lead fades back in rather than re-attacking'
     );
     const leadEnd = Math.max(
         ...sources
             .slice(before)
-            .filter((item) => item.to?.to === lead[0].filter)
+            .filter((item) => item.to?.to === resumedLead.filter)
             .map((item) => item.stopped)
     );
     assert.ok(leadEnd - 900 < originalEnd - 10.05 - 0.07, 'only the remaining part of the note is played');
@@ -199,7 +205,8 @@ void test('arches-de-lune: loops both phrases with every layer and sting in A mi
         const voices = synthVoices(rig, { from });
         const counter = voices.filter((voice) => voice.filter.frequency.value === 2600); // flute
         assert.equal(counter.length, 4);
-        const chord = ARCHES.chords[Math.floor(archesStep(counter[0].start) / 8) % 8];
+        const counterStart = required(counter[0], 'counter[0]').start;
+        const chord = required(ARCHES.chords[Math.floor(archesStep(counterStart) / 8) % 8], 'chord of bar');
         const lift = stingLift('flute', chord);
         lifts.add(lift);
         assert.deepEqual(

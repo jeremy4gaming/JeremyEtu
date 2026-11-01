@@ -4,6 +4,7 @@
 // texture is scrolled instead, so any level length costs the same.
 import * as THREE from 'three';
 import { trackAll } from './Loading.ts';
+import { required } from '../../shared/required.ts';
 
 export interface BackdropLayerSpec {
     file: string;
@@ -30,15 +31,14 @@ function backdropUrl(folder: string, file: string) {
 }
 
 async function loadBackdropManifest(folder: string): Promise<BackdropManifest | null> {
-    if (!manifests.has(folder)) {
-        manifests.set(
-            folder,
-            fetch(backdropUrl(folder, 'backdrop.json'), { cache: 'no-cache' })
-                .then((response) => (response.ok ? response.json() : null))
-                .catch(() => null)
-        );
+    let manifest = manifests.get(folder);
+    if (!manifest) {
+        manifest = fetch(backdropUrl(folder, 'backdrop.json'), { cache: 'no-cache' })
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null);
+        manifests.set(folder, manifest);
     }
-    return manifests.get(folder) as Promise<BackdropManifest | null>;
+    return manifest;
 }
 
 function loadTexture(url: string, anisotropy: number): Promise<THREE.Texture> {
@@ -95,7 +95,7 @@ export function createBackdrop(data: BackdropData) {
         const height = spec.height ?? manifest.height;
         const period = spec.period ?? manifest.period;
         const material = new THREE.MeshBasicMaterial({
-            map: ownTexture(textures[index]),
+            map: ownTexture(required(textures[index], 'textures[index]')),
             transparent: !spec.opaque,
             depthWrite: false,
             depthTest: true,

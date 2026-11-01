@@ -96,7 +96,7 @@ export const STYLE: Readonly<Record<string, Readonly<{ points: number; links: nu
 
 // Named sequences over the tail of the chain's base kinds (newest last), each
 // once per chain. `bit` indexes combo.named. Checked by chainCallout.
-const ANY_FLIP = (kind: string) => kind === 'flip' || kind === 'reverse';
+const ANY_FLIP = (kind: string | undefined) => kind === 'flip' || kind === 'reverse';
 export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
     Object.freeze({
         id: 'allerRetour',

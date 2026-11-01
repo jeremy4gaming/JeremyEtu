@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { required } from '../../Scripts/shared/required.ts';
 
 const serverDirectory = new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/', import.meta.url);
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -140,7 +141,7 @@ void test('level ids are unique across files', async () => {
 });
 
 void test('validator rejects malformed levels (guards against a vacuous schema)', async () => {
-    const base = await readLevel(serverDirectory, serverFiles[0]);
+    const base = await readLevel(serverDirectory, required(serverFiles[0], 'serverFiles[0]'));
     const id = base.id;
     const mutate = (change: (level: LevelDoc) => void) => {
         const copy = structuredClone(base);
@@ -185,13 +186,13 @@ void test('validator rejects malformed levels (guards against a vacuous schema)'
             l.terrain = [{ x: 0, y: 0 }];
         }),
         'terrain duplicate x': mutate((l) => {
-            l.terrain[1].x = l.terrain[0].x;
+            required(l.terrain[1], 'terrain[1]').x = required(l.terrain[0], 'terrain[0]').x;
         }),
         'terrain decreasing x': mutate((l) => {
             l.terrain.push({ x: -5, y: 0 });
         }),
         'terrain non-finite': mutate((l) => {
-            l.terrain[1].y = null;
+            required(l.terrain[1], 'terrain[1]').y = null;
         }),
         'pickups missing': mutate((l) => {
             delete l.pickups;

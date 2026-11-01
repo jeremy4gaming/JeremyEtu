@@ -7,6 +7,7 @@ import type { JourneyAssets } from '../Assets.ts';
 import type { GroundSurfaces } from './ground.ts';
 import type { Look, ParallaxMesh, ViewCamera } from './types.ts';
 import type { SharedUniforms, WeatherUniforms } from './uniforms.ts';
+import { required } from '../../shared/required.ts';
 
 export function createLandscape(
     textureSize: number,
@@ -46,9 +47,9 @@ export function createLandscape(
         const material = new THREE.MeshBasicNodeMaterial({ fog: true, toneMapped: true });
         // Weather: haze / storm-front veil (0 = the historical colour).
         material.colorNode = mix(
-            mix(day, ridgeNights[index], shared.nightFactor),
+            mix(day, required(ridgeNights[index], 'ridgeNights[index]'), shared.nightFactor),
             weatherLook.ridgeVeilColor,
-            weatherLook.ridgeVeil[index]
+            required(weatherLook.ridgeVeil[index], 'ridgeVeil[index]')
         );
         // Heat shimmer on the far layers only (a vertex wobble, + 0 without heat).
         if (index < 2) {
@@ -102,10 +103,16 @@ export function createLandscape(
             left = camera.left / zoom;
             right = camera.right / zoom;
         }
-        for (let layer = 0; layer < parallax.length; layer++) {
-            parallaxLayout(cameraX, left, right, PARALLAX_FACTORS[layer], parallaxScratch);
-            parallax[layer].position.x = parallaxScratch.offset;
-            parallax[layer].count = parallaxScratch.count;
+        for (const [layer, mesh] of parallax.entries()) {
+            parallaxLayout(
+                cameraX,
+                left,
+                right,
+                required(PARALLAX_FACTORS[layer], 'PARALLAX_FACTORS[layer]'),
+                parallaxScratch
+            );
+            mesh.position.x = parallaxScratch.offset;
+            mesh.count = parallaxScratch.count;
         }
     }
 

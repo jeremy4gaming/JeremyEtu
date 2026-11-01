@@ -2,6 +2,7 @@ import { canvasTexture, context2d, leaf, makeCanvas, path, random } from './Canv
 import { tree } from './Foliage.ts';
 import { WORLD_PALETTES } from './Palettes.ts';
 import type { WorldPalette } from './Palettes.ts';
+import { required } from '../../../shared/required.ts';
 
 type Rng = () => number;
 
@@ -155,7 +156,7 @@ function paintSpeckle(ctx: CanvasRenderingContext2D, p: WorldPalette, rng: Rng) 
 }
 
 export function backdrop(theme: string, layer: number) {
-    const p = WORLD_PALETTES[theme] ?? WORLD_PALETTES.jardins;
+    const p = WORLD_PALETTES[theme] ?? required(WORLD_PALETTES.jardins, 'WORLD_PALETTES.jardins');
     const image = makeCanvas(1536, 864);
     const ctx = context2d(image);
     const rng = random(931 + layer * 733);

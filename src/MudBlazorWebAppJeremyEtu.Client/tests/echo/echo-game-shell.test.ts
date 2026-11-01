@@ -21,6 +21,7 @@ import {
     medalFor,
 } from '../../Scripts/echo/game/Progress.ts';
 import { source, gameSource, GAME_MODULES } from './echo-game-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import type { Particle } from '../../Scripts/echo/game/Particles.ts';
 
 void test('the playable page is the only Echo route and has a standalone page', () => {
@@ -126,8 +127,11 @@ void test('loading progress is weighted by phase, only ever moves forward, and r
     phases.done('art');
     phases.done('warm');
     assert.equal(phases.fraction, 1);
-    for (let index = 1; index < seen.length; index++)
-        assert.ok(seen[index][0] >= seen[index - 1][0] || seen[index][0] === 0, 'monotonic within a session');
+    for (let index = 1; index < seen.length; index++) {
+        const current = required(seen[index], 'seen[index]')[0];
+        const previous = required(seen[index - 1], 'seen[index - 1]')[0];
+        assert.ok(current >= previous || current === 0, 'monotonic within a session');
+    }
     assert.ok(seen.some(([, phase]) => phase === 'art'));
     phases.reset();
     assert.equal(phases.fraction, 0, 'a new session starts from zero');

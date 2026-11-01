@@ -1,4 +1,5 @@
 import type { Voice } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // A voice is a set of scheduled sources and nodes, released together when it ends.
 export function voiceBuilder() {
@@ -23,7 +24,7 @@ export function voiceBuilder() {
             nodes.push(out);
             const anchor = sources.reduce(
                 (best, source) => (stopOf(source) > stopOf(best) ? source : best),
-                sources[0]
+                required(sources[0], 'sources[0]')
             );
             return { sources, nodes, out, anchor, end: stopOf(anchor) };
         },

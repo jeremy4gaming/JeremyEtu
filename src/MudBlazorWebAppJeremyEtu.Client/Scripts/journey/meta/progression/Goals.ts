@@ -1,4 +1,5 @@
 import type { Goal, GoalContext, GoalState, GoalStep, Payload, Where } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 type Stepper = (
     goal: Goal,
@@ -43,8 +44,8 @@ export function createGoalState(): GoalState {
 }
 
 function isFault(faults: GoalStep[], type: string, payload: Payload | null | undefined) {
-    for (let i = 0; i < faults.length; i++) {
-        if (faults[i].type === type && matches(payload, faults[i].where)) return true;
+    for (const fault of faults) {
+        if (fault.type === type && matches(payload, fault.where)) return true;
     }
     return false;
 }
@@ -115,19 +116,23 @@ const stepSequence: Stepper = (goal, st, type, payload) => {
     const { steps, within } = goal as { steps: GoalStep[]; within: number };
     const t = typeof payload?.t === 'number' ? payload.t : 0;
     if (st.cursor > 0 && t - st.t0 > within) st.cursor = 0;
-    if (st.cursor > 0 && type === steps[st.cursor].type) {
-        if (matches(payload, steps[st.cursor].where)) {
-            st.cursor++;
-            if (st.cursor >= steps.length) {
-                st.cursor = 0;
-                st.progress++;
-                return true;
+    if (st.cursor > 0) {
+        const awaited = required(steps[st.cursor], 'steps[cursor]');
+        if (type === awaited.type) {
+            if (matches(payload, awaited.where)) {
+                st.cursor++;
+                if (st.cursor >= steps.length) {
+                    st.cursor = 0;
+                    st.progress++;
+                    return true;
+                }
+                return false;
             }
-            return false;
+            st.cursor = 0; // strict: the awaited step happened the wrong way
         }
-        st.cursor = 0; // strict: the awaited step happened the wrong way
     }
-    if (type === steps[0].type && matches(payload, steps[0].where)) {
+    const opener = required(steps[0], 'steps[0]');
+    if (type === opener.type && matches(payload, opener.where)) {
         st.cursor = 1;
         st.t0 = t;
     }

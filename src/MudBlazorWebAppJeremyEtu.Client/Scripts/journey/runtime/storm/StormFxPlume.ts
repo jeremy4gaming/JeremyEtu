@@ -1,3 +1,4 @@
+import { required } from '../../../shared/required.ts';
 import type { StormPlume } from '../../VfxRules.ts';
 import { STORM_PLUME } from '../../VfxRules.ts';
 import { terrainHeight } from '../Track.ts';
@@ -16,9 +17,12 @@ export function writePlume(
     bodyX: number
 ) {
     const geometry = fx.body.geometry;
-    const pos = geometry.attributes.position.array,
-        a = geometry.attributes.stormA.array,
-        c = geometry.attributes.stormC.array;
+    const positionAttribute = required(geometry.attributes.position, 'attributes.position'),
+        stormA = required(geometry.attributes.stormA, 'attributes.stormA'),
+        stormC = required(geometry.attributes.stormC, 'attributes.stormC');
+    const pos = positionAttribute.array,
+        a = stormA.array,
+        c = stormC.array;
     const shown = !!plume;
     if (!shown && !fx.plumeShown) return;
     fx.plumeShown = shown;
@@ -94,7 +98,7 @@ export function writePlume(
         quad(BACK_QUAD, x0, 0, 0, 0, 0, 1, 1, 0, 1);
         quad(FRONT_QUAD, x0, 0, 0, 0, 0, 1, 1, 0, 1);
     }
-    geometry.attributes.position.needsUpdate = true;
-    geometry.attributes.stormA.needsUpdate = true;
-    geometry.attributes.stormC.needsUpdate = true;
+    positionAttribute.needsUpdate = true;
+    stormA.needsUpdate = true;
+    stormC.needsUpdate = true;
 }

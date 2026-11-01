@@ -1,5 +1,6 @@
 import { biquad, createRng, midiHz, normalize } from './dsp.ts';
 import type { ModalPartial, ModalSpec, Rendered } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Struck bars, tines and glass: a few decaying sine partials, the upper ones shorter.
 export function renderModal(
@@ -25,7 +26,7 @@ export function renderModal(
         let im = 0;
         let amplitude = partial.amp;
         for (let index = 0; index < out.length; index++) {
-            out[index] += amplitude * im;
+            out[index] = required(out[index], 'out[index]') + amplitude * im;
             const nextRe = re * cos - im * sin;
             im = re * sin + im * cos;
             re = nextRe;
@@ -37,7 +38,7 @@ export function renderModal(
         const filter = biquad('bandpass', Math.min(3200, hz * 3), 1.2, sampleRate);
         const length = Math.floor(sampleRate * 0.012);
         for (let index = 0; index < length; index++)
-            out[index] += strike * filter(random() * 2 - 1) * (1 - index / length);
+            out[index] = required(out[index], 'out[index]') + strike * filter(random() * 2 - 1) * (1 - index / length);
     }
     return { data: normalize(out, 0.9), hz };
 }

@@ -1,6 +1,7 @@
 // Sprites de corps : nuages peints, étoile d'impact, éclats et bulle.
 import { circle, grey, rng, TAU } from './Paint.ts';
 import type { Ctx } from './Paint.ts';
+import { required } from '../../../shared/required.ts';
 
 export function puff(ctx: Ctx, radius: number, seed: number) {
     const random = rng(seed);
@@ -40,7 +41,7 @@ export function puff(ctx: Ctx, radius: number, seed: number) {
     ctx.lineWidth = 0.03;
     ctx.lineCap = 'round';
     for (let index = 0; index < 3; index++) {
-        const lobe = lobes[1 + index * 2];
+        const lobe = required(lobes[1 + index * 2], 'lobes[1 + index * 2]');
         ctx.beginPath();
         ctx.arc(lobe.x * 0.6, lobe.y * 0.6 + 0.04, lobe.r * 0.72, 0.4 + index, 1.5 + index);
         ctx.stroke();
@@ -95,9 +96,11 @@ export function chip(ctx: Ctx, radius: number, seed: number) {
     ctx.fillStyle = grey(0.78);
     ctx.fill();
     ctx.fillStyle = grey(1);
+    const tip = required(points[0], 'chip points[0]');
+    const next = required(points[1], 'chip points[1]');
     ctx.beginPath();
-    ctx.moveTo(points[0][0] * 0.9, points[0][1] * 0.9);
-    ctx.lineTo(points[1][0] * 0.9, points[1][1] * 0.9);
+    ctx.moveTo(tip[0] * 0.9, tip[1] * 0.9);
+    ctx.lineTo(next[0] * 0.9, next[1] * 0.9);
     ctx.lineTo(0, 0);
     ctx.closePath();
     ctx.fill();

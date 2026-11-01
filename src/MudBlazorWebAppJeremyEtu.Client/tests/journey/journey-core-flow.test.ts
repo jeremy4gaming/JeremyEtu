@@ -156,7 +156,7 @@ void test('floor-speed time on the lower line stays at or under 4.5 s per lap in
     }
     // Guard against a vacuous measure: the untuned GAME-026 draft profile (long flat
     // crests, 24-unit climb 108→132) spends over 5 s per lap at the floor.
-    const draft = [
+    const draft: [number, number][] = [
         [0, 0],
         [14, 0.2],
         [19, -2],

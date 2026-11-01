@@ -82,8 +82,7 @@ function keeperLayout(geometry: BufferGeometry | undefined): string | null {
     if (!geometry?.attributes || Object.keys(geometry.morphAttributes ?? {}).length) return null;
     let layout = '';
     for (const name of Object.keys(geometry.attributes).sort()) {
-        const attribute = geometry.attributes[name];
-        if ('isInterleavedBufferAttribute' in attribute) return null;
+        const attribute = required(geometry.attributes[name], `geometry attribute ${name}`);
         layout += `${name}:${attribute.itemSize}:${attribute.normalized ? 1 : 0}:${attribute.array.constructor.name},`;
     }
     // The pipeline key also records whether the geometry is indexed.
@@ -93,7 +92,7 @@ function keeperLayout(geometry: BufferGeometry | undefined): string | null {
 function keeperGeometry(source: BufferGeometry) {
     const geometry = new THREE.BufferGeometry();
     for (const name of Object.keys(source.attributes)) {
-        const attribute = source.attributes[name];
+        const attribute = required(source.attributes[name], `geometry attribute ${name}`);
         geometry.setAttribute(
             name,
             new THREE.BufferAttribute(

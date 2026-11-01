@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CourseSource } from '../../Scripts/journey/runtime/Camera.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     Cam,
     SCREENS,
@@ -19,7 +20,7 @@ void test('hazards: seen in frame as early as the zoom bounds allow, telegraphed
         const layout = Cam.layoutClass(w, h),
             bounds = boundsOf(w, h);
         const band = Cam.FRAME_PROFILES[layout].band;
-        const reach = (1 - (band[0] + 0.005)) * bounds.max * (w / h); // best case: rider at the band's left edge
+        const reach = (1 - (required(band[0], 'band[0]') + 0.005)) * bounds.max * (w / h); // best case: rider at the band's left edge
         for (const speed of [5, 8, 12, 20, 28, 34, 40, 46, 52]) {
             const rock = { x0: 2 + speed * 7 + 40, x1: 3 + speed * 7 + 40, kind: 'rock' };
             const state = scriptedState(syntheticLevel({ rocks: [rock] }), w, h);

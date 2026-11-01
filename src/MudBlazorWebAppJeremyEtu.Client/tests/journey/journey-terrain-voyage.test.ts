@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PlacedMemory } from '../../Scripts/journey/Story.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import type { Surface } from './journey-terrain-helpers.ts';
 import {
     F,
     S,
     IDS,
     actLayout,
-    raw,
+    rawLevel,
     FOOT,
     slopeOf,
     createSequence,
@@ -24,30 +25,34 @@ import {
 } from './journey-terrain-helpers.ts';
 
 void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memory reachable on its line', () => {
-    const levels = new Map(IDS.map((id) => [id, raw[id]]));
+    const levels = new Map(IDS.map((id) => [id, rawLevel(id)]));
     const voyage = createSequence(segmentsFromChapters(CHAPTERS, 0), levels);
     const again = createSequence(segmentsFromChapters(CHAPTERS, 0), levels);
     const fromThird = createSequence(segmentsFromChapters(CHAPTERS, 2), levels);
     assert.ok(voyage.segments.every((segment) => segment.level.plan && segment.level.mode === 'voyage'));
     for (let x = 0; x < voyage.length; x += 5.3) assert.equal(voyage.terrainHeight(x), again.terrainHeight(x));
-    const third = voyage.segments[2];
+    const third = required(voyage.segments[2], 'voyage.segments[2]');
     for (let local = 0; local < third.end - third.start - TRANSITION_HALF; local += 3.1) {
         if (local < TRANSITION_HALF) continue;
         assert.ok(Math.abs(fromThird.terrainHeight(local) - voyage.terrainHeight(third.start + local)) < 1e-9);
     }
     assert.equal(
-        createSequence(segmentsFromChapters(CHAPTERS, 0, { procedural: false }), levels).segments[0].level,
-        raw[LEVEL_IDS.dunes]
+        required(
+            createSequence(segmentsFromChapters(CHAPTERS, 0, { procedural: false }), levels).segments[0],
+            'segments[0]'
+        ).level,
+        rawLevel(LEVEL_IDS.dunes)
     );
     // Layout queries through the sequence are the segment level's, shifted.
     for (let act = 0; act < voyage.length / ACT_LENGTH; act++) {
-        const segment = voyage.segmentOfAct(act),
+        const segment = required(voyage.segmentOfAct(act), `segmentOfAct(${act})`),
             inner = actLayout(segment.level, act - segment.startAct),
             outer = actLayout(voyage, act);
         assert.ok(outer.fork && inner.fork);
         assert.equal(outer.fork.start, inner.fork.start + segment.start);
         assert.equal(outer.rocks.length, inner.rocks.length);
-        for (let i = 0; i < outer.rocks.length; i++) assert.equal(outer.rocks[i].x, inner.rocks[i].x + segment.start);
+        for (const [i, rock] of outer.rocks.entries())
+            assert.equal(rock.x, required(inner.rocks[i], 'inner.rocks[i]').x + segment.start);
         assert.equal(outer.gaps.length, 0, 'no chasm in Voyage');
     }
     const world = {

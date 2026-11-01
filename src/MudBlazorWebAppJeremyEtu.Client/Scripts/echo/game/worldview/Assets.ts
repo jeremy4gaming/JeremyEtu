@@ -4,6 +4,7 @@ import { loadBackdrop } from '../Backdrop2D.ts';
 import { loadTerrain } from '../TerrainSprites.ts';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { ThemePictures } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 // Blender-built models, loaded once. A model that fails to load leaves its entry out and the
 // matching painted fallback is used, so the game never depends on a model file to start.
@@ -20,9 +21,16 @@ const MODEL_WEIGHTS: Readonly<Record<string, number>> = Object.freeze({
 });
 const modelsTask = createLoadTask(async (report) => {
     const keys = Object.keys(MODEL_WEIGHTS);
-    const totalWeight = keys.reduce((sum, key) => sum + MODEL_WEIGHTS[key], 0);
+    const totalWeight = keys.reduce((sum, key) => sum + required(MODEL_WEIGHTS[key], 'MODEL_WEIGHTS[key]'), 0);
     const done = Object.fromEntries(keys.map((key) => [key, 0]));
-    const push = () => report(keys.reduce((sum, key) => sum + MODEL_WEIGHTS[key] * done[key], 0) / totalWeight);
+    const push = () =>
+        report(
+            keys.reduce(
+                (sum, key) =>
+                    sum + required(MODEL_WEIGHTS[key], 'MODEL_WEIGHTS[key]') * required(done[key], 'done[key]'),
+                0
+            ) / totalWeight
+        );
     await withTimeout(
         Promise.all(
             keys.map(async (key) => {

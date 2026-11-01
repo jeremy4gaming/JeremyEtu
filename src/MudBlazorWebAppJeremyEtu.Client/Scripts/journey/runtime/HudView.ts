@@ -8,6 +8,7 @@ import type { SettingsRuntime } from './Settings.ts';
 import type { Hud } from './hudview/types.ts';
 import { TEMPLATE, setJumpHint } from './hudview/template.ts';
 import { createStory, storyPause, storyResume } from './hudview/story.ts';
+import { required } from '../../shared/required.ts';
 
 export type * from './hudview/types.ts';
 export { setJumpHint } from './hudview/template.ts';
@@ -80,8 +81,8 @@ export function mountHudView(
             event.preventDefault();
             return;
         }
-        const first = focusable[0],
-            last = focusable[focusable.length - 1];
+        const first = required(focusable[0], 'focusable[0]'),
+            last = required(focusable[focusable.length - 1], 'focusable[last]');
         const inside = dialog.contains(document.activeElement);
         if (event.shiftKey && (document.activeElement === first || !inside)) {
             event.preventDefault();

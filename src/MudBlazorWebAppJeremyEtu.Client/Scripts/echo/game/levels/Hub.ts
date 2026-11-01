@@ -1,4 +1,5 @@
 import { EXPERIENCES } from '../../Catalog.ts';
+import { required } from '../../../shared/required.ts';
 import type { Level } from '../Simulation.ts';
 import { ground } from './Builders.ts';
 
@@ -7,7 +8,7 @@ import { ground } from './Builders.ts';
 // is three paintings: walk in, jump in.
 const HUB_WORKS = Object.freeze(
     ['jardins', 'marees', 'orage'].map((id) => {
-        const experience = EXPERIENCES.find((item) => item.id === id) ?? EXPERIENCES[0];
+        const experience = required(EXPERIENCES.find((item) => item.id === id) ?? EXPERIENCES[0], `experience ${id}`);
         return {
             id: experience.id,
             title: experience.title,

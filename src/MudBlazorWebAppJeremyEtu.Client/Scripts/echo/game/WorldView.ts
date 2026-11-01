@@ -1,5 +1,6 @@
 import { disposeLook } from './Look.ts';
 import { watchGpuLoss } from '../../shared/GpuLoss.ts';
+import { required } from '../../shared/required.ts';
 import { WebGPURenderer } from 'three/webgpu';
 import * as THREE from 'three';
 import { fxForEvent, fxContinuous } from './FxEvents.ts';
@@ -119,7 +120,9 @@ export async function createWorldView(host: HTMLElement) {
                 progressData
             );
             previous?.dispose(preserveCamera);
-            scene.background = world.scenery?.root.userData.background ?? new THREE.Color(world.palette.sky);
+            scene.background =
+                world.scenery?.root.userData.background ??
+                new THREE.Color(required(world.palette, 'world.palette').sky);
             scene.add(world.root);
             rig.setTheme(next.theme, true);
             post.setTheme(next.theme, true);
@@ -217,7 +220,7 @@ export async function createWorldView(host: HTMLElement) {
             // oxlint-disable-next-line no-unmodified-loop-condition -- `disposed` is set asynchronously while the loop yields.
             for (let index = 0; index < list.length && !disposed; index++) {
                 try {
-                    renderer.initTexture(list[index]);
+                    renderer.initTexture(required(list[index], 'list[index]'));
                 } catch {
                     /* a texture that cannot upload is skipped, not fatal */
                 }

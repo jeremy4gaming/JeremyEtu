@@ -22,6 +22,7 @@ import type {
 } from './SaveTypes.ts';
 import { DEFAULT_COSMETICS, sanitizeSaveInto } from './SaveSanitize.ts';
 import { MAX_DISTANCE, emptyLifetime, emptyRecord, int, isObject, ownEntry, safeLevelId } from './SaveValues.ts';
+import { required } from '../../shared/required.ts';
 
 export type {
     ActiveMission,
@@ -123,7 +124,7 @@ export function createDefaultSave({ now, random, seed }: SaveOptions = {}): Save
         createdAt: stamp,
         updatedAt: stamp,
         profile: { name: 'Voyageur', xp: 0, level: 1, stars: 0 },
-        unlocks: { biomes: [BIOMES[0].levelId], openAll: false },
+        unlocks: { biomes: [required(BIOMES[0], 'BIOMES[0]').levelId], openAll: false },
         story: { chapters, endingSeen: false, epilogueSeen: false, claimed: [] },
         libre: { best: {}, bestCombo: {}, masteryAll: {} },
         records: {},
@@ -202,14 +203,14 @@ export function readLegacyBests(
 
 function mergeBests(save: Save, bests: Record<string, number>) {
     let changed = false;
-    for (const id of Object.keys(bests)) {
-        if ((ownEntry(save.libre.best, id) ?? 0) < bests[id]) {
-            save.libre.best[id] = bests[id];
+    for (const [id, meters] of Object.entries(bests)) {
+        if ((ownEntry(save.libre.best, id) ?? 0) < meters) {
+            save.libre.best[id] = meters;
             changed = true;
         }
         if (save.records) {
             const record = ownEntry(save.records, id) ?? (save.records[id] = emptyRecord());
-            if (record.distance < bests[id]) record.distance = bests[id];
+            if (record.distance < meters) record.distance = meters;
         }
     }
     return changed;
@@ -348,12 +349,12 @@ function storedIsNewer(storage: SaveStorage): boolean {
 
 // Mirrors `libre.best` back to `journey-best-<id>` (rollback safety, two releases).
 function mirrorLegacyBests(storage: SaveStorage, save: Save) {
-    for (const id of Object.keys(save.libre?.best ?? {})) {
+    for (const [id, meters] of Object.entries(save.libre?.best ?? {})) {
         if (!safeLevelId(id)) continue;
         try {
             const key = LEGACY_BEST_PREFIX + id;
             const legacy = int(storage.getItem(key), 0, MAX_DISTANCE, 0);
-            if (save.libre.best[id] > legacy) storage.setItem(key, String(save.libre.best[id]));
+            if (meters > legacy) storage.setItem(key, String(meters));
         } catch {
             /* mirror is best-effort */
         }

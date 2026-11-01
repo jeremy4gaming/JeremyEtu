@@ -5,6 +5,7 @@ import { flowShape, stormShape } from './shapes.ts';
 import { THEMES } from './themes.ts';
 import { applyTone } from './mood.ts';
 import type { PendingStep, Voice } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Rampes de mixage : bus, envois et feedback d'écho montent au démarrage et descendent
 // à la pause ou à l'arrêt, sans clic.
@@ -86,8 +87,9 @@ export function pause(e: Engine) {
     const now = e.context.currentTime;
     // The scheduler may have advanced past events which have not sounded.
     // Replay only those events; elapsed events remain part of the phrase.
-    while (e.pending.length && e.pending[0].time < now) e.pending.shift();
-    if (e.pending.length) replayFrom(e, e.pending[0]);
+    while (e.pending.length && required(e.pending[0], 'pending[0]').time < now) e.pending.shift();
+    const first = e.pending[0];
+    if (first) replayFrom(e, first);
     e.requestStep = Math.min(e.requestStep, e.step);
     e.remaining = Math.max(0, e.nextTime - now);
     e.pending.length = 0;
@@ -141,7 +143,7 @@ export function stop(e: Engine) {
     // A transition cut short by the end of a run still arrives: the next
     // start() plays the destination from its first bar.
     e.biomeId = e.wanted.id;
-    e.theme = THEMES[e.biomeId];
+    e.theme = required(THEMES[e.biomeId], 'THEMES[biomeId]');
     e.transition = null;
     e.origin = 0;
     e.cueThin = 0;

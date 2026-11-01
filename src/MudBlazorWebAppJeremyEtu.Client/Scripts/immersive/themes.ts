@@ -1,6 +1,6 @@
 export function themeKeyFor(theme: string | null | undefined) {
     const value = `${theme || ''}`.toLowerCase();
-    const keys = [
+    const keys: [fragment: string, key: string][] = [
         ['volcan', 'volcanic'],
         ['forest', 'forest'],
         ['orbit', 'orbit'],

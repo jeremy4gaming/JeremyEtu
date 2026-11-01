@@ -1,6 +1,7 @@
 import { hash, harmonyAt, stepEvents } from '../MusicScores.ts';
 import type { MusicScore, ScoreEvent } from '../MusicScores.ts';
 import type { Kit, Voice, VoiceSink } from './types.ts';
+import { required } from '../../shared/required.ts';
 
 // Higher survives voice stealing: the pad and bass are the floor of the music, hats go first.
 export const PRIORITY: Record<string, number> = {
@@ -37,7 +38,11 @@ function playEvent(
 ): Voice | null {
     const part = event.part;
     if (part === 'pad') {
-        const bright = 0.2 + 0.25 * levels[1] + 0.25 * levels[2] + 0.25 * levels[3];
+        const bright =
+            0.2 +
+            0.25 * required(levels[1], 'levels[1]') +
+            0.25 * required(levels[2], 'levels[2]') +
+            0.25 * required(levels[3], 'levels[3]');
         return kit.play('pad', {
             when,
             notes: event.notes,
@@ -54,7 +59,7 @@ function playEvent(
         const midi = event.count && part === 'wood' ? (score.count?.accent ?? 0 - (event.accent ? 0 : 7)) : event.midi;
         return kit.play(part, { when, velocity, midi });
     }
-    const name = score.instruments[part];
+    const name = required(score.instruments[part], 'score.instruments[part]');
     return kit.play(name, {
         when,
         midi: event.midi,
@@ -79,7 +84,7 @@ function scheduleChime(
     const pass = Math.floor(bar / score.bars);
     if (!(hash(bar, 99, pass) < odds * (score.ambientLevel ?? 1) * 1.4)) return;
     const harmony = harmonyAt(score, step);
-    const tone = harmony.tones[Math.floor(hash(bar, 7, pass) * 4)];
+    const tone = required(harmony.tones[Math.floor(hash(bar, 7, pass) * 4)], 'harmony.tones[index]');
     const midi = nearestPitch(tone, 88);
     const offset = hash(bar, 41, pass) * score.grid * score.stepSeconds * 0.8;
     const voice = kit.play('bell', { when: clock(at + offset), midi, duration: 1.4, velocity: 0.5 });

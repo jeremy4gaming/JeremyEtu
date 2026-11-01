@@ -6,6 +6,7 @@ import * as P from '../../Scripts/journey/meta/Progression.ts';
 import type { Payload } from '../../Scripts/journey/meta/Progression.ts';
 import { createDefaultSave } from '../../Scripts/journey/meta/Save.ts';
 import { ALL_ON, DUNES, bank, model, now, start, trick, withLevel } from './journey-meta-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void describe('Progression — determinism and integration with the bus', () => {
     function scriptedRun(seed: number) {
@@ -95,7 +96,10 @@ void describe('Progression — determinism and integration with the bus', () => 
         ];
         const types = ['trick', 'combo:bank', 'distance', 'pickup'];
         const began = performance.now();
-        for (let i = 0; i < 60_000; i++) P.applyEvent(m, types[i & 3], payloads[i & 3]);
+        for (let i = 0; i < 60_000; i++) {
+            const slot = i & 3;
+            P.applyEvent(m, required(types[slot], 'types[slot]'), required(payloads[slot], 'payloads[slot]'));
+        }
         const perEvent = (performance.now() - began) / 60_000;
         assert.ok(perEvent < 0.05, `${(perEvent * 1000).toFixed(2)} µs/event`);
     });

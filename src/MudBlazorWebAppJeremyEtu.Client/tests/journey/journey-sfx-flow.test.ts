@@ -3,8 +3,21 @@ import { test } from 'node:test';
 import { BIOME_ROOTS, SFX_EVENTS, SPIN_STEPS } from '../../Scripts/journey/Sfx.ts';
 import type { SfxInput } from '../../Scripts/journey/Sfx.ts';
 import { THEMES } from '../../Scripts/journey/Music.ts';
-import { audioRig, built, defined, lastEvent, midiPitch, seeded, sfxOn } from './journey-sfx-helpers.ts';
+import {
+    audioRig,
+    built,
+    defined,
+    eventTime,
+    eventValue,
+    firstValue,
+    itemAt,
+    lastEvent,
+    midiPitch,
+    seeded,
+    sfxOn,
+} from './journey-sfx-helpers.ts';
 import type { AudioRig, RigNode, Sfx } from './journey-sfx-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('Flow V4 cues: every new event plays, is distinct and its tonal notes stay in the key of every theme', () => {
     const V4 = [
@@ -54,7 +67,7 @@ void test('Flow V4 cues: every new event plays, is distinct and its tonal notes 
         }
         const pitches = rig.sources
             .filter((item) => item.kind === 'oscillator')
-            .map((item) => midiPitch(item.frequency.events[0][1]))
+            .map((item) => midiPitch(firstValue(item.frequency)))
             .filter((pitch) => Math.abs(pitch - Math.round(pitch)) < 0.25)
             .map(Math.round);
         assert.ok(pitches.length > 40);
@@ -76,34 +89,36 @@ void test('Flow V4 spin whirr: one chord tone higher per turn, a distinct back-f
         assert.equal(played, true);
         const oscillator = defined(created.find((item) => item.kind === 'oscillator'));
         const band = defined(created.find((item) => item.kind === 'filter'));
+        const gains = created.filter((item) => item.kind === 'gain');
         return {
             oscillator,
             type: oscillator.type,
-            pitch: midiPitch(oscillator.frequency.events[0][1]),
-            band: band.frequency.events[0][1],
-            attack: created.filter((item) => item.kind === 'gain')[1].gain.events[1][2],
+            pitch: midiPitch(firstValue(oscillator.frequency)),
+            band: firstValue(band.frequency),
+            attack: eventTime(itemAt(itemAt(gains, 1).gain.events, 1)),
         };
     };
-    const root = BIOME_ROOTS['aube-des-dunes'];
+    const root = required(BIOME_ROOTS['aube-des-dunes'], 'BIOME_ROOTS.aube-des-dunes');
     const front = [1, 2, 3, 4].map((turn) => spin(turn, false));
     front.forEach((item, index) =>
-        assert.ok(Math.abs(item.pitch - (root + SPIN_STEPS[index])) < 0.1, `turn ${index + 1}`)
+        assert.ok(Math.abs(item.pitch - (root + itemAt(SPIN_STEPS, index))) < 0.1, `turn ${index + 1}`)
     );
     for (let index = 1; index < front.length; index++) {
         assert.ok(
-            front[index].pitch > front[index - 1].pitch && front[index].band > front[index - 1].band,
+            itemAt(front, index).pitch > itemAt(front, index - 1).pitch &&
+                itemAt(front, index).band > itemAt(front, index - 1).band,
             'double < triple < quad'
         );
     }
     const back = [1, 2, 3, 4].map((turn) => spin(turn, true));
     for (let index = 0; index < 4; index++) {
-        assert.equal(front[index].type, 'sine');
-        assert.equal(back[index].type, 'triangle', 'back flips are hollower');
-        assert.ok(back[index].pitch < front[index].pitch - 11, 'an octave under the front whirr');
-        assert.ok(back[index].band < front[index].band, 'a darker band');
+        assert.equal(itemAt(front, index).type, 'sine');
+        assert.equal(itemAt(back, index).type, 'triangle', 'back flips are hollower');
+        assert.ok(itemAt(back, index).pitch < itemAt(front, index).pitch - 11, 'an octave under the front whirr');
+        assert.ok(itemAt(back, index).band < itemAt(front, index).band, 'a darker band');
     }
     assert.ok(
-        Math.abs(spin(9, false).pitch - (root + (SPIN_STEPS.at(-1) as number))) < 0.1,
+        Math.abs(spin(9, false).pitch - (root + required(SPIN_STEPS.at(-1), 'top spin step'))) < 0.1,
         'beyond quad stays on the top step'
     );
     // Same instant spam: gap + max 2.
@@ -127,7 +142,7 @@ void test('Flow V4 impacts: rock hits thud and scatter debris, chasm falls drop 
             hisses: created.filter((item) => item.kind === 'buffer').length,
             tones: created
                 .filter((item) => item.kind === 'oscillator')
-                .map((item) => Math.round(item.frequency.events[0][1])),
+                .map((item) => Math.round(firstValue(item.frequency))),
         };
     };
     const generic = shape('wipeout');
@@ -149,7 +164,7 @@ void test('Flow V4 impacts: rock hits thud and scatter debris, chasm falls drop 
     const debris = (seed: number) =>
         shape('rockHit', { kind: 'rock' }, seed)
             .created.filter((item) => item.kind === 'filter')
-            .map((item) => Math.round(item.frequency.events[0][1]));
+            .map((item) => Math.round(firstValue(item.frequency)));
     assert.notDeepEqual(debris(1), debris(2));
 });
 
@@ -160,15 +175,18 @@ void test('Flow V4 chains, near misses, chasms, perfect launches: climbing, rota
         rig.tick(rig.context.currentTime + 1);
         const { played, created } = built(rig, sfx, name, params);
         assert.equal(played, true);
-        return created.filter((item) => item.kind === 'oscillator').map((item) => item.frequency.events[0][1]);
+        return created.filter((item) => item.kind === 'oscillator').map((item) => firstValue(item.frequency));
     };
     // « Enchaînement ×N » climbs with N and gets longer; named chains bloom.
     const chains = [4, 5, 6, 7].map((count) => firstPitch('chain', { count }));
     for (let index = 1; index < chains.length; index++) {
-        assert.ok(chains[index][0] > chains[index - 1][0], 'each callout starts higher');
-        assert.ok(chains[index].length >= chains[index - 1].length);
+        assert.ok(
+            itemAt(itemAt(chains, index), 0) > itemAt(itemAt(chains, index - 1), 0),
+            'each callout starts higher'
+        );
+        assert.ok(itemAt(chains, index).length >= itemAt(chains, index - 1).length);
     }
-    assert.ok(firstPitch('chain', { count: 5, special: true }).length > chains[1].length, 'named chain bloom');
+    assert.ok(firstPitch('chain', { count: 5, special: true }).length > itemAt(chains, 1).length, 'named chain bloom');
     // Perfect launch chime rotates its figure: three plays, three figures.
     const figures = new Set([0, 1, 2].map(() => firstPitch('perfect').map(Math.round).join('/')));
     assert.equal(figures.size, 3);
@@ -176,13 +194,13 @@ void test('Flow V4 chains, near misses, chasms, perfect launches: climbing, rota
     rig.tick(rig.context.currentTime + 1);
     const { created } = built(rig, sfx, 'closeCall');
     const sweep = created.find((item) => item.kind === 'panner' && item.pan.events.length);
-    assert.ok(sweep && sweep.pan.events[0][1] < 0 && lastEvent(sweep.pan)[1] > 0);
+    assert.ok(sweep && firstValue(sweep.pan) < 0 && eventValue(lastEvent(sweep.pan)) > 0);
     // Chasm resonance deepens (rings longer) with width; « au ras » adds the whoosh.
     const ringOf = (ringNodes: RigNode[]) =>
         Math.max(
             ...ringNodes
                 .filter((item) => item.kind === 'gain' && item.gain.events.length)
-                .map((item) => lastEvent(item.gain)[2])
+                .map((item) => eventTime(lastEvent(item.gain)))
         );
     rig.tick(rig.context.currentTime + 1);
     const narrowAt = rig.context.currentTime;
@@ -263,7 +281,7 @@ function playLandingCluster(rig: AudioRig, sfx: Sfx, random: () => number, mix: 
             const pitch = defined(
                 rig.nodes.slice(before).find((item) => item.kind === 'oscillator' || item.kind === 'filter')
             );
-            const signature = `${pitch.frequency.events[0][1]}|${rig.nodes[before].gain.value}`;
+            const signature = `${firstValue(pitch.frequency)}|${required(rig.nodes[before], `rig.nodes[${before}]`).gain.value}`;
             if (mix.firstNodes.get(name) === signature) mix.repeats++;
             mix.firstNodes.set(name, signature);
         }

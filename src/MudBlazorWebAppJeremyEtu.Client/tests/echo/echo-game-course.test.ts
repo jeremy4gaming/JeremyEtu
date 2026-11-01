@@ -10,6 +10,7 @@ import {
     placePlayer,
 } from '../../Scripts/echo/game/Simulation.ts';
 import { must, run, arena, reaches } from './echo-game-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import { bot } from './echo-game-bots.ts';
 import type { HubPortal, Moving } from './echo-game-helpers.ts';
 
@@ -31,7 +32,7 @@ void test('the hub is a walkable gallery: three paintings, walking under one nev
     const state = createSimulation(hubLevel(1));
     run(state, 4, () => ({ x: 1 }));
     assert.equal(state.entering, null, 'walking past every frame must not start a level');
-    assert.ok(state.player.x > hub.portals[1].x, 'the player can traverse the gallery');
+    assert.ok(state.player.x > required(hub.portals[1], 'portals[1]').x, 'the player can traverse the gallery');
     assert.ok(state.player.grounded);
 });
 
@@ -67,7 +68,11 @@ void test('every authored course is honestly finishable with running, jumps and 
             `${id}: enemies are part of the route`
         );
         assert.ok(
-            state.time < ({ jardins: 150, marees: 75, orage: 80, histoire: 40 } as Record<string, number>)[id],
+            state.time <
+                required(
+                    ({ jardins: 150, marees: 75, orage: 80, histoire: 40 } as Record<string, number>)[id],
+                    `${id} time limit`
+                ),
             `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`
         );
     }
@@ -103,8 +108,8 @@ void test('jardins: the route has varied voids, walkable steps and carapaces far
     const floors = level.platforms.filter((item) => item.kind === 'ground').sort((a, b) => a.x - b.x);
     const gaps: { at: number; width: number }[] = [];
     for (let index = 1; index < floors.length; index++) {
-        const before = floors[index - 1];
-        const after = floors[index];
+        const before = required(floors[index - 1], 'floors[index - 1]');
+        const after = required(floors[index], 'floors[index]');
         const rise = platformTop(after) - platformTop(before);
         const gap = after.x - (before.x + before.w);
         if (gap > 0.05) gaps.push({ at: before.x + before.w, width: gap });
@@ -240,7 +245,7 @@ void test('infinite chunks stay fair for every enemy kind: the first tier is pla
     for (let seed = 1; seed <= 60; seed++) {
         for (let index = 0; index < 24; index++) {
             const chunk = infiniteChunk(index, seed * 7919);
-            const [foe] = chunk.enemies;
+            const foe = required(chunk.enemies[0], 'chunk.enemies[0]');
             kinds.add(foe.kind);
             assert.ok(FOES[foe.kind], `known kind ${foe.kind}`);
             if (chunk.tier === 0) assert.equal(foe.kind, 'ronceur', 'the opening phrases are plain');

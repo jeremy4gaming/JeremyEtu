@@ -34,9 +34,8 @@ export function challengeDone(state: SimState, mask: number) {
     let bonus = 0,
         label = '',
         count = 0;
-    for (let i = 0; i < run.items.length; i++) {
+    for (const [i, item] of run.items.entries()) {
         if (!(mask & (1 << i))) continue;
-        const item = run.items[i];
         state.mastery |= 1 << i;
         bonus += item.bonus;
         label = item.label;

@@ -2,12 +2,13 @@ import type { BuildFn, SfxSynth } from './SfxTypes.ts';
 import { SPIN_STEPS, PICKUP_LADDER } from './SfxTables.ts';
 import { clamp, finite, hz, pickupStep } from './SfxMath.ts';
 import type { SfxPrimitives } from './SfxPrimitives.ts';
+import { required } from '../../shared/required.ts';
 
 // Perfect-launch chime pairs, rotated so a pumping rhythm never repeats one figure.
 const PERFECT_CHIMES = Object.freeze([
-    [24, 31],
-    [28, 31],
-    [24, 28],
+    { first: 24, second: 31 },
+    { first: 28, second: 31 },
+    { first: 24, second: 28 },
 ]);
 const FLOW_SHIMMER = Object.freeze([12, 19, 24, 28, 31]);
 
@@ -20,7 +21,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // from the fifth to the upper fifth, then a small two-note chime. The
         // chime figure rotates so a pumping rhythm never repeats one figure.
         perfect(voice, at) {
-            const figure = PERFECT_CHIMES[perfectTurn++ % PERFECT_CHIMES.length];
+            const figure = required(PERFECT_CHIMES[perfectTurn++ % PERFECT_CHIMES.length], 'PERFECT_CHIMES[turn]');
             hiss(voice, {
                 at,
                 attack: 0.08,
@@ -33,11 +34,11 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             });
             hiss(voice, { at, attack: 0.05, decay: 0.22, peak: 0.04, type: 'highpass', freq: 2500, to: 6000, q: 0.7 });
             const chime = at + 0.11 + rand() * 0.02;
-            const first = hz(synth.root + figure[0]) * cents(5);
+            const first = hz(synth.root + figure.first) * cents(5);
             tone(voice, { freq: first, at: chime, attack: 0.004, decay: 0.45, peak: 0.08 });
             tone(voice, { freq: first * 3, at: chime, attack: 0.002, decay: 0.1, peak: 0.012 });
             tone(voice, {
-                freq: hz(synth.root + figure[1]) * cents(5),
+                freq: hz(synth.root + figure.second) * cents(5),
                 at: chime + 0.055 + rand() * 0.01,
                 attack: 0.004,
                 decay: 0.4,
@@ -68,7 +69,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             const rank = Math.min(turn, SPIN_STEPS.length) - 1;
             const back = params.back === true || params.direction === 'back';
             const band = (back ? 520 : 760) * 2 ** ((rank * 3) / 12) * (1 + spread(0.06));
-            const note = hz(synth.root + SPIN_STEPS[rank]) * cents(5);
+            const note = hz(synth.root + required(SPIN_STEPS[rank], 'SPIN_STEPS[rank]')) * cents(5);
             if (back) {
                 hiss(voice, { at, attack: 0.2, decay: 0.06, peak: 0.1, freq: band * 0.7, to: band * 1.3, q: 3 });
                 tone(voice, { type: 'triangle', freq: note / 2, at: at + 0.1, attack: 0.1, decay: 0.08, peak: 0.07 });
@@ -89,7 +90,9 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             const spacing = 0.055 + rand() * 0.01;
             const first = at + 0.15;
             for (let index = 0; index < notes; index++) {
-                const freq = hz(synth.root + 12 + PICKUP_LADDER[pickupStep(start + index)]) * cents(5);
+                const freq =
+                    hz(synth.root + 12 + required(PICKUP_LADDER[pickupStep(start + index)], 'PICKUP_LADDER[step]')) *
+                    cents(5);
                 const when = first + index * spacing;
                 tone(voice, {
                     type: 'triangle',
@@ -188,7 +191,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             });
             for (let index = 0; index < 3 + level - 1; index++) {
                 tone(voice, {
-                    freq: hz(synth.root + FLOW_SHIMMER[index]) * cents(6),
+                    freq: hz(synth.root + required(FLOW_SHIMMER[index], 'FLOW_SHIMMER[index]')) * cents(6),
                     at: hit + index * 0.04,
                     attack: 0.02,
                     decay: 0.8,

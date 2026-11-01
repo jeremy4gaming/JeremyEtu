@@ -1,4 +1,5 @@
 ﻿import { watchGpuLoss } from '../shared/GpuLoss.ts';
+import { required } from '../shared/required.ts';
 import * as THREE from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import { state } from './draw/state.ts';
@@ -192,7 +193,7 @@ export function clearDrawing() {
 
     // Suppression de tous les objets de la scène
     while (state.scene.children.length > 0) {
-        state.scene.remove(state.scene.children[0]);
+        state.scene.remove(required(state.scene.children[0], 'scene.children[0]'));
     }
 
     // Réinitialisation des tableaux

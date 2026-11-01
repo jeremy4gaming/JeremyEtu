@@ -11,6 +11,7 @@
 // crosses beat line b at time b·60/bpm, a jump is pressed on the line, a strike
 // lands on it. Nothing refuses an off-beat press; being on the beat only scores.
 import { getExperience } from '../Catalog.ts';
+import { required } from '../../shared/required.ts';
 
 export const SCORE_UNIT = 3;
 const LEAD_IN = 4;
@@ -31,6 +32,7 @@ const phrases: Readonly<Record<string, string[]>> = Object.freeze({
     large: ['..JJ', 'o.s.', '..JJ', 'o.o.'],
     finale: ['s.j.', 's.t.', '..j.', 'o.o.'],
 });
+const phraseOf = (name: string) => required(phrases[name], `phrase ${name}`);
 
 export interface Score {
     id: string;
@@ -96,7 +98,7 @@ export const SCORES: readonly Score[] = Object.freeze([
 export const isScore = (id: string) => SCORES.some((score) => score.id === id);
 export const getScore = (id: string) => SCORES.find((score) => score.id === id) ?? null;
 export const scoreSpeed = (score: Score) => (SCORE_UNIT * score.bpm) / 60;
-export const scoreBars = (score: Score) => score.sequence.flatMap((name) => phrases[name]);
+export const scoreBars = (score: Score) => score.sequence.flatMap((name) => phraseOf(name));
 export const scoreBeats = (score: Score) => scoreBars(score).join('').length;
 
 // The audio track a score plays: the matching experience's melody at the score's tempo.
@@ -110,7 +112,7 @@ function beatIssues(text: string): string[] {
     const issues: string[] = [];
     let lastHard = -99;
     for (let index = 0; index < text.length; index++) {
-        const here = text[index];
+        const here = required(text[index], 'text[index]');
         const next = text[index + 1] ?? '.';
         if ('jJt'.includes(here)) {
             const second = here === 'J' && text[index - 1] === 'J';
@@ -253,7 +255,7 @@ function phraseMarkers(score: Score) {
                 text: `Phrase ${phrase + 1} · ${name}`,
                 hint: 'Restez sur le temps ; une fausse note ne ferme jamais la porte.',
             });
-        beats += phrases[name].join('').length;
+        beats += phraseOf(name).join('').length;
     });
     return { checkpoints, events };
 }

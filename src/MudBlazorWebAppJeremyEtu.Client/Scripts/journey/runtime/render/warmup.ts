@@ -164,9 +164,9 @@ function compileRoots(
     } finally {
         let cursor = 0;
         for (const root of roots) {
-            root.visible = saved[cursor++];
+            root.visible = required(saved[cursor++], 'saved visibility');
             root.traverse((object) => {
-                object.frustumCulled = saved[cursor++];
+                object.frustumCulled = required(saved[cursor++], 'saved frustumCulled');
             });
         }
     }
@@ -184,7 +184,7 @@ export function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     saved.length = 0;
     const end = Math.min(warmup.queue.length, warmup.cursor + WARMUP_BATCH);
     for (let index = warmup.cursor; index < end; index++) {
-        const item = warmup.queue[index];
+        const item = required(warmup.queue[index], 'warmup.queue[index]');
         if (item.userData.pipelineKeeper) {
             warmup.keepers.add(item);
             continue;
@@ -205,10 +205,10 @@ export function endWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     const saved = warmup.saved;
     let cursor = 0;
     for (let index = warmup.cursor; index < warmup.batchEnd; index++) {
-        const item = warmup.queue[index];
+        const item = required(warmup.queue[index], 'warmup.queue[index]');
         if (item.userData.pipelineKeeper) continue;
-        item.visible = saved[cursor++];
-        item.frustumCulled = saved[cursor++];
+        item.visible = required(saved[cursor++], 'saved visibility');
+        item.frustumCulled = required(saved[cursor++], 'saved frustumCulled');
     }
     warmup.cursor = warmup.batchEnd;
     if (warmup.cursor >= warmup.queue.length) finishWarmup(state, warmup);

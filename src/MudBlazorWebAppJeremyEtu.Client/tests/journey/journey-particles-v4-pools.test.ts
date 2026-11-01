@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './journey-particles-stubs.ts';
-import type { Disposable } from './journey-particles-helpers.ts';
 import { v4Three } from './journey-particles-mocks.ts';
+import { floatAt, type Disposable } from './journey-particles-helpers.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 void test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no allocation per frame', async () => {
     const { createBurstPool, BURST } = await import('../../Scripts/journey/Particles.ts');
@@ -13,7 +14,7 @@ void test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no 
     assert.equal(pool.mesh.visible, false);
     assert.equal(hasDrawRange(pool.mesh), false, 'idle pool issues no zero-index draw (ISS-032) and is hidden');
     const before = { ...created };
-    const colors = pool.mesh.geometry.attributes.fxColor.array;
+    const colors = required(pool.mesh.geometry.attributes.fxColor, 'fxColor attribute').array;
     for (const preset of Object.values(BURST)) {
         for (const key of ['life', 'size0', 'size1', 'alpha', 'r', 'g', 'b'] as const)
             assert.ok(Number.isFinite(preset[key]), key);
@@ -27,10 +28,10 @@ void test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no 
     assert.equal(pool.mesh.visible, true);
     assert.equal(pool.mesh.position.x, 100, 'anchored (small float32 offsets)');
     // Positions near the anchor; alpha rises (fade-in) then reaches 0 at end of life.
-    const positions = pool.mesh.geometry.attributes.position.array;
-    for (let i = 0; i < 12 * 3; i++) assert.ok(Math.abs(positions[i]) < 3);
-    assert.ok(colors[3] > 0 && colors[3] <= BURST.dust.alpha);
-    const shapes = pool.mesh.geometry.attributes.fxShape.array;
+    const positions = required(pool.mesh.geometry.attributes.position, 'position attribute').array;
+    for (let i = 0; i < 12 * 3; i++) assert.ok(Math.abs(floatAt(positions, i)) < 3);
+    assert.ok(floatAt(colors, 3) > 0 && floatAt(colors, 3) <= BURST.dust.alpha);
+    const shapes = required(pool.mesh.geometry.attributes.fxShape, 'fxShape attribute').array;
     assert.deepEqual([shapes[0], shapes[4], shapes[8]], [0, 0, 2], 'soft dust, soft spark, hard chip');
     for (let i = 0; i < 120; i++) pool.update(1 / 60, 100, 5);
     assert.equal(pool.live, 0);
@@ -64,11 +65,11 @@ void test('V4 burst pool: the tier limit bounds live quads; physics and alignmen
     pool.spawn(BURST.chip, 0, 0, 0, 0, 0);
     pool.spawn(BURST.speedLine, 0, 10, 0, -6, 0);
     for (let i = 0; i < 20; i++) pool.update(1 / 60, 0, 0);
-    const p = pool.mesh.geometry.attributes.position.array;
-    const chipY = (p[1] + p[4] + p[7] + p[10]) / 4;
+    const p = required(pool.mesh.geometry.attributes.position, 'position attribute').array;
+    const chipY = (floatAt(p, 1) + floatAt(p, 4) + floatAt(p, 7) + floatAt(p, 10)) / 4;
     assert.ok(chipY < -0.5, `chip fell (${chipY})`);
-    const lineDx = Math.abs(p[12 + 3] - p[12]),
-        lineDy = Math.abs(p[12 + 4] - p[12 + 1]);
+    const lineDx = Math.abs(floatAt(p, 12 + 3) - floatAt(p, 12)),
+        lineDy = Math.abs(floatAt(p, 12 + 4) - floatAt(p, 12 + 1));
     assert.ok(lineDx > 5 * lineDy, 'speed line long axis follows its (horizontal) velocity');
     pool.dispose();
     assert.equal((pool.mesh.geometry as unknown as Disposable).disposed, true);
@@ -96,8 +97,8 @@ void test('V4 Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden
     assert.equal(ribbon.mesh.geometry.drawRange.count, 6 + (ribbon.points - 1) * 6);
     assert.equal(ribbon.mesh.position.z, RIBBON.z);
     assert.ok(RIBBON.z < 1 && RIBBON.auraZ < 1, 'ribbon and aura sit behind the rider (z 1)');
-    const rib = ribbon.mesh.geometry.attributes.rib.array;
-    assert.ok(rib[4 * 4] > rib[(4 + 20) * 4], 'fades toward the tail');
+    const rib = required(ribbon.mesh.geometry.attributes.rib, 'rib attribute').array;
+    assert.ok(floatAt(rib, 4 * 4) > floatAt(rib, (4 + 20) * 4), 'fades toward the tail');
     // Slow rider: points only every 0.28 u.
     const slow = createFlowRibbon(three, 40);
     for (let f = 0; f < 30; f++) slow.update(1 / 60, f * 0.05, 0, 0.5, 0.3, 0);
@@ -139,11 +140,11 @@ void test('V4 rider dust writes the same matrices as the legacy Object3D path, a
             const x = 5000.25 - age * (air ? 2 : 1 + speed * 0.45) - 0.6;
             const y = 42.5 - 0.35 + age * (0.25 + (index % 4) * 0.06) + Math.sin(index * 12.1) * age * 0.18;
             const o = index * 16;
-            assert.ok(Math.abs(dust.points.position.x + m[o + 12] - x) < 1e-4);
-            assert.ok(Math.abs(dust.points.position.y + m[o + 13] - y) < 1e-4);
-            assert.ok(Math.abs(m[o + 14] - (-0.4 + (index % 7) * 0.03)) < 1e-6);
+            assert.ok(Math.abs(dust.points.position.x + floatAt(m, o + 12) - x) < 1e-4);
+            assert.ok(Math.abs(dust.points.position.y + floatAt(m, o + 13) - y) < 1e-4);
+            assert.ok(Math.abs(floatAt(m, o + 14) - (-0.4 + (index % 7) * 0.03)) < 1e-6);
             assert.ok(
-                Math.abs(m[o] - (0.045 + age * 0.035)) < 1e-6 &&
+                Math.abs(floatAt(m, o) - (0.045 + age * 0.035)) < 1e-6 &&
                     m[o] === m[o + 5] &&
                     m[o] === m[o + 10] &&
                     m[o + 15] === 1

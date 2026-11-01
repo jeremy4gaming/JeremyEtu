@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LIMITER, LIMITER_MAKEUP_DB, MUSIC_DUCKS } from '../../Scripts/journey/runtime/Audio.ts';
 import { compressorCurve, makeupDb } from './journey-audio-levels.ts';
+import type { ParamEvent } from './journey-audio-levels.ts';
+import { required } from '../../Scripts/shared/required.ts';
 import {
     initAudio,
     disposeAudio,
@@ -17,6 +19,9 @@ import {
     host,
 } from './journey-music-rig.ts';
 import { run } from './journey-music-score.ts';
+
+const eventValue = (events: readonly ParamEvent[], index: number, field: 1 | 2) =>
+    required(required(events[index], `events[${index}]`)[field], `events[${index}][${field}]`);
 
 void test('master limiter: created once, transparent below its threshold, keeps mute/volume, disposed', async () => {
     const state = stub({
@@ -109,20 +114,25 @@ void test('music duck: short, clamped, deepest wins, never while stopped, paused
         added.map(([kind]) => kind),
         ['cancel', 'set', 'target', 'target']
     );
-    assert.ok(Math.abs(added[2][1] - 0.76 * 10 ** (-3 / 20)) < 1e-12 && added[2][2] === context.currentTime);
-    assert.ok(added[3][1] === 0.76 && Math.abs(added[3][2] - (context.currentTime + 0.45)) < 1e-12);
+    assert.ok(
+        Math.abs(eventValue(added, 2, 1) - 0.76 * 10 ** (-3 / 20)) < 1e-12 &&
+            eventValue(added, 2, 2) === context.currentTime
+    );
+    assert.ok(
+        eventValue(added, 3, 1) === 0.76 && Math.abs(eventValue(added, 3, 2) - (context.currentTime + 0.45)) < 1e-12
+    );
     // Overlap: a shallower, longer duck keeps -3 dB and extends the end.
     context.currentTime += 0.2;
     music.duck(-2, 0.8);
     let last = bus.gain.events.slice(-2);
-    assert.ok(Math.abs(last[0][1] - 0.76 * 10 ** (-3 / 20)) < 1e-12);
-    assert.ok(Math.abs(last[1][2] - (context.currentTime + 0.8)) < 1e-12);
+    assert.ok(Math.abs(eventValue(last, 0, 1) - 0.76 * 10 ** (-3 / 20)) < 1e-12);
+    assert.ok(Math.abs(eventValue(last, 1, 2) - (context.currentTime + 0.8)) < 1e-12);
     // Clamps: never deeper than -4 dB, never longer than 2 s; 0 dB or garbage is a no-op.
     context.currentTime += 10;
     music.duck(-12, 30);
     last = bus.gain.events.slice(-2);
-    assert.ok(Math.abs(last[0][1] - 0.76 * 10 ** (-4 / 20)) < 1e-12);
-    assert.ok(Math.abs(last[1][2] - (context.currentTime + 2)) < 1e-12);
+    assert.ok(Math.abs(eventValue(last, 0, 1) - 0.76 * 10 ** (-4 / 20)) < 1e-12);
+    assert.ok(Math.abs(eventValue(last, 1, 2) - (context.currentTime + 2)) < 1e-12);
     const count = bus.gain.events.length;
     assert.equal(music.duck(0, 1), false);
     assert.equal(music.duck(NaN, 1), false);
@@ -135,14 +145,14 @@ void test('music duck: short, clamped, deepest wins, never while stopped, paused
     music.pause();
     assert.equal(music.duck(-3, 1), false, 'paused');
     music.resume();
-    assert.deepEqual(bus.gain.events.slice(-1)[0].slice(0, 2), ['target', 0.76]);
+    assert.deepEqual(required(bus.gain.events.at(-1), 'last bus event').slice(0, 2), ['target', 0.76]);
     run(rig, context.currentTime + 0.5, null, true);
     assert.equal(music.duck(-3, 1), false, 'muted');
     run(rig, context.currentTime + 0.5);
     assert.equal(music.duck(-3, 1), true);
     music.stop();
     assert.equal(music.duck(-3, 1), false, 'stopped');
-    assert.deepEqual(bus.gain.events.slice(-1)[0].slice(0, 2), ['target', 0]);
+    assert.deepEqual(required(bus.gain.events.at(-1), 'last bus event').slice(0, 2), ['target', 0]);
     music.dispose();
 });
 

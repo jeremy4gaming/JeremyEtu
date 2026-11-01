@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { FaceInfo, Style, StyleDef } from './Types.ts';
 import { clamp, mod, smooth } from './MathUtil.ts';
 import { _c, col, lerpC, ramp, scaleC } from './Color.ts';
+import { required } from '../../../shared/required.ts';
 
 export const STYLE_DEFS: Record<string, StyleDef> = {
     jardins: {
@@ -72,7 +73,7 @@ export const STYLE_CACHE = new Map<string, Style>();
 export function styleFor(theme: string): Style {
     let style = STYLE_CACHE.get(theme);
     if (!style) {
-        const def = STYLE_DEFS[theme] ?? STYLE_DEFS.jardins;
+        const def = STYLE_DEFS[theme] ?? required(STYLE_DEFS.jardins, 'STYLE_DEFS.jardins');
         style = hydrate(def) as Style;
         style.drip = def.drip;
         style.tile = def.tile;
@@ -88,8 +89,8 @@ export function paintFace(st: Style, out: THREE.Color, o: FaceInfo): number {
     const idx = Math.floor(o.band);
     lerpC(
         out,
-        strata[mod(idx, strata.length)],
-        strata[mod(idx + 1, strata.length)],
+        required(strata[mod(idx, strata.length)], 'strata[index]'),
+        required(strata[mod(idx + 1, strata.length)], 'strata[index + 1]'),
         clamp(smooth(0.55, 1, o.fr) * 0.55 + (o.n - 0.5) * 0.6)
     );
     scaleC(out, 0.84 + 0.26 * smooth(1, 0.35, o.fr));
@@ -100,9 +101,9 @@ export function paintFace(st: Style, out: THREE.Color, o: FaceInfo): number {
             ramp(
                 _c,
                 [
-                    [0, st.lip[0]],
-                    [0.35, st.lip[1]],
-                    [1, st.lip[2]],
+                    [0, required(st.lip[0], 'st.lip[0]')],
+                    [0.35, required(st.lip[1], 'st.lip[1]')],
+                    [1, required(st.lip[2], 'st.lip[2]')],
                 ],
                 clamp(-o.y / o.d + (o.n - 0.5) * 0.35)
             );

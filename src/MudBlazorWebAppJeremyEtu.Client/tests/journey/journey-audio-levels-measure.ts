@@ -1,6 +1,7 @@
 // Mesure des niveaux (RMS et crête en dBFS) et chaîne maîtresse (compresseur, compensation).
 import { paramAt } from './journey-audio-levels-graph.ts';
 import type { MockParam } from './journey-audio-levels-graph.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 export interface Volumes {
     master: number;
@@ -56,9 +57,9 @@ export function measure(
     const width = Math.max(1, Math.round(window / dt));
     let running = 0,
         best = 0;
-    for (let index = 0; index < steps; index++) {
-        running += power[index];
-        if (index >= width) running -= power[index - width];
+    for (const [index, energy] of power.entries()) {
+        running += energy;
+        if (index >= width) running -= required(power[index - width], 'power[index - width]');
         best = Math.max(best, running / Math.min(width, index + 1));
     }
     return { rms: Math.sqrt(best) * scale, peak: peak * scale };

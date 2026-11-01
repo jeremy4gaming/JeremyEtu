@@ -10,6 +10,7 @@ import {
 } from '../Catalog.ts';
 import type { Save } from '../Save.ts';
 import type { Effect, Model } from './Types.ts';
+import { required } from '../../../shared/required.ts';
 
 export const MODES = Object.freeze(['libre', 'voyage', 'zen']);
 export const EMPTY: readonly Effect[] = Object.freeze([]);
@@ -26,7 +27,7 @@ export function addXp(model: Model, amount: number, bucket?: string) {
     profile.xp = Math.min(XP_MAX, profile.xp + value);
     profile.level = levelForXp(profile.xp);
     profile.stars = starsForXp(profile.xp);
-    if (model.run && bucket) model.run.xp[bucket] += value;
+    if (model.run && bucket) model.run.xp[bucket] = required(model.run.xp[bucket], 'run.xp[bucket]') + value;
     model.dirty = true;
     return value;
 }

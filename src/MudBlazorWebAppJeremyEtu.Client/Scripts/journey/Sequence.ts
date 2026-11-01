@@ -21,6 +21,7 @@
 import type { JourneyLevel } from './runtime/State.ts';
 import { ACT_LENGTH, hash, worldAct, seedFromString } from './WorldSequence.ts';
 import { terrainHeight as levelTerrainHeight, seededLevel } from './Terrain.ts';
+import { required } from '../shared/required.ts';
 
 const TRANSITION_LENGTH = 96;
 export const TRANSITION_HALF = TRANSITION_LENGTH / 2;
@@ -58,7 +59,7 @@ function smooth(t: number) {
 
 function lookupLevel(levelsById: LevelsById, id: string): JourneyLevel | null {
     if (levelsById instanceof Map) return levelsById.get(id) ?? null;
-    return levelsById && Object.hasOwn(levelsById, id) ? levelsById[id] : null;
+    return levelsById && Object.hasOwn(levelsById, id) ? (levelsById[id] ?? null) : null;
 }
 
 // Segments of a Voyage from `chapters` (meta/Catalog.js CHAPTERS), starting at
@@ -116,30 +117,31 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
             return segment;
         })
     );
+    const at = (index: number) => required(list[index], 'segments[index]');
     const count = list.length;
-    const last = list[count - 1];
+    const last = at(count - 1);
     let hint = 0;
 
     // Geometric segment holding x (x < 0: the first; beyond the end: the last).
     function indexAt(x: number) {
         let i = hint;
-        while (i > 0 && x < list[i].start) i--;
-        while (i < count - 1 && x >= list[i].end) i++;
+        while (i > 0 && x < at(i).start) i--;
+        while (i < count - 1 && x >= at(i).end) i++;
         hint = i;
         return i;
     }
 
     function terrainHeight(x: number) {
         const i = indexAt(x),
-            segment = list[i];
+            segment = at(i);
         const own = levelTerrainHeight(segment.level, x - segment.start);
         if (i + 1 < count && x > segment.end - TRANSITION_HALF) {
-            const next = list[i + 1];
+            const next = at(i + 1);
             const w = smooth((x - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
             return own + (levelTerrainHeight(next.level, x - next.start) - own) * w;
         }
         if (i > 0 && x < segment.start + TRANSITION_HALF) {
-            const previous = list[i - 1];
+            const previous = at(i - 1);
             const w = smooth((x - (segment.start - TRANSITION_HALF)) / TRANSITION_LENGTH);
             const before = levelTerrainHeight(previous.level, x - previous.start);
             return before + (own - before) * w;
@@ -156,7 +158,7 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     function blendAt(x: number, lead = 0) {
         const probe = x + lead,
             i = indexAt(probe),
-            segment = list[i];
+            segment = at(i);
         if (i + 1 < count && probe > segment.end - TRANSITION_HALF)
             return smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
         if (i > 0 && probe < segment.start + TRANSITION_HALF)
@@ -177,7 +179,7 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
         boundary: number;
     } = {
         index: 0,
-        level: list[0].level,
+        level: at(0).level,
         next: null,
         blend: 0,
         start: 0,
@@ -192,12 +194,12 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     // whenever there is one (blend 0 until its zone), so a far layer can lead.
     function segmentAt(x: number) {
         const i = indexAt(x);
-        let segment = list[i],
-            following = i + 1 < count ? list[i + 1] : null,
+        let segment = at(i),
+            following = i + 1 < count ? at(i + 1) : null,
             blend = 0;
         if (i > 0 && x < segment.start + TRANSITION_HALF) {
             following = segment;
-            segment = list[i - 1];
+            segment = at(i - 1);
             blend = smooth((x - (following.start - TRANSITION_HALF)) / TRANSITION_LENGTH);
         } else if (following && x > segment.end - TRANSITION_HALF) {
             blend = smooth((x - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
@@ -218,13 +220,13 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     // Dominant level: the smoothstep is exactly .5 at B, so this is the level of
     // the act holding x (skyway, rewards, rails, hero gate and moods follow it).
     function levelAt(x: number) {
-        return list[indexAt(x)].level;
+        return at(indexAt(x)).level;
     }
     function segmentOfX(x: number) {
-        return list[indexAt(x)];
+        return at(indexAt(x));
     }
     function timeAt(x: number) {
-        return list[indexAt(x)].time;
+        return at(indexAt(x)).time;
     }
 
     function segmentOfAct(act: number) {
@@ -243,16 +245,16 @@ export function createSequence(segments: SegmentSpec[], levelsById: LevelsById) 
     function pickAt(x: number, key: number, lead = 0) {
         const probe = x + lead,
             i = indexAt(probe),
-            segment = list[i];
+            segment = at(i);
         let a: SequenceSegment;
         let b: SequenceSegment;
         let w: number;
         if (i + 1 < count && probe > segment.end - TRANSITION_HALF) {
             a = segment;
-            b = list[i + 1];
+            b = at(i + 1);
             w = smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
         } else if (i > 0 && probe < segment.start + TRANSITION_HALF) {
-            a = list[i - 1];
+            a = at(i - 1);
             b = segment;
             w = smooth((probe - (segment.start - TRANSITION_HALF)) / TRANSITION_LENGTH);
         } else {

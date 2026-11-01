@@ -1,4 +1,5 @@
 import { paintPlayerRig } from '../../immersive/scene.ts';
+import { required } from '../../shared/required.ts';
 import { state } from './context.ts';
 
 export function pickPlayerColor() {
@@ -8,7 +9,7 @@ export function pickPlayerColor() {
     }
 
     const colors = ['#22d3ee', '#f472b6', '#a3e635', '#facc15', '#fb7185', '#c084fc'];
-    const color = colors[Math.floor(Math.random() * colors.length)];
+    const color = required(colors[Math.floor(Math.random() * colors.length)], 'colors[random]');
     sessionStorage.setItem('immersive-player-color', color);
     return color;
 }

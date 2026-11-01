@@ -21,6 +21,7 @@ import { CHAPTERS, LEVEL_IDS } from '../../Scripts/journey/meta/Catalog.ts';
 import type { Rail } from '../../Scripts/journey/Features.ts';
 import type { JourneyLevel } from '../../Scripts/journey/runtime/State.ts';
 import type { TravelProfile } from '../../Scripts/journey/WorldSequence.ts';
+import { required } from '../../Scripts/shared/required.ts';
 
 const IDS = Object.values(LEVEL_IDS);
 const readLevel = async (id: string): Promise<JourneyLevel> =>
@@ -73,8 +74,8 @@ void test('sequence: lengths, segment bounds, levelAt and segmentAt around each 
     );
     const reused = voyage.segmentAt(10);
     for (const [i, B] of boundaries.entries()) {
-        const a = voyage.segments[i],
-            b = voyage.segments[i + 1];
+        const a = required(voyage.segments[i], `segments[${i}]`),
+            b = required(voyage.segments[i + 1], `segments[${i + 1}]`);
         assert.equal(a.end, B);
         assert.equal(voyage.levelAt(B - 0.001), a.level);
         assert.equal(voyage.levelAt(B), b.level);
@@ -137,7 +138,7 @@ void test('sequence: terrain stays continuous and moderate through every transit
             const act = Math.floor(x / ACT_LENGTH);
             speed = nextTravelSpeed(speed, voyage.terrainSlope(x), true, dt, pumping, profile);
             x += speed * dt;
-            if (speed <= profile.floor + 1e-9) floor[act] += dt;
+            if (speed <= profile.floor + 1e-9) floor[act] = required(floor[act], `floor[${act}]`) + dt;
         }
         return Math.max(...floor);
     };
@@ -149,7 +150,7 @@ void test('sequence: terrain stays continuous and moderate through every transit
 
 void test('sequence: acts use their own level; chapters are identical whatever the start chapter', () => {
     const fromThird = createSequence(segmentsFromChapters(CHAPTERS, 2), levels);
-    const third = voyage.segments[2],
+    const third = required(voyage.segments[2], 'segments[2]'),
         offset = third.start;
     for (let local = TRANSITION_HALF; local < third.end - third.start - TRANSITION_HALF; local += 1.3) {
         assert.ok(
@@ -172,7 +173,7 @@ void test('sequence: acts use their own level; chapters are identical whatever t
     // that act's own seeded chapter level (segment-local x), over blended ground.
     for (let act = 0; act < voyage.length / ACT_LENGTH; act++) {
         const level = voyage.levelOfAct(act),
-            segment = voyage.segmentOfAct(act);
+            segment = required(voyage.segmentOfAct(act), `segmentOfAct(${act})`);
         for (let x = act * ACT_LENGTH; x < (act + 1) * ACT_LENGTH; x += 7.3) {
             assert.equal(
                 skywayHeight(voyage, x, 0.5),
@@ -195,14 +196,14 @@ void test('sequence: acts use their own level; chapters are identical whatever t
         }
     }
     // Props mix across the zone (both biomes appear), never outside it.
-    const B = boundaries[0],
+    const B = required(boundaries[0], 'boundaries[0]'),
         kinds = new Set();
     for (let key = 0; key < 200; key++) kinds.add(voyage.pickAt(B, key).levelId);
     assert.equal(kinds.size, 2);
     assert.equal(voyage.pickAt(B - TRANSITION_HALF - 20, 7), voyage.segments[0]);
     assert.equal(
         biomeKind(voyage.actAt(B + 20).level.id),
-        biomeKind(voyage.segments[1].levelId),
+        biomeKind(required(voyage.segments[1], 'segments[1]').levelId),
         'hero gate after the boundary'
     );
 });
@@ -216,7 +217,7 @@ void test('aube-retrouvee: finale level with its own dawn palette, difficulty 5,
     assert.equal(biomeKind(finale.id), 'desert');
     for (const field of ['skyTop', 'skyBottom', 'distantColor', 'midColor', 'groundColor', 'accentColor'] as const)
         assert.notEqual(finale[field].toLowerCase(), dunes[field].toLowerCase(), `${field} differs from the dunes`);
-    const gaps = finale.terrain.slice(1).map((point, i) => point.x - finale.terrain[i].x);
+    const gaps = finale.terrain.slice(1).map((point, i) => point.x - required(finale.terrain[i], `terrain[${i}]`).x);
     assert.ok(
         gaps.every((gap) => gap >= 10 && gap <= 13),
         'rolling dunes every 10–13 u'
