@@ -319,10 +319,10 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     const roomLength = Math.floor(context.sampleRate * 1.25);
     const impulse = context.createBuffer(2, roomLength, context.sampleRate);
     for (let channel = 0; channel < 2; channel++) {
-        const samples = impulse.getChannelData(channel);
+        const impulseSamples = impulse.getChannelData(channel);
         for (let index = 0; index < roomLength; index++) {
             const fade = (1 - index / roomLength) ** 3;
-            samples[index] = (Math.random() * 2 - 1) * fade * 0.24;
+            impulseSamples[index] = (Math.random() * 2 - 1) * fade * 0.24;
         }
     }
     room.buffer = impulse;
@@ -479,9 +479,9 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         duckDepth = 0;
         duckEnd = -Infinity;
         const controls: [AudioParam, number][] = [[bus.gain, BUS_LEVEL], [wet.gain, 0.1], [roomWet.gain, shape.room]];
-        for (const [control, level] of controls) {
+        for (const [control, controlLevel] of controls) {
             control.cancelScheduledValues(now);
-            control.setTargetAtTime(active ? level : 0, now, active ? 0.035 : 0.015);
+            control.setTargetAtTime(active ? controlLevel : 0, now, active ? 0.035 : 0.015);
         }
         // Don't carry an echo of the previous run into the resumed phrase.
         feedback.gain.cancelScheduledValues(now);
@@ -803,8 +803,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
             lastPulse = pulse;
             if (!muted) {
                 if (beat === 0) {
-                    for (const [index, note] of chord.slice(2).entries()) {
-                        play(note, nextTime, pulse * 7.2, 'strings', 0.014, (index - 1) * 0.55);
+                    for (const [index, chordNote] of chord.slice(2).entries()) {
+                        play(chordNote, nextTime, pulse * 7.2, 'strings', 0.014, (index - 1) * 0.55);
                     }
                     play(chord[0], nextTime, pulse * 5.5, 'cello', 0.018, -0.4);
                 }
@@ -831,8 +831,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                 if (beat === 2 || beat === 6) percussion(nextTime, 'brush', 0.043 + intensity * 0.009);
                 // The phrase-end flourish only plays in a settled score.
                 if (full && bar % 8 === 7 && beat === 6) {
-                    for (const [index, note] of chord.slice(2).entries()) {
-                        play(note + 12, nextTime + index * 0.045, pulse * 2, 'horn', 0.025, (index - 1) * 0.35);
+                    for (const [index, chordNote] of chord.slice(2).entries()) {
+                        play(chordNote + 12, nextTime + index * 0.045, pulse * 2, 'horn', 0.025, (index - 1) * 0.35);
                     }
                 }
                 // Intensity layers: volumes carry the crossfade, so each note
@@ -871,8 +871,8 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
                     }
                 }
                 if (mixOstinato > 0.001) {
-                    const accent = beat === 0 || beat === 3 || beat === 6;
-                    play(chord[0], nextTime, pulse * 0.5, 'cello', (accent ? 0.026 : 0.014) * mixOstinato, -0.12);
+                    const accented = beat === 0 || beat === 3 || beat === 6;
+                    play(chord[0], nextTime, pulse * 0.5, 'cello', (accented ? 0.026 : 0.014) * mixOstinato, -0.12);
                 }
                 if (mixHeart > 0.001 && (beat === 0 || beat === 4)) {
                     thump(nextTime, 0.11 * mixHeart, 70);
@@ -1070,10 +1070,10 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
     // tone glides (0.5 s), note volumes follow from the next scheduled step.
     function setStorm(danger: number, tension = 0) {
         const d = Number.isFinite(danger) ? Math.max(0, Math.min(1, danger)) : 0;
-        const level = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;
-        if (d === stormTarget.danger && level === stormTarget.ostinato + stormTarget.heartbeat) return;
+        const tensionLevel = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;
+        if (d === stormTarget.danger && tensionLevel === stormTarget.ostinato + stormTarget.heartbeat) return;
         const before = stormTarget.tone;
-        stormShape(d, level, stormTarget);
+        stormShape(d, tensionLevel, stormTarget);
         if (stormTarget.tone !== before) applyTone(context.currentTime, 0.5);
     }
 

@@ -390,8 +390,8 @@ function strike(state: SimState, foe: Foe, { heavy, source }: { heavy: boolean, 
     }
     if (kind.armor && foe.exposed <= 0 && !heavy && source === 'punch') { guard(state, foe); return; }
     // A foe with more than one life takes the blow and flinches; a heavy punch or a plunge is worth two.
-    const damage = heavy || source === 'plunge' ? 2 : 1;
-    if (foe.hp > damage) { foe.hp -= damage; foe.hurtAt = state.time; stopTime(state, 0.05); guard(state, foe); return; }
+    const blowDamage = heavy || source === 'plunge' ? 2 : 1;
+    if (foe.hp > blowDamage) { foe.hp -= blowDamage; foe.hurtAt = state.time; stopTime(state, 0.05); guard(state, foe); return; }
     defeat(state, foe, { direction, heavy, source });
     if (kind.cage) {
         state.score += 250;

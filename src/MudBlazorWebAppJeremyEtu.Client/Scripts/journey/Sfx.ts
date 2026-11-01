@@ -274,12 +274,12 @@ export function createSfx(context: BaseAudioContext, destination: AudioNode, ran
         source.stop(stopAt);
     }
 
-    function tone(voice: Voice, { type = 'sine', freq, to, glide, at, attack = 0.01, hold = 0, decay, peak, into }: { type?: OscillatorType, freq: number, to?: number, glide?: number, at: number, attack?: number, hold?: number, decay: number, peak: number, into?: AudioNode }) {
+    function tone(voice: Voice, { type = 'sine', freq, to, glide: glideTime, at, attack = 0.01, hold = 0, decay, peak, into }: { type?: OscillatorType, freq: number, to?: number, glide?: number, at: number, attack?: number, hold?: number, decay: number, peak: number, into?: AudioNode }) {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
         oscillator.type = type;
         oscillator.frequency.setValueAtTime(freq, at);
-        if (to) oscillator.frequency.exponentialRampToValueAtTime(to, at + finite(glide, attack + hold + decay));
+        if (to) oscillator.frequency.exponentialRampToValueAtTime(to, at + finite(glideTime, attack + hold + decay));
         envelope(gain.gain, at, attack, hold, decay, peak);
         oscillator.connect(gain);
         gain.connect(into || voice.out);
@@ -687,7 +687,7 @@ export function createSfx(context: BaseAudioContext, destination: AudioNode, ran
             const high = context.createBiquadFilter();
             const air = context.createGain();
             const low = context.createBufferSource();
-            const hush = context.createBufferSource();
+            const hushSource = context.createBufferSource();
             band.type = 'bandpass';
             if (band.Q) band.Q.value = 0.8;
             band.frequency.setValueAtTime(380 + params.lift * 1150, at);
@@ -698,7 +698,7 @@ export function createSfx(context: BaseAudioContext, destination: AudioNode, ran
                 gain.value = SILENT;
                 gain.setValueAtTime(SILENT, at);
             }
-            for (const [source, rate] of [[low, 0.86], [hush, 1.17]] as [AudioBufferSourceNode, number][]) {
+            for (const [source, rate] of [[low, 0.86], [hushSource, 1.17]] as [AudioBufferSourceNode, number][]) {
                 source.buffer = buffer;
                 source.loop = true;
                 if (source.playbackRate) source.playbackRate.value = rate * (1 + spread(0.04));
@@ -706,14 +706,14 @@ export function createSfx(context: BaseAudioContext, destination: AudioNode, ran
             low.connect(band);
             band.connect(body);
             body.connect(voice.out);
-            hush.connect(high);
+            hushSource.connect(high);
             high.connect(air);
             air.connect(voice.out);
-            voice.nodes.push(band, body, high, air, low, hush);
+            voice.nodes.push(band, body, high, air, low, hushSource);
             const stopAt = at + GLIDE_LEASE + GLIDE_FADE * 5;
             const duration = finite(buffer.duration, 1);
             track(voice, low, at, stopAt, rand() * duration * 0.9);
-            track(voice, hush, at, stopAt, rand() * duration * 0.9);
+            track(voice, hushSource, at, stopAt, rand() * duration * 0.9);
             glide.voice = voice;
             glide.band = band;
             glide.body = body;

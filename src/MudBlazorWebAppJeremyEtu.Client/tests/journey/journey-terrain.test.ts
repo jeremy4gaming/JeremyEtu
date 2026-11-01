@@ -477,9 +477,9 @@ test('obstacles (runtime): riding into one is a wipeout (Libre) or a stumble (Vo
             step(run, DT);
             if (speeds === null && run.obstacleHits) speeds = { speed, after: run.speed };
         }
-        const types = run.events_.map(([type]) => type);
-        assert.ok(types.includes('obstacle:hit') && !types.includes('wipeout'), `seed ${seed}: ${types.join(',')}`);
-        assert.ok(types.indexOf('combo:lost') >= 0 && types.indexOf('combo:lost') < types.indexOf('obstacle:hit'), 'chain lost, STEP_ORDER');
+        const eventTypes = run.events_.map(([type]) => type);
+        assert.ok(eventTypes.includes('obstacle:hit') && !eventTypes.includes('wipeout'), `seed ${seed}: ${eventTypes.join(',')}`);
+        assert.ok(eventTypes.indexOf('combo:lost') >= 0 && eventTypes.indexOf('combo:lost') < eventTypes.indexOf('obstacle:hit'), 'chain lost, STEP_ORDER');
         assert.equal(run.combo.links, 0);
         assert.ok(speeds);
         assert.ok(Math.abs(speeds.after - speeds.speed * HAZARD.softKeep) < .05, JSON.stringify(speeds));

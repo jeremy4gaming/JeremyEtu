@@ -54,8 +54,8 @@ interface SimEvent {
 }
 
 function surfaceAt(level: JourneyLevel, rail: Rail, x: number) {
-    const ground = terrainHeight(level, x);
-    return rail.route === 'skyway' ? skywayHeight(level, x, ground)! : ground;
+    const groundY = terrainHeight(level, x);
+    return rail.route === 'skyway' ? skywayHeight(level, x, groundY)! : groundY;
 }
 
 test('features: deterministic, cached, placed outside forbidden zones, rails ride above their surface', () => {
@@ -664,10 +664,10 @@ function release(state: SimState) {
     letGo(state);
 }
 // First x in [from, to) where the ground slope stays past `sign × threshold` for `span` u.
-function findSlope(level: JourneyLevel | null, from: number, to: number, test: (slope: number) => boolean, span = 4) {
+function findSlope(level: JourneyLevel | null, from: number, to: number, accepts: (slope: number) => boolean, span = 4) {
     for (let x = from; x < to; x += .25) {
         let ok = true;
-        for (let d = 0; d <= span && ok; d += .5) ok = test(terrainSlope(level, x + d));
+        for (let d = 0; d <= span && ok; d += .5) ok = accepts(terrainSlope(level, x + d));
         if (ok) return x;
     }
     throw new Error('no such slope');

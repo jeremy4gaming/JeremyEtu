@@ -827,7 +827,7 @@ test('Flow V4 chains, near misses, chasms, perfect launches: climbing, rotated a
     const sweep = created.find(item => item.kind === 'panner' && item.pan.events.length);
     assert.ok(sweep && sweep.pan.events[0][1] < 0 && lastEvent(sweep.pan)[1] > 0);
     // Chasm resonance deepens (rings longer) with width; « au ras » adds the whoosh.
-    const ringOf = (created: RigNode[]) => Math.max(...created.filter(item => item.kind === 'gain' && item.gain.events.length)
+    const ringOf = (ringNodes: RigNode[]) => Math.max(...ringNodes.filter(item => item.kind === 'gain' && item.gain.events.length)
         .map(item => lastEvent(item.gain)[2]));
     rig.tick(rig.context.currentTime + 1);
     const narrowAt = rig.context.currentTime;

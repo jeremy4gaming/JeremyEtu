@@ -565,8 +565,8 @@ export async function createWorldView(host: HTMLElement) {
                 }
             }
             for (const item of world.springs) {
-                const age = state.time - (item.spring.at ?? -9); const squash = age < 0.3 ? Math.sin(age / 0.3 * Math.PI) : 0;
-                item.cap.scale.y = 0.36 * (1 - squash * 0.5) + (age < 0.15 ? 0.08 : 0); item.cap.position.y = 0.42 - squash * 0.12;
+                const age = state.time - (item.spring.at ?? -9); const springSquash = age < 0.3 ? Math.sin(age / 0.3 * Math.PI) : 0;
+                item.cap.scale.y = 0.36 * (1 - springSquash * 0.5) + (age < 0.15 ? 0.08 : 0); item.cap.position.y = 0.42 - springSquash * 0.12;
             }
             for (const item of world.updrafts) { item.map.offset.y -= dt * 0.9; item.column.material.opacity = 0.7 + (reduced ? 0 : Math.sin(state.time * 2 + item.draft.x) * 0.12); }
             for (let index = 0; index < world.shots.length; index++) {
@@ -691,9 +691,11 @@ export async function createWorldView(host: HTMLElement) {
                 }
             });
             const list = [...textures];
+            // oxlint-disable-next-line no-unmodified-loop-condition -- `disposed` is set asynchronously while the loop yields.
             for (let index = 0; index < list.length && !disposed; index++) {
                 try { renderer.initTexture(list[index]); } catch { /* a texture that cannot upload is skipped, not fatal */ }
                 onProgress(0.55 * (index + 1) / list.length);
+                // oxlint-disable-next-line no-await-in-loop -- deliberate yield every three textures to keep the UI responsive.
                 if (index % 3 === 2) await frame();
             }
             try { await withTimeout(renderer.compileAsync(scene, camera), 8000); } catch { /* compiled lazily instead */ }

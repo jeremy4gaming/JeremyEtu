@@ -317,8 +317,8 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
         const d = difficulty(act), tier = tierOf(act, d);
         const amp = style.amp * (zen ? .7 : .8 + .45 * d);
         const maxSlope = zen ? .65 : Math.min(1.05, style.maxSlope * (.85 + .25 * d));
-        const knots: number[] = [];
-        const push = (x: number, y: number, m: number) => { knots.push(x, y, m); };
+        const knotList: number[] = [];
+        const push = (x: number, y: number, m: number) => { knotList.push(x, y, m); };
         const y0 = baseline(act), yEnd = baseline(act + 1);
         // Steering: the act runs downhill (a passive rider keeps some speed,
         // a pumping one builds it) to `low` at RUN_END, then one launch climb
@@ -448,8 +448,8 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
             const drop = clamp(-want - .04 * (L1 + L2), amp, 3.4 * amp);
             const w = Math.max(4, 1.55 * drop / (.9 * maxSlope));
             if (L1 + w + L2 > room) return false;
-            const top = y - .04 * L1, low = top - drop;
-            const list: Knots = [[x + L1, top, 0], [x + L1 + w, low, 0], [x + L1 + w + L2, low - .04 * L2, 0]];
+            const top = y - .04 * L1, valleyY = top - drop;
+            const list: Knots = [[x + L1, top, 0], [x + L1 + w, valleyY, 0], [x + L1 + w + L2, valleyY - .04 * L2, 0]];
             const edge = x + L1;
             return commit(list, { type: 'step', edge: round2(edge), land: round2(edge + w + L2 + 2) },
                 () => lands.push([edge, edge + w + L2 + 2]));
@@ -491,7 +491,7 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
             const lipDrop = .4 + .8 * random();
             const bottomX = x + L1, bottomY = y - D, g0 = round2(bottomX + L2), lipY = bottomY + h, farY = lipY - lipDrop;
             // Guaranteed line over the final approach (knots after g0 never change it).
-            const temp = [...knots, bottomX, bottomY, 0, g0, lipY, lipSlope];
+            const temp = [...knotList, bottomX, bottomY, 0, g0, lipY, lipSlope];
             const count = temp.length / 3;
             const heightAt = (at: number) => evalKnots(temp, count, at);
             const run = holderRun(heightAt, x, g0 - RELEASE_EARLY, profile);
@@ -522,10 +522,10 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
         const pick = (weights: Readonly<Record<string, number>>) => {
             let total = 0;
             for (const key in weights) total += weights[key];
-            let roll = random() * total;
+            let remaining = random() * total;
             for (const key in weights) {
-                roll -= weights[key];
-                if (roll <= 0) return key;
+                remaining -= weights[key];
+                if (remaining <= 0) return key;
             }
             return 'recover';
         };
@@ -572,8 +572,8 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
         push(E - climb, y - dip, 0);
         push(E, yEnd, 0);
 
-        const count = knots.length / 3;
-        const typed = Float64Array.from(knots);
+        const count = knotList.length / 3;
+        const typed = Float64Array.from(knotList);
         const heightAt = (at: number) => evalKnots(typed, count, at);
         const rocks = placeRocks(act, A, d, random, fork, gaps, lands, rockSpots, heightAt);
         const relics = placeRelics(act, A, fork, rocks, relicSpots, heightAt);
@@ -599,7 +599,7 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
             if (chosen.length >= target) break;
             const pillar = spot.kind === 'pillar';
             const width = pillar ? 2.6 + 1.2 * random() : voyage ? 1.2 : 1.2 + .8 * random();
-            const height = pillar ? 1.05 + .15 * random() : voyage ? .5 + .1 * random() : .7 + .3 * random();
+            const rockHeight = pillar ? 1.05 + .15 * random() : voyage ? .5 + .1 * random() : .7 + .3 * random();
             const x0 = spot.x - width / 2, x1 = spot.x + width / 2, local = spot.x - A;
             if (local < 24 || local > (voyage ? 180 : 216)) continue;
             if (lands.some(([a, b]) => x1 + 2 >= a && x0 - 2 <= b)) continue;
@@ -615,7 +615,7 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
             if (steep) continue;
             if (underDeck) lower++;
             chosen.push({ kind: spot.kind, x: round2(spot.x), x0: round2(x0), x1: round2(x1), width: round2(width),
-                height, top: ground + height, ground: heightAt(spot.x) });
+                height: rockHeight, top: ground + rockHeight, ground: heightAt(spot.x) });
         }
         chosen.sort((a, b) => a.x - b.x);
         return freezeList(chosen.map((rock, index) => Object.freeze({ id: act * 16 + index, ...rock })));
@@ -628,15 +628,15 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
         heightAt: HeightFn): readonly Relic[] {
         const out: Omit<Relic, 'id'>[] = [];
         const maxLocal = voyage ? 188 : 228;
-        const add = (kind: string, x: number, y: number, points: number) => {
+        const add = (relicKind: string, x: number, y: number, points: number) => {
             const local = x - A;
             if (local < 16 || local > maxLocal || out.length >= 8) return;
             if (rocks.some(rock => Math.abs(rock.x - x) < 5)) return;
             if (out.some(relic => Math.abs(relic.x - x) < 4)) return;
             const underDeck = fork && x >= fork.start && x < fork.end;
-            out.push({ kind, x: round2(x), y, route: underDeck ? 'ground' : null, points });
+            out.push({ kind: relicKind, x: round2(x), y, route: underDeck ? 'ground' : null, points });
         };
-        const arcRelic = (launch: Launch, fraction: number, points: number, kind: string) => {
+        const arcRelic = (launch: Launch, fraction: number, points: number, relicKind: string) => {
             let land = null as number | null;
             flyArc(launch, profile, (ax, ay, avy) => {
                 if (avy < 0 && ay <= heightAt(ax) + RIDER_FOOT) { land = ax; return true; }
@@ -649,7 +649,7 @@ function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
                 if (ax >= target) { best = { x: ax, y: ay }; return true; }
                 return false;
             });
-            if (best && best.y - (heightAt(best.x) + RIDER_FOOT) >= 1.8) add(kind, best.x, best.y - .1, points);
+            if (best && best.y - (heightAt(best.x) + RIDER_FOOT) >= 1.8) add(relicKind, best.x, best.y - .1, points);
         };
         for (const spot of spots) {
             if (spot.kind === 'crest' || spot.kind === 'ground') {

@@ -69,15 +69,25 @@
     "valid-typeof": "error",
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
-    "typescript/triple-slash-reference": "off"
+    "typescript/triple-slash-reference": "off",
+    "no-shadow": "error",
+    "no-await-in-loop": "error",
+    "no-unmodified-loop-condition": "error",
+    "no-unneeded-ternary": "error"
   },
   "env": {
     "browser": true
   },
   "overrides": [
     {
-      "files": ["tests/**/*.ts", "tools/**/*.ts", "vite.config.ts"],
+      "files": ["tests/**/*.ts", "tests/**/*.js", "tools/**/*.ts", "vite.config.ts"],
       "env": { "browser": true, "node": true }
+    },
+    {
+      "files": ["tests/**/*.ts", "tests/**/*.js"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
     },
     {
       "files": ["Scripts/immersive/**/*.ts"],

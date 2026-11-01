@@ -266,23 +266,23 @@ export function nextHazard(source: LayoutSource | null | undefined, x: number, r
 }
 
 // Edge marker: only while the hazard is still beyond the visible look-ahead
-// (`visibleAhead` u from the rider to the right edge, minus a small margin),
+// (`visibleSpan` u from the rider to the right edge, minus a small margin),
 // within HAZARD_LEAD_S of travel (at least HAZARD_REACH_MIN u), on the lower
 // line, never in Zen. Libre adds the distance in metres; Voyage words only.
 const HAZARD_LEAD_S = 2.2;
 const HAZARD_REACH_MIN = 24;
 const HAZARD_EDGE_MARGIN = 1.5;
 
-export function hazardView(source: LayoutSource | null | undefined, x: number, speed: number, visibleAhead: number, route: string, mode: string, out: HazardView = {} as HazardView): HazardView {
+export function hazardView(source: LayoutSource | null | undefined, x: number, speed: number, visibleSpan: number, route: string, mode: string, out: HazardView = {} as HazardView): HazardView {
     out.on = false;
     out.kind = '';
     out.label = '';
     out.distance = '';
     const hazard = out.hazard ??= {} as HazardHit;
-    if (mode === 'zen' || route !== 'ground' || !(visibleAhead > 0)) return out;
+    if (mode === 'zen' || route !== 'ground' || !(visibleSpan > 0)) return out;
     const reach = Math.max(HAZARD_REACH_MIN, HAZARD_LEAD_S * Math.max(0, speed || 0));
     nextHazard(source, x, reach, hazard);
-    if (hazard.kind === null || hazard.ahead <= visibleAhead - HAZARD_EDGE_MARGIN) return out;
+    if (hazard.kind === null || hazard.ahead <= visibleSpan - HAZARD_EDGE_MARGIN) return out;
     out.on = true;
     out.kind = hazard.kind;
     out.label = HAZARD_LABELS[hazard.kind];

@@ -18,7 +18,7 @@ async page => {
     };
     const board = async name => {
         await page.locator(`.jn-board-nav [data-board="${name}"]`).click();
-        await page.waitForFunction(name => document.querySelector('.jn-lab')?.dataset.board === name, name);
+        await page.waitForFunction(boardName => document.querySelector('.jn-lab')?.dataset.board === boardName, name);
     };
     const stats = () => page.evaluate(() => JSON.parse(document.querySelector('.jn-lab').dataset.sceneStats || '{}'));
     const settings = async () => {

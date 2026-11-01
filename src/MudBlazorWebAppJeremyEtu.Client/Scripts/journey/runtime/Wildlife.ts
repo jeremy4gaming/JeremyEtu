@@ -175,8 +175,8 @@ function put(pool: WildlifePool, x: number, y: number, z: number, angle: number,
 }
 
 // A part at local offset (ox, oy) of a body at (cx, cy) rotated by (c, s).
-function putPart(pool: WildlifePool, ink: Ink, cx: number, cy: number, z: number, c: number, s: number, angle: number, ox: number, oy: number, extra: number, sx: number, sy: number, sz: number) {
-    put(pool, cx + ox * c - oy * s, cy + ox * s + oy * c, z, angle + extra, sx, sy, sz, ink.r, ink.g, ink.b);
+function putPart(pool: WildlifePool, tint: Ink, cx: number, cy: number, z: number, c: number, s: number, angle: number, ox: number, oy: number, extra: number, sx: number, sy: number, sz: number) {
+    put(pool, cx + ox * c - oy * s, cy + ox * s + oy * c, z, angle + extra, sx, sy, sz, tint.r, tint.g, tint.b);
 }
 
 function finishPool(pool: WildlifePool) {

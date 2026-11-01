@@ -1507,8 +1507,8 @@ function flowStep(state: SimState, delta: number) {
     const rules = flowRules(state.mode);
     state.speedCapBonus = flowCapBonus(flow, rules);
     if (edge === 'start') {
-        const runStats = runStatsOf(state);
-        if (runStats) runStats.flows = flow.count;
+        const currentStats = runStatsOf(state);
+        if (currentStats) currentStats.flows = flow.count;
         if (state.storm) pushStorm(state.storm, stormPush(state).flowStart, state.x, state.runSeconds);
         announce(state, rules.score > 1 && !quietNumbers(state.mode) ? `FLOW · POINTS ×${rules.score}` : 'FLOW', 2);
         // Flow V4 audio: the rising sting and Flow layer play from Audio.js (flow:start).

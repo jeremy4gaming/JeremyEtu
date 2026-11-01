@@ -297,8 +297,8 @@ function chapterCard(chapter: StoryChapter): StoryItem {
 export function beatText(chapter: StoryChapter | null | undefined, beat: StoryBeat | string | null | undefined, payload?: StoryPayload | null) {
     const entry = beat && typeof beat === 'object' ? beat
         : chapter?.beats?.find(b => b.id === beat || b.kind === beat) ?? null;
-    const text = entry?.text ?? entry?.line ?? payload?.text ?? null;
-    return typeof text === 'string' && text.trim() ? text.trim() : null;
+    const beatLine = entry?.text ?? entry?.line ?? payload?.text ?? null;
+    return typeof beatLine === 'string' && beatLine.trim() ? beatLine.trim() : null;
 }
 
 function memoryMask(story: Story, chapter: StoryChapter | null | undefined, saved: readonly boolean[] | null | undefined) {
@@ -328,8 +328,8 @@ export function storyEvent(story: Story, type: string, payload: StoryPayload | n
             const chapter = find(payload?.chapterId);
             story.beatUntil = now + STORY_MS.beat;
             story.beats++;
-            const text = beatText(chapter, payload?.beat, payload);
-            if (text) enqueue(story, { kind: 'line', text, ms: STORY_MS.line });
+            const storyText = beatText(chapter, payload?.beat, payload);
+            if (storyText) enqueue(story, { kind: 'line', text: storyText, ms: STORY_MS.line });
             return true;
         }
         case 'chapter:end': {

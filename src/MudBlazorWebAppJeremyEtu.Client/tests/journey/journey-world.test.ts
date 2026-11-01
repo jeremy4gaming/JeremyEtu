@@ -318,7 +318,8 @@ test('seeded terrain: piers, fork markers and step cairns follow the generated a
         const start = index * CHUNK_SIZE, end = start + CHUNK_SIZE, heightAt: HeightAt = x => terrainHeight(level, x);
         const group = createSceneryChunk(level, start, end, heightAt, assets, null);
         const matrices = group.userData.pierMatrices;
-        for (let i = 0; matrices && i < matrices.length / 16; i++) {
+        const pierCount = matrices ? matrices.length / 16 : 0;
+        for (let i = 0; i < pierCount; i++) {
             const x = matrices[i * 16 + 12], fork = forkOfAct(level, Math.floor(x / ACT_LENGTH));
             assert.ok(fork && x >= fork.start + fork.ramp - 1e-3 && x <= fork.end - fork.ramp - 4 + 1e-3, `pier at ${x}`);
             assert.ok(!fork.gaps.some(gap => x > gap.x0 - 1 && x < gap.x1 + 1), `pier in a deck gap at ${x}`);

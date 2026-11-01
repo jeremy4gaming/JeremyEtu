@@ -668,9 +668,9 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
     }
 
     // Freeze what is shown into slot A, then ease to `level` on our own.
-    function settleTo(level: EnvLevel) {
+    function settleTo(targetLevel: EnvLevel) {
         freeze();
-        if (lookB.id !== level.id) writeLook(lookB, level, baseStone);
+        if (lookB.id !== targetLevel.id) writeLook(lookB, targetLevel, baseStone);
         transition.blend = 0;
         transition.live = true;
         transition.settling = true;
@@ -708,22 +708,22 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         }
     }
 
-    // `level` is now the current biome (a segment was fully entered). Safe to
+    // `targetLevel` is now the current biome (a segment was fully entered). Safe to
     // call every frame: the current level (A) never interrupts a transition.
-    function adoptLevel(level: EnvLevel | null | undefined) {
-        if (!level) return;
+    function adoptLevel(targetLevel: EnvLevel | null | undefined) {
+        if (!targetLevel) return;
         if (transition.settling) {
-            if (level.id !== lookB.id) settleTo(level);
+            if (targetLevel.id !== lookB.id) settleTo(targetLevel);
             return;
         }
-        if (level.id === lookA.id) return;
-        if (transition.live && level.id === lookB.id) {
+        if (targetLevel.id === lookA.id) return;
+        if (transition.live && targetLevel.id === lookB.id) {
             // Mid-zone (Sequence switches levels at the boundary): the driver
             // finishes it (blend 1, or next = null -> settle from where it is).
             if (transition.blend >= 1) promote();
             return;
         }
-        settleTo(level);
+        settleTo(targetLevel);
     }
 
     // Voyage chapters: 'aube' | 'jour' | 'crépuscule' | 'nuit' | 'aube retrouvée'
@@ -835,24 +835,24 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
             advanceTimeOverride(timeOverride, deltaTime);
             applyTimeOverride(timeOverride, clock, sunsetCap, nightCap);
         }
-        const sunset = clock.sunset, nightFactor = clock.night, dawn = clock.dawn;
-        shared.sunsetFactor.value = sunset;
+        const sunsetLevel = clock.sunset, nightFactor = clock.night, dawnLevel = clock.dawn;
+        shared.sunsetFactor.value = sunsetLevel;
         shared.nightFactor.value = nightFactor;
-        shared.dawnFactor.value = dawn;
+        shared.dawnFactor.value = dawnLevel;
         // Flow V4: the shadow box follows the view centre (the camera leads the
         // rider) and widens with the zoom; the light direction is unchanged.
         const shadowX = fitView(camera, distance);
         sunlight.position.x = shadowX - 12;
         sunlight.target.position.x = shadowX;
         // Dawn lights like a sunset (a low, dimmer sun); it is 0 before 3255 u.
-        sunlight.position.y = 18 - sunset * 10 - nightFactor * 6 - dawn * 10;
-        sunlight.intensity = shared.sunIntensity.value * (1 - sunset * 0.225 - nightFactor * 0.575 - dawn * 0.225) * mixed.directionalScale;
+        sunlight.position.y = 18 - sunsetLevel * 10 - nightFactor * 6 - dawnLevel * 10;
+        sunlight.intensity = shared.sunIntensity.value * (1 - sunsetLevel * 0.225 - nightFactor * 0.575 - dawnLevel * 0.225) * mixed.directionalScale;
         hemisphere.intensity = mixed.hemisphereBase - nightFactor * 0.7;
         shared.sunDirection.value.copy(sunlight.position).sub(sunlight.target.position).normalize();
         // Fog fades distant layers toward the current horizon (day: exactly
         // level.skyBottom as before; night: the night sky), not the day colour.
         horizonBase.copy(lookA.bottom).lerp(lookB.bottom, skyLook.blend.value);
-        horizonColor(fogColor, horizonBase, sunset, dawn, nightFactor);
+        horizonColor(fogColor, horizonBase, sunsetLevel, dawnLevel, nightFactor);
         applyWeather(nightFactor);
         updateParallax(camera, distance);
         const parent = camera?.parent as (THREE.Object3D & { isScene?: boolean, fog?: THREE.Fog | THREE.FogExp2 | null }) | null | undefined;
@@ -922,11 +922,11 @@ export function createEnvironment(level: EnvLevel, textureSize: number | undefin
         return camera.position.x;
     }
 
-    function resize(width: number, height: number) {
+    function resize(width: number, canvasHeight: number) {
         // The plane lives in camera space; its extent must cover the orthographic frustum.
-        const viewHeight = width < 700 && width / height < 0.85 ? 17.25 : width < 700 ? 15 : 18;
-        skyMesh.scale.set(viewHeight * width / Math.max(height, 1) / 2, viewHeight / 2, 1);
-        aspect.value = width / Math.max(height, 1);
+        const viewHeight = width < 700 && width / canvasHeight < 0.85 ? 17.25 : width < 700 ? 15 : 18;
+        skyMesh.scale.set(viewHeight * width / Math.max(canvasHeight, 1) / 2, viewHeight / 2, 1);
+        aspect.value = width / Math.max(canvasHeight, 1);
         // Resting size until the next update() refits it to the camera's zoom.
         skyFit.zoom = 0;
     }

@@ -966,15 +966,15 @@ describe('MetaBridge', async () => {
             ...options.bridge
         });
         const advance = (ms: number) => {
-            const end = clock + ms;
+            const deadline = clock + ms;
             for (;;) {
-                const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+                const due = [...timers].filter(([, t]) => t.at <= deadline).sort((a, b) => a[1].at - b[1].at)[0];
                 if (!due) break;
                 timers.delete(due[0]);
                 clock = due[1].at;
                 due[1].fn();
             }
-            clock = end;
+            clock = deadline;
         };
         const report = (reason?: string) => {
             const result = bridge.endRun(reason);
