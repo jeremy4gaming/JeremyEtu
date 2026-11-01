@@ -54,6 +54,11 @@ export function safeLevelId(id: unknown) {
     return typeof id === 'string' && LEVEL_ID_PATTERN.test(id);
 }
 
+// Lecture par identifiant : seules les clés propres comptent (`constructor` est un identifiant valide mais héritée).
+export function ownEntry<T>(map: Record<string, T>, key: string): T | undefined {
+    return Object.hasOwn(map, key) ? map[key] : undefined;
+}
+
 export function emptyRecord(): SaveRecord {
     return {
         score: 0,

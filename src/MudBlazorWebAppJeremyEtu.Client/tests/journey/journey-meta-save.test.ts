@@ -194,3 +194,15 @@ void describe('Save', () => {
         assert.equal(Object.keys(save.story.chapters).length, 5);
     });
 });
+
+void test('an inherited property name is not mistaken for a level record', () => {
+    const save = sanitizeSave({
+        v: 2,
+        libre: { best: { constructor: 500 }, bestCombo: { constructor: 3 } },
+        records: {},
+    });
+    const record = Object.getOwnPropertyDescriptor(save.records, 'constructor')?.value;
+    assert.ok(record, 'a record is created for the level');
+    assert.equal(record.distance, 500);
+    assert.equal(record.combo, 3);
+});
