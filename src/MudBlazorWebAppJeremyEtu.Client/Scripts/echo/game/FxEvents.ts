@@ -66,6 +66,8 @@ const NEEDS_PLAYER = new Set([
     'finish',
 ]);
 
+const POSITION_FROM_PLAYER = new Set(['pound-land', 'cage-open']);
+
 export function fxForEvent(
     event: FxEventInput | null | undefined,
     player: FxPlayer | null | undefined,
@@ -75,7 +77,9 @@ export function fxForEvent(
     const handler = event && HANDLERS[event.type];
     if (
         !handler ||
-        (!player && (NEEDS_PLAYER.has(event.type) || (event.type === 'pound-land' && event.x === undefined)))
+        (!player &&
+            (NEEDS_PLAYER.has(event.type) ||
+                (POSITION_FROM_PLAYER.has(event.type) && (event.x === undefined || event.y === undefined))))
     )
         return 0;
     context.m = reduced ? 0.4 : 1;
@@ -83,7 +87,7 @@ export function fxForEvent(
     context.calm = reduced;
     context.theme = THEME_FX[theme] ?? THEME_FX.jardins;
     const before = particles.spawned;
-    // Events without x / y are player-anchored (NEEDS_PLAYER, pound-land): their handlers read the player or fall back to it.
+    // Events without x / y are player-anchored (NEEDS_PLAYER, POSITION_FROM_PLAYER): their handlers read the player or fall back to it.
     handler(event as FxEvent, player as FxPlayer, particles);
     return particles.spawned - before;
 }

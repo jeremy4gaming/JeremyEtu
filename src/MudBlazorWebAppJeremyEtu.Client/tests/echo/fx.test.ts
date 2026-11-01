@@ -151,6 +151,17 @@ void test('every simulation event maps to particles; critical feedback survives 
     }
 });
 
+void test('player-anchored events without a player draw nothing instead of throwing', () => {
+    const particles = createParticles({ capacity: 40 });
+    assert.equal(fxForEvent({ type: 'cage-open' }, null, particles), 0, 'a cage without position needs the player');
+    assert.equal(fxForEvent({ type: 'cage-open', x: 3 }, null, particles), 0, 'a half position still needs the player');
+    assert.equal(fxForEvent({ type: 'pound-land' }, null, particles), 0, 'a landing without position needs the player');
+    assert.ok(
+        fxForEvent({ type: 'cage-open', x: 3, y: 2 }, null, particles) > 0,
+        'a placed cage draws without a player'
+    );
+});
+
 void test('event effects are deterministic and bounded', () => {
     const run = () => {
         const particles = createParticles({ capacity: 320, seed: 7 });
