@@ -1,10 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace MudBlazorWebAppJeremyEtu.Tests;
 
-public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
+public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
 {
     [Theory]
     [InlineData("/")]
@@ -135,10 +136,13 @@ public sealed class BlazorHostingTests(GameApiFixture fixture) : IClassFixture<G
         Assert.NotEqual(nonce, NonceOf(second));
 
         var html = await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var inlineScripts = System.Text.RegularExpressions.Regex.Matches(html, "<script(?![^>]*\\ssrc=)[^>]*>");
+        var inlineScripts = InlineScriptPattern().Matches(html);
         Assert.NotEmpty(inlineScripts);
         Assert.All(inlineScripts, script => Assert.Contains($"nonce=\"{nonce}\"", WebUtility.HtmlDecode(script.Value), StringComparison.Ordinal));
     }
+
+    [GeneratedRegex("<script(?![^>]*\\ssrc=)[^>]*>")]
+    private static partial Regex InlineScriptPattern();
 
     // Blazor adds its own frame-ancestors-only policy on interactive pages; ours is the one with a script-src.
     private static string OwnPolicy(HttpResponseMessage response) =>
