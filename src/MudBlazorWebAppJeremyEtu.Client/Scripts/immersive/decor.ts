@@ -18,11 +18,7 @@ export interface DecorScene {
 
 export function animateDecorations({ finishGate, stars, objects, meshes }: DecorScene, delta: number) {
     if (finishGate) {
-        const ring = finishGate.children[3];
-        if (ring) {
-            ring.rotation.z -= delta * 1.8;
-            ring.scale.setScalar(1 + Math.sin(performance.now() / 180) * 0.035);
-        }
+        animateFinishGate(finishGate, delta);
     }
 
     if (stars) {
@@ -30,44 +26,59 @@ export function animateDecorations({ finishGate, stars, objects, meshes }: Decor
     }
 
     for (const object of objects) {
-        if (!object.mesh.visible) {
-            continue;
-        }
-
-        if (
-            object.data.type === 'Saw' ||
-            object.data.type === 'Coin' ||
-            object.data.type === 'Ring' ||
-            object.data.type === 'Portal'
-        ) {
-            object.mesh.rotation.z += delta * (object.data.type === 'Portal' ? -2.2 : 3.8);
-        }
-
-        if (object.mesh.userData?.pulse) {
-            const pulse =
-                1 + Math.sin(performance.now() / 170 + object.mesh.position.x) * object.mesh.userData.pulse * 0.035;
-            object.mesh.scale.set(pulse, pulse, pulse);
-        }
-
-        if (object.data.type === 'Decoration') {
-            object.mesh.rotation.x += delta * 0.45;
-            object.mesh.rotation.y += delta * 0.6;
-        }
+        animateObject(object, delta);
     }
 
     for (const mesh of meshes) {
-        if (mesh.userData?.type !== 'ThemeScenery') {
+        animateThemeScenery(mesh, delta);
+    }
+}
+
+function animateFinishGate(finishGate: Object3D, delta: number) {
+    const ring = finishGate.children[3];
+    if (ring) {
+        ring.rotation.z -= delta * 1.8;
+        ring.scale.setScalar(1 + Math.sin(performance.now() / 180) * 0.035);
+    }
+}
+
+function animateObject(object: DecorObject, delta: number) {
+    if (!object.mesh.visible) {
+        return;
+    }
+
+    if (isSpinningType(object.data.type)) {
+        object.mesh.rotation.z += delta * (object.data.type === 'Portal' ? -2.2 : 3.8);
+    }
+
+    if (object.mesh.userData?.pulse) {
+        const pulse =
+            1 + Math.sin(performance.now() / 170 + object.mesh.position.x) * object.mesh.userData.pulse * 0.035;
+        object.mesh.scale.set(pulse, pulse, pulse);
+    }
+
+    if (object.data.type === 'Decoration') {
+        object.mesh.rotation.x += delta * 0.45;
+        object.mesh.rotation.y += delta * 0.6;
+    }
+}
+
+function isSpinningType(type: string) {
+    return type === 'Saw' || type === 'Coin' || type === 'Ring' || type === 'Portal';
+}
+
+function animateThemeScenery(mesh: Object3D, delta: number) {
+    if (mesh.userData?.type !== 'ThemeScenery') {
+        return;
+    }
+
+    for (const child of mesh.children) {
+        if (!child.userData?.kind) {
             continue;
         }
 
-        for (const child of mesh.children) {
-            if (!child.userData?.kind) {
-                continue;
-            }
-
-            child.rotation.z += delta * child.userData.spin;
-            const pulse = 1 + Math.sin(performance.now() / 360 + child.position.x) * child.userData.pulse * 0.08;
-            child.scale.setScalar(pulse);
-        }
+        child.rotation.z += delta * child.userData.spin;
+        const pulse = 1 + Math.sin(performance.now() / 360 + child.position.x) * child.userData.pulse * 0.08;
+        child.scale.setScalar(pulse);
     }
 }
