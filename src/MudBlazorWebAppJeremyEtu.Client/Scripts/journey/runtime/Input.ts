@@ -5,7 +5,7 @@
 import type { JourneyState } from './State.ts';
 
 export type InputOwner = number | string
-export interface TitleHold { owner: InputOwner, x: number, y: number, done: boolean, timer: ReturnType<typeof setTimeout> | 0 }
+export interface TitleHold { owner: InputOwner, x: number, y: number, done: boolean, timer: ReturnType<typeof setTimeout> | undefined }
 export interface TouchInput {
     button: HTMLElement
     down: (event: PointerEvent) => void
@@ -119,7 +119,7 @@ export function titleHoldAvailable(state: InputState) {
 export function beginTitleHold(state: InputState, owner: InputOwner, x: number = 0, y: number = 0) {
     const host = titleHost(state);
     if (state.titleHold || !host || !titleHoldAvailable(state)) return false;
-    const hold: TitleHold = { owner, x, y, done: false, timer: 0 };
+    const hold: TitleHold = { owner, x, y, done: false, timer: undefined };
     hold.timer = setTimeout(() => {
         if (state.titleHold !== hold) return;
         hold.done = true;

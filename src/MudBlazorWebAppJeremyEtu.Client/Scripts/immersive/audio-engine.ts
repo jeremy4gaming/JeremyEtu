@@ -33,7 +33,7 @@ export class AudioEngine {
 
         if (this.context) {
             if (this.context.state === 'suspended') {
-                this.context.resume();
+                void this.context.resume().catch(error => reportIgnoredError('audio.resume', error));
             }
             this.applyMix(settings);
             return this.context;

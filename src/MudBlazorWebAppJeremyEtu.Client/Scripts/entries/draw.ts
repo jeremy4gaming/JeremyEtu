@@ -906,7 +906,7 @@ export function disposeDrawing() {
             }
         });
     }
-    renderer?.dispose();
+    void renderer?.dispose().catch(error => console.warn('Libération du renderer échouée :', error));
     renderer = null;
     scene = null;
     camera = null;

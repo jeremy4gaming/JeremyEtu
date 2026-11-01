@@ -229,21 +229,21 @@ test('bot survival on seeded Libre terrain (5 levels × 3 seeds): passive < hold
         t.diagnostic(`${name}: median ${fmt(row.median)} min [${fmt(row.sorted[0])}–${fmt((row.sorted.at(-1) as number))}], speed ${speed(row).toFixed(1)}`);
     }
     // Passive: caught in ~2 min.
-    assert.ok(passive.sorted[0] >= 1.5 && (passive.sorted.at(-1) as number) <= 3, `passive ${passive.sorted.map(fmt)}`);
+    assert.ok(passive.sorted[0] >= 1.5 && (passive.sorted.at(-1) as number) <= 3, `passive ${passive.sorted.map(fmt).join(',')}`);
     // Holding only (dives, never times a release): ~3 min.
     assert.ok(hold.median >= 2.5 && hold.median <= 3.8, `hold median ${fmt(hold.median)}`);
-    assert.ok(hold.sorted[0] >= 2 && (hold.sorted.at(-1) as number) <= 4.5, `hold ${hold.sorted.map(fmt)}`);
+    assert.ok(hold.sorted[0] >= 2 && (hold.sorted.at(-1) as number) <= 4.5, `hold ${hold.sorted.map(fmt).join(',')}`);
     // The average human (input API, no tricks): ~3–4 min.
     assert.ok(human.median >= 2.5 && human.median <= 4.5, `human median ${fmt(human.median)}`);
     // Crest rhythm, no tricks: ~4–6 min.
     assert.ok(crest.median >= 4 && crest.median <= 6.5, `crest median ${fmt(crest.median)}`);
     // Crest + single flips / grabs: ~10 min.
-    assert.ok(singles.median >= 8 && singles.median <= 14, `singles ${singles.sorted.map(fmt)}`);
+    assert.ok(singles.median >= 8 && singles.median <= 14, `singles ${singles.sorted.map(fmt).join(',')}`);
     // The expert (planned multi-flips): 10+, some runs endless (15 min cap). Its
     // early catches (≈ 4 min) are two chasm falls in a row at tier-4 speed (the
     // bot's big arcs come down in the pit: 45 → 20 → 9 u/s), never silent.
     assert.ok(tricks.median >= 10 && tricks.sorted.filter(m => m >= 10).length >= 9 && tricks.sorted[0] >= 3.5,
-        `tricks ${tricks.sorted.map(fmt)}`);
+        `tricks ${tricks.sorted.map(fmt).join(',')}`);
     // Skill ceiling in speed: every step up the ladder is clearly faster.
     assert.ok(speed(human) >= 17 && speed(human) > speed(hold), `human ${speed(human).toFixed(1)} vs hold ${speed(hold).toFixed(1)}`);
     assert.ok(speed(crest) > speed(human) + 8, `crest ${speed(crest).toFixed(1)}`);

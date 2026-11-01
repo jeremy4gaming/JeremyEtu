@@ -87,7 +87,7 @@ test('placement is deterministic: 3 memories per chapter, off act 0, clear of se
             const a = S.placeMemories(chapter, start, world), b = S.placeMemories(chapter, start, worldOf(levelOf(chapter.levelId)));
             assert.deepEqual(a, b);
             assert.equal(a.length, 3, chapter.id);
-            assert.deepEqual(a.map(m => m.index).sort(), [0, 1, 2]);
+            assert.deepEqual(a.map(m => m.index).sort((x, y) => x - y), [0, 1, 2]);
             assert.equal(new Set(a.map(m => m.act)).size, 3, `${chapter.id} one memory per act`);
             for (const memory of a) {
                 assert.equal(memory.id, `${chapter.id}:m${memory.index}`);

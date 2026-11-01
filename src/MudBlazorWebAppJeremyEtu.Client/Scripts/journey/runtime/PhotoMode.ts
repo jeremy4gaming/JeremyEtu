@@ -97,7 +97,7 @@ const WHEEL_ZOOM = 0.0015;   // per wheel pixel (exp)
 
 // `horizons-{biome}-{yyyymmdd}-{hhmmss}.png`; biome = level id slug. Pure.
 export function photoFileName(biome: unknown, date: Date = new Date()) {
-    const slug = String(biome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const slug = (typeof biome === 'string' ? biome : '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
         .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'voyage';
     const two = (value: number) => String(value).padStart(2, '0');
     const day = `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}`;
@@ -519,7 +519,7 @@ function attachListeners(state: JourneyState) {
             case 'guides': toggleGuides(state); break;
             case 'hide': case 'show': toggleUi(state); break;
             case 'more': setPhotoOption(state, 'expanded', !photo.expanded); break;
-            case 'capture': capturePhoto(state); break;
+            case 'capture': void capturePhoto(state); break;
             case 'exit': exitPhoto(state); break;
         }
     };
@@ -540,9 +540,9 @@ function attachListeners(state: JourneyState) {
             case '0': case 'Home': recentre(photo); break;
             case 'g': case 'G': if (!event.repeat) toggleGuides(state); break;
             case 'h': case 'H': if (!event.repeat) toggleUi(state); break;
-            case 'c': case 'C': if (!event.repeat) capturePhoto(state); break;
+            case 'c': case 'C': if (!event.repeat) void capturePhoto(state); break;
             // Enter on a focused button activates that button instead.
-            case 'Enter': if (event.repeat || isTyping(event.target)) handled = false; else capturePhoto(state); break;
+            case 'Enter': if (event.repeat || isTyping(event.target)) handled = false; else void capturePhoto(state); break;
             default: handled = false;
         }
         if (handled) event.preventDefault();

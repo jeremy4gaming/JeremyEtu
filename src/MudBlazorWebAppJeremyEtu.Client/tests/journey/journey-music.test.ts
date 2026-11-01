@@ -258,7 +258,7 @@ const setVolume = onAudio(setVolumeOn);
 const attachAudioEvents = onAudio(attachAudioEventsOn);
 const host = globalThis as unknown as { window: unknown, fetch: unknown };
 
-function audioRig(sampled = false, biome: string | undefined = undefined): AudioRig {
+function audioRig(sampled = false, biome?: string): AudioRig {
     const nodes: FakeNode[] = [];
     const sources: FakeNode[] = [];
     const param = (): FakeParam => ({ value: 0, events: [],
@@ -855,7 +855,7 @@ test('arches-de-lune: loops both phrases with every layer and sting in A minor; 
     check(FILL_PAN, 'fill', 10);
 
     // Stings across the bars: in key, and lifted an octave on F, Dm and E.
-    const lifts = new Set();
+    const lifts = new Set<number>();
     for (let index = 0; index < 16; index++) {
         run(rig, rig.context.currentTime + ARCHES_PULSE * 7);
         const from = sources.length;
@@ -869,7 +869,7 @@ test('arches-de-lune: loops both phrases with every layer and sting in A minor; 
         assert.deepEqual(counter.map(voice => midiOf(voice.frequency)), chord.slice(1, 5).map(note => note + 12 + lift));
         assert.ok(counter.every(voice => inSampleRange('flute', midiOf(voice.frequency))));
     }
-    assert.deepEqual([...lifts].sort(), [0, 12]);
+    assert.deepEqual([...lifts].sort((a, b) => a - b), [0, 12]);
 
     const beforeMute = sources.length;
     run(rig, rig.context.currentTime + 2, null, true);
@@ -1063,7 +1063,7 @@ test('transitionTo: no overlap spike and no gap compared with either theme playe
     const { switchTime } = midRunTransition(rig, 'arches-de-lune', { level: 2 });
     run(rig, 26);
     const { max, voices } = peak(rig, 12.8, 22);
-    assert.ok(max <= Math.max(...steady) + 1e-9, `transition peak ${max} vs steady ${steady}`);
+    assert.ok(max <= Math.max(...steady) + 1e-9, `transition peak ${max} vs steady ${steady.join(',')}`);
     for (let time = 12.8; time < 22; time += 0.02) {
         assert.ok(loudness(voices, time) >= 0.04, `the pads keep sounding at ${time.toFixed(2)}`);
     }
@@ -1872,7 +1872,7 @@ test('Flow V4 layer: on the grid and in key, deeper per level, gentle in Voyage,
     assert.ok(hats.every(hat => onGrid(hat.start, 2)), 'hats sit on the sixteenth grid');
     assert.ok(hats[0].volume < hats[hats.length - 2].volume, 'the kit fades in');
     const kicks = thumpsOf(once.rig, 116, once.from);
-    assert.ok(kicks.length >= 3 && kicks.every(time => onGrid(time) && [3, 6].includes(stepOf(time) % 8)), `syncopated thumps ${kicks.map(stepOf)}`);
+    assert.ok(kicks.length >= 3 && kicks.every(time => onGrid(time) && [3, 6].includes(stepOf(time) % 8)), `syncopated thumps ${kicks.map(stepOf).join(',')}`);
     assert.equal(synthVoices(once.rig, { pan: FLOW_PLUCK }).length, 0, 'level I: no arpeggio yet');
     // Level II: sixteenth plucks, chord tones of their bar; level III: a high string pad on each bar.
     const two = withFlow(2, false);

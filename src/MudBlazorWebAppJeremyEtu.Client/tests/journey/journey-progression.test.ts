@@ -61,7 +61,7 @@ type ChallengeBot = BotState & { challengeRun: ChallengeRun };
 const botRun = (...args: Parameters<typeof makeRun>) => makeRun(...args) as ChallengeBot;
 const notices = () => (globalThis as unknown as { __notices: string[] }).__notices;
 
-function model(save: Save | null = null, features?: Record<string, unknown> | undefined) {
+function model(save: Save | null = null, features?: Record<string, unknown>) {
     return P.createModel(save, { now, random: () => 0.25, features });
 }
 function start(m: Model, mode = 'libre', levelId: string = DUNES) {
@@ -266,7 +266,7 @@ describe('Run challenges', () => {
             for (let i = 0; i < 400; i++) {
                 const seed = Math.imul(i + 1, 2654435761) >>> 0;
                 const defs = Ch.drawChallenges(seed, { level, difficulty: 1 + (i % 5) });
-                assert.equal(new Set(defs.map(d => d.type)).size, 3, `types ${defs.map(d => d.id)}`);
+                assert.equal(new Set(defs.map(d => d.type)).size, 3, `types ${defs.map(d => d.id).join(',')}`);
                 const families: Record<string, number> = {};
                 for (const d of defs) families[family(d)] = (families[family(d)] ?? 0) + 1;
                 assert.ok(Math.max(...Object.values(families)) <= 2);
@@ -521,8 +521,8 @@ describe('Simulation: run challenges replace the fixed mastery goals in Libre', 
         const summary = ride(state, 'crest', 200);
         assert.equal(summary.caughtAt, null);
         const masteries = state.recorded.filter(([type]) => type === 'mastery:complete').map(([, p]) => p);
-        assert.deepEqual(masteries.map(p => p.challengeId).sort(), ['C23', 'C40', 'C44']);
-        assert.deepEqual(masteries.map(p => p.flag).sort(), [1, 2, 4]);
+        assert.deepEqual(masteries.map(p => p.challengeId as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), ['C23', 'C40', 'C44']);
+        assert.deepEqual(masteries.map(p => p.flag as number).sort((a, b) => a - b), [1, 2, 4]);
         assert.equal(state.mastery, 7);
         assert.equal(state.challengeRun.allDone, true);
         assert.match(state.challengeText as string, /tous réussis/);
@@ -590,7 +590,7 @@ describe('Attainability of the Flow V4 goals on the V3 bots (real step, seeded L
             report.achievements.forEach(id => achievements.add(id));
         }
         const missing = ids.filter(id => !done.has(id));
-        assert.deepEqual(missing, [], `never completed by the expert bot: ${missing}`);
-        for (const id of ['A21', 'A22', 'A23', 'A24', 'A25', 'A27']) assert.ok(achievements.has(id), `${id} (${[...achievements]})`);
+        assert.deepEqual(missing, [], `never completed by the expert bot: ${missing.join(',')}`);
+        for (const id of ['A21', 'A22', 'A23', 'A24', 'A25', 'A27']) assert.ok(achievements.has(id), `${id} (${[...achievements].join(',')})`);
     });
 });

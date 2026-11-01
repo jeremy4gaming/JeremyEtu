@@ -415,7 +415,7 @@ describe('Progression — missions', () => {
         for (const [level, tier] of [[3, 2], [7, 3], [12, 4]]) {
             const m = model({}, withLevel(level));
             const tiers = m.save.missions.active.map(e => missionOf(e.id).tier);
-            assert.ok(Math.max(...tiers) === tier, `level ${level}: ${tiers}`);
+            assert.ok(Math.max(...tiers) === tier, `level ${level}: ${tiers.join(',')}`);
             assert.ok(tiers.every(t => t <= tier));
         }
     });
@@ -774,7 +774,7 @@ describe('Progression — determinism and integration with the bus', () => {
         const bus = createEventBus();
         const m = model({}, createDefaultSave({ now, seed }));
         const effects: string[] = [];
-        bus.on(ANY, (payload, type) => { for (const e of P.applyEvent(m, type, payload as Payload)) effects.push(e.kind === 'runReport' ? 'report' : `${e.kind}:${e.id ?? ''}`); });
+        bus.on(ANY, (payload, type) => { for (const e of P.applyEvent(m, type, payload as Payload)) effects.push(e.kind === 'runReport' ? 'report' : `${e.kind}:${typeof e.id === 'string' ? e.id : ''}`); });
         const emit = (type: string, payload: unknown) => bus.emit(type, payload);
         emit('run:start', { mode: 'libre', levelId: DUNES, chapterId: null, t: 0, x: 2 });
         for (let i = 0; i < 12; i++) {
@@ -1047,7 +1047,7 @@ describe('MetaBridge', async () => {
         assert.ok(h.metas.length - baseMeta <= 1, 'onMeta is throttled during the run');
         assert.equal(h.notices.length, 1, 'one notice at once, the rest queued');
         h.advance(NOTICE_INTERVAL * 5);
-        assert.ok(h.notices.length >= 2 && h.notices.length <= 3, `queued notices: ${h.notices.map(n => n.message)}`);
+        assert.ok(h.notices.length >= 2 && h.notices.length <= 3, `queued notices: ${h.notices.map(n => n.message).join(',')}`);
         const times = h.notices.map(n => n.at);
         for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= NOTICE_INTERVAL, `notice spacing ${times[i] - times[i - 1]}`);
         h.bridge.endRun();
@@ -1176,7 +1176,7 @@ describe('R4 — attainability against the gameplay numbers', async () => {
                 }
                 if (contract.flag && contract.flag !== 'voyage') assert.ok(requires?.includes(contract.flag), `${id} needs ${contract.flag}`);
             }
-            if (goal.on === 'speed:peak') assert.ok(SPEED_PEAKS.includes(goal.target), `${id}: speed:peak only reports ${SPEED_PEAKS}`);
+            if (goal.on === 'speed:peak') assert.ok(SPEED_PEAKS.includes(goal.target), `${id}: speed:peak only reports ${SPEED_PEAKS.join(',')}`);
             if (goal.where?.kind === 'grab' || goal.steps?.some(step => step.where?.kind === 'grab')) assert.ok(requires?.includes('grab'), id);
         }
     });

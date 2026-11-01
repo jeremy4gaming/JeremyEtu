@@ -61,7 +61,7 @@
             swap.disconnect();
             ambient();
         }, 5000);
-        window.Blazor.start();
+        void window.Blazor.start().catch(error => console.error('[intro] Blazor.start failed', error));
     };
 
     if (/^\/(immersive|journey|echo|draw)(\/|$)/.test(location.pathname)) {

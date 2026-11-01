@@ -132,7 +132,7 @@ export function normalizeSettings(raw: unknown): Settings {
 }
 
 // Shallow merge with a one-level merge of `volumes`; the result is normalized.
-export function mergeSettings(current: unknown, partial?: Record<string, unknown> | null | undefined): Settings {
+export function mergeSettings(current: unknown, partial?: Record<string, unknown> | null): Settings {
     const base = normalizeSettings(current);
     if (!partial || typeof partial !== 'object') return base;
     return normalizeSettings({
