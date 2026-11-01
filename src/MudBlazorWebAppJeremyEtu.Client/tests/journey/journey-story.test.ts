@@ -26,8 +26,8 @@ export function musicSting() {} export function musicAccent() {}`,
 };
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (/\/runtime\/(Simulation|Onboarding|Hazards)\.ts/.test(context.parentURL ?? '')) {
-            const name = Object.keys(stubs).find((file) => specifier.startsWith(`./${file}`));
+        if (/\/runtime\/(Simulation|Onboarding|Hazards|sim\/[A-Za-z]+)\.ts/.test(context.parentURL ?? '')) {
+            const name = Object.keys(stubs).find((file) => specifier.replace(/^(\.\.?\/)+/, '') === file);
             if (name) return { url: `data:text/javascript,${encodeURIComponent(stubs[name])}`, shortCircuit: true };
         }
         return nextResolve(specifier, context);
