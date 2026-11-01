@@ -939,7 +939,7 @@ test('the infinite run streams seeded chunks, keeps memory bounded and respawns 
 });
 
 test('infinite chunks stay fair for every enemy kind: the first tier is plain, later ones vary, nothing floats off its platform', () => {
-    const kinds = new Set();
+    const kinds = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) {
         for (let index = 0; index < 24; index++) {
             const chunk = infiniteChunk(index, seed * 7919);
@@ -952,7 +952,7 @@ test('infinite chunks stay fair for every enemy kind: the first tier is plain, l
             assert.ok(foe.kind === 'luciole' ? foe.y >= platformTop(support) + 0.5 - 1e-9 : Math.abs(foe.y - platformTop(support)) < 1e-9, 'grounded enemies stand on the surface, fliers hover above it');
         }
     }
-    assert.deepEqual([...kinds].sort(), ['carapace', 'luciole', 'ronceur', 'tireur']);
+    assert.deepEqual([...kinds].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), ['carapace', 'luciole', 'ronceur', 'tireur']);
 });
 
 test('the playable page is the only Echo route and has a standalone page', () => {
@@ -1034,7 +1034,7 @@ test('trackAll reports the share settled, counts a failure as settled and still 
     const values = await trackAll([Promise.resolve(1), new Promise(resolve => setTimeout(() => resolve(2), 5)), Promise.resolve(3)], fraction => reports.push(fraction));
     assert.deepEqual(values, [1, 2, 3]);
     assert.equal(reports.at(-1), 1);
-    assert.deepEqual([...reports].sort(), reports.slice().sort());
+    assert.deepEqual([...reports].sort((a, b) => a - b), reports.slice().sort((a, b) => a - b));
     const failures: number[] = [];
     await assert.rejects(trackAll([Promise.resolve(1), Promise.reject(new Error('missing'))], fraction => failures.push(fraction)), /missing/);
     assert.equal(failures.length, 2, 'the failed file still moved the bar');

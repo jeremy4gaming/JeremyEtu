@@ -75,7 +75,7 @@ test('the project config applies size limits to the Immersive game code', () => 
     const rules = JSON.parse(readFileSync(config, 'utf8')).overrides;
     for (const files of [['Scripts/immersive/**/*.ts'], ['Scripts/entries/immersive.ts']]) {
         const override = rules.find((entry: { files: string[] }) => JSON.stringify(entry.files) === JSON.stringify(files));
-        assert.ok(override, `Missing size limits for ${files}`);
+        assert.ok(override, `Missing size limits for ${files.join(',')}`);
         assert.equal(override.rules['max-lines-per-function'][1].max, 90);
         assert.ok(override.rules['max-lines'][1].max >= 500);
     }

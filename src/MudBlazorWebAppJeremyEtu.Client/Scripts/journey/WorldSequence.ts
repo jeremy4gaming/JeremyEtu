@@ -141,7 +141,7 @@ export function journeyRelief(levelId: string | null | undefined, x: number) {
 // FNV-1a of a string: fixed seeds (Voyage chapters) from their ids.
 export function seedFromString(text: unknown) {
     let value = 2166136261;
-    const source = String(text ?? '');
+    const source = typeof text === 'string' ? text : '';
     for (let index = 0; index < source.length; index++) value = Math.imul(value ^ source.charCodeAt(index), 16777619);
     return value >>> 0;
 }

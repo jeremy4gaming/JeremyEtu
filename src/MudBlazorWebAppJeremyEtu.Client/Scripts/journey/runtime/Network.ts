@@ -33,7 +33,7 @@ export async function connect(state: JourneyState) {
         connection.on('ReceiveLevelPresence', (presence: LevelPresence[] | null) => {
             state.online = Math.max(1, (presence || []).find(item => item.levelId === `journey-${state.level?.id}`)?.playerCount || 1);
         });
-        connection.onreconnected(() => join(state));
+        connection.onreconnected(() => { void join(state); });
         connection.onclose(() => { clearRemotes(state); state.online = 1; });
         try { await connection.start(); }
         catch { state.connection = null; connection.stop().catch(() => {}); return; }

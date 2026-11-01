@@ -8,12 +8,12 @@ export interface Bounds {
 }
 
 export function normalizePlayerName(name: unknown): string {
-    const value = `${name || ''}`.trim();
+    const value = (typeof name === 'string' ? name : '').trim();
     return value.length > 0 ? value.slice(0, 32) : 'Invite';
 }
 
 export function trimLabel(value: unknown): string {
-    const label = String(value || 'Invite').trim();
+    const label = (typeof value === 'string' && value ? value : 'Invite').trim();
     return label.length <= 18 ? label : `${label.slice(0, 17)}...`;
 }
 
@@ -23,11 +23,11 @@ export function clampUnit(value: unknown, fallback = 0): number {
 }
 
 export function isShopColor(color: unknown): boolean {
-    return COLOR_SHOP.some(item => item.color.toLowerCase() === String(color || '').toLowerCase());
+    return COLOR_SHOP.some(item => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase());
 }
 
 export function getShopItem(color: unknown) {
-    return COLOR_SHOP.find(item => item.color.toLowerCase() === String(color || '').toLowerCase());
+    return COLOR_SHOP.find(item => item.color.toLowerCase() === (typeof color === 'string' ? color : '').toLowerCase());
 }
 
 export function getBigCoinY(index: number, difficulty: number, seed: number): number {

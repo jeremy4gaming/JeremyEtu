@@ -39,7 +39,7 @@ export function validateLevel(document: unknown, fileId: string) {
     }
     for (const field of COLOR_FIELDS) {
         if (typeof level[field] !== 'string' || !COLOR_PATTERN.test(level[field])) {
-            errors.push(`${field} must be a #rrggbb colour (got '${level[field]}')`);
+            errors.push(`${field} must be a #rrggbb colour (got '${String(level[field])}')`);
         }
     }
     if (!Number.isInteger(level.difficulty) || level.difficulty < 1) {

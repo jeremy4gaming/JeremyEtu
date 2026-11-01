@@ -25,7 +25,7 @@ test('a fixed-step accumulator runs exactly one step per frame once the pacer ha
         while (accumulator >= step - 1e-9) { accumulator -= step; steps++; }
         if (index > 100) counts[Math.min(steps, 3)]++;
     }
-    assert.ok(counts[1] >= 1090, `one step per frame expected, got ${counts}`);
+    assert.ok(counts[1] >= 1090, `one step per frame expected, got ${counts.join(',')}`);
     assert.ok(counts[2] + counts[3] <= 2);
 });
 

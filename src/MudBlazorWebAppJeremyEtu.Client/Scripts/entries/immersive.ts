@@ -110,7 +110,7 @@ async function initializeRealtime() {
         onPlayerUpdated: player => upsertRemotePlayer(player),
         onPlayerLeft: connectionId => removeRemotePlayer(connectionId),
         onLevelPresence: presence => updateLevelPresence(presence),
-        onReconnected: () => joinRealtimeLevel(true),
+        onReconnected: () => { void joinRealtimeLevel(true).catch(error => reportIgnoredError('realtime.reconnect', error)); },
         onClose: () => clearRemotePlayers()
     });
     state.presence.connection = connection;
@@ -182,7 +182,7 @@ function broadcastLocalPresence(force: boolean = false) {
         updatedAtUtc: new Date().toISOString()
     }).catch(() => {
         state.hud.message = 'Synchronisation multijoueur interrompue';
-        sendState();
+        void sendState().catch(error => reportIgnoredError('state.send', error));
     });
 }
 
@@ -215,7 +215,7 @@ function clearRemotePlayers() {
 
 function updateLevelPresence(presence: unknown) {
     state.level.presence = levelPresenceCounts(presence);
-    sendState();
+    void sendState().catch(error => reportIgnoredError('state.send', error));
 }
 
 function getPlayerName() {
@@ -317,7 +317,7 @@ function registerEvents(container: HTMLElement) {
     runtime.listen(window, 'keydown', onKeyDown);
     runtime.listen(window, 'keyup', onKeyUp);
     runtime.listen(document, 'fullscreenchange', () => {
-        state.bridge.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement));
+        void state.bridge.dotNet?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement)).catch(error => reportIgnoredError('fullscreen.notify', error));
     });
 }
 
@@ -754,7 +754,7 @@ function maybeSyncHud() {
     if (race.progress !== race.sync.lastProgress || now - race.sync.lastSyncAt > 600) {
         race.sync.lastProgress = race.progress;
         race.sync.lastSyncAt = now;
-        sendState();
+        void sendState().catch(error => reportIgnoredError('state.send', error));
     }
 }
 
@@ -794,7 +794,7 @@ function killPlayer(message: string) {
     }
     broadcastLocalPresence(true);
     state.runtime.timeout(() => {
-        sendState();
+        void sendState().catch(error => reportIgnoredError('state.send', error));
     }, 520);
 }
 
@@ -884,7 +884,7 @@ function performJump() {
     }
     state.hud.message = 'Saut';
     broadcastLocalPresence(true);
-    sendState();
+    void sendState().catch(error => reportIgnoredError('state.send', error));
     return true;
 }
 
@@ -893,7 +893,7 @@ export function restartLevel() {
     resumeRace(state.race);
     state.hud.message = 'Nouvelle tentative';
     broadcastLocalPresence(true);
-    sendState();
+    void sendState().catch(error => reportIgnoredError('state.send', error));
 }
 
 export function togglePause() {
@@ -903,7 +903,7 @@ export function togglePause() {
         startMusicForLevel();
     }
     broadcastLocalPresence(true);
-    sendState();
+    void sendState().catch(error => reportIgnoredError('state.send', error));
 }
 
 export async function authenticate(payload: string) {
@@ -919,7 +919,7 @@ export async function authenticate(payload: string) {
     state.session.profile = auth.profile;
     persistAccount(sessionStorage, auth.token, auth.profile);
     state.hud.message = authSuccessMessage(mode, auth.profile.displayName);
-    joinRealtimeLevel(true);
+    await joinRealtimeLevel(true);
     await sendState();
 }
 
@@ -930,7 +930,7 @@ export async function setPlayerName(name: unknown) {
     persistLocalProfile(sessionStorage, state.session.profile);
     state.hud.message = `Nom du joueur: ${displayName}`;
     await joinRealtimeLevel(true);
-    await broadcastLocalPresence(true);
+    broadcastLocalPresence(true);
     await sendState();
 }
 
@@ -971,7 +971,7 @@ async function selectCubeColor(color: string) {
     applyPlayerColor(color);
     saveEconomy();
     await joinRealtimeLevel(true);
-    await broadcastLocalPresence(true);
+    broadcastLocalPresence(true);
     await sendState();
 }
 
@@ -1110,7 +1110,7 @@ export async function disposeImmersiveGame() {
     }
 
     if (view.renderer) {
-        view.renderer.dispose();
+        await view.renderer.dispose();
         view.renderer.domElement.remove();
         view.renderer = null;
     }

@@ -210,7 +210,7 @@ export function start(name: string, seed: number | null = null) {
     state.scoreMusic?.start();
     if (state.paused) state.scoreMusic?.pause();
     updateAmbient(state);
-    join(state);
+    void join(state);
     updateHud(state);
     return true;
 }

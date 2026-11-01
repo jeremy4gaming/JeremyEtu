@@ -334,7 +334,7 @@ function startPipelineWarmup(state: JourneyState) {
     warmup.keeperMeshes = [...keepers.children] as THREE.Mesh[];
     warmup.queue = [...warmup.keeperMeshes, ...transients];
     keepers.clear();
-    compile.catch(error => { warmup.error = String(error?.message ?? error); }).then(() => {
+    void compile.catch(error => { warmup.error = String(error?.message ?? error); }).then(() => {
         warmup.compiling = false;
         warmup.compileMs = performance.now() - warmup.started;
         warmup.programs = (renderer.info.memory.programs ?? programsBefore) - programsBefore;
@@ -408,6 +408,6 @@ export function disposeRenderer(state: JourneyState) {
     if (typeof window !== 'undefined') delete window.__JOURNEY_QUALITY__;
     state.pipeline?.dispose();
     state.pipeline = null;
-    state.renderer?.dispose();
+    void state.renderer?.dispose().catch(error => console.warn('Journey renderer dispose failed:', error));
     state.renderer?.domElement.remove();
 }

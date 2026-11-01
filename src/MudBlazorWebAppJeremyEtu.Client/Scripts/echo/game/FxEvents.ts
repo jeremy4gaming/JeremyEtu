@@ -300,7 +300,7 @@ const timersOf = (particles: ParticleSink) => {
 
 export function fxContinuous(player: FxPlayer, state: { level?: { theme?: string } | null } | null | undefined, particles: ParticleSink, dt: number, options: { reduced?: boolean, view?: FxView | null } | null = null) {
     const reduced = !!(options && options.reduced); const view = options ? options.view : null;
-    const t = timersOf(particles); const theme = THEME_FX[state?.level?.theme ?? ''] ?? THEME_FX.jardins; const random = particles.random;
+    const t = timersOf(particles); const theme = THEME_FX[state?.level?.theme ?? ''] ?? THEME_FX.jardins; const random = particles.random.bind(particles);
     t.run -= dt; t.wall -= dt; t.wallPuff -= dt; t.glide -= dt; t.glideStar -= dt; t.charge -= dt; t.pound -= dt; t.speed -= dt; t.mote -= dt;
     const speed = Math.abs(player.vx);
     // Dust kicked up behind a running hero.

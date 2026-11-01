@@ -479,7 +479,7 @@ export async function musicLevels(volumes: Volumes = DEFAULT_VOLUMES): Promise<L
         const total = measure(run.all, from, to, scale, 0.004);
         rows.push({ group: 'music', name: `full mix · ${label}`, role: 'music', rms: db(total.rms), peak: db(total.peak) });
         if (label.startsWith('combo') || label.startsWith('calm') || label.startsWith('flow') || label.startsWith('storm')) {
-            for (const [layer, components] of [...run.layers].sort()) {
+            for (const [layer, components] of [...run.layers].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) {
                 const level = measure(components, from, to, scale, 0.004);
                 rows.push({ group: 'music', name: `${layer} · ${label}`, role: 'music layer', rms: db(level.rms), peak: db(level.peak) });
             }

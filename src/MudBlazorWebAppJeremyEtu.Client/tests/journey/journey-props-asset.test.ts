@@ -86,7 +86,7 @@ test('clips: exact names, 0-based times, loop durations and manifest agreement',
     assert.ok(Math.abs(clips.Spin - 2) < 1e-4 && Math.abs(clips.Orbit - 3) < 1e-4 && Math.abs(clips.Idle - 2) < 1e-4 && Math.abs(clips.Lit - 2) < 1e-4 && Math.abs(clips.Dim - 3) < 1e-4);
     assert.ok(Math.abs(clips.Squash - 10 / 30) < 1e-4, 'Squash is 10 frames at 30 fps');
     const declared = new Set(Object.values(manifest).filter(entry => entry.clips).flatMap(entry => entry.clips));
-    assert.deepEqual([...declared].sort(), Object.keys(clips).sort());
+    assert.deepEqual([...declared].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), Object.keys(clips).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     // every animation channel targets a node inside the prop that declares the clip
     for (const animation of gltf.animations) {
         const owners = Object.entries(manifest).filter(([, entry]) => entry.clips?.includes(animation.name)).map(([name]) => name);

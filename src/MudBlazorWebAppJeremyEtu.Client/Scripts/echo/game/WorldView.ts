@@ -130,7 +130,7 @@ function createWorld(level: Level, reuse: { backdrop2d: Backdrop2DView | null, h
     };
     const basic = (color: THREE.ColorRepresentation, extra: THREE.MeshBasicMaterialParameters = {}) => {
         if (Object.keys(extra).length) return ownMaterial(new THREE.MeshBasicMaterial({ color, toneMapped: false, ...extra }));
-        const key = `basic/${String(color)}`;
+        const key = `basic/${typeof color === 'object' ? color.getHexString() : String(color)}`;
         let cached = basicCache.get(key);
         if (!cached) { cached = ownMaterial(new THREE.MeshBasicMaterial({ color, toneMapped: false })); basicCache.set(key, cached); }
         return cached;
@@ -707,6 +707,6 @@ export async function createWorldView(host: HTMLElement) {
         // QA only: lets a browser check inspect what is in the scene.
         get scene() { return scene; },
         snapshot: () => ({ width, height, viewW, viewH, cameraX, cameraY, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
-        dispose() { if (disposed) return; disposed = true; observer.disconnect(); world?.dispose(); scene.remove(wispRoot); scene.clear(); disposeLook(); renderer.dispose(); fx.dispose(); post.dispose(); rig.dispose(); renderer.domElement.remove(); }
+        dispose() { if (disposed) return; disposed = true; observer.disconnect(); world?.dispose(); scene.remove(wispRoot); scene.clear(); disposeLook(); void renderer.dispose().catch(error => console.warn('Echo renderer dispose failed:', error)); fx.dispose(); post.dispose(); rig.dispose(); renderer.domElement.remove(); }
     };
 }
