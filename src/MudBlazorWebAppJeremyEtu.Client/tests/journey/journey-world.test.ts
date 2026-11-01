@@ -90,8 +90,9 @@ const {
     fillChunkInstancePool,
     createSceneryChunk,
 } = await import('../../Scripts/journey/Scenery.ts');
-const { ACT_LENGTH, SKYWAY_END, skywayHeight } = await import('../../Scripts/journey/WorldSequence.ts');
-const { terrainHeight } = await import('../../Scripts/journey/Terrain.ts');
+const { ACT_LENGTH, SKYWAY_END, skywayHeight, forkOfAct, actLayout } =
+    await import('../../Scripts/journey/WorldSequence.ts');
+const { terrainHeight, seededLevel } = await import('../../Scripts/journey/Terrain.ts');
 
 const CHUNK_SIZE = 48;
 const readLevel = async (id: string): Promise<JourneyLevel> =>
@@ -351,12 +352,26 @@ void test('ruins scenery chunks carry pier matrices instead of their own Instanc
     assert.equal(desert.userData.pierMatrices, undefined);
 });
 
+const MARKER_NAMES = ['DesertBanner_00', 'OasisLantern_03', 'CanyonStela_04'];
+const assertPierOnFork = (level: JourneyLevel, x: number) => {
+    const fork = forkOfAct(level, Math.floor(x / ACT_LENGTH));
+    assert.ok(fork && x >= fork.start + fork.ramp - 1e-3 && x <= fork.end - fork.ramp - 4 + 1e-3, `pier at ${x}`);
+    assert.ok(!fork.gaps.some((gap) => x > gap.x0 - 1 && x < gap.x1 + 1), `pier in a deck gap at ${x}`);
+};
+const assertMarkerOnFork = (level: JourneyLevel, x: number) => {
+    const fork = forkOfAct(level, Math.floor((x + 9) / ACT_LENGTH));
+    assert.ok(
+        (fork && Math.abs(x - (fork.start - 9)) < 1e-9) ||
+            forkOfAct(level, Math.floor((x - 2) / ACT_LENGTH)) ||
+            forkOfAct(level, Math.floor((x - 16) / ACT_LENGTH)),
+        `marker at ${x}`
+    );
+};
+
 // Horizons 3.0 Flow V2: on seeded terrain the piers follow each act's own fork
 // (and skip its deck gaps), fork markers only appear where a fork exists, and
 // generated ruins acts mark their 'step' phrase edges with cairns.
-void test('seeded terrain: piers, fork markers and step cairns follow the generated acts', async () => {
-    const { seededLevel } = await import('../../Scripts/journey/Terrain.ts');
-    const { forkOfAct, actLayout } = await import('../../Scripts/journey/WorldSequence.ts');
+void test('seeded terrain: piers, fork markers and step cairns follow the generated acts', () => {
     const named = new Map<string, ThreeModule.Group>();
     const node = (name: string) => {
         if (!named.has(name)) {
@@ -394,31 +409,13 @@ void test('seeded terrain: piers, fork markers and step cairns follow the genera
         const group = createSceneryChunk(level, start, end, heightAt, assets, null);
         const matrices = group.userData.pierMatrices;
         const pierCount = matrices ? matrices.length / 16 : 0;
-        for (let i = 0; i < pierCount; i++) {
-            const x = matrices[i * 16 + 12],
-                fork = forkOfAct(level, Math.floor(x / ACT_LENGTH));
-            assert.ok(
-                fork && x >= fork.start + fork.ramp - 1e-3 && x <= fork.end - fork.ramp - 4 + 1e-3,
-                `pier at ${x}`
-            );
-            assert.ok(!fork.gaps.some((gap) => x > gap.x0 - 1 && x < gap.x1 + 1), `pier in a deck gap at ${x}`);
-            piers++;
-        }
+        for (let i = 0; i < pierCount; i++) assertPierOnFork(level, matrices[i * 16 + 12]);
+        piers += pierCount;
         for (const child of group.children) {
             const x = child.position.x;
             if (child.name === 'DesertCairn') cairns++;
-            if (
-                child.name === 'DesertBanner_00' ||
-                child.name === 'OasisLantern_03' ||
-                child.name === 'CanyonStela_04'
-            ) {
-                const fork = forkOfAct(level, Math.floor((x + 9) / ACT_LENGTH));
-                assert.ok(
-                    (fork && Math.abs(x - (fork.start - 9)) < 1e-9) ||
-                        forkOfAct(level, Math.floor((x - 2) / ACT_LENGTH)) ||
-                        forkOfAct(level, Math.floor((x - 16) / ACT_LENGTH)),
-                    `marker at ${x}`
-                );
+            if (MARKER_NAMES.includes(child.name)) {
+                assertMarkerOnFork(level, x);
                 markers++;
             }
         }
