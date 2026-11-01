@@ -36,6 +36,7 @@ import {
     isObject,
     num,
     objectOr,
+    ownEntry,
     safeLevelId,
     uniqueKnown,
 } from './SaveValues.ts';
@@ -123,13 +124,16 @@ function sanitizeRecords(save: Save, raw: UnknownRecord) {
         if (record && record.distance < save.libre.best[id]) record.distance = save.libre.best[id];
     }
     for (const id of Object.keys(save.libre.bestCombo)) {
-        const record = save.records[id];
+        const record = ownEntry(save.records, id);
         if (record && record.combo < save.libre.bestCombo[id]) record.combo = save.libre.bestCombo[id];
     }
 }
 
 function ensureRecord(records: Record<string, SaveRecord>, id: string): SaveRecord | null {
-    return records[id] ?? (Object.keys(records).length < MAX_LEVEL_ENTRIES ? (records[id] = emptyRecord()) : null);
+    return (
+        ownEntry(records, id) ??
+        (Object.keys(records).length < MAX_LEVEL_ENTRIES ? (records[id] = emptyRecord()) : null)
+    );
 }
 
 function sanitizeLifetime(save: Save, raw: UnknownRecord) {

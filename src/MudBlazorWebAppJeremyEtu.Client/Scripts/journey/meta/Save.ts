@@ -21,7 +21,7 @@ import type {
     UnknownRecord,
 } from './SaveTypes.ts';
 import { DEFAULT_COSMETICS, sanitizeSaveInto } from './SaveSanitize.ts';
-import { MAX_DISTANCE, emptyLifetime, emptyRecord, int, isObject, safeLevelId } from './SaveValues.ts';
+import { MAX_DISTANCE, emptyLifetime, emptyRecord, int, isObject, ownEntry, safeLevelId } from './SaveValues.ts';
 
 export type {
     ActiveMission,
@@ -63,8 +63,8 @@ const MIGRATIONS: MigrationTable = Object.freeze({
             if (!safeLevelId(id)) continue;
             records[id] = {
                 ...emptyRecord(),
-                distance: int(best[id], 0, MAX_DISTANCE, 0),
-                combo: int(combo[id], 0, 5, 0),
+                distance: int(ownEntry(best, id), 0, MAX_DISTANCE, 0),
+                combo: int(ownEntry(combo, id), 0, 5, 0),
             };
         }
         return { ...raw, v: 2, records, lifetime: emptyLifetime() };
@@ -203,12 +203,12 @@ export function readLegacyBests(
 function mergeBests(save: Save, bests: Record<string, number>) {
     let changed = false;
     for (const id of Object.keys(bests)) {
-        if ((save.libre.best[id] ?? 0) < bests[id]) {
+        if ((ownEntry(save.libre.best, id) ?? 0) < bests[id]) {
             save.libre.best[id] = bests[id];
             changed = true;
         }
         if (save.records) {
-            const record = save.records[id] ?? (save.records[id] = emptyRecord());
+            const record = ownEntry(save.records, id) ?? (save.records[id] = emptyRecord());
             if (record.distance < bests[id]) record.distance = bests[id];
         }
     }
