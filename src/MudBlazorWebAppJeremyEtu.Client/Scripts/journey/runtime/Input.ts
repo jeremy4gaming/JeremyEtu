@@ -241,62 +241,68 @@ function isPhotoKey(state: InputState, event: KeyboardEvent) {
     );
 }
 
+const JUMP_CODES = ['Space', 'ArrowUp', 'KeyW'];
+
 // actions: { release(owner), togglePause(), enterPhoto?() } — the public page-module exports.
 // While photo mode is active, PhotoMode.js owns the keyboard and the stage
 // pointers (its own listeners): every handler here stands aside.
+function onKeyDown(state: InputState, actions: InputActions, event: KeyboardEvent) {
+    if (state.photo?.active) return;
+    if (isPhotoKey(state, event)) {
+        if (typeof actions.enterPhoto !== 'function') return;
+        event.preventDefault();
+        actions.enterPhoto();
+        return;
+    }
+    // Pause and debug stay available while a button (e.g. the touch jump
+    // button) has focus; only real text entry swallows them.
+    if (event.code === 'Escape' && !isTextEntry(event.target)) {
+        cancelTitleHold(state);
+        // Menus (not playing): Escape belongs to Razor (close settings, back).
+        if (!state.playing) return;
+        event.preventDefault();
+        if (!event.repeat) actions.togglePause();
+        return;
+    }
+    if (event.code === 'Backquote' && !isTextEntry(event.target)) {
+        state.debugVisible = !state.debugVisible;
+        const panel = document.getElementById('journey-art-panel');
+        if (panel) panel.hidden = !state.debugVisible;
+        return;
+    }
+    onJumpKeyDown(state, actions, event);
+}
+
+function onJumpKeyDown(state: InputState, actions: InputActions, event: KeyboardEvent) {
+    if (!JUMP_CODES.includes(event.code) || (isTyping(event.target) && !isTouchButton(event.target))) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (!state.playing) {
+        beginTitleHold(state, event.code);
+        return;
+    }
+    if (jumpToggles(state)) {
+        togglePress(state, actions.release);
+        return;
+    }
+    press(state, event.code);
+}
+
+function onKeyUp(state: InputState, actions: InputActions, event: KeyboardEvent) {
+    if (state.photo?.active || !JUMP_CODES.includes(event.code)) return;
+    cancelTitleHold(state, event.code);
+    if (state.inputOwner === TOGGLE_OWNER) {
+        event.preventDefault();
+        return;
+    }
+    if (isTyping(event.target) && !isTouchButton(event.target) && state.inputOwner !== event.code) return;
+    event.preventDefault();
+    actions.release(event.code);
+}
+
 export function attachInput(state: InputState, stage: HTMLElement, actions: InputActions) {
-    state.keyDown = (event) => {
-        if (state.photo?.active) return;
-        if (isPhotoKey(state, event)) {
-            if (typeof actions.enterPhoto !== 'function') return;
-            event.preventDefault();
-            actions.enterPhoto();
-            return;
-        }
-        // Pause and debug stay available while a button (e.g. the touch jump
-        // button) has focus; only real text entry swallows them.
-        if (event.code === 'Escape' && !isTextEntry(event.target)) {
-            cancelTitleHold(state);
-            // Menus (not playing): Escape belongs to Razor (close settings, back).
-            if (!state.playing) return;
-            event.preventDefault();
-            if (!event.repeat) actions.togglePause();
-            return;
-        }
-        if (event.code === 'Backquote' && !isTextEntry(event.target)) {
-            state.debugVisible = !state.debugVisible;
-            const panel = document.getElementById('journey-art-panel');
-            if (panel) panel.hidden = !state.debugVisible;
-            return;
-        }
-        if (
-            !['Space', 'ArrowUp', 'KeyW'].includes(event.code) ||
-            (isTyping(event.target) && !isTouchButton(event.target))
-        )
-            return;
-        event.preventDefault();
-        if (event.repeat) return;
-        if (!state.playing) {
-            beginTitleHold(state, event.code);
-            return;
-        }
-        if (jumpToggles(state)) {
-            togglePress(state, actions.release);
-            return;
-        }
-        press(state, event.code);
-    };
-    state.keyUp = (event) => {
-        if (state.photo?.active || !['Space', 'ArrowUp', 'KeyW'].includes(event.code)) return;
-        cancelTitleHold(state, event.code);
-        if (state.inputOwner === TOGGLE_OWNER) {
-            event.preventDefault();
-            return;
-        }
-        if (isTyping(event.target) && !isTouchButton(event.target) && state.inputOwner !== event.code) return;
-        event.preventDefault();
-        actions.release(event.code);
-    };
+    state.keyDown = (event) => onKeyDown(state, actions, event);
+    state.keyUp = (event) => onKeyUp(state, actions, event);
     state.blur = () => {
         cancelTitleHold(state);
         resetInput(state);

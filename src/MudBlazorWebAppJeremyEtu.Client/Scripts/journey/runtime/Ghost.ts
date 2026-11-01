@@ -121,19 +121,40 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
     const toRoot = invertAffine(template.matrixWorld.elements);
     const tintColor = new THREE.Color(tint);
     const parts = visibleParts(template, [])
-        .map((mesh) => {
-            const matrix = multiply4(toRoot, mesh.matrixWorld.elements, new Array(16));
-            const position = mesh.geometry.getAttribute('position');
-            let z = 0;
-            for (let i = 0; i < position.count; i++)
-                z +=
-                    matrix[2] * position.getX(i) +
-                    matrix[6] * position.getY(i) +
-                    matrix[10] * position.getZ(i) +
-                    matrix[14];
-            return { mesh, matrix, depth: position.count ? z / position.count : 0 };
-        })
+        .map((mesh) => bakePartTransform(mesh, toRoot))
         .sort((a, b) => a.depth - b.depth);
+    const { vertices, indices } = bakeSize(parts);
+    const bake: GhostBake = {
+        position: new Float32Array(vertices * 3),
+        color: new Float32Array(vertices * 3),
+        index: vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices),
+        parts: parts.length,
+    };
+    let v = 0,
+        n = 0;
+    for (const { mesh, matrix } of parts) {
+        const geometry = mesh.geometry;
+        const source = geometry.getAttribute('position');
+        bakePartVertices(bake, mesh, matrix, tintColor, v);
+        n = bakePartIndices(bake.index, geometry, n, v);
+        v += source.count;
+    }
+    return bake;
+}
+
+type BakePart = { mesh: THREE.Mesh; matrix: number[]; depth: number };
+
+// Profondeur moyenne le long de l'axe de vue du gabarit (pose de repos), pour l'ordre arrière → avant.
+function bakePartTransform(mesh: THREE.Mesh, toRoot: number[]): BakePart {
+    const matrix = multiply4(toRoot, mesh.matrixWorld.elements, new Array(16));
+    const position = mesh.geometry.getAttribute('position');
+    let z = 0;
+    for (let i = 0; i < position.count; i++)
+        z += matrix[2] * position.getX(i) + matrix[6] * position.getY(i) + matrix[10] * position.getZ(i) + matrix[14];
+    return { mesh, matrix, depth: position.count ? z / position.count : 0 };
+}
+
+function bakeSize(parts: BakePart[]) {
     let vertices = 0,
         indices = 0;
     for (const { mesh } of parts) {
@@ -141,60 +162,63 @@ export function bakeGhostRider(template: THREE.Object3D, tint = GHOST_COLOR): Gh
         vertices += count;
         indices += mesh.geometry.index ? mesh.geometry.index.count : count;
     }
-    const position = new Float32Array(vertices * 3);
-    const color = new Float32Array(vertices * 3);
-    const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
-    let v = 0,
-        n = 0;
-    for (const { mesh, matrix: m } of parts) {
-        const geometry = mesh.geometry;
-        const source = geometry.getAttribute('position');
-        const normals = geometry.getAttribute('normal');
-        const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        // Part lightness keeps coat / face / board apart without textures.
-        const c = (material as THREE.MeshStandardMaterial | undefined)?.color;
-        const lum = c ? 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b : 0.25;
-        const light = 0.74 + 0.36 * Math.min(1, Math.sqrt(Math.max(0, lum)));
-        // Normal matrix: the upper 3×3 is rotation × axis scale S in the GLB rig,
-        // so its inverse-transpose is M·S⁻² (then normalised).
-        const sx2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2] || 1;
-        const sy2 = m[4] * m[4] + m[5] * m[5] + m[6] * m[6] || 1;
-        const sz2 = m[8] * m[8] + m[9] * m[9] + m[10] * m[10] || 1;
-        for (let i = 0; i < source.count; i++) {
-            const x = source.getX(i),
-                y = source.getY(i),
-                z = source.getZ(i);
-            position[(v + i) * 3] = m[0] * x + m[4] * y + m[8] * z + m[12];
-            position[(v + i) * 3 + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
-            position[(v + i) * 3 + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
-            let shade = 1;
-            if (normals) {
-                const ax = normals.getX(i) / sx2,
-                    ay = normals.getY(i) / sy2,
-                    az = normals.getZ(i) / sz2;
-                const nx = m[0] * ax + m[4] * ay + m[8] * az,
-                    ny = m[1] * ax + m[5] * ay + m[9] * az,
-                    nz = m[2] * ax + m[6] * ay + m[10] * az;
-                const len = Math.hypot(nx, ny, nz) || 1;
-                shade =
-                    SHADE_MIN + (1 - SHADE_MIN) * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / len);
-            }
-            const k = light * shade;
-            color[(v + i) * 3] = Math.min(1, tintColor.r * k);
-            color[(v + i) * 3 + 1] = Math.min(1, tintColor.g * k);
-            color[(v + i) * 3 + 2] = Math.min(1, tintColor.b * k);
+    return { vertices, indices };
+}
+
+// Part lightness keeps coat / face / board apart without textures.
+function partLightness(mesh: THREE.Mesh) {
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const c = (material as THREE.MeshStandardMaterial | undefined)?.color;
+    const lum = c ? 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b : 0.25;
+    return 0.74 + 0.36 * Math.min(1, Math.sqrt(Math.max(0, lum)));
+}
+
+// Positions et couleurs teintées et éclairées (cuites) d'une partie, à partir du sommet `v`.
+function bakePartVertices(bake: GhostBake, mesh: THREE.Mesh, m: number[], tintColor: THREE.Color, v: number) {
+    const geometry = mesh.geometry;
+    const source = geometry.getAttribute('position');
+    const normals = geometry.getAttribute('normal');
+    const light = partLightness(mesh);
+    // Normal matrix: the upper 3×3 is rotation × axis scale S in the GLB rig,
+    // so its inverse-transpose is M·S⁻² (then normalised).
+    const sx2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2] || 1;
+    const sy2 = m[4] * m[4] + m[5] * m[5] + m[6] * m[6] || 1;
+    const sz2 = m[8] * m[8] + m[9] * m[9] + m[10] * m[10] || 1;
+    for (let i = 0; i < source.count; i++) {
+        const x = source.getX(i),
+            y = source.getY(i),
+            z = source.getZ(i);
+        bake.position[(v + i) * 3] = m[0] * x + m[4] * y + m[8] * z + m[12];
+        bake.position[(v + i) * 3 + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+        bake.position[(v + i) * 3 + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        let shade = 1;
+        if (normals) {
+            const ax = normals.getX(i) / sx2,
+                ay = normals.getY(i) / sy2,
+                az = normals.getZ(i) / sz2;
+            const nx = m[0] * ax + m[4] * ay + m[8] * az,
+                ny = m[1] * ax + m[5] * ay + m[9] * az,
+                nz = m[2] * ax + m[6] * ay + m[10] * az;
+            const len = Math.hypot(nx, ny, nz) || 1;
+            shade = SHADE_MIN + (1 - SHADE_MIN) * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / len);
         }
-        if (geometry.index) {
-            const src = geometry.index;
-            for (let i = 0; i < src.count; i++) index[n + i] = src.getX(i) + v;
-            n += src.count;
-        } else {
-            for (let i = 0; i < source.count; i++) index[n + i] = v + i;
-            n += source.count;
-        }
-        v += source.count;
+        const k = light * shade;
+        bake.color[(v + i) * 3] = Math.min(1, tintColor.r * k);
+        bake.color[(v + i) * 3 + 1] = Math.min(1, tintColor.g * k);
+        bake.color[(v + i) * 3 + 2] = Math.min(1, tintColor.b * k);
     }
-    return { position, color, index, parts: parts.length };
+}
+
+// Indices d'une partie, rebasés sur le sommet `v` ; renvoie le prochain emplacement d'index.
+function bakePartIndices(index: GhostBake['index'], geometry: THREE.BufferGeometry, n: number, v: number) {
+    if (geometry.index) {
+        const src = geometry.index;
+        for (let i = 0; i < src.count; i++) index[n + i] = src.getX(i) + v;
+        return n + src.count;
+    }
+    const count = geometry.getAttribute('position').count;
+    for (let i = 0; i < count; i++) index[n + i] = v + i;
+    return n + count;
 }
 
 // The CPU arrays are baked once per template and shared (read-only) by every
@@ -428,15 +452,8 @@ export function setupGhost(state: JourneyState, plan: GhostPlan | null): GhostVi
 }
 
 export function updateGhost(state: JourneyState, delta: number) {
-    const recorder = state.ghostRecorder;
     const live = state.playing && !state.paused && !state.finished;
-    if (recorder && live && state.rider) {
-        const rider = state.rider;
-        for (let i = 0; i < MAX_CATCH_UP; i++) {
-            if (!recordGhost(recorder, state.runSeconds ?? 0, rider.position.x, rider.position.y, rider.rotation.z))
-                break;
-        }
-    }
+    recordRun(state, live);
     const view = state.ghostView;
     if (!view) return;
     if (view.flag && view.flagX !== null && !view.passed && live && state.x >= view.flagX) {
@@ -458,4 +475,13 @@ export function updateGhost(state: JourneyState, delta: number) {
     if (pose.done) return;
     rider.position.set(pose.x, pose.y, GHOST_Z);
     rider.rotation.z = pose.angle;
+}
+
+function recordRun(state: JourneyState, live: boolean) {
+    const recorder = state.ghostRecorder;
+    if (!recorder || !live || !state.rider) return;
+    const rider = state.rider;
+    for (let i = 0; i < MAX_CATCH_UP; i++) {
+        if (!recordGhost(recorder, state.runSeconds ?? 0, rider.position.x, rider.position.y, rider.rotation.z)) break;
+    }
 }

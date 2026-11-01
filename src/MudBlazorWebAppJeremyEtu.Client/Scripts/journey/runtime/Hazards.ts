@@ -97,35 +97,49 @@ export function obstacleContact(state: SimState) {
         const rock = rocks[i];
         if (rock.id <= state.obstacleCursor) continue;
         if (state.x < rock.x0) break;
-        if (state.x > rock.x1) {
-            state.obstacleCursor = rock.id;
-            if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
-                state.obstacleClears++;
-                const close = state.obstacleMargin < CLOSE_ROCK;
-                emit(state, 'obstacle:clear', {
-                    kind: rock.kind,
-                    method: state.wing ? 'glide' : 'jump',
-                    close,
-                    margin: Math.round(state.obstacleMargin * 100) / 100,
-                });
-                clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
-            }
-            state.obstacleMargin = Infinity;
-            continue;
-        }
-        if (state.obstacleHit === rock.id || state.wipeout > 0 || state.route === 'skyway') continue;
-        const half = (rock.width * HAZARD.hitbox) / 2;
-        const front = rock.x - half;
-        if (state.x < front || state.x > rock.x + half) continue;
-        const feet = state.y - RIDER_FOOT;
-        if (feet >= rock.top - HAZARD.clearTolerance || (state.vy > 0 && state.x < front + HAZARD.risingGrace)) {
-            state.obstacleOver = rock.id;
-            // Flow V3: smallest clearance over the top (« au ras » below CLOSE_ROCK).
-            state.obstacleMargin = Math.min(state.obstacleMargin ?? Infinity, Math.max(0, feet - rock.top));
-            continue;
-        }
-        hitObstacle(state, rock);
+        if (state.x > rock.x1) passObstacle(state, rock);
+        else if (rockInPlay(state, rock)) contactRock(state, rock);
     }
+}
+
+function rockHalfWidth(rock: Obstacle) {
+    return (rock.width * HAZARD.hitbox) / 2;
+}
+
+// Le rider est dans l'empan de la hitbox du rocher, et ni déjà touché ni en récupération.
+function rockInPlay(state: SimState, rock: Obstacle) {
+    if (state.obstacleHit === rock.id || state.wipeout > 0 || state.route === 'skyway') return false;
+    const half = rockHalfWidth(rock);
+    const front = rock.x - half;
+    return !(state.x < front || state.x > rock.x + half);
+}
+
+function passObstacle(state: SimState, rock: Obstacle) {
+    state.obstacleCursor = rock.id;
+    if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
+        state.obstacleClears++;
+        const close = state.obstacleMargin < CLOSE_ROCK;
+        emit(state, 'obstacle:clear', {
+            kind: rock.kind,
+            method: state.wing ? 'glide' : 'jump',
+            close,
+            margin: Math.round(state.obstacleMargin * 100) / 100,
+        });
+        clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
+    }
+    state.obstacleMargin = Infinity;
+}
+
+function contactRock(state: SimState, rock: Obstacle) {
+    const front = rock.x - rockHalfWidth(rock);
+    const feet = state.y - RIDER_FOOT;
+    if (feet >= rock.top - HAZARD.clearTolerance || (state.vy > 0 && state.x < front + HAZARD.risingGrace)) {
+        state.obstacleOver = rock.id;
+        // Flow V3: smallest clearance over the top (« au ras » below CLOSE_ROCK).
+        state.obstacleMargin = Math.min(state.obstacleMargin ?? Infinity, Math.max(0, feet - rock.top));
+        return;
+    }
+    hitObstacle(state, rock);
 }
 
 export function hitObstacle(state: SimState, rock: Obstacle) {
