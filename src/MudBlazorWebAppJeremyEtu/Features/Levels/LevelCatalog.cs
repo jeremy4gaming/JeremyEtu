@@ -4,7 +4,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Levels;
 
-public sealed class LevelCatalog(GameDbContext db)
+internal sealed class LevelCatalog(GameDbContext db)
 {
     public async Task<IReadOnlyList<LevelSummaryDto>> GetAllAsync(CancellationToken cancellationToken) =>
         await db.Levels.AsNoTracking()
@@ -12,7 +12,7 @@ public sealed class LevelCatalog(GameDbContext db)
             .ThenBy(level => level.Name)
             .Select(level => new LevelSummaryDto(
                 level.Id, level.Name, level.Author, level.Difficulty, level.Length, level.Theme, level.IsPublished, level.UpdatedAtUtc))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<LevelDto?> GetByIdAsync(string id, CancellationToken cancellationToken)
     {
@@ -20,7 +20,7 @@ public sealed class LevelCatalog(GameDbContext db)
             .Where(level => level.Id == id)
             .Select(level => new LevelMetadata(
                 level.Id, level.Name, level.Author, level.Version, level.Difficulty, level.Length, level.Theme, level.IsPublished, level.UpdatedAtUtc))
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (metadata is null)
         {
             return null;
@@ -31,7 +31,7 @@ public sealed class LevelCatalog(GameDbContext db)
             .OrderBy(item => item.Position)
             .Select(item => new LevelObjectDto(
                 item.ObjectId, item.Type, item.X, item.Y, item.Width, item.Height, item.Rotation, item.Color, item.Solid, item.Payload, item.ZIndex))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new LevelDto(metadata, objects);
     }
 }

@@ -20,7 +20,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
 
     private async Task AddLevelAsync(string id, string name, int difficulty)
     {
-        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        using var scope = fixture.Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
         var level = new Level
         {
@@ -36,7 +36,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         };
         level.Objects.Add(new LevelObject { LevelId = id, Position = 0, ObjectId = "g1", Type = GameObjectType.Block, Width = 4, Height = 2, Y = -1, Solid = true });
         db.Levels.Add(level);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.Equal(1, level.GetProperty("objects").GetArrayLength());
         Assert.Equal("Block", level.GetProperty("objects")[0].GetProperty("type").GetString());
 
-        using var missing = await fixture.Client.GetAsync("/api/game/levels/does-not-exist", TestContext.Current.CancellationToken);
+        using var missing = await fixture.Client.GetAsync(new Uri("/api/game/levels/does-not-exist", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
@@ -103,7 +103,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.Equal("Ranker", fetched!.DisplayName);
         var all = await fixture.Client.GetFromJsonAsync<ProfileDto[]>("/api/game/profiles", ct);
         Assert.Contains(all!, candidate => candidate.Id == profile.Id);
-        using var unknown = await fixture.Client.GetAsync("/api/game/profiles/00000000000000000000000000000000", ct);
+        using var unknown = await fixture.Client.GetAsync(new Uri("/api/game/profiles/00000000000000000000000000000000", UriKind.Relative), ct);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
 
         const string levelId = "ranking-level";
@@ -132,9 +132,9 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.All(levels!, level => Assert.True(level.TryGetProperty("name", out _) && level.TryGetProperty("difficulty", out _)));
         var difficulties = levels!.Select(level => level.GetProperty("difficulty").GetInt32()).ToArray();
         Assert.Equal(difficulties.Order(), difficulties);
-        using var missing = await fixture.Client.GetAsync("/api/journey/levels/never-existed", ct);
+        using var missing = await fixture.Client.GetAsync(new Uri("/api/journey/levels/never-existed", UriKind.Relative), ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        using var broken = await fixture.Client.GetAsync("/api/journey/levels/broken-level", ct);
+        using var broken = await fixture.Client.GetAsync(new Uri("/api/journey/levels/broken-level", UriKind.Relative), ct);
         Assert.Equal(HttpStatusCode.NotFound, broken.StatusCode);
     }
 

@@ -2,7 +2,7 @@ using System.Threading.RateLimiting;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
-public static class GameRateLimits
+internal static class GameRateLimits
 {
     public const string Auth = "game-auth";
     public const string Write = "game-write";

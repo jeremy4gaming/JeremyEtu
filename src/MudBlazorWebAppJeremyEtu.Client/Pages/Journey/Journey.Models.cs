@@ -137,12 +137,12 @@ public partial class Journey
     }
 
     public sealed record MedalScale(int Tier, string Name, long Score);
-    public sealed record RecordLine(double Value, double Previous, double Delta, bool IsNew, bool First)
+    internal sealed record RecordLine(double Value, double Previous, double Delta, bool IsNew, bool First)
     {
         public static RecordLine? Parse(JsonElement l) => l.ValueKind == JsonValueKind.Object
             ? new RecordLine(J.Num(l, "value"), J.Num(l, "previous"), J.Num(l, "delta"), J.Bool(l, "isNew"), J.Bool(l, "first")) : null;
     }
-    public sealed record RunRecords(RecordLine? Score, RecordLine? Distance, RecordLine? Seconds, RecordLine? Combo, RecordLine? Trick)
+    internal sealed record RunRecords(RecordLine? Score, RecordLine? Distance, RecordLine? Seconds, RecordLine? Combo, RecordLine? Trick)
     {
         public static RunRecords? Parse(JsonElement r) => r.ValueKind == JsonValueKind.Object
             ? new RunRecords(RecordLine.Parse(J.Get(r, "score")), RecordLine.Parse(J.Get(r, "distance")), RecordLine.Parse(J.Get(r, "seconds")),
@@ -150,8 +150,8 @@ public partial class Journey
                     ? new RecordLine(J.Num(t, "points"), J.Num(t, "previous"), J.Num(t, "delta"), J.Bool(t, "isNew"), J.Bool(t, "first")) : null)
             : null;
     }
-    public sealed record NextMedal(int Tier, string Name, int Score, int Remaining);
-    public sealed record MedalInfo(int Tier, string? Name, int Previous, bool IsNew, NextMedal? Next)
+    internal sealed record NextMedal(int Tier, string Name, int Score, int Remaining);
+    internal sealed record MedalInfo(int Tier, string? Name, int Previous, bool IsNew, NextMedal? Next)
     {
         public static MedalInfo? Parse(JsonElement m)
         {
@@ -162,14 +162,14 @@ public partial class Journey
                     Math.Max(0, J.Int(next, "remaining"))) : null);
         }
     }
-    public sealed record ChallengeResult(string Id, string Label, bool Done, int Progress, int Target, int Xp);
+    internal sealed record ChallengeResult(string Id, string Label, bool Done, int Progress, int Target, int Xp);
 
     // `metaSnapshot` (progression.md): profile, missions, biomes, equipped, unseen,
     // story, achievements {unlocked,total}, options, inRun.
     public sealed class MetaView
     {
         public MetaProfile? Profile { get; init; }
-        public List<MetaMission> Missions { get; init; } = [];
+        public IReadOnlyList<MetaMission> Missions { get; init; } = [];
         public Dictionary<string, MetaBiome> Biomes { get; init; } = [];
         public int Unseen { get; init; }
         public int AchievementsUnlocked { get; init; }
@@ -179,7 +179,7 @@ public partial class Journey
         // MetaBridge `save.status`: 'new' = no save yet (first launch).
         public string? SaveStatus { get; init; }
         // Flow V4: Libre medal thresholds.
-        public List<MedalScale> Medals { get; init; } = [];
+        public IReadOnlyList<MedalScale> Medals { get; init; } = [];
 
         public static MetaView? Parse(JsonElement s)
         {
@@ -214,7 +214,7 @@ public partial class Journey
     }
 
     // `finishRun` report (progression.md): xp breakdown, level, missions, unlocks.
-    public sealed class RunReport
+    internal sealed class RunReport
     {
         public bool NewBest { get; init; }
         public int Best { get; init; }
@@ -294,7 +294,7 @@ public partial class Journey
         }
     }
 
-    public sealed record ReportChapter(string ChapterId, double Seconds, bool NewBest, int MemoriesFound, int MemoriesTotal, int Xp);
+    internal sealed record ReportChapter(string ChapterId, double Seconds, bool NewBest, int MemoriesFound, int MemoriesTotal, int Xp);
 
     // One chapter of `snapshot.story.chapters` (ProgressionAgent, storySnapshot).
     // Fields added later (unlocked, completed, memories, best time) are optional:
@@ -320,8 +320,8 @@ public partial class Journey
 
     public sealed class MetaStory
     {
-        public List<MetaChapter> Chapters { get; init; } = [];
-        public List<string> Premise { get; init; } = [];
+        public IReadOnlyList<MetaChapter> Chapters { get; init; } = [];
+        public IReadOnlyList<string> Premise { get; init; } = [];
         public string? Heroine { get; init; }
         public string? Resume { get; init; }
         public bool Complete { get; init; }
@@ -436,10 +436,10 @@ public partial class Journey
     // Flow V4 (MetaView.recordsView): Libre records per level, lifetime stats, star rewards.
     public sealed class RecordsData
     {
-        public List<LevelRecordRow> Levels { get; init; } = [];
+        public IReadOnlyList<LevelRecordRow> Levels { get; init; } = [];
         public Dictionary<string, double> Lifetime { get; init; } = [];
         public int Stars { get; init; }
-        public List<StarReward> StarRewards { get; init; } = [];
+        public IReadOnlyList<StarReward> StarRewards { get; init; } = [];
 
         public static RecordsData? Parse(JsonElement r)
         {
@@ -465,8 +465,8 @@ public partial class Journey
 
     public sealed class CollectionData
     {
-        public List<CosmeticItem> Cosmetics { get; init; } = [];
-        public List<AchievementItem> Achievements { get; init; } = [];
+        public IReadOnlyList<CosmeticItem> Cosmetics { get; init; } = [];
+        public IReadOnlyList<AchievementItem> Achievements { get; init; } = [];
         public RecordsData? Records { get; init; }
 
         public static CollectionData? Parse(JsonElement c)

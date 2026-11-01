@@ -12,7 +12,7 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 /// One-time import of the level files shipped with the app. Levels that already exist in the
 /// database are never touched, so the database stays the only source of truth at runtime.
 /// </summary>
-public sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<GameContentSeeder> logger)
+internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<GameContentSeeder> logger)
 {
     private const long MaxFileBytes = 512 * 1024;
 
@@ -25,17 +25,17 @@ public sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<Ga
 
     public async Task SeedAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        await SeedLevelsAsync(db, cancellationToken);
-        await SeedJourneyLevelsAsync(db, cancellationToken);
+        await SeedLevelsAsync(db, cancellationToken).ConfigureAwait(false);
+        await SeedJourneyLevelsAsync(db, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SeedLevelsAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        var known = (await db.Levels.Select(level => level.Id).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        var known = (await db.Levels.Select(level => level.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
         foreach (var path in EnumerateJson(paths.LevelsDirectory))
         {
             var fileId = Path.GetFileNameWithoutExtension(path);
-            if (known.Contains(fileId) || await ReadAsync<LevelDto>(path, LevelJson, cancellationToken) is not { } dto)
+            if (known.Contains(fileId) || await ReadAsync<LevelDto>(path, LevelJson, cancellationToken).ConfigureAwait(false) is not { } dto)
             {
                 continue;
             }
@@ -83,17 +83,17 @@ public sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<Ga
             db.Levels.Add(level);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SeedJourneyLevelsAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        var known = (await db.JourneyLevels.Select(level => level.Id).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        var known = (await db.JourneyLevels.Select(level => level.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
         foreach (var path in EnumerateJson(paths.JourneyLevelsDirectory))
         {
             var fileId = Path.GetFileNameWithoutExtension(path);
             if (known.Contains(fileId) || string.Equals(fileId, "index", StringComparison.OrdinalIgnoreCase)
-                || await ReadAsync<JourneyLevel>(path, JourneyJson, cancellationToken) is not { } dto)
+                || await ReadAsync<JourneyLevel>(path, JourneyJson, cancellationToken).ConfigureAwait(false) is not { } dto)
             {
                 continue;
             }
@@ -133,7 +133,7 @@ public sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<Ga
             db.JourneyLevels.Add(level);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static IEnumerable<string> EnumerateJson(string folder) =>
@@ -149,8 +149,8 @@ public sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<Ga
                 return null;
             }
 
-            await using var stream = File.OpenRead(path);
-            return await JsonSerializer.DeserializeAsync<T>(stream, options, cancellationToken);
+            using var stream = File.OpenRead(path);
+            return await JsonSerializer.DeserializeAsync<T>(stream, options, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {

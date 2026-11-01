@@ -112,7 +112,7 @@ public partial class Journey
         catch (JSException exception)
         {
             _loadError = $"Chargement impossible : {FriendlyError(exception)}";
-            Console.Error.WriteLine(exception);
+            await Console.Error.WriteLineAsync(exception.ToString());
         }
         if (!_disposed) await InvokeAsync(StateHasChanged);
     }
@@ -173,7 +173,7 @@ public partial class Journey
         catch (JSException exception)
         {
             _loadError = $"Voyage indisponible : {FriendlyError(exception)}";
-            Console.Error.WriteLine(exception);
+            await Console.Error.WriteLineAsync(exception.ToString());
             return false;
         }
         finally
@@ -228,7 +228,7 @@ public partial class Journey
         catch (JSException exception)
         {
             _loadError = $"Démarrage impossible : {FriendlyError(exception)}";
-            Console.Error.WriteLine(exception);
+            await Console.Error.WriteLineAsync(exception.ToString());
         }
         finally { _starting = false; }
     }
@@ -287,7 +287,7 @@ public partial class Journey
             _voyageNote = missing
                 ? "Le Voyage n'est pas encore disponible ici. Libre et Zen vous attendent."
                 : $"Le voyage n'a pas pu partir : {FriendlyError(exception)}";
-            Console.Error.WriteLine(exception.Message.Split('\n', 2)[0]);
+            await Console.Error.WriteLineAsync(exception.Message.Split('\n', 2)[0]);
         }
         finally
         {

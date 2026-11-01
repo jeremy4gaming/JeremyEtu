@@ -2,7 +2,7 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Profiles;
 
-public sealed class Profile
+internal sealed class PlayerProfile
 {
     public const int MaxDisplayNameLength = 32;
     public const int MaxBioLength = 2048;
@@ -17,7 +17,7 @@ public sealed class Profile
     /// <summary>Owning account; null for guest profiles created without registering.</summary>
     public string? UserId { get; set; }
 
-    public static Profile Create(string displayName, string? bio, DateTimeOffset now, string? userId = null) => new()
+    public static PlayerProfile Create(string displayName, string? bio, DateTimeOffset now, string? userId = null) => new()
     {
         Id = Guid.NewGuid().ToString("N"),
         DisplayName = displayName,

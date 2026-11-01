@@ -4,9 +4,9 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Journey;
 
-public sealed record JourneyLevelSummary(string Id, string Name, string Subtitle, string Biome, int Difficulty, string AccentColor);
+internal sealed record JourneyLevelSummary(string Id, string Name, string Subtitle, string Biome, int Difficulty, string AccentColor);
 
-public static class JourneyEndpoints
+internal static class JourneyEndpoints
 {
     public static IEndpointRouteBuilder MapJourneyEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -17,7 +17,7 @@ public static class JourneyEndpoints
                 .OrderBy(level => level.Difficulty)
                 .ThenBy(level => level.Id)
                 .Select(level => new JourneyLevelSummary(level.Id, level.Name, level.Subtitle, level.Biome, level.Difficulty, level.AccentColor))
-                .ToListAsync(cancellationToken)));
+                .ToListAsync(cancellationToken).ConfigureAwait(false)));
 
         group.MapGet("/levels/{id}", async (string id, GameDbContext db, CancellationToken cancellationToken) =>
         {
@@ -43,7 +43,7 @@ public static class JourneyEndpoints
                     level.Difficulty,
                     level.Length
                 })
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (header is null)
             {
                 return Results.NotFound();
@@ -53,12 +53,12 @@ public static class JourneyEndpoints
                 .Where(point => point.LevelId == id)
                 .OrderBy(point => point.Position)
                 .Select(point => new JourneyPoint(point.X, point.Y))
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
             var pickups = await db.JourneyPickupPoints.AsNoTracking()
                 .Where(point => point.LevelId == id)
                 .OrderBy(point => point.Position)
                 .Select(point => new JourneyPickup(point.X, point.Y))
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             return Results.Ok(new JourneyLevel(
                 header.Id, header.Name, header.Subtitle, header.Biome, header.SkyTop, header.SkyBottom, header.DistantColor,

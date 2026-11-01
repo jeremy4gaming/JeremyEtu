@@ -2,7 +2,7 @@ using MudBlazorWebAppJeremyEtu.Client.Services;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Theme;
 
-public sealed class CookieInitialTheme(IHttpContextAccessor accessor) : IInitialTheme
+internal sealed class CookieInitialTheme(IHttpContextAccessor accessor) : IInitialTheme
 {
     public const string CookieName = "jl-theme";
 

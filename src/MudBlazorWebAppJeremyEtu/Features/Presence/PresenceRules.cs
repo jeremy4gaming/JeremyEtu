@@ -2,7 +2,7 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Presence;
 
-public static class PresenceRules
+internal static class PresenceRules
 {
     public static string NormalizeLevelId(string levelId) => string.IsNullOrWhiteSpace(levelId) ? "unknown" : levelId.Trim();
 

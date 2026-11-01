@@ -6,7 +6,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Scores;
 
-public static class ScoreEndpoints
+internal static class ScoreEndpoints
 {
     public static IEndpointRouteBuilder MapScoreEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -23,10 +23,10 @@ public static class ScoreEndpoints
     private const int MaxPageSize = 200;
 
     private static async Task<Ok<List<ScoreDto>>> GetAll(GameDbContext db, CancellationToken cancellationToken, int? take = null, int? skip = null) =>
-        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking(), take, skip, cancellationToken));
+        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking(), take, skip, cancellationToken).ConfigureAwait(false));
 
     private static async Task<Ok<List<ScoreDto>>> GetForLevel(string levelId, GameDbContext db, CancellationToken cancellationToken, int? take = null, int? skip = null) =>
-        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking().Where(score => score.LevelId == levelId), take, skip, cancellationToken));
+        TypedResults.Ok(await RankedScores(db.Scores.AsNoTracking().Where(score => score.LevelId == levelId), take, skip, cancellationToken).ConfigureAwait(false));
 
     private static Task<List<ScoreDto>> RankedScores(IQueryable<Score> scores, int? take, int? skip, CancellationToken cancellationToken) =>
         scores
@@ -59,7 +59,7 @@ public static class ScoreEndpoints
         };
 
         db.Scores.Add(score);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(score.ToDto());
     }
 }

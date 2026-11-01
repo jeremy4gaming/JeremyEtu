@@ -49,8 +49,8 @@ else
 }
 
 app.UseResponseCompression();
-app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") &&
-    !context.Request.Path.StartsWithSegments("/hubs") &&
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) &&
+    !context.Request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase) &&
     context.Request.GetTypedHeaders().Accept?.Any(media => media.MediaType == "text/html" && media.Quality != 0) == true,
     branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 app.UseRouting();
@@ -80,4 +80,4 @@ app.MapHub<ImmersiveGameHub>("/hubs/immersive");
 app.Run();
 
 // Entry point for the server integration tests.
-public partial class Program { }
+internal partial class Program { }

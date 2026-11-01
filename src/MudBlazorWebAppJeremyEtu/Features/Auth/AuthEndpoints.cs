@@ -8,9 +8,9 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 
-public sealed record ApiMessage(string Message);
+internal sealed record ApiMessage(string Message);
 
-public static class AuthEndpoints
+internal static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -30,13 +30,14 @@ public static class AuthEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transactionScope = transaction.ConfigureAwait(false);
         var user = new AppUser { UserName = request.UserName };
 
         IdentityResult result;
         try
         {
-            result = await users.CreateAsync(user, request.Password);
+            result = await users.CreateAsync(user, request.Password).ConfigureAwait(false);
         }
         catch (DbUpdateException)
         {
@@ -56,10 +57,10 @@ public static class AuthEndpoints
                 .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
         }
 
-        var profile = Profile.Create(request.UserName, null, time.GetUtcNow(), user.Id);
+        var profile = PlayerProfile.Create(request.UserName, null, time.GetUtcNow(), user.Id);
         db.Profiles.Add(profile);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return TypedResults.Ok(new AuthResponseDto(tokens.Issue(request.UserName, profile), profile.ToDto()));
     }
@@ -73,24 +74,24 @@ public static class AuthEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        var user = await users.FindByNameAsync(request.UserName);
+        var user = await users.FindByNameAsync(request.UserName).ConfigureAwait(false);
         if (user is null)
         {
             return TypedResults.Unauthorized();
         }
 
-        var check = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        var check = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true).ConfigureAwait(false);
         if (!check.Succeeded)
         {
             return TypedResults.Unauthorized();
         }
 
-        var profile = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.UserId == user.Id, cancellationToken);
+        var profile = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.UserId == user.Id, cancellationToken).ConfigureAwait(false);
         if (profile is null)
         {
-            profile = Profile.Create(user.UserName!, null, time.GetUtcNow(), user.Id);
+            profile = PlayerProfile.Create(user.UserName!, null, time.GetUtcNow(), user.Id);
             db.Profiles.Add(profile);
-            await db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return TypedResults.Ok(new AuthResponseDto(tokens.Issue(user.UserName!, profile), profile.ToDto()));

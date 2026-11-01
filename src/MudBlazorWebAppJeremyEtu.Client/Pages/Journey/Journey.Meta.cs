@@ -67,7 +67,7 @@ public partial class Journey
         catch (JSDisconnectedException) { return default; }
         catch (Exception exception) when (exception is JSException or JsonException or InvalidOperationException or NotSupportedException)
         {
-            Console.Error.WriteLine($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
+            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
             return default;
         }
     }
@@ -79,7 +79,7 @@ public partial class Journey
         catch (JSDisconnectedException) { return false; }
         catch (JSException exception)
         {
-            Console.Error.WriteLine($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
+            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
             return false;
         }
     }

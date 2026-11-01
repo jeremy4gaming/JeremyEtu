@@ -3,7 +3,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
-public static class PersistenceServiceExtensions
+internal static class PersistenceServiceExtensions
 {
     public static IServiceCollection AddGamePersistence(this IServiceCollection services)
     {

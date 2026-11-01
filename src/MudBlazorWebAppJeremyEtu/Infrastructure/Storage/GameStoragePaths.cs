@@ -2,7 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Storage;
 
-public sealed class GameStoragePaths(IHostEnvironment environment, IOptions<GameStorageOptions> options)
+internal sealed class GameStoragePaths(IHostEnvironment environment, IOptions<GameStorageOptions> options)
 {
     private readonly GameStorageOptions _options = options.Value;
 

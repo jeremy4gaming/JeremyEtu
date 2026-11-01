@@ -7,11 +7,11 @@ using MudBlazorWebAppJeremyEtu.Features.Profiles;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 
-public sealed class JwtTokenService(IOptions<GameTokenOptions> options, TimeProvider time)
+internal sealed class JwtTokenService(IOptions<GameTokenOptions> options, TimeProvider time)
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public string Issue(string userName, Profile profile)
+    public string Issue(string userName, PlayerProfile profile)
     {
         var settings = options.Value;
         var now = time.GetUtcNow();

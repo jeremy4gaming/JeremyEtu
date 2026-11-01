@@ -1,10 +1,11 @@
+using System.Collections.ObjectModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Journey;
 
-public sealed class JourneyLevelEntity
+internal sealed class JourneyLevelEntity
 {
     public required string Id { get; init; }
     public required string Name { get; set; }
@@ -19,11 +20,11 @@ public sealed class JourneyLevelEntity
     public int Difficulty { get; set; }
     public double Length { get; set; }
 
-    public List<JourneyTerrainPoint> Terrain { get; } = [];
-    public List<JourneyPickupPoint> Pickups { get; } = [];
+    public Collection<JourneyTerrainPoint> Terrain { get; } = [];
+    public Collection<JourneyPickupPoint> Pickups { get; } = [];
 }
 
-public sealed class JourneyTerrainPoint
+internal sealed class JourneyTerrainPoint
 {
     public required string LevelId { get; init; }
     public int Position { get; init; }
@@ -31,7 +32,7 @@ public sealed class JourneyTerrainPoint
     public double Y { get; set; }
 }
 
-public sealed class JourneyPickupPoint
+internal sealed class JourneyPickupPoint
 {
     public required string LevelId { get; init; }
     public int Position { get; init; }
@@ -39,7 +40,7 @@ public sealed class JourneyPickupPoint
     public double Y { get; set; }
 }
 
-public sealed class JourneyLevelConfiguration : IEntityTypeConfiguration<JourneyLevelEntity>
+internal sealed class JourneyLevelConfiguration : IEntityTypeConfiguration<JourneyLevelEntity>
 {
     public void Configure(EntityTypeBuilder<JourneyLevelEntity> builder)
     {
@@ -61,7 +62,7 @@ public sealed class JourneyLevelConfiguration : IEntityTypeConfiguration<Journey
     }
 }
 
-public sealed class JourneyTerrainPointConfiguration : IEntityTypeConfiguration<JourneyTerrainPoint>
+internal sealed class JourneyTerrainPointConfiguration : IEntityTypeConfiguration<JourneyTerrainPoint>
 {
     public void Configure(EntityTypeBuilder<JourneyTerrainPoint> builder)
     {
@@ -71,7 +72,7 @@ public sealed class JourneyTerrainPointConfiguration : IEntityTypeConfiguration<
     }
 }
 
-public sealed class JourneyPickupPointConfiguration : IEntityTypeConfiguration<JourneyPickupPoint>
+internal sealed class JourneyPickupPointConfiguration : IEntityTypeConfiguration<JourneyPickupPoint>
 {
     public void Configure(EntityTypeBuilder<JourneyPickupPoint> builder)
     {

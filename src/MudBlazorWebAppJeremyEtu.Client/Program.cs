@@ -15,7 +15,7 @@ internal static class Program
         if (OperatingSystem.IsBrowser())
         {
             var bootstrapUrl = new Uri(new Uri(builder.HostEnvironment.BaseAddress), "dist/blazor-host.js").AbsoluteUri;
-            await JSHost.ImportAsync("blazor-host", bootstrapUrl);
+            await JSHost.ImportAsync("blazor-host", bootstrapUrl).ConfigureAwait(false);
             if (BrowserHosting.IsStandalone())
             {
                 builder.RootComponents.Add<Routes>("#app");
@@ -26,6 +26,6 @@ internal static class Program
         builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
         builder.Services.AddMudServices();
 
-        await builder.Build().RunAsync();
+        await builder.Build().RunAsync().ConfigureAwait(false);
     }
 }

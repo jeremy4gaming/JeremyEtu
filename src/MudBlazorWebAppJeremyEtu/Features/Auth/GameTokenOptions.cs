@@ -2,7 +2,7 @@ using System.Text;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 
-public sealed class GameTokenOptions
+internal sealed class GameTokenOptions
 {
     public const string SectionName = "GameToken";
 

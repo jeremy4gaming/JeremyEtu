@@ -4,7 +4,7 @@ using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 
-public static class AuthServiceExtensions
+internal static class AuthServiceExtensions
 {
     public static IServiceCollection AddGameAuthentication(this IServiceCollection services, IHostEnvironment environment)
     {
