@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["oxc", "typescript"],
+  "plugins": ["oxc", "typescript", "eslint"],
   "categories": {
     "correctness": "error"
   },
@@ -94,7 +94,9 @@
     "typescript/unbound-method": "error",
     "typescript/no-useless-default-assignment": "error",
     "typescript/no-duplicate-type-constituents": "error",
-    "typescript/no-redundant-type-constituents": "error"
+    "typescript/no-redundant-type-constituents": "error",
+    "complexity": ["error", 15],
+    "max-lines": ["error", { "max": 500, "skipBlankLines": false, "skipComments": false }]
   },
   "env": {
     "browser": true,
