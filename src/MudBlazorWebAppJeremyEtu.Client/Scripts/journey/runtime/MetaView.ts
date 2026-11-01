@@ -58,48 +58,58 @@ const SLOT_LABELS: Readonly<Record<string, string>> = Object.freeze({
     trail: 'Traînées',
 });
 
-// French unlock hint for a cosmetic source (Catalog `source` shapes).
-export function unlockHint(
-    source: CosmeticSource | null | undefined,
-    achievementsById: Map<string, ListedAchievement> | null = null
-): string {
-    switch (source?.type) {
-        case 'default':
-            return 'Disponible dès le départ.';
-        case 'level':
-            return `Atteindre le niveau ${source.level}.`;
-        case 'mission': {
+type UnlockHint = (source: CosmeticSource, achievementsById: Map<string, ListedAchievement> | null) => string;
+
+const UNLOCK_HINTS = new Map<string, UnlockHint>([
+    ['default', () => 'Disponible dès le départ.'],
+    ['level', (source) => `Atteindre le niveau ${source.level}.`],
+    [
+        'mission',
+        (source) => {
             const mission = missionById(source.id ?? '');
             return mission ? `Mission : « ${mission.text} »` : 'Réussir une mission.';
-        }
-        case 'chapter': {
+        },
+    ],
+    [
+        'chapter',
+        (source) => {
             const chapter = chapterById(source.id ?? '');
             return chapter
                 ? `Terminer le chapitre ${chapter.numeral} — ${chapter.title}.`
                 : 'Terminer un chapitre du Voyage.';
-        }
-        case 'ending':
-            return 'Achever le Voyage.';
-        case 'stars':
-            return `Gagner ${source.stars} étoiles (au-delà du niveau 20).`;
-        case 'medal': {
+        },
+    ],
+    ['ending', () => 'Achever le Voyage.'],
+    ['stars', (source) => `Gagner ${source.stars} étoiles (au-delà du niveau 20).`],
+    [
+        'medal',
+        (source) => {
             const tier = source.tier ?? NaN;
             const medal = MEDAL_NAMES[tier] ?? 'une médaille';
             return (source.count ?? 1) > 1
                 ? `Médaille ${medal} (ou mieux) sur ${source.count} horizons, en Libre.`
                 : `Une médaille ${medal}${tier < 4 ? ' (ou mieux)' : ''} en Libre.`;
-        }
-        case 'memories':
-            return 'Retrouver tous les souvenirs du Voyage.';
-        case 'achievement': {
+        },
+    ],
+    ['memories', () => 'Retrouver tous les souvenirs du Voyage.'],
+    [
+        'achievement',
+        (source, achievementsById) => {
             const listed = achievementsById?.get(source.id ?? '');
             if (listed && listed.hidden && !listed.unlocked) return 'Obtenir un succès discret.';
             const achievement = achievementById(source.id ?? '');
             return achievement ? `Succès « ${achievement.name} ».` : 'Obtenir un succès.';
-        }
-        default:
-            return 'À découvrir.';
-    }
+        },
+    ],
+]);
+
+// French unlock hint for a cosmetic source (Catalog `source` shapes).
+export function unlockHint(
+    source: CosmeticSource | null | undefined,
+    achievementsById: Map<string, ListedAchievement> | null = null
+): string {
+    const hint = source ? UNLOCK_HINTS.get(source.type ?? '') : undefined;
+    return hint && source ? hint(source, achievementsById) : 'À découvrir.';
 }
 
 function readOnlyStorage(storage: Partial<Storage> | null | undefined): ReadOnlyStorage | null {

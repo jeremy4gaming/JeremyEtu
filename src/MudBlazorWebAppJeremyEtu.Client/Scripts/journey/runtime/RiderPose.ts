@@ -16,6 +16,7 @@ import { trickPoseTargets, easeToward } from '../VfxRules.ts';
 import { pathHeight } from './Track.ts';
 import type { JourneyState as BaseJourneyState } from './State.ts';
 
+const RIDER_SCALE = 1.35;
 const RAIL_CROUCH = 0.45; // charge-equivalent crouch while riding stone
 const WING_EASE = 6; // 1/s towards open/closed
 const GUST_LEAN_HEAD = 0.085; // rad forward at a full headwind gust
@@ -89,66 +90,101 @@ function updateTrickPose(state: JourneyState, delta: number, grab: number): Tric
     return pose;
 }
 
-export function updateRider(state: JourneyState, delta: number) {
-    if (!state.rider) return;
-    const riderScale = 1.35;
-    const hooks = state.rider.userData;
-    const opening = state.wing === true;
-    state.wingAmount = opening
+type Rider = NonNullable<JourneyState['rider']>;
+
+// Ease the wing amount towards open/closed; returned for the wing hook.
+function easeWing(state: JourneyState, opening: boolean, delta: number): number {
+    let amount = opening
         ? Math.min(1, (state.wingAmount ?? 0) + delta * WING_EASE)
         : Math.max(0, (state.wingAmount ?? 0) - delta * WING_EASE);
-    if (delta === 0 && !opening) state.wingAmount = 0;
-    hooks.setWing?.(opening, state.wingAmount);
-    const grab = state.wipeout > 0 ? 0 : grabAmount(state.grabPose ?? 0, state.grabPoseTotal);
+    if (delta === 0 && !opening) amount = 0;
+    state.wingAmount = amount;
+    return amount;
+}
+
+function grabFor(state: JourneyState): number {
+    return state.wipeout > 0 ? 0 : grabAmount(state.grabPose ?? 0, state.grabPoseTotal);
+}
+
+// Eases the gust lean (state.windLean) towards its target; snaps on delta 0.
+function easeWindLean(state: JourneyState, lean: number, delta: number): number {
+    return delta === 0
+        ? lean
+        : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);
+}
+
+function riderTime(state: JourneyState): number {
+    return state.environment?.shared.time.value ?? 0;
+}
+
+// Slope of the sand path under the rider (rise over the 0.6 u run around x).
+function pathSlope(state: JourneyState): number {
+    return (pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6;
+}
+
+// Wipeout: the existing transform finishes the over-rotation as a forward
+// roll to upright, low and squashed, rising as control returns.
+function wipeoutPose(state: JourneyState, rider: Rider) {
+    const progress = 1 - state.wipeout / WIPEOUT_DURATION;
+    const ease = 1 - (1 - progress) ** 3;
+    rider.rotation.z = Math.atan(pathSlope(state)) * 0.75 + state.wipeoutAngle - state.wipeoutSpan * ease;
+    rider.position.y += Math.sin(Math.min(1, progress * 1.6) * Math.PI) * 0.22;
+    rider.scale.x = RIDER_SCALE * (1.14 - 0.14 * ease);
+    rider.scale.y = RIDER_SCALE * (0.76 + 0.24 * ease);
+}
+
+// Board tilt: on stone it lies along the rail; on sand it follows 3/4 of the slope.
+function applyTilt(state: JourneyState, rider: Rider, rail: JourneyState['rail'], windLean: number, delta: number) {
+    if (!state.grounded) {
+        rider.rotation.z = state.rotation;
+        return;
+    }
+    const tilt = (rail ? Math.atan(rail.slope) : Math.atan(pathSlope(state)) * 0.75) + windLean;
+    // A finished full turn is equivalent to a near-zero angle; interpolate
+    // along the short arc instead of visibly unwinding a flip on the ground.
+    const difference = Math.atan2(Math.sin(tilt - rider.rotation.z), Math.cos(tilt - rider.rotation.z));
+    rider.rotation.z = tilt - difference * (1 - Math.min(1, delta * 12));
+}
+
+function applyScale(state: JourneyState, rider: Rider, crouch: number, delta: number) {
+    if (state.grounded && crouch > 0) {
+        rider.scale.y = RIDER_SCALE * (1 - crouch * 0.18);
+        rider.scale.x = RIDER_SCALE * (1 + crouch * 0.08);
+    } else {
+        rider.scale.x = THREE.MathUtils.lerp(rider.scale.x, RIDER_SCALE, Math.min(1, delta * 12));
+        rider.scale.y = THREE.MathUtils.lerp(rider.scale.y, RIDER_SCALE, Math.min(1, delta * 12));
+    }
+}
+
+export function updateRider(state: JourneyState, delta: number) {
+    if (!state.rider) return;
+    const rider = state.rider;
+    const hooks = rider.userData;
+    const opening = state.wing === true;
+    // The eased amount is computed before the optional hook call so state stays up to date without it.
+    const wingAmount = easeWing(state, opening, delta);
+    hooks.setWing?.(opening, wingAmount);
+    const grab = grabFor(state);
     hooks.setGrab?.(grab);
     if (hooks.setTrick) {
         const trick = updateTrickPose(state, delta, grab);
         hooks.setTrick(trick.tuck, trick.layout, trick.stretch);
     }
-    state.rider.position.set(state.x, state.y + (riderScale - 1) * 0.43, 1);
+    rider.position.set(state.x, state.y + (RIDER_SCALE - 1) * 0.43, 1);
     if (state.wipeout > 0) {
-        // Wipeout: the existing transform finishes the over-rotation as a forward
-        // roll to upright, low and squashed, rising as control returns.
-        const progress = 1 - state.wipeout / WIPEOUT_DURATION;
-        const ease = 1 - (1 - progress) ** 3;
-        const slope = (pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6;
-        state.rider.rotation.z = Math.atan(slope) * 0.75 + state.wipeoutAngle - state.wipeoutSpan * ease;
-        state.rider.position.y += Math.sin(Math.min(1, progress * 1.6) * Math.PI) * 0.22;
-        state.rider.scale.x = riderScale * (1.14 - 0.14 * ease);
-        state.rider.scale.y = riderScale * (0.76 + 0.24 * ease);
-        hooks.animate?.(state.environment?.shared.time.value ?? 0, state.speed, false, 0, 0, delta);
+        wipeoutPose(state, rider);
+        hooks.animate?.(riderTime(state), state.speed, false, 0, 0, delta);
         return;
     }
     const rail = state.rail;
     const lean = gustLean(state.weather, state.mode, state.grounded && !rail);
-    state.windLean =
-        delta === 0
-            ? lean
-            : (state.windLean ?? 0) + (lean - (state.windLean ?? 0)) * Math.min(1, delta * GUST_LEAN_EASE);
-    if (state.grounded) {
-        // On stone the board lies along the rail; on sand it follows 3/4 of the slope.
-        const tilt =
-            (rail
-                ? Math.atan(rail.slope)
-                : Math.atan((pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6) * 0.75) +
-            state.windLean;
-        // A finished full turn is equivalent to a near-zero angle; interpolate
-        // along the short arc instead of visibly unwinding a flip on the ground.
-        const difference = Math.atan2(Math.sin(tilt - state.rider.rotation.z), Math.cos(tilt - state.rider.rotation.z));
-        state.rider.rotation.z = tilt - difference * (1 - Math.min(1, delta * 12));
-    } else {
-        state.rider.rotation.z = state.rotation;
-    }
+    const windLean = easeWindLean(state, lean, delta);
+    state.windLean = windLean;
+    applyTilt(state, rider, rail, windLean, delta);
     const crouch = rail ? Math.max(RAIL_CROUCH, state.charge) : state.charge;
-    if (state.grounded && crouch > 0) {
-        state.rider.scale.y = riderScale * (1 - crouch * 0.18);
-        state.rider.scale.x = riderScale * (1 + crouch * 0.08);
-    } else {
-        state.rider.scale.x = THREE.MathUtils.lerp(state.rider.scale.x, riderScale, Math.min(1, delta * 12));
-        state.rider.scale.y = THREE.MathUtils.lerp(state.rider.scale.y, riderScale, Math.min(1, delta * 12));
-    }
+    applyScale(state, rider, crouch, delta);
     hooks.animate?.(
-        state.environment?.shared.time.value ?? 0,
+        riderTime(state),
         state.speed,
         state.grounded,
         state.grounded ? crouch : state.charge,

@@ -38,8 +38,12 @@
 // startRun/endRun, the bridge emits them on the bus for other listeners). An
 // external `run:end` (e.g. a Voyage arrival emitted by Simulation) finishes the
 // run too; the following `endRun()` then returns that report.
+//
+// The sub-systems live in ./metabridge/: notices (text + queue), persistence (save
+// throttle), metaPush (snapshot throttle), summary (run summary, Voyage chapter),
+// ghosts (Flow V4 ghost plan / store).
 import { createEventBus } from '../meta/Events.ts';
-import { DEFAULT_FEATURES, biomeById } from '../meta/Catalog.ts';
+import { DEFAULT_FEATURES } from '../meta/Catalog.ts';
 import {
     MODES,
     applyEvent,
@@ -50,25 +54,24 @@ import {
     setFeatures,
     swapMission as swapSlot,
     equip as equipItem,
-    cosmeticById,
     markEpilogueSeen as markEpilogue,
     resetStory as resetStoryModel,
     isChapterUnlocked as chapterUnlocked,
-    markGhost,
     levelRecord,
 } from '../meta/Progression.ts';
-import { loadSave, writeSave, resolveStorage } from '../meta/Save.ts';
-import { encodeGhost, saveGhostText, loadGhost } from '../meta/GhostTrace.ts';
-import type { Ghost } from '../meta/GhostTrace.ts';
+import { loadSave, resolveStorage } from '../meta/Save.ts';
 import type { Effect as MetaEffect, Payload as MetaPayload, RunSummary, RunReport } from '../meta/Progression.ts';
 import type { JourneyState } from './State.ts';
+import { noticeFor, createNoticeQueue, NOTICE_INTERVAL } from './metabridge/notices.ts';
+import { createSaver, SAVE_INTERVAL } from './metabridge/persistence.ts';
+import { createMetaPush } from './metabridge/metaPush.ts';
+import { runSummary, voyageChapter } from './metabridge/summary.ts';
+import { ghostPlan as planGhost, storeGhost } from './metabridge/ghosts.ts';
+import type { TimerHandle } from './metabridge/types.ts';
 
 export { createEventBus };
-
-export const SAVE_INTERVAL = 1000;
-const META_INTERVAL = 2000;
-export const NOTICE_INTERVAL = 4000;
-const NOTICE_QUEUE = 3;
+export { SAVE_INTERVAL, NOTICE_INTERVAL, noticeFor, voyageChapter };
+export type { TimerHandle };
 
 // Mechanics shipped by GameplayAgent in R2: grind (+ cadence), grab, glide;
 // Voyage (story mode) ships in R2b. Obstacles and reverse stay off. Since R4
@@ -84,7 +87,6 @@ export const LIVE_FEATURES = Object.freeze({
     reverse: true,
 });
 
-export type TimerHandle = ReturnType<typeof setTimeout>;
 export interface BestTrick {
     name: string;
     points: number;
@@ -129,53 +131,44 @@ const IMPORTANT = new Set([
     'epilogue',
 ]);
 
-// Start chapter of a Voyage run: explicit id/index, else the orchestrator's state.
-export function voyageChapter(
-    state: JourneyState,
-    chapterId: string | number | null | undefined
-): string | number | null {
-    if (chapterId !== undefined && chapterId !== null) return chapterId;
-    const voyage = state.voyage;
-    if (voyage && (typeof voyage.startChapter === 'string' || Number.isInteger(voyage.startChapter)))
-        return voyage.startChapter;
-    if (voyage && Number.isInteger(voyage.chapterIndex)) return voyage.chapterIndex;
-    return state.chapterId ?? null;
-}
-
 function defaultNow() {
     return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
-// French in-run notice for one effect, or null (progress ticks go to the tracker).
-// `quiet`: the player's « notices discrètes » option. `words`: Voyage / Zen show
-// words only, never numbers (ISS-030). Memories and chapter ends are voiced by
-// Simulation / the HUD story layer in Voyage, so the bridge stays silent on them.
-export function noticeFor(
-    effect: MetaEffect,
-    { quiet = false, words = false }: { quiet?: boolean; words?: boolean } = {}
-): string | null {
-    switch (effect.kind) {
-        case 'missionComplete': {
-            const label = effect.echo ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
-            return words || !(typeof effect.xp === 'number' && effect.xp > 0) ? label : `${label} · +${effect.xp} XP`;
-        }
-        case 'achievement':
-            return quiet ? null : `SUCCÈS · ${String(effect.name).toUpperCase()}`;
-        case 'unlock': {
-            if (quiet) return null;
-            const item = typeof effect.id === 'string' ? cosmeticById(effect.id) : null;
-            return item ? `NOUVEL OBJET · ${item.name.toUpperCase()}` : null;
-        }
-        case 'epilogue':
-            return 'TOUS LES SOUVENIRS · ÉPILOGUE';
-        case 'biome': {
-            if (quiet) return null;
-            const biome = typeof effect.levelId === 'string' ? biomeById(effect.levelId) : null;
-            return biome ? `UN HORIZON S'OUVRE · ${biome.name.toUpperCase()}` : "UN HORIZON S'OUVRE";
-        }
-        default:
-            return null;
-    }
+// Loads the save (or recovers one) and builds the meta model with the live features.
+function openMetaModel({
+    storage,
+    levelIds,
+    features,
+    clock,
+    random,
+}: {
+    storage: MetaBridgeOptions['storage'];
+    levelIds: MetaBridgeOptions['levelIds'];
+    features: MetaBridgeOptions['features'];
+    clock: () => number;
+    random: MetaBridgeOptions['random'];
+}) {
+    const store = storage === undefined ? resolveStorage() : storage;
+    const loaded = loadSave(store, { levelIds, now: clock, random });
+    const model = createModel(loaded.save, { features: { ...LIVE_FEATURES, ...features }, now: clock, random });
+    // A fresh / migrated / recovered save is persisted once the first time it matters.
+    if (loaded.status !== 'loaded') model.dirty = true;
+    return { store, loaded, model };
+}
+
+// Flushes on `pagehide` and on a hidden tab; returns the detach function.
+function watchPageLifecycle(target: MetaTarget | null | undefined, flush: () => unknown) {
+    const onPageHide = () => flush();
+    const onVisibility = () => {
+        if (target?.document?.hidden) flush();
+    };
+    target?.addEventListener?.('pagehide', onPageHide);
+    target?.document?.addEventListener?.('visibilitychange', onVisibility);
+    return () => {
+        target?.removeEventListener?.('pagehide', onPageHide);
+        target?.document?.removeEventListener?.('visibilitychange', onVisibility);
+    };
 }
 
 export function createMetaBridge(
@@ -195,128 +188,35 @@ export function createMetaBridge(
     }: MetaBridgeOptions = {}
 ) {
     const bus = state.events ?? (state.events = createEventBus());
-    const store = storage === undefined ? resolveStorage() : storage;
-    const loaded = loadSave(store, { levelIds, now: clock, random });
-    const model = createModel(loaded.save, { features: { ...LIVE_FEATURES, ...features }, now: clock, random });
-    // A fresh / migrated / recovered save is persisted once the first time it matters.
-    if (loaded.status !== 'loaded') model.dirty = true;
-    let saveStatus = loaded.status;
+    const { store, loaded, model } = openMetaModel({ storage, levelIds, features, clock, random });
     const readOnly = loaded.readOnly;
     let mode = 'libre';
     let selfEmit = false;
     let disposed = false;
     let lastReport: RunReport | null = null; // report of a run finished by an external `run:end`
-    let saveTimer: TimerHandle | null = null;
-    let metaTimer: TimerHandle | null = null;
-    let noticeTimer: TimerHandle | null = null;
-    let lastSave = -Infinity;
-    let lastMeta = -Infinity,
-        metaDirty = false;
-    let lastNotice = -Infinity;
-    const notices: string[] = [];
-
-    // ------------------------------------------------------------ persistence
-    function flush() {
-        if (saveTimer !== null) {
-            clearTimer?.(saveTimer);
-            saveTimer = null;
-        }
-        if (!model.dirty) return saveStatus;
-        const result = writeSave(store, model.save, { now: clock, readOnly });
-        saveStatus = result.status;
-        lastSave = now();
-        // Refused writes (read-only / newer tab / unavailable) are not retried in a loop.
-        model.dirty = false;
-        return saveStatus;
-    }
-
-    function scheduleSave() {
-        if (disposed || saveTimer !== null || !model.dirty) return;
-        const wait = Math.max(0, lastSave + SAVE_INTERVAL - now());
-        if (wait === 0 || !setTimer) {
-            flush();
-            return;
-        }
-        saveTimer = setTimer(() => {
-            saveTimer = null;
-            flush();
-        }, wait);
-    }
+    const isDisposed = () => disposed;
+    const saver = createSaver({
+        model,
+        store,
+        readOnly,
+        status: loaded.status,
+        clock,
+        now,
+        setTimer,
+        clearTimer,
+        isDisposed,
+    });
+    const notices = createNoticeQueue({ onNotice, now, setTimer, clearTimer, isDisposed });
+    const metaPush = createMetaPush({ onMeta, now, setTimer, clearTimer, isDisposed, snapshot });
+    const flush = saver.flush;
 
     // ------------------------------------------------------------ meta push
     function snapshot() {
         return Object.assign(metaSnapshot(model), {
             mode,
             features: { ...model.features },
-            save: { status: saveStatus, readOnly },
+            save: { status: saver.status(), readOnly },
         });
-    }
-
-    function sendMeta() {
-        if (metaTimer !== null) {
-            clearTimer?.(metaTimer);
-            metaTimer = null;
-        }
-        metaDirty = false;
-        lastMeta = now();
-        if (typeof onMeta === 'function') {
-            try {
-                onMeta(snapshot());
-            } catch (error) {
-                console.error('[meta] onMeta failed', error);
-            }
-        }
-    }
-
-    function pushMeta(immediate = false) {
-        if (disposed) return;
-        metaDirty = true;
-        if (immediate) {
-            sendMeta();
-            return;
-        }
-        if (metaTimer !== null) return;
-        const wait = Math.max(0, lastMeta + META_INTERVAL - now());
-        if (wait === 0 || !setTimer) {
-            sendMeta();
-            return;
-        }
-        metaTimer = setTimer(() => {
-            metaTimer = null;
-            if (metaDirty && !disposed) sendMeta();
-        }, wait);
-    }
-
-    // ------------------------------------------------------------ notices
-    function showNext() {
-        noticeTimer = null;
-        if (disposed || !notices.length) return;
-        const message = notices.shift() as string;
-        lastNotice = now();
-        try {
-            onNotice?.(message);
-        } catch (error) {
-            console.error('[meta] onNotice failed', error);
-        }
-        if (notices.length && setTimer) noticeTimer = setTimer(showNext, NOTICE_INTERVAL);
-    }
-
-    function queueNotice(message: string | null) {
-        if (!message || typeof onNotice !== 'function') return;
-        if (notices.length >= NOTICE_QUEUE) notices.shift(); // keep the freshest
-        notices.push(message);
-        if (noticeTimer !== null) return;
-        const wait = Math.max(0, lastNotice + NOTICE_INTERVAL - now());
-        if (wait === 0 || !setTimer) showNext();
-        else noticeTimer = setTimer(showNext, wait);
-    }
-
-    function clearNotices() {
-        notices.length = 0;
-        if (noticeTimer !== null) {
-            clearTimer?.(noticeTimer);
-            noticeTimer = null;
-        }
     }
 
     // ------------------------------------------------------------ events
@@ -331,10 +231,10 @@ export function createMetaBridge(
                 continue;
             }
             if (IMPORTANT.has(effect.kind)) important = true;
-            if (model.run) queueNotice(noticeFor(effect, { quiet, words }));
+            if (model.run) notices.queue(noticeFor(effect, { quiet, words }));
         }
-        if (important) scheduleSave();
-        pushMeta();
+        if (important) saver.schedule();
+        metaPush.push();
     }
 
     const off = bus.on('*', (payload, type) => {
@@ -353,7 +253,7 @@ export function createMetaBridge(
                     t: 0,
                     ...data,
                 });
-                pushMeta();
+                metaPush.push();
             }
             return;
         }
@@ -376,9 +276,9 @@ export function createMetaBridge(
 
     function finish(report: RunReport | null) {
         lastReport = report;
-        clearNotices();
-        scheduleSave();
-        pushMeta(true);
+        notices.clear();
+        saver.schedule();
+        metaPush.push(true);
         return report;
     }
 
@@ -392,7 +292,7 @@ export function createMetaBridge(
         if (model.run) endRun('dispose');
         mode = MODES.includes(runMode) ? runMode : 'libre';
         lastReport = null;
-        clearNotices();
+        notices.clear();
         const payload: {
             mode: string;
             levelId: string | null;
@@ -411,40 +311,8 @@ export function createMetaBridge(
         payload.chapterId = run.chapterId;
         payload.levelId = run.levelId;
         emit('run:start', payload);
-        pushMeta();
+        metaPush.push();
         return { mode, levelId: run.levelId, chapterId: run.chapterId };
-    }
-
-    function runSummary(reason: string) {
-        const seconds = Number.isFinite(state.runSeconds) ? state.runSeconds : 0;
-        // The orchestrator ends every run with 'quit'; a Voyage arrival flag upgrades it.
-        const why =
-            reason === 'quit' && model.run?.mode === 'voyage' && state.voyageArrived === true ? 'arrival' : reason;
-        const stats = state.runStats;
-        const best = stats?.bestTrick;
-        return {
-            reason: why,
-            distance: Math.max(0, Math.floor(Number(state.x) || 0)),
-            score: Number(state.score) || 0,
-            coins: Number(state.coins) || 0,
-            seconds,
-            mastery: Number(state.mastery) || 0,
-            bestBank: { multiplier: state.finalCombo?.multiplier ?? 0, points: state.finalCombo?.points ?? 0 },
-            t: seconds,
-            x: Number(state.x) || 0,
-            // Flow V4: records and challenges (read at run end only).
-            seed: Number(state.runSeed) >>> 0,
-            bestTrick: best ? { name: best.name, points: best.points, turns: best.turns } : null,
-            perfects: stats?.perfects ?? 0,
-            challenges: Array.isArray(state.challenges)
-                ? state.challenges.map((item) => ({
-                      id: item.id,
-                      done: item.done === true,
-                      progress: item.progress,
-                      target: item.target,
-                  }))
-                : null,
-        };
     }
 
     // -> report (see Progression.finishRun), or null when no run was active.
@@ -454,50 +322,18 @@ export function createMetaBridge(
             lastReport = null;
             return report;
         }
-        const payload = runSummary(reason);
+        const payload = runSummary(state, reason, model.run.mode);
         emit('run:end', payload);
         const report = finishRun(model, payload);
-        storeGhost(report);
+        storeGhost(model, store, state, report, readOnly);
         finish(report);
         lastReport = null;
         return report;
     }
 
-    // Flow V4: the trace of a new score record (Libre) becomes the level's ghost.
-    function storeGhost(report: RunReport | null) {
-        if (!report?.recordRun || !report.levelId || !(report.seed > 0) || readOnly) return false;
-        const text = encodeGhost(state.ghostRecorder, {
-            seed: report.seed,
-            levelId: report.levelId,
-            score: report.records?.score?.value ?? 0,
-            distance: report.distance,
-            seconds: report.seconds,
-        });
-        if (!text || !saveGhostText(store, report.levelId, text)) return false;
-        report.ghost = markGhost(model, report.levelId, report.seed);
-        return report.ghost;
-    }
-
-    // At start() (Libre): the flag at the best distance, and on the record seed the
-    // record-run ghost with its own distance. -> { ghost | null, flagX, flag: 'best' | 'record' | null, record }
+    // At start() (Libre): see ghosts.ts.
     function ghostPlan(levelId: string, seed: number) {
-        const record = levelRecord(model, levelId);
-        const best = Math.max(record?.distance ?? 0, model.save.libre.best[levelId] ?? 0);
-        const plan: {
-            ghost: Ghost | null;
-            flagX: number | null;
-            flag: 'best' | 'record' | null;
-            record: ReturnType<typeof levelRecord>;
-        } = { ghost: null, flagX: best > 0 ? best : null, flag: best > 0 ? 'best' : null, record };
-        if (record && record.ghost && record.seed > 0 && seed >>> 0 === record.seed) {
-            const ghost = loadGhost(store, levelId);
-            if (ghost && ghost.seed === record.seed) {
-                plan.ghost = ghost;
-                plan.flagX = record.ghostDistance || ghost.distance || plan.flagX;
-                plan.flag = 'record';
-            }
-        }
-        return plan;
+        return planGhost(model, store, levelId, seed);
     }
 
     const record = (levelId: string) => levelRecord(model, levelId);
@@ -510,8 +346,8 @@ export function createMetaBridge(
         if (slot < 0) return { ok: false, id: null };
         const result = swapSlot(model, slot);
         if (result.ok) {
-            scheduleSave();
-            pushMeta(true);
+            saver.schedule();
+            metaPush.push(true);
         }
         return result;
     }
@@ -519,8 +355,8 @@ export function createMetaBridge(
     function equip(slot: string, id: string) {
         const ok = equipItem(model, slot, id);
         if (ok) {
-            scheduleSave();
-            pushMeta(true);
+            saver.schedule();
+            metaPush.push(true);
         }
         return ok;
     }
@@ -530,8 +366,8 @@ export function createMetaBridge(
         if (model.features[name] === on) return true;
         const ok = setFeatures(model, { ...model.features, [name]: on });
         if (ok) {
-            scheduleSave();
-            pushMeta(true);
+            saver.schedule();
+            metaPush.push(true);
         }
         return ok;
     }
@@ -540,8 +376,8 @@ export function createMetaBridge(
     function markEpilogueSeen() {
         const ok = markEpilogue(model);
         if (ok) {
-            scheduleSave();
-            pushMeta(true);
+            saver.schedule();
+            metaPush.push(true);
         }
         return ok;
     }
@@ -549,40 +385,31 @@ export function createMetaBridge(
     function resetStory() {
         const ok = resetStoryModel(model);
         if (ok) {
-            scheduleSave();
-            pushMeta(true);
+            saver.schedule();
+            metaPush.push(true);
         }
         return ok;
     }
 
     const isChapterUnlocked = (id: string) => chapterUnlocked(model, id);
 
-    const onPageHide = () => flush();
-    const onVisibility = () => {
-        if (target?.document?.hidden) flush();
-    };
-    target?.addEventListener?.('pagehide', onPageHide);
-    target?.document?.addEventListener?.('visibilitychange', onVisibility);
+    const detachPage = watchPageLifecycle(target, flush);
 
     // Ends an active run ('dispose', rewards kept) and flushes. No onMeta: the
     // circuit may already be gone.
     function dispose() {
         if (disposed) return;
         if (model.run) {
-            const payload = runSummary('dispose');
+            const payload = runSummary(state, 'dispose', model.run.mode);
             emit('run:end', payload);
             finishRun(model, payload);
         }
-        clearNotices();
-        if (metaTimer !== null) {
-            clearTimer?.(metaTimer);
-            metaTimer = null;
-        }
+        notices.clear();
+        metaPush.cancel();
         flush();
         disposed = true;
         off();
-        target?.removeEventListener?.('pagehide', onPageHide);
-        target?.document?.removeEventListener?.('visibilitychange', onVisibility);
+        detachPage();
     }
 
     return {
