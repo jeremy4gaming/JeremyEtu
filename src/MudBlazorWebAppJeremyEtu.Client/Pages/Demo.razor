@@ -1,4 +1,6 @@
 @page "/demo"
+@inject ISnackbar Snackbar
+@inject IDialogService Dialogs
 
 <PageTitle>Démo des composants — Jeremy Lab</PageTitle>
 <HeadContent>
@@ -9,7 +11,7 @@
 <div class="about-page demo-page">
     <div class="home-hero-glow page-glow" aria-hidden="true"></div>
     <PageHeader Kicker="Développeurs" Title="Composants communs"
-                Intro="Catalogue des composants Razor et des classes CSS partagés entre les pages. Page interne : non listée dans la navigation, non indexée." />
+                Intro="Catalogue des composants Razor, des composants MudBlazor et des classes CSS partagés entre les pages. Page interne : non listée dans la navigation, non indexée." />
 
     <nav class="demo-toc" aria-label="Sommaire">
         @foreach (var (id, label) in Sections)
@@ -21,16 +23,19 @@
     <section id="composants" class="demo-section">
         <h2 class="demo-title">Composants Razor</h2>
         <p class="demo-note">Dans <code>Client/Components</code>. Importés globalement via <code>_Imports.razor</code>.</p>
-        <div class="demo-table" role="table" aria-label="Composants Razor">
-            @foreach (var component in Components)
-            {
-                <div class="demo-table-row" role="row">
-                    <code role="cell">@component.Name</code>
-                    <span role="cell">@component.Summary</span>
-                    <span role="cell" class="demo-dim">@component.Parameters</span>
-                </div>
-            }
-        </div>
+        <MudTable T="ComponentInfo" Items="Components" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm"
+                  Class="demo-mud-table" aria-label="Composants Razor">
+            <HeaderContent>
+                <MudTh>Composant</MudTh>
+                <MudTh>Rôle</MudTh>
+                <MudTh>Paramètres</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Composant"><code>@context.Name</code></MudTd>
+                <MudTd DataLabel="Rôle">@context.Summary</MudTd>
+                <MudTd DataLabel="Paramètres" Class="demo-dim">@context.Parameters</MudTd>
+            </RowTemplate>
+        </MudTable>
     </section>
 
     <section id="en-tete" class="demo-section">
@@ -68,6 +73,7 @@
                 <MudButton Class="rc-btn-primary" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowForward">rc-btn-primary</MudButton>
                 <MudButton Class="rc-btn-ghost" Variant="Variant.Outlined">rc-btn-ghost</MudButton>
                 <MudButton Class="rc-btn-ghost" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.NorthEast">Avec icône</MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.FavoriteBorder" aria-label="Icône seule" title="Icône seule" />
             </div>
         </div>
         <pre class="demo-code"><code>@Snippets["button"]</code></pre>
@@ -104,6 +110,186 @@
             <a class="home-foot-link" href="#surfaces">home-foot-link</a>
             <span class="page-kicker">page-kicker</span>
         </div>
+    </section>
+
+    <section id="mud-base" class="demo-section">
+        <h2 class="demo-title">MudBlazor · base</h2>
+        <p class="demo-note">
+            Typographie, mise en page, surfaces et retours visuels. Le thème MudBlazor reprend les couleurs de
+            <code>MainLayout</code>, donc ces composants suivent le mode clair et sombre sans surcharge CSS.
+        </p>
+
+        <div class="rc-panel demo-stage">
+            <MudText Typo="Typo.h4" GutterBottom="true">Typographie MudText</MudText>
+            <MudText Typo="Typo.subtitle1" Color="Color.Secondary" GutterBottom="true">Sous-titre avec Color.Secondary</MudText>
+            <MudText Typo="Typo.body2">
+                Le corps de texte hérite de la police du site. <MudLink Href="demo">MudLink</MudLink>
+                gère les liens internes et externes, et <code>MudText</code> les niveaux de titre.
+            </MudText>
+            <MudDivider Class="my-4" />
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled">Filled</MudChip>
+                <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">Outlined</MudChip>
+                <MudChip T="string" Color="Color.Success" Icon="@Icons.Material.Filled.Check">Avec icône</MudChip>
+                <MudChip T="string" Color="Color.Error" OnClose="@((MudChip<string> _) => Notify("Étiquette fermée.", Severity.Info))">Fermable</MudChip>
+            </MudStack>
+            <div class="demo-row">
+                <MudAvatar Color="Color.Primary">JB</MudAvatar>
+                <MudAvatar Color="Color.Secondary" Variant="Variant.Outlined">JL</MudAvatar>
+                <MudBadge Content="3" Color="Color.Error" Overlap="true">
+                    <MudIcon Icon="@Icons.Material.Filled.Notifications" Size="Size.Large" />
+                </MudBadge>
+                <MudTooltip Text="Info-bulle MudTooltip" Placement="Placement.Top">
+                    <MudButton Variant="Variant.Outlined" Class="rc-btn-ghost">Survolez-moi</MudButton>
+                </MudTooltip>
+            </div>
+        </div>
+
+        <div class="demo-grid demo-grid--spaced">
+            <MudCard Elevation="0" Outlined="true">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6">MudCard</MudText>
+                    </CardHeaderContent>
+                    <CardHeaderActions>
+                        <MudIconButton Icon="@Icons.Material.Filled.MoreVert" aria-label="Actions de la carte" />
+                    </CardHeaderActions>
+                </MudCardHeader>
+                <MudCardContent>
+                    <MudText Typo="Typo.body2">En-tête, contenu et actions optionnels, sans image.</MudText>
+                </MudCardContent>
+                <MudCardActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary">Action</MudButton>
+                </MudCardActions>
+            </MudCard>
+
+            <MudPaper Elevation="0" Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">MudPaper</MudText>
+                <MudText Typo="Typo.body2" GutterBottom="true">Surface neutre, ici avec <code>Outlined</code> et <code>pa-4</code>.</MudText>
+                <MudProgressLinear Color="Color.Primary" Value="_progress" Class="my-3" />
+                <MudText Typo="Typo.caption">@_progress %</MudText>
+            </MudPaper>
+        </div>
+
+        <div class="demo-grid demo-grid--spaced">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">Information : un message neutre.</MudAlert>
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined">Succès : l'action a abouti.</MudAlert>
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">Attention : à vérifier.</MudAlert>
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">Erreur : l'action a échoué.</MudAlert>
+        </div>
+
+        <div class="demo-row">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" aria-label="Chargement" />
+            <MudSkeleton SkeletonType="SkeletonType.Circle" Width="2.75rem" Height="2.75rem" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="10rem" Height="1rem" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="14rem" />
+        </div>
+
+        <pre class="demo-code"><code>@Snippets["mudbase"]</code></pre>
+    </section>
+
+    <section id="mud-formulaires" class="demo-section">
+        <h2 class="demo-title">MudBlazor · formulaires</h2>
+        <p class="demo-note">
+            Champs contrôlés, validation et retour utilisateur. <code>MudForm</code> valide l'ensemble ;
+            <code>ISnackbar</code> confirme l'enregistrement.
+        </p>
+
+        <div class="rc-panel demo-stage">
+            <MudForm @ref="_form" @bind-IsValid="_formValid">
+                <div class="demo-form-grid">
+                    <MudTextField T="string" @bind-Value="_name" Label="Nom du joueur" Placeholder="Entre ton nom"
+                                  Required="true" RequiredError="Un nom est requis." MaxLength="24" Counter="24"
+                                  HelperText="2 à 24 caractères, visible par les autres joueurs."
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+
+                    <MudSelect T="string" @bind-Value="_level" Label="Niveau" HelperText="Course de démonstration"
+                               Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="string" Value="@("dunes")">Aube des dunes</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("crest")">Ligne de crête</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("storm")">Tempête de sable</MudSelectItem>
+                    </MudSelect>
+
+                    <div class="demo-slider-field">
+                        <div class="demo-field-head">
+                            <span class="demo-field-label">Volume</span>
+                            <span class="demo-field-value">@_volume %</span>
+                        </div>
+                        <MudSlider T="double" @bind-Value="_volume" Min="0" Max="100" Step="5" Immediate="true"
+                                   ValueLabel="true" Color="Color.Primary" Class="demo-slider" />
+                    </div>
+                </div>
+
+                <div class="demo-row">
+                    <MudSwitch T="bool" @bind-Value="_notifications" Color="Color.Primary" Label="Notifications" />
+                    <MudCheckBox T="bool" @bind-Value="_consent" Color="Color.Primary" Label="J'accepte les conditions" />
+                    <MudToggleGroup T="string" @bind-Value="_density" SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary">
+                        <MudToggleItem T="string" Value="@("compact")" Text="Compact" />
+                        <MudToggleItem T="string" Value="@("confort")" Text="Confort" />
+                        <MudToggleItem T="string" Value="@("large")" Text="Large" />
+                    </MudToggleGroup>
+                </div>
+
+                <div class="demo-row">
+                    <MudButton Class="rc-btn-primary" Variant="Variant.Filled" OnClick="SubmitFormAsync">Enregistrer</MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="ResetFormAsync">Réinitialiser</MudButton>
+                    <MudText Typo="Typo.caption" Color="@(_formValid ? Color.Success : Color.Default)">
+                        @(_formValid ? "Formulaire valide" : "Formulaire incomplet")
+                    </MudText>
+                </div>
+            </MudForm>
+
+            <MudAlert Severity="@(_formValid ? Severity.Success : Severity.Info)" Variant="Variant.Text" Class="mt-4">
+                Nom : <strong>@_name</strong> · Niveau : <strong>@_level</strong> · Volume : <strong>@_volume %</strong>
+                · Densité : <strong>@_density</strong>
+            </MudAlert>
+        </div>
+
+        <pre class="demo-code"><code>@Snippets["mudform"]</code></pre>
+    </section>
+
+    <section id="mud-donnees" class="demo-section">
+        <h2 class="demo-title">MudBlazor · données et retours</h2>
+        <p class="demo-note">
+            Tableau, menu, boîte de dialogue et notifications. Ces composants gèrent le clavier, le focus et les
+            lecteurs d'écran à la place du code maison.
+        </p>
+
+        <MudTable T="DemoRow" Items="_rows" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
+                  Class="demo-mud-table" OnRowClick="@((TableRowClickEventArgs<DemoRow> args) => _selectedRow = args.Item?.Name)" aria-label="Tableau de démonstration">
+            <HeaderContent>
+                <MudTh>Nom</MudTh>
+                <MudTh>Type</MudTh>
+                <MudTh>Étoiles</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Nom">@context.Name</MudTd>
+                <MudTd DataLabel="Type">@context.Kind</MudTd>
+                <MudTd DataLabel="Étoiles">@context.Stars</MudTd>
+            </RowTemplate>
+        </MudTable>
+        @if (!string.IsNullOrEmpty(_selectedRow))
+        {
+            <MudText Typo="Typo.caption" Class="demo-row">Ligne sélectionnée : <strong>@_selectedRow</strong></MudText>
+        }
+
+        <div class="demo-row">
+            <MudMenu Label="Actions" Variant="Variant.Outlined" Class="rc-btn-ghost" EndIcon="@Icons.Material.Filled.ExpandMore">
+                <MudMenuItem OnClick="@(() => Notify("Action « dupliquer » choisie.", Severity.Info))" Icon="@Icons.Material.Filled.ContentCopy">Dupliquer</MudMenuItem>
+                <MudMenuItem OnClick="@(() => Notify("Action « archiver » choisie.", Severity.Warning))" Icon="@Icons.Material.Filled.Archive">Archiver</MudMenuItem>
+                <MudMenuItem OnClick="OpenDialogAsync" Icon="@Icons.Material.Filled.Delete">Supprimer…</MudMenuItem>
+            </MudMenu>
+
+            <MudButton Variant="Variant.Outlined" Class="rc-btn-ghost" StartIcon="@Icons.Material.Filled.CheckCircle"
+                       OnClick="@(() => Notify("Réglages enregistrés.", Severity.Success))">Snackbar succès</MudButton>
+            <MudButton Variant="Variant.Outlined" Class="rc-btn-ghost" StartIcon="@Icons.Material.Filled.ErrorOutline"
+                       OnClick="@(() => Notify("Impossible de contacter le serveur.", Severity.Error))">Snackbar erreur</MudButton>
+            <MudButton Variant="Variant.Outlined" Class="rc-btn-ghost" StartIcon="@Icons.Material.Filled.Forum"
+                       OnClick="OpenDialogAsync">Boîte de dialogue</MudButton>
+        </div>
+
+        <pre class="demo-code"><code>@Snippets["muddata"]</code></pre>
     </section>
 
     <section id="couleurs" class="demo-section">
@@ -152,12 +338,16 @@
 </div>
 
 @code {
-    private record ComponentInfo(string Name, string Summary, string Parameters);
+    public sealed record ComponentInfo(string Name, string Summary, string Parameters);
+
+    public sealed record DemoRow(string Name, string Kind, int Stars);
 
     private static readonly (string Id, string Label)[] Sections =
     [
         ("composants", "Composants"), ("en-tete", "En-tête"), ("cartes", "Cartes"), ("boutons", "Boutons"),
-        ("surfaces", "Surfaces"), ("couleurs", "Couleurs"), ("animations", "Animations"), ("mise-en-page", "Mise en page"),
+        ("surfaces", "Surfaces"), ("mud-base", "MudBlazor · base"), ("mud-formulaires", "MudBlazor · formulaires"),
+        ("mud-donnees", "MudBlazor · données"), ("couleurs", "Couleurs"), ("animations", "Animations"),
+        ("mise-en-page", "Mise en page"),
     ];
 
     private static readonly ComponentInfo[] Components =
@@ -165,6 +355,14 @@
         new("PageHeader", "En-tête de page animé", "Kicker, Title, Intro, Class, HeadingId, ChildContent"),
         new("ProjectCard", "Carte projet cliquable", "Href, Title, Description, Image, ImageAlt, EagerImage, Icon, Tag, Cta, External, Delay"),
         new("SiteFooter", "Pied de page commun", "aucun"),
+    ];
+
+    private static readonly DemoRow[] _rows =
+    [
+        new("Aube des dunes", "Course", 3),
+        new("Ligne de crête", "Course", 2),
+        new("Tempête de sable", "Course", 1),
+        new("Atelier dessin", "Outil", 2),
     ];
 
     private static readonly string[] Tokens =
@@ -179,7 +377,74 @@
         ["header"] = "<PageHeader Kicker=\"Optionnel\" Title=\"Titre\" Intro=\"Introduction\">\n    <MudButton Class=\"rc-btn-primary\" Variant=\"Variant.Filled\">Action</MudButton>\n</PageHeader>",
         ["card"] = "<ProjectCard Href=\"journey\" Title=\"Horizons\" Description=\"Jeu de glisse en 3D.\"\n             Image=\"img/previews/horizons\" ImageAlt=\"Aperçu\" EagerImage=\"true\"\n             Cta=\"Jouer\" Tag=\"Jeu · 3D\" Delay=\"2\" />",
         ["button"] = "<MudButton Class=\"rc-btn-primary\" Variant=\"Variant.Filled\" EndIcon=\"@Icons.Material.Filled.ArrowForward\">Principal</MudButton>\n<MudButton Class=\"rc-btn-ghost\" Variant=\"Variant.Outlined\">Secondaire</MudButton>",
+        ["mudbase"] = "<MudText Typo=\"Typo.h4\">Titre</MudText>\n<MudDivider />\n<MudChip T=\"string\" Color=\"Color.Primary\" Variant=\"Variant.Filled\">Étiquette</MudChip>\n<MudTooltip Text=\"Aide\">\n    <MudButton Variant=\"Variant.Outlined\">Survolez-moi</MudButton>\n</MudTooltip>\n<MudAlert Severity=\"Severity.Info\">Information</MudAlert>",
+        ["mudform"] = "<MudForm @ref=\"_form\" @bind-IsValid=\"_formValid\">\n    <MudTextField T=\"string\" @bind-Value=\"_name\" Label=\"Nom\" Required=\"true\" Immediate=\"true\" />\n    <MudSelect T=\"string\" @bind-Value=\"_level\" Label=\"Niveau\">\n        <MudSelectItem T=\"string\" Value=\"@(\"dunes\")\">Aube des dunes</MudSelectItem>\n    </MudSelect>\n    <MudSlider T=\"double\" @bind-Value=\"_volume\" Min=\"0\" Max=\"100\" ValueLabel=\"true\" />\n    <MudSwitch T=\"bool\" @bind-Value=\"_notifications\" Label=\"Notifications\" />\n</MudForm>",
+        ["muddata"] = "<MudTable T=\"DemoRow\" Items=\"_rows\" Hover=\"true\">\n    <HeaderContent><MudTh>Nom</MudTh></HeaderContent>\n    <RowTemplate><MudTd DataLabel=\"Nom\">@context.Name</MudTd></RowTemplate>\n</MudTable>\n<MudButton OnClick=\"OpenDialogAsync\">Boîte de dialogue</MudButton>\n@code {\n    private void Notify() => Snackbar.Add(\"Enregistré.\", Severity.Success);\n}",
         ["motion"] = "<h1 class=\"home-rise\" style=\"--d: 0\">Entrée au chargement</h1>\n<section data-reveal>Apparition au défilement</section>\n<a class=\"rc-card home-card home-tilt-card\" data-tilt-card>Survol</a>",
         ["layout"] = "<div class=\"about-page\">\n    <div class=\"home-hero-glow page-glow\" aria-hidden=\"true\"></div>\n    <PageHeader Title=\"Titre\" Intro=\"Introduction\" />\n    <div class=\"projects-grid\">\n        <ProjectCard ... />\n    </div>\n    <SiteFooter />\n</div>",
     };
+
+    private MudForm? _form;
+    private bool _formValid;
+    private string? _name = "Nova";
+    private string _level = "dunes";
+    private double _volume = 65;
+    private bool _notifications = true;
+    private bool _consent;
+    private string _density = "confort";
+    private int _progress = 42;
+    private string? _selectedRow;
+
+    private void Notify(string message, Severity severity)
+    {
+        Snackbar.Add(message, severity, options =>
+        {
+            options.CloseAfterNavigation = true;
+            options.ShowCloseIcon = true;
+        });
+    }
+
+    private async Task SubmitFormAsync()
+    {
+        if (_form is not null)
+        {
+            await _form.ValidateAsync();
+        }
+
+        if (_formValid)
+        {
+            Notify($"Réglages enregistrés pour {_name}.", Severity.Success);
+        }
+        else
+        {
+            Notify("Le formulaire contient des erreurs.", Severity.Warning);
+        }
+    }
+
+    private async Task ResetFormAsync()
+    {
+        if (_form is not null)
+        {
+            await _form.ResetAsync();
+        }
+
+        _name = "Nova";
+        _level = "dunes";
+        _volume = 65;
+        _notifications = true;
+        _consent = false;
+        _density = "confort";
+        Notify("Formulaire réinitialisé.", Severity.Info);
+    }
+
+    private async Task OpenDialogAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Supprimer la sélection ?",
+            "Cette boîte de dialogue est une démonstration : aucune donnée n'est supprimée.",
+            yesText: "Supprimer",
+            cancelText: "Annuler");
+
+        Notify(confirmed == true ? "Suppression confirmée." : "Suppression annulée.", confirmed == true ? Severity.Warning : Severity.Info);
+    }
 }

@@ -144,6 +144,21 @@
     font-weight: 700;
 }
 
+/* MudTextField keeps its accessibility and validation; these overrides make it
+   match the glass fields instead of the default MudBlazor underline. */
+.start-name-field .mud-input-control,
+.start-name-field .mud-input,
+.settings-field .mud-input-control,
+.settings-field .mud-input {
+    margin: 0;
+    min-height: 0;
+}
+
+.start-name-field .mud-input-control-input-container,
+.settings-field .mud-input-control-input-container {
+    margin: 0;
+}
+
 .start-name-field:focus-within {
     box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.22);
 }
@@ -979,6 +994,37 @@
     background: var(--immersive-field-bg) !important;
     border-radius: 8px;
     padding-inline: 0.25rem;
+}
+
+/* The start panel already paints the field background: keep the input itself
+   transparent so MudTextField blends into the existing glass field. */
+.immersive-root .start-name-field .mud-input-slot {
+    background: transparent !important;
+    height: 2.35rem !important;
+    padding: 0 !important;
+    border-radius: 0;
+}
+
+.immersive-root .start-name-field .mud-input {
+    height: auto;
+    min-height: 0;
+}
+
+.immersive-root .settings-field .mud-input-slot {
+    height: 2.7rem !important;
+    padding: 0 0.75rem !important;
+}
+
+.immersive-root .settings-field .mud-input {
+    height: auto;
+    min-height: 0;
+}
+
+.start-name-field .mud-input-underline::before,
+.start-name-field .mud-input-underline::after,
+.settings-field .mud-input-underline::before,
+.settings-field .mud-input-underline::after {
+    display: none;
 }
 
 .immersive-root .mud-input-adornment,

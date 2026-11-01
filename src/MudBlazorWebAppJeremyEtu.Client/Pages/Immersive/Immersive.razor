@@ -36,7 +36,9 @@
                         <div class="start-panel-title">Ton profil</div>
                         <label class="start-name-field">
                             <span class="player-color-dot" style="background:@_playerColor"></span>
-                            <input type="text" value="@_userName" placeholder="Entre ton nom" aria-label="Nom du joueur" maxlength="24" autocomplete="nickname" @onchange="OnPlayerNameInputChanged" />
+                            <MudTextField T="string" Value="_userName" ValueChanged="@((string? value) => OnPlayerNameChanged(value ?? string.Empty))"
+                                          Placeholder="Entre ton nom" aria-label="Nom du joueur" MaxLength="24"
+                                          Variant="Variant.Text" Margin="Margin.None" Immediate="true" Class="start-name-input" />
                         </label>
                         <div class="start-profile-meta">
                             <span class="online-status-dot"></span>
@@ -198,7 +200,9 @@
             <div class="session-grid">
                 <label class="settings-field">
                     <span>Nom du joueur</span>
-                    <input type="text" value="@_userName" placeholder="Entre ton nom" maxlength="24" autocomplete="nickname" @onchange="OnPlayerNameInputChanged" />
+                    <MudTextField T="string" Value="_userName" ValueChanged="@((string? value) => OnPlayerNameChanged(value ?? string.Empty))"
+                                  Placeholder="Entre ton nom" MaxLength="24"
+                                  Variant="Variant.Text" Margin="Margin.None" Immediate="true" Class="settings-mud-input" />
                 </label>
             </div>
         </div>
@@ -683,8 +687,6 @@
     private string GetLevelChoiceLabel(LevelListItem level) => $"{level.Name}, {GetLevelPlayerCountText(level.Id)}";
 
     private Task OnLevelSelectChanged(ChangeEventArgs args) => LoadLevelAsync(args.Value?.ToString() ?? string.Empty);
-
-    private Task OnPlayerNameInputChanged(ChangeEventArgs args) => OnPlayerNameChanged(args.Value?.ToString() ?? string.Empty);
 
     private async Task OnPlayerNameChanged(string value)
     {

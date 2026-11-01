@@ -1,22 +1,45 @@
-document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest(".app-menu-button");
-    const overlay = target?.closest<HTMLElement>(".mud-drawer-overlay");
-    if (!button && !overlay) return;
+// The header is prerendered and visible before Blazor is interactive: the app
+// starts after `load` so the intro animation plays once. During that window the
+// drawer can only be driven with CSS, so open it here and remember the intent.
+// Blazor replaces the prerendered DOM when it starts, and MainLayout reads this
+// one-shot intent to reopen the drawer instead of letting it close itself.
+let pendingOpen = false;
 
-    const drawer = document.querySelector(".app-drawer");
-    if (!drawer) return;
+window.jlNav = {
+    consumeOpenIntent: () => {
+        // Called by MainLayout after its first interactive render: from now on
+        // Blazor owns the drawer and this fallback must not touch it anymore.
+        document.documentElement.dataset.appReady = 'true';
+        const value = pendingOpen;
+        pendingOpen = false;
+        return value;
+    }
+};
 
-    const isOpening = Boolean(button) && drawer.classList.contains("mud-drawer--closed");
-    drawer.classList.toggle("mud-drawer--open", isOpening);
-    drawer.classList.toggle("mud-drawer--closed", !isOpening);
-    drawer.classList.remove("mud-drawer--initial");
+function blazorReady(): boolean {
+    return document.documentElement.dataset.appReady === 'true';
+}
 
-    const layout = drawer.closest(".mud-layout");
-    if (window.matchMedia("(min-width: 960px)").matches) {
-        layout?.classList.toggle("mud-drawer-open-responsive-md-left", isOpening);
+document.addEventListener('click', (event) => {
+    if (blazorReady()) {
+        return;
     }
 
-    document.querySelector(".app-menu-button")?.setAttribute("aria-expanded", String(isOpening));
-    if (overlay && !isOpening) overlay.hidden = true;
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest('.app-menu-button');
+    if (!button) {
+        return;
+    }
+
+    const drawer = document.querySelector('.app-drawer');
+    if (!drawer) {
+        return;
+    }
+
+    const opening = drawer.classList.contains('mud-drawer--closed');
+    drawer.classList.toggle('mud-drawer--open', opening);
+    drawer.classList.toggle('mud-drawer--closed', !opening);
+    drawer.classList.remove('mud-drawer--initial');
+    button.setAttribute('aria-expanded', String(opening));
+    pendingOpen = opening;
 }, { capture: true });
