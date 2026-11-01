@@ -388,9 +388,9 @@ test('weather particles: the effects tier limits live counts without rebuilding;
     class WeatherMesh { geometry: BufferGeometry; material: MeshBasicNodeMaterial; position: Vec; visible: boolean; parent: unknown;
         constructor(weatherGeometry: BufferGeometry, weatherMaterial: MeshBasicNodeMaterial) { created.meshes++; this.geometry = weatherGeometry; this.material = weatherMaterial;
         this.position = new Vec(); this.visible = true; this.parent = null; } dispatchEvent() {} }
-    const THREE = { BufferGeometry, BufferAttribute, MeshBasicNodeMaterial, Mesh: WeatherMesh, Vector2: Vec, Vector3: Vec, Color, DoubleSide: 2 } as unknown as ThreeLib;
+    const threeMock = { BufferGeometry, BufferAttribute, MeshBasicNodeMaterial, Mesh: WeatherMesh, Vector2: Vec, Vector3: Vec, Color, DoubleSide: 2 } as unknown as ThreeLib;
     const { full, reduced } = EFFECT_TIERS;
-    const particles = createWeatherParticles(THREE, { streaks: full.streaks, banks: full.banks });
+    const particles = createWeatherParticles(threeMock, { streaks: full.streaks, banks: full.banks });
     const before = { ...created };
     const fx: WeatherFx = { thin: 1, drizzle: 0, sandstorm: 1, breeze: 0, dusty: 1, mist: 0 };
     const frame: WeatherFrame = { camX: 1e5, camY: 4, viewW: 32, viewH: 18, delta: 1 / 60, ground: 0, weather: { gust: 0.5, headwind: 0.2 }, fx,
@@ -569,9 +569,9 @@ test('V4 Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden when
 });
 
 test('V4 rider dust writes the same matrices as the legacy Object3D path, anchored at the rider', async () => {
-    const { createParticles, DUST_COUNT } = await import('../../Scripts/journey/Particles.ts');
+    const { createParticles: createDust, DUST_COUNT } = await import('../../Scripts/journey/Particles.ts');
     const { THREE: three } = v4Three();
-    const dust = createParticles({ accentColor: '#ffe1a0' }, three);
+    const dust = createDust({ accentColor: '#ffe1a0' }, three);
     assert.equal(dust.points.count, DUST_COUNT);
     let origin = 0;
     const steps: [number, number, boolean][] = [[1 / 60, 12, false], [1 / 30, 30, false], [1 / 60, 20, true], [0.02, 8, false]];
@@ -720,15 +720,15 @@ test('V4 runtime: storm depth and draws, catch engulf holds the results 0.8 s, F
     const { actLayout } = await import('../../Scripts/journey/WorldSequence.ts');
     const { EFFECT_TIERS } = await import('../../Scripts/journey/RenderQuality.ts');
     const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../Scripts/journey/VfxRules.ts');
-    const { Mesh, Color } = await import('three/webgpu') as unknown as { Mesh: new (geometry: unknown, material: unknown) => StubMesh,
+    const { Mesh: WebGpuMesh, Color } = await import('three/webgpu') as unknown as { Mesh: new (geometry: unknown, material: unknown) => StubMesh,
         Color: new (r: number, g: number, b: number) => { b: number } };
     const base = JSON.parse(await readFile(new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/aube-des-dunes.json', import.meta.url), 'utf8'));
     const level = seededLevel(base, 2026, 'libre');
     assert.ok(level);
     const scene = { children: [] as FakeChild[], add(...objects: FakeChild[]) { for (const o of objects) { o.parent = this; this.children.push(o); } },
         remove(o: FakeChild) { this.children.splice(this.children.indexOf(o), 1); o.parent = null; } };
-    const streakSource = new Mesh({}, {});
-    const streakAsset = new Mesh(null, null);
+    const streakSource = new WebGpuMesh({}, {});
+    const streakAsset = new WebGpuMesh(null, null);
     streakAsset.isMesh = false;
     streakAsset.children.push(streakSource);
     // A rock of a generated act (for the « AU RAS ! » flash) and a chasm on screen.

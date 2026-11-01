@@ -129,8 +129,8 @@ function initializePerformanceCache() {
 /**
  * Configuration et démarrage de Three.js optimisé
  */
-async function startDrawing(canvas: HTMLCanvasElement, currentInitializationId: number) {
-    const rect = canvas.getBoundingClientRect();
+async function startDrawing(canvasElement: HTMLCanvasElement, currentInitializationId: number) {
+    const rect = canvasElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
         throw new Error("La zone de dessin n'a pas de dimensions valides.");
     }
@@ -158,7 +158,7 @@ async function startDrawing(canvas: HTMLCanvasElement, currentInitializationId: 
     
     // Configuration du renderer avec optimisations de performance
     renderer = new WebGPURenderer({ 
-        canvas: canvas, 
+        canvas: canvasElement, 
         antialias: true,
         powerPreference: "high-performance" // Utilise le GPU dédié si disponible
     });
@@ -175,17 +175,17 @@ async function startDrawing(canvas: HTMLCanvasElement, currentInitializationId: 
     mouse = new THREE.Vector2();
     
     // Attribution des gestionnaires d'événements avec optimisations
-    canvas.addEventListener('dblclick', onDoubleClick, { passive: true });
-    canvas.addEventListener('mousedown', onMouseDown, { passive: true });
-    canvas.addEventListener('mousemove', onMouseMove, { passive: true });
-    canvas.addEventListener('mouseup', onMouseUp, { passive: true });
+    canvasElement.addEventListener('dblclick', onDoubleClick, { passive: true });
+    canvasElement.addEventListener('mousedown', onMouseDown, { passive: true });
+    canvasElement.addEventListener('mousemove', onMouseMove, { passive: true });
+    canvasElement.addEventListener('mouseup', onMouseUp, { passive: true });
     resizeHandler = throttle(onWindowResize, 100);
     window.addEventListener('resize', resizeHandler, { passive: true });
     window.addEventListener('mousemove', onWindowMouseMove, { passive: true });
     window.addEventListener('mouseup', endPan, { passive: true });
     resizeObserver = new ResizeObserver(() => onWindowResize());
-    resizeObserver.observe(canvas.parentElement || canvas);
-    canvas.addEventListener('wheel', onMouseWheel, { passive: false });
+    resizeObserver.observe(canvasElement.parentElement || canvasElement);
+    canvasElement.addEventListener('wheel', onMouseWheel, { passive: false });
     
     console.log("Three.js initialisé avec succès!");
     
@@ -674,7 +674,7 @@ function createOptimizedAngleText(group: THREE.Group, angleDegrees: number, star
  * @param point - Coordonnées du nouveau point
  */
 function addPoint(point: THREE.Vector2) {
-    const scene = requireScene();
+    const drawScene = requireScene();
     console.log(`Ajout du point ${points.length + 1} à la position:`, point.x, point.y);
     
     points.push(point);
@@ -684,7 +684,7 @@ function addPoint(point: THREE.Vector2) {
     const material = new THREE.MeshBasicMaterial({ color: 0xff0000 });
     const circle = new THREE.Mesh(geometry, material);
     circle.position.set(point.x, point.y, 0.2);
-    scene.add(circle);
+    drawScene.add(circle);
     pointMeshes.push(circle);
     
     // Création optimisée des éléments connectés

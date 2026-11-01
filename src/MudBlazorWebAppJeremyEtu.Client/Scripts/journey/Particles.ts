@@ -67,15 +67,15 @@ export const TRAIL = Object.freeze({
  *   ground – ground height number, or a function (x) => height evaluated only on a spawn step (pass pathHeight);
  *   active – false skips timer/spawn but keeps ageing existing flecks.
  */
-export function createTrailPool(THREE: ThreeLib, scene: Object3D | null | undefined, geometry: BufferGeometry, material: Material, capacity: number = TRAIL.capacity) {
+export function createTrailPool(three: ThreeLib, scene: Object3D | null | undefined, geometry: BufferGeometry, material: Material, capacity: number = TRAIL.capacity) {
     const { interval, life, rise, minScale, scalePerLife, backX, liftY, z } = TRAIL;
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    const mesh = new three.InstancedMesh(geometry, material, capacity);
     mesh.name = 'JourneyTrail';
     mesh.count = 0;
     mesh.visible = false;
     // Instance bounds change every step; the cached InstancedMesh bounding sphere would cull wrongly.
     mesh.frustumCulled = false;
-    if (THREE.DynamicDrawUsage !== undefined) mesh.instanceMatrix.setUsage?.(THREE.DynamicDrawUsage);
+    if (three.DynamicDrawUsage !== undefined) mesh.instanceMatrix.setUsage?.(three.DynamicDrawUsage);
     const matrices = mesh.instanceMatrix.array;
     for (let index = 0; index < capacity; index++) {
         const offset = index * 16;
@@ -200,8 +200,8 @@ function quadSeed(index: number, salt: number) {
     return ((value ^ value >>> 16) >>> 0) / 4294967296;
 }
 
-function quadGeometry(THREE: ThreeLib, count: number, salt: number) {
-    const geometry = new THREE.BufferGeometry();
+function quadGeometry(three: ThreeLib, count: number, salt: number) {
+    const geometry = new three.BufferGeometry();
     const positions = new Float32Array(count * 12);
     const corners = new Float32Array(count * 8);
     const seeds = new Float32Array(count * 12);
@@ -218,10 +218,10 @@ function quadGeometry(THREE: ThreeLib, count: number, salt: number) {
         indices.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
     }
     // `position` stays zero (the positionNode builds every vertex); kept for three's draw setup.
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('corner', new THREE.BufferAttribute(corners, 2));
-    geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 3));
-    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
+    geometry.setAttribute('corner', new three.BufferAttribute(corners, 2));
+    geometry.setAttribute('seed', new three.BufferAttribute(seeds, 3));
+    geometry.setIndex(new three.BufferAttribute(indices, 1));
     geometry.setDrawRange(0, 0);
     return geometry;
 }
@@ -254,21 +254,21 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  * `fx` is Weather.createWeatherFx (null hides everything); colours are THREE.Colors
  * from the environment (fog-aware, darkened at night).
  */
-export function createWeatherParticles(THREE: ThreeLib, options: { streaks?: number, banks?: number } = {}) {
+export function createWeatherParticles(three: ThreeLib, options: { streaks?: number, banks?: number } = {}) {
     const streakCapacity = Math.max(1, Math.floor(options.streaks ?? WEATHER_PARTICLES.streaks));
     const bankCapacity = Math.max(1, Math.floor(options.banks ?? WEATHER_PARTICLES.banks));
 
     // Streaks: thin quads along the fall direction (rain steep, sand near-horizontal).
-    const streakGeometry = quadGeometry(THREE, streakCapacity, 11);
-    const streakMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false,
-        side: THREE.DoubleSide });
+    const streakGeometry = quadGeometry(three, streakCapacity, 11);
+    const streakMaterial = new three.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false,
+        side: three.DoubleSide });
     const seed = attribute('seed', 'vec3');
     const corner = attribute('corner', 'vec2');
-    const streakBox = uniform(new THREE.Vector3(40, 24, 15));
-    const streakScroll = WEATHER_PARTICLES.streakClasses.map(() => uniform(new THREE.Vector2()));
-    const streakDir = uniform(new THREE.Vector2(0, -1));
-    const streakSize = uniform(new THREE.Vector2(0.85, 0.04));
-    const streakColor = uniform(new THREE.Color(0xdfe8f2));
+    const streakBox = uniform(new three.Vector3(40, 24, 15));
+    const streakScroll = WEATHER_PARTICLES.streakClasses.map(() => uniform(new three.Vector2()));
+    const streakDir = uniform(new three.Vector2(0, -1));
+    const streakSize = uniform(new three.Vector2(0.85, 0.04));
+    const streakColor = uniform(new three.Color(0xdfe8f2));
     const streakOpacity = uniform(0);
     const streakPhase = mix(mix(streakScroll[0], streakScroll[1], step(0.34, seed.z)), streakScroll[2], step(0.67, seed.z));
     const streakCell = fract(seed.xy.add(streakPhase)).sub(0.5).mul(streakBox.xy);
@@ -279,20 +279,20 @@ export function createWeatherParticles(THREE: ThreeLib, options: { streaks?: num
     streakMaterial.colorNode = streakColor;
     streakMaterial.opacityNode = float(1).sub(abs(corner.y.mul(2))).mul(streakOpacity)
         .mul(seed.x.mul(0.5).add(0.5)).mul(seed.z.mul(0.5).add(0.5));
-    const streaks = new THREE.Mesh(streakGeometry, streakMaterial);
+    const streaks = new three.Mesh(streakGeometry, streakMaterial);
     streaks.name = 'Journey_weather_streaks';
     streaks.frustumCulled = false;
     streaks.visible = false;
 
     // Banks: large soft ellipses drifting low over the dunes, behind the playfield.
-    const bankGeometry = quadGeometry(THREE, bankCapacity, 31);
-    const bankMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false,
-        side: THREE.DoubleSide });
-    const bankBox = uniform(new THREE.Vector2(66, 3.5));
+    const bankGeometry = quadGeometry(three, bankCapacity, 31);
+    const bankMaterial = new three.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false,
+        side: three.DoubleSide });
+    const bankBox = uniform(new three.Vector2(66, 3.5));
     const bankScroll = WEATHER_PARTICLES.bankClasses.map(() => uniform(0));
     const bankY = uniform(-4);
-    const bankSize = uniform(new THREE.Vector2(16, 3));
-    const bankColor = uniform(new THREE.Color(0xe8e6ea));
+    const bankSize = uniform(new three.Vector2(16, 3));
+    const bankColor = uniform(new three.Color(0xe8e6ea));
     const bankOpacity = uniform(0);
     const bankPhase = mix(bankScroll[0], bankScroll[1], step(0.5, seed.z));
     const bankX = fract(seed.x.add(bankPhase)).sub(0.5).mul(bankBox.x);
@@ -302,7 +302,7 @@ export function createWeatherParticles(THREE: ThreeLib, options: { streaks?: num
     const radius = clamp(float(1).sub(corner.dot(corner).mul(4)), 0, 1);
     bankMaterial.colorNode = bankColor;
     bankMaterial.opacityNode = radius.mul(radius).mul(bankOpacity).mul(seed.y.mul(0.4).add(0.6));
-    const banks = new THREE.Mesh(bankGeometry, bankMaterial);
+    const banks = new three.Mesh(bankGeometry, bankMaterial);
     banks.name = 'Journey_weather_banks';
     banks.frustumCulled = false;
     banks.visible = false;
@@ -449,9 +449,9 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         indices[o] = b; indices[o + 1] = b + 1; indices[o + 2] = b + 2;
         indices[o + 3] = b; indices[o + 4] = b + 2; indices[o + 5] = b + 3;
     }
-    const dynamic = <T extends BufferAttribute>(attribute: T): T => {
-        if (three.DynamicDrawUsage !== undefined) attribute.setUsage?.(three.DynamicDrawUsage);
-        return attribute;
+    const dynamic = <T extends BufferAttribute>(bufferAttribute: T): T => {
+        if (three.DynamicDrawUsage !== undefined) bufferAttribute.setUsage?.(three.DynamicDrawUsage);
+        return bufferAttribute;
     };
     const positionAttribute = dynamic(new three.BufferAttribute(positions, 3));
     const colorAttribute = dynamic(new three.BufferAttribute(colors, 4));
@@ -494,7 +494,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
     }
 
     // spawn(preset, x, y, z, vx, vy, scale = 1, stretch = NaN (preset), color = null {r,g,b}, angle = 0)
-    function spawn(p: BurstPreset | null | undefined, x: number, y: number, z: number, velocityX = 0, velocityY = 0, scale = 1, stretchOverride = NaN, color: RgbColor | null = null, angle = 0) {
+    function spawn(p: BurstPreset | null | undefined, x: number, y: number, z: number, velocityX = 0, velocityY = 0, scale = 1, stretchOverride = NaN, tint: RgbColor | null = null, angle = 0) {
         if (disposed || !p) return -1;
         const slot = counters[0];
         counters[0] = (slot + 1) % counters[2];
@@ -504,7 +504,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         size0[slot] = p.size0 * scale; size1[slot] = p.size1 * scale;
         stretch[slot] = stretchOverride > 0 ? stretchOverride : p.stretch;
         gravity[slot] = p.gravity; drag[slot] = p.drag; alpha[slot] = p.alpha;
-        red[slot] = color ? color.r : p.r; green[slot] = color ? color.g : p.g; blue[slot] = color ? color.b : p.b;
+        red[slot] = tint ? tint.r : p.r; green[slot] = tint ? tint.g : p.g; blue[slot] = tint ? tint.b : p.b;
         kind[slot] = p.shape; align[slot] = p.align;
         cosA[slot] = Math.cos(angle); sinA[slot] = Math.sin(angle);
         return slot;
@@ -686,17 +686,17 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
             const slot = (state[0] - i + cap) % cap;
             const px = i === 0 ? x : hx[slot], py = i === 0 ? y : hy[slot];
             const prev = (slot + 1) % cap, next = (slot - 1 + cap) % cap;
-            const ax = i === 0 ? x : hx[prev], ay = i === 0 ? y : hy[prev];
+            const fromX = i === 0 ? x : hx[prev], fromY = i === 0 ? y : hy[prev];
             const bx = i === segments - 1 ? px : hx[next], by = i === segments - 1 ? py : hy[next];
-            let dx = ax - bx, dy = ay - by;
+            let dx = fromX - bx, dy = fromY - by;
             const len = Math.sqrt(dx * dx + dy * dy);
             if (len > 1e-5) { dx /= len; dy /= len; } else { dx = 1; dy = 0; }
             const k = i / Math.max(1, segments - 1);
             const fade = (1 - hage[slot] / RIBBON.life) * (1 - k);
             const width = halfWidth * (1 - k * 0.8);
             const a = (4 + i * 2) * 3, b = a + 3;
-            positions[a] = px - ax - dy * width; positions[a + 1] = py - ay + dx * width; positions[a + 2] = 0;
-            positions[b] = px - ax + dy * width; positions[b + 1] = py - ay - dx * width; positions[b + 2] = 0;
+            positions[a] = px - fromX - dy * width; positions[a + 1] = py - fromY + dx * width; positions[a + 2] = 0;
+            positions[b] = px - fromX + dy * width; positions[b + 1] = py - fromY - dx * width; positions[b + 2] = 0;
             rib[(4 + i * 2) * 4] = ribbonAlpha * fade;
             rib[(5 + i * 2) * 4] = ribbonAlpha * fade;
         }

@@ -434,8 +434,8 @@ async function musicRun(biome: string,
         } else if (next?.kind === 'panner' && input?.kind === 'filter') {
             const partials = input.inputs;
             const oscillators = partials.map(partial => partial.inputs[0]);
-            factor = Math.sqrt(partials.reduce((sum, partial, index) => sum + (partial.gain.value
-                * (WAVE[oscillators[index]?.type] ?? WAVE.triangle) * kWeight(oscillators[index]?.frequency.events[0]?.[1] ?? 440)) ** 2, 0));
+            factor = Math.sqrt(partials.reduce((sum, partial, partialIndex) => sum + (partial.gain.value
+                * (WAVE[oscillators[partialIndex]?.type] ?? WAVE.triangle) * kWeight(oscillators[partialIndex]?.frequency.events[0]?.[1] ?? 440)) ** 2, 0));
             const amounts = partials.map(partial => partial.gain.value.toFixed(3)).join(',');
             timbre = ({ '0.520,0.240,0.110': 'strings', '0.480,0.320,0.150': 'horn', '0.830,0.100,0.035': 'flute',
                 '0.800,0.180': 'bass', '0.750,0.220': oscillators[0]?.type === 'sine' ? 'harp' : 'trumpet' } as Record<string, string>)[amounts] ?? 'synth';
@@ -512,7 +512,7 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
         const layerNodes = layers!.nodes as unknown as MockNode[];
         const data = kFiltered(wind.buffer!.getChannelData(0));
         const whiteEnd = Math.round(wind.loopEnd * RATE);
-        const white = { from: 0, to: whiteEnd };
+        const whiteRegion = { from: 0, to: whiteEnd };
         const patter = { from: whiteEnd, to: data.length };
         const scale = volumes.ambient * MASTER * volumes.master;
         const filterOf = (gain: MockNode) => gain.inputs[0];
@@ -539,14 +539,14 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
             context.currentTime += 3;
             updateAmbient(state);
             const parts = {
-                wind: windLevel.gain.value * filteredRms(data, 'lowpass', windFilter.frequency.value, windFilter.Q.value, white),
+                wind: windLevel.gain.value * filteredRms(data, 'lowpass', windFilter.frequency.value, windFilter.Q.value, whiteRegion),
                 patter: layer(layerNodes[1], patter, 1),
-                drizzle: layer(layerNodes[3], white, 0.87), storm: layer(layerNodes[5], white, 0.87),
-                mist: layer(layerNodes[7], white, 0.87), heat: layer(layerNodes[9], white, 0.87),
+                drizzle: layer(layerNodes[3], whiteRegion, 0.87), storm: layer(layerNodes[5], whiteRegion, 0.87),
+                mist: layer(layerNodes[7], whiteRegion, 0.87), heat: layer(layerNodes[9], whiteRegion, 0.87),
                 // Flow V4: roar = nodes[10] (low-pass) -> panner -> nodes[11]; rumble = nodes[12] -> nodes[13].
                 roar: layerNodes[11].gain.value * filteredRms(data, 'lowpass', layerNodes[10].frequency.value,
-                    layerNodes[10].Q.value, { ...white, rate: 0.87 }),
-                rumble: layer(layerNodes[13], white, 0.87) };
+                    layerNodes[10].Q.value, { ...whiteRegion, rate: 0.87 }),
+                rumble: layer(layerNodes[13], whiteRegion, 0.87) };
             const total = Math.sqrt(Object.values(parts).reduce((sum, value) => sum + value * value, 0));
             const main = Object.entries(parts).filter(([, value]) => value > total * 0.3).map(([key]) => key).join('+');
             rows.push({ group: 'ambient', name: `${label} (${main})`, role: 'ambient', rms: db(total * scale),

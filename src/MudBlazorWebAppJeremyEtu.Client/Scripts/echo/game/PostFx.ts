@@ -69,8 +69,8 @@ const themeName = (theme: unknown) => (typeof theme === 'string' && (POSTFX_THEM
 const PARAM_KEYS: ParamKey[] = ['bloomStrength', 'bloomThreshold', 'bloomRadius', 'bloomKnee', 'liftR', 'liftG', 'liftB', 'gainR', 'gainG', 'gainB', 'gamma', 'saturation', 'contrast', 'vignette', 'blur', 'band'];
 
 export function themeParams(theme: unknown, out: ThemeParams = {} as ThemeParams): ThemeParams {
-    const { bloom, grade, vignette, blur, band } = POSTFX_THEMES[themeName(theme)];
-    out.bloomStrength = bloom.strength; out.bloomThreshold = bloom.threshold; out.bloomRadius = bloom.radius; out.bloomKnee = bloom.knee;
+    const { bloom: bloomLook, grade, vignette, blur, band } = POSTFX_THEMES[themeName(theme)];
+    out.bloomStrength = bloomLook.strength; out.bloomThreshold = bloomLook.threshold; out.bloomRadius = bloomLook.radius; out.bloomKnee = bloomLook.knee;
     out.liftR = grade.lift[0]; out.liftG = grade.lift[1]; out.liftB = grade.lift[2];
     out.gainR = grade.gain[0]; out.gainG = grade.gain[1]; out.gainB = grade.gain[2];
     out.gamma = grade.gamma; out.saturation = grade.saturation; out.contrast = grade.contrast;
@@ -118,8 +118,8 @@ const THEME_FADE = 0.8;
 
 // Light-space right/up axes of a directional light looking along `forward` (world up is +Y).
 export function lightBasis(forward: Vec3): LightBasis {
-    const length = Math.hypot(forward.x, forward.y, forward.z) || 1;
-    const f = { x: forward.x / length, y: forward.y / length, z: forward.z / length };
+    const magnitude = Math.hypot(forward.x, forward.y, forward.z) || 1;
+    const f = { x: forward.x / magnitude, y: forward.y / magnitude, z: forward.z / magnitude };
     // The shadow camera's axes: right = normalize(f x up), up' = right x f
     const rl = Math.hypot(f.z, f.x) || 1;
     const right = { x: -f.z / rl, y: 0, z: f.x / rl };
@@ -252,16 +252,16 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
         bloomStrength: uniform(0.5), bloomRadius: uniform(0.6), bloomThreshold: uniform(0.92), bloomKnee: uniform(0.35)
     };
 
-    const grade = (scene: TextureNode, glow: Node<'vec4'> | null, blurred: boolean) => Fn(() => {
+    const grade = (sceneTex: TextureNode, glow: Node<'vec4'> | null, blurred: boolean) => Fn(() => {
         const coords = uv();
-        const centre = vec4(scene.sample(coords));
+        const centre = vec4(sceneTex.sample(coords));
         let colour: Node<'vec3'> = centre.rgb;
         if (blurred) {
             // Tilt-shift feel: the screen centre stays crisp, the top and bottom edges soften.
             const edge = smoothstep(u.band, 1, abs(coords.y.sub(0.5)).mul(2));
             const radius = u.blur.mul(edge).mul(edge);
             let sum: Node<'vec3'> = centre.rgb;
-            for (const [x, y] of TAPS) sum = sum.add(scene.sample(coords.add(vec2(float(x).mul(radius).div(u.aspect), float(y).mul(radius)))).rgb);
+            for (const [x, y] of TAPS) sum = sum.add(sceneTex.sample(coords.add(vec2(float(x).mul(radius).div(u.aspect), float(y).mul(radius)))).rgb);
             colour = select(radius.lessThan(0.00012), centre.rgb, sum.div(9));
         }
         const c = colour.toVar();

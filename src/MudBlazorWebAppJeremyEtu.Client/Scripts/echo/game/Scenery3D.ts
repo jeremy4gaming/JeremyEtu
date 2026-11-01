@@ -348,12 +348,12 @@ function createMaterials(theme: string, uniforms: SceneryUniforms) {
     const glow = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); patchFlat(glow, uniforms);
     const ribbon = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); patchFlat(ribbon, uniforms, { sway: 1.8, bob: 0.5 });
     const sea = unlit({}); patchFlat(sea, uniforms, { bob: 0.16 });
-    const stars = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); patchFlat(stars, uniforms, { twinkle: 0.8 });
+    const starMaterial = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); patchFlat(starMaterial, uniforms, { twinkle: 0.8 });
     const rays = unlit({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 }); patchFlat(rays, uniforms);
     const water = new THREE.MeshBasicMaterial({ map: shimmer, color: '#ffffff', opacity: 0.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     const dots = new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    const textures = [...new Set([paint, ground, atlas, dot, shimmer])]; const all = [terrain, solid, leaf, floating, glass, flat, haze, glow, ribbon, stars, rays, sea, water, dots];
-    return { terrain, solid, leaf, floating, glass, flat, haze, glow, ribbon, stars, rays, sea, water, dots, shimmer, textures, all };
+    const textures = [...new Set([paint, ground, atlas, dot, shimmer])]; const all = [terrain, solid, leaf, floating, glass, flat, haze, glow, ribbon, starMaterial, rays, sea, water, dots];
+    return { terrain, solid, leaf, floating, glass, flat, haze, glow, ribbon, stars: starMaterial, rays, sea, water, dots, shimmer, textures, all };
 }
 
 // ---------------------------------------------------------------------------------------------

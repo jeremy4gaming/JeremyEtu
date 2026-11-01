@@ -99,8 +99,8 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     state.environment = environment;
     environment.resize(stage.clientWidth, stage.clientHeight);
     for (const [name, value] of Object.entries(state.art)) {
-        const uniform = settingUniform(environment, name);
-        if (uniform) uniform.value = value;
+        const uniformNode = settingUniform(environment, name);
+        if (uniformNode) uniformNode.value = value;
     }
     camera.add(environment.skyMesh);
     scene.add(camera);
@@ -142,8 +142,8 @@ export function setArtSetting(state: JourneyState, name: string, value: number) 
     state.art[name as keyof JourneyState['art']] = value;
     const environment = state.environment;
     if (environment) {
-        const uniform = settingUniform(environment, name);
-        if (uniform) uniform.value = value;
+        const uniformNode = settingUniform(environment, name);
+        if (uniformNode) uniformNode.value = value;
         if (name === 'sunIntensity') environment.shared.sunIntensity.value = value;
         const fog = required(state.scene, 'scene').fog;
         if (name === 'fogDensity' && fog && 'density' in fog) fog.density = value * (environment.fogScale ?? 1);
@@ -175,7 +175,7 @@ function buildSkywayGeometry(state: JourneyState, template: BufferGeometry, from
     const geometry = template.clone();
     geometry.userData.sharedJourneyAsset = false;
     const position = geometry.getAttribute('position');
-    const uv = geometry.getAttribute('uv');
+    const uvAttribute = geometry.getAttribute('uv');
     const rows = 6;
     const columns = position.count / rows;
     const indices = [];
@@ -200,10 +200,10 @@ function buildSkywayGeometry(state: JourneyState, template: BufferGeometry, from
             ? fascia * THREE.MathUtils.clamp((deck - terrainHeight(state, x)) / 1.5, 0, 1) : 0;
         position.setXYZ(i, x - from, deck - lip * .085 - face,
             -2.57 - lip * .23);
-        uv.setX(i, uv.getX(i) + from / 5);
+        uvAttribute.setX(i, uvAttribute.getX(i) + from / 5);
     }
     position.needsUpdate = true;
-    uv.needsUpdate = true;
+    uvAttribute.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
     return geometry;

@@ -440,9 +440,9 @@ export function createKit(context: BaseAudioContext, { music, effects, ambient, 
         const out = context.createGain(); out.gain.value = 1; out.connect(fxStrip);
         let longest = 0.1;
         const cents = () => (rng() - 0.5) * 12;
-        const tone = ({ hz, to = hz, glide = 0.05, vel, decay, delay = 0, type = 'sine', attack = 0.004, filter = 0, length = decay * 5 }: { hz: number, to?: number, glide?: number, vel: number, decay: number, delay?: number, type?: OscillatorType, attack?: number, filter?: number, length?: number }) => {
+        const tone = ({ hz, to = hz, glide = 0.05, vel, decay, delay: startDelay = 0, type = 'sine', attack = 0.004, filter = 0, length = decay * 5 }: { hz: number, to?: number, glide?: number, vel: number, decay: number, delay?: number, type?: OscillatorType, attack?: number, filter?: number, length?: number }) => {
             const oscillator = context.createOscillator(); oscillator.type = type;
-            const start = when + delay;
+            const start = when + startDelay;
             oscillator.frequency.setValueAtTime(hz, start);
             if (to !== hz) oscillator.frequency.setTargetAtTime(to, start, glide);
             oscillator.detune.value = cents();
@@ -452,31 +452,31 @@ export function createKit(context: BaseAudioContext, { music, effects, ambient, 
             if (filter) { const lowpass = built.add(context.createBiquadFilter()); lowpass.type = 'lowpass'; lowpass.frequency.value = filter; oscillator.connect(lowpass); head = lowpass; }
             head.connect(env); env.connect(out);
             built.source(oscillator, start, start + length);
-            longest = Math.max(longest, delay + length);
+            longest = Math.max(longest, startDelay + length);
             return oscillator;
         };
-        const grain = ({ type = 'bandpass', from, to = from, q = 1, vel, decay, delay = 0, attack = 0.003, length = decay * 5 }: { type?: BiquadFilterType, from: number, to?: number, q?: number, vel: number, decay: number, delay?: number, attack?: number, length?: number }) => {
+        const grain = ({ type = 'bandpass', from, to = from, q = 1, vel, decay, delay: startDelay = 0, attack = 0.003, length = decay * 5 }: { type?: BiquadFilterType, from: number, to?: number, q?: number, vel: number, decay: number, delay?: number, attack?: number, length?: number }) => {
             const source = context.createBufferSource(); source.buffer = white; source.loop = true;
-            const filter = built.add(context.createBiquadFilter()); filter.type = type; filter.Q.value = q; filter.frequency.setValueAtTime(from, when + delay);
-            if (to !== from) filter.frequency.setTargetAtTime(to, when + delay, Math.max(0.01, length / 4));
+            const filter = built.add(context.createBiquadFilter()); filter.type = type; filter.Q.value = q; filter.frequency.setValueAtTime(from, when + startDelay);
+            if (to !== from) filter.frequency.setTargetAtTime(to, when + startDelay, Math.max(0.01, length / 4));
             const env = built.add(context.createGain()); env.gain.value = 0;
-            env.gain.setValueAtTime(0, when + delay); env.gain.setTargetAtTime(vel * velocity, when + delay, attack); env.gain.setTargetAtTime(0, when + delay + attack * 3, decay);
+            env.gain.setValueAtTime(0, when + startDelay); env.gain.setTargetAtTime(vel * velocity, when + startDelay, attack); env.gain.setTargetAtTime(0, when + startDelay + attack * 3, decay);
             source.connect(filter); filter.connect(env); env.connect(out);
-            built.source(source, when + delay, when + delay + length);
-            longest = Math.max(longest, delay + length);
+            built.source(source, when + startDelay, when + startDelay + length);
+            longest = Math.max(longest, startDelay + length);
         };
-        const hit = (name: string, midi: number, vel: number, delay: number = 0, hold?: number) => {
+        const hit = (name: string, midi: number, vel: number, startDelay: number = 0, hold?: number) => {
             const reference = banks[name] ? pitched(name, midi) : drums[name];
             const rate = banks[name] || name === 'wood' || name === 'tom' ? midiHz(midi) / reference.hz : 1;
             const maxLength = reference.length / rate;
             const source = context.createBufferSource(); source.buffer = reference.buffer; source.playbackRate.value = rate;
             const env = built.add(context.createGain()); env.gain.value = 0;
-            const start = when + delay; const cut = Math.min(hold ?? maxLength, maxLength);
+            const start = when + startDelay; const cut = Math.min(hold ?? maxLength, maxLength);
             env.gain.setValueAtTime(0, start); env.gain.setTargetAtTime(vel * velocity, start, 0.0008);
             if (cut < maxLength - 0.1) env.gain.setTargetAtTime(0, start + cut, 0.03);
             source.connect(env); env.connect(out);
             built.source(source, start, start + Math.min(maxLength, cut + 0.14));
-            longest = Math.max(longest, delay + cut + 0.14);
+            longest = Math.max(longest, startDelay + cut + 0.14);
         };
         const hz = midiHz;
         if (kind === 'jump') {
@@ -509,7 +509,7 @@ export function createKit(context: BaseAudioContext, { music, effects, ambient, 
             hit('bell', note, 0.42, 0, 0.5);
             tone({ hz: hz(note + 12), vel: 0.07, decay: 0.07, length: 0.4, delay: 0.01 });
         } else if (kind === 'memory') {
-            [[root + 12, 0], [fifth + 12, 0.085], [root + 24, 0.17], [third + 24, 0.27]].forEach(([note, delay], index) => hit('bell', note, 0.5 - index * 0.06, delay, 1.8));
+            [[root + 12, 0], [fifth + 12, 0.085], [root + 24, 0.17], [third + 24, 0.27]].forEach(([note, startDelay], index) => hit('bell', note, 0.5 - index * 0.06, startDelay, 1.8));
             tone({ hz: hz(root), vel: 0.12, decay: 0.4, attack: 0.12, length: 2, type: 'triangle', filter: 800 });
         } else if (kind === 'spring') {
             const carrier = tone({ hz: hz(root + 12), to: hz(root + 19), glide: 0.07, vel: 0.34, decay: 0.09, length: 0.55, filter: 2600, type: 'triangle' });

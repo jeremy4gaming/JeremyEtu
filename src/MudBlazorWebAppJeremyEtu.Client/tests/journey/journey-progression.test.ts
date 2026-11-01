@@ -332,14 +332,14 @@ describe('Run challenges', () => {
     test('bench: challengeEvent / challengeTick cost nanoseconds and allocate nothing per call', () => {
         const run = Ch.createChallengeRun(challengeDefs(['C10', 'C31', 'C47']));
         const payload = { kind: 'flip', turns: 1, t: 0, x: 0 };
-        const sample = { runSeconds: 0, x: 0, speed: 20, score: 0, runStats: { perfects: 0 } };
+        const benchSample = { runSeconds: 0, x: 0, speed: 20, score: 0, runStats: { perfects: 0 } };
         const n = 200_000;
         const t0 = performance.now();
         for (let i = 0; i < n; i++) {
-            payload.t = sample.runSeconds = i / 120;
-            sample.x = i * 0.1;
+            payload.t = benchSample.runSeconds = i / 120;
+            benchSample.x = i * 0.1;
             Ch.challengeEvent(run, 'distance', payload);
-            Ch.challengeTick(run, sample);
+            Ch.challengeTick(run, benchSample);
         }
         const ns = (performance.now() - t0) / n * 1e6;
         assert.ok(ns < 2000, `${ns.toFixed(0)} ns per step`);

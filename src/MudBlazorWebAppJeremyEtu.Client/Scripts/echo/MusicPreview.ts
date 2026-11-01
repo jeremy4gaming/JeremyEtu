@@ -310,7 +310,7 @@ export function createMusicPreview({ track = getExperience('jardins'), settings,
                 advanceLevels(nextStep);
                 const music = audible('music');
                 scheduleStep(graph.kit, score, nextStep, at, levels, { resume: needsPad, sink: register, now: context.currentTime, music });
-                needsPad = music ? false : true;
+                needsPad = !music;
                 nextStep++;
                 scheduled++;
             }

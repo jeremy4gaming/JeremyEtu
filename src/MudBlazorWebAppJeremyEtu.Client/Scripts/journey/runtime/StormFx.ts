@@ -127,9 +127,9 @@ function bodyGeometry(): THREE.BufferGeometry {
     });
     const geometry = new THREE.BufferGeometry();
     const dynamic = (array: Float32Array) => {
-        const attribute = new THREE.BufferAttribute(array, array === positions ? 3 : 4);
-        if (THREE.DynamicDrawUsage !== undefined) attribute.setUsage?.(THREE.DynamicDrawUsage);
-        return attribute;
+        const bufferAttribute = new THREE.BufferAttribute(array, array === positions ? 3 : 4);
+        if (THREE.DynamicDrawUsage !== undefined) bufferAttribute.setUsage?.(THREE.DynamicDrawUsage);
+        return bufferAttribute;
     };
     geometry.setAttribute('position', dynamic(positions));
     geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
@@ -332,7 +332,7 @@ export function updateStormFx(state: JourneyState, fx: StormFx | null | undefine
         const anchorX = Math.round(camera.position.x), baseY = Number.isFinite(fx.baseY) ? fx.baseY : state.y - 0.5;
         const span = Math.max(0, to - from), riderY = state.y - 0.4;
         const passFrom = left - 2, passSpan = riderOffset + 2 + viewW * STORM_OVERTAKE.ahead;
-        let live = 0;
+        let liveCount = 0;
         for (let i = 0; i < streakCount; i++) {
             let x, y, length, z;
             if (i < overtake) {
@@ -349,17 +349,17 @@ export function updateStormFx(state: JourneyState, fx: StormFx | null | undefine
                 length = (1.2 + (i % 4) * 0.7) * Math.sin(Math.PI * phase);
                 z = STORM_STREAK_Z.min + ((i % 5) / 4) * (STORM_STREAK_Z.max - STORM_STREAK_Z.min);
             }
-            const o = live++ * 16;
+            const o = liveCount++ * 16;
             matrices[o] = length; matrices[o + 5] = 1; matrices[o + 10] = 1;
             matrices[o + 12] = x - anchorX; matrices[o + 13] = y;
             matrices[o + 14] = z;
         }
         fx.streaks.position.set(anchorX, 0, 0);
-        fx.streaks.count = live;
+        fx.streaks.count = liveCount;
         fx.streaks.instanceMatrix.needsUpdate = true;
         fx.streaks.material.opacity = 0.28 + 0.34 * reach;
         fx.streaks.material.color.copy(fx.streakColor).multiplyScalar(u.tint.value);
-        fx.streaks.visible = live > 0;
+        fx.streaks.visible = liveCount > 0;
     } else {
         fx.streaks.visible = false;
     }
