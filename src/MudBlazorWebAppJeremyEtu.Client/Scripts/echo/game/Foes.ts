@@ -149,132 +149,135 @@ export function resetBoss(foe: Foe) {
     foe.exposed = 0;
 }
 
-function thinkBoss(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
-    const dx = state.player.x - foe.x;
-    const enraged = foe.hp <= 2;
-    foe.t += dt;
-    if (foe.phase === 'idle') {
-        if (Math.abs(dx) < BOSS.wake) {
-            foe.phase = 'walk';
-            foe.t = 0;
-            hooks.emit('boss-start', { x: foe.x });
-        }
-    } else if (foe.phase === 'walk') {
-        foe.facing = dx < 0 ? -1 : 1;
-        const arena = foe.arena ?? { from: foe.originX - 8, to: foe.originX + 8 };
-        foe.x = clamp(foe.x + foe.facing * BOSS.speed * (enraged ? 1.35 : 1) * dt, arena.from, arena.to);
-        if (foe.t >= (enraged ? BOSS.walk * 0.7 : BOSS.walk)) {
-            foe.phase = 'telegraph';
-            foe.t = 0;
-            hooks.emit('telegraph', { x: foe.x, y: foe.y + 2.2, kind: 'gardien' });
-        }
-    } else if (foe.phase === 'telegraph') {
-        if (foe.t >= BOSS.telegraph) {
-            foe.phase = 'slam';
-            foe.t = 0;
-            for (const direction of [-1, 1])
-                hooks.shoot({
-                    kind: 'wave',
-                    x: foe.x + direction * 1.5,
-                    y: foe.y + BOSS.wave.h / 2,
-                    vx: direction * BOSS.wave.speed * (enraged ? 1.2 : 1),
-                    vy: 0,
-                    w: BOSS.wave.w,
-                    h: BOSS.wave.h,
-                    life: BOSS.wave.life,
-                    solid: true,
-                });
-            hooks.emit('boss-slam', { x: foe.x, y: foe.y });
-        }
-    } else if (foe.phase === 'slam') {
-        if (foe.t >= BOSS.slam) {
-            foe.phase = 'stun';
-            foe.t = 0;
-        }
-    } else if (foe.phase === 'stun' && foe.t >= BOSS.stun) {
+function bossIdle(foe: Foe, dx: number, hooks: FoeHooks) {
+    if (Math.abs(dx) < BOSS.wake) {
+        foe.phase = 'walk';
+        foe.t = 0;
+        hooks.emit('boss-start', { x: foe.x });
+    }
+}
+
+function bossWalk(foe: Foe, dx: number, dt: number, enraged: boolean, hooks: FoeHooks) {
+    foe.facing = dx < 0 ? -1 : 1;
+    const arena = foe.arena ?? { from: foe.originX - 8, to: foe.originX + 8 };
+    foe.x = clamp(foe.x + foe.facing * BOSS.speed * (enraged ? 1.35 : 1) * dt, arena.from, arena.to);
+    if (foe.t >= (enraged ? BOSS.walk * 0.7 : BOSS.walk)) {
+        foe.phase = 'telegraph';
+        foe.t = 0;
+        hooks.emit('telegraph', { x: foe.x, y: foe.y + 2.2, kind: 'gardien' });
+    }
+}
+
+function bossTelegraph(foe: Foe, enraged: boolean, hooks: FoeHooks) {
+    if (foe.t < BOSS.telegraph) return;
+    foe.phase = 'slam';
+    foe.t = 0;
+    for (const direction of [-1, 1])
+        hooks.shoot({
+            kind: 'wave',
+            x: foe.x + direction * 1.5,
+            y: foe.y + BOSS.wave.h / 2,
+            vx: direction * BOSS.wave.speed * (enraged ? 1.2 : 1),
+            vy: 0,
+            w: BOSS.wave.w,
+            h: BOSS.wave.h,
+            life: BOSS.wave.life,
+            solid: true,
+        });
+    hooks.emit('boss-slam', { x: foe.x, y: foe.y });
+}
+
+function bossSlam(foe: Foe) {
+    if (foe.t >= BOSS.slam) {
+        foe.phase = 'stun';
+        foe.t = 0;
+    }
+}
+
+function bossStun(foe: Foe) {
+    if (foe.t >= BOSS.stun) {
         foe.phase = 'walk';
         foe.t = 0;
     }
 }
 
-export function thinkFoe(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
-    const kind = kindOf(foe);
-    foe.exposed = Math.max(0, foe.exposed - dt);
-    if (kind.boss) {
-        thinkBoss(state, foe, dt, hooks);
-        return;
-    }
-    if (kind.cage) return;
-    // A freed or wild wisp bobs until the player comes close, then flees slowly (always
-    // catchable at a run). Cage-burst ones fade after a while: catch them quickly.
-    if (kind.wisp) {
-        foe.clock += dt;
-        foe.age = (foe.age ?? 0) + dt;
-        if (foe.fromCage && foe.age > 8) {
-            foe.alive = false;
-            return;
-        }
-        const dx = state.player.x - foe.x;
-        if (!foe.excited) {
-            foe.y = foe.baseY + Math.sin(foe.clock * 2.2 + foe.originX) * 0.2;
-            if (Math.abs(dx) < 6) foe.excited = true;
-            else return;
-        }
-        foe.vx = (foe.vx ?? 0) * Math.exp(-2 * dt);
-        foe.vy = (foe.vy ?? 0) * Math.exp(-2 * dt);
-        foe.x += (dx === 0 ? 0 : -Math.sign(dx) * 2.5 + foe.vx) * dt;
-        foe.y = Math.min(foe.baseY + 2.5, foe.y + (0.6 + foe.vy) * dt);
-        return;
-    }
-    // A charger holds its ground, paws (telegraph), dashes at the player, then rests.
-    if (foe.charger) {
-        const player = state.player;
-        const distance = Math.abs(player.x - foe.x);
-        foe.facing = player.x < foe.x ? -1 : 1;
-        if (foe.dashT > 0) {
-            foe.dashT -= dt;
-            foe.x = clamp(
-                foe.x + foe.dashDir * CHARGER.speed * dt,
-                foe.originX - CHARGER.leash,
-                foe.originX + CHARGER.leash
-            );
-            if (foe.dashT <= 0) foe.cooldown = CHARGER.rest;
-            return;
-        }
-        if (foe.telegraph > 0) {
-            foe.telegraph -= dt;
-            if (foe.telegraph <= 0) {
-                foe.dashT = CHARGER.dash;
-                foe.dashDir = player.x < foe.x ? -1 : 1;
-                hooks.emit('dash', { x: foe.x, y: foe.y, direction: foe.dashDir });
-            }
-            return;
-        }
-        foe.cooldown -= dt;
-        if (
-            foe.cooldown <= 0 &&
-            distance > CHARGER.minRange &&
-            distance < CHARGER.maxRange &&
-            Math.abs(player.y - foe.y) < 2.5
-        ) {
-            foe.telegraph = CHARGER.telegraph;
-            hooks.emit('telegraph', { x: foe.x, y: foe.y + 1.2, kind: 'chargeur' });
-        }
-        return;
-    }
-    // A dazed enemy stands still instead of sliding on its patrol curve.
-    if (foe.exposed > 0) return;
+function thinkBoss(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
+    const dx = state.player.x - foe.x;
+    const enraged = foe.hp <= 2;
+    foe.t += dt;
+    if (foe.phase === 'idle') bossIdle(foe, dx, hooks);
+    else if (foe.phase === 'walk') bossWalk(foe, dx, dt, enraged, hooks);
+    else if (foe.phase === 'telegraph') bossTelegraph(foe, enraged, hooks);
+    else if (foe.phase === 'slam') bossSlam(foe);
+    else if (foe.phase === 'stun') bossStun(foe);
+}
+
+// A freed or wild wisp bobs until the player comes close, then flees slowly (always
+// catchable at a run). Cage-burst ones fade after a while: catch them quickly.
+function thinkWisp(state: FoeState, foe: Foe, dt: number) {
     foe.clock += dt;
-    foe.x = foe.originX + Math.sin(foe.clock * 1.45 + foe.originX) * foe.patrol;
-    if (kind.flying) foe.y = foe.baseY + Math.sin(foe.clock * 2.2 + foe.originX) * (foe.bob ?? 0.45);
-    // A haunter drifts toward the player, slowly: outrun it or punch it. Never leaves its beat.
-    if (foe.haunt) {
-        const dx = state.player.x - foe.x;
-        foe.facing = dx < 0 ? -1 : 1;
-        if (Math.abs(dx) < 12 && Math.abs(dx) > 0.5)
-            foe.x = clamp(foe.x + Math.sign(dx) * 1.8 * dt, foe.originX - 8, foe.originX + 8);
+    foe.age = (foe.age ?? 0) + dt;
+    if (foe.fromCage && foe.age > 8) {
+        foe.alive = false;
+        return;
     }
-    if (!kind.shooter) return;
+    const dx = state.player.x - foe.x;
+    if (!foe.excited) {
+        foe.y = foe.baseY + Math.sin(foe.clock * 2.2 + foe.originX) * 0.2;
+        if (Math.abs(dx) < 6) foe.excited = true;
+        else return;
+    }
+    foe.vx = (foe.vx ?? 0) * Math.exp(-2 * dt);
+    foe.vy = (foe.vy ?? 0) * Math.exp(-2 * dt);
+    foe.x += (dx === 0 ? 0 : -Math.sign(dx) * 2.5 + foe.vx) * dt;
+    foe.y = Math.min(foe.baseY + 2.5, foe.y + (0.6 + foe.vy) * dt);
+}
+
+// A charger holds its ground, paws (telegraph), dashes at the player, then rests.
+function thinkCharger(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
+    const player = state.player;
+    const distance = Math.abs(player.x - foe.x);
+    foe.facing = player.x < foe.x ? -1 : 1;
+    if (foe.dashT > 0) {
+        foe.dashT -= dt;
+        foe.x = clamp(
+            foe.x + foe.dashDir * CHARGER.speed * dt,
+            foe.originX - CHARGER.leash,
+            foe.originX + CHARGER.leash
+        );
+        if (foe.dashT <= 0) foe.cooldown = CHARGER.rest;
+        return;
+    }
+    if (foe.telegraph > 0) {
+        foe.telegraph -= dt;
+        if (foe.telegraph <= 0) {
+            foe.dashT = CHARGER.dash;
+            foe.dashDir = player.x < foe.x ? -1 : 1;
+            hooks.emit('dash', { x: foe.x, y: foe.y, direction: foe.dashDir });
+        }
+        return;
+    }
+    foe.cooldown -= dt;
+    if (
+        foe.cooldown <= 0 &&
+        distance > CHARGER.minRange &&
+        distance < CHARGER.maxRange &&
+        Math.abs(player.y - foe.y) < 2.5
+    ) {
+        foe.telegraph = CHARGER.telegraph;
+        hooks.emit('telegraph', { x: foe.x, y: foe.y + 1.2, kind: 'chargeur' });
+    }
+}
+
+// A haunter drifts toward the player, slowly: outrun it or punch it. Never leaves its beat.
+function thinkHaunt(state: FoeState, foe: Foe, dt: number) {
+    const dx = state.player.x - foe.x;
+    foe.facing = dx < 0 ? -1 : 1;
+    if (Math.abs(dx) < 12 && Math.abs(dx) > 0.5)
+        foe.x = clamp(foe.x + Math.sign(dx) * 1.8 * dt, foe.originX - 8, foe.originX + 8);
+}
+
+function thinkShooter(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
     const player = state.player;
     const distance = Math.abs(player.x - foe.x);
     foe.facing = player.x < foe.x ? -1 : 1;
@@ -307,4 +310,29 @@ export function thinkFoe(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks)
         foe.telegraph = SHOOTER.telegraph;
         hooks.emit('telegraph', { x: foe.x, y: foe.y + 1.2, kind: foe.kind });
     }
+}
+
+export function thinkFoe(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
+    const kind = kindOf(foe);
+    foe.exposed = Math.max(0, foe.exposed - dt);
+    if (kind.boss) {
+        thinkBoss(state, foe, dt, hooks);
+        return;
+    }
+    if (kind.cage) return;
+    if (kind.wisp) {
+        thinkWisp(state, foe, dt);
+        return;
+    }
+    if (foe.charger) {
+        thinkCharger(state, foe, dt, hooks);
+        return;
+    }
+    // A dazed enemy stands still instead of sliding on its patrol curve.
+    if (foe.exposed > 0) return;
+    foe.clock += dt;
+    foe.x = foe.originX + Math.sin(foe.clock * 1.45 + foe.originX) * foe.patrol;
+    if (kind.flying) foe.y = foe.baseY + Math.sin(foe.clock * 2.2 + foe.originX) * (foe.bob ?? 0.45);
+    if (foe.haunt) thinkHaunt(state, foe, dt);
+    if (kind.shooter) thinkShooter(state, foe, dt, hooks);
 }
