@@ -14,10 +14,12 @@ Retour au [README](../README.md).
   matériaux et le post-traitement d'Echo sont écrits en TSL (`RenderPipeline`, bloom, étalonnage,
   tilt-shift) ; il n'y a plus de GLSL ni de `onBeforeCompile` dans le code
 - SignalR JavaScript 11.0.0
-- Oxlint 1.90.0 pour le lint JavaScript natif
+- TypeScript 7.0.2, Vite 8.3.8, Oxlint 1.93.0 (+ oxlint-tsgolint 7.0.2006), Prettier 3.10.0, Stylelint 18.0.0
+  (+ stylelint-config-recommended 19.0.0), Node.js 26+
+- Scalar.AspNetCore 2.20.0, bUnit 2.15.2, xunit.v3.mtp-v2 4.0.3, Microsoft.Testing.Extensions.CodeCoverage 18.12.0
 
-Versions stables vérifiées auprès de Microsoft, NuGet et npm le **1er octobre 2026**.
-Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le 11 novembre 2026.
+Versions lues dans `Directory.Packages.props` et `package.json` le **11 novembre 2026**.
+Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le même jour.
 
 ## Détails
 
