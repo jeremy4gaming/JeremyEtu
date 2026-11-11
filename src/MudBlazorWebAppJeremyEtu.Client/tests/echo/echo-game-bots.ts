@@ -112,6 +112,21 @@ function jumpAhead(state: SimState, cliff: boolean) {
     return jump && !cliff;
 }
 
+// Like a human, the leaf-veil is opened to cross a void and closed again to land: holding it over
+// solid ground would float past the very platform the jump was aimed at.
+function veilOpen(state: SimState) {
+    const player = state.player;
+    if (player.grounded || player.vy > 0) return true;
+    return !state.level.platforms.some(
+        (item) =>
+            !item.broken &&
+            player.x >= item.x &&
+            player.x <= item.x + item.w &&
+            platformTop(item, state.time) <= player.y + 0.05 &&
+            platformTop(item, state.time) > player.y - 7
+    );
+}
+
 function bossIntent(state: SimState, boss: Boss): Intent {
     const player = state.player;
     const gap = boss.x - player.x;
@@ -125,7 +140,7 @@ function bossIntent(state: SimState, boss: Boss): Intent {
 
 // Simple honest player: runs right, jumps before edges and thorns, strikes Ronceurs ahead,
 // runs up marked walls, jumps over armour, punches seeds away and fights the Gardien.
-export function bot(state: SimState): Intent {
+function play(state: SimState, landing: boolean): Intent {
     const player = state.player;
     const boss = state.boss && state.boss.phase !== 'idle' ? state.boss : null;
     if (boss) return bossIntent(state, boss);
@@ -135,10 +150,16 @@ export function bot(state: SimState): Intent {
     if (guardAhead(state) && player.charge < 0.45)
         return { x: 0, attackPressed: player.attack < 0 && !player.charging, attackHeld: true, jumpHeld: true };
     const attack = foeInReach(state) || seedAhead(state);
+    const jumpHeld = !landing || veilOpen(state);
     if (dashWarning(state) && player.grounded)
-        return { x: pace, run: cliff || !!state.chase, jumpPressed: true, jumpHeld: true, attackPressed: attack };
-    return { x: pace, run: cliff, jumpPressed: jumpAhead(state, cliff), jumpHeld: true, attackPressed: attack };
+        return { x: pace, run: cliff || !!state.chase, jumpPressed: true, jumpHeld, attackPressed: attack };
+    return { x: pace, run: cliff, jumpPressed: jumpAhead(state, cliff), jumpHeld, attackPressed: attack };
 }
+
+export const bot = (state: SimState): Intent => play(state, false);
+// Same player, but closes the leaf-veil over solid ground to land where the jump was aimed:
+// needed where platforms are short and a floating jump would sail past them (the bramble chase).
+export const landingBot = (state: SimState): Intent => play(state, true);
 
 // A player who acts on the beat lines: jumps on the line before a gap or thorns (holding the
 // leaf-veil only over wide gaps), strikes on the line before a foe. A positive shift acts later.

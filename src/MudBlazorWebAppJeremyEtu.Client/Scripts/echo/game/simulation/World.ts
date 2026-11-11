@@ -75,6 +75,36 @@ function hitFoe(state: SimState, foe: Foe, attackActive: boolean, plunge: boolea
     }
 }
 
+// Falling onto an enemy with the feet above its head is a stomp, never a hit taken.
+function isStomping(state: SimState, kind: Readonly<FoeKind>, target: Rect) {
+    const player = state.player;
+    return (
+        !kind.boss &&
+        !kind.cage &&
+        !player.grounded &&
+        !player.pounding &&
+        player.vy < -1 &&
+        state.previous.y >= target.y + target.h - MOVES.stomp.grace &&
+        overlap(box(player), target)
+    );
+}
+
+// A stomp defeats a plain enemy and only dazes an armoured one; either way it bounces the
+// player back up, higher with the jump held, so a line of enemies becomes a way across.
+function stompFoe(state: SimState, foe: Foe) {
+    const player = state.player;
+    if (specOf(foe.kind).armor && foe.exposed <= 0) {
+        foe.exposed = 1.6;
+        emit(state, 'stagger', { x: foe.x, y: foe.y + 0.8 });
+    } else strike(state, foe, { heavy: false, source: 'stomp' });
+    player.vy = player.jumpHeld ? MOVES.stomp.high : MOVES.stomp.low;
+    player.jumpArmed = true;
+    player.jumpCut = false;
+    player.gliding = false;
+    player.invulnerable = Math.max(player.invulnerable, MOVES.stomp.safe);
+    emit(state, 'stomp', { x: foe.x, y: foe.y });
+}
+
 function touchFoe(state: SimState, foe: Foe, target: Rect, attackActive: boolean, fist: Rect) {
     const player = state.player;
     const kind = specOf(foe.kind);
@@ -82,6 +112,7 @@ function touchFoe(state: SimState, foe: Foe, target: Rect, attackActive: boolean
     const plunge = isPlunging(state, kind, target, dazed);
     if ((attackActive && foe.hitBy !== player.attackId && overlap(fist, target)) || plunge)
         hitFoe(state, foe, attackActive, plunge);
+    else if (isStomping(state, kind, target)) stompFoe(state, foe);
     else if (!dazed && !kind.cage && overlap(box(player), target)) damage(state, player.x < foe.x ? -1 : 1);
 }
 

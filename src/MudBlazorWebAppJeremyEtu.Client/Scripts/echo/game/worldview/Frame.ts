@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { drawSile } from '../Art.ts';
 import { MOVES } from '../Simulation.ts';
 import type { Level, SimState } from '../Simulation.ts';
@@ -6,6 +6,18 @@ import type { World } from './Build.ts';
 import type { ViewState } from './Types.ts';
 
 type Player = SimState['player'];
+
+// How far above the footing the camera sits: a course shows more of what is overhead.
+export function frameLift(view: ViewState, level: Level) {
+    if (view.height > view.width) return view.viewH * 0.07;
+    return level.kind === 'hub' ? 2.2 : view.viewH * 0.2;
+}
+
+// The picture stays calm through a hop and only pans once the player really climbs or drops.
+function trackFooting(view: ViewState, p: SimState['player']) {
+    if (p.grounded || p.wallRun) view.footY = p.y;
+    else view.footY = Math.min(Math.max(view.footY, p.y - 3.2), p.y + 0.6);
+}
 
 export function followCamera(
     view: ViewState,
@@ -15,7 +27,7 @@ export function followCamera(
     dt: number
 ) {
     const p = state.player;
-    const { width, height, viewW, viewH, reduced } = view;
+    const { viewW, reduced } = view;
     const desiredX = Math.max(
         viewW * 0.32 - 5,
         Math.min(
@@ -23,8 +35,9 @@ export function followCamera(
             p.x + viewW * 0.19 + Math.max(-1, Math.min(1, p.vx / 10)) * 0.65
         )
     );
-    const minY = height > width ? viewH * 0.07 : 2.2;
-    const desiredY = Math.max(minY, p.y + minY);
+    const minY = frameLift(view, level);
+    trackFooting(view, p);
+    const desiredY = Math.max(minY, view.footY + minY);
     const blend = reduced ? 1 : 1 - Math.exp(-dt * 5.8);
     view.cameraX += (desiredX - view.cameraX) * blend;
     view.cameraY += (desiredY - view.cameraY) * blend;

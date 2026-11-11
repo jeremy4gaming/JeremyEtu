@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { BackdropData, createBackdrop } from '../Backdrop2D.ts';
 import type { createFoeActor } from '../FoeActor.ts';
 import type { createSileActor } from '../SileActor.ts';
@@ -83,6 +83,8 @@ export interface ViewState {
     viewH: number;
     cameraX: number;
     cameraY: number;
+    /** Height of the last footing: the vertical framing follows it, not every hop. */
+    footY: number;
     reduced: boolean;
     poseFrame: string;
     hitAge: number;

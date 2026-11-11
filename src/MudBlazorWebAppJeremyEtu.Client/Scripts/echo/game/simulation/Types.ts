@@ -1,4 +1,4 @@
-import type { Foe as BaseFoe, FoeKind, FoeSpec } from '../Foes.ts';
+import type { Foe as BaseFoe, FoeSpec } from '../Foes.ts';
 
 export interface Platform {
     id: string;
@@ -78,7 +78,7 @@ export interface Switch {
     on?: boolean;
 }
 
-export interface ChaseZone {
+interface ChaseZone {
     id: string;
     from: number;
     to: number;
@@ -92,7 +92,7 @@ export interface Portal {
     w: number;
     h: number;
 }
-export interface LevelEvent {
+interface LevelEvent {
     x: number;
     text: string;
     hint: string;
@@ -102,7 +102,7 @@ export interface Checkpoint {
     y: number;
     time?: number;
 }
-export type FoeSeed = FoeSpec;
+type FoeSeed = FoeSpec;
 export interface Level {
     id: string;
     title: string;
@@ -241,7 +241,6 @@ export interface Intent {
     downPressed?: boolean;
 }
 
-export type { FoeKind };
 export interface Rect {
     x: number;
     y: number;

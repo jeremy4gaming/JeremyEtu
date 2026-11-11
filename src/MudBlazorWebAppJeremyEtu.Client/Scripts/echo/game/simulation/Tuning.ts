@@ -41,6 +41,8 @@ export const MOVES = Object.freeze({
     attackBuffer: 0.12,
     wallRun: Object.freeze({ speed: 9.4, max: 1.25, vault: 4.2 }),
     shock: Object.freeze({ radius: 3.8, height: 0.9, stop: 0.09 }),
+    // Stomp: feet within `grace` of the head count; `low` is a tap bounce, `high` a held one.
+    stomp: Object.freeze({ grace: 0.45, low: 9.5, high: 14.2, safe: 0.25 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07,
 });

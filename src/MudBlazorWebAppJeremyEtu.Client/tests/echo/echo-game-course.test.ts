@@ -8,11 +8,12 @@ import {
     enterCourse,
     returnToHub,
     placePlayer,
+    PLAYER,
 } from '../../Scripts/echo/game/Simulation.ts';
-import { must, run, arena, reaches } from './echo-game-helpers.ts';
+import { must, run, arena } from './echo-game-helpers.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { bot } from './echo-game-bots.ts';
-import type { HubPortal, Moving } from './echo-game-helpers.ts';
+import { bot, landingBot } from './echo-game-bots.ts';
+import type { HubPortal, IntentFn, Moving } from './echo-game-helpers.ts';
 
 void test('the hub is a walkable gallery: three paintings, walking under one never enters it', () => {
     const hub = hubLevel();
@@ -54,7 +55,7 @@ void test('every authored course is honestly finishable with running, jumps and 
     for (const id of ['jardins', 'marees', 'orage', 'histoire']) {
         const state = createSimulation(courseLevel(id));
         // The bot stops to punch every cage above its path (the gardens hide seven) and fights the final Gardien, which a human skips or chooses.
-        const events = run(state, 200, bot);
+        const events = run(state, 200, id === 'jardins' ? landingBot : bot);
         assert.equal(state.finished, true, `${id} must reach its arch`);
         assert.equal(state.deaths, 0, `${id}: the reference route has no unfair deaths`);
         assert.deepEqual(
@@ -78,49 +79,67 @@ void test('every authored course is honestly finishable with running, jumps and 
     }
 });
 
-void test('jardins: each room teaches its verb: the shaft, the charge, the lantern door, the swaying ledges, the planks, the guardian', () => {
+void test('jardins: every stretch has its own verb: spring, cliffs, drafts, swaying ledges, lantern door, chase, glide, guardian', () => {
     const level = courseLevel('jardins');
+    assert.equal(level.length, 620, 'a long course, not a corridor');
+    assert.ok((level.springs ?? []).length >= 3, 'flower-springs lift to the terraces');
+    assert.ok((level.updrafts ?? []).length >= 3, 'updrafts carry the canopy crossing and the great glide');
+    assert.equal(level.platforms.filter((item) => item.runnable).length, 2, 'two marked cliffs to run up');
     const moving = level.platforms.filter((item): item is Moving => !!item.motion && !!item.oneWay);
-    assert.equal(moving.length, 2, 'two swaying ledges over the broken bridge');
-    const crumbling = level.platforms.filter((item) => item.crumble && item.x >= 250 && item.x <= 260);
-    assert.equal(crumbling.length, 4, 'four crumbling planks over the gap');
+    assert.equal(moving.length, 2, 'two swaying ledges in the canopy');
+    const chase = must((level.chases ?? [])[0], 'a bramble chase');
+    const crumbling = level.platforms.filter((item) => item.crumble && item.x >= chase.from && item.x <= chase.to);
+    assert.equal(crumbling.length, 4, 'four planks give way during the chase');
+    assert.ok(
+        crumbling.every((item) => !item.crumble?.regrow),
+        'they only come back with the checkpoint'
+    );
+    assert.ok(
+        level.checkpoints.some((item) => item.x < chase.from && chase.from - item.x < 8),
+        'a checkpoint right before the chase'
+    );
     assert.ok(
         level.enemies.some((foe) => foe.charger),
-        'a bramble that charges in the passage'
+        'a bramble that charges'
     );
     assert.ok(
         level.enemies.some((foe) => foe.kind === 'cage') && level.enemies.some((foe) => foe.kind === 'wisp'),
         'a cage to open and a wild wisp'
     );
-    assert.ok(
-        level.switches?.some((item) => item.id === 'lamp'),
-        'a lantern that opens the door'
-    );
     assert.equal(level.gates?.[0]?.switch, 'lamp', 'the door is wired to the lantern');
-    assert.ok(
-        level.hazards.filter((item) => item.when === 'lamp').length >= 2,
-        'the spikes behind the door arm with the lantern'
-    );
+    assert.equal(level.hazards.filter((item) => item.when === 'lamp').length, 3, 'the lantern arms three thorns');
 });
 
-void test('jardins: the route has varied voids, walkable steps and carapaces far from every gap', () => {
+void test('jardins: every rise is walkable, run up or sprung; voids are jumpable or carried by a draft; no obstacle in a landing', () => {
     const level = courseLevel('jardins');
     const floors = level.platforms.filter((item) => item.kind === 'ground').sort((a, b) => a.x - b.x);
-    const gaps: { at: number; width: number }[] = [];
+    const gaps: { at: number; to: number; width: number }[] = [];
     for (let index = 1; index < floors.length; index++) {
         const before = required(floors[index - 1], 'floors[index - 1]');
         const after = required(floors[index], 'floors[index]');
         const rise = platformTop(after) - platformTop(before);
         const gap = after.x - (before.x + before.w);
-        if (gap > 0.05) gaps.push({ at: before.x + before.w, width: gap });
-        else if (rise > 0 && !after.runnable)
-            assert.ok(rise <= 0.35 + 1e-9, `step up of ${rise} m at ${after.x} is walkable`);
+        if (gap > 0.05) {
+            gaps.push({ at: before.x + before.w, to: after.x, width: gap });
+            assert.ok(rise <= 2.3, `the jump up to ${after.id} (${rise} m) is within one jump`);
+        } else if (rise > 0.35 + 1e-9) {
+            const sprung = (level.springs ?? []).some((item) => after.x - item.x > 0 && after.x - item.x < 6);
+            assert.ok(after.runnable || sprung, `the ${rise} m wall of ${after.id} has a marked face or a spring`);
+        }
     }
-    assert.ok(
-        gaps.length >= 4 && gaps.every((gap) => gap.width >= 1.5 && gap.width <= 9),
-        'voids stay between 1.5 and 9 m'
-    );
     assert.ok(new Set(gaps.map((gap) => Math.round(gap.width * 2) / 2)).size >= 4, 'void widths vary');
+    for (const gap of gaps) {
+        const carried =
+            (level.updrafts ?? []).some((item) => item.x > gap.at && item.x < gap.to) ||
+            level.platforms.some((item) => item.kind !== 'ground' && item.x >= gap.at && item.x < gap.to);
+        assert.ok(
+            gap.width <= 6.5 || carried,
+            `the ${gap.width} m void at ${gap.at} is jumpable, bridged or has a draft`
+        );
+        // Nothing waits in the first metres after a void: a jump is never punished on landing.
+        for (const hazard of level.hazards)
+            assert.ok(hazard.x < gap.to || hazard.x - gap.to > 5, `hazard ${hazard.id} sits clear of the landing`);
+    }
     for (const foe of level.enemies.filter((item) => item.kind === 'carapace')) {
         const next = gaps.find((gap) => gap.at > foe.x);
         assert.ok(!next || next.at - foe.x >= 8, `carapace ${foe.id} stands 8 m or more before a void`);
@@ -164,9 +183,10 @@ void test('levels are composed, not repeated: distinct layouts, secrets above th
         );
         assert.ok(level.checkpoints.length >= 3);
         assert.ok(level.events.length >= 2);
-        for (const foe of level.enemies) {
-            const support = level.platforms.find((item) => !item.oneWay && foe.x >= item.x && foe.x <= item.x + item.w);
-            assert.ok(support, `${id}/${foe.id} stands on the ground`);
+        // Fliers may hover over a void (they are stepping stones); everything else needs footing.
+        for (const foe of level.enemies.filter((item) => !['luciole', 'wisp'].includes(item.kind))) {
+            const support = level.platforms.find((item) => foe.x >= item.x && foe.x <= item.x + item.w);
+            assert.ok(support, `${id}/${foe.id} stands on a platform`);
         }
     }
     assert.equal(layouts.size, 3);
@@ -199,17 +219,81 @@ void test('each course teaches its own props: crumbling planks, a sniper, fliers
     }
 });
 
-void test('the shaft climbs in two jumps to the memory on top', () => {
-    const shaft = createSimulation(courseLevel('jardins'));
-    shaft.foes = [];
-    shaft.player.x = 88;
-    shaft.player.y = 2.2;
-    shaft.player.grounded = true;
-    shaft.player.vy = 0;
-    const top = reaches(shaft, 3, (_, index) => ({ x: 1, jumpPressed: index === 0, jumpHeld: true }), 4.0);
-    assert.ok(top && top.x > 92 && top.x < 101, `reached the top ledge at ${JSON.stringify(top)}`);
-    run(shaft, 0.5, () => ({ x: 1 }));
-    assert.equal(shaft.memories, 1, 'the memory on top of the shaft is collected');
+// A course player placed at x, y: runs right at `pace` and jumps where `jumpAt` says, veil held.
+function explore(x: number, y: number, seconds: number, intent: IntentFn, keepFoes = false) {
+    const state = createSimulation(courseLevel('jardins'));
+    if (!keepFoes) state.foes = [];
+    Object.assign(state.player, { x, y, grounded: true, vy: 0 });
+    state.previous = { x, y };
+    state.checkpoint = { x, y };
+    run(state, seconds, intent);
+    return state;
+}
+
+void test('jardins: the three memories sit on optional routes a single jump chain reaches', () => {
+    for (const pace of [PLAYER.walk / PLAYER.run, 1]) {
+        const cliff = explore(170, 10, 3, (state) => ({
+            x: state.player.x < 181 ? pace : 0,
+            jumpPressed: state.player.grounded && state.player.y < 14,
+            jumpHeld: true,
+        }));
+        assert.equal(cliff.memories, 1, `the two ledges above the cliff reach its memory (pace ${pace})`);
+        const summit = explore(473, 15, 3, (state) => ({
+            x: state.player.y > 17 ? Math.sign(480.5 - state.player.x) : pace,
+            jumpPressed: state.player.grounded && state.player.x > 475.4 && state.player.y < 16,
+            jumpHeld: true,
+        }));
+        assert.equal(summit.memories, 1, `the ledge above the summit holds the last memory (pace ${pace})`);
+    }
+    // The canopy: off the cliff, through the draft, along the ledges to the cage and its memory.
+    const canopy = explore(184, 10, 12, (state) => {
+        const player = state.player;
+        const footing = state.level.platforms.find(
+            (item) =>
+                player.grounded &&
+                player.x >= item.x - 0.4 &&
+                player.x <= item.x + item.w + 0.4 &&
+                Math.abs(platformTop(item, state.time) - player.y) < 0.16
+        );
+        return {
+            x: PLAYER.walk / PLAYER.run,
+            jumpPressed: !!footing && footing.x + footing.w - player.x < 0.9,
+            jumpHeld: true,
+        };
+    });
+    assert.equal(canopy.memories, 1, 'the canopy route reaches its memory');
+    assert.equal(canopy.deaths, 0, 'and never kills: a miss only drops to the undergrowth');
+});
+
+void test('jardins: the great glide lands at any pace, and the shard line follows the running glide', () => {
+    for (const pace of [PLAYER.walk / PLAYER.run, 1]) {
+        let jumped = false;
+        const glide = explore(480, 15, 9, (state) => {
+            const press = !jumped && state.player.grounded && state.player.x > 485.4;
+            jumped ||= press;
+            return { x: pace, run: pace === 1, jumpPressed: press, jumpHeld: true };
+        });
+        assert.equal(glide.deaths, 0, `the glide from the summit lands (pace ${pace})`);
+        assert.ok(glide.player.x > 522, `beyond the void, at ${glide.player.x}`);
+        if (pace === 1) assert.ok(glide.shards >= 20, `the shards trace the glide (${glide.shards})`);
+    }
+});
+
+void test('jardins: missing the canopy or the high terraces never kills: the low road goes on', () => {
+    // Walks on and only hops the thorns: no veil, no route finding.
+    const stroll: IntentFn = (state) => ({
+        x: PLAYER.walk / PLAYER.run,
+        jumpPressed: state.level.hazards.some(
+            (item) => item.x - state.player.x > 0 && item.x - state.player.x < 2.2 && item.y <= state.player.y + 0.6
+        ),
+        jumpHeld: state.player.vy > 0,
+    });
+    const fall = explore(186, 10, 12, stroll);
+    assert.equal(fall.deaths, 0, 'walking off the cliff lands in the undergrowth');
+    assert.ok(fall.player.x > 230, 'and the undergrowth leads on');
+    const low = explore(104, 4, 5, stroll);
+    assert.equal(low.deaths, 0, 'stepping off the terrace lands on the low road');
+    assert.ok(low.player.y > 5 && low.player.x > 131, 'and its spring lifts back onto the next terrace');
 });
 
 void test('falling respawns at the last reached checkpoint, never in a gap', () => {

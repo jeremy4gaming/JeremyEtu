@@ -2,7 +2,7 @@ import { disposeLook } from './Look.ts';
 import { watchGpuLoss } from '../../shared/GpuLoss.ts';
 import { required } from '../../shared/required.ts';
 import { WebGPURenderer } from 'three/webgpu';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { fxForEvent, fxContinuous } from './FxEvents.ts';
 import { createParticles } from './Particles.ts';
 import { createFxRenderer } from './FxRenderer.ts';
@@ -21,6 +21,7 @@ import {
     animateHitGlow,
     animateWave,
     followCamera,
+    frameLift,
 } from './worldview/Frame.ts';
 import {
     animateChaseWall,
@@ -73,6 +74,7 @@ export async function createWorldView(host: HTMLElement) {
         viewH: 18,
         cameraX: 8,
         cameraY: 2.2,
+        footY: 0,
         reduced: false,
         poseFrame: '',
         hitAge: 10,
@@ -88,7 +90,9 @@ export async function createWorldView(host: HTMLElement) {
         view.width = Math.max(1, bounds.width);
         view.height = Math.max(1, bounds.height);
         const aspect = view.width / view.height;
-        view.viewH = aspect < 0.85 ? Math.max(20, 10.5 / aspect) : 15;
+        // A course is framed wider than the gallery: the next jump and the route above must be readable.
+        const span = level && level.kind !== 'hub' ? 18.5 : 15;
+        view.viewH = aspect < 0.85 ? Math.max(20, 10.5 / aspect) : span;
         view.viewW = view.viewH * aspect;
         camera.left = -view.viewW / 2;
         camera.right = view.viewW / 2;
@@ -114,6 +118,7 @@ export async function createWorldView(host: HTMLElement) {
             const previous = world;
             if (previous) scene.remove(previous.root);
             level = next;
+            resize();
             world = createWorld(
                 next,
                 preserveCamera && previous ? { backdrop2d: previous.backdrop2d, heroActor: previous.heroActor } : null,
@@ -128,7 +133,8 @@ export async function createWorldView(host: HTMLElement) {
             post.setTheme(next.theme, true);
             if (!preserveCamera) {
                 view.cameraX = next.spawn.x + view.viewW * 0.19;
-                view.cameraY = next.spawn.y + (view.height > view.width ? view.viewH * 0.07 : 2.2);
+                view.footY = next.spawn.y;
+                view.cameraY = next.spawn.y + frameLift(view, next);
                 view.poseFrame = '';
                 view.hitAge = 10;
                 view.waveAge = 10;
