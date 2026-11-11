@@ -19,6 +19,7 @@ dotnet_diagnostic.CA2007.severity = none
 # Une application n'est pas une bibliothèque : ses types n'ont pas à être exposés publiquement ou non.
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1034.severity = none
+dotnet_diagnostic.CA1852.severity = error
 dotnet_diagnostic.IDE0305.severity = warning
 dotnet_diagnostic.IDE0028.severity = warning
 dotnet_diagnostic.IDE0130.severity = warning

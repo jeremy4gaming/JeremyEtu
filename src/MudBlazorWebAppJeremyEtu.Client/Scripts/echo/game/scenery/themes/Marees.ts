@@ -109,7 +109,7 @@ function buildMareesFar(K: Kit, rng: Rng): void {
         for (const x of [-4, 52]) tower(b, x, -3, 12, 1.5, tone, K.tint(col('#7fb8a4'), 0.4), false);
         for (let k = 0; k < 3; k++) {
             const x = ((k + 0.5) * 110) / 3 - 55 + rng() * 6;
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = x + (u - 0.5) * 2.4 * (1 - v);
                 g.y = 0.9 + v * 3.2;
                 g.z = -3;
@@ -167,7 +167,7 @@ function buildMareesSea(K: Kit): void {
         const b = new Mesher({ lit: false });
         const P = 66;
         const top = 2.3;
-        b.grid(44, 6, (i, j, u, v, g) => {
+        b.grid(44, 6, (_i, j, u, v, g) => {
             const x = (u - 0.5) * P;
             g.x = x;
             g.y = mix(-14, top + (v === 1 ? 0 : 0), v) + (j === 6 ? Math.sin(x * 0.9) * 0.05 : 0);
@@ -189,7 +189,7 @@ function buildMareesSea(K: Kit): void {
         K.periodic(sea, b, mats.sea, -12);
         const s = new Mesher({ lit: false, alpha: true });
         const tile = 7;
-        s.grid(1, 1, (i, j, u, v, g) => {
+        s.grid(1, 1, (_i, _j, u, v, g) => {
             g.x = (u - 0.5) * P;
             g.y = mix(-3.5, top - 0.15, v);
             g.z = 0;
@@ -241,7 +241,11 @@ function buildMareesNear(K: Kit, rng: Rng): void {
                     6
                 ),
                 (t) => 0.62 * (1 - 0.18 * t),
-                { sides: 10, color: (t, a, dx, dy, dz, p) => wood(p[0], p[1]), bump: (a) => 1 + 0.04 * Math.sin(a * 7) }
+                {
+                    sides: 10,
+                    color: (_t, _a, _dx, _dy, _dz, p) => wood(p[0], p[1]),
+                    bump: (a) => 1 + 0.04 * Math.sin(a * 7),
+                }
             );
             for (const u of [0.35, 0.7])
                 S.solid.geo(

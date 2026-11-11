@@ -57,7 +57,7 @@ function buildGalerieSky(K: Kit): void {
         const b = new Mesher({ lit: false });
         const xs = [-22.5, -7.5, 7.5, 22.5];
         const wood = col('#4d3320');
-        b.grid(1, 4, (i, j, u, v, g) => {
+        b.grid(1, 4, (_i, _j, u, v, g) => {
             g.x = (u - 0.5) * 60;
             g.y = mix(-12, 3.4, v);
             g.z = 0.2;
@@ -65,13 +65,13 @@ function buildGalerieSky(K: Kit): void {
             g.c = _c;
         });
         for (let px = -28.5; px < 30; px += 3.75) {
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = px + (u - 0.5) * 2.7;
                 g.y = mix(0.3, 3.0, v);
                 g.z = 0.25;
                 g.c = _c.set('#7d5430');
             });
-            b.grid(1, 3, (i, j, u, v, g) => {
+            b.grid(1, 3, (_i, _j, u, v, g) => {
                 g.x = px + (u - 0.5) * 2.3;
                 g.y = mix(0.5, 2.8, v);
                 g.z = 0.3;
@@ -79,7 +79,7 @@ function buildGalerieSky(K: Kit): void {
                 g.c = _c;
             });
         }
-        b.grid(1, 1, (i, j, u, v, g) => {
+        b.grid(1, 1, (_i, _j, u, v, g) => {
             g.x = (u - 0.5) * 60;
             g.y = mix(3.3, 3.75, v);
             g.z = 0.35;
@@ -96,27 +96,27 @@ function buildGalerieSky(K: Kit): void {
             frame.absarc(wx, H1, W, 0, Math.PI, false);
             frame.lineTo(wx - W, H0);
             const glass = new THREE.ExtrudeGeometry(frame, { depth: 0.1, bevelEnabled: false, curveSegments: 12 });
-            b.geo(glass, new THREE.Matrix4().makeTranslation(0, 0, 0), (x, y, z, nx, ny, nz) => {
+            b.geo(glass, new THREE.Matrix4().makeTranslation(0, 0, 0), (x, y, _z, _nx, _ny, nz) => {
                 const glowV = smooth(-2, 11, y);
                 lerpC(_c, col('#e0a050'), col('#fff0bc'), glowV);
                 lerpC(_c, _c, col('#fffbe0'), smooth(2, 0, Math.abs(x - wx)) * 0.3);
                 return nz > 0.5 ? _c : _c.set('#5a3d24');
             });
             glass.dispose();
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = wx + (u - 0.5) * 0.12;
                 g.y = mix(-2, 10.8, v);
                 g.z = 0.2;
                 g.c = wood;
             });
             for (const my of [1.6, 5, 8])
-                b.grid(1, 1, (i, j, u, v, g) => {
+                b.grid(1, 1, (_i, _j, u, v, g) => {
                     g.x = wx + (u - 0.5) * 4.4;
                     g.y = my + (v - 0.5) * 0.14;
                     g.z = 0.2;
                     g.c = wood;
                 });
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = wx + (u - 0.5) * 5.8;
                 g.y = mix(-2.2, -1.7, v);
                 g.z = 0.12;
@@ -124,14 +124,14 @@ function buildGalerieSky(K: Kit): void {
             });
         }
         for (const px of [-30, -15, 0, 15, 30]) {
-            b.grid(1, 4, (i, j, u, v, g) => {
+            b.grid(1, 4, (_i, _j, u, v, g) => {
                 g.x = px + (u - 0.5) * 1.1;
                 g.y = mix(3.7, 12.6, v);
                 g.z = 0.1;
                 lerpC(_c, col('#35291d'), col('#5a4630'), 0.5 + 0.4 * u);
                 g.c = _c;
             });
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = px + (u - 0.5) * 1.6;
                 g.y = mix(12.4, 13, v);
                 g.z = 0.15;
@@ -146,13 +146,13 @@ function buildGalerieSky(K: Kit): void {
             [-30, 6.6, 3.4, 4.2],
         ];
         for (const [fx, fy, fw, fh] of frames) {
-            b.grid(1, 1, (i, j, u, v, g) => {
+            b.grid(1, 1, (_i, _j, u, v, g) => {
                 g.x = fx + (u - 0.5) * (fw + 0.5);
                 g.y = fy + (v - 0.5) * (fh + 0.5);
                 g.z = 0.25;
                 g.c = _c.set('#c99a46');
             });
-            b.grid(1, 4, (i, j, u, v, g) => {
+            b.grid(1, 4, (_i, _j, u, v, g) => {
                 g.x = fx + (u - 0.5) * fw;
                 g.y = fy + (v - 0.5) * fh;
                 g.z = 0.3;
@@ -192,7 +192,7 @@ function buildGalerieFar(K: Kit): void {
             column(b, x, -6, 11, 0.5, tone, k, 0);
             if (k < 9) archRib(b, x, x + 8, 11.2, 0.3, tone, 0, 0.8);
         }
-        b.grid(1, 1, (i, j, u, v, g) => {
+        b.grid(1, 1, (_i, _j, u, v, g) => {
             g.x = (u - 0.5) * 80;
             g.y = mix(-12, -2.6, v);
             g.z = 2;

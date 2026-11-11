@@ -4,7 +4,7 @@ import { context, count, dustSides, feetOf, flare, groundRing, ring, star } from
 
 // Ground impacts and contact: the ground pound, hits on enemies and shots, guards, stumbles and crumbling ground.
 export const IMPACT_HANDLERS: Record<string, FxHandler> = {
-    pound(event, p, particles) {
+    pound(_event, p, particles) {
         particles.spawn('streak', p.x, p.y + 2.1, 0, -0.6, { scale: 1.3, color: [0.84, 1, 0.92], calm: context.calm });
         particles.spawn('streak', p.x - 0.35, p.y + 1.7, 0, -0.5, { scale: 1, calm: context.calm });
         particles.spawn('streak', p.x + 0.35, p.y + 1.8, 0, -0.5, { scale: 1, calm: context.calm });
@@ -31,7 +31,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    shockwave(event, p, particles) {
+    shockwave(event, _p, particles) {
         const y = event.y + 0.1;
         const radius = event.radius ?? 3.8;
         groundRing(particles, event.x, y, radius * 1.15);
@@ -60,7 +60,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    'enemy-hit'(event, p, particles) {
+    'enemy-hit'(event, _p, particles) {
         const dir = event.direction || 1;
         const heavy = !!event.heavy;
         const x = event.x;
@@ -81,7 +81,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             dustSides(particles, x, event.y + 0.1, { n: count(1), speed: 3.4, up: 0.6, scale: 0.9 });
         }
     },
-    'shot-hit'(event, p, particles) {
+    'shot-hit'(event, _p, particles) {
         star(particles, event.x, event.y, 0.9, CREAM);
         particles.fan('chip', event.x, event.y, {
             count: count(3),
@@ -98,7 +98,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    guard(event, p, particles) {
+    guard(event, _p, particles) {
         const x = event.x;
         const y = event.y;
         particles.spawn('sparkle', x, y, 0, 0, {
@@ -118,7 +118,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    stagger(event, p, particles) {
+    stagger(event, _p, particles) {
         ring(particles, event.x, event.y, 1.8, { kind: 'ripple', color: [0.74, 0.86, 1] });
         particles.fan('sparkle', event.x, event.y + 0.2, {
             count: count(3),
@@ -130,7 +130,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    spring(event, p, particles) {
+    spring(event, _p, particles) {
         groundRing(particles, event.x, event.y + 0.1, 1.8, { kind: 'ripple', color: [0.7, 0.95, 0.74], alpha: 0.8 });
         particles.fan('leaf', event.x, event.y + 0.4, {
             count: count(7),
@@ -143,7 +143,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
         });
         dustSides(particles, event.x, event.y, { n: count(1), speed: 2.6, up: 0.6, scale: 0.7 });
     },
-    crumble(event, p, particles) {
+    crumble(event, _p, particles) {
         particles.fan('chip', event.x, event.y, {
             count: count(8),
             angle: Math.PI / 2,
@@ -162,7 +162,7 @@ export const IMPACT_HANDLERS: Record<string, FxHandler> = {
             color: context.theme.ground,
         });
     },
-    'crumble-start'(event, p, particles) {
+    'crumble-start'(event, _p, particles) {
         particles.fan('chip', event.x, event.y, {
             count: count(2),
             angle: Math.PI / 2,

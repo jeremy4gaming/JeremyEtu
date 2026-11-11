@@ -157,7 +157,7 @@ export function audioRig({ state = 'running', stereo = true } = {}): AudioRig {
         createBiquadFilter: () => node('filter'),
         createOscillator: () => source('oscillator'),
         createBufferSource: () => source('buffer'),
-        createBuffer: (channels: number, length: number, rate: number) => {
+        createBuffer: (_channels: number, length: number, rate: number) => {
             rig.buffers++;
             const data = new Float32Array(length);
             return { duration: length / rate, getChannelData: () => data };

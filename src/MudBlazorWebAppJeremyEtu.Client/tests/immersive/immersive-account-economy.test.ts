@@ -92,11 +92,11 @@ void test('theme names map to a fixed palette key, with neon as the fallback', (
 void test('releasing resources removes listeners and clears timers exactly once', () => {
     const calls: [string, number][] = [];
     const host = {
-        setTimeout: (callback: () => void, delay: number) => {
+        setTimeout: (_callback: () => void, delay: number) => {
             calls.push(['setTimeout', delay]);
             return 7;
         },
-        setInterval: (callback: () => void, delay: number) => {
+        setInterval: (_callback: () => void, delay: number) => {
             calls.push(['setInterval', delay]);
             return 8;
         },

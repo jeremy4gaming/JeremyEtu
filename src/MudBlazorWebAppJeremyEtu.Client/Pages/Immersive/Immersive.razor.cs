@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages;
 
-public partial class Immersive
+public sealed partial class Immersive
 {
     // Metadata is generated at compile time: no reflection-based serializer and
     // no lost constructors/properties when the WebAssembly client is trimmed.

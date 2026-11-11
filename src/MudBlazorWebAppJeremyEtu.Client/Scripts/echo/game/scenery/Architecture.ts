@@ -65,7 +65,7 @@ export function arcade(
     b.geo(
         geometry,
         new THREE.Matrix4().makeTranslation(x0, y0, -depth / 2),
-        (x, y, z, nx, ny, nz) => {
+        (x, y, _z, _nx, ny, nz) => {
             const u = (y - y0) / h;
             const streak = noise2(x * 0.5, y * 0.1, 3);
             lerpC(_c, tone.dark, tone.mid, smooth(0, 0.5, u) * 0.9 + streak * 0.3);
@@ -81,7 +81,7 @@ export function arcade(
     b.geo(
         box,
         place(x0 + total / 2, y0 + h - cornice * 0.45, 0, 0, 0, 0, total + 0.6, cornice * 0.8, depth + 0.7),
-        (px, py, pz, nx, ny) => lerpC(_c, tone.mid, tone.light, 0.55 + 0.35 * smooth(-0.2, 0.9, ny)),
+        (_px, _py, _pz, _nx, ny) => lerpC(_c, tone.mid, tone.light, 0.55 + 0.35 * smooth(-0.2, 0.9, ny)),
         { uvScale: 0.1 }
     );
     b.geo(
@@ -109,7 +109,7 @@ export function tower(
 ): void {
     const cyl = sharedGeo('cyl14', () => new THREE.CylinderGeometry(0.82, 1, 1, 14, 1, false));
     const cone = sharedGeo('cone14', () => new THREE.ConeGeometry(1, 1, 14, 1));
-    b.geo(cyl, place(x, baseY + h / 2, 0, 0, 0, 0, r, h, r), (px, py, pz, nx, ny) => {
+    b.geo(cyl, place(x, baseY + h / 2, 0, 0, 0, 0, r, h, r), (px, py, _pz, nx, ny) => {
         const u = (py - baseY) / h;
         lerpC(_c, tone.dark, tone.mid, 0.35 + 0.5 * smooth(0, 0.7, u) + (noise2(px * 1.3, py * 0.3, 5) - 0.5) * 0.3);
         lerpC(
@@ -120,7 +120,7 @@ export function tower(
         );
         return scaleC(_c, 0.72 + 0.28 * smooth(-0.6, 0.8, nx * -0.6 + ny * 0.2 + 0.4));
     });
-    b.geo(cone, place(x, baseY + h + r * 0.62, 0, 0, 0, 0, r * 1.32, r * 1.25, r * 1.32), (px, py, pz, nx, ny) => {
+    b.geo(cone, place(x, baseY + h + r * 0.62, 0, 0, 0, 0, r * 1.32, r * 1.25, r * 1.32), (px, py, _pz, nx, ny) => {
         lerpC(_c, roofColor, col('#58b79e'), smooth(0.2, 1, noise2(px * 1.7, py * 1.7, 8)) * 0.55);
         return scaleC(_c, 0.75 + 0.35 * smooth(-0.4, 0.9, ny + nx * -0.4));
     });
@@ -136,7 +136,7 @@ export function tower(
             b.geo(
                 sharedGeo('box', () => new THREE.BoxGeometry(1, 1, 1)),
                 place(x, wy, r * 0.9, 0, 0, 0, r * 0.26, r * 0.5, 0.2),
-                (px, py) => {
+                (_px, py) => {
                     lerpC(_c, col('#ffcf7a'), col('#ff9d52'), smooth(wy - r * 0.25, wy + r * 0.25, py));
                     return _c;
                 },
@@ -156,7 +156,7 @@ export function wheel(b: Mesher, R: number, seed: number): void {
             const a = (i / 30) * TAU;
             pts.push([Math.cos(a) * r, Math.sin(a) * r, z]);
         }
-        b.tube(pts, w, { sides: 6, color: (t, a, dx, dy, dz, p) => copperColor(_c, seed, p[0], p[1]) });
+        b.tube(pts, w, { sides: 6, color: (_t, _a, _dx, _dy, _dz, p) => copperColor(_c, seed, p[0], p[1]) });
     };
     ring(R, 0.24, 0.45);
     ring(R * 0.8, 0.17, 0.45);
@@ -174,7 +174,7 @@ export function wheel(b: Mesher, R: number, seed: number): void {
                     [cs * R * 0.8, sn * R * 0.8, z],
                 ],
                 0.12,
-                { sides: 5, color: (t, an, dx, dy, dz, p) => copperColor(_c, seed + 1, p[0], p[1]) }
+                { sides: 5, color: (_t, _an, _dx, _dy, _dz, p) => copperColor(_c, seed + 1, p[0], p[1]) }
             );
         b.geo(box, place(cs * (R + 0.2), sn * (R + 0.2), 0, 0, 0, a, 0.9, 1.5, 1.05), (px, py) =>
             copperColor(_c, seed + 2, px, py)
@@ -183,7 +183,7 @@ export function wheel(b: Mesher, R: number, seed: number): void {
     b.sphere(0, 0, 0, 0.7, 0.7, 0.7, { seg: 8, rings: 5, color: col('#d9a45a'), glow: 0.1 });
 }
 export function halo(b: Mesher, x: number, y: number, r: number, color: THREE.Color, alpha: number): void {
-    b.grid(20, 5, (i, j, u, v, g) => {
+    b.grid(20, 5, (_i, _j, u, v, g) => {
         const a = u * TAU;
         g.x = x + Math.cos(a) * v * r;
         g.y = y + Math.sin(a) * v * r;
@@ -204,7 +204,7 @@ export function column(
 ): void {
     const cyl = sharedGeo('cyl24', () => new THREE.CylinderGeometry(1, 1, 1, 24, 1));
     const h = y1 - y0;
-    const stone = (px: number, py: number, pz: number, nx: number, _ny: number): THREE.Color => {
+    const stone = (px: number, py: number, _pz: number, nx: number, _ny: number): THREE.Color => {
         lerpC(
             _c,
             tone.dark,
@@ -227,7 +227,7 @@ export function column(
         {
             sides: 24,
             bump: (a) => 1 + 0.06 * Math.cos(a * 12),
-            color: (t, a, dx, dy, dz, p) => stone(p[0], p[1], p[2], dx, dy),
+            color: (_t, _a, dx, dy, _dz, p) => stone(p[0], p[1], p[2], dx, dy),
         }
     );
     b.geo(cyl, place(x, y0 + 0.2, z, 0, 0, 0, R * 1.42, 0.4, R * 1.42), stone);
@@ -263,7 +263,7 @@ export function archRib(
     }
     b.tube(pts, rib, {
         sides: 8,
-        color: (t, a, dx, dy) => {
+        color: (t, _a, _dx, dy) => {
             lerpC(_c, tone.dark, tone.mid, 0.4 + 0.4 * smooth(-0.6, 0.8, dy) + 0.2 * Math.sin(t * 9));
             return lerpC(_c, _c, tone.gold, smooth(0.6, 0.9, Math.abs(dy)) * 0.35);
         },
@@ -298,7 +298,7 @@ export function drape(
     D.grid(
         16,
         12,
-        (i, j, u, v, g) => {
+        (_i, _j, u, v, g) => {
             const fold = Math.sin(u * Math.PI * 7 + seed) * 0.5 + 0.5;
             g.x = x + (u - 0.5) * w * (1 - 0.1 * v) + Math.sin(v * 2.4 + seed) * 0.12 * v;
             g.y = yTop - v * len - Math.abs(u - 0.5) * 0.9 * smooth(0.65, 1, v) * 0.6;

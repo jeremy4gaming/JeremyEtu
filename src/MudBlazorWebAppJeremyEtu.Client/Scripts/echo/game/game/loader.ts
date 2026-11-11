@@ -10,7 +10,7 @@ const LOAD_LABELS: Record<string, string> = {
     warm: 'Allumage des lumières…',
 };
 
-export function paintLoader(g: GameContext, fraction: number, phase: string, label?: string) {
+export function paintLoader(g: GameContext, fraction: number, _phase: string, label?: string) {
     const percent = Math.round(fraction * 100);
     for (const bar of g.all('.jg-load-bar')) {
         (bar.firstElementChild as HTMLElement).style.width = `${percent}%`;

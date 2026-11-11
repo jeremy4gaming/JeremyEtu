@@ -4,7 +4,7 @@ import { context, count, dustSides, feetOf, groundRing, sparkleAt } from './Prim
 
 // Footsteps, jumps, wall work: dust and foliage kicked up off the hero.
 export const MOVEMENT_HANDLERS: Record<string, FxHandler> = {
-    land(event, p, particles) {
+    land(_event, p, particles) {
         const y = feetOf(p);
         dustSides(particles, p.x, y, { n: count(2), speed: 3.6, up: 0.55, scale: 1.25 });
         groundRing(particles, p.x, y + 0.02, 1.6, { alpha: 0.5 });
@@ -17,10 +17,10 @@ export const MOVEMENT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    jump(event, p, particles) {
+    jump(_event, p, particles) {
         dustSides(particles, p.x, feetOf(p), { n: count(1), speed: 2.4, up: 0.7, scale: 0.7 });
     },
-    'wall-jump'(event, p, particles) {
+    'wall-jump'(_event, p, particles) {
         const x = p.x - p.facing * 0.3;
         const y = p.y + 1;
         particles.fan('dust', x, y, {
@@ -42,7 +42,7 @@ export const MOVEMENT_HANDLERS: Record<string, FxHandler> = {
         });
         sparkleAt(particles, x, y + 0.2, p.facing * 0.8, 0.6, 0.6, CREAM);
     },
-    'wall-vault'(event, p, particles) {
+    'wall-vault'(_event, p, particles) {
         dustSides(particles, p.x, feetOf(p), { n: count(1), speed: 3, up: 1.2, scale: 0.8 });
         particles.fan(context.theme.trail, p.x, feetOf(p) + 0.3, {
             count: count(2),
@@ -53,7 +53,7 @@ export const MOVEMENT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    'wall-run'(event, p, particles) {
+    'wall-run'(_event, p, particles) {
         const x = p.x + p.wallDir * 0.35;
         particles.spawn('dust', x, p.y + 0.3, -p.wallDir * 0.4, 0.2, {
             scale: 0.7,

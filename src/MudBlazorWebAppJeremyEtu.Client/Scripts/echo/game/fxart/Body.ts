@@ -3,7 +3,7 @@ import { circle, grey, rng, TAU } from './Paint.ts';
 import type { Ctx } from './Paint.ts';
 import { required } from '../../../shared/required.ts';
 
-export function puff(ctx: Ctx, radius: number, seed: number) {
+export function puff(ctx: Ctx, _radius: number, seed: number) {
     const random = rng(seed);
     ctx.scale(0.86, 0.86);
     const lobes: { x: number; y: number; r: number }[] = [{ x: 0, y: 0.04, r: 0.56 }];
@@ -48,7 +48,7 @@ export function puff(ctx: Ctx, radius: number, seed: number) {
     }
     ctx.globalCompositeOperation = 'source-over';
 }
-export function burst(ctx: Ctx, radius: number, seed: number) {
+export function burst(ctx: Ctx, _radius: number, seed: number) {
     const points: [number, number][] = [];
     const random = rng(seed);
     const spikes = 10;
@@ -79,7 +79,7 @@ export function burst(ctx: Ctx, radius: number, seed: number) {
     circle(ctx, 0, 0, 0.17);
     ctx.fill();
 }
-export function chip(ctx: Ctx, radius: number, seed: number) {
+export function chip(ctx: Ctx, _radius: number, seed: number) {
     const points: [number, number][] = [];
     const random = rng(seed);
     for (let index = 0; index < 6; index++) {

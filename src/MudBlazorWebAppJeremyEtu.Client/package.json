@@ -28,12 +28,12 @@
   "devDependencies": {
     "@types/node": "26.6.6",
     "@types/three": "0.187.0",
-    "oxlint": "1.90.0",
-    "oxlint-tsgolint": "7.0.2005",
-    "prettier": "3.9.10",
+    "oxlint": "1.93.0",
+    "oxlint-tsgolint": "7.0.2006",
+    "prettier": "3.10.0",
     "stylelint": "17.16.0",
     "stylelint-config-recommended": "18.0.0",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   }
 }

@@ -352,7 +352,7 @@ export function createTerrainSkin(platforms: SkinPlatform[], { z = 2.0 }: { z?: 
         add(
             ribbon(
                 points,
-                (p, i) => {
+                (_p, i) => {
                     const drip = 0.22 + hash(i, runIndex + 3) * 0.3 + (i % 3 === 0 ? 0.16 : 0);
                     return [
                         { d: -0.08, c: color('#c6ee45') },

@@ -45,7 +45,7 @@ export function canopyCluster(
         rings: 6,
         noise: 0.18,
         seed: (rng() * 99) | 0,
-        color: (ux, uy) => {
+        color: (_ux, uy) => {
             lerpC(_c, leafCol(S, 0), leafCol(S, 1), 0.2 + 0.3 * uy);
             return scaleC(_c, 0.6);
         },

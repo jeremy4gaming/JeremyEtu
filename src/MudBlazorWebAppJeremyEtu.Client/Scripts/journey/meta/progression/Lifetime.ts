@@ -67,7 +67,7 @@ export function countLifetime(
     LIFETIME_COUNTERS.get(type)?.(lifetime, payload);
 }
 
-export function commitLifetime(save: Save, run: Run, info: RunSummary, report: RunReport, seconds: number) {
+export function commitLifetime(save: Save, _run: Run, info: RunSummary, report: RunReport, seconds: number) {
     const lifetime = save.lifetime;
     bump(lifetime, 'libreRuns');
     bump(lifetime, 'stormRuns');

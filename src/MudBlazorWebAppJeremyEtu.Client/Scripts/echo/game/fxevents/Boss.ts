@@ -4,7 +4,7 @@ import { context, count, flare, glow, groundRing, ring, star } from './Primitive
 
 // Boss fight feedback: the slam, the hits it takes and its defeat.
 export const BOSS_HANDLERS: Record<string, FxHandler> = {
-    'boss-slam'(event, p, particles) {
+    'boss-slam'(event, _p, particles) {
         const y = event.y + 0.1;
         groundRing(particles, event.x, y, 7, { alpha: 0.8 });
         groundRing(particles, event.x, y, 5, { kind: 'ring', color: CREAM, delay: 0.05, alpha: 0.8, flatten: 0.2 });
@@ -27,7 +27,7 @@ export const BOSS_HANDLERS: Record<string, FxHandler> = {
         });
         flare(particles, event.x, y + 0.4, 2.4, HOT);
     },
-    'boss-hit'(event, p, particles) {
+    'boss-hit'(event, _p, particles) {
         flare(particles, event.x, event.y, 3.4);
         star(particles, event.x, event.y, 2.9);
         ring(particles, event.x, event.y, 2.8, { color: GOLD, alpha: 0.85 });
@@ -48,7 +48,7 @@ export const BOSS_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    'boss-defeated'(event, p, particles) {
+    'boss-defeated'(event, _p, particles) {
         glow(particles, event.x, event.y, 4.2, GOLD, 0.7);
         flare(particles, event.x, event.y, 3.6, [1, 0.94, 0.72]);
         ring(particles, event.x, event.y, 3, { color: GOLD, alpha: 0.85 });

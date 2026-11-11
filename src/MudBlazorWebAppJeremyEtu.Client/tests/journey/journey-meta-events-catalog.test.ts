@@ -36,7 +36,7 @@ void describe('Events bus', () => {
     void test('fixed ordering: subscription order, then wildcard listeners', () => {
         const bus = createEventBus();
         const log: string[] = [];
-        bus.on(ANY, (p, type) => log.push(`*1:${type}`));
+        bus.on(ANY, (_p, type) => log.push(`*1:${type}`));
         bus.on('trick', () => log.push('a'));
         bus.on('trick', () => log.push('b'));
         bus.on(ANY, () => log.push('*2'));
@@ -83,7 +83,7 @@ void describe('Events bus', () => {
 
     void test('a throwing listener never breaks the emitter; runaway re-entry is capped', () => {
         const errors: string[] = [];
-        const bus = createEventBus({ onError: (error, type) => errors.push(type) });
+        const bus = createEventBus({ onError: (_error, type) => errors.push(type) });
         const log: string[] = [];
         bus.on('x', () => {
             throw new Error('boom');
