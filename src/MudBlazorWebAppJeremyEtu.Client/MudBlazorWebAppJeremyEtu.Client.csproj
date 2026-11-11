@@ -4,15 +4,8 @@
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
     <BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
     <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
-    <WasmEnableSIMD Condition="'$(Configuration)' == 'Release'">true</WasmEnableSIMD>
-    <WasmEnableExceptionHandling Condition="'$(Configuration)' == 'Release'">true</WasmEnableExceptionHandling>
-    <HybridGlobalization Condition="'$(Configuration)' == 'Release'">true</HybridGlobalization>
-    <BlazorEnableTimeZoneSupport Condition="'$(Configuration)' == 'Release'">false</BlazorEnableTimeZoneSupport>
     <UseSystemResourceKeys Condition="'$(Configuration)' == 'Release'">true</UseSystemResourceKeys>
-    <EventSourceSupport Condition="'$(Configuration)' == 'Release'">false</EventSourceSupport>
     <MetadataUpdaterSupport Condition="'$(Configuration)' == 'Release'">false</MetadataUpdaterSupport>
-    <DebuggerSupport Condition="'$(Configuration)' == 'Release'">false</DebuggerSupport>
-    <WasmDebugLevel Condition="'$(Configuration)' == 'Release'">0</WasmDebugLevel>
     <!-- BL0016 cible la déconnexion de circuit de Blazor Server : WebAssembly n'a pas de circuit. -->
     <NoWarn>$(NoWarn);BL0016</NoWarn>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
@@ -23,6 +16,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
     <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Microsoft.Extensions.Localization" />
     <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu" />
     <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu.Tests" />
   </ItemGroup>
