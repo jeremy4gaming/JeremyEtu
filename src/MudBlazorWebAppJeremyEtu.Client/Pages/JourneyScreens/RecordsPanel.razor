@@ -48,6 +48,19 @@
 </div>
 
 @code {
+
+    private RecordsData? _shown;
+    private bool _changed = true;
+
+    protected override void OnParametersSet()
+    {
+        var next = Data;
+        _changed = !EqualityComparer<RecordsData?>.Default.Equals(_shown, next);
+        _shown = next;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
     [Parameter] public RecordsData? Data { get; set; }
 
     private static readonly (string Key, string Label, bool Time)[] LifetimeLabels =

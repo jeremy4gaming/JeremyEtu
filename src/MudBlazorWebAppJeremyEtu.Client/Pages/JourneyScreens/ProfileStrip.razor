@@ -18,6 +18,19 @@
 </div>
 
 @code {
+
+    private (MetaProfile?, bool) _shown;
+    private bool _changed = true;
+
+    protected override void OnParametersSet()
+    {
+        var next = (Profile, Compact);
+        _changed = !EqualityComparer<(MetaProfile?, bool)>.Default.Equals(_shown, next);
+        _shown = next;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
     [Parameter, EditorRequired] public MetaProfile Profile { get; set; } = default!;
 
     [Parameter] public bool Compact { get; set; }

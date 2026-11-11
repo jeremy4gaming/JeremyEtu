@@ -50,6 +50,19 @@
 </section>
 
 @code {
+
+    private (string, string, string?, string?, MetaView?, bool, bool, bool, string) _shown;
+    private bool _changed = true;
+
+    protected override void OnParametersSet()
+    {
+        var next = (Mode, ContextText, VoyageNote, Record, Meta, Ready, Loading, Starting, StartLabel);
+        _changed = !EqualityComparer<(string, string, string?, string?, MetaView?, bool, bool, bool, string)>.Default.Equals(_shown, next);
+        _shown = next;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
     [Parameter, EditorRequired] public string Mode { get; set; } = "libre";
 
     [Parameter] public string ContextText { get; set; } = "";
