@@ -50,7 +50,7 @@ export function buildScenery(
         1
     );
     foreground.renderOrder = 20;
-    foreground.userData.dynamic = true;
+    foreground.userData['dynamic'] = true;
     foreground.visible = !scenery && !backdrop2d;
     return { backdrop2d, terrain2d, scenery, sceneryEdge, backgrounds, foreground, foregroundMap };
 }
@@ -78,8 +78,8 @@ function tuneScenery(scenery: SceneryRig, hasBackdrop: boolean) {
     for (const layer of scenery.layers)
         if (layer.parallax >= 1.2)
             layer.object.traverse((node: THREE.Object3D) => {
-                if (node.userData.anchor === 'top') node.scale.setScalar(0.5);
-                else if (node.userData.anchor === 'bottom') node.visible = false;
+                if (node.userData['anchor'] === 'top') node.scale.setScalar(0.5);
+                else if (node.userData['anchor'] === 'bottom') node.visible = false;
             });
 }
 

@@ -2,7 +2,7 @@ import type { Chord, MusicScore, ScoreEvent } from './types.ts';
 import { BASE_VELOCITY, barEvents, countEvents } from './events.ts';
 import { required } from '../../shared/required.ts';
 
-const PAD_VELOCITY = required(BASE_VELOCITY.pad, 'BASE_VELOCITY.pad');
+const PAD_VELOCITY = required(BASE_VELOCITY['pad'], 'BASE_VELOCITY.pad');
 
 function chordAt(score: MusicScore, bar: number): Chord {
     return required(score.chords[bar], `chords[${bar}]`);

@@ -95,8 +95,8 @@ function isReported(element: HTMLElement) {
     return (
         !element.hidden &&
         element.offsetParent !== null &&
-        element.dataset.on !== 'off' &&
-        element.dataset.live !== 'off'
+        element.dataset['on'] !== 'off' &&
+        element.dataset['live'] !== 'off'
     );
 }
 

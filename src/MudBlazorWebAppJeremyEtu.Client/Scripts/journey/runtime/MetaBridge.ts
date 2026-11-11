@@ -226,7 +226,7 @@ export function createMetaBridge(
         const words = model.run?.mode === 'voyage' || model.run?.mode === 'zen';
         for (const effect of effects) {
             if (effect.kind === 'runReport') {
-                lastReport = effect.report as RunReport;
+                lastReport = effect['report'] as RunReport;
                 continue;
             }
             if (IMPORTANT.has(effect.kind)) important = true;

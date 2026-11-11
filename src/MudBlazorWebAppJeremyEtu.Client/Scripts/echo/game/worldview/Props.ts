@@ -113,7 +113,7 @@ export function buildPickups(ctx: BuildContext, level: Level, kit: KitRig | null
                 : new THREE.OctahedronGeometry(0.19, 0)
         );
         const object = ctx.mesh(geo, material, pickup.x, pickup.y, 3.1, 1, pickup.kind === 'memory' ? 1 : 1.3, 1);
-        object.userData.dynamic = true;
+        object.userData['dynamic'] = true;
         pickups.push({ pickup, object });
     }
     return pickups;

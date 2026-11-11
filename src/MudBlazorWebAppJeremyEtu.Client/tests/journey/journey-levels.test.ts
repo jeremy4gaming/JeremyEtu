@@ -51,9 +51,9 @@ function identityErrors(level: LevelDoc, fileId: string) {
 
 function textErrors(level: LevelDoc) {
     const errors: string[] = [];
-    if (!nonBlank(level.name)) errors.push('name is required');
-    if (!nonBlank(level.biome)) errors.push('biome is required');
-    if (level.subtitle !== undefined && level.subtitle !== null && typeof level.subtitle !== 'string') {
+    if (!nonBlank(level['name'])) errors.push('name is required');
+    if (!nonBlank(level['biome'])) errors.push('biome is required');
+    if (level['subtitle'] !== undefined && level['subtitle'] !== null && typeof level['subtitle'] !== 'string') {
         errors.push('subtitle must be a string when present');
     }
     return errors;
@@ -156,19 +156,19 @@ void test('validator rejects malformed levels (guards against a vacuous schema)'
         }),
         'id not slug': validateLevel({ ...base, id: 'Bad_ID' }, 'Bad_ID'),
         'missing name': mutate((l) => {
-            delete l.name;
+            delete l['name'];
         }),
         'blank biome': mutate((l) => {
-            l.biome = '  ';
+            l['biome'] = '  ';
         }),
         'short colour': mutate((l) => {
-            l.skyTop = '#fff';
+            l['skyTop'] = '#fff';
         }),
         'colour with alpha': mutate((l) => {
-            l.accentColor = '#ffffff00';
+            l['accentColor'] = '#ffffff00';
         }),
         'colour trailing newline': mutate((l) => {
-            l.midColor = '#ffffff\n';
+            l['midColor'] = '#ffffff\n';
         }),
         'difficulty zero': mutate((l) => {
             l.difficulty = 0;
@@ -214,7 +214,7 @@ void test('validator rejects malformed levels (guards against a vacuous schema)'
     );
     assert.deepEqual(
         mutate((l) => {
-            delete l.subtitle;
+            delete l['subtitle'];
         }),
         [],
         'subtitle is optional'

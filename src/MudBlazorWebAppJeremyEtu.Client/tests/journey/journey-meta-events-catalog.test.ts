@@ -128,7 +128,7 @@ void describe('Events bus', () => {
         const recorder = createEventRecorder(bus, 3);
         for (let i = 0; i < 5; i++) bus.emit('distance', { meters: i * 100, t: i, x: i * 100 });
         assert.deepEqual(
-            recorder.entries().map((e) => (e.payload as Payload).meters),
+            recorder.entries().map((e) => (e.payload as Payload)['meters']),
             [200, 300, 400]
         );
         assert.equal(recorder.total(), 5);

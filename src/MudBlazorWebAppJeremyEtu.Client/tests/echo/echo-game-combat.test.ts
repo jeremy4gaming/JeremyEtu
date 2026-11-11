@@ -345,7 +345,7 @@ void test('cages are harmless to touch and burst open when struck, with a bonus 
     assert.ok(events.some((event) => event.type === 'cage-open' && event.x === cage.x));
     assert.ok(state.score - before >= 200 + 250, 'defeat points plus the liberation bonus (caught motes add more)');
     assert.equal(state.foes.filter((foe) => foe.kind === 'wisp').length, 3, 'three motes burst out');
-    assert.ok(FOES.cage && !FOES.cage.boss && !FOES.cage.armor);
+    assert.ok(FOES['cage'] && !FOES['cage'].boss && !FOES['cage'].armor);
 });
 
 void test('a charger paws, telegraphs, dashes at the player, then rests; jumping the telegraph avoids it', () => {

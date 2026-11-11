@@ -185,7 +185,7 @@ export function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     const end = Math.min(warmup.queue.length, warmup.cursor + WARMUP_BATCH);
     for (let index = warmup.cursor; index < end; index++) {
         const item = required(warmup.queue[index], 'warmup.queue[index]');
-        if (item.userData.pipelineKeeper) {
+        if (item.userData['pipelineKeeper']) {
             warmup.keepers.add(item);
             continue;
         }
@@ -206,7 +206,7 @@ export function endWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     let cursor = 0;
     for (let index = warmup.cursor; index < warmup.batchEnd; index++) {
         const item = required(warmup.queue[index], 'warmup.queue[index]');
-        if (item.userData.pipelineKeeper) continue;
+        if (item.userData['pipelineKeeper']) continue;
         item.visible = required(saved[cursor++], 'saved visibility');
         item.frustumCulled = required(saved[cursor++], 'saved frustumCulled');
     }
@@ -228,7 +228,7 @@ function releaseWarmupObjects(objects: THREE.Object3D[]) {
             try {
                 object.dispatchEvent({ type: 'dispose' });
                 const geometry = (object as { geometry?: THREE.BufferGeometry }).geometry;
-                if (geometry?.userData.pipelineKeeper) geometry.dispose();
+                if (geometry?.userData['pipelineKeeper']) geometry.dispose();
             } catch {
                 /* renderer already disposed */
             }

@@ -188,16 +188,18 @@ void test('runtime: the storm warns, gives a last chance, catches a passive ride
     assert.ok(result.caughtAt, 'caught');
     const storm = state.recorded.filter(([type]) => type.startsWith('storm:'));
     const warns = storm.filter(([type]) => type === 'storm:warn').map(([, p]) => p);
-    assert.ok(warns.some((p) => p.level === 1) && warns.some((p) => p.level === 2) && warns.some((p) => p.lastChance));
+    assert.ok(
+        warns.some((p) => p['level'] === 1) && warns.some((p) => p['level'] === 2) && warns.some((p) => p['lastChance'])
+    );
     const [caughtType, caught] = required(storm.at(-1), 'storm events');
     assert.equal(caughtType, 'storm:caught');
-    const last = warns.filter((p) => p.lastChance).at(-1);
+    const last = warns.filter((p) => p['lastChance']).at(-1);
     assert.ok(last);
     assert.ok(
-        (caught.t as number) - (last.t as number) >= 2.9,
-        `last chance ${((caught.t as number) - (last.t as number)).toFixed(2)} s`
+        (caught['t'] as number) - (last['t'] as number) >= 2.9,
+        `last chance ${((caught['t'] as number) - (last['t'] as number)).toFixed(2)} s`
     );
-    assert.equal(caught.distance, Math.floor(state.x));
+    assert.equal(caught['distance'], Math.floor(state.x));
     assert.equal(state.runStats?.endReason, 'storm');
     assert.ok(
         ((globalThis as { __notices?: string[] }).__notices ?? []).some((text) => /TEMPÊTE T.A RATTRAPÉE/.test(text))
@@ -326,14 +328,14 @@ void test('every catch is telegraphed (warn 1, warn 2, last chance >= 2.9 s) and
                 .slice(0, caught)
                 .filter(([type]) => type === 'storm:warn')
                 .map(([, p]) => p);
-            const lastChance = before.filter((p) => p.lastChance).at(-1);
+            const lastChance = before.filter((p) => p['lastChance']).at(-1);
             assert.ok(lastChance);
             assert.ok(
-                before.some((p) => p.level === 1) && before.some((p) => p.level === 2),
+                before.some((p) => p['level'] === 1) && before.some((p) => p['level'] === 2),
                 `${policy} ${run.id}/${run.seed}: telegraphed`
             );
             assert.ok(
-                (required(events[caught], 'events[caught]')[1].t as number) - (lastChance.t as number) >= 2.9,
+                (required(events[caught], 'events[caught]')[1]['t'] as number) - (lastChance['t'] as number) >= 2.9,
                 `${policy} ${run.id}/${run.seed}: last chance`
             );
             assert.equal(required(events.at(-1), 'last event')[0], 'storm:caught', 'nothing after the catch');

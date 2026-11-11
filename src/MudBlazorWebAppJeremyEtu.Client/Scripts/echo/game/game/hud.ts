@@ -29,9 +29,9 @@ function bossHint(phase: string) {
 }
 
 function updateMode(g: GameContext, hub: boolean) {
-    g.root.dataset.mode = hub ? 'hub' : 'play';
-    g.root.dataset.level = g.state.level.id;
-    g.root.dataset.kind = hub ? 'hub' : g.state.level.kind;
+    g.root.dataset['mode'] = hub ? 'hub' : 'play';
+    g.root.dataset['level'] = g.state.level.id;
+    g.root.dataset['kind'] = hub ? 'hub' : g.state.level.kind;
     g.$('.jg-brand h1').textContent = hub ? 'La galerie des voix' : g.state.level.title;
     g.$('.jg-stats').hidden = hub;
     g.$('.jg-level-note').hidden = hub;
@@ -99,7 +99,7 @@ function updatePortals(g: GameContext) {
 
 function updateDataset(g: GameContext, hub: boolean) {
     const { state, music, sound } = g;
-    g.root.dataset.state = JSON.stringify({
+    g.root.dataset['state'] = JSON.stringify({
         mode: hub ? 'hub' : 'play',
         level: state.level.id,
         time: state.time,
@@ -132,7 +132,7 @@ function updateDataset(g: GameContext, hub: boolean) {
         finished: state.finished,
         checkpoint: state.checkpoint.x,
     });
-    g.root.dataset.render = JSON.stringify(g.view?.snapshot() ?? {});
+    g.root.dataset['render'] = JSON.stringify(g.view?.snapshot() ?? {});
 }
 
 export function updateHud(g: GameContext) {
@@ -162,14 +162,14 @@ export function pulseBeat(g: GameContext) {
     if (!g.state.level.autoRun) {
         if (g.lastBeat !== -1) {
             g.lastBeat = -1;
-            g.root.dataset.beat = '';
+            g.root.dataset['beat'] = '';
         }
         return;
     }
     const beat = Math.floor((g.state.time * g.state.level.autoRun.bpm) / 60);
     if (beat === g.lastBeat) return;
     g.lastBeat = beat;
-    g.root.dataset.beat = String(beat % 4);
+    g.root.dataset['beat'] = String(beat % 4);
     const pulse = g.$('.jg-beat');
     pulse.classList.remove('is-pulsing');
     void pulse.offsetWidth;

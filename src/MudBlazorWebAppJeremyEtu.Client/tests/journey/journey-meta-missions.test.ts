@@ -95,7 +95,7 @@ void describe('Progression — missions', () => {
         const effects = feed(m, [trick(1, 10), trick(2, 20), trick(3, 30)]);
         const done = effects.filter((e) => e.kind === 'missionComplete');
         assert.deepEqual(
-            done.map((e) => [e.id, e.xp]),
+            done.map((e) => [e['id'], e['xp']]),
             [['M01', 60]]
         );
         assert.equal(m.dirty, true, 'bridge must save now (progress never lost)');
@@ -105,7 +105,7 @@ void describe('Progression — missions', () => {
         assert.equal(P.swapMission(m, 1).ok, false, 'no swap mid-run');
         const report = end(m);
         assert.deepEqual(report.completedMissions, ['M01']);
-        assert.equal(report.xp.missions, 60);
+        assert.equal(report.xp['missions'], 60);
         assert.equal(report.newMissions.length, 1);
         assert.notEqual(required(m.save.missions.active[0], 'active[0]').id, 'M01');
         assert.ok(m.save.missions.done.includes('M01'));
@@ -200,7 +200,7 @@ void describe('Progression — missions', () => {
         start(m, 'libre', RUINS);
         const done = feed(m, [bank(1, 50, 3)]).filter((e) => e.kind === 'missionComplete');
         assert.deepEqual(
-            done.map((e) => [e.id, e.xp, e.reward]),
+            done.map((e) => [e['id'], e['xp'], e['reward']]),
             [['M30', 250, 'T4']]
         );
         assert.ok(m.save.cosmetics.owned.includes('T4'), 'reward granted on completion, not at run end');
@@ -241,7 +241,7 @@ void describe('Progression — missions', () => {
             'the landing right after the grind must be clean'
         );
         const done = feed(m, [grindEnd(10), landing(11, 'clean')]).filter((e) => e.kind === 'missionComplete');
-        assert.equal(done[0]?.id, 'M25');
+        assert.equal(done[0]?.['id'], 'M25');
         end(m);
         assert.ok(m.save.cosmetics.owned.includes('O3'));
     });

@@ -17,9 +17,9 @@ export function writePlume(
     bodyX: number
 ) {
     const geometry = fx.body.geometry;
-    const positionAttribute = required(geometry.attributes.position, 'attributes.position'),
-        stormA = required(geometry.attributes.stormA, 'attributes.stormA'),
-        stormC = required(geometry.attributes.stormC, 'attributes.stormC');
+    const positionAttribute = required(geometry.attributes['position'], 'attributes.position'),
+        stormA = required(geometry.attributes['stormA'], 'attributes.stormA'),
+        stormC = required(geometry.attributes['stormC'], 'attributes.stormC');
     const pos = positionAttribute.array,
         a = stormA.array,
         c = stormC.array;

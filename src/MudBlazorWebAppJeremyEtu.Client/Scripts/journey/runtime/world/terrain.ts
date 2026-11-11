@@ -16,7 +16,7 @@ export function terrainAsset(state: JourneyState, name: string, start: number, m
     // The sculpted GLB tile is bent to the deterministic level height at runtime.
     // Geometry is copied per chunk; UVs, normals and material maps come from the asset.
     const geometry = template.geometry.clone();
-    geometry.userData.sharedJourneyAsset = false;
+    geometry.userData['sharedJourneyAsset'] = false;
     const positions = geometry.getAttribute('position');
     for (let i = 0; i < positions.count; i++) {
         const x = start + positions.getX(i);
@@ -33,7 +33,7 @@ export function terrainAsset(state: JourneyState, name: string, start: number, m
 
 function buildSkywayGeometry(state: JourneyState, template: BufferGeometry, from: number, to: number) {
     const geometry = template.clone();
-    geometry.userData.sharedJourneyAsset = false;
+    geometry.userData['sharedJourneyAsset'] = false;
     const position = geometry.getAttribute('position');
     const uvAttribute = geometry.getAttribute('uv');
     const rows = 6;

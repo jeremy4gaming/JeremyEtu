@@ -30,7 +30,7 @@ export async function boot(g: GameContext) {
         if (g.disposed) return;
         g.busy = false;
         endLoader(g);
-        g.root.dataset.ready = 'true';
+        g.root.dataset['ready'] = 'true';
         if (g.query.has('debug'))
             Object.assign(globalThis, {
                 __echos: {
@@ -46,7 +46,7 @@ export async function boot(g: GameContext) {
     } catch {
         if (g.disposed) return;
         clearInterval(g.slowTimer);
-        g.root.dataset.ready = 'error';
+        g.root.dataset['ready'] = 'error';
         g.$('.jg-loading').hidden = false;
         g.$('.jg-loading strong').textContent = 'La galerie n’a pas pu s’ouvrir.';
         g.$('.jg-loading span').textContent =

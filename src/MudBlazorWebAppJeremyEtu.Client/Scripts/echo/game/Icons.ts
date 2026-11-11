@@ -33,5 +33,5 @@ export const icon = (name: string, className = ''): string => {
         desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>',
         music: '<path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
     };
-    return `<svg class="jn-icon ${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] ?? paths.circle}</svg>`;
+    return `<svg class="jn-icon ${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] ?? paths['circle']}</svg>`;
 };

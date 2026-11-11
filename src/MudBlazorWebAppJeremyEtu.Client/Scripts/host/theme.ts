@@ -11,7 +11,7 @@
     try {
         const stored = localStorage.getItem(key);
         if (stored === 'light' || stored === 'dark') {
-            document.documentElement.dataset.theme = stored;
+            document.documentElement.dataset['theme'] = stored;
             if (document.cookie.indexOf(`${key}=`) === -1) {
                 writeCookie(stored);
             }
@@ -35,7 +35,7 @@
                 /* optional */
             }
             writeCookie(value);
-            document.documentElement.dataset.theme = value;
+            document.documentElement.dataset['theme'] = value;
         },
     };
 })();

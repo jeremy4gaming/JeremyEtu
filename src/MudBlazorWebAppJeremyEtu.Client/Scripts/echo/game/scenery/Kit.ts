@@ -34,7 +34,7 @@ export class Kit {
             follow: [],
             groups: [],
         };
-        layer.inner.userData.anchor = 'world';
+        layer.inner.userData['anchor'] = 'world';
         layer.groups.push(layer.inner);
         layer.object.name = `scenery-${name}`;
         layer.object.add(layer.inner);
@@ -44,7 +44,7 @@ export class Kit {
     // Extra group of a periodic layer pinned to the 'top' or 'bottom' edge of the screen (framing foliage).
     anchor(layer: Layer, where: string) {
         const group = new THREE.Group();
-        group.userData.anchor = where;
+        group.userData['anchor'] = where;
         layer.object.add(group);
         layer.groups.push(group);
         return group;

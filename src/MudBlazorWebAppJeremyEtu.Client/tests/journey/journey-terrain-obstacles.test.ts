@@ -165,7 +165,7 @@ function riddenIntoRock(libre: SeededLevel, rock: Rock) {
     assert.ok(types.indexOf('wipeout') < types.indexOf('obstacle:hit'), 'STEP_ORDER: wipeout before obstacle:hit');
     const wipeoutEvent = hit.events_.find(([type]) => type === 'wipeout');
     assert.ok(wipeoutEvent);
-    assert.equal(wipeoutEvent[1].cause, rock.kind);
+    assert.equal(wipeoutEvent[1]['cause'], rock.kind);
     assert.ok(
         hitSpeed && hitSpeed.after <= Math.max(FLOW.floor, hitSpeed.before * HAZARD.rockKeep) + 0.05 && hit.wipeout > 0,
         JSON.stringify(hitSpeed)
@@ -182,7 +182,7 @@ function jumpedOverRock(libre: SeededLevel, rock: Rock) {
     for (let i = 0; i < 240 && over.x < rock.x1 + 2; i++) step(over, DT);
     const clear = over.events_.find(([type]) => type === 'obstacle:clear');
     assert.ok(clear, 'obstacle:clear');
-    assert.deepEqual([clear[1].kind, clear[1].method], [rock.kind, 'jump']);
+    assert.deepEqual([clear[1]['kind'], clear[1]['method']], [rock.kind, 'jump']);
     assert.equal(over.obstacleHits, 0);
 }
 

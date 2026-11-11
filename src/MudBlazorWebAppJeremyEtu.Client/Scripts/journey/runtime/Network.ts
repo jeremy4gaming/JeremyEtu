@@ -122,7 +122,7 @@ function removeRemote(state: JourneyState, id: string) {
     const remote = state.remote.get(id);
     if (remote?.group) {
         remote.group.traverse((object) => {
-            if (object.userData.ownedMaterial) ((object as Mesh).material as Material).dispose();
+            if (object.userData['ownedMaterial']) ((object as Mesh).material as Material).dispose();
         });
         state.scene?.remove(remote.group);
     }
@@ -148,7 +148,7 @@ export function updateRemotes(state: JourneyState, delta: number) {
             remote.rotation,
             Math.min(1, delta * 8)
         );
-        remote.group.userData.animate?.(
+        remote.group.userData['animate']?.(
             state.environment?.shared.time.value ?? 0,
             state.speed,
             Math.abs(remote.rotation) < 0.8,

@@ -23,7 +23,7 @@ export function buildShots(ctx: BuildContext) {
             0.8,
             1
         );
-        seed.userData.dynamic = true;
+        seed.userData['dynamic'] = true;
         seed.visible = false;
         const wave = ctx.mesh(
             ctx.plane,
@@ -35,7 +35,7 @@ export function buildShots(ctx: BuildContext) {
             0.7,
             1
         );
-        wave.userData.dynamic = true;
+        wave.userData['dynamic'] = true;
         wave.visible = false;
         shots.push({ seed, wave });
     }
@@ -52,7 +52,7 @@ export function buildHero(
     heroImage: HTMLCanvasElement | null;
     heroMap: THREE.Texture | null;
 } {
-    const heroActor = reuse?.heroActor ?? (MODELS.sile ? createSileActor(MODELS.sile) : null);
+    const heroActor = reuse?.heroActor ?? (MODELS['sile'] ? createSileActor(MODELS['sile']) : null);
     if (heroActor) {
         const hero: THREE.Object3D = heroActor.root;
         hero.position.set(level.spawn.x, level.spawn.y, 4.1);
@@ -72,7 +72,7 @@ export function buildHero(
         2.5,
         1
     );
-    hero.userData.dynamic = true;
+    hero.userData['dynamic'] = true;
     return { hero, heroActor: null, heroImage, heroMap };
 }
 
@@ -87,7 +87,7 @@ export function buildMarkers(ctx: BuildContext, level: Level) {
         0.08,
         1
     );
-    shadow.userData.dynamic = true;
+    shadow.userData['dynamic'] = true;
     const wave = ctx.mesh(
         ctx.geometry('wave', () => new THREE.RingGeometry(0.9, 1, 48)),
         ctx.basic('#fff0b8', { transparent: true, opacity: 0, depthWrite: false }),
@@ -95,7 +95,7 @@ export function buildMarkers(ctx: BuildContext, level: Level) {
         0,
         4.9
     );
-    wave.userData.dynamic = true;
+    wave.userData['dynamic'] = true;
     wave.visible = false;
     const glow = ctx.mesh(
         ctx.geometry('hit', () => new THREE.RingGeometry(0.22, 0.26, 26)),
@@ -104,6 +104,6 @@ export function buildMarkers(ctx: BuildContext, level: Level) {
         0,
         4.8
     );
-    glow.userData.dynamic = true;
+    glow.userData['dynamic'] = true;
     return { shadow, wave, glow };
 }

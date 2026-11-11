@@ -105,13 +105,13 @@ type Fixture = ReturnType<typeof renderFixture>;
 function assertFirstRender({ hud, ref }: Fixture, notice: string) {
     assert.equal(ref('score').textContent, hud.format.format(45678));
     assert.equal(ref('speed').textContent, '21');
-    assert.equal(ref('combo').dataset.live, 'on');
+    assert.equal(ref('combo').dataset['live'], 'on');
     assert.equal(ref('comboPoints').textContent, `+${hud.format.format(1250)} en jeu`);
     assert.equal(ref('notice').hidden, true, 'duplicate notice hidden');
     assert.equal(ref('live').textContent, notice, 'still spoken');
     assert.deepEqual(
         [
-            ref('trick').dataset.on,
+            ref('trick').dataset['on'],
             ref('trickName').textContent,
             ref('trickPoints').textContent,
             ref('tag0').textContent,
@@ -122,8 +122,8 @@ function assertFirstRender({ hud, ref }: Fixture, notice: string) {
     assert.deepEqual([ref('badge').hidden, ref('badgeText').textContent], [false, 'Parfait']);
     assert.deepEqual(
         [
-            ref('flow').dataset.active,
-            ref('flow').dataset.level,
+            ref('flow').dataset['active'],
+            ref('flow').dataset['level'],
             ref('flowLabel').textContent,
             ref('flowTime').textContent,
         ],
@@ -132,19 +132,19 @@ function assertFirstRender({ hud, ref }: Fixture, notice: string) {
     assert.equal(ref('flowFill').style.props?.['--hz-v'], '0.75');
     assert.deepEqual(
         [
-            ref('storm').dataset.warn,
+            ref('storm').dataset['warn'],
             ref('stormLabel').textContent,
             ref('stormText').textContent,
-            ref('stormEdge').dataset.warn,
+            ref('stormEdge').dataset['warn'],
         ],
         ['3', 'Dernière chance', '9 m', '3']
     );
     assert.equal(ref('stormFill').style.props?.['--hz-v'], '0.93');
     assert.equal(ref('hazard').hidden, true);
-    assert.equal(ref('touch').dataset.air, 'on');
-    assert.equal(hud.root.dataset.flow, 'on');
+    assert.equal(ref('touch').dataset['air'], 'on');
+    assert.equal(hud.root.dataset['flow'], 'on');
     assert.deepEqual(
-        [ref('c0').dataset.done, ref('c1').dataset.done, ref('c0Label').textContent],
+        [ref('c0').dataset['done'], ref('c1').dataset['done'], ref('c0Label').textContent],
         ['on', 'off', 'Une figure propre']
     );
 }
@@ -154,16 +154,19 @@ function assertStormRise({ hud, ref, model }: Fixture) {
     const storm = {} as StormView;
     model.stormV = HM.stormView({ enabled: true, active: false, gap: 70, danger: 0, warn: 0 }, 'libre', storm, 5);
     renderHud(hud, model, 3);
-    assert.deepEqual([ref('storm').hidden, hud.root.dataset.storm, ref('stormEdge').dataset.warn], [true, 'off', '0']);
+    assert.deepEqual(
+        [ref('storm').hidden, hud.root.dataset['storm'], ref('stormEdge').dataset['warn']],
+        [true, 'off', '0']
+    );
     model.stormV = HM.stormView({ enabled: true, active: true, gap: 64, danger: 0.2, warn: 0 }, 'libre', storm, 35.2);
     hud.live.pending = null;
     renderHud(hud, model, 1e6);
     assert.deepEqual(
         [
             ref('storm').hidden,
-            hud.root.dataset.storm,
-            ref('storm').dataset.rise,
-            ref('stormEdge').dataset.rise,
+            hud.root.dataset['storm'],
+            ref('storm').dataset['rise'],
+            ref('stormEdge').dataset['rise'],
             ref('stormLabel').textContent,
         ],
         [false, 'on', 'on', 'on', HM.STORM_RISE_LABEL]
@@ -171,7 +174,7 @@ function assertStormRise({ hud, ref, model }: Fixture) {
     assert.equal(ref('live').textContent, HM.STORM_RISE_LABEL, 'spoken');
     model.stormV = HM.stormView({ enabled: true, active: true, gap: 60, danger: 0.25, warn: 0 }, 'libre', storm, 40);
     renderHud(hud, model, 2e6);
-    assert.deepEqual([ref('storm').dataset.rise, ref('stormLabel').textContent], ['off', 'Tempête']);
+    assert.deepEqual([ref('storm').dataset['rise'], ref('stormLabel').textContent], ['off', 'Tempête']);
 }
 
 void test('Flow V4 HUD: renderHud writes the callout, hides the duplicate notice, drives gauges through --hz-v', () => {
@@ -188,9 +191,9 @@ void test('Flow V4 HUD: renderHud writes the callout, hides the duplicate notice
     // A challenge completing plays its tick once.
     model.challenges = HM.challengeRows(null, 0b011, 0, model.challenges);
     renderHud(hud, model, 2);
-    assert.equal(ref('c1').dataset.done, 'on');
+    assert.equal(ref('c1').dataset['done'], 'on');
     assert.equal(ref('c1').classList.contains('tick'), true);
     assert.equal(ref('c0').classList.contains('tick'), false, 'already done at the first render');
-    assert.equal(hud.root.dataset.storm, 'on');
+    assert.equal(hud.root.dataset['storm'], 'on');
     assertStormRise(fixture);
 });

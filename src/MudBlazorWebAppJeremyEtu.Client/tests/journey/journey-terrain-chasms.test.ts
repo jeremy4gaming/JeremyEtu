@@ -122,7 +122,7 @@ function passiveFalls(id: string, level: SeededLevel, gap: ChasmGap) {
     // V6: inside the forgiving opening (HAZARD.softUntil) the fall keeps more speed.
     const keep = respawn.x < HAZARD.softUntil ? HAZARD.softChasmKeep : HAZARD.chasmKeep;
     assert.ok(respawn.after <= Math.max(FLOW.floor, respawn.speed * keep) + 1e-9, 'heavy speed loss');
-    const wipeout = passive.events_.find(([type, p]) => type === 'wipeout' && p.cause === 'chasm');
+    const wipeout = passive.events_.find(([type, p]) => type === 'wipeout' && p['cause'] === 'chasm');
     assert.ok(wipeout, 'wipeout event with its cause');
     assert.ok(passive.wipeout > 0 || passive.x > respawn.x, 'tumble');
 }

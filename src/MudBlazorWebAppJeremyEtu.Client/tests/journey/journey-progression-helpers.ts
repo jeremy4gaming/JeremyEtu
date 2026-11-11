@@ -77,7 +77,7 @@ export function end(m: Model, summary: RunSummary = {}) {
         x: 0,
         ...summary,
     });
-    const report = effects[0]?.report as RunReport | undefined;
+    const report = effects[0]?.['report'] as RunReport | undefined;
     assert.ok(report);
     return report;
 }

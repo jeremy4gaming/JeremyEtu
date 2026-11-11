@@ -18,7 +18,7 @@ import type { CameraFrame, CameraState } from './Types.ts';
 export function cameraMode(state: CameraState): 'photo' | 'follow' | 'title' | 'results' {
     if (state.photo?.active && state.photo.view) return 'photo';
     if (state.playing) return 'follow';
-    const screen = state.stage?.parentElement?.dataset?.screen;
+    const screen = state.stage?.parentElement?.dataset?.['screen'];
     if (screen !== undefined && RESULT_SCREENS.has(screen)) return 'results';
     if (screen !== undefined && MENU_SCREENS.has(screen)) return 'title';
     return state.finished ? 'results' : 'title';

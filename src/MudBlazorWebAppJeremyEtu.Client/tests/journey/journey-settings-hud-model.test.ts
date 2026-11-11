@@ -116,7 +116,7 @@ void test('V6 HUD (ISS-038): storm meter hidden while storm.active is false, « 
 void test('V6 HUD: route hints — portrait uses one-line short wording, Zen/Voyage only name the routes', () => {
     for (const hint of Object.values(HM.ROUTE_HINTS))
         assert.ok(hint.short.length <= HM.ROUTE_HINT_SHORT_MAX, hint.short);
-    const before = required(HM.ROUTE_HINTS.before, 'ROUTE_HINTS.before');
+    const before = required(HM.ROUTE_HINTS['before'], 'ROUTE_HINTS.before');
     assert.equal(HM.routeHintText('before', false), before.libre);
     assert.equal(HM.routeHintText('before', false, true), 'Rampe = haut · sautez avant = bas');
     assert.equal(HM.routeHintText('low', false, true), 'Passage bas · accélérez');

@@ -51,9 +51,9 @@ function animateObject(object: DecorObject, delta: number) {
         object.mesh.rotation.z += delta * (object.data.type === 'Portal' ? -2.2 : 3.8);
     }
 
-    if (object.mesh.userData?.pulse) {
+    if (object.mesh.userData?.['pulse']) {
         const pulse =
-            1 + Math.sin(performance.now() / 170 + object.mesh.position.x) * object.mesh.userData.pulse * 0.035;
+            1 + Math.sin(performance.now() / 170 + object.mesh.position.x) * object.mesh.userData['pulse'] * 0.035;
         object.mesh.scale.set(pulse, pulse, pulse);
     }
 
@@ -68,17 +68,17 @@ function isSpinningType(type: string) {
 }
 
 function animateThemeScenery(mesh: Object3D, delta: number) {
-    if (mesh.userData?.type !== 'ThemeScenery') {
+    if (mesh.userData?.['type'] !== 'ThemeScenery') {
         return;
     }
 
     for (const child of mesh.children) {
-        if (!child.userData?.kind) {
+        if (!child.userData?.['kind']) {
             continue;
         }
 
-        child.rotation.z += delta * child.userData.spin;
-        const pulse = 1 + Math.sin(performance.now() / 360 + child.position.x) * child.userData.pulse * 0.08;
+        child.rotation.z += delta * child.userData['spin'];
+        const pulse = 1 + Math.sin(performance.now() / 360 + child.position.x) * child.userData['pulse'] * 0.08;
         child.scale.setScalar(pulse);
     }
 }

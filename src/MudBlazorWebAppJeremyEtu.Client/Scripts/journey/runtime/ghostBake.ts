@@ -81,7 +81,7 @@ function invertAffine(m: number[]): number[] {
 }
 
 function visibleParts(object: THREE.Object3D, out: THREE.Mesh[]) {
-    if (!object.visible || SKIPPED_PARTS.has(object.name) || SKIPPED_PARTS.has(object.userData?.name)) return out;
+    if (!object.visible || SKIPPED_PARTS.has(object.name) || SKIPPED_PARTS.has(object.userData?.['name'])) return out;
     const mesh = object as THREE.Mesh;
     if (mesh.isMesh && mesh.geometry?.getAttribute?.('position')) out.push(mesh);
     for (const child of object.children) visibleParts(child, out);

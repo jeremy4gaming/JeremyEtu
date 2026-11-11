@@ -44,7 +44,7 @@ const EVENT_HANDLERS = new Map<string, EventHandler>([
             g.transition = { id: event.id ?? '', elapsed: 0 };
             clearInput(g);
             g.music.pause();
-            g.root.dataset.transition = 'true';
+            g.root.dataset['transition'] = 'true';
             const portals: HubPortal[] = g.state.level.portals;
             g.$('.jg-transition strong').textContent = portals.find((item) => item.id === event.id)?.title ?? '';
         },

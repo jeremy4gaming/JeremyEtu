@@ -2,7 +2,7 @@ import type { FxPlayer, ParticleSink, Rgb, ThemeFx } from './Types.ts';
 import { CREAM, HOT, THEME_FX } from './Palette.ts';
 import { required } from '../../../shared/required.ts';
 
-const DEFAULT_THEME_FX: Readonly<ThemeFx> = required(THEME_FX.jardins, 'THEME_FX.jardins');
+const DEFAULT_THEME_FX: Readonly<ThemeFx> = required(THEME_FX['jardins'], 'THEME_FX.jardins');
 export const themeFxOf = (key: string): Readonly<ThemeFx> => THEME_FX[key] ?? DEFAULT_THEME_FX;
 
 // Set by fxForEvent for the event being drawn: intensity (m), speed (v), reduced motion and the world's tint.

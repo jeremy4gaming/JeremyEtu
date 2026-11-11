@@ -53,14 +53,14 @@ function updateLayers(kit: Kit, f: Frame): void {
         const base = f.cameraY - layer.object.position.y;
         for (const group of layer.groups) {
             group.position.x = snapped;
-            const anchor = group.userData.anchor;
+            const anchor = group.userData['anchor'];
             if (anchor !== 'world') group.position.y = base + (anchor === 'top' ? f.viewH / 2 : -f.viewH / 2);
         }
         for (const mesh of layer.follow) {
             const data = mesh.userData;
-            mesh.position.x = u + (data.sx ?? 0) * f.viewW + (data.dx ?? 0);
-            mesh.position.y = (data.followY ? base : 0) + (data.sy ?? 0) * f.viewH + (data.dy ?? 0);
-            if (data.fit) mesh.scale.set(f.viewW * 1.25, f.viewH * 1.25, 1);
+            mesh.position.x = u + (data['sx'] ?? 0) * f.viewW + (data['dx'] ?? 0);
+            mesh.position.y = (data['followY'] ? base : 0) + (data['sy'] ?? 0) * f.viewH + (data['dy'] ?? 0);
+            if (data['fit']) mesh.scale.set(f.viewW * 1.25, f.viewH * 1.25, 1);
         }
     }
 }
@@ -100,8 +100,8 @@ export function createScenery(
     for (const extra of kit.extras) root.add(extra);
     for (const mote of kit.motes) root.add(mote.mesh);
     const [mist, near, far] = FOG_FOR[resolved];
-    root.userData.background = new THREE.Color(SKY_FOR[resolved]);
-    root.userData.fog = { color: new THREE.Color(mist), near, far };
+    root.userData['background'] = new THREE.Color(SKY_FOR[resolved]);
+    root.userData['fog'] = { color: new THREE.Color(mist), near, far };
     const terrain = new Map<string, THREE.BufferGeometry[]>();
     let disposed = false;
     const geometriesFor = (platform: ScenePlatform) => {

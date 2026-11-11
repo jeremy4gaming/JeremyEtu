@@ -22,8 +22,8 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
     const ctx = createBuildContext(level, root);
     const scenic = buildScenery(ctx, level, picturesFor(level.theme), reuse);
     const { skin, terrain } = buildTerrain(ctx, level, scenic);
-    const kit = MODELS.props
-        ? createPropKit(MODELS.props, level, root, {
+    const kit = MODELS['props']
+        ? createPropKit(MODELS['props'], level, root, {
               portalTexture: (portal) => ctx.ownMap(portraitPainting((portal as HubPortal).art)),
           })
         : null;
@@ -105,9 +105,14 @@ function mergeStaticMeshes(ctx: BuildContext) {
     const buckets = new Map<THREE.Material, THREE.Mesh[]>();
     ctx.root.traverse((node) => {
         const object = node as THREE.Mesh;
-        if (!object.isMesh || object.userData.dynamic || Array.isArray(object.material) || object.material.transparent)
+        if (
+            !object.isMesh ||
+            object.userData['dynamic'] ||
+            Array.isArray(object.material) ||
+            object.material.transparent
+        )
             return;
-        for (let parent = object.parent; parent; parent = parent.parent) if (parent.userData.dynamic) return;
+        for (let parent = object.parent; parent; parent = parent.parent) if (parent.userData['dynamic']) return;
         let bucket = buckets.get(object.material);
         if (!bucket) {
             bucket = [];

@@ -54,7 +54,7 @@ export function animateScenery(
     camera: THREE.OrthographicCamera | null = null
 ) {
     for (const chunk of chunks) {
-        const animated = chunk.userData.scenery?.userData.animated;
+        const animated = chunk.userData['scenery']?.userData.animated;
         if (!animated) continue;
         for (const object of animated) {
             if (object.userData.float) {

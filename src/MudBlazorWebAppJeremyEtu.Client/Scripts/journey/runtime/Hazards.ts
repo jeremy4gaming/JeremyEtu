@@ -241,7 +241,7 @@ function clearedHazard(state: SimState, close: boolean, what: string) {
     const multiplier = creditStyle(state, close ? 'close' : 'hazard');
     if (!close) return;
     // Words only in Voyage / Zen (the points ride on the chain or score directly).
-    const points = Math.round(required(STYLE.close, 'STYLE.close').points * flowScale(state));
+    const points = Math.round(required(STYLE['close'], 'STYLE.close').points * flowScale(state));
     announce(
         state,
         isZen(state) ? `AU RAS ! · ${what}` : `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`,

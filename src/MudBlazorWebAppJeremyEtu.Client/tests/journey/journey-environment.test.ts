@@ -222,7 +222,7 @@ void test('time override: named presets, smooth ease in, retarget without a jump
     // Run start snaps.
     setTimeTarget(state, 'aube', true);
     assert.equal(state.mix, 1);
-    assert.equal(state.dawn, required(TIME_PRESETS.aube, 'TIME_PRESETS.aube').dawn);
+    assert.equal(state.dawn, required(TIME_PRESETS['aube'], 'TIME_PRESETS.aube').dawn);
 });
 
 void test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {

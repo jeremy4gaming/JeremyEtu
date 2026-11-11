@@ -232,7 +232,7 @@ function updateLineOptimized(lineIndex: number, startIndex: number, endIndex: nu
 
         // Accès direct au buffer pour de meilleures performances
         const line = required(state.lines[lineIndex], `lines[${lineIndex}]`);
-        const attribute = required(line.geometry.attributes.position, 'line position attribute');
+        const attribute = required(line.geometry.attributes['position'], 'line position attribute');
         const positions = attribute.array;
         positions[0] = start.x;
         positions[1] = start.y;

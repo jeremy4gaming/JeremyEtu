@@ -103,7 +103,7 @@ export function resetInput(state: InputState) {
     if (button) {
         if (typeof pointerId === 'number' && button.hasPointerCapture(pointerId))
             button.releasePointerCapture(pointerId);
-        if (button.dataset.pressed) delete button.dataset.pressed;
+        if (button.dataset['pressed']) delete button.dataset['pressed'];
     }
 }
 
@@ -128,8 +128,8 @@ export function titleHoldAvailable(state: InputState) {
     const host = titleHost(state);
     return (
         !!host &&
-        host.dataset.screen === 'title' &&
-        host.dataset.busy !== 'true' &&
+        host.dataset['screen'] === 'title' &&
+        host.dataset['busy'] !== 'true' &&
         !state.playing &&
         state.levelReady &&
         !state.disposed &&
@@ -148,11 +148,11 @@ export function beginTitleHold(state: InputState, owner: InputOwner, x: number =
             cancelTitleHold(state);
             return;
         }
-        host.dataset.hold = 'done';
+        host.dataset['hold'] = 'done';
         state.dotnet?.invokeMethodAsync('OnTitleHold').catch(() => {});
     }, TITLE_HOLD_MS);
     state.titleHold = hold;
-    host.dataset.hold = 'on';
+    host.dataset['hold'] = 'on';
     return true;
 }
 
@@ -163,7 +163,7 @@ export function cancelTitleHold(state: InputState, owner?: InputOwner) {
     clearTimeout(hold.timer);
     state.titleHold = null;
     const host = titleHost(state);
-    if (host && host.dataset.hold) delete host.dataset.hold;
+    if (host && host.dataset['hold']) delete host.dataset['hold'];
     return !hold.done;
 }
 
@@ -178,7 +178,7 @@ function attachTouchButton(state: InputState, button: HTMLElement, actions: Inpu
         event.preventDefault();
         if (jumpToggles(state)) {
             // The pressed look stays on while the charge / turn is armed.
-            if (togglePress(state, actions.release) === 'press') button.dataset.pressed = 'true';
+            if (togglePress(state, actions.release) === 'press') button.dataset['pressed'] = 'true';
             return;
         }
         if (!press(state, event.pointerId)) return;
@@ -187,13 +187,13 @@ function attachTouchButton(state: InputState, button: HTMLElement, actions: Inpu
         } catch {
             /* Pointer already gone. */
         }
-        button.dataset.pressed = 'true';
+        button.dataset['pressed'] = 'true';
     };
     const up = (event: PointerEvent) => {
         if (state.inputOwner !== event.pointerId) return;
         event.preventDefault();
         actions.release(event.pointerId);
-        delete button.dataset.pressed;
+        delete button.dataset['pressed'];
     };
     const cancel = (event: PointerEvent) => {
         if (state.inputOwner === TOGGLE_OWNER) {
@@ -201,7 +201,7 @@ function attachTouchButton(state: InputState, button: HTMLElement, actions: Inpu
             return;
         }
         if (state.inputOwner === event.pointerId) resetInput(state);
-        delete button.dataset.pressed;
+        delete button.dataset['pressed'];
     };
     const menu = (event: Event) => event.preventDefault();
     const touch: TouchInput = { button, down, up, cancel, menu };
@@ -221,7 +221,7 @@ function detachTouchButton(state: InputState) {
     touch.button.removeEventListener('pointercancel', touch.cancel);
     touch.button.removeEventListener('lostpointercapture', touch.cancel);
     touch.button.removeEventListener('contextmenu', touch.menu);
-    delete touch.button.dataset.pressed;
+    delete touch.button.dataset['pressed'];
     state.touchInput = null;
 }
 
@@ -350,7 +350,7 @@ export function attachInput(state: InputState, stage: HTMLElement, actions: Inpu
     stage.addEventListener('pointerup', state.pointerUp);
     stage.addEventListener('pointercancel', state.pointerCancel);
     stage.addEventListener('lostpointercapture', state.pointerCancel);
-    const button = state.hud?.refs?.touch;
+    const button = state.hud?.refs?.['touch'];
     if (button) attachTouchButton(state, button, actions);
 }
 

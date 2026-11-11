@@ -146,8 +146,8 @@ export function applyCosmetics(
         trail.userData ??= {};
         // The level accent the material was created with = the T0 look (captured once per material).
         const base =
-            trail.userData.cosmeticDefault ??
-            (trail.userData.cosmeticDefault = { r: trail.color.r, g: trail.color.g, b: trail.color.b });
+            trail.userData['cosmeticDefault'] ??
+            (trail.userData['cosmeticDefault'] = { r: trail.color.r, g: trail.color.g, b: trail.color.b });
         const color = resolved.trail ?? base;
         trail.color.setRGB(color.r, color.g, color.b);
     }

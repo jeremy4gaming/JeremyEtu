@@ -32,7 +32,7 @@ function addRidges(build: SceneryBuild, environment: SceneryEnvironment | null |
 function addRuinsDetail(build: SceneryBuild) {
     const { group, level, sequence, start, end, heightAt } = build;
     if (sequence) {
-        group.userData.pierMatrices = pierMatrices(level, start, end, heightAt, sequence);
+        group.userData['pierMatrices'] = pierMatrices(level, start, end, heightAt, sequence);
         const segments = sequence.segments;
         for (const [i, segment] of segments.entries()) {
             const limit = i === segments.length - 1 ? Infinity : segment.end;
@@ -40,7 +40,7 @@ function addRuinsDetail(build: SceneryBuild) {
             addStepCairns(build, { start, end, origin: segment.start, limit }, segment.level, sequence);
         }
     } else if (biomeKind(level.id) === 'ruins') {
-        group.userData.pierMatrices = pierMatrices(level, start, end, heightAt);
+        group.userData['pierMatrices'] = pierMatrices(level, start, end, heightAt);
         addStepCairns(build, { start, end, origin: 0, limit: Infinity }, level, level);
     }
 }
@@ -67,6 +67,6 @@ export function createSceneryChunk(
     addForkMarkers(build);
     addLandmarks(build);
     addRuinsDetail(build);
-    group.userData.animated = build.animated;
+    group.userData['animated'] = build.animated;
     return group;
 }

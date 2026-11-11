@@ -96,7 +96,7 @@ void test('the atlas fits every sprite without overlap and with valid UVs', () =
     for (const [a, first] of boxes.entries())
         for (const second of boxes.slice(a + 1))
             assert.equal(overlaps(first, second), false, 'cells never share texels');
-    const streak = required(rects.streak, 'rects.streak');
+    const streak = required(rects['streak'], 'rects.streak');
     assert.ok(streak.w > streak.h && streak.ax === 1 && streak.ay < 0.25, 'the long streak keeps its aspect');
     for (const name of Object.keys(PARTICLE_KINDS).flatMap(
         (kind) => PARTICLE_KINDS[kind as keyof typeof PARTICLE_KINDS].sprites

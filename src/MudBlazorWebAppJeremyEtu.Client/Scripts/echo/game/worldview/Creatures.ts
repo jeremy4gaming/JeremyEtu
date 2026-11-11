@@ -59,7 +59,7 @@ export function buildWispView(ctx: BuildContext, foe: { x: number; y: number }, 
     // Freed wisps: a glowing mint mote with two fluttering wings, code-built like the cages.
     const group = new THREE.Group();
     group.position.set(foe.x, foe.y, 3.6);
-    group.userData.dynamic = true;
+    group.userData['dynamic'] = true;
     const body = ctx.mesh(
         ctx.sphere,
         ctx.basic('#d8ffe9', { transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -71,7 +71,7 @@ export function buildWispView(ctx: BuildContext, foe: { x: number; y: number }, 
         0.18,
         group
     );
-    body.userData.dynamic = true;
+    body.userData['dynamic'] = true;
     const wings: THREE.Mesh[] = [];
     for (const side of [-1, 1]) {
         const wing = ctx.mesh(
@@ -85,7 +85,7 @@ export function buildWispView(ctx: BuildContext, foe: { x: number; y: number }, 
             1,
             group
         );
-        wing.userData.dynamic = true;
+        wing.userData['dynamic'] = true;
         wings.push(wing);
     }
     parent.add(group);
@@ -136,7 +136,7 @@ function addAlert(ctx: BuildContext, alertMap: THREE.Texture, x: number, y: numb
         0.7,
         1
     );
-    alert.userData.dynamic = true;
+    alert.userData['dynamic'] = true;
     alert.visible = false;
     return alert;
 }
@@ -181,7 +181,7 @@ function addCageFoe(ctx: BuildContext, alertMap: THREE.Texture, foe: Enemy, kit:
 function buildCageView(ctx: BuildContext, foe: { x: number; y: number }, kit: CageKit): CageView {
     const group = new THREE.Group();
     group.position.set(foe.x, foe.y, 3.6);
-    group.userData.dynamic = true;
+    group.userData['dynamic'] = true;
     for (let bar = 0; bar < 6; bar++) {
         const angle = (bar / 6) * Math.PI * 2;
         const post = ctx.mesh(
@@ -212,7 +212,7 @@ function buildCageView(ctx: BuildContext, foe: { x: number; y: number }, kit: Ca
     const motes: THREE.Mesh[] = [];
     for (let mote = 0; mote < 3; mote++) {
         const dot = ctx.mesh(ctx.sphere, kit.glow, 0, 0.85, 0, 0.16, 0.22, 0.16, group);
-        dot.userData.dynamic = true;
+        dot.userData['dynamic'] = true;
         motes.push(dot);
     }
     ctx.root.add(group);
@@ -226,7 +226,7 @@ function addSpriteFoe(
     foeTexture: (kind: string, pose?: string) => THREE.Texture,
     actors: FoeActorView[]
 ): FoeView {
-    const [width, height, lift] = FOE_SPRITES[foe.kind] ?? required(FOE_SPRITES.ronceur, 'FOE_SPRITES.ronceur');
+    const [width, height, lift] = FOE_SPRITES[foe.kind] ?? required(FOE_SPRITES['ronceur'], 'FOE_SPRITES.ronceur');
     const model = MODELS[foe.kind];
     const actor = model ? createFoeActor(foe.kind, model) : null;
     if (actor) {
@@ -248,7 +248,7 @@ function addSpriteFoe(
     const object = actor
         ? actor.root
         : ctx.mesh(ctx.plane, material as THREE.MeshBasicMaterial, foe.x, foe.y + lift, 3.6, width, height, 1);
-    object.userData.dynamic = true;
+    object.userData['dynamic'] = true;
     const alert = addAlert(ctx, alertMap, foe.x, foe.y + height + 0.4);
     const poses =
         !actor && foe.kind === 'gardien'

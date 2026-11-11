@@ -108,7 +108,7 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
             for (const [type, where] of stepsOf(goal)) assertStepFields(id, requires, goal, type, where);
             if (goal.on === 'speed:peak')
                 assert.ok(SPEED_PEAKS.includes(goal.target), `${id}: speed:peak only reports ${SPEED_PEAKS.join(',')}`);
-            if (goal.where?.kind === 'grab' || goal.steps?.some((step) => step.where?.kind === 'grab'))
+            if (goal.where?.['kind'] === 'grab' || goal.steps?.some((step) => step.where?.['kind'] === 'grab'))
                 assert.ok(requires?.includes('grab'), id);
         }
     });
@@ -269,21 +269,21 @@ void describe('R4 — attainability against the gameplay numbers', async () => {
         );
         const done = feed(m, [glideEnd(30), flip(31.1, 2)]).filter((e) => e.kind === 'missionComplete');
         assert.deepEqual(
-            done.map((e) => [e.id, e.reward]),
+            done.map((e) => [e['id'], e['reward']]),
             [['M29', 'S8']]
         );
         feed(m, [flip(40, 2), trick(41, 410, { kind: 'grab', turns: 0 })]);
-        assert.equal(m.save.achievements.A03, undefined, 'grab on another landing');
+        assert.equal(m.save.achievements['A03'], undefined, 'grab on another landing');
         feed(m, [flip(50, 2), trick(50, 500, { kind: 'grab', turns: 0 })]);
-        assert.ok(m.save.achievements.A03);
+        assert.ok(m.save.achievements['A03']);
         feed(m, [
             ['grind:end', { railId: 9, surface: 'lintel', length: 19.5, cadence: false, exit: 'end', t: 60, x: 600 }],
         ]);
-        assert.equal(m.save.achievements.A17, undefined);
+        assert.equal(m.save.achievements['A17'], undefined);
         feed(m, [
             ['grind:end', { railId: 10, surface: 'lintel', length: 23.4, cadence: false, exit: 'end', t: 70, x: 700 }],
         ]);
-        assert.ok(m.save.achievements.A17);
+        assert.ok(m.save.achievements['A17']);
         end(m);
         assert.ok(m.save.cosmetics.owned.includes('S8'));
     });

@@ -21,11 +21,11 @@ export function createRider(accentColor: THREE.ColorRepresentation, template: TH
     prepareWing(parts.wing);
     const pose = createRigPose(parts);
     // R2 contract hooks and the R3 cosmetics setter (local rider only, see cosmetics.ts).
-    group.userData.animate = pose.animate;
-    group.userData.setWing = pose.setWing;
-    group.userData.setGrab = pose.setGrab;
-    group.userData.setTrick = pose.setTrick;
-    group.userData.setCosmetics = createCosmetics(group, parts.wing, scarfMeshes, deck);
+    group.userData['animate'] = pose.animate;
+    group.userData['setWing'] = pose.setWing;
+    group.userData['setGrab'] = pose.setGrab;
+    group.userData['setTrick'] = pose.setTrick;
+    group.userData['setCosmetics'] = createCosmetics(group, parts.wing, scarfMeshes, deck);
     pose.applyPose();
     return group;
 }

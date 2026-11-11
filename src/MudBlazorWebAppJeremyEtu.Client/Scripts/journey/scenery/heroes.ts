@@ -47,8 +47,8 @@ export function addForkMarkers(build: SceneryBuild) {
             marker.scale.setScalar(scale);
             group.add(marker);
             if (markerName.includes('Banner') || markerName.includes('Lantern')) {
-                marker.userData.sway = 0.03;
-                marker.userData.phase = x;
+                marker.userData['sway'] = 0.03;
+                marker.userData['phase'] = x;
                 animated.push(marker);
             }
         }
@@ -72,11 +72,11 @@ function landmarkTemplate(
 function floatBalloon(landmark: THREE.Object3D, scale: number, animated: THREE.Object3D[]) {
     animated.push(landmark);
     landmark.position.y += BALLOON.altitude;
-    landmark.userData.float = true;
-    landmark.userData.baseY = landmark.position.y;
+    landmark.userData['float'] = true;
+    landmark.userData['baseY'] = landmark.position.y;
     // Envelope top above the pivot (world u) and the current sky-band lift.
-    landmark.userData.top = BALLOON.top * scale;
-    landmark.userData.lift = 0;
+    landmark.userData['top'] = BALLOON.top * scale;
+    landmark.userData['lift'] = 0;
 }
 
 export function addLandmarks(build: SceneryBuild) {

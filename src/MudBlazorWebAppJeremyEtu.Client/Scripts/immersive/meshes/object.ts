@@ -98,7 +98,7 @@ function buildPad(object: MeshObjectData, color: THREE.Color) {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
-    mesh.userData.pulse = 0.5;
+    mesh.userData['pulse'] = 0.5;
     return mesh;
 }
 
@@ -113,7 +113,7 @@ function buildRing(object: MeshObjectData, color: THREE.Color) {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
-    mesh.userData.pulse = 0.8;
+    mesh.userData['pulse'] = 0.8;
     return mesh;
 }
 
@@ -130,7 +130,7 @@ function buildPortal(object: MeshObjectData, color: THREE.Color) {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.scale.y = object.height / Math.max(object.width, 0.01);
-    mesh.userData.pulse = 1;
+    mesh.userData['pulse'] = 1;
     return mesh;
 }
 
@@ -150,7 +150,7 @@ function buildCoin(object: MeshObjectData, color: THREE.Color) {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.rotation.x = Math.PI / 2;
-    mesh.userData.pulse = isBigCoin(object) ? 1.15 : 0.65;
+    mesh.userData['pulse'] = isBigCoin(object) ? 1.15 : 0.65;
     if (isBigCoin(object)) {
         addBigCoinGlow(mesh, object, color);
     }
@@ -196,6 +196,6 @@ function buildDecoration(object: MeshObjectData, color: THREE.ColorRepresentatio
         wireframe: profile.kind === 'circuit' || (object.payload?.includes('warning') ?? false),
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.userData.pulse = 0.35;
+    mesh.userData['pulse'] = 0.35;
     return mesh;
 }

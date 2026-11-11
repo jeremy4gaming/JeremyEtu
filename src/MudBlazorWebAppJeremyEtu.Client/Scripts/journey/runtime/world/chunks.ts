@@ -45,12 +45,12 @@ export function updateChunks(state: JourneyState) {
     }
     for (const [index, chunk] of state.chunks) {
         if (index >= current - 2 && index <= current + 2) continue;
-        for (const pickup of chunk.userData.pickups) state.collected.delete(pickup.id);
+        for (const pickup of chunk.userData['pickups']) state.collected.delete(pickup.id);
         disposeObject(state, chunk);
         state.chunks.delete(index);
     }
     refreshChunkInstances(state);
-    state.collectibles = [...state.chunks.values()].flatMap((chunk) => chunk.userData.pickups);
+    state.collectibles = [...state.chunks.values()].flatMap((chunk) => chunk.userData['pickups']);
 }
 
 function attachTo(group: Group, object: Object3D) {
@@ -66,7 +66,7 @@ function buildChunk(state: JourneyState, index: number) {
     const start = index * CHUNK_SIZE,
         end = start + CHUNK_SIZE;
     const group = new THREE.Group();
-    group.userData.pickups = [];
+    group.userData['pickups'] = [];
     required(state.scene, 'scene').add(group);
     const chunk: ChunkContext = {
         state,
@@ -93,11 +93,11 @@ function addChunkGround(chunk: ChunkContext) {
     attachTo(group, terrainAsset(state, 'Foreground', start, environment.sandMaterial));
     addSkyways(state, group, start, end);
     const scenery = createSceneryChunk(level, start, end, track.terrainHeight, assets, environment, sequence);
-    group.userData.scenery = scenery;
+    group.userData['scenery'] = scenery;
     attachTo(group, scenery);
     attachTo(group, createLandmarks(level, start, end, track.terrainHeight, assets.sandstone, sequence));
-    group.userData.pebbleMatrices = pebbleMatrices(start, CHUNK_SIZE, track.terrainHeight);
-    group.userData.pierMatrices = scenery.userData.pierMatrices ?? null;
+    group.userData['pebbleMatrices'] = pebbleMatrices(start, CHUNK_SIZE, track.terrainHeight);
+    group.userData['pierMatrices'] = scenery.userData['pierMatrices'] ?? null;
 }
 
 function addChunkPickups(chunk: ChunkContext) {
@@ -107,7 +107,7 @@ function addChunkPickups(chunk: ChunkContext) {
         pickupGroup.position.set(x, y, -1.4);
         pickupGroup.visible = !state.collected.has(id);
         attachTo(group, pickupGroup);
-        group.userData.pickups.push({ mesh: pickupGroup, x, y, id, route, points });
+        group.userData['pickups'].push({ mesh: pickupGroup, x, y, id, route, points });
     };
     if (sequence) {
         addSequencePickups(state, sequence, start, end, addPickup);

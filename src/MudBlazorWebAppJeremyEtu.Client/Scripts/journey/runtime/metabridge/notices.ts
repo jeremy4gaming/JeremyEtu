@@ -15,16 +15,18 @@ const NOTICE_TEXT = new Map<string, NoticeText>([
     [
         'missionComplete',
         (effect, { words }) => {
-            const label = effect.echo ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
-            return words || !(typeof effect.xp === 'number' && effect.xp > 0) ? label : `${label} · +${effect.xp} XP`;
+            const label = effect['echo'] ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
+            return words || !(typeof effect['xp'] === 'number' && effect['xp'] > 0)
+                ? label
+                : `${label} · +${effect['xp']} XP`;
         },
     ],
-    ['achievement', (effect, { quiet }) => (quiet ? null : `SUCCÈS · ${String(effect.name).toUpperCase()}`)],
+    ['achievement', (effect, { quiet }) => (quiet ? null : `SUCCÈS · ${String(effect['name']).toUpperCase()}`)],
     [
         'unlock',
         (effect, { quiet }) => {
             if (quiet) return null;
-            const item = typeof effect.id === 'string' ? cosmeticById(effect.id) : null;
+            const item = typeof effect['id'] === 'string' ? cosmeticById(effect['id']) : null;
             return item ? `NOUVEL OBJET · ${item.name.toUpperCase()}` : null;
         },
     ],
@@ -33,7 +35,7 @@ const NOTICE_TEXT = new Map<string, NoticeText>([
         'biome',
         (effect, { quiet }) => {
             if (quiet) return null;
-            const biome = typeof effect.levelId === 'string' ? biomeById(effect.levelId) : null;
+            const biome = typeof effect['levelId'] === 'string' ? biomeById(effect['levelId']) : null;
             return biome ? `UN HORIZON S'OUVRE · ${biome.name.toUpperCase()}` : "UN HORIZON S'OUVRE";
         },
     ],

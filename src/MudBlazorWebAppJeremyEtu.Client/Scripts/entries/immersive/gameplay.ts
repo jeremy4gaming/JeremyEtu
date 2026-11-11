@@ -90,7 +90,7 @@ function collectBigCoin(object: ObjectData) {
 
 function applyPortal(object: ObjectData, position: Vector3) {
     const payload = parsePayload(object.payload);
-    const portalType = payload.portalType || 'GravityFlip';
+    const portalType = payload['portalType'] || 'GravityFlip';
     const physics = state.race.physics;
 
     if (portalType === 'GravityFlip') {
@@ -103,7 +103,7 @@ function applyPortal(object: ObjectData, position: Vector3) {
     }
 
     if (portalType === 'Speed') {
-        physics.speed = Number(payload.speed) || WORLD.runSpeed * 1.35;
+        physics.speed = Number(payload['speed']) || WORLD.runSpeed * 1.35;
         playSound('portal');
         spawnPulse(position, object.color || '#a78bfa');
         state.hud.message = 'Accélération';
@@ -111,7 +111,7 @@ function applyPortal(object: ObjectData, position: Vector3) {
     }
 
     if (portalType === 'Size') {
-        const size = Number(payload.size) || 0.8;
+        const size = Number(payload['size']) || 0.8;
         physics.width = size;
         physics.height = size;
         state.view.player?.group.scale.setScalar(size / WORLD.playerSize);

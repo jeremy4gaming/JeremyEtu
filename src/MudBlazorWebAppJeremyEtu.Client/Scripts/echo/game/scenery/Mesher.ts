@@ -311,9 +311,9 @@ export class Mesher {
     }
     // Any three.js geometry, baked with a transform and a colour function (x, y, z, nx, ny, nz) -> Color.
     geo(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, color: GeoColor, o: GeoOptions = {}) {
-        const pos = required(geometry.attributes.position, 'position attribute');
-        const nor = required(geometry.attributes.normal, 'normal attribute');
-        const uv = geometry.attributes.uv;
+        const pos = required(geometry.attributes['position'], 'position attribute');
+        const nor = required(geometry.attributes['normal'], 'normal attribute');
+        const uv = geometry.attributes['uv'];
         const base = this.n;
         const v = new THREE.Vector3();
         const nv = new THREE.Vector3();

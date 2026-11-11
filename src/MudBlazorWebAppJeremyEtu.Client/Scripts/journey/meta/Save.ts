@@ -56,10 +56,10 @@ const MAX_BACKUP_CHARS = 64 * 1024;
 // Upgrades `save.v === key` to `key + 1`. Applied in order while v < SAVE_VERSION.
 const MIGRATIONS: MigrationTable = Object.freeze({
     1: (raw) => {
-        const libre: UnknownRecord = isObject(raw.libre) ? raw.libre : {};
+        const libre: UnknownRecord = isObject(raw['libre']) ? raw['libre'] : {};
         const records: Record<string, SaveRecord> = {};
-        const best: UnknownRecord = isObject(libre.best) ? libre.best : {};
-        const combo: UnknownRecord = isObject(libre.bestCombo) ? libre.bestCombo : {};
+        const best: UnknownRecord = isObject(libre['best']) ? libre['best'] : {};
+        const combo: UnknownRecord = isObject(libre['bestCombo']) ? libre['bestCombo'] : {};
         for (const id of new Set([...Object.keys(best), ...Object.keys(combo)])) {
             if (!safeLevelId(id)) continue;
             records[id] = {
@@ -150,7 +150,7 @@ export function createDefaultSave({ now, random, seed }: SaveOptions = {}): Save
 // Returns a new, fully-shaped save. Clamps numbers, drops unknown ids,
 // guarantees default cosmetics are owned/equipped, recomputes level from xp.
 export function sanitizeSave(raw: unknown, { now, random }: SaveOptions = {}): Save {
-    const base = createDefaultSave({ now, random, seed: isObject(raw) ? Number(raw.seed) : undefined });
+    const base = createDefaultSave({ now, random, seed: isObject(raw) ? Number(raw['seed']) : undefined });
     if (isObject(raw)) sanitizeSaveInto(base, raw);
     return base;
 }
@@ -161,7 +161,7 @@ export function migrateSave(
     migrations: MigrationTable = MIGRATIONS,
     targetVersion = SAVE_VERSION
 ): { save: UnknownRecord; steps: number } {
-    const version = isObject(raw) ? raw.v : undefined;
+    const version = isObject(raw) ? raw['v'] : undefined;
     if (!isObject(raw) || typeof version !== 'number' || !Number.isInteger(version) || version < 1)
         throw new TypeError('invalid save shape');
     if (version > targetVersion) throw new RangeError(`save version ${version} is newer than ${targetVersion}`);
@@ -172,7 +172,7 @@ export function migrateSave(
         const migrate = migrations[current];
         if (typeof migrate !== 'function') throw new TypeError(`missing migration from v${current}`);
         const next = migrate(save);
-        if (!isObject(next) || next.v !== current + 1) throw new TypeError(`migration from v${current} failed`);
+        if (!isObject(next) || next['v'] !== current + 1) throw new TypeError(`migration from v${current} failed`);
         save = next;
         current++;
         steps++;
@@ -252,7 +252,7 @@ function newerLoad(result: LoadResult, parsed: UnknownRecord, options: SaveOptio
     result.save = sanitizeSave(parsed, options);
     result.status = 'readonly';
     result.readOnly = true;
-    result.version = Number(parsed.v);
+    result.version = Number(parsed['v']);
     return result;
 }
 
@@ -281,7 +281,7 @@ function parseStoredSave(text: string): StoredText {
     } catch (error) {
         return { parsed, error: `parse: ${errorText(error)}` };
     }
-    if (!isObject(parsed) || !Number.isInteger(parsed.v) || Number(parsed.v) < 1) {
+    if (!isObject(parsed) || !Number.isInteger(parsed['v']) || Number(parsed['v']) < 1) {
         return { parsed, error: 'invalid shape' };
     }
     return { parsed, error: null };
@@ -319,7 +319,7 @@ export function loadSave(
     result.legacy = readLegacyBests(storage, levelIds);
     if (raw === null || raw === undefined) return missingLoad(result, options);
     const stored = parseStoredSave(raw);
-    if (stored.error === null && isObject(stored.parsed) && Number(stored.parsed.v) > SAVE_VERSION) {
+    if (stored.error === null && isObject(stored.parsed) && Number(stored.parsed['v']) > SAVE_VERSION) {
         return newerLoad(result, stored.parsed, options);
     }
     const upgraded = upgradeStored(stored);

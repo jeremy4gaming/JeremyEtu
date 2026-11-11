@@ -15,7 +15,7 @@ export function findNamed(root: THREE.Object3D, name: string): THREE.Object3D | 
     const sanitized = name.replace(/\s/g, '_');
     let found: THREE.Object3D | null = null;
     root.traverse((object) => {
-        if (!found && (object.userData.name === name || object.name === name || object.name === sanitized))
+        if (!found && (object.userData['name'] === name || object.name === name || object.name === sanitized))
             found = object;
     });
     return found;

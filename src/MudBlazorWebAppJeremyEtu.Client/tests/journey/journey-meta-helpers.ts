@@ -54,7 +54,7 @@ export function endOrNull(m: Model, summary: RunSummary = {}) {
         x: 0,
         ...summary,
     });
-    return (effects[0]?.report ?? null) as RunReport | null;
+    return (effects[0]?.['report'] ?? null) as RunReport | null;
 }
 export function end(m: Model, summary: RunSummary = {}): RunReport {
     const report = endOrNull(m, summary);

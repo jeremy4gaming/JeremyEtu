@@ -222,7 +222,7 @@ export function hasDrawRange(
     const geometry = object?.geometry;
     if (!geometry || object.count === 0) return true;
     const index = geometry.index;
-    const items = index ? index.count : (geometry.attributes?.position?.count ?? Infinity);
+    const items = index ? index.count : (geometry.attributes?.['position']?.count ?? Infinity);
     const start = Math.max(0, geometry.drawRange?.start ?? 0);
     const end = Math.min(items, start + (geometry.drawRange?.count ?? Infinity));
     return end - start > 0;

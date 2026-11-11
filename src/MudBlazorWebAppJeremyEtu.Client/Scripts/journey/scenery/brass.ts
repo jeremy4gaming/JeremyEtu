@@ -37,7 +37,7 @@ function glowRelic(scenery: THREE.Object3D) {
     relic?.traverse?.((child: DecorNode) => {
         const material = child.isMesh ? child.material : null;
         if (Array.isArray(material) || material?.name !== RELIC_BRASS || !material.emissive) return;
-        const base = material.userData?.journeyBaseEmissive;
+        const base = material.userData?.['journeyBaseEmissive'];
         if (base) {
             // The environment already captured the pristine emissive (and may be
             // lighting it now, e.g. ruins): redefine the pristine value only.
@@ -66,7 +66,7 @@ function createDecorBronze(source: BrassMaterial) {
 // keepers, which traverse assets.scenery, prewarm it). Idempotent; a no-op on
 // stubs without traverse/clone.
 export function prepareDecorBrass(scenery: THREE.Object3D | null | undefined) {
-    if (!scenery || scenery.userData?.journeyDecorBronze !== undefined || typeof scenery.traverse !== 'function')
+    if (!scenery || scenery.userData?.['journeyDecorBronze'] !== undefined || typeof scenery.traverse !== 'function')
         return;
     glowRelic(scenery);
     let decor: BrassMaterial | null = null;
@@ -86,5 +86,5 @@ export function prepareDecorBrass(scenery: THREE.Object3D | null | undefined) {
     };
     visit(scenery);
     scenery.userData ??= {};
-    scenery.userData.journeyDecorBronze = decor;
+    scenery.userData['journeyDecorBronze'] = decor;
 }

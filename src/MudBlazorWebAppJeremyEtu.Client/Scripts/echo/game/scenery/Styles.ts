@@ -73,7 +73,7 @@ export const STYLE_CACHE = new Map<string, Style>();
 export function styleFor(theme: string): Style {
     let style = STYLE_CACHE.get(theme);
     if (!style) {
-        const def = STYLE_DEFS[theme] ?? required(STYLE_DEFS.jardins, 'STYLE_DEFS.jardins');
+        const def = STYLE_DEFS[theme] ?? required(STYLE_DEFS['jardins'], 'STYLE_DEFS.jardins');
         style = hydrate(def) as Style;
         style.drip = def.drip;
         style.tile = def.tile;

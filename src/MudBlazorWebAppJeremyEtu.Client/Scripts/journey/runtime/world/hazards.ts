@@ -43,7 +43,7 @@ export function createHazardMesh(material: Material, level: JourneyLevel) {
     // the lip stones that mark a chasm's edges are pale.
     const dark = stoneColor(new THREE.Color(), new THREE.Color(level.groundColor).multiplyScalar(0.55).getHex());
     for (let i = 0; i < HAZARD_CAPACITY; i++) mesh.setColorAt(i, dark);
-    mesh.userData.colors = {
+    mesh.userData['colors'] = {
         dark,
         lip: stoneColor(new THREE.Color(), 0xeee4d2, 1.02),
         edge: stoneColor(new THREE.Color(), 0xf6ddb0, 1.08),
@@ -59,7 +59,7 @@ export function fillHazards(state: JourneyState, first: number, last: number) {
     const to = Number.isFinite(last) ? (last + 1) * CHUNK_SIZE : state.x + 3 * CHUNK_SIZE;
     const source = course(state),
         matrices = mesh.instanceMatrix.array,
-        colors: HazardColors = mesh.userData.colors;
+        colors: HazardColors = mesh.userData['colors'];
     const anchor = Math.floor(from);
     let count = 0;
     const put: PutHazard = (color, x, y, z, angle, sx, sy, sz) => {

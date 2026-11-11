@@ -127,8 +127,8 @@ export function stylize<T extends THREE.Object3D>(
     }
     root.traverse((node) => {
         const object = node as THREE.Mesh & { isSkinnedMesh?: boolean };
-        if (!(object.isMesh || object.isSkinnedMesh) || object.userData.stylized) return;
-        object.userData.stylized = true;
+        if (!(object.isMesh || object.isSkinnedMesh) || object.userData['stylized']) return;
+        object.userData['stylized'] = true;
         const original = object.material as ToonSource | ToonSource[];
         if (Array.isArray(original)) {
             object.material = original.map((item) => toonMaterial(item, { rim, lift }));
@@ -138,21 +138,21 @@ export function stylize<T extends THREE.Object3D>(
         const outlined =
             outline &&
             !original.transparent &&
-            !original.userData?.noOutline &&
+            !original.userData?.['noOutline'] &&
             (original.emissiveIntensity ?? 0) < 1.5;
         if (!outlined) {
             object.material = toon;
             return;
         }
         const geometry = object.geometry;
-        if (!geometry.userData.outlineGroups) {
+        if (!geometry.userData['outlineGroups']) {
             const count = geometry.index
                 ? geometry.index.count
-                : required(geometry.attributes.position, 'geometry.attributes.position').count;
+                : required(geometry.attributes['position'], 'geometry.attributes.position').count;
             geometry.clearGroups();
             geometry.addGroup(0, count, 0);
             geometry.addGroup(0, count, 1);
-            geometry.userData.outlineGroups = true;
+            geometry.userData['outlineGroups'] = true;
         }
         object.material = [toon, outlineMaterial(color, thickness)];
     });

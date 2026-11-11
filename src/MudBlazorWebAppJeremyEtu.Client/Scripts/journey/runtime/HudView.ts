@@ -34,7 +34,7 @@ export function mountHudView(
     if (!root) return null;
     root.innerHTML = TEMPLATE;
     const refs: Record<string, HTMLElement> = {};
-    for (const node of root.querySelectorAll<HTMLElement>('[data-ref]')) refs[node.dataset.ref as string] = node;
+    for (const node of root.querySelectorAll<HTMLElement>('[data-ref]')) refs[node.dataset['ref'] as string] = node;
     const hud: Hud = {
         root,
         refs,
@@ -55,13 +55,13 @@ export function mountHudView(
         memoryShown: '',
         trap: null,
     };
-    root.dataset.phase = 'idle';
-    root.dataset.callout = 'off';
-    root.dataset.touch = state.settings?.touchButton ?? 'right';
+    root.dataset['phase'] = 'idle';
+    root.dataset['callout'] = 'off';
+    root.dataset['touch'] = state.settings?.touchButton ?? 'right';
     // Toggle charge (R4): Settings.applySettings rewrites the label and hint on change.
-    setJumpHint(refs.controls, state.settings?.jumpMode);
+    setJumpHint(refs['controls'], state.settings?.jumpMode);
     if (state.settings?.jumpMode === 'toggle') {
-        refs.touch?.setAttribute(
+        refs['touch']?.setAttribute(
             'aria-label',
             "Sauter : toucher pour charger, toucher encore pour sauter ; en l'air, toucher pour tourner, toucher encore pour arrêter"
         );
@@ -100,21 +100,21 @@ export function unmountHudView(hud: Hud | null | undefined) {
     if (!hud) return;
     if (hud.trap) hud.root.parentElement?.removeEventListener('keydown', hud.trap);
     hud.root.replaceChildren();
-    delete hud.root.dataset.phase;
-    delete hud.root.dataset.mode;
-    delete hud.root.dataset.story;
-    delete hud.root.dataset.beat;
-    delete hud.root.dataset.callout;
-    delete hud.root.dataset.flow;
-    delete hud.root.dataset.slot;
-    delete hud.root.dataset.storm;
+    delete hud.root.dataset['phase'];
+    delete hud.root.dataset['mode'];
+    delete hud.root.dataset['story'];
+    delete hud.root.dataset['beat'];
+    delete hud.root.dataset['callout'];
+    delete hud.root.dataset['flow'];
+    delete hud.root.dataset['slot'];
+    delete hud.root.dataset['storm'];
 }
 
 export function setPhase(hud: Hud, phase: string, now = 0) {
     if (hud.phase === phase) return;
     const previous = hud.phase;
     hud.phase = phase;
-    hud.root.dataset.phase = phase;
+    hud.root.dataset['phase'] = phase;
     // Story timers stop while paused (a caption is never "missed" behind the pause card).
     if (phase === 'paused' && previous === 'playing') storyPause(hud.story, now);
     else if (phase === 'playing' && previous === 'paused') storyResume(hud.story, now);
@@ -131,11 +131,11 @@ export function setPhase(hud: Hud, phase: string, now = 0) {
 export function setMode(hud: Hud, mode: string) {
     if (hud.mode === mode) return;
     hud.mode = mode;
-    hud.root.dataset.mode = mode;
+    hud.root.dataset['mode'] = mode;
 }
 
 export function setLayout(hud: Hud, layout: string) {
     if (hud.layout === layout) return;
     hud.layout = layout;
-    hud.root.dataset.layout = layout;
+    hud.root.dataset['layout'] = layout;
 }

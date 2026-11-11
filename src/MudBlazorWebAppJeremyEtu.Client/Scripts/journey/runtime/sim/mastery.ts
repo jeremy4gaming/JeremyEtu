@@ -21,7 +21,7 @@ export function flushMastery(state: SimState) {
         const payload: Record<string, unknown> = { flag, bonus: pending[i + 1] };
         // Flow V4: the challenge behind a Libre bit.
         const item = state.challengeRun?.items[31 - Math.clz32(flag)];
-        if (item) payload.challengeId = item.id;
+        if (item) payload['challengeId'] = item.id;
         emit(state, 'mastery:complete', payload);
     }
     pending.length = 0;

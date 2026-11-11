@@ -88,7 +88,7 @@ function scheduleChime(
     const midi = nearestPitch(tone, 88);
     const offset = hash(bar, 41, pass) * score.grid * score.stepSeconds * 0.8;
     const voice = kit.play('bell', { when: clock(at + offset), midi, duration: 1.4, velocity: 0.5 });
-    if (voice) sink(voice, PRIORITY.chime, 'music');
+    if (voice) sink(voice, PRIORITY['chime'], 'music');
 }
 
 // Everything that starts on one transport step, as instrument calls. `sink` receives each

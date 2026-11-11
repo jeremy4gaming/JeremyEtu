@@ -46,15 +46,15 @@ void test('R2 title hold: 0.6 s hold invokes OnTitleHold once; early release or 
     try {
         const { state, host, calls } = titleState();
         assert.equal(beginTitleHold(state, 'Space'), true);
-        assert.equal(host.dataset.hold, 'on');
+        assert.equal(host.dataset['hold'], 'on');
         assert.equal(beginTitleHold(state, 7), false, 'one hold at a time');
         mock.timers.tick(TITLE_HOLD_MS - 1);
         assert.deepEqual(calls, []);
         mock.timers.tick(1);
         assert.deepEqual(calls, ['OnTitleHold']);
-        assert.equal(host.dataset.hold, 'done');
+        assert.equal(host.dataset['hold'], 'done');
         assert.equal(cancelTitleHold(state, 'Space'), false, 'release after completion is not a cancel');
-        assert.equal(host.dataset.hold, undefined);
+        assert.equal(host.dataset['hold'], undefined);
 
         const early = titleState();
         beginTitleHold(early.state, 3);
@@ -76,7 +76,7 @@ void test('R2 title hold: 0.6 s hold invokes OnTitleHold once; early release or 
             assert.equal(beginTitleHold(other.state, 'Space'), false);
         }
         const busy = titleState();
-        busy.host.dataset.busy = 'true';
+        busy.host.dataset['busy'] = 'true';
         assert.equal(beginTitleHold(busy.state, 'Space'), false, 'settings open / level loading');
     } finally {
         mock.timers.reset();

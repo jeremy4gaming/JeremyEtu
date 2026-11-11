@@ -136,7 +136,7 @@ type V4Runtime = Awaited<ReturnType<typeof setupV4Runtime>>;
 // Front plume quad (z > rider) must end ≥ 0.5 u left of the rider; the vignette
 // stops short of the rider.
 function clearOf({ state, storm }: V4Runtime) {
-    const pos = required(storm.body.geometry.attributes.position, 'storm position attribute').array;
+    const pos = required(storm.body.geometry.attributes['position'], 'storm position attribute').array;
     for (let i = 0; i < pos.length / 12; i++) {
         if (floatAt(pos, i * 12 + 2) < RIDER_Z) continue; // behind the rider: the depth test keeps it
         for (let v = 0; v < 4; v++) {

@@ -12,28 +12,20 @@ export function buildSprings(ctx: BuildContext, level: Level, kit: KitRig | null
     for (const spring of kit ? [] : (level.springs ?? [])) {
         const group = new THREE.Group();
         group.position.set(spring.x, spring.y, 3.3);
-        group.userData.dynamic = true;
+        group.userData['dynamic'] = true;
         ctx.root.add(group);
         ctx.mesh(ctx.box, ctx.wood, 0, 0.05, 0, 0.14, 0.5, 0.14, group);
         const cap = ctx.mesh(ctx.sphere, ctx.basic('#e9806c'), 0, 0.42, 0, spring.w * 0.5, 0.36, 0.42, group);
-        cap.userData.dynamic = true;
+        cap.userData['dynamic'] = true;
         const glints: [number, number][] = [
             [-0.35, 0.5],
             [0.1, 0.62],
             [0.42, 0.44],
         ];
         for (const [x, y] of glints)
-            ctx.mesh(
-                ctx.sphere,
-                ctx.basic('#fff0c8'),
-                (x * spring.w) / 1.6,
-                y,
-                0.34,
-                0.1,
-                0.07,
-                0.05,
-                group
-            ).userData.dynamic = true;
+            ctx.mesh(ctx.sphere, ctx.basic('#fff0c8'), (x * spring.w) / 1.6, y, 0.34, 0.1, 0.07, 0.05, group).userData[
+                'dynamic'
+            ] = true;
         springs.push({ spring, group, cap });
     }
     return springs;
@@ -64,7 +56,7 @@ export function buildUpdrafts(ctx: BuildContext, level: Level) {
             draft.h,
             1
         );
-        column.userData.dynamic = true;
+        column.userData['dynamic'] = true;
         updrafts.push({ draft, column, map });
     }
     return updrafts;
@@ -78,7 +70,7 @@ export function buildJets(ctx: BuildContext, level: Level): JetView[] {
         if (!hazard.jet) continue;
         const group = new THREE.Group();
         group.position.set(hazard.x + hazard.w / 2, hazard.y, 2.65);
-        group.userData.dynamic = true;
+        group.userData['dynamic'] = true;
         ctx.root.add(group);
         const copper = ctx.ownMaterial(
             new THREE.MeshStandardMaterial({ color: '#8a5a33', roughness: 0.5, metalness: 0.6 })
@@ -116,8 +108,8 @@ export function buildJets(ctx: BuildContext, level: Level): JetView[] {
             1,
             group
         );
-        outer.userData.dynamic = true;
-        inner.userData.dynamic = true;
+        outer.userData['dynamic'] = true;
+        inner.userData['dynamic'] = true;
         jets.push({ hazard, jet: hazard.jet, group, outer, inner });
     }
     return jets;

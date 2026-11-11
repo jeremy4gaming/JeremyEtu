@@ -49,8 +49,8 @@ function addProp(build: SceneryBuild, index: number, x: number) {
     model.rotation.y = hash(index, 6) * Math.PI * 2;
     if (isSwaying(name)) {
         animated.push(model);
-        model.userData.sway = 0.015 + hash(index, 8) * 0.025;
-        model.userData.phase = hash(index, 9) * Math.PI * 2;
+        model.userData['sway'] = 0.015 + hash(index, 8) * 0.025;
+        model.userData['phase'] = hash(index, 9) * Math.PI * 2;
     }
     group.add(model);
 }

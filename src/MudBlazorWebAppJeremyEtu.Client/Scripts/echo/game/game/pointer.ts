@@ -14,7 +14,7 @@ function moveStick(g: GameContext, event: PointerEvent) {
     );
     g.input.setStick(value.x, value.y);
     g.$('.jg-stick-knob').style.transform = `translate(${value.visualX * radius}px,${value.visualY * radius}px)`;
-    g.root.dataset.stick = `${value.x.toFixed(2)},${value.y.toFixed(2)}`;
+    g.root.dataset['stick'] = `${value.x.toFixed(2)},${value.y.toFixed(2)}`;
 }
 
 function pressStick(g: GameContext, stick: HTMLElement, event: PointerEvent) {
@@ -31,8 +31,8 @@ function pressButton(g: GameContext, button: HTMLElement, event: PointerEvent) {
     button.setPointerCapture(event.pointerId);
     g.heldPointers.set(event.pointerId, button);
     button.classList.add('is-pressed');
-    g.input.setButton(button.dataset.button ?? '', true);
-    action(g, button.dataset.button ?? '');
+    g.input.setButton(button.dataset['button'] ?? '', true);
+    action(g, button.dataset['button'] ?? '');
 }
 
 function releaseStick(g: GameContext, event: PointerEvent) {
@@ -40,7 +40,7 @@ function releaseStick(g: GameContext, event: PointerEvent) {
     g.stickPointer = null;
     g.stickBounds = null;
     g.input.setStick(0, 0);
-    g.root.dataset.stick = '0,0';
+    g.root.dataset['stick'] = '0,0';
     stick.classList.remove('is-pressed');
     g.$('.jg-stick-knob').style.transform = 'translate(0,0)';
     if (stick.hasPointerCapture(event.pointerId)) stick.releasePointerCapture(event.pointerId);
@@ -55,7 +55,7 @@ function release(g: GameContext, event: PointerEvent) {
     const button = g.heldPointers.get(event.pointerId);
     if (button) {
         g.heldPointers.delete(event.pointerId);
-        g.input.setButton(button.dataset.button ?? '', false);
+        g.input.setButton(button.dataset['button'] ?? '', false);
         button.classList.remove('is-pressed');
         if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
     }

@@ -64,7 +64,7 @@ void test('V3 grab variants and the « saisi » bonus: stretch keeps the steep g
         [0, 1, 2, 3, 4, 5].map(() => present(comboTrick(combo, 'stretch')).points),
         [180, 135, 90, 45, 20, 20]
     );
-    assert.equal(required(TRICKS.stretch, 'TRICKS.stretch').repeat, GRAB_REPEAT_FACTORS);
+    assert.equal(required(TRICKS['stretch'], 'TRICKS.stretch').repeat, GRAB_REPEAT_FACTORS);
     const air = createCombo();
     comboTrick(air, 'flip', { turns: 1 });
     comboTrick(air, 'grab');
@@ -107,7 +107,7 @@ void test('V3 fatigue: one kind spammed decays down the ladder; a chain cycling 
     assert.ok(
         present(comboTrick(varied, 'flip', { turns: 1 })).factor >=
             required(COMBO_REPEAT_FACTORS[1], 'COMBO_REPEAT_FACTORS[1]'),
-        `fatigue ${varied.fatigue.flip}`
+        `fatigue ${varied.fatigue['flip']}`
     );
     assert.ok(VARIETY_RECOVERY < 0.5, 'two kinds alternating still decay (no infinite full-value ping-pong)');
     const pingPong = createCombo();
@@ -120,9 +120,9 @@ void test('V3 fatigue: one kind spammed decays down the ladder; a chain cycling 
     // Bonus kinds never forgive fatigue.
     const bonus = createCombo();
     comboTrick(bonus, 'flip', { turns: 1 });
-    const before = bonus.fatigue.flip;
+    const before = bonus.fatigue['flip'];
     comboTrick(bonus, 'flipGrab');
-    assert.equal(bonus.fatigue.flip, before);
+    assert.equal(bonus.fatigue['flip'], before);
 });
 
 void test('V3 style links: never open a chain, capped per trick, separate from relic support; exploit replay stays bounded', () => {
@@ -137,7 +137,7 @@ void test('V3 style links: never open a chain, capped per trick, separate from r
     assert.equal(combo.links, links + COMBO_STYLE_LINKS, 'capped');
     assert.equal(
         combo.pending,
-        250 + 5 * required(STYLE.perfect, 'STYLE.perfect').points,
+        250 + 5 * required(STYLE['perfect'], 'STYLE.perfect').points,
         'points keep adding to the stake'
     );
     // Relic support has its own allowance on top.

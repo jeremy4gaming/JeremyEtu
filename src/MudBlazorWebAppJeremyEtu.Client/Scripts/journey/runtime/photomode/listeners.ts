@@ -115,12 +115,12 @@ export function attachListeners(state: JourneyState, exit: () => unknown) {
     listeners.click = (event) => {
         const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (!button || !photo.active) return;
-        if (button.dataset.grade) {
-            const grade = setPhotoOption(state, 'grade', button.dataset.grade);
+        if (button.dataset['grade']) {
+            const grade = setPhotoOption(state, 'grade', button.dataset['grade']);
             setStatus(state, `Ambiance : ${gradeById(grade).label}.`);
             return;
         }
-        switch (button.dataset.act) {
+        switch (button.dataset['act']) {
             case 'zoom-in':
                 zoom(photo, KEY_ZOOM);
                 break;

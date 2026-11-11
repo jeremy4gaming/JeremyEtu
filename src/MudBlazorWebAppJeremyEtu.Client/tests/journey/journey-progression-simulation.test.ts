@@ -21,7 +21,7 @@ function assertStepOrder(events: RecordedEvent[]) {
     for (let i = 1; i < events.length; i++) {
         const [type, payload] = required(events[i], `recorded event ${i}`),
             [previousType, previous] = required(events[i - 1], `recorded event ${i - 1}`);
-        if (payload.t !== previous.t) continue;
+        if (payload['t'] !== previous['t']) continue;
         assert.ok(
             STEP_ORDER.indexOf(type) >= STEP_ORDER.indexOf(previousType),
             `${previousType} then ${type} in one step`
@@ -66,11 +66,11 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
         assert.equal(summary.caughtAt, null);
         const masteries = state.recorded.filter(([type]) => type === 'mastery:complete').map(([, p]) => p);
         assert.deepEqual(
-            masteries.map((p) => p.challengeId as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+            masteries.map((p) => p['challengeId'] as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
             ['C23', 'C40', 'C44']
         );
         assert.deepEqual(
-            masteries.map((p) => p.flag as number).sort((a, b) => a - b),
+            masteries.map((p) => p['flag'] as number).sort((a, b) => a - b),
             [1, 2, 4]
         );
         assert.equal(state.mastery, 7);
@@ -78,13 +78,13 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
         assert.ok(state.challengeText);
         assert.match(state.challengeText, /tous réussis/);
         assert.ok(notices().some((n) => /TOUS LES DÉFIS/.test(n)));
-        const bonuses = masteries.reduce((sum, p) => sum + (p.bonus as number), 0) + state.challengeRun.setBonus;
+        const bonuses = masteries.reduce((sum, p) => sum + (p['bonus'] as number), 0) + state.challengeRun.setBonus;
         assert.equal(bonuses, 400 * 3 + 600);
         assert.ok(state.score >= bonuses + banked, 'bonuses are in the score');
         assertStepOrder(state.recorded);
         // Legacy mastery (« figure propre », passage haut, éclats hauts) never fires in Libre now.
         assert.equal(
-            masteries.every((p) => p.challengeId),
+            masteries.every((p) => p['challengeId']),
             true
         );
     });
@@ -143,7 +143,7 @@ void describe('Simulation: run challenges replace the fixed mastery goals in Lib
         }
         const tricks = state.recorded.filter(([type]) => type === 'trick').map(([, p]) => p);
         assert.deepEqual(
-            tricks.map((p) => [p.kind, p.direction ?? null]),
+            tricks.map((p) => [p['kind'], p['direction'] ?? null]),
             [
                 ['flip', 'back'],
                 ['grab', null],

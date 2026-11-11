@@ -25,7 +25,7 @@ const LIFETIME_COUNTERS = new Map<string, LifetimeCounter>([
                 payload.turns !== undefined &&
                 payload.turns > counter(lifetime, 'maxTurns')
             )
-                lifetime.maxTurns = Math.floor(payload.turns);
+                lifetime['maxTurns'] = Math.floor(payload.turns);
         },
     ],
     [
@@ -38,7 +38,7 @@ const LIFETIME_COUNTERS = new Map<string, LifetimeCounter>([
         'flow:end',
         (lifetime, payload) => {
             if (payload?.seconds !== undefined && payload.seconds > 0)
-                lifetime.flowSeconds = Math.round((counter(lifetime, 'flowSeconds') + payload.seconds) * 10) / 10;
+                lifetime['flowSeconds'] = Math.round((counter(lifetime, 'flowSeconds') + payload.seconds) * 10) / 10;
         },
     ],
     [
@@ -71,13 +71,13 @@ export function commitLifetime(save: Save, _run: Run, info: RunSummary, report: 
     const lifetime = save.lifetime;
     bump(lifetime, 'libreRuns');
     bump(lifetime, 'stormRuns');
-    lifetime.stormSeconds = Math.round((counter(lifetime, 'stormSeconds') + seconds) * 10) / 10;
-    if (seconds > counter(lifetime, 'longestStorm')) lifetime.longestStorm = Math.round(seconds * 10) / 10;
+    lifetime['stormSeconds'] = Math.round((counter(lifetime, 'stormSeconds') + seconds) * 10) / 10;
+    if (seconds > counter(lifetime, 'longestStorm')) lifetime['longestStorm'] = Math.round(seconds * 10) / 10;
     if (report.reason === 'storm') bump(lifetime, 'stormCatches');
     bump(lifetime, 'perfects', Math.max(0, Math.floor(Number(info.perfects) || 0)));
     const done = report.challenges.filter((entry) => entry.done).length;
     bump(lifetime, 'challenges', done);
     if (done >= CHALLENGE_COUNT) bump(lifetime, 'challengeSets');
     const score = Math.max(0, Math.floor(Number(info.score) || 0));
-    if (score > counter(lifetime, 'bestScore')) lifetime.bestScore = score;
+    if (score > counter(lifetime, 'bestScore')) lifetime['bestScore'] = score;
 }

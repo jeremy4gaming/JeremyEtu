@@ -72,13 +72,15 @@ function choosePreset(g: GameContext, button: HTMLElement) {
     g.captured = null;
     applySettings(g, {
         ...g.settings,
-        bindings: CONTROL_PRESETS[button.dataset.preset as keyof typeof CONTROL_PRESETS] ?? DEFAULT_BINDINGS,
+        bindings: CONTROL_PRESETS[button.dataset['preset'] as keyof typeof CONTROL_PRESETS] ?? DEFAULT_BINDINGS,
     });
 }
 
 function rebind(g: GameContext, button: HTMLElement) {
     g.captured =
-        g.captured === button.dataset.binding ? null : ((button.dataset.binding as BindingAction | undefined) ?? null);
+        g.captured === button.dataset['binding']
+            ? null
+            : ((button.dataset['binding'] as BindingAction | undefined) ?? null);
     applySettings(g, g.settings, false);
     g.$('.jg-binding-message').textContent = g.captured
         ? 'Appuyez sur la nouvelle touche. Échap annule.'
@@ -111,7 +113,7 @@ function bindPanel(g: GameContext) {
         (event) => {
             const button = closestOf(event, 'button[data-action]');
             if (!button) return;
-            CLICK_ACTIONS.get(button.dataset.action ?? '')?.(g, button);
+            CLICK_ACTIONS.get(button.dataset['action'] ?? '')?.(g, button);
         },
         { signal: g.signal }
     );
@@ -122,7 +124,7 @@ function bindPanel(g: GameContext) {
             if (control)
                 applySettings(g, {
                     ...g.settings,
-                    [control.dataset.setting ?? '']:
+                    [control.dataset['setting'] ?? '']:
                         control.type === 'checkbox' ? control.checked : Number(control.value),
                 });
         },

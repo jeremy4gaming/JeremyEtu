@@ -60,7 +60,7 @@ void describe('Progression — unlocks', () => {
         assert.equal(P.equip(m, 'scarf', 'S3'), true);
         assert.equal(P.equip(m, 'scarf', 'S4'), false, 'not owned');
         assert.equal(P.equip(m, 'board', 'S2'), false, 'wrong slot');
-        assert.equal(m.save.cosmetics.equipped.scarf, 'S3');
+        assert.equal(m.save.cosmetics.equipped['scarf'], 'S3');
         assert.ok(!m.save.cosmetics.unseen.includes('S3'));
         const list = P.cosmeticList(model({ features: ALL_OFF }, withLevel(4)));
         assert.ok(!list.some((c) => c.id === 'S1'), 'voyage items hidden while voyage is off');
@@ -93,20 +93,20 @@ void describe('Progression — Voyage', () => {
             ['chapter:end', { chapterId: 'ch1', memories: [true, false, true], seconds: 110, t: 110, x: 1230 }],
         ]);
         assert.deepEqual(
-            effects.filter((e) => e.kind === 'memory').map((e) => e.xp),
+            effects.filter((e) => e.kind === 'memory').map((e) => e['xp']),
             [30, 0, 30]
         );
         const chapter = effects.find((e) => e.kind === 'chapterComplete');
-        assert.deepEqual([chapter?.xp, chapter?.first], [250, true]);
-        assert.ok(effects.some((e) => e.kind === 'achievement' && e.id === 'A13'));
-        assert.ok(effects.some((e) => e.kind === 'biome' && e.levelId === CANYON));
-        assert.ok(effects.some((e) => e.kind === 'unlock' && e.id === 'S1'));
+        assert.deepEqual([chapter?.['xp'], chapter?.['first']], [250, true]);
+        assert.ok(effects.some((e) => e.kind === 'achievement' && e['id'] === 'A13'));
+        assert.ok(effects.some((e) => e.kind === 'biome' && e['levelId'] === CANYON));
+        assert.ok(effects.some((e) => e.kind === 'unlock' && e['id'] === 'S1'));
         const report = end(m, { distance: 1230, reason: 'arrival' });
         assert.equal(report.chapter, 'ch1');
-        assert.equal(report.xp.mastery, 0);
+        assert.equal(report.xp['mastery'], 0);
         const xp = m.save.profile.xp;
         assert.equal(P.resetStory(m), true);
-        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').done, false);
+        assert.equal(required(m.save.story.chapters['ch1'], 'chapters.ch1').done, false);
         start(m, 'voyage', DUNES, 'ch1');
         feed(m, [
             memory(0, 10),
@@ -114,13 +114,13 @@ void describe('Progression — Voyage', () => {
         ]);
         const replay = end(m, { distance: 0 });
         assert.deepEqual(
-            [replay.xp.chapter, replay.xp.memories, replay.xp.achievements],
+            [replay.xp['chapter'], replay.xp['memories'], replay.xp['achievements']],
             [0, 0, 0],
             'no double XP after « Nouveau voyage »'
         );
         assert.equal(
             m.save.profile.xp,
-            xp + required(replay.xp.distance, 'xp.distance'),
+            xp + required(replay.xp['distance'], 'xp.distance'),
             'only the capped distance XP of the ride'
         );
         assert.ok(m.save.cosmetics.owned.includes('S1'), 'cosmetics kept');
@@ -130,14 +130,14 @@ void describe('Progression — Voyage', () => {
         end(m);
         assert.ok(m.save.unlocks.biomes.includes(LEVEL_IDS.finale));
         assert.ok(m.save.cosmetics.owned.includes('O4'));
-        assert.ok(m.save.achievements.A14);
+        assert.ok(m.save.achievements['A14']);
     });
 
     void test('memory/chapter events are ignored outside Voyage', () => {
         const m = model({ features: { voyage: true } });
         start(m, 'libre');
         feed(m, [['chapter:end', { chapterId: 'ch1', memories: [true, true, true], seconds: 1, t: 1, x: 10 }]]);
-        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').done, false);
+        assert.equal(required(m.save.story.chapters['ch1'], 'chapters.ch1').done, false);
     });
 });
 
@@ -172,26 +172,26 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
         const effects = feed(m, events);
         const chapters = effects.filter((e) => e.kind === 'chapterComplete');
         assert.deepEqual(
-            chapters.map((e) => e.chapterId),
+            chapters.map((e) => e['chapterId']),
             ['ch1', 'ch2', 'ch3', 'ch4', 'ch5']
         );
         assert.deepEqual(
-            chapters.map((e) => e.xp),
+            chapters.map((e) => e['xp']),
             [250, 250, 250, 250, 400]
         );
         assert.deepEqual(
-            chapters.map((e) => e.seconds),
+            chapters.map((e) => e['seconds']),
             [100, 101, 102, 103, 104],
             'segment time, not run time'
         );
         assert.deepEqual(
-            chapters.map((e) => e.next),
+            chapters.map((e) => e['next']),
             ['ch2', 'ch3', 'ch4', 'ch5', null]
         );
-        assert.equal(required(chapters[0], 'chapters[0]').arrival, required(CHAPTERS[0], 'CHAPTERS[0]').arrival);
+        assert.equal(required(chapters[0], 'chapters[0]')['arrival'], required(CHAPTERS[0], 'CHAPTERS[0]').arrival);
         assert.equal(m.run?.levelId, LEVEL_IDS.finale, 'current level follows the chapters');
         assert.equal(effects.filter((e) => e.kind === 'epilogue').length, 1);
-        assert.ok(effects.some((e) => e.kind === 'biome' && e.levelId === LEVEL_IDS.finale));
+        assert.ok(effects.some((e) => e.kind === 'biome' && e['levelId'] === LEVEL_IDS.finale));
         const report = end(m, { reason: 'arrival', distance: x, t, x });
         assert.equal(report.reason, 'arrival');
         assert.deepEqual(
@@ -199,9 +199,9 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
             [true, true, true, 'ch5', null]
         );
         assert.equal(report.chapters.length, 5);
-        assert.equal(report.xp.chapter, 1400);
-        assert.equal(report.xp.memories, 15 * Catalog.MEMORY_XP);
-        assert.ok(required(report.xp.distance, 'xp.distance') <= Catalog.DISTANCE_XP_CAP);
+        assert.equal(report.xp['chapter'], 1400);
+        assert.equal(report.xp['memories'], 15 * Catalog.MEMORY_XP);
+        assert.ok(required(report.xp['distance'], 'xp.distance') <= Catalog.DISTANCE_XP_CAP);
         const story = P.storySnapshot(m);
         assert.ok(story.chapters.every((c) => c.unlocked && c.completed && c.memoriesFound === 3 && c.firstXp === 0));
         assert.deepEqual(
@@ -217,7 +217,7 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
         assert.equal(story.ending, Catalog.STORY.ending);
         assert.equal(story.premise.length, 3);
         assert.ok(m.save.unlocks.biomes.includes(LEVEL_IDS.finale));
-        assert.ok(m.save.achievements.A14 && m.save.achievements.A15);
+        assert.ok(m.save.achievements['A14'] && m.save.achievements['A15']);
         assert.equal(P.markEpilogueSeen(m), true);
         assert.equal(P.markEpilogueSeen(m), false);
         // Replay from ch4: no double XP, a faster ch4 improves the best, ch5 reached again.
@@ -226,20 +226,20 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
         const again = feed(m, [chapterEnd('ch4', 90, 2000), chapterEnd('ch5', 200, 3000)]);
         const replay = end(m, { reason: 'quit' });
         assert.deepEqual(
-            again.filter((e) => e.kind === 'chapterComplete').map((e) => [e.xp, e.newBest, e.seconds]),
+            again.filter((e) => e.kind === 'chapterComplete').map((e) => [e['xp'], e['newBest'], e['seconds']]),
             [
                 [0, true, 90],
                 [0, false, 110],
             ]
         );
-        assert.equal(required(m.save.story.chapters.ch4, 'chapters.ch4').bestSeconds, 90);
-        assert.equal(required(m.save.story.chapters.ch5, 'chapters.ch5').bestSeconds, 104);
+        assert.equal(required(m.save.story.chapters['ch4'], 'chapters.ch4').bestSeconds, 90);
+        assert.equal(required(m.save.story.chapters['ch5'], 'chapters.ch5').bestSeconds, 104);
         assert.equal(replay.epilogue, false);
-        assert.equal(m.save.profile.xp, xp + required(replay.xp.total, 'xp.total'));
+        assert.equal(m.save.profile.xp, xp + required(replay.xp['total'], 'xp.total'));
         assert.equal(
-            required(replay.xp.chapter, 'xp.chapter') +
-                required(replay.xp.memories, 'xp.memories') +
-                required(replay.xp.mastery, 'xp.mastery'),
+            required(replay.xp['chapter'], 'xp.chapter') +
+                required(replay.xp['memories'], 'xp.memories') +
+                required(replay.xp['mastery'], 'xp.mastery'),
             0
         );
     });
@@ -275,7 +275,7 @@ void describe('Progression — Voyage continuous descent (R2b)', () => {
         assert.ok(m.save.story.endingSeen);
         assert.equal(P.storySnapshot(m).epilogue.available, false, 'epilogue needs all fifteen memories');
         P.resetStory(m);
-        assert.equal(required(m.save.story.chapters.ch1, 'chapters.ch1').bestSeconds, 80);
+        assert.equal(required(m.save.story.chapters['ch1'], 'chapters.ch1').bestSeconds, 80);
         assert.equal(P.storySnapshot(m).resume, 'ch1');
     });
 

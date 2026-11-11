@@ -160,9 +160,9 @@ export function summarize(state: BotState, tally: Tally): RideSummary {
         closest: state.storm?.closest ?? null,
         best: stats.bestTrick,
         maxMultiplier: stats.maxMultiplier,
-        backs: state.recorded.filter(([name, p]) => name === 'trick' && p.direction === 'back').length,
+        backs: state.recorded.filter(([name, p]) => name === 'trick' && p['direction'] === 'back').length,
         warns: count('storm:warn'),
         hits: count('obstacle:hit'),
-        difficult: state.recorded.filter(([name, p]) => name === 'landing' && p.kind === 'difficult').length,
+        difficult: state.recorded.filter(([name, p]) => name === 'landing' && p['kind'] === 'difficult').length,
     };
 }
