@@ -62,10 +62,12 @@ tierce n'est copiée.
 | | |
 | --- | --- |
 | **Application** | .NET 11, C# 15, Blazor Web App en Interactive Auto (serveur puis WebAssembly) |
-| **Interface** | MudBlazor 9.12, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
-| **3D** | Three.js 0.187 : WebGL, WebGPU et TSL |
-| **Temps réel** | SignalR (multijoueur d'Immersive) |
-| **Qualité** | xUnit v3, `node --test`, Oxlint, `dotnet format`, analyseurs .NET |
+| **Interface** | MudBlazor 9.12.0, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
+| **3D** | Three.js 0.187.0 : WebGL, WebGPU et TSL |
+| **Temps réel** | SignalR 11.0.0 (multijoueur d'Immersive) |
+| **Front** | TypeScript 7.0.2, Vite 8.3.8, Node.js 26+ |
+| **API** | EF Core + SQLite 11.0.0, ASP.NET Core Identity, Scalar 2.20.0 |
+| **Qualité** | xUnit v3 4.0.3, bUnit 2.15.2, `node --test`, Oxlint 1.93.0, Prettier 3.10.0, Stylelint 18.0.0, `dotnet format`, analyseurs .NET |
 | **Hébergement** | Azure App Service (Windows, offre F1), déploiement par Zip Deploy |
 
 Les versions sont épinglées et vérifiées contre les registres officiels : voir [Maintenance](docs/maintenance.md).
