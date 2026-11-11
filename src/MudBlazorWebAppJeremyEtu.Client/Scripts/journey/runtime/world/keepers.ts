@@ -28,7 +28,7 @@ function addKeeper(set: KeeperSet, mesh: KeeperSource, receiveShadow = mesh.rece
     keeper.receiveShadow = receiveShadow;
     keeper.castShadow = mesh.castShadow;
     keeper.frustumCulled = false;
-    keeper.userData.pipelineKeeper = true;
+    keeper.userData['pipelineKeeper'] = true;
     set.group.add(keeper);
 }
 
@@ -106,7 +106,7 @@ function keeperGeometry(source: BufferGeometry) {
         geometry.setIndex(
             new THREE.BufferAttribute(new (source.index.array.constructor as TypedArrayConstructor)([0, 1, 2]), 1)
         );
-    geometry.userData.pipelineKeeper = true;
+    geometry.userData['pipelineKeeper'] = true;
     return geometry;
 }
 

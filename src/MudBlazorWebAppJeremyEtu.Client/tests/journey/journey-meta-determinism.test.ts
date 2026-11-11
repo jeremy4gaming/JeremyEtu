@@ -15,7 +15,9 @@ void describe('Progression — determinism and integration with the bus', () => 
         const effects: string[] = [];
         bus.on(ANY, (payload, type) => {
             for (const e of P.applyEvent(m, type, payload as Payload))
-                effects.push(e.kind === 'runReport' ? 'report' : `${e.kind}:${typeof e.id === 'string' ? e.id : ''}`);
+                effects.push(
+                    e.kind === 'runReport' ? 'report' : `${e.kind}:${typeof e['id'] === 'string' ? e['id'] : ''}`
+                );
         });
         const emit = (type: string, payload: unknown) => bus.emit(type, payload);
         emit('run:start', { mode: 'libre', levelId: DUNES, chapterId: null, t: 0, x: 2 });

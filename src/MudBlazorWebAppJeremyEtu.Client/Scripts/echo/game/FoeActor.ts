@@ -15,7 +15,7 @@ export function createFoeActor(kind: string, gltf: Parameters<typeof instantiate
     const turn = new THREE.Group();
     turn.add(model.root);
     root.add(turn);
-    root.userData.dynamic = true;
+    root.userData['dynamic'] = true;
     let lastX: number | null = null;
     let yaw = FACE_RIGHT;
     let clip = '';

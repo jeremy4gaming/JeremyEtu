@@ -68,7 +68,7 @@ function placeSprite(
     edge: THREE.Object3D
 ): TerrainView {
     object.position.set(platform.x + platform.w / 2, top, 0);
-    object.userData.dynamic = !!(platform.motion || platform.crumble);
+    object.userData['dynamic'] = !!(platform.motion || platform.crumble);
     root.add(object);
     return { platform, object, edge };
 }
@@ -97,8 +97,8 @@ function paintedPlatform(ctx: BuildContext, platform: Platform, top: number): Te
             steps: 1,
         })
     );
-    const position = required(geo.attributes.position, 'position attribute');
-    const uv = required(geo.attributes.uv, 'uv attribute');
+    const position = required(geo.attributes['position'], 'position attribute');
+    const uv = required(geo.attributes['uv'], 'uv attribute');
     for (let index = 0; index < position.count; index++)
         uv.setXY(
             index,
@@ -107,9 +107,9 @@ function paintedPlatform(ctx: BuildContext, platform: Platform, top: number): Te
         );
     const dynamic = !!(platform.motion || platform.crumble);
     const object = ctx.mesh(geo, [ctx.front, ctx.sides], platform.x + platform.w / 2, top, 0);
-    object.userData.dynamic = dynamic;
+    object.userData['dynamic'] = dynamic;
     const edge = ctx.mesh(ctx.box, ctx.moss, platform.x + platform.w / 2, top + 0.01, 1.25, platform.w, 0.1, 2.4);
-    edge.userData.dynamic = dynamic;
+    edge.userData['dynamic'] = dynamic;
     return { platform, object, edge };
 }
 

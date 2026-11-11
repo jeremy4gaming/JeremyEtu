@@ -102,6 +102,6 @@ export function clearInput(g: GameContext) {
     if (id !== null && stick.hasPointerCapture?.(id)) stick.releasePointerCapture(id);
     stick.classList.remove('is-pressed');
     g.$('.jg-stick-knob').style.transform = 'translate(0,0)';
-    g.root.dataset.stick = '0,0';
+    g.root.dataset['stick'] = '0,0';
     for (const key of Object.keys(g.padPrevious) as PadKey[]) g.padPrevious[key] = false;
 }

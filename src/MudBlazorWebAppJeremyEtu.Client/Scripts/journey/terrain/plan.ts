@@ -11,7 +11,7 @@ import type { ActRecord, Level, PlanContext, TerrainPlan } from './types.ts';
 // biome, mode), mis en cache dans un anneau de 64 emplacements.
 export function createPlan(base: Level, seed: number, mode: string): TerrainPlan {
     const kind = biomeKind(base.id);
-    const style = TERRAIN_STYLES[kind] ?? required(TERRAIN_STYLES.desert, 'TERRAIN_STYLES.desert');
+    const style = TERRAIN_STYLES[kind] ?? required(TERRAIN_STYLES['desert'], 'TERRAIN_STYLES.desert');
     const profile = travelProfile(mode);
     const offset = clamp(((base.difficulty ?? 1) - 1) * 0.07, 0, 0.3);
     const phaseA = hash(7, seed) * Math.PI * 2,

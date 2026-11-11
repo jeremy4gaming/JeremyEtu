@@ -14,7 +14,7 @@ void test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no 
     assert.equal(pool.mesh.visible, false);
     assert.equal(hasDrawRange(pool.mesh), false, 'idle pool issues no zero-index draw (ISS-032) and is hidden');
     const before = { ...created };
-    const colors = required(pool.mesh.geometry.attributes.fxColor, 'fxColor attribute').array;
+    const colors = required(pool.mesh.geometry.attributes['fxColor'], 'fxColor attribute').array;
     for (const preset of Object.values(BURST)) {
         for (const key of ['life', 'size0', 'size1', 'alpha', 'r', 'g', 'b'] as const)
             assert.ok(Number.isFinite(preset[key]), key);
@@ -28,10 +28,10 @@ void test('V4 burst pool: one mesh, compacted live quads, 0 draws when idle, no 
     assert.equal(pool.mesh.visible, true);
     assert.equal(pool.mesh.position.x, 100, 'anchored (small float32 offsets)');
     // Positions near the anchor; alpha rises (fade-in) then reaches 0 at end of life.
-    const positions = required(pool.mesh.geometry.attributes.position, 'position attribute').array;
+    const positions = required(pool.mesh.geometry.attributes['position'], 'position attribute').array;
     for (let i = 0; i < 12 * 3; i++) assert.ok(Math.abs(floatAt(positions, i)) < 3);
     assert.ok(floatAt(colors, 3) > 0 && floatAt(colors, 3) <= BURST.dust.alpha);
-    const shapes = required(pool.mesh.geometry.attributes.fxShape, 'fxShape attribute').array;
+    const shapes = required(pool.mesh.geometry.attributes['fxShape'], 'fxShape attribute').array;
     assert.deepEqual([shapes[0], shapes[4], shapes[8]], [0, 0, 2], 'soft dust, soft spark, hard chip');
     for (let i = 0; i < 120; i++) pool.update(1 / 60, 100, 5);
     assert.equal(pool.live, 0);
@@ -65,7 +65,7 @@ void test('V4 burst pool: the tier limit bounds live quads; physics and alignmen
     pool.spawn(BURST.chip, 0, 0, 0, 0, 0);
     pool.spawn(BURST.speedLine, 0, 10, 0, -6, 0);
     for (let i = 0; i < 20; i++) pool.update(1 / 60, 0, 0);
-    const p = required(pool.mesh.geometry.attributes.position, 'position attribute').array;
+    const p = required(pool.mesh.geometry.attributes['position'], 'position attribute').array;
     const chipY = (floatAt(p, 1) + floatAt(p, 4) + floatAt(p, 7) + floatAt(p, 10)) / 4;
     assert.ok(chipY < -0.5, `chip fell (${chipY})`);
     const lineDx = Math.abs(floatAt(p, 12 + 3) - floatAt(p, 12)),
@@ -97,7 +97,7 @@ void test('V4 Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden
     assert.equal(ribbon.mesh.geometry.drawRange.count, 6 + (ribbon.points - 1) * 6);
     assert.equal(ribbon.mesh.position.z, RIBBON.z);
     assert.ok(RIBBON.z < 1 && RIBBON.auraZ < 1, 'ribbon and aura sit behind the rider (z 1)');
-    const rib = required(ribbon.mesh.geometry.attributes.rib, 'rib attribute').array;
+    const rib = required(ribbon.mesh.geometry.attributes['rib'], 'rib attribute').array;
     assert.ok(floatAt(rib, 4 * 4) > floatAt(rib, (4 + 20) * 4), 'fades toward the tail');
     // Slow rider: points only every 0.28 u.
     const slow = createFlowRibbon(three, 40);

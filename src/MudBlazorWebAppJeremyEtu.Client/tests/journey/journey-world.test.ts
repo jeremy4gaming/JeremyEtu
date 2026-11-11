@@ -248,7 +248,7 @@ void test('streamed chunks fill one pool in chunk order with exact matrices and 
         assert.equal(piers.mesh.visible, piers.mesh.count > 0);
         assert.equal(pebbles.overflow + piers.overflow, 0);
         // Layout pairs describe exactly what was written.
-        const layout: number[] = pebbles.mesh.userData.layout;
+        const layout: number[] = pebbles.mesh.userData['layout'];
         assert.deepEqual(
             layout.filter((_, i) => i % 2 === 0),
             live
@@ -275,7 +275,7 @@ void test('pool refills allocate no three objects or buffers and clamp at capaci
     fillChunkInstancePool(pool, chunks);
     assert.equal(pool.mesh.count, 180);
     assert.equal(pool.overflow, 36);
-    assert.deepEqual(pool.mesh.userData.layout, [0, 36, 1, 36, 2, 36, 3, 36, 4, 36]);
+    assert.deepEqual(pool.mesh.userData['layout'], [0, 36, 1, 36, 2, 36, 3, 36, 4, 36]);
     chunks.clear();
     fillChunkInstancePool(pool, chunks);
     assert.equal(pool.mesh.count, 0);
@@ -288,7 +288,7 @@ void test('a chunk range limits the pool to the visible chunks, in order', () =>
     const chunks = new Map<number, Chunk>();
     for (const index of [9, 7, 8, 10, 6]) chunks.set(index, chunkOf(arches, index));
     fillChunkInstancePool(pool, chunks, 7, 8);
-    assert.deepEqual(pool.mesh.userData.layout, [7, 36, 8, 36]);
+    assert.deepEqual(pool.mesh.userData['layout'], [7, 36, 8, 36]);
     assert.equal(pool.mesh.count, 72);
     assert.deepEqual(bits(pool.mesh.instanceMatrix.array.subarray(0, 72 * 16)), [
         ...bits(legacyPebbles(arches, 7 * CHUNK_SIZE)),
@@ -298,14 +298,14 @@ void test('a chunk range limits the pool to the visible chunks, in order', () =>
     assert.equal(pool.mesh.count, 0);
     assert.equal(pool.mesh.visible, false);
     fillChunkInstancePool(pool, chunks);
-    assert.deepEqual(pool.mesh.userData.layout, [6, 36, 7, 36, 8, 36, 9, 36, 10, 36]);
+    assert.deepEqual(pool.mesh.userData['layout'], [6, 36, 7, 36, 8, 36, 9, 36, 10, 36]);
 });
 
 void test('pool marks the GLB template as shared so chunk and scene teardown skip it', () => {
     const asset = template();
     createChunkInstancePool(asset, 30, 'Aqueduct_piers', 'pierMatrices');
-    assert.equal(asset.geometry.userData.sharedJourneyAsset, true);
-    assert.equal(asset.material.userData.sharedJourneyAsset, true);
+    assert.equal(asset.geometry.userData['sharedJourneyAsset'], true);
+    assert.equal(asset.material.userData['sharedJourneyAsset'], true);
 });
 
 void test('ruins scenery chunks carry pier matrices instead of their own InstancedMesh', () => {
@@ -346,12 +346,15 @@ void test('ruins scenery chunks carry pier matrices instead of their own Instanc
         assert.equal(instanced, 0);
         const expected = pierMatrices(arches, start, end, heightAt);
         if (expected) withPiers++;
-        assert.deepEqual(group.userData.pierMatrices && bits(group.userData.pierMatrices), expected && bits(expected));
+        assert.deepEqual(
+            group.userData['pierMatrices'] && bits(group.userData['pierMatrices']),
+            expected && bits(expected)
+        );
     }
     assert.ok(withPiers > 5);
     assert.equal(threeCounts().InstancedMesh, before);
     const desert = createSceneryChunk(dunes, 96, 144, (x) => terrainHeight(dunes, x), assets, null);
-    assert.equal(desert.userData.pierMatrices, undefined);
+    assert.equal(desert.userData['pierMatrices'], undefined);
 });
 
 const MARKER_NAMES = ['DesertBanner_00', 'OasisLantern_03', 'CanyonStela_04'];
@@ -409,7 +412,7 @@ void test('seeded terrain: piers, fork markers and step cairns follow the genera
             end = start + CHUNK_SIZE,
             heightAt: HeightAt = (x) => terrainHeight(level, x);
         const group = createSceneryChunk(level, start, end, heightAt, assets, null);
-        const matrices = group.userData.pierMatrices;
+        const matrices = group.userData['pierMatrices'];
         const pierCount = matrices ? matrices.length / 16 : 0;
         for (let i = 0; i < pierCount; i++) assertPierOnFork(level, matrices[i * 16 + 12]);
         piers += pierCount;

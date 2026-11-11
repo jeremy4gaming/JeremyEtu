@@ -93,7 +93,7 @@ export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
     root.add(turn);
     // The collision body is 1.8 m; the drawn hero is a little larger so he reads at game scale.
     turn.scale.setScalar(1.38);
-    root.userData.dynamic = true;
+    root.userData['dynamic'] = true;
     let yaw = FACE_RIGHT;
     let hurtTime = 0;
     let attackId = -1;

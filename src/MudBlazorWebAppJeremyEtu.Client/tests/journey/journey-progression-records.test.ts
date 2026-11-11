@@ -89,7 +89,7 @@ void describe('Save v2 (records, lifetime) and the v1 migration', () => {
         assert.deepEqual(record.trick, { name: 'Triple salto', points: 1900, turns: 3 });
         assert.deepEqual(Object.keys(save.records), [DUNES]);
         assert.deepEqual(
-            [save.lifetime.tricks, save.lifetime.flowSeconds, save.lifetime.chasms, 'bogus' in save.lifetime],
+            [save.lifetime['tricks'], save.lifetime['flowSeconds'], save.lifetime['chasms'], 'bogus' in save.lifetime],
             [12, 3.1, 0, false]
         );
         const storage = S.createMemoryStorage({ [S.SAVE_KEY]: JSON.stringify({ v: 3, profile: { xp: 10 } }) });
@@ -119,11 +119,11 @@ void describe('Libre records and medals', () => {
         assert.equal(first.records.score.first, true);
         assert.equal(first.records.score.isNew, true);
         assert.equal(first.anyRecord, false, 'no « nouveau record » on the very first run');
-        assert.equal(first.xp.records, 0);
+        assert.equal(first.xp['records'], 0);
         assert.equal(first.recordRun, true);
         assert.deepEqual([first.medal.tier, first.medal.name, first.medal.isNew], [1, 'Bronze', true]);
         assert.deepEqual(first.medal.next, { tier: 2, name: 'Argent', score: 8000, remaining: 2000 });
-        assert.equal(first.xp.medals, medalAt(0).xp);
+        assert.equal(first.xp['medals'], medalAt(0).xp);
         start(m);
         const better = withRecords(
             end(m, {
@@ -142,8 +142,8 @@ void describe('Libre records and medals', () => {
         assert.deepEqual([better.records.seconds.isNew, better.records.seconds.delta], [true, 50]);
         assert.equal(better.records.trick.isNew, true);
         assert.equal(better.anyRecord, true);
-        assert.equal(better.xp.records, Catalog.RECORD_XP);
-        assert.deepEqual([better.medal.tier, better.medal.previous, better.xp.medals], [2, 1, medalAt(1).xp]);
+        assert.equal(better.xp['records'], Catalog.RECORD_XP);
+        assert.deepEqual([better.medal.tier, better.medal.previous, better.xp['medals']], [2, 1, medalAt(1).xp]);
         const record = recordOf(m.save, DUNES);
         assert.deepEqual(
             [
@@ -161,7 +161,7 @@ void describe('Libre records and medals', () => {
         start(m);
         const worse = withRecords(end(m, { distance: 300, score: 2300, seconds: 30, seed: 44 }));
         assert.equal(worse.anyRecord, false);
-        assert.deepEqual([worse.xp.records, worse.xp.medals, worse.medal.tier, worse.medal.best], [0, 0, 1, 2]);
+        assert.deepEqual([worse.xp['records'], worse.xp['medals'], worse.medal.tier, worse.medal.best], [0, 0, 1, 2]);
         assert.equal(recordOf(m.save, DUNES).seed, 43, 'the record run keeps its seed');
         assert.equal(m.save.libre.best[DUNES], 1500, 'the legacy distance best is still maintained');
     });
@@ -179,16 +179,16 @@ void describe('Libre records and medals', () => {
         start(m);
         const horizon = end(m, { distance: 9000, score: 400000, seconds: 700, seed: 7 });
         assert.equal(
-            horizon.xp.medals,
+            horizon.xp['medals'],
             MEDALS.reduce((sum, x) => sum + x.xp, 0)
         );
         assert.ok(horizon.achievements.includes('A28'));
         assert.ok(horizon.unlocks.includes('T7') && horizon.unlocks.includes('O8'), horizon.unlocks.join());
         start(m);
-        assert.equal(end(m, { distance: 9000, score: 900000, seconds: 700, seed: 8 }).xp.medals, 0, 'never twice');
+        assert.equal(end(m, { distance: 9000, score: 900000, seconds: 700, seed: 8 }).xp['medals'], 0, 'never twice');
         start(m, 'libre', CANYON);
         assert.equal(
-            end(m, { score: 60000, seed: 9 }).xp.medals,
+            end(m, { score: 60000, seed: 9 }).xp['medals'],
             medalAt(0).xp + medalAt(1).xp + medalAt(2).xp,
             'per level'
         );
@@ -225,16 +225,16 @@ void describe('Libre records and medals', () => {
         const life = snap.lifetime;
         assert.deepEqual(
             [
-                life.tricks,
-                life.backFlips,
-                life.chasms,
-                life.closeCalls,
-                life.flows,
-                life.flowSeconds,
-                life.stormCatches,
-                life.stormSeconds,
-                life.perfects,
-                life.libreRuns,
+                life['tricks'],
+                life['backFlips'],
+                life['chasms'],
+                life['closeCalls'],
+                life['flows'],
+                life['flowSeconds'],
+                life['stormCatches'],
+                life['stormSeconds'],
+                life['perfects'],
+                life['libreRuns'],
             ],
             [1, 1, 1, 1, 1, 8.5, 1, 120, 4, 1]
         );

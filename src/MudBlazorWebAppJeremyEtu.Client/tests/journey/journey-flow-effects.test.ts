@@ -16,7 +16,7 @@ function assertStepOrder(events: RecordedEvent[]) {
     for (let i = 1; i < events.length; i++) {
         const current = required(events[i], `events[${i}]`);
         const previous = required(events[i - 1], `events[${i - 1}]`);
-        if (current[1].t !== previous[1].t) continue;
+        if (current[1]['t'] !== previous[1]['t']) continue;
         assert.ok(
             STEP_ORDER.indexOf(current[0]) >= STEP_ORDER.indexOf(previous[0]),
             `${previous[0]} then ${current[0]} in one step`
@@ -30,7 +30,7 @@ void test('Flow effects on the real step: Libre doubles trick points and raises 
         if (flow) startFlow(state);
         air(state, X0, 0.3, -2, { turns: 2 });
         land(state);
-        return { points: required(tricksOf(state)[0], 'tricks[0]').points, bonus: state.speedCapBonus, state };
+        return { points: required(tricksOf(state)[0], 'tricks[0]')['points'], bonus: state.speedCapBonus, state };
     };
     const calm = pointsOf('libre', false),
         flowing = pointsOf('libre', true);
@@ -93,7 +93,7 @@ void test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge c
     const types = state.recorded.map(([type]) => type);
     assert.ok(types.includes('wipeout'));
     const end = state.recorded.find(([type]) => type === 'flow:end')![1];
-    assert.equal(end.reason, 'wipeout');
+    assert.equal(end['reason'], 'wipeout');
     assert.equal(state.flow!.active, false);
     assert.equal(state.flow!.gauge, 0);
     assert.equal(state.speedCapBonus, 0);
@@ -123,7 +123,7 @@ void test('a tricks rider on seeded Libre terrain enters Flow repeatedly; events
         for (let i = 0; i < flows.length; i++) assert.equal(flows[i], i % 2 === 0 ? 'flow:start' : 'flow:end');
         assert.ok(state.runStats!.perfects! > 5 && state.runStats!.tricks! > 20);
         assert.ok(
-            state.recorded.some(([type, p]) => type === 'trick' && p.direction === 'back'),
+            state.recorded.some(([type, p]) => type === 'trick' && p['direction'] === 'back'),
             'back flips used'
         );
         assert.ok(state.runStats!.bestTrick!.points >= 1200, `best ${state.runStats!.bestTrick!.name}`);

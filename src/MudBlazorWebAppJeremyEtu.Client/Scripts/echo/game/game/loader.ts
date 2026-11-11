@@ -19,7 +19,7 @@ export function paintLoader(g: GameContext, fraction: number, _phase: string, la
     const hint = slowHint((performance.now() - g.loaderSince) / 1000);
     for (const element of g.all('[data-field="load-detail"]'))
         element.textContent = hint || (label ? `${label} ${percent} %` : '');
-    g.root.dataset.load = String(percent);
+    g.root.dataset['load'] = String(percent);
 }
 
 // overlay 'loading' covers the whole game (start, restart, back to the gallery) and appears only after `delay` ms,
@@ -56,7 +56,7 @@ export function beginLoader(
                 screen.hidden = false;
             }, delay);
         else screen.hidden = false;
-    } else g.root.dataset.loading = 'true';
+    } else g.root.dataset['loading'] = 'true';
     g.slowTimer = setInterval(() => paintLoader(g, current.fraction, current.phase, LOAD_LABELS[current.phase]), 1000);
     return current;
 }
@@ -65,5 +65,5 @@ export function endLoader(g: GameContext) {
     clearTimeout(g.loaderTimer);
     clearInterval(g.slowTimer);
     g.$('.jg-loading').hidden = true;
-    g.root.dataset.loading = 'false';
+    g.root.dataset['loading'] = 'false';
 }

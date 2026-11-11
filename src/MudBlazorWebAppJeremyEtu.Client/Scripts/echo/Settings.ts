@@ -111,7 +111,7 @@ export function normalizeSettings(value: unknown, preferReducedMotion: boolean =
     const result: Settings = {
         ...DEFAULT_SETTINGS,
         reducedMotion: preferReducedMotion,
-        bindings: normalizeBindings(source.bindings),
+        bindings: normalizeBindings(source['bindings']),
     };
     for (const channel of ['master', 'music', 'effects', 'ambient'] as VolumeChannel[]) {
         const level = source[channel];

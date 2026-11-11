@@ -36,11 +36,11 @@ void test('one-button spin direction: a spin started rising turns forward, one s
     unpress(falling);
     land(falling);
     const flip = required(tricksOf(falling)[0], 'tricks[0]');
-    assert.equal(flip.kind, 'flip', 'missions still count a flip');
-    assert.equal(flip.turns, 1);
-    assert.equal(flip.direction, 'back');
-    assert.equal(flip.name, 'Salto arrière');
-    assert.equal(flip.points, 275);
+    assert.equal(flip['kind'], 'flip', 'missions still count a flip');
+    assert.equal(flip['turns'], 1);
+    assert.equal(flip['direction'], 'back');
+    assert.equal(flip['name'], 'Salto arrière');
+    assert.equal(flip['points'], 275);
     assert.match(notices().at(-1) ?? '', /SALTO ARRIÈRE/);
     assert.equal(falling.trickCallout.text!.startsWith('SALTO ARRIÈRE'), true);
     // Flow V4: in Libre the three mastery bits belong to the run challenges (meta/Challenges.js).
@@ -59,10 +59,10 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
     assert.equal(apex.spinDir, 0, 'a grab tap does not lock the spin');
     land(apex);
     const grab = required(tricksOf(apex)[0], 'tricks[0]');
-    assert.equal(grab.kind, 'grab');
-    assert.equal(grab.variant, 'stretch');
-    assert.equal(grab.name, 'Saisie tendue');
-    assert.equal(grab.points, 180);
+    assert.equal(grab['kind'], 'grab');
+    assert.equal(grab['variant'], 'stretch');
+    assert.equal(grab['name'], 'Saisie tendue');
+    assert.equal(grab['points'], 180);
 
     // Rising tap (a plain grab, 2 steps of spin rewound), then a hold after the apex: back flip.
     const mixed = makeRun('aube-des-dunes', 3);
@@ -84,17 +84,17 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
     land(mixed);
     const tricks = tricksOf(mixed);
     assert.deepEqual(
-        tricks.map((p) => [p.kind, p.direction ?? null]),
+        tricks.map((p) => [p['kind'], p['direction'] ?? null]),
         [
             ['flip', 'back'],
             ['grab', null],
         ]
     );
-    assert.equal(required(tricks[0], 'tricks[0]').name, 'Salto arrière saisi');
+    assert.equal(required(tricks[0], 'tricks[0]')['name'], 'Salto arrière saisi');
     // Flip 275 + grab 120 + « saisi » bonus 200 at stake (+ a boost style link if it landed on a down-face).
     assert.equal(
         mixed.combo.pending,
-        275 + 120 + 200 + mixed.combo.style * required(STYLE.boost, 'STYLE.boost').points
+        275 + 120 + 200 + mixed.combo.style * required(STYLE['boost'], 'STYLE.boost').points
     );
     assert.match(mixed.trickCallout.text!, /^SALTO ARRIÈRE SAISI/);
 });
@@ -111,7 +111,7 @@ void test('style links: a down-face landing boost supports a live chain; a clean
     assert.ok(state.lastLandingBoost >= 0.5, `boost ${state.lastLandingBoost}`);
     assert.ok(comboActive(state.combo));
     assert.equal(state.combo.style, 1, 'the boost is a style link');
-    assert.equal(state.combo.pending, 250 + required(STYLE.boost, 'STYLE.boost').points);
+    assert.equal(state.combo.pending, 250 + required(STYLE['boost'], 'STYLE.boost').points);
     assert.ok(
         Math.abs(state.flow!.gauge - (FLOW_GAIN.flip + FLOW_GAIN.clean + FLOW_GAIN.boost)) < 1e-9,
         `gauge ${state.flow!.gauge}`

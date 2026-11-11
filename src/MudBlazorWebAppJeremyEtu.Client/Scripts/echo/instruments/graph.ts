@@ -113,8 +113,8 @@ export function createKitGraph(
     }
     const strips: Record<string, GainNode> = {};
     for (const [name, definition] of Object.entries(STRIPS))
-        strips[name] = strip(definition, music, required(rooms.music, 'rooms.music'), delayIn);
-    const fxStrip = strip({ level: 0.9, pan: 0, verb: 0.3 }, effects, required(rooms.fx, 'rooms.fx'), null);
+        strips[name] = strip(definition, music, required(rooms['music'], 'rooms.music'), delayIn);
+    const fxStrip = strip({ level: 0.9, pan: 0, verb: 0.3 }, effects, required(rooms['fx'], 'rooms.fx'), null);
 
     return { owned, strips, fxStrip, delay };
 }

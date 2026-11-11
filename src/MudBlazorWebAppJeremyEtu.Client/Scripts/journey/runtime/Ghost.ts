@@ -64,7 +64,7 @@ function ghostMaterial(color: string, opacity: number, vertexColors: boolean) {
         vertexColors,
     });
     material.forceSinglePass = true;
-    material.userData.sharedJourneyAsset = false;
+    material.userData['sharedJourneyAsset'] = false;
     return material;
 }
 
@@ -82,13 +82,13 @@ function ghostRider(state: JourneyState): THREE.Group | null {
     geometry.setAttribute('color', new THREE.BufferAttribute(bake.color, 3));
     geometry.setIndex(new THREE.BufferAttribute(bake.index, 1));
     geometry.computeBoundingSphere?.();
-    geometry.userData.sharedJourneyAsset = false;
+    geometry.userData['sharedJourneyAsset'] = false;
     const mesh = new THREE.Mesh(geometry, ghostMaterial('#ffffff', GHOST_OPACITY, true));
     mesh.name = 'GhostRider';
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     mesh.renderOrder = 2;
-    mesh.userData.ownedMaterial = true;
+    mesh.userData['ownedMaterial'] = true;
     const group = new THREE.Group();
     group.name = 'Ghost';
     group.add(mesh);
@@ -184,7 +184,7 @@ function flagGeometry() {
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     geometry.computeBoundingSphere?.();
-    geometry.userData.sharedJourneyAsset = false;
+    geometry.userData['sharedJourneyAsset'] = false;
     return geometry;
 }
 
@@ -196,7 +196,7 @@ function flagMarker(color: string) {
     mesh.receiveShadow = false;
     const group = new THREE.Group();
     group.add(mesh);
-    group.userData.ghostMaterial = material;
+    group.userData['ghostMaterial'] = material;
     return group;
 }
 

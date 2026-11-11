@@ -29,7 +29,7 @@ export function addGems(gltf: Gltf, shards: PropPickup[], group: THREE.Group): T
     const gems = new THREE.InstancedMesh(gem.geometry, toonMaterial(gem.material as ToonSource), shards.length);
     gems.frustumCulled = false;
     gems.castShadow = false;
-    gems.userData.dynamic = true;
+    gems.userData['dynamic'] = true;
     group.add(gems);
     return gems;
 }
@@ -42,7 +42,7 @@ export function addMemories(gltf: Gltf, level: PropLevel, group: THREE.Group, ow
             if (!actor) return null;
             actor.root.position.set(item.x, item.y, 3.1);
             actor.root.scale.setScalar(1.25);
-            actor.root.userData.dynamic = true;
+            actor.root.userData['dynamic'] = true;
             actor.play('Orbit');
             group.add(actor.root);
             return { item, actor };
@@ -57,7 +57,7 @@ export function addSprings(gltf: Gltf, level: PropLevel, group: THREE.Group, own
             if (!actor) return null;
             actor.root.position.set(spring.x, spring.y, 3.3);
             actor.root.scale.setScalar(spring.w / 1.63);
-            actor.root.userData.dynamic = true;
+            actor.root.userData['dynamic'] = true;
             actor.play('Idle');
             group.add(actor.root);
             const entry: SpringEntry = { spring, actor, lastAt: undefined };
@@ -77,7 +77,7 @@ export function addCheckpoints(
             const actor = spawnOwned(gltf, 'Checkpoint', owned);
             if (!actor) return null;
             actor.root.position.set(checkpoint.x, checkpoint.y, 0.5);
-            actor.root.userData.dynamic = true;
+            actor.root.userData['dynamic'] = true;
             actor.play('Dim');
             group.add(actor.root);
             return { checkpoint, actor, lit: false };

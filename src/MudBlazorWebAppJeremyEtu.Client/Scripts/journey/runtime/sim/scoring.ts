@@ -35,9 +35,9 @@ export function emitTrick(
         points,
         multiplier,
     };
-    if (name) payload.name = name;
-    if (direction) payload.direction = direction;
-    if (variant) payload.variant = variant;
+    if (name) payload['name'] = name;
+    if (direction) payload['direction'] = direction;
+    if (variant) payload['variant'] = variant;
     emit(state, 'trick', payload);
 }
 

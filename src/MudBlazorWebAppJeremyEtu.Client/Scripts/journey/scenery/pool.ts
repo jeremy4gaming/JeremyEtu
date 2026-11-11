@@ -14,16 +14,16 @@ export function createChunkInstancePool(
     name: string,
     key: string
 ): ChunkInstancePool {
-    template.geometry.userData.sharedJourneyAsset = true;
+    template.geometry.userData['sharedJourneyAsset'] = true;
     for (const material of Array.isArray(template.material) ? template.material : [template.material])
-        material.userData.sharedJourneyAsset = true;
+        material.userData['sharedJourneyAsset'] = true;
     const mesh = new THREE.InstancedMesh(template.geometry, template.material, capacity);
     mesh.name = name;
     mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
     // Flat [chunkIndex, instances, ...] of the current fill (diagnostics/tests).
-    mesh.userData.layout = [];
+    mesh.userData['layout'] = [];
     return { mesh, key, capacity, order: [], overflow: 0 };
 }
 
@@ -40,7 +40,7 @@ export function fillChunkInstancePool(
     last = Infinity
 ) {
     const { mesh, key, capacity, order } = pool;
-    const layout = mesh.userData.layout;
+    const layout = mesh.userData['layout'];
     order.length = 0;
     layout.length = 0;
     for (const [index, chunk] of chunks) if (index >= first && index <= last && chunk.userData[key]) order.push(index);

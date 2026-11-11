@@ -42,7 +42,8 @@ void test('V6 ISS-042: the average human through the input API cruises ≥ 18 u/
             assert.ok(result.wipeouts <= 1, `${id}/${seed}: ${result.wipeouts} wipeouts in the first 30 s`);
             assert.ok(
                 !state.recorded.some(
-                    ([type, p]) => (type === 'wipeout' || type === 'obstacle:hit') && (p.x as number) < 2 * W.ACT_LENGTH
+                    ([type, p]) =>
+                        (type === 'wipeout' || type === 'obstacle:hit') && (p['x'] as number) < 2 * W.ACT_LENGTH
                 ),
                 `${id}/${seed}: nothing to hit in the first two acts`
             );
@@ -83,7 +84,7 @@ void test('V6 « plongée »: an air press too close to the ground to finish a t
     }
     assert.ok(state.grounded && rotation === 0, `no spin (${rotation})`);
     const landing = events.filter(([type]) => type === 'landing').at(-1)![1];
-    assert.equal(landing.kind, 'ordinary', 'no « réception difficile »');
+    assert.equal(landing['kind'], 'ordinary', 'no « réception difficile »');
     Sim.step(state, DT);
     assert.equal(state.pumping, true, 'the held dive pumps at once');
     // The dive falls faster than a free fall from the same point (held past a tap).

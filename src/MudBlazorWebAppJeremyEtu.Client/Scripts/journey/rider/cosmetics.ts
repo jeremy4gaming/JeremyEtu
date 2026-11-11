@@ -54,10 +54,10 @@ export function createCosmetics(
         const outfitColor = cosmeticInput(value, 'outfit', picked);
         if (outfitColor && !outfitMaterial && outfitMeshes.length) {
             outfitMaterial = required(outfitMeshes[0], 'outfitMeshes[0]').material.clone();
-            outfitMaterial.userData.sharedJourneyAsset = false;
+            outfitMaterial.userData['sharedJourneyAsset'] = false;
             for (const mesh of outfitMeshes) {
                 mesh.material = outfitMaterial;
-                mesh.userData.ownedMaterial = true;
+                mesh.userData['ownedMaterial'] = true;
             }
         }
         if (outfitMaterial) {

@@ -7,18 +7,18 @@ import { SCARF_GLOW } from './rig.ts';
 // Other authored meshes (including the board's brass inlays) stay shared.
 export function tintSurface(mesh: OwnedMesh, color: THREE.Color) {
     mesh.material = mesh.material.clone();
-    mesh.material.userData.sharedJourneyAsset = false;
+    mesh.material.userData['sharedJourneyAsset'] = false;
     mesh.material.color.multiply(color);
-    mesh.userData.ownedMaterial = true;
+    mesh.userData['ownedMaterial'] = true;
 }
 
 export function shadeSurface(root: THREE.Object3D, name: string, shade: number) {
     const mesh = findNamed(root, name);
     if (!mesh || !isMesh(mesh)) return null;
     mesh.material = mesh.material.clone();
-    mesh.material.userData.sharedJourneyAsset = false;
+    mesh.material.userData['sharedJourneyAsset'] = false;
     mesh.material.color.multiplyScalar(shade);
-    mesh.userData.ownedMaterial = true;
+    mesh.userData['ownedMaterial'] = true;
     return mesh;
 }
 
@@ -42,8 +42,8 @@ export function prepareWing(wing: THREE.Object3D | undefined) {
     const canopy = wing.getObjectByName('HandWingCanopy');
     if (canopy && isMesh(canopy)) {
         canopy.material = canopy.material.clone();
-        canopy.material.userData.sharedJourneyAsset = false;
+        canopy.material.userData['sharedJourneyAsset'] = false;
         canopy.material.color.setRGB(0.97, 0.92, 0.82);
-        canopy.userData.ownedMaterial = true;
+        canopy.userData['ownedMaterial'] = true;
     }
 }

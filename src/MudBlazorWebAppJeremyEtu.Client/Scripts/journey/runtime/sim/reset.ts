@@ -203,7 +203,7 @@ function resetVisuals(state: SimState) {
     state.chunks.clear();
     updateChunks(state);
     for (const chunk of state.chunks.values()) {
-        for (const pickup of chunk.userData.pickups) pickup.mesh.visible = true;
+        for (const pickup of chunk.userData['pickups']) pickup.mesh.visible = true;
     }
     for (const pickup of pickupsOf(state)) pickup.mesh.visible = true;
     updateRider(state, 0);

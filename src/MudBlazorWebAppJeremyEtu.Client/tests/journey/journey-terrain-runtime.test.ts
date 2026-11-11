@@ -154,7 +154,7 @@ void test('runtime on seeded terrain: a crest-rhythm rider crosses 4 km of Libre
         assert.ok(jumps > 20 && maxTier >= 3, `${id}: jumps ${jumps}, tier ${maxTier}`);
         assert.ok(state.chasmFalls <= 2, `${id}: falls ${state.chasmFalls}`);
         // act:end only for acts that offered a fork.
-        const ends = state.events_.filter(([type]) => type === 'act:end').map(([, p]) => p.index as number);
+        const ends = state.events_.filter(([type]) => type === 'act:end').map(([, p]) => p['index'] as number);
         for (const index of ends) assert.ok(forkOfAct(level, index), `act ${index} reported without a fork`);
         const lastAct = Math.floor(state.x / ACT_LENGTH);
         for (let act = 0; act < lastAct; act++) assert.equal(ends.includes(act), !!forkOfAct(level, act), `act ${act}`);

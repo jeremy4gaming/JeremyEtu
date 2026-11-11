@@ -223,7 +223,7 @@ function renderCaption(hud: Hud, active: StoryItem | null) {
     if (line) refOf(hud, 'caption').textContent = active.text;
     refOf(hud, 'card').hidden = !card;
     refOf(hud, 'caption').hidden = !line;
-    hud.root.dataset.story = card ? 'card' : line ? 'line' : 'none';
+    hud.root.dataset['story'] = card ? 'card' : line ? 'line' : 'none';
     if (active) queueLive(hud, active.text, 2);
 }
 
@@ -257,10 +257,10 @@ function renderBeat(hud: Hud, story: Story, now: number) {
         beat.className = beat.className === 'hz-beat glow-a' ? 'hz-beat glow-b' : 'hz-beat glow-a';
     }
     const glowing = !story.pausedAt && now < story.beatUntil;
-    if (hud.values.beatOn !== glowing) {
-        hud.values.beatOn = glowing;
-        if (glowing) hud.root.dataset.beat = 'on';
-        else delete hud.root.dataset.beat;
+    if (hud.values['beatOn'] !== glowing) {
+        hud.values['beatOn'] = glowing;
+        if (glowing) hud.root.dataset['beat'] = 'on';
+        else delete hud.root.dataset['beat'];
     }
 }
 
@@ -272,8 +272,8 @@ export function clearStory(hud: Hud) {
     hud.storyBeats = hud.story.beats;
     refOf(hud, 'card').hidden = refOf(hud, 'caption').hidden = refOf(hud, 'memory').hidden = true;
     refOf(hud, 'beat').className = 'hz-beat';
-    hud.root.dataset.story = 'none';
-    delete hud.root.dataset.beat;
+    hud.root.dataset['story'] = 'none';
+    delete hud.root.dataset['beat'];
     for (let index = 0; index < 3; index++) {
         hud.values[`s${index}`] = false;
         refOf(hud, `s${index}`).classList.remove('done');

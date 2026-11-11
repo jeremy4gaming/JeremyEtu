@@ -100,15 +100,15 @@ export function renderToolbar(state: JourneyState) {
     const photo = photoOf(state),
         dom = photo?.dom;
     if (!photo || !dom) return;
-    dom.layer.dataset.guides = photo.guides ? 'on' : 'off';
+    dom.layer.dataset['guides'] = photo.guides ? 'on' : 'off';
     dom.guides.setAttribute('aria-pressed', photo.guides ? 'true' : 'false');
     dom.bar.hidden = !photo.ui;
     dom.show.hidden = photo.ui;
-    dom.bar.dataset.expanded = photo.expanded ? 'true' : 'false';
+    dom.bar.dataset['expanded'] = photo.expanded ? 'true' : 'false';
     dom.more.setAttribute('aria-expanded', photo.expanded ? 'true' : 'false');
     dom.moreBody.hidden = !photo.expanded;
     dom.capture.disabled = photo.busy;
     dom.capture.setAttribute('aria-busy', photo.busy ? 'true' : 'false');
     for (const button of dom.grades)
-        button.setAttribute('aria-pressed', button.dataset.grade === photo.grade ? 'true' : 'false');
+        button.setAttribute('aria-pressed', button.dataset['grade'] === photo.grade ? 'true' : 'false');
 }

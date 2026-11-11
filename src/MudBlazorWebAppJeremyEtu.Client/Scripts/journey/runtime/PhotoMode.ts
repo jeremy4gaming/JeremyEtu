@@ -107,7 +107,7 @@ export function enterPhoto(state: JourneyState | null | undefined) {
     photo.snap = true;
     photo.active = true;
     const element = host(state);
-    if (element) element.dataset.photo = 'on';
+    if (element) element.dataset['photo'] = 'on';
     mountToolbar(state);
     attachListeners(state, () => exitPhoto(state));
     setStatus(state, 'Mode photo. La course reste en pause. Échap pour revenir.');
@@ -131,7 +131,7 @@ export function exitPhoto(state: JourneyState | null | undefined, { notify: tell
     if (state.renderer && Number.isFinite(photo.entry?.exposure))
         state.renderer.toneMappingExposure = photo.entry.exposure;
     const element = host(state);
-    if (element) delete element.dataset.photo;
+    if (element) delete element.dataset['photo'];
     restoreCameraPose(state, photo.entry);
     if (tell) notify(state, false);
     return true;

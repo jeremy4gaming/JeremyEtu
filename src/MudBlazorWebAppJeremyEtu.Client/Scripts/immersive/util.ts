@@ -64,11 +64,11 @@ export function intersects(left: Bounds, right: Bounds): boolean {
 }
 
 export function isBigCoin(object: { payload?: string | null }): boolean {
-    return parsePayload(object.payload).bigCoin === true;
+    return parsePayload(object.payload)['bigCoin'] === true;
 }
 
 export function getBigCoinIndex(object: { payload?: string | null }): string {
-    return String(Math.max(1, Math.min(BIG_COIN_COUNT_PER_LEVEL, Number(parsePayload(object.payload).index) || 1)));
+    return String(Math.max(1, Math.min(BIG_COIN_COUNT_PER_LEVEL, Number(parsePayload(object.payload)['index']) || 1)));
 }
 
 export function isEditableTarget(target: EventTarget | null): boolean {

@@ -43,7 +43,7 @@ export async function enter(
         if (ticket === g.loadTicket && !g.disposed) {
             g.busy = false;
             g.transition = null;
-            g.root.dataset.transition = 'false';
+            g.root.dataset['transition'] = 'false';
             endLoader(g);
             g.accumulator = 0;
             g.previousTime = 0;

@@ -52,10 +52,10 @@ void describe('Progression — XP sources', () => {
         const m = model();
         start(m);
         const report = end(m, { distance: 10_000, score: 999, seconds: 600 });
-        assert.equal(report.xp.distance, 80);
-        assert.equal(report.xp.total, 80);
+        assert.equal(report.xp['distance'], 80);
+        assert.equal(report.xp['total'], 80);
         start(m);
-        assert.equal(end(m, { distance: 1010 }).xp.distance, 40);
+        assert.equal(end(m, { distance: 1010 }).xp['distance'], 40);
     });
 
     void test('best banked combo gives XP once, highest only; mastery XP only in Libre', () => {
@@ -63,11 +63,11 @@ void describe('Progression — XP sources', () => {
         start(m);
         feed(m, [bank(1, 50, 2), bank(2, 90, 4), bank(3, 120, 3)]);
         const report = end(m, { mastery: 3 });
-        assert.equal(report.xp.combo, 35);
-        assert.equal(report.xp.mastery, 40);
+        assert.equal(report.xp['combo'], 35);
+        assert.equal(report.xp['mastery'], 40);
         start(m, 'voyage', DUNES, 'ch1');
         feed(m, [['mastery:complete', { flag: 1, bonus: 250, t: 1, x: 10 }]]);
-        assert.equal(end(m, { mastery: 7 }).xp.mastery, 0);
+        assert.equal(end(m, { mastery: 7 }).xp['mastery'], 0);
     });
 
     void test('Zen awards nothing: no XP, missions, achievements, bests or run stats', () => {
@@ -81,7 +81,7 @@ void describe('Progression — XP sources', () => {
         ]);
         assert.deepEqual(effects, []);
         const report = end(m, { distance: 3000, seconds: 700, mastery: 7, bestBank: { multiplier: 5, points: 9000 } });
-        assert.equal(report.xp.total, 0);
+        assert.equal(report.xp['total'], 0);
         assert.equal(m.save.profile.xp, before.profile.xp);
         assert.deepEqual(m.save.missions.active, before.missions.active);
         assert.equal(m.save.libre.best[DUNES], undefined);
@@ -116,14 +116,14 @@ void describe('Progression — achievements', () => {
         start(m);
         const first = feed(m, [trick(1, 20), trick(2, 40)]).filter((e) => e.kind === 'achievement');
         assert.deepEqual(
-            first.map((e) => e.id),
+            first.map((e) => e['id']),
             ['A01']
         );
         end(m);
         start(m);
         assert.equal(feed(m, [trick(1, 20)]).filter((e) => e.kind === 'achievement').length, 0);
         end(m);
-        assert.equal(m.save.achievements.A01, now());
+        assert.equal(m.save.achievements['A01'], now());
         assert.equal(Object.keys(m.save.achievements).length, 1);
     });
 
@@ -147,13 +147,13 @@ void describe('Progression — achievements', () => {
             ],
             ['distance', { meters: 2400, t: 150, x: 2400 }],
         ]);
-        assert.equal(m.save.achievements.A06, undefined, 'fault reset the clean stretch');
-        const unlocked = feed(m, [['distance', { meters: 2600, t: 160, x: 2600 }]]).map((e) => e.id);
+        assert.equal(m.save.achievements['A06'], undefined, 'fault reset the clean stretch');
+        const unlocked = feed(m, [['distance', { meters: 2600, t: 160, x: 2600 }]]).map((e) => e['id']);
         assert.ok(unlocked.includes('A06'));
         feed(m, [['wipeout', { lost: { points: 0, multiplier: 1, links: 0 }, t: 170, x: 2700 }], trick(176, 2780)]);
-        assert.equal(m.save.achievements.A11, undefined, 'too late (> 5 s)');
+        assert.equal(m.save.achievements['A11'], undefined, 'too late (> 5 s)');
         feed(m, [['wipeout', { lost: { points: 0, multiplier: 1, links: 0 }, t: 180, x: 2800 }], trick(184, 2850)]);
-        assert.ok(m.save.achievements.A11);
+        assert.ok(m.save.achievements['A11']);
     });
 
     void test('act streaks (A07) reset on a missed act', () => {
@@ -175,9 +175,9 @@ void describe('Progression — achievements', () => {
             },
         ];
         feed(m, [act(0, true), act(1, true), act(2, true), act(3, true), act(4, false), act(5, true)]);
-        assert.equal(m.save.achievements.A07, undefined);
+        assert.equal(m.save.achievements['A07'], undefined);
         feed(m, [act(6, true), act(7, true), act(8, true), act(9, true)]);
-        assert.ok(m.save.achievements.A07);
+        assert.ok(m.save.achievements['A07']);
     });
 
     void test('retroactive A09 from legacy bests, A10 mastery in every biome, A20 level 20 grants T6', () => {
@@ -185,18 +185,18 @@ void describe('Progression — achievements', () => {
             Object.fromEntries(Catalog.ORIGINAL_LEVEL_IDS.map((id) => [LEGACY_BEST_PREFIX + id, '2100']))
         );
         const m = model({}, load(storage, { now }).save);
-        assert.ok(m.save.achievements.A09);
+        assert.ok(m.save.achievements['A09']);
         assert.deepEqual(m.save.unlocks.biomes, Catalog.ORIGINAL_LEVEL_IDS);
         for (const id of Catalog.ORIGINAL_LEVEL_IDS) {
             start(m, 'libre', id);
             end(m, { mastery: 7 });
         }
-        assert.ok(m.save.achievements.A10);
+        assert.ok(m.save.achievements['A10']);
         m.save.profile.xp = 12_340;
         start(m);
         end(m, { distance: 400 });
         assert.equal(m.save.profile.level, 20);
-        assert.ok(m.save.achievements.A20);
+        assert.ok(m.save.achievements['A20']);
         assert.ok(m.save.cosmetics.owned.includes('T6'));
     });
 
@@ -206,14 +206,14 @@ void describe('Progression — achievements', () => {
         feed(off, [
             ['grind:end', { railId: 'r1', surface: 'lintel', length: 50, cadence: true, exit: 'hop', t: 3, x: 90 }],
         ]);
-        assert.equal(off.save.achievements.A17, undefined);
+        assert.equal(off.save.achievements['A17'], undefined);
         assert.ok(!P.achievementList(off).some((a) => a.id === 'A17'));
         const on = model({ features: { grind: true } });
         start(on);
         feed(on, [
             ['grind:end', { railId: 'r1', surface: 'lintel', length: 50, cadence: true, exit: 'hop', t: 3, x: 90 }],
         ]);
-        assert.ok(on.save.achievements.A17);
+        assert.ok(on.save.achievements['A17']);
     });
 
     void test('hidden achievements are masked until unlocked', () => {

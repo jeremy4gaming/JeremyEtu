@@ -132,7 +132,7 @@ function addLineNote(b: BarBuilder, part: string, note: LineNote, lift: number):
 // Ghost shakers on the off-beats of alternate passes, only where the bar has a hat or shaker.
 function addGhostShakers(b: BarBuilder, drums: Record<string, unknown>): void {
     const { grid } = b.score;
-    if (!(b.pass % 2 === 1 && (drums.hat || drums.shaker))) return;
+    if (!(b.pass % 2 === 1 && (drums['hat'] || drums['shaker']))) return;
     for (let step = 1; step < grid; step += 2)
         if (
             hash(b.loopBar, step, b.pass) < 0.28 &&
@@ -140,7 +140,7 @@ function addGhostShakers(b: BarBuilder, drums: Record<string, unknown>): void {
         )
             addEvent(b, 'shaker', step, {
                 token: 'o',
-                vel: required(BASE_VELOCITY.shaker, 'BASE_VELOCITY.shaker') * 0.5,
+                vel: required(BASE_VELOCITY['shaker'], 'BASE_VELOCITY.shaker') * 0.5,
             });
 }
 
@@ -155,15 +155,19 @@ function addFill(b: BarBuilder): void {
         if (roll === 0)
             addEvent(b, 'snare', step, {
                 token: 'x',
-                vel: required(BASE_VELOCITY.snare, 'BASE_VELOCITY.snare') * rise,
+                vel: required(BASE_VELOCITY['snare'], 'BASE_VELOCITY.snare') * rise,
             });
         else if (roll === 1)
             addEvent(b, 'tom', step, {
                 token: 'x',
-                vel: required(BASE_VELOCITY.tom, 'BASE_VELOCITY.tom') * rise,
+                vel: required(BASE_VELOCITY['tom'], 'BASE_VELOCITY.tom') * rise,
                 midi: required([50, 47, 45, 43][index % 4], 'fill pitch'),
             });
-        else addEvent(b, 'wood', step, { token: 'x', vel: required(BASE_VELOCITY.wood, 'BASE_VELOCITY.wood') * rise });
+        else
+            addEvent(b, 'wood', step, {
+                token: 'x',
+                vel: required(BASE_VELOCITY['wood'], 'BASE_VELOCITY.wood') * rise,
+            });
     }
 }
 

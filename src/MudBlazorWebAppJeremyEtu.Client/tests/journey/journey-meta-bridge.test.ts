@@ -108,8 +108,8 @@ void describe('MetaBridge', async () => {
         assert.deepEqual([obstacles, reverse], [true, true]);
         assert.equal(h.state.events.listenerCount('*'), 1);
         const seen: unknown[] = [];
-        h.state.events.on('run:start', (p) => seen.push(['start', (p as Payload).mode, (p as Payload).levelId]));
-        h.state.events.on('run:end', (p) => seen.push(['end', (p as Payload).reason, (p as Payload).distance]));
+        h.state.events.on('run:start', (p) => seen.push(['start', (p as Payload)['mode'], (p as Payload)['levelId']]));
+        h.state.events.on('run:end', (p) => seen.push(['end', (p as Payload)['reason'], (p as Payload)['distance']]));
         forceMissions(h.bridge.model, ['M01', 'M02', 'M03']);
         h.bridge.startRun('libre', DUNES);
         assert.equal(h.bridge.inRun, true);
@@ -123,8 +123,8 @@ void describe('MetaBridge', async () => {
         ]);
         assert.equal(report.distance, 1234);
         assert.deepEqual(report.completedMissions, ['M01']);
-        assert.equal(report.xp.mastery, 20);
-        assert.equal(report.xp.distance, 49);
+        assert.equal(report.xp['mastery'], 20);
+        assert.equal(report.xp['distance'], 49);
         assert.equal(h.bridge.endRun(), null, 'endRun is idempotent');
         assert.equal(h.bridge.snapshot().profile.xp, report.xpAfter);
     });
@@ -192,7 +192,7 @@ void describe('MetaBridge', async () => {
         h.state.x = 3000;
         const report = h.report();
         assert.equal(report.mode, 'zen');
-        assert.equal(report.xp.total, 0);
+        assert.equal(report.xp['total'], 0);
         assert.equal(h.notices.length, 0);
         assert.equal(h.bridge.model.save.libre.best[DUNES] ?? 0, 0);
     });
@@ -234,7 +234,7 @@ void describe('MetaBridge', async () => {
         h.state.voyage = { chapterIndex: 0, startChapter: 'ch1' };
         const seen: unknown[] = [];
         h.state.events.on('run:start', (p) =>
-            seen.push([(p as Payload).mode, (p as Payload).chapterId, (p as Payload).levelId])
+            seen.push([(p as Payload)['mode'], (p as Payload).chapterId, (p as Payload)['levelId']])
         );
         assert.deepEqual(h.bridge.startRun('voyage', DUNES), { mode: 'voyage', levelId: DUNES, chapterId: 'ch1' });
         assert.deepEqual(seen, [['voyage', 'ch1', DUNES]]);

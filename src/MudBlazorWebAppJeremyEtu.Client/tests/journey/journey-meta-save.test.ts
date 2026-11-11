@@ -108,11 +108,11 @@ void describe('Save', () => {
     void test('migrations chain in order; broken or missing migrations throw', () => {
         const migrations: Record<number, (s: UnknownRecord) => UnknownRecord> = {
             1: (s) => ({ ...s, v: 2, added: true }),
-            2: (s) => ({ ...s, v: 3, moved: s.added }),
+            2: (s) => ({ ...s, v: 3, moved: s['added'] }),
         };
         const { save, steps } = migrateSave({ v: 1, profile: {} }, migrations, 3);
         assert.equal(steps, 2);
-        assert.deepEqual([save.v, save.moved], [3, true]);
+        assert.deepEqual([save['v'], save['moved']], [3, true]);
         assert.throws(() => migrateSave({ v: 1 }, { 1: (s: UnknownRecord) => ({ ...s, v: 5 }) }, 3), TypeError);
         assert.throws(() => migrateSave({ v: 1 }, {}, 2), /missing migration/);
     });
@@ -177,7 +177,7 @@ void describe('Save', () => {
         assert.equal(required(save.missions.active[0], 'active[0]').idleRuns, 0);
         assert.deepEqual(save.missions.done, ['M05']);
         assert.deepEqual(Object.keys(save.missions.cumul), ['M30']);
-        assert.deepEqual(required(save.missions.cumul.M30, 'cumul.M30').set, [DUNES]);
+        assert.deepEqual(required(save.missions.cumul['M30'], 'cumul.M30').set, [DUNES]);
         assert.deepEqual(save.achievements, { A01: 0 });
         assert.deepEqual(save.cosmetics.owned, ['S0', 'B0', 'T0', 'O0', 'S4']);
         assert.deepEqual(save.cosmetics.equipped, { outfit: 'O0', board: 'B0', scarf: 'S0', trail: 'T0' });
@@ -185,7 +185,7 @@ void describe('Save', () => {
         assert.equal(save.stats.runs, 0);
         assert.equal(save.stats.distance, 0);
         assert.deepEqual(save.stats.trickKinds, ['flip']);
-        assert.deepEqual(save.story.chapters.ch1, {
+        assert.deepEqual(save.story.chapters['ch1'], {
             done: true,
             memories: [true, false, true],
             runs: 0,

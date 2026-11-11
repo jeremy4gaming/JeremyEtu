@@ -24,10 +24,10 @@ export function disposeObject(state: JourneyState, object: Object3D) {
     object.traverse((node) => {
         const child = node as MeshLike;
         child.dispatchEvent({ type: 'dispose' });
-        if (!child.geometry?.userData.sharedJourneyAsset) child.geometry?.dispose();
+        if (!child.geometry?.userData['sharedJourneyAsset']) child.geometry?.dispose();
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const entry of materials)
-            if (entry && !entry.userData.sharedJourneyAsset && !isEnvironmentMaterial(state, entry)) entry.dispose();
+            if (entry && !entry.userData['sharedJourneyAsset'] && !isEnvironmentMaterial(state, entry)) entry.dispose();
     });
     object.parent?.remove(object);
 }
@@ -62,12 +62,12 @@ function disposeSceneNode(node: MeshLike, keep: SceneKeep) {
     if (
         node.geometry !== keep.particleGeometry &&
         node.geometry !== keep.trailGeometry &&
-        !node.geometry?.userData.sharedJourneyAsset
+        !node.geometry?.userData['sharedJourneyAsset']
     )
         node.geometry?.dispose();
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const item of materials)
-        if (item && !item.userData.sharedJourneyAsset && !isKeptMaterial(item, keep)) item.dispose();
+        if (item && !item.userData['sharedJourneyAsset'] && !isKeptMaterial(item, keep)) item.dispose();
 }
 
 function disposeSceneChildren(scene: Scene, keep: SceneKeep) {

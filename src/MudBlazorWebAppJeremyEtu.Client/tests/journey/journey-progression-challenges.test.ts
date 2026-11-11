@@ -138,7 +138,7 @@ void describe('Challenge XP and legacy mastery', () => {
                 { id: 'C44', done: true },
             ],
         });
-        assert.equal(report.xp.mastery, 25 + 35 + 15 + Catalog.CHALLENGE_SET_XP);
+        assert.equal(report.xp['mastery'], 25 + 35 + 15 + Catalog.CHALLENGE_SET_XP);
         assert.deepEqual(
             report.challenges.map((c) => [c.id, c.done]),
             [
@@ -147,10 +147,10 @@ void describe('Challenge XP and legacy mastery', () => {
                 ['C44', true],
             ]
         );
-        assert.equal(m.save.lifetime.challengeSets, 1);
+        assert.equal(m.save.lifetime['challengeSets'], 1);
         assert.equal(m.save.libre.masteryAll[DUNES], true, 'A10 still reads the three bits');
         start(m);
-        assert.equal(end(m, { mastery: 3 }).xp.mastery, 40, 'legacy');
+        assert.equal(end(m, { mastery: 3 }).xp['mastery'], 40, 'legacy');
         start(m);
         const info = { id: 'C01', done: false, progress: 2, target: 3 };
         const partial = end(m, { mastery: 0, challenges: [info, { id: 'bogus', done: true }] });
@@ -158,6 +158,6 @@ void describe('Challenge XP and legacy mastery', () => {
             partial.challenges.map((c) => [c.id, c.progress, c.target]),
             [['C01', 2, 3]]
         );
-        assert.equal(partial.xp.mastery, 0);
+        assert.equal(partial.xp['mastery'], 0);
     });
 });

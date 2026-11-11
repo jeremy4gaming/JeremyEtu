@@ -163,17 +163,17 @@ export function updateRider(state: JourneyState, delta: number) {
     const opening = state.wing === true;
     // The eased amount is computed before the optional hook call so state stays up to date without it.
     const wingAmount = easeWing(state, opening, delta);
-    hooks.setWing?.(opening, wingAmount);
+    hooks['setWing']?.(opening, wingAmount);
     const grab = grabFor(state);
-    hooks.setGrab?.(grab);
-    if (hooks.setTrick) {
+    hooks['setGrab']?.(grab);
+    if (hooks['setTrick']) {
         const trick = updateTrickPose(state, delta, grab);
-        hooks.setTrick(trick.tuck, trick.layout, trick.stretch);
+        hooks['setTrick'](trick.tuck, trick.layout, trick.stretch);
     }
     rider.position.set(state.x, state.y + (RIDER_SCALE - 1) * 0.43, 1);
     if (state.wipeout > 0) {
         wipeoutPose(state, rider);
-        hooks.animate?.(riderTime(state), state.speed, false, 0, 0, delta);
+        hooks['animate']?.(riderTime(state), state.speed, false, 0, 0, delta);
         return;
     }
     const rail = state.rail;
@@ -183,7 +183,7 @@ export function updateRider(state: JourneyState, delta: number) {
     applyTilt(state, rider, rail, windLean, delta);
     const crouch = rail ? Math.max(RAIL_CROUCH, state.charge) : state.charge;
     applyScale(state, rider, crouch, delta);
-    hooks.animate?.(
+    hooks['animate']?.(
         riderTime(state),
         state.speed,
         state.grounded,

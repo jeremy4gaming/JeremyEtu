@@ -33,13 +33,13 @@ function renderCombo(hud: Hud, model: HudRenderModel) {
     const comboLive = model.comboMultiplier > 0;
     flag(hud, 'combo', 'live', comboLive);
     if (!comboLive) {
-        hud.values.comboMult = 0;
-        hud.values.grace = undefined;
+        hud.values['comboMult'] = 0;
+        hud.values['grace'] = undefined;
         hud.live.comboOpen = false;
         return;
     }
-    if (hud.values.comboMult !== model.comboMultiplier) {
-        hud.values.comboMult = model.comboMultiplier;
+    if (hud.values['comboMult'] !== model.comboMultiplier) {
+        hud.values['comboMult'] = model.comboMultiplier;
         refOf(hud, 'comboMult').textContent = `×${model.comboMultiplier}`;
         hud.comboPulse = !hud.comboPulse;
         refOf(hud, 'comboMult').className = hud.comboPulse ? 'step-a' : 'step-b';
@@ -48,8 +48,8 @@ function renderCombo(hud: Hud, model: HudRenderModel) {
     text(hud, 'comboPoints', points);
     scaleX(hud, 'grace', model.comboGrace);
     const closing = model.comboGrace <= 0.35;
-    if (hud.values.closing !== closing) {
-        hud.values.closing = closing;
+    if (hud.values['closing'] !== closing) {
+        hud.values['closing'] = closing;
         refOf(hud, 'combo').classList.toggle('closing', closing);
     }
     if (!hud.live.comboOpen && hud.mode !== 'zen') {
@@ -83,9 +83,9 @@ function renderNotices(hud: Hud, model: HudRenderModel) {
     // decision) beats pickup notices; landing results and milestones beat the hint.
     const visibleNotice = noticeOn && !model.noticeHidden;
     const slot = visibleNotice && routeOn ? (model.noticePriority >= 1 ? 'notice' : 'route') : 'both';
-    if (hud.values.slot !== slot) {
-        hud.values.slot = slot;
-        hud.root.dataset.slot = slot;
+    if (hud.values['slot'] !== slot) {
+        hud.values['slot'] = slot;
+        hud.root.dataset['slot'] = slot;
     }
     shown(hud, 'controls', model.showControls);
 }
@@ -94,9 +94,9 @@ function renderNotices(hud: Hud, model: HudRenderModel) {
 function renderFlow(hud: Hud, flow: FlowView) {
     shown(hud, 'flow', flow.on);
     const rootFlow = flow.active ? 'on' : 'off';
-    if (hud.values.rootFlow !== rootFlow) {
-        hud.values.rootFlow = rootFlow;
-        hud.root.dataset.flow = rootFlow;
+    if (hud.values['rootFlow'] !== rootFlow) {
+        hud.values['rootFlow'] = rootFlow;
+        hud.root.dataset['flow'] = rootFlow;
     }
     if (!flow.on) return;
     gauge(hud, 'flowFill', flow.bar);
@@ -120,9 +120,9 @@ function renderStorm(hud: Hud, storm: StormView) {
     const visible = storm.on && storm.active !== false;
     shown(hud, 'storm', visible);
     const rootStorm = visible ? 'on' : 'off';
-    if (hud.values.rootStorm !== rootStorm) {
-        hud.values.rootStorm = rootStorm;
-        hud.root.dataset.storm = rootStorm;
+    if (hud.values['rootStorm'] !== rootStorm) {
+        hud.values['rootStorm'] = rootStorm;
+        hud.root.dataset['storm'] = rootStorm;
     }
     const warn = String(storm.warn);
     data(hud, 'stormEdge', 'warn', visible ? warn : '0');
@@ -148,21 +148,21 @@ function renderStorm(hud: Hud, storm: StormView) {
 function renderCallout(hud: Hud, callout: CalloutView, badge: BadgeView) {
     const on = callout.on || badge.on;
     flag(hud, 'trick', 'on', on);
-    if (hud.root.dataset.callout !== (on ? 'on' : 'off')) hud.root.dataset.callout = on ? 'on' : 'off';
+    if (hud.root.dataset['callout'] !== (on ? 'on' : 'off')) hud.root.dataset['callout'] = on ? 'on' : 'off';
     shown(hud, 'badge', badge.on);
-    if (badge.on && hud.values.badgeKey !== badge.key) {
-        hud.values.badgeKey = badge.key;
+    if (badge.on && hud.values['badgeKey'] !== badge.key) {
+        hud.values['badgeKey'] = badge.key;
         text(hud, 'badgeText', badge.text);
         text(hud, 'badgeDetail', badge.detail);
         hud.badgePulse = !hud.badgePulse;
         refOf(hud, 'badge').className = `hz-trick-badge ${hud.badgePulse ? 'in-a' : 'in-b'}`;
-        refOf(hud, 'badge').dataset.kind = badge.kind;
+        refOf(hud, 'badge').dataset['kind'] = badge.kind;
     }
     if (!callout.on) {
         text(hud, 'trickName', '');
         text(hud, 'trickPoints', '');
         for (let i = 0; i < 3; i++) shown(hud, `tag${i}`, false);
-        hud.values.trickKey = undefined;
+        hud.values['trickKey'] = undefined;
         return;
     }
     text(hud, 'trickPoints', callout.points);
@@ -171,8 +171,8 @@ function renderCallout(hud: Hud, callout: CalloutView, badge: BadgeView) {
         shown(hud, `tag${i}`, !!tag);
         if (tag) text(hud, `tag${i}`, tag);
     }
-    if (hud.values.trickKey !== callout.key) {
-        hud.values.trickKey = callout.key;
+    if (hud.values['trickKey'] !== callout.key) {
+        hud.values['trickKey'] = callout.key;
         text(hud, 'trickName', callout.name);
         hud.trickPulse = !hud.trickPulse;
         refOf(hud, 'trick').className = `hz-trick ${hud.trickPulse ? 'in-a' : 'in-b'}`;
@@ -189,15 +189,15 @@ const HAZARD_ICON: Readonly<Record<HazardKind, string>> = Object.freeze({
 function renderHazard(hud: Hud, hazard: HazardView, y: number) {
     shown(hud, 'hazard', hazard.on);
     if (!hazard.on) return;
-    if (hud.values.hazardKind !== hazard.kind) {
-        hud.values.hazardKind = hazard.kind;
-        refOf(hud, 'hazard').dataset.kind = hazard.kind;
+    if (hud.values['hazardKind'] !== hazard.kind) {
+        hud.values['hazardKind'] = hazard.kind;
+        refOf(hud, 'hazard').dataset['kind'] = hazard.kind;
         refOf(hud, 'hazardIcon').setAttribute('href', HAZARD_ICON[hazard.kind || 'gap']);
     }
     text(hud, 'hazardLabel', hazard.label);
     text(hud, 'hazardDistance', hazard.distance);
-    if (hud.values.hazardY !== y) {
-        hud.values.hazardY = y;
+    if (hud.values['hazardY'] !== y) {
+        hud.values['hazardY'] = y;
         refOf(hud, 'hazard').style.transform = `translate3d(0, ${y}px, 0)`;
     }
 }

@@ -111,27 +111,31 @@ function asRecord(value: unknown) {
 export function normalizeSettings(raw: unknown): Settings {
     const defaults = defaultSettings();
     const source = asRecord(raw);
-    const volumes = asRecord(source.volumes);
+    const volumes = asRecord(source['volumes']);
     const settings = defaults;
-    settings.sound = typeof source.sound === 'boolean' ? source.sound : defaults.sound;
+    settings.sound = typeof source['sound'] === 'boolean' ? source['sound'] : defaults.sound;
     for (const channel of VOLUME_CHANNELS) {
         settings.volumes[channel] = clampVolume(volumes[channel], defaults.volumes[channel]) as number;
     }
-    settings.touchButton = pick(TOUCH_BUTTON_MODES, source.touchButton, defaults.touchButton);
-    settings.reducedMotion = pick(REDUCED_MOTION_MODES, source.reducedMotion, defaults.reducedMotion);
-    settings.lastMode = pick(RUN_MODES, source.lastMode, defaults.lastMode);
+    settings.touchButton = pick(TOUCH_BUTTON_MODES, source['touchButton'], defaults.touchButton);
+    settings.reducedMotion = pick(REDUCED_MOTION_MODES, source['reducedMotion'], defaults.reducedMotion);
+    settings.lastMode = pick(RUN_MODES, source['lastMode'], defaults.lastMode);
     settings.lastLevel =
-        typeof source.lastLevel === 'string' && /^[\w-]{1,64}$/.test(source.lastLevel) ? source.lastLevel : null;
+        typeof source['lastLevel'] === 'string' && /^[\w-]{1,64}$/.test(source['lastLevel'])
+            ? source['lastLevel']
+            : null;
     settings.lastChapter =
-        typeof source.lastChapter === 'string' && /^[\w-]{1,32}$/.test(source.lastChapter) ? source.lastChapter : null;
-    settings.premiseSeen = source.premiseSeen === true;
-    const textSize = typeof source.textSize === 'string' ? Number(source.textSize) : source.textSize;
+        typeof source['lastChapter'] === 'string' && /^[\w-]{1,32}$/.test(source['lastChapter'])
+            ? source['lastChapter']
+            : null;
+    settings.premiseSeen = source['premiseSeen'] === true;
+    const textSize = typeof source['textSize'] === 'string' ? Number(source['textSize']) : source['textSize'];
     settings.textSize = pick(TEXT_SIZES, textSize, defaults.textSize);
-    settings.hudContrast = pick(HUD_CONTRASTS, source.hudContrast, defaults.hudContrast);
-    settings.palette = pick(PALETTES, source.palette, defaults.palette);
-    settings.jumpMode = pick(JUMP_MODES, source.jumpMode, defaults.jumpMode);
-    settings.subtitleSize = pick(SUBTITLE_SIZES, source.subtitleSize, defaults.subtitleSize);
-    settings.graphics = pick(GRAPHICS_MODES as readonly GraphicsMode[], source.graphics, defaults.graphics);
+    settings.hudContrast = pick(HUD_CONTRASTS, source['hudContrast'], defaults.hudContrast);
+    settings.palette = pick(PALETTES, source['palette'], defaults.palette);
+    settings.jumpMode = pick(JUMP_MODES, source['jumpMode'], defaults.jumpMode);
+    settings.subtitleSize = pick(SUBTITLE_SIZES, source['subtitleSize'], defaults.subtitleSize);
+    settings.graphics = pick(GRAPHICS_MODES as readonly GraphicsMode[], source['graphics'], defaults.graphics);
     return settings;
 }
 
@@ -144,7 +148,7 @@ export function mergeSettings(current: unknown, partial?: Record<string, unknown
         ...partial,
         volumes: {
             ...base.volumes,
-            ...(partial.volumes && typeof partial.volumes === 'object' ? partial.volumes : {}),
+            ...(partial['volumes'] && typeof partial['volumes'] === 'object' ? partial['volumes'] : {}),
         },
     });
 }
@@ -242,17 +246,17 @@ export function applySettings(state: SettingsRuntime, settings: unknown): Settin
     setSound(state, normalized.sound);
     for (const channel of VOLUME_CHANNELS) setVolume(state, channel, normalized.volumes[channel] / 100);
     const root = state.hud?.root;
-    if (root) root.dataset.touch = normalized.touchButton;
+    if (root) root.dataset['touch'] = normalized.touchButton;
     // Switching hold ↔ toggle mid-charge drops the charge (never launches).
     if (previousJump !== normalized.jumpMode && state.inputOwner === 'toggle') {
         state.inputOwner = null;
         state.pressed = false;
         state.charge = 0;
-        if (state.touchInput?.button?.dataset.pressed) delete state.touchInput.button.dataset.pressed;
+        if (state.touchInput?.button?.dataset['pressed']) delete state.touchInput.button.dataset['pressed'];
     }
-    const touch = state.hud?.refs?.touch;
+    const touch = state.hud?.refs?.['touch'];
     if (touch) touch.setAttribute('aria-label', jumpButtonLabel(normalized.jumpMode));
-    setJumpHint(state.hud?.refs?.controls, normalized.jumpMode);
+    setJumpHint(state.hud?.refs?.['controls'], normalized.jumpMode);
     return normalized;
 }
 

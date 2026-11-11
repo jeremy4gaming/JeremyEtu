@@ -38,7 +38,7 @@ export function startWipeout(state: SimState, ground: number, keep: number | nul
     const payload: Record<string, unknown> = {
         lost: { points: lost.points, multiplier: lost.multiplier, links: lost.links },
     };
-    if (cause) payload.cause = cause;
+    if (cause) payload['cause'] = cause;
     emit(state, 'wipeout', payload);
     if (lost.links)
         emit(state, 'combo:lost', {

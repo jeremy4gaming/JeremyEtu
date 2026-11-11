@@ -153,7 +153,7 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
     // A plane whose uv is cropped to [u0, u1] horizontally so a partial tile never stretches.
     const quad: Quad = (piece, x, widthMetres, u0 = 0, u1 = 1) => {
         const geometry = new THREE.PlaneGeometry(1, 1);
-        const uv = required(geometry.attributes.uv, 'uv attribute');
+        const uv = required(geometry.attributes['uv'], 'uv attribute');
         for (let index = 0; index < uv.count; index++) uv.setX(index, uv.getX(index) === 0 ? u0 : u1);
         geometries.add(geometry);
         const mesh = new THREE.Mesh(geometry, material(piece.file));

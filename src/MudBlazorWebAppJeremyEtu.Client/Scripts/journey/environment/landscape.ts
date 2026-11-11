@@ -64,7 +64,7 @@ export function createLandscape(
             );
         }
         // Chunk teardown skips shared materials; Environment.dispose owns these.
-        material.userData.sharedJourneyAsset = true;
+        material.userData['sharedJourneyAsset'] = true;
         return material;
     });
 
@@ -84,7 +84,7 @@ export function createLandscape(
               mesh.name = `Journey_parallax_${layer}`;
               mesh.count = 2;
               mesh.frustumCulled = false;
-              mesh.userData.parallaxFactor = PARALLAX_FACTORS[layer];
+              mesh.userData['parallaxFactor'] = PARALLAX_FACTORS[layer];
               return mesh;
           })
         : null;

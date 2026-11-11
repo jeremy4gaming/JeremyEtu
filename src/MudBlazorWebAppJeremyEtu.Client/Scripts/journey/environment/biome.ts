@@ -35,7 +35,7 @@ export function createBiomeMaterials(
                         continue;
                     const material = candidate as THREE.MeshStandardMaterial;
                     if (litMaterials.has(material)) continue;
-                    material.userData.journeyBaseEmissive ??= {
+                    material.userData['journeyBaseEmissive'] ??= {
                         color: material.emissive.clone(),
                         intensity: material.emissiveIntensity,
                     };
@@ -51,7 +51,7 @@ export function createBiomeMaterials(
         }
         if (!litMaterials.size) collectBrass();
         for (const material of litMaterials) {
-            const base: { color: THREE.Color; intensity: number } = material.userData.journeyBaseEmissive;
+            const base: { color: THREE.Color; intensity: number } = material.userData['journeyBaseEmissive'];
             if (brassWeight >= 1) material.emissive.copy(brassEmissive);
             else material.emissive.copy(base.color).lerp(brassEmissive, brassWeight);
             let intensity = brassWeight >= 1 ? 1 : lerp(base.intensity, 1, brassWeight);
@@ -72,7 +72,8 @@ export function createBiomeMaterials(
 
     function resetBiomeMaterials() {
         for (const material of litMaterials) {
-            const base: { color: THREE.Color; intensity: number } | undefined = material.userData.journeyBaseEmissive;
+            const base: { color: THREE.Color; intensity: number } | undefined =
+                material.userData['journeyBaseEmissive'];
             if (!base) continue;
             material.emissive.copy(base.color);
             material.emissiveIntensity = base.intensity;

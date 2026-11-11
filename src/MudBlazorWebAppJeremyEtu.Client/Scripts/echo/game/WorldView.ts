@@ -121,7 +121,7 @@ export async function createWorldView(host: HTMLElement) {
             );
             previous?.dispose(preserveCamera);
             scene.background =
-                world.scenery?.root.userData.background ??
+                world.scenery?.root.userData['background'] ??
                 new THREE.Color(required(world.palette, 'world.palette').sky);
             scene.add(world.root);
             rig.setTheme(next.theme, true);

@@ -161,13 +161,16 @@ async function riderTemplate() {
                 : (() => {
                       const primitive = at(at(gltf.meshes, n.mesh, 'meshes').primitives, 0, 'primitives');
                       const geometry = new THREE.BufferGeometry();
-                      geometry.setAttribute('position', accessor(required(primitive.attributes.POSITION, 'POSITION')));
-                      geometry.setAttribute('normal', accessor(required(primitive.attributes.NORMAL, 'NORMAL')));
+                      geometry.setAttribute(
+                          'position',
+                          accessor(required(primitive.attributes['POSITION'], 'POSITION'))
+                      );
+                      geometry.setAttribute('normal', accessor(required(primitive.attributes['NORMAL'], 'NORMAL')));
                       geometry.setIndex(accessor(primitive.indices));
                       return new THREE.Mesh(geometry, at(colors, primitive.material, 'materials'));
                   })();
         object.name = n.name.replace(/\s/g, '_');
-        object.userData.name = n.name;
+        object.userData['name'] = n.name;
         if (n.translation) object.position.set(...n.translation);
         if (n.scale) object.scale.set(...n.scale);
         assert.equal(n.rotation, undefined, 'the stub scene only composes T · S');
@@ -434,8 +437,8 @@ void describe('Ghost rider: one baked mesh (ISS-040)', async () => {
         );
         assert.notEqual(warmRider.material, rider.material);
         for (const mesh of [warmRider, warmFlag, rider, flag]) {
-            assert.equal(mesh.geometry.userData.sharedJourneyAsset, false, 'World.clearScene disposes it');
-            assert.equal(mesh.material.userData.sharedJourneyAsset, false);
+            assert.equal(mesh.geometry.userData['sharedJourneyAsset'], false, 'World.clearScene disposes it');
+            assert.equal(mesh.material.userData['sharedJourneyAsset'], false);
         }
     });
 

@@ -13,7 +13,7 @@ const layouts: Record<string, { slots: number; skip: number }> = {
     // and the moon gate stay open above the terraces.
     ruins: { slots: 6, skip: 2 },
 };
-const DEFAULT_LAYOUT = required(layouts.desert, 'layouts.desert');
+const DEFAULT_LAYOUT = required(layouts['desert'], 'layouts.desert');
 
 // Stone tint per biome (multiplies the authored base colour; strata textures
 // stay). Warm is reserved for interactives: the orange sandstone was the most

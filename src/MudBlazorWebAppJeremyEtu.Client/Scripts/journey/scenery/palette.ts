@@ -73,7 +73,7 @@ export const PROP_MIN_FIT = 0.55;
 
 export function choice(act: { kind: string; variant: number }, index: number) {
     // Each act has a recognizable composition, while its individual props vary.
-    const palette = palettes[act.kind] ?? required(palettes.desert, 'palettes.desert');
+    const palette = palettes[act.kind] ?? required(palettes['desert'], 'palettes.desert');
     const featured = act.variant % 4;
     const family = hash(index, 2) < 0.43 ? featured : Math.floor(hash(index, 3) * palette.length);
     const base = required(palette[family], 'palette[family]');

@@ -6,7 +6,7 @@ export function updateSound(g: GameContext) {
     const button = g.$('[data-action="sound"]');
     button.innerHTML = icon(g.sound ? 'sound' : 'mute');
     button.setAttribute('aria-pressed', String(g.sound));
-    g.root.dataset.audio = g.sound ? (g.music.snapshot().playing ? 'playing' : 'paused') : 'muted';
+    g.root.dataset['audio'] = g.sound ? (g.music.snapshot().playing ? 'playing' : 'paused') : 'muted';
 }
 
 export async function resumeSound(g: GameContext) {

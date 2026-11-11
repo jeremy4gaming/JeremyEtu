@@ -25,7 +25,7 @@ export function labelTexture(title: string, subtitle: string, color: string) {
 }
 
 export function createBuildContext(level: Level, root: THREE.Group) {
-    const palette = WORLD_PALETTES[level.theme] ?? required(WORLD_PALETTES.jardins, 'WORLD_PALETTES.jardins');
+    const palette = WORLD_PALETTES[level.theme] ?? required(WORLD_PALETTES['jardins'], 'WORLD_PALETTES.jardins');
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
     const maps = new Set<THREE.Texture>();

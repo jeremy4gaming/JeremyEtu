@@ -165,7 +165,7 @@ void test('menus and photo mode: the zoom eases back to rest, previews reset, ph
     // Results: eases toward the resting frustum (zoom 1), a cut with reduced motion.
     state.playing = false;
     state.finished = true;
-    state.stage!.parentElement!.dataset.screen = 'results';
+    state.stage!.parentElement!.dataset['screen'] = 'results';
     Cam.followRider(state, FRAME, 0);
     assert.ok(state.cameraFrame!.viewHeight < zoomed && state.cameraFrame!.viewHeight > 18);
     for (let i = 0; i < 400; i++) Cam.followRider(state, FRAME, 0);
@@ -175,7 +175,7 @@ void test('menus and photo mode: the zoom eases back to rest, previews reset, ph
     rideScripted(still, 6, 40);
     still.playing = false;
     still.finished = true;
-    still.stage!.parentElement!.dataset.screen = 'results';
+    still.stage!.parentElement!.dataset['screen'] = 'results';
     Cam.followRider(still, FRAME, 0);
     assert.equal(still.camera!.zoom, 1, 'reduced motion: a cut');
     Cam.frameLevelPreview(state);

@@ -34,7 +34,7 @@ export function buildGates(ctx: BuildContext, level: Level): GateWall[] {
     for (const gate of level.gates ?? []) {
         const group = new THREE.Group();
         group.position.set(gate.x, gate.y, 4.5);
-        group.userData.dynamic = true;
+        group.userData['dynamic'] = true;
         for (let bar = 0; bar <= 6; bar++)
             ctx.mesh(
                 ctx.box,
@@ -49,7 +49,7 @@ export function buildGates(ctx: BuildContext, level: Level): GateWall[] {
             ).rotation.z = (bar % 2 ? -1 : 1) * 0.04;
         for (const y of [0.4, gate.h - 0.4]) ctx.mesh(ctx.box, gateBars, 0, y, 0, 0.9, 0.16, 0.2, group);
         const rune = ctx.mesh(ctx.sphere, gateGlow, 0, gate.h / 2, 0.15, 0.22, 0.3, 0.12, group);
-        rune.userData.dynamic = true;
+        rune.userData['dynamic'] = true;
         ctx.root.add(group);
         gateWalls.push({ gate, group, rune });
     }
@@ -73,7 +73,7 @@ export function buildLanterns(ctx: BuildContext, level: Level): Lantern[] {
     for (const sw of level.switches ?? []) {
         const group = new THREE.Group();
         group.position.set(sw.x + sw.w / 2, sw.y, 4.5);
-        group.userData.dynamic = true;
+        group.userData['dynamic'] = true;
         ctx.mesh(ctx.box, lanternUnlit, 0, 0.5, 0, 0.12, 1.0, 0.12, group);
         ctx.mesh(ctx.box, lanternUnlit, 0, 1.08, 0, 0.5, 0.15, 0.5, group);
         const unlit = ctx.mesh(ctx.sphere, lanternUnlit, 0, 0.7, 0.1, 0.22, 0.3, 0.14, group);
@@ -102,7 +102,7 @@ export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView |
     const tipMaterial = ctx.ownMaterial(new THREE.MeshBasicMaterial({ color: '#ff8a3c', toneMapped: false }));
     const group = new THREE.Group();
     group.position.set(-100, 0, 4.2);
-    group.userData.dynamic = true;
+    group.userData['dynamic'] = true;
     group.visible = false;
     // Horizontal gradient pictures: a red warning haze ahead of the wall and a black shadow behind it.
     const haze = ctx.mesh(
@@ -153,7 +153,7 @@ export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView |
     const spikes = buildSpikes(ctx, group, thorn, tipMaterial);
     ctx.mesh(ctx.box, thorn, -1.6, 5, 0, 1.8, 40, 0.9, group);
     const glow = ctx.mesh(ctx.box, ember, 0.4, 5, 0.3, 0.5, 40, 0.2, group);
-    glow.userData.dynamic = true;
+    glow.userData['dynamic'] = true;
     ctx.root.add(group);
     return { group, glow, haze, spikes };
 }
@@ -194,7 +194,7 @@ function buildSpikes(
         );
         spike.rotation.z = -Math.PI / 2 + (((row * 37) % 11) - 5) * 0.06;
         spike.position.x += length * 0.5;
-        spike.userData.dynamic = true;
+        spike.userData['dynamic'] = true;
         const tip = ctx.mesh(
             ctx.geometry('chase-tip', () => new THREE.ConeGeometry(0.16, 0.5, 5)),
             tipMaterial,

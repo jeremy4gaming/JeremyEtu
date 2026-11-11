@@ -65,7 +65,7 @@ void test('comboTrick: first kind in a chain earns a variety link; repeats decay
     assert.equal(required(flips[0], 'flips[0]').opened, true);
     assert.equal(required(flips[1], 'flips[1]').opened, false);
     assert.equal(combo.tricks, 6);
-    assert.equal(combo.kinds.flip, 6);
+    assert.equal(combo.kinds['flip'], 6);
     assert.equal(combo.variety, 1);
     // Three grabs in one jump: 120 + 90 + 60, then the 30 floor.
     const grabs = [0, 1, 2, 3].map(() => present(comboTrick(combo, 'grab')).points);
@@ -81,7 +81,7 @@ void test('comboTrick: first kind in a chain earns a variety link; repeats decay
     assert.equal(fresh.grace, COMBO_GRACE);
     // Decay and variety restart with a new chain.
     bankCombo(fresh);
-    assert.equal(fresh.kinds.flip, 0);
+    assert.equal(fresh.kinds['flip'], 0);
     assert.equal(present(comboTrick(fresh, 'flip', { turns: 1 })).points, FLIP_POINTS);
 });
 
@@ -91,7 +91,7 @@ void test('comboTrick: a full line (flip onto a rail, accrual, cadence, grab) re
     const grind = comboTrick(combo, 'grind', { railId: 'a3-r0' });
     assert.ok(grind);
     assert.equal(grind.trick, true);
-    assert.equal(grind.points, required(TRICKS.grind, 'TRICKS.grind').points);
+    assert.equal(grind.points, required(TRICKS['grind'], 'TRICKS.grind').points);
     assert.equal(comboHeld(combo), true);
     // 3 s on the rail (fixed step): accrual capped at 120, grace frozen.
     let accrued = 0;
@@ -103,7 +103,7 @@ void test('comboTrick: a full line (flip onto a rail, accrual, cadence, grab) re
     assert.equal(combo.grace, COMBO_GRACE);
     const cadence = comboTrick(combo, 'cadence', { railId: 'a3-r0' });
     assert.ok(cadence);
-    assert.equal(cadence.points, required(TRICKS.cadence, 'TRICKS.cadence').points);
+    assert.equal(cadence.points, required(TRICKS['cadence'], 'TRICKS.cadence').points);
     assert.equal(comboHeld(combo), false, 'the cadence hop releases the rail hold');
     comboTrick(combo, 'grab');
     assert.equal(combo.links, 9);
@@ -272,7 +272,7 @@ void test('strategy balance: mixed > flip > grab spam > passive over a 30 s chai
 void test('comboTrick contract: legacy calls ignore variety; invalid input is rejected without side effects', () => {
     const combo = createCombo();
     extendCombo(combo, FLIP_LINKS, FLIP_POINTS);
-    assert.equal(combo.kinds.flip, 0, 'extendCombo (legacy flip) does not feed variety');
+    assert.equal(combo.kinds['flip'], 0, 'extendCombo (legacy flip) does not feed variety');
     assert.equal(combo.variety, 0);
     assert.equal(present(comboTrick(combo, 'flip', { turns: 1 })).variety, true);
     const snapshot = JSON.stringify(combo);

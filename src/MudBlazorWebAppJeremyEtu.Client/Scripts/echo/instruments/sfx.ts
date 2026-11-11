@@ -274,7 +274,7 @@ export function sfxVoice(k: KitContext, kind: string, p: SfxParams): Voice {
     out.gain.value = 1;
     out.connect(k.fxStrip);
     const scope = createScope(k, built, out, when, velocity);
-    const recipe = required(Object.hasOwn(RECIPES, kind) ? RECIPES[kind] : RECIPES.crumble, 'recipe');
+    const recipe = required(Object.hasOwn(RECIPES, kind) ? RECIPES[kind] : RECIPES['crumble'], 'recipe');
     recipe(scope, { root, third, fifth, note: p.note });
     const voice = built.finish(out);
     voice.end = when + scope.longest();

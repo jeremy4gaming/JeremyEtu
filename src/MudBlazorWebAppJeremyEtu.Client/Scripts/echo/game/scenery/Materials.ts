@@ -26,7 +26,7 @@ export function patchLit(
     uniforms: SceneryUniforms,
     { sway = 0, bob = 0, glow = 1.15 }: { sway?: number; bob?: number; glow?: number } = {}
 ): void {
-    material.userData.fx = { sway: { value: sway }, bob: { value: bob }, glow: { value: glow } };
+    material.userData['fx'] = { sway: { value: sway }, bob: { value: bob }, glow: { value: glow } };
     const aFx = attribute('aFx', 'vec3');
     const time = uniforms.time as unknown as Node<'float'>;
     const phase = aFx.z.mul(6.2831853);
@@ -49,7 +49,7 @@ export function patchFlat(
     uniforms: SceneryUniforms,
     { sway = 0, bob = 0, twinkle = 0 }: { sway?: number; bob?: number; twinkle?: number } = {}
 ): void {
-    material.userData.fx = { sway: { value: sway }, bob: { value: bob }, twinkle: { value: twinkle } };
+    material.userData['fx'] = { sway: { value: sway }, bob: { value: bob }, twinkle: { value: twinkle } };
     const aFx = attribute('aFx', 'vec3');
     const time = uniforms.time as unknown as Node<'float'>;
     const phase = aFx.z.mul(6.2831853);

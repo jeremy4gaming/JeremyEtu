@@ -93,7 +93,7 @@ void test('applySettings writes runtime volumes (0..1) and sound before audio ex
     });
     assert.equal(state.sound, false);
     assert.deepEqual(state.volumes, { master: 0.5, music: 0, sfx: 1, ambient: 0.35 });
-    assert.equal(state.hud?.root.dataset.touch, 'hidden');
+    assert.equal(state.hud?.root.dataset['touch'], 'hidden');
     assert.equal(state.settings?.touchButton, 'hidden');
 });
 

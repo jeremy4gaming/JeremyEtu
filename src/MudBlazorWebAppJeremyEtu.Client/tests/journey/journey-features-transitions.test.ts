@@ -41,7 +41,7 @@ void test('grind: latch from above, joints sing, grace held, cadence hop in the 
     assert.ok(joints.length >= 2 && joints.every((e, i) => e.index === required(joints[0], 'joints[0]').index + i));
     const notes = sink.__sfx.filter(([name]) => name === 'grindJoint');
     assert.equal(notes.length, joints.length);
-    assert.ok(notes.every(([, p]) => Number.isInteger(p.noteIndex) && Number.isInteger(p.index)));
+    assert.ok(notes.every(([, p]) => Number.isInteger(p['noteIndex']) && Number.isInteger(p['index'])));
     assert.ok(
         state.combo.hold === true && comboActive(state.combo) && comboActive(state.combo),
         'grace frozen on the rail'

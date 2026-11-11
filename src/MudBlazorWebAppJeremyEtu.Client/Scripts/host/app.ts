@@ -9,7 +9,7 @@ window.jlNav = {
     consumeOpenIntent: () => {
         // Called by MainLayout after its first interactive render: from now on
         // Blazor owns the drawer and this fallback must not touch it anymore.
-        document.documentElement.dataset.appReady = 'true';
+        document.documentElement.dataset['appReady'] = 'true';
         const value = pendingOpen;
         pendingOpen = false;
         return value;
@@ -17,7 +17,7 @@ window.jlNav = {
 };
 
 function blazorReady(): boolean {
-    return document.documentElement.dataset.appReady === 'true';
+    return document.documentElement.dataset['appReady'] === 'true';
 }
 
 document.addEventListener(

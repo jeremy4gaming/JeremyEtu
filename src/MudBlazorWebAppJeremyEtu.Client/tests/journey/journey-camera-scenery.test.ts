@@ -99,7 +99,7 @@ function fakeAssets(): JourneyAssets {
     return { scenery: { getObjectByName: node }, landscape: { getObjectByName: node } } as unknown as JourneyAssets;
 }
 const balloonOf = (chunk: Object3D) =>
-    (chunk.userData.scenery as Group).children.find((child) => child.name === 'DesertBalloon');
+    (chunk.userData['scenery'] as Group).children.find((child) => child.name === 'DesertBalloon');
 // Balloon envelope top as a fraction of the view height from the top (pitch
 // and depth included), and whether its ±1.3 u envelope is horizontally in view.
 function balloonFraction(camera: OrthographicCamera, balloon: Object3D) {
@@ -108,7 +108,7 @@ function balloonFraction(camera: OrthographicCamera, balloon: Object3D) {
         upZ = 2 * (q.y * q.z + q.w * q.x);
     const height = (camera.top - camera.bottom) / camera.zoom;
     const s =
-        (balloon.position.y + balloon.userData.top - camera.position.y) * upY +
+        (balloon.position.y + balloon.userData['top'] - camera.position.y) * upY +
         (balloon.position.z - camera.position.z) * upZ;
     return 0.5 - s / height;
 }
@@ -129,7 +129,7 @@ function sweepBalloonHeight(
     for (let dy = -16; dy <= 16; dy += 0.25)
         for (const t of [0, 1.3, 2.9]) {
             camera.position.x = balloon.position.x;
-            camera.position.y = balloon.userData.baseY + dy;
+            camera.position.y = balloon.userData['baseY'] + dy;
             Scenery.animateScenery([chunk], t, camera);
             const fraction = balloonFraction(camera, balloon);
             assert.ok(
@@ -138,10 +138,10 @@ function sweepBalloonHeight(
             );
             if (t === 0 && previousLift !== null)
                 assert.ok(
-                    Math.abs(balloon.userData.lift - previousLift) <= 0.25 + 1e-9,
+                    Math.abs(balloon.userData['lift'] - previousLift) <= 0.25 + 1e-9,
                     'lift is continuous (≤ 1 u per u of camera move)'
                 );
-            if (t === 0) previousLift = balloon.userData.lift;
+            if (t === 0) previousLift = balloon.userData['lift'];
         }
 }
 
@@ -161,10 +161,10 @@ void test('V6 dunes balloon (ISS-041): smaller, lower, and its envelope never le
     };
     const first = balloonOf(chunkAt(1))!;
     assert.ok(first, 'act hero balloon');
-    assert.equal(first.userData.float, true);
-    assert.ok(Math.abs(first.userData.top - Scenery.BALLOON.top * Scenery.BALLOON.scale) < 1e-9);
+    assert.equal(first.userData['float'], true);
+    assert.ok(Math.abs(first.userData['top'] - Scenery.BALLOON.top * Scenery.BALLOON.scale) < 1e-9);
     // Envelope top over its own ground, before any sky-band lift: ≤ 11 u (was 13.6).
-    assert.ok(first.userData.baseY + first.userData.top + Scenery.BALLOON.bob - heightAt(first.position.x) <= 11);
+    assert.ok(first.userData['baseY'] + first.userData['top'] + Scenery.BALLOON.bob - heightAt(first.position.x) <= 11);
     // Synthetic sweep: every layout's zoom range (rest → max × overshoot, plus a
     // photo-style zoom-in), camera heights ±16 u around the balloon, bob phases.
     for (const [name, w, h] of SCREENS) {
@@ -181,9 +181,9 @@ void test('V6 dunes balloon (ISS-041): smaller, lower, and its envelope never le
         }
     }
     // Photo mode (camera null) keeps the last lift: a photo pan never drags it.
-    const kept = first.userData.lift;
+    const kept = first.userData['lift'];
     Scenery.animateScenery([chunkAt(1)], 0, null);
-    assert.equal(first.userData.lift, kept);
+    assert.equal(first.userData['lift'], kept);
     // Real follow over seeded dunes with big airs, desktop / portrait / compact / ultrawide.
     for (const [w, h] of [DESKTOP, PORTRAIT, [844, 390], [2560, 1080]]) {
         const state = botRun('aube-des-dunes', 3, w, h);
