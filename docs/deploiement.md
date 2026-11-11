@@ -136,6 +136,11 @@ dans la console du navigateur.
   Déposer un `app_offline.htm` (`PUT .../api/vfs/site/wwwroot/app_offline.htm`), attendre quelques
   secondes, déployer, puis le supprimer : le `DELETE` VFS exige l'en-tête `If-Match: *`, sans lui il répond `412`
   et le site reste en 503.
+- **Disque local saturé avec le package autonome (~207 Mo)** : Kudu stocke le zip, l'extrait, puis recopie dans le miroir
+  local de `wwwroot` (`D:\local\VirtualDirectory0`) ; avec les fichiers obsolètes d'anciens déploiements, cela dépasse le quota
+  local. Remèdes appliqués le 11 novembre 2026 : supprimer les anciens fichiers de `wwwroot` absents du nouveau package (API VFS),
+  vider `D:\local\Temp\zipdeploy` (API `/api/command`), puis déployer en **deux zips** (`wwwroot/` seul, puis le reste sans
+  `BlazorDebugProxy`) avec `app_offline.htm` en place pendant l'opération.
 - **Disque plein** : une erreur « There is not enough space on the disk » vient du dossier temporaire
   `D:\local\Temp\zipdeploy`, qui conserve les paquets des tentatives précédentes (plusieurs centaines
   de Mo). Le vider avant de relancer.
