@@ -12,7 +12,7 @@ internal static class PersistenceServiceExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton<GameStoragePaths>();
-        services.AddDbContext<GameDbContext>((provider, options) =>
+        services.AddDbContextPool<GameDbContext>((provider, options) =>
             options.UseSqlite($"Data Source={provider.GetRequiredService<GameStoragePaths>().DatabasePath}"));
         services.AddSingleton<GameContentSeeder>();
         services.AddHostedService<DatabaseInitializer>();
