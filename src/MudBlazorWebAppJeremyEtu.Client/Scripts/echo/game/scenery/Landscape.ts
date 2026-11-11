@@ -24,7 +24,7 @@ export function shaft(
     const l = Math.hypot(dx, dy);
     const px = -dy / l;
     const py = dx / l;
-    b.grid(4, 8, (i, j, u, v, g) => {
+    b.grid(4, 8, (_i, _j, u, v, g) => {
         const w = mix(w0, w1, v) * (u - 0.5);
         g.x = x0 + dx * v + px * w;
         g.y = y0 + dy * v + py * w;
@@ -34,7 +34,7 @@ export function shaft(
     });
 }
 export function hillBand(b: Mesher, P: number, o: HillOptions): void {
-    b.grid(Math.round(P / 2), 4, (i, j, u, v, g) => {
+    b.grid(Math.round(P / 2), 4, (_i, _j, u, v, g) => {
         const x = (u - 0.5) * P;
         const top =
             o.y +
@@ -62,7 +62,7 @@ export function bumpy(
 ): void {
     let layer = 0;
     const disc = (x: number, y: number, rx: number, ry: number): number =>
-        b.grid(14, 1, (i, j, u, v, g) => {
+        b.grid(14, 1, (_i, _j, u, v, g) => {
             const a = u * TAU;
             g.x = x + Math.cos(a) * v * rx;
             g.y = y + Math.sin(a) * v * ry;
@@ -133,7 +133,7 @@ export function cloud(
         const cy = y + (rng() - 0.5) * h * 0.4;
         const rx = w * (0.22 + rng() * 0.2);
         const ry = h * (0.3 + rng() * 0.25);
-        b.grid(18, 4, (i, j, u, v, g) => {
+        b.grid(18, 4, (_i, _j, u, v, g) => {
             const a = u * TAU;
             g.x = cx + Math.cos(a) * v * rx;
             g.y = cy + Math.sin(a) * v * ry;
@@ -155,7 +155,7 @@ export function island(
 ): void {
     const I = new Mesher();
     const seed = (rng() * 99) | 0;
-    I.grid(14, 8, (i, j, u, v, g) => {
+    I.grid(14, 8, (i, _j, u, v, g) => {
         const a = u * TAU;
         const phi = v * Math.PI;
         const sp = Math.sin(phi);
@@ -216,7 +216,7 @@ export function aurora(
     c0: THREE.Color,
     c1: THREE.Color
 ): void {
-    b.grid(64, 8, (i, j, u, v, g) => {
+    b.grid(64, 8, (_i, _j, u, v, g) => {
         const x = x0 + u * len;
         const wave = Math.sin(u * 7 + seed) * 1.3 + Math.sin(u * 15 + seed * 2) * 0.45;
         g.x = x;
@@ -235,7 +235,7 @@ export function aurora(
     });
 }
 export function peaks(b: Mesher, P: number, o: HillOptions): void {
-    b.grid(Math.round(P), 3, (i, j, u, v, g) => {
+    b.grid(Math.round(P), 3, (_i, _j, u, v, g) => {
         const x = (u - 0.5) * P;
         const n = periodicNoise(x + P / 2, P, o.seed, o.freq);
         const top =

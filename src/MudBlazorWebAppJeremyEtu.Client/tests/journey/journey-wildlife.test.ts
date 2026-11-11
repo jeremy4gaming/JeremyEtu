@@ -183,7 +183,7 @@ export const DoubleSide = 2, AdditiveBlending = 2, DynamicDrawUsage = 35048;
 `;
 const probe = globalThis as unknown as { __tslNode?: unknown; __wildlifeMeshes?: number };
 const node = (): object =>
-    new Proxy(function () {}, { get: (target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
+    new Proxy(function () {}, { get: (_target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
 probe.__tslNode = node;
 const tslStub =
     'const n = globalThis.__tslNode; export const uniform = n, uv = n, length = n, vec2 = n, smoothstep = n;';

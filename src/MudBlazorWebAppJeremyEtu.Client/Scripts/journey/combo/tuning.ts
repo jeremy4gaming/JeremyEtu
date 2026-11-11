@@ -124,6 +124,6 @@ export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
         bit: 4,
         name: 'Palette complète',
         bonus: 300,
-        match: (tail: string[], combo: Combo) => combo.variety >= 5,
+        match: (_tail: string[], combo: Combo) => combo.variety >= 5,
     }),
 ]);

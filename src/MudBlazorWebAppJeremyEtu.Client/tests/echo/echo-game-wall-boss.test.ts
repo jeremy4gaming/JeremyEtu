@@ -41,7 +41,7 @@ void test('wall running needs a run or a jump into the wall, and releasing the d
 
     const released = arena(wall(8, 12));
     let peak = 0;
-    run(released, 2, (state, index) => {
+    run(released, 2, (state, _index) => {
         peak = Math.max(peak, state.player.y);
         return { x: state.time < 1.0 ? 1 : 0, run: true };
     });

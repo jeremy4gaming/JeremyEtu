@@ -228,7 +228,7 @@ export function mushroom(
         noise: 0.08,
         seed: (rng() * 99) | 0,
         glow,
-        color: (ux, uy) => {
+        color: (_ux, uy) => {
             lerpC(_c, cap, stem, smooth(0.55, 1, uy) * 0.5);
             return _c;
         },

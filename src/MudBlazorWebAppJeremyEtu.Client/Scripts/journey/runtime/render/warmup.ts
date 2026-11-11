@@ -214,7 +214,7 @@ export function endWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     if (warmup.cursor >= warmup.queue.length) finishWarmup(state, warmup);
 }
 
-function finishWarmup(state: JourneyState, warmup: PipelineWarmup) {
+function finishWarmup(_state: JourneyState, warmup: PipelineWarmup) {
     // Keepers leave the scene but stay alive (holding their RenderObjects).
     warmup.keepers?.parent?.remove(warmup.keepers);
     warmup.ms = performance.now() - warmup.started;

@@ -293,7 +293,7 @@ void test('a Luciole drifts at head height, falls to a punch, is bounced on by a
     state.player.x = 2;
     const heights = new Set();
     const xs: number[] = [];
-    run(state, 4, (current) => {
+    run(state, 4, (_current) => {
         heights.add(Math.round(bug.y * 20));
         xs.push(bug.x);
         return {};

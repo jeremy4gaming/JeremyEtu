@@ -40,7 +40,7 @@ export function chasm(s: ActState, room: number) {
     const run = holderRun(heightAt, x, g0 - RELEASE_EARLY, profile);
     const launch = holderLaunch(heightAt, run, profile, g0);
     const threshold = farY + RIDER_FOOT + GAP_CLEAR_MARGIN;
-    const end = flyArc(launch, profile, (ax, ay, avy) => avy < 0 && ay < threshold);
+    const end = flyArc(launch, profile, (_ax, ay, avy) => avy < 0 && ay < threshold);
     const reach = end.x - g0 - GAP_LAND_MARGIN;
     const target = (3.5 + 9 * d) * (0.8 + 0.4 * random());
     const g1 = Math.floor((g0 + Math.min(target, GAP_SAFETY * reach, GAP_MAX)) * 100) / 100;

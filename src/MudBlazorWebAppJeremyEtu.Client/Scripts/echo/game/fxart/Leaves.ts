@@ -49,7 +49,7 @@ function leafShading(ctx: Ctx, bulge: number, tip: number, random: () => number)
 
 export function leaf(
     ctx: Ctx,
-    radius: number,
+    _radius: number,
     { bulge, lower, tip = -0.92, seed }: { bulge: number; lower: number; tip?: number; seed: number }
 ) {
     const random = rng(seed);
@@ -74,7 +74,7 @@ export function leaf(
     ctx.stroke();
 }
 
-export function petal(ctx: Ctx, radius: number, { wide, notch }: { wide: number; notch: boolean }) {
+export function petal(ctx: Ctx, _radius: number, { wide, notch }: { wide: number; notch: boolean }) {
     const shape = () => {
         ctx.beginPath();
         ctx.moveTo(0, 0.86);

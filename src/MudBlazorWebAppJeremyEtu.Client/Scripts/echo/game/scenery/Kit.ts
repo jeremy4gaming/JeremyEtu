@@ -94,7 +94,7 @@ export class Kit {
         data: FixedData = {}
     ) {
         const b = new Mesher({ lit: false, alpha });
-        b.grid(1, 18, (i, j, u, v, g) => {
+        b.grid(1, 18, (_i, _j, u, v, g) => {
             g.x = u - 0.5;
             g.y = v - 0.5;
             g.z = 0;
@@ -115,7 +115,7 @@ export class Kit {
         ry = 1
     ) {
         const b = new Mesher({ lit: false, alpha: true });
-        b.grid(28, 10, (i, j, u, v, g) => {
+        b.grid(28, 10, (_i, _j, u, v, g) => {
             const a = u * TAU;
             g.x = Math.cos(a) * v * radius * rx;
             g.y = Math.sin(a) * v * radius * ry;

@@ -129,7 +129,7 @@ export function onMouseMove(event: MouseEvent) {
 /**
  * Gestionnaire optimisé de fin de déplacement d'un point (mouse up)
  */
-export function onMouseUp(event: MouseEvent) {
+export function onMouseUp(_event: MouseEvent) {
     if (state.isDragging) {
         state.isDragging = false;
         state.draggedPointIndex = -1;

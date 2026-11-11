@@ -10,7 +10,7 @@ export function landingRoute(
     x: number,
     previousY: number,
     currentY: number,
-    velocity: number,
+    _velocity: number,
     groundHeight: number,
     {
         previousX = x,

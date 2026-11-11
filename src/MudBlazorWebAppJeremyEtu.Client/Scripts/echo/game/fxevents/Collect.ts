@@ -4,7 +4,7 @@ import { context, count, dustSides, feetOf, flare, glow, ring, sparkleAt } from 
 
 // Pick-ups, the memory shrine, the charged strike and the basic attacks.
 export const COLLECT_HANDLERS: Record<string, FxHandler> = {
-    pickup(event, p, particles) {
+    pickup(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1.1;
         glow(particles, x, y, 1.1, GOLD, 0.7);
@@ -19,7 +19,7 @@ export const COLLECT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    memory(event, p, particles) {
+    memory(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1.2;
         glow(particles, x, y, 2.4, GOLD, 0.8);
@@ -45,7 +45,7 @@ export const COLLECT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    charged(event, p, particles) {
+    charged(_event, p, particles) {
         const x = p.x + p.facing * 0.2;
         const y = p.y + 1.1;
         glow(particles, x, y, 1.5, MINT, 0.6);
@@ -60,7 +60,7 @@ export const COLLECT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    attack(event, p, particles) {
+    attack(_event, p, particles) {
         particles.spawn('slash', p.x + p.facing * 1.15, p.y + 1.05, 0, 0, {
             size: 1.7,
             rot: p.facing > 0 ? 0 : Math.PI,
@@ -69,7 +69,7 @@ export const COLLECT_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    heavy(event, p, particles) {
+    heavy(_event, p, particles) {
         const x = p.x + p.facing * 1.5;
         const y = p.y + 1.05;
         particles.spawn('slash', x, y, 0, 0, {

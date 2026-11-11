@@ -11,11 +11,11 @@ import { required } from '../../Scripts/shared/required.ts';
 // A canvas stand-in that absorbs every paint call; gradients only need addColorStop.
 function makeCtx() {
     const calls: string[] = [];
-    const gradient = new Proxy({}, { get: (target, prop) => (prop === 'addColorStop' ? () => {} : undefined) });
+    const gradient = new Proxy({}, { get: (_target, prop) => (prop === 'addColorStop' ? () => {} : undefined) });
     const ctx = new Proxy(
         {},
         {
-            get: (target, prop) => {
+            get: (_target, prop) => {
                 if (prop === 'calls') return calls;
                 if (typeof prop !== 'string') return undefined;
                 return () => {

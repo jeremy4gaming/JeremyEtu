@@ -29,7 +29,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    'gate-open'(event, p, particles) {
+    'gate-open'(event, _p, particles) {
         glow(particles, event.x, event.y + 2.5, 3, GOLD, 0.7);
         ring(particles, event.x, event.y + 2.5, 2.6, { color: GOLD, alpha: 0.8 });
         particles.fan('leaf', event.x, event.y + 1, {
@@ -49,7 +49,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    dash(event, p, particles) {
+    dash(event, _p, particles) {
         const x = event.x;
         const y = event.y + 0.4;
         particles.fan('dust', x, y, {
@@ -63,7 +63,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
         });
         particles.spawn('streak', x, y + 0.5, 0, 0, { scale: 1.1, calm: context.calm });
     },
-    wisp(event, p, particles) {
+    wisp(event, _p, particles) {
         glow(particles, event.x, event.y, 1.4, MINT, 0.7);
         particles.fan('sparkle', event.x, event.y, {
             count: count(5),
@@ -75,7 +75,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    hurt(event, p, particles) {
+    hurt(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1.1;
         glow(particles, x, y, 1.8, CORAL, 0.6);
@@ -89,7 +89,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    checkpoint(event, p, particles) {
+    checkpoint(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1;
         glow(particles, x, y, 2.2, GOLD, 0.6);
@@ -112,7 +112,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    respawn(event, p, particles) {
+    respawn(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1;
         particles.radial('gather', x, y, {
@@ -141,7 +141,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
         ring(particles, p.x, p.y + 0.8, 1.5, { color: GOLD, alpha: 0.9 });
         sparkleAt(particles, p.x, p.y + 1.7, 0, 0.6, 0.7, GOLD);
     },
-    portal(event, p, particles) {
+    portal(_event, p, particles) {
         ring(particles, p.x, p.y + 1, 2.4, { kind: 'ripple', color: MINT });
         particles.radial('gather', p.x, p.y + 1, {
             count: count(6),
@@ -151,7 +151,7 @@ export const LEVEL_HANDLERS: Record<string, FxHandler> = {
             calm: context.calm,
         });
     },
-    finish(event, p, particles) {
+    finish(_event, p, particles) {
         const x = p.x;
         const y = p.y + 1.3;
         glow(particles, x, y, 3.4, GOLD, 0.7);

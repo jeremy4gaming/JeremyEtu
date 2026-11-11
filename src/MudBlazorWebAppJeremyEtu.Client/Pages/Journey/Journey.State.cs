@@ -7,7 +7,7 @@ using MudBlazorWebAppJeremyEtu.Client.Pages.JourneyScreens;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages;
 
-public partial class Journey
+public sealed partial class Journey
 {
     private ElementReference _stage;
     private ElementReference _hudRoot;

@@ -4,7 +4,7 @@ import { required } from '../../Scripts/shared/required.ts';
 // Particles.js imports three from the browser import map; stub those specifiers for Node.
 // TSL nodes are chainable proxies; `uniform(v).value` is the real v (the CPU writes into it).
 const node = (): object =>
-    new Proxy(function () {}, { get: (target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
+    new Proxy(function () {}, { get: (_target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
 export const bag = globalThis as unknown as {
     __particleNode?: unknown;
     __particleUniform?: unknown;

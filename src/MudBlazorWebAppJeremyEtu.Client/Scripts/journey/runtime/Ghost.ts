@@ -279,7 +279,7 @@ export function setupGhost(state: JourneyState, plan: GhostPlan | null): GhostVi
     return view;
 }
 
-export function updateGhost(state: JourneyState, delta: number) {
+export function updateGhost(state: JourneyState, _delta: number) {
     const live = state.playing && !state.paused && !state.finished;
     recordRun(state, live);
     const view = state.ghostView;
