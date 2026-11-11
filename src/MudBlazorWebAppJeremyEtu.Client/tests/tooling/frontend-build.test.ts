@@ -62,7 +62,7 @@ void test('every Vite entry exists and Blazor loads only the bundled output', ()
     for (const page of [
         'Pages/Journey/Journey.Lifecycle.cs',
         'Pages/Echo/Echo.razor',
-        'Pages/Immersive/Immersive.razor',
+        'Pages/Immersive/Immersive.Lifecycle.cs',
         'Pages/Draw/Draw.razor',
     ]) {
         assert.match(read(page), /"\.\/dist\/(journey|echo|immersive|draw)\.js"/, page);

@@ -3,27 +3,20 @@
 // Audio, no randomness: humanisation is a hash of position), so a score always plays
 // the same way and can be tested in Node.
 //
-// Form. Each score is a loop of bars made of sections. A bar is a grid of steps
-// (16 sixteenths, or 12 triplet eighths for the rolling 12/8 feel). Parts are
-// grouped in four LAYERS that fade in with intensity:
-//   0 pad + bass + motif   1 plucks / arpeggios   2 drums   3 lead + counter-melody
-// Cadence scores add a one-off count-in bar (the level's 4-beat lead-in) before the loop.
+// Form. Each score is a full piece made of sections (intro, themes, bridge, climax...) that
+// loops at the end. A bar is a grid of steps (16 sixteenths, or 12 triplet eighths for the
+// rolling 12/8 feel). The arrangement itself decides what plays in each section; on top of
+// that, parts are grouped in four LAYERS that the game's intensity fades in:
+//   0 the piece itself: pad, bass, melody, kick and snare
+//   1 arpeggios, counter-melody, percussion tops and fills
+//   2 chord stabs, claps and open hats
+//   3 the melody doubled an octave above
+// Cadence scores add a one-off count-in bar (the level's 4-beat lead-in) before the loop,
+// and are exactly as long as their level.
 
 import { SCORE_IDS } from './musicscores/catalog.ts';
 
-export type {
-    LinePart,
-    ScoreSection,
-    ScorePatterns,
-    ScoreData,
-    LineNote,
-    PatternNote,
-    Chord,
-    CompiledSection,
-    MusicScore,
-    ScoreEventFields,
-    ScoreEvent,
-} from './musicscores/types.ts';
+export type { MusicScore, ScoreEvent } from './musicscores/types.ts';
 export { SCORE_IDS } from './musicscores/catalog.ts';
 export { getMusicScore } from './musicscores/compile.ts';
 export { hash } from './musicscores/util.ts';
@@ -46,5 +39,5 @@ export function layerWeights(intensity: number): number[] {
         const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
         return t * t * (3 - 2 * t);
     };
-    return [1, smooth(0.12, 0.36), smooth(0.38, 0.62), smooth(0.64, 0.88)];
+    return [1, smooth(0.05, 0.3), smooth(0.3, 0.55), smooth(0.6, 0.9)];
 }

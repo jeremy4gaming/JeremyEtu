@@ -1,7 +1,7 @@
 // Drives the Blender-built Sile model from the simulation's player state: picks the
 // animation clip, scales run/walk playback to the ground speed and turns the body to
 // a 3/4 view. The model faces +X with its feet at the origin.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { instantiate } from './Models.ts';
 
 const FACE_RIGHT = -0.9;

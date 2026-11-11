@@ -78,6 +78,3 @@ app.MapJourneyEndpoints();
 app.MapHub<ImmersiveGameHub>("/hubs/immersive");
 
 app.Run();
-
-// Entry point for the server integration tests.
-internal partial class Program { }

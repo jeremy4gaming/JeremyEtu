@@ -74,12 +74,12 @@ export const FILL_PAN = 0.62;
 export const AUBE = themeOf('aube-des-dunes');
 export const JARDINS = themeOf('jardins-du-ciel');
 export const FALAISES = themeOf('les-falaises-roses');
-export const PAD_PANS = [-0.55, 0, 0.55];
+const PAD_PANS = [-0.55, 0, 0.55];
 export const near = (a: number, b: number, epsilon = 1e-6) => Math.abs(a - b) < epsilon;
 
 // Every synth voice with its envelope: `replayed` voices were silenced before they
 // sounded (pause/mute rollback), `continuation`s are held sustains faded back in.
-export interface VoiceRecord {
+interface VoiceRecord {
     start: number;
     end: number;
     frequency: number;

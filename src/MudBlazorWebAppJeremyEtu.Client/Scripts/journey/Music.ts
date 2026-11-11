@@ -24,19 +24,7 @@ export {
 } from './music/score.ts';
 export { FLOW_LEVELS, flowShape, STORM_SHAPE, stormShape } from './music/shapes.ts';
 export { inSampleRange, stingLift } from './music/instruments.ts';
-export type {
-    Theme,
-    SwitchHook,
-    Transition,
-    Sample,
-    Continuation,
-    HeldVoice,
-    Voice,
-    PendingStep,
-    FlowShape,
-    StormShapeValues,
-    MoodShape,
-} from './music/types.ts';
+export type { Theme, SwitchHook } from './music/types.ts';
 
 export function createMusic(context: AudioContext, destination: AudioNode, biome = 'aube-des-dunes') {
     const samples = loadInstrumentSamples(context);

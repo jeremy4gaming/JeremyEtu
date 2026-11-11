@@ -1,7 +1,6 @@
-﻿import { watchGpuLoss } from '../shared/GpuLoss.ts';
+import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { required } from '../shared/required.ts';
-import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { state } from './draw/state.ts';
 import { throttle, waitForLayout } from './draw/layout.ts';
 import { getContext2d } from './draw/texture.ts';
@@ -72,8 +71,6 @@ async function startDrawing(canvasElement: HTMLCanvasElement, currentInitializat
         throw new Error("La zone de dessin n'a pas de dimensions valides.");
     }
 
-    console.log('Canvas trouvé, initialisation de Three.js...');
-
     // Initialisation de la scène Three.js avec optimisations
     state.scene = new THREE.Scene();
     state.scene.background = new THREE.Color(0xf0f0f0); // Fond gris clair
@@ -95,7 +92,7 @@ async function startDrawing(canvasElement: HTMLCanvasElement, currentInitializat
     state.zoomLevel = initialZoom;
 
     // Configuration du renderer avec optimisations de performance
-    state.renderer = new WebGPURenderer({
+    state.renderer = new THREE.WebGPURenderer({
         canvas: canvasElement,
         antialias: true,
         powerPreference: 'high-performance', // Utilise le GPU dédié si disponible
@@ -124,8 +121,6 @@ async function startDrawing(canvasElement: HTMLCanvasElement, currentInitializat
     state.resizeObserver = new ResizeObserver(() => onWindowResize());
     state.resizeObserver.observe(canvasElement.parentElement || canvasElement);
     canvasElement.addEventListener('wheel', onMouseWheel, { passive: false });
-
-    console.log('Three.js initialisé avec succès!');
 
     // Démarrage de la boucle de rendu
     animate();
@@ -202,8 +197,6 @@ export function clearDrawing() {
     state.labels = [];
     state.angleLabels = [];
     state.pointMeshes = [];
-
-    console.log('Dessin effacé');
 }
 
 export function undoLastPoint() {
@@ -229,11 +222,4 @@ export function undoLastPoint() {
             if (lastAngleLabel) state.scene.remove(lastAngleLabel);
         }
     }
-
-    console.log('Dernier point annulé');
 }
-
-// Test au chargement du module
-console.log('=== MODULE DRAW.RAZOR.JS CHARGÉ ===');
-console.log('Date/heure:', new Date().toLocaleString());
-console.log('THREE.js disponible:', typeof THREE !== 'undefined');

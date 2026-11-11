@@ -1,19 +1,12 @@
 // Construction du niveau Immersive : objets authored, défis générés selon la durée, pièces et décor.
 // Fonction pure : renvoie les données des objets et les groupes Three.js ; le jeu les ajoute à la scène.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { addDurationExtensionGameplay, addDurationExtensionGround } from './level-builder/extension.ts';
 import { addBigCoins, addFinishGate, addThemeScenery } from './level-builder/scenery.ts';
 import type { LayoutContext, LayoutEntry, LevelData, VisualProfile } from './level-builder/types.ts';
 
-export type {
-    LayoutContext,
-    LayoutEntry,
-    LevelData,
-    LevelObjectData,
-    Pit,
-    VisualProfile,
-} from './level-builder/types.ts';
+export type { LevelData, LevelObjectData, VisualProfile } from './level-builder/types.ts';
 export { levelPlayLength } from './level-builder/measure.ts';
 
 export function buildLevelLayout(

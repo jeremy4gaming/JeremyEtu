@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { ColorRepresentation } from 'three';
+import type { ColorRepresentation } from 'three/webgpu';
 import { uniform, uv, length, vec2, smoothstep } from 'three/tsl';
 import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';

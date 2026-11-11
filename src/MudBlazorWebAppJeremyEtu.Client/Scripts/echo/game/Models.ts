@@ -1,7 +1,7 @@
 // Loads the Blender-built GLB models and plays their animation clips.
 // Models are cached per URL; every instance gets its own skeleton, mixer and
 // cloned materials only when it asks for them (tints), so dozens can share geometry.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { stylize } from './Look.ts';

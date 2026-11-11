@@ -5,7 +5,7 @@ import { SPRITES, ATLAS_SIZE, layoutAtlas, paintSprite } from '../../Scripts/ech
 import { FX_EVENTS, THEME_FX, fxForEvent, fxContinuous } from '../../Scripts/echo/game/FxEvents.ts';
 import { createFxRenderer } from '../../Scripts/echo/game/FxRenderer.ts';
 import type { FxAtlas } from '../../Scripts/echo/game/FxRenderer.ts';
-import type { OrthographicCamera } from 'three';
+import type { OrthographicCamera } from 'three/webgpu';
 import { required } from '../../Scripts/shared/required.ts';
 
 // A canvas stand-in that absorbs every paint call; gradients only need addColorStop.

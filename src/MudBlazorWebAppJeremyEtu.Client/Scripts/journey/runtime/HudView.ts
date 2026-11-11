@@ -16,7 +16,6 @@ export { renderHud } from './hudview/render.ts';
 export {
     STORY_MS,
     createStory,
-    resetStory,
     beatText,
     storyEnterChapter,
     storyEvent,

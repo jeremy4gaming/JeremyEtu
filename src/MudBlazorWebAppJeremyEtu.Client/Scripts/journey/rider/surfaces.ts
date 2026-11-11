@@ -5,7 +5,7 @@ import { SCARF_GLOW } from './rig.ts';
 // Clone only the surfaces whose colors change: the coat reads against pale
 // terrain, while the darker deck separates the rider from the sand below.
 // Other authored meshes (including the board's brass inlays) stay shared.
-export function tintSurface(mesh: OwnedMesh, color: THREE.Color) {
+function tintSurface(mesh: OwnedMesh, color: THREE.Color) {
     mesh.material = mesh.material.clone();
     mesh.material.userData['sharedJourneyAsset'] = false;
     mesh.material.color.multiply(color);

@@ -142,7 +142,7 @@ function contactRock(state: SimState, rock: Obstacle) {
     hitObstacle(state, rock);
 }
 
-export function hitObstacle(state: SimState, rock: Obstacle) {
+function hitObstacle(state: SimState, rock: Obstacle) {
     state.obstacleHit = rock.id;
     state.obstacleHits++;
     state.rotation = 0;

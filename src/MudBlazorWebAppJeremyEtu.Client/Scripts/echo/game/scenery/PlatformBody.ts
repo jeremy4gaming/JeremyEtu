@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { Mesher } from './Mesher.ts';
 import type { FaceInfo, LoopVert, PlatformParams, ScenePlatform, Style } from './Types.ts';
 import { clamp, fbm2, FACE_Z, GROUND_DEPTH, hashString, makeRandom, mix, noise1, smooth } from './MathUtil.ts';

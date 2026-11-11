@@ -1,4 +1,4 @@
-import type { Scene } from 'three';
+import type { Scene } from 'three/webgpu';
 import { createParticles } from '../../immersive/effects.ts';
 import {
     createGroundGuide,

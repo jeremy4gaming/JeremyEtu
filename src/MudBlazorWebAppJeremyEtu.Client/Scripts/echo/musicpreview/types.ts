@@ -15,7 +15,7 @@ export type Voice = {
     priority?: number;
     kind?: string;
 };
-export type PlayOptions = {
+type PlayOptions = {
     when: number;
     velocity?: number | undefined;
     duration?: number | undefined;
@@ -24,9 +24,10 @@ export type PlayOptions = {
     attack?: number | undefined;
     release?: number | undefined;
     bright?: number | undefined;
+    tone?: string | undefined;
     destination?: AudioNode | undefined;
 };
-export type SfxOptions = { when: number; root: number; third: number; fifth: number; note?: number; velocity: number };
+type SfxOptions = { when: number; root: number; third: number; fifth: number; note?: number; velocity: number };
 export interface Kit {
     strips: Record<string, AudioNode>;
     play: (name: string, options: PlayOptions) => Voice | null;

@@ -5,14 +5,14 @@
 import type { JourneyState } from './State.ts';
 
 export type InputOwner = number | string;
-export interface TitleHold {
+interface TitleHold {
     owner: InputOwner;
     x: number;
     y: number;
     done: boolean;
     timer: ReturnType<typeof setTimeout> | undefined;
 }
-export interface TouchInput {
+interface TouchInput {
     button: HTMLElement;
     down: (event: PointerEvent) => void;
     up: (event: PointerEvent) => void;

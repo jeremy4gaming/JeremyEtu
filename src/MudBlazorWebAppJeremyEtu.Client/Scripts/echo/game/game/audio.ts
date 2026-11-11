@@ -9,7 +9,7 @@ export function updateSound(g: GameContext) {
     g.root.dataset['audio'] = g.sound ? (g.music.snapshot().playing ? 'playing' : 'paused') : 'muted';
 }
 
-export async function resumeSound(g: GameContext) {
+async function resumeSound(g: GameContext) {
     const version = g.soundVersion;
     if (!g.sound || blocked(g)) return;
     const ok = await g.music.play();

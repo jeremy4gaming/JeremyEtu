@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { state } from './state.ts';
 import { createOptimizedAngleText, createOptimizedDistanceTexture } from './texture.ts';
 import { required } from '../../shared/required.ts';
@@ -18,7 +18,6 @@ function requireScene() {
  */
 export function addPoint(point: THREE.Vector2) {
     const drawScene = requireScene();
-    console.log(`Ajout du point ${state.points.length + 1} à la position:`, point.x, point.y);
 
     state.points.push(point);
 
@@ -41,8 +40,6 @@ export function addPoint(point: THREE.Vector2) {
             createAngleLabelOptimized(prevPrevPoint, prevPoint, point);
         }
     }
-
-    console.log(`Point ajouté. Total: ${state.points.length} points`);
 }
 
 /**

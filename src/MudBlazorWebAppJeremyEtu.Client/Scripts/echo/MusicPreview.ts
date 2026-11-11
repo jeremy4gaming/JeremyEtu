@@ -9,18 +9,7 @@ import { createSession, seconds } from './musicpreview/session.ts';
 import { begin, dispose, pause, reselect, seek, snapLevels, stop } from './musicpreview/transport.ts';
 import type { PreviewTrack } from './musicpreview/types.ts';
 
-export type {
-    PreviewTrack,
-    Mood,
-    Voice,
-    PlayOptions,
-    SfxOptions,
-    Kit,
-    BusName,
-    VoiceSink,
-    Stinger,
-} from './musicpreview/types.ts';
-export type { Graph } from './musicpreview/graph.ts';
+export type { PreviewTrack } from './musicpreview/types.ts';
 export { MAX_PREVIEW_VOICES } from './musicpreview/voices.ts';
 export { STINGER_NAMES } from './musicpreview/stingers.ts';
 

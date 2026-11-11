@@ -3,7 +3,6 @@
 // The painters live in ./art/; this module keeps the public names the rest of the game imports.
 export type { WorldPalette } from './art/Palettes.ts';
 export { WORLD_PALETTES } from './art/Palettes.ts';
-export type { PathCommand } from './art/Canvas.ts';
 export { canvasTexture } from './art/Canvas.ts';
 export { backdrop } from './art/Backdrop.ts';
 export { terrainPainting, foregroundPainting } from './art/Terrain.ts';

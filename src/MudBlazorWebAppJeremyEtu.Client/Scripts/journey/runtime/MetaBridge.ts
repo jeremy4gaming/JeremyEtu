@@ -70,7 +70,7 @@ import { ghostPlan as planGhost, storeGhost } from './metabridge/ghosts.ts';
 import type { TimerHandle } from './metabridge/types.ts';
 
 export { createEventBus };
-export { SAVE_INTERVAL, NOTICE_INTERVAL, noticeFor, voyageChapter };
+export { SAVE_INTERVAL, NOTICE_INTERVAL, noticeFor };
 export type { TimerHandle };
 
 // Mechanics shipped by GameplayAgent in R2: grind (+ cadence), grab, glide;
@@ -87,15 +87,6 @@ export const LIVE_FEATURES = Object.freeze({
     reverse: true,
 });
 
-export interface BestTrick {
-    name: string;
-    points: number;
-    turns: number;
-}
-export interface RunStatsView {
-    bestTrick?: BestTrick | null;
-    perfects?: number;
-}
 export interface MetaTarget {
     addEventListener?: (type: string, listener: () => void) => void;
     removeEventListener?: (type: string, listener: () => void) => void;

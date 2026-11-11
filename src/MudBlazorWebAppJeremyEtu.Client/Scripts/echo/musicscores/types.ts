@@ -1,19 +1,28 @@
 // Shared types of the score model: notation, compiled sections and playback events.
 export type LinePart = 'motif' | 'lead' | 'counter';
-export type ScoreSection = {
+type ScoreSection = {
     name: string;
     chords: string;
     bass?: string | string[];
     pluck?: string | string[];
-    drums?: string | null;
-    fill?: boolean;
+    // Chord stabs: a rhythm pattern that strikes the upper notes of the bar's voicing.
+    comp?: string | string[];
+    // One pattern for the whole section, or one per bar (cycled).
+    drums?: string | (string | null)[] | null;
+    // `true` adds the stock fill to the last bar; a name replaces that bar's pattern with a written fill.
+    fill?: boolean | string;
+    // `false` drops the pad for the section (a breakdown). Default: the pad plays.
+    pad?: boolean;
+    // Dynamics of the section: scales every velocity but the pad's (default 1).
+    gain?: number;
     motif?: (string | null)[];
     lead?: (string | null)[];
     counter?: (string | null)[];
 };
-export type ScorePatterns = {
+type ScorePatterns = {
     bass: Record<string, string>;
     pluck: Record<string, string>;
+    comp?: Record<string, string>;
     drums: Record<string, Record<string, string>>;
 };
 export interface ScoreData {
@@ -47,14 +56,16 @@ export type CompiledSection = {
     bars: number;
     source: ScoreSection;
     lines: Partial<Record<LinePart, (LineNote[] | null)[]>>;
-    drums: Record<string, PatternNote[]> | null;
+    // The drum pattern of each bar of the section (null: no drums on that bar).
+    drums: (Record<string, PatternNote[]> | null)[];
+    gain: number;
 };
 export type MusicScore = Omit<ScoreData, 'sections'> & {
     sections: CompiledSection[];
     chords: Chord[];
     sectionOfBar: number[];
     voicings: number[][];
-    parsed: { bass: Record<string, PatternNote[]>; pluck: Record<string, PatternNote[]> };
+    parsed: Record<'bass' | 'pluck' | 'comp', Record<string, PatternNote[]>>;
     bars: number;
     layerOf: Record<string, number>;
     stepsPerBeat: number;

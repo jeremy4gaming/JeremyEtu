@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
@@ -21,7 +21,7 @@ import { dotTexture, leafAtlas, paintTexture, shimmerTexture } from './Textures.
 // ---------------------------------------------------------------------------------------------
 // Wind sway / bob run on the vertex stage from the per-vertex aFx attribute (x: weight, y: glow, z: phase), pre-instancing
 // (these meshes are merged, not instanced). The time uniform is shared by every material of a scenery.
-export function patchLit(
+function patchLit(
     material: MeshStandardNodeMaterial,
     uniforms: SceneryUniforms,
     { sway = 0, bob = 0, glow = 1.15 }: { sway?: number; bob?: number; glow?: number } = {}
@@ -44,7 +44,7 @@ export function patchLit(
     material.positionNode = p.add(vec3(dx, dy, 0));
     material.emissiveNode = materialEmissive.add(diffuseColor.rgb.mul(aFx.y.mul(glow)));
 }
-export function patchFlat(
+function patchFlat(
     material: MeshBasicNodeMaterial,
     uniforms: SceneryUniforms,
     { sway = 0, bob = 0, twinkle = 0 }: { sway?: number; bob?: number; twinkle?: number } = {}

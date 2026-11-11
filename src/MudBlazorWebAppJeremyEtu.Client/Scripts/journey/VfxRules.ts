@@ -239,7 +239,7 @@ export const STORM_PLUME = Object.freeze({
     frontHeight: 2.6,
 });
 
-export interface StormPlumeFront {
+interface StormPlumeFront {
     strength: number;
     edge: number;
     extent: number;

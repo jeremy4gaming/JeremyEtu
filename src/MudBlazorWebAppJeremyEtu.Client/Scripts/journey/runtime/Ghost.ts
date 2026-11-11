@@ -25,7 +25,7 @@ import type { JourneyState } from './State.ts';
 import type { Ghost, GhostPose } from '../meta/GhostTrace.ts';
 import { bakeGhostRider, type GhostBake } from './ghostBake.ts';
 
-export { bakeGhostRider, type GhostBake };
+export { bakeGhostRider };
 
 export interface GhostPlan {
     ghost?: Ghost | null;

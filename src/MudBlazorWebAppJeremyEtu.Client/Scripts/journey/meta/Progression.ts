@@ -14,9 +14,9 @@
 // Implementation lives in ./progression/ (one module per domain); this file is
 // the public entry point and keeps the historical export list.
 export { xpForLevel, xpToReachLevel, levelForXp, starsForXp, tierForLevel } from './Catalog.ts';
-export { achievementById, missionById, cosmeticById, chapterById } from './Catalog.ts';
+export { cosmeticById } from './Catalog.ts';
 export { MODES, EMPTY, levelProgress } from './progression/Core.ts';
-export { trickKindOf, matches, stepGoal, goalTypes } from './progression/Goals.ts';
+export { stepGoal, goalTypes } from './progression/Goals.ts';
 export { createModel, setFeatures, reconcile, setOption, metaSnapshot } from './progression/Model.ts';
 export { equip, cosmeticList } from './progression/Cosmetics.ts';
 export { achievementList } from './progression/Achievements.ts';
@@ -26,35 +26,13 @@ export { markGhost, levelRecord } from './progression/Records.ts';
 export { beginRun, finishRun } from './progression/Lifecycle.ts';
 export { applyEvent } from './progression/Reducer.ts';
 export type {
-    Mission,
-    Biome,
-    Cosmetic,
-    Chapter,
-    Achievement,
-    Condition,
     Where,
-    GoalStep,
     Goal,
-    GoalState,
-    GoalContext,
     Payload,
     Effect,
-    CosmeticSource,
-    AchievementMeta,
-    LevelRecord,
-    RecordTrick,
-    ChapterEntry,
-    RunMission,
-    Run,
-    ProgressionIndex,
     Model,
-    RecordLine,
-    TrickLine,
     RecordLines,
     MedalReport,
-    ChallengeReport,
-    MissionCard,
     RunReport,
-    ChallengeInfo,
     RunSummary,
 } from './progression/Types.ts';

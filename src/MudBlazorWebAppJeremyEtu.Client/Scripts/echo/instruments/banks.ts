@@ -1,11 +1,37 @@
 import { createRng } from './dsp.ts';
-import { renderDrum } from './drums.ts';
+import { renderDrum, DRUM_NAMES } from './drums.ts';
 import { renderModal, MODAL } from './modal.ts';
 import { renderPink } from './noise.ts';
 import { renderPluck } from './pluck.ts';
 import type { PitchedRef, SampleRef } from './types.ts';
 
-// The sample banks of one context, rendered once: pitched strings and bars, and one-shot drums.
+// Plucked strings: [reference note, decay] per register. The harp is darker and rings longer.
+const STRINGS: Record<string, { brightness: number; seconds: number; refs: [number, number][] }> = {
+    pluck: {
+        brightness: 0.5,
+        seconds: 1.8,
+        refs: [
+            [48, 1.7],
+            [60, 1.2],
+            [72, 0.9],
+            [84, 0.65],
+        ],
+    },
+    harp: {
+        brightness: 0.3,
+        seconds: 2.4,
+        refs: [
+            [48, 2.3],
+            [60, 1.8],
+            [72, 1.3],
+            [84, 0.9],
+        ],
+    },
+};
+export const PITCHED_BANKS = [...Object.keys(STRINGS), ...Object.keys(MODAL)];
+
+// The sample banks of one context. Drums and noise are rendered at once; a pitched bank is
+// rendered the first time its instrument plays, so a level only pays for what it uses.
 export function createBanks(context: BaseAudioContext, sampleRate: number) {
     const fromData = (data: Float32Array) => {
         const created = context.createBuffer(1, data.length, sampleRate);
@@ -18,23 +44,33 @@ export function createBanks(context: BaseAudioContext, sampleRate: number) {
         length: data.length / sampleRate,
     });
     const banks: Record<string, PitchedRef[]> = {};
-    const pluckSpecs: [number, number][] = [
-        [48, 1.7],
-        [60, 1.2],
-        [72, 0.9],
-        [84, 0.65],
-    ];
-    banks['pluck'] = pluckSpecs.map(([midi, t60]) => {
-        const rendered = renderPluck(sampleRate, midi, { t60 });
-        return { midi, ...bank(rendered.data, rendered.hz) };
-    });
-    for (const [name, spec] of Object.entries(MODAL))
-        banks[name] = spec.refs.map((midi) => {
-            const rendered = renderModal(sampleRate, midi, spec);
+    function renderBank(name: string): PitchedRef[] | null {
+        const strings = STRINGS[name];
+        if (strings)
+            return strings.refs.map(([midi, t60]) => {
+                const rendered = renderPluck(sampleRate, midi, {
+                    t60,
+                    brightness: strings.brightness,
+                    seconds: strings.seconds,
+                });
+                return { midi, ...bank(rendered.data, rendered.hz) };
+            });
+        const modal = MODAL[name];
+        if (!modal) return null;
+        return modal.refs.map((midi) => {
+            const rendered = renderModal(sampleRate, midi, modal);
             return { midi, ...bank(rendered.data, rendered.hz) };
         });
+    }
+    function bankOf(name: string): PitchedRef[] | null {
+        const ready = banks[name];
+        if (ready) return ready;
+        const rendered = renderBank(name);
+        if (rendered) banks[name] = rendered;
+        return rendered;
+    }
     const drums: Record<string, SampleRef> = {};
-    for (const name of ['kick', 'snare', 'hat', 'openHat', 'shaker', 'wood', 'tom']) {
+    for (const name of DRUM_NAMES) {
         const drum = renderDrum(sampleRate, name);
         drums[name] = bank(drum.data, drum.hz);
     }
@@ -46,5 +82,5 @@ export function createBanks(context: BaseAudioContext, sampleRate: number) {
     const white = fromData(whiteData);
     const pinkA = fromData(renderPink(sampleRate, 4, 1357));
     const pinkB = fromData(renderPink(sampleRate, 5.3, 2468));
-    return { banks, drums, white, pinkA, pinkB };
+    return { banks, bankOf, drums, white, pinkA, pinkB };
 }

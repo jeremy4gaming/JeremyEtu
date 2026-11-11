@@ -19,7 +19,6 @@ export { createWeatherMix, weatherMix } from './audio/weather.ts';
 export { STORM_AUDIO, stormAudio } from './audio/storm.ts';
 export { WIND_SPEED, windIntensity, updateAmbient } from './audio/ambience.ts';
 export { MUSIC_DUCKS, playSfx, musicSting, musicAccent, setAudioBiome, musicResolve } from './audio/cues.ts';
-export type { MusicDuck } from './audio/cues.ts';
 export { SPIN_LEAD } from './audio/ride.ts';
 export { attachAudioEvents } from './audio/events.ts';
 export { updateMusic } from './audio/music.ts';

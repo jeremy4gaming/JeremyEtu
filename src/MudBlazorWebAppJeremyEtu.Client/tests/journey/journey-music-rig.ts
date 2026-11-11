@@ -54,7 +54,7 @@ export interface FakeNode {
     attack: FakeParam;
     release: FakeParam;
 }
-export interface FakeContext {
+interface FakeContext {
     currentTime: number;
     sampleRate: number;
     state: string;
@@ -79,21 +79,21 @@ export interface AudioRig {
     sources: FakeNode[];
     tick: (time: number) => void;
 }
-export type Music = AudioRig['music'];
-export interface FakeLoop extends FakeNode {
+type Music = AudioRig['music'];
+interface FakeLoop extends FakeNode {
     loopStart: number;
     loopEnd: number;
 }
-export type ChannelName =
+type ChannelName =
     'windLevel' | 'windTone' | 'patter' | 'drizzle' | 'storm' | 'mist' | 'heat' | 'roar' | 'rumble' | 'roarTone';
-export type FakeLayers = Record<ChannelName, { param: FakeParam }> & { sources: FakeLoop[]; nodes: FakeNode[] };
-export interface FakeGraph {
+type FakeLayers = Record<ChannelName, { param: FakeParam }> & { sources: FakeLoop[]; nodes: FakeNode[] };
+interface FakeGraph {
     master: FakeNode;
     limiter: FakeNode | null;
     wind: FakeLoop;
     weather: FakeLayers;
 }
-export type Sfx = ReturnType<typeof createSfx>;
+type Sfx = ReturnType<typeof createSfx>;
 export interface StubState {
     sound: boolean;
     volumes: Partial<Volumes>;
@@ -122,7 +122,7 @@ export interface StubState {
     flow: { active: boolean; level: number };
 }
 export const stub = (init: object) => init as unknown as StubState;
-export const onAudio =
+const onAudio =
     <A extends unknown[], R>(fn: (state: AudioState, ...args: A) => R) =>
     (state: Partial<StubState>, ...args: A): R =>
         fn(state as unknown as AudioState, ...args);

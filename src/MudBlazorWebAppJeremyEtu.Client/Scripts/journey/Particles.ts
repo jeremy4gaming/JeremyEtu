@@ -1,6 +1,6 @@
 // Journey particles, split by effect under particles/ (dust, trail, weather, bursts, Flow ribbon).
 // This file keeps the historical entry point: callers import from here.
-export type { BurstPreset, RgbColor, ThreeLib, WeatherFrame, WeatherFx, WeatherSample } from './particles/types.ts';
+export type { ThreeLib, WeatherFrame, WeatherFx } from './particles/types.ts';
 export { DUST_COUNT, createParticles } from './particles/dust.ts';
 export { TRAIL, createTrailPool } from './particles/trail.ts';
 export { createWeatherParticles, scrollPhase, weatherCount } from './particles/weather.ts';

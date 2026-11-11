@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { portraitPainting } from '../Art.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPropKit } from '../PropKit.ts';

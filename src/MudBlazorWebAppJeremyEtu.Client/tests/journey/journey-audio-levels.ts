@@ -19,24 +19,11 @@ import { sfxLevels } from './journey-audio-levels-sfx.ts';
 import { ambientLevels } from './journey-audio-levels-ambient.ts';
 import { required } from '../../Scripts/shared/required.ts';
 
-export type {
-    ParamEvent,
-    MockParam,
-    MockNode,
-    MockBuffer,
-    MockContext,
-    RecordingContext,
-    RecordingOptions,
-} from './journey-audio-levels-graph.ts';
-export { RATE, recordingContext, paramAt } from './journey-audio-levels-graph.ts';
-export type { FilterRegion } from './journey-audio-levels-noise.ts';
-export { filteredRms, kWeight } from './journey-audio-levels-noise.ts';
-export type { Volumes, LevelRow, Component, Measurement } from './journey-audio-levels-measure.ts';
-export { MASTER, DEFAULT_VOLUMES, db, compressorCurve, makeupDb } from './journey-audio-levels-measure.ts';
-export type { MusicHandle, MusicExtra, MusicRunOptions, MusicRun } from './journey-audio-levels-music.ts';
+export type { ParamEvent } from './journey-audio-levels-graph.ts';
+export type { Volumes, LevelRow } from './journey-audio-levels-measure.ts';
+export { compressorCurve, makeupDb } from './journey-audio-levels-measure.ts';
 export { musicLevels } from './journey-audio-levels-music.ts';
-export { SFX_ROLES, sfxLevels } from './journey-audio-levels-sfx.ts';
-export type { AmbientWeather } from './journey-audio-levels-ambient.ts';
+export { sfxLevels } from './journey-audio-levels-sfx.ts';
 export { ambientLevels } from './journey-audio-levels-ambient.ts';
 
 export interface RoleSpreadRow {
@@ -74,7 +61,7 @@ export function roleSpread(rows: LevelRow[]): RoleSpreadRow[] {
     return out;
 }
 
-export async function levelTable(volumes: Volumes = DEFAULT_VOLUMES): Promise<LevelRow[]> {
+async function levelTable(volumes: Volumes = DEFAULT_VOLUMES): Promise<LevelRow[]> {
     return [...(await musicLevels(volumes)), ...sfxLevels(volumes), ...ambientLevels(volumes)];
 }
 

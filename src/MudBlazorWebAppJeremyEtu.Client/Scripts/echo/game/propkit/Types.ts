@@ -1,8 +1,8 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Level, Pickup, Portal, Spring } from '../Simulation.ts';
 
 export type PropPickup = Pickup;
-export type PropSpring = Spring;
+type PropSpring = Spring;
 export type PropPortal = Portal;
 export type PropLevel = Level;
 export interface PropActor {

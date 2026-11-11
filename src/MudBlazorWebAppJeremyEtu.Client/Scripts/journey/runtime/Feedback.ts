@@ -36,7 +36,7 @@ import { spawnSparks } from './feedback/cues.ts';
 import { updateFlowFx, updateSpeedStreaks } from './feedback/flow.ts';
 import { updateMemoryRelics } from './feedback/memories.ts';
 
-export type { RingMesh, SpeedStreaks, LaunchInfo, FeedbackVfx, MemoryRelicPool } from './feedback/types.ts';
+export type { LaunchInfo, FeedbackVfx, MemoryRelicPool } from './feedback/types.ts';
 export { createFeedback } from './feedback/setup.ts';
 export {
     grindFeedback,

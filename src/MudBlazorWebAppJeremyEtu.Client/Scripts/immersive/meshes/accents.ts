@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 export function addBigCoinGlow(mesh: THREE.Object3D, object: { width: number }, color: THREE.ColorRepresentation) {
     const ring = new THREE.Mesh(

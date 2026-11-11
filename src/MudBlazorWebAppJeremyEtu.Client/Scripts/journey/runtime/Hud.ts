@@ -29,9 +29,7 @@ import { pushSummary } from './hud/summary.ts';
 import { installHudDiagnostics } from './hud/diagnostics.ts';
 import { frameOf, getBest, runMode, savedMemories, voyageStartChapter } from './hud/shared.ts';
 
-export type { Chapter, VoyageWhere, HudModelData, HudState, HudFrame, HudRunStats, HudStorySave } from './hud/types.ts';
-export { runMode } from './hud/shared.ts';
-export { routeHint } from './hud/model.ts';
+export type { HudState } from './hud/types.ts';
 export { runSummaryStats } from './hud/summary.ts';
 
 export function saveBest(state: JourneyState) {

@@ -12,7 +12,7 @@ export function setJumpHint(controls: HTMLElement | null | undefined, mode: stri
     }
 }
 
-export const ICON = (name: string) =>
+const ICON = (name: string) =>
     `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
 
 // Flow V4 icons used only by the HUD (the Razor sprite holds the shared ones).

@@ -16,7 +16,7 @@ export type Biome = NonNullable<ReturnType<typeof biomeById>>;
 export type Cosmetic = NonNullable<ReturnType<typeof cosmeticById>>;
 export type Chapter = NonNullable<ReturnType<typeof chapterById>>;
 export type Achievement = NonNullable<ReturnType<typeof achievementById>>;
-export type Condition = string | number | boolean | null | unknown[] | { min?: number; max?: number };
+type Condition = string | number | boolean | null | unknown[] | { min?: number; max?: number };
 export type Where = Record<string, Condition | undefined>;
 export interface GoalStep {
     type: string;
@@ -88,7 +88,7 @@ export interface AchievementMeta {
 }
 export type LevelRecord = SaveRecord;
 export type RecordTrick = NonNullable<LevelRecord['trick']>;
-export interface ChapterEntry {
+interface ChapterEntry {
     chapterId: string;
     seconds: number;
     bestSeconds: number;
@@ -195,7 +195,7 @@ export interface ChallengeReport {
     target: number;
     xp: number;
 }
-export type MissionCard = ReturnType<typeof missionCards>[number];
+type MissionCard = ReturnType<typeof missionCards>[number];
 export interface RunReport {
     mode: string;
     levelId: string | null;

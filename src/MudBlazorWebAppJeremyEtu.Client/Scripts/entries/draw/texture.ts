@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 export function getContext2d(target: HTMLCanvasElement): CanvasRenderingContext2D {
     const context = target.getContext('2d');

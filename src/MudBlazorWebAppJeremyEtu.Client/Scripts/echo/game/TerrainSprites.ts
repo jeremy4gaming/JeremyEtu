@@ -1,7 +1,7 @@
 // Platforms drawn as pre-rendered pictures (Blender): left cap + seamless mid tiles + right
 // cap, per kind (ground / ledge / plank). Collision is untouched: the picture's walking
 // line is placed exactly on the platform top. Manifest: img/echo/<theme>/terrain.json.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { trackAll } from './Loading.ts';
 import { required } from '../../shared/required.ts';
 
@@ -20,7 +20,7 @@ export interface TerrainKind {
     capR?: TerrainPiece;
     mid?: TerrainPiece[];
 }
-export interface TerrainManifest {
+interface TerrainManifest {
     ground?: TerrainKind;
     ledge?: TerrainKind;
     plank?: TerrainKind;

@@ -8,7 +8,7 @@ import { course, terrainHeight } from '../Track.ts';
 import { ACT_LENGTH, actLayout } from '../../WorldSequence.ts';
 import { featureMeshesOf, stoneColor, writeInstance } from './helpers.ts';
 
-export const HAZARD_CAPACITY = 48;
+const HAZARD_CAPACITY = 48;
 const HAZARD_Z = 0.8,
     HAZARD_DEPTH = 1.3,
     LIP_Z = -1.9;

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { RampStop } from './Types.ts';
 import { clamp, mix } from './MathUtil.ts';
 import { required } from '../../../shared/required.ts';

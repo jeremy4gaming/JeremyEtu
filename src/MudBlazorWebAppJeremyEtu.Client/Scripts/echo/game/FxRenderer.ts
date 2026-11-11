@@ -10,7 +10,7 @@
 // rotation. Velocity-aligned kinds (streaks, sparks) are rotated along their velocity and stretched with
 // their speed; fades, grow and twinkle come from `particleLook`. The buffers are filled in place, so a frame
 // allocates nothing; instances outside the (orthographic) view are skipped.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {

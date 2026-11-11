@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from 'three';
+import type { Object3D, Vector3 } from 'three/webgpu';
 import { completeRace } from './race-transitions.ts';
 import { WORLD } from './config.ts';
 import { intersects, isBigCoin, readPayloadNumber, type Bounds } from './util.ts';

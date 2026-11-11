@@ -24,7 +24,7 @@ export function trackPress(state: SimState, delta: number) {
     }
 }
 
-export function beginPress(state: SimState, allowWing: boolean) {
+function beginPress(state: SimState, allowWing: boolean) {
     state.pressAir = !state.grounded;
     state.pressWing = false;
     state.diving = false;
@@ -80,7 +80,7 @@ function timeToGround(state: SimState, limit: number) {
     return Infinity;
 }
 
-export function endPress(state: SimState) {
+function endPress(state: SimState) {
     const held = state.holdTime;
     state.holdTime = 0;
     state.diving = false;

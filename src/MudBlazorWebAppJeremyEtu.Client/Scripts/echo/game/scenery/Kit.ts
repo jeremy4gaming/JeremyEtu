@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { WorldPalette } from '../Art.ts';
 import { Mesher } from './Mesher.ts';
 import type { Materials } from './Materials.ts';

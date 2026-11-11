@@ -1,7 +1,7 @@
 // Particules Immersive : impulsions, éclats de chute et célébration d'arrivée.
 // La fabrique reçoit la scène et les réglages vivants ; le jeu décide quand émettre.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { disposeMesh } from './meshes.ts';
 import { required } from '../shared/required.ts';
 

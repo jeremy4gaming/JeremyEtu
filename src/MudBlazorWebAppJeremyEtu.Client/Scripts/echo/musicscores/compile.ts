@@ -1,26 +1,41 @@
-import type { MusicScore, ScoreData, CompiledSection, Chord } from './types.ts';
+import type { MusicScore, ScoreData, CompiledSection, Chord, PatternNote } from './types.ts';
 import { LINE_PARTS } from './types.ts';
 import { parseChord, parseLine, parsePattern } from './parse.ts';
 import { voicePad } from './voicing.ts';
 import { SCORE_DATA } from './catalog.ts';
+import { pick } from './util.ts';
 import { required } from '../../shared/required.ts';
 
+// The arrangement is complete at layer 0 (pad, bass, melody, kick and snare): the piece is
+// always a piece. Intensity adds energy on top: 1 percussion tops, arpeggios and the
+// counter-melody · 2 chord stabs and extra percussion · 3 the melody doubled an octave up.
 const LAYER_DEFAULT: Record<string, number> = {
     pad: 0,
     bass: 0,
     motif: 0,
+    lead: 0,
+    kick: 0,
+    snare: 0,
     pluck: 1,
-    lead: 3,
-    counter: 3,
-    kick: 2,
-    snare: 2,
-    hat: 2,
-    shaker: 2,
-    wood: 2,
-    tom: 2,
+    counter: 1,
+    hat: 1,
+    shaker: 1,
+    wood: 1,
+    rim: 1,
+    tom: 1,
+    crash: 1,
+    comp: 2,
+    clap: 2,
+    openHat: 2,
+    shine: 3,
 };
 
 const compiled = new Map<string, MusicScore>();
+
+function drumPattern(data: ScoreData, name: string): Record<string, PatternNote[]> {
+    const voices = required(data.patterns.drums[name], `${data.id}: drum pattern ${name}`);
+    return Object.fromEntries(Object.entries(voices).map(([voice, text]) => [voice, parsePattern(text, data.grid)]));
+}
 
 function compile(data: ScoreData): MusicScore {
     const { grid } = data;
@@ -40,14 +55,20 @@ function compile(data: ScoreData): MusicScore {
                 );
             lines[part] = source.map((text) => (text ? parseLine(text, grid) : null));
         }
-        const drums = section.drums
-            ? Object.fromEntries(
-                  Object.entries(required(data.patterns.drums[section.drums], 'patterns.drums[section.drums]')).map(
-                      ([voice, text]) => [voice, parsePattern(text, grid)]
-                  )
-              )
-            : null;
-        sections.push({ name: section.name, startBar: bar, bars: names.length, source: section, lines, drums });
+        const drums = names.map((_, index) => {
+            const written = typeof section.fill === 'string' && index === names.length - 1 ? section.fill : null;
+            const name = written ?? pick(section.drums, index);
+            return name ? drumPattern(data, name) : null;
+        });
+        sections.push({
+            name: section.name,
+            startBar: bar,
+            bars: names.length,
+            source: section,
+            lines,
+            drums,
+            gain: section.gain ?? 1,
+        });
         for (const name of names) {
             chords.push(parseChord(name));
             sectionOfBar.push(sections.length - 1);
@@ -63,9 +84,10 @@ function compile(data: ScoreData): MusicScore {
             voicings[index] = voicing;
             previous = voicing;
         }
-    const patterns: MusicScore['parsed'] = { bass: {}, pluck: {} };
-    for (const kind of ['bass', 'pluck'] as const)
-        for (const [name, text] of Object.entries(data.patterns[kind])) patterns[kind][name] = parsePattern(text, grid);
+    const patterns: MusicScore['parsed'] = { bass: {}, pluck: {}, comp: {} };
+    for (const kind of ['bass', 'pluck', 'comp'] as const)
+        for (const [name, text] of Object.entries(data.patterns[kind] ?? {}))
+            patterns[kind][name] = parsePattern(text, grid);
     return {
         ...data,
         sections,

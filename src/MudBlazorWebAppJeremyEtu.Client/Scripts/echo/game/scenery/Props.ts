@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Mesher } from './Mesher.ts';
 import type { Rng, Style, Vec3 } from './Types.ts';
 import { noise2, smooth, TAU } from './MathUtil.ts';
@@ -302,7 +302,7 @@ export function hangIvy(b: Mesher, x: number, y: number, z: number, len: number,
         );
     }
 }
-export function crystalEdges(
+function crystalEdges(
     b: Mesher,
     x: number,
     y: number,

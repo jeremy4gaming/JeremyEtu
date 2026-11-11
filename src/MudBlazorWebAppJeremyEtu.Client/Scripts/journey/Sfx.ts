@@ -28,18 +28,7 @@ import { createFlowBuilds } from './sfx/SfxFlowBuilds.ts';
 import { createRareBuilds } from './sfx/SfxRareBuilds.ts';
 import { required } from '../shared/required.ts';
 
-export type {
-    BuildFn,
-    BuildParams,
-    CarveTargets,
-    RareFn,
-    RareKind,
-    SfxInput,
-    SfxOptions,
-    SfxParams,
-    SfxSpec,
-    Voice,
-} from './sfx/SfxTypes.ts';
+export type { BuildParams, CarveTargets, SfxInput, SfxOptions, SfxParams, SfxSpec, Voice } from './sfx/SfxTypes.ts';
 export {
     BIOME_ROOTS,
     PICKUP_LADDER,

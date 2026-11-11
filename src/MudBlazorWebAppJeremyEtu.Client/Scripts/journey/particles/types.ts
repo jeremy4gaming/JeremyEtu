@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import type { Color } from 'three';
+import type { Color } from 'three/webgpu';
 
 export type ThreeLib = typeof THREE;
 export interface RgbColor {
@@ -29,7 +29,7 @@ export interface WeatherFx {
     dusty: number;
     mist: number;
 }
-export interface WeatherSample {
+interface WeatherSample {
     gust?: number;
     headwind?: number;
 }

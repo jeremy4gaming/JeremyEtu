@@ -11,7 +11,7 @@ export function ink(): Ink {
     return { r: 0, g: 0, b: 0 };
 }
 
-export function mixInk(out: Ink, a: Ink, b: Ink, t: number): Ink {
+function mixInk(out: Ink, a: Ink, b: Ink, t: number): Ink {
     out.r = a.r + (b.r - a.r) * t;
     out.g = a.g + (b.g - a.g) * t;
     out.b = a.b + (b.b - a.b) * t;

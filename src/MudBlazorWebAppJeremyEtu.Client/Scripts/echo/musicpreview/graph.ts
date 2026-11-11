@@ -2,9 +2,9 @@ import { createKit } from '../Instruments.ts';
 import type { PreviewSession } from './session.ts';
 import type { BusName } from './types.ts';
 
-export const BUS_NAMES: BusName[] = ['master', 'music', 'effects', 'ambient'];
+const BUS_NAMES: BusName[] = ['master', 'music', 'effects', 'ambient'];
 
-export function createGraph(context: BaseAudioContext, bpm: number) {
+function createGraph(context: BaseAudioContext, bpm: number) {
     const gain = () => context.createGain();
     const master = gain();
     const music = gain();

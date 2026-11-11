@@ -68,7 +68,7 @@ export function stormShape(
 // calm intensity (drizzle "rain"). Everything is baked into note volumes or
 // slow parameter glides, so a mood change never cuts or clicks.
 export const TONE_OPEN = 20000;
-export const TONE_DARK = 1800;
+const TONE_DARK = 1800;
 export function moodShape(
     brightness: number,
     density: number,

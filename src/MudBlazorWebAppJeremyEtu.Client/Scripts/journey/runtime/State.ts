@@ -51,7 +51,7 @@ import type { GhostRecorder } from '../meta/GhostTrace.ts';
 // World chunk width in world units (streamed ±2 chunks around the rider).
 export const CHUNK_SIZE = 48;
 
-export interface LevelPoint {
+interface LevelPoint {
     x: number;
     y: number;
 }
@@ -72,7 +72,7 @@ export type JourneyLevel = Level & {
 export interface DotNetRef {
     invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;
 }
-export interface VoyageProgress {
+interface VoyageProgress {
     chapterIndex: number;
     startChapter: string;
 }

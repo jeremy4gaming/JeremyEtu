@@ -1,7 +1,7 @@
 // Rig d'éclairage : hémisphère, clé projetant les ombres et contre-jour, reteintés par thème avec un court fondu,
 // et un frustum d'ombre qui suit la caméra sur la grille des texels. Les helpers purs (base, accrochage) sont testés en node.
-import * as THREE from 'three';
-import type { Scene } from 'three';
+import * as THREE from 'three/webgpu';
+import type { Scene } from 'three/webgpu';
 import { DEFAULT_THEME, LIGHT_THEMES, themeName } from './Themes.ts';
 import type { ThemeName } from './Themes.ts';
 

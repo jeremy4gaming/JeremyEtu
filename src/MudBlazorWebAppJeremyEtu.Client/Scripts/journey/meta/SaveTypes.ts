@@ -80,8 +80,7 @@ export interface SaveStorage {
     getItem: (key: string) => string | null;
     setItem: (key: string, value: string) => void;
 }
-export type Storage_ = SaveStorage & { removeItem?: (key: string) => void };
-export type Migration = (raw: UnknownRecord) => UnknownRecord;
+type Migration = (raw: UnknownRecord) => UnknownRecord;
 export type MigrationTable = Readonly<Record<number, Migration>>;
 export interface LoadResult {
     save: Save | null;

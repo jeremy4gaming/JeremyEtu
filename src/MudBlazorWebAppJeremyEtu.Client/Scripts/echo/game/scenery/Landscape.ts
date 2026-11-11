@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Kit } from './Kit.ts';
 import { Mesher } from './Mesher.ts';
 import type { HillOptions, Layer, Rng } from './Types.ts';
@@ -49,7 +49,7 @@ export function hillBand(b: Mesher, P: number, o: HillOptions): void {
     });
 }
 // Unlit bumpy silhouette (overlapping flat discs with a vertical colour gradient): soft foliage for far layers.
-export function bumpy(
+function bumpy(
     b: Mesher,
     cx: number,
     cy: number,

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --type-aware Scripts tests tools *.ts --max-warnings 0",
     "check:updates": "node tools/check-stack.ts",
+    "optimize:models": "node tools/optimize-models.ts",
     "test:stack": "node --disable-warning=ExperimentalWarning --test tests/tooling/frontend-build.test.ts tests/tooling/lint-config.test.ts tests/tooling/typecheck.test.ts tests/tooling/pwa.test.ts tests/tooling/msbuild-properties.test.ts tests/tooling/test-manifest.test.ts tests/tooling/razor-lint.test.ts",
     "test:draw": "node --disable-warning=ExperimentalWarning --test tests/draw/draw-lifecycle.test.ts",
     "test:immersive": "node --disable-warning=ExperimentalWarning --test \"tests/immersive/*.test.ts\" tests/tooling/lint-config.test.ts",

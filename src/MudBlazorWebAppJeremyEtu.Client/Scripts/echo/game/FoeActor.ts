@@ -1,7 +1,7 @@
 // Drives one Blender-built enemy from its simulation state: clip choice, facing, and
 // the 3/4 turn. The creature faces +X with its feet at the origin; the view layer adds
 // the defeat fly-away on top of the transform this sets.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { instantiate } from './Models.ts';
 import type { Foe, SimState } from './Simulation.ts';
 

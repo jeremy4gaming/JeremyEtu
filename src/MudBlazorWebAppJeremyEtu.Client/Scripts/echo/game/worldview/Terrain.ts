@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { platformTop } from '../Levels.ts';
 import { createTerrainSkin } from '../TerrainSkin.ts';
 import type { Level, Platform } from '../Simulation.ts';

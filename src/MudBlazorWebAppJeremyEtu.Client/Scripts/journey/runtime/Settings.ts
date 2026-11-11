@@ -9,15 +9,15 @@ import { GRAPHICS_MODES } from '../RenderQuality.ts';
 import { setJumpHint } from './HudView.ts';
 import type { InputState } from './Input.ts';
 
-export type VolumeChannel = 'master' | 'music' | 'sfx' | 'ambient';
-export type TouchButtonMode = 'right' | 'left' | 'hidden';
+type VolumeChannel = 'master' | 'music' | 'sfx' | 'ambient';
+type TouchButtonMode = 'right' | 'left' | 'hidden';
 export type ReducedMotionMode = 'system' | 'on' | 'off';
-export type RunMode = 'libre' | 'zen' | 'voyage';
-export type HudContrast = 'standard' | 'high';
-export type Palette = 'standard' | 'colorblind';
+type RunMode = 'libre' | 'zen' | 'voyage';
+type HudContrast = 'standard' | 'high';
+type Palette = 'standard' | 'colorblind';
 export type JumpMode = 'hold' | 'toggle';
-export type SubtitleSize = 's' | 'm' | 'l';
-export type GraphicsMode = 'auto' | 'full' | 'reduced';
+type SubtitleSize = 's' | 'm' | 'l';
+type GraphicsMode = 'auto' | 'full' | 'reduced';
 export interface Settings {
     version: number;
     sound: boolean;
@@ -68,7 +68,6 @@ const JUMP_MODES: readonly JumpMode[] = Object.freeze(['hold', 'toggle']);
 const SUBTITLE_SIZES: readonly SubtitleSize[] = Object.freeze(['s', 'm', 'l']);
 // « Effets » (PerformanceAgent, RenderQuality.js): 'auto' | 'full' | 'reduced'.
 // Render.js reads state.settings.graphics every frame (resolveEffectsTier).
-export { GRAPHICS_MODES };
 const LEGACY_VOLUME_KEY = (channel: VolumeChannel) => `journey-volume-${channel}`;
 
 // Volumes are integers 0..100 (UI units); the audio graph receives value / 100.

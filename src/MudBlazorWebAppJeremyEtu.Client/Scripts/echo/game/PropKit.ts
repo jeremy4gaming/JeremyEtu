@@ -1,7 +1,7 @@
 // Level props from the Blender-built props.glb: gems and seed-orbs, spring, checkpoint,
 // goal arch, thorns, portal frames and pedestals. Skeletal props get their own mixer;
 // the many shards share one InstancedMesh. Everything is positioned from level data.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import {
     addArch,
     addCheckpoints,
@@ -13,7 +13,7 @@ import {
 } from './propkit/Pieces.ts';
 import { createGemField, updateCheckpoints, updateMemories, updateSprings } from './propkit/Animate.ts';
 import type { Disposable, Gltf, PortalFrame, PropLevel, PropPortal } from './propkit/Types.ts';
-export type { Disposable, PropActor, PropLevel, PropPickup, PropPortal, PropSpring } from './propkit/Types.ts';
+export type { PropLevel, PropPortal } from './propkit/Types.ts';
 
 export function createPropKit(
     gltf: Gltf,

@@ -36,7 +36,7 @@ export interface RigNode {
     ended?: boolean;
     onended?: () => void;
 }
-export interface RigContext {
+interface RigContext {
     state: string;
     currentTime: number;
     sampleRate: number;
@@ -55,7 +55,7 @@ export interface AudioRig {
     buffers: number;
     tick(time: number): void;
 }
-export interface StartedNode extends RigNode {
+interface StartedNode extends RigNode {
     started: number;
 }
 export type Sfx = ReturnType<typeof createSfx>;

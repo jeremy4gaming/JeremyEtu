@@ -5,7 +5,7 @@ export interface ThemeFx {
     trail: string;
     ground: Rgb;
 }
-export interface SpawnOptions {
+interface SpawnOptions {
     scale?: number;
     size?: number;
     life?: number;

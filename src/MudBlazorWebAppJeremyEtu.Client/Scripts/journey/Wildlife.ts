@@ -93,7 +93,7 @@ function salt(seed: number, channel: number) {
 }
 
 // Deterministic roll in [0, 1) for (seed, act, channel).
-export function roll(seed: number, act: number, channel: number) {
+function roll(seed: number, act: number, channel: number) {
     return hash(act | 0, salt(seed, channel));
 }
 

@@ -1,5 +1,4 @@
-import * as THREE from 'three';
-import type { WebGPURenderer } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 
 export interface Segment {
     distance: number;
@@ -14,7 +13,7 @@ export interface Segment {
 export interface DrawState {
     scene: THREE.Scene | null;
     camera: THREE.OrthographicCamera | null;
-    renderer: WebGPURenderer | null;
+    renderer: THREE.WebGPURenderer | null;
     raycaster: THREE.Raycaster | null;
     mouse: THREE.Vector2 | null;
     points: THREE.Vector2[];

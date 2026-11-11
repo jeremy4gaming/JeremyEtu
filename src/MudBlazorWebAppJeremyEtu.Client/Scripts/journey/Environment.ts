@@ -15,15 +15,7 @@ import { createWeather } from './environment/weather.ts';
 import type { EnvironmentView, EnvLevel, Look } from './environment/types.ts';
 import { createSharedUniforms, createSkyLookUniforms, createWeatherUniforms } from './environment/uniforms.ts';
 
-export type {
-    EnvLevel,
-    LookColorKey,
-    LookScalarKey,
-    Look,
-    LookWeights,
-    ParallaxMesh,
-    ViewCamera,
-} from './environment/types.ts';
+export type { EnvLevel, Look } from './environment/types.ts';
 
 // Light colours and bases come from the look (ruins: cool, see writeLook).
 function createLights(lookA: Look) {

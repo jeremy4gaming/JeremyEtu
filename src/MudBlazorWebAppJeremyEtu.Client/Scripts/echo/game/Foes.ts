@@ -51,7 +51,7 @@ export type Foe = FoeSpec & {
     guardAt: number;
     hurtAt: number;
 };
-export type FoeShot = {
+type FoeShot = {
     kind: string;
     x: number;
     y: number;
@@ -68,7 +68,7 @@ export type FoeHooks = {
 };
 export type FoeState = { player: { x: number; y: number } };
 
-export const DEFAULT_FOE_KIND: Readonly<FoeKind> = Object.freeze({ w: 0.88, h: 1.35, hp: 1 });
+const DEFAULT_FOE_KIND: Readonly<FoeKind> = Object.freeze({ w: 0.88, h: 1.35, hp: 1 });
 export const FOES: Readonly<Record<string, Readonly<FoeKind>>> = Object.freeze({
     ronceur: DEFAULT_FOE_KIND,
     carapace: Object.freeze({ w: 1.0, h: 1.4, hp: 1, armor: true }),

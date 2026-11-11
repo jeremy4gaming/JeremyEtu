@@ -32,7 +32,7 @@ export interface ViewRect {
     fy: (y: number) => number;
     fx: (x: number) => number;
 }
-export interface SyntheticHazard {
+interface SyntheticHazard {
     x0: number;
     x1: number;
     kind?: string;

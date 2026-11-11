@@ -66,7 +66,7 @@ export class Object3D {
         return this;
     }
 }
-export class Mesh extends Object3D {
+class Mesh extends Object3D {
     geometry: unknown;
     material: unknown;
     constructor(geometry: unknown, material: unknown) {

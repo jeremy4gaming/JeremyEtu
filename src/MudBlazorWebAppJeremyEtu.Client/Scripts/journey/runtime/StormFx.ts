@@ -42,7 +42,7 @@ type BurstPreset = typeof BURST.lift;
 export type VfxTier = ReturnType<typeof vfxTier>;
 type StormState = NonNullable<JourneyState['storm']>;
 
-export interface WallLayer {
+interface WallLayer {
     name: string;
     kind: number;
     z: number;
@@ -58,7 +58,7 @@ export interface WallLayer {
     seed: number;
     plume?: false;
 }
-export interface PlumeQuad {
+interface PlumeQuad {
     name: string;
     plume: true;
     kind: number;

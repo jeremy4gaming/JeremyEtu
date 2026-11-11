@@ -2,11 +2,11 @@
 // Manifest: wwwroot/img/echo/<theme>/backdrop.json (see tools/blender brief). Every
 // layer image is horizontally seamless; one plane per layer follows the camera and the
 // texture is scrolled instead, so any level length costs the same.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { trackAll } from './Loading.ts';
 import { required } from '../../shared/required.ts';
 
-export interface BackdropLayerSpec {
+interface BackdropLayerSpec {
     file: string;
     parallax: number;
     height?: number;
@@ -19,7 +19,7 @@ export interface BackdropLayerSpec {
     yBottom?: number;
     py?: number;
 }
-export type BackdropManifest = { layers: BackdropLayerSpec[]; height: number; period: number; refCameraY?: number };
+type BackdropManifest = { layers: BackdropLayerSpec[]; height: number; period: number; refCameraY?: number };
 export type BackdropData = { manifest: BackdropManifest; textures: THREE.Texture[] };
 
 const BASE = new URL(/* @vite-ignore */ '/img/echo/', import.meta.url);

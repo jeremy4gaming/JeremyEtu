@@ -2,8 +2,8 @@ export const SETTINGS_KEY = 'journey-next:prototype-settings:v1';
 
 export type BindingAction = 'left' | 'right' | 'up' | 'down' | 'jump' | 'attack' | 'run';
 export type Bindings = Record<BindingAction, string>;
-export type VolumeChannel = 'master' | 'music' | 'effects' | 'ambient';
-export type FlagName = 'reducedMotion' | 'highContrast' | 'guides' | 'mouseAttack';
+type VolumeChannel = 'master' | 'music' | 'effects' | 'ambient';
+type FlagName = 'reducedMotion' | 'highContrast' | 'guides' | 'mouseAttack';
 export interface Settings {
     master: number;
     music: number;

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import type { WorldPalette } from './Art.ts';
 import { WORLD_PALETTES } from './Art.ts';

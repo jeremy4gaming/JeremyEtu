@@ -40,7 +40,7 @@ function createScope(
     when: number,
     velocity: number
 ) {
-    const { context, banks, drums, white } = k;
+    const { context, drums, white } = k;
     let longest = 0.1;
     const cents = () => (k.rng() - 0.5) * 12;
     const tone = ({
@@ -111,8 +111,9 @@ function createScope(
         longest = Math.max(longest, startDelay + length);
     };
     const hit = (name: string, midi: number, vel: number, startDelay: number = 0, hold?: number) => {
-        const reference = banks[name] ? pitchedRef(banks, name, midi) : required(drums[name], 'drums[name]');
-        const rate = banks[name] || name === 'wood' || name === 'tom' ? midiHz(midi) / reference.hz : 1;
+        const bank = k.bankOf(name);
+        const reference = bank ? pitchedRef(bank, midi) : required(drums[name], 'drums[name]');
+        const rate = bank || name === 'wood' || name === 'tom' ? midiHz(midi) / reference.hz : 1;
         const maxLength = reference.length / rate;
         const source = context.createBufferSource();
         source.buffer = reference.buffer;

@@ -3,7 +3,7 @@
 // steps of <= STEP_SMOOTH metres melt into a ramp, taller steps get rounded corners, run ends
 // curve down into a hill flank that fades into the mist. Original Horizons look: warm earth,
 // lime grass lip that overhangs, blades and flowers standing on the walking line.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { required } from '../../shared/required.ts';
 
 export interface SkinPlatform {

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { required } from '../../Scripts/shared/required.ts';
 import type { JourneyLevel, JourneyState, RunMode } from '../../Scripts/journey/runtime/State.ts';
 import type { Memory } from '../../Scripts/journey/Story.ts';
-import type { Object3D } from 'three';
+import type { Object3D } from 'three/webgpu';
 import type { WeatherState } from '../../Scripts/journey/Weather.ts';
 
 // R2b Voyage story (Story.js): deterministic memory placement on risky lines,

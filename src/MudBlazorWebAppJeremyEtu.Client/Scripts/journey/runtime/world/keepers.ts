@@ -6,7 +6,7 @@
 // every chunk mesh with that key reuses (chunk disposal would release them).
 import * as THREE from 'three/webgpu';
 import type { BufferGeometry, Group, Material, Mesh, Object3D } from 'three/webgpu';
-import type { TypedArrayConstructor } from 'three';
+import type { TypedArrayConstructor } from 'three/webgpu';
 import type { JourneyState } from '../State.ts';
 import { required, weatherParticlesOf } from './helpers.ts';
 import type { KeeperSource, MeshLike, PipelineWarmup } from './types.ts';

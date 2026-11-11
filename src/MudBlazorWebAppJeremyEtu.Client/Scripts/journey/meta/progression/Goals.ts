@@ -20,7 +20,7 @@ export function trickKindOf(payload: Payload | null | undefined) {
     return payload?.kind === 'flip' && payload.direction === 'back' ? 'reverse' : payload?.kind;
 }
 
-export function matches(payload: Payload | null | undefined, where: Where | null | undefined) {
+function matches(payload: Payload | null | undefined, where: Where | null | undefined) {
     if (!where) return true;
     if (!payload) return false;
     for (const key in where) {

@@ -1,4 +1,4 @@
-import type { BufferAttribute } from 'three';
+import type { BufferAttribute } from 'three/webgpu';
 import { attribute, length, smoothstep, mix, step } from 'three/tsl';
 import type { BurstPreset, RgbColor, ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';

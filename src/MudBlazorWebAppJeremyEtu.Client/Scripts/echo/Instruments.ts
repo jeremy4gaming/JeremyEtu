@@ -3,17 +3,6 @@
 // AudioBuffers by plain DSP and replayed with playbackRate for pitch. Sustained sounds are
 // small oscillator graphs. Everything is deterministic: noise comes from a seeded xorshift.
 // The implementation lives in ./instruments/; this module keeps the public surface.
-export type {
-    ModalPartial,
-    ModalSpec,
-    Rendered,
-    SampleRef,
-    PitchedRef,
-    Voice,
-    StripSpec,
-    PlayParams,
-    SfxParams,
-} from './instruments/types.ts';
 export { midiHz, createRng } from './instruments/dsp.ts';
 export { renderPluck } from './instruments/pluck.ts';
 export { renderDrum } from './instruments/drums.ts';

@@ -1,12 +1,11 @@
 // Types de la couche feedback (runtime/Feedback.ts et runtime/feedback/*). Types seulement.
-import type { Mesh, RingGeometry, MeshBasicMaterial, InstancedMesh, Color, Object3D } from 'three/webgpu';
+import type { Mesh, InstancedMesh, Color, Object3D } from 'three/webgpu';
 import type { createBurstPool, createFlowRibbon } from '../../Particles.ts';
 import type { vfxTier, FlowVisual } from '../../VfxRules.ts';
 import type { buildStory } from '../../Story.ts';
 import type { createStormFx } from '../StormFx.ts';
 import type { TrackRoute } from '../State.ts';
 
-export type RingMesh = Mesh<RingGeometry, MeshBasicMaterial>;
 export type SpeedStreaks = { mesh: InstancedMesh; relative: Float32Array };
 // the last launch (state.lastLaunch)
 export type LaunchInfo = { x: number; t: number; speed: number; perfect?: boolean; route?: TrackRoute };

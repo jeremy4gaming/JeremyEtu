@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { canvasTexture, context2d, makeCanvas, path, random } from './Canvas.ts';
 
 // A seed (round, thorned) and a ground wave (a low crescent). Both face right; the view mirrors them.

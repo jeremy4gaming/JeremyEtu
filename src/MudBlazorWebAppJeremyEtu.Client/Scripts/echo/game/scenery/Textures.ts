@@ -1,13 +1,13 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { hashString, makeRandom, TAU } from './MathUtil.ts';
 import { required } from '../../../shared/required.ts';
 
-export const context2d = (canvas: HTMLCanvasElement) => {
+const context2d = (canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('2D canvas context unavailable');
     return ctx;
 };
-export const makeCanvas = (size: number, height = size): HTMLCanvasElement => {
+const makeCanvas = (size: number, height = size): HTMLCanvasElement => {
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = height;
@@ -16,7 +16,7 @@ export const makeCanvas = (size: number, height = size): HTMLCanvasElement => {
 
 // Canvas -> RGBA DataTexture whose transparent texels keep a neutral colour, so mip-maps of alpha-tested
 // leaves do not get a dark fringe. Rows are flipped so v = 0 is the bottom of the image.
-export function bakeTexture(canvas: HTMLCanvasElement, fill = 224): THREE.DataTexture {
+function bakeTexture(canvas: HTMLCanvasElement, fill = 224): THREE.DataTexture {
     const { width, height } = canvas;
     const src = context2d(canvas).getImageData(0, 0, width, height).data;
     const dst = new Uint8Array(src.length);
@@ -39,7 +39,7 @@ export function bakeTexture(canvas: HTMLCanvasElement, fill = 224): THREE.DataTe
     texture.needsUpdate = true;
     return texture;
 }
-export function canvasMap(canvas: HTMLCanvasElement, repeat = false): THREE.CanvasTexture {
+function canvasMap(canvas: HTMLCanvasElement, repeat = false): THREE.CanvasTexture {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;

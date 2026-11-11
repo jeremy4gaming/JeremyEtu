@@ -33,7 +33,7 @@ import {
     WING_SPAN,
 } from './rig.ts';
 
-export interface RigBones {
+interface RigBones {
     torso: THREE.Object3D;
     legs: THREE.Object3D;
     board: THREE.Object3D;

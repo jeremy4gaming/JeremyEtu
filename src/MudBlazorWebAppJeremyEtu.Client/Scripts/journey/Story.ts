@@ -15,25 +15,10 @@
 //                  fork?(globalAct) -> WorldSequence.forkOfAct (Flow V2: forks move
 //                  per act; without it the historical act-local 62–174 is assumed) }
 // The implementation is split under story/; this file keeps the entry point.
-export type {
-    BeatPosition,
-    ChapterBeat,
-    GroundFn,
-    Memory,
-    MemoryKind,
-    PlacedMemory,
-    Story,
-    StoryChapter,
-    StoryChapterSpec,
-    StoryFork,
-    StoryRail,
-    StoryThermal,
-    StoryWorld,
-    VoyageEntry,
-} from './story/types.ts';
+export type { Memory, PlacedMemory } from './story/types.ts';
 export { MEMORY_REACH_X, MEMORY_REACH_Y } from './story/constants.ts';
 export { CREST_MEMORY_LIFT, CREST_TAP_MARGIN, chargedReach, tapCeiling } from './story/crest.ts';
 export { cadenceArc, rollOffArc, wingLine } from './story/lines.ts';
 export { memoryReach } from './story/reach.ts';
-export { MEMORY_PLANS, placeMemories } from './story/memories.ts';
+export { placeMemories } from './story/memories.ts';
 export { beatPositions, buildStory, voyageChapters } from './story/voyage.ts';

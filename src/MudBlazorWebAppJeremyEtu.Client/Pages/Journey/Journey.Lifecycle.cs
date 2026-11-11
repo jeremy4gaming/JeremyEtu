@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
@@ -481,12 +482,12 @@ public partial class Journey
     private const int RESULTS_ARM_MS = 600;
     private bool _resultsArmed;
     private bool _resultsRegionFocused;
-    private DateTime _resultsAt;
+    private long _resultsAt;
 
     private void ResultsKeyDown(KeyboardEventArgs args)
     {
         if (args.Key is "Tab" or "Shift") return;
-        if (!args.Repeat && (DateTime.UtcNow - _resultsAt).TotalMilliseconds >= RESULTS_ARM_MS) _resultsArmed = true;
+        if (!args.Repeat && Stopwatch.GetElapsedTime(_resultsAt).TotalMilliseconds >= RESULTS_ARM_MS) _resultsArmed = true;
         SkipResults();
     }
 
@@ -511,10 +512,9 @@ public partial class Journey
         _screen = JourneyScreen.Results;
         _resultsSkipped = false;
         _resultsArmed = false;
-        _resultsAt = DateTime.UtcNow;
+        _resultsAt = Stopwatch.GetTimestamp();
         _focus = FocusTarget.Results;
         _paused = false;
         _settingsOpen = false;
     }
-
 }

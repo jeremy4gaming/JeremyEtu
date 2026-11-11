@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Kit } from './Kit.ts';
 import { Mesher } from './Mesher.ts';
 import type { GoldTone, Layer, Tone, Vec3 } from './Types.ts';

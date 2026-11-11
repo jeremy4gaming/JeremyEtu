@@ -1,7 +1,7 @@
 // Types des défis de course : définitions, objectifs, état d'une course et charges utiles.
-export type Condition = string | number | boolean | null | unknown[] | { min?: number; max?: number };
+type Condition = string | number | boolean | null | unknown[] | { min?: number; max?: number };
 export type Where = Record<string, Condition>;
-export interface SequenceStep {
+interface SequenceStep {
     type: string;
     where?: Where;
 }
