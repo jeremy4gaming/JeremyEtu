@@ -11,7 +11,7 @@ import { loadSettings } from '../Settings.ts';
 import { createMusicPreview } from '../MusicPreview.ts';
 import { clearInput, notice } from './game/context.ts';
 import type { GameContext } from './game/context.ts';
-import { updateSound } from './game/audio.ts';
+import { transport, updateSound } from './game/audio.ts';
 import { applySettings } from './game/settings.ts';
 import { updateHud } from './game/hud.ts';
 import { bindControls } from './game/controls.ts';
@@ -86,7 +86,7 @@ export function createGame(mount: HTMLElement) {
         loaderSince: performance.now(),
         captured: null,
         paused: false,
-        sound: false,
+        sound: true,
         soundVersion: 0,
         lastHud: 0,
         lastRevision: -1,
@@ -104,6 +104,15 @@ export function createGame(mount: HTMLElement) {
     bindControls(g);
     bindPointers(g);
     bindLifecycle(g);
+    // Browsers block audio until a gesture: when the first attempt failed, retry once on the first key or pointer press,
+    // unless the player has already chosen with the sound button.
+    const unlockSound = () => {
+        if (g.disposed || g.sound || g.soundVersion > 0) return;
+        g.sound = true;
+        transport(g);
+    };
+    for (const type of ['pointerdown', 'keydown'] as const)
+        addEventListener(type, unlockSound, { once: true, signal: abort.signal });
     g.progress = loadProgress(storage);
     applySettings(g, g.settings, false);
     updateHud(g);
