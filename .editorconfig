@@ -25,9 +25,20 @@ dotnet_diagnostic.IDE0028.severity = warning
 dotnet_diagnostic.IDE0130.severity = warning
 dotnet_diagnostic.SYSLIB1045.severity = warning
 
+# Meziantou : règles purement stylistiques ou peu pertinentes pour une application (comparaison == déjà ordinale, taille de méthode, un type par fichier, DTO en collection concrète).
+dotnet_diagnostic.MA0006.severity = none
+dotnet_diagnostic.MA0016.severity = none
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.MA0051.severity = none
+
 # Code généré par EF Core : hors analyse.
 [**/Migrations/*.cs]
 generated_code = true
+
+# Les assertions de tests comparent des chaînes ordinales : pas de comparateur à imposer.
+[tests/**.cs]
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0009.severity = none
 
 [*.{json,csproj,props,targets,yml,yaml}]
 indent_size = 2

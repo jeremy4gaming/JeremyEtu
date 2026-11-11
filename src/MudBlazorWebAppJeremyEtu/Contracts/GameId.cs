@@ -10,6 +10,6 @@ internal static partial class GameId
     public static bool IsValid(string? id) =>
         id is { Length: > 0 and <= MaxLength } && IdPattern().IsMatch(id);
 
-    [GeneratedRegex(Pattern, RegexOptions.CultureInvariant)]
+    [GeneratedRegex(Pattern, RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex IdPattern();
 }

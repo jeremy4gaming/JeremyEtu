@@ -325,7 +325,7 @@ public sealed partial class Immersive
     private IEnumerable<LevelListItem> GetLevelsForCategory(LevelCategory category) => _levels
         .Where(level => level.Difficulty >= category.MinDifficulty && level.Difficulty <= category.MaxDifficulty)
         .OrderBy(level => level.Difficulty)
-        .ThenBy(level => level.Name);
+        .ThenBy(level => level.Name, StringComparer.CurrentCulture);
 
     private int GetLevelPlayerCount(string levelId) => _levelPresence.TryGetValue(levelId, out var count) ? count : 0;
 
@@ -368,7 +368,7 @@ public sealed partial class Immersive
 
     private async Task OnMusicVolumeChanged(ChangeEventArgs args)
     {
-        if (int.TryParse(args.Value?.ToString(), out var volume))
+        if (int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var volume))
         {
             _musicVolume = Math.Clamp(volume, 0, 100);
         }
@@ -381,7 +381,7 @@ public sealed partial class Immersive
 
     private async Task OnSfxVolumeChanged(ChangeEventArgs args)
     {
-        if (int.TryParse(args.Value?.ToString(), out var volume))
+        if (int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var volume))
         {
             _sfxVolume = Math.Clamp(volume, 0, 100);
         }
