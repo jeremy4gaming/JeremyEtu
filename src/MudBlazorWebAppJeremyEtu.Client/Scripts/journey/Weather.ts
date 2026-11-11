@@ -49,7 +49,7 @@ export type WeatherFx = {
     rawVisibility: number;
     frontKind: WeatherKind;
 };
-export type WeatherLevel = { id?: string | null };
+type WeatherLevel = { id?: string | null };
 /** A level ({ id }) or a Sequence (levelOfAct, timeAt). */
 export type WeatherSource = {
     id?: string | null;
@@ -204,7 +204,7 @@ export function createWeatherFx(): WeatherFx {
 }
 
 // Floor of the visibility at an act-local x.
-export function visibilityFloor(local: number): number {
+function visibilityFloor(local: number): number {
     const [a, b, c, d] = FORK_WINDOW;
     const fork = smooth((local - a) / (b - a)) * (1 - smooth((local - c) / (d - c)));
     return VISIBILITY_MIN + (FORK_VISIBILITY - VISIBILITY_MIN) * fork;

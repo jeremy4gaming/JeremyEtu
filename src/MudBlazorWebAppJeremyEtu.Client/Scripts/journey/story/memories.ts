@@ -6,7 +6,7 @@ import { placeKind } from './place.ts';
 import type { MemoryKind, PlacedMemory, StoryChapterSpec, StoryWorld } from './types.ts';
 
 // Per chapter: [kind, chapter-local act] × 3, echoing what the chapter introduces.
-export const MEMORY_PLANS: Record<string, [MemoryKind, number][]> = deepFreeze({
+const MEMORY_PLANS: Record<string, [MemoryKind, number][]> = deepFreeze({
     ch1: [
         ['crest', 1],
         ['skyway', 2],

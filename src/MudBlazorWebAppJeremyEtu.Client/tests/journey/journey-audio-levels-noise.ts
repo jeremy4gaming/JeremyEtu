@@ -125,7 +125,7 @@ export function filterFrequency(filter: MockNode) {
 }
 
 const TRIANGLE = 1 / Math.sqrt(3);
-export const WAVE: Record<string, number> = { sine: Math.SQRT1_2, triangle: TRIANGLE };
+const WAVE: Record<string, number> = { sine: Math.SQRT1_2, triangle: TRIANGLE };
 export function waveFactor(type: string | undefined): number {
     return (type === undefined ? undefined : WAVE[type]) ?? TRIANGLE;
 }

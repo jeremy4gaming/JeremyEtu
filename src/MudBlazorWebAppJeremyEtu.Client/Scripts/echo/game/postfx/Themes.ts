@@ -1,5 +1,5 @@
 // Look de post-traitement propre à chaque thème et couleurs de lumière, plus la vue numérique à plat utilisée pour mélanger deux thèmes.
-export type PostFxThemes = typeof POSTFX_THEMES;
+type PostFxThemes = typeof POSTFX_THEMES;
 export type ThemeName = keyof PostFxThemes;
 export type ParamKey =
     | 'bloomStrength'

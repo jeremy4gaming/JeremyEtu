@@ -38,12 +38,12 @@ export interface MockNode {
     offset?: number | undefined;
     stopped?: number;
 }
-export interface MockBuffer {
+interface MockBuffer {
     duration: number;
     numberOfChannels: number;
     getChannelData(index: number): Float32Array;
 }
-export interface MockContext {
+interface MockContext {
     state: AudioContextState;
     currentTime: number;
     sampleRate: number;

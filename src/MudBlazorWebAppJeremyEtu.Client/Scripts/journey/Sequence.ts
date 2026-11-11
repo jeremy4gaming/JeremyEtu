@@ -37,7 +37,7 @@ export type SegmentSpec = {
     seed?: number;
     mode?: string;
 };
-export type SequenceSegment = Readonly<{
+type SequenceSegment = Readonly<{
     index: number;
     levelId: string;
     level: JourneyLevel;

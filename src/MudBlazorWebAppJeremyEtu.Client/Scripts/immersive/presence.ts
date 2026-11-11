@@ -1,7 +1,7 @@
 // Présence Immersive : joueurs distants affichés dans la scène et liste des joueurs du niveau.
 // Le jeu fournit la connexion et la scène ; ce module ne fait que maintenir les représentations.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { createRemotePlayer, disposeMesh, updateRemoteAppearance, updateRemoteLabel } from './meshes.ts';
 import type { PresenceData, RemotePlayer } from './meshes.ts';
 

@@ -11,7 +11,7 @@ import { addProps } from './scenery/props.ts';
 import { requiredNode } from './scenery/nodes.ts';
 import type { SceneryBuild, SceneryEnvironment } from './scenery/types.ts';
 
-export type { BrassMaterial, ChunkInstancePool, DecorNode, SceneryEnvironment } from './scenery/types.ts';
+export type { SceneryEnvironment } from './scenery/types.ts';
 export { DECK_CLEARANCE, deckFloor } from './scenery/deck.ts';
 export { BALLOON, animateScenery } from './scenery/animate.ts';
 export { PEBBLES_PER_CHUNK, pebbleMatrices, pierMatrices } from './scenery/ground.ts';

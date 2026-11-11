@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { WORLD_PALETTES, canvasTexture, terrainPainting } from '../Art.ts';
 import type { Level } from '../Simulation.ts';
 import { required } from '../../../shared/required.ts';

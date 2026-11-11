@@ -37,7 +37,7 @@ function fail(s: PreviewSession, error: unknown) {
     if (!s.disposed) s.onError(error);
 }
 
-export function schedule(s: PreviewSession) {
+function schedule(s: PreviewSession) {
     if (!s.playing || s.disposed || !s.graph || s.context?.state !== 'running') return;
     const context = s.context;
     const graph = s.graph;
@@ -65,7 +65,7 @@ export function schedule(s: PreviewSession) {
     }
 }
 
-export function hush(s: PreviewSession) {
+function hush(s: PreviewSession) {
     if (s.context && s.graph) {
         const now = s.context.currentTime;
         try {

@@ -30,8 +30,6 @@ import { beginWarmupFrame, endWarmupFrame, startPipelineWarmup } from './render/
 import type { PipelineWarmup } from './render/warmup.ts';
 
 export type { PipelineWarmup } from './render/warmup.ts';
-export type { StagedQuality } from './render/support.ts';
-
 const FIXED_STEP = 1 / 120;
 
 // Frames that ran 0, 1, 2 and 3+ simulation steps while playing (exposed by the ?debug snapshot).

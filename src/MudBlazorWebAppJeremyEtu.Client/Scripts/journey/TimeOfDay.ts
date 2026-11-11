@@ -57,7 +57,7 @@ export const NIGHT_TINT = 0.84;
 
 // Same formula as THREE.MathUtils.smoothstep(x, min, max), so the historical
 // values stay bit-identical.
-export function smoothstep(x: number, min: number, max: number) {
+function smoothstep(x: number, min: number, max: number) {
     if (x <= min) return 0;
     if (x >= max) return 1;
     const k = (x - min) / (max - min);

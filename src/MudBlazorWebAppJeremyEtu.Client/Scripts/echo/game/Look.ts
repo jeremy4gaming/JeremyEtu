@@ -1,7 +1,7 @@
 // Cartoon look for the Blender-built 3D characters: a stepped light ramp, a soft rim
 // and an inverted-hull outline, so they sit naturally on top of the pre-rendered,
 // painterly backdrop and terrain pictures. Works on skinned and plain meshes.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { MeshBasicNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
 import {
     dot,

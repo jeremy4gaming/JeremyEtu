@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { draftPainting } from '../Art.ts';
 import type { Level, Spring, Updraft } from '../Simulation.ts';
 import type { createPropKit } from '../PropKit.ts';

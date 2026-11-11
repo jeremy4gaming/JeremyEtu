@@ -5,12 +5,11 @@
 //       scene -> bloom -> grade (split tone, S-curve, vignette, tilt-shift) -> tone map + sRGB (RenderPipeline)
 //   autoQuality / createQualityGovernor   pure frame-time driven quality steps
 // Everything except the GPU objects is plain data, so the tables and the helpers are unit-tested in node.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { RenderPipeline } from 'three/webgpu';
-import type { Node, TextureNode, WebGPURenderer } from 'three/webgpu';
+import type { Camera, Node, Scene, TextureNode, WebGPURenderer } from 'three/webgpu';
 import { dot, max, min, pass, pow, uv, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import type { Camera, Scene } from 'three';
 import { createGradeUniforms, gradeNode, LUMA } from './postfx/Grade.ts';
 import type { GradeUniforms } from './postfx/Grade.ts';
 import { DEFAULT_THEME, mixParams, themeParams } from './postfx/Themes.ts';
@@ -18,11 +17,10 @@ import type { ThemeParams } from './postfx/Themes.ts';
 import { msaaSamples, POSTFX_QUALITIES } from './postfx/Quality.ts';
 
 export { POSTFX_THEMES, LIGHT_THEMES, themeParams, mixParams } from './postfx/Themes.ts';
-export type { PostFxThemes, ThemeName, ParamKey, ThemeParams } from './postfx/Themes.ts';
+export type { ParamKey, ThemeParams } from './postfx/Themes.ts';
 export { configureRenderer } from './postfx/Renderer.ts';
-export type { ConfigurableRenderer } from './postfx/Renderer.ts';
 export { SHADOW, lightBasis, snapToTexel, createLightRig } from './postfx/Lights.ts';
-export type { Vec3, LightBasis } from './postfx/Lights.ts';
+export type { Vec3 } from './postfx/Lights.ts';
 export { msaaSamples, AUTO_QUALITY, autoQuality, createQualityGovernor } from './postfx/Quality.ts';
 
 const BREATH = { rate: 1.3, depth: 0.05 };

@@ -27,7 +27,7 @@ export function createStory(): Story {
     };
 }
 
-export function resetStory(story: Story) {
+function resetStory(story: Story) {
     story.queue.length = 0;
     story.active = null;
     story.until = story.memoryUntil = story.beatUntil = story.pausedAt = 0;

@@ -1,10 +1,10 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { FaceInfo, Style, StyleDef } from './Types.ts';
 import { clamp, mod, smooth } from './MathUtil.ts';
 import { _c, col, lerpC, ramp, scaleC } from './Color.ts';
 import { required } from '../../../shared/required.ts';
 
-export const STYLE_DEFS: Record<string, StyleDef> = {
+const STYLE_DEFS: Record<string, StyleDef> = {
     jardins: {
         lip: ['#e6f7a0', '#a9d85f', '#58a64e'],
         strata: ['#84553a', '#b07a45', '#5d4a44', '#8c8068'],
@@ -61,7 +61,7 @@ export const STYLE_DEFS: Record<string, StyleDef> = {
         trim: { y: 0.64, h: 0.14, color: '#f8d06c', glow: 0.4 },
     },
 };
-export const hydrate = (value: unknown): unknown =>
+const hydrate = (value: unknown): unknown =>
     Array.isArray(value)
         ? value.map(hydrate)
         : typeof value === 'string'
@@ -69,7 +69,7 @@ export const hydrate = (value: unknown): unknown =>
           : value && typeof value === 'object'
             ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, hydrate(item)]))
             : value;
-export const STYLE_CACHE = new Map<string, Style>();
+const STYLE_CACHE = new Map<string, Style>();
 export function styleFor(theme: string): Style {
     let style = STYLE_CACHE.get(theme);
     if (!style) {

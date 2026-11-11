@@ -177,10 +177,12 @@ void test('sketch note grid loops predictably, with distinct melodies and delibe
     }
 });
 
-void test('scores are real compositions: 16-32 bars, sections, count-in, in-key', () => {
+void test('scores are real compositions: long enough to avoid a loop feel, sections, count-in, in-key', () => {
     for (const id of SCORE_IDS) {
         const score = scoreOf(id);
-        assert.ok(score.bars >= 16 && score.bars <= 32, `${id} has ${score.bars} bars`);
+        assert.ok(score.bars >= 16 && score.bars <= 64, `${id} has ${score.bars} bars`);
+        const seconds = score.bars * score.grid * score.stepSeconds;
+        assert.ok(seconds >= 40 && seconds <= 140, `${id} plays ${seconds.toFixed(0)} s before it loops`);
         assert.ok(score.sections.length >= 3, `${id} has sections`);
         assert.deepEqual(validateMusicScore(score), [], `${id} stays in key`);
     }

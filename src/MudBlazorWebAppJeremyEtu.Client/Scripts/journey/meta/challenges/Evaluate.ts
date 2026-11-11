@@ -11,7 +11,7 @@ import type {
 } from './Types.ts';
 import { required } from '../../../shared/required.ts';
 
-export function matches(payload: ChallengePayload | null | undefined, where: Where | null | undefined) {
+function matches(payload: ChallengePayload | null | undefined, where: Where | null | undefined) {
     if (!where) return true;
     if (!payload) return false;
     for (const key in where) {

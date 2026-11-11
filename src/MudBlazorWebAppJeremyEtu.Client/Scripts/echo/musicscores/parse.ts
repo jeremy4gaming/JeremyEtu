@@ -28,6 +28,11 @@ const QUALITY: Record<string, number[]> = {
     add9: [0, 4, 7, 14],
     6: [0, 4, 7, 9],
     m9: [0, 3, 7, 14],
+    m6: [0, 3, 7, 9],
+    '7sus4': [0, 5, 7, 10],
+    m7b5: [0, 3, 6, 10],
+    // A bare fifth: the "third" slot doubles the root so stingers and effects stay open.
+    5: [0, 12, 7, 19],
 };
 
 export function parseChord(symbol: string): Chord {
@@ -48,8 +53,9 @@ export function parseChord(symbol: string): Chord {
 // Patterns and lines
 // ---------------------------------------------------------------------------------
 // A pattern is one character per step: '.' rest, '-' holds the previous note, anything
-// else starts a note (bass: r 5 8 3 · arpeggio: digit = chord-tone index, 4+ is the octave
-// above · drums: x normal, X accent, o ghost). A line is written in note names with a
+// else starts a note (bass: r 3 5 7 8, `a`/`A` a scale step below/above the next bar's root ·
+// arpeggio: digit = chord-tone index, 4+ is the octave above · drums and stabs: x normal,
+// X accent, o ghost). A line is written in note names with a
 // duration in steps: "C5:2 D5:4 r:10".
 export function parseLine(text: string, grid: number): LineNote[] {
     const notes: LineNote[] = [];

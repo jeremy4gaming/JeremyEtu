@@ -3,7 +3,7 @@ import { journeyRelief } from '../WorldSequence.ts';
 import { required } from '../../shared/required.ts';
 import type { HeightFn, Level, TerrainPoint, HeightSequence } from './types.ts';
 
-export function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): number {
+function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): number {
     if (!points?.length) return 0;
     const first = required(points[0], 'points[0]');
     if (x <= first.x) return first.y;

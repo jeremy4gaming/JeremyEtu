@@ -1,6 +1,6 @@
 export type Rgb = readonly [number, number, number];
-export type ParticleBlend = 'add' | 'normal';
-export type ParticleCurve = 'lin' | 'out' | 'pop';
+type ParticleBlend = 'add' | 'normal';
+type ParticleCurve = 'lin' | 'out' | 'pop';
 export interface ParticleKind {
     life: number;
     size: number;

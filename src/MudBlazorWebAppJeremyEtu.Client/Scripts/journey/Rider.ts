@@ -4,8 +4,6 @@ import { createRigPose, findRigParts } from './rider/pose.ts';
 import { createCosmetics } from './rider/cosmetics.ts';
 import { prepareWing, shadeSurface, tintScarf } from './rider/surfaces.ts';
 
-export type { CosmeticsInput, OwnedMesh, Rgb } from './rider/shared.ts';
-
 // Clone the authored GLB hierarchy so each traveler keeps independent animation
 // pivots; GPU buffers and PBR textures remain shared across all instances.
 export function createRider(accentColor: THREE.ColorRepresentation, template: THREE.Object3D): THREE.Object3D {

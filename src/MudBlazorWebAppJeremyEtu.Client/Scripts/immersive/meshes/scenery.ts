@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { createLineMesh } from './line.ts';
 import type { SceneryProfile } from './types.ts';
 

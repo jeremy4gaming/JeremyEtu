@@ -1,7 +1,7 @@
 // Throttled push of the meta snapshot to the menus (≤ 1 per META_INTERVAL while dirty).
 import type { TimerHandle } from './types.ts';
 
-export const META_INTERVAL = 2000;
+const META_INTERVAL = 2000;
 
 export interface MetaPushOptions {
     onMeta: ((snapshot: unknown) => unknown) | null;

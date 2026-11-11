@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { canvasTexture, foePainting } from '../Art.ts';
 import { createFoeActor } from '../FoeActor.ts';
 import type { Level } from '../Simulation.ts';

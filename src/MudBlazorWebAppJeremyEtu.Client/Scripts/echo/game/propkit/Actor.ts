@@ -1,11 +1,11 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { stylize } from '../Look.ts';
 import { required } from '../../../shared/required.ts';
 import type { Disposable, Gltf, PropActor } from './Types.ts';
 
 // Un squelette de prop issu du fichier partagé : son propre clone, son mixeur, et seulement les clips qui s'y lient.
-export function spawn(gltf: Gltf, name: string): PropActor | null {
+function spawn(gltf: Gltf, name: string): PropActor | null {
     const source = gltf.scene.getObjectByName(name);
     if (!source) return null;
     const root = clone(source);
@@ -59,7 +59,7 @@ export function spawnOwned(gltf: Gltf, name: string, owned: Disposable[]) {
     return actor;
 }
 
-export const isMeshObject = (object: THREE.Object3D) => (object as THREE.Mesh).isMesh;
+const isMeshObject = (object: THREE.Object3D) => (object as THREE.Mesh).isMesh;
 
 export function firstMesh(root: THREE.Object3D): THREE.Mesh | null {
     let found: THREE.Mesh | null = null;

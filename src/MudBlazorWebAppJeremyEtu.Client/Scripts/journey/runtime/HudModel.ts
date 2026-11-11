@@ -261,7 +261,7 @@ export function routeHintText(phase: string | null | undefined, quiet: boolean, 
 // line from that notice and the tags stacked, and the duplicate notice is
 // hidden (still spoken through the live region). It stays up for
 // TRICK_CALLOUT_S, or as long as its notice when that is longer.
-export const TRICK_CALLOUT_S = 1.6;
+const TRICK_CALLOUT_S = 1.6;
 export const CALLOUT_TAGS = 3;
 
 export function calloutView(

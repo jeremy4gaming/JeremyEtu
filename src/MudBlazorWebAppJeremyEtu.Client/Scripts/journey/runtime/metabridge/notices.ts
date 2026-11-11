@@ -6,7 +6,7 @@ import type { Effect as MetaEffect } from '../../meta/Progression.ts';
 import type { TimerHandle } from './types.ts';
 
 export const NOTICE_INTERVAL = 4000;
-export const NOTICE_QUEUE = 3;
+const NOTICE_QUEUE = 3;
 
 type NoticeFlags = { quiet: boolean; words: boolean };
 type NoticeText = (effect: MetaEffect, flags: NoticeFlags) => string | null;

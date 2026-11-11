@@ -2,7 +2,7 @@
 // et le nombre d'échantillons MSAA qui va avec chaque niveau. Rien ici ne touche au GPU, donc c'est testé en node.
 import { required } from '../../../shared/required.ts';
 export const POSTFX_QUALITIES = Object.freeze(['high', 'medium', 'low', 'off']);
-export const AUTO_LEVELS = ['high', 'medium', 'low'];
+const AUTO_LEVELS = ['high', 'medium', 'low'];
 
 // Samples of the scene target: dense screens (pixel ratio >= 1.5) need fewer, and each level costs ~1.5 ms per 4 MP on a fast GPU.
 export const msaaSamples = (level: string, pixelRatio: number) =>

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { portraitPainting } from '../Art.ts';
 import { formatStars, starsFor } from '../Progress.ts';
 import type { Level, Checkpoint, Pickup } from '../Simulation.ts';

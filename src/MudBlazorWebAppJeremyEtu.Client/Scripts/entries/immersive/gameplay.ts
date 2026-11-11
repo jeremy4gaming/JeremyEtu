@@ -7,7 +7,7 @@ import { hasStarted, isAlive } from '../../immersive/race-phase.ts';
 import { crashRace } from '../../immersive/race-transitions.ts';
 import { isOutOfBounds, progressPercent } from '../../immersive/progress.ts';
 import { getBigCoinIndex, parsePayload, reportIgnoredError } from '../../immersive/util.ts';
-import type { ColorRepresentation, Vector3 } from 'three';
+import type { ColorRepresentation, Vector3 } from 'three/webgpu';
 import { createAuthHeaders } from './account.ts';
 import { playSound, stopMusic } from './audio.ts';
 import { state } from './context.ts';

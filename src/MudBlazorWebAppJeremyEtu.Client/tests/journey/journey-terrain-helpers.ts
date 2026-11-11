@@ -68,7 +68,7 @@ export const {
 
 export const IDS = Object.values(LEVEL_IDS);
 export const ORIGINAL = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'] as const;
-export type LevelId = (typeof IDS)[number];
+type LevelId = (typeof IDS)[number];
 export type Phrase = TerrainPhrase & { lip: number; edge: number; land: number };
 export type SeededLevel = JourneyLevel & { seed: number; mode: string; plan: TerrainPlan };
 export type TerrainLayout = Omit<Layout, 'gaps' | 'relics' | 'phrases'> & {
@@ -76,7 +76,7 @@ export type TerrainLayout = Omit<Layout, 'gaps' | 'relics' | 'phrases'> & {
     relics: readonly WorldRelic[];
     phrases: readonly Phrase[];
 };
-export type RunEvent = [string, Record<string, unknown>];
+type RunEvent = [string, Record<string, unknown>];
 export type Surface = (x: number) => number;
 export const num = (value: number | null) => {
     assert.ok(value !== null);
@@ -92,14 +92,14 @@ export const seededLevel = (level: JourneyLevel, seed?: number, mode?: string) =
     assert.ok(seeded?.plan);
     return seeded as SeededLevel;
 };
-export const readLevel = async (id: string): Promise<JourneyLevel> =>
+const readLevel = async (id: string): Promise<JourneyLevel> =>
     JSON.parse(
         await readFile(
             new URL(`../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/${id}.json`, import.meta.url),
             'utf8'
         )
     );
-export const raw = Object.fromEntries(
+const raw = Object.fromEntries(
     await Promise.all(IDS.map(async (id): Promise<[LevelId, JourneyLevel]> => [id, await readLevel(id)]))
 ) as Record<LevelId, JourneyLevel>;
 export const rawLevel = (id: string): JourneyLevel => required(raw[id], `raw[${id}]`);

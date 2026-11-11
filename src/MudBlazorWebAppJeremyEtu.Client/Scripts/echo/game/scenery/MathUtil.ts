@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Rng, Vec3 } from './Types.ts';
 
 export const TAU = Math.PI * 2;
@@ -27,7 +27,7 @@ export function makeRandom(seed: number): Rng {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-export function lattice(ix: number, iy: number, seed: number): number {
+function lattice(ix: number, iy: number, seed: number): number {
     let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed | 0, 1274126177);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

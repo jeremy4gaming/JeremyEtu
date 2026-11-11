@@ -5,4 +5,3 @@
 export { applyAudioMix, bindAudioMix, closeAudio, prepareAudio } from './sound/engine.ts';
 export { playSfx } from './sound/sfx.ts';
 export { scheduleMusicBeat } from './sound/scheduler.ts';
-export type { AudioMix, AudioProfile, Groove, ToneOptions } from './sound/types.ts';

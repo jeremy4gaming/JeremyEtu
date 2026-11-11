@@ -25,6 +25,6 @@
 // read only. Rare events call playSfx(state, 'rareEvent', { kind }).
 // The implementation is split into ./wildlife/ (create, update, fauna, fennec,
 // ground, motes, rare, rareSky, conditions, pool, ink, view); this file is the entry point.
-export type { Ink, WildlifeFrame, WildlifePool, WildlifeSystem } from './wildlife/types.ts';
+export type { WildlifeSystem } from './wildlife/types.ts';
 export { createWildlife, disposeWildlife } from './wildlife/create.ts';
 export { updateWildlife } from './wildlife/update.ts';

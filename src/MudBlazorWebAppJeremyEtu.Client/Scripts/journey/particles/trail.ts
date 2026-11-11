@@ -1,4 +1,4 @@
-import type { BufferGeometry, Material, Object3D } from 'three';
+import type { BufferGeometry, Material, Object3D } from 'three/webgpu';
 import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { BufferGeometry } from 'three';
+import type { BufferGeometry } from 'three/webgpu';
 import { buildPlatformGeometries } from '../../Scripts/echo/game/scenery/PlatformBody.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import {

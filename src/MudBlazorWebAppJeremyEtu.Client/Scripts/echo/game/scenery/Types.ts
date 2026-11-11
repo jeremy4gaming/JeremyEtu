@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Mesher } from './Mesher.ts';
 
 export type Vec3 = [number, number, number];
@@ -6,8 +6,7 @@ export type Rng = () => number;
 export type RampStop = [number, THREE.Color, number?];
 export type SceneryUniforms = { time: { value: number } };
 
-export type TubeColor =
-    THREE.Color | ((t: number, ang: number, dx: number, dy: number, dz: number, p: Vec3) => THREE.Color);
+type TubeColor = THREE.Color | ((t: number, ang: number, dx: number, dy: number, dz: number, p: Vec3) => THREE.Color);
 export type TubeOptions = {
     sides?: number;
     bump?: (ang: number, t: number) => number;
@@ -51,7 +50,7 @@ export type GridFill = (i: number, j: number, u: number, v: number, g: GridVerte
 
 export type Tone = { light: THREE.Color; mid: THREE.Color; dark: THREE.Color; shade: THREE.Color };
 export type GoldTone = Tone & { gold: THREE.Color };
-export type StyleTrim = { y: number; h: number; color: THREE.Color; glow: number };
+type StyleTrim = { y: number; h: number; color: THREE.Color; glow: number };
 export type Style = {
     lip: THREE.Color[];
     strata: THREE.Color[];

@@ -48,7 +48,7 @@ function challengeText(rows: ChallengeRow[]) {
     return `Défis ${challengesDone(rows)}/${total} · ${next ?? 'tous réussis'}`;
 }
 
-export function routeHint(state: JourneyState, short = false): string | null {
+function routeHint(state: JourneyState, short = false): string | null {
     // Flow V2: the act's own fork (forks move per act; some acts have none).
     const fork = state.level ? forkAt(course(state), state.x) : null;
     if (!fork) return null;

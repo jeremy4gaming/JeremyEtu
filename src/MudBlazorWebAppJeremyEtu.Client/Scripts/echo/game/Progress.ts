@@ -6,7 +6,7 @@
 // One star per finished level, one for all its memories, one for no checkpoint return.
 const PROGRESS_KEY = 'journey-next:progress:v1';
 
-export interface BestResult {
+interface BestResult {
     score: number;
     time: number;
     memories: number;

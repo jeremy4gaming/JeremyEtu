@@ -31,7 +31,7 @@ export function gradeById(id: unknown) {
     return PHOTO_GRADES.find((grade) => grade.id === id) ?? PHOTO_GRADES[0];
 }
 
-export function gradeOf(state: JourneyState) {
+function gradeOf(state: JourneyState) {
     return state.grade;
 }
 

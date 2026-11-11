@@ -22,14 +22,32 @@ export function position(score: MusicScore, step: number) {
     };
 }
 
-// Where a pad chord that started on an earlier bar still has to sound (after a seek or a start).
+const sectionAt = (score: MusicScore, bar: number): number => required(score.sectionOfBar[bar], `sectionOfBar[${bar}]`);
+
+// Where a pad chord that started on an earlier bar still has to sound (after a seek or a
+// start). A hold never crosses a section boundary: each section breathes on its own.
 function padHold(score: MusicScore, loopBar: number) {
     const symbol = chordAt(score, loopBar).symbol;
+    const section = sectionAt(score, loopBar);
+    const same = (bar: number) => chordAt(score, bar).symbol === symbol && sectionAt(score, bar) === section;
     let start = loopBar;
-    while (start > 0 && chordAt(score, start - 1).symbol === symbol) start--;
+    while (start > 0 && same(start - 1)) start--;
     let end = loopBar + 1;
-    while (end < score.bars && chordAt(score, end).symbol === symbol) end++;
+    while (end < score.bars && same(end)) end++;
     return { startBar: start, endBar: end };
+}
+
+function padEvent(score: MusicScore, loopBar: number, dur: number, resumed: boolean): ScoreEvent {
+    return {
+        part: 'pad',
+        layer: 0,
+        midi: 0,
+        notes: required(score.voicings[loopBar], `voicings[${loopBar}]`),
+        dur,
+        vel: PAD_VELOCITY,
+        delay: 0,
+        ...(resumed ? { resumed: true } : {}),
+    };
 }
 
 export function stepEvents(
@@ -40,29 +58,13 @@ export function stepEvents(
     const at = position(score, Math.max(0, Math.trunc(step)));
     if (at.counting) return required(countEvents(score)[at.barStep], `countEvents[${at.barStep}]`);
     const events = required(barEvents(score, at.loopBar, at.pass)[at.barStep], `barEvents[${at.barStep}]`).slice();
+    const section = required(score.sections[sectionAt(score, at.loopBar)], 'section');
+    if (section.source.pad === false) return events;
     const hold = padHold(score, at.loopBar);
-    if (at.barStep === 0 && (hold.startBar === at.loopBar || resume)) {
-        events.unshift({
-            part: 'pad',
-            layer: 0,
-            midi: 0,
-            notes: required(score.voicings[at.loopBar], `voicings[${at.loopBar}]`),
-            dur: (hold.endBar - at.loopBar) * score.grid,
-            vel: PAD_VELOCITY,
-            delay: 0,
-        });
-    } else if (resume) {
-        events.unshift({
-            part: 'pad',
-            layer: 0,
-            midi: 0,
-            notes: required(score.voicings[at.loopBar], `voicings[${at.loopBar}]`),
-            dur: (hold.endBar - at.loopBar) * score.grid - at.barStep,
-            vel: PAD_VELOCITY,
-            delay: 0,
-            resumed: true,
-        });
-    }
+    const bars = hold.endBar - at.loopBar;
+    if (at.barStep === 0 && (hold.startBar === at.loopBar || resume))
+        events.unshift(padEvent(score, at.loopBar, bars * score.grid, false));
+    else if (resume) events.unshift(padEvent(score, at.loopBar, bars * score.grid - at.barStep, true));
     return events;
 }
 

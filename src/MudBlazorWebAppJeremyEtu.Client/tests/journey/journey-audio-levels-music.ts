@@ -8,13 +8,13 @@ import { DEFAULT_VOLUMES, MASTER, db, makeupDb, measure } from './journey-audio-
 import type { Component, LevelRow, Volumes } from './journey-audio-levels-measure.ts';
 import { required } from '../../Scripts/shared/required.ts';
 
-export type MusicHandle = ReturnType<typeof createMusic>;
-export interface MusicExtra {
+type MusicHandle = ReturnType<typeof createMusic>;
+interface MusicExtra {
     at: number;
     run: (music: MusicHandle) => void;
     range?: [number, number];
 }
-export interface MusicRunOptions {
+interface MusicRunOptions {
     speed: number;
     level: number;
     seconds?: number;
@@ -22,7 +22,7 @@ export interface MusicRunOptions {
     flow?: number;
     storm?: [number, number] | null;
 }
-export interface MusicRun {
+interface MusicRun {
     layers: Map<string, Component[]>;
     all: Component[];
     cue: Component[];

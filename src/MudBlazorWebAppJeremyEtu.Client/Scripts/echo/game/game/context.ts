@@ -11,7 +11,7 @@ import type { createWorldView } from '../WorldView.ts';
 export type HubPortal = Portal & { theme?: string; title?: string; label?: string };
 export type SettingKey = Exclude<keyof Settings, 'bindings'>;
 export type VolumeKey = 'master' | 'music' | 'effects' | 'ambient';
-export type WorldViewHandle = Awaited<ReturnType<typeof createWorldView>>;
+type WorldViewHandle = Awaited<ReturnType<typeof createWorldView>>;
 export type PendingKey = 'jumpPressed' | 'attackPressed' | 'downPressed';
 export type PadKey = 'jump' | 'attack' | 'pause';
 

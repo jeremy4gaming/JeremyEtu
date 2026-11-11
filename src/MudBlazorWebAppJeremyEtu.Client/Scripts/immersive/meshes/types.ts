@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 
 export interface SceneryProfile {
     kind: string;
@@ -26,7 +26,7 @@ export interface RemotePlayer {
     target: THREE.Vector3;
     rotation: number;
 }
-export type DisposableMaterial = THREE.Material & { map?: THREE.Texture | null };
+type DisposableMaterial = THREE.Material & { map?: THREE.Texture | null };
 export type DisposableMesh = THREE.Object3D & {
     geometry?: THREE.BufferGeometry;
     material?: DisposableMaterial | DisposableMaterial[];

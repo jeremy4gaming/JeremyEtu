@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import {
     AUTO_QUALITY,
     LIGHT_THEMES,
@@ -209,7 +209,7 @@ void test('configureRenderer sets tone mapping, colour space, shadows and a pixe
     const renderer = {
         shadowMap: {},
         setPixelRatio: (value: number) => calls.push(value),
-    } as unknown as THREE.WebGLRenderer;
+    } as unknown as THREE.WebGPURenderer;
     globalThis.devicePixelRatio = 3;
     try {
         assert.equal(configureRenderer(renderer), renderer);

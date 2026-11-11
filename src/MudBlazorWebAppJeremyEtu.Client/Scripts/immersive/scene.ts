@@ -3,7 +3,7 @@
 
 import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { WebGPURenderer } from 'three/webgpu';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { WORLD } from './config.ts';
 import type { Quality } from './storage.ts';
 

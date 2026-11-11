@@ -18,7 +18,7 @@ import {
 } from '../../Scripts/journey/WorldSequence.ts';
 
 // Fichiers des cinq niveaux livrés, partagés par les tests journey-core-*.
-export const levelDirectory = new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/', import.meta.url);
+const levelDirectory = new URL('../../../MudBlazorWebAppJeremyEtu/App_Data/journey-levels/', import.meta.url);
 export const levelFiles = [
     'aube-des-dunes.json',
     'les-falaises-roses.json',

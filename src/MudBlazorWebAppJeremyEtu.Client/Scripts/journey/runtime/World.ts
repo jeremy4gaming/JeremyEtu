@@ -29,17 +29,7 @@
 // glance in every biome; storm visuals live in Feedback/StormFx (state.vfx).
 // The implementation is split into ./world/ (build, chunks, features, hazards,
 // chunk instances, keepers, weather, frame, dispose); this file is the entry point.
-export type {
-    MeshLike,
-    KeeperSource,
-    MatrixArray,
-    RailColors,
-    FeatureMeshes,
-    ChunkInstances,
-    PipelineWarmup,
-    ChunkPickup,
-    AddPickup,
-} from './world/types.ts';
+export type { FeatureMeshes, ChunkInstances, ChunkPickup } from './world/types.ts';
 export { createLevelScene, setArtSetting } from './world/build.ts';
 export { disposeObject, clearScene } from './world/dispose.ts';
 export { createPipelineKeepers } from './world/keepers.ts';

@@ -2,8 +2,7 @@ import type { Rail as StoryRail, Thermal as StoryThermal } from '../Features.ts'
 
 export type GroundFn = (x: number) => number;
 export type MemoryKind = 'skyway' | 'cadence' | 'thermal' | 'crest';
-export type { StoryRail, StoryThermal };
-export interface StoryFork {
+interface StoryFork {
     end: number;
 }
 export interface StoryWorld {
@@ -12,7 +11,7 @@ export interface StoryWorld {
     features: (act: number) => { rails?: readonly StoryRail[]; thermals?: readonly StoryThermal[] } | null | undefined;
     fork?: (act: number) => StoryFork | null | undefined;
 }
-export interface ChapterBeat {
+interface ChapterBeat {
     id: string;
     kind: string;
     act: number;

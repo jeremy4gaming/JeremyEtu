@@ -1,6 +1,6 @@
 import { Mesher } from '../Mesher.ts';
 import { motes, type Kit } from '../Kit.ts';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { makeRandom, mix, noise2, sample } from '../MathUtil.ts';
 import { _c, col, lerpC, ramp } from '../Color.ts';
 import { leafCard, reedClump, treeStuff } from '../Foliage.ts';

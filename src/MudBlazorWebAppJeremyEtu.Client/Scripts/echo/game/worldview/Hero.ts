@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { canvasTexture, drawSile, shotPainting, spriteCanvas } from '../Art.ts';
 import { createSileActor } from '../SileActor.ts';
 import type { Level } from '../Simulation.ts';

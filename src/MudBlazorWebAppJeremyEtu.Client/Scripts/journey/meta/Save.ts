@@ -26,18 +26,13 @@ import { required } from '../../shared/required.ts';
 
 export type {
     ActiveMission,
-    ChapterProgress,
     Clock,
-    CumulProgress,
     LoadResult,
-    Migration,
     MigrationTable,
     Save,
     SaveOptions,
     SaveRecord,
-    SavedTrick,
     SaveStorage,
-    Storage_,
     UnknownRecord,
 } from './SaveTypes.ts';
 export { emptyRecord, MAX_DISTANCE };

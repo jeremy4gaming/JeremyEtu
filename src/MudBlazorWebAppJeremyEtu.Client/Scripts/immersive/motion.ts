@@ -1,6 +1,6 @@
 // Mouvement de caméra et rotation du joueur. Formules pures : l'état est passé en paramètres.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { WORLD } from './config.ts';
 
 export function cameraTarget(

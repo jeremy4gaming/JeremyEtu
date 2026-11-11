@@ -138,7 +138,7 @@ function defaultStorage(): Storage | null {
 }
 
 // Flow V4 « Carnet de route »: lifetime stats and per-level Libre records.
-export function recordsView(model: MetaModel | null | undefined) {
+function recordsView(model: MetaModel | null | undefined) {
     if (!model?.save) return null;
     const save = model.save;
     const levels = Object.keys(save.records ?? {})

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Gate, Level, Switch } from '../Simulation.ts';
 import type { BuildContext } from './Context.ts';
 import { context2d } from './Context.ts';

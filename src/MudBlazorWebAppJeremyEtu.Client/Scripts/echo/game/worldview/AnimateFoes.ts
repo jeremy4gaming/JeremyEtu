@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { SimState } from '../Simulation.ts';
 import type { World } from './Build.ts';
 import { animWisp } from './Creatures.ts';

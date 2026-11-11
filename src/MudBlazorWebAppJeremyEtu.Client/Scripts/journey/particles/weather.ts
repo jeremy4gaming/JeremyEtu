@@ -1,4 +1,4 @@
-import type { BufferGeometry, Mesh } from 'three';
+import type { BufferGeometry, Mesh } from 'three/webgpu';
 import { uniform, attribute, vec2, vec3, fract, mix, step, abs, float, clamp } from 'three/tsl';
 import type { ThreeLib, WeatherFrame, WeatherFx } from './types.ts';
 import { required } from '../../shared/required.ts';

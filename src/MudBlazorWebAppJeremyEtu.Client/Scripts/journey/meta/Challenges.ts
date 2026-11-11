@@ -14,22 +14,9 @@
 // highest tier; the 3 types are distinct and one family (air / flow / hazard /
 // endurance) never takes all three. Targets were tuned on the V3 bots
 // (progression.md « Benchmark »).
-export type {
-    Condition,
-    Where,
-    SequenceStep,
-    CountGoal,
-    SequenceGoal,
-    TickGoal,
-    ChallengeDef,
-    ChallengeItem,
-    ChallengeGoalState,
-    ChallengeRun,
-    ChallengePayload,
-    ChallengeSample,
-} from './challenges/Types.ts';
+export type { ChallengeDef, ChallengeItem, ChallengeRun, ChallengeSample } from './challenges/Types.ts';
 export { CHALLENGE_COUNT, CHALLENGE_FAMILIES, CHALLENGES, challengeById } from './challenges/Pool.ts';
 export { drawChallenges } from './challenges/Draw.ts';
 export { createChallengeRun } from './challenges/Run.ts';
-export { matches, challengeEvent, challengeTick } from './challenges/Evaluate.ts';
+export { challengeEvent, challengeTick } from './challenges/Evaluate.ts';
 export { challengeText, formatProgress } from './challenges/Text.ts';

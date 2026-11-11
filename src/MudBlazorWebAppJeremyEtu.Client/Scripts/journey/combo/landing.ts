@@ -1,7 +1,7 @@
 // Classification des atterrissages et aides de chute (wipeouts, saut refusé).
 import { LATE_GRAB_TOLERANCE } from './tuning.ts';
 
-export const DIFFICULT_ALIGNMENT = 1.3;
+const DIFFICULT_ALIGNMENT = 1.3;
 export const WIPEOUT_DURATION = 0.8; // seconds of tumble / refused jump input
 export const SPEED_FLOOR = 7.2; // matches nextTravelSpeed's floor
 const CLEAN_ALIGNMENT = 1.05; // rad from upright

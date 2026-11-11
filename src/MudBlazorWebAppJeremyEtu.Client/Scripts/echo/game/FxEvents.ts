@@ -24,16 +24,7 @@ import type { FxEvent, FxEventInput, FxHandler, FxPlayer, ParticleSink } from '.
 
 export { THEME_FX };
 export { fxContinuous } from './fxevents/Continuous.ts';
-export type {
-    FxEvent,
-    FxEventInput,
-    FxPlayer,
-    FxView,
-    ParticleSink,
-    Rgb,
-    SpawnOptions,
-    ThemeFx,
-} from './fxevents/Types.ts';
+export type { FxEventInput, FxPlayer, ParticleSink } from './fxevents/Types.ts';
 
 // Order matters: FX_EVENTS lists the keys of this object.
 const HANDLERS: Record<string, FxHandler> = {

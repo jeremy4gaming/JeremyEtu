@@ -3,7 +3,7 @@
 import type { Frustum, LayoutClass, PhotoLimits, PhotoView } from '../Camera.ts';
 import type { JourneyState } from '../State.ts';
 
-export type PhotoEntry = PhotoView & { exposure: number };
+type PhotoEntry = PhotoView & { exposure: number };
 export interface PhotoGrade {
     id: string;
     label: string;
@@ -15,7 +15,7 @@ export interface GradeUniforms {
     saturation: { value: number };
     tint: { value: { set?: (x: number, y: number, z: number) => unknown } };
 }
-export interface PhotoDom {
+interface PhotoDom {
     root: HTMLElement;
     owned: boolean;
     layer: HTMLElement;

@@ -2,7 +2,7 @@ import type { PreviewSession } from './session.ts';
 import type { Voice } from './types.ts';
 
 export const MAX_PREVIEW_VOICES = 56;
-export const MAX_EFFECT_VOICES = 10;
+const MAX_EFFECT_VOICES = 10;
 const MAX_RETIRED = 64;
 
 function disconnectAll(nodes: Iterable<AudioNode>) {

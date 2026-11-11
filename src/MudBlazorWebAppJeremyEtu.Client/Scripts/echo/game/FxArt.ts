@@ -7,7 +7,7 @@
 //   layoutAtlas(sprites, n)  pure shelf packing -> { size, rects: { name: { x, y, w, h, u0, v0, du, dv, ax, ay } } }
 //   paintSprite(ctx, rect, painter)  paints one cell (also usable on a stand-in context in tests)
 //   createAtlas({ size })    browser only: -> { texture, rects, size, dispose() }
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { required } from '../../shared/required.ts';
 import { inUnits } from './fxart/Paint.ts';
 import type { CellSize, Ctx } from './fxart/Paint.ts';
@@ -15,7 +15,7 @@ import { leaf, petal } from './fxart/Leaves.ts';
 import { bubble, burst, chip, puff } from './fxart/Body.ts';
 import { dot, flare, glow, ring, ringSoft, slash, sparkle, spark, streak, twinkle } from './fxart/Light.ts';
 
-export type { Ctx, CellSize, GradientStop } from './fxart/Paint.ts';
+export type { Ctx } from './fxart/Paint.ts';
 export interface AtlasRect {
     x: number;
     y: number;

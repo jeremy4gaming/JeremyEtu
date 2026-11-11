@@ -1,9 +1,9 @@
 import type { FrameProfile, LayoutClass, MenuProfile, ViewBounds } from './Types.ts';
 
 // Camera sits at z 32 looking at (x, y - 1.4, -8); the rider is drawn at z 1.
-export const CAMERA_Z = 32;
-export const RIDER_Z = 1;
-export const PITCH = Math.atan2(1.4, CAMERA_Z + 8);
+const CAMERA_Z = 32;
+const RIDER_Z = 1;
+const PITCH = Math.atan2(1.4, CAMERA_Z + 8);
 export const PITCH_COS = Math.cos(PITCH);
 // Screen-space offset (world units, up positive) produced by the pitch for z = RIDER_Z.
 export const PITCH_SHIFT = (CAMERA_Z - RIDER_Z) * Math.sin(PITCH);

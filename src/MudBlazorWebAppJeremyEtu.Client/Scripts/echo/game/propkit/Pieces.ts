@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { platformTop } from '../Levels.ts';
 import { stylize, toonMaterial } from '../Look.ts';

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { createLineMesh, createSceneryElement } from '../meshes.ts';
 import { getBigCoinY } from '../util.ts';
 import { levelPlayLength, difficultyOf, levelSeed } from './measure.ts';

@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { addPoint, updateAllConnectedElementsOptimized } from './geometry.ts';
 import { panDelta } from './layout.ts';
 import { state } from './state.ts';

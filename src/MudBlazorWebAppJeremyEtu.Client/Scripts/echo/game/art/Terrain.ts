@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { canvasTexture, context2d, leaf, makeCanvas, random } from './Canvas.ts';
 import { WORLD_PALETTES } from './Palettes.ts';
 import { required } from '../../../shared/required.ts';

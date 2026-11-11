@@ -43,7 +43,7 @@ export function renderModal(
     return { data: normalize(out, 0.9), hz };
 }
 
-export const MODAL: Readonly<Record<'marimba' | 'kalimba' | 'bell', ModalSpec>> = Object.freeze({
+export const MODAL: Readonly<Record<string, ModalSpec>> = Object.freeze({
     marimba: {
         seconds: 1.3,
         refs: [48, 60, 72, 84],
@@ -74,6 +74,55 @@ export const MODAL: Readonly<Record<'marimba' | 'kalimba' | 'bell', ModalSpec>> 
             { ratio: 2.76, amp: 0.34, t60: 1.5 },
             { ratio: 5.4, amp: 0.13, t60: 0.7 },
             { ratio: 8.93, amp: 0.05, t60: 0.3 },
+        ],
+    },
+    // Vibraphone: a long pure bar with the tuned fourth harmonic, slowly beating.
+    vibes: {
+        seconds: 2.6,
+        refs: [55, 67, 79],
+        strike: 0.07,
+        partials: [
+            { ratio: 1, amp: 1, t60: 2.4 },
+            { ratio: 1.004, amp: 0.4, t60: 2.1 },
+            { ratio: 4, amp: 0.2, t60: 0.9 },
+            { ratio: 10.1, amp: 0.04, t60: 0.22 },
+        ],
+    },
+    // Music box: a bright steel comb, short and glittering.
+    musicbox: {
+        seconds: 2.2,
+        refs: [72, 84, 96],
+        strike: 0.16,
+        partials: [
+            { ratio: 1, amp: 1, t60: 1.9 },
+            { ratio: 3, amp: 0.16, t60: 0.8 },
+            { ratio: 6.27, amp: 0.28, t60: 0.45 },
+            { ratio: 12.1, amp: 0.07, t60: 0.15 },
+        ],
+    },
+    // Electric tines: a round fundamental, a soft octave and the ping of the tine.
+    keys: {
+        seconds: 1.9,
+        refs: [48, 60, 72],
+        strike: 0.08,
+        partials: [
+            { ratio: 1, amp: 1, t60: 1.5 },
+            { ratio: 2, amp: 0.34, t60: 1.0 },
+            { ratio: 3, amp: 0.1, t60: 0.5 },
+            { ratio: 14, amp: 0.07, t60: 0.08 },
+        ],
+    },
+    // Struck glass: nearly harmonic, clear, with a faint beating octave.
+    glass: {
+        seconds: 2.3,
+        refs: [60, 72, 84],
+        strike: 0.04,
+        partials: [
+            { ratio: 1, amp: 1, t60: 1.9 },
+            { ratio: 2.005, amp: 0.42, t60: 1.2 },
+            { ratio: 3.01, amp: 0.18, t60: 0.7 },
+            { ratio: 4.23, amp: 0.1, t60: 0.4 },
+            { ratio: 6.4, amp: 0.04, t60: 0.18 },
         ],
     },
 });

@@ -9,7 +9,7 @@ import { DEFAULT_VOLUMES, MASTER, db } from './journey-audio-levels-measure.ts';
 import type { LevelRow, Volumes } from './journey-audio-levels-measure.ts';
 import { required } from '../../Scripts/shared/required.ts';
 
-export interface AmbientWeather {
+interface AmbientWeather {
     kind: string;
     gust?: number;
     front?: number;

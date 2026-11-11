@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { WORLD } from '../config.ts';
 import { trimLabel } from '../util.ts';
 import { disposeMesh } from './dispose.ts';

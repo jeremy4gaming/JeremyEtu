@@ -14,15 +14,7 @@ import { createEmitters } from './particles/Emitters.ts';
 import { createPool } from './particles/Pool.ts';
 import type { Particle } from './particles/Types.ts';
 
-export type {
-    Rgb,
-    ParticleBlend,
-    ParticleCurve,
-    ParticleKind,
-    Particle,
-    ParticleOptions,
-    ParticleLook,
-} from './particles/Types.ts';
+export type { Particle, ParticleLook } from './particles/Types.ts';
 export { PARTICLE_KINDS, AMBIENT_KINDS } from './particles/Kinds.ts';
 export { particleLook } from './particles/Appearance.ts';
 

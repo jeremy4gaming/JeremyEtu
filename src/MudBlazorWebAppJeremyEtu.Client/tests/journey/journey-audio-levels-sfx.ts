@@ -8,7 +8,7 @@ import type { Component, LevelRow, Volumes } from './journey-audio-levels-measur
 import { required } from '../../Scripts/shared/required.ts';
 
 // ------------------------------------------------------------------- SFX
-export const SFX_ROLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+const SFX_ROLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
     ui: ['uiClick', 'pause', 'resume'],
     frequent: ['jump', 'landOrdinary', 'pickup', 'grindStart', 'grindJoint', 'grab', 'glideClose', 'spin', 'boost'],
     notable: [

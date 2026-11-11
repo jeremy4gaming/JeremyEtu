@@ -1,6 +1,6 @@
 import { Mesher } from '../Mesher.ts';
 import { motes, type Kit } from '../Kit.ts';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Rng } from '../Types.ts';
 import { makeRandom } from '../MathUtil.ts';
 import { col } from '../Color.ts';

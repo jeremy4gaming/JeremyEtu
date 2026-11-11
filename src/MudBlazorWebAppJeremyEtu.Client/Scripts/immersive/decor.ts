@@ -1,7 +1,7 @@
 // Animation du décor Immersive : anneau d'arrivée, étoiles, objets du niveau et paysage à thème.
 // Chaque fonction reçoit les objets à animer ; le jeu décide quand les appeler.
 
-import type { Object3D } from 'three';
+import type { Object3D } from 'three/webgpu';
 import { scrollStars, type StarField } from './scene.ts';
 
 export interface DecorObject {

@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Kit } from './Kit.ts';
 import { Mesher } from './Mesher.ts';
 import type { CanopyOptions, GiantTreeOptions, LeafOptions, TreeStuff, Vec3 } from './Types.ts';

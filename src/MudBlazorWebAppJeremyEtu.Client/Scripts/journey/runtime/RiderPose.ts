@@ -29,16 +29,9 @@ export interface TrickPose {
     stretch: number;
 }
 
-export interface RiderWeather {
+interface RiderWeather {
     gust?: number;
     headwind?: number;
-}
-
-export interface RiderHooks {
-    setWing?: (open: boolean, amount: number) => void;
-    setGrab?: (amount: number) => void;
-    setTrick?: (tuck: number, layout: number, stretch: number) => void;
-    animate?: (time: number, speed: number, grounded: boolean, crouch: number, vy: number, delta: number) => void;
 }
 
 // State fields written by the simulation that State.ts does not declare yet.

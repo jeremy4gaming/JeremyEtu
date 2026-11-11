@@ -25,14 +25,7 @@ import { host, photoOf, setStatus } from './photomode/session.ts';
 import { measure } from './photomode/view.ts';
 import { mountToolbar, unmountToolbar } from './photomode/toolbar.ts';
 
-export type {
-    PhotoEntry,
-    PhotoGrade,
-    GradeUniforms,
-    PhotoDom,
-    PhotoListeners,
-    PhotoSession,
-} from './photomode/session.ts';
+export type { GradeUniforms } from './photomode/session.ts';
 export { photoFileName, capturePhoto } from './photomode/capture.ts';
 export { gradeById } from './photomode/grade.ts';
 export { setPhotoOption } from './photomode/options.ts';

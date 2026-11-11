@@ -1,6 +1,6 @@
 // Grade: tilt-shift softening -> bloom -> saturation -> S-curve -> split tone -> gamma -> vignette (linear HDR), then the
 // RenderPipeline applies tone mapping + sRGB.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Node, TextureNode } from 'three/webgpu';
 import {
     Fn,

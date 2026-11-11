@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { CheckpointEntry, MemoryEntry, PropPickup, SpringEntry } from './Types.ts';
 
 // Pilote les gemmes instanciées : une gemme ramassée tourne et rétrécit en 0,18 s, les autres tournent et oscillent.

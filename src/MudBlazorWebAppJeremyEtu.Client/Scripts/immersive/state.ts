@@ -1,6 +1,5 @@
 import type { HubConnection } from '@microsoft/signalr';
-import type { Object3D, OrthographicCamera, Scene, Timer } from 'three';
-import type { WebGPURenderer } from 'three/webgpu';
+import type { Object3D, OrthographicCamera, Scene, Timer, WebGPURenderer } from 'three/webgpu';
 import type { Economy } from './economy.ts';
 import type { LevelObject, Physics } from './gameplay.ts';
 import type { LevelData } from './level-builder.ts';
@@ -11,13 +10,13 @@ import type { Quality } from './storage.ts';
 import { createResources } from './resources.ts';
 import { DEFAULT_CUBE_COLOR, WORLD } from './config.ts';
 
-export type { LevelObject, Physics, PlayerRig, Quality };
+export type { Quality };
 
 export type LoadedLevel = Omit<LevelData, 'metadata'> & {
     metadata: NonNullable<LevelData['metadata']> & { theme?: string };
 };
 
-export interface LevelCatalogEntry {
+interface LevelCatalogEntry {
     id: string;
     name: string;
     difficulty: number;

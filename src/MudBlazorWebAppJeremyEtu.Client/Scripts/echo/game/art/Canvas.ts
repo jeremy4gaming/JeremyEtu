@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 // Shared painting helpers: canvases, the seeded generator and the simple path and leaf shapes.
 export const makeCanvas = (width: number, height: number) => {

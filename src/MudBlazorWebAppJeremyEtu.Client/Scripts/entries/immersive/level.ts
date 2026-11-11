@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Object3D } from 'three/webgpu';
 import { buildLevelLayout } from '../../immersive/level-builder.ts';
 import type { LevelObjectData, VisualProfile } from '../../immersive/level-builder.ts';
 import { API_BASE } from '../../immersive/config.ts';

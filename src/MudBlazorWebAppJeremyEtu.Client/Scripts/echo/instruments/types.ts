@@ -10,7 +10,7 @@ export type Voice = {
     anchor: AudioScheduledSourceNode;
     end: number;
 };
-export type StripSpec = { level: number; pan?: number; verb?: number; delay?: number };
+export type StripSpec = { level: number; pan?: number; verb?: number; delay?: number; chorus?: number };
 export type PlayParams = {
     when: number;
     velocity?: number | undefined;
@@ -21,6 +21,8 @@ export type PlayParams = {
     attack?: number | undefined;
     release?: number | undefined;
     bright?: number | undefined;
+    // The timbre variant of a pad or bass (see sustained.ts).
+    tone?: string | undefined;
     destination?: AudioNode | undefined;
 };
 export type SfxParams = {
@@ -38,7 +40,10 @@ export type KitContext = {
     ambient: AudioNode;
     strips: Record<string, GainNode>;
     fxStrip: GainNode;
-    banks: Record<string, PitchedRef[]>;
+    // The pitched bank of an instrument, rendered on first use (null: not a bank instrument).
+    bankOf: (name: string) => PitchedRef[] | null;
+    // Where the bass enters: a gain the kick briefly ducks, so the two never mask each other.
+    bassIn: GainNode;
     drums: Record<string, SampleRef>;
     white: AudioBuffer;
     pinkA: AudioBuffer;

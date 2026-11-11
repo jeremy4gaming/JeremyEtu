@@ -44,7 +44,7 @@ export interface StoryPayload {
     seconds?: number;
     memoryId?: string | number;
 }
-export interface LiveState {
+interface LiveState {
     pending: string | null;
     priority: number;
     last: number;

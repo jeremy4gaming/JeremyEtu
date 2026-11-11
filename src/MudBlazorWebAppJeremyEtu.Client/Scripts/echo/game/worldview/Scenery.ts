@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { backdrop, foregroundPainting } from '../Art.ts';
 import { createBackdrop } from '../Backdrop2D.ts';
 import { createScenery } from '../Scenery3D.ts';
