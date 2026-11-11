@@ -241,7 +241,6 @@
     {
         _isDarkMode = !_isDarkMode;
         _ = PersistThemeAsync(_isDarkMode ? "dark" : "light");
-        StateHasChanged();
     }
 
     private async Task PersistThemeAsync(string value)

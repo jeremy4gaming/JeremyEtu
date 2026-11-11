@@ -7,7 +7,7 @@
 **Jeux et outils web en Blazor et Three.js.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/jeremy4gaming/JeremyEtu/ci.yml?branch=new-net-10&style=flat-square&label=CI)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Auto-512BD4?style=flat-square&logo=blazor&logoColor=white)
 ![MudBlazor](https://img.shields.io/badge/MudBlazor-9.12-594AE2?style=flat-square)
 ![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=flat-square&logo=threedotjs&logoColor=white)
@@ -61,7 +61,7 @@ tierce n'est copiée.
 
 | | |
 | --- | --- |
-| **Application** | .NET 10, C# 14, Blazor Web App en Interactive Auto (serveur puis WebAssembly) |
+| **Application** | .NET 11, C# 15, Blazor Web App en Interactive Auto (serveur puis WebAssembly) |
 | **Interface** | MudBlazor 9.12, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
 | **3D** | Three.js 0.187 : WebGL, WebGPU et TSL |
 | **Temps réel** | SignalR (multijoueur d'Immersive) |
@@ -72,7 +72,7 @@ Les versions sont épinglées et vérifiées contre les registres officiels : vo
 
 ## Démarrage rapide
 
-Prérequis : **SDK .NET 10.0.403** (ou correctif compatible, voir `global.json`) et **Node.js 26+** pour les outils JavaScript.
+Prérequis : **SDK .NET 11.0.100** (ou correctif compatible, voir `global.json`) et **Node.js 26+** pour les outils JavaScript.
 
 ```sh
 # Application complète (serveur + client)

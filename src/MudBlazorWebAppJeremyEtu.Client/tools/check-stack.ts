@@ -33,7 +33,7 @@ async function check() {
         .filter(({ name }) => !name.startsWith('Microsoft.AspNetCore.'));
     const requests = [
         getJson<{ 'latest-sdk': string; 'latest-release': string }>(
-            'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json'
+            'https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json'
         ).then((releases) => [
             row('.NET 10 SDK', global.sdk.version, releases['latest-sdk']),
             row('ASP.NET Core / Blazor 10', aspnet, releases['latest-release']),

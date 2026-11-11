@@ -37,7 +37,6 @@ app.UseSecurityHeaders(builder.Configuration.GetValue("Security:ContentSecurityP
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseWebAssemblyDebugging();
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("Jeremy Lab API"));
 }
