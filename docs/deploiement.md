@@ -8,9 +8,9 @@ L'application est publiée sur un App Service Windows, avec .NET 11 et WebSocket
 Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
 (ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
 L'App Service est configuré en **.NET 11 et 64 bits**. Le profil `AzureWindows` produit un package
-Windows x64 dépendant du framework (`SelfContained=false`) : il utilise le runtime ASP.NET Core 11 de la plateforme.
-`Directory.Build.targets` exige au minimum le runtime 11.0.0 ; si la plateforme en propose un plus ancien,
-le site refuse de démarrer au lieu de tourner sur un runtime inattendu.
+Windows x64 **autonome** (`SelfContained=true`, runtime embarqué) : au 11 novembre 2026, la plateforme Azure
+n'offre que .NET 11.0.0-rc.3 (erreur 500.31 avec un package dépendant du framework), donc le runtime GA 11.0.0
+est embarqué. Le serveur utilise le GC workstation non concurrent (`ServerGarbageCollection=false`), adapté à un petit plan.
 
 À vérifier dans le portail Azure : lors du dernier contrôle (2 octobre 2026), Azure n'était pas relié à GitHub.
 Un commit/push déclenche la CI de validation, **pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
@@ -71,6 +71,9 @@ dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c R
 
 Le profil produit un exécutable Windows et un `web.config` IIS pointant vers cet exécutable,
 même depuis macOS. Le runtime embarqué évite de dépendre du calendrier de maintenance d'Azure.
+**Après un changement d'architecture ou de mode (x86 → x64, autonome ↔ dépendant), supprimer les anciennes DLL du
+runtime dans `site/wwwroot`** (API VFS de Kudu, `DELETE` avec `If-Match: *`) : `--clean false` les conserve, et un ancien
+`hostfxr.dll` x86 provoque l'erreur 500.32 « bitness mismatch ».
 Les niveaux Immersive et Journey sont inclus automatiquement. Vérifier que le package ne
 contient ni `App_Data/auth`, ni `App_Data/profiles`, ni `App_Data/scores`, ni configuration
 de développement. Ne pas réutiliser un ancien dossier qui contiendrait ces fichiers.
