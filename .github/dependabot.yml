@@ -37,6 +37,9 @@ updates:
           - vite
           - typescript
           - "@types/*"
+      stylelint:
+        patterns:
+          - stylelint*
       browser-runtime:
         patterns:
           - three
