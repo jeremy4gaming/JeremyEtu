@@ -46,7 +46,7 @@ function addFakeKeeper(
 // without the parallax layers, which are always in the scene) their own.
 function addTerrainKeepers(set: KeeperSet, state: JourneyState, landscape: Object3D) {
     const environment = state.environment;
-    const terrain = (name: string) => landscape.getObjectByName(name) as MeshLike | undefined;
+    const terrain = (name: string) => landscape.getObjectByName(name);
     addFakeKeeper(set, terrain('Track'), environment?.sandMaterial, true);
     addFakeKeeper(set, terrain('Foreground'), environment?.sandMaterial, true);
     addFakeKeeper(set, terrain('Cliff_fill'), environment?.sandWallMaterial, false);

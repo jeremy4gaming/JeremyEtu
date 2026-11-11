@@ -42,7 +42,7 @@ function tintedMaterial(material: THREE.Mesh['material'], kind: string) {
     let byKind: Record<string, THREE.Material> | undefined = tinted.get(source);
     if (!byKind) tinted.set(source, (byKind = {}));
     if (!byKind[kind]) {
-        const copy = source.clone() as THREE.MeshStandardMaterial;
+        const copy = source.clone();
         copy.color.setRGB(source.color.r * tint[0], source.color.g * tint[1], source.color.b * tint[2]);
         copy.userData = { sharedJourneyAsset: true };
         byKind[kind] = copy;

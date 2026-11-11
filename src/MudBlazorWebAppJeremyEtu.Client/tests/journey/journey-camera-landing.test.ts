@@ -206,7 +206,7 @@ function findChasm(w: number, h: number) {
     const probe = botRun('aube-des-dunes', 7, w, h);
     let gap = null;
     for (let act = 2; act < 40 && !gap; act++)
-        gap = bots.W.actLayout(probe.level!, act)!.gaps.find((g) => g.x1 - g.x0 >= 8) ?? null;
+        gap = bots.W.actLayout(probe.level, act)!.gaps.find((g) => g.x1 - g.x0 >= 8) ?? null;
     assert.ok(gap, 'a real chasm');
     return gap;
 }
@@ -226,7 +226,7 @@ function respawnTrace(w: number, h: number, reducedMotion: ReducedMotionMode, ga
         charge: 0,
         obstacleCursor: Infinity,
     });
-    state.y = bots.T.terrainHeight(state.level!, state.x) + 0.45;
+    state.y = bots.T.terrainHeight(state.level, state.x) + 0.45;
     Cam.snapCameraToSpawn(state);
     const trace = { fellAt: -1, biggest: 0, settledAt: -1 };
     let steps = 0,

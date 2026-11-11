@@ -7,7 +7,7 @@ import { trickKindOf } from './Goals.ts';
 import { beginRun, finishRun } from './Lifecycle.ts';
 import { countLifetime } from './Lifetime.ts';
 import { stepMissions } from './Missions.ts';
-import type { Effect, Model, Payload, Run, RunSummary } from './Types.ts';
+import type { Effect, Model, Payload, Run } from './Types.ts';
 
 type Handler = (
     model: Model,
@@ -106,12 +106,12 @@ function trackRunExtents(run: Run, payload: Payload) {
 // Single entry point for the bus: `bus.on('*', (p, type) => applyEvent(model, type, p))`.
 export function applyEvent(model: Model, type: string, payload?: Payload | null): readonly Effect[] {
     if (type === 'run:start') {
-        beginRun(model, (payload ?? {}) as Parameters<typeof beginRun>[1]);
+        beginRun(model, payload ?? {});
         return EMPTY;
     }
     const run = model.run;
     if (!run) return EMPTY;
-    if (type === 'run:end') return [{ kind: 'runReport', report: finishRun(model, payload as RunSummary | undefined) }];
+    if (type === 'run:end') return [{ kind: 'runReport', report: finishRun(model, payload) }];
     if (payload) trackRunExtents(run, payload);
     if (run.inert) return EMPTY;
     const event = { type, payload };

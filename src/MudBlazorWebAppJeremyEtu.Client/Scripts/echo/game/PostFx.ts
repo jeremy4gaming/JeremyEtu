@@ -44,7 +44,7 @@ function bloomGlow(sceneTexture: TextureNode, u: GradeUniforms, level: string) {
 function buildChain(renderer: WebGPURenderer, scene: Scene, camera: Camera, level: string, u: GradeUniforms) {
     const samples = Math.min(msaaSamples(level, renderer.getPixelRatio()), 4);
     const scenePass = pass(scene, camera, { samples });
-    const sceneTexture = scenePass.getTextureNode('output') as unknown as TextureNode;
+    const sceneTexture = scenePass.getTextureNode('output');
     let glow: Node<'vec4'> | null = null;
     let bloomNode: ReturnType<typeof bloom> | null = null;
     if (level === 'high' || level === 'medium') {

@@ -97,7 +97,7 @@ export function updateHud(state: JourneyState) {
     const now = performance.now();
     announcePending(state, now);
     const phase = runPhase(state);
-    const hud = state.hud as HudState | null;
+    const hud = state.hud;
     if (hud) renderHudView(state, hud, level, phase, now);
     pushSummary(state, phase);
 }

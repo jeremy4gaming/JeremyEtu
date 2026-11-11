@@ -17,7 +17,7 @@ function missionGoalState(save: Save, mission: Mission): GoalState {
     const stored = save.missions.cumul[mission.id] ?? (save.missions.cumul[mission.id] = { progress: 0, set: [] });
     // Only progress and set are persisted; the transient fields (streak, cursor, t0, faultX)
     // are filled in so every goal kind steps from a defined state.
-    return Object.assign(stored, { ...createGoalState(), ...stored }) as GoalState;
+    return Object.assign(stored, { ...createGoalState(), ...stored });
 }
 
 function openMissionSlots(save: Save, run: Run) {

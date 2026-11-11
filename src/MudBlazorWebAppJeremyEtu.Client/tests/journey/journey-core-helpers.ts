@@ -148,7 +148,7 @@ function deckSinkage(env: FlightEnv, sample: StepSample): number {
         previousUpper !== null &&
         sample.previousY >= previousUpper + 0.45 &&
         sample.y < upper + 0.45;
-    return sunk ? upper! + 0.45 - sample.y : 0;
+    return sunk ? upper + 0.45 - sample.y : 0;
 }
 
 function contactOf(env: FlightEnv, landing: string, x: number) {

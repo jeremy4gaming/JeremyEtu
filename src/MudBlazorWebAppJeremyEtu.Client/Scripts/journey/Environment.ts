@@ -70,7 +70,7 @@ export function createEnvironment(
         fogScale: 1,
         skywayFascia: lookA.fascia,
         biome: ruins ? 'ruins' : 'default',
-        levelId: level.id as string | null,
+        levelId: level.id,
     };
     // Couleur du brouillard (espace de travail linéaire) : copie CPU du ciel à l'horizon.
     const fogColor = bottom.clone();

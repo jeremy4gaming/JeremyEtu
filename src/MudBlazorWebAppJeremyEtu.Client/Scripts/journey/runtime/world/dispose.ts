@@ -72,7 +72,7 @@ function disposeSceneNode(node: MeshLike, keep: SceneKeep) {
 
 function disposeSceneChildren(scene: Scene, keep: SceneKeep) {
     for (const child of [...scene.children]) {
-        child.traverse((node) => disposeSceneNode(node as MeshLike, keep));
+        child.traverse((node) => disposeSceneNode(node, keep));
         scene.remove(child);
     }
 }
