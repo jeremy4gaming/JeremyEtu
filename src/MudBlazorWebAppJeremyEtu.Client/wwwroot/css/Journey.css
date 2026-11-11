@@ -1417,10 +1417,8 @@
         :is(
             .hz-storm,
             .hz-flow-bar i,
-            .hz-flow-bar::after,
             .hz-storm-bar i,
             .hz-storm-read,
-            .hz-storm-read::after,
             .hz-storm-edge,
             .hz-trick,
             .hz-trick *,
@@ -1428,7 +1426,9 @@
             .hz-challenges *,
             .hz-zone-a,
             .hz-controls
-        ) {
+        ),
+    .journey:not([data-motion='off']) .hz-flow-bar::after,
+    .journey:not([data-motion='off']) .hz-storm-read::after {
         animation: none !important;
         transition: none !important;
     }
@@ -1443,10 +1443,8 @@
     :is(
         .hz-storm,
         .hz-flow-bar i,
-        .hz-flow-bar::after,
         .hz-storm-bar i,
         .hz-storm-read,
-        .hz-storm-read::after,
         .hz-storm-edge,
         .hz-trick,
         .hz-trick *,
@@ -1454,7 +1452,9 @@
         .hz-challenges *,
         .hz-zone-a,
         .hz-controls
-    ) {
+    ),
+.journey[data-motion='on'] .hz-flow-bar::after,
+.journey[data-motion='on'] .hz-storm-read::after {
     animation: none !important;
     transition: none !important;
 }
@@ -4343,7 +4343,8 @@
     padding: 6px 10px;
     font-size: calc(13px * var(--hz-ts));
 }
-.journey-results.is-skipped :is(.journey-odo-reel, .is-reveal, .journey-medal.is-hero::before) {
+.journey-results.is-skipped :is(.journey-odo-reel, .is-reveal),
+.journey-results.is-skipped .journey-medal.is-hero::before {
     animation: none;
 }
 /* Short screens: slightly tighter hero. */
@@ -4367,14 +4368,14 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .journey:not([data-motion='off'])
-        :is(.journey-odo-reel, .journey-results .is-reveal, .journey-medal.is-hero::before, .journey-details-chevron) {
+    .journey:not([data-motion='off']) :is(.journey-odo-reel, .journey-results .is-reveal, .journey-details-chevron),
+    .journey:not([data-motion='off']) .journey-medal.is-hero::before {
         animation: none !important;
         transition: none !important;
     }
 }
-.journey[data-motion='on']
-    :is(.journey-odo-reel, .journey-results .is-reveal, .journey-medal.is-hero::before, .journey-details-chevron) {
+.journey[data-motion='on'] :is(.journey-odo-reel, .journey-results .is-reveal, .journey-details-chevron),
+.journey[data-motion='on'] .journey-medal.is-hero::before {
     animation: none !important;
     transition: none !important;
 }
