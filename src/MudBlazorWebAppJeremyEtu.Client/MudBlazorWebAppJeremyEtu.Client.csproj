@@ -9,7 +9,6 @@
     <WasmEnableExceptionHandling>true</WasmEnableExceptionHandling>
     <HybridGlobalization>true</HybridGlobalization>
     <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
-    <TrimMode Condition="'$(Configuration)' == 'Release'">full</TrimMode>
     <UseSystemResourceKeys Condition="'$(Configuration)' == 'Release'">true</UseSystemResourceKeys>
     <EventSourceSupport Condition="'$(Configuration)' == 'Release'">false</EventSourceSupport>
     <MetadataUpdaterSupport Condition="'$(Configuration)' == 'Release'">false</MetadataUpdaterSupport>
