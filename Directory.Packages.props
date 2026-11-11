@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <AspNetCoreVersion>10.0.14</AspNetCoreVersion>
-    <EntityFrameworkCoreVersion>10.0.14</EntityFrameworkCoreVersion>
+    <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
+    <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />

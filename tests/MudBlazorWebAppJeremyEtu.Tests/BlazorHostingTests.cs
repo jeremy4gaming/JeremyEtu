@@ -21,7 +21,7 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var start = html.IndexOf("<script type=\"importmap\"", StringComparison.Ordinal);
         Assert.True(start >= 0, "Blazor's native import map is missing.");
-        var contentStart = html.IndexOf('>', start) + 1;
+        var contentStart = html.IndexOf('>', start, StringComparison.Ordinal) + 1;
         var contentEnd = html.IndexOf("</script>", contentStart, StringComparison.Ordinal);
         using var document = JsonDocument.Parse(html[contentStart..contentEnd]);
         var imports = document.RootElement.GetProperty("imports").EnumerateObject().ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!);
@@ -152,7 +152,7 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
     {
         var policy = OwnPolicy(response);
         var start = policy.IndexOf("'nonce-", StringComparison.Ordinal) + "'nonce-".Length;
-        return policy[start..policy.IndexOf('\'', start)];
+        return policy[start..policy.IndexOf('\'', start, StringComparison.Ordinal)];
     }
 
     [Theory]

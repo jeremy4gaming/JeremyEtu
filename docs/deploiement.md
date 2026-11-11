@@ -4,11 +4,11 @@ Retour au [README](../README.md).
 
 ## Publication Azure
 
-L'application est publiée sur un App Service Windows, avec .NET 10 et WebSockets activés.
+L'application est publiée sur un App Service Windows, avec .NET 11 et WebSockets activés.
 Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
 (ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
 L'offre F1 utilise un worker 32 bits. Le profil `AzureWindows` produit un package autonome
-Windows x86 avec .NET / ASP.NET Core 10.0.12, même si le correctif disponible sur la plateforme
+Windows x86 avec .NET / ASP.NET Core 11.0.0, même si le correctif disponible sur la plateforme
 Azure est plus ancien. Aucune modification payante de l'offre n'est nécessaire.
 
 Au 2 octobre 2026, Azure n'est pas relié à GitHub : un commit/push déclenche la CI de validation,

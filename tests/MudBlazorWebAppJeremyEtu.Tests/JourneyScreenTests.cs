@@ -9,7 +9,7 @@ namespace MudBlazorWebAppJeremyEtu.Tests;
 
 public sealed class JourneyScreenTests : BunitContext
 {
-    private static MetaView Meta(string json) => MetaView.Parse(JsonDocument.Parse(json).RootElement)!;
+    private static MetaView Meta(string json) => MetaView.Parse(JsonElement.Parse(json))!;
 
     [Fact]
     public void JourneyTextFormatsNumbersAndTimesForFrenchReaders()
@@ -152,7 +152,7 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void MetaViewParsingIsTolerantOfDriftedPayloads()
     {
-        Assert.Null(MetaView.Parse(JsonDocument.Parse("[1]").RootElement));
+        Assert.Null(MetaView.Parse(JsonElement.Parse("[1]")));
         var meta = Meta("""
             {"profile":{"level":0,"into":-5,"needed":"x"},"unseen":-3,
              "biomes":[{"levelId":"dunes","unlocked":false,"best":-1,"record":{"score":12.9,"medal":99}},{"nolevel":true}],
@@ -214,25 +214,25 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Contains("Auto : réduits", cut.Markup, StringComparison.Ordinal);
     }
 
-    private static CollectionData Collection(string json) => CollectionData.Parse(JsonDocument.Parse(json).RootElement)!;
+    private static CollectionData Collection(string json) => CollectionData.Parse(JsonElement.Parse(json))!;
 
     [Fact]
     public void RecordsPanelInvitesPlayersToRaceWhenThereAreNoRecords()
     {
         Assert.Contains("Aucun record", Render<RecordsPanel>().Markup, StringComparison.Ordinal);
-        var empty = RecordsData.Parse(JsonDocument.Parse("""{"levels":[],"lifetime":{"tricks":0}}""").RootElement);
+        var empty = RecordsData.Parse(JsonElement.Parse("""{"levels":[],"lifetime":{"tricks":0}}"""));
         Assert.Contains("Aucun record", Render<RecordsPanel>(p => p.Add(c => c.Data, empty)).Markup, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RecordsPanelFormatsLevelRecordsLifetimeStatsAndStarRewards()
     {
-        var data = RecordsData.Parse(JsonDocument.Parse("""
+        var data = RecordsData.Parse(JsonElement.Parse("""
             {"levels":[{"levelId":"dunes","name":"Dunes","score":12345,"distance":900,"seconds":75,"combo":3,"medal":2,"medalName":"Argent","trick":{"name":"Salto"}}],
              "lifetime":{"bestScore":12345,"longestStorm":125,"tricks":0},
              "stars":3,
              "starRewards":[{"stars":1,"kind":"title","name":"Éclaireur","reached":true},{"stars":5,"kind":"item","name":"Cape","reached":false},{"stars":9,"kind":"none"}]}
-            """).RootElement);
+            """));
         var cut = Render<RecordsPanel>(p => p.Add(c => c.Data, data));
 
         Assert.Contains("Dunes", cut.Find(".journey-records strong").TextContent, StringComparison.Ordinal);

@@ -4,8 +4,8 @@ Retour au [README](../README.md).
 
 ## Versions
 
-- .NET / ASP.NET Core 10.0.12, SDK 10.0.403
-- C# 14, nullable et analyseurs .NET 10 activés
+- .NET / ASP.NET Core 11.0.0, SDK 11.0.100
+- C# 15, nullable et analyseurs .NET 11 activés
 - Blazor Web App en Interactive Auto (serveur au premier chargement, WebAssembly après mise en cache)
 - Blazor WebAssembly
 - MudBlazor 9.12.0
@@ -13,19 +13,19 @@ Retour au [README](../README.md).
   automatique) pour toutes les pages 3D : Horizons, Echo, Immersive et Draw. Les
   matériaux et le post-traitement d'Echo sont écrits en TSL (`RenderPipeline`, bloom, étalonnage,
   tilt-shift) ; il n'y a plus de GLSL ni de `onBeforeCompile` dans le code
-- SignalR JavaScript 10.0.11
+- SignalR JavaScript 11.0.0
 - Oxlint 1.90.0 pour le lint JavaScript natif
 
 Versions stables vérifiées auprès de Microsoft, NuGet et npm le **1er octobre 2026**.
-Les préversions de .NET 11 / C# 15 ne sont pas utilisées.
+Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le 11 novembre 2026.
 
 ## Détails
 
-- `global.json` sélectionne le SDK 10.0.403 ou un correctif ultérieur de sa bande 10.0.4xx,
-  sans autoriser les préversions, et active le runner Microsoft.Testing.Platform de .NET 10.
-- `Directory.Build.props` partage `net10.0`, C# 14, nullable, les analyseurs et les avertissements
+- `global.json` sélectionne le SDK 11.0.100 ou un correctif ultérieur de sa bande 11.0.1xx,
+  sans autoriser les préversions, et active le runner Microsoft.Testing.Platform.
+- `Directory.Build.props` partage `net11.0`, C# 15, nullable, les analyseurs et les avertissements
   traités comme erreurs entre les trois projets. `Directory.Build.targets` exige un runtime
-  .NET / ASP.NET Core **10.0.12 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
+  .NET / ASP.NET Core **11.0.0 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
 - `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
   `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
 - Le TypeScript des jeux vit dans `Client/Scripts/` (fichiers `.ts`) et est empaqueté par **Vite** (`npm run build`) vers

@@ -5,6 +5,8 @@
     <BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
     <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
     <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <!-- BL0016 cible la déconnexion de circuit de Blazor Server : WebAssembly n'a pas de circuit. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
