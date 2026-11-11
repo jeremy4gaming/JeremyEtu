@@ -6,6 +6,8 @@ namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
 internal static class HttpServiceExtensions
 {
+    public const string LevelsCachePolicy = "levels";
+
     public static IServiceCollection AddGameHttp(this IServiceCollection services)
     {
         services.AddProblemDetails();
@@ -15,6 +17,7 @@ internal static class HttpServiceExtensions
         services.AddHealthChecks().AddDbContextCheck<GameDbContext>();
 
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.AddOutputCache(options => options.AddPolicy(LevelsCachePolicy, policy => policy.Expire(TimeSpan.FromMinutes(10))));
         services.Configure<CookiePolicyOptions>(options => options.Secure = CookieSecurePolicy.Always);
         services.AddResponseCompression(options =>
         {

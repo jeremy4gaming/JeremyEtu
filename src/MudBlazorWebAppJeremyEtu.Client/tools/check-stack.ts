@@ -35,8 +35,8 @@ async function check() {
         getJson<{ 'latest-sdk': string; 'latest-release': string }>(
             'https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json'
         ).then((releases) => [
-            row('.NET 10 SDK', global.sdk.version, releases['latest-sdk']),
-            row('ASP.NET Core / Blazor 10', aspnet, releases['latest-release']),
+            row('.NET 11 SDK', global.sdk.version, releases['latest-sdk']),
+            row('ASP.NET Core / Blazor 11', aspnet, releases['latest-release']),
         ]),
         ...packageVersions.map(async ({ name, version }) => {
             const data = await getJson<{ versions: string[] }>(

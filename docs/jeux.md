@@ -16,15 +16,14 @@ La V1 reste accessible sur `/immersive`.
 - Les niveaux sont stockés en base SQLite et servis par `/api/journey/levels` : le serveur est
   requis (le mode Client seul sans API a été supprimé). Les fichiers de `App_Data/journey-levels/`
   ne sont que la source de l'import initial de la base.
-- Le pipeline graphique est organisé sous `Scripts/journey/` et `wwwroot/shaders/journey/` :
-  shaders procéduraux séparés pour le sable, le ciel et la poussière, avec paramètres partagés
-  pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.
+- Le pipeline graphique est organisé sous `Scripts/journey/` : matériaux procéduraux TSL pour le sable,
+  le ciel et la poussière, avec paramètres partagés pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.
 - Les chunks du terrain sont générés autour du joueur puis libérés après son passage, afin de
   conserver une utilisation mémoire bornée pendant les longues sessions.
 - Le rendu suit la fréquence de l'écran via `requestAnimationFrame` (60, 90, 120 Hz selon l'appareil),
   avec une physique indépendante à pas fixe de 120 Hz. La résolution interne s'adapte à la
   fréquence mesurée et à la puissance disponible, sans limiter artificiellement les images à 60 i/s.
-- Le profil des dunes (`Terrain.js`) et l'adaptation de résolution (`RenderQuality.js`) sont
+- Le profil des dunes (`Terrain.ts`) et l'adaptation de résolution (`RenderQuality.ts`) sont
   indépendants de Three.js et vérifiés avec `npm run test:journey` depuis le projet Client.
   En développement, `/journey?debug` expose `window.__JOURNEY_DIAGNOSTICS__.snapshot()`
   (distance, FPS observés, chunks, draw calls, triangles, géométries et textures).
@@ -41,7 +40,7 @@ l'appareil testé, pas une garantie de performances sur tous les smartphones.
   Ajoutez un fichier avec un `id` unique composé de lettres minuscules, chiffres et tirets ;
   il sera disponible à la prochaine publication. Aucun éditeur de niveaux n'est exposé.
 
-## Échos — Journey Next, jeu de plateforme indépendant
+## Echo — jeu de plateforme indépendant
 
 La page **`/echo`** ouvre une **galerie jouable** : on y marche jusqu'à trois tableaux,
  puis on **saute dans une peinture** pour entrer dans son long parcours (plusieurs minutes chacun).

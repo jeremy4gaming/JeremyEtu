@@ -23,7 +23,6 @@ internal static class Program
             }
         }
 
-        builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
         builder.Services.AddMudServices();
 
         await builder.Build().RunAsync().ConfigureAwait(false);

@@ -86,6 +86,19 @@
             module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./dist/draw.js");
             if (_disposed)
             {
+                var orphan = module;
+                module = null;
+                if (orphan is not null)
+                {
+                    try
+                    {
+                        await orphan.DisposeAsync();
+                    }
+                    catch (JSDisconnectedException)
+                    {
+                    }
+                }
+
                 return;
             }
 

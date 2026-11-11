@@ -7,7 +7,7 @@ internal static class LevelEndpoints
 {
     public static IEndpointRouteBuilder MapLevelEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels");
+        var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels").CacheOutput(Infrastructure.Http.HttpServiceExtensions.LevelsCachePolicy);
 
         group.MapGet("/", async Task<Ok<IReadOnlyList<LevelSummaryDto>>> (LevelCatalog catalog, CancellationToken cancellationToken) =>
             TypedResults.Ok(await catalog.GetAllAsync(cancellationToken).ConfigureAwait(false)));

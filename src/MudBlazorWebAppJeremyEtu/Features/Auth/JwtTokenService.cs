@@ -10,12 +10,12 @@ namespace MudBlazorWebAppJeremyEtu.Features.Auth;
 internal sealed class JwtTokenService(IOptions<GameTokenOptions> options, TimeProvider time)
 {
     private readonly JsonWebTokenHandler _handler = new();
+    private readonly SigningCredentials _credentials = new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.SigningKey)), SecurityAlgorithms.HmacSha256);
 
     public string Issue(string userName, PlayerProfile profile)
     {
         var settings = options.Value;
         var now = time.GetUtcNow();
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey));
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = settings.Issuer,
@@ -28,7 +28,7 @@ internal sealed class JwtTokenService(IOptions<GameTokenOptions> options, TimePr
             ]),
             NotBefore = now.UtcDateTime,
             Expires = now.AddMinutes(settings.TokenMinutes).UtcDateTime,
-            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
+            SigningCredentials = _credentials
         };
 
         return _handler.CreateToken(descriptor);

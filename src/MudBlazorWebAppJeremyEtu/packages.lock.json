@@ -410,7 +410,7 @@
         "contentHash": "T6PQUCJe60UTSy3u1F8R2nuC06Cox6WEhon5GA2/AZNVI1WstlPSJZdGPyp6pHFpWdjPpla65piLpyJsbW+1rA=="
       }
     },
-    "net11.0/win-x86": {
+    "net11.0/win-x64": {
       "SQLite": {
         "type": "Transitive",
         "resolved": "3.53.4",

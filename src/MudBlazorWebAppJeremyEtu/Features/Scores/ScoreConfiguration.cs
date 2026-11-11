@@ -15,6 +15,7 @@ internal sealed class ScoreConfiguration : IEntityTypeConfiguration<Score>
         builder.Property(score => score.LevelId).IsRequired().HasMaxLength(GameId.MaxLength);
         builder.Property(score => score.LevelName).IsRequired().HasMaxLength(128);
         builder.HasIndex(score => new { score.LevelId, score.Percentage, score.Attempts });
+        builder.HasIndex(score => new { score.Percentage, score.Attempts, score.Id }).IsDescending(true, false, false);
         builder.HasIndex(score => score.PlayerId);
     }
 }
