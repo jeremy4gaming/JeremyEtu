@@ -40,7 +40,8 @@ Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le même jour.
   `tools/` et `vite.config.ts` (un seul `tsconfig.json`, types DOM et Node). Les scripts hôte (`Scripts/host/`) sont bundlés par Vite
   dans `wwwroot/dist/` comme les autres entrées. Aucune erreur n'est masquée :
   `tests/tooling/typecheck.test.ts` refuse `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` et tout `.js` sous `Scripts/`.
-  La syntaxe est limitée au TypeScript « effaçable » (`erasableSyntaxOnly` : pas d'`enum` ni de `namespace`) car les
+  `tsconfig.json` active notamment `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedParameters`,
+  `noPropertyAccessFromIndexSignature` et `noUncheckedSideEffectImports`. La syntaxe est limitée au TypeScript « effaçable » (`erasableSyntaxOnly` : pas d'`enum` ni de `namespace`) car les
   tests Node exécutent directement les `.ts` par suppression de types. Les imports de types utilisent `import type`.
 - Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
   empreintes de contenu, ETags, préchargement du framework et compression statique Brotli/Gzip.
@@ -51,6 +52,9 @@ Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le même jour.
   Le contrat JSON Immersive possède des métadonnées générées à la compilation. Le trimming complet
   n'est pas pris en charge par Blazor ; l'AOT n'est pas activé arbitrairement, car les calculs du jeu
   sont en JavaScript et son surcoût de téléchargement doit être mesuré avant adoption.
+- Les routes de niveaux (`/api/journey/levels*`, `/api/game/levels*`) sont mises en cache côté serveur (`OutputCache`,
+  10 minutes) et côté navigateur (`Cache-Control: public, max-age=60`) : leur contenu ne change qu'au démarrage (import initial).
+  Le serveur utilise `AddDbContextPool`.
 - Les pages serveur d'erreur restent en SSR ; les 404 utilisent `Router.NotFoundPage` et la
   réexécution avec une portée dédiée, sans transformer les réponses API en HTML.
 - `.github/workflows/ci.yml` (job `validate`, sur chaque push et pull request) exécute : restauration NuGet verrouillée,
