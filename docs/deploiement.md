@@ -7,12 +7,13 @@ Retour au [README](../README.md).
 L'application est publiée sur un App Service Windows, avec .NET 11 et WebSockets activés.
 Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
 (ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
-L'offre F1 utilise un worker 32 bits. Le profil `AzureWindows` produit un package autonome
-Windows x86 avec .NET / ASP.NET Core 11.0.0, même si le correctif disponible sur la plateforme
-Azure est plus ancien. Aucune modification payante de l'offre n'est nécessaire.
+L'App Service est configuré en **.NET 11 et 64 bits**. Le profil `AzureWindows` produit un package
+Windows x64 dépendant du framework (`SelfContained=false`) : il utilise le runtime ASP.NET Core 11 de la plateforme.
+`Directory.Build.targets` exige au minimum le runtime 11.0.0 ; si la plateforme en propose un plus ancien,
+le site refuse de démarrer au lieu de tourner sur un runtime inattendu.
 
-Au 2 octobre 2026, Azure n'est pas relié à GitHub : un commit/push déclenche la CI de validation,
-**pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
+À vérifier dans le portail Azure : lors du dernier contrôle (2 octobre 2026), Azure n'était pas relié à GitHub.
+Un commit/push déclenche la CI de validation, **pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
 
 ### Vérifications avant publication
 
@@ -118,7 +119,7 @@ dans la console du navigateur.
   La CI échoue si le modèle et les migrations divergent.
 - Les captures `.playwright-cli/` et sauvegardes `*.orig` restent locales ; elles ne sont pas supprimées par le nettoyage.
 
-## Retours d'expérience (offre F1)
+## Retours d'expérience (acquis sur l'ancienne offre F1)
 
 - **Quota de bande passante** : l'offre F1 limite le trafic sortant à environ 165 Mo par jour. Ne pas
   télécharger de sauvegarde complète du site ni lancer de tests navigateur lourds sur le site en ligne ;

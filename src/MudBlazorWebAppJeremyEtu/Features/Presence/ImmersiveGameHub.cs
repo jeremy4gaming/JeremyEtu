@@ -39,7 +39,7 @@ internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProv
             ConnectionId = connectionId,
             PlayerName = PresenceRules.NormalizePlayerName(player.PlayerName),
             LevelId = levelId,
-            Mode = string.IsNullOrWhiteSpace(player.Mode) ? "play" : player.Mode,
+            Mode = PresenceRules.NormalizeMode(player.Mode),
             Progress = Math.Clamp(player.Progress, 0, 100),
             Attempts = Math.Max(0, player.Attempts),
             Color = PresenceRules.NormalizeColor(player.Color),

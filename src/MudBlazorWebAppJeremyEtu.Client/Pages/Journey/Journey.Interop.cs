@@ -116,11 +116,20 @@ public partial class Journey
     {
         GC.SuppressFinalize(this);
         _disposed = true;
-        if (_module is not null)
+        try
         {
-            try { await _module.InvokeVoidAsync("dispose"); await _module.DisposeAsync(); }
-            catch (JSDisconnectedException) { }
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("dispose");
+                await _module.DisposeAsync();
+            }
         }
-        _self?.Dispose();
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _self?.Dispose();
+        }
     }
 }

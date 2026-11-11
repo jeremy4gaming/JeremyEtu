@@ -4,7 +4,14 @@ namespace MudBlazorWebAppJeremyEtu.Features.Presence;
 
 internal static class PresenceRules
 {
-    public static string NormalizeLevelId(string levelId) => string.IsNullOrWhiteSpace(levelId) ? "unknown" : levelId.Trim();
+    public static string NormalizeLevelId(string levelId)
+    {
+        var trimmed = levelId?.Trim();
+        return GameId.IsValid(trimmed) ? trimmed! : "unknown";
+    }
+
+    public static string NormalizeMode(string mode) =>
+        string.Equals(mode?.Trim(), "editor", StringComparison.OrdinalIgnoreCase) ? "editor" : "play";
 
     public static string NormalizePlayerName(string playerName)
     {

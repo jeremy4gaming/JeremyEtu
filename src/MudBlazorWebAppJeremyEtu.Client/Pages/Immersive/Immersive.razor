@@ -397,25 +397,30 @@
     private bool _disposed;
     private string _selectedWorldKey = LevelCategories[0].Key;
 
-    private IReadOnlyList<OnlinePlayerState> ActiveRemotePlayers => _onlinePlayers
-        .Where(player => !player.IsLocal && player.IsAlive && !player.IsPaused && !player.IsLevelComplete)
-        .ToArray();
+    private OnlinePlayerState[] _activeRemotePlayers = [];
+    private OnlinePlayerState[] _racePlayers = [];
+    private int _localRacePosition;
+
+    private IReadOnlyList<OnlinePlayerState> ActiveRemotePlayers => _activeRemotePlayers;
 
     private int ActiveRemotePlayerCount => ActiveRemotePlayers.Count;
 
-    private IReadOnlyList<OnlinePlayerState> RacePlayers => _onlinePlayers
-        .Where(player => player.Mode == "play" && (player.IsAlive || player.IsLevelComplete))
-        .OrderByDescending(player => player.Progress)
-        .ThenBy(player => player.Attempts)
-        .ToArray();
+    private IReadOnlyList<OnlinePlayerState> RacePlayers => _racePlayers;
 
-    private int LocalRacePosition
+    private int LocalRacePosition => _localRacePosition;
+
+    private void RefreshOnlineViews()
     {
-        get
-        {
-            var index = RacePlayers.ToList().FindIndex(player => player.IsLocal);
-            return index < 0 ? RacePlayers.Count : index + 1;
-        }
+        _activeRemotePlayers = _onlinePlayers
+            .Where(player => !player.IsLocal && player.IsAlive && !player.IsPaused && !player.IsLevelComplete)
+            .ToArray();
+        _racePlayers = _onlinePlayers
+            .Where(player => player.Mode == "play" && (player.IsAlive || player.IsLevelComplete))
+            .OrderByDescending(player => player.Progress)
+            .ThenBy(player => player.Attempts)
+            .ToArray();
+        var index = Array.FindIndex(_racePlayers, player => player.IsLocal);
+        _localRacePosition = index < 0 ? _racePlayers.Length : index + 1;
     }
 
     private string ActiveRemotePlayerCountText => ActiveRemotePlayerCount == 1 ? "1 joueur" : $"{ActiveRemotePlayerCount} joueurs";
@@ -532,6 +537,7 @@
         _scores.AddRange(state.Leaderboard);
         _onlinePlayers.Clear();
         _onlinePlayers.AddRange(state.OnlinePlayers);
+        RefreshOnlineViews();
         _levelPresence.Clear();
         foreach (var presence in state.LevelPresence)
         {

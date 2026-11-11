@@ -6,11 +6,11 @@
 
 **Jeux et outils web en Blazor et Three.js.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/jeremy4gaming/JeremyEtu/ci.yml?branch=new-net-10&style=flat-square&label=CI)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/jeremy4gaming/JeremyEtu/ci.yml?branch=develop&style=flat-square&label=CI)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Auto-512BD4?style=flat-square&logo=blazor&logoColor=white)
-![MudBlazor](https://img.shields.io/badge/MudBlazor-9.12-594AE2?style=flat-square)
-![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![MudBlazor](https://img.shields.io/badge/MudBlazor-9.12.0-594AE2?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-0.187.0-000000?style=flat-square&logo=threedotjs&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-App%20Service-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)
 
 [**Voir le site en ligne**](https://jeremyetu.azurewebsites.net/) ·
@@ -68,7 +68,7 @@ tierce n'est copiée.
 | **Front** | TypeScript 7.0.2, Vite 8.3.8, Node.js 26+ |
 | **API** | EF Core + SQLite 11.0.0, ASP.NET Core Identity, Scalar 2.20.0 |
 | **Qualité** | xUnit v3 4.0.3, bUnit 2.15.2, `node --test`, Oxlint 1.93.0, Prettier 3.10.0, Stylelint 18.0.0, `dotnet format`, analyseurs .NET |
-| **Hébergement** | Azure App Service (Windows, offre F1), déploiement par Zip Deploy |
+| **Hébergement** | Azure App Service (Windows, 64 bits, .NET 11), déploiement par Zip Deploy |
 
 Les versions sont épinglées et vérifiées contre les registres officiels : voir [Maintenance](docs/maintenance.md).
 
@@ -92,7 +92,7 @@ dotnet run --project src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEt
 ```sh
 dotnet test --solution MudBlazorWebAppJeremyEtu.slnx
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint        # aussi lint:css, lint:razor, format:check, typecheck
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:echo, test:draw, test:immersive, test:stack
 ```
 

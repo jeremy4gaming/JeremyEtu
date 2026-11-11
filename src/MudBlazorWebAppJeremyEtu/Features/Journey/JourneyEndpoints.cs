@@ -10,7 +10,7 @@ internal static class JourneyEndpoints
 {
     public static IEndpointRouteBuilder MapJourneyEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/journey").WithTags("Journey");
+        var group = endpoints.MapGroup("/api/journey").WithTags("Journey").CacheOutput(Infrastructure.Http.HttpServiceExtensions.LevelsCachePolicy);
 
         group.MapGet("/levels", async (GameDbContext db, CancellationToken cancellationToken) =>
             Results.Ok(await db.JourneyLevels.AsNoTracking()
