@@ -82,6 +82,19 @@
 @code {
     private SheetHead? _head;
 
+    private (CollectionData?, bool, string, bool) _shown;
+    private bool _changed = true;
+
+    protected override void OnParametersSet()
+    {
+        var next = (Collection, Loading, Tab, Busy);
+        _changed = !EqualityComparer<(CollectionData?, bool, string, bool)>.Default.Equals(_shown, next);
+        _shown = next;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
+
     [Parameter] public CollectionData? Collection { get; set; }
 
     [Parameter] public bool Loading { get; set; }

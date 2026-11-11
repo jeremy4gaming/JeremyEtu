@@ -199,6 +199,8 @@
 
         _hasRendered = true;
 
+        var changed = false;
+
         try
         {
             // A menu click during the prerendered window is handled by dist/app.js.
@@ -207,7 +209,7 @@
             if (await JS.InvokeAsync<bool>("jlNav.consumeOpenIntent"))
             {
                 _drawerOpen = true;
-                StateHasChanged();
+                changed = true;
             }
         }
         catch (JSException)
@@ -221,12 +223,17 @@
             if (stored is "light" or "dark" && (stored == "light") == _isDarkMode)
             {
                 _isDarkMode = stored != "light";
-                StateHasChanged();
+                changed = true;
             }
         }
         catch (JSException)
         {
             // Storage unavailable (private mode, blocked cookies): keep the default theme.
+        }
+
+        if (changed)
+        {
+            StateHasChanged();
         }
     }
 

@@ -52,6 +52,19 @@
 @code {
     private SheetHead? _head;
 
+    private (MetaView?, bool) _shown;
+    private bool _changed = true;
+
+    protected override void OnParametersSet()
+    {
+        var next = (Meta, Busy);
+        _changed = !EqualityComparer<(MetaView?, bool)>.Default.Equals(_shown, next);
+        _shown = next;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
+
     [Parameter] public MetaView? Meta { get; set; }
 
     [Parameter] public bool Busy { get; set; }
