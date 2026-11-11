@@ -1,17 +1,20 @@
 import { gardens } from './Gardens.ts';
 import type { AuthoredLevel } from './Types.ts';
 
-// L'histoire reprend les jardins, raccourcis à 150 m : sans porte, sans ennemis au-delà de 142 m, avec trois souvenirs propres.
+// L'histoire reprend l'orée et les terrasses des jardins, jusqu'à 150 m : sans porte ni poursuite,
+// sans ennemis au-delà de 142 m, avec trois souvenirs propres.
 export function story(): AuthoredLevel {
     const result = gardens();
     result.length = 150;
     result.gates = [];
+    result.switches = [];
+    result.chases = [];
     result.enemies = result.enemies.filter((foe) => foe.x < 142);
     result.pickups = result.pickups.filter((pickup) => pickup.kind !== 'memory');
     result.pickups.push(
         { id: 'story-a', x: 18, y: 1.1, kind: 'memory' },
         { id: 'story-b', x: 82, y: 1.8, kind: 'memory' },
-        { id: 'story-c', x: 144, y: 1.15, kind: 'memory' }
+        { id: 'story-c', x: 144, y: 6.95, kind: 'memory' }
     );
     result.events = [
         { x: 0, text: 'I · Le silence', hint: 'Les îles avaient oublié leur chanson.' },

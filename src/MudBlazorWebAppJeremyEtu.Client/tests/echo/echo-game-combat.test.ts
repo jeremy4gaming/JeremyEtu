@@ -427,3 +427,47 @@ void test('a haunter drifts toward the player but never leaves its beat', () => 
     run(state, 6, () => ({}));
     assert.ok(haunter.x >= haunter.originX - 8, 'even a distant player never drags it out');
 });
+
+// Drops the player onto x from `height` above the floor and stops right after the first contact.
+function dropOnto(state: ReturnType<typeof arena>, x: number, height: number, jumpHeld = false) {
+    Object.assign(state.player, { x, y: height, vy: 0, grounded: false });
+    state.previous = { x, y: height };
+    for (let index = 0; index < 360; index++) {
+        stepSimulation(state, { jumpHeld });
+        if (state.events.some((event) => event.type === 'stomp' || event.type === 'hurt')) return [...state.events];
+    }
+    return [];
+}
+
+void test('a stomp defeats a plain enemy and bounces: a tap bounces low, a held jump bounces high', () => {
+    for (const held of [false, true]) {
+        const state = arena();
+        const foe = foeAt(state, 10);
+        const events = dropOnto(state, 10, 3.2, held);
+        assert.equal(foe.alive, false, 'falling on its head defeats it');
+        assert.equal(state.player.health, 3, 'and costs nothing');
+        assert.equal(events.filter((event) => event.type === 'stomp').length, 1);
+        assert.equal(state.combo, 1, 'a stomp feeds the combo like a punch');
+        assert.equal(state.player.vy, held ? MOVES.stomp.high : MOVES.stomp.low, 'holding jump bounces higher');
+    }
+});
+
+void test('a stomp only dazes armour, bounces off it unharmed, and never works on a boss or from the side', () => {
+    const armoured = arena();
+    const shell = foeAt(armoured, 10, 'shell', 'carapace');
+    dropOnto(armoured, 10, 3.4);
+    assert.equal(shell.alive, true, 'armour survives a stomp');
+    assert.ok(shell.exposed > 0, 'but is left dazed, open to a punch');
+    assert.equal(armoured.player.health, 3, 'the bounce is safe');
+
+    const side = arena();
+    foeAt(side, 10);
+    side.player.x = 9.3;
+    run(side, 0.2, () => ({ x: 1 }));
+    assert.equal(side.player.health, 2, 'walking into an enemy still hurts');
+
+    const boss = arena();
+    foeAt(boss, 10, 'boss', 'gardien', 0, { arena: { from: 4, to: 16 } });
+    dropOnto(boss, 10, 5.2);
+    assert.equal(boss.player.health, 2, 'a boss is never a stepping stone');
+});

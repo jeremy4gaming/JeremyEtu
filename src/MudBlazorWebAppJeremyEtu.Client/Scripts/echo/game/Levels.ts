@@ -7,7 +7,7 @@ import { storm } from './levels/Storm.ts';
 import { tides } from './levels/Tides.ts';
 import type { CourseLevel } from './levels/Types.ts';
 
-export type { Medals, CourseLevel, AuthoredLevel, TrackStep } from './levels/Types.ts';
+export type { CourseLevel } from './levels/Types.ts';
 export { platformTop } from './levels/Builders.ts';
 export { hubLevel } from './levels/Hub.ts';
 export { infiniteChunk, appendInfinite } from './levels/Infinite.ts';
@@ -45,6 +45,13 @@ export function courseLevel(id: string, seed = 20261002): CourseLevel {
             pickups: [],
             enemies: [],
             hazards: [],
+            // The drift borrows only the gardens' look: none of their doors, springs, drafts or chases.
+            springs: [],
+            updrafts: [],
+            gates: [],
+            switches: [],
+            chases: [],
+            gateX: undefined,
             checkpoints: [],
             events: [
                 {
