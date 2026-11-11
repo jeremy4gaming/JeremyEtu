@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu.Tests" />
+    <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu.Benchmarks" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="App_Data/levels/*.json;App_Data/journey-levels/*.json" CopyToPublishDirectory="PreserveNewest" />
