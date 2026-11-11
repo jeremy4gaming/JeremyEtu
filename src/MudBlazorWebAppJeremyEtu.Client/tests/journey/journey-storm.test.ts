@@ -76,10 +76,7 @@ void test('storm speed: forming during the grace, then a tightening ramp, capped
     assert.equal(dangerOf(0), 1);
     // Event contract.
     for (const type of ['storm:warn', 'storm:caught', 'gap:clear'])
-        assert.ok(
-            (EVENT_CONTRACT as Record<string, unknown>)[type] && (STEP_ORDER as readonly string[]).includes(type),
-            type
-        );
+        assert.ok((EVENT_CONTRACT as Record<string, unknown>)[type] && STEP_ORDER.includes(type), type);
 });
 
 void test('storm pushes, surges and the capped lead; a surge never reaches into the last-chance window', () => {

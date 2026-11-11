@@ -15,7 +15,7 @@ import {
     visibleAhead,
     routeHintText,
 } from '../HudModel.ts';
-import type { ChallengeInput, ChallengeRow } from '../HudModel.ts';
+import type { ChallengeRow } from '../HudModel.ts';
 import type { JourneyState, RunMode } from '../State.ts';
 import type { HudModelData, HudState } from './types.ts';
 import { frameOf, runMode, savedMemories, voyageChapter } from './shared.ts';
@@ -106,12 +106,7 @@ export function hudModel(
 // Flow V4 (ProgressionAgent) : trois lignes de défis (state.challenges si présent,
 // sinon les trois défis de run) ; les points suivent les mêmes lignes.
 function challengeModel(state: JourneyState, model: HudModelData) {
-    model.challenges = challengeRows(
-        state.challenges as ChallengeInput[] | null,
-        state.mastery,
-        state.highPickups,
-        model.challenges
-    );
+    model.challenges = challengeRows(state.challenges, state.mastery, state.highPickups, model.challenges);
     if (Array.isArray(state.challenges) && state.challenges.length) {
         model.masteryText =
             typeof state.challengeText === 'string' && state.challengeText

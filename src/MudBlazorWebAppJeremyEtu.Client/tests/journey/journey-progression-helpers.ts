@@ -2,14 +2,7 @@
 import assert from 'node:assert/strict';
 import type { GhostRecorder } from '../../Scripts/journey/meta/GhostTrace.ts';
 import type { ChallengeDef, ChallengeRun } from '../../Scripts/journey/meta/Challenges.ts';
-import type {
-    MedalReport,
-    Model,
-    Payload,
-    RecordLines,
-    RunReport,
-    RunSummary,
-} from '../../Scripts/journey/meta/Progression.ts';
+import type { MedalReport, Model, RecordLines, RunReport, RunSummary } from '../../Scripts/journey/meta/Progression.ts';
 import type { Save } from '../../Scripts/journey/meta/Save.ts';
 import { makeRun } from './journey-bots.ts';
 import type { BotState } from './journey-bots.ts';
@@ -26,7 +19,7 @@ export const now = () => 1_790_000_000_000;
 
 export type Fields = Record<string, unknown>;
 export type GameEvent = [type: string, payload: Fields];
-export const emit = (m: Model, type: string, payload: Fields) => P.applyEvent(m, type, payload as Payload);
+export const emit = (m: Model, type: string, payload: Fields) => P.applyEvent(m, type, payload);
 export const recordOf = (save: Save, id: string) => {
     const record = save.records[id];
     assert.ok(record);

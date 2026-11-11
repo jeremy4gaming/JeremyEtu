@@ -25,7 +25,7 @@ export function ambientLevels(volumes: Volumes = DEFAULT_VOLUMES): LevelRow[] {
             return context;
         },
     } as unknown as typeof window;
-    globalThis.fetch = (() => Promise.reject(Error('offline'))) as typeof fetch;
+    globalThis.fetch = () => Promise.reject(Error('offline'));
     const rows: LevelRow[] = [];
     try {
         const state = {

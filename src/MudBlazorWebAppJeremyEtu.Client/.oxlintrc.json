@@ -5,6 +5,7 @@
     "correctness": "error"
   },
   "rules": {
+    "typescript/no-unnecessary-type-assertion": "error",
     "constructor-super": "error",
     "for-direction": "error",
     "getter-return": "error",

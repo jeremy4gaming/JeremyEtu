@@ -46,7 +46,7 @@ function flowStats(state: JourneyState) {
 // summary, the summary is sent once more with it (still no traffic during play).
 export function pushSummary(state: JourneyState, phase: string) {
     const meta = phase === 'finished' ? state.metaReport : null;
-    const hud = state.hud as HudState | null;
+    const hud = state.hud;
     if (state.lastHudPayload === phase && (!hud || hud.summaryMeta === meta)) return;
     state.lastHudPayload = phase;
     if (hud) hud.summaryMeta = meta;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CalloutInput, StormInput, StormView } from '../../Scripts/journey/runtime/HudModel.ts';
+import type { StormInput, StormView } from '../../Scripts/journey/runtime/HudModel.ts';
 import type { LayoutSource } from '../../Scripts/journey/WorldSequence.ts';
 import { required } from '../../Scripts/shared/required.ts';
 
@@ -143,7 +143,7 @@ void test('Flow V4 HUD: one trick callout (name, points from its notice, stacked
     assert.equal(HM.calloutView(callout, 10.2, null, false, true).points, '');
     const zen = HM.calloutView({ text: 'SALTO', t: 3, points: 0 }, 3.1, 'SALTO', true, true);
     assert.deepEqual([zen.on, zen.dup, zen.name, zen.points], [true, true, 'Salto', '']);
-    assert.equal(HM.calloutView({ text: null, t: -10 } as unknown as CalloutInput, 0, null, false, false).on, false);
+    assert.equal(HM.calloutView({ text: null, t: -10 }, 0, null, false, false).on, false);
     const many = HM.calloutView({ text: 'SALTO · A · B · C · D', t: 0 }, 0, null, false, true);
     assert.equal(many.tags.length, HM.CALLOUT_TAGS);
 });

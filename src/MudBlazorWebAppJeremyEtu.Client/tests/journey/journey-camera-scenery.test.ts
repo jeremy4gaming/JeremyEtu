@@ -197,7 +197,7 @@ void test('V6 dunes balloon (ISS-041): smaller, lower, and its envelope never le
             for (const a of [act - 1, act]) {
                 if (a < 1) continue;
                 const chunk = chunkAt(a);
-                Scenery.animateScenery([chunk], t, s.camera as unknown as OrthographicCamera);
+                Scenery.animateScenery([chunk], t, s.camera);
                 const balloon = balloonOf(chunk);
                 if (!balloon || !inView(s.camera as unknown as OrthographicCamera, balloon.position.x)) continue;
                 seen++;

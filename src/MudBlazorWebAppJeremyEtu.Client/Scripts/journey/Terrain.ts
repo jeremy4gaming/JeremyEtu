@@ -87,7 +87,7 @@ export { terrainHeight, terrainSlope } from './terrain/heights.ts';
 export function seededLevel(level: Level | null | undefined, seed = 0, mode = 'libre') {
     const base = level?.base ?? level;
     if (!base?.terrain) return base;
-    const run = (TERRAIN_MODES as readonly string[]).includes(mode) ? mode : 'libre';
+    const run = TERRAIN_MODES.includes(mode) ? mode : 'libre';
     const value = seed >>> 0;
     return Object.freeze({ ...base, base, seed: value, mode: run, plan: createPlan(base, value, run) });
 }
