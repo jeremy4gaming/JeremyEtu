@@ -8,6 +8,16 @@ internal static class HttpServiceExtensions
 {
     public const string LevelsCachePolicy = "levels";
 
+    public static RouteGroupBuilder WithPublicCache(this RouteGroupBuilder group, int seconds)
+    {
+        var header = $"public, max-age={seconds}";
+        return group.AddEndpointFilter(async (context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = header;
+            return await next(context).ConfigureAwait(false);
+        });
+    }
+
     public static IServiceCollection AddGameHttp(this IServiceCollection services)
     {
         services.AddProblemDetails();

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using MudBlazorWebAppJeremyEtu.Client.Services;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages;
 
@@ -67,7 +68,7 @@ public partial class Journey
         catch (JSDisconnectedException) { return default; }
         catch (Exception exception) when (exception is JSException or JsonException or InvalidOperationException or NotSupportedException)
         {
-            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
+            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({ErrorText.FirstLine(exception.Message)})");
             return default;
         }
     }
@@ -79,7 +80,7 @@ public partial class Journey
         catch (JSDisconnectedException) { return false; }
         catch (JSException exception)
         {
-            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({exception.Message.Split('\n', 2)[0]})");
+            await Console.Error.WriteLineAsync($"Journey: {identifier} unavailable ({ErrorText.FirstLine(exception.Message)})");
             return false;
         }
     }
