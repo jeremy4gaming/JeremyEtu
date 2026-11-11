@@ -4,7 +4,6 @@
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
     <BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
     <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
-    <RunAOTCompilation>false</RunAOTCompilation>
     <WasmEnableSIMD Condition="'$(Configuration)' == 'Release'">true</WasmEnableSIMD>
     <WasmEnableExceptionHandling Condition="'$(Configuration)' == 'Release'">true</WasmEnableExceptionHandling>
     <HybridGlobalization Condition="'$(Configuration)' == 'Release'">true</HybridGlobalization>

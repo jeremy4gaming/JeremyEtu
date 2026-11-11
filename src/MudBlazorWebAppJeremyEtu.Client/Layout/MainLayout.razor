@@ -131,7 +131,21 @@
     private PersistingComponentStateSubscription _persistingSubscription;
     private MudTheme _theme = Theme;
 
-    private bool IsImmersivePage => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/').Split('?', '#')[0] is "immersive" or "journey";
+    private bool _isImmersivePage;
+
+    private bool IsImmersivePage => _isImmersivePage;
+
+    private static bool IsImmersiveRoute(string relativePath)
+    {
+        var path = relativePath.AsSpan();
+        var end = path.IndexOfAny('?', '#');
+        if (end >= 0)
+        {
+            path = path[..end];
+        }
+
+        return path.Trim('/') is "immersive" or "journey";
+    }
 
     private string ShellClass => $"app-shell {(_isDarkMode ? "is-dark" : "is-light")}";
 
@@ -158,6 +172,7 @@
         }
 
         _isDarkMode = theme != "light";
+        _isImmersivePage = IsImmersiveRoute(Navigation.ToBaseRelativePath(Navigation.Uri));
         Navigation.LocationChanged += OnLayoutLocationChanged;
     }
 
@@ -218,6 +233,7 @@
     private void OnLayoutLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         _drawerOpen = false;
+        _isImmersivePage = IsImmersiveRoute(Navigation.ToBaseRelativePath(args.Location));
         if (_hasRendered)
         {
             _replayIntro = true;

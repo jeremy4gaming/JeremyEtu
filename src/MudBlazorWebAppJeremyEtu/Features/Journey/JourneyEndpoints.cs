@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MudBlazorWebAppJeremyEtu.Contracts;
+using MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Journey;
@@ -10,7 +11,7 @@ internal static class JourneyEndpoints
 {
     public static IEndpointRouteBuilder MapJourneyEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/journey").WithTags("Journey").CacheOutput(Infrastructure.Http.HttpServiceExtensions.LevelsCachePolicy);
+        var group = endpoints.MapGroup("/api/journey").WithTags("Journey").CacheOutput(HttpServiceExtensions.LevelsCachePolicy).WithPublicCache(60);
 
         group.MapGet("/levels", async (GameDbContext db, CancellationToken cancellationToken) =>
             Results.Ok(await db.JourneyLevels.AsNoTracking()

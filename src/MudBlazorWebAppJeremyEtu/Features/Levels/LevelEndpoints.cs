@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using MudBlazorWebAppJeremyEtu.Contracts;
+using MudBlazorWebAppJeremyEtu.Infrastructure.Http;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Levels;
 
@@ -7,7 +8,7 @@ internal static class LevelEndpoints
 {
     public static IEndpointRouteBuilder MapLevelEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels").CacheOutput(Infrastructure.Http.HttpServiceExtensions.LevelsCachePolicy);
+        var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels").CacheOutput(HttpServiceExtensions.LevelsCachePolicy).WithPublicCache(60);
 
         group.MapGet("/", async Task<Ok<IReadOnlyList<LevelSummaryDto>>> (LevelCatalog catalog, CancellationToken cancellationToken) =>
             TypedResults.Ok(await catalog.GetAllAsync(cancellationToken).ConfigureAwait(false)));

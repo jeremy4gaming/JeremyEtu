@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using MudBlazorWebAppJeremyEtu.Client.Services;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages;
 
@@ -131,6 +132,6 @@ public partial class Journey
         }
     }
 
-    private static string FriendlyError(JSException exception) => exception.Message.Split('\n', 2)[0];
+    private static string FriendlyError(JSException exception) => ErrorText.FirstLine(exception.Message);
 
 }

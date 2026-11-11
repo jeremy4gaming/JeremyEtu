@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using MudBlazorWebAppJeremyEtu.Client.Services;
 
 namespace MudBlazorWebAppJeremyEtu.Client.Pages;
 
@@ -287,7 +288,7 @@ public partial class Journey
             _voyageNote = missing
                 ? "Le Voyage n'est pas encore disponible ici. Libre et Zen vous attendent."
                 : $"Le voyage n'a pas pu partir : {FriendlyError(exception)}";
-            await Console.Error.WriteLineAsync(exception.Message.Split('\n', 2)[0]);
+            await Console.Error.WriteLineAsync(ErrorText.FirstLine(exception.Message));
         }
         finally
         {
