@@ -13,6 +13,9 @@
     <Project Path="src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEtu.Client.csproj" />
     <Project Path="src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj" />
   </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/MudBlazorWebAppJeremyEtu.Benchmarks/MudBlazorWebAppJeremyEtu.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MudBlazorWebAppJeremyEtu.Tests/MudBlazorWebAppJeremyEtu.Tests.csproj" />
   </Folder>
