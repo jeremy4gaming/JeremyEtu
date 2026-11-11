@@ -28,7 +28,7 @@ public partial class Journey
 
     private Task SetVolume(string channel, ChangeEventArgs args)
     {
-        if (!int.TryParse(args.Value?.ToString(), out var value)) return Task.CompletedTask;
+        if (!int.TryParse(args.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var value)) return Task.CompletedTask;
         value = Math.Clamp(value, 0, 100);
         switch (channel)
         {
@@ -38,7 +38,7 @@ public partial class Journey
             case "ambient": _settings.Volumes.Ambient = value; break;
             default: return Task.CompletedTask;
         }
-        return ApplySettings(new { volumes = new Dictionary<string, int> { [channel] = value } });
+        return ApplySettings(new { volumes = new Dictionary<string, int>(StringComparer.Ordinal) { [channel] = value } });
     }
 
     private Task SetTouchButton(string mode)
@@ -62,7 +62,7 @@ public partial class Journey
 
     private Task SetTextSize(string value)
     {
-        if (!int.TryParse(value, out var size) || size is not (100 or 125 or 150)) return Task.CompletedTask;
+        if (!int.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var size) || size is not (100 or 125 or 150)) return Task.CompletedTask;
         _settings.TextSize = size;
         return ApplySettings(new { textSize = size });
     }

@@ -27,7 +27,7 @@ public sealed partial class Immersive
         public List<OnlinePlayerState> OnlinePlayers { get; set; } = [];
 
         [JsonPropertyName("levelPresence")]
-        public Dictionary<string, int> LevelPresence { get; set; } = [];
+        public Dictionary<string, int> LevelPresence { get; set; } = [with(StringComparer.Ordinal)];
 
         [JsonPropertyName("profile")]
         public ProfileState? Profile { get; set; }

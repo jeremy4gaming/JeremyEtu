@@ -21,7 +21,7 @@ public sealed partial class Journey
     private ElementReference _premisePrimary;
     private ElementReference _endingRegion;
     private ElementReference _endingPrimary;
-    private readonly Dictionary<string, ElementReference> _modeRefs = [];
+    private readonly Dictionary<string, ElementReference> _modeRefs = [with(StringComparer.Ordinal)];
     private TitleScreen? _titleScreen;
     private SheetHead? _modesHead;
     private MissionsScreen? _missionsScreen;

@@ -170,7 +170,7 @@ public partial class Journey
     {
         public MetaProfile? Profile { get; init; }
         public IReadOnlyList<MetaMission> Missions { get; init; } = [];
-        public Dictionary<string, MetaBiome> Biomes { get; init; } = [];
+        public Dictionary<string, MetaBiome> Biomes { get; init; } = [with(StringComparer.Ordinal)];
         public int Unseen { get; init; }
         public int AchievementsUnlocked { get; init; }
         public int AchievementsTotal { get; init; }
@@ -185,7 +185,7 @@ public partial class Journey
         {
             if (s.ValueKind != JsonValueKind.Object) return null;
             var p = J.Get(s, "profile");
-            var biomes = new Dictionary<string, MetaBiome>();
+            var biomes = new Dictionary<string, MetaBiome>(StringComparer.Ordinal);
             foreach (var b in J.Arr(s, "biomes"))
             {
                 var id = J.Str(b, "levelId");
@@ -218,7 +218,7 @@ public partial class Journey
         public bool NewBest { get; init; }
         public int Best { get; init; }
         public int BestMultiplier { get; init; }
-        public Dictionary<string, int> Xp { get; init; } = [];
+        public Dictionary<string, int> Xp { get; init; } = [with(StringComparer.Ordinal)];
         public int XpTotal { get; init; }
         public int LevelAfter { get; init; }
         public bool LevelUp { get; init; }
@@ -256,7 +256,7 @@ public partial class Journey
         {
             if (r.ValueKind != JsonValueKind.Object) return null;
             var xp = J.Get(r, "xp");
-            var rows = new Dictionary<string, int>();
+            var rows = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var (key, _) in XpLabels) rows[key] = Math.Max(0, J.Int(xp, key));
             return new RunReport
             {
@@ -436,14 +436,14 @@ public partial class Journey
     public sealed class RecordsData
     {
         public IReadOnlyList<LevelRecordRow> Levels { get; init; } = [];
-        public Dictionary<string, double> Lifetime { get; init; } = [];
+        public Dictionary<string, double> Lifetime { get; init; } = [with(StringComparer.Ordinal)];
         public int Stars { get; init; }
         public IReadOnlyList<StarReward> StarRewards { get; init; } = [];
 
         public static RecordsData? Parse(JsonElement r)
         {
             if (r.ValueKind != JsonValueKind.Object) return null;
-            var lifetime = new Dictionary<string, double>();
+            var lifetime = new Dictionary<string, double>(StringComparer.Ordinal);
             var life = J.Get(r, "lifetime");
             if (life.ValueKind == JsonValueKind.Object)
                 foreach (var entry in life.EnumerateObject())

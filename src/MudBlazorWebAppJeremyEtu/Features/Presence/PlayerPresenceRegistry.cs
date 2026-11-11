@@ -9,8 +9,8 @@ internal sealed record PresenceRemoval(PlayerPresenceDto? Player, string? LevelI
 
 internal sealed class PlayerPresenceRegistry
 {
-    private readonly ConcurrentDictionary<string, PlayerPresenceDto> _players = new();
-    private readonly ConcurrentDictionary<string, string> _connectionLevels = new();
+    private readonly ConcurrentDictionary<string, PlayerPresenceDto> _players = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _connectionLevels = new(StringComparer.Ordinal);
 
     public PlayerPresenceDto? Find(string connectionId) =>
         _players.TryGetValue(connectionId, out var player) ? player : null;
@@ -51,6 +51,6 @@ internal sealed class PlayerPresenceRegistry
 
     public LevelPresenceDto[] LevelPresence() => [.. _players.Values
         .Where(PresenceRules.AffectsCount)
-        .GroupBy(player => player.LevelId)
+        .GroupBy(player => player.LevelId, StringComparer.Ordinal)
         .Select(group => new LevelPresenceDto(group.Key, group.Count()))];
 }

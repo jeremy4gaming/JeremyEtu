@@ -53,8 +53,8 @@ internal static class AuthEndpoints
             }
 
             return TypedResults.ValidationProblem(result.Errors
-                .GroupBy(error => error.Code.Contains("Password", StringComparison.Ordinal) ? nameof(AuthRequestDto.Password) : nameof(AuthRequestDto.UserName))
-                .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
+                .GroupBy(error => error.Code.Contains("Password", StringComparison.Ordinal) ? nameof(AuthRequestDto.Password) : nameof(AuthRequestDto.UserName), StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray(), StringComparer.Ordinal));
         }
 
         var profile = PlayerProfile.Create(request.UserName, null, time.GetUtcNow(), user.Id);
