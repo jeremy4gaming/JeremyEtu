@@ -355,7 +355,6 @@
 .journey-hud-root[data-phase='playing'] .hz-hud {
     display: block;
 }
-.hz-zone-a,
 .hz-notice,
 .hz-route {
     background: var(--hz-panel);
@@ -379,6 +378,13 @@
     box-sizing: border-box;
     padding: 6px 12px 8px;
     overflow: hidden;
+    /* No plate: the numbers float over the landscape, lit by a soft shadow (high contrast restores a plate). */
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-shadow:
+        0 1px 2px rgb(15 26 46 / 0.55),
+        0 0 16px rgb(15 26 46 / 0.4);
     transition: border-color 0.3s;
 }
 .hz-biome {
@@ -1076,12 +1082,11 @@
     max-width: 100%;
     padding: 8px 13px;
     text-align: center;
-    font-size: calc(14px * var(--hz-ts));
+    font-size: calc(15px * var(--hz-ts));
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.01em;
     line-height: 1.35;
     overflow-wrap: break-word;
-    text-transform: uppercase;
 }
 .hz-route {
     display: flex;
@@ -1091,11 +1096,10 @@
     max-width: 100%;
     padding: 7px 12px;
     border-left: 3px solid var(--journey-accent);
-    font-size: calc(12px * var(--hz-ts));
+    font-size: calc(13px * var(--hz-ts));
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.01em;
     line-height: 1.35;
-    text-transform: uppercase;
 }
 .journey-hud-root[data-slot='route'] .hz-notice,
 .journey-hud-root[data-slot='notice'] .hz-route {
@@ -1119,9 +1123,9 @@
     background: rgb(15 26 46 / 0.55);
     font-size: calc(12px * var(--hz-ts));
     font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
     transition: opacity 0.2s;
+    animation: hz-fade-away 1.2s ease 9s forwards;
 }
 .journey-hud-root[data-touch='left'] .hz-controls {
     left: auto;
@@ -1132,6 +1136,12 @@
 }
 .hz-notice.in-b {
     animation: hz-in-b 0.24s var(--hz-ease);
+}
+@keyframes hz-fade-away {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
 }
 @keyframes hz-in-a {
     from {
@@ -1651,6 +1661,7 @@
     }
     .hz-challenges {
         display: grid;
+        animation: hz-fade-away 1.2s ease 10s forwards;
     }
     .hz-combo strong {
         font-size: calc(22px * var(--hz-ts-lg));
