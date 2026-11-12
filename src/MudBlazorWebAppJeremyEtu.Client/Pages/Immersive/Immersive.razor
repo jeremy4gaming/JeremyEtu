@@ -10,352 +10,222 @@
 <PageTitle>Immersive — Jeremy Lab</PageTitle>
 <HeadContent>
     <meta name="description" content="Immersive : course multijoueur en temps réel dans le navigateur." />
-    <link rel="stylesheet" href="css/Immersive.css?v=20261112-touch-1" />
+    <link rel="stylesheet" href="css/Immersive.css?v=20261112-ui-3" />
 </HeadContent>
 
-<div class="immersive-root @(_showStartOverlay ? "showing-overlay" : "playing") @(_sidebarOpen ? "settings-open" : string.Empty)">
+<div class="immersive-root @(_showStartOverlay ? "showing-overlay" : "playing") @(_sidebarOpen ? "settings-open" : string.Empty) @(_showCrash ? "is-crashed" : string.Empty)">
     <div id="threejs-container" class="immersive-canvas"></div>
 
     @if (_showStartOverlay)
     {
-        <div class="immersive-start-shell">
-            <div class="immersive-start-card glass-panel">
-                <div class="start-header">
-                    <div>
-                        <div class="eyebrow">@(_isLevelComplete ? "Victoire" : _isGameOver ? "Fin de tentative" : "Course multijoueur")</div>
-                        <h1>@(_hud.LevelName == "Chargement" ? "Immersive" : _hud.LevelName)</h1>
-                    </div>
-                    <a href="/" data-enhance-nav="false" class="start-home-button" aria-label="Retourner à l'accueil" title="Retour à l'accueil">
-                        <MudIcon Icon="@Icons.Material.Filled.Home" />
-                    </a>
+        <section class="im-menu" aria-labelledby="im-menu-title">
+            <header class="im-menu-top">
+                <a href="/" data-enhance-nav="false" class="im-round" aria-label="Quitter Immersive" title="Quitter">
+                    <MudIcon Icon="@Icons.Material.Filled.ArrowBack" />
+                </a>
+                <h1 id="im-menu-title" class="im-wordmark">Immersive</h1>
+                <div class="im-menu-tools">
+                    <span class="im-chip im-coins" title="Grosses pièces"><i class="im-coin"></i><b>@_economy.Balance</b></span>
+                    <button type="button" class="im-round" @onclick="ShowOptions" aria-label="Options" title="Options">
+                        <MudIcon Icon="@Icons.Material.Filled.Tune" />
+                    </button>
                 </div>
-                <p class="start-copy">@(_isLevelComplete ? $"{_hud.Message}. Tu peux améliorer ton score ou choisir une nouvelle course." : _isGameOver ? $"{_hud.Message}. Réessaie ou choisis un autre niveau." : "Choisis ton nom, ton niveau, puis entre dans la course.")</p>
+            </header>
 
-                <div class="start-layout">
-                    <aside class="start-player-panel">
-                        <div class="start-panel-title">Ton profil</div>
-                        <label class="start-name-field">
-                            <span class="player-color-dot" style="background:@_playerColor"></span>
-                            <MudTextField T="string" Value="_userName" ValueChanged="@((string? value) => OnPlayerNameChanged(value ?? string.Empty))"
-                                          Placeholder="Entre ton nom" aria-label="Nom du joueur" MaxLength="24"
-                                          Variant="Variant.Text" Margin="Margin.None" Immediate="true" Class="start-name-input" />
-                        </label>
-                        <div class="start-profile-meta">
-                            <span class="online-status-dot"></span>
-                            <span>@(ActiveRemotePlayerCount == 0 ? "Tu es seul sur ce niveau" : $"{ActiveRemotePlayerCountText} en course")</span>
-                        </div>
+            @if (_isLevelComplete)
+            {
+                <div class="im-banner is-win" role="status"><strong>Niveau terminé !</strong><span>@SelectedLevelName · @_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel pièces · @_hud.Attempts essai@(_hud.Attempts > 1 ? "s" : string.Empty)</span></div>
+            }
 
-                        <div class="selected-level-card">
-                            <div class="start-panel-title">Course sélectionnée</div>
-                            <strong>@SelectedLevelName</strong>
-                            <div class="selected-level-meta">
-                                <span><MudIcon Icon="@Icons.Material.Filled.Speed" /> @SelectedLevelDifficultyLabel</span>
-                                <span><MudIcon Icon="@Icons.Material.Filled.Schedule" /> ~@SelectedLevelDuration s</span>
-                                <span><MudIcon Icon="@Icons.Material.Filled.Groups" /> @GetLevelPlayerCount(_selectedLevelId) en ligne</span>
-                            </div>
-                        </div>
-
-                        @if (_isGameOver || _isLevelComplete)
-                        {
-                            <div class="run-result-grid">
-                                <div><span>Progression</span><strong>@_hud.Progress%</strong></div>
-                                <div><span>Essais</span><strong>@_hud.Attempts</strong></div>
-                                <div><span>Pièces</span><strong>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel</strong></div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="start-controls-hint"><kbd>Espace</kbd><span>maintiens la touche, le clic ou l'écran pour sauter en continu</span></div>
-                        }
-                    </aside>
-
-                    <div class="start-course-panel">
-                        @if (_levels.Count > 0)
-                        {
-                            <div class="start-level-picker" aria-label="Choisir un niveau">
-                                <div class="world-selector" aria-label="Choisir une difficulte">
-                                    @foreach (var category in LevelCategories)
-                                    {
-                                        var categoryLevels = GetLevelsForCategory(category).ToArray();
-                                        if (categoryLevels.Length > 0)
-                                        {
-                                            <button type="button" class="world-choice @GetWorldChoiceClass(category)" @onclick="() => SelectWorld(category.Key)" aria-pressed="@(IsWorldSelected(category) ? "true" : "false")">
-                                                <span class="world-choice-mark" aria-hidden="true"></span>
-                                                <span class="world-choice-main">
-                                                    <span>@category.Label</span>
-                                                    <span class="world-choice-meta"><strong>@categoryLevels.Length courses</strong></span>
-                                                </span>
-                                            </button>
-                                        }
-                                    }
-                                </div>
-                                <div class="level-category">
-                                    <div class="level-category-header">
-                                        <span>Choisis une course</span>
-                                        <strong>@GetWorldPlayerCountText(SelectedWorld)</strong>
-                                    </div>
-                                    <div class="level-choice-grid">
-                                        @foreach (var level in GetLevelsForCategory(SelectedWorld))
-                                        {
-                                            <button type="button" class="start-level-choice @GetStartLevelChoiceClass(level.Id)" @onclick="() => LoadLevelAsync(level.Id)" aria-label="@GetLevelChoiceLabel(level)">
-                                                <span class="level-choice-name">@level.Name</span>
-                                                <span class="level-choice-count">@GetLevelPlayerCountText(level.Id)</span>
-                                            </button>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="start-level-picker loading" aria-hidden="true">
-                                @for (var index = 0; index < 6; index++)
-                                {
-                                    <span class="start-level-choice placeholder"></span>
-                                }
-                            </div>
-                        }
-                    </div>
-                </div>
-                <div class="stack-row start-actions">
-                    <button type="button" class="start-action-button immersive-cta-button" disabled="@(_levels.Count == 0)" @onclick="StartGameAsync"><MudIcon Icon="@Icons.Material.Filled.PlayArrow" /> @(_levels.Count == 0 ? "Chargement des courses" : _isGameOver || _isLevelComplete ? "Relancer la course" : "Lancer la course")</button>
-                    <button type="button" class="start-action-button immersive-secondary-button" @onclick="ShowOptions">Réglages</button>
-                </div>
+            <div class="im-worlds" role="tablist" aria-label="Difficulté">
+                @foreach (var category in LevelCategories)
+                {
+                    var categoryLevels = GetLevelsForCategory(category).ToArray();
+                    if (categoryLevels.Length > 0)
+                    {
+                        <button type="button" role="tab" class="im-world @GetWorldChoiceClass(category)" @onclick="() => SelectWorld(category.Key)" aria-selected="@(IsWorldSelected(category) ? "true" : "false")">
+                            <span>@category.Label</span><small>@categoryLevels.Length</small>
+                        </button>
+                    }
+                }
             </div>
+
+            <div class="im-levels" role="list" aria-label="Courses">
+                @if (_levels.Count > 0)
+                {
+                    @foreach (var level in GetLevelsForCategory(SelectedWorld))
+                    {
+                        <button type="button" role="listitem" class="im-level @GetStartLevelChoiceClass(level.Id)" @onclick="() => LoadLevelAsync(level.Id)" aria-label="@GetLevelChoiceLabel(level)">
+                            <span class="im-level-name">@level.Name</span>
+                            <span class="im-level-meta">
+                                <span class="im-diff" data-level="@level.Difficulty" aria-label="Difficulté @level.Difficulty"><i></i><i></i><i></i><i></i><i></i></span>
+                                @if (GetLevelPlayerCount(level.Id) > 0)
+                                {
+                                    <span class="im-live"><i></i>@GetLevelPlayerCount(level.Id)</span>
+                                }
+                            </span>
+                        </button>
+                    }
+                }
+                else
+                {
+                    @for (var index = 0; index < 6; index++)
+                    {
+                        <span class="im-level is-skeleton" aria-hidden="true"></span>
+                    }
+                }
+            </div>
+
+            <footer class="im-menu-bottom">
+                <label class="im-player">
+                    <span class="im-swatch" style="background:@_playerColor"></span>
+                    <input type="text" value="@_userName" @oninput="@(args => OnPlayerNameChanged(args.Value?.ToString() ?? string.Empty))"
+                           placeholder="Ton pseudo" aria-label="Pseudo" maxlength="24" autocomplete="off" />
+                </label>
+                <button type="button" class="im-play" disabled="@(_levels.Count == 0)" @onclick="StartGameAsync">
+                    <MudIcon Icon="@Icons.Material.Filled.PlayArrow" />
+                    <span><b>@(_levels.Count == 0 ? "Chargement" : _isLevelComplete ? "Rejouer" : "Jouer")</b><small>@SelectedLevelName</small></span>
+                </button>
+                <p class="im-hint"><kbd>Espace</kbd><span>Maintiens pour sauter</span></p>
+            </footer>
+        </section>
+    }
+
+    <div class="im-hud" inert="@(_showStartOverlay ? "" : null)" aria-hidden="@_showStartOverlay">
+        <div class="im-progress" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@_hud.Progress">
+            <i style="width:@_hud.Progress%"></i>
+        </div>
+        <div class="im-hud-row">
+            <div class="im-hud-left">
+                <span class="im-percent">@_hud.Progress %</span>
+                <span class="im-attempt">Essai @_hud.Attempts</span>
+            </div>
+            <div class="im-hud-right">
+                @if (ActiveRemotePlayerCount > 0)
+                {
+                    <span class="im-chip" title="Joueurs en ligne sur ce niveau"><MudIcon Icon="@Icons.Material.Filled.Groups" /><b>@ActiveRemotePlayerCount</b></span>
+                }
+                <span class="im-chip im-coins" title="Grosses pièces"><i class="im-coin"></i><b>@_economy.Balance</b></span>
+                <button type="button" class="im-round" @onclick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer (R)"><MudIcon Icon="@Icons.Material.Filled.RestartAlt" /></button>
+                <button type="button" class="im-round" @onclick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre (P)" : "Pause (P)")"><MudIcon Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" /></button>
+                <button type="button" class="im-round" @onclick="ToggleSidebarAsync" aria-label="Options" title="Options" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings"><MudIcon Icon="@Icons.Material.Filled.Tune" /></button>
+            </div>
+        </div>
+    </div>
+
+    @if (_hud.IsPaused && !_showStartOverlay && !_sidebarOpen && !_showCrash)
+    {
+        <div class="im-pause" role="status">
+            <strong>Pause</strong>
+            <button type="button" class="im-play is-small" @onclick="TogglePauseAsync"><MudIcon Icon="@Icons.Material.Filled.PlayArrow" /><span><b>Reprendre</b></span></button>
         </div>
     }
 
-    <div class="immersive-topbar glass-panel" inert="@(_showStartOverlay ? "" : null)" aria-hidden="@_showStartOverlay">
-        <div class="immersive-brand">
-            <MudIconButton Class="immersive-nav-button" Icon="@Icons.Material.Filled.Home" Href="/" data-enhance-nav="false" aria-label="Accueil" title="Accueil" />
-            <div>
-                <div class="eyebrow">Geometry Dash Blazor</div>
-                <div class="headline">@_hud.LevelName</div>
-            </div>
+    @if (_showCrash && !_showStartOverlay)
+    {
+        <div class="im-crash" role="alertdialog" aria-labelledby="im-crash-title">
+            <span class="im-crash-percent">@_hud.Progress %</span>
+            <strong id="im-crash-title">Raté !</strong>
+            <small>Essai @_hud.Attempts</small>
+            <button type="button" class="im-play" @onclick="StartGameAsync"><MudIcon Icon="@Icons.Material.Filled.Replay" /><span><b>Réessayer</b><small>Espace</small></span></button>
+            <button type="button" class="im-link" @onclick="ShowMenu">Changer de course</button>
         </div>
-        <div class="hud-progress">
-            <div class="hud-progress-label">
-                <span>Progression</span>
-                <strong>@_hud.Progress%</strong>
-            </div>
-            <div class="hud-progress-track"><span style="width:@_hud.Progress%"></span></div>
-        </div>
-        <div class="hud-stats">
-            <div class="hud-attempts">
-                <span>Essais</span>
-                <strong>@_hud.Attempts</strong>
-            </div>
-            <div class="hud-online">
-                <span>En ligne</span>
-                <strong>@ActiveRemotePlayerCount</strong>
-            </div>
-            <div class="hud-coins">
-                <span>Pièces</span>
-                <strong>@_economy.Balance</strong>
-            </div>
-        </div>
-        <div class="topbar-actions">
-            <MudButton Class="immersive-cta-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
-            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
-            <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
-            <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Réglages du jeu" title="Réglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
-        </div>
-    </div>
+    }
 
     @if (!_showStartOverlay && RacePlayers.Length > 1)
     {
-        <div class="race-tracker glass-panel" aria-label="Course multijoueur en direct">
-            <div class="race-tracker-header">
-                <span>Course en direct</span>
-                <strong>@LocalRacePosition/@RacePlayers.Length</strong>
-            </div>
-            <div class="race-tracker-list">
-                @foreach (var player in RacePlayers.Take(6))
+        <aside class="im-race" aria-label="Course en direct">
+            <header><span>En course</span><b>@LocalRacePosition/@RacePlayers.Length</b></header>
+            <ol>
+                @foreach (var player in RacePlayers.Take(5))
                 {
-                    <div class="race-player @(player.IsLocal ? "local" : string.Empty)">
-                        <div class="race-player-label">
-                            <span class="player-color-dot" style="background:@player.Color"></span>
-                            <strong>@player.DisplayName</strong>
-                            <span>@player.Progress%</span>
-                        </div>
-                        <div class="race-progress"><span style="width:@player.Progress%; background:@player.Color"></span></div>
-                    </div>
+                    <li class="@(player.IsLocal ? "is-local" : string.Empty)">
+                        <span class="im-swatch" style="background:@player.Color"></span>
+                        <strong>@player.DisplayName</strong>
+                        <b>@player.Progress %</b>
+                        <i style="width:@player.Progress%; background:@player.Color"></i>
+                    </li>
                 }
-            </div>
-        </div>
+            </ol>
+        </aside>
     }
 
-    <div id="immersive-settings" class="immersive-sidebar @(_sidebarOpen ? "open" : string.Empty) glass-panel" inert="@(!_sidebarOpen ? "" : null)" aria-hidden="@(!_sidebarOpen)">
-        <div class="sidebar-header">
-            <div>
-                <div class="eyebrow">Centre de jeu</div>
-                <h2>Réglages</h2>
+    <aside id="immersive-settings" class="im-drawer @(_sidebarOpen ? "is-open" : string.Empty)" inert="@(!_sidebarOpen ? "" : null)" aria-hidden="@(!_sidebarOpen)" aria-labelledby="im-drawer-title">
+        <header class="im-drawer-head">
+            <h2 id="im-drawer-title">Options</h2>
+            <button type="button" class="im-round" @onclick="ToggleSidebarAsync" aria-label="Fermer les options" title="Fermer"><MudIcon Icon="@Icons.Material.Filled.Close" /></button>
+        </header>
+
+        <section class="im-section">
+            <h3>Audio</h3>
+            <label class="im-switch"><input type="checkbox" checked="@_soundEnabled" @onchange="OnSoundEnabledChanged" /><span>Musique et effets</span></label>
+            <label class="im-slider"><span>Musique</span><output>@_musicVolume %</output><input type="range" min="0" max="100" value="@_musicVolume" @oninput="OnMusicVolumeChanged" disabled="@(!_soundEnabled)" /></label>
+            <label class="im-slider"><span>Effets</span><output>@_sfxVolume %</output><input type="range" min="0" max="100" value="@_sfxVolume" @oninput="OnSfxVolumeChanged" disabled="@(!_soundEnabled)" /></label>
+        </section>
+
+        <section class="im-section">
+            <h3>Affichage</h3>
+            <div class="im-segment" role="radiogroup" aria-label="Qualité graphique">
+                @foreach (var (value, label) in Qualities)
+                {
+                    <label class="@(_quality == value ? "is-on" : string.Empty)"><input type="radio" name="im-quality" value="@value" checked="@(_quality == value)" @onchange="OnQualityChanged" /><span>@label</span></label>
+                }
             </div>
-            <MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="ToggleSidebarAsync" aria-label="Fermer les reglages du jeu" title="Fermer les reglages" />
-        </div>
+            <label class="im-switch"><input type="checkbox" checked="@_reducedEffects" @onchange="OnReducedEffectsChanged" /><span>Réduire les effets</span></label>
+            <button type="button" class="im-button" @onclick="ToggleFullscreenAsync"><MudIcon Icon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)" />@(_isFullscreen ? "Quitter le plein écran" : "Plein écran")</button>
+        </section>
 
-        <div class="sidebar-section settings-player-section">
-            <div class="section-title">Joueur</div>
-            <div class="status-text">@_hud.Message</div>
-            <div class="session-grid">
-                <label class="settings-field">
-                    <span>Nom du joueur</span>
-                    <MudTextField T="string" Value="_userName" ValueChanged="@((string? value) => OnPlayerNameChanged(value ?? string.Empty))"
-                                  Placeholder="Entre ton nom" MaxLength="24"
-                                  Variant="Variant.Text" Margin="Margin.None" Immediate="true" Class="settings-mud-input" />
-                </label>
-            </div>
-        </div>
-
-        <div class="sidebar-section settings-sound-section">
-            <div class="section-title">Audio</div>
-            <label class="settings-toggle">
-                <input type="checkbox" checked="@_soundEnabled" @onchange="OnSoundEnabledChanged" />
-                <span>Musique et effets</span>
-            </label>
-            <label class="settings-range">
-                <span>Musique</span>
-                <input type="range" min="0" max="100" value="@_musicVolume" @oninput="OnMusicVolumeChanged" disabled="@(!_soundEnabled)" />
-                <strong>@_musicVolume%</strong>
-            </label>
-            <label class="settings-range">
-                <span>Effets</span>
-                <input type="range" min="0" max="100" value="@_sfxVolume" @oninput="OnSfxVolumeChanged" disabled="@(!_soundEnabled)" />
-                <strong>@_sfxVolume%</strong>
-            </label>
-        </div>
-
-        <div class="sidebar-section settings-display-section">
-            <div class="section-title">Affichage</div>
-            <label class="settings-field">
-                <span>Qualité graphique</span>
-                <select value="@_quality" @onchange="OnQualityChanged">
-                    <option value="performance">Performance</option>
-                    <option value="balanced">Équilibrée</option>
-                    <option value="high">Élevée</option>
-                </select>
-            </label>
-            <label class="settings-toggle">
-                <input type="checkbox" checked="@_reducedEffects" @onchange="OnReducedEffectsChanged" />
-                <span>Réduire les effets visuels</span>
-            </label>
-            <MudButton Variant="Variant.Outlined" StartIcon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)" OnClick="ToggleFullscreenAsync">
-                @(_isFullscreen ? "Quitter le plein écran" : "Plein écran")
-            </MudButton>
-            <small class="settings-hint">Les reglages sont sauvegardés automatiquement sur cet appareil.</small>
-        </div>
-
-        <div class="sidebar-section settings-cube-section">
-            <div class="section-title">Cube</div>
-            <div class="coin-wallet">
-                <span>Grosses pièces</span>
-                <strong>@_economy.Balance disponibles</strong>
-                <small>@_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel sur ce niveau</small>
-            </div>
-            <div class="color-shop-grid" aria-label="Boutique couleur du cube">
+        <section class="im-section">
+            <h3>Cube <small>@_economy.Balance <i class="im-coin"></i> · @_economy.CurrentLevelBigCoins/@_economy.MaxBigCoinsPerLevel sur ce niveau</small></h3>
+            <div class="im-colors" aria-label="Couleur du cube">
                 @foreach (var item in _economy.Shop)
                 {
-                    <button type="button" class="color-shop-item @GetPlayerColorClass(item)" style="--shop-color:@item.Color" title="@GetColorShopTitle(item)" aria-label="@GetColorShopTitle(item)" @onclick="() => OnPlayerColorChanged(item.Color)">
-                        <span class="color-swatch" aria-hidden="true"></span>
-                        <span>@item.Name</span>
-                        <strong>@GetColorShopPriceLabel(item)</strong>
+                    <button type="button" class="im-color @GetPlayerColorClass(item)" style="--shop-color:@item.Color" title="@GetColorShopTitle(item)" aria-label="@GetColorShopTitle(item)" @onclick="() => OnPlayerColorChanged(item.Color)">
+                        <span class="im-color-dot" aria-hidden="true"></span>
+                        <b class="im-color-name">@item.Name</b>
+                        <small class="im-color-price">@GetColorShopPriceLabel(item)</small>
                     </button>
                 }
             </div>
-        </div>
+        </section>
 
-        <div class="sidebar-section settings-level-section">
-            <div class="section-title">Niveaux</div>
-            <label class="settings-field">
-                <span>Niveau</span>
-                <select value="@_selectedLevelId" @onchange="OnLevelSelectChanged">
-                    @foreach (var category in LevelCategories)
-                    {
-                        var categoryLevels = GetLevelsForCategory(category).ToArray();
-                        if (categoryLevels.Length > 0)
-                        {
-                            <optgroup label="@category.Label">
-                                @foreach (var level in categoryLevels)
-                                {
-                                    <option value="@level.Id">@level.Name</option>
-                                }
-                            </optgroup>
-                        }
-                    }
-                </select>
-            </label>
-            <div class="stack-row">
-                <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="StartGameAsync">Jouer</MudButton>
-                <MudButton Variant="Variant.Outlined" OnClick="RefreshAsync">Actualiser</MudButton>
-            </div>
-        </div>
-
-        <div class="sidebar-section settings-online-section">
-            <div class="section-title">Joueurs sur ce niveau</div>
-            <div class="online-player-list">
-                @if (ActiveRemotePlayers.Length == 0)
-                {
-                    <div class="leaderboard-empty">Aucun autre joueur en train de jouer ce niveau.</div>
-                }
-                else
-                {
+        <section class="im-section">
+            <h3>En ligne</h3>
+            @if (ActiveRemotePlayers.Length == 0)
+            {
+                <p class="im-empty">Personne d’autre sur ce niveau.</p>
+            }
+            else
+            {
+                <ul class="im-list">
                     @foreach (var player in ActiveRemotePlayers.Take(8))
                     {
-                        <div class="online-player-item">
-                            <div class="online-player-main">
-                                <span class="player-color-dot" style="background:@player.Color"></span>
-                                <div>
-                                    <strong>@player.DisplayName</strong>
-                                    <span>@player.StatusLabel</span>
-                                </div>
-                            </div>
-                            <div class="online-player-stats">
-                                <div>
-                                    <span>Progression</span>
-                                    <strong>@player.Progress%</strong>
-                                </div>
-                                <div>
-                                    <span>Tentatives</span>
-                                    <strong>@player.Attempts</strong>
-                                </div>
-                            </div>
-                        </div>
+                        <li><span class="im-swatch" style="background:@player.Color"></span><strong>@player.DisplayName</strong><span>@player.StatusLabel</span><b>@player.Progress %</b></li>
                     }
-                }
-            </div>
-        </div>
+                </ul>
+            }
+        </section>
 
-        <div class="sidebar-section settings-leaderboard-section">
-            <div class="section-title">Classement</div>
-            <div class="leaderboard-list">
-                @if (_scores.Count == 0)
-                {
-                    <div class="leaderboard-empty">Aucun score pour l'instant.</div>
-                }
-                else
-                {
+        <section class="im-section">
+            <h3>Classement</h3>
+            @if (_scores.Count == 0)
+            {
+                <p class="im-empty">Aucun score pour l’instant.</p>
+            }
+            else
+            {
+                <ol class="im-list is-ranked">
                     @foreach (var score in _scores.Take(6))
                     {
-                        <div class="leaderboard-item">
-                            <div>
-                                <strong>@score.PlayerName</strong>
-                                <span>@score.LevelName</span>
-                            </div>
-                            <div class="leaderboard-meta">
-                                <strong>@score.Percentage%</strong>
-                                <span>@score.Attempts essai(s)</span>
-                            </div>
-                        </div>
+                        <li><strong>@score.PlayerName</strong><span>@score.LevelName</span><b>@score.Percentage %</b></li>
                     }
-                }
-            </div>
-        </div>
-    </div>
+                </ol>
+            }
+        </section>
+    </aside>
 
-    <div class="immersive-mobile-controls glass-panel">
-        <MudButton Class="immersive-cta-button mobile-jump-button" Variant="Variant.Filled" Color="Color.Primary" OnClick="HandlePrimaryAction">Saut</MudButton>
-        <MudIconButton Class="immersive-tool-button" Icon="@(_hud.IsPaused ? Icons.Material.Filled.PlayArrow : Icons.Material.Filled.Pause)" OnClick="TogglePauseAsync" aria-label="@(_hud.IsPaused ? "Reprendre" : "Pause")" title="@(_hud.IsPaused ? "Reprendre" : "Pause")" />
-        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.RestartAlt" OnClick="RestartLevelAsync" aria-label="Recommencer" title="Recommencer" />
-        <MudIconButton Class="immersive-tool-button" Icon="@Icons.Material.Filled.Settings" OnClick="ToggleSidebarAsync" aria-label="Réglages du jeu" title="Réglages du jeu" aria-expanded="@_sidebarOpen" aria-controls="immersive-settings" />
-    </div>
+    @if (_hud.Progress < 3 && !_showStartOverlay && !_hud.IsPaused && !_showCrash && _hud.Attempts <= 1)
+    {
+        <p class="im-tip" role="status">Touche l’écran ou appuie sur <kbd>Espace</kbd> pour sauter</p>
+    }
 </div>
