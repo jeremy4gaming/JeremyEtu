@@ -71,14 +71,22 @@ function addPortalPicture(ctx: BuildContext, portal: HubPortal, group: THREE.Gro
 function addPortalLabel(ctx: BuildContext, portal: HubPortal, group: THREE.Group, progress: Progress | null) {
     const stars = progress ? starsFor(progress, portal.id) : 0;
     const text = ctx.ownMap(plateTexture(portal.short, portal.difficulty, portal.tier, stars));
+    // A plank hung under the frame, in the frame's own wood and gold, wide as the frame.
+    const width = portal.w + 0.64;
+    const y = -portal.h / 2 - 0.82;
+    ctx.mesh(ctx.box, ctx.wood, 0, y, 1.55, width, 1.0, 0.42, group);
+    ctx.mesh(ctx.box, ctx.gold, 0, y + 0.5, 1.8, width, 0.065, 0.12, group);
+    ctx.mesh(ctx.box, ctx.gold, 0, y - 0.5, 1.8, width, 0.065, 0.12, group);
+    for (const direction of [-1, 1])
+        ctx.mesh(ctx.box, ctx.gold, direction * (width / 2), y, 1.8, 0.065, 1.0, 0.12, group);
     ctx.mesh(
         ctx.plane,
         ctx.basic('#ffffff', { map: text, transparent: true, depthWrite: false }),
         0,
-        -portal.h / 2 - 0.73,
-        2.6,
-        7.2,
-        1.8,
+        y,
+        1.82,
+        width * 0.96,
+        width * 0.96 * (200 / 1024),
         1,
         group
     );

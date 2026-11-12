@@ -7,6 +7,7 @@ const LOAD_LABELS: Record<string, string> = {
     code: 'Lancement du moteur…',
     models: 'Réveil des personnages…',
     art: 'Peinture du décor…',
+    build: 'Montage de la scène…',
     warm: 'Allumage des lumières…',
 };
 
@@ -59,7 +60,11 @@ export function beginLoader(
         LOAD_LABELS
     ));
     const firstPhase = required(Object.keys(weights)[0], 'first load phase');
+    for (const bar of g.all('.jg-load-bar')) (bar.firstElementChild as HTMLElement).style.transition = 'none';
     paintLoader(g, 0, firstPhase, LOAD_LABELS[firstPhase]);
+    requestAnimationFrame(() => {
+        for (const bar of g.all('.jg-load-bar')) (bar.firstElementChild as HTMLElement).style.transition = '';
+    });
     const screen = g.$('.jg-loading');
     g.field('tip').textContent = TIPS[Math.floor(Date.now() / 7000) % TIPS.length] ?? '';
     if (title) g.$('strong', screen).textContent = title;

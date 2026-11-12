@@ -52,53 +52,40 @@ function starPath(context: CanvasRenderingContext2D, cx: number, cy: number, rad
 // three stars earned so far, drawn as stars (gold when won, dark when not) instead of text glyphs.
 export function plateTexture(title: string, difficulty: string, tier: number, stars: number) {
     const image = document.createElement('canvas');
-    image.width = 768;
-    image.height = 192;
+    image.width = 1024;
+    image.height = 200;
     const context = context2d(image);
     const accent = TIER_COLORS[tier] ?? TIER_COLORS[1] ?? '#7fd16b';
-    // A brass nameplate in the style of the gilded frames: wood core, gold rim, engraved cream lettering.
-    const wood = context.createLinearGradient(0, 14, 0, 178);
-    wood.addColorStop(0, '#6b4420');
-    wood.addColorStop(1, '#3d2410');
-    context.beginPath();
-    context.roundRect(110, 14, 548, 164, 20);
-    context.fillStyle = wood;
-    context.fill();
-    context.lineWidth = 6;
-    context.strokeStyle = '#e3b25a';
-    context.stroke();
-    context.lineWidth = 2;
-    context.strokeStyle = 'rgb(255 226 150 / 0.45)';
-    context.beginPath();
-    context.roundRect(122, 26, 524, 140, 12);
-    context.stroke();
+    // Lettering only: the plank behind it is the same wood and gold as the frame (see addPortalLabel).
     context.textAlign = 'center';
-    context.font = '40px "Archivo Black", "Space Grotesk", sans-serif';
-    context.fillStyle = '#1e1007';
-    context.fillText(title, 386, 76, 480);
-    context.fillStyle = '#f6dd9b';
-    context.fillText(title, 384, 73, 480);
-    context.font = '800 26px "Space Grotesk", sans-serif';
+    context.font = '88px "Archivo Black", "Space Grotesk", sans-serif';
+    context.fillStyle = 'rgb(20 9 2 / 0.75)';
+    context.fillText(title, 514, 96, 940);
+    context.fillStyle = '#f7dc96';
+    context.fillText(title, 512, 92, 940);
+    context.font = '800 46px "Space Grotesk", sans-serif';
     context.textAlign = 'left';
     const word = difficulty.toUpperCase();
     const wordWidth = context.measureText(word).width;
-    const total = wordWidth + 36 + 3 * 52;
-    let x = 384 - total / 2;
+    const total = wordWidth + 56 + 3 * 76;
+    let x = 512 - total / 2;
+    context.fillStyle = 'rgb(20 9 2 / 0.75)';
+    context.fillText(word, x + 2, 181);
     context.fillStyle = accent;
-    context.fillText(word, x, 142);
-    x += wordWidth + 36;
+    context.fillText(word, x, 178);
+    x += wordWidth + 56;
+    context.lineJoin = 'round';
     for (let star = 0; star < 3; star++) {
-        starPath(context, x + 24 + star * 52, 130, 22);
-        context.lineJoin = 'round';
-        context.lineWidth = 4;
-        context.strokeStyle = accent;
+        starPath(context, x + 36 + star * 76, 162, 35);
+        context.lineWidth = 5;
         if (star < stars) {
             context.fillStyle = accent;
             context.fill();
-            context.strokeStyle = '#fff3c4';
+            context.strokeStyle = '#fff1b8';
         } else {
-            context.fillStyle = 'rgb(0 0 0 / 0.35)';
+            context.fillStyle = 'rgb(20 9 2 / 0.55)';
             context.fill();
+            context.strokeStyle = '#c99a4a';
         }
         context.stroke();
     }
