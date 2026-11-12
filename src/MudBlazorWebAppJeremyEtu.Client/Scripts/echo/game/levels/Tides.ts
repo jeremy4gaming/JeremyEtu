@@ -29,7 +29,7 @@ function dockRoute(): Platform[] {
         ground('dike', 270, 24, 6.2, { runnable: true, face: 6.2 }),
         // 5 · Le tuyau, puis l'arène à sol plat
         ground('pipe-floor', 294, 52, 0.6),
-        plank('pipe-roof', 306, 3.2, 14),
+        { ...plank('pipe-roof', 306, 3.2, 14), kind: 'pipe' },
     ];
 }
 

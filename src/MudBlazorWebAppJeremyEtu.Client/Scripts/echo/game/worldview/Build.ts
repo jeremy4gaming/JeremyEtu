@@ -22,7 +22,8 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
     const root = new THREE.Group();
     const ctx = createBuildContext(level, root);
     const scenic = buildScenery(ctx, level, picturesFor(level.theme), reuse);
-    const { skin, terrain } = buildTerrain(ctx, level, scenic);
+    const mechs = MODELS['mechs'] ?? null;
+    const { skin, terrain } = buildTerrain(ctx, level, scenic, mechs);
     const kit = MODELS['props']
         ? createPropKit(MODELS['props'], level, root, {
               portalTexture: (portal) => ctx.ownMap(portraitPainting((portal as HubPortal).art)),
@@ -30,7 +31,6 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
         : null;
     const frames = buildPortals(ctx, level, kit, progress);
     const pickups = buildPickups(ctx, level, kit);
-    const mechs = MODELS['mechs'] ?? null;
     const gateWalls = buildGates(ctx, level, mechs);
     const lanterns = buildLanterns(ctx, level);
     const chaseWall = buildChaseWall(ctx, level, mechs);

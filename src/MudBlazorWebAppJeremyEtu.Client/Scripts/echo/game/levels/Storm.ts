@@ -26,7 +26,7 @@ function skyRoute(): Platform[] {
         ground('cliff-1', 80.5, 20, 7.6, { runnable: true, face: 6.2 }),
         // 3 · La voie de verre : le toit laisse 2 m, un saut s'y cogne.
         ground('glass-floor', 100.5, 60, 1.0),
-        plank('glass-roof', 118, 3.6, 14),
+        { ...plank('glass-roof', 118, 3.6, 14), kind: 'glass' },
         // 4 · Le val hanté
         ...track('v', 160.5, [[16, 1.0], [8, 1.35], [10, 1.7], 4.5, [12, 1.7], [10, 1.35], [12, 1.0], 5, [16, 1.0]]),
         // 5 · Le verglas
