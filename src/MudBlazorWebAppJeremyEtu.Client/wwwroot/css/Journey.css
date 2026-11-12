@@ -45,11 +45,23 @@
     font-family: 'Space Grotesk', system-ui, sans-serif;
     isolation: isolate;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
     --hz-medal-1: #d9a27a;
     --hz-medal-2: #d6dbe4;
     --hz-medal-3: #ffcf6b;
     --hz-medal-4: #ffe9c2;
+}
+.journey ::selection {
+    background: transparent;
+}
+.journey input,
+.journey textarea {
+    -webkit-user-select: text;
+    user-select: text;
 }
 .journey-icon-sprite {
     position: absolute;

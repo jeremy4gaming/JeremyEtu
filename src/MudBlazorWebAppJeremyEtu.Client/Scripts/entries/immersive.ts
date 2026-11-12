@@ -1,6 +1,7 @@
 // Entrée Immersive (Razor) : cycle de vie (initialisation / libération) et réexports de l'API publique.
 // Les systèmes vivent dans ./immersive/*.ts, branchés sur l'état partagé de ./immersive/context.ts.
 import { disposeMesh } from '../immersive/meshes.ts';
+import { guardTouch } from '../shared/TouchGuards.ts';
 import { createResources } from '../immersive/resources.ts';
 import { disposeStars } from '../immersive/scene.ts';
 import { closeAudio } from '../immersive/sound.ts';
@@ -29,6 +30,8 @@ export {
     toggleFullscreen,
 } from './immersive/settings.ts';
 
+let releaseTouchGuard: (() => void) | null = null;
+
 export async function initializeImmersiveGame(dotNetRef: DotNetRef) {
     await disposeImmersiveGame();
     const lifecycleVersion = state.bridge.lifecycleVersion;
@@ -47,6 +50,7 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef) {
         return getSettingsSnapshot();
     }
     registerEvents(container);
+    releaseTouchGuard = guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container);
     await restoreSession();
     await refreshGameData();
     if (lifecycleVersion !== state.bridge.lifecycleVersion) {
@@ -61,6 +65,8 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef) {
 }
 
 export async function disposeImmersiveGame() {
+    releaseTouchGuard?.();
+    releaseTouchGuard = null;
     const { bridge, view, level, race } = state;
     bridge.lifecycleVersion += 1;
     bridge.dotNet = null;
