@@ -338,7 +338,7 @@ void test('the game loads progress, shows stars on frames and results, and total
     assert.match(view, /setProgress\(progress(?:: [^)]+)?\) \{\s*progressData = progress;\s*\}/);
     assert.match(
         source('Scripts/echo/game/worldview/Props.ts'),
-        /formatStars\(stars\)/,
+        /plateTexture\([^)]*stars\)/,
         'portal labels show the stars'
     );
 });
