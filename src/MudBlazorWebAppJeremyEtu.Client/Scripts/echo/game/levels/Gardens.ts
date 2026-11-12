@@ -5,8 +5,6 @@ import type { AuthoredLevel } from './Types.ts';
 
 // Les jardins battent à 96 BPM : un temps = 0,625 s. Les rebords et les jets sont calés sur cette pulsation.
 const BEAT = 60 / 96;
-// Épreuve chronométrée : durée totale de la course, en secondes. Seuils à recaler après des essais réels.
-export const JARDINS_MEDALS = Object.freeze({ gold: 150, silver: 200, bronze: 270 });
 
 // Les jardins suspendus, version 5 : un seul long élan de 620 m qui monte, se dédouble et redescend.
 //  1 L'orée (0–75)          collines, premiers vides, un Ronceur à écraser d'un saut.

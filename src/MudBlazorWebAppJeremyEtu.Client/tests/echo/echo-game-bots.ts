@@ -121,7 +121,7 @@ function veilOpen(state: SimState) {
         (item) =>
             !item.broken &&
             player.x >= item.x &&
-            player.x <= item.x + item.w &&
+            player.x <= item.x + item.w - 0.8 &&
             platformTop(item, state.time) <= player.y + 0.05 &&
             platformTop(item, state.time) > player.y - 7
     );

@@ -55,7 +55,7 @@ void test('every authored course is honestly finishable with running, jumps and 
     for (const id of ['jardins', 'marees', 'orage', 'histoire']) {
         const state = createSimulation(courseLevel(id));
         // The bot stops to punch every cage above its path (the gardens hide seven) and fights the final Gardien, which a human skips or chooses.
-        const events = run(state, 200, id === 'jardins' ? landingBot : bot);
+        const events = run(state, 200, id === 'histoire' ? bot : landingBot);
         assert.equal(state.finished, true, `${id} must reach its arch`);
         assert.equal(state.deaths, 0, `${id}: the reference route has no unfair deaths`);
         assert.deepEqual(
@@ -71,7 +71,7 @@ void test('every authored course is honestly finishable with running, jumps and 
         assert.ok(
             state.time <
                 required(
-                    ({ jardins: 150, marees: 75, orage: 80, histoire: 40 } as Record<string, number>)[id],
+                    ({ jardins: 150, marees: 130, orage: 130, histoire: 40 } as Record<string, number>)[id],
                     `${id} time limit`
                 ),
             `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`
@@ -298,7 +298,7 @@ void test('jardins: missing the canopy or the high terraces never kills: the low
 
 void test('falling respawns at the last reached checkpoint, never in a gap', () => {
     const state = createSimulation(courseLevel('marees'));
-    run(state, 9, bot);
+    run(state, 20, landingBot);
     const checkpoint = state.checkpoint.x;
     assert.ok(checkpoint > 3, 'a checkpoint was reached');
     state.player.y = -10;
@@ -351,10 +351,10 @@ void test('infinite chunks stay fair for every enemy kind: the first tier is pla
 
 void test('the QA placement helper stands on the surface, keeps the last checkpoint behind it and the music time in step', () => {
     const storm = placePlayer(createSimulation(courseLevel('orage')), 140);
-    assert.ok(Math.abs(storm.player.y - 0.4) < 1e-9);
-    assert.equal(storm.checkpoint.x, 138);
-    const terrace = placePlayer(createSimulation(courseLevel('orage')), 62);
-    assert.equal(terrace.player.y, 5.2, 'it stands on the raised terrace, not the ground below');
+    assert.ok(Math.abs(storm.player.y - 1.0) < 1e-9);
+    assert.equal(storm.checkpoint.x, 104);
+    const terrace = placePlayer(createSimulation(courseLevel('orage')), 90);
+    assert.equal(terrace.player.y, 7.6, 'it stands on the raised cliff, not the ground below');
     const rhythm = placePlayer(createSimulation(courseLevel('cadence-aube')), 96);
     assert.ok(Math.abs(rhythm.time * must(rhythm.level.autoRun).speed - 96) < 1e-9);
     assert.equal(rhythm.checkpoint.x <= 96, true);

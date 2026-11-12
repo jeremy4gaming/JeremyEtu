@@ -1,226 +1,146 @@
-import type { Hazard, Pickup, Platform } from '../Simulation.ts';
-import { arc, enemy, ledge, plank, rolling, ground, snapToGround } from './Builders.ts';
+import type { Hazard, Platform, Spring, Updraft } from '../Simulation.ts';
+import { ground, ledge, plank, snapToGround, track } from './Builders.ts';
+import { tidesEnemies, tidesEvents, tidesPickups } from './TidesLife.ts';
 import type { AuthoredLevel } from './Types.ts';
 
-// Marées : la houle en terrain — plateaux qui montent et descendent (0 → 1,6 m),
-// deuxième pont friable sous le feu d'un Tireur, canon du ressac par-dessus le récif.
-function tidesFirstAct(crumble: { delay: number; regrow: number }): Platform[] {
+// Marées battent à 112 BPM : un temps = 0,536 s. Les pontons et les jets de forge sont calés sur cette pulsation.
+const BEAT = 60 / 112;
+const WET = { slick: true } satisfies Partial<Platform>;
+
+// Marées, version 5 : 620 m d'un port à la marée montante.
+//  1 Le port (0–80)           collines de quai, premiers vides, une cage et un feu follet.
+//  2 Les pontons (80–168)     neuf mètres d'eau : un geyser porte, des pontons mobiles mènent à un souvenir.
+//  3 Les roues (168–260)      des jets de forge au tempo, des épines, deux Carapaces, un Tireur.
+//  4 La digue (260–294)       une paroi marquée de 6 m à gravir ; au sommet, des jets et un souvenir.
+//  5 Le tuyau (294–346)       un tuyau où l'on ne saute pas : coup lourd, puis l'arène des deux gardiens.
+//  6 Le récif (346–426)       un canon à marée par-dessus l'eau, puis des pontons mouillés.
+//  7 La grande houle (426–501) un ressort vers la falaise, puis seize mètres de vol plané.
+//  8 La marée montante (501–630) la vague poursuit : planches qui cèdent, sol mouillé, jets.
+function dockRoute(): Platform[] {
     return [
-        ...rolling('t0', -8, 0, 29),
-        ...rolling('t1', 24, 0.7, 20),
-        ...rolling('t2', 47, 1.5, 21),
-        plank('plank-a', 68.4, 1, 2.2, { crumble }),
-        plank('plank-b', 71.1, 1, 2.2, { crumble }),
-        plank('plank-c', 73.8, 1, 2.2, { crumble }),
-        ...rolling('t3', 77, 0.6, 18),
-        ...rolling('t4', 98, 0.2, 27, [0, 0.35, 0, 0.35]),
-        ...rolling('t5', 128, 1.0, 32, [0, 0.35, 0, 0.35]),
+        // 1 · Le port
+        ...track('a', -8, [[26, 0], [6, 0.35], [7, 0.7], 3, [10, 0.7], [8, 0.35], [8, 0], 4.5, [16, 0]]),
+        // 2 · Les pontons : l'eau entre 94,5 et 104 se traverse par le geyser ou par les pontons.
+        ...track('b', 80.5, [[14, 0], 9.5, [20, 0.7], 3.5, [14, 0.35], 5, [22, 0]]),
+        // 3 · Les roues
+        ...track('c', 168.5, [[14, 0], [8, 0.35], [10, 0.7], 4, [12, 0.7], [10, 0.35], [12, 0], 5.5, [16, 0]]),
+        // 4 · La digue
+        ground('dike-foot', 260, 10, 0),
+        ground('dike', 270, 24, 6.2, { runnable: true, face: 6.2 }),
+        // 5 · Le tuyau, puis l'arène à sol plat
+        ground('pipe-floor', 294, 52, 0.6),
+        plank('pipe-roof', 306, 3.2, 14),
+    ];
+}
+
+function harborRoute(): Platform[] {
+    return [
+        // 6 · Le récif : le canon part de reef-a, la houle mouille les pontons suivants.
+        ground('reef-a', 346, 14, 0.6),
+        ground('reef-b', 370, 20, 0.6),
+        ...track('w', 390, [[10, 0.6, WET], 3, [10, 0.95, WET], 3.5, [10, 0.6, WET]]),
+        // 7 · La grande houle
+        ground('houle-foot', 426.5, 12, 0.6),
+        ground('houle-cliff', 438.5, 22, 4.2),
+        ground('houle-land', 477, 24, 0.6),
+        // 8 · La marée montante
+        ...track('r', 501, [[16, 0.6, WET], [10, 0.95, WET], 3, [14, 0.95, WET], [8, 0.6, WET], 4, [14, 0.6, WET]]),
+        ...escapePlanks(),
+        ground('flight', 580, 26, 0.6),
+        ground('finish', 610, 24, 0.6),
+    ];
+}
+
+// Les planches de la fuite ne repoussent jamais : une chute, et le point de contrôle les restaure.
+function escapePlanks(): Platform[] {
+    return [570, 572, 574, 576, 578].map((x, index) => plank(`esc-${index}`, x, 0.6, 2, { crumble: { delay: 0.5 } }));
+}
+
+// Routes facultatives : tout ce qui est au-dessus de la route principale se rejoint et se quitte librement.
+function upperRoutes(): Platform[] {
+    const bob = (phase: number) => ({ motion: { amplitude: 0.5, period: 4 * BEAT, phase } });
+    return [
         ledge('bell-step', 13, 1.9, 4),
         ledge('bell-bridge', 20, 3.2, 10),
-        ledge('wheel-deck', 54, 3.1, 8),
-        ledge('tide-lift', 82, 2.8, 4, { motion: { amplitude: 0.6, period: 4, phase: 0 } }),
-        ledge('loft', 107, 2.2, 7),
-        ledge('spray-hop', 6, 1.6, 4),
-        ledge('dock-hop', 102, 1.7, 5),
-        ledge('reef-hop', 134, 1.9, 5),
-        ledge('far-hop', 234, 2.1, 5),
-        ledge('surge-hop', 330, 1.9, 5),
+        ledge('pont-1', 95.5, 2.0, 3, bob(0)),
+        ledge('pont-2', 99.4, 3.4, 3, bob(Math.PI / 2)),
+        ledge('pont-3', 103, 2.4, 3.4, bob(Math.PI)),
+        ledge('wheel-1', 180, 2.6, 7),
+        ledge('wheel-2', 189, 4.0, 6),
+        ledge('wheel-3', 197, 5.4, 7),
+        ledge('dike-high', 276, 8.4, 6),
+        ledge('reef-high', 380, 3.0, 7),
     ];
 }
 
-// Second half: the copper current. A second sniper, a second crumbling bridge, an armoured
-// pair and a flier over the far pontoons. Carapaces always stand at least 8 m before a gap
-// so their jump lands on solid ground.
-function tidesSecondAct(crumble: { delay: number; regrow: number }): Platform[] {
+function tidesSprings(platforms: Platform[]): Spring[] {
+    const on = (id: string, x: number, power: number, angle?: number): Spring => ({
+        id,
+        x,
+        y: snapToGround(platforms, x, 0),
+        w: 1.2,
+        power,
+        ...(angle === undefined ? {} : { angle }),
+    });
+    return [on('surge-cannon', 355, 21, 30), on('cliff-spring', 434, 17)];
+}
+
+function tidesUpdrafts(): Updraft[] {
     return [
-        ...rolling('t6', 163, 1.6, 28, [0, 0.35, 0, 0.35]),
-        plank('plank-d', 191.4, 1, 2.2, { crumble }),
-        plank('plank-e', 194.1, 1, 2.2, { crumble }),
-        plank('plank-f', 196.8, 1, 2.2, { crumble }),
-        ...rolling('t7', 199, 0.7, 28, [0, 0.35, 0, 0.35]),
-        ...rolling('t8', 230, 1.3, 28, [0, 0.35, 0, 0.35]),
-        ledge('tide-lift-2', 206, 3.0, 6, { motion: { amplitude: 0.6, period: 4, phase: 1.5 } }),
-        ledge('far-loft', 240, 3.0, 6),
+        { id: 'geyser-ponton', x: 95, y: 0.4, w: 8.5, h: 6.5, lift: 26 },
+        { id: 'draft-houle', x: 466, y: 2.4, w: 7, h: 6, lift: 26 },
     ];
-}
-
-// Third act: the low tide. A copper pipe to crawl under (jumps capped, armour answered
-// with a charged punch), then the great surge, a 7 m glide over open water.
-// The duelling floor under the pipe stays flat: no step to trip a jump (DK arena rule).
-// Raised to 0.9 so the route keeps its swell; the pipe floats higher too.
-function tidesThirdAct(): Platform[] {
-    return [
-        ...rolling('t9', 261, 0.9, 28, [0, 0.35, 0, 0.35]),
-        ground('t10-arena', 292, 16, 0.9),
-        ...rolling('t10b', 308, 0.6, 12),
-        ...rolling('t11', 327, 0.5, 25, [0, 0.35, 0, 0.35], { slick: true }),
-        ground('t11b', 362, 10, 0.5),
-        ...tidesEscapePlanks(),
-        plank('pipe-roof', 296, 3.5, 12),
-    ];
-}
-
-// Escape sprint: five planks that never grow back. Fall, and the checkpoint restores them.
-function tidesEscapePlanks(): Platform[] {
-    const planks: Platform[] = [];
-    for (const [key, x] of [
-        ['g', 352],
-        ['h', 354],
-        ['i', 356],
-        ['j', 358],
-        ['k', 360],
-    ] as [string, number][])
-        planks.push(plank(`esc-${key}`, x, 0.4, 2, { crumble: { delay: 0.55 } }));
-    return planks;
-}
-
-function tidesPlatforms(): Platform[] {
-    const crumble = { delay: 0.55, regrow: 3.2 };
-    return [...tidesFirstAct(crumble), ...tidesSecondAct(crumble), ...tidesThirdAct()];
-}
-
-function tidesPickups(): Pickup[] {
-    const pickups: Pickup[] = [];
-    for (const [index, x, y] of [
-        [0, 19, 1],
-        [1, 42, 1.8],
-        [2, 66, 2.4],
-        [3, 93, 1.5],
-        [4, 123, 1.2],
-    ] satisfies [number, number, number][])
-        arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
-    for (const [index, x, y] of [
-        [5, 158, 1.8],
-        [6, 189, 2.4],
-        [7, 225, 1.6],
-    ] satisfies [number, number, number][])
-        arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
-    arc(pickups, 'lift-notes', 206, 4.0, 7, 0.7, 0.5);
-    for (const [index, x, y] of [
-        [8, 256, 2.2],
-        [9, 287, 1.8],
-    ] satisfies [number, number, number][])
-        arc(pickups, `tide-${index}`, x, y, 8, 0.62, 1.5);
-    arc(pickups, 'surge-blast', 248, 2.6, 6, 0.7, 1.6);
-    arc(pickups, 'great-surge', 318, 1.6, 10, 0.85, 2.2);
-    pickups.push({ id: 'heart-tide', x: 206, y: 1.6, kind: 'heart' });
-    for (const [letter, x, y] of [
-        ['S', 26, 1.5],
-        ['I', 100, 1.7],
-        ['L', 210, 1.6],
-        ['E', 340, 1.6],
-    ] as [string, number, number][])
-        pickups.push({ id: `tide-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
-    pickups.push(
-        { id: 'copper-memory', x: 25, y: 4.35, kind: 'memory' },
-        { id: 'wheel-memory', x: 58, y: 4.2, kind: 'memory' },
-        { id: 'loft-memory', x: 110, y: 3.4, kind: 'memory' }
-    );
-    for (const [prefix, x, y] of [
-        ['hop-spray', 6.2, 2.4],
-        ['hop-dock', 102.2, 2.5],
-        ['hop-reef', 134.2, 2.7],
-        ['hop-far', 234.2, 2.9],
-        ['hop-surge', 330.2, 2.7],
-    ] as [string, number, number][])
-        arc(pickups, prefix, x, y, 4, 0.6, 0.5);
-    return pickups;
-}
-
-function tidesEnemies(platforms: Platform[]) {
-    const tideGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage']);
-    return [
-        enemy('t-r0', 10, 0),
-        enemy('t-r1', 40, 0.5, 'tireur'),
-        enemy('t-r2', 57, 1),
-        enemy('t-r3', 88, 0.5),
-        enemy('t-r4', 113, 0),
-        enemy('t-r5', 188, 0.8, 'tireur'),
-        enemy('t-r6', 182, 0.8, 'carapace'),
-        enemy('t-r7', 208, 0.4, 'ronceur', { charger: true, patrol: 0 }),
-        enemy('t-r8', 215, 2.6, 'luciole', { bob: 0.4 }),
-        enemy('t-r9', 236, 0.8),
-        enemy('wisp-t0', 60, 2.0, 'wisp', { patrol: 0 }),
-        enemy('t-r10', 244, 0.8, 'carapace'),
-        enemy('t-r11', 272, 0.6),
-        enemy('t-r12', 282, 0.6, 'carapace'),
-        enemy('t-r13', 299, 0.6, 'carapace', { patrol: 0 }),
-        enemy('t-r14', 309, 0.6),
-        enemy('t-r15', 334, 0.4, 'tireur'),
-        enemy('t-r16', 344, 0.4),
-        enemy('cage-t0', 120, 0.5, 'cage', { patrol: 0 }),
-        enemy('cage-t1', 340, 0.4, 'cage', { patrol: 0 }),
-        enemy('gate-c1', 316.9, 0.6, 'ronceur', { patrol: 0 }),
-        enemy('gate-r1', 317.0, 0.6, 'ronceur', { patrol: 0 }),
-    ].map((foe) => (tideGrounded.has(foe.kind) ? { ...foe, y: snapToGround(platforms, foe.x, foe.y) } : foe));
 }
 
 function tidesHazards(platforms: Platform[]): Hazard[] {
+    const thorn = (id: string, x: number, w = 1.4): Hazard => ({
+        id,
+        x,
+        y: snapToGround(platforms, x + 0.7, 0),
+        w,
+        h: 0.55,
+    });
+    const jet = (id: string, x: number, phase: number): Hazard => ({
+        id,
+        x,
+        y: snapToGround(platforms, x + 0.6, 0),
+        w: 1.2,
+        h: 1.0,
+        jet: { on: 2 * BEAT, off: 2 * BEAT, phase },
+    });
     return [
-        { id: 'copper-thorns', x: 136, y: 0.4, w: 1.6, h: 0.55 },
-        { id: 'forge-jet-0', x: 146, y: 0.4, w: 1.2, h: 1.0, jet: { on: 1.0, off: 1.6, phase: 0 } },
-        { id: 'forge-jet-1', x: 266, y: 0.6, w: 1.2, h: 1.0, jet: { on: 1.2, off: 1.4, phase: 0.7 } },
-        { id: 'brass-thorns', x: 220, y: 0.4, w: 1.4, h: 0.55 },
-        { id: 'reef-thorns', x: 250, y: 0.8, w: 1.5, h: 0.55 },
-        { id: 'low-thorns', x: 274, y: 0.6, w: 1.4, h: 0.55 },
-        { id: 'surge-thorns', x: 349, y: 0.4, w: 1.5, h: 0.55 },
-    ].map((item) => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
-}
-
-function tidesCheckpoints(platforms: Platform[]) {
-    return [
-        { x: 3, y: 0 },
-        { x: 50, y: 1 },
-        { x: 101, y: 0 },
-        { x: 166, y: 0.8 },
-        { x: 202, y: 0.4 },
-        { x: 264, y: 0.6 },
-        { x: 295, y: 0.6 },
-        { x: 312, y: 0.6 },
-        { x: 330, y: 0.4 },
-        { x: 350, y: 0.4 },
-    ].map((item) => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
+        thorn('thorns-quay', 56),
+        thorn('thorns-ponton', 133),
+        thorn('thorns-wheel', 210.5),
+        jet('jet-wheel-1', 214.5, 0),
+        jet('jet-wheel-2', 224, BEAT),
+        jet('jet-wheel-3', 233, 0),
+        jet('jet-dike-1', 281, 0),
+        jet('jet-dike-2', 288, BEAT),
+        thorn('thorns-reef', 381, 1.6),
+        thorn('thorns-tide', 540),
+        jet('jet-tide', 562, 0),
+        thorn('thorns-flight', 592),
+    ];
 }
 
 export function tides(): AuthoredLevel {
-    const platforms = tidesPlatforms();
-    const pickups = tidesPickups();
-    const enemies = tidesEnemies(platforms);
-    const hazards = tidesHazards(platforms);
-    const checkpoints = tidesCheckpoints(platforms);
-    // Copper surge cannon (DK barrel): blasts over the reef thorns onto the far pontoon.
-    const surgeY = snapToGround(platforms, 247, 1.3);
+    const platforms = [...dockRoute(), ...harborRoute(), ...upperRoutes()];
+    const checkpoints = [3, 66, 82, 130, 170, 205, 262, 296, 326, 348, 392, 428, 452, 502].map((x) => ({
+        x,
+        y: snapToGround(platforms, x, 0),
+    }));
     return {
         platforms,
-        pickups,
-        length: 370,
-        enemies,
-        springs: [{ id: 'surge-cannon', x: 247, y: surgeY, w: 1.2, power: 19, angle: 30 }],
-        hazards,
+        pickups: tidesPickups(platforms),
+        enemies: tidesEnemies(platforms),
+        hazards: tidesHazards(platforms),
+        springs: tidesSprings(platforms),
+        updrafts: tidesUpdrafts(),
+        gates: [{ id: 'gate-tide', x: 330, y: 0.6, w: 0.6, h: 6, foes: ['gate-c1', 'gate-r1'] }],
+        chases: [{ id: 'tide', from: 503, to: 612, speed: 8.4, lead: 9 }],
         checkpoints,
-        gates: [{ id: 'gate-tide', x: 316, y: 0.6, w: 0.6, h: 6, foes: ['gate-c1', 'gate-r1'] }],
-        events: [
-            { x: 0, text: 'Les roues de cuivre chantent.', hint: 'Une nouvelle cadence, des pontons et des cloches.' },
-            { x: 74, text: 'La marée soulève les notes.', hint: 'La plateforme haute suit une pulsation lente.' },
-            {
-                x: 162,
-                text: 'Le courant se resserre.',
-                hint: 'Un second Tireur veille : avancez sous sa garde ou frappez ses graines.',
-            },
-            {
-                x: 190,
-                text: 'Le pont ne vous attend pas.',
-                hint: 'Courez sur les planches friables sans vous arrêter.',
-            },
-            { x: 258, text: 'Marée basse.', hint: 'Le récif est à découvert : épines, crabes et coquilles blindées.' },
-            { x: 292, text: 'Sous le tuyau.', hint: 'Pas de place pour sauter : un coup lourd chargé perce la garde.' },
-            { x: 318, text: 'La grande houle.', hint: 'Sautez et planez par-dessus l’eau en suivant les éclats.' },
-            {
-                x: 324,
-                text: 'Le pont est verglacé.',
-                hint: 'La marée a tout mouillé : gardez votre élan, ne vous arrêtez pas sur les planches.',
-            },
-            { x: 352, text: 'Fuyez !', hint: 'Le pont s’effondre derrière vous : courez jusqu’à l’arche.' },
-        ],
+        length: 620,
+        events: tidesEvents(),
     };
 }

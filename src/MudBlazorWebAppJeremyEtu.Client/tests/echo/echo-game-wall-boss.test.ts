@@ -4,7 +4,7 @@ import { courseLevel } from '../../Scripts/echo/game/Levels.ts';
 import { BOSS } from '../../Scripts/echo/game/Foes.ts';
 import { createSimulation, stepSimulation, placePlayer, PLAYER, MOVES } from '../../Scripts/echo/game/Simulation.ts';
 import { must, run, arena, wall, bossArena } from './echo-game-helpers.ts';
-import { bot } from './echo-game-bots.ts';
+import { bot, landingBot } from './echo-game-bots.ts';
 import { required } from '../../Scripts/shared/required.ts';
 
 void test('running into a marked wall climbs it and vaults onto the top; the same wall unmarked stops the player', () => {
@@ -80,7 +80,7 @@ void test('jumping off a wall run kicks away from the wall', () => {
 
 void test('the storm cliff is a real gate: walking stalls at its foot, the marked face carries the route up', () => {
     const climber = createSimulation(courseLevel('orage'));
-    const events = run(climber, 110, bot);
+    const events = run(climber, 150, landingBot);
     assert.ok(
         events.some((event) => event.type === 'wall-run'),
         'the reference route climbs the cliff'
@@ -90,7 +90,7 @@ void test('the storm cliff is a real gate: walking stalls at its foot, the marke
     assert.equal(climber.deaths, 0);
 
     const cliff = courseLevel('orage').platforms.find((item) => item.runnable);
-    assert.ok(cliff && cliff.id === 's3');
+    assert.ok(cliff && cliff.id === 'cliff-1');
     const walker = createSimulation(courseLevel('orage'));
     let reach = 0;
     run(walker, 60, (state) => {
@@ -101,7 +101,7 @@ void test('the storm cliff is a real gate: walking stalls at its foot, the marke
     assert.equal(walker.finished, false);
 
     const unmarked = createSimulation(courseLevel('orage'));
-    must(unmarked.level.platforms.find((item) => item.id === 's3')).runnable = false;
+    must(unmarked.level.platforms.find((item) => item.id === cliff.id)).runnable = false;
     let stuck = 0;
     run(unmarked, 60, (state) => {
         stuck = Math.max(stuck, state.player.x);
@@ -252,9 +252,10 @@ void test('the gate holds the player back while the Gardien lives, and a defeat 
 
 void test('arena gates hold a runner, open when both guardians fall, and stay open through respawn', () => {
     const state = createSimulation(courseLevel('marees'));
-    placePlayer(state, 312);
     const gate = must(state.level.gates)[0];
     assert.ok(gate && !gate.open);
+    const before = gate.x - 4;
+    placePlayer(state, before);
     assert.ok(gate.h > 3.2, 'too tall to jump over');
     run(state, 3, () => ({ x: 1, run: true }));
     assert.ok(state.player.x <= gate.x - PLAYER.width / 2 + 0.01, 'the wall holds a sprinting runner');
@@ -267,7 +268,7 @@ void test('arena gates hold a runner, open when both guardians fall, and stay op
     state.player.y = -10;
     stepSimulation(state, {});
     assert.ok(gate.open, 'respawn never re-locks an opened gate');
-    assert.equal(state.player.x, 312, 'respawn at the checkpoint right before the gate');
+    assert.equal(state.player.x, before, 'respawn at the checkpoint right before the gate');
 });
 
 void test('a switch opens its gate when a strike lights it, and nothing else does', () => {

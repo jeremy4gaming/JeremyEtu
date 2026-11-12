@@ -1,7 +1,8 @@
 import { getExperience } from '../Catalog.ts';
 import { isScore, scoreLevel } from './Score.ts';
 import { appendInfinite } from './levels/Infinite.ts';
-import { JARDINS_MEDALS, gardens } from './levels/Gardens.ts';
+import { gardens } from './levels/Gardens.ts';
+import { LEVEL_MEDALS } from './levels/Medals.ts';
 import { story } from './levels/Story.ts';
 import { storm } from './levels/Storm.ts';
 import { tides } from './levels/Tides.ts';
@@ -37,7 +38,8 @@ export function courseLevel(id: string, seed = 20261002): CourseLevel {
         seed: seed >>> 0 || 1,
         revision: 0,
     };
-    if (experience.id === 'jardins') level.medals = JARDINS_MEDALS;
+    const medals = LEVEL_MEDALS[experience.id];
+    if (medals) level.medals = medals;
     if (id === 'infini') {
         Object.assign(level, {
             length: Infinity,

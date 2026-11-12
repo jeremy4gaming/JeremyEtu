@@ -1,166 +1,141 @@
-import type { Pickup, Platform } from '../Simulation.ts';
-import { arc, enemy, ground, ledge, plank, rolling, snapToGround } from './Builders.ts';
+import type { Hazard, Platform, Spring, Updraft } from '../Simulation.ts';
+import { ground, ledge, plank, snapToGround, track } from './Builders.ts';
+import { stormEnemies, stormEvents, stormPickups } from './StormLife.ts';
 import type { AuthoredLevel } from './Types.ts';
 
-// Orage : la houle du ciel — plateaux qui montent (0 → 1,8 m), deux falaises à grimper,
-// chute verglacée puis gouffre à planer, arène du Gardien sur sol plat.
-// s3 is a raised terrace: its marked face must be run up, a four-metre rise no jump can clear.
-function stormPlatforms(): Platform[] {
+// L'orage bat à 128 BPM : un temps = 0,469 s. Les éclairs frappent sur cette pulsation, un temps sur quatre.
+const BEAT = 60 / 128;
+const ICE = { slick: true } satisfies Partial<Platform>;
+
+// Orage, version 5 : 650 m d'une nuit qui s'épaissit.
+//  1 La constellation (0–80)  collines d'étoiles, premiers vides, une cage et un feu follet.
+//  2 La première paroi (80–100) 6 m à gravir en courant ; au sommet, une route haute et un souvenir.
+//  3 La voie de verre (100–160) un toit de verre où l'on ne saute pas, des éclairs, une Carapace.
+//  4 Le val hanté (160–254)   deux Lucioles qui suivent, un Tireur, un Ronceur qui charge.
+//  5 Le verglas (254–330)     de la glace, des éclairs au tempo, des vides courts.
+//  6 Le gouffre (330–385)     un ressort vers la falaise, puis dix-sept mètres de vol plané.
+//  7 La tour (385–470)        la seconde paroi, 8 m, une tour d'éclairs et un dernier souvenir.
+//  8 La tempête (470–565)     le mur d'orage poursuit : glace, planches de verre, éclairs.
+//  9 L'arène (565–650)        le Gardien-racine, puis l'arche.
+function skyRoute(): Platform[] {
     return [
-        ...rolling('s0', -8, 0, 26),
-        ...rolling('s1', 21, 0.8, 16),
-        ...rolling('s2', 40, 1.8, 18),
-        ground('s3', 58, 19, 5.2, { runnable: true, face: 4 }),
-        ...rolling('s4', 80, 1.5, 22),
-        ...rolling('s5', 105, 0.7, 28, [0, 0.35, 0, 0.35]),
-        ...rolling('s6', 136, 0.4, 24, [0, 0.35, 0, 0.35]),
-        ledge('star-step', 7, 1.8, 4),
-        ledge('star-arch', 14, 3.3, 8),
-        ledge('sky-return', 28, 2.3, 5),
-        ledge('glass-step', 85, 3, 5),
-        ledge('glass-high', 94, 4.7, 6),
-        ledge('star-hop', 4, 1.6, 4),
-        ledge('dune-hop', 110, 1.7, 5),
-        ledge('ridge-hop', 168, 2.0, 5),
-        ledge('vale-hop', 252, 2.2, 5),
-        // Second half: the far constellation. A second marked wall, a luciole valley and the
-        // Gardien's arena at the very end. Carapaces always stand at least 8 m before a gap.
-        ...rolling('s7', 163, 1.2, 28, [0, 0.35, 0, 0.35]),
-        ...rolling('s8', 194, 1.8, 28, [0, 0.35, 0, 0.35]),
-        ground('s9', 225, 19, 5.2, { runnable: true, face: 4 }),
-        ...rolling('s10', 247, 2.2, 15, [0, 0.35, 0], { slick: true }),
-        ground('s10b', 268, 7, 1.1, { slick: true }),
-        ground('s11-arena', 278, 14, 0.4),
-        ...rolling('s11b', 292, 0.4, 8),
-        ground('s11-boss', 300, 26, 0.4),
-        ...rolling('s11c', 326, 0.4, 14),
-        ledge('far-glass', 198, 3.4, 7),
-        ledge('far-high', 207, 5.0, 6),
-        ledge('vale-glass', 250, 3.2, 8),
-        // A low glass roof before the arena: jumps capped, the still Carapace inside only falls to a heavy punch.
-        plank('glass-roof', 279, 3.2, 11),
+        // 1 · La constellation
+        ...track('s', -8, [[24, 0], [6, 0.35], [6, 0.7], 3, [10, 0.7], [8, 1.05], [8, 1.4], 3.5, [14, 1.4]]),
+        // 2 · La première paroi
+        ground('cliff-foot', 74.5, 6, 1.4),
+        ground('cliff-1', 80.5, 20, 7.6, { runnable: true, face: 6.2 }),
+        // 3 · La voie de verre : le toit laisse 2 m, un saut s'y cogne.
+        ground('glass-floor', 100.5, 60, 1.0),
+        plank('glass-roof', 118, 3.6, 14),
+        // 4 · Le val hanté
+        ...track('v', 160.5, [[16, 1.0], [8, 1.35], [10, 1.7], 4.5, [12, 1.7], [10, 1.35], [12, 1.0], 5, [16, 1.0]]),
+        // 5 · Le verglas
+        ...track('i', 254, [
+            [14, 1.0, ICE],
+            [8, 1.35, ICE],
+            3,
+            [10, 1.35, ICE],
+            [8, 1.0, ICE],
+            3.5,
+            [12, 1.0, ICE],
+            [10, 0.65, ICE],
+        ]),
+        ground('chasm-foot', 322.5, 7.5, 0.65),
     ];
 }
 
-function stormPickups(): Pickup[] {
-    const pickups: Pickup[] = [];
-    for (const [index, x, y] of [
-        [0, 16, 1],
-        [1, 35, 1.8],
-        [2, 53, 2.6],
-        [3, 70, 5.9],
-        [4, 100, 2.4],
-        [5, 131, 1.6],
-    ] satisfies [number, number, number][])
-        arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
-    for (const [index, x, y] of [
-        [6, 158, 1.6],
-        [7, 189, 2.0],
-        [8, 220, 5.9],
-        [9, 250, 3.0],
-        [10, 273, 2.0],
-    ] satisfies [number, number, number][])
-        arc(pickups, `star-${index}`, x, y, 8, 0.62, 1.65);
-    arc(pickups, 'far-notes', 199, 4.4, 8, 0.7, 0.5);
-    arc(pickups, 'chasm-notes', 260, 2.8, 7, 0.7, 1.8);
-    pickups.push({ id: 'heart-storm', x: 235, y: 6.1, kind: 'heart' });
-    for (const [letter, x, y] of [
-        ['S', 24, 1.6],
-        ['I', 130, 1.4],
-        ['L', 200, 2.2],
-        ['E', 320, 1.4],
-    ] as [string, number, number][])
-        pickups.push({ id: `storm-letter-${letter.toLowerCase()}`, x, y, kind: 'letter', letter });
-    pickups.push(
-        { id: 'star-memory', x: 18, y: 4.4, kind: 'memory' },
-        { id: 'glass-memory', x: 97, y: 5.8, kind: 'memory' },
-        { id: 'storm-memory', x: 145, y: 1.15, kind: 'memory' }
-    );
-    for (const [prefix, x, y] of [
-        ['hop-star', 4.2, 2.4],
-        ['hop-dune', 110.2, 2.5],
-        ['hop-ridge', 168.2, 2.8],
-        ['hop-vale', 252.2, 3.0],
-    ] as [string, number, number][])
-        arc(pickups, prefix, x, y, 4, 0.6, 0.5);
-    return pickups;
+function heightRoute(): Platform[] {
+    return [
+        // 6 · Le gouffre
+        ground('chasm-cliff', 330, 14, 5.2),
+        ground('chasm-land', 361, 24, 0.6),
+        // 7 · La tour
+        ground('tower-foot', 385, 10, 0.6),
+        ground('cliff-2', 395, 14, 8.0, { runnable: true, face: 7.4 }),
+        ground('tower', 409, 30, 8.0),
+        ground('after-tower', 439, 31, 0.6),
+        // 8 · La tempête
+        ...track('t', 470, [[14, 0.6, ICE], [10, 0.95, ICE], 3, [14, 0.95, ICE], [8, 0.6, ICE], 4, [14, 0.6, ICE]]),
+        ...[537, 539, 541, 543, 545].map((x, index) => plank(`glass-${index}`, x, 0.6, 2, { crumble: { delay: 0.5 } })),
+        ground('flight', 547, 18, 0.6),
+        // 9 · L'arène et l'arche
+        ground('arena', 565, 62, 0.6),
+        ground('finish', 627, 24, 0.6),
+    ];
 }
 
-function stormEnemies(platforms: Platform[]) {
-    const stormGrounded = new Set(['ronceur', 'carapace', 'tireur', 'cage', 'gardien']);
+// Routes facultatives : tout ce qui est au-dessus de la route principale se rejoint et se quitte librement.
+function upperRoutes(): Platform[] {
     return [
-        enemy('s-r0', 10, 0),
-        enemy('s-r1', 29, 0.6),
-        enemy('s-r2', 47, 1.2),
-        enemy('s-r3', 68, 5.2),
-        enemy('s-r4', 91, 2.0, 'luciole', { bob: 0.4 }),
-        enemy('s-r5', 117, 1.3, 'luciole', { bob: 0.4, haunt: true }),
-        enemy('s-r6', 170, 0.8, 'luciole', { bob: 0.4 }),
-        enemy('s-r7', 183, 0.8, 'carapace'),
-        enemy('s-r8', 205, 1.2, 'tireur'),
-        enemy('s-haunt', 208, 1.5, 'luciole', { bob: 0.4, haunt: true }),
-        enemy('s-r9', 214, 1.2, 'ronceur', { charger: true, patrol: 0 }),
-        enemy('s-r10', 255, 2.0, 'luciole', { bob: 0.4 }),
-        enemy('s-r11', 272, 2.0, 'luciole', { bob: 0.4 }),
-        enemy('s-r12', 285, 0.4, 'carapace', { patrol: 0 }),
-        enemy('wisp-s0', 150, 1.6, 'wisp', { patrol: 0 }),
-        enemy('cage-s0', 250, 1.1, 'cage', { patrol: 0 }),
-        enemy('s-boss', 312, 0.4, 'gardien', { arena: { from: 301, to: 324 } }),
-    ].map((foe) => (stormGrounded.has(foe.kind) ? { ...foe, y: snapToGround(platforms, foe.x, foe.y) } : foe));
+        ledge('star-hop', 4, 1.6, 4),
+        ledge('star-step', 8, 2.0, 4),
+        ledge('star-arch', 14, 3.4, 8),
+        ledge('sky-return', 29, 2.4, 4),
+        ledge('cliff-high', 86, 10.0, 6),
+        ledge('glass-step', 186, 3.4, 6),
+        ledge('glass-high', 194, 4.8, 6),
+        ledge('ridge-hop', 224, 2.6, 5),
+        ledge('tower-step', 413, 10.3, 6),
+        ledge('tower-high', 421, 12.0, 6),
+    ];
+}
+
+function stormSprings(platforms: Platform[]): Spring[] {
+    return [{ id: 'chasm-spring', x: 325, y: snapToGround(platforms, 325, 0), w: 1.2, power: 18 }];
+}
+
+function stormUpdrafts(): Updraft[] {
+    return [{ id: 'draft-gouffre', x: 348, y: 2.0, w: 7, h: 6.0, lift: 26 }];
+}
+
+function stormHazards(platforms: Platform[]): Hazard[] {
+    const thorn = (id: string, x: number): Hazard => ({
+        id,
+        x,
+        y: snapToGround(platforms, x + 0.7, 0),
+        w: 1.4,
+        h: 0.55,
+    });
+    // Un éclair brûle un temps, puis laisse trois temps pour passer.
+    const bolt = (id: string, x: number, phase: number): Hazard => ({
+        id,
+        x,
+        y: snapToGround(platforms, x + 0.6, 0),
+        w: 1.2,
+        h: 1.2,
+        jet: { on: BEAT, off: 3 * BEAT, phase },
+    });
+    return [
+        thorn('thorns-glass', 108),
+        bolt('bolt-glass-1', 143, 0),
+        bolt('bolt-glass-2', 152, 2 * BEAT),
+        thorn('thorns-valley', 216),
+        bolt('bolt-ice-1', 286, 0),
+        bolt('bolt-ice-2', 306, 2 * BEAT),
+        bolt('bolt-tower-1', 416, 0),
+        bolt('bolt-tower-2', 430, 2 * BEAT),
+        thorn('thorns-storm', 503),
+        bolt('bolt-storm', 529, 0),
+    ];
 }
 
 export function storm(): AuthoredLevel {
-    const platforms = stormPlatforms();
-    const pickups = stormPickups();
-    const enemies = stormEnemies(platforms);
-    const stormHazards = [
-        { id: 'glass-thorns', x: 124, y: 0.4, w: 1.5, h: 0.55 },
-        { id: 'far-thorns', x: 293, y: 0.4, w: 1.5, h: 0.55 },
-    ].map((item) => ({ ...item, y: snapToGround(platforms, item.x, item.y) }));
-    const stormCheckpoints = [
-        { x: 3, y: 0 },
-        { x: 61, y: 5.2 },
-        { x: 108, y: 0.4 },
-        { x: 138, y: 0.4 },
-        { x: 197, y: 1.2 },
-        { x: 250, y: 1.1 },
-        { x: 281, y: 0.4 },
-    ].map((item) => {
-        if (item.x === 61) return item;
-        return { ...item, y: snapToGround(platforms, item.x, item.y) };
-    });
+    const platforms = [...skyRoute(), ...heightRoute(), ...upperRoutes()];
+    const checkpoints = [3, 62, 78, 104, 164, 200, 258, 302, 323, 338, 392, 440, 468, 566].map((x) => ({
+        x,
+        y: snapToGround(platforms, x, 0),
+    }));
     return {
         platforms,
-        pickups,
-        length: 336,
-        enemies,
-        gateX: 329,
-        hazards: stormHazards,
-        checkpoints: stormCheckpoints,
-        events: [
-            {
-                x: 0,
-                text: 'Une constellation sous les pas.',
-                hint: 'Sauts précis, frappes courtes, réceptions éclairées.',
-            },
-            { x: 46, text: 'La paroi chante.', hint: 'Courez contre la paroi aux repères lumineux pour l’escalader.' },
-            {
-                x: 80,
-                text: 'Une lumière au-dessus de la voie.',
-                hint: 'La voie haute est facultative, mais elle raconte une autre histoire.',
-            },
-            {
-                x: 160,
-                text: 'La nuit s’épaissit.',
-                hint: 'Un second Tireur et des Lucioles gardent la voie lointaine.',
-            },
-            { x: 222, text: 'La paroi chante encore.', hint: 'Même geste, plus haut : courez, grimpez, enjambez.' },
-            { x: 244, text: 'Verglas.', hint: 'La glace ne pardonne pas l’hésitation : gardez votre vitesse.' },
-            {
-                x: 294,
-                text: 'Le Gardien-racine veille l’arche.',
-                hint: 'Sautez par-dessus ses ondes, frappez-le quand il vacille.',
-            },
-        ],
+        pickups: stormPickups(platforms),
+        enemies: stormEnemies(platforms),
+        hazards: stormHazards(platforms),
+        springs: stormSprings(platforms),
+        updrafts: stormUpdrafts(),
+        chases: [{ id: 'squall', from: 472, to: 560, speed: 8.8, lead: 9 }],
+        checkpoints,
+        length: 650,
+        gateX: 636,
+        events: stormEvents(),
     };
 }
