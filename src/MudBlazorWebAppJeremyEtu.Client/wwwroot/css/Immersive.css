@@ -36,9 +36,24 @@
     color: var(--immersive-text);
     overscroll-behavior: none;
     touch-action: manipulation;
+    /* A finger held on the screen (hold to jump) must never select text or open the callout menu. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.immersive-root ::selection {
+    background: transparent;
+}
+.immersive-root input,
+.immersive-root textarea {
+    -webkit-user-select: text;
+    user-select: text;
 }
 
 .immersive-canvas {
+    touch-action: none;
+    -webkit-user-drag: none;
     position: absolute;
     inset: 0;
 }

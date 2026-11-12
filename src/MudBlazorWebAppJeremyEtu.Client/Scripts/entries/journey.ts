@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import type { DotNetRef, JourneyLevel, RunMode } from '../journey/runtime/State.ts';
 import type { InputOwner } from '../journey/runtime/Input.ts';
 import { loadJourneyAssets, disposeJourneyAssets } from '../journey/Assets.ts';
+import { guardTouch } from '../shared/TouchGuards.ts';
 import { resetRefreshEstimate } from '../journey/RenderQuality.ts';
 import { createState } from '../journey/runtime/State.ts';
 import { installDiagnostics, removeDiagnostics } from '../journey/runtime/Diagnostics.ts';
@@ -59,6 +60,8 @@ state.mode ??= 'libre';
 const MODES: string[] = ['libre', 'zen', 'voyage'];
 
 // hudRoot: Razor's empty `.journey-hud-root`, filled by the JS DOM HUD (H2-007).
+let releaseTouchGuard: (() => void) | null = null;
+
 export async function initialize(stage: HTMLElement, dotnet: DotNetRef, hudRoot: HTMLElement | null = null) {
     await dispose();
     state.disposed = false;
@@ -99,6 +102,7 @@ export async function initialize(stage: HTMLElement, dotnet: DotNetRef, hudRoot:
     window.addEventListener('resize', state.resize);
     // The HUD creates the touch button that attachInput binds: mount first.
     mountHud(state, hudRoot);
+    releaseTouchGuard = guardTouch(stage.closest<HTMLElement>('.journey') ?? stage);
     attachInput(state, stage, { release, togglePause, enterPhoto });
     state.visibility = () => {
         state.paused = state.userPaused || document.hidden;
@@ -430,6 +434,8 @@ export function setPhotoOption(
 }
 
 export async function dispose() {
+    releaseTouchGuard?.();
+    releaseTouchGuard = null;
     // Ends an active run ('dispose', rewards kept), flushes the save, unsubscribes.
     state.metaBridge?.dispose();
     state.metaBridge = null;

@@ -16,6 +16,7 @@ import type { GameContext } from './context.ts';
 import { transport } from './audio.ts';
 import { applySettings } from './settings.ts';
 import { enter } from './level.ts';
+import { guardTouch } from '../../../shared/TouchGuards.ts';
 import { formatTime } from '../Progress.ts';
 
 type ClickHandler = (g: GameContext, button: HTMLElement) => void;
@@ -220,23 +221,8 @@ function bindStage(g: GameContext) {
     g.stage.addEventListener('blur', () => clearInput(g), { signal: g.signal });
 }
 
-// A finger held down on the screen must not do what it does on a web page: no context menu, no text selection,
-// no image drag, no pinch zoom. Form fields (the options) keep their normal behaviour.
-function bindTouchGuards(g: GameContext) {
-    const guard = (type: string) =>
-        g.root.addEventListener(
-            type,
-            (event) => {
-                if (event.target instanceof HTMLInputElement) return;
-                event.preventDefault();
-            },
-            { signal: g.signal }
-        );
-    for (const type of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange']) guard(type);
-}
-
 export function bindControls(g: GameContext) {
-    bindTouchGuards(g);
+    g.signal.addEventListener('abort', guardTouch(g.root), { once: true });
     bindPanel(g);
     bindStage(g);
 }
