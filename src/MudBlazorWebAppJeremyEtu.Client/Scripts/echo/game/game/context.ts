@@ -8,7 +8,7 @@ import type { Progress } from '../Progress.ts';
 import type { Phases } from '../Loading.ts';
 import type { createWorldView } from '../WorldView.ts';
 
-export type HubPortal = Portal & { theme?: string; title?: string; label?: string };
+export type HubPortal = Portal & { theme?: string; title?: string; label?: string; tier?: number; difficulty?: string };
 export type SettingKey = Exclude<keyof Settings, 'bindings'>;
 export type VolumeKey = 'master' | 'music' | 'effects' | 'ambient';
 type WorldViewHandle = Awaited<ReturnType<typeof createWorldView>>;

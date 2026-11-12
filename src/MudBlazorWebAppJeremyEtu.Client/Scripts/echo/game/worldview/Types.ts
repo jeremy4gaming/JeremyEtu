@@ -9,6 +9,9 @@ export type HubPortal = Portal & {
     art: { theme: string; id: string; number: number | string };
     short: string;
     label: string;
+    /** 1 = discovery, 2 = chaining, 3 = mastery: drives the colour of the plate and of the prompt. */
+    tier: number;
+    difficulty: string;
 };
 export interface WispView {
     group: THREE.Group;
