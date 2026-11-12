@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hubLevel, courseLevel, platformTop, infiniteChunk } from '../../Scripts/echo/game/Levels.ts';
+import { hubLevel, courseLevel, platformTop } from '../../Scripts/echo/game/Levels.ts';
 import { FOES } from '../../Scripts/echo/game/Foes.ts';
 import {
     createSimulation,
@@ -12,7 +12,7 @@ import {
 } from '../../Scripts/echo/game/Simulation.ts';
 import { must, run, arena } from './echo-game-helpers.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { bot, landingBot } from './echo-game-bots.ts';
+import { landingBot } from './echo-game-bots.ts';
 import type { HubPortal, IntentFn, Moving } from './echo-game-helpers.ts';
 
 void test('the hub is a walkable gallery: three paintings, walking under one never enters it', () => {
@@ -26,9 +26,7 @@ void test('the hub is a walkable gallery: three paintings, walking under one nev
         hub.portals.every((portal: HubPortal) => portal.art?.theme && portal.label),
         'every painting has art and a label'
     );
-    // The other experiences stay playable through direct URLs, but the gallery shows three paintings.
-    assert.equal(courseLevel('infini').kind, 'infini');
-    assert.equal(courseLevel('histoire').kind, 'histoire');
+    // Rhythm scores stay playable through direct URLs, but the gallery shows three paintings.
     assert.equal(courseLevel('cadence-aube').kind, 'rhythm');
     const state = createSimulation(hubLevel(1));
     run(state, 4, () => ({ x: 1 }));
@@ -52,17 +50,13 @@ void test('jumping into each painting enters that exact level, then returns near
 });
 
 void test('every authored course is honestly finishable with running, jumps and strikes', () => {
-    for (const id of ['jardins', 'marees', 'orage', 'histoire']) {
+    for (const id of ['jardins', 'marees', 'orage']) {
         const state = createSimulation(courseLevel(id));
         // The bot stops to punch every cage above its path (the gardens hide seven) and fights the final Gardien, which a human skips or chooses.
-        const events = run(state, 200, id === 'histoire' ? bot : landingBot);
+        const events = run(state, 200, landingBot);
         assert.equal(state.finished, true, `${id} must reach its arch`);
         assert.equal(state.deaths, 0, `${id}: the reference route has no unfair deaths`);
-        assert.deepEqual(
-            state.letters,
-            id === 'histoire' ? ['S', 'I'] : ['S', 'I', 'L', 'E'],
-            `${id}: the SILE letters sit on the route`
-        );
+        assert.deepEqual(state.letters, ['S', 'I', 'L', 'E'], `${id}: the SILE letters sit on the route`);
         assert.ok(state.shards >= 20, `${id}: shard lines follow the route`);
         assert.ok(
             events.filter((event) => event.type === 'enemy-hit').length >= 3,
@@ -70,10 +64,7 @@ void test('every authored course is honestly finishable with running, jumps and 
         );
         assert.ok(
             state.time <
-                required(
-                    ({ jardins: 150, marees: 130, orage: 130, histoire: 40 } as Record<string, number>)[id],
-                    `${id} time limit`
-                ),
+                required(({ jardins: 150, marees: 130, orage: 130 } as Record<string, number>)[id], `${id} time limit`),
             `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`
         );
     }
@@ -306,47 +297,6 @@ void test('falling respawns at the last reached checkpoint, never in a gap', () 
     assert.equal(state.player.x, checkpoint);
     run(state, 0.5, () => ({}));
     assert.equal(state.player.grounded, true);
-});
-
-void test('the infinite run streams seeded chunks, keeps memory bounded and respawns ahead', () => {
-    assert.deepEqual(infiniteChunk(7, 42), infiniteChunk(7, 42));
-    const state = createSimulation(courseLevel('infini'));
-    run(state, 75, bot);
-    assert.ok(state.player.x > 450, `run reached ${state.player.x}`);
-    assert.equal(state.deaths, 0, 'generated phrases stay reachable');
-    assert.ok(state.level.platforms.length <= 16);
-    assert.ok(state.foes.length <= 8);
-    const checkpoint = state.checkpoint.x;
-    assert.ok(checkpoint > 350, 'respawn moves with released terrain');
-    state.player.y = -10;
-    stepSimulation(state, {});
-    run(state, 0.4, () => ({}));
-    assert.equal(state.player.grounded, true);
-});
-
-void test('infinite chunks stay fair for every enemy kind: the first tier is plain, later ones vary, nothing floats off its platform', () => {
-    const kinds = new Set<string>();
-    for (let seed = 1; seed <= 60; seed++) {
-        for (let index = 0; index < 24; index++) {
-            const chunk = infiniteChunk(index, seed * 7919);
-            const foe = required(chunk.enemies[0], 'chunk.enemies[0]');
-            kinds.add(foe.kind);
-            assert.ok(FOES[foe.kind], `known kind ${foe.kind}`);
-            if (chunk.tier === 0) assert.equal(foe.kind, 'ronceur', 'the opening phrases are plain');
-            const support = chunk.platforms.find((item) => foe.x >= item.x && foe.x <= item.x + item.w);
-            assert.ok(support, 'every enemy stands over a platform');
-            assert.ok(
-                foe.kind === 'luciole'
-                    ? foe.y >= platformTop(support) + 0.5 - 1e-9
-                    : Math.abs(foe.y - platformTop(support)) < 1e-9,
-                'grounded enemies stand on the surface, fliers hover above it'
-            );
-        }
-    }
-    assert.deepEqual(
-        [...kinds].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
-        ['carapace', 'luciole', 'ronceur', 'tireur']
-    );
 });
 
 void test('the QA placement helper stands on the surface, keeps the last checkpoint behind it and the music time in step', () => {

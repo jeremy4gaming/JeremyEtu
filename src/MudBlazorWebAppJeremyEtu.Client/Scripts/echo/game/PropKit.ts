@@ -31,7 +31,7 @@ export function createPropKit(
     const springs = addSprings(gltf, level, group, owned);
     const checkpoints = addCheckpoints(gltf, level, group, owned);
     addThorns(gltf, level, group);
-    if (level.kind !== 'hub' && level.kind !== 'infini') addArch(gltf, level, group);
+    if (level.kind !== 'hub') addArch(gltf, level, group);
     const frames: PortalFrame[] = level.kind === 'hub' ? addHubPortals(gltf, level, group, owned, portalTexture) : [];
     const updateGems = gems ? createGemField(gems, shards) : null;
     return {

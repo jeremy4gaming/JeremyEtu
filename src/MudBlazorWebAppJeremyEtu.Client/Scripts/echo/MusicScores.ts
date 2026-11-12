@@ -24,8 +24,8 @@ export { barEvents } from './musicscores/events.ts';
 export { position, stepEvents, harmonyAt } from './musicscores/playback.ts';
 export { validateMusicScore } from './musicscores/validate.ts';
 
-// Which composition plays for a track. Cadences have their own, histoire and infini use
-// their theme, and the gallery mood always plays the quiet music box.
+// Which composition plays for a track. Cadences have their own, a course uses
+// its theme, and the gallery mood always plays the quiet music box.
 export function resolveScoreId(track: { id?: string; theme?: string } | null | undefined, mood = 'level'): string {
     if (mood === 'gallery') return 'galerie';
     if (track?.id !== undefined && SCORE_IDS.includes(track.id) && track.id !== 'galerie') return track.id;

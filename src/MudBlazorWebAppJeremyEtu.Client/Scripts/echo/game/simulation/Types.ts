@@ -127,8 +127,6 @@ export interface Level {
     gateX?: number;
     revision: number;
     seed?: number;
-    firstChunk?: number;
-    lastChunk?: number;
 }
 
 export type Foe = BaseFoe & { launch?: { dir: number; power: number } };

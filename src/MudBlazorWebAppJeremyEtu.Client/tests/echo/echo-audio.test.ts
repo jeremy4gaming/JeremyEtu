@@ -164,7 +164,7 @@ function scoreOf(id: string): MusicScore {
 
 void test('sketch note grid loops predictably, with distinct melodies and deliberate rests', () => {
     for (const track of EXPERIENCES.filter((experience) => experience.kind === 'musical')) {
-        const { melody = [], roots = [] } = track;
+        const { melody, roots } = track;
         for (let step = 0; step < 64; step++) {
             const notes = previewNotes(track, step);
             assert.equal(notes.lead, melody[step % 32]);

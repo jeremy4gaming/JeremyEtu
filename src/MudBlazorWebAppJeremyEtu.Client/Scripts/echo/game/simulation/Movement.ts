@@ -111,11 +111,7 @@ export function moveAndCollide(state: SimState, dt: number) {
     const player = state.player;
     const previousX = player.x;
     player.x += player.vx * dt;
-    player.x = clamp(
-        player.x,
-        state.level.kind === 'infini' ? 0 : -5,
-        state.level.kind === 'hub' ? state.level.length - 3 : state.level.length + 2
-    );
+    player.x = clamp(player.x, -5, state.level.kind === 'hub' ? state.level.length - 3 : state.level.length + 2);
     collideX(state, previousX);
     const previousY = player.y;
     player.y += player.vy * dt;

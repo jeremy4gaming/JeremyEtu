@@ -130,7 +130,7 @@ export function buildCheckpoints(ctx: BuildContext, level: Level, kit: KitRig | 
 }
 
 export function buildGoal(ctx: BuildContext, level: Level, kit: KitRig | null) {
-    if (kit || level.kind === 'hub' || level.kind === 'infini') return;
+    if (kit || level.kind === 'hub') return;
     const x = level.length + 0.2;
     const shape = ctx.geometry('goal', () => new THREE.TorusGeometry(1.55, 0.13, 8, 44, Math.PI));
     ctx.mesh(shape, ctx.gold, x, 2.2, 0.8);

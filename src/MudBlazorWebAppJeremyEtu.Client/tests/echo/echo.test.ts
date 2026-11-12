@@ -15,12 +15,12 @@ import {
 } from '../../Scripts/echo/Settings.ts';
 import { createPreviewInput, joystickVector, keyToken, keyAction } from '../../Scripts/echo/PreviewInput.ts';
 
-void test('five intended experiences: three original musical sketches, one infinite, one story', () => {
-    assert.equal(EXPERIENCES.length, 5);
-    assert.equal(new Set(EXPERIENCES.map((experience) => experience.id)).size, 5);
+void test('three intended experiences: three original musical courses', () => {
+    assert.equal(EXPERIENCES.length, 3);
+    assert.equal(new Set(EXPERIENCES.map((experience) => experience.id)).size, 3);
     assert.deepEqual(
         EXPERIENCES.map((experience) => experience.kind),
-        ['musical', 'musical', 'musical', 'infini', 'histoire']
+        ['musical', 'musical', 'musical']
     );
     const tracks = EXPERIENCES.filter((experience) => experience.kind === 'musical');
     assert.deepEqual(
