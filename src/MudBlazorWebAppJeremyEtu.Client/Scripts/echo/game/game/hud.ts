@@ -125,7 +125,8 @@ function updatePortals(g: GameContext) {
     if (!portal) return;
     const stars = starsFor(g.progress, portal.id);
     g.field('portal-title').textContent = portal.title ?? '';
-    g.field('portal-tag').textContent = `${portal.label ?? ''}${stars > 0 ? ` · ${formatStars(stars)}` : ''}`;
+    g.field('portal-tag').textContent = `${portal.difficulty ?? ''} · ${formatStars(stars)}`;
+    g.$('.jg-portal-hint').dataset['tier'] = String(portal.tier ?? 1);
 }
 
 function updateDataset(g: GameContext, hub: boolean) {

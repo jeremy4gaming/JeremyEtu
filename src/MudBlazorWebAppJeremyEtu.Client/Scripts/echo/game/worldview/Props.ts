@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { portraitPainting } from '../Art.ts';
-import { formatStars, starsFor } from '../Progress.ts';
+import { starsFor } from '../Progress.ts';
 import type { Level, Checkpoint, Pickup } from '../Simulation.ts';
 import type { Progress } from '../Progress.ts';
 import type { createPropKit } from '../PropKit.ts';
-import { labelTexture } from './Context.ts';
+import { labelTexture, plateTexture } from './Context.ts';
 import type { BuildContext } from './Context.ts';
 import type { HubPortal } from './Types.ts';
 
@@ -70,7 +70,7 @@ function addPortalPicture(ctx: BuildContext, portal: HubPortal, group: THREE.Gro
 
 function addPortalLabel(ctx: BuildContext, portal: HubPortal, group: THREE.Group, progress: Progress | null) {
     const stars = progress ? starsFor(progress, portal.id) : 0;
-    const text = ctx.ownMap(labelTexture(portal.short, `${portal.label} · ${formatStars(stars)}`, '#fff0c8'));
+    const text = ctx.ownMap(plateTexture(portal.short, portal.difficulty, portal.tier, stars));
     ctx.mesh(
         ctx.plane,
         ctx.basic('#ffffff', { map: text, transparent: true, depthWrite: false }),

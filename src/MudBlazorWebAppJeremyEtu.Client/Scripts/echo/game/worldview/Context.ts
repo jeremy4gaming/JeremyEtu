@@ -31,6 +31,74 @@ export function labelTexture(title: string, subtitle: string, color: string) {
     return canvasTexture(image);
 }
 
+// One colour per difficulty, shared by the painting plates and the prompt (see EchoGame.css, data-tier).
+export const TIER_COLORS: Readonly<Record<number, string>> = Object.freeze({
+    1: '#7fd16b',
+    2: '#ffb84d',
+    3: '#ff6a5c',
+});
+
+function starPath(context: CanvasRenderingContext2D, cx: number, cy: number, radius: number) {
+    context.beginPath();
+    for (let point = 0; point < 10; point++) {
+        const angle = -Math.PI / 2 + (point * Math.PI) / 5;
+        const r = point % 2 ? radius * 0.46 : radius;
+        context[point ? 'lineTo' : 'moveTo'](cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+    }
+    context.closePath();
+}
+
+// A painting's plate: the title, then the difficulty (three pips and its name in the difficulty colour) and the
+// three stars earned so far, drawn as stars (gold when won, dark when not) instead of text glyphs.
+export function plateTexture(title: string, difficulty: string, tier: number, stars: number) {
+    const image = document.createElement('canvas');
+    image.width = 768;
+    image.height = 192;
+    const context = context2d(image);
+    const accent = TIER_COLORS[tier] ?? TIER_COLORS[1] ?? '#7fd16b';
+    context.textAlign = 'center';
+    context.lineJoin = 'round';
+    context.lineWidth = 12;
+    context.strokeStyle = '#0d1f1b';
+    context.font = '44px "Archivo Black", "Space Grotesk", sans-serif';
+    context.strokeText(title, 384, 66, 720);
+    context.fillStyle = '#fff0c8';
+    context.fillText(title, 384, 66, 720);
+    context.font = '700 28px "Space Grotesk", sans-serif';
+    const word = difficulty.toUpperCase();
+    const wordWidth = context.measureText(word).width;
+    const pips = 3 * 26;
+    const starsWidth = 3 * 44;
+    const total = pips + 14 + wordWidth + 34 + starsWidth;
+    let x = 384 - total / 2;
+    const y = 138;
+    for (let pip = 0; pip < 3; pip++) {
+        context.beginPath();
+        context.arc(x + 10 + pip * 26, y - 9, 9, 0, Math.PI * 2);
+        context.fillStyle = pip < tier ? accent : 'rgb(255 255 255 / 0.22)';
+        context.lineWidth = 4;
+        context.strokeStyle = '#0d1f1b';
+        context.stroke();
+        context.fill();
+    }
+    x += pips + 14;
+    context.textAlign = 'left';
+    context.lineWidth = 8;
+    context.strokeText(word, x, y);
+    context.fillStyle = accent;
+    context.fillText(word, x, y);
+    x += wordWidth + 34;
+    for (let star = 0; star < 3; star++) {
+        starPath(context, x + 22 + star * 44, y - 10, 19);
+        context.lineWidth = 5;
+        context.strokeStyle = '#0d1f1b';
+        context.stroke();
+        context.fillStyle = star < stars ? '#ffd45e' : '#2b3a37';
+        context.fill();
+    }
+    return canvasTexture(image);
+}
+
 export function createBuildContext(level: Level, root: THREE.Group) {
     const palette = WORLD_PALETTES[level.theme] ?? required(WORLD_PALETTES['jardins'], 'WORLD_PALETTES.jardins');
     const geometries = new Set<THREE.BufferGeometry>();

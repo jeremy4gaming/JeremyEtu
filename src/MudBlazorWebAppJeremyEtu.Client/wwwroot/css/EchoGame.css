@@ -353,7 +353,7 @@
     padding: calc(var(--u) * 0.8) calc(var(--u) * 2.2) calc(var(--u) * 0.9);
     text-align: center;
     background: var(--panel);
-    border: calc(var(--u) * 0.18) solid var(--gold);
+    border: calc(var(--u) * 0.18) solid var(--tier, var(--gold));
     border-radius: calc(var(--u) * 1.1);
     box-shadow:
         0 calc(var(--u) * 0.3) 0 var(--ink),
@@ -368,6 +368,15 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--gold);
+}
+.jn-game .jg-portal-hint[data-tier='1'] {
+    --tier: #7fd16b;
+}
+.jn-game .jg-portal-hint[data-tier='2'] {
+    --tier: #ffb84d;
+}
+.jn-game .jg-portal-hint[data-tier='3'] {
+    --tier: #ff6a5c;
 }
 .jn-game .jg-portal-hint strong {
     font: 400 calc(var(--u) * 1.8) / 1.1 var(--display);
