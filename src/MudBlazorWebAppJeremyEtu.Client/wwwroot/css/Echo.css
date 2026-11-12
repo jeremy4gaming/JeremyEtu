@@ -1,42 +1,57 @@
-/* Echo page host and loading state, exclusively scoped. The game itself is styled by EchoGame.css. */
+/* Echo page host and the very first loading state (before the game's own loading screen takes over).
+   The game itself is styled by EchoGame.css. Same dark green as the game: no white flash on the way in. */
 .jn-host {
-    --jn-ink: #173e3b;
-    --jn-paper: #fff1d6;
-    --jn-accent: #f3c96a;
-    --jn-muted: #657b72;
-    --jn-line: #d4ded5;
-    --jn-panel: rgb(19 49 46 / 0.9);
-    --jn-hud: rgb(20 51 47 / 0.86);
-    color: var(--jn-ink);
+    color: #fff6dc;
     font-family: 'Space Grotesk', system-ui, sans-serif;
-    line-height: 1.5;
+    font-weight: 600;
+    line-height: 1.4;
     isolation: isolate;
     position: relative;
     min-height: 100dvh;
-    background: #f0f2eb;
+    background: radial-gradient(ellipse at 50% 38%, #1d4a3f 0%, #10241f 60%, #08130f 100%);
 }
 .jn-host .jn-loading {
     position: absolute;
     inset: 0 0 auto;
     z-index: 5;
     display: grid;
-    align-content: start;
-    gap: 18px;
-    width: min(680px, 100%);
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    width: 100%;
     min-height: 100dvh;
-    margin: 0 auto;
-    padding: 12vh 28px;
+    padding: 28px;
+    text-align: center;
 }
 .jn-host .jn-loading h1 {
+    margin: 0;
     font:
-        400 clamp(32px, 6vw, 58px) Georgia,
-        serif;
-    line-height: 1.1;
+        400 clamp(56px, 12vh, 120px) / 1 'Archivo Black',
+        'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffe3a1;
+    -webkit-text-stroke: 7px #0b1a17;
+    paint-order: stroke fill;
+    text-shadow: 0 8px 0 #0b1a17;
 }
-.jn-host .jn-loading a {
-    display: inline-flex;
-    align-items: center;
+.jn-host .jn-loading p {
+    margin: 0;
+    color: rgb(255 246 220 / 0.8);
+}
+.jn-host .jn-loading a,
+.jn-host .jn-loading button {
+    display: inline-grid;
+    place-items: center;
     min-height: 44px;
-    color: var(--jn-ink);
-    text-decoration: underline;
+    padding: 0 24px;
+    color: #0b1a17;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    background: #f6c85f;
+    border: 3px solid #0b1a17;
+    border-radius: 999px;
 }

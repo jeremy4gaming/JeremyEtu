@@ -16,7 +16,7 @@ const HUB_WORKS = Object.freeze(
             theme: experience.theme,
             bpm: experience.bpm,
             art: experience,
-            label: `${experience.bpm} BPM · musical`,
+            label: `Niveau ${Number(experience.number)}`,
         };
     })
 );

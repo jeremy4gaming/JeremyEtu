@@ -31,6 +31,9 @@ export const icon = (name: string, className = ''): string => {
         infinity: '<path d="M12 12C4-1-4 15 5 17c3 1 5-2 7-5 8-13 16 3 7 5-3 1-5-2-7-5Z"/>',
         mobile: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',
         desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>',
+        heart: '<path d="M12 21s-8.5-5.4-8.5-11.2A4.6 4.6 0 0 1 12 7.4a4.6 4.6 0 0 1 8.5 2.4C20.5 15.6 12 21 12 21Z"/>',
+        star: '<path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/>',
+        key: '<path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/>',
         music: '<path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
     };
     return `<svg class="jn-icon ${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] ?? paths['circle']}</svg>`;

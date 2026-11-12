@@ -125,7 +125,7 @@ public sealed class ModuleHostPageTests : BunitContext
         cut.WaitForAssertion(() => Assert.Contains("n’a pas pu démarrer", cut.Find("[role=alert]").TextContent, StringComparison.Ordinal));
         Assert.Equal("Réessayer", cut.Find(".jn-loading button").TextContent);
         var hrefs = cut.FindAll(".jn-loading a").Select(a => a.GetAttribute("href")).ToArray();
-        Assert.Equal(["/journey"], hrefs);
+        Assert.Equal(["/"], hrefs);
     }
 
     [Fact]

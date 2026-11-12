@@ -16,6 +16,7 @@ import type { GameContext } from './context.ts';
 import { transport } from './audio.ts';
 import { applySettings } from './settings.ts';
 import { enter } from './level.ts';
+import { formatTime } from '../Progress.ts';
 
 type ClickHandler = (g: GameContext, button: HTMLElement) => void;
 
@@ -24,10 +25,36 @@ export function pause(g: GameContext) {
     g.paused = !g.paused;
     clearInput(g);
     const dialog = g.dialogOf('.jg-pause');
+    if (g.paused) fillPause(g);
     if (g.paused && !dialog.open) dialog.showModal();
     else if (!g.paused && dialog.open) dialog.close();
     transport(g);
     if (!g.paused) g.stage.focus({ preventScroll: true });
+}
+
+// The pause card shows where you are: the level, the time, what you have collected.
+function fillPause(g: GameContext) {
+    const hub = g.state.level.kind === 'hub';
+    g.field('pause-level').textContent = hub ? 'Galerie' : g.state.level.title;
+    g.$('[data-pause="time"]').textContent = formatTime(g.state.time);
+    g.$('[data-pause="shards"]').textContent = String(g.state.shards);
+    const total = g.state.level.pickups.filter((item) => item.kind === 'memory').length;
+    g.$('[data-pause="memories"]').textContent = `${g.state.memories} / ${total}`;
+}
+
+// Menus answer the arrow keys like a game menu: up and down move the selection.
+function menuKeys(event: KeyboardEvent) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const dialog = (event.target as Element | null)?.closest('dialog[open]');
+    if (!dialog || dialog.classList.contains('jg-settings')) return;
+    const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('.jg-menu button:not([hidden])')].filter(
+        (item) => item.offsetParent !== null
+    );
+    if (!buttons.length) return;
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    buttons[(index + step + buttons.length) % buttons.length]?.focus();
+    event.preventDefault();
 }
 
 export function action(g: GameContext, kind: string | null) {
@@ -125,6 +152,7 @@ function bindPanel(g: GameContext) {
         },
         { signal: g.signal }
     );
+    g.root.addEventListener('keydown', menuKeys, { signal: g.signal });
     g.root.addEventListener(
         'keydown',
         (event) => {

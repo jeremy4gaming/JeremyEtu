@@ -1,4 +1,5 @@
-import { totalStars } from '../Progress.ts';
+import { formatStars, starsFor, totalStars } from '../Progress.ts';
+import { icon } from '../Icons.ts';
 import type { SimState } from '../Simulation.ts';
 import type { GameContext, HubPortal } from './context.ts';
 
@@ -32,13 +33,13 @@ function updateMode(g: GameContext, hub: boolean) {
     g.root.dataset['mode'] = hub ? 'hub' : 'play';
     g.root.dataset['level'] = g.state.level.id;
     g.root.dataset['kind'] = hub ? 'hub' : g.state.level.kind;
-    g.$('.jg-brand h1').textContent = hub ? 'La galerie des voix' : g.state.level.title;
     g.$('.jg-stats').hidden = hub;
-    g.$('.jg-level-note').hidden = hub;
-    g.$('.jg-hub-return').hidden = hub;
+    g.$('.jg-score').hidden = hub;
     g.$('.jg-progress').hidden = hub;
+    g.$('.jg-portal-hint').hidden = !hub || !g.state.nearPortal;
 }
 
+// Hub: the stars won so far, as a small badge next to the exit.
 function updateStars(g: GameContext) {
     const totalStarsLine = g.root.querySelector<HTMLElement>('[data-field="total-stars"]');
     if (!totalStarsLine) return;
@@ -47,22 +48,48 @@ function updateStars(g: GameContext) {
         g.state.level.portals.map((item) => item.id)
     );
     const possible = g.state.level.portals.length * 3;
-    totalStarsLine.hidden = false;
-    totalStarsLine.textContent =
-        earned > 0
-            ? `Étoiles : ${earned} / ${possible}`
-            : 'Terminez un parcours, trouvez ses souvenirs, sans retour au jalon : 3 étoiles par tableau.';
+    totalStarsLine.hidden = g.state.level.kind !== 'hub';
+    const text = `${earned} / ${possible}`;
+    if (totalStarsLine.dataset['text'] === text) return;
+    totalStarsLine.dataset['text'] = text;
+    totalStarsLine.innerHTML = `${icon('star', 'is-fill')}<b>${earned}</b><span>/ ${possible}</span>`;
+    totalStarsLine.setAttribute('aria-label', `${earned} étoiles sur ${possible}`);
+}
+
+// A slot lights up once, with a pop, the moment its letter or memory is found.
+function light(element: Element, on: boolean) {
+    if (element.classList.contains('is-on') === on) return;
+    element.classList.toggle('is-on', on);
+    if (on) {
+        element.classList.remove('is-new');
+        void (element as HTMLElement).offsetWidth;
+        element.classList.add('is-new');
+    }
 }
 
 function updateCounters(g: GameContext) {
     g.$('[data-stat="score"]').textContent = g.state.score.toLocaleString('fr-FR');
     updateStars(g);
     g.$('[data-stat="shards"]').textContent = String(g.state.shards);
-    g.$('[data-stat="memories"]').textContent = String(g.state.memories);
-    g.$('[data-stat="letters"]').textContent = letterRow(g.state.letters);
-    g.$('[data-stat="memory-total"]').textContent = String(
-        g.state.level.pickups.filter((item) => item.kind === 'memory').length
-    );
+    for (const slot of g.all('[data-stat="letters"] .jg-slot'))
+        light(slot, g.state.letters.includes(slot.dataset['letter'] ?? ''));
+    const memoryTotal = g.state.level.pickups.filter((item) => item.kind === 'memory').length;
+    g.all('[data-stat="orbs"] .jg-orb').forEach((orb, index) => {
+        orb.hidden = index >= memoryTotal;
+        light(orb, index < g.state.memories);
+    });
+    const combo = g.$('[data-stat="combo"]');
+    const show = g.state.combo >= 3;
+    if (show) {
+        const text = `×${g.state.combo}`;
+        if (combo.textContent !== text) {
+            combo.textContent = text;
+            combo.classList.remove('is-new');
+            void combo.offsetWidth;
+            combo.classList.add('is-new');
+        }
+    }
+    combo.hidden = !show;
 }
 
 function updateIntensity(g: GameContext) {
@@ -80,21 +107,25 @@ function updateBoss(g: GameContext) {
 }
 
 function updatePlayer(g: GameContext) {
-    g.$('[data-stat="health"]').textContent = '●'.repeat(g.state.player.health) + '○'.repeat(3 - g.state.player.health);
-    g.$('[data-stat="health"]').setAttribute('aria-label', `${g.state.player.health} points de vie sur trois`);
+    const health = g.state.player.health;
+    g.all('[data-stat="health"] .jg-heart').forEach((heart, index) =>
+        heart.classList.toggle('is-empty', index >= health)
+    );
+    g.$('[data-stat="health"]').setAttribute('aria-label', `${health} points de vie sur trois`);
+    g.$('.jg-stats').dataset['low'] = String(health === 1);
     updateBoss(g);
     g.$('.jg-progress i').style.width = `${Math.min(100, (g.state.player.x / g.state.level.length) * 100)}%`;
 }
 
+// Hub: what the nearest painting is, and how to enter it.
 function updatePortals(g: GameContext) {
     const portals: HubPortal[] = g.state.level.portals;
     const portal = portals.find((item) => item.id === g.state.nearPortal);
     if (portal?.theme && g.view) void g.view.prepare(portal.theme);
-    g.field('portal-title').textContent = portal ? (portal.title ?? '') : 'Approchez-vous d’un tableau.';
-    g.field('portal-tag').textContent = portal ? (portal.label ?? '') : 'GALERIE JOUABLE';
-    g.field('portal-help').textContent = portal
-        ? 'Sautez dans la peinture pour commencer ce parcours.'
-        : 'Déplacez-vous avec Q/D ou le joystick, puis sautez à l’intérieur.';
+    if (!portal) return;
+    const stars = starsFor(g.progress, portal.id);
+    g.field('portal-title').textContent = portal.title ?? '';
+    g.field('portal-tag').textContent = `${portal.label ?? ''}${stars > 0 ? ` · ${formatStars(stars)}` : ''}`;
 }
 
 function updateDataset(g: GameContext, hub: boolean) {
@@ -174,4 +205,22 @@ export function pulseBeat(g: GameContext) {
     pulse.classList.remove('is-pulsing');
     void pulse.offsetWidth;
     pulse.classList.add('is-pulsing');
+}
+
+// The zone banner: the title of the stretch you just entered, then its hint, for a few seconds.
+export function showChapter(g: GameContext) {
+    const note = g.$('.jg-level-note');
+    note.classList.remove('is-visible');
+    if (!g.field('chapter').textContent) return;
+    void note.offsetWidth;
+    note.classList.add('is-visible');
+}
+
+// The control reminders only show when a level starts: after that the screen belongs to the game.
+export function showHints(g: GameContext) {
+    g.root.dataset['hints'] = 'on';
+    const level = g.state.level.id;
+    window.setTimeout(() => {
+        if (!g.disposed && g.state.level.id === level) g.root.dataset['hints'] = 'off';
+    }, 9000);
 }

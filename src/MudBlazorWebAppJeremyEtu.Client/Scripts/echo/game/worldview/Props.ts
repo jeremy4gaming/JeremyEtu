@@ -70,9 +70,7 @@ function addPortalPicture(ctx: BuildContext, portal: HubPortal, group: THREE.Gro
 
 function addPortalLabel(ctx: BuildContext, portal: HubPortal, group: THREE.Group, progress: Progress | null) {
     const stars = progress ? starsFor(progress, portal.id) : 0;
-    const text = ctx.ownMap(
-        labelTexture(portal.short, stars > 0 ? `${portal.label} · ${formatStars(stars)}` : portal.label, '#fff0c8')
-    );
+    const text = ctx.ownMap(labelTexture(portal.short, `${portal.label} · ${formatStars(stars)}`, '#fff0c8'));
     ctx.mesh(
         ctx.plane,
         ctx.basic('#ffffff', { map: text, transparent: true, depthWrite: false }),

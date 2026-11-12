@@ -48,9 +48,9 @@ export async function boot(g: GameContext) {
         clearInterval(g.slowTimer);
         g.root.dataset['ready'] = 'error';
         g.$('.jg-loading').hidden = false;
-        g.$('.jg-loading strong').textContent = 'La galerie n’a pas pu s’ouvrir.';
-        g.$('.jg-loading span').textContent =
-            'WebGL ou une dépendance réseau est indisponible. Réessayez ou consultez les maquettes.';
+        g.$('.jg-loading strong').textContent = 'Impossible de lancer Echo.';
+        g.field('tip').textContent =
+            'WebGL ou une dépendance réseau est indisponible. Réessaie ou reviens à l’accueil.';
         g.$('.jg-load-bar').hidden = true;
         g.$('[data-field="load-detail"]').textContent = '';
         g.$('.jg-loading button').hidden = false;
