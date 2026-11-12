@@ -61,6 +61,8 @@ export interface ImmersiveState {
         mode: string;
         attempts: number;
         progress: number;
+        /** performance.now() of the last crash: a held jump must not retry by itself. */
+        crashedAt: number;
         rotationZ: number;
         physics: Physics & { speed: number };
         input: {
@@ -143,6 +145,7 @@ export function createImmersiveState(): ImmersiveState {
             mode: 'play',
             attempts: 0,
             progress: 0,
+            crashedAt: 0,
             rotationZ: 0,
             physics: createPhysics(),
             input: {

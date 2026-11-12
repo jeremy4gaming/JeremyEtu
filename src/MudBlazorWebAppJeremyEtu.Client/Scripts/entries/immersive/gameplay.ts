@@ -169,6 +169,7 @@ async function submitScore() {
 
 function killPlayer(message: string) {
     crashRace(state.race);
+    state.race.crashedAt = performance.now();
     state.hud.message = message;
     playSound('death');
     stopMusic();

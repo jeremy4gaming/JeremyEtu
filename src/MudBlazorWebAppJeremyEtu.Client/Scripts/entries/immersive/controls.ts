@@ -88,8 +88,19 @@ function onKeyUp(rawEvent: Event) {
     }
 }
 
+// After a crash, a fresh press retries at once (no menu in between). The short delay keeps a jump that was
+// still held when the cube hit from retrying by itself.
+const RETRY_DELAY_MS = 450;
+
 export function performPrimaryAction() {
     const { race } = state;
+    if (race.phase === 'crashed') {
+        if (performance.now() - race.crashedAt >= RETRY_DELAY_MS) {
+            restartLevel();
+            state.bridge.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
+        }
+        return;
+    }
     if (!acceptsInput(race)) {
         return;
     }
@@ -109,6 +120,13 @@ export function restartLevel() {
     resetRun(true, true);
     resumeRace(state.race);
     state.hud.message = 'Nouvelle tentative';
+    broadcastLocalPresence(true);
+    void sendState().catch((error) => reportIgnoredError('state.send', error));
+}
+
+// Back to the course picker: the run is reset and waits in the lobby.
+export function returnToLobby() {
+    resetRun(false, false);
     broadcastLocalPresence(true);
     void sendState().catch((error) => reportIgnoredError('state.send', error));
 }

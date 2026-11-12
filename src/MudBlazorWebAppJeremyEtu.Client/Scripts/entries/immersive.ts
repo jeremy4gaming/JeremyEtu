@@ -18,7 +18,7 @@ import { initializeScene } from './immersive/view.ts';
 
 export { authenticate, setPlayerName } from './immersive/account.ts';
 export { refreshGameData, loadLevel } from './immersive/level.ts';
-export { performPrimaryAction, restartLevel, togglePause } from './immersive/controls.ts';
+export { performPrimaryAction, restartLevel, returnToLobby, togglePause } from './immersive/controls.ts';
 export { buyCubeColor, setPlayerColor } from './immersive/shop.ts';
 export {
     getGameSettings,

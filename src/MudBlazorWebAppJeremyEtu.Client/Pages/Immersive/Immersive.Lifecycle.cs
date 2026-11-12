@@ -29,6 +29,8 @@ public sealed partial class Immersive
     private bool _showStartOverlay = true;
     private bool _isGameOver;
     private bool _isLevelComplete;
+    private bool _showCrash;
+    private static readonly (string Value, string Label)[] Qualities = [("performance", "Perf."), ("balanced", "Équilibrée"), ("high", "Élevée")];
     private string _selectedLevelId = string.Empty;
     private string _userName = string.Empty;
     private string _playerColor = DefaultColorShop[0].Color;
@@ -159,7 +161,9 @@ public sealed partial class Immersive
         _hud.Message = state.Hud.Message;
         _isGameOver = state.Hud.IsGameOver;
         _isLevelComplete = state.Hud.IsLevelComplete;
-        if (_isGameOver || _isLevelComplete)
+        // A crash is a one-tap retry, never a trip through the menu; only a finished level returns to it.
+        _showCrash = _isGameOver && !_isLevelComplete && !_showStartOverlay;
+        if (_isLevelComplete)
         {
             _showStartOverlay = true;
             _sidebarOpen = false;
@@ -212,18 +216,10 @@ public sealed partial class Immersive
 
         _isGameOver = false;
         _isLevelComplete = false;
+        _showCrash = false;
         _showStartOverlay = false;
         _sidebarOpen = false;
         return InvokeAsync(StateHasChanged);
-    }
-
-    private async Task HandlePrimaryAction()
-    {
-        _showStartOverlay = false;
-        if (_module is not null)
-        {
-            await _module.InvokeVoidAsync("performPrimaryAction");
-        }
     }
 
     private async Task RestartLevelAsync()
@@ -242,10 +238,22 @@ public sealed partial class Immersive
         }
     }
 
+    private async Task ShowMenu()
+    {
+        _showCrash = false;
+        _showStartOverlay = true;
+        _sidebarOpen = false;
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("returnToLobby");
+        }
+    }
+
     private async Task StartGameAsync()
     {
         _isGameOver = false;
         _isLevelComplete = false;
+        _showCrash = false;
         _showStartOverlay = false;
         _sidebarOpen = false;
         if (_module is not null)
@@ -263,14 +271,6 @@ public sealed partial class Immersive
         if (_module is not null && !_hud.IsPaused)
         {
             await _module.InvokeVoidAsync("togglePause");
-        }
-    }
-
-    private async Task RefreshAsync()
-    {
-        if (_module is not null)
-        {
-            await _module.InvokeVoidAsync("refreshGameData");
         }
     }
 
@@ -336,8 +336,6 @@ public sealed partial class Immersive
     }
 
     private string GetLevelChoiceLabel(LevelListItem level) => $"{level.Name}, {GetLevelPlayerCountText(level.Id)}";
-
-    private Task OnLevelSelectChanged(ChangeEventArgs args) => LoadLevelAsync(args.Value?.ToString() ?? string.Empty);
 
     private async Task OnPlayerNameChanged(string value)
     {
