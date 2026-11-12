@@ -56,36 +56,51 @@ export function plateTexture(title: string, difficulty: string, tier: number, st
     image.height = 192;
     const context = context2d(image);
     const accent = TIER_COLORS[tier] ?? TIER_COLORS[1] ?? '#7fd16b';
+    // A brass nameplate in the style of the gilded frames: wood core, gold rim, engraved cream lettering.
+    const wood = context.createLinearGradient(0, 14, 0, 178);
+    wood.addColorStop(0, '#6b4420');
+    wood.addColorStop(1, '#3d2410');
     context.beginPath();
-    context.roundRect(24, 10, 720, 172, 34);
-    context.fillStyle = 'rgb(10 24 20 / 0.92)';
+    context.roundRect(110, 14, 548, 164, 20);
+    context.fillStyle = wood;
     context.fill();
-    context.lineWidth = 8;
-    context.strokeStyle = accent;
+    context.lineWidth = 6;
+    context.strokeStyle = '#e3b25a';
+    context.stroke();
+    context.lineWidth = 2;
+    context.strokeStyle = 'rgb(255 226 150 / 0.45)';
+    context.beginPath();
+    context.roundRect(122, 26, 524, 140, 12);
     context.stroke();
     context.textAlign = 'center';
-    context.fillStyle = '#fff0c8';
-    context.font = '46px "Archivo Black", "Space Grotesk", sans-serif';
-    context.fillText(title, 384, 80, 660);
-    context.font = '800 34px "Space Grotesk", sans-serif';
+    context.font = '40px "Archivo Black", "Space Grotesk", sans-serif';
+    context.fillStyle = '#1e1007';
+    context.fillText(title, 386, 76, 480);
+    context.fillStyle = '#f6dd9b';
+    context.fillText(title, 384, 73, 480);
+    context.font = '800 26px "Space Grotesk", sans-serif';
     context.textAlign = 'left';
     const word = difficulty.toUpperCase();
     const wordWidth = context.measureText(word).width;
-    const total = wordWidth + 56 + 3 * 56;
+    const total = wordWidth + 36 + 3 * 52;
     let x = 384 - total / 2;
     context.fillStyle = accent;
-    context.fillText(word, x, 152);
-    x += wordWidth + 56;
+    context.fillText(word, x, 142);
+    x += wordWidth + 36;
     for (let star = 0; star < 3; star++) {
-        starPath(context, x + 26 + star * 56, 138, 25);
+        starPath(context, x + 24 + star * 52, 130, 22);
+        context.lineJoin = 'round';
+        context.lineWidth = 4;
+        context.strokeStyle = accent;
         if (star < stars) {
-            context.fillStyle = '#ffd45e';
+            context.fillStyle = accent;
             context.fill();
+            context.strokeStyle = '#fff3c4';
         } else {
-            context.lineWidth = 4;
-            context.strokeStyle = accent;
-            context.stroke();
+            context.fillStyle = 'rgb(0 0 0 / 0.35)';
+            context.fill();
         }
+        context.stroke();
     }
     return canvasTexture(image);
 }
