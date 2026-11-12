@@ -8,6 +8,8 @@
     isolation: isolate;
     position: relative;
     min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
     background: radial-gradient(ellipse at 50% 38%, #1d4a3f 0%, #10241f 60%, #08130f 100%);
 }
 .jn-host .jn-loading {

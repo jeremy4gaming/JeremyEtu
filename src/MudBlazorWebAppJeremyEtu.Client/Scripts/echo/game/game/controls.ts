@@ -220,7 +220,23 @@ function bindStage(g: GameContext) {
     g.stage.addEventListener('blur', () => clearInput(g), { signal: g.signal });
 }
 
+// A finger held down on the screen must not do what it does on a web page: no context menu, no text selection,
+// no image drag, no pinch zoom. Form fields (the options) keep their normal behaviour.
+function bindTouchGuards(g: GameContext) {
+    const guard = (type: string) =>
+        g.root.addEventListener(
+            type,
+            (event) => {
+                if (event.target instanceof HTMLInputElement) return;
+                event.preventDefault();
+            },
+            { signal: g.signal }
+        );
+    for (const type of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange']) guard(type);
+}
+
 export function bindControls(g: GameContext) {
+    bindTouchGuards(g);
     bindPanel(g);
     bindStage(g);
 }
