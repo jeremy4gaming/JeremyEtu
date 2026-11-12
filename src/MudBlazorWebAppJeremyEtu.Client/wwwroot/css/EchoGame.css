@@ -26,8 +26,27 @@
     font-weight: 600;
     font-size: var(--u);
     line-height: 1.25;
+    /* A finger held on a control must never select text, open the callout menu, flash the tap colour or zoom. */
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+}
+.jn-game ::selection {
+    background: transparent;
+}
+.jn-game img,
+.jn-game svg,
+.jn-game canvas {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+.jn-game input[type='range'],
+.jn-game input[type='checkbox'] {
+    touch-action: pan-x;
 }
 .jn-game *,
 .jn-game *::before,
@@ -66,6 +85,7 @@
 .jn-game .jg-vignette {
     position: absolute;
     inset: 0;
+    touch-action: none;
 }
 .jn-game .jg-stage:focus {
     outline: none;
@@ -125,6 +145,7 @@
     pointer-events: none;
 }
 .jn-game .jg-round {
+    touch-action: none;
     pointer-events: auto;
     display: grid;
     place-items: center;
@@ -532,6 +553,10 @@
         max(calc(var(--u) * 1.6), env(safe-area-inset-bottom)) max(calc(var(--u) * 1.6), env(safe-area-inset-left));
     pointer-events: none;
 }
+.jn-game .jg-touch,
+.jn-game .jg-stick {
+    touch-action: none;
+}
 .jn-game .jg-touch button,
 .jn-game .jg-stick {
     pointer-events: auto;
@@ -700,6 +725,7 @@
 
 /* ---------------------------------------------------------------- menus */
 .jn-game dialog {
+    touch-action: pan-y;
     position: fixed;
     inset: 0;
     margin: auto;
@@ -1176,10 +1202,6 @@
     }
     .jn-game .jg-notice {
         bottom: calc(var(--u) * 11);
-    }
-    .jn-game .jg-progress {
-        bottom: calc(var(--u) * 10);
-        height: calc(var(--u) * 0.3);
     }
 }
 @media (max-width: 700px) and (orientation: portrait) {
