@@ -5,6 +5,8 @@ import type { Level, Platform } from '../Simulation.ts';
 import type { BuildContext } from './Context.ts';
 import type { SceneryParts } from './Scenery.ts';
 import type { TerrainView } from './Types.ts';
+import { spawnMech } from './MechKit.ts';
+import type { MechModel } from './MechKit.ts';
 import { required } from '../../../shared/required.ts';
 
 type SkinRig = ReturnType<typeof createTerrainSkin>;
@@ -13,16 +15,18 @@ interface TerrainEnv {
     skin: SkinRig | null;
     scenic: SceneryParts;
     terrain: TerrainView[];
+    mechs: MechModel | null;
 }
 
 export function buildTerrain(
     ctx: BuildContext,
     level: Level,
-    scenic: SceneryParts
+    scenic: SceneryParts,
+    mechs: MechModel | null = null
 ): { skin: SkinRig | null; terrain: TerrainView[] } {
     const skin = createSkin(ctx, level, scenic);
     const terrain: TerrainView[] = [];
-    const env: TerrainEnv = { skin, scenic, terrain };
+    const env: TerrainEnv = { skin, scenic, terrain, mechs };
     for (const platform of level.platforms) buildPlatform(ctx, platform, env);
     return { skin, terrain };
 }
@@ -46,10 +50,36 @@ function buildPlatform(ctx: BuildContext, platform: Platform, env: TerrainEnv) {
         env.terrain.push({ platform, object: new THREE.Object3D(), edge: new THREE.Object3D() });
         return;
     }
-    env.terrain.push(placePlatform(ctx, platform, top, env.scenic));
-    if (platform.runnable) addHandholds(ctx, platform, top);
+    const roof = env.mechs ? placeRoof(platform, top, env.mechs, ctx.root) : null;
+    // A roof model replaces the painted plank; without the model the roof is drawn as the plank it collides as.
+    env.terrain.push(roof ?? placePlatform(ctx, roofAsPlank(platform), top, env.scenic));
+    if (platform.runnable && !env.mechs) addHandholds(ctx, platform, top);
     if (env.scenic.terrain2d || env.scenic.scenery || platform.motion || platform.crumble) return;
     addGrass(ctx, platform, top);
+}
+
+const ROOF_TILE: Readonly<Record<string, string>> = { pipe: 'PipeTile', glass: 'GlassTile' };
+const TILE_LENGTH = 2;
+
+const roofAsPlank = (platform: Platform): Platform =>
+    platform.kind in ROOF_TILE ? { ...platform, kind: 'plank' } : platform;
+
+// Low roofs (the copper pipe of the tides, the glass of the storm) are rows of modelled tiles.
+function placeRoof(platform: Platform, top: number, mechs: MechModel, root: THREE.Group): TerrainView | null {
+    const name = ROOF_TILE[platform.kind];
+    if (!name) return null;
+    const holder = new THREE.Group();
+    holder.position.set(platform.x, top, 1.4);
+    const count = Math.max(1, Math.round(platform.w / TILE_LENGTH));
+    for (let index = 0; index < count; index++) {
+        const tile = spawnMech(mechs, name, { thickness: 0.012 });
+        if (!tile) return null;
+        tile.scale.set(platform.w / count / TILE_LENGTH, 1, 1.6);
+        tile.position.x = ((index + 0.5) * platform.w) / count;
+        holder.add(tile);
+    }
+    root.add(holder);
+    return { platform, object: holder, edge: new THREE.Object3D() };
 }
 
 function placePlatform(ctx: BuildContext, platform: Platform, top: number, scenic: SceneryParts): TerrainView {

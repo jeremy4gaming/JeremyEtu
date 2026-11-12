@@ -11,6 +11,8 @@ Nodes (origin on the ground at the centre of the piece, game axes: +X right, +Y 
   ForgeNozzle   copper forge nozzle with a pressure gauge, 1.2 m wide
   StormRod      crystal lightning rod on a stone plinth, 1.2 m wide
   ClimbMark     a small glowing rune that marks a wall that can be run up
+  PipeTile      2 m of copper pipe, walking surface at z = 0 (a low tunnel roof of the tides)
+  GlassTile     2 m of glass slab in a metal frame, walking surface at z = 0 (a low roof of the storm)
 Everything is deterministic (fixed seeds), stylised with vertex colours and baked ambient occlusion, no textures.
 """
 import math
@@ -267,10 +269,53 @@ def climb_mark(m):
     return root
 
 
+def pipe_tile(m):
+    root = empty('PipeTile')
+    parts = []
+    barrel = cylinder('pt_barrel', loc=(0, 0, -0.3), r=0.3, depth=2.0, mat=m['copper'], vertices=20, rot=(0, rad(90), 0))
+    kit.paint(barrel, base='#a86a38', top='#d9a068', bottom='#6e4220', axis=2)
+    parts.append(barrel)
+    for x in (-0.95, 0.95):
+        flange = cylinder('pt_flange', loc=(x, 0, -0.3), r=0.37, depth=0.12, mat=m['copper'], vertices=20, rot=(0, rad(90), 0))
+        kit.paint(flange, base='#c98a52', top='#f0bc84', bottom='#7a4c28', axis=2)
+        parts.append(flange)
+        for a in range(8):
+            r = sphere('pt_bolt', loc=(x + (0.07 if x > 0 else -0.07), math.cos(a * 0.785) * 0.33, -0.3 + math.sin(a * 0.785) * 0.33), scale=(0.03, 0.03, 0.03), mat=m['copper'], segments=6, rings=4)
+            kit.paint(r, base='#f0c890')
+            parts.append(r)
+    band = cylinder('pt_band', loc=(0, 0, -0.3), r=0.325, depth=0.16, mat=m['copper'], vertices=20, rot=(0, rad(90), 0))
+    kit.paint(band, base='#4aa391', top='#7fd1b8', bottom='#2c6f62', axis=2)
+    parts.append(band)
+    body = adopt(root, parts, 'PipeTile_Body')
+    ao([body], distance=0.25)
+    return root
+
+
+def glass_tile(m):
+    root = empty('GlassTile')
+    frame = []
+    for x in (-0.95, 0.0, 0.95):
+        bar = box('gt_bar', loc=(x, 0, -0.3), size=(0.1, 0.62, 0.6), mat=m['stone'], bevel=0.03)
+        kit.paint(bar, base='#2a3d6a', top='#5670aa', bottom='#162244', axis=2)
+        frame.append(bar)
+    for z in (-0.04, -0.56):
+        rail = box('gt_rail', loc=(0, 0, z), size=(2.0, 0.62, 0.1), mat=m['stone'], bevel=0.03)
+        kit.paint(rail, base='#344b7e', top='#6a86c0')
+        frame.append(rail)
+    body = adopt(root, frame, 'GlassTile_Frame')
+    ao([body], distance=0.25)
+    panes = []
+    for x in (-0.47, 0.47):
+        pane = box('gt_pane', loc=(x, 0, -0.3), size=(0.82, 0.5, 0.42), mat=m['glow_crystal'], bevel=0.04)
+        panes.append(pane)
+    adopt(root, panes, 'GlassTile_Glass')
+    return root
+
+
 def main():
     kit.reset()
     m = mats()
-    roots = [bramble_gate(m), bramble_wall(m), wave_wall(m), storm_wall(m), forge_nozzle(m), storm_rod(m), climb_mark(m)]
+    roots = [bramble_gate(m), bramble_wall(m), wave_wall(m), storm_wall(m), forge_nozzle(m), storm_rod(m), climb_mark(m), pipe_tile(m), glass_tile(m)]
     for root in roots:
         print('TRIS', root.name, kit.stats(list(root.children)))
     print('TRIS total', kit.stats(OBJECTS))
@@ -298,7 +343,7 @@ def render_previews(roots):
     cam.data.type = 'ORTHO'
     bpy.context.collection.objects.link(cam)
     scene.camera = cam
-    dims = {'BrambleGate': (7.0, 3.0), 'BrambleWall': (5.5, 2.0), 'WaveWall': (5.5, 2.0), 'StormWall': (5.5, 2.0), 'ForgeNozzle': (1.8, 0.4), 'StormRod': (1.8, 0.7), 'ClimbMark': (0.8, 0.0)}
+    dims = {'BrambleGate': (7.0, 3.0), 'BrambleWall': (5.5, 2.0), 'WaveWall': (5.5, 2.0), 'StormWall': (5.5, 2.0), 'ForgeNozzle': (1.8, 0.4), 'StormRod': (1.8, 0.7), 'ClimbMark': (0.8, 0.0), 'PipeTile': (2.4, -0.3), 'GlassTile': (2.4, -0.3)}
     for root in roots:
         size, zc = dims[root.name]
         cam.data.ortho_scale = size
