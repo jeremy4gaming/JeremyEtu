@@ -9,18 +9,25 @@ export function context2d(canvas: HTMLCanvasElement) {
     return context;
 }
 
+// A painting's plate: the title in the display face with a dark outline, the line under it in the UI face.
 export function labelTexture(title: string, subtitle: string, color: string) {
     const image = document.createElement('canvas');
     image.width = 768;
     image.height = 192;
     const context = context2d(image);
     context.textAlign = 'center';
+    context.lineJoin = 'round';
+    context.lineWidth = 12;
+    context.strokeStyle = '#0d1f1b';
+    context.font = '44px "Archivo Black", "Space Grotesk", sans-serif';
+    context.strokeText(title, 384, 76, 720);
     context.fillStyle = color;
-    context.font = '600 38px "Space Grotesk", sans-serif';
-    context.fillText(title, 384, 74, 710);
-    context.fillStyle = '#d5ceac';
-    context.font = '23px "Space Grotesk", sans-serif';
-    context.fillText(subtitle, 384, 120, 700);
+    context.fillText(title, 384, 76, 720);
+    context.lineWidth = 8;
+    context.font = '700 28px "Space Grotesk", sans-serif';
+    context.strokeText(subtitle, 384, 128, 700);
+    context.fillStyle = '#ffe3a1';
+    context.fillText(subtitle, 384, 128, 700);
     return canvasTexture(image);
 }
 

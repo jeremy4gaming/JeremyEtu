@@ -7,8 +7,8 @@
 <PageTitle>Echo — Jeremy Lab</PageTitle>
 <HeadContent>
     <meta name="description" content="Echo : une galerie de tableaux jouables, à parcourir et à traverser." />
-    <link rel="stylesheet" href="css/Echo.css?v=20261030-host-1" />
-    <link rel="stylesheet" href="css/EchoGame.css?v=20261002-legends-2" />
+    <link rel="stylesheet" href="css/Echo.css?v=20261112-ui-1" />
+    <link rel="stylesheet" href="css/EchoGame.css?v=20261112-ui-4" />
 </HeadContent>
 
 <div class="jn-host">
@@ -21,13 +21,13 @@
             <h1 id="jn-loading-title">Echo</h1>
             @if (_error is null)
             {
-                <p role="status">Ouverture de la galerie…</p>
+                <p role="status">Chargement…</p>
             }
             else
             {
                 <p role="alert">@_error</p>
                 <button type="button" @onclick="InitializeAsync" disabled="@_initializing">Réessayer</button>
-                <a href="/journey">Retrouver Horizons</a>
+                <a href="/">Retour à l’accueil</a>
             }
         </section>
     }

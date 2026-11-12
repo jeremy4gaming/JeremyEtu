@@ -5,7 +5,7 @@ import { beginLoader, endLoader } from './loader.ts';
 import { clearInput, notice } from './context.ts';
 import type { GameContext } from './context.ts';
 import { transport } from './audio.ts';
-import { updateHud } from './hud.ts';
+import { showChapter, showHints, updateHud } from './hud.ts';
 
 const experienceOf = (id: string) => getExperience(id);
 
@@ -70,6 +70,8 @@ export function load(g: GameContext, next: SimState) {
     const event = g.state.level.events[0];
     g.field('chapter').textContent = event?.text ?? '';
     g.field('hint').textContent = event?.hint ?? '';
+    showChapter(g);
+    showHints(g);
     const url = new URL(location.href);
     if (g.state.level.kind === 'hub') url.searchParams.delete('level');
     else url.searchParams.set('level', g.state.level.id);
@@ -77,9 +79,5 @@ export function load(g: GameContext, next: SimState) {
     updateHud(g);
     transport(g);
     g.stage.focus({ preventScroll: true });
-    if (g.state.level.autoRun && !g.sound)
-        notice(
-            g,
-            'Course rythmée : activez la musique pour jouer sur le temps. Le métronome reste visible en silence.'
-        );
+    if (g.state.level.autoRun && !g.sound) notice(g, 'Course rythmée : active la musique pour jouer sur le temps');
 }

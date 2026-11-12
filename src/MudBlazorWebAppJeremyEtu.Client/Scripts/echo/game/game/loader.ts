@@ -10,6 +10,18 @@ const LOAD_LABELS: Record<string, string> = {
     warm: 'Allumage des lumières…',
 };
 
+// One tip per loading screen, picked by the clock so it changes from one level to the next.
+const TIPS = [
+    'Maintiens Espace en l’air pour planer.',
+    'Maintiens la frappe : le coup lourd perce les armures.',
+    'Tombe sur un ennemi pour l’écraser et rebondir.',
+    'Les parois marquées de runes se gravissent en courant.',
+    'Frappe une lanterne pour ouvrir la porte.',
+    'Un jalon te ramène à lui si tu tombes.',
+    'Trouve les trois souvenirs et finis sans retour pour trois étoiles.',
+    'Plonge sur une fleur-ressort : le rebond double.',
+];
+
 function paintLoader(g: GameContext, fraction: number, _phase: string, label?: string) {
     const percent = Math.round(fraction * 100);
     for (const bar of g.all('.jg-load-bar')) {
@@ -49,6 +61,7 @@ export function beginLoader(
     const firstPhase = required(Object.keys(weights)[0], 'first load phase');
     paintLoader(g, 0, firstPhase, LOAD_LABELS[firstPhase]);
     const screen = g.$('.jg-loading');
+    g.field('tip').textContent = TIPS[Math.floor(Date.now() / 7000) % TIPS.length] ?? '';
     if (title) g.$('strong', screen).textContent = title;
     if (overlay === 'loading') {
         if (delay)

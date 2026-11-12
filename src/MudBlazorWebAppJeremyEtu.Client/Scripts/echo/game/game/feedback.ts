@@ -1,7 +1,7 @@
 import type { SimEvent } from '../Simulation.ts';
 import { clearInput, notice } from './context.ts';
 import type { GameContext, HubPortal } from './context.ts';
-import { flashTiming, letterRow } from './hud.ts';
+import { flashTiming, showChapter } from './hud.ts';
 import { results } from './results.ts';
 
 type EventHandler = (g: GameContext, event: SimEvent) => void;
@@ -54,21 +54,25 @@ const EVENT_HANDLERS = new Map<string, EventHandler>([
         (g, event) => {
             g.field('chapter').textContent = event.text ?? '';
             g.field('hint').textContent = event.hint ?? '';
+            showChapter(g);
         },
     ],
     [
         'memory',
         (g, event) => {
             g.music.stinger?.('memory');
-            notice(g, `Souvenir retrouvé · ${event.count} / 3`);
+            notice(
+                g,
+                `Souvenir ${event.count} / ${g.state.level.pickups.filter((item) => item.kind === 'memory').length}`
+            );
         },
     ],
-    ['letter', (g, event) => notice(g, `Lettre ${event.letter} · ${letterRow(g.state.letters)}`)],
+    ['letter', (g, event) => notice(g, `Lettre ${event.letter}`)],
     [
         'checkpoint',
         (g) => {
             g.music.stinger?.('checkpoint');
-            notice(g, 'Jalon accordé · reprise ici en cas de chute.');
+            notice(g, 'Jalon atteint');
         },
     ],
     [
@@ -76,8 +80,8 @@ const EVENT_HANDLERS = new Map<string, EventHandler>([
         (g) => {
             if (g.state.level.autoRun) {
                 g.music.seek(g.state.time);
-                notice(g, 'La phrase reprend. Retrouvez le temps.');
-            } else notice(g, 'La phrase vous attend. Reprenez au dernier jalon.');
+                notice(g, 'On reprend !');
+            } else notice(g, 'Retour au dernier jalon');
             g.music.stinger?.('respawn');
         },
     ],
@@ -91,37 +95,37 @@ const EVENT_HANDLERS = new Map<string, EventHandler>([
         'boss-start',
         (g) => {
             g.music.stinger?.('boss-start');
-            notice(g, 'Le Gardien s’éveille. Il ne vacille qu’après avoir frappé le sol.');
+            notice(g, 'Le Gardien s’éveille !');
         },
     ],
     [
         'boss-defeated',
         (g) => {
             g.music.stinger?.('boss-defeated');
-            notice(g, 'Le Gardien s’effondre. L’arche est ouverte.');
+            notice(g, 'Gardien vaincu ! L’arche est ouverte');
         },
     ],
-    ['stagger', (g) => notice(g, 'Étourdie : la Carapace s’ouvre à un coup rapide.')],
-    ['switch', (g) => notice(g, 'Lanterne allumée : une porte s’ouvre, et quelque chose s’arme derrière.')],
+    ['stagger', (g) => notice(g, 'Carapace étourdie : frappe !')],
+    ['switch', (g) => notice(g, 'Lanterne allumée : la porte s’ouvre')],
     [
         'gate-open',
         (g) => {
             g.music.effect('memory', { melodic: !!g.state.level.autoRun });
-            notice(g, 'Passage ouvert !');
+            notice(g, 'Passage ouvert');
         },
     ],
     [
         'cage-open',
         (g) => {
             g.music.effect('memory', { melodic: !!g.state.level.autoRun });
-            notice(g, 'Cage ouverte : les lueurs sont libres. +450');
+            notice(g, 'Cage ouverte ! +450');
         },
     ],
     [
         'heart',
         (g) => {
             g.music.effect('memory', { melodic: !!g.state.level.autoRun });
-            notice(g, 'Cœur retrouvé : +1 point de vie.');
+            notice(g, 'Cœur ! +1 vie');
         },
     ],
     ['finish', (g) => results(g)],
