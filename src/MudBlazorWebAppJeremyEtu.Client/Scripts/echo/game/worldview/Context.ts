@@ -56,45 +56,36 @@ export function plateTexture(title: string, difficulty: string, tier: number, st
     image.height = 192;
     const context = context2d(image);
     const accent = TIER_COLORS[tier] ?? TIER_COLORS[1] ?? '#7fd16b';
+    context.beginPath();
+    context.roundRect(24, 10, 720, 172, 34);
+    context.fillStyle = 'rgb(10 24 20 / 0.92)';
+    context.fill();
+    context.lineWidth = 8;
+    context.strokeStyle = accent;
+    context.stroke();
     context.textAlign = 'center';
-    context.lineJoin = 'round';
-    context.lineWidth = 12;
-    context.strokeStyle = '#0d1f1b';
-    context.font = '44px "Archivo Black", "Space Grotesk", sans-serif';
-    context.strokeText(title, 384, 66, 720);
     context.fillStyle = '#fff0c8';
-    context.fillText(title, 384, 66, 720);
-    context.font = '700 28px "Space Grotesk", sans-serif';
+    context.font = '46px "Archivo Black", "Space Grotesk", sans-serif';
+    context.fillText(title, 384, 80, 660);
+    context.font = '800 34px "Space Grotesk", sans-serif';
+    context.textAlign = 'left';
     const word = difficulty.toUpperCase();
     const wordWidth = context.measureText(word).width;
-    const pips = 3 * 26;
-    const starsWidth = 3 * 44;
-    const total = pips + 14 + wordWidth + 34 + starsWidth;
+    const total = wordWidth + 56 + 3 * 56;
     let x = 384 - total / 2;
-    const y = 138;
-    for (let pip = 0; pip < 3; pip++) {
-        context.beginPath();
-        context.arc(x + 10 + pip * 26, y - 9, 9, 0, Math.PI * 2);
-        context.fillStyle = pip < tier ? accent : 'rgb(255 255 255 / 0.22)';
-        context.lineWidth = 4;
-        context.strokeStyle = '#0d1f1b';
-        context.stroke();
-        context.fill();
-    }
-    x += pips + 14;
-    context.textAlign = 'left';
-    context.lineWidth = 8;
-    context.strokeText(word, x, y);
     context.fillStyle = accent;
-    context.fillText(word, x, y);
-    x += wordWidth + 34;
+    context.fillText(word, x, 152);
+    x += wordWidth + 56;
     for (let star = 0; star < 3; star++) {
-        starPath(context, x + 22 + star * 44, y - 10, 19);
-        context.lineWidth = 5;
-        context.strokeStyle = '#0d1f1b';
-        context.stroke();
-        context.fillStyle = star < stars ? '#ffd45e' : '#2b3a37';
-        context.fill();
+        starPath(context, x + 26 + star * 56, 138, 25);
+        if (star < stars) {
+            context.fillStyle = '#ffd45e';
+            context.fill();
+        } else {
+            context.lineWidth = 4;
+            context.strokeStyle = accent;
+            context.stroke();
+        }
     }
     return canvasTexture(image);
 }
