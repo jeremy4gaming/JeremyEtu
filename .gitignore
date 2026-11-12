@@ -280,3 +280,4 @@ src/MudBlazorWebAppJeremyEtu/App_Data/*.db-*
 *.orig
 
 src/MudBlazorWebAppJeremyEtu.Client/wwwroot/dist/
+src/MudBlazorWebAppJeremyEtu.Client/tools/blender/_preview/

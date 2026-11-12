@@ -1,5 +1,5 @@
 import { required } from '../shared/required.ts';
-// Échos: the playable experiences (musical courses, infinite, story). No dependency on the Horizons runtime.
+// Échos: the three playable courses. No dependency on the Horizons runtime.
 export const EXPERIENCES = Object.freeze([
     {
         id: 'jardins',
@@ -64,34 +64,6 @@ export const EXPERIENCES = Object.freeze([
         roots: [45, 48, 53, 52],
         tone: 'sine',
         pattern: ['frappe', 'éclat', 'saut', 'mur', 'éclat', 'plongeon', 'saut', 'repos'],
-    },
-    {
-        id: 'infini',
-        number: '04',
-        title: 'La dérive infinie',
-        short: 'Dérive infinie',
-        kind: 'infini',
-        theme: 'jardins',
-        bpm: 96,
-        duration: 'Sans fin',
-        difficulty: 'Progressive',
-        instrument: 'Boucles adaptatives',
-        tag: 'INFINI',
-        description: 'Une nouvelle ligne d’îles à chaque départ. Gardez le souffle, pas la pression.',
-    },
-    {
-        id: 'histoire',
-        number: '05',
-        title: 'Le dernier phare',
-        short: 'Le dernier phare',
-        kind: 'histoire',
-        theme: 'jardins',
-        bpm: 96,
-        duration: '3 chapitres',
-        difficulty: 'Exploration',
-        instrument: 'Motifs & silences',
-        tag: 'HISTOIRE',
-        description: 'Trois graines de mémoire, une lanterne et un phare qui attend une voix.',
     },
 ]);
 

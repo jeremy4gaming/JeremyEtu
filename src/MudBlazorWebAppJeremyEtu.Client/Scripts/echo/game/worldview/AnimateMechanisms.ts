@@ -48,3 +48,12 @@ export function animateJets(world: World, state: SimState, reduced: boolean) {
         item.outer.visible = item.inner.visible = on || warn;
     }
 }
+
+// The marks of a runnable wall breathe in turn, so the eye climbs with them.
+export function animateClimbMarks(world: World, state: SimState, reduced: boolean) {
+    for (const mark of world.climbMarks ?? []) {
+        const seed = Number(mark.userData['seed'] ?? 0);
+        const pulse = reduced ? 1 : 1 + Math.sin(state.time * 3 - seed * 1.3) * 0.12;
+        mark.scale.setScalar(pulse);
+    }
+}

@@ -3,6 +3,8 @@ import type { Gate, Level, Switch } from '../Simulation.ts';
 import type { BuildContext } from './Context.ts';
 import { context2d } from './Context.ts';
 import type { ChaseWallView } from './Types.ts';
+import { buildWallSlices, chaseTheme, spawnMech } from './MechKit.ts';
+import type { MechModel } from './MechKit.ts';
 
 export interface GateWall {
     gate: Gate;
@@ -18,7 +20,7 @@ export interface Lantern {
 }
 
 // Arena gates: a tall bramble wall per gate, in front of the actor plane. Vanishes when opened.
-export function buildGates(ctx: BuildContext, level: Level): GateWall[] {
+export function buildGates(ctx: BuildContext, level: Level, mechs: MechModel | null = null): GateWall[] {
     const gateBars = ctx.ownMaterial(new THREE.MeshStandardMaterial({ color: '#3a2c20', roughness: 0.9 }));
     const gateGlow = ctx.ownMaterial(
         new THREE.MeshBasicMaterial({
@@ -35,19 +37,25 @@ export function buildGates(ctx: BuildContext, level: Level): GateWall[] {
         const group = new THREE.Group();
         group.position.set(gate.x, gate.y, 4.5);
         group.userData['dynamic'] = true;
-        for (let bar = 0; bar <= 6; bar++)
-            ctx.mesh(
-                ctx.box,
-                gateBars,
-                -0.3 + bar * 0.1 + (bar % 2) * 0.03,
-                gate.h / 2,
-                (bar % 2) * 0.06 - 0.03,
-                0.09,
-                gate.h,
-                0.09,
-                group
-            ).rotation.z = (bar % 2 ? -1 : 1) * 0.04;
-        for (const y of [0.4, gate.h - 0.4]) ctx.mesh(ctx.box, gateBars, 0, y, 0, 0.9, 0.16, 0.2, group);
+        const model = mechs ? spawnMech(mechs, 'BrambleGate') : null;
+        if (model) {
+            model.scale.set(1.5, gate.h / 6, 1.3);
+            group.add(model);
+        } else {
+            for (let bar = 0; bar <= 6; bar++)
+                ctx.mesh(
+                    ctx.box,
+                    gateBars,
+                    -0.3 + bar * 0.1 + (bar % 2) * 0.03,
+                    gate.h / 2,
+                    (bar % 2) * 0.06 - 0.03,
+                    0.09,
+                    gate.h,
+                    0.09,
+                    group
+                ).rotation.z = (bar % 2 ? -1 : 1) * 0.04;
+            for (const y of [0.4, gate.h - 0.4]) ctx.mesh(ctx.box, gateBars, 0, y, 0, 0.9, 0.16, 0.2, group);
+        }
         const rune = ctx.mesh(ctx.sphere, gateGlow, 0, gate.h / 2, 0.15, 0.22, 0.3, 0.12, group);
         rune.userData['dynamic'] = true;
         ctx.root.add(group);
@@ -86,12 +94,13 @@ export function buildLanterns(ctx: BuildContext, level: Level): Lantern[] {
 }
 
 // Poursuite : un mur de ronces sombres aux pointes rougeoyantes, déplacé chaque image selon l'état.
-export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView | null {
+export function buildChaseWall(ctx: BuildContext, level: Level, mechs: MechModel | null = null): ChaseWallView | null {
     if (!(level.chases ?? []).length) return null;
+    const theme = chaseTheme(level);
     const thorn = ctx.ownMaterial(new THREE.MeshStandardMaterial({ color: '#1d1626', roughness: 0.95 }));
     const ember = ctx.ownMaterial(
         new THREE.MeshBasicMaterial({
-            color: '#ff5a3a',
+            color: theme.glow,
             transparent: true,
             opacity: 0.55,
             depthWrite: false,
@@ -110,9 +119,9 @@ export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView |
         ctx.ownMaterial(
             new THREE.MeshBasicMaterial({
                 map: gradientTexture(ctx, [
-                    [0, 'rgba(255,70,30,0.8)'],
-                    [0.35, 'rgba(255,60,30,0.28)'],
-                    [1, 'rgba(255,60,30,0)'],
+                    [0, `rgba(${theme.haze},0.8)`],
+                    [0.35, `rgba(${theme.haze},0.28)`],
+                    [1, `rgba(${theme.haze},0)`],
                 ]),
                 transparent: true,
                 depthWrite: false,
@@ -133,9 +142,9 @@ export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView |
         ctx.ownMaterial(
             new THREE.MeshBasicMaterial({
                 map: gradientTexture(ctx, [
-                    [0, 'rgba(8,4,14,0)'],
-                    [0.5, 'rgba(8,4,14,0.9)'],
-                    [1, 'rgba(8,4,14,1)'],
+                    [0, `rgba(${theme.shade},0)`],
+                    [0.5, `rgba(${theme.shade},0.9)`],
+                    [1, `rgba(${theme.shade},1)`],
                 ]),
                 transparent: true,
                 depthWrite: false,
@@ -150,8 +159,11 @@ export function buildChaseWall(ctx: BuildContext, level: Level): ChaseWallView |
         1,
         group
     );
-    const spikes = buildSpikes(ctx, group, thorn, tipMaterial);
-    ctx.mesh(ctx.box, thorn, -1.6, 5, 0, 1.8, 40, 0.9, group);
+    const slices = mechs ? buildWallSlices(mechs, theme.node, group) : [];
+    const spikes: ChaseWallView['spikes'] = slices.length
+        ? slices.map((slice, row) => ({ spike: slice, base: slice.position.y, row }))
+        : buildSpikes(ctx, group, thorn, tipMaterial);
+    if (!slices.length) ctx.mesh(ctx.box, thorn, -1.6, 5, 0, 1.8, 40, 0.9, group);
     const glow = ctx.mesh(ctx.box, ember, 0.4, 5, 0.3, 0.5, 40, 0.2, group);
     glow.userData['dynamic'] = true;
     ctx.root.add(group);

@@ -18,6 +18,7 @@ const MODEL_WEIGHTS: Readonly<Record<string, number>> = Object.freeze({
     carapace: 0.6,
     tireur: 0.6,
     luciole: 0.4,
+    mechs: 0.5,
 });
 const modelsTask = createLoadTask(async (report) => {
     const keys = Object.keys(MODEL_WEIGHTS);

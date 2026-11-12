@@ -76,23 +76,6 @@ export function portraitPainting(experience: { theme: string; id: string; number
     ctx.bezierCurveTo(115, 280, 208, 390, 367, 291);
     ctx.lineTo(512, 326);
     ctx.stroke();
-    if (experience.id === 'histoire') {
-        path(
-            ctx,
-            [
-                [308, 332],
-                [320, 158],
-                [343, 142],
-                [370, 162],
-                [385, 324],
-            ],
-            '#d4c99b',
-            '#34473f',
-            3
-        );
-        ctx.fillStyle = '#ffe8a9';
-        ctx.fillRect(331, 164, 27, 38);
-    }
     for (let index = 0; index < 7; index++) {
         const x = 120 + index * 35;
         const y = 275 - Math.sin((index / 6) * Math.PI) * 65;

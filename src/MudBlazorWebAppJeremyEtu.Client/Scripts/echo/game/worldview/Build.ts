@@ -10,6 +10,7 @@ import { createBuildContext, type BuildContext } from './Context.ts';
 import { buildHero, buildMarkers, buildShots } from './Hero.ts';
 import { buildJets, buildSprings, buildThorns, buildUpdrafts } from './Hazards.ts';
 import { buildChaseWall, buildGates, buildLanterns } from './Mechanisms.ts';
+import { buildClimbMarks } from './MechKit.ts';
 import { buildCheckpoints, buildGoal, buildPickups, buildPortals } from './Props.ts';
 import { buildScenery } from './Scenery.ts';
 import { buildTerrain } from './Terrain.ts';
@@ -29,14 +30,16 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
         : null;
     const frames = buildPortals(ctx, level, kit, progress);
     const pickups = buildPickups(ctx, level, kit);
-    const gateWalls = buildGates(ctx, level);
+    const mechs = MODELS['mechs'] ?? null;
+    const gateWalls = buildGates(ctx, level, mechs);
     const lanterns = buildLanterns(ctx, level);
-    const chaseWall = buildChaseWall(ctx, level);
+    const chaseWall = buildChaseWall(ctx, level, mechs);
     const creatures = buildCreatures(ctx, level);
     const shots = buildShots(ctx);
     const springs = buildSprings(ctx, level, kit);
     const updrafts = buildUpdrafts(ctx, level);
-    const jets = buildJets(ctx, level);
+    const jets = buildJets(ctx, level, mechs);
+    const climbMarks = mechs ? buildClimbMarks(mechs, level, root) : [];
     buildThorns(ctx, level, kit);
     const checkpointFlags = buildCheckpoints(ctx, level, kit);
     buildGoal(ctx, level, kit);
@@ -55,6 +58,7 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
         buildWisp: (foe: { x: number; y: number }, parent: THREE.Object3D) => buildWispView(ctx, foe, parent),
         animWisp,
         jets,
+        climbMarks,
         gateWalls,
         lanterns,
         chaseWall,

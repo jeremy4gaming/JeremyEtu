@@ -1,6 +1,5 @@
 import type { FoeKind } from '../Foes.ts';
-import { foeBox, makeFoe, thinkFoe } from '../Foes.ts';
-import { appendInfinite } from '../Levels.ts';
+import { foeBox, thinkFoe } from '../Foes.ts';
 import { strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
@@ -267,37 +266,6 @@ function finish(state: SimState) {
     emit(state, 'finish');
 }
 
-function extendInfinite(state: SimState, nextChunk: number) {
-    appendInfinite(state.level, (state.level.lastChunk ?? -1) + 1, nextChunk + 4);
-    const existing = new Set(state.foes.map((foe) => foe.id));
-    state.foes.push(...state.level.enemies.filter((foe) => !existing.has(foe.id)).map(makeFoe));
-}
-
-function pruneInfinite(state: SimState, nextChunk: number) {
-    const before = (nextChunk - 2) * 40;
-    const kept = (item: { x: number; w?: number }) => item.x + (item.w ?? 0) >= before;
-    state.level.platforms = state.level.platforms.filter(kept);
-    state.level.pickups = state.level.pickups.filter(kept);
-    state.level.enemies = state.level.enemies.filter(kept);
-    state.level.hazards = state.level.hazards.filter(kept);
-    state.foes = state.foes.filter((foe) => foe.x > before);
-    state.level.firstChunk = nextChunk - 2;
-    state.level.revision++;
-}
-
-function updateInfiniteTerrain(state: SimState) {
-    const player = state.player;
-    const nextChunk = Math.floor(player.x / 40);
-    // Generated terrain behind the rider is released, so the respawn point
-    // must move forward with it instead of returning to the discarded start.
-    const anchor = nextChunk * 40 + 1;
-    if (player.grounded && player.x >= anchor && anchor > state.checkpoint.x) state.checkpoint = { x: anchor, y: 0 };
-    if ((state.level.lastChunk ?? -1) < nextChunk + 4) extendInfinite(state, nextChunk);
-    if (nextChunk - (state.level.firstChunk ?? 0) > 2) pruneInfinite(state, nextChunk);
-    // A generated run has no backtracking into discarded rewards.
-    player.x = Math.max(player.x, (state.level.firstChunk ?? 0) * 40 + 0.5);
-}
-
 function updateHub(state: SimState) {
     const player = state.player;
     state.nearPortal = state.level.portals.find((portal) => Math.abs(player.x - portal.x) < 4.2)?.id ?? null;
@@ -346,5 +314,4 @@ export function updateWorld(state: SimState, dt: number) {
     updateCheckpoints(state);
     updateChapter(state);
     if (player.x >= state.level.length && !state.boss) finish(state);
-    if (state.level.kind === 'infini') updateInfiniteTerrain(state);
 }

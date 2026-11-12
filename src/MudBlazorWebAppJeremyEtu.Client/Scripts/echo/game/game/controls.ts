@@ -16,7 +16,6 @@ import type { GameContext } from './context.ts';
 import { transport } from './audio.ts';
 import { applySettings } from './settings.ts';
 import { enter } from './level.ts';
-import { results } from './results.ts';
 
 type ClickHandler = (g: GameContext, button: HTMLElement) => void;
 
@@ -54,11 +53,7 @@ function restart(g: GameContext) {
 }
 
 function returnToGallery(g: GameContext) {
-    if (g.state.level.kind === 'infini' && !g.state.finished && g.state.time > 1) {
-        g.state.finished = true;
-        g.state.endReason = 'halt';
-        results(g);
-    } else void enter(g, returnToHub(g.state), { title: 'Retour à la galerie…' });
+    void enter(g, returnToHub(g.state), { title: 'Retour à la galerie…' });
 }
 
 function toggleSound(g: GameContext) {

@@ -50,12 +50,12 @@ sans remplacement de ses systèmes, niveaux ou sauvegardes.
 - Moteur de plateforme réel à 120 Hz : course, saut variable, plané, rebond au mur, **course sur les parois
   marquées**, **frappe chargée** (maintenir), plongeon avec **onde de choc**, arrêt sur impact, collisions,
   points de vie, jalons, score et bilan calculés. Pas d'élan ni de dash.
-- Trois longs parcours (4 à 6 minutes chacun) : Jardins, Marées, Orage — ressorts (dont **méga-rebond**
+- Trois longs parcours (3 à 4 minutes chacun) : Jardins, Marées, Orage — ressorts (dont **méga-rebond**
   en plongeant), **cages** de ronces à libérer, **fonceurs** qui chargent, **cœurs** (+1 PV), tunnels bas au
   **coup lourd**, grands vides à planer, **fuite** sur pont à usage unique, verglas, Carapaces, Tireurs,
   Lucioles, **boss** Gardien-racine.
-- La dérive infinie, le récit et les trois **courses rythmées** (96 / 112 / 128 BPM, musique maîtresse,
-  jugement « sur le temps ») restent disponibles par adresse directe (`?level=`).
+- Les trois **courses rythmées** (96 / 112 / 128 BPM, musique maîtresse, jugement « sur le temps ») restent
+  disponibles par adresse directe (`?level=`) ; la galerie ne montre que les trois parcours.
 - Desktop : ZQSD, Espace pour le saut/plané, **F ou clic gauche pour frapper**, Maj pour courir,
   S pour le plongeon, Échap pour la pause ; **touches remappables**. Mobile : **joystick virtuel**
   multitouch, boutons Saut et Frappe, portrait et paysage.

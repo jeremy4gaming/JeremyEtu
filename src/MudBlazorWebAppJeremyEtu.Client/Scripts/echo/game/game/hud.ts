@@ -36,7 +36,7 @@ function updateMode(g: GameContext, hub: boolean) {
     g.$('.jg-stats').hidden = hub;
     g.$('.jg-level-note').hidden = hub;
     g.$('.jg-hub-return').hidden = hub;
-    g.$('.jg-progress').hidden = hub || g.state.level.kind === 'infini';
+    g.$('.jg-progress').hidden = hub;
 }
 
 function updateStars(g: GameContext) {

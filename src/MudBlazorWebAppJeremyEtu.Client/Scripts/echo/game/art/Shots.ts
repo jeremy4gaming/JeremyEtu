@@ -51,21 +51,33 @@ export function shotPainting(kind: string) {
     return canvasTexture(image);
 }
 
-// Soft vertical streaks for an updraft; scrolled by the view to read as rising air.
+// Soft vertical streaks for an updraft; scrolled by the view to read as rising air. Each streak is a soft ellipse
+// drawn three times (wrapped a tile up and down) so the texture tiles without a seam, and the edges fade out.
 export function draftPainting() {
-    const image = makeCanvas(64, 256);
+    const height = 256;
+    const image = makeCanvas(64, height);
     const ctx = context2d(image);
     const rng = random(4417);
-    for (let index = 0; index < 9; index++) {
-        const x = 6 + rng() * 52;
-        const y = rng() * 220;
-        const length = 60 + rng() * 120;
-        const streak = ctx.createLinearGradient(0, y, 0, y + length);
-        streak.addColorStop(0, '#e9fff200');
-        streak.addColorStop(0.5, '#e9fff2cc');
-        streak.addColorStop(1, '#e9fff200');
-        ctx.fillStyle = streak;
-        ctx.fillRect(x, y, 2 + rng() * 4, length);
+    for (let index = 0; index < 11; index++) {
+        const x = 8 + rng() * 48;
+        const y = rng() * height;
+        const length = 50 + rng() * 90;
+        const width = 2.5 + rng() * 4.5;
+        const alpha = 0.35 + rng() * 0.5;
+        for (const wrap of [-height, 0, height]) {
+            ctx.save();
+            ctx.translate(x, y + wrap);
+            ctx.scale(width, length / 2);
+            const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+            glow.addColorStop(0, `rgba(236,255,246,${alpha})`);
+            glow.addColorStop(0.55, `rgba(236,255,246,${alpha * 0.35})`);
+            glow.addColorStop(1, 'rgba(236,255,246,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
     }
     const map = canvasTexture(image);
     map.wrapT = THREE.RepeatWrapping;

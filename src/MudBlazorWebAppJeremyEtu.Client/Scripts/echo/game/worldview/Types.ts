@@ -46,7 +46,7 @@ export interface ChaseWallView {
     group: THREE.Group;
     glow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     haze: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-    spikes: { spike: THREE.Mesh; base: number; row: number }[];
+    spikes: { spike: THREE.Object3D; base: number; row: number }[];
 }
 export interface JetView {
     hazard: Hazard;
@@ -54,6 +54,9 @@ export interface JetView {
     group: THREE.Group;
     outer: THREE.Mesh;
     inner: THREE.Mesh;
+}
+export interface ClimbMarks {
+    marks: THREE.Object3D[];
 }
 export interface TerrainView {
     platform: Platform;

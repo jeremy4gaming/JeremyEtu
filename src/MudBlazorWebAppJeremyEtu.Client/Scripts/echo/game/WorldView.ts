@@ -25,6 +25,7 @@ import {
 } from './worldview/Frame.ts';
 import {
     animateChaseWall,
+    animateClimbMarks,
     animateCheckpoints,
     animateGates,
     animateJets,
@@ -177,6 +178,7 @@ export async function createWorldView(host: HTMLElement) {
             animateLanterns(world);
             animateGates(world, state, view.reduced);
             animateChaseWall(world, state, dt, view.reduced);
+            animateClimbMarks(world, state, view.reduced);
             animateJets(world, state, view.reduced);
             animateWispPool(world, wispPool, wispRoot, state, view.reduced);
             animateWave(world, view, dt);

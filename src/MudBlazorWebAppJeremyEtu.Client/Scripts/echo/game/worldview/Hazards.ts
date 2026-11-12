@@ -4,6 +4,8 @@ import type { Level, Spring, Updraft } from '../Simulation.ts';
 import type { createPropKit } from '../PropKit.ts';
 import type { BuildContext } from './Context.ts';
 import type { JetView } from './Types.ts';
+import { spawnMech } from './MechKit.ts';
+import type { MechModel } from './MechKit.ts';
 
 type KitRig = ReturnType<typeof createPropKit>;
 
@@ -31,21 +33,39 @@ export function buildSprings(ctx: BuildContext, level: Level, kit: KitRig | null
     return springs;
 }
 
+// A soft column: the streak picture repeats with the column's size (so streaks keep one width) and the column
+// fades out at both ends through vertex alpha, so it never shows a hard rectangle edge.
+function draftGeometry() {
+    const rows = 8;
+    const geometry = new THREE.PlaneGeometry(1, 1, 1, rows);
+    const count = geometry.attributes['position']!.count;
+    const colors = new Float32Array(count * 4);
+    for (let index = 0; index < count; index++) {
+        const v = geometry.attributes['uv']!.getY(index);
+        const fade = Math.min(1, v / 0.22) * Math.min(1, (1 - v) / 0.3);
+        colors.set([1, 1, 1, fade * fade * (3 - 2 * fade)], index * 4);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+    return geometry;
+}
+
 export function buildUpdrafts(ctx: BuildContext, level: Level) {
     const updrafts: {
         draft: Updraft;
         column: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
         map: THREE.Texture;
     }[] = [];
+    const geometry = ctx.geometry('draft-column', draftGeometry);
     for (const draft of level.updrafts ?? []) {
         const map = ctx.ownMap(draftPainting());
-        map.repeat.set(1, Math.max(1, draft.h / 4));
+        map.repeat.set(Math.max(1, Math.round(draft.w / 2.2)), Math.max(1, draft.h / 5));
         const column = ctx.mesh(
-            ctx.plane,
+            geometry,
             ctx.basic('#ffffff', {
                 map,
+                vertexColors: true,
                 transparent: true,
-                opacity: 0.8,
+                opacity: 0.85,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
             }),
@@ -64,7 +84,10 @@ export function buildUpdrafts(ctx: BuildContext, level: Level) {
 
 // Timed forge jet: a copper nozzle with a flame that breathes with its cycle,
 // flickering small just before it fires so the rhythm reads before it hurts.
-export function buildJets(ctx: BuildContext, level: Level): JetView[] {
+export function buildJets(ctx: BuildContext, level: Level, mechs: MechModel | null = null): JetView[] {
+    const storm = level.theme === 'orage';
+    const outerColor = storm ? '#6fd0ff' : '#ff7a3c';
+    const innerColor = storm ? '#f4fdff' : '#ffe9a8';
     const jets: JetView[] = [];
     for (const hazard of level.hazards) {
         if (!hazard.jet) continue;
@@ -72,13 +95,19 @@ export function buildJets(ctx: BuildContext, level: Level): JetView[] {
         group.position.set(hazard.x + hazard.w / 2, hazard.y, 2.65);
         group.userData['dynamic'] = true;
         ctx.root.add(group);
-        const copper = ctx.ownMaterial(
-            new THREE.MeshStandardMaterial({ color: '#8a5a33', roughness: 0.5, metalness: 0.6 })
-        );
-        ctx.mesh(ctx.box, copper, 0, 0.15, 0, hazard.w, 0.3, 0.5, group);
+        const model = mechs ? spawnMech(mechs, storm ? 'StormRod' : 'ForgeNozzle') : null;
+        if (model) {
+            model.scale.setScalar(hazard.w / 1.2);
+            group.add(model);
+        } else {
+            const copper = ctx.ownMaterial(
+                new THREE.MeshStandardMaterial({ color: '#8a5a33', roughness: 0.5, metalness: 0.6 })
+            );
+            ctx.mesh(ctx.box, copper, 0, 0.15, 0, hazard.w, 0.3, 0.5, group);
+        }
         const outer = ctx.mesh(
             ctx.geometry('jet-outer', () => new THREE.ConeGeometry(0.34, 1, 7)),
-            ctx.basic('#ff7a3c', {
+            ctx.basic(outerColor, {
                 transparent: true,
                 opacity: 0.9,
                 depthWrite: false,
@@ -94,7 +123,7 @@ export function buildJets(ctx: BuildContext, level: Level): JetView[] {
         );
         const inner = ctx.mesh(
             ctx.geometry('jet-inner', () => new THREE.ConeGeometry(0.18, 0.7, 7)),
-            ctx.basic('#ffe9a8', {
+            ctx.basic(innerColor, {
                 transparent: true,
                 opacity: 0.95,
                 depthWrite: false,

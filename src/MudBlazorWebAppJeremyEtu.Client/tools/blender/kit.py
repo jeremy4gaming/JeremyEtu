@@ -123,11 +123,11 @@ def cylinder(name, loc=(0, 0, 0), r=0.5, depth=1.0, mat=None, subdiv=1, vertices
     return _finish(obj, mat, subdiv)
 
 
-def tube(name, points, radius=0.1, taper=None, mat=None, resolution=8, subdiv=0, cap=True):
+def tube(name, points, radius=0.1, taper=None, mat=None, resolution=8, subdiv=0, cap=True, curve_res=12):
     """Smooth rounded tube through points (Bezier spline, auto handles). taper: optional (start_scale, end_scale)."""
     curve = bpy.data.curves.new(name, 'CURVE')
     curve.dimensions = '3D'
-    curve.resolution_u = 12
+    curve.resolution_u = curve_res
     spline = curve.splines.new('BEZIER')
     spline.bezier_points.add(len(points) - 1)
     for i, p in enumerate(points):
