@@ -704,7 +704,7 @@
     height: 100%;
     background: linear-gradient(180deg, var(--gold-2), #e29a2c);
     border-radius: 999px;
-    transition: width 0.2s;
+    transition: width 0.3s ease-out;
 }
 .jn-game .jg-loading small,
 .jn-game .jg-transition small {

@@ -41,7 +41,7 @@ export function hubLevel(returnX = 3): Level {
         springs: [],
         updrafts: [],
         // Enter only after a deliberate jump, never a ground walk or respawn.
-        portals: HUB_WORKS.map((work, index) => ({ ...work, x: 10 + index * 14, y: 1.1, w: 4.5, h: 4.65 })),
+        portals: HUB_WORKS.map((work, index) => ({ ...work, x: 10 + index * 14, y: 1.6, w: 4.5, h: 4.65 })),
         revision: 0,
     };
 }

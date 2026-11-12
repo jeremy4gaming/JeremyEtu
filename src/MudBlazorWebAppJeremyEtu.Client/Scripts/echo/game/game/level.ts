@@ -15,6 +15,12 @@ function trackFor(level: Level) {
     return score ? scoreTrack(score) : experienceOf(experienceOf(level.id).theme);
 }
 
+const settle = (ms = 60) =>
+    new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve, ms));
+        setTimeout(resolve, ms + 120);
+    });
+
 // Enters a level once everything it needs is ready: pictures downloaded, textures on the GPU, shaders compiled.
 // Input and the simulation stay blocked meanwhile, so the first second of play never stutters.
 export async function enter(
@@ -29,14 +35,20 @@ export async function enter(
     clearInput(g);
     g.music.pause();
     for (const dialog of g.dialogs('dialog[open]')) dialog.close();
-    beginLoader(g, { weights: { art: 0.55, warm: 0.45 }, overlay, delay, title });
+    const loading = beginLoader(g, { weights: { art: 0.2, build: 0.25, warm: 0.55 }, overlay, delay, title });
     try {
-        await view.prepare(next.level.theme, (fraction) => g.phases?.report('art', fraction));
-        g.phases?.done('art');
+        await view.prepare(next.level.theme, (fraction) => loading.report('art', fraction));
+        loading.done('art');
         if (g.disposed || ticket !== g.loadTicket) return;
+        // Let the bar paint before the level build blocks the thread, so it never freezes then jumps.
+        loading.report('build', 0.1);
+        await settle();
         load(g, next);
-        await view.warm((fraction) => g.phases?.report('warm', fraction));
-        g.phases?.done('warm');
+        loading.done('build');
+        await settle();
+        await view.warm((fraction) => loading.report('warm', fraction));
+        loading.done('warm');
+        await settle(220);
     } catch {
         /* the level still opens, with the fallback art */
     } finally {
@@ -59,9 +71,10 @@ export function load(g: GameContext, next: SimState) {
     g.paused = false;
     for (const dialog of g.dialogs('dialog[open]')) dialog.close();
     g.captured = null;
+    // The progress goes first: the gallery plates are painted with the stars when the world is built.
+    g.view?.setProgress?.(g.progress);
     g.view?.load(g.state.level);
     g.view?.setSettings(g.settings);
-    g.view?.setProgress?.(g.progress);
     g.lastRevision = g.state.level.revision;
     g.music.stop();
     g.music.setTrack(trackFor(g.state.level));
