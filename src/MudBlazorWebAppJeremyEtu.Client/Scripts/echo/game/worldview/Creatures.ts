@@ -10,6 +10,17 @@ import { required } from '../../../shared/required.ts';
 
 type Enemy = Level['enemies'][number];
 
+// Art provisoire : les ennemis récents empruntent le modèle de l'espèce dont ils se rapprochent le plus,
+// en attendant leurs propres modèles (tools/blender/foes.py). Leur comportement, lui, est déjà le leur.
+const LOOKS_LIKE: Readonly<Record<string, string>> = Object.freeze({
+    semeur: 'ronceur',
+    bourdon: 'luciole',
+    pinceur: 'carapace',
+    sauteur: 'luciole',
+    nuee: 'luciole',
+    givreur: 'tireur',
+});
+
 // Plane width, height and the offset of its centre above the enemy's feet, per kind.
 const FOE_SPRITES: Readonly<Record<string, readonly [number, number, number]>> = Object.freeze({
     ronceur: [1.48, 1.73, 0.71],
@@ -226,14 +237,15 @@ function addSpriteFoe(
     foeTexture: (kind: string, pose?: string) => THREE.Texture,
     actors: FoeActorView[]
 ): FoeView {
-    const [width, height, lift] = FOE_SPRITES[foe.kind] ?? required(FOE_SPRITES['ronceur'], 'FOE_SPRITES.ronceur');
-    const model = MODELS[foe.kind];
-    const actor = model ? createFoeActor(foe.kind, model) : null;
+    const look = LOOKS_LIKE[foe.kind] ?? foe.kind;
+    const [width, height, lift] = FOE_SPRITES[look] ?? required(FOE_SPRITES['ronceur'], 'FOE_SPRITES.ronceur');
+    const model = MODELS[look];
+    const actor = model ? createFoeActor(look, model) : null;
     if (actor) {
         ctx.root.add(actor.root);
         actors.push(actor);
     }
-    const idle = actor ? null : foeTexture(foe.kind);
+    const idle = actor ? null : foeTexture(look);
     const material = actor
         ? null
         : ctx.ownMaterial(
@@ -254,5 +266,5 @@ function addSpriteFoe(
         !actor && foe.kind === 'gardien'
             ? { idle, raise: foeTexture('gardien', 'raise'), stun: foeTexture('gardien', 'stun') }
             : null;
-    return { id: foe.id, kind: foe.kind, object, material, alert, poses, width, height, lift, actor };
+    return { id: foe.id, kind: look, object, material, alert, poses, width, height, lift, actor };
 }

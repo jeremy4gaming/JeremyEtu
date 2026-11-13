@@ -68,7 +68,9 @@ export function strike(state: SimState, foe: Foe, { heavy, source }: { heavy: bo
         else damageBoss(state, foe, heavy || source === 'plunge' ? 2 : 1, direction);
         return;
     }
-    if (kind.armor && foe.exposed <= 0 && !heavy && source === 'punch') {
+    // Un Pinceur se frappe dans le dos : de face, le poing rebondit comme sur une carapace.
+    const exposedBack = !!kind.shellTop && Math.sign(state.player.x - foe.x) === -foe.facing;
+    if (kind.armor && foe.exposed <= 0 && !heavy && source === 'punch' && !exposedBack) {
         guard(state, foe);
         return;
     }
@@ -94,6 +96,7 @@ export function shockwave(state: SimState) {
         if (
             !foe.alive ||
             kind.boss ||
+            (kind.hides && foe.phase !== 'up') ||
             Math.abs(foe.x - player.x) > MOVES.shock.radius ||
             Math.abs(foe.y - player.y) > MOVES.shock.height
         )

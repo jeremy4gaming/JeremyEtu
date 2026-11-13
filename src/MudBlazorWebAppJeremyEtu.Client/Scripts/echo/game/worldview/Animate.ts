@@ -48,13 +48,17 @@ export function animateShots(world: World, state: SimState) {
     for (let index = 0; index < world.shots.length; index++) {
         const shot = state.shots[index];
         const sprites = required(world.shots[index], 'world.shots[index]');
-        sprites.seed.visible = !!shot && shot.kind === 'seed';
+        sprites.seed.visible = !!shot && shot.kind !== 'wave';
         sprites.wave.visible = !!shot && shot.kind === 'wave';
         if (!shot) continue;
         const target = shot.kind === 'wave' ? sprites.wave : sprites.seed;
         target.position.set(shot.x, shot.y, 3.9);
         if (shot.kind === 'wave') target.scale.x = 2.1 * Math.sign(shot.vx || 1);
-        else target.rotation.z = state.time * 9;
+        else {
+            target.rotation.z = shot.kind === 'bolt' ? 0 : state.time * 9;
+            // La foudre est un long trait vertical ; la glace et la graine gardent leur forme.
+            target.scale.set(shot.kind === 'bolt' ? 0.4 : 0.8, shot.kind === 'bolt' ? shot.h : 0.8, 1);
+        }
     }
 }
 
