@@ -105,6 +105,24 @@ function stompFoe(state: SimState, foe: Foe) {
     emit(state, 'stomp', { x: foe.x, y: foe.y });
 }
 
+// Une glissade renverse un ennemi ordinaire ; un blindé est seulement étourdi et repousse le joueur.
+function slideInto(state: SimState, foe: Foe) {
+    const player = state.player;
+    if (state.time - foe.hurtAt < 0.3) return;
+    if (specOf(foe.kind).armor) {
+        foe.exposed = 1.6;
+        foe.hurtAt = state.time;
+        emit(state, 'stagger', { x: foe.x, y: foe.y + 0.8 });
+        player.vx = -Math.sign(player.vx || player.facing) * MOVES.slide.bump;
+        player.sliding = 0;
+        player.height = PLAYER.height;
+        player.invulnerable = Math.max(player.invulnerable, MOVES.stomp.safe);
+        return;
+    }
+    foe.hurtAt = state.time;
+    strike(state, foe, { heavy: false, source: 'slide' });
+}
+
 function touchFoe(state: SimState, foe: Foe, target: Rect, attackActive: boolean, fist: Rect) {
     const player = state.player;
     const kind = specOf(foe.kind);
@@ -112,6 +130,7 @@ function touchFoe(state: SimState, foe: Foe, target: Rect, attackActive: boolean
     const plunge = isPlunging(state, kind, target, dazed);
     if ((attackActive && foe.hitBy !== player.attackId && overlap(fist, target)) || plunge)
         hitFoe(state, foe, attackActive, plunge);
+    else if (player.sliding > 0 && !kind.boss && !kind.cage && overlap(box(player), target)) slideInto(state, foe);
     else if (isStomping(state, kind, target)) stompFoe(state, foe);
     else if (!dazed && !kind.cage && overlap(box(player), target)) damage(state, player.x < foe.x ? -1 : 1);
 }

@@ -9,6 +9,7 @@ import {
     updateCharge,
     updateGroundSpeed,
     updateJumpInput,
+    updateSlide,
     updateVerticalMotion,
     updateWallRun,
 } from './simulation/Control.ts';
@@ -57,6 +58,8 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             hurt: 0,
             health: 3,
             landing: 0,
+            sliding: 0,
+            height: PLAYER.height,
         },
         checkpoint: { ...(level.checkpoints.filter((item) => item.x <= level.spawn.x + 1.5).at(-1) ?? level.spawn) },
         score: 0,
@@ -124,6 +127,7 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     updateAttacks(state, dt);
     updateCharge(state, intent, dt);
     const axis = steer(state, intent);
+    updateSlide(state, intent, dt);
     updateGroundSpeed(state, intent, dt, axis);
     updateWallRun(state, intent, axis);
     updateJumpInput(state, intent);
