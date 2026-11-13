@@ -1,7 +1,7 @@
 import { FOES, resetBoss } from '../Foes.ts';
 import type { FoeKind } from '../Foes.ts';
 import { surfaceAt } from '../Levels.ts';
-import { MOVES, PLAYER } from './Tuning.ts';
+import { DOOR_COOLDOWN, MOVES, PLAYER } from './Tuning.ts';
 import type { Platform, PlayerState, Rect, SimEvent, SimState } from './Types.ts';
 import { required } from '../../../shared/required.ts';
 
@@ -54,10 +54,21 @@ export function endWallRun(player: PlayerState) {
     player.wallDir = 0;
 }
 
+// Où l'on réapparaît : le dernier jalon, ou la porte d'entrée si l'on est mort dans une salle secrète.
+function respawnSpot(state: SimState) {
+    const home = state.room ? state.roomReturn : null;
+    if (home) state.room = null;
+    state.roomReturn = null;
+    // Revenu sur une porte, on ne doit pas être aussitôt renvoyé dans la salle.
+    state.doorTimer = DOOR_COOLDOWN;
+    return home ?? state.checkpoint;
+}
+
 export function respawn(state: SimState, reason: string) {
     const player = state.player;
-    player.x = state.checkpoint.x;
-    player.y = state.checkpoint.y + 0.04;
+    const spot = respawnSpot(state);
+    player.x = spot.x;
+    player.y = spot.y + 0.04;
     player.vx = 0;
     player.vy = 0;
     player.grounded = true;

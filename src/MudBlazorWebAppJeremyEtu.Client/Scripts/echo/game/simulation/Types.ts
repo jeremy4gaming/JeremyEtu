@@ -153,6 +153,21 @@ export interface CameraZone {
     lockY?: number;
     blend?: number;
 }
+// Porte : toucher la zone (au sol) emmène à la porte jumelle `to`.
+export interface Door {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    to: string;
+}
+// Salle secrète : un intervalle en x loin à droite de la fin du niveau, où la caméra et le joueur sont bornés.
+export interface Room {
+    id: string;
+    from: number;
+    to: number;
+}
 export interface Checkpoint {
     x: number;
     y: number;
@@ -185,6 +200,8 @@ export interface Level {
     gates?: Gate[];
     ropes?: Rope[];
     cameras?: CameraZone[];
+    doors?: Door[];
+    rooms?: Room[];
     pits?: Pit[];
     // Zone d'arrivée facultative (sinon : atteindre `length`).
     finish?: { x: number; y: number; w: number; h: number };
@@ -291,6 +308,10 @@ export interface SimState {
     checkpoint: Checkpoint;
     // Indice du dernier jalon atteint dans level.checkpoints (-1 : aucun). L'ordre du tableau fait foi, pas x.
     checkpointIndex: number;
+    // Salle secrète où se trouve le joueur (null : dans le niveau), son point de retour et le délai anti-aller-retour.
+    room: string | null;
+    roomReturn: { x: number; y: number } | null;
+    doorTimer: number;
     score: number;
     shards: number;
     memories: number;
