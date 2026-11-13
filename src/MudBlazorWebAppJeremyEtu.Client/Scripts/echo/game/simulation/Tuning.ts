@@ -12,6 +12,8 @@ export const PLAYER = Object.freeze({
     airAccel: 40,
     apexHang: 0.85,
     apexBand: 2.2,
+    // Part de la vitesse perdue (en montée) ou gagnée (en descente) par unité de pente.
+    slopeDrag: 0.45,
 });
 // Move data is separate from the step so it can be tuned (and tested) in one place.
 // None of these values are claimed to be a published constant of another game.

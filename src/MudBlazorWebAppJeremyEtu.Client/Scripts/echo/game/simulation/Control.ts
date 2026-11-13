@@ -106,7 +106,10 @@ export function updateGroundSpeed(state: SimState, intent: Intent, dt: number, a
     const footing = player.grounded ? findFooting(state) : null;
     updateMomentum(player, intent, axis, dt);
     // A half-tilted stick (or a held walk) caps the speed: only a full push earns the run.
-    const target = Math.sign(axis) * Math.min(cruiseSpeed(player.momentum), Math.abs(axis) * PLAYER.run);
+    // Une pente freine la montée et pousse la descente.
+    const grade = footing && axis ? ((footing.rise ?? 0) / footing.w) * Math.sign(axis) : 0;
+    const slopeFactor = clamp(1 - PLAYER.slopeDrag * grade, 0.85, 1.25);
+    const target = Math.sign(axis) * Math.min(cruiseSpeed(player.momentum), Math.abs(axis) * PLAYER.run) * slopeFactor;
     player.vx = approach(
         player.vx,
         target,

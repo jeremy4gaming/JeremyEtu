@@ -1,4 +1,4 @@
-import { platformTop } from '../Levels.ts';
+import { surfaceAt } from '../Levels.ts';
 import { shockwave } from './Combat.ts';
 import { box, clamp, emit, endWallRun, findFooting, overlap, respawn, timing } from './Core.ts';
 import { FIXED_STEP, PLAYER } from './Tuning.ts';
@@ -31,7 +31,7 @@ function collideX(state: SimState, previousX: number) {
     player.wallRunnable = false;
     for (const platform of state.level.platforms) {
         if (platform.oneWay || platform.broken) continue;
-        const top = platformTop(platform, state.time);
+        const top = surfaceAt(platform, player.x, state.time);
         const rect = { ...platform, h: top - platform.y };
         if (!overlap(actor, rect)) continue;
         // Tiny surface changes are walkable, but tall walls must be jumped.
@@ -61,8 +61,8 @@ function scanVertical(state: SimState, previousY: number) {
     let ceiling = Infinity;
     for (const platform of state.level.platforms) {
         if (platform.broken || right <= platform.x + 0.01 || left >= platform.x + platform.w - 0.01) continue;
-        const top = platformTop(platform, state.time);
-        const oldTop = platformTop(platform, Math.max(0, state.time - FIXED_STEP));
+        const top = surfaceAt(platform, player.x, state.time);
+        const oldTop = surfaceAt(platform, player.x, Math.max(0, state.time - FIXED_STEP));
         if (player.vy <= 0 && previousY >= oldTop - 0.13 && player.y <= top + 0.015) surface = Math.max(surface, top);
         if (
             !platform.oneWay &&
@@ -101,6 +101,8 @@ function hitCeiling(state: SimState, ceiling: number) {
 }
 
 function collideY(state: SimState, previousY: number) {
+    // Déjà posé : le sol sous le centre (suivi plus haut) décide, pas un bord voisin plus haut qui dépasse encore.
+    if (state.player.grounded && state.player.vy <= 0 && findFooting(state)) return;
     const { surface, ceiling } = scanVertical(state, previousY);
     if (surface > -Infinity) landOn(state, surface);
     else state.player.grounded = false;
@@ -113,6 +115,11 @@ export function moveAndCollide(state: SimState, dt: number) {
     player.x += player.vx * dt;
     player.x = clamp(player.x, -5, state.level.kind === 'hub' ? state.level.length - 3 : state.level.length + 2);
     collideX(state, previousX);
+    // Sur une pente le sol bouge sous les pieds : on suit la surface (en descente, sans ce suivi on décollerait).
+    if (player.grounded && !player.wallRun) {
+        const footing = findFooting(state);
+        if (footing) player.y = surfaceAt(footing, player.x, state.time);
+    }
     const previousY = player.y;
     player.y += player.vy * dt;
     // Ground following tests top surfaces again, so running off an edge falls.

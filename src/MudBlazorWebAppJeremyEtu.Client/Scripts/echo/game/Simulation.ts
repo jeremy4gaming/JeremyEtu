@@ -1,4 +1,4 @@
-import { hubLevel, courseLevel, platformTop } from './Levels.ts';
+import { hubLevel, courseLevel, surfaceAt } from './Levels.ts';
 import { makeFoe } from './Foes.ts';
 import { decayCombo } from './simulation/Core.ts';
 import {
@@ -89,7 +89,7 @@ export function placePlayer(state: SimState, x: number) {
     const player = state.player;
     const support = state.level.platforms
         .filter((item) => !item.oneWay && x >= item.x && x <= item.x + item.w)
-        .map((item) => platformTop(item, 0));
+        .map((item) => surfaceAt(item, x, 0));
     player.x = x;
     player.y = support.length ? Math.max(...support) : 0;
     player.vx = 0;

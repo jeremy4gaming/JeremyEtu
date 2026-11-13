@@ -1,4 +1,4 @@
-import { platformTop } from '../Levels.ts';
+import { surfaceAt } from '../Levels.ts';
 import { box, emit, endWallRun, overlap } from './Core.ts';
 import { PLAYER } from './Tuning.ts';
 import type { Intent, Platform, SimState, Spring } from './Types.ts';
@@ -57,7 +57,7 @@ function updateCrumble(state: SimState, platform: Platform, dt: number) {
     const crumble = platform.crumble;
     if (!crumble) return;
     const player = state.player;
-    const top = platformTop(platform, state.time);
+    const top = surfaceAt(platform, state.player.x, state.time);
     if (platform.broken) {
         regrowCrumble(state, platform, top, dt);
         return;

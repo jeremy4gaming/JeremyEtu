@@ -1,6 +1,6 @@
 import { FOES, resetBoss } from '../Foes.ts';
 import type { FoeKind } from '../Foes.ts';
-import { platformTop } from '../Levels.ts';
+import { surfaceAt } from '../Levels.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
 import type { Platform, PlayerState, Rect, SimEvent, SimState } from './Types.ts';
 import { required } from '../../../shared/required.ts';
@@ -118,11 +118,12 @@ export function decayCombo(state: SimState, dt: number) {
 // The platform the player stands on (or would stand on) under the current x.
 export function findFooting(state: SimState): Platform | undefined {
     const player = state.player;
-    return state.level.platforms.find(
-        (item) =>
-            !item.broken &&
-            player.x + PLAYER.width / 2 > item.x &&
-            player.x - PLAYER.width / 2 < item.x + item.w &&
-            Math.abs(platformTop(item, state.time) - player.y) < 0.14
-    );
+    const supports = (item: Platform) =>
+        !item.broken &&
+        player.x + PLAYER.width / 2 > item.x &&
+        player.x - PLAYER.width / 2 < item.x + item.w &&
+        Math.abs(surfaceAt(item, player.x, state.time) - player.y) < 0.14;
+    // Le sol sous le centre du joueur prime sur un bord voisin qui dépasse encore sous ses pieds (raccord d'une pente).
+    const under = (item: Platform) => player.x >= item.x && player.x <= item.x + item.w;
+    return state.level.platforms.find((item) => under(item) && supports(item)) ?? state.level.platforms.find(supports);
 }

@@ -1,4 +1,4 @@
-import { platformTop } from '../../Scripts/echo/game/Levels.ts';
+import { platformTop, surfaceAt } from '../../Scripts/echo/game/Levels.ts';
 import { PLAYER } from '../../Scripts/echo/game/Simulation.ts';
 import type { Intent, Platform, SimState } from '../../Scripts/echo/game/Simulation.ts';
 import { STRIKE_REACH, THORN_OFFSET } from '../../Scripts/echo/game/Score.ts';
@@ -19,7 +19,7 @@ function surfaceUnder(state: SimState) {
             !item.broken &&
             player.x >= item.x &&
             player.x < item.x + item.w &&
-            Math.abs(platformTop(item, state.time) - player.y) < 0.16
+            Math.abs(surfaceAt(item, player.x, state.time) - player.y) < 0.16
     );
 }
 
@@ -37,7 +37,7 @@ function atEdge(state: SimState, surface: Platform | undefined): boolean {
     const following = surface ? platformsAfter(state, surface) : [];
     const [after] = following;
     const gapAfter = surface && after ? after.x - (surface.x + surface.w) : Infinity;
-    const nextTop = after ? platformTop(after, state.time) : -Infinity;
+    const nextTop = after ? surfaceAt(after, after.x, state.time) : -Infinity;
     const nearEnd = !!surface && surface.x + surface.w - player.x < 2.1 && gapAfter > 0.3;
     return nearEnd && (gapAfter > 4 || nextTop > player.y - 0.5);
 }
@@ -122,8 +122,8 @@ function veilOpen(state: SimState) {
             !item.broken &&
             player.x >= item.x &&
             player.x <= item.x + item.w - 0.8 &&
-            platformTop(item, state.time) <= player.y + 0.05 &&
-            platformTop(item, state.time) > player.y - 7
+            surfaceAt(item, player.x, state.time) <= player.y + 0.05 &&
+            surfaceAt(item, player.x, state.time) > player.y - 7
     );
 }
 

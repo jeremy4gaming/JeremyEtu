@@ -1,5 +1,6 @@
 import type { FoeKind } from '../Foes.ts';
 import { foeBox, thinkFoe } from '../Foes.ts';
+import { snapToGround } from '../levels/Builders.ts';
 import { strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
@@ -126,9 +127,13 @@ function updateFoes(state: SimState, dt: number, attackActive: boolean, fist: Re
         emit: (type: string, detail: Omit<SimEvent, 'type'>) => emit(state, type, detail),
         shoot: (spec: Omit<Shot, 'id' | 'alive'>) => state.shots.push({ id: ++state.shotId, alive: true, ...spec }),
     };
+    const sloped = state.level.platforms.some((item) => item.rise);
     for (const foe of state.foes) {
         if (!foe.alive) continue;
         thinkFoe(state, foe, dt, hooks);
+        // Sur un sol en pente, un ennemi qui marche garde les pieds au sol.
+        const kind = specOf(foe.kind);
+        if (sloped && !kind.flying && !kind.wisp) foe.y = snapToGround(state.level.platforms, foe.x, foe.y);
         updateFoeContact(state, foe, attackActive, fist);
     }
 }
