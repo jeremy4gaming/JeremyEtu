@@ -32,6 +32,14 @@ export function applyZoom(view: ViewState, camera: THREE.OrthographicCamera) {
     camera.updateProjectionMatrix();
 }
 
+// Dans une salle secrète la caméra reste entre les murs de la salle (centrée si la salle est plus étroite que la vue).
+function roomCameraX(level: Level, state: SimState, viewW: number, follow: number) {
+    const room = state.room ? level.rooms?.find((item) => item.id === state.room) : undefined;
+    if (!room) return null;
+    if (room.to - room.from <= viewW) return (room.from + room.to) / 2;
+    return Math.max(room.from + viewW / 2, Math.min(room.to - viewW / 2, follow));
+}
+
 export function followCamera(
     view: ViewState,
     camera: THREE.OrthographicCamera,
@@ -46,10 +54,12 @@ export function followCamera(
     if (Math.abs(view.zoom - view.appliedZoom) > 0.001) applyZoom(view, camera);
     const { viewW, reduced } = view;
     const follow = goal.focusX ?? p.x + viewW * goal.lead + Math.max(-1, Math.min(1, p.vx / 10)) * 0.65;
-    const desiredX = Math.max(
-        viewW * 0.32 - 5,
-        Math.min(Number.isFinite(level.length) ? level.length - viewW * 0.35 : Infinity, follow)
-    );
+    const desiredX =
+        roomCameraX(level, state, viewW, follow) ??
+        Math.max(
+            viewW * 0.32 - 5,
+            Math.min(Number.isFinite(level.length) ? level.length - viewW * 0.35 : Infinity, follow)
+        );
     const minY = frameLift(view, level);
     trackFooting(view, p);
     const desiredY = goal.lockY ?? Math.max(minY, view.footY + minY) + goal.lift;

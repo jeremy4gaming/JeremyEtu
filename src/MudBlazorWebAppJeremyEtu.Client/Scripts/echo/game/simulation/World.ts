@@ -436,7 +436,10 @@ export function updateWorld(state: SimState, dt: number) {
     for (const gate of state.level.gates ?? []) updateGate(state, gate);
     updateHazards(state);
     if (updateChase(state, dt)) return;
-    updateCheckpoints(state);
-    updateChapter(state);
-    if (reachedFinish(state) && !state.boss) finish(state);
+    // Dans une salle secrète, x est loin du niveau : ni jalons, ni chapitres, ni arrivée.
+    if (!state.room) {
+        updateCheckpoints(state);
+        updateChapter(state);
+        if (reachedFinish(state) && !state.boss) finish(state);
+    }
 }

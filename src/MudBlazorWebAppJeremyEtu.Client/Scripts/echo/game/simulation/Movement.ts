@@ -1,6 +1,7 @@
 import { surfaceAt } from '../Levels.ts';
 import { shockwave } from './Combat.ts';
 import { box, clamp, isSolid, emit, endWallRun, findFooting, overlap, respawn, timing } from './Core.ts';
+import { xBounds } from './Rooms.ts';
 import { FIXED_STEP, PLAYER } from './Tuning.ts';
 import type { SimState } from './Types.ts';
 
@@ -119,7 +120,8 @@ export function moveAndCollide(state: SimState, dt: number) {
     const player = state.player;
     const previousX = player.x;
     player.x += player.vx * dt;
-    player.x = clamp(player.x, -5, state.level.kind === 'hub' ? state.level.length - 3 : state.level.length + 2);
+    const [minX, maxX] = xBounds(state);
+    player.x = clamp(player.x, minX, maxX);
     collideX(state, previousX);
     // Sur une pente le sol bouge sous les pieds : on suit la surface (en descente, sans ce suivi on décollerait).
     if (player.grounded && !player.wallRun) {

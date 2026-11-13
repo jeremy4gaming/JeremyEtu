@@ -15,6 +15,9 @@ export const PLAYER = Object.freeze({
     // Part de la vitesse perdue (en montée) ou gagnée (en descente) par unité de pente.
     slopeDrag: 0.45,
 });
+// Délai avant qu'une porte puisse de nouveau emmener le joueur (évite l'aller-retour sur la porte d'arrivée).
+export const DOOR_COOLDOWN = 0.6;
+
 // Move data is separate from the step so it can be tuned (and tested) in one place.
 // None of these values are claimed to be a published constant of another game.
 export const MOVES = Object.freeze({

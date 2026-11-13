@@ -17,6 +17,7 @@ import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
 import { tryGrabRope, updateSwing } from './simulation/Swing.ts';
 import { swimMove, updateSwimState } from './simulation/Water.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
+import { updateDoors } from './simulation/Rooms.ts';
 import { syncControlledPlatforms, updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
 import { FIXED_STEP, PLAYER } from './simulation/Tuning.ts';
@@ -70,6 +71,9 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             height: PLAYER.height,
         },
         checkpoint: { ...(level.checkpoints.filter((item) => item.x <= level.spawn.x + 1.5).at(-1) ?? level.spawn) },
+        room: null,
+        roomReturn: null,
+        doorTimer: 0,
         checkpointIndex: level.checkpoints.findLastIndex((item) => item.x <= level.spawn.x + 1.5),
         score: 0,
         shards: 0,
@@ -164,5 +168,6 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     }
     decayCombo(state, dt);
     updateProps(state, intent, dt);
+    updateDoors(state, dt);
     updateWorld(state, dt);
 }
