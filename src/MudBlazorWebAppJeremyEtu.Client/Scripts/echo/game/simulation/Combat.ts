@@ -24,7 +24,7 @@ function guard(state: SimState, foe: Foe) {
     emit(state, 'guard', { x: foe.x, y: foe.y + 0.8 });
 }
 
-function damageBoss(state: SimState, foe: Foe, amount: number, direction: number) {
+export function damageBoss(state: SimState, foe: Foe, amount: number, direction: number) {
     foe.hp = Math.max(0, foe.hp - amount);
     foe.hurtAt = state.time;
     reward(state, 150);

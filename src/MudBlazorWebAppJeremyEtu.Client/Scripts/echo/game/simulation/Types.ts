@@ -183,6 +183,9 @@ export interface Shot {
     h: number;
     life: number;
     solid?: boolean;
+    // Une graine renvoyée d'un coup de poing : elle blesse le premier ennemi touché, jamais le joueur.
+    friendly?: boolean;
+    gravity?: number;
 }
 
 export interface SimEvent {

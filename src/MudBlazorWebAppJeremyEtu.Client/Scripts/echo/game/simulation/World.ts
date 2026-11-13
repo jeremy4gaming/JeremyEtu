@@ -1,7 +1,7 @@
 import type { FoeKind } from '../Foes.ts';
 import { foeBox, thinkFoe } from '../Foes.ts';
 import { snapToGround } from '../levels/Builders.ts';
-import { strike } from './Combat.ts';
+import { damageBoss, strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
 import type { Foe, Gate, Hazard, Pickup, PlayerState, Rect, Shot, SimEvent, SimState } from './Types.ts';
@@ -157,6 +157,20 @@ function updateFoes(state: SimState, dt: number, attackActive: boolean, fist: Re
     }
 }
 
+// Une graine renvoyée blesse le premier ennemi qu'elle touche ; un boss prend 1 point, étourdi ou non.
+function shotHitsFoe(state: SimState, shot: Shot, body: Rect) {
+    for (const foe of state.foes) {
+        if (!foe.alive || !overlap(body, foeBox(foe))) continue;
+        const kind = specOf(foe.kind);
+        if (kind.cage || kind.wisp) continue;
+        if (kind.boss) damageBoss(state, foe, 1, Math.sign(shot.vx) || 1);
+        else strike(state, foe, { heavy: false, source: 'seed' });
+        emit(state, 'shot-hit', { x: shot.x, y: shot.y });
+        return true;
+    }
+    return false;
+}
+
 function updateShots(state: SimState, dt: number, attackActive: boolean, fist: Rect) {
     const player = state.player;
     let removed = false;
@@ -169,10 +183,18 @@ function updateShots(state: SimState, dt: number, attackActive: boolean, fist: R
             removed = true;
             continue;
         }
+        shot.vy -= (shot.gravity ?? 0) * dt;
         const body = { x: shot.x - shot.w / 2, y: shot.y - shot.h / 2, w: shot.w, h: shot.h };
-        if (!shot.solid && attackActive && overlap(fist, body)) {
-            shot.alive = false;
-            removed = true;
+        if (shot.friendly) {
+            if (shotHitsFoe(state, shot, body)) {
+                shot.alive = false;
+                removed = true;
+            }
+        } else if (!shot.solid && attackActive && overlap(fist, body)) {
+            // Frappée, la graine repart en sens inverse et devient un tir du joueur.
+            shot.friendly = true;
+            shot.vx = (Math.sign(player.facing) || 1) * Math.max(Math.abs(shot.vx), 4) * MOVES.reflect.gain;
+            shot.life = MOVES.reflect.life;
             reward(state, 30);
             stopTime(state, 0.03);
             emit(state, 'shot-hit', { x: shot.x, y: shot.y });
@@ -310,6 +332,13 @@ function updateHub(state: SimState) {
 }
 
 function fistAt(player: PlayerState, move: { reach: number; base: number; height: number }): Rect {
+    // En l'air, le poing tourne : il touche des deux côtés. En pleine course, il porte plus loin.
+    if (!player.grounded && player.attackKind === 'light') {
+        const reach = MOVES.air.reach;
+        return { x: player.x - reach, y: player.y + move.base, w: reach * 2, h: move.height };
+    }
+    if (player.grounded && Math.abs(player.vx) > MOVES.runStrike.minSpeed)
+        move = { ...move, reach: move.reach + MOVES.runStrike.reach };
     return {
         x: player.facing > 0 ? player.x + 0.1 : player.x - 0.1 - move.reach,
         y: player.y + move.base,

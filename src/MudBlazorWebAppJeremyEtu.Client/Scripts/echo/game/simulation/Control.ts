@@ -201,7 +201,8 @@ function updateAirborne(player: PlayerState, intent: Intent, axis: number, dt: n
         !player.gliding && intent.jumpHeld && !player.pounding && Math.abs(player.vy) < PLAYER.apexBand
             ? PLAYER.apexHang
             : 1;
-    player.vy -= (player.gliding ? 8 : PLAYER.gravity * hang) * dt;
+    const spin = player.attack >= 0 && player.attackKind === 'light' && player.vy < 0 ? MOVES.air.gravity : 1;
+    player.vy -= (player.gliding ? 8 : PLAYER.gravity * hang * spin) * dt;
     if (player.gliding)
         player.vy = draft ? Math.min(draft.cap ?? 5.5, player.vy + draft.lift * dt) : Math.max(-3.6, player.vy);
     if (player.wall && axis === player.wall && player.vy < 0 && !player.pounding) player.vy = Math.max(player.vy, -3);

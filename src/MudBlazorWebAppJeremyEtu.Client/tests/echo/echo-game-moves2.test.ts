@@ -271,3 +271,106 @@ void test('a pure wind zone is not an updraft: it never opens the glide lift', (
     run(state, 0.8, (_, i) => ({ jumpPressed: i === 0, jumpHeld: true }));
     assert.ok(state.player.y < 3.5, 'no extra altitude from a zero-lift zone');
 });
+
+// --- Frappes en mouvement ---------------------------------------------------------------------------
+void test('an air strike hits a foe behind the player, a ground strike does not', () => {
+    const behind = arena();
+    const foe = foeAt(behind, 9, 'r', 'ronceur', 1.6);
+    behind.player.x = 10;
+    behind.player.y = 1.6;
+    behind.player.grounded = false;
+    behind.player.vy = 2;
+    behind.player.facing = 1;
+    run(behind, 0.3, (_, i) => ({ attackPressed: i === 0 }));
+    assert.ok(!foe.alive, 'the spin reaches backwards');
+
+    const ground = arena();
+    const other = foeAt(ground, 9.2, 'r');
+    ground.player.x = 10;
+    ground.player.facing = 1;
+    run(ground, 0.3, (_, i) => ({ attackPressed: i === 0 }));
+    assert.ok(other.alive || ground.player.health < 3, 'a grounded punch only goes forward');
+});
+
+void test('striking in the air slows the fall', () => {
+    const fall = (strike: boolean) => {
+        const state = arena();
+        state.player.x = 10;
+        state.player.y = 8;
+        state.player.grounded = false;
+        state.player.vy = 0;
+        run(state, 0.3, (_, i) => ({ attackPressed: strike && i === 0 }));
+        return state.player.y;
+    };
+    assert.ok(fall(true) > fall(false) + 0.05);
+});
+
+void test('a strike while running keeps the speed', () => {
+    const state = arena();
+    run(state, 1, () => ({ x: 1, run: true }));
+    const before = state.player.vx;
+    run(state, 0.1, (_, i) => ({ x: 1, run: true, attackPressed: i === 0 }));
+    assert.ok(state.player.vx >= before - 0.5, 'no braking from the punch');
+});
+
+void test('a punched seed flies back and defeats its shooter without hurting the player', () => {
+    const state = arena();
+    const shooter = foeAt(state, 18, 't', 'tireur');
+    state.player.x = 9;
+    let reflected = false;
+    run(state, 6, (s) => {
+        if (s.shots.some((shot) => shot.friendly)) reflected = true;
+        const seed = s.shots.find((shot) => !shot.friendly && shot.x - s.player.x > 0 && shot.x - s.player.x < 1.7);
+        return { attackPressed: !!seed };
+    });
+    assert.ok(reflected, 'the seed was sent back');
+    assert.ok(!shooter.alive, 'the shooter is hit by its own seed');
+    assert.equal(state.player.health, 3);
+});
+
+void test('a reflected seed damages a boss even when it is not stunned', () => {
+    const state = arena();
+    const boss = foeAt(state, 24, 'g', 'gardien', 0, { arena: { from: 20, to: 40 } });
+    state.shots.push({
+        id: 1,
+        alive: true,
+        kind: 'seed',
+        x: 20,
+        y: 1,
+        vx: 8,
+        vy: 0,
+        w: 0.4,
+        h: 0.4,
+        life: 3,
+        friendly: true,
+    });
+    state.player.x = 5;
+    const before = boss.hp;
+    run(state, 1, () => ({}));
+    assert.equal(boss.hp, before - 1);
+});
+
+void test('a shot with gravity falls in an arc', () => {
+    const state = arena();
+    state.player.x = 2;
+    state.shots.push({
+        id: 1,
+        alive: true,
+        kind: 'seed',
+        x: 20,
+        y: 1,
+        vx: 6,
+        vy: 8,
+        w: 0.4,
+        h: 0.4,
+        life: 5,
+        gravity: 18,
+    });
+    let peak = 0;
+    run(state, 1.6, (s) => {
+        peak = Math.max(peak, s.shots[0]?.y ?? 0);
+        return {};
+    });
+    assert.ok(peak > 2.5 && peak < 3.2, `peak ${peak}`);
+    assert.ok((state.shots[0]?.y ?? -1) < 1, 'and it comes back down');
+});
