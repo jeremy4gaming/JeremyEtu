@@ -42,6 +42,7 @@ function collectPickup(state: SimState, pickup: Pickup) {
         }
         default:
             state.shards++;
+            state.collectedSince.push(pickup);
             reward(state, 50);
             emit(state, 'pickup');
     }
@@ -357,6 +358,7 @@ function updateCheckpoints(state: SimState) {
         if (!checkpoint || !inCheckpointZone(state, checkpoint)) continue;
         state.checkpoint = { ...checkpoint };
         state.checkpointIndex = index;
+        state.collectedSince.length = 0;
         emit(state, 'checkpoint');
     }
 }
