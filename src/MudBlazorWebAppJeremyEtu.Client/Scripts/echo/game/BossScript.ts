@@ -58,6 +58,42 @@ const SCRIPTS: Record<string, BossScript> = {
             },
         ],
     },
+    // Jardins v6 : trois phases. Ondes seules ; puis des Semeurs invoqués ; puis une volée de graines que l'on peut renvoyer.
+    'gardien-v6': {
+        phases: [
+            {
+                above: 4,
+                loop: [
+                    { do: 'walk', t: 2.2, speed: 2.2 },
+                    { do: 'warn', t: 0.8 },
+                    { do: 'waves', speed: 9, hold: 0.25 },
+                    { do: 'stun', t: 2.2 },
+                ],
+            },
+            {
+                above: 2,
+                loop: [
+                    { do: 'walk', t: 1.8, speed: 2.6 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'summon', kind: 'semeur', count: 2 },
+                    { do: 'warn', t: 0.8 },
+                    { do: 'waves', speed: 10, hold: 0.25 },
+                    { do: 'stun', t: 2 },
+                ],
+            },
+            {
+                above: 0,
+                loop: [
+                    { do: 'walk', t: 1.6, speed: 2.6 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'volley', count: 3, gap: 0.5 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'waves', speed: 9.6, hold: 0.25 },
+                    { do: 'stun', t: 2.2 },
+                ],
+            },
+        ],
+    },
 };
 
 export const BOSS_SCRIPTS: Readonly<Record<string, BossScript>> = SCRIPTS;

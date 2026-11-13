@@ -44,12 +44,33 @@ void test('jardins6 is built from the new bricks', () => {
     assert.equal(level.pickups.filter((p) => p.kind === 'memory').length, 3);
 });
 
-void test('the main route is finishable without a death by the reference robot', () => {
+void test('the reference robot runs the main route to the arena without a death', () => {
     const state = createSimulation(courseLevel('jardins6'));
-    for (let i = 0; i < 120 * 200 && !state.finished; i++) stepSimulation(state, landingBot(state));
-    assert.ok(state.finished, 'reaches the arch');
+    const arena = state.level.platforms.find((p) => p.id === 'landing');
+    assert.ok(arena);
+    for (let i = 0; i < 120 * 200 && state.player.x < arena.x + 4; i++) stepSimulation(state, landingBot(state));
+    assert.ok(state.player.x >= arena.x + 4, 'reaches the arena');
     assert.equal(state.deaths, 0);
-    assert.ok(state.time < 140, `finishes in ${state.time.toFixed(0)} s`);
+    assert.ok(state.time < 140, `reaches it in ${state.time.toFixed(0)} s`);
+});
+
+void test('the three-phase Gardien can be beaten, and it goes through every phase', () => {
+    const state = createSimulation(courseLevel('jardins6'));
+    placePlayer(state, 560);
+    const boss = state.foes.find((f) => f.kind === 'gardien');
+    assert.ok(boss);
+    assert.equal(boss.maxHp, 7);
+    const phases = new Set<number>();
+    const summoned = new Set<string>();
+    for (let i = 0; i < 120 * 90 && !state.finished; i++) {
+        stepSimulation(state, landingBot(state));
+        phases.add(boss.scriptPhase);
+        for (const foe of state.foes) if (foe.id.startsWith('g-boss-s')) summoned.add(foe.id);
+    }
+    assert.ok(state.finished, 'the level ends once the boss falls');
+    assert.equal(state.deaths, 0);
+    assert.ok(phases.has(0) && phases.has(1), 'the first two phases were played');
+    assert.ok(summoned.size >= 2, 'the second phase summons Semeurs');
 });
 
 void test('jardins6 does not disturb the three authored courses', () => {

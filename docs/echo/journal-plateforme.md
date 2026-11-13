@@ -32,4 +32,4 @@ Le robot `landingBot` finit sans mort en 98 s. Tests : `tests/echo/echo-gardens-
 B2 fait : `TerrainSkin` dessine les pentes. `?level=jardins6` accepté par `Game.ts`. Reste : essai humain.
 D2 fait (`simulation/Rooms.ts`) : portes jumelles franchies en pressant Haut (`intent.y < -0.6`), salle bornée, retour à la porte en cas de mort. Jardins v6 : 2 salles (grotte via la ravine, serre via la lanterne), 10 cages, portes dessinées (cadre sombre + lueur). Salle vue en capture.
 Manque encore : tunnel bas pour la glissade (retiré, il bloquait le robot : à remettre sur une route facultative),
-boss à 3 phases (F4), peau de terrain des pentes (B2), 19 avertissements de rythme.
+(boss à 3 phases fait : script `gardien-v6`, 7 PV, ondes puis Semeurs invoqués puis volée de graines ; le robot le bat depuis x=560 mais, arrivé avec peu de vie, meurt parfois : à jouer à la main), peau de terrain des pentes (B2), 19 avertissements de rythme.

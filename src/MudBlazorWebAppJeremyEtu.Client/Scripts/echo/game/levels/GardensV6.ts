@@ -219,8 +219,10 @@ function enemies(platforms: Platform[], marks: Record<string, number>) {
         enemy('r8', f + 6, 0),
         fly('f2', f + 30, 6),
         // L'arène
-        enemy('g-boss', at(marks, 'arene') + 40, 0, 'gardien', {
-            arena: { from: at(marks, 'arene') + 30, to: at(marks, 'arene') + 54 },
+        enemy('g-boss', at(marks, 'arene') + 54, 0, 'gardien', {
+            hp: 7,
+            script: 'gardien-v6',
+            arena: { from: at(marks, 'arene') + 44, to: at(marks, 'arene') + 66 },
         }),
     ].map((foe) => (grounded.has(foe.kind) ? { ...foe, y: snapToGround(platforms, foe.x, foe.y) } : foe));
 }
@@ -339,7 +341,7 @@ export function gardensV6(): AuthoredLevel {
             { from: at(marks, 'tronc'), to: at(marks, 'tronc') + 40, zoom: 1.25, lift: 2 },
         ],
         length: end - 10,
-        gateX: at(marks, 'arene') + 70,
+        gateX: at(marks, 'arene') + 74,
         events: events(marks),
     };
 }
