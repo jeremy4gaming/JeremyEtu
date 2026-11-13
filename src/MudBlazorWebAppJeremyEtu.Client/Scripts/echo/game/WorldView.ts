@@ -37,6 +37,7 @@ import {
     animatePickups,
     animateHalos,
     animateShots,
+    animateRopes,
     animateSprings,
     animateTerrain,
     animateUpdrafts,
@@ -173,6 +174,7 @@ export async function createWorldView(host: HTMLElement) {
             animateHero(world, view, state, dt);
             animateTerrain(world, state, view.reduced);
             animateSprings(world, state);
+            animateRopes(world, state);
             animateUpdrafts(world, state, dt, view.reduced);
             animateShots(world, state);
             animateHalos(world, state, view.reduced);

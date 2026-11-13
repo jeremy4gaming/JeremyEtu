@@ -15,7 +15,7 @@ boss par scripts, poursuites v2, progression (prisonniers, coupe, déblocages, m
 Détail et écarts : tableau « État d'avancement » du plan.
 
 ## En cours
-Jardins v6 en version grise (chantier E) : voir section « Jardins v6 » ci-dessous.
+Jardins v6 grise faite (voir ci-dessous) ; attend un essai humain avant de refaire Marées et Orage.
 
 ## Reste à faire (ordre conseillé)
 1. Jardins v6 grise (E) -> essai humain -> J2.
@@ -25,4 +25,10 @@ Jardins v6 en version grise (chantier E) : voir section « Jardins v6 » ci-dess
 5. L animations/modèles Blender, M audio, O mesures réelles. N coopération (option).
 
 ## Jardins v6
-(état noté ici au fil de l'eau)
+Fait : `levels/GardensV6.ts`, jouable par `?level=jardins6` (le niveau `jardins` v5 reste inchangé et dans la galerie).
+620 m, 9 sections (orée, toboggans, ravine à lianes, tronc à parois, canopée, lanterne, fuite élastique, plané, arène).
+Le robot `landingBot` finit sans mort en 98 s. Tests : `tests/echo/echo-gardens-v6.test.ts`. Lianes rendues (corde qui pivote).
+**Non vu en jeu** : le navigateur de contrôle s'est déconnecté. À faire : captures à `?level=jardins6&debug&x=150` (lianes)
+et `x=214` (tronc), puis essai humain.
+Manque encore : tunnel bas pour la glissade (retiré, il bloquait le robot : à remettre sur une route facultative),
+salles secrètes (D2), 10 cages (il y en a 2), boss à 3 phases (F4), peau de terrain des pentes (B2), 19 avertissements de rythme.
