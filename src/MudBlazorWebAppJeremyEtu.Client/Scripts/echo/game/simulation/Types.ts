@@ -149,6 +149,14 @@ export interface Checkpoint {
     x: number;
     y: number;
     time?: number;
+    // Zone d'activation (largeur, hauteur au-dessus de y). Sans zone, le jalon s'active dès que le joueur le dépasse en x.
+    zone?: { w: number; h: number };
+}
+// Chute mortelle locale : de `from` à `to` (en x), mourir sous `y` (par défaut -9).
+export interface Pit {
+    from: number;
+    to: number;
+    y: number;
 }
 type FoeSeed = FoeSpec;
 export interface Level {
@@ -169,6 +177,9 @@ export interface Level {
     gates?: Gate[];
     ropes?: Rope[];
     cameras?: CameraZone[];
+    pits?: Pit[];
+    // Zone d'arrivée facultative (sinon : atteindre `length`).
+    finish?: { x: number; y: number; w: number; h: number };
     waters?: Water[];
     tide?: Tide;
     switches?: Switch[];
@@ -270,6 +281,8 @@ export interface SimState {
     hitstop: number;
     player: PlayerState;
     checkpoint: Checkpoint;
+    // Indice du dernier jalon atteint dans level.checkpoints (-1 : aucun). L'ordre du tableau fait foi, pas x.
+    checkpointIndex: number;
     score: number;
     shards: number;
     memories: number;

@@ -4,7 +4,7 @@ import { snapToGround } from '../levels/Builders.ts';
 import { damageBoss, strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
-import type { Foe, Gate, Hazard, Pickup, PlayerState, Rect, Shot, SimEvent, SimState } from './Types.ts';
+import type { Foe, Gate, Level, Hazard, Pickup, PlayerState, Rect, Shot, SimEvent, SimState } from './Types.ts';
 
 function collectPickup(state: SimState, pickup: Pickup) {
     const player = state.player;
@@ -286,13 +286,27 @@ function updateChase(state: SimState, dt: number) {
     return false;
 }
 
-function updateCheckpoints(state: SimState) {
+// Un jalon s'active quand le joueur est au sol dans sa zone (ou, sans zone, au-delà de son x) ; l'ordre du tableau fait foi,
+// ce qui permet les niveaux qui montent, redescendent ou reviennent en arrière.
+function inCheckpointZone(state: SimState, checkpoint: Level['checkpoints'][number]) {
     const player = state.player;
-    for (const checkpoint of state.level.checkpoints) {
-        if (player.x >= checkpoint.x && checkpoint.x > state.checkpoint.x && player.grounded) {
-            state.checkpoint = { ...checkpoint };
-            emit(state, 'checkpoint');
-        }
+    if (!checkpoint.zone) return player.x >= checkpoint.x;
+    return (
+        Math.abs(player.x - checkpoint.x) <= checkpoint.zone.w / 2 &&
+        player.y >= checkpoint.y - 0.5 &&
+        player.y <= checkpoint.y + checkpoint.zone.h
+    );
+}
+
+function updateCheckpoints(state: SimState) {
+    if (!state.player.grounded) return;
+    const list = state.level.checkpoints;
+    for (let index = state.checkpointIndex + 1; index < list.length; index++) {
+        const checkpoint = list[index];
+        if (!checkpoint || !inCheckpointZone(state, checkpoint)) continue;
+        state.checkpoint = { ...checkpoint };
+        state.checkpointIndex = index;
+        emit(state, 'checkpoint');
     }
 }
 
@@ -303,6 +317,11 @@ function updateChapter(state: SimState) {
         state.chapter = chapter;
         emit(state, 'chapter', state.level.events[chapter]);
     }
+}
+
+function reachedFinish(state: SimState) {
+    const zone = state.level.finish;
+    return zone ? overlap(box(state.player), zone) : state.player.x >= state.level.length;
 }
 
 function finish(state: SimState) {
@@ -366,5 +385,5 @@ export function updateWorld(state: SimState, dt: number) {
     if (updateChase(state, dt)) return;
     updateCheckpoints(state);
     updateChapter(state);
-    if (player.x >= state.level.length && !state.boss) finish(state);
+    if (reachedFinish(state) && !state.boss) finish(state);
 }

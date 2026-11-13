@@ -109,6 +109,12 @@ function collideY(state: SimState, previousY: number) {
     if (ceiling < Infinity) hitCeiling(state, ceiling);
 }
 
+// Ligne de la chute mortelle : celle de la fosse sous le joueur, sinon -9.
+function deathLine(state: SimState) {
+    const pit = state.level.pits?.find((item) => state.player.x >= item.from && state.player.x < item.to);
+    return pit ? pit.y : -9;
+}
+
 export function moveAndCollide(state: SimState, dt: number) {
     const player = state.player;
     const previousX = player.x;
@@ -125,5 +131,5 @@ export function moveAndCollide(state: SimState, dt: number) {
     // Ground following tests top surfaces again, so running off an edge falls.
     if (player.grounded && !findFooting(state)) player.grounded = false;
     collideY(state, previousY);
-    if (player.y < -9 && !player.swimming) respawn(state, 'fall');
+    if (player.y < deathLine(state) && !player.swimming) respawn(state, 'fall');
 }

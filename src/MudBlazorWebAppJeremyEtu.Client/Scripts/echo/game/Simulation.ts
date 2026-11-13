@@ -70,6 +70,7 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             height: PLAYER.height,
         },
         checkpoint: { ...(level.checkpoints.filter((item) => item.x <= level.spawn.x + 1.5).at(-1) ?? level.spawn) },
+        checkpointIndex: level.checkpoints.findLastIndex((item) => item.x <= level.spawn.x + 1.5),
         score: 0,
         shards: 0,
         memories: 0,
@@ -109,6 +110,7 @@ export function placePlayer(state: SimState, x: number) {
     player.vy = 0;
     player.grounded = true;
     state.checkpoint = { ...(state.level.checkpoints.filter((item) => item.x <= x).at(-1) ?? state.level.spawn) };
+    state.checkpointIndex = state.level.checkpoints.findLastIndex((item) => item.x <= x);
     state.previous.x = player.x;
     state.previous.y = player.y;
     // In a musical level the position is the music time.
