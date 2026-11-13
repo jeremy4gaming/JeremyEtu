@@ -33,7 +33,16 @@ export const ledge = (id: string, x: number, y: number, width: number, extra: Pa
     oneWay: true,
     ...extra,
 });
-const PATROL: Record<string, number> = { ronceur: 0.85, carapace: 0.7, tireur: 0, luciole: 2.2, gardien: 0 };
+const PATROL: Record<string, number> = {
+    ronceur: 0.85,
+    carapace: 0.7,
+    tireur: 0,
+    luciole: 2.2,
+    gardien: 0,
+    bourdon: 1.5,
+    pinceur: 1.1,
+    nuee: 3,
+};
 export const enemy = (id: string, x: number, y: number, kind = 'ronceur', extra: Partial<FoeSpec> = {}): FoeSpec => ({
     id,
     x,

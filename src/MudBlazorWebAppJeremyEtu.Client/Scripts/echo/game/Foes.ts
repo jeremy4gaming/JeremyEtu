@@ -1,3 +1,5 @@
+import { arcSpeed, thinkBourdon, thinkNuee, thinkSauteur, thinkSemeur } from './FoeExtras.ts';
+
 // Enemy data and behaviour, free of DOM and Three.js. Simulation owns damage and
 // scoring; this module only decides where an enemy is, what it telegraphs and
 // what it fires, through the two hooks it is given.
@@ -12,6 +14,13 @@ export type FoeKind = {
     boss?: boolean;
     cage?: boolean;
     wisp?: boolean;
+    // Sous terre ou sous l'eau tant que `phase` n'est pas 'up' : ni blessure ni coup possibles.
+    hides?: boolean;
+    // Carapace dorsale : on rebondit dessus sans la blesser ; seul le dos ou une glissade la bat.
+    shellTop?: boolean;
+    // Le tir part en cloche (gravité), vers l'endroit où se tient le joueur.
+    arc?: boolean;
+    behavior?: 'semeur' | 'bourdon' | 'sauteur' | 'nuee';
 };
 /** Authored enemy, as found in a level. */
 export interface FoeSpec {
@@ -61,6 +70,7 @@ type FoeShot = {
     h: number;
     life: number;
     solid: boolean;
+    gravity?: number;
 };
 export type FoeHooks = {
     emit: (name: string, payload: Record<string, unknown>) => void;
@@ -79,6 +89,15 @@ export const FOES: Readonly<Record<string, Readonly<FoeKind>>> = Object.freeze({
     cage: Object.freeze({ w: 1.2, h: 1.7, hp: 1, cage: true }),
     // A freed wisp: harmless, flees slowly, fades after a while. Touch or strike to catch (+150).
     wisp: Object.freeze({ w: 0.5, h: 0.6, hp: 1, flying: true, wisp: true }),
+    // Jardins : enterré, jaillit quand on approche. Vole, vrombit, pique.
+    semeur: Object.freeze({ w: 0.9, h: 1.2, hp: 1, hides: true, behavior: 'semeur' }),
+    bourdon: Object.freeze({ w: 0.9, h: 0.8, hp: 1, flying: true, behavior: 'bourdon' }),
+    // Marées : crabe dont le dos rebondit ; bondit hors de l'eau.
+    pinceur: Object.freeze({ w: 1.1, h: 0.9, hp: 1, armor: true, shellTop: true }),
+    sauteur: Object.freeze({ w: 0.8, h: 0.9, hp: 1, flying: true, hides: true, behavior: 'sauteur' }),
+    // Orage : nuage qui foudroie à la verticale ; lance des blocs de glace en cloche.
+    nuee: Object.freeze({ w: 1.6, h: 0.9, hp: 1, flying: true, behavior: 'nuee' }),
+    givreur: Object.freeze({ w: 0.9, h: 1.35, hp: 1, shooter: true, arc: true }),
 });
 export const SHOOTER = Object.freeze({
     cooldown: 2.2,
@@ -286,16 +305,18 @@ function thinkShooter(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
         foe.telegraph -= dt;
         if (foe.telegraph <= 0) {
             foe.cooldown = SHOOTER.cooldown;
+            const arc = kindOf(foe).arc;
             hooks.shoot({
-                kind: 'seed',
+                kind: arc ? 'ice' : 'seed',
                 x: foe.x + foe.facing * 0.6,
                 y: foe.y + 0.85,
-                vx: foe.facing * SHOOTER.speed,
-                vy: 0,
+                vx: arc ? arcSpeed(player.x - foe.x, 9, 22) : foe.facing * SHOOTER.speed,
+                vy: arc ? 9 : 0,
                 w: 0.42,
                 h: 0.42,
                 life: SHOOTER.life,
                 solid: false,
+                ...(arc ? { gravity: 22 } : {}),
             });
         }
         return;
@@ -313,9 +334,29 @@ function thinkShooter(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
     }
 }
 
+function thinkSpecial(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks): boolean {
+    switch (kindOf(foe).behavior) {
+        case 'semeur':
+            thinkSemeur(state, foe, dt, hooks);
+            return true;
+        case 'bourdon':
+            thinkBourdon(state, foe, dt, hooks);
+            return true;
+        case 'sauteur':
+            thinkSauteur(foe, dt);
+            return true;
+        case 'nuee':
+            thinkNuee(state, foe, dt, hooks);
+            return true;
+        default:
+            return false;
+    }
+}
+
 export function thinkFoe(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
     const kind = kindOf(foe);
     foe.exposed = Math.max(0, foe.exposed - dt);
+    if (thinkSpecial(state, foe, dt, hooks)) return;
     if (kind.boss) {
         thinkBoss(state, foe, dt, hooks);
         return;
@@ -333,6 +374,8 @@ export function thinkFoe(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks)
     if (foe.exposed > 0) return;
     foe.clock += dt;
     foe.x = foe.originX + Math.sin(foe.clock * 1.45 + foe.originX) * foe.patrol;
+    // Un marcheur latéral regarde dans le sens où il va : c'est ce qui donne un « dos » au Pinceur.
+    if (kind.shellTop && foe.patrol > 0) foe.facing = Math.cos(foe.clock * 1.45 + foe.originX) >= 0 ? 1 : -1;
     if (kind.flying) foe.y = foe.baseY + Math.sin(foe.clock * 2.2 + foe.originX) * (foe.bob ?? 0.45);
     if (foe.haunt) thinkHaunt(state, foe, dt);
     if (kind.shooter) thinkShooter(state, foe, dt, hooks);

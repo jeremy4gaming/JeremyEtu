@@ -1,5 +1,6 @@
 import type { FoeKind } from '../Foes.ts';
 import { foeBox, thinkFoe } from '../Foes.ts';
+import { isActive } from '../FoeExtras.ts';
 import { snapToGround } from '../levels/Builders.ts';
 import { damageBoss, strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
@@ -93,7 +94,11 @@ function isStomping(state: SimState, kind: Readonly<FoeKind>, target: Rect) {
 // player back up, higher with the jump held, so a line of enemies becomes a way across.
 function stompFoe(state: SimState, foe: Foe) {
     const player = state.player;
-    if (specOf(foe.kind).armor && foe.exposed <= 0) {
+    const kind = specOf(foe.kind);
+    if (kind.shellTop) {
+        // Le dos du Pinceur rebondit : on s'en sert de ressort, il ne se brise pas ainsi.
+        emit(state, 'guard', { x: foe.x, y: foe.y + 0.8 });
+    } else if (kind.armor && foe.exposed <= 0) {
         foe.exposed = 1.6;
         emit(state, 'stagger', { x: foe.x, y: foe.y + 0.8 });
     } else strike(state, foe, { heavy: false, source: 'stomp' });
@@ -109,7 +114,8 @@ function stompFoe(state: SimState, foe: Foe) {
 function slideInto(state: SimState, foe: Foe) {
     const player = state.player;
     if (state.time - foe.hurtAt < 0.3) return;
-    if (specOf(foe.kind).armor) {
+    const kind = specOf(foe.kind);
+    if (kind.armor && !kind.shellTop) {
         foe.exposed = 1.6;
         foe.hurtAt = state.time;
         emit(state, 'stagger', { x: foe.x, y: foe.y + 0.8 });
@@ -136,6 +142,8 @@ function touchFoe(state: SimState, foe: Foe, target: Rect, attackActive: boolean
 }
 
 function updateFoeContact(state: SimState, foe: Foe, attackActive: boolean, fist: Rect) {
+    // Enterré ou sous l'eau : ni dangereux ni frappable.
+    if (specOf(foe.kind).hides && !isActive(foe)) return;
     const target = foeBox(foe);
     if (specOf(foe.kind).wisp) touchWisp(state, foe, target, attackActive, fist);
     else touchFoe(state, foe, target, attackActive, fist);
@@ -162,7 +170,7 @@ function shotHitsFoe(state: SimState, shot: Shot, body: Rect) {
     for (const foe of state.foes) {
         if (!foe.alive || !overlap(body, foeBox(foe))) continue;
         const kind = specOf(foe.kind);
-        if (kind.cage || kind.wisp) continue;
+        if (kind.cage || kind.wisp || (kind.hides && !isActive(foe))) continue;
         if (kind.boss) damageBoss(state, foe, 1, Math.sign(shot.vx) || 1);
         else strike(state, foe, { heavy: false, source: 'seed' });
         emit(state, 'shot-hit', { x: shot.x, y: shot.y });
