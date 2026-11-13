@@ -27,7 +27,10 @@ void test('surfaceAt interpolates along a slope and clamps outside it', () => {
 });
 
 void test('track accepts [width, left, right] steps as slopes', () => {
-    const [first, second] = track('t', 0, [[10, 0, 3], [10, 3]]);
+    const [first, second] = track('t', 0, [
+        [10, 0, 3],
+        [10, 3],
+    ]);
     assert.equal(must(first).rise, 3);
     assert.equal(must(second).rise, undefined);
 });

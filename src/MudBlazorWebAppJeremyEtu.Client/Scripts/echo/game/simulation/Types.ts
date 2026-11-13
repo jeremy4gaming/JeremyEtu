@@ -198,6 +198,9 @@ export interface PlayerState {
     hurt: number;
     health: number;
     landing: number;
+    // Glissade : temps restant (0 = debout) et hauteur de la boîte de collision.
+    sliding: number;
+    height: number;
 }
 
 export interface SimState {
@@ -239,6 +242,7 @@ export interface Intent {
     attackPressed?: boolean;
     attackHeld?: boolean;
     downPressed?: boolean;
+    downHeld?: boolean;
 }
 
 export interface Rect {

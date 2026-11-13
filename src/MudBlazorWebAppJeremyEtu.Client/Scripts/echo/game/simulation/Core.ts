@@ -10,11 +10,11 @@ export const approach = (value: number, target: number, amount: number) =>
     value < target ? Math.min(target, value + amount) : Math.max(target, value - amount);
 export const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export const specOf = (kind: string): Readonly<FoeKind> => FOES[kind] ?? required(FOES['ronceur'], 'FOES.ronceur');
-export const box = (player: { x: number; y: number }): Rect => ({
+export const box = (player: { x: number; y: number; height?: number }): Rect => ({
     x: player.x - PLAYER.width / 2,
     y: player.y,
     w: PLAYER.width,
-    h: PLAYER.height,
+    h: player.height ?? PLAYER.height,
 });
 
 export function emit(state: SimState, type: string, detail: Omit<SimEvent, 'type'> = {}) {
@@ -55,6 +55,8 @@ export function respawn(state: SimState, reason: string) {
     player.grounded = true;
     player.pounding = false;
     player.gliding = false;
+    player.sliding = 0;
+    player.height = PLAYER.height;
     player.jumpBuffer = 0;
     player.jumpArmed = false;
     player.health = 3;
@@ -96,6 +98,8 @@ export function damage(state: SimState, direction: number) {
     player.jumpArmed = false;
     player.charging = false;
     player.charge = 0;
+    player.sliding = 0;
+    player.height = PLAYER.height;
     endWallRun(player);
     state.combo = 0;
     state.comboTime = 0;

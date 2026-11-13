@@ -1,4 +1,5 @@
 import { overlap, box, clamp, approach, emit, endWallRun, findFooting, timing } from './Core.ts';
+import { platformTop } from '../Levels.ts';
 import { jump } from './Movement.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
 import type { Intent, PlayerState, SimState, Updraft } from './Types.ts';
@@ -102,7 +103,7 @@ export function updateGroundSpeed(state: SimState, intent: Intent, dt: number, a
         player.vx = auto.speed;
         return;
     }
-    if (player.hurt > 0) return;
+    if (player.hurt > 0 || player.sliding > 0) return;
     const footing = player.grounded ? findFooting(state) : null;
     updateMomentum(player, intent, axis, dt);
     // A half-tilted stick (or a held walk) caps the speed: only a full push earns the run.
@@ -204,4 +205,66 @@ export function updateVerticalMotion(state: SimState, intent: Intent, axis: numb
         player.vx = player.wallDir * 2;
         player.wallRunTime += dt;
     } else if (!player.grounded) updateAirborne(player, intent, axis, dt, draft);
+}
+
+// Y a-t-il la place de se relever ? Un plafond entre les pieds et la hauteur debout l'interdit.
+function canStand(state: SimState) {
+    const player = state.player;
+    const left = player.x - PLAYER.width / 2;
+    const right = player.x + PLAYER.width / 2;
+    return !state.level.platforms.some(
+        (item) =>
+            !item.broken &&
+            !item.oneWay &&
+            right > item.x &&
+            left < item.x + item.w &&
+            item.y > player.y + MOVES.slide.height - 0.01 &&
+            item.y < player.y + PLAYER.height - 0.01 &&
+            platformTop(item, state.time) > item.y
+    );
+}
+
+function endSlide(player: PlayerState) {
+    player.sliding = 0;
+    player.height = PLAYER.height;
+}
+
+function slideOn(state: SimState, intent: Intent, dt: number) {
+    const player = state.player;
+    const footing = player.grounded ? findFooting(state) : null;
+    const direction = Math.sign(player.vx) || player.facing;
+    const downhill = !!footing && ((footing.rise ?? 0) / footing.w) * direction < -0.05;
+    if (!downhill) {
+        player.sliding -= dt;
+        player.vx = direction * Math.max(0, Math.abs(player.vx) - MOVES.slide.friction * dt);
+    }
+    const over = player.sliding <= 0 || !intent.downHeld || !player.grounded || player.hurt > 0;
+    if (!over) return;
+    if (canStand(state) || !player.grounded) endSlide(player);
+    else {
+        // Sous un plafond bas, on continue de glisser au lieu de se coincer.
+        player.sliding = 0.05;
+        player.vx = direction * Math.max(MOVES.slide.floor, Math.abs(player.vx));
+    }
+}
+
+// Glissade : Bas en pleine course. Boîte basse, plus vite au départ, elle passe sous les plafonds bas
+// et renverse les ennemis ordinaires (World.touchFoe).
+export function updateSlide(state: SimState, intent: Intent, dt: number) {
+    const player = state.player;
+    if (state.level.autoRun || state.level.kind === 'hub') return;
+    if (player.sliding > 0) slideOn(state, intent, dt);
+    else if (
+        intent.downHeld &&
+        player.grounded &&
+        !player.wallRun &&
+        player.hurt <= 0 &&
+        Math.abs(player.vx) >= MOVES.slide.minSpeed
+    ) {
+        player.sliding = MOVES.slide.time;
+        player.height = MOVES.slide.height;
+        player.vx *= MOVES.slide.boost;
+        player.facing = Math.sign(player.vx) || player.facing;
+        emit(state, 'slide', { x: player.x, y: player.y, direction: player.facing });
+    }
 }
