@@ -51,6 +51,8 @@ export const MOVES = Object.freeze({
     ledge: Object.freeze({ reachMin: 1.15, reachMax: 1.95, climb: 12, push: 3, regrab: 0.3 }),
     // Liane : grab = rayon d'accroche, pump = poussée angulaire (rad/s²), launch = gain au lâcher.
     rope: Object.freeze({ grab: 0.9, pump: 2.6, damping: 0.3, launch: 1.12, regrab: 0.45, maxAngle: 1.25, hop: 5 }),
+    // Nage : gravité douce, chute plafonnée à `sink`, chaque appui = une brasse, `leap` pour sortir de l'eau.
+    swim: Object.freeze({ gravity: 6, sink: 3, stroke: 6.5, speed: 5.5, accel: 30, leap: 12, edge: 0.4, dive: 6 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07,
 });

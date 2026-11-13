@@ -15,6 +15,7 @@ import {
 } from './simulation/Control.ts';
 import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
 import { tryGrabRope, updateSwing } from './simulation/Swing.ts';
+import { swimMove, updateSwimState } from './simulation/Water.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
 import { syncControlledPlatforms, updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
@@ -63,6 +64,7 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             sliding: 0,
             hang: null,
             ledgeTimer: 0,
+            swimming: false,
             swing: null,
             ropeTimer: 0,
             height: PLAYER.height,
@@ -140,11 +142,18 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     if (state.player.hang) updateHang(state, intent, axis);
     else if (state.player.swing) updateSwing(state, intent, axis, dt);
     else {
-        updateSlide(state, intent, dt);
-        updateGroundSpeed(state, intent, dt, axis);
-        updateWallRun(state, intent, axis);
-        updateJumpInput(state, intent);
-        updateVerticalMotion(state, intent, axis, dt);
+        const water = updateSwimState(state);
+        if (water) {
+            state.player.sliding = 0;
+            state.player.height = PLAYER.height;
+            swimMove(state, water, intent, axis, dt);
+        } else {
+            updateSlide(state, intent, dt);
+            updateGroundSpeed(state, intent, dt, axis);
+            updateWallRun(state, intent, axis);
+            updateJumpInput(state, intent);
+            updateVerticalMotion(state, intent, axis, dt);
+        }
         moveAndCollide(state, dt);
         tryGrabLedge(state);
         tryGrabRope(state);

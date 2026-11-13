@@ -21,7 +21,7 @@ function touchedEdge(state: SimState): { platform: Platform; top: number; dir: n
 // Un saut un peu court se rattrape au bord : en tombant contre un rebord dont le dessus est à portée de main.
 export function tryGrabLedge(state: SimState) {
     const player = state.player;
-    if (player.hang || player.grounded || player.vy > 0 || player.pounding || player.wallRun) return;
+    if (player.hang || player.grounded || player.vy > 0 || player.pounding || player.wallRun || player.swimming) return;
     if (player.ledgeTimer > 0 || player.sliding > 0 || player.hurt > 0) return;
     const edge = touchedEdge(state);
     if (!edge) return;

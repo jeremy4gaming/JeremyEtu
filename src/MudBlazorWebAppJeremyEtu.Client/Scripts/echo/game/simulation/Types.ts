@@ -72,6 +72,23 @@ export interface Updraft {
     gust?: { on: number; off: number; phase?: number };
 }
 
+// Masse d'eau : le rectangle (x, y, w, h) plus la marée globale ; `flow` est un courant (m/s).
+export interface Water {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    flow?: { x: number; y: number };
+}
+
+// Marée globale : la surface de toutes les eaux oscille entre `low` et `high` mètres ajoutés à leur hauteur.
+export interface Tide {
+    period: number;
+    low: number;
+    high: number;
+}
+
 // Liane : (x, y) est le point d'attache en haut, elle pend sur `length` mètres.
 export interface Rope {
     id: string;
@@ -141,6 +158,8 @@ export interface Level {
     updrafts?: Updraft[];
     gates?: Gate[];
     ropes?: Rope[];
+    waters?: Water[];
+    tide?: Tide;
     switches?: Switch[];
     chases?: ChaseZone[];
     portals: Portal[];
@@ -225,6 +244,7 @@ export interface PlayerState {
     hang: { x: number; y: number; dir: number } | null;
     ledgeTimer: number;
     // Balancier sur une liane : angle (rad, 0 = à la verticale), vitesse angulaire et rayon du pendule.
+    swimming: boolean;
     swing: { id: string; angle: number; speed: number; radius: number } | null;
     ropeTimer: number;
 }
