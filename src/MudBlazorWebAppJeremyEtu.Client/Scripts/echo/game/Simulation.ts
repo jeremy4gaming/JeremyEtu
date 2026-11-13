@@ -15,7 +15,7 @@ import {
 } from './simulation/Control.ts';
 import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
-import { updateProps } from './simulation/Props.ts';
+import { syncControlledPlatforms, updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
 import { FIXED_STEP, PLAYER } from './simulation/Tuning.ts';
 import type { Intent, Level, SimState } from './simulation/Types.ts';
@@ -24,7 +24,7 @@ export * from './simulation/Types.ts';
 export * from './simulation/Tuning.ts';
 
 export function createSimulation(level: Level = hubLevel()): SimState {
-    return {
+    const state: SimState = {
         level,
         time: 0,
         tick: 0,
@@ -88,6 +88,8 @@ export function createSimulation(level: Level = hubLevel()): SimState {
         lastHubX: 3,
         endReason: null,
     };
+    syncControlledPlatforms(state);
+    return state;
 }
 
 // Development helper behind ?debug&x=…: stand on the surface at x, with the last checkpoint behind it.

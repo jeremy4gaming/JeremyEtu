@@ -1,5 +1,5 @@
 import { surfaceAt } from '../Levels.ts';
-import { box, emit, endWallRun, overlap } from './Core.ts';
+import { box, cycleOn, emit, endWallRun, overlap } from './Core.ts';
 import { PLAYER } from './Tuning.ts';
 import type { Intent, Platform, SimState, Spring } from './Types.ts';
 
@@ -78,8 +78,39 @@ function updateCrumble(state: SimState, platform: Platform, dt: number) {
     }
 }
 
+// Interrupteur, clignotement et orbite : l'état de chaque plateforme commandée dépend du seul temps de simulation.
+function syncControlled(state: SimState, platform: Platform) {
+    const lit = (id: string) => !!state.level.switches?.some((item) => item.id === id && item.on);
+    platform.off =
+        (!!platform.when && !lit(platform.when)) || (!!platform.blink && !cycleOn(platform.blink, state.time));
+    const orbit = platform.orbit;
+    if (!orbit) return;
+    const player = state.player;
+    const carried =
+        player.grounded &&
+        player.x + PLAYER.width / 2 > platform.x &&
+        player.x - PLAYER.width / 2 < platform.x + platform.w &&
+        Math.abs(surfaceAt(platform, player.x, state.time) - player.y) < 0.1;
+    const angle = (state.time / orbit.period) * Math.PI * 2 + (orbit.phase ?? 0);
+    const x = orbit.cx + Math.cos(angle) * orbit.r - platform.w / 2;
+    const dx = x - platform.x;
+    platform.x = x;
+    platform.y = orbit.cy + Math.sin(angle) * orbit.r - platform.h;
+    // Qui se tient dessus est emporté avec elle, sinon il glisserait de la plateforme.
+    if (carried && !platform.off) {
+        player.x += dx;
+        player.y = platform.y + platform.h;
+    }
+}
+
 // Springs, updrafts and crumbling platforms: authored level props with their own state.
+export function syncControlledPlatforms(state: SimState) {
+    for (const platform of state.level.platforms)
+        if (platform.when || platform.blink || platform.orbit) syncControlled(state, platform);
+}
+
 export function updateProps(state: SimState, intent: Intent, dt: number) {
+    syncControlledPlatforms(state);
     updateSprings(state, intent);
     for (const platform of state.level.platforms) updateCrumble(state, platform, dt);
 }

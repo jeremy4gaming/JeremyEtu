@@ -17,6 +17,14 @@ export const box = (player: { x: number; y: number; height?: number }): Rect => 
     h: player.height ?? PLAYER.height,
 });
 
+// Une plateforme compte pour les collisions si elle n'est ni brisée ni éteinte (interrupteur, clignotement).
+export const isSolid = (platform: Platform) => !platform.broken && !platform.off;
+
+// Un cycle on/off est-il dans sa phase active à cet instant ?
+export function cycleOn(cycle: { on: number; off: number; phase?: number }, time: number) {
+    return (time + (cycle.phase ?? 0)) % (cycle.on + cycle.off) < cycle.on;
+}
+
 export function emit(state: SimState, type: string, detail: Omit<SimEvent, 'type'> = {}) {
     state.events.push({ type, ...detail });
 }
@@ -127,7 +135,7 @@ export function decayCombo(state: SimState, dt: number) {
 export function findFooting(state: SimState): Platform | undefined {
     const player = state.player;
     const supports = (item: Platform) =>
-        !item.broken &&
+        isSolid(item) &&
         player.x + PLAYER.width / 2 > item.x &&
         player.x - PLAYER.width / 2 < item.x + item.w &&
         Math.abs(surfaceAt(item, player.x, state.time) - player.y) < 0.14;

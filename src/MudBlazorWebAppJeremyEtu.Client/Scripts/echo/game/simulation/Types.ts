@@ -16,6 +16,14 @@ export interface Platform {
     motion?: { amplitude: number; period: number; phase: number } | null;
     crumble?: { delay: number; regrow?: number | undefined };
     broken?: boolean;
+    // N'existe que si l'interrupteur de cet identifiant est allumé.
+    when?: string;
+    // Solide seulement pendant `on`, puis absente pendant `off` (secondes, déphasage facultatif).
+    blink?: { on: number; off: number; phase?: number };
+    // Tourne autour de (cx, cy) : x et y de la plateforme sont mis à jour à chaque pas (centre du rectangle).
+    orbit?: { cx: number; cy: number; r: number; period: number; phase?: number };
+    // Posée par la simulation : vrai quand when/blink la rendent intangible.
+    off?: boolean;
     armed?: boolean;
     timer?: number | undefined;
     regrow?: number | undefined;
@@ -59,6 +67,9 @@ export interface Updraft {
     h: number;
     lift: number;
     cap?: number;
+    // Vent : décalage de vitesse cible (m/s, signé) dans la zone, en rafales si `gust` est donné ; divisé par 3 au sol.
+    push?: number;
+    gust?: { on: number; off: number; phase?: number };
 }
 
 export interface Gate {
