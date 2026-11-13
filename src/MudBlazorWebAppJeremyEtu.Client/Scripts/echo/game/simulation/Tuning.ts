@@ -57,6 +57,8 @@ export const MOVES = Object.freeze({
     air: Object.freeze({ reach: 1.2 }),
     runStrike: Object.freeze({ minSpeed: 8, reach: 0.5 }),
     reflect: Object.freeze({ gain: 1.15, life: 2.5 }),
+    // Poursuite élastique : tension constante sans injustice.
+    chase: Object.freeze({ farGap: 14, farBoost: 1.15, nearGap: 4, nearSlow: 0.9 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07,
 });

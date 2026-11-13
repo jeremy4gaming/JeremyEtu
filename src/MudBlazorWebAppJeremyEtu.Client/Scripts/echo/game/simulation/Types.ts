@@ -22,6 +22,8 @@ export interface Platform {
     blink?: { on: number; off: number; phase?: number };
     // Tourne autour de (cx, cy) : x et y de la plateforme sont mis à jour à chaque pas (centre du rectangle).
     orbit?: { cx: number; cy: number; r: number; period: number; phase?: number };
+    // Posé quand une poursuite a fait céder la plateforme ; la réapparition la restaure.
+    chased?: boolean;
     // Posée par la simulation : vrai quand when/blink la rendent intangible.
     off?: boolean;
     armed?: boolean;
@@ -116,12 +118,18 @@ export interface Switch {
     on?: boolean;
 }
 
-interface ChaseZone {
+export interface ChaseZone {
     id: string;
     from: number;
     to: number;
     speed: number;
     lead: number;
+    // Vitesse élastique : le danger accélère de 15 % si le joueur a plus de 14 m d'avance et ralentit de 10 % sous 4 m.
+    rubber?: boolean;
+    // 'y' : le danger monte (le joueur perd s'il passe sous lui) ; `chase.x` porte alors une hauteur. Défaut : 'x'.
+    axis?: 'x' | 'y';
+    // Derrière le danger, les planches et rebords cèdent (événement `chase-break`), restaurés à la réapparition.
+    breaks?: boolean;
 }
 export interface Portal {
     id: string;
@@ -297,7 +305,7 @@ export interface SimState {
     chapter: number;
     events: SimEvent[];
     previous: { x: number; y: number };
-    chase: { id: string; x: number; speed: number; from: number; to: number } | null;
+    chase: { id: string; x: number; speed: number; from: number; to: number; axis?: 'x' | 'y' } | null;
     foes: Foe[];
     shots: Shot[];
     shotId: number;

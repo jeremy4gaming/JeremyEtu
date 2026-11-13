@@ -81,6 +81,10 @@ export function respawn(state: SimState, reason: string) {
     endWallRun(player);
     state.hitstop = 0;
     for (const platform of state.level.platforms) {
+        if (platform.chased) {
+            platform.broken = false;
+            platform.chased = false;
+        }
         if (platform.crumble && platform.broken && (platform.crumble.regrow ?? 0) <= 0) {
             platform.broken = false;
             platform.armed = false;
