@@ -72,6 +72,14 @@ export interface Updraft {
     gust?: { on: number; off: number; phase?: number };
 }
 
+// Liane : (x, y) est le point d'attache en haut, elle pend sur `length` mètres.
+export interface Rope {
+    id: string;
+    x: number;
+    y: number;
+    length: number;
+}
+
 export interface Gate {
     id: string;
     x: number;
@@ -132,6 +140,7 @@ export interface Level {
     springs?: Spring[];
     updrafts?: Updraft[];
     gates?: Gate[];
+    ropes?: Rope[];
     switches?: Switch[];
     chases?: ChaseZone[];
     portals: Portal[];
@@ -215,6 +224,9 @@ export interface PlayerState {
     // Accroche de rebord : null hors accroche ; ledgeTimer interdit de se raccrocher aussitôt après un lâcher.
     hang: { x: number; y: number; dir: number } | null;
     ledgeTimer: number;
+    // Balancier sur une liane : angle (rad, 0 = à la verticale), vitesse angulaire et rayon du pendule.
+    swing: { id: string; angle: number; speed: number; radius: number } | null;
+    ropeTimer: number;
 }
 
 export interface SimState {
