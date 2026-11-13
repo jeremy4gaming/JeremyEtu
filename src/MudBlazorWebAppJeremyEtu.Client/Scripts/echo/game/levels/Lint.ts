@@ -29,10 +29,22 @@ const issue = (rule: string, severity: LintIssue['severity'], x: number, message
     message,
 });
 
-const grounds = (level: Level) => level.platforms.filter((item) => item.kind === 'ground').sort((a, b) => a.x - b.x);
+// Les salles secrètes sont loin à droite du niveau : elles ne comptent pas dans l'analyse du parcours.
+const inRoom = (level: Level, x: number) => (level.rooms ?? []).some((room) => x >= room.from - 1 && x <= room.to + 1);
+const onRoute = (level: Level) =>
+    level.platforms.filter(
+        (item) => !(level.rooms ?? []).some((room) => item.x < room.to + 1 && item.x + item.w > room.from - 1)
+    );
+
+const grounds = (level: Level) =>
+    onRoute(level)
+        .filter((item) => item.kind === 'ground')
+        .sort((a, b) => a.x - b.x);
 // Tout ce qui porte un pied : sol, planche, rebord. Les murs et les toits ne portent pas.
 const walkable = (level: Level) =>
-    level.platforms.filter((item) => ['ground', 'plank', 'ledge'].includes(item.kind)).sort((a, b) => a.x - b.x);
+    onRoute(level)
+        .filter((item) => ['ground', 'plank', 'ledge'].includes(item.kind))
+        .sort((a, b) => a.x - b.x);
 
 // Les trous entre les surfaces praticables : [début, fin] des intervalles sans rien dessous.
 function holes(platforms: Platform[]): [number, number][] {
@@ -110,7 +122,7 @@ function features(level: Level): number[] {
         ...level.pickups.filter((item) => item.kind !== 'shard'),
     ].map((item) => item.x);
     const edges = holes(walkable(level)).flat();
-    return [...placed, ...edges, ...heightChanges(level)].sort((a, b) => a - b);
+    return [...placed, ...edges, ...heightChanges(level)].filter((x) => !inRoom(level, x)).sort((a, b) => a - b);
 }
 
 function flatRun(level: Level): LintIssue[] {
@@ -128,10 +140,14 @@ function foeFloating(level: Level): LintIssue[] {
         .filter((foe) => GROUND_FOES.has(foe.kind))
         .filter(
             (foe) =>
-                !walkable(level).some(
-                    (item) =>
-                        foe.x >= item.x && foe.x <= item.x + item.w && Math.abs(surfaceAt(item, foe.x) - foe.y) < 0.15
-                )
+                !level.platforms
+                    .filter((item) => ['ground', 'plank', 'ledge'].includes(item.kind))
+                    .some(
+                        (item) =>
+                            foe.x >= item.x &&
+                            foe.x <= item.x + item.w &&
+                            Math.abs(surfaceAt(item, foe.x) - foe.y) < 0.15
+                    )
         )
         .map((foe) => issue('foe-floating', 'error', foe.x, `${foe.id} (${foe.kind}) ne repose sur aucun sol`));
 }

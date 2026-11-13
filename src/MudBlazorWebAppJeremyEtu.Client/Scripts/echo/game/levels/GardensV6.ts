@@ -195,6 +195,8 @@ function enemies(platforms: Platform[], marks: Record<string, number>) {
     const f = at(marks, 'fuite');
     const fly = (id: string, x: number, y: number) => enemy(id, x, y, 'luciole', { bob: 0.35, patrol: 0 });
     return [
+        enemy('cage-oree', 84, 0, 'cage', { patrol: 0 }),
+        enemy('cage-trunk', k + 52, 0, 'cage', { patrol: 0 }),
         enemy('r1', 38, 0),
         enemy('r2', 76, 0),
         // Les toboggans : des Ronceurs sur la pente, que la glissade renverse.
@@ -234,7 +236,7 @@ function events(marks: Record<string, number>): Level['events'] {
         {
             x: at(marks, 'ravine'),
             text: 'La ravine.',
-            hint: 'Sautez vers une liane, poussez dans le sens du balancier, lâchez.',
+            hint: 'Sautez vers une liane, poussez dans le sens du balancier, lâchez. Une porte lumineuse mène sous la ravine : pressez Haut.',
         },
         { x: at(marks, 'tronc'), text: 'Le tronc creux.', hint: 'Courez contre la paroi marquée pour la gravir.' },
         { x: at(marks, 'canopee'), text: 'La canopée.', hint: 'Route haute de rebords, route basse de collines.' },
@@ -257,8 +259,48 @@ function events(marks: Record<string, number>): Level['events'] {
     ];
 }
 
+// Éclats des salles : une guirlande sur le plancher.
+function roomPickups(platforms: Platform[]): Pickup[] {
+    const out: Pickup[] = [];
+    for (const { id, from } of ROOMS) guide(out, platforms, `${id}-shards`, from + 4, from + 46, { step: 1.5 });
+    return out;
+}
+
+const snapAll = (platforms: Platform[], foes: ReturnType<typeof enemy>[]) =>
+    foes.map((foe) => ({ ...foe, y: snapToGround(platforms, foe.x, foe.y) }));
+
+// Deux salles secrètes loin à droite de la fin du niveau : trois cages chacune, gardées par des Ronceurs.
+// Une porte dans la ravine mène à la grotte ; une porte au bout de la lanterne mène à la serre.
+const ROOMS = [
+    { id: 'grotte', from: 715, to: 765, floor: 712 },
+    { id: 'serre', from: 795, to: 845, floor: 792 },
+];
+
+function secretRooms(marks: Record<string, number>) {
+    const door = (id: string, x: number, y: number, to: string) => ({ id, x, y, w: 1.2, h: 2, to });
+    return {
+        rooms: ROOMS.map(({ id, from, to }) => ({ id, from, to })),
+        floors: ROOMS.map(({ id, floor }) => ground(`${id}-floor`, floor, 56, 0)),
+        doors: [
+            door('door-grotte', at(marks, 'ravine') + 27, -5, 'door-grotte-in'),
+            door('door-grotte-in', 718, 0, 'door-grotte'),
+            door('door-serre', at(marks, 'lanterne') + 37, 3, 'door-serre-in'),
+            door('door-serre-in', 798, 0, 'door-serre'),
+        ],
+        foes: ROOMS.flatMap(({ id, from }) => [
+            enemy(`cage-${id}-1`, from + 14, 0, 'cage', { patrol: 0 }),
+            enemy(`cage-${id}-2`, from + 24, 0, 'cage', { patrol: 0 }),
+            enemy(`cage-${id}-3`, from + 36, 0, 'cage', { patrol: 0 }),
+            enemy(`r-${id}-1`, from + 19, 0),
+            enemy(`r-${id}-2`, from + 30, 0),
+        ]),
+    };
+}
+
 export function gardensV6(): AuthoredLevel {
     const { platforms, marks } = route();
+    const secret = secretRooms(marks);
+    platforms.push(...secret.floors);
     const rope = ropes(marks);
     const lantern = at(marks, 'lanterne');
     const flee = at(marks, 'fuite');
@@ -280,8 +322,8 @@ export function gardensV6(): AuthoredLevel {
     const end = marks['end'] ?? 600;
     return {
         platforms,
-        pickups: pickups(platforms, marks, rope),
-        enemies: enemies(platforms, marks),
+        pickups: [...pickups(platforms, marks, rope), ...roomPickups(platforms)],
+        enemies: [...enemies(platforms, marks), ...snapAll(platforms, secret.foes)],
         hazards: hazards(platforms, marks),
         springs: springs(platforms, marks),
         updrafts: updrafts(marks),
@@ -290,6 +332,8 @@ export function gardensV6(): AuthoredLevel {
         gates: [{ id: 'door', x: lantern + 18, y: 3, w: 0.6, h: 6, foes: [], switch: 'lamp' }],
         chases: [{ id: 'brambles', from: flee + 2, to: flee + 56, speed: 8.2, lead: 8, rubber: true, breaks: true }],
         checkpoints,
+        rooms: secret.rooms,
+        doors: secret.doors,
         cameras: [
             { from: flee, to: flee + 60, zoom: 1.15 },
             { from: at(marks, 'tronc'), to: at(marks, 'tronc') + 40, zoom: 1.25, lift: 2 },

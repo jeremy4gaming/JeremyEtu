@@ -8,7 +8,7 @@ import { MODELS, picturesFor } from './Assets.ts';
 import { buildCreatures, animWisp, buildWispView } from './Creatures.ts';
 import { createBuildContext, type BuildContext } from './Context.ts';
 import { buildHero, buildMarkers, buildShots } from './Hero.ts';
-import { buildJets, buildRopes, buildSprings, buildThorns, buildUpdrafts } from './Hazards.ts';
+import { buildDoors, buildJets, buildRopes, buildSprings, buildThorns, buildUpdrafts } from './Hazards.ts';
 import { buildChaseWall, buildGates, buildLanterns } from './Mechanisms.ts';
 import { buildClimbMarks } from './MechKit.ts';
 import { buildCheckpoints, buildGoal, buildPickups, buildPortals } from './Props.ts';
@@ -38,6 +38,7 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
     const shots = buildShots(ctx);
     const springs = buildSprings(ctx, level, kit);
     const ropes = buildRopes(ctx, level);
+    buildDoors(ctx, level);
     const updrafts = buildUpdrafts(ctx, level);
     const jets = buildJets(ctx, level, mechs);
     const climbMarks = mechs ? buildClimbMarks(mechs, level, root) : [];

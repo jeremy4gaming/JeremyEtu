@@ -1,9 +1,9 @@
 import { box, emit, overlap } from './Core.ts';
 import { DOOR_COOLDOWN } from './Tuning.ts';
-import type { Door, Room, SimState } from './Types.ts';
+import type { Door, Intent, Room, SimState } from './Types.ts';
 
 // Salles secrètes : des pièces construites avec les mêmes briques, loin à droite de la fin du niveau.
-// Toucher une porte au sol emmène à sa porte jumelle (`to`). Mourir dans une salle ramène à la porte d'entrée.
+// Presser Haut devant une porte, au sol, emmène à sa porte jumelle (`to`). Mourir dans une salle ramène à la porte d'entrée.
 export { DOOR_COOLDOWN };
 
 export const roomAt = (state: SimState, x: number): Room | undefined =>
@@ -36,10 +36,10 @@ function travel(state: SimState, from: Door, to: Door) {
     emit(state, 'door', { x: player.x, y: player.y, id: to.id });
 }
 
-export function updateDoors(state: SimState, dt: number) {
+export function updateDoors(state: SimState, intent: Intent, dt: number) {
     state.doorTimer = Math.max(0, state.doorTimer - dt);
     const doors = state.level.doors ?? [];
-    if (!doors.length || state.doorTimer > 0 || !state.player.grounded) return;
+    if (!doors.length || state.doorTimer > 0 || !state.player.grounded || (intent.y ?? 0) > -0.6) return;
     const body = box(state.player);
     for (const door of doors) {
         if (!overlap(body, door)) continue;

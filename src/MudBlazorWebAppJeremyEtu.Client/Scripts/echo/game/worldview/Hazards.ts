@@ -9,6 +9,27 @@ import type { MechModel } from './MechKit.ts';
 
 type KitRig = ReturnType<typeof createPropKit>;
 
+// Portes des salles secrètes : un cadre de bois sombre et une lueur chaude, que l'on franchit en pressant Haut.
+export function buildDoors(ctx: BuildContext, level: Level) {
+    for (const door of level.doors ?? []) {
+        const group = new THREE.Group();
+        group.position.set(door.x + door.w / 2, door.y, 2.8);
+        ctx.root.add(group);
+        ctx.mesh(ctx.box, ctx.basic('#2b1f14'), 0, door.h / 2, 0, door.w * 1.5, door.h * 1.05, 0.2, group);
+        ctx.mesh(
+            ctx.box,
+            ctx.basic('#ffe2a0', { transparent: true, opacity: 0.85, depthWrite: false }),
+            0,
+            door.h / 2 - 0.05,
+            0.12,
+            door.w * 1.05,
+            door.h * 0.92,
+            0.05,
+            group
+        );
+    }
+}
+
 // Lianes : une corde brune accrochée à une branche, qui pivote avec le balancier (animateRopes).
 export function buildRopes(ctx: BuildContext, level: Level) {
     const ropes: { rope: Rope; group: THREE.Group; angle: number }[] = [];

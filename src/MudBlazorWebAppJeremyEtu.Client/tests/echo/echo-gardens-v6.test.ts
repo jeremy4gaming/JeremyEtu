@@ -26,7 +26,9 @@ void test('jardins6 is built from the new bricks', () => {
         level.enemies.some((e) => e.kind === 'gardien'),
         'a boss'
     );
-    assert.ok(level.enemies.filter((e) => e.kind === 'cage').length >= 2, 'cages');
+    assert.equal(level.enemies.filter((e) => e.kind === 'cage').length, 10, 'ten cages to free');
+    assert.equal(level.rooms?.length, 2, 'two secret rooms');
+    assert.equal(level.doors?.length, 4, 'a pair of doors for each');
     assert.ok(
         level.chases?.some((c) => c.rubber && c.breaks),
         'an elastic chase that breaks the scenery'
@@ -57,4 +59,38 @@ void test('jardins6 does not disturb the three authored courses', () => {
     }
     assert.equal(courseLevel('jardins6').id, 'jardins6');
     assert.equal(courseLevel('jardins6').theme, 'jardins');
+});
+
+import { placePlayer } from '../../Scripts/echo/game/Simulation.ts';
+import { run } from './echo-game-helpers.ts';
+
+void test('both secret rooms can be entered with Up, hold three cages, and lead back to the route', () => {
+    for (const [door, room] of [
+        ['door-grotte', 'grotte'],
+        ['door-serre', 'serre'],
+    ] as const) {
+        const state = createSimulation(courseLevel('jardins6'));
+        const entry = state.level.doors?.find((d) => d.id === door);
+        assert.ok(entry);
+        placePlayer(state, entry.x + entry.w / 2);
+        state.player.y = entry.y;
+        run(state, 0.2, () => ({ y: -1 }));
+        assert.equal(state.room, room, `${door} leads into ${room}`);
+        const cages = state.foes.filter((f) => f.kind === 'cage' && f.id.startsWith(`cage-${room}`));
+        assert.equal(cages.length, 3);
+        assert.ok(
+            cages.every((c) => state.level.platforms.some((p) => c.x >= p.x && c.x <= p.x + p.w)),
+            'on a floor'
+        );
+        // The room's own door sends the player back out.
+        run(state, 0.8, () => ({}));
+        const inside = state.level.doors?.find((d) => d.id === `${door}-in`);
+        assert.ok(inside);
+        placePlayer(state, inside.x + inside.w / 2);
+        state.player.y = inside.y;
+        state.room = room;
+        state.doorTimer = 0;
+        run(state, 0.2, () => ({ y: -1 }));
+        assert.equal(state.room, null, 'back on the route');
+    }
 });

@@ -30,7 +30,7 @@ function withRoom() {
 void test('touching a door on the ground leads to its twin and back', () => {
     const state = withRoom();
     state.player.x = 18;
-    const events = run(state, 0.8, () => ({ x: 1 }));
+    const events = run(state, 0.8, () => ({ x: 1, y: -1 }));
     assert.ok(events.some((e) => e.type === 'door'));
     assert.equal(state.room, 'cave');
     assert.ok(state.player.x > 299 && state.player.x < 331);
@@ -40,11 +40,11 @@ void test('touching a door on the ground leads to its twin and back', () => {
 void test('walking back into the cave door returns to the level after the cooldown', () => {
     const state = withRoom();
     state.player.x = 18;
-    run(state, 0.8, () => ({ x: 1 }));
+    run(state, 0.8, () => ({ x: 1, y: -1 }));
     run(state, DOOR_COOLDOWN + 0.2, () => ({}));
     assert.equal(state.room, 'cave', 'standing on the arrival door does not bounce back during the cooldown');
-    state.player.x = 300.5;
-    run(state, 0.3, () => ({ x: 1 }));
+    state.player.x = 302;
+    run(state, 0.3, () => ({ y: -1 }));
     assert.equal(state.room, null, 'came out again');
     assert.ok(state.player.x < 100);
 });
@@ -57,7 +57,7 @@ void test('in a room, checkpoints, chapters and the finish are switched off', ()
         { x: 100, text: 'b', hint: '' },
     ];
     state.player.x = 18;
-    run(state, 0.8, () => ({ x: 1 }));
+    run(state, 0.8, () => ({ x: 1, y: -1 }));
     run(state, 1, () => ({}));
     assert.equal(state.checkpointIndex, 0, 'no checkpoint reached from inside the room');
     assert.ok(!state.finished, 'x is beyond the level length yet the level is not finished');
@@ -67,7 +67,7 @@ void test('in a room, checkpoints, chapters and the finish are switched off', ()
 void test('the player is held between the walls of the room', () => {
     const state = withRoom();
     state.player.x = 18;
-    run(state, 0.8, () => ({ x: 1 }));
+    run(state, 0.8, () => ({ x: 1, y: -1 }));
     run(state, 0.8, () => ({}));
     run(state, 4, () => ({ x: 1 }));
     assert.ok(state.player.x <= 330 && state.player.x > 320);
@@ -79,7 +79,7 @@ void test('the player is held between the walls of the room', () => {
 void test('dying in a room sends the player back to the door they came through', () => {
     const state = withRoom();
     state.player.x = 18;
-    run(state, 0.8, () => ({ x: 1 }));
+    run(state, 0.8, () => ({ x: 1, y: -1 }));
     run(state, 0.8, () => ({}));
     state.player.health = 1;
     state.level.hazards = [{ x: state.player.x - 1, y: 0, w: 3, h: 3 }];
@@ -93,4 +93,12 @@ void test('roomAt finds the room containing an x', () => {
     const state = withRoom();
     assert.equal(roomAt(state, 310)?.id, 'cave');
     assert.equal(roomAt(state, 10), undefined);
+});
+
+void test('walking through a door without pressing Up does nothing', () => {
+    const state = withRoom();
+    state.player.x = 18;
+    run(state, 1.2, () => ({ x: 1 }));
+    assert.equal(state.room, null);
+    assert.ok(state.player.x > 22, 'walked past the door');
 });
