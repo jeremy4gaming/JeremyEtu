@@ -39,6 +39,7 @@ export function damageBoss(state: SimState, foe: Foe, amount: number, direction:
 
 function openCage(state: SimState, foe: Foe) {
     state.score += 250;
+    if (!state.rescued.includes(foe.id)) state.rescued.push(foe.id);
     emit(state, 'cage-open', { x: foe.x, y: foe.y });
     for (let burst = -1; burst <= 1; burst++) {
         const wisp = makeFoe({

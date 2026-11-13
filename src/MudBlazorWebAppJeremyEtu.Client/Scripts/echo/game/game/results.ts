@@ -47,6 +47,9 @@ export function results(g: GameContext) {
         deaths: g.state.deaths,
         memoryTotal: memoryTotal,
         letters: g.state.letters,
+        rescued: g.state.rescued,
+        shards: g.state.shards,
+        shardTotal: g.state.level.pickups.filter((item) => item.kind === 'shard').length,
     });
     saveProgress(g.progress, g.storage);
     g.view?.setProgress?.(g.progress);

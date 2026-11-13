@@ -17,6 +17,9 @@ interface BestResult {
 export interface ProgressEntry {
     best: BestResult;
     stars: number;
+    // Identifiants des cages libérées (cumulés sur toutes les parties) et coupe d'éclats : 0 aucune, 1 bronze, 2 argent, 3 or.
+    rescued: string[];
+    cup: number;
 }
 export interface Progress {
     levels: Record<string, ProgressEntry>;
@@ -28,6 +31,9 @@ export interface RunResult {
     deaths?: number;
     memoryTotal?: number;
     letters?: string | string[];
+    rescued?: string[];
+    shards?: number;
+    shardTotal?: number;
 }
 export interface Medals {
     gold: number;
@@ -38,8 +44,8 @@ export interface Medals {
 const blankBest = (): BestResult => ({ score: 0, time: 0, memories: 0, deaths: 0, wins: 0, letters: '' });
 
 function normalizeEntry(value: unknown): ProgressEntry {
-    if (!value || typeof value !== 'object') return { best: blankBest(), stars: 0 };
-    const entry = value as { best?: Partial<BestResult>; stars?: unknown };
+    if (!value || typeof value !== 'object') return { best: blankBest(), stars: 0, rescued: [], cup: 0 };
+    const entry = value as { best?: Partial<BestResult>; stars?: unknown; rescued?: unknown; cup?: unknown };
     const best = { ...blankBest(), ...entry.best };
     return {
         best: {
@@ -51,6 +57,10 @@ function normalizeEntry(value: unknown): ProgressEntry {
             letters: String(best.letters ?? '').slice(0, 4),
         },
         stars: Math.max(0, Math.min(3, Math.floor(Number(entry.stars) || 0))),
+        rescued: Array.isArray(entry.rescued)
+            ? [...new Set(entry.rescued.filter((id): id is string => typeof id === 'string' && id.length < 64))]
+            : [],
+        cup: Math.max(0, Math.min(3, Math.floor(Number(entry.cup) || 0))),
     };
 }
 
@@ -86,6 +96,12 @@ export function starsForRun({ memories = 0, deaths = 0, memoryTotal = 3 }: RunRe
     return 1 + (memories >= Math.max(1, memoryTotal) ? 1 : 0) + (deaths <= 0 ? 1 : 0);
 }
 
+// Prisonniers libérés (cumul) et meilleure coupe d'éclats.
+function mergeCollection(entry: ProgressEntry, result: RunResult) {
+    entry.rescued = [...new Set([...entry.rescued, ...(result.rescued ?? [])])];
+    entry.cup = Math.max(entry.cup, cupFor(result.shards ?? 0, result.shardTotal ?? 0));
+}
+
 export function recordResult(progress: Progress, levelId: string, result: RunResult = {}) {
     const entry = normalizeEntry(progress.levels[levelId]);
     const best = entry.best;
@@ -100,6 +116,7 @@ export function recordResult(progress: Progress, levelId: string, result: RunRes
     if (run.length > best.letters.length) best.letters = run.slice(0, 4);
     best.deaths = firstWin ? deaths : Math.min(best.deaths, deaths);
     entry.stars = Math.max(entry.stars, starsForRun(result));
+    mergeCollection(entry, result);
     progress.levels[levelId] = entry;
     return entry;
 }
@@ -126,4 +143,30 @@ export function medalFor(seconds: number, medals: Medals | null | undefined) {
     if (seconds <= medals.silver) return 'argent';
     if (seconds <= medals.bronze) return 'bronze';
     return null;
+}
+
+// Coupe d'éclats : bronze à 50 % des éclats du niveau, argent à 75 %, or à 95 %.
+export function cupFor(shards: number, total: number) {
+    if (!(total > 0)) return 0;
+    const share = shards / total;
+    return share >= 0.95 ? 3 : share >= 0.75 ? 2 : share >= 0.5 ? 1 : 0;
+}
+
+export const totalRescued = (progress: Progress) =>
+    Object.values(progress.levels).reduce((sum, entry) => sum + normalizeEntry(entry).rescued.length, 0);
+
+const finished = (progress: Progress, id: string) => normalizeEntry(progress.levels[id]).best.wins > 0;
+
+// Déblocages : Marées après Jardins ; Orage après Marées et 8 prisonniers ; une cadence après le niveau de son monde.
+// La galerie n'applique pas encore ces verrous (il manque la plaque drapée) : la règle est prête et testée.
+export function isUnlocked(progress: Progress, id: string) {
+    if (id === 'marees') return finished(progress, 'jardins');
+    if (id === 'orage') return finished(progress, 'marees') && totalRescued(progress) >= 8;
+    const cadence: Record<string, string> = {
+        'cadence-aube': 'jardins',
+        'cadence-cuivre': 'marees',
+        'cadence-verre': 'orage',
+    };
+    const world = cadence[id];
+    return world ? finished(progress, world) : true;
 }

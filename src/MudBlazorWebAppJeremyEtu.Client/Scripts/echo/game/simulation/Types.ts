@@ -295,6 +295,9 @@ export interface SimState {
     shards: number;
     memories: number;
     letters: string[];
+    // Cages libérées pendant cette partie, et éclats ramassés depuis le dernier jalon (ils reviennent en cas de mort).
+    rescued: string[];
+    collectedSince: Pickup[];
     combo: number;
     comboTime: number;
     bestCombo: number;

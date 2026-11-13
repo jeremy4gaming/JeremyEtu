@@ -99,7 +99,13 @@ export function respawn(state: SimState, reason: string) {
     state.combo = 0;
     state.comboTime = 0;
     state.deaths++;
-    state.score = Math.max(0, state.score - 150);
+    // La mort coûte le combo et les éclats ramassés depuis le dernier jalon : ils reviennent en place.
+    for (const pickup of state.collectedSince) {
+        pickup.collected = false;
+        state.shards = Math.max(0, state.shards - 1);
+        state.score = Math.max(0, state.score - 50);
+    }
+    state.collectedSince.length = 0;
     emit(state, 'respawn', { reason });
 }
 

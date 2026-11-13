@@ -75,6 +75,8 @@ export function createSimulation(level: Level = hubLevel()): SimState {
         shards: 0,
         memories: 0,
         letters: [],
+        rescued: [],
+        collectedSince: [],
         combo: 0,
         comboTime: 0,
         bestCombo: 0,
