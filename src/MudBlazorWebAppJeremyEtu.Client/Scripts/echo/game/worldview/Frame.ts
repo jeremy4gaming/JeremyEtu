@@ -4,6 +4,7 @@ import { MOVES } from '../Simulation.ts';
 import type { Level, SimState } from '../Simulation.ts';
 import type { World } from './Build.ts';
 import type { ViewState } from './Types.ts';
+import { CAMERA, cameraGoal, easeZoom } from './CameraRules.ts';
 
 type Player = SimState['player'];
 
@@ -19,6 +20,18 @@ function trackFooting(view: ViewState, p: SimState['player']) {
     else view.footY = Math.min(Math.max(view.footY, p.y - 3.2), p.y + 0.6);
 }
 
+// La taille effective du cadrage est la taille de base multipliée par le zoom ; la projection suit.
+export function applyZoom(view: ViewState, camera: THREE.OrthographicCamera) {
+    view.viewW = view.baseW * view.zoom;
+    view.viewH = view.baseH * view.zoom;
+    view.appliedZoom = view.zoom;
+    camera.left = -view.viewW / 2;
+    camera.right = view.viewW / 2;
+    camera.top = view.viewH / 2;
+    camera.bottom = -view.viewH / 2;
+    camera.updateProjectionMatrix();
+}
+
 export function followCamera(
     view: ViewState,
     camera: THREE.OrthographicCamera,
@@ -27,17 +40,19 @@ export function followCamera(
     dt: number
 ) {
     const p = state.player;
+    view.fallTime = p.vy < -CAMERA.fallSpeed ? view.fallTime + dt : 0;
+    const goal = cameraGoal(state, view.fallTime);
+    view.zoom = easeZoom(view.zoom, goal.zoom, goal.blend, dt, view.reduced);
+    if (Math.abs(view.zoom - view.appliedZoom) > 0.001) applyZoom(view, camera);
     const { viewW, reduced } = view;
+    const follow = goal.focusX ?? p.x + viewW * goal.lead + Math.max(-1, Math.min(1, p.vx / 10)) * 0.65;
     const desiredX = Math.max(
         viewW * 0.32 - 5,
-        Math.min(
-            Number.isFinite(level.length) ? level.length - viewW * 0.35 : Infinity,
-            p.x + viewW * 0.19 + Math.max(-1, Math.min(1, p.vx / 10)) * 0.65
-        )
+        Math.min(Number.isFinite(level.length) ? level.length - viewW * 0.35 : Infinity, follow)
     );
     const minY = frameLift(view, level);
     trackFooting(view, p);
-    const desiredY = Math.max(minY, view.footY + minY);
+    const desiredY = goal.lockY ?? Math.max(minY, view.footY + minY) + goal.lift;
     const blend = reduced ? 1 : 1 - Math.exp(-dt * 5.8);
     view.cameraX += (desiredX - view.cameraX) * blend;
     view.cameraY += (desiredY - view.cameraY) * blend;

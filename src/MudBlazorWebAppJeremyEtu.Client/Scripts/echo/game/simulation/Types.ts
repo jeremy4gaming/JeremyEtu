@@ -135,6 +135,16 @@ interface LevelEvent {
     text: string;
     hint: string;
 }
+// Zone de caméra : de `from` à `to` (en x), le cadrage change. 1 = cadrage normal ; 1.35 = on voit 35 % plus large.
+export interface CameraZone {
+    from: number;
+    to: number;
+    zoom?: number;
+    lift?: number;
+    lead?: number;
+    lockY?: number;
+    blend?: number;
+}
 export interface Checkpoint {
     x: number;
     y: number;
@@ -158,6 +168,7 @@ export interface Level {
     updrafts?: Updraft[];
     gates?: Gate[];
     ropes?: Rope[];
+    cameras?: CameraZone[];
     waters?: Water[];
     tide?: Tide;
     switches?: Switch[];

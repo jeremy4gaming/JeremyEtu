@@ -85,6 +85,12 @@ export interface BackgroundLayer {
 export interface ViewState {
     width: number;
     height: number;
+    /** Taille de cadrage sans zoom ; viewW/viewH sont les tailles effectives (base × zoom). */
+    baseW: number;
+    baseH: number;
+    zoom: number;
+    appliedZoom: number;
+    fallTime: number;
     viewW: number;
     viewH: number;
     cameraX: number;

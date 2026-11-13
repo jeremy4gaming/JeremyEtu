@@ -20,6 +20,7 @@ import {
     animateHero,
     animateHitGlow,
     animateWave,
+    applyZoom,
     followCamera,
     frameLift,
 } from './worldview/Frame.ts';
@@ -71,6 +72,11 @@ export async function createWorldView(host: HTMLElement) {
     const view: ViewState = {
         width: 1,
         height: 1,
+        baseW: 32,
+        baseH: 18,
+        zoom: 1,
+        appliedZoom: 1,
+        fallTime: 0,
         viewW: 32,
         viewH: 18,
         cameraX: 8,
@@ -93,13 +99,9 @@ export async function createWorldView(host: HTMLElement) {
         const aspect = view.width / view.height;
         // A course is framed wider than the gallery: the next jump and the route above must be readable.
         const span = level && level.kind !== 'hub' ? 18.5 : 15;
-        view.viewH = aspect < 0.85 ? Math.max(20, 10.5 / aspect) : span;
-        view.viewW = view.viewH * aspect;
-        camera.left = -view.viewW / 2;
-        camera.right = view.viewW / 2;
-        camera.top = view.viewH / 2;
-        camera.bottom = -view.viewH / 2;
-        camera.updateProjectionMatrix();
+        view.baseH = aspect < 0.85 ? Math.max(20, 10.5 / aspect) : span;
+        view.baseW = view.baseH * aspect;
+        applyZoom(view, camera);
         post.setSize(view.width, view.height);
     };
     const particles = createParticles();
@@ -133,6 +135,9 @@ export async function createWorldView(host: HTMLElement) {
             rig.setTheme(next.theme, true);
             post.setTheme(next.theme, true);
             if (!preserveCamera) {
+                view.zoom = 1;
+                view.fallTime = 0;
+                applyZoom(view, camera);
                 view.cameraX = next.spawn.x + view.viewW * 0.19;
                 view.footY = next.spawn.y;
                 view.cameraY = next.spawn.y + frameLift(view, next);
