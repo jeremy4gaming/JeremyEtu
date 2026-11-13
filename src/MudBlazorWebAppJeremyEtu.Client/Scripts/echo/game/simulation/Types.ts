@@ -348,6 +348,8 @@ export interface Intent {
     attackHeld?: boolean;
     downPressed?: boolean;
     downHeld?: boolean;
+    // Axe vertical : -1 en haut (flèche haut, joystick vers le haut). Sert à franchir une porte.
+    y?: number;
 }
 
 export interface Rect {

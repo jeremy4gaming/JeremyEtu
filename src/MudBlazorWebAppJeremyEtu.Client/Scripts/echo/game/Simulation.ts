@@ -17,7 +17,7 @@ import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
 import { tryGrabRope, updateSwing } from './simulation/Swing.ts';
 import { swimMove, updateSwimState } from './simulation/Water.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
-import { updateDoors } from './simulation/Rooms.ts';
+import { roomAt, updateDoors } from './simulation/Rooms.ts';
 import { syncControlledPlatforms, updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
 import { FIXED_STEP, PLAYER } from './simulation/Tuning.ts';
@@ -117,6 +117,8 @@ export function placePlayer(state: SimState, x: number) {
     player.grounded = true;
     state.checkpoint = { ...(state.level.checkpoints.filter((item) => item.x <= x).at(-1) ?? state.level.spawn) };
     state.checkpointIndex = state.level.checkpoints.findLastIndex((item) => item.x <= x);
+    // Posé dans une salle secrète (mise au point) : le joueur y est bien enfermé.
+    state.room = roomAt(state, x)?.id ?? null;
     state.previous.x = player.x;
     state.previous.y = player.y;
     // In a musical level the position is the music time.
@@ -168,6 +170,6 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     }
     decayCombo(state, dt);
     updateProps(state, intent, dt);
-    updateDoors(state, dt);
+    updateDoors(state, intent, dt);
     updateWorld(state, dt);
 }
