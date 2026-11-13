@@ -49,6 +49,8 @@ export const MOVES = Object.freeze({
     slide: Object.freeze({ minSpeed: 6, time: 0.7, boost: 1.15, friction: 5, height: 0.9, floor: 4, bump: 5 }),
     // Accroche : un rebord dont le dessus est entre reachMin et reachMax au-dessus des pieds se rattrape.
     ledge: Object.freeze({ reachMin: 1.15, reachMax: 1.95, climb: 12, push: 3, regrab: 0.3 }),
+    // Liane : grab = rayon d'accroche, pump = poussée angulaire (rad/s²), launch = gain au lâcher.
+    rope: Object.freeze({ grab: 0.9, pump: 2.6, damping: 0.3, launch: 1.12, regrab: 0.45, maxAngle: 1.25, hop: 5 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07,
 });

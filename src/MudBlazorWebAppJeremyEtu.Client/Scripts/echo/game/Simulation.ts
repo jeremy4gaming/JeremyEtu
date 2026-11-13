@@ -14,6 +14,7 @@ import {
     updateWallRun,
 } from './simulation/Control.ts';
 import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
+import { tryGrabRope, updateSwing } from './simulation/Swing.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
 import { syncControlledPlatforms, updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
@@ -62,6 +63,8 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             sliding: 0,
             hang: null,
             ledgeTimer: 0,
+            swing: null,
+            ropeTimer: 0,
             height: PLAYER.height,
         },
         checkpoint: { ...(level.checkpoints.filter((item) => item.x <= level.spawn.x + 1.5).at(-1) ?? level.spawn) },
@@ -133,7 +136,9 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     updateCharge(state, intent, dt);
     const axis = steer(state, intent);
     state.player.ledgeTimer = Math.max(0, state.player.ledgeTimer - dt);
+    state.player.ropeTimer = Math.max(0, state.player.ropeTimer - dt);
     if (state.player.hang) updateHang(state, intent, axis);
+    else if (state.player.swing) updateSwing(state, intent, axis, dt);
     else {
         updateSlide(state, intent, dt);
         updateGroundSpeed(state, intent, dt, axis);
@@ -142,6 +147,7 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
         updateVerticalMotion(state, intent, axis, dt);
         moveAndCollide(state, dt);
         tryGrabLedge(state);
+        tryGrabRope(state);
     }
     decayCombo(state, dt);
     updateProps(state, intent, dt);
