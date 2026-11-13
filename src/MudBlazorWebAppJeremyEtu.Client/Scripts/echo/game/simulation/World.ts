@@ -1,5 +1,6 @@
 import type { FoeKind } from '../Foes.ts';
-import { foeBox, thinkFoe } from '../Foes.ts';
+import { foeBox, makeFoe, thinkFoe } from '../Foes.ts';
+import type { FoeSpec } from '../Foes.ts';
 import { isActive } from '../FoeExtras.ts';
 import { snapToGround } from '../levels/Builders.ts';
 import { damageBoss, strike } from './Combat.ts';
@@ -153,6 +154,7 @@ function updateFoes(state: SimState, dt: number, attackActive: boolean, fist: Re
     const hooks = {
         emit: (type: string, detail: Omit<SimEvent, 'type'>) => emit(state, type, detail),
         shoot: (spec: Omit<Shot, 'id' | 'alive'>) => state.shots.push({ id: ++state.shotId, alive: true, ...spec }),
+        spawn: (spec: FoeSpec) => state.foes.push(makeFoe(spec)),
     };
     const sloped = state.level.platforms.some((item) => item.rise);
     for (const foe of state.foes) {
