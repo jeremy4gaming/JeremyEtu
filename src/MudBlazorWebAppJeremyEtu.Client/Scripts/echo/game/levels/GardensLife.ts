@@ -28,7 +28,7 @@ export function gardenPickups(platforms: Platform[]): Pickup[] {
     for (const [x, y, count, spacing, lift] of [
         [15.6, 3.4, 4, 0.9, 0.5],
         [21.6, 5.4, 6, 0.9, 0.6],
-        [84, 2.5, 6, 0.9, 4.2],
+        [84, 2.5, 5, 0.9, 4.2],
         [109.6, 5.6, 4, 0.9, 0.5],
         [116.6, 6.2, 4, 0.9, 0.5],
         [123.6, 6.8, 4, 0.9, 0.5],
