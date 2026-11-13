@@ -19,7 +19,7 @@ Jardins v6 grise faite (voir ci-dessous) ; attend un essai humain avant de refai
 
 ## Reste à faire (ordre conseillé)
 1. Jardins v6 grise (E) -> essai humain -> J2.
-2. B2 rendu des pentes (peau de terrain `TerrainSkin.ts`, tous les thèmes).
+2. (fait pour Jardins) B2 : peau de terrain des pentes pour Marées et Orage (palettes par thème).
 3. D2 salles secrètes. F4 boss Marées/Orage. G, H niveaux v6.
 4. J finales rythmées dans la galerie, K3 verrous visibles, K4 défi chronométré, K6 costumes.
 5. L animations/modèles Blender, M audio, O mesures réelles. N coopération (option).
@@ -28,7 +28,7 @@ Jardins v6 grise faite (voir ci-dessous) ; attend un essai humain avant de refai
 Fait : `levels/GardensV6.ts`, jouable par `?level=jardins6` (le niveau `jardins` v5 reste inchangé et dans la galerie).
 620 m, 9 sections (orée, toboggans, ravine à lianes, tronc à parois, canopée, lanterne, fuite élastique, plané, arène).
 Le robot `landingBot` finit sans mort en 98 s. Tests : `tests/echo/echo-gardens-v6.test.ts`. Lianes rendues (corde qui pivote).
-**Non vu en jeu** : le navigateur de contrôle s'est déconnecté. À faire : captures à `?level=jardins6&debug&x=150` (lianes)
-et `x=214` (tronc), puis essai humain.
+**Vu en capture (13/11)** : orée en collines organiques, pente descendante vers la ravine, lianes visibles, tronc à paroi marquée.
+B2 fait : `TerrainSkin` dessine les pentes. `?level=jardins6` accepté par `Game.ts`. Reste : essai humain.
 Manque encore : tunnel bas pour la glissade (retiré, il bloquait le robot : à remettre sur une route facultative),
 salles secrètes (D2), 10 cages (il y en a 2), boss à 3 phases (F4), peau de terrain des pentes (B2), 19 avertissements de rythme.

@@ -41,9 +41,11 @@ export function createGame(mount: HTMLElement) {
     const settings = loadSettings(storage, matchMedia('(prefers-reduced-motion: reduce)').matches);
     const input = createPreviewInput(settings.bindings);
     const query = new URL(location.href).searchParams;
+    // `jardins6` : version de travail des jardins, accessible seulement par adresse directe.
     const directLevel =
         EXPERIENCES.find((item) => item.id === query.get('level')) ??
-        SCORES.find((item) => item.id === query.get('level'));
+        SCORES.find((item) => item.id === query.get('level')) ??
+        (query.get('level') === 'jardins6' ? { id: 'jardins6' } : undefined);
     const g: GameContext = {
         root,
         stage,
