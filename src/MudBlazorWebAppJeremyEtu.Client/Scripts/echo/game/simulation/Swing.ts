@@ -16,7 +16,7 @@ function place(state: SimState, rope: Rope) {
 // En l'air, à portée d'une liane : on s'y accroche en conservant l'élan de la chute.
 export function tryGrabRope(state: SimState) {
     const player = state.player;
-    if (player.swing || player.hang || player.grounded || player.ropeTimer > 0) return;
+    if (player.swing || player.hang || player.grounded || player.swimming || player.ropeTimer > 0) return;
     if (player.pounding || player.wallRun || player.sliding > 0 || player.hurt > 0) return;
     const hand = player.y + HAND;
     for (const rope of state.level.ropes ?? []) {

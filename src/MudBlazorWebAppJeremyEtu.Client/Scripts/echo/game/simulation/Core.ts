@@ -69,6 +69,7 @@ export function respawn(state: SimState, reason: string) {
     player.ledgeTimer = 0;
     player.swing = null;
     player.ropeTimer = 0;
+    player.swimming = false;
     player.jumpBuffer = 0;
     player.jumpArmed = false;
     player.health = 3;

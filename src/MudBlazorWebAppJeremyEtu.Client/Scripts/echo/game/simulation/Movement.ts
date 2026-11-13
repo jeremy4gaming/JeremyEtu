@@ -125,5 +125,5 @@ export function moveAndCollide(state: SimState, dt: number) {
     // Ground following tests top surfaces again, so running off an edge falls.
     if (player.grounded && !findFooting(state)) player.grounded = false;
     collideY(state, previousY);
-    if (player.y < -9) respawn(state, 'fall');
+    if (player.y < -9 && !player.swimming) respawn(state, 'fall');
 }
