@@ -53,8 +53,8 @@ export const MOVES = Object.freeze({
     rope: Object.freeze({ grab: 0.9, pump: 2.6, damping: 0.3, launch: 1.12, regrab: 0.45, maxAngle: 1.25, hop: 5 }),
     // Nage : gravité douce, chute plafonnée à `sink`, chaque appui = une brasse, `leap` pour sortir de l'eau.
     swim: Object.freeze({ gravity: 6, sink: 3, stroke: 6.5, speed: 5.5, accel: 30, leap: 12, edge: 0.4, dive: 6 }),
-    // Frappes en mouvement : coup aérien tournoyant (1,2 m de chaque côté, chute freinée de 15 %), coup en course plus long.
-    air: Object.freeze({ reach: 1.2, gravity: 0.85 }),
+    // Frappes en mouvement : coup aérien tournoyant (1,2 m de chaque côté ; une chute freinée cassait les sauts de Marées, abandonnée), coup en course plus long.
+    air: Object.freeze({ reach: 1.2 }),
     runStrike: Object.freeze({ minSpeed: 8, reach: 0.5 }),
     reflect: Object.freeze({ gain: 1.15, life: 2.5 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
