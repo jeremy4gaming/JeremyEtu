@@ -57,6 +57,8 @@ export function respawn(state: SimState, reason: string) {
     player.gliding = false;
     player.sliding = 0;
     player.height = PLAYER.height;
+    player.hang = null;
+    player.ledgeTimer = 0;
     player.jumpBuffer = 0;
     player.jumpArmed = false;
     player.health = 3;
@@ -100,6 +102,8 @@ export function damage(state: SimState, direction: number) {
     player.charge = 0;
     player.sliding = 0;
     player.height = PLAYER.height;
+    player.hang = null;
+    player.ledgeTimer = MOVES.ledge.regrab;
     endWallRun(player);
     state.combo = 0;
     state.comboTime = 0;

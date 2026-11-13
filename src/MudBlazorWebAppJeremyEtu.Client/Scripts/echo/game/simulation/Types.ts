@@ -201,6 +201,9 @@ export interface PlayerState {
     // Glissade : temps restant (0 = debout) et hauteur de la boîte de collision.
     sliding: number;
     height: number;
+    // Accroche de rebord : null hors accroche ; ledgeTimer interdit de se raccrocher aussitôt après un lâcher.
+    hang: { x: number; y: number; dir: number } | null;
+    ledgeTimer: number;
 }
 
 export interface SimState {

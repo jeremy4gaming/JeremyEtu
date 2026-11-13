@@ -13,6 +13,7 @@ import {
     updateVerticalMotion,
     updateWallRun,
 } from './simulation/Control.ts';
+import { tryGrabLedge, updateHang } from './simulation/Ledge.ts';
 import { moveAndCollide } from './simulation/Movement.ts';
 import { updateProps } from './simulation/Props.ts';
 import { updateWorld } from './simulation/World.ts';
@@ -59,6 +60,8 @@ export function createSimulation(level: Level = hubLevel()): SimState {
             health: 3,
             landing: 0,
             sliding: 0,
+            hang: null,
+            ledgeTimer: 0,
             height: PLAYER.height,
         },
         checkpoint: { ...(level.checkpoints.filter((item) => item.x <= level.spawn.x + 1.5).at(-1) ?? level.spawn) },
@@ -127,12 +130,17 @@ export function stepSimulation(state: SimState, intent: Intent = {}, dt = FIXED_
     updateAttacks(state, dt);
     updateCharge(state, intent, dt);
     const axis = steer(state, intent);
-    updateSlide(state, intent, dt);
-    updateGroundSpeed(state, intent, dt, axis);
-    updateWallRun(state, intent, axis);
-    updateJumpInput(state, intent);
-    updateVerticalMotion(state, intent, axis, dt);
-    moveAndCollide(state, dt);
+    state.player.ledgeTimer = Math.max(0, state.player.ledgeTimer - dt);
+    if (state.player.hang) updateHang(state, intent, axis);
+    else {
+        updateSlide(state, intent, dt);
+        updateGroundSpeed(state, intent, dt, axis);
+        updateWallRun(state, intent, axis);
+        updateJumpInput(state, intent);
+        updateVerticalMotion(state, intent, axis, dt);
+        moveAndCollide(state, dt);
+        tryGrabLedge(state);
+    }
     decayCombo(state, dt);
     updateProps(state, intent, dt);
     updateWorld(state, dt);

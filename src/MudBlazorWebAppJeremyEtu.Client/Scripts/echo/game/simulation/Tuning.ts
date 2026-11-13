@@ -47,6 +47,8 @@ export const MOVES = Object.freeze({
     stomp: Object.freeze({ grace: 0.45, low: 9.5, high: 14.2, safe: 0.25 }),
     // Glissade : départ à partir de minSpeed, dure `time` (sans friction en descente), boîte basse.
     slide: Object.freeze({ minSpeed: 6, time: 0.7, boost: 1.15, friction: 5, height: 0.9, floor: 4, bump: 5 }),
+    // Accroche : un rebord dont le dessus est entre reachMin et reachMax au-dessus des pieds se rattrape.
+    ledge: Object.freeze({ reachMin: 1.15, reachMax: 1.95, climb: 12, push: 3, regrab: 0.3 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.
     beatWindow: 0.07,
 });
