@@ -11,6 +11,8 @@ export interface Platform {
     runnable?: boolean;
     slick?: boolean;
     face?: number;
+    // Pente : le dessus vaut y + h au bord gauche et y + h + rise au bord droit (rise < 0 = descente vers la droite).
+    rise?: number;
     motion?: { amplitude: number; period: number; phase: number } | null;
     crumble?: { delay: number; regrow?: number | undefined };
     broken?: boolean;

@@ -68,13 +68,34 @@ export function platformTop(platform: { y: number; h: number; motion?: Platform[
     );
 }
 
+// Hauteur du dessus d'une plateforme à l'abscisse x (pente comprise). À utiliser partout où l'on demande
+// « où est le sol sous x » ; platformTop ne donne que le bord gauche.
+export function surfaceAt(
+    platform: { x: number; w: number; y: number; h: number; rise?: number; motion?: Platform['motion'] },
+    x: number,
+    time = 0
+) {
+    const t = Math.max(0, Math.min(1, (x - platform.x) / platform.w));
+    return platformTop(platform, time) + (platform.rise ?? 0) * t;
+}
+
+// Sol en pente : `from` à gauche, `to` à droite. Pente maximale 0,6 (cf. lintLevel).
+export const slope = (
+    id: string,
+    x: number,
+    width: number,
+    from: number,
+    to: number,
+    extra: Partial<Platform> = {}
+): Platform => ground(id, x, width, from, { rise: to - from, ...extra });
+
 function topAt(platforms: Platform[], x: number) {
     // Snap only onto real ground: roofs (planks) and ledges above must never
     // attract a grounded enemy, a hazard or a checkpoint.
     let top = -Infinity;
     for (const item of platforms) {
         if (item.kind !== 'ground' || item.broken) continue;
-        if (x >= item.x && x <= item.x + item.w) top = Math.max(top, platformTop({ ...item, motion: null }, 0));
+        if (x >= item.x && x <= item.x + item.w) top = Math.max(top, surfaceAt({ ...item, motion: null }, x, 0));
     }
     return top;
 }
@@ -104,8 +125,10 @@ export function track(prefix: string, x: number, steps: TrackStep[]) {
             x += step;
             continue;
         }
-        const [w, top, extra] = step;
-        out.push(ground(`${prefix}-${index++}`, x, w, top, extra));
+        const [w, top, third] = step;
+        const id = `${prefix}-${index++}`;
+        // [largeur, hauteurGauche, hauteurDroite] dessine une pente ; [largeur, hauteur, extra] un sol plat.
+        out.push(typeof third === 'number' ? slope(id, x, w, top, third) : ground(id, x, w, top, third));
         x += w;
     }
     return out;
@@ -135,8 +158,8 @@ export function guide(
             const a = left.x + left.w;
             const b = right.x;
             const t = (x - a) / (b - a);
-            const lt = left.y + left.h;
-            const rt = right.y + right.h;
+            const lt = surfaceAt(left, a);
+            const rt = surfaceAt(right, b);
             y = lt + (rt - lt) * t + base + Math.min(3.4, lift + (b - a) * 0.26) * Math.sin(Math.PI * t);
         }
         if (
