@@ -1,3 +1,4 @@
+import { BOSS_SCRIPTS, thinkScripted } from './BossScript.ts';
 import { arcSpeed, thinkBourdon, thinkNuee, thinkSauteur, thinkSemeur } from './FoeExtras.ts';
 
 // Enemy data and behaviour, free of DOM and Three.js. Simulation owns damage and
@@ -39,6 +40,8 @@ export interface FoeSpec {
     age?: number;
     arena?: { from: number; to: number };
     hp?: number;
+    // Clé de BOSS_SCRIPTS ; par défaut, celle du type d'ennemi.
+    script?: string;
 }
 export type Foe = FoeSpec & {
     originX: number;
@@ -59,6 +62,12 @@ export type Foe = FoeSpec & {
     facing: number;
     guardAt: number;
     hurtAt: number;
+    // Interpréteur de boss : étape courante, compteur de l'étape, drapeau d'entrée, phase de script, invocations.
+    step: number;
+    sub: number;
+    entered: boolean;
+    scriptPhase: number;
+    spawned: number;
 };
 type FoeShot = {
     kind: string;
@@ -75,6 +84,8 @@ type FoeShot = {
 export type FoeHooks = {
     emit: (name: string, payload: Record<string, unknown>) => void;
     shoot: (shot: FoeShot) => void;
+    // Fait apparaître un ennemi en cours de combat (invocation de boss).
+    spawn?: (spec: FoeSpec) => void;
 };
 export type FoeState = { player: { x: number; y: number } };
 
@@ -153,6 +164,11 @@ export function makeFoe(foe: FoeSpec): Foe {
         facing: -1,
         guardAt: -1,
         hurtAt: -1,
+        step: 0,
+        sub: 0,
+        entered: false,
+        scriptPhase: -1,
+        spawned: 0,
     };
 }
 
@@ -165,71 +181,17 @@ export function resetBoss(foe: Foe) {
     foe.hp = foe.maxHp;
     foe.phase = 'idle';
     foe.t = 0;
+    foe.step = 0;
+    foe.sub = 0;
+    foe.entered = false;
+    foe.scriptPhase = -1;
     foe.x = foe.originX;
     foe.exposed = 0;
 }
 
-function bossIdle(foe: Foe, dx: number, hooks: FoeHooks) {
-    if (Math.abs(dx) < BOSS.wake) {
-        foe.phase = 'walk';
-        foe.t = 0;
-        hooks.emit('boss-start', { x: foe.x });
-    }
-}
-
-function bossWalk(foe: Foe, dx: number, dt: number, enraged: boolean, hooks: FoeHooks) {
-    foe.facing = dx < 0 ? -1 : 1;
-    const arena = foe.arena ?? { from: foe.originX - 8, to: foe.originX + 8 };
-    foe.x = clamp(foe.x + foe.facing * BOSS.speed * (enraged ? 1.35 : 1) * dt, arena.from, arena.to);
-    if (foe.t >= (enraged ? BOSS.walk * 0.7 : BOSS.walk)) {
-        foe.phase = 'telegraph';
-        foe.t = 0;
-        hooks.emit('telegraph', { x: foe.x, y: foe.y + 2.2, kind: 'gardien' });
-    }
-}
-
-function bossTelegraph(foe: Foe, enraged: boolean, hooks: FoeHooks) {
-    if (foe.t < BOSS.telegraph) return;
-    foe.phase = 'slam';
-    foe.t = 0;
-    for (const direction of [-1, 1])
-        hooks.shoot({
-            kind: 'wave',
-            x: foe.x + direction * 1.5,
-            y: foe.y + BOSS.wave.h / 2,
-            vx: direction * BOSS.wave.speed * (enraged ? 1.2 : 1),
-            vy: 0,
-            w: BOSS.wave.w,
-            h: BOSS.wave.h,
-            life: BOSS.wave.life,
-            solid: true,
-        });
-    hooks.emit('boss-slam', { x: foe.x, y: foe.y });
-}
-
-function bossSlam(foe: Foe) {
-    if (foe.t >= BOSS.slam) {
-        foe.phase = 'stun';
-        foe.t = 0;
-    }
-}
-
-function bossStun(foe: Foe) {
-    if (foe.t >= BOSS.stun) {
-        foe.phase = 'walk';
-        foe.t = 0;
-    }
-}
-
 function thinkBoss(state: FoeState, foe: Foe, dt: number, hooks: FoeHooks) {
-    const dx = state.player.x - foe.x;
-    const enraged = foe.hp <= 2;
-    foe.t += dt;
-    if (foe.phase === 'idle') bossIdle(foe, dx, hooks);
-    else if (foe.phase === 'walk') bossWalk(foe, dx, dt, enraged, hooks);
-    else if (foe.phase === 'telegraph') bossTelegraph(foe, enraged, hooks);
-    else if (foe.phase === 'slam') bossSlam(foe);
-    else if (foe.phase === 'stun') bossStun(foe);
+    const script = BOSS_SCRIPTS[foe.script ?? foe.kind] ?? BOSS_SCRIPTS['gardien'];
+    if (script) thinkScripted(state, foe, dt, hooks, script);
 }
 
 // A freed or wild wisp bobs until the player comes close, then flees slowly (always
