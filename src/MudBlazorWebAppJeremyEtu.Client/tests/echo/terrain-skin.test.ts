@@ -73,3 +73,32 @@ void test('run ends are rounded and flagged as hill flanks; tall steps keep a (r
     assert.ok(first.y < 0 && last.y < 2);
     assert.ok(points.some((p) => Math.abs(p.x - 8) < 0.2 && p.y > 0.5 && p.y < 2));
 });
+
+void test('a sloped platform draws a straight line between its edges, joined smoothly to the flat ground', () => {
+    const slope: TestPlatform = { ...ground('s', 8, 10, 0), rise: 4 };
+    const run = [ground('a', 0, 8, 0), slope, ground('b', 18, 8, 4)];
+    const points = runContour(run);
+    const at = (x: number) => {
+        for (let i = 1; i < points.length; i++) {
+            const n = required(points[i], 'points[i]');
+            if (n.x >= x) {
+                const p = required(points[i - 1], 'points[i - 1]');
+                return p.y + (n.y - p.y) * ((x - p.x) / (n.x - p.x || 1));
+            }
+        }
+        return NaN;
+    };
+    assert.ok(Math.abs(at(13) - 2) < 0.15, `halfway up the slope (${at(13)})`);
+    assert.ok(Math.abs(at(16) - 3.2) < 0.15);
+    assert.ok(Math.abs(at(4) - 0) < 0.05 && Math.abs(at(22) - 4) < 0.05, 'flat ground either side');
+    for (let i = 1; i < points.length; i++) assert.ok(required(points[i], 'p').x >= required(points[i - 1], 'p').x);
+});
+
+void test('a run that starts or ends on a slope keeps its rounded ends on the slope line', () => {
+    const run = [{ ...ground('s', 0, 12, 0), rise: 3 }];
+    const points = runContour(run);
+    const last = required(points.at(-1), 'last');
+    assert.ok(last.y > 2.0, `the right end hangs from the high edge (${last.y})`);
+    const first = required(points[0], 'first');
+    assert.ok(first.y < 0.2);
+});
