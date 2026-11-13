@@ -15,6 +15,8 @@ export interface SkinPlatform {
     motion?: unknown;
     crumble?: unknown;
     oneWay?: unknown;
+    // Pente : le dessus monte (ou descend) de `rise` entre le bord gauche et le bord droit.
+    rise?: number;
 }
 export interface ContourPoint {
     x: number;
@@ -54,6 +56,7 @@ export function groundRuns(platforms: SkinPlatform[]): SkinPlatform[][] {
 }
 
 const topOf = (p: SkinPlatform) => p.y + p.h;
+const rightTopOf = (p: SkinPlatform) => topOf(p) + (p.rise ?? 0);
 
 // Walking contour of a run: [{x, y, s}] where s in 0..1 marks the rounded outer end (hill flank).
 export function runContour(run: SkinPlatform[]): ContourPoint[] {
@@ -65,13 +68,18 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
         { x: first.x, y: topOf(first) - r * 0.75, s: 1 },
         { x: first.x + r * 0.18, y: topOf(first) - r * 0.28, s: 0.55 },
         { x: first.x + r * 0.55, y: topOf(first) - r * 0.06, s: 0.15 },
-        { x: first.x + r, y: topOf(first), s: 0 }
+        { x: first.x + r, y: topOf(first) + ((first.rise ?? 0) * r) / first.w, s: 0 }
     );
+    // Une pente est une droite entre ses deux bords ; les raccords avec le sol voisin sont lissés plus bas.
+    for (const item of run) {
+        if (!item.rise) continue;
+        raw.push({ x: item.x + 0.02, y: topOf(item), s: 0 }, { x: item.x + item.w - 0.02, y: rightTopOf(item), s: 0 });
+    }
     for (let index = 0; index < run.length - 1; index++) {
         const a = required(run[index], 'run[index]');
         const b = required(run[index + 1], 'run[index + 1]');
         const joint = b.x;
-        const ya = topOf(a);
+        const ya = rightTopOf(a);
         const yb = topOf(b);
         const dy = yb - ya;
         if (Math.abs(dy) < 0.005) continue;
@@ -102,9 +110,9 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
     }
     const end = last.x + last.w;
     const rr = Math.min(0.9, last.w / 3);
-    const yl = topOf(last);
+    const yl = rightTopOf(last);
     raw.push(
-        { x: end - rr, y: yl, s: 0 },
+        { x: end - rr, y: yl - ((last.rise ?? 0) * rr) / last.w, s: 0 },
         { x: end - rr * 0.55, y: yl - rr * 0.06, s: 0.15 },
         { x: end - rr * 0.18, y: yl - rr * 0.28, s: 0.55 },
         { x: end, y: yl - rr * 0.75, s: 1 }
