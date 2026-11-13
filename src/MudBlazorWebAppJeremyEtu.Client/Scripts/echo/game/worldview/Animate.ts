@@ -10,6 +10,13 @@ export function animateTerrain(world: World, state: SimState, reduced: boolean) 
             item.object.position.y = platformTop(platform, state.time);
             item.edge.position.y = item.object.position.y + 0.01;
         }
+        if (platform.orbit) {
+            // Une plateforme en orbite se déplace en x comme en y : le dessin suit le rectangle de collision.
+            item.object.position.x = platform.x + platform.w / 2;
+            item.object.position.y = platform.y + platform.h;
+            item.edge.position.y = item.object.position.y + 0.01;
+        }
+        if (platform.when || platform.blink) item.object.visible = !platform.off;
         if (platform.crumble) {
             // A stepped-on plank trembles, then drops out of sight until it grows back.
             const trembling = platform.armed && !platform.broken && !reduced;

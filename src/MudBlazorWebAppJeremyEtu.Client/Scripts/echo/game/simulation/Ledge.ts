@@ -1,5 +1,5 @@
 import { surfaceAt } from '../Levels.ts';
-import { emit } from './Core.ts';
+import { emit, isSolid } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
 import type { Intent, Platform, SimState } from './Types.ts';
 
@@ -10,7 +10,7 @@ function touchedEdge(state: SimState): { platform: Platform; top: number; dir: n
     const dir = player.wall;
     const edge = player.x + dir * (PLAYER.width / 2);
     for (const platform of state.level.platforms) {
-        if (platform.kind !== 'ground' || platform.broken || platform.runnable || platform.oneWay) continue;
+        if (platform.kind !== 'ground' || !isSolid(platform) || platform.runnable || platform.oneWay) continue;
         const side = dir > 0 ? platform.x : platform.x + platform.w;
         if (Math.abs(side - edge) > 0.06) continue;
         return { platform, top: surfaceAt(platform, side, state.time), dir };

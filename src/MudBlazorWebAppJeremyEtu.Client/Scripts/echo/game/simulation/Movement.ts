@@ -1,6 +1,6 @@
 import { surfaceAt } from '../Levels.ts';
 import { shockwave } from './Combat.ts';
-import { box, clamp, emit, endWallRun, findFooting, overlap, respawn, timing } from './Core.ts';
+import { box, clamp, isSolid, emit, endWallRun, findFooting, overlap, respawn, timing } from './Core.ts';
 import { FIXED_STEP, PLAYER } from './Tuning.ts';
 import type { SimState } from './Types.ts';
 
@@ -30,7 +30,7 @@ function collideX(state: SimState, previousX: number) {
     player.wall = 0;
     player.wallRunnable = false;
     for (const platform of state.level.platforms) {
-        if (platform.oneWay || platform.broken) continue;
+        if (platform.oneWay || !isSolid(platform)) continue;
         const top = surfaceAt(platform, player.x, state.time);
         const rect = { ...platform, h: top - platform.y };
         if (!overlap(actor, rect)) continue;
@@ -60,7 +60,7 @@ function scanVertical(state: SimState, previousY: number) {
     let surface = -Infinity;
     let ceiling = Infinity;
     for (const platform of state.level.platforms) {
-        if (platform.broken || right <= platform.x + 0.01 || left >= platform.x + platform.w - 0.01) continue;
+        if (!isSolid(platform) || right <= platform.x + 0.01 || left >= platform.x + platform.w - 0.01) continue;
         const top = surfaceAt(platform, player.x, state.time);
         const oldTop = surfaceAt(platform, player.x, Math.max(0, state.time - FIXED_STEP));
         if (player.vy <= 0 && previousY >= oldTop - 0.13 && player.y <= top + 0.015) surface = Math.max(surface, top);

@@ -1,4 +1,4 @@
-import { overlap, box, clamp, approach, emit, endWallRun, findFooting, timing } from './Core.ts';
+import { overlap, box, clamp, approach, cycleOn, emit, endWallRun, findFooting, isSolid, timing } from './Core.ts';
 import { platformTop } from '../Levels.ts';
 import { jump } from './Movement.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
@@ -96,6 +96,18 @@ function cruiseSpeed(build: number) {
     return PLAYER.walk + (PLAYER.run - PLAYER.walk) * build * build * (3 - 2 * build);
 }
 
+// Le vent de la zone où se trouve le joueur : un décalage de vitesse cible, faible au sol.
+function windOffset(state: SimState) {
+    const player = state.player;
+    const body = box(player);
+    let push = 0;
+    for (const zone of state.level.updrafts ?? []) {
+        if (!zone.push || !overlap(body, zone) || (zone.gust && !cycleOn(zone.gust, state.time))) continue;
+        push += zone.push;
+    }
+    return player.grounded ? push / 3 : push;
+}
+
 export function updateGroundSpeed(state: SimState, intent: Intent, dt: number, axis: number) {
     const player = state.player;
     const auto = state.level.autoRun;
@@ -110,7 +122,9 @@ export function updateGroundSpeed(state: SimState, intent: Intent, dt: number, a
     // Une pente freine la montée et pousse la descente.
     const grade = footing && axis ? ((footing.rise ?? 0) / footing.w) * Math.sign(axis) : 0;
     const slopeFactor = clamp(1 - PLAYER.slopeDrag * grade, 0.85, 1.25);
-    const target = Math.sign(axis) * Math.min(cruiseSpeed(player.momentum), Math.abs(axis) * PLAYER.run) * slopeFactor;
+    const target =
+        Math.sign(axis) * Math.min(cruiseSpeed(player.momentum), Math.abs(axis) * PLAYER.run) * slopeFactor +
+        windOffset(state);
     player.vx = approach(
         player.vx,
         target,
@@ -197,7 +211,7 @@ function updateAirborne(player: PlayerState, intent: Intent, axis: number, dt: n
 // Holding jump in an updraft keeps the leaf-veil open and carries the player up with it.
 export function updateVerticalMotion(state: SimState, intent: Intent, axis: number, dt: number) {
     const player = state.player;
-    const draft = (state.level.updrafts ?? []).find((item) => overlap(box(player), item));
+    const draft = (state.level.updrafts ?? []).find((item) => item.lift > 0 && overlap(box(player), item));
     player.gliding =
         !player.grounded && !player.wallRun && (player.vy < 0 || !!draft) && !!intent.jumpHeld && !player.pounding;
     if (player.wallRun) {
@@ -214,7 +228,7 @@ function canStand(state: SimState) {
     const right = player.x + PLAYER.width / 2;
     return !state.level.platforms.some(
         (item) =>
-            !item.broken &&
+            isSolid(item) &&
             !item.oneWay &&
             right > item.x &&
             left < item.x + item.w &&
