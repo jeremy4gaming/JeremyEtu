@@ -1,6 +1,7 @@
 import type { FoeSpec } from '../Foes.ts';
 import type { Pickup, Platform } from '../Simulation.ts';
 import type { TrackStep } from './Types.ts';
+import { PLAYER } from '../simulation/Tuning.ts';
 
 // Authored, original layouts. XY collision surfaces are also the source of the
 // visible terrain: no decorative island can pretend to be a different collider.
@@ -173,6 +174,49 @@ export function guide(
             id: `${prefix}-${n++}`,
             x: Math.round(x * 100) / 100,
             y: Math.round(y * 100) / 100,
+            kind: 'shard',
+        });
+    }
+}
+
+// Traînée d'éclats posée le long d'une vraie trajectoire de saut (balistique : vitesse initiale, gravité du joueur).
+// Elle montre le meilleur chemin : le joueur qui suit les éclats retombe là où le niveau l'attend.
+// `until` borne la hauteur (on s'arrête quand la trajectoire passe sous cette hauteur) ; `limit` borne le nombre d'éclats.
+export function flightPath(
+    pickups: Pickup[],
+    prefix: string,
+    {
+        x,
+        y,
+        vx,
+        vy,
+        step = 1,
+        gravity = PLAYER.gravity,
+        until = -Infinity,
+        limit = 60,
+        lift = 1,
+    }: {
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        step?: number;
+        gravity?: number;
+        until?: number;
+        limit?: number;
+        lift?: number;
+    }
+) {
+    if (vx === 0) return;
+    const dt = step / Math.abs(vx);
+    for (let index = 0; index < limit; index++) {
+        const t = index * dt;
+        const py = y + vy * t - 0.5 * gravity * t * t;
+        if (py < until) break;
+        pickups.push({
+            id: `${prefix}-${index}`,
+            x: Math.round((x + vx * t) * 100) / 100,
+            y: Math.round((py + lift) * 100) / 100,
             kind: 'shard',
         });
     }

@@ -132,3 +132,35 @@ void test('the three courses have no blocking issue, and their pacing warnings d
         assert.ok(warns <= (baseline[id] ?? 0), `${id} has ${warns} pacing warnings (baseline ${baseline[id]})`);
     }
 });
+
+import { flightPath } from '../../Scripts/echo/game/levels/Builders.ts';
+import { PLAYER } from '../../Scripts/echo/game/Simulation.ts';
+import type { Pickup } from '../../Scripts/echo/game/Simulation.ts';
+
+void test('flightPath follows the real jump: its apex matches the jump height and it stops at the floor', () => {
+    const pickups: Pickup[] = [];
+    flightPath(pickups, 'f', { x: 10, y: 0, vx: 6.8, vy: PLAYER.jump, step: 0.5, until: 0, lift: 0 });
+    const apex = Math.max(...pickups.map((p) => p.y));
+    const expected = (PLAYER.jump * PLAYER.jump) / (2 * PLAYER.gravity);
+    assert.ok(Math.abs(apex - expected) < 0.15, `apex ${apex} vs ${expected}`);
+    assert.ok(
+        pickups.every((p) => p.y >= 0),
+        'never below the floor'
+    );
+    assert.ok(
+        pickups.every((p, i) => i === 0 || p.x > (pickups[i - 1]?.x ?? 0)),
+        'x increases'
+    );
+    const last = pickups.at(-1);
+    assert.ok(last && last.y < 1, 'ends back near the floor');
+    assert.equal(new Set(pickups.map((p) => p.id)).size, pickups.length, 'unique ids');
+});
+
+void test('flightPath respects the limit and ignores a motionless start', () => {
+    const none: Pickup[] = [];
+    flightPath(none, 'n', { x: 0, y: 0, vx: 0, vy: 10 });
+    assert.equal(none.length, 0);
+    const few: Pickup[] = [];
+    flightPath(few, 'n', { x: 0, y: 0, vx: 5, vy: 10, limit: 4 });
+    assert.equal(few.length, 4);
+});
