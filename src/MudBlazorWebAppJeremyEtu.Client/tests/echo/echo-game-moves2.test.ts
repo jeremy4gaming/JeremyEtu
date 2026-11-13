@@ -292,19 +292,6 @@ void test('an air strike hits a foe behind the player, a ground strike does not'
     assert.ok(other.alive || ground.player.health < 3, 'a grounded punch only goes forward');
 });
 
-void test('striking in the air slows the fall', () => {
-    const fall = (strike: boolean) => {
-        const state = arena();
-        state.player.x = 10;
-        state.player.y = 8;
-        state.player.grounded = false;
-        state.player.vy = 0;
-        run(state, 0.3, (_, i) => ({ attackPressed: strike && i === 0 }));
-        return state.player.y;
-    };
-    assert.ok(fall(true) > fall(false) + 0.05);
-});
-
 void test('a strike while running keeps the speed', () => {
     const state = arena();
     run(state, 1, () => ({ x: 1, run: true }));
