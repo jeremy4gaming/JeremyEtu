@@ -24,7 +24,8 @@ export function animateGates(world: World, state: SimState, reduced: boolean) {
 export function animateChaseWall(world: World, state: SimState, dt: number, reduced: boolean) {
     if (!world.chaseWall) return;
     const wall = world.chaseWall;
-    wall.group.visible = !!state.chase;
+    // Le visuel du danger qui monte (axis 'y') reste à faire : il n'y a pas encore de mur horizontal.
+    wall.group.visible = !!state.chase && state.chase.axis !== 'y';
     if (!state.chase) return;
     wall.group.position.x = state.chase.x;
     wall.group.position.y += (state.player.y - wall.group.position.y) * Math.min(1, dt * 3);

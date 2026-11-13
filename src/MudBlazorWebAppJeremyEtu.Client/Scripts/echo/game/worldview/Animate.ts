@@ -16,6 +16,7 @@ export function animateTerrain(world: World, state: SimState, reduced: boolean) 
             item.object.position.y = platform.y + platform.h;
             item.edge.position.y = item.object.position.y + 0.01;
         }
+        if (platform.chased !== undefined) item.object.visible = !platform.broken;
         if (platform.when || platform.blink) item.object.visible = !platform.off;
         if (platform.crumble) {
             // A stepped-on plank trembles, then drops out of sight until it grows back.

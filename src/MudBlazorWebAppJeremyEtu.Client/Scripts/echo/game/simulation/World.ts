@@ -6,7 +6,19 @@ import { snapToGround } from '../levels/Builders.ts';
 import { damageBoss, strike } from './Combat.ts';
 import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
-import type { Foe, Gate, Level, Hazard, Pickup, PlayerState, Rect, Shot, SimEvent, SimState } from './Types.ts';
+import type {
+    ChaseZone,
+    Foe,
+    Gate,
+    Level,
+    Hazard,
+    Pickup,
+    PlayerState,
+    Rect,
+    Shot,
+    SimEvent,
+    SimState,
+} from './Types.ts';
 
 function collectPickup(state: SimState, pickup: Pickup) {
     const player = state.player;
@@ -274,9 +286,28 @@ function updateHazards(state: SimState) {
     }
 }
 
-// Poursuite : un mur de ronces part derrière le joueur à l'entrée du tronçon et avance à vitesse constante,
+// Poursuite : un danger part derrière le joueur à l'entrée du tronçon et avance à vitesse constante,
 // plus vite que la marche, moins vite que la course. Le toucher renvoie au dernier point de contrôle.
+// Options : vitesse élastique (`rubber`), danger qui monte (`axis: 'y'`), décor qui cède derrière lui (`breaks`).
 // Returns true when the chase has just sent the player back to the checkpoint.
+function chaseSpeed(run: ChaseZone, gap: number) {
+    if (!run.rubber) return run.speed;
+    if (gap > MOVES.chase.farGap) return run.speed * MOVES.chase.farBoost;
+    if (gap < MOVES.chase.nearGap) return run.speed * MOVES.chase.nearSlow;
+    return run.speed;
+}
+
+// Derrière le danger, planches et rebords cèdent ; la réapparition les restaure (Core.respawn).
+function breakBehind(state: SimState, edge: number) {
+    for (const platform of state.level.platforms) {
+        if (platform.kind === 'ground' || platform.broken || platform.chased) continue;
+        if (platform.x + platform.w > edge) continue;
+        platform.broken = true;
+        platform.chased = true;
+        emit(state, 'chase-break', { id: platform.id, x: platform.x + platform.w / 2, y: platform.y + platform.h });
+    }
+}
+
 function updateChase(state: SimState, dt: number) {
     const player = state.player;
     const run = (state.level.chases ?? []).find((item) => player.x >= item.from && player.x < item.to);
@@ -284,16 +315,26 @@ function updateChase(state: SimState, dt: number) {
         state.chase = null;
         return false;
     }
+    const vertical = run.axis === 'y';
     if (!state.chase || state.chase.id !== run.id) {
-        state.chase = { id: run.id, x: player.x - run.lead, speed: run.speed, from: run.from, to: run.to };
+        state.chase = {
+            id: run.id,
+            x: (vertical ? player.y : player.x) - run.lead,
+            speed: run.speed,
+            from: run.from,
+            to: run.to,
+            ...(vertical ? { axis: 'y' as const } : {}),
+        };
         emit(state, 'chase-start', { id: run.id });
     }
-    state.chase.x += run.speed * dt;
-    if (player.x - PLAYER.width / 2 < state.chase.x) {
-        respawn(state, 'chase');
-        return true;
-    }
-    return false;
+    const gap = (vertical ? player.y : player.x) - state.chase.x;
+    state.chase.speed = chaseSpeed(run, gap);
+    state.chase.x += state.chase.speed * dt;
+    if (run.breaks && !vertical) breakBehind(state, state.chase.x);
+    const caught = vertical ? player.y < state.chase.x : player.x - PLAYER.width / 2 < state.chase.x;
+    if (!caught) return false;
+    respawn(state, 'chase');
+    return true;
 }
 
 // Un jalon s'active quand le joueur est au sol dans sa zone (ou, sans zone, au-delà de son x) ; l'ordre du tableau fait foi,
