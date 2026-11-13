@@ -38,6 +38,16 @@ export function animateSprings(world: World, state: SimState) {
     }
 }
 
+// La liane tenue pivote avec le joueur ; les autres reviennent doucement à la verticale.
+export function animateRopes(world: World, state: SimState) {
+    const swing = state.player.swing;
+    for (const item of world.ropes) {
+        const target = swing && swing.id === item.rope.id ? swing.angle : 0;
+        item.angle += (target - item.angle) * (target === 0 ? 0.08 : 0.6);
+        item.group.rotation.z = item.angle;
+    }
+}
+
 export function animateUpdrafts(world: World, state: SimState, dt: number, reduced: boolean) {
     for (const item of world.updrafts) {
         item.map.offset.y -= dt * 0.9;

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { draftPainting } from '../Art.ts';
-import type { Level, Spring, Updraft } from '../Simulation.ts';
+import type { Level, Rope, Spring, Updraft } from '../Simulation.ts';
 import type { createPropKit } from '../PropKit.ts';
 import type { BuildContext } from './Context.ts';
 import type { JetView } from './Types.ts';
@@ -8,6 +8,23 @@ import { spawnMech } from './MechKit.ts';
 import type { MechModel } from './MechKit.ts';
 
 type KitRig = ReturnType<typeof createPropKit>;
+
+// Lianes : une corde brune accrochée à une branche, qui pivote avec le balancier (animateRopes).
+export function buildRopes(ctx: BuildContext, level: Level) {
+    const ropes: { rope: Rope; group: THREE.Group; angle: number }[] = [];
+    for (const rope of level.ropes ?? []) {
+        const group = new THREE.Group();
+        group.position.set(rope.x, rope.y, 3.2);
+        group.userData['dynamic'] = true;
+        ctx.root.add(group);
+        const line = ctx.mesh(ctx.box, ctx.basic('#8a6a3d'), 0, -rope.length / 2, 0, 0.09, rope.length, 0.09, group);
+        const knot = ctx.mesh(ctx.sphere, ctx.basic('#c9a15a'), 0, -rope.length, 0, 0.2, 0.2, 0.2, group);
+        const branch = ctx.mesh(ctx.box, ctx.wood, 0, 0.05, 0, 0.9, 0.16, 0.16, group);
+        for (const part of [line, knot, branch]) part.userData['dynamic'] = true;
+        ropes.push({ rope, group, angle: 0 });
+    }
+    return ropes;
+}
 
 export function buildSprings(ctx: BuildContext, level: Level, kit: KitRig | null) {
     const springs: { spring: Spring; group: THREE.Group; cap: THREE.Mesh }[] = [];
