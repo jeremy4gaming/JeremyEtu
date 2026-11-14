@@ -67,6 +67,18 @@ function light(element: Element, on: boolean) {
     }
 }
 
+// Prisonniers : visible seulement dans un niveau qui a des cages.
+function updateCages(g: GameContext) {
+    const total = g.state.level.enemies.filter((foe) => foe.kind === 'cage').length;
+    const box = g.$('[data-stat="cages"]');
+    box.hidden = total === 0;
+    if (!total) return;
+    const count = g.state.rescued.length;
+    g.$('[data-stat="cages-count"]').textContent = String(count);
+    g.$('[data-stat="cages-total"]').textContent = `/ ${total}`;
+    box.setAttribute('aria-label', `${count} prisonniers libérés sur ${total}`);
+}
+
 function updateCounters(g: GameContext) {
     g.$('[data-stat="score"]').textContent = g.state.score.toLocaleString('fr-FR');
     updateStars(g);
@@ -78,6 +90,7 @@ function updateCounters(g: GameContext) {
         orb.hidden = index >= memoryTotal;
         light(orb, index < g.state.memories);
     });
+    updateCages(g);
     const combo = g.$('[data-stat="combo"]');
     const show = g.state.combo >= 3;
     if (show) {
