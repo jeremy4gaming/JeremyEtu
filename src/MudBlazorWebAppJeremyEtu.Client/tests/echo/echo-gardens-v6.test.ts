@@ -115,3 +115,34 @@ void test('both secret rooms can be entered with Up, hold three cages, and lead 
         assert.equal(state.room, null, 'back on the route');
     }
 });
+
+void test('the high ledge of the toboggans is a slide tunnel: blocked on foot, open to a slide', () => {
+    const attempt = (slide: boolean) => {
+        const state = createSimulation(courseLevel('jardins6'));
+        const ledge = state.level.platforms.find((p) => p.id === 'slide-ledge');
+        const roof = state.level.platforms.find((p) => p.id === 'slide-roof');
+        assert.ok(ledge && roof);
+        state.player.x = ledge.x + 0.8;
+        state.player.y = ledge.y + ledge.h;
+        state.player.grounded = true;
+        state.checkpoint = { x: ledge.x, y: ledge.y + ledge.h };
+        let sliding = false;
+        for (let i = 0; i < 120 * 3; i++) {
+            const inside = state.player.x > roof.x - 0.5 && state.player.x < roof.x + roof.w;
+            stepSimulation(state, { x: 1, run: true, downHeld: slide && state.player.x > roof.x - 2 && inside });
+            sliding ||= state.player.sliding > 0;
+        }
+        return { x: state.player.x, end: ledge.x + ledge.w, roof, sliding };
+    };
+    const walking = attempt(false);
+    assert.ok(walking.x < walking.roof.x + 0.5, `a walker stops at the roof (x ${walking.x.toFixed(1)})`);
+    const slid = attempt(true);
+    assert.ok(slid.sliding);
+    assert.ok(slid.x > slid.end - 2, `a slider comes out the other side (x ${slid.x.toFixed(1)})`);
+});
+
+void test('the slide tunnel is not on the main route', () => {
+    const level = courseLevel('jardins6');
+    const roof = level.platforms.find((p) => p.id === 'slide-roof');
+    assert.ok(roof && roof.y > 2, 'above the ground the robot walks on');
+});
