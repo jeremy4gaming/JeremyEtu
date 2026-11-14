@@ -91,6 +91,9 @@ function route(): { platforms: Platform[]; marks: Record<string, number> } {
     const sway = (phase: number) => ({ motion: { amplitude: 0.5, period: 2 * BEAT, phase } });
     const high: Platform[] = [
         ledge('a-balcony', 18, 4.5, 6),
+        // Les toboggans : un rebord haut sous un toit bas. On y entre en sautant, on le traverse en glissant (Bas en courant).
+        ledge('slide-ledge', at(m, 'toboggans') + 2, 1.6, 15),
+        { id: 'slide-roof', x: at(m, 'toboggans') + 5, y: 2.8, w: 9, h: 0.4, kind: 'plank' },
         // La canopée : route haute de rebords qui oscillent.
         ledge('n-1', at(m, 'canopee') + 4, 8, 7),
         ledge('n-sway-a', at(m, 'canopee') + 14, 9, 3, sway(0)),
@@ -167,6 +170,10 @@ function pickups(platforms: Platform[], marks: Record<string, number>, rope: Rop
     // Le balancier : une trajectoire de saut vers chaque liane, puis l'arc du lâcher.
     for (const [index, item] of rope.entries())
         flightPath(out, `rope-${index}`, { x: item.x - 3, y: 6.2, vx: 6, vy: 2, step: 1.1, until: 3.5, limit: 5 });
+    // Sous le toit bas : la récompense de la glissade.
+    for (let index = 0; index < 9; index++)
+        out.push({ id: `slide-${index}`, x: at(marks, 'toboggans') + 5 + index * 1.1, y: 2.4, kind: 'shard' });
+    out.push({ id: 'heart-slide', x: at(marks, 'toboggans') + 15.5, y: 2.6, kind: 'heart' });
     arc(out, 'canopy-high', at(marks, 'canopee') + 6, 9.2, 8, 1.2, 0.8);
     const sum = at(marks, 'end');
     out.push(
