@@ -44,17 +44,18 @@ Date : 2 octobre 2026. Cette page dit ce qui est reproduit de **l'esprit de jeu*
 
 | Niveau | Contenu | Vérifié par |
 | --- | --- | --- |
-| Jardins suspendus (~480 m) | Deux ressorts et courants d'air, deux parois à escalader, tunnel bas au coup lourd, grand vide à planer, cinq Carapaces, deux Tireurs, deux Lucioles | robot : fini, 0 mort en ~78 s ; routes facultatives atteintes |
-| Marées (~365 m) | Deux ponts friables (le second sous le feu), trois Tireurs, quatre Carapaces, tuyau bas au coup lourd, grande houle à planer | robot : fini, 0 mort en ~58 s |
-| Orage (~340 m) | Deux parois à escalader, tunnel de verre au coup lourd, gouffre à planer, un Tireur, cinq Lucioles, voie de verre, Gardien-racine | robot (escalades + boss) : fini, 0 mort en ~62 s ; marcher seul ne passe pas la première paroi |
+| Jardins suspendus (620 m ; version 6 en travail : `?level=jardins6`, 620 m, pentes, lianes, salles secrètes) | Deux ressorts et courants d'air, deux parois à escalader, tunnel bas au coup lourd, grand vide à planer, cinq Carapaces, deux Tireurs, deux Lucioles | robot : fini, 0 mort en ~78 s ; routes facultatives atteintes |
+| Marées (620 m) | Deux ponts friables (le second sous le feu), trois Tireurs, quatre Carapaces, tuyau bas au coup lourd, grande houle à planer | robot : fini, 0 mort en ~58 s |
+| Orage (650 m) | Deux parois à escalader, tunnel de verre au coup lourd, gouffre à planer, un Tireur, cinq Lucioles, voie de verre, Gardien-racine | robot (escalades + boss) : fini, 0 mort en ~62 s ; marcher seul ne passe pas la première paroi |
 | Dérive infinie | Ennemis variés à partir du deuxième palier | 60 graines × 24 segments : jamais d'ennemi hors plateforme |
 | Cadences d'aube, de cuivre, de verre | 96 / 112 / 128 BPM, 84 à 93 s | robot sur le temps, en avance de 120 ms, en retard de 70 ms : tous finissent sans mort |
 
 ## Limites
 
 - **Rien n'est mesuré sur Rayman Legends.** Saut, gravité, coyote time, temps de charge, vitesses : ce sont **nos** hypothèses. Aucune n'est présentée comme une valeur du jeu d'Ubisoft, et le jeu n'a pas été exécuté pour les relever.
-- **Absent** : eau et nage, cordes, bascules, Teensies à libérer, trophées, niveaux d'invasion, mode à plusieurs, Murfy, et la sauvegarde de progression. Les trois courses rythmées n'ont pas de déverrouillage.
-- **Art** : tout est dessiné par du code (canvas et géométrie). C'est cohérent et lisible, mais ce n'est pas de la peinture à la main, et l'animation reste celle d'un sprite redessiné à 20 Hz avec étirement et écrasement, pas un squelette animé.
+- **Moteur prêt, pas encore dans les trois niveaux** (voir [plan-plateforme.md](plan-plateforme.md)) : pentes, glissade, accroche de rebord, lianes, eau et marée, vent, plateformes commandées, salles secrètes, six ennemis de plus, boss en scripts. Seul `?level=jardins6` les utilise.
+- **Absent** : bascules, trophées, niveaux d'invasion, mode à plusieurs, Murfy. La progression (étoiles, cages libérées, coupe d'éclats) est sauvegardée ; les règles de déblocage existent mais la galerie ne verrouille encore rien.
+- **Art** : décors et textures sont générés par script (Blender et canvas). C'est cohérent et lisible, mais ce n'est pas de la peinture à la main, et les personnages sont des modèles 3D faits avec Blender et animés par clips (course, saut, frappe, plané, course murale, etc.) ; il manque encore les clips de glissade, d'accroche, de liane et de nage.
 - **Musique** : synthèse Web Audio de motifs courts. Elle suit le tempo et sert d'horloge, mais ce n'est pas une partition composée et mixée. Le ressenti du calage n'a été mesuré que par la dérive (≈ 20 ms), pas écouté sur du matériel varié.
 - **Matériel** : essais sur ordinateur (Chrome). Pas de téléphone ni de manette physiques. Le test du jeu en portrait et en paysage reste émulé.
 - Les « parfaits » des courses rythmées comptent les appuis à ±70 ms d'un temps ; ce seuil est un réglage à ajuster en jeu.
