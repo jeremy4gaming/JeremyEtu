@@ -17,6 +17,10 @@ Détail et écarts : tableau « État d'avancement » du plan.
 ## En cours
 Jardins v6 grise faite (voir ci-dessous) ; attend un essai humain avant de refaire Marées et Orage.
 
+## Défauts connus
+- Bande horizontale nette dans la canopée des Jardins (bord haut d'une couche de décor, visible vers y = 100 px à 1280×720). Cause probable : la hauteur d'une couche de `backdrop.json` ; à corriger côté assets (`tools/blender/bd_jardins.py`) ou en la prolongeant.
+- Le robot, arrivé au boss de `jardins6` avec peu de vie, meurt contre les ondes (il le bat depuis x=560).
+
 ## Reste à faire (ordre conseillé)
 1. Jardins v6 grise (E) -> essai humain -> J2.
 2. (fait pour Jardins) B2 : peau de terrain des pentes pour Marées et Orage (palettes par thème).

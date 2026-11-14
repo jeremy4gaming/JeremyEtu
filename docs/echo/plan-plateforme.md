@@ -22,19 +22,19 @@ n'utilise encore les nouveaux verbes** : les briques existent, la composition re
 | Tâche | État | Écart avec ce plan |
 | --- | --- | --- |
 | A2 vérificateur de niveau | fait (`levels/Lint.ts`) | règles `warn` (jalons, plats) : 11/10/10 avertissements connus, test en cliquet. Un éclat de Jardins hors de la matière corrigé |
-| B1 pentes | fait côté simulation | **pas de rendu** : la peau de terrain (B2) ne dessine pas encore les pentes, ni Marées/Orage |
+| B1 pentes, B2 peau de terrain | faits ; vus en capture dans `jardins6` | palettes Marées/Orage écrites mais non vues (aucun de leurs niveaux n'a de pente) |
 | B3 glissade, B4 accroche, B5 lianes, B6 eau et marée, B7 vent et plateformes commandées | fait côté simulation | pas de clips, sons, ni modèles (liane, eau) ; bouton Bas mobile non ajouté |
 | B8 frappes en mouvement | fait, sauf le ralentissement de chute | la chute freinée du coup aérien cassait les sauts de Marées : abandonnée |
 | C1/C2 caméra | fait et vu en capture (boss) | pas de regard haut/bas |
 | D1 jalons/arrivée/fosses | fait | |
 | D4 miroir | **abandonné** | un niveau inversé n'est pas jouable (boss au départ, portes, poursuites) ; la variante K4 devient un défi chronométré du même niveau |
 | D5 `flightPath` | fait | non utilisé dans un niveau |
-| D2 salles secrètes, D3 poursuite verticale | D3 fait ; D2 **non fait** | |
+| D2 salles secrètes, D3 poursuite verticale | faits | portes franchies en pressant Haut ; pas de fondu ; deux salles dans `jardins6` |
 | F1, F2 six ennemis, F3 boss en script | fait côté comportement | art provisoire (modèles empruntés) ; blocs de glace non transformés en plateformes |
 | F4 boss Vanne-mère et Cœur de l'orage | **non fait** | demande modèles et composition |
 | I poursuites v2 | élastique, vertical, décor qui cède : fait | poursuivants modélisés et musique de poursuite non faits |
-| K1 à K3, K5 | données, cumul, règles de déblocage, coût de la mort : fait | clé de sauvegarde inchangée (extension compatible) ; étoiles inchangées ; **galerie pas encore verrouillée**, HUD `n/10` absent |
-| E, G, H niveaux v6 ; J finales ; K4, K6 ; L, M ; N | **non faits** | niveaux, art, animations, audio et coopération demandent essais humains et création artistique |
+| K1 à K3, K5 | données, cumul, règles de déblocage, coût de la mort : fait | clé de sauvegarde inchangée (extension compatible) ; étoiles inchangées ; **galerie pas encore verrouillée** ; compteur de cages `n/10` ajouté au HUD |
+| E : Jardins v6 grise faite (`?level=jardins6`), en attente d'essai humain ; G, H niveaux v6 ; J finales ; K4, K6 ; L, M ; N | **non faits** | niveaux, art, animations, audio et coopération demandent essais humains et création artistique |
 
 ---
 
