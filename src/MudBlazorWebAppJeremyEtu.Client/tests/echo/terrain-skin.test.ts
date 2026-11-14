@@ -102,3 +102,26 @@ void test('a run that starts or ends on a slope keeps its rounded ends on the sl
     const first = required(points[0], 'first');
     assert.ok(first.y < 0.2);
 });
+
+import { SKIN_PALETTES } from '../../Scripts/echo/game/TerrainSkin.ts';
+
+void test('every world has a complete skin palette with valid colours', () => {
+    for (const theme of ['jardins', 'marees', 'orage']) {
+        const palette = required(SKIN_PALETTES[theme], theme);
+        assert.equal(palette.lip.length, 4);
+        assert.ok(palette.grass.length >= 3 && palette.flowers.length >= 3);
+        const depths = palette.earth.map(([d]) => d);
+        assert.deepEqual(
+            depths,
+            [...depths].sort((a, b) => a - b),
+            'earth rows go down'
+        );
+        for (const hex of [...palette.lip, ...palette.grass, ...palette.flowers, ...palette.earth.map(([, c]) => c)])
+            assert.match(hex, /^#[0-9a-f]{6}$/i);
+    }
+    assert.notDeepEqual(
+        SKIN_PALETTES['marees']?.earth,
+        SKIN_PALETTES['jardins']?.earth,
+        'worlds do not share a palette'
+    );
+});

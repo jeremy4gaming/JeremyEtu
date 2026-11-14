@@ -252,16 +252,58 @@ function ribbon(
     return geometry;
 }
 
-const EARTH_ROWS: [number, string, number][] = [
-    [0, '#6b5420', 1],
-    [0.35, '#b5701f', 1],
-    [1.5, '#92532a', 1],
-    [3.4, '#5c4152', 0.96],
-    [5.6, '#2f4d58', 0.72],
-    [8.5, '#173340', 0],
-];
-const GRASS_PALETTE = ['#b6ee2e', '#8ddb1c', '#d3f24a', '#6cc41a'];
-const FLOWERS = ['#ff9bb8', '#ffe066', '#fff4e0', '#ff7a5c', '#c9a6ff'];
+// Palette de la peau, par monde. Jardins : terre chaude et herbe vive. Marées : pierre de quai moussue, algues.
+// Orage : roche bleue givrée, liseré de givre. Les lignes de terre sont [profondeur, couleur, opacité].
+export interface SkinPalette {
+    earth: [number, string, number][];
+    lip: [string, string, string, string];
+    grass: string[];
+    flowers: string[];
+}
+export const SKIN_PALETTES: Readonly<Record<string, SkinPalette>> = Object.freeze({
+    jardins: {
+        earth: [
+            [0, '#6b5420', 1],
+            [0.35, '#b5701f', 1],
+            [1.5, '#92532a', 1],
+            [3.4, '#5c4152', 0.96],
+            [5.6, '#2f4d58', 0.72],
+            [8.5, '#173340', 0],
+        ],
+        lip: ['#c6ee45', '#82d21e', '#3f9d12', '#1e5a14'],
+        grass: ['#b6ee2e', '#8ddb1c', '#d3f24a', '#6cc41a'],
+        flowers: ['#ff9bb8', '#ffe066', '#fff4e0', '#ff7a5c', '#c9a6ff'],
+    },
+    marees: {
+        earth: [
+            [0, '#4f5a3a', 1],
+            [0.35, '#a8752f', 1],
+            [1.5, '#8a5a32', 1],
+            [3.4, '#4d4a56', 0.96],
+            [5.6, '#27505e', 0.72],
+            [8.5, '#12303d', 0],
+        ],
+        lip: ['#7fd6a8', '#3fae86', '#1f7a66', '#124a46'],
+        grass: ['#6fd3a0', '#46b88c', '#9be3b8', '#2f9c7a'],
+        flowers: ['#ffd27a', '#fff4e0', '#ff9a7a', '#a9e7ff'],
+    },
+    orage: {
+        earth: [
+            [0, '#3a4a7a', 1],
+            [0.35, '#5a6fb0', 1],
+            [1.5, '#3f5190', 1],
+            [3.4, '#2b3566', 0.96],
+            [5.6, '#1c2552', 0.72],
+            [8.5, '#10163a', 0],
+        ],
+        lip: ['#f2fbff', '#b8e4ff', '#6aa9e0', '#2f5aa0'],
+        grass: ['#d8f4ff', '#a9dcff', '#ffffff', '#7fc0f0'],
+        flowers: ['#c9a6ff', '#ffffff', '#8fe7ff'],
+    },
+});
+const DEFAULT_PALETTE = required(SKIN_PALETTES['jardins'], 'SKIN_PALETTES.jardins');
+// La palette en cours de construction : la peau se bâtit en une seule passe synchrone.
+let palette: SkinPalette = DEFAULT_PALETTE;
 const pick = <T>(list: readonly T[], unit: number) => required(list[Math.floor(unit * list.length)], 'palette entry');
 
 // Blades and flowers standing on the contour; `tall` scales them, `seed` varies per layer.
@@ -298,12 +340,12 @@ function bladeGeometry(
             const h = (0.16 + hash(i * 13 + k, seed + 1) * 0.34) * tall;
             const w = 0.045 + hash(i * 5 + k, seed + 2) * 0.05;
             const lean = (hash(i * 3 + k, seed + 3) - 0.5) * 0.3 * h * 3;
-            const base = pick(GRASS_PALETTE, hash(i * 11 + k, seed + 4));
+            const base = pick(palette.grass, hash(i * 11 + k, seed + 4));
             tri(x - w, y - 0.04, x + w, y - 0.04, x + lean, y + h, color(base, 1, 0.55), color(base, 1, 1.12));
             if (flowers && hash(i * 17 + k, seed + 5) > 0.94) {
                 const fh = h + 0.12;
                 const fx = x + lean * 0.6;
-                const petal = pick(FLOWERS, hash(i + k, seed + 6));
+                const petal = pick(palette.flowers, hash(i + k, seed + 6));
                 const r = 0.07 + hash(k, seed + 7) * 0.04;
                 tri(x - 0.012, y - 0.02, x + 0.012, y - 0.02, fx, y + fh, color('#3f8f1c', 1, 0.9), color('#3f8f1c'));
                 tri(fx - r, y + fh, fx + r, y + fh, fx, y + fh + r * 1.6, color(petal), color(petal, 1, 1.1));
@@ -317,7 +359,11 @@ function bladeGeometry(
     return geometry;
 }
 
-export function createTerrainSkin(platforms: SkinPlatform[], { z = 2.0 }: { z?: number } = {}) {
+export function createTerrainSkin(
+    platforms: SkinPlatform[],
+    { z = 2.0, theme = 'jardins' }: { z?: number; theme?: string } = {}
+) {
+    palette = SKIN_PALETTES[theme] ?? DEFAULT_PALETTE;
     const runs = groundRuns(platforms);
     const root = new THREE.Group();
     root.name = 'terrain-skin';
@@ -351,7 +397,7 @@ export function createTerrainSkin(platforms: SkinPlatform[], { z = 2.0 }: { z?: 
         const points = runContour(run);
         for (const platform of run) owner.set(platform, runIndex);
         add(
-            ribbon(points, () => EARTH_ROWS.map(([d, c, a]) => ({ d, c: color(c, a) })), 0.85, 7),
+            ribbon(points, () => palette.earth.map(([d, c, a]) => ({ d, c: color(c, a) })), 0.85, 7),
             earth,
             z,
             -22
@@ -363,10 +409,10 @@ export function createTerrainSkin(platforms: SkinPlatform[], { z = 2.0 }: { z?: 
                 (_p, i) => {
                     const drip = 0.22 + hash(i, runIndex + 3) * 0.3 + (i % 3 === 0 ? 0.16 : 0);
                     return [
-                        { d: -0.08, c: color('#c6ee45') },
-                        { d: 0.1, c: color('#82d21e') },
-                        { d: 0.34, c: color('#3f9d12') },
-                        { d: 0.34 + drip, c: color('#1e5a14', 0.0) },
+                        { d: -0.08, c: color(palette.lip[0]) },
+                        { d: 0.1, c: color(palette.lip[1]) },
+                        { d: 0.34, c: color(palette.lip[2]) },
+                        { d: 0.34 + drip, c: color(palette.lip[3], 0.0) },
                     ];
                 },
                 0.35,

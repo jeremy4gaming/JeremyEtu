@@ -33,10 +33,17 @@ export function buildTerrain(
 
 // Ground rectangles are drawn as one soft hill skin (collision unchanged); ledges and planks keep their pictures.
 function createSkin(ctx: BuildContext, level: Level, scenic: SceneryParts): SkinRig | null {
-    if (!scenic.terrain2d || !scenic.backdrop2d || level.theme !== 'jardins' || typeof document === 'undefined')
+    // Les Jardins gardent leur peau de collines ; Marées et Orage gardent leurs tuiles peintes, sauf si le niveau a des pentes.
+    const sloped = level.platforms.some((item) => item.rise);
+    if (
+        !scenic.terrain2d ||
+        !scenic.backdrop2d ||
+        (level.theme !== 'jardins' && !sloped) ||
+        typeof document === 'undefined'
+    )
         return null;
     try {
-        const skin = createTerrainSkin(level.platforms);
+        const skin = createTerrainSkin(level.platforms, { theme: level.theme });
         ctx.root.add(skin.root);
         return skin;
     } catch {
