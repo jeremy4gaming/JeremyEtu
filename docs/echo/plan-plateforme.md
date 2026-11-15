@@ -13,11 +13,26 @@ existant. Tout ce qui est nommé ici (Sile, Ronceur, Vanne-mère, etc.) est orig
 
 ---
 
-## État d'avancement (13 novembre 2026)
+## État d'avancement (15 novembre 2026)
 
-Le moteur (simulation, caméra, ennemis, boss, poursuites, progression) est fait et testé : 239 tests `test:echo`,
-typage, lint et `test:stack` passent, et les robots finissent toujours les trois niveaux. **Aucun des trois niveaux
-n'utilise encore les nouveaux verbes** : les briques existent, la composition reste à faire.
+**Les trois niveaux v6 sont dans la galerie** (`?level=jardins`, `marees`, `orage`) ; les versions 5 restent jouables
+par `?level=jardins5`, `marees5`, `orage5`. Chaque niveau v6 est écrit avec le constructeur au curseur
+`levels/Draft.ts`, met ses verbes sur le chemin principal et a son boss à trois phases. Le robot `landingBot` finit les
+six niveaux sans mort, et depuis chacun de leurs jalons ; 267 tests `test:echo`, typage, lint et `test:stack` passent.
+
+| Niveau v6 | Fichier | Longueur, robot | Idée et sections | Boss |
+| --- | --- | --- | --- | --- |
+| Jardins | `levels/GardensV6.ts` | 475 m, 89 s | pente et liane : orée, souches, racine à glisser, ravines à lianes, tronc, grande glissade, fuite des ronces | Gardien-racine (`gardien-v6`, 7 PV) |
+| Marées | `levels/TidesV6.ts` | 563 m, 115 s | l'eau : port, bassins à courant, Sauteurs, roue à aubes, conduites, canal, récif, crue verticale | Vanne-mère (`vanne-mere`, 8 PV) |
+| Orage | `levels/StormV6.ts` | 589 m, 102 s | vent et foudre : vent de dos, rafales, paratonnerres et ponts d'éclairs, verglas, nuit d'éclairs, tour, mur d'orage, gouffre | Cœur de l'orage (`coeur-orage`, 8 PV) |
+
+Écarts assumés : niveaux de 475 à 590 m (denses plutôt que longs, au lieu de 650 à 750 m) ; la corniche « de marée
+haute » n'est pas réservée à la marée haute (le rétablissement la rend toujours accessible) ; les boss de Marées et
+d'Orage empruntent le modèle du Gardien, teinté ; la phase « eau dans l'arène » de la Vanne-mère et l'ascension finale
+du Cœur ne sont pas faites. L'eau, la crue et le vent sont dessinés (`worldview/Water.ts`, `Animate.ts`).
+`?mute` lance le jeu en silence. **Rien de tout cela n'a encore été joué par un humain** : c'est la prochaine porte.
+
+Tableau détaillé des briques (état au 13 novembre, toujours valable) :
 
 | Tâche | État | Écart avec ce plan |
 | --- | --- | --- |
