@@ -13,6 +13,7 @@ import type {
     Spring,
     Switch,
     Updraft,
+    Water,
 } from '../Simulation.ts';
 import { arc, enemy, flightPath, ground, guide, ledge, plank, slope, snapToGround } from './Builders.ts';
 
@@ -27,6 +28,7 @@ import { arc, enemy, flightPath, ground, guide, ledge, plank, slope, snapToGroun
 //   dip(w, d)      creux : un sol d mètres plus bas, d'où l'on remonte (jamais une mort)
 //   step(h)        la hauteur courante change de h sans avancer (marche ou muret)
 //   wall(h, w)     paroi marquée de h mètres, à gravir en courant, puis w mètres de sol en haut
+//   pool(w, d)     bassin : un fond d mètres plus bas, rempli d'eau jusqu'à `fill` sous le bord ; on nage, on ressort d'un bond
 const GROUNDED = new Set(['ronceur', 'carapace', 'tireur', 'cage', 'gardien', 'semeur', 'pinceur', 'givreur']);
 
 export interface DraftParts {
@@ -45,7 +47,10 @@ export interface DraftParts {
     switches: Switch[];
     gates: Gate[];
     chases: ChaseZone[];
+    waters: Water[];
 }
+
+type Cycle = { on: number; off: number; phase?: number };
 
 export function createDraft(startX = -8, startY = 0) {
     const parts: DraftParts = {
@@ -64,6 +69,7 @@ export function createDraft(startX = -8, startY = 0) {
         switches: [],
         gates: [],
         chases: [],
+        waters: [],
     };
     let x = startX;
     let y = startY;
@@ -109,7 +115,46 @@ export function createDraft(startX = -8, startY = 0) {
             x += w;
             return draft;
         },
+        pool(w: number, depth: number, fill = 0.7, flow?: Water['flow']) {
+            const floor = y - depth;
+            parts.platforms.push(ground(id('pool'), x, w, floor));
+            parts.waters.push({ id: id('water'), x, y: floor, w, h: depth - fill, ...(flow ? { flow } : {}) });
+            x += w;
+            return draft;
+        },
         // --- objets posés à une position absolue ---
+        water(wx: number, wy: number, w: number, h: number, flow?: Water['flow']) {
+            parts.waters.push({ id: id('water'), x: wx, y: wy, w, h, ...(flow ? { flow } : {}) });
+            return draft;
+        },
+        // Jet au tempo (vapeur, flamme, éclair au sol) : posé au sol, il ne blesse que pendant `on`.
+        jet(jx: number, cycle: Cycle, jy = y) {
+            parts.hazards.push({ id: id('jet'), x: jx, y: jy, w: 1.2, h: 1, jet: cycle });
+            return draft;
+        },
+        // Roue à aubes : `count` planches qui tournent autour de (cx, cy). Un ascenseur qui ne s'arrête jamais.
+        wheel(cx: number, cy: number, r: number, period: number, count = 4, w = 2.6) {
+            for (let index = 0; index < count; index++)
+                parts.platforms.push({
+                    ...plank(id('paddle'), cx - w / 2, cy, w),
+                    orbit: { cx, cy, r, period, phase: (index / count) * Math.PI * 2 },
+                });
+            return draft;
+        },
+        // Planche qui n'existe que pendant `on` (éclairs, verre qui s'éteint).
+        blink(px: number, top: number, w: number, cycle: Cycle) {
+            parts.platforms.push(plank(id('blink'), px, top, w, { blink: cycle }));
+            return draft;
+        },
+        // Vent : pousse de `push` m/s (signé) ; en rafales si `gust` est donné. Ne porte pas (lift nul).
+        wind(ux: number, uy: number, w: number, h: number, push: number, gust?: Cycle) {
+            parts.updrafts.push({ id: id('wind'), x: ux, y: uy, w, h, lift: 0, push, ...(gust ? { gust } : {}) });
+            return draft;
+        },
+        lever(sx: number, name: string, sy = y) {
+            parts.switches.push({ id: name, x: sx, y: sy, w: 1, h: 2 });
+            return draft;
+        },
         ledge(lx: number, ly: number, w: number, extra: Partial<Platform> = {}) {
             parts.platforms.push(ledge(id('l'), lx, ly, w, extra));
             return draft;
@@ -185,7 +230,8 @@ export function createDraft(startX = -8, startY = 0) {
                 y: snapToGround(parts.platforms, item.x, item.y),
             }));
             for (const hazard of parts.hazards)
-                if (!hazard.jet) hazard.y = snapToGround(parts.platforms, hazard.x + hazard.w / 2, hazard.y);
+                hazard.y = snapToGround(parts.platforms, hazard.x + hazard.w / 2, hazard.y);
+            for (const lever of parts.switches) lever.y = snapToGround(parts.platforms, lever.x + lever.w / 2, lever.y);
             for (const spring of parts.springs) spring.y = snapToGround(parts.platforms, spring.x, spring.y);
             return parts;
         },
