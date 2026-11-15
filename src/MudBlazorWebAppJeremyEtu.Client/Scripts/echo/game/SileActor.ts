@@ -6,6 +6,9 @@ import { instantiate } from './Models.ts';
 
 const FACE_RIGHT = -0.9;
 const FACE_LEFT = Math.PI + 0.9;
+// Liane : hauteur de son extrémité au-dessus des pieds simulés, et distance des poings levés aux pieds du modèle.
+const ROPE_GRIP = 0.9;
+const ROPE_HANG = 1.75;
 export interface SilePlayerState {
     x: number;
     y: number;
@@ -22,6 +25,11 @@ export interface SilePlayerState {
     wallDir: number;
     gliding: boolean;
     facing: number;
+    // Verbes de la version 6 (absents des anciens états : le clip correspondant n'est alors jamais choisi).
+    sliding?: number;
+    swimming?: boolean;
+    swing?: { angle: number; speed: number } | null;
+    hang?: { dir: number } | null;
 }
 interface ClipOptions {
     once?: boolean;
@@ -60,16 +68,30 @@ function locomotionClip(speed: number, reduced: boolean): ClipChoice {
     return { next: 'Idle', options: { speed: reduced ? 0.25 : 1 }, strike: false };
 }
 
+// Les verbes qui prennent tout le corps : rebord, liane, nage, glissade. `has` écarte un clip absent du modèle chargé.
+function verbClip(p: SilePlayerState, has: (name: string) => boolean): ClipChoice | null {
+    if (p.hang && has('Hang')) return plain('Hang');
+    if (p.swing && has('Swing'))
+        return { next: 'Swing', options: { speed: clamp(Math.abs(p.swing.speed) * 0.9, 0.5, 1.6) }, strike: false };
+    if (p.swimming && has('Swim'))
+        return { next: 'Swim', options: { speed: clamp(Math.hypot(p.vx, p.vy) / 3.2, 0.6, 1.8) }, strike: false };
+    if ((p.sliding ?? 0) > 0 && has('Slide')) return plain('Slide');
+    return null;
+}
+
 // Le clip de cette image, par priorité : blessure, écrasement, course murale, frappe, charge, air, réception, puis vitesse au sol.
 function chooseClip(
     p: SilePlayerState,
     hurting: boolean,
     landing: boolean,
     reduced: boolean,
-    lastAttackId: number
+    lastAttackId: number,
+    has: (name: string) => boolean = () => false
 ): ClipChoice {
     const charging = p.charging && p.attack < 0 && p.charge > 0.05;
     if (hurting) return { next: 'Hurt', options: { once: true }, strike: false };
+    const verb = p.attack >= 0 ? null : verbClip(p, has);
+    if (verb) return verb;
     if (p.pounding) return plain('Pound');
     if (p.wallRun) return plain('WallRun');
     if (p.attack >= 0) return strikeClip(p, lastAttackId);
@@ -81,6 +103,7 @@ function chooseClip(
 
 function facingYaw(p: SilePlayerState) {
     if (p.wallRun) return p.wallDir >= 0 ? FACE_RIGHT : FACE_LEFT;
+    if (p.hang) return p.hang.dir >= 0 ? FACE_RIGHT : FACE_LEFT;
     return p.facing >= 0 ? FACE_RIGHT : FACE_LEFT;
 }
 
@@ -101,6 +124,8 @@ export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
     let landTime = 0;
     let grounded = true;
     let clip = '';
+    let tilt = 0;
+    let grip = 0;
     model.play('Idle');
     return {
         root,
@@ -113,7 +138,7 @@ export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
             if (p.grounded && !grounded) landTime = 0.12;
             grounded = p.grounded;
             landTime = Math.max(0, landTime - step);
-            const choice = chooseClip(p, hurtTime > 0, landTime > 0, reduced, attackId);
+            const choice = chooseClip(p, hurtTime > 0, landTime > 0, reduced, attackId, model.has);
             if (choice.strike) attackId = p.attackId;
             if (choice.next !== clip || choice.options.restart) {
                 model.play(choice.next, choice.options);
@@ -121,7 +146,14 @@ export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
             } else if (choice.options.speed && model.current) model.current.timeScale = choice.options.speed;
             yaw += wrap(facingYaw(p) - yaw) * (1 - Math.exp(-step * 18));
             turn.rotation.y = yaw;
-            root.position.set(p.x, p.y, 4.1);
+            // Sur la liane, le corps suit l'inclinaison de la corde, autour des mains.
+            const lean = p.swing ? p.swing.angle : 0;
+            tilt += (lean - tilt) * (1 - Math.exp(-step * 14));
+            root.rotation.z = tilt;
+            // Pendu à la liane : les poings tiennent son extrémité (0,9 m au-dessus des pieds simulés), le corps pend dessous.
+            grip += ((p.swing ? 1 : 0) - grip) * (1 - Math.exp(-step * 16));
+            const drop = ROPE_HANG * grip;
+            root.position.set(p.x + drop * Math.sin(tilt), p.y + (ROPE_GRIP - drop * Math.cos(tilt)) * grip, 4.1);
             model.update(step);
         },
         dispose() {

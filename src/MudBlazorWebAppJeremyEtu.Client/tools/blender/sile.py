@@ -2619,9 +2619,134 @@ def clip_land():
     return keyed(keys, N), False
 
 
+# ---- Verbes de la version 6 : glissade, nage, liane, rebord. Mêmes conventions que les clips ci-dessus
+# (tangage y > 0 = buste vers l'avant ; jambes « en l'air » : cible du pied relative à la hanche).
+def clip_slide():
+    """Glissade : assis très bas, buste en arrière, jambes en avant, une main traîne au sol."""
+    N = 12
+    out = []
+    for i in range(N):
+        t = i / N
+        w = S(t)
+        P = mk(gndL=0.0, gndR=0.0)
+        P['hips_loc'] = (-0.06, 0.0, -0.41 + 0.008 * S(t, 2))
+        P['hips'] = (0.0, -46.0 + 2.0 * w, 0.0)
+        P['spine'] = (0.0, 10.0, 0.0)
+        P['chest'] = (0.0, 14.0, -4.0)
+        P['head'] = (0.0, 24.0 - 2.0 * w, 0.0)
+        P['legL'] = (0.52, -0.10 + 0.012 * w)
+        P['legR'] = (0.38, -0.01 - 0.012 * w)
+        set_foot(P, 'L', 0, 0, -34.0)
+        set_foot(P, 'R', 0, 0, -22.0)
+        arms_pose(P,
+                  L={'ua': (14, -64 + 4 * w, 0), 'fa': (0, -26, 0), 'ha': (0, -8, 0)},
+                  R={'ua': (-22, 52 - 3 * w, 0), 'fa': (0, -8, 0), 'ha': (0, 18, 0)})
+        fist(P, 'L', 0.5)
+        fist(P, 'R', 0.0)
+        P['lantern'] = (0.0, -30 + 6 * S(t, 2, -0.2), 0.0)
+        tails(P, cap=(-16 + 4 * S(t, 2, -0.1), -18 + 5 * S(t, 2, -0.2), -20 + 7 * S(t, 2, -0.3)),
+              scarf=(-12 + 4 * S(t, 2, -0.1), -14 + 5 * S(t, 2, -0.2), -16 + 7 * S(t, 2, -0.3)),
+              capz=(2 * w, 3 * S(t, 1, -0.1), 4 * S(t, 1, -0.2)), scarfz=(3 * w, 5 * S(t, 1, -0.1), 6 * S(t, 1, -0.2)))
+        face(P, smile=0.7, jaw=0.35, brow_up=0.4, brow_tilt=6.0, gaze=(0.0, -4.0), lid=LID_OPEN)
+        out.append(P)
+    return out, True
+
+
+def clip_swim():
+    """Nage : corps à l'horizontale, brasse des bras, battement des jambes, tête relevée."""
+    N = 24
+    out = []
+    for i in range(N):
+        t = i / N
+        a = 0.5 - 0.5 * Cc(t)                    # 0 = bras tendus devant, 1 = bras ramenés le long du corps
+        P = mk(gndL=0.0, gndR=0.0)
+        P['hips_loc'] = (0.0, 0.0, -0.05 + 0.03 * S(t, 1, 0.2))
+        P['hips'] = (3.0 * S(t, 2), 72.0 + 4.0 * S(t, 1, 0.1), 0.0)
+        P['spine'] = (0.0, -6.0, 0.0)
+        P['chest'] = (0.0, -10.0 - 4.0 * a, 0.0)
+        P['neck'] = (0.0, -14.0, 0.0)
+        P['head'] = (0.0, -40.0 + 6.0 * a, 0.0)
+        P['legL'] = (-0.52, -0.04 + 0.10 * S(t, 2))
+        P['legR'] = (-0.52, -0.04 - 0.10 * S(t, 2))
+        set_foot(P, 'L', 0, 0, 62.0 + 10 * S(t, 2))
+        set_foot(P, 'R', 0, 0, 62.0 - 10 * S(t, 2))
+        arms_pose(P,
+                  L={'ua': (10 + 46 * math.sin(math.pi * a), -162 + 104 * a, 0), 'fa': (0, -8 - 44 * math.sin(math.pi * a), 0), 'ha': (0, -6, 0)},
+                  R={'ua': (-10 - 46 * math.sin(math.pi * a), -162 + 104 * a, 0), 'fa': (0, -8 - 44 * math.sin(math.pi * a), 0), 'ha': (0, -6, 0)})
+        fist(P, 'L', 0.1)
+        fist(P, 'R', 0.1)
+        P['lantern'] = (0.0, -40 + 8 * S(t, 1, -0.2), 0.0)
+        tails(P, cap=(-30 + 6 * S(t, 1, -0.1), -22 + 8 * S(t, 1, -0.22), -16 + 10 * S(t, 1, -0.34)),
+              scarf=(-34 + 6 * S(t, 1, -0.1), -24 + 8 * S(t, 1, -0.22), -18 + 10 * S(t, 1, -0.34)),
+              capz=(3 * S(t), 5 * S(t, 1, -0.1), 8 * S(t, 1, -0.2)), scarfz=(4 * S(t), 7 * S(t, 1, -0.1), 10 * S(t, 1, -0.2)))
+        face(P, smile=0.3, jaw=0.55 * a, brow_up=0.5, gaze=(0.0, -8.0), lid=LID_OPEN)
+        out.append(P)
+    return out, True
+
+
+def clip_swing():
+    """Liane : les deux poings au-dessus de la tête, le corps et les jambes se balancent en retard."""
+    N = 24
+    out = []
+    for i in range(N):
+        t = i / N
+        w = S(t)
+        P = mk(gndL=0.0, gndR=0.0)
+        P['hips_loc'] = (0.03 * w, 0.0, -0.01)
+        P['hips'] = (0.0, 12.0 * S(t, 1, -0.08), 0.0)
+        P['chest'] = (0.0, -6.0 * w, 0.0)
+        P['head'] = (0.0, -10.0 + 6.0 * w, 0.0)
+        P['legL'] = (0.06 + 0.16 * S(t, 1, -0.16), -0.53)
+        P['legR'] = (-0.05 + 0.16 * S(t, 1, -0.22), -0.55)
+        set_foot(P, 'L', 0, 0, 26.0 + 10 * S(t, 1, -0.2))
+        set_foot(P, 'R', 0, 0, 34.0 + 10 * S(t, 1, -0.25))
+        arms_pose(P,
+                  L={'ua': (8, -160 + 5 * w, 0), 'fa': (0, -14, 0), 'ha': (0, -4, 0)},
+                  R={'ua': (-8, -162 + 5 * w, 0), 'fa': (0, -16, 0), 'ha': (0, -4, 0)})
+        fist(P, 'L', 1.0)
+        fist(P, 'R', 1.0)
+        P['lantern'] = (0.0, 22 * S(t, 1, -0.3), 0.0)
+        tails(P, cap=(16 * S(t, 1, -0.2), 18 * S(t, 1, -0.3), 20 * S(t, 1, -0.4)),
+              scarf=(18 * S(t, 1, -0.2), 20 * S(t, 1, -0.3), 22 * S(t, 1, -0.4)),
+              capz=(3 * w, 5 * S(t, 1, -0.1), 8 * S(t, 1, -0.2)), scarfz=(4 * w, 7 * S(t, 1, -0.1), 10 * S(t, 1, -0.2)))
+        face(P, smile=0.95, jaw=0.3, brow_up=0.5, gaze=(0.0, 6.0 * w), lid=LID_OPEN)
+        out.append(P)
+    return out, True
+
+
+def clip_hang():
+    """Rebord : suspendu par les mains, face à la paroi, les jambes pendent et oscillent à peine."""
+    N = 24
+    out = []
+    for i in range(N):
+        t = i / N
+        w = S(t)
+        P = mk(gndL=0.0, gndR=0.0)
+        P['hips_loc'] = (0.0, 0.0, -0.02 + 0.006 * w)
+        P['hips'] = (0.0, -6.0 + 2.0 * w, 0.0)
+        P['chest'] = (0.0, -4.0, 0.0)
+        P['head'] = (0.0, -20.0, 0.0)
+        P['legL'] = (0.07 + 0.025 * w, -0.55)
+        P['legR'] = (-0.02 - 0.025 * w, -0.56)
+        set_foot(P, 'L', 0, 0, 22.0)
+        set_foot(P, 'R', 0, 0, 34.0)
+        arms_pose(P,
+                  L={'ua': (8, -150, 0), 'fa': (0, -24, 0), 'ha': (0, -20, 0)},
+                  R={'ua': (-8, -152, 0), 'fa': (0, -26, 0), 'ha': (0, -20, 0)})
+        fist(P, 'L', 0.9)
+        fist(P, 'R', 0.9)
+        P['lantern'] = (0.0, 6 * S(t, 1, -0.2), 0.0)
+        tails(P, cap=(4 * S(t, 1, -0.1), 5 * S(t, 1, -0.2), 6 * S(t, 1, -0.3)),
+              scarf=(4 * S(t, 1, -0.1), 5 * S(t, 1, -0.2), 6 * S(t, 1, -0.3)))
+        face(P, smile=0.15, jaw=0.2, brow_up=0.7, brow_tilt=-6.0, gaze=(0.0, -12.0), lid=LID_OPEN)
+        out.append(P)
+    return out, True
+
+
 CLIP_FUNCS = (('Idle', clip_idle), ('Walk', clip_walk), ('Run', clip_run), ('Rise', clip_rise), ('Fall', clip_fall), ('Glide', clip_glide),
               ('WallRun', clip_wallrun), ('Pound', clip_pound), ('Punch', clip_punch), ('PunchHeavy', clip_punchheavy), ('Charge', clip_charge),
-              ('Hurt', clip_hurt), ('Land', clip_land))
+              ('Hurt', clip_hurt), ('Land', clip_land),
+              ('Slide', clip_slide), ('Swim', clip_swim), ('Swing', clip_swing), ('Hang', clip_hang))
 for cname, fn in CLIP_FUNCS:
     poses, is_loop = fn()
     if not is_loop:   # secondary follow-through on one-shot clips (loops carry their own phase lag)
@@ -2639,7 +2764,8 @@ EXPECTED_V1_BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'lidL', '
                      'leafVeil', 'upperArmL', 'forearmL', 'handL', 'upperArmR', 'forearmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'chargeOrb']
 NEW_BONES = ['lidLowL', 'lidLowR', 'eyeL', 'eyeR', 'browL', 'browR', 'jaw', 'mouthL', 'mouthR', 'thumbL', 'fingersL', 'thumbR', 'fingersR', 'toeL', 'toeR']
 EXPECTED_CLIPS = {'Idle': (60, True), 'Walk': (24, True), 'Run': (16, True), 'Rise': (12, True), 'Fall': (12, True), 'Glide': (24, True), 'WallRun': (12, True),
-                  'Pound': (8, True), 'Punch': (12, False), 'PunchHeavy': (20, False), 'Charge': (20, True), 'Hurt': (10, False), 'Land': (8, False)}
+                  'Pound': (8, True), 'Punch': (12, False), 'PunchHeavy': (20, False), 'Charge': (20, True), 'Hurt': (10, False), 'Land': (8, False),
+                  'Slide': (12, True), 'Swim': (24, True), 'Swing': (24, True), 'Hang': (24, True)}
 have = {b.name for b in arm_obj.data.bones}
 assert set(EXPECTED_V1_BONES) <= have, 'a v1 bone is missing: %s' % (set(EXPECTED_V1_BONES) - have)
 assert have == set(EXPECTED_V1_BONES) | set(NEW_BONES), 'unexpected bones %s' % (have ^ (set(EXPECTED_V1_BONES) | set(NEW_BONES)))
