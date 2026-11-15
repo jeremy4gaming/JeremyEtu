@@ -3,10 +3,13 @@
 // layer image is horizontally seamless; one plane per layer follows the camera and the
 // texture is scrolled instead, so any level length costs the same.
 import * as THREE from 'three/webgpu';
+import { BACKDROP_HAZES, hazedTexture } from './TerrainSkinLook.ts';
 import { trackAll } from './Loading.ts';
 import { required } from '../../shared/required.ts';
 
 interface BackdropLayerSpec {
+    // sky, far, midfar, mid, near, light, fg (voir backdrop.json)
+    name?: string;
     file: string;
     parallax: number;
     height?: number;
@@ -86,7 +89,21 @@ function ownTexture(texture: THREE.Texture) {
     return copy;
 }
 
-export function createBackdrop(data: BackdropData) {
+// La profondeur d'une couche pour la brume : 1 au loin (parallaxe nulle), 0 au premier plan.
+const hazeDepth = (spec: BackdropLayerSpec) => Math.max(0, 1 - spec.parallax / 0.7);
+
+function layerTexture(texture: THREE.Texture, spec: BackdropLayerSpec, theme: string | undefined) {
+    const look = theme ? BACKDROP_HAZES[theme] : undefined;
+    if (!look || spec.blend === 'additive' || spec.name === 'sky' || typeof document === 'undefined')
+        return ownTexture(texture);
+    const hazed = hazedTexture(texture, look, spec.name === 'fg' ? 0 : hazeDepth(spec));
+    hazed.wrapS = THREE.RepeatWrapping;
+    hazed.wrapT = THREE.ClampToEdgeWrapping;
+    hazed.anisotropy = texture.anisotropy;
+    return hazed;
+}
+
+export function createBackdrop(data: BackdropData, theme?: string) {
     const { manifest, textures } = data;
     const root = new THREE.Group();
     root.name = 'Backdrop2D';
@@ -95,7 +112,7 @@ export function createBackdrop(data: BackdropData) {
         const height = spec.height ?? manifest.height;
         const period = spec.period ?? manifest.period;
         const material = new THREE.MeshBasicMaterial({
-            map: ownTexture(required(textures[index], 'textures[index]')),
+            map: layerTexture(required(textures[index], 'textures[index]'), spec, theme),
             transparent: !spec.opaque,
             depthWrite: false,
             depthTest: true,

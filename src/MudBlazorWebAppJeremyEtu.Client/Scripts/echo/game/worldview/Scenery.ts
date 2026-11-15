@@ -28,7 +28,7 @@ export function buildScenery(
     pictures: ThemePictures,
     reuse: WorldReuse | null
 ): SceneryParts {
-    const backdrop2d = reuse?.backdrop2d ?? (pictures.backdrop ? createBackdrop(pictures.backdrop) : null);
+    const backdrop2d = reuse?.backdrop2d ?? (pictures.backdrop ? createBackdrop(pictures.backdrop, level.theme) : null);
     const terrain2d = pictures.terrain ? createTerrainSprites(pictures.terrain) : null;
     const scenery = backdrop2d && terrain2d ? null : createSafeScenery(level, ctx.palette);
     if (backdrop2d) ctx.root.add(backdrop2d.root);

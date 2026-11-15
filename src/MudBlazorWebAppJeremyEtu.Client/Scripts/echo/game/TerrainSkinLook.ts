@@ -81,3 +81,25 @@ export function washedTexture(source: THREE.Texture, grade: SkinWash): THREE.Tex
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
 }
+
+// Fonds peints : une brume claire de la teinte du monde, d'autant plus épaisse que la couche est lointaine (parallaxe
+// faible). Le ciel et les couches additives (rayons) ne sont pas touchés ; l'avant-plan peint est seulement désaturé.
+export interface BackdropHaze {
+    haze: string;
+    saturate: number;
+    amount: number;
+}
+export const BACKDROP_HAZES: Readonly<Record<string, BackdropHaze>> = Object.freeze({
+    jardins: { haze: '#a9cdb4', saturate: 0.7, amount: 0.42 },
+    marees: { haze: '#8fd3d6', saturate: 0.8, amount: 0.3 },
+    orage: { haze: '#7b86c9', saturate: 0.85, amount: 0.3 },
+});
+
+export function hazedTexture(source: THREE.Texture, look: BackdropHaze, depth: number): THREE.Texture {
+    return washedTexture(source, {
+        tint: look.haze,
+        saturate: look.saturate,
+        brightness: 1,
+        amount: Math.max(0, Math.min(0.8, look.amount * depth)),
+    });
+}
