@@ -90,8 +90,8 @@ export function createDraft(startX = -8, startY = 0) {
             x += w;
             return draft;
         },
-        slopeTo(w: number, to: number) {
-            parts.platforms.push(slope(id('s'), x, w, y, to));
+        slopeTo(w: number, to: number, extra: Partial<Platform> = {}) {
+            parts.platforms.push(slope(id('s'), x, w, y, to, extra));
             x += w;
             y = to;
             return draft;

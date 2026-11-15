@@ -1,4 +1,5 @@
 import type { SimState } from '../Simulation.ts';
+import { cycleOn } from '../simulation/Core.ts';
 import { platformTop } from '../Levels.ts';
 import type { World } from './Build.ts';
 import { required } from '../../../shared/required.ts';
@@ -50,8 +51,13 @@ export function animateRopes(world: World, state: SimState) {
 
 export function animateUpdrafts(world: World, state: SimState, dt: number, reduced: boolean) {
     for (const item of world.updrafts) {
-        item.map.offset.y -= dt * 0.9;
-        item.column.material.opacity = 0.7 + (reduced ? 0 : Math.sin(state.time * 2 + item.draft.x) * 0.12);
+        const draft = item.draft;
+        // Un vent (sans portance) file à l'horizontale dans son sens, et ne se montre que pendant sa rafale.
+        if (draft.push && !draft.lift) {
+            item.map.offset.y += dt * 1.6 * Math.sign(draft.push);
+            item.column.visible = !draft.gust || cycleOn(draft.gust, state.time);
+        } else item.map.offset.y -= dt * 0.9;
+        item.column.material.opacity = 0.7 + (reduced ? 0 : Math.sin(state.time * 2 + draft.x) * 0.12);
     }
 }
 

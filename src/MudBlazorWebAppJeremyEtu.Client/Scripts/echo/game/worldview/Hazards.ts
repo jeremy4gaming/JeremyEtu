@@ -95,7 +95,13 @@ export function buildUpdrafts(ctx: BuildContext, level: Level) {
     const geometry = ctx.geometry('draft-column', draftGeometry);
     for (const draft of level.updrafts ?? []) {
         const map = ctx.ownMap(draftPainting());
-        map.repeat.set(Math.max(1, Math.round(draft.w / 2.2)), Math.max(1, draft.h / 5));
+        const wind = !!draft.push && !draft.lift;
+        // Un vent couche les traînées : la peinture tourne d'un quart de tour, ses répétitions s'échangent.
+        if (wind) {
+            map.center.set(0.5, 0.5);
+            map.rotation = Math.PI / 2;
+            map.repeat.set(Math.max(1, draft.h / 5), Math.max(1, Math.round(draft.w / 2.2)));
+        } else map.repeat.set(Math.max(1, Math.round(draft.w / 2.2)), Math.max(1, draft.h / 5));
         const column = ctx.mesh(
             geometry,
             ctx.basic('#ffffff', {

@@ -89,7 +89,8 @@ export function createGame(mount: HTMLElement) {
         loaderSince: performance.now(),
         captured: null,
         paused: false,
-        sound: true,
+        // `?mute` : partie silencieuse (essais et captures pendant le développement).
+        sound: !query.has('mute'),
         soundVersion: 0,
         lastHud: 0,
         lastRevision: -1,
@@ -110,7 +111,7 @@ export function createGame(mount: HTMLElement) {
     // Browsers block audio until a gesture: when the first attempt failed, retry once on the first key or pointer press,
     // unless the player has already chosen with the sound button.
     const unlockSound = () => {
-        if (g.disposed || g.sound || g.soundVersion > 0) return;
+        if (g.disposed || g.sound || g.soundVersion > 0 || query.has('mute')) return;
         g.sound = true;
         transport(g);
     };

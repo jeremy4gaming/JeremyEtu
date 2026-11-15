@@ -4,6 +4,7 @@ import { gardens } from './levels/Gardens.ts';
 import { gardensV6 } from './levels/GardensV6.ts';
 import { LEVEL_MEDALS } from './levels/Medals.ts';
 import { storm } from './levels/Storm.ts';
+import { stormV6 } from './levels/StormV6.ts';
 import { tides } from './levels/Tides.ts';
 import { tidesV6 } from './levels/TidesV6.ts';
 import type { AuthoredLevel, CourseLevel } from './levels/Types.ts';
@@ -16,6 +17,7 @@ export { hubLevel } from './levels/Hub.ts';
 const V6: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
     jardins6: gardensV6,
     marees6: tidesV6,
+    orage6: stormV6,
 });
 const V5: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
     marees: tides,
