@@ -94,6 +94,84 @@ const SCRIPTS: Record<string, BossScript> = {
             },
         ],
     },
+    // Marées : la Vanne-mère, machine de marée. Lames d'eau doublées au tempo ; puis des Pinceurs lâchés de ses vannes ;
+    // puis des boulets en cloche, que l'on renvoie d'un coup de poing.
+    'vanne-mere': {
+        phases: [
+            {
+                above: 5,
+                loop: [
+                    { do: 'walk', t: 2, speed: 2.4 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'waves', speed: 9.5, hold: 0.25 },
+                    { do: 'warn', t: 0.55 },
+                    { do: 'waves', speed: 9.5, hold: 0.25 },
+                    { do: 'stun', t: 2.2 },
+                ],
+            },
+            {
+                above: 2,
+                loop: [
+                    { do: 'walk', t: 1.4, speed: 2.8 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'summon', kind: 'pinceur', count: 2 },
+                    { do: 'warn', t: 0.8 },
+                    { do: 'waves', speed: 10.5, hold: 0.25 },
+                    { do: 'stun', t: 2.1 },
+                ],
+            },
+            {
+                above: 0,
+                loop: [
+                    { do: 'walk', t: 1.4, speed: 3 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'volley', count: 3, gap: 0.45 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'waves', speed: 10, hold: 0.25 },
+                    { do: 'stun', t: 2.2 },
+                ],
+            },
+        ],
+    },
+    // Orage : le Cœur de l'orage. Ondes de foudre ; puis il recule et tire des salves droites ; puis ondes doublées
+    // et éclats de glace en cloche.
+    'coeur-orage': {
+        phases: [
+            {
+                above: 5,
+                loop: [
+                    { do: 'walk', t: 2, speed: 2.2 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'waves', speed: 10, hold: 0.25 },
+                    { do: 'stun', t: 2.1 },
+                ],
+            },
+            {
+                above: 2,
+                loop: [
+                    { do: 'walk', t: 1.2, speed: 2.6 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'volley', count: 4, gap: 0.4 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'waves', speed: 11, hold: 0.25 },
+                    { do: 'stun', t: 2 },
+                ],
+            },
+            {
+                above: 0,
+                loop: [
+                    { do: 'walk', t: 1.2, speed: 3.2 },
+                    { do: 'warn', t: 0.55 },
+                    { do: 'waves', speed: 10.5, hold: 0.2 },
+                    { do: 'warn', t: 0.5 },
+                    { do: 'waves', speed: 10.5, hold: 0.2 },
+                    { do: 'warn', t: 0.5 },
+                    { do: 'volley', count: 3, gap: 0.45 },
+                    { do: 'stun', t: 2.2 },
+                ],
+            },
+        ],
+    },
 };
 
 export const BOSS_SCRIPTS: Readonly<Record<string, BossScript>> = SCRIPTS;

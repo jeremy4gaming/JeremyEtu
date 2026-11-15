@@ -42,6 +42,7 @@ import {
     animateTerrain,
     animateUpdrafts,
 } from './worldview/Animate.ts';
+import { animateWaters } from './worldview/Water.ts';
 import type { TexturedMaterial, TextureSlot, ViewState, WispView } from './worldview/Types.ts';
 
 export async function createWorldView(host: HTMLElement) {
@@ -176,6 +177,7 @@ export async function createWorldView(host: HTMLElement) {
             animateSprings(world, state);
             animateRopes(world, state);
             animateUpdrafts(world, state, dt, view.reduced);
+            animateWaters(world.waters, state, dt, view.reduced);
             animateShots(world, state);
             animateHalos(world, state, view.reduced);
             world.kit?.update(state, dt, view.reduced);

@@ -5,27 +5,32 @@ import { gardensV6 } from './levels/GardensV6.ts';
 import { LEVEL_MEDALS } from './levels/Medals.ts';
 import { storm } from './levels/Storm.ts';
 import { tides } from './levels/Tides.ts';
-import type { CourseLevel } from './levels/Types.ts';
+import { tidesV6 } from './levels/TidesV6.ts';
+import type { AuthoredLevel, CourseLevel } from './levels/Types.ts';
 
 export type { CourseLevel } from './levels/Types.ts';
 export { platformTop, surfaceAt, slope } from './levels/Builders.ts';
 export { hubLevel } from './levels/Hub.ts';
 
+// Les versions 6 se jouent par ?level=jardins6, marees6, orage6 ; elles gardent la fiche (titre, thème, tempo) du monde.
+const V6: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
+    jardins6: gardensV6,
+    marees6: tidesV6,
+});
+const V5: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
+    marees: tides,
+    orage: storm,
+    jardins: gardens,
+});
+
 export function courseLevel(id: string, seed = 20261002): CourseLevel {
     if (isScore(id)) return scoreLevel(id);
-    // `jardins6` : la version 6 des jardins, jouable par ?level=jardins6 tant qu'elle n'est pas validée par un essai humain.
-    const experience = getExperience(id === 'jardins6' ? 'jardins' : id);
-    const authored =
-        id === 'jardins6'
-            ? gardensV6()
-            : experience.id === 'marees'
-              ? tides()
-              : experience.id === 'orage'
-                ? storm()
-                : gardens();
+    const v6 = V6[id];
+    const experience = getExperience(v6 ? id.slice(0, -1) : id);
+    const authored = v6 ? v6() : (V5[experience.id] ?? gardens)();
     const level: CourseLevel = {
         ...authored,
-        id: id === 'jardins6' ? 'jardins6' : experience.id,
+        id: v6 ? id : experience.id,
         title: experience.title,
         theme: experience.theme,
         kind: experience.kind,
@@ -37,7 +42,7 @@ export function courseLevel(id: string, seed = 20261002): CourseLevel {
         seed: seed >>> 0 || 1,
         revision: 0,
     };
-    const medals = LEVEL_MEDALS[id === 'jardins6' ? 'jardins' : experience.id];
+    const medals = LEVEL_MEDALS[id] ?? LEVEL_MEDALS[experience.id];
     if (medals) level.medals = medals;
     return level;
 }

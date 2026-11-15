@@ -161,7 +161,7 @@ function bossIntent(state: SimState, boss: Boss): Intent {
     if (boss.phase === 'stun' && incoming && Math.abs(gap) > 5) return { x: 0, jumpHeld };
     if (boss.phase === 'stun')
         return gap > 1.9 ? { x: 1, run: true, jumpHeld } : { x: 0.01, attackPressed: player.attack < 0, jumpHeld };
-    return { x: gap < 7 ? -1 : 0, run: gap < 7 };
+    return { x: gap < 7 ? -1 : 0, run: gap < 7, jumpHeld };
 }
 
 // --- Les verbes ajoutés : liane, rétablissement, glissade, muret ---------------------------------------------
@@ -172,6 +172,22 @@ function swingIntent(state: SimState): Intent | null {
     if (!swing) return null;
     if (swing.angle > 0.6 && swing.speed > 0.5) return { x: 1, jumpPressed: true, jumpHeld: true };
     return { x: Math.sign(swing.speed) || 1, jumpHeld: true };
+}
+
+// Dans l'eau : une brasse dès que l'on redescend, vers l'avant ; près de la surface, la brasse devient un bond dehors.
+function swimIntent(state: SimState): Intent | null {
+    const player = state.player;
+    if (!player.swimming) return null;
+    return { x: 1, jumpPressed: player.vy < 0.5, jumpHeld: true };
+}
+
+// Un Pinceur devant, au même niveau : son dos rebondit, on le renverse en glissant.
+function pincerAhead(state: SimState) {
+    const player = state.player;
+    return state.foes.some(
+        (item) =>
+            item.alive && item.kind === 'pinceur' && inFront(player, item.x, 3.4) && Math.abs(item.y - player.y) < 0.8
+    );
 }
 
 // Une racine basse devant (ou au-dessus) : il faut glisser dessous.
@@ -190,7 +206,7 @@ function lowRoofAhead(state: SimState) {
 }
 
 function slideNow(state: SimState) {
-    return state.player.grounded && lowRoofAhead(state);
+    return state.player.grounded && (lowRoofAhead(state) || pincerAhead(state));
 }
 
 // Un muret devant, trop haut pour une marche et sans marque : on saute, quitte à se rattraper au bord.
@@ -235,7 +251,7 @@ function hopAhead(state: SimState) {
 // Hanging from a ledge, swinging on a vine or fighting a boss: each takes over the controls.
 function takenOver(state: SimState): Intent | null {
     if (state.player.hang) return { x: 1, jumpPressed: true, jumpHeld: true };
-    const swinging = swingIntent(state);
+    const swinging = swingIntent(state) ?? swimIntent(state);
     if (swinging) return swinging;
     const boss = state.boss && state.boss.phase !== 'idle' ? state.boss : null;
     return boss ? bossIntent(state, boss) : null;

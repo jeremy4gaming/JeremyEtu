@@ -14,6 +14,7 @@ import { buildClimbMarks } from './MechKit.ts';
 import { buildCheckpoints, buildGoal, buildPickups, buildPortals } from './Props.ts';
 import { buildScenery } from './Scenery.ts';
 import { buildTerrain } from './Terrain.ts';
+import { buildWaters } from './Water.ts';
 import type { HubPortal, WorldReuse } from './Types.ts';
 
 // reuse: the previous world's backdrop and hero, kept when only the streamed terrain changes (endless course),
@@ -40,6 +41,7 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
     const ropes = buildRopes(ctx, level);
     buildDoors(ctx, level);
     const updrafts = buildUpdrafts(ctx, level);
+    const waters = buildWaters(ctx, level);
     const jets = buildJets(ctx, level, mechs);
     const climbMarks = mechs ? buildClimbMarks(mechs, level, root) : [];
     buildThorns(ctx, level, kit);
@@ -82,6 +84,7 @@ export function createWorld(level: Level, reuse: WorldReuse | null = null, progr
         springs,
         ropes,
         updrafts,
+        waters,
         checkpointFlags,
         dispose(keepShared = false) {
             skin?.dispose();

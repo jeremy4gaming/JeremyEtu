@@ -41,11 +41,12 @@ export function createGame(mount: HTMLElement) {
     const settings = loadSettings(storage, matchMedia('(prefers-reduced-motion: reduce)').matches);
     const input = createPreviewInput(settings.bindings);
     const query = new URL(location.href).searchParams;
-    // `jardins6` : version de travail des jardins, accessible seulement par adresse directe.
+    // Les versions 6 (`jardins6`, `marees6`, `orage6`) s'ouvrent aussi par adresse directe.
+    const wanted = query.get('level') ?? '';
     const directLevel =
-        EXPERIENCES.find((item) => item.id === query.get('level')) ??
-        SCORES.find((item) => item.id === query.get('level')) ??
-        (query.get('level') === 'jardins6' ? { id: 'jardins6' } : undefined);
+        EXPERIENCES.find((item) => item.id === wanted) ??
+        SCORES.find((item) => item.id === wanted) ??
+        (/^(jardins|marees|orage)6$/.test(wanted) ? { id: wanted } : undefined);
     const g: GameContext = {
         root,
         stage,
