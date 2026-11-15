@@ -43,6 +43,7 @@ import {
     animateUpdrafts,
 } from './worldview/Animate.ts';
 import { animateWaters } from './worldview/Water.ts';
+import { animateFringe } from './worldview/Fringe.ts';
 import type { TexturedMaterial, TextureSlot, ViewState, WispView } from './worldview/Types.ts';
 
 export async function createWorldView(host: HTMLElement) {
@@ -172,6 +173,7 @@ export async function createWorldView(host: HTMLElement) {
             const dt = Math.min(0.05, Math.max(0, delta));
             followCamera(view, camera, level, state, dt);
             animateBackdrops(world, view, state);
+            animateFringe(world.fringe, view);
             animateHero(world, view, state, dt);
             animateTerrain(world, state, view.reduced);
             animateSprings(world, state);
