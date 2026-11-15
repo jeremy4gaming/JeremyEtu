@@ -359,9 +359,48 @@ function bladeGeometry(
     return geometry;
 }
 
+// La tuile peinte plaquée le long du contour : u suit x (la tuile est périodique), v descend avec la profondeur sous
+// le contour. Les strates, racines et pierres épousent ainsi les pentes et les flancs arrondis des collines.
+export interface PaintedTile {
+    texture: THREE.Texture;
+    width: number;
+    height: number;
+    top: number;
+}
+const TILE_ROWS = [0, 0.15, 0.35, 0.6, 1, 1.6, 2.4, 3.4, 4.6, 6, 7.5];
+
+function paintedRibbon(points: ContourPoint[], tile: PaintedTile, flank: number) {
+    const depths = [-tile.top, ...TILE_ROWS.filter((d) => d < tile.height - tile.top), tile.height - tile.top];
+    const position: number[] = [];
+    const uv: number[] = [];
+    const index: number[] = [];
+    const first = required(points[0], 'points[0]').x;
+    const last = required(points[points.length - 1], 'points[last]').x;
+    for (const point of points) {
+        const side = point.x === first ? 1 : point.x === last ? -1 : 0;
+        for (const d of depths) {
+            const inset = side * point.s * Math.min(flank * Math.max(0, d), 3.2);
+            position.push(point.x + inset, point.y - d, 0);
+            uv.push(point.x / tile.width, 1 - (tile.top + d) / tile.height);
+        }
+    }
+    const rows = depths.length;
+    for (let c = 0; c < points.length - 1; c++)
+        for (let r = 0; r < rows - 1; r++) {
+            const a = c * rows + r;
+            const d = (c + 1) * rows + r;
+            index.push(a, a + 1, d, a + 1, d + 1, d);
+        }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    return geometry;
+}
+
 export function createTerrainSkin(
     platforms: SkinPlatform[],
-    { z = 2.0, theme = 'jardins' }: { z?: number; theme?: string } = {}
+    { z = 2.0, theme = 'jardins', tile = null }: { z?: number; theme?: string; tile?: PaintedTile | null } = {}
 ) {
     palette = SKIN_PALETTES[theme] ?? DEFAULT_PALETTE;
     const runs = groundRuns(platforms);
@@ -392,17 +431,45 @@ export function createTerrainSkin(
         root.add(mesh);
         return mesh;
     };
+    // Une copie de la tuile qui se répète en x (l'originale, partagée avec les plateformes peintes, est bornée).
+    const tileMap = tile ? tile.texture.clone() : null;
+    if (tileMap) {
+        tileMap.wrapS = THREE.RepeatWrapping;
+        tileMap.needsUpdate = true;
+    }
+    const painted = tileMap
+        ? new THREE.MeshBasicMaterial({ map: tileMap, transparent: true, depthWrite: false, toneMapped: false })
+        : null;
     const owner: Map<SkinPlatform, number> = new Map();
     runs.forEach((run, runIndex) => {
         const points = runContour(run);
         for (const platform of run) owner.set(platform, runIndex);
+        if (painted && tile) {
+            add(paintedRibbon(points, tile, 0.85), painted, z, -22);
+        } else {
+            add(
+                ribbon(points, () => palette.earth.map(([d, c, a]) => ({ d, c: color(c, a) })), 0.85, 7),
+                earth,
+                z,
+                -22
+            );
+            addLip(points, runIndex);
+        }
         add(
-            ribbon(points, () => palette.earth.map(([d, c, a]) => ({ d, c: color(c, a) })), 0.85, 7),
-            earth,
-            z,
-            -22
+            bladeGeometry(points, { seed: runIndex * 31 + 5, tall: 1.25, density: 3.4, flowers: true }),
+            flat,
+            z - 0.03,
+            -23
         );
-        // Grass lip: bright rim, deep contact shade and a scalloped, overhanging lower edge.
+        add(
+            bladeGeometry(points, { seed: runIndex * 31 + 91, tall: 0.55, density: 2.4, flowers: false }),
+            flat,
+            4.7,
+            6
+        );
+    });
+    // Grass lip: bright rim, deep contact shade and a scalloped, overhanging lower edge.
+    function addLip(points: ContourPoint[], runIndex: number) {
         add(
             ribbon(
                 points,
@@ -422,19 +489,7 @@ export function createTerrainSkin(
             z + 0.02,
             -21
         );
-        add(
-            bladeGeometry(points, { seed: runIndex * 31 + 5, tall: 1.25, density: 3.4, flowers: true }),
-            flat,
-            z - 0.03,
-            -23
-        );
-        add(
-            bladeGeometry(points, { seed: runIndex * 31 + 91, tall: 0.55, density: 2.4, flowers: false }),
-            flat,
-            4.7,
-            6
-        );
-    });
+    }
     return {
         runs,
         owns: (platform: SkinPlatform) => owner.has(platform),
@@ -443,6 +498,8 @@ export function createTerrainSkin(
             for (const geometry of geometries) geometry.dispose();
             earth.dispose();
             flat.dispose();
+            painted?.dispose();
+            tileMap?.dispose();
             noise.dispose();
         },
     };
