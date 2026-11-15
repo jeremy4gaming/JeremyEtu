@@ -90,7 +90,7 @@ export function followCamera(
 
 export function animateBackdrops(world: World, view: ViewState, state: SimState) {
     const { cameraX, cameraY, viewW, viewH, reduced } = view;
-    world.backdrop2d?.update({ cameraX, cameraY, viewW, reduced, time: state.time });
+    world.backdrop2d?.update({ cameraX, cameraY, viewW, viewH, reduced, time: state.time });
     if (world.scenery) {
         for (const layer of world.scenery.layers) layer.object.position.x = cameraX * (1 - layer.parallax);
         world.scenery.update({ time: state.time, cameraX, cameraY, viewW, viewH, reduced });

@@ -22,19 +22,21 @@ import tr_common as C
 
 
 # ----------------------------------------------------------------------------- palette
-LAYER_COLS = ['#2f2a1c', '#7a4a28', '#b9793a', '#8c4f2e', '#c69a56', '#6e4b38', '#5a5456', '#47535c', '#3a4d58',
-              '#2f4650', '#29404b', '#25394a', '#25394a', '#25394a', '#25394a']
+# Guide de style (docs/echo/guide-de-style.md) : une masse mousseuse et arrondie, pas une coupe géologique. Les couches
+# restent (elles donnent le relief) mais leurs couleurs ne varient qu'en valeur, du jade éclairé au teal profond.
+LAYER_COLS = ['#2c3a26', '#4f6b3c', '#5a7848', '#4e6d4a', '#557452', '#466551', '#3f5e53', '#385653', '#314e51',
+              '#2b464d', '#263f49', '#223945', '#203543', '#1e3240', '#1d303e']
 FOG_COL = '#143743'
 DEEP_STONES = ['#5f7b78', '#52707a', '#6d8276', '#7b8a80', '#4d6a6e']
 GRASS_TIPS = [(0.0, '#8fcb4c'), (0.35, '#bfe45a'), (0.7, '#e3ee78'), (1.0, '#7cc25a')]
 MOSS_A, MOSS_B = '#244f2a', '#628f3e'
-STONE_COLS = ['#7d8a73', '#8f8b78', '#66767c', '#a39674', '#6b7a6a']
+STONE_COLS = ['#6f8572', '#7a8b77', '#5f7472', '#83907a', '#667a6c']
 BARK = [(0.0, '#4a3322'), (0.5, '#6b4b32'), (1.0, '#8a6a46')]
 LEAF_COLS = [('#2c7440', '#9ed85a'), ('#35804a', '#c4e665'), ('#2a6a46', '#78c066')]
 FLOWERS = [('#fff3dc', '#ffd9a8', '#ffc84a'), ('#ff9db8', '#ffd1dc', '#ffb347'), ('#a9d2ff', '#e4f1ff', '#ffe27a'),
            ('#ffcf5a', '#fff0a0', '#d98a1c')]
 
-LEDGE_COLS = ['#2f2a1c', '#7a4a28', '#a86a34', '#5e4a40', '#47535c', '#3a4d58', '#2f4650', '#25394a']
+LEDGE_COLS = ['#2c3a26', '#4f6b3c', '#557452', '#466551', '#3f5e53', '#314e51', '#2b464d', '#223945']
 WOOD = [(0.0, '#5a3d24'), (0.5, '#8d6338'), (1.0, '#b88a52')]
 
 # ----------------------------------------------------------------------------- scattering
@@ -483,9 +485,10 @@ class GroundFace:
         self.hard = np.array([1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1], np.float64)
         self.amp = np.array([0.07, 0.0, 0.15, 0.10, 0.02, 0.17, 0.0, 0.15, 0.11, 0.0, 0.13, 0.0, 0.12, 0.12, 0.1])
         self.layer_cols = LAYER_COLS
-        self.lump_k = 1.0
+        self.lump_k = 1.7
         self.roll_k = 1.0
         self.zbot = -9.05
+        self.amp = self.amp * 0.45
         self.vseed = None          # variant seed: interior-only modulation (0 near the periodic seams)
         self.vedge = (0.7, 1.9)
 
@@ -569,14 +572,14 @@ class GroundFace:
         base = base * (0.78 + 0.44 * var[..., None])
         tint = pn(S, Z * 0.35, 1.6, P, sd + 51, 2)[..., None]
         base = mixc(base, base * np.array([1.12, 0.96, 0.78]), tint)
-        base = base * (1.18 - 0.5 * sstep(0.0, 1.0, u) ** 0.8)[..., None]
+        base = base * (1.18 - 0.5 * sstep(0.0, 1.0, u) ** 0.8)[..., None] * (1.0 - 0.45 * sstep(-1.5, -7.5, Z))[..., None]
         dodz = np.gradient(R['o_big'], zr, axis=0)
         up = np.clip(-dodz * 2.0, 0, 1)
         nh = pn(S, Z, 5.0, P, sd + 70, 3)
         nh2 = pn(S, Z, 26.0, P, sd + 79, 2)
         drip = pn(S, Z * 0.22, 5.0, P, sd + 71, 2) * np.exp(-np.maximum(-Z - 0.5, 0) / 1.3)
-        msk = up * 1.25 + (nh - 0.5) * 0.7 + (nh2 - 0.5) * 0.18 + drip * 0.5 - 0.32 + 0.3 * sstep(-0.6, -1.0, Z) * pn(S, Z, 6.0, P, sd + 72, 2)
-        moss = sstep(0.32, 0.54, msk) * (1 - 0.9 * sstep(-2.8, -5.5, Z))
+        msk = up * 1.25 + (nh - 0.5) * 0.7 + (nh2 - 0.5) * 0.18 + drip * 0.5 - 0.08 + 0.3 * sstep(-0.6, -1.0, Z) * pn(S, Z, 6.0, P, sd + 72, 2)
+        moss = sstep(0.32, 0.6, msk) * (1 - 0.85 * sstep(-4.0, -7.5, Z))
         mn = pn(S, Z, 9.0, P, sd + 73, 3)
         moss_col = ramp([(0, MOSS_A), (0.55, '#3d7032'), (1, MOSS_B)], np.clip(mn * 1.1 + up * 0.15, 0, 1))
         col = mixc(base, moss_col, moss[..., None])
@@ -877,7 +880,7 @@ class Jardins(Theme):
         rg = np.random.default_rng(100)
         scatter_lip(sg, plan, face, rg, P, lo, hi)
         scatter_fringe(sg, plan, rg, P, lo, hi)
-        scatter_flowers(sg, plan, P, lo, hi, per_m=1.7, seed=5, size=1.15)
+        scatter_flowers(sg, plan, P, lo, hi, per_m=0.45, seed=5, size=1.15)
         sp1 = stone_specs(rg, P, lo - 0.7, hi + 0.7, 12, (-0.9, -3.4), (0.12, 0.3), True)
         sp3 = stone_specs(rg, P, lo - 1.0, hi + 1.0, 26, (-3.0, -7.8), (0.25, 0.6), True)
         scatter_stones(sg, plan, face, sp3, 23)
@@ -901,7 +904,7 @@ class Jardins(Theme):
             scatter_stones(sg, plan, face, sp, 40 + vi)
             scatter_roots(sg, plan, face, rv, P, lo, hi, 3, (-0.5, -1.0), (1.8, 3.6), (0.05, 0.09), 'root', False, xr, salt=5)
             scatter_vines(sg, plan, face, rv, P, lo, hi, 3, (1.0, 2.6), False, xr)
-            scatter_flowers(sg, plan, P, lo, hi, per_m=0.6, seed=70 + vi, region=xr)
+            scatter_flowers(sg, plan, P, lo, hi, per_m=0.15, seed=70 + vi, region=xr)
         elif variant == 'cap':
             rv = np.random.default_rng(777 if plan.mode == 'L' else 778)
             xe = spec['end']

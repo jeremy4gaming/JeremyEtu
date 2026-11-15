@@ -86,7 +86,8 @@ function facingYaw(p: SilePlayerState) {
 
 export function createSileActor(gltf: Parameters<typeof instantiate>[0]) {
     // Brighter, more saturated lift and a firmer outline keep him readable on every backdrop.
-    const model = instantiate(gltf, { lift: 0.2, thickness: 0.03, rim: 0.65 });
+    // Guide de style : le jouable ressort par un contour épais et un liseré de lumière franc.
+    const model = instantiate(gltf, { lift: 0.25, thickness: 0.045, rim: 0.85 });
     const root = new THREE.Group();
     const turn = new THREE.Group();
     turn.add(model.root);

@@ -95,7 +95,8 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
                 raw.push({ x: joint - half + (half * 2 * k) / 6, y: ya + dy * smooth(k / 6), s: 0 });
             raw.push({ x: joint + half, y: yb, s: 0 });
         } else {
-            const c = Math.min(0.45, Math.abs(dy) / 3);
+            // Coins généreux (guide de style : formes organiques) ; la ligne de marche reste exacte hors du coin.
+            const c = Math.min(0.85, Math.abs(dy) / 2.5);
             const up = dy > 0;
             if (up)
                 raw.push(
