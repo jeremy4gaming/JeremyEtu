@@ -23,9 +23,10 @@ PER = 8.0
 # ----------------------------------------------------------------------------------------------------------------------
 H = hx
 PAL = {
-    'sand': [H('#f1cf9c'), H('#e6bc88'), H('#eecb98'), H('#dcae80')],
-    'terra': [H('#d9875f'), H('#c9714f'), H('#bd6850'), H('#dd9468'), H('#c97a58')],
-    'rose': [H('#b0625e'), H('#a15b63'), H('#945a6a'), H('#b86f62')],
+    # Guide de style : pierre de quai froide (gris-vert pâle → vert d'eau → bleu nuit), le cuivre reste l'accent.
+    'sand': [H('#c9d3c2'), H('#bcc8b8'), H('#c4cfbf'), H('#b2bfb0')],
+    'terra': [H('#8fa79a'), H('#839c90'), H('#7a9389'), H('#94aa9c'), H('#86a093')],
+    'rose': [H('#5f8584'), H('#567c7d'), H('#4f7476'), H('#628a88')],
     'teal': [H('#587a84'), H('#4a6c76'), H('#628388'), H('#6a7c82')],
     'mortar': H('#3b2b35'),
     'moss_hi': H('#b8f7cc'), 'moss': H('#46d2ab'), 'moss_lo': H('#1b8c8a'), 'moss_dk': H('#0f5f66'), 'moss_lime': H('#c6e68c'),
@@ -38,8 +39,8 @@ PAL = {
     'rope': H('#d9b98a'), 'rope_lo': H('#8a6a46'),
     'shadow': H('#2e2c4a'),
 }
-STONE_RAMP = [(0.0, H('#f6b878')), (0.12, H('#ec9a60')), (0.3, H('#d77a50')), (0.46, H('#b9634e')), (0.62, H('#8d5762')),
-              (0.78, H('#55727e')), (1.0, H('#2c6371'))]
+STONE_RAMP = [(0.0, H('#d2dccb')), (0.12, H('#b6c6b6')), (0.3, H('#93ab9f')), (0.46, H('#76938c')), (0.62, H('#5a7c7c')),
+              (0.78, H('#3f6470')), (1.0, H('#24485a'))]
 
 SS = 2
 QUICK = False
