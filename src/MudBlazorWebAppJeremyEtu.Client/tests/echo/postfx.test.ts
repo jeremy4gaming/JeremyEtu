@@ -100,7 +100,9 @@ function assertPostFxTuned(name: string, theme: PostFxTheme) {
     assert.ok(bloom.strength >= 0.35 && bloom.strength <= 0.6, `${name} bloom strength`);
     assert.ok(bloom.threshold >= 0.85 && bloom.threshold <= 0.95, `${name} bloom threshold`);
     assert.ok(bloom.radius >= 0.5 && bloom.radius <= 0.7, `${name} bloom radius`);
-    assert.ok(grade.saturation >= 1.05 && grade.saturation <= 1.2, `${name} saturation`);
+    // Les mondes de jeu ne relèvent plus la saturation : le décor est lavé vers sa teinte (TerrainSkinLook.ts) et
+    // seuls le héros, les ennemis et les éclats restent vifs. Jamais de baisse globale (le héros se ternirait).
+    assert.ok(grade.saturation >= 1 && grade.saturation <= 1.2, `${name} saturation`);
     assert.ok(grade.contrast > 0 && grade.contrast <= 0.4, `${name} contrast`);
     assert.ok(theme.vignette > 0 && theme.vignette <= 0.5, `${name} vignette`);
     assert.ok(theme.blur > 0 && theme.blur < 0.01 && theme.band >= 0.3 && theme.band < 1, `${name} blur`);
