@@ -43,7 +43,7 @@ function createSkin(ctx: BuildContext, level: Level, scenic: SceneryParts): Skin
     )
         return null;
     try {
-        const skin = createTerrainSkin(level.platforms, { theme: level.theme });
+        const skin = createTerrainSkin(level.platforms, { theme: level.theme, tile: scenic.terrain2d.groundTile() });
         ctx.root.add(skin.root);
         return skin;
     } catch {

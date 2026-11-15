@@ -15,6 +15,12 @@ export interface TerrainPiece {
     top: number;
     anchor: number;
 }
+export interface SkinTile {
+    texture: THREE.Texture;
+    width: number;
+    height: number;
+    top: number;
+}
 export interface TerrainKind {
     capL?: TerrainPiece;
     capR?: TerrainPiece;
@@ -164,6 +170,12 @@ export function createTerrainSprites(data: TerrainData, { z = 2.0 }: { z?: numbe
     };
     return {
         has: (kind: TerrainKindName) => !!manifest[kind]?.mid?.length,
+        // La tuile de sol du milieu (peinte, périodique) : la peau du terrain la plaque le long de ses collines.
+        groundTile(): SkinTile | null {
+            const piece = manifest.ground?.mid?.[0];
+            const texture = piece ? textures.get(piece.file) : undefined;
+            return piece && texture ? { texture, width: piece.width, height: piece.height, top: piece.top } : null;
+        },
         // Pivot at the top centre of the platform; children hang below it.
         platformMesh(platform: { kind?: string; oneWay?: boolean; id?: string | number; x: number; w: number }) {
             const kind = kindOf(platform);
