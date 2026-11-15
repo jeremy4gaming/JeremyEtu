@@ -21,6 +21,27 @@ const LOOKS_LIKE: Readonly<Record<string, string>> = Object.freeze({
     givreur: 'tireur',
 });
 
+// Les boss de Marées et d'Orage empruntent le modèle du Gardien : une teinte les distingue en attendant leurs modèles.
+const BOSS_TINTS: Readonly<Record<string, string>> = Object.freeze({
+    'vanne-mere': '#7fd4dc',
+    'coeur-orage': '#a8b4ff',
+});
+
+function tintActor(ctx: BuildContext, root: THREE.Object3D, colour: string) {
+    const tint = new THREE.Color(colour);
+    root.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tinted = (material: THREE.Material) => {
+            // Les copies appartiennent au monde : elles sont libérées avec lui.
+            const copy = ctx.ownMaterial(material.clone()) as THREE.Material & { color?: THREE.Color };
+            copy.color?.multiply(tint);
+            return copy;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tinted) : tinted(mesh.material);
+    });
+}
+
 // Plane width, height and the offset of its centre above the enemy's feet, per kind.
 const FOE_SPRITES: Readonly<Record<string, readonly [number, number, number]>> = Object.freeze({
     ronceur: [1.48, 1.73, 0.71],
@@ -242,6 +263,8 @@ function addSpriteFoe(
     const model = MODELS[look];
     const actor = model ? createFoeActor(look, model) : null;
     if (actor) {
+        const tint = foe.script ? BOSS_TINTS[foe.script] : undefined;
+        if (tint) tintActor(ctx, actor.root, tint);
         ctx.root.add(actor.root);
         actors.push(actor);
     }

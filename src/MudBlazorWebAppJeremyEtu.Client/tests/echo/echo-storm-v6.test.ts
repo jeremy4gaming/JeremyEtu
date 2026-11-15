@@ -9,7 +9,7 @@ import { run } from './echo-game-helpers.ts';
 // Orage v6 (`?level=orage6`) : le vent et la foudre. Vent de dos, rafales de face, paratonnerres qui allument des
 // ponts, verglas, planches d'éclair, tour, mur d'orage, et le Cœur de l'orage à trois phases.
 void test('orage6 has no blocking lint issue and few pacing warnings', () => {
-    const issues = lintLevel(courseLevel('orage6'));
+    const issues = lintLevel(courseLevel('orage'));
     assert.deepEqual(
         issues.filter((i) => i.severity === 'error'),
         []
@@ -18,7 +18,7 @@ void test('orage6 has no blocking lint issue and few pacing warnings', () => {
 });
 
 void test('orage6 is built around wind and lightning', () => {
-    const level = courseLevel('orage6');
+    const level = courseLevel('orage');
     assert.equal(level.theme, 'orage');
     assert.ok(level.length > 500, 'a full level');
     const winds = (level.updrafts ?? []).filter((u) => u.push && !u.lift);
@@ -50,7 +50,7 @@ void test('orage6 is built around wind and lightning', () => {
 });
 
 void test('without striking its rod, a lightning bridge is not there', () => {
-    const state = createSimulation(courseLevel('orage6'));
+    const state = createSimulation(courseLevel('orage'));
     const rod = state.level.switches?.[0];
     assert.ok(rod);
     placePlayer(state, rod.x + 1.6);
@@ -59,7 +59,7 @@ void test('without striking its rod, a lightning bridge is not there', () => {
 });
 
 void test('the reference robot strikes the rods and crosses orage6 without a death', () => {
-    const state = createSimulation(courseLevel('orage6'));
+    const state = createSimulation(courseLevel('orage'));
     for (let i = 0; i < 120 * 200 && !state.finished; i++) stepSimulation(state, landingBot(state));
     assert.ok(state.finished, `finishes (x ${state.player.x.toFixed(0)})`);
     assert.equal(state.deaths, 0);
@@ -70,7 +70,7 @@ void test('the reference robot strikes the rods and crosses orage6 without a dea
 });
 
 void test('the Cœur de l’orage goes through its phases and can be beaten', () => {
-    const state = createSimulation(courseLevel('orage6'));
+    const state = createSimulation(courseLevel('orage'));
     const boss = state.foes.find((f) => f.script === 'coeur-orage');
     assert.ok(boss);
     assert.equal(boss.maxHp, 8);
@@ -87,7 +87,7 @@ void test('the Cœur de l’orage goes through its phases and can be beaten', ()
 });
 
 void test('at two hit points the Cœur fires a volley that can be punched back', () => {
-    const state = createSimulation(courseLevel('orage6'));
+    const state = createSimulation(courseLevel('orage'));
     const boss = state.foes.find((f) => f.script === 'coeur-orage');
     assert.ok(boss);
     placePlayer(state, boss.x - 12);

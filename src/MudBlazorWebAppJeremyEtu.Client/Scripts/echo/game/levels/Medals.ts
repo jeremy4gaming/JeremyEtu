@@ -1,10 +1,14 @@
 import type { Medals } from './Types.ts';
 
 // Épreuve chronométrée de chaque long niveau : durée totale de la course, en secondes.
-// Le robot de référence finit les Jardins en 99 s, Marées en 92 s et l'Orage en 105 s : l'or demande un parcours net
-// et rapide, l'argent un parcours propre, le bronze d'aller au bout sans se perdre. Seuils à recaler après de vrais essais.
+// Versions 6 (la galerie) : le robot de référence finit les Jardins en 89 s, Marées en 111 s et l'Orage en 102 s.
+// L'or demande un parcours net et rapide, l'argent un parcours propre, le bronze d'aller au bout sans se perdre.
+// Versions 5 (adresse directe) : seuils d'origine. Tous les seuils sont à recaler après de vrais essais.
 export const LEVEL_MEDALS: Readonly<Record<string, Readonly<Medals>>> = Object.freeze({
-    jardins: Object.freeze({ gold: 150, silver: 200, bronze: 270 }),
-    marees: Object.freeze({ gold: 140, silver: 190, bronze: 260 }),
-    orage: Object.freeze({ gold: 155, silver: 210, bronze: 285 }),
+    jardins: Object.freeze({ gold: 125, silver: 170, bronze: 240 }),
+    marees: Object.freeze({ gold: 150, silver: 200, bronze: 270 }),
+    orage: Object.freeze({ gold: 140, silver: 190, bronze: 260 }),
+    jardins5: Object.freeze({ gold: 150, silver: 200, bronze: 270 }),
+    marees5: Object.freeze({ gold: 140, silver: 190, bronze: 260 }),
+    orage5: Object.freeze({ gold: 160, silver: 215, bronze: 285 }),
 });

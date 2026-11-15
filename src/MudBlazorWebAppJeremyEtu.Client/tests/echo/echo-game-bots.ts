@@ -1,4 +1,6 @@
 import { BOSS_SCRIPTS } from '../../Scripts/echo/game/BossScript.ts';
+import { SAUTEUR } from '../../Scripts/echo/game/FoeExtras.ts';
+import { cycleOn } from '../../Scripts/echo/game/simulation/Core.ts';
 import { platformTop, surfaceAt } from '../../Scripts/echo/game/Levels.ts';
 import { PLAYER } from '../../Scripts/echo/game/Simulation.ts';
 import type { Intent, Platform, SimState } from '../../Scripts/echo/game/Simulation.ts';
@@ -190,6 +192,48 @@ function pincerAhead(state: SimState) {
     );
 }
 
+// Ce qui frappe au tempo (jet, Sauteur) se passe dans l'accalmie : on regarde la mesure, puis on y va.
+const SOON = [0, 0.25, 0.5, 0.75];
+function sauteurUp(foe: SimState['foes'][number], later: number) {
+    const t = (foe.clock + later + ((foe.originX * 0.37) % 1)) % SAUTEUR.period;
+    return t < SAUTEUR.air;
+}
+function timedDangerAhead(state: SimState) {
+    const player = state.player;
+    const jet = state.level.hazards.some(
+        (item) =>
+            item.jet &&
+            inFront(player, item.x, 3.9) &&
+            Math.abs(item.y - player.y) < 1.5 &&
+            SOON.some((later) => cycleOn(required(item.jet, 'jet'), state.time + later))
+    );
+    const leaper = state.foes.some(
+        (item) =>
+            item.alive &&
+            item.kind === 'sauteur' &&
+            item.x - player.x > -0.8 &&
+            item.x - player.x < 4.6 &&
+            SOON.some((later) => sauteurUp(item, later))
+    );
+    return jet || leaper || flashTooLate(state);
+}
+
+// Une rangée de planches d'éclair : on part depuis le sol ferme au début d'un éclair, jamais à sa fin.
+function flashTooLate(state: SimState) {
+    const player = state.player;
+    if (surfaceUnder(state)?.blink) return false;
+    return state.level.platforms.some((item) => {
+        if (!item.blink || !inFront(player, item.x, 4.5) || Math.abs(platformTop(item) - player.y) > 1) return false;
+        const period = item.blink.on + item.blink.off;
+        const into = (state.time + (item.blink.phase ?? 0)) % period;
+        return into > item.blink.on - 2;
+    });
+}
+
+function waitForBeat(state: SimState): Intent | null {
+    return state.player.grounded && timedDangerAhead(state) ? { x: 0, jumpHeld: true } : null;
+}
+
 // Une racine basse devant (ou au-dessus) : il faut glisser dessous.
 function lowRoofAhead(state: SimState) {
     const player = state.player;
@@ -258,7 +302,7 @@ function takenOver(state: SimState): Intent | null {
 }
 
 function play(state: SimState, landing: boolean): Intent {
-    const special = takenOver(state);
+    const special = takenOver(state) ?? waitForBeat(state);
     if (special) return special;
     const player = state.player;
     const cliff = cliffAhead(state);

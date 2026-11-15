@@ -49,8 +49,9 @@ void test('jumping into each painting enters that exact level, then returns near
     }
 });
 
+// Versions 5 : chaque lettre est sur le chemin. Les versions 6 ont leurs propres tests (echo-*-v6.test.ts).
 void test('every authored course is honestly finishable with running, jumps and strikes', () => {
-    for (const id of ['jardins', 'marees', 'orage']) {
+    for (const id of ['jardins5', 'marees5', 'orage5']) {
         const state = createSimulation(courseLevel(id));
         // The bot stops to punch every cage above its path (the gardens hide seven) and fights the final Gardien, which a human skips or chooses.
         const events = run(state, 200, landingBot);
@@ -64,14 +65,17 @@ void test('every authored course is honestly finishable with running, jumps and 
         );
         assert.ok(
             state.time <
-                required(({ jardins: 150, marees: 130, orage: 130 } as Record<string, number>)[id], `${id} time limit`),
+                required(
+                    ({ jardins5: 150, marees5: 130, orage5: 130 } as Record<string, number>)[id],
+                    `${id} time limit`
+                ),
             `${id}: a few minutes for a human (bot ${state.time.toFixed(1)} s)`
         );
     }
 });
 
 void test('jardins: every stretch has its own verb: spring, cliffs, drafts, swaying ledges, lantern door, chase, glide, guardian', () => {
-    const level = courseLevel('jardins');
+    const level = courseLevel('jardins5');
     assert.equal(level.length, 620, 'a long course, not a corridor');
     assert.ok((level.springs ?? []).length >= 3, 'flower-springs lift to the terraces');
     assert.ok((level.updrafts ?? []).length >= 3, 'updrafts carry the canopy crossing and the great glide');
@@ -102,7 +106,7 @@ void test('jardins: every stretch has its own verb: spring, cliffs, drafts, sway
 });
 
 void test('jardins: every rise is walkable, run up or sprung; voids are jumpable or carried by a draft; no obstacle in a landing', () => {
-    const level = courseLevel('jardins');
+    const level = courseLevel('jardins5');
     const floors = level.platforms.filter((item) => item.kind === 'ground').sort((a, b) => a.x - b.x);
     const gaps: { at: number; to: number; width: number }[] = [];
     for (let index = 1; index < floors.length; index++) {
@@ -164,7 +168,7 @@ void test('a bramble chase starts at its trigger, catches a player who stands st
 
 void test('levels are composed, not repeated: distinct layouts, secrets above the main route and checkpoints', () => {
     const layouts = new Set();
-    for (const id of ['jardins', 'marees', 'orage']) {
+    for (const id of ['jardins5', 'marees5', 'orage5']) {
         const level = courseLevel(id);
         layouts.add(JSON.stringify(level.platforms.map((item) => [item.x, item.y, item.w])));
         assert.equal(level.pickups.filter((item) => item.kind === 'memory').length, 3);
@@ -184,12 +188,12 @@ void test('levels are composed, not repeated: distinct layouts, secrets above th
 });
 
 void test('each course teaches its own props: crumbling planks, a sniper, fliers and a guarded finale', () => {
-    const gardens = courseLevel('jardins');
+    const gardens = courseLevel('jardins5');
     assert.ok(gardens.enemies.some((foe) => foe.kind === 'carapace'));
-    const tides = courseLevel('marees');
+    const tides = courseLevel('marees5');
     assert.ok(tides.platforms.filter((item) => item.crumble).length >= 3, 'a crumbling bridge');
     assert.ok(tides.enemies.some((foe) => foe.kind === 'tireur'));
-    const storm = courseLevel('orage');
+    const storm = courseLevel('orage5');
     assert.ok(storm.enemies.filter((foe) => foe.kind === 'luciole').length >= 2);
     const boss = storm.enemies.find((foe) => foe.kind === 'gardien');
     assert.ok(boss, 'the storm ends on a boss');
@@ -212,7 +216,7 @@ void test('each course teaches its own props: crumbling planks, a sniper, fliers
 
 // A course player placed at x, y: runs right at `pace` and jumps where `jumpAt` says, veil held.
 function explore(x: number, y: number, seconds: number, intent: IntentFn, keepFoes = false) {
-    const state = createSimulation(courseLevel('jardins'));
+    const state = createSimulation(courseLevel('jardins5'));
     if (!keepFoes) state.foes = [];
     Object.assign(state.player, { x, y, grounded: true, vy: 0 });
     state.previous = { x, y };
@@ -288,7 +292,7 @@ void test('jardins: missing the canopy or the high terraces never kills: the low
 });
 
 void test('falling respawns at the last reached checkpoint, never in a gap', () => {
-    const state = createSimulation(courseLevel('marees'));
+    const state = createSimulation(courseLevel('marees5'));
     run(state, 20, landingBot);
     const checkpoint = state.checkpoint.x;
     assert.ok(checkpoint > 3, 'a checkpoint was reached');
@@ -300,10 +304,10 @@ void test('falling respawns at the last reached checkpoint, never in a gap', () 
 });
 
 void test('the QA placement helper stands on the surface, keeps the last checkpoint behind it and the music time in step', () => {
-    const storm = placePlayer(createSimulation(courseLevel('orage')), 140);
+    const storm = placePlayer(createSimulation(courseLevel('orage5')), 140);
     assert.ok(Math.abs(storm.player.y - 1.0) < 1e-9);
     assert.equal(storm.checkpoint.x, 104);
-    const terrace = placePlayer(createSimulation(courseLevel('orage')), 90);
+    const terrace = placePlayer(createSimulation(courseLevel('orage5')), 90);
     assert.equal(terrace.player.y, 7.6, 'it stands on the raised cliff, not the ground below');
     const rhythm = placePlayer(createSimulation(courseLevel('cadence-aube')), 96);
     assert.ok(Math.abs(rhythm.time * must(rhythm.level.autoRun).speed - 96) < 1e-9);
@@ -330,9 +334,9 @@ void test('level events and checkpoints march with the route: strictly ordered, 
 
 void test('the three long levels teach every move: charges, cages, escapes, ice and springs', () => {
     for (const [id, kinds] of [
-        ['jardins', ['carapace', 'tireur', 'luciole']],
-        ['marees', ['carapace', 'tireur', 'luciole']],
-        ['orage', ['tireur', 'luciole', 'gardien']],
+        ['jardins5', ['carapace', 'tireur', 'luciole']],
+        ['marees5', ['carapace', 'tireur', 'luciole']],
+        ['orage5', ['tireur', 'luciole', 'gardien']],
     ] as Array<[string, string[]]>) {
         const level = courseLevel(id);
         assert.ok(
@@ -362,22 +366,22 @@ void test('the three long levels teach every move: charges, cages, escapes, ice 
             `${id} hides a heart`
         );
     }
-    const marees = courseLevel('marees');
+    const marees = courseLevel('marees5');
     assert.ok(
         marees.platforms.some((item) => item.crumble && (item.crumble.regrow ?? 0) <= 0),
         'the escape bridge never grows back'
     );
     assert.ok(
-        courseLevel('orage').enemies.some((foe) => foe.haunt),
+        courseLevel('orage5').enemies.some((foe) => foe.haunt),
         'the storm is haunted'
     );
-    const orage = courseLevel('orage');
+    const orage = courseLevel('orage5');
     assert.ok(
         orage.platforms.some((item) => item.slick),
         'the storm has ice'
     );
     assert.ok(
-        courseLevel('marees').platforms.some((item) => item.slick),
+        courseLevel('marees5').platforms.some((item) => item.slick),
         'the pontoons are wet'
     );
 });

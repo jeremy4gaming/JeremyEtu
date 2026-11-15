@@ -79,7 +79,7 @@ void test('jumping off a wall run kicks away from the wall', () => {
 });
 
 void test('the storm cliff is a real gate: walking stalls at its foot, the marked face carries the route up', () => {
-    const climber = createSimulation(courseLevel('orage'));
+    const climber = createSimulation(courseLevel('orage5'));
     const events = run(climber, 150, landingBot);
     assert.ok(
         events.some((event) => event.type === 'wall-run'),
@@ -89,9 +89,9 @@ void test('the storm cliff is a real gate: walking stalls at its foot, the marke
     assert.equal(climber.finished, true);
     assert.equal(climber.deaths, 0);
 
-    const cliff = courseLevel('orage').platforms.find((item) => item.runnable);
+    const cliff = courseLevel('orage5').platforms.find((item) => item.runnable);
     assert.ok(cliff && cliff.id === 'cliff-1');
-    const walker = createSimulation(courseLevel('orage'));
+    const walker = createSimulation(courseLevel('orage5'));
     let reach = 0;
     run(walker, 60, (state) => {
         reach = Math.max(reach, state.player.x);
@@ -100,7 +100,7 @@ void test('the storm cliff is a real gate: walking stalls at its foot, the marke
     assert.ok(reach < cliff.x, `walking never passes the cliff (reached ${reach.toFixed(1)})`);
     assert.equal(walker.finished, false);
 
-    const unmarked = createSimulation(courseLevel('orage'));
+    const unmarked = createSimulation(courseLevel('orage5'));
     must(unmarked.level.platforms.find((item) => item.id === cliff.id)).runnable = false;
     let stuck = 0;
     run(unmarked, 60, (state) => {
@@ -251,7 +251,7 @@ void test('the gate holds the player back while the Gardien lives, and a defeat 
 });
 
 void test('arena gates hold a runner, open when both guardians fall, and stay open through respawn', () => {
-    const state = createSimulation(courseLevel('marees'));
+    const state = createSimulation(courseLevel('marees5'));
     const gate = must(state.level.gates)[0];
     assert.ok(gate && !gate.open);
     const before = gate.x - 4;
