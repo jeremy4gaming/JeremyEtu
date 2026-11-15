@@ -123,8 +123,8 @@ void test('slope-joint and slope-grade: a slope must meet the ground at its heig
 void test('the three courses have no blocking issue, and their pacing warnings do not grow', () => {
     // Known pacing warnings of the current courses (counted on 2026-11-13). Fixing the courses lowers these numbers;
     // a new warning means a new defect.
-    const baseline: Record<string, number> = { jardins: 11, marees: 10, orage: 10 };
-    for (const id of ['jardins', 'marees', 'orage']) {
+    const baseline: Record<string, number> = { jardins5: 11, marees5: 10, orage5: 10 };
+    for (const id of ['jardins5', 'marees5', 'orage5']) {
         const issues = lintLevel(courseLevel(id));
         assert.deepEqual(
             issues.filter((i) => i.severity === 'error'),

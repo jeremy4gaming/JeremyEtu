@@ -31,7 +31,7 @@ export function run(state: SimState, seconds: number, intent: IntentFn = () => (
     return events;
 }
 export function arena(...extra: Platform[]) {
-    const state = createSimulation(courseLevel('jardins'));
+    const state = createSimulation(courseLevel('jardins5'));
     // Unit sandbox: a lone flat floor, no hills, springs, drafts, gates or
     // pickups from the authored course to interfere with the mechanic under test.
     state.foes = [];

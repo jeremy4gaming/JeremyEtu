@@ -13,26 +13,30 @@ export type { CourseLevel } from './levels/Types.ts';
 export { platformTop, surfaceAt, slope } from './levels/Builders.ts';
 export { hubLevel } from './levels/Hub.ts';
 
-// Les versions 6 se jouent par ?level=jardins6, marees6, orage6 ; elles gardent la fiche (titre, thème, tempo) du monde.
-const V6: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
-    jardins6: gardensV6,
-    marees6: tidesV6,
-    orage6: stormV6,
+// La galerie joue les versions 6 (composées au curseur, voir levels/Draft.ts). Les versions 5 restent jouables par
+// adresse directe (`?level=jardins5`, `marees5`, `orage5`) ; `jardins6`, `marees6`, `orage6` restent des alias.
+const CURRENT: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
+    jardins: gardensV6,
+    marees: tidesV6,
+    orage: stormV6,
 });
-const V5: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
+const LEGACY: Readonly<Record<string, () => AuthoredLevel>> = Object.freeze({
+    jardins: gardens,
     marees: tides,
     orage: storm,
-    jardins: gardens,
 });
+const VERSIONED = /^(jardins|marees|orage)([56])$/;
 
 export function courseLevel(id: string, seed = 20261002): CourseLevel {
     if (isScore(id)) return scoreLevel(id);
-    const v6 = V6[id];
-    const experience = getExperience(v6 ? id.slice(0, -1) : id);
-    const authored = v6 ? v6() : (V5[experience.id] ?? gardens)();
+    const versioned = VERSIONED.exec(id);
+    const legacy = versioned?.[2] === '5';
+    const experience = getExperience(versioned?.[1] ?? id);
+    const authored = ((legacy ? LEGACY : CURRENT)[experience.id] ?? gardensV6)();
+    const levelId = legacy ? id : experience.id;
     const level: CourseLevel = {
         ...authored,
-        id: v6 ? id : experience.id,
+        id: levelId,
         title: experience.title,
         theme: experience.theme,
         kind: experience.kind,
@@ -44,7 +48,7 @@ export function courseLevel(id: string, seed = 20261002): CourseLevel {
         seed: seed >>> 0 || 1,
         revision: 0,
     };
-    const medals = LEVEL_MEDALS[id] ?? LEVEL_MEDALS[experience.id];
+    const medals = LEVEL_MEDALS[levelId];
     if (medals) level.medals = medals;
     return level;
 }

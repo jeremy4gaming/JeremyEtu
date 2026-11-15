@@ -20,8 +20,8 @@ const BEAT = 60 / 128;
 const ICE: Partial<Platform> = { slick: true };
 // Rafale de face : souffle deux temps, se tait deux temps. Le déphasage décale deux rafales voisines.
 const GUST = (phase: number) => ({ on: 2 * BEAT, off: 2 * BEAT, phase: phase * BEAT });
-// Planche d'éclair : présente trois temps sur quatre.
-const FLASH = (phase: number) => ({ on: 3 * BEAT, off: BEAT, phase: phase * BEAT });
+// Planche d'éclair : présente six temps sur huit (2,8 s), de quoi traverser une rangée en partant au bon moment.
+const FLASH = (phase: number) => ({ on: 6 * BEAT, off: 2 * BEAT, phase: phase * BEAT });
 
 function actConstellation(d: Draft) {
     d.event('L’orage.', 'Le vent souffle dans le dos : il allonge vos sauts.', 0);

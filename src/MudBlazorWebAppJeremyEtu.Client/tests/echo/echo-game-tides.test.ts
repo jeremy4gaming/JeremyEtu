@@ -15,7 +15,10 @@ import { must } from './echo-game-helpers.ts';
 // Marées v5, et les règles de composition communes aux longs niveaux (Jardins, Marées).
 
 const BEAT = 60 / 112;
-const LONG_LEVELS = ['jardins', 'marees', 'orage'];
+// Les règles de géométrie ci-dessous décrivent les versions 5 (marches basses, pas de rétablissement au bord).
+const LONG_LEVELS = ['jardins5', 'marees5', 'orage5'];
+// Ce qui vaut pour toute version : médailles, et une course finie depuis chaque jalon. Ce sont les niveaux de la galerie.
+const GALLERY = ['jardins', 'marees', 'orage'];
 // Un saut atteint 2,77 m quoi qu'il arrive : un rebord n'est une route que s'il est dans cette portée.
 const JUMP_REACH = 2.6;
 
@@ -24,7 +27,7 @@ function groundSteps(level: Level) {
 }
 
 void test('marees: every stretch has its own verb', () => {
-    const level = courseLevel('marees');
+    const level = courseLevel('marees5');
     assert.equal(level.length, 620, 'a long course');
     assert.equal(level.bpm, 112);
     const springs = level.springs ?? [];
@@ -64,7 +67,7 @@ void test('marees: every stretch has its own verb', () => {
 });
 
 void test('marees: the rising tide chases a runner, starts at a checkpoint and never catches the reference run', () => {
-    const level = courseLevel('marees');
+    const level = courseLevel('marees5');
     const chase = must((level.chases ?? [])[0]);
     assert.ok(chase.speed > PLAYER.walk && chase.speed < PLAYER.run, 'faster than a walk, slower than a run');
     assert.ok(
@@ -77,12 +80,12 @@ void test('marees: the rising tide chases a runner, starts at a checkpoint and n
         planks.every((item) => !item.crumble?.regrow),
         'they only come back with the checkpoint'
     );
-    const state = createSimulation(courseLevel('marees'));
+    const state = createSimulation(courseLevel('marees5'));
     placePlayer(state, 502);
     for (let index = 0; index < 40 / FIXED_STEP && !state.finished; index++) stepSimulation(state, landingBot(state));
     assert.equal(state.finished, true, 'the reference run outruns the wave');
     assert.equal(state.deaths, 0);
-    const idle = createSimulation(courseLevel('marees'));
+    const idle = createSimulation(courseLevel('marees5'));
     placePlayer(idle, 505);
     for (let index = 0; index < 20 / FIXED_STEP; index++) stepSimulation(idle, {});
     assert.ok(idle.deaths >= 1, 'a player who stands still is swept back to the checkpoint');
@@ -150,7 +153,7 @@ void test('long levels: every ledge of an upper route can be reached by a single
 });
 
 void test('long levels: the reference run finishes from every checkpoint without dying', () => {
-    for (const id of LONG_LEVELS) {
+    for (const id of [...GALLERY, ...LONG_LEVELS]) {
         for (const checkpoint of courseLevel(id).checkpoints) {
             const state = placePlayer(createSimulation(courseLevel(id)), checkpoint.x);
             for (let index = 0; index < 150 / FIXED_STEP && !state.finished && state.deaths < 1; index++)
@@ -180,7 +183,7 @@ void test('marees: the optional routes reach their memories', () => {
         seconds: number,
         intent: (state: ReturnType<typeof createSimulation>) => object
     ) => {
-        const state = createSimulation(courseLevel('marees'));
+        const state = createSimulation(courseLevel('marees5'));
         state.foes = [];
         Object.assign(state.player, { x, y, grounded: true, vy: 0 });
         state.previous = { x, y };
@@ -201,7 +204,7 @@ void test('marees: the optional routes reach their memories', () => {
 });
 
 void test('long levels: medals are ordered and leave room above the reference run', () => {
-    for (const id of LONG_LEVELS) {
+    for (const id of [...GALLERY, ...LONG_LEVELS]) {
         const medals = must(courseLevel(id).medals, `${id} has medals`);
         assert.ok(medals.gold < medals.silver && medals.silver < medals.bronze, `${id}: gold < silver < bronze`);
         const state = createSimulation(courseLevel(id));

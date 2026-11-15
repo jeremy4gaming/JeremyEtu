@@ -8,7 +8,7 @@ import { landingBot } from './echo-game-bots.ts';
 // Jardins v6 (composition v7, `?level=jardins6`) : l'élan végétal. Ces tests tiennent la formule : pentes, lianes,
 // parois, racines à glisser, poursuite élastique, boss ; les verbes sont sur le chemin, et le robot les joue.
 void test('jardins6 has no blocking lint issue and its pacing warnings do not grow', () => {
-    const issues = lintLevel(courseLevel('jardins6'));
+    const issues = lintLevel(courseLevel('jardins'));
     assert.deepEqual(
         issues.filter((i) => i.severity === 'error'),
         []
@@ -17,7 +17,7 @@ void test('jardins6 has no blocking lint issue and its pacing warnings do not gr
 });
 
 void test('jardins6 is built from the new bricks', () => {
-    const level = courseLevel('jardins6');
+    const level = courseLevel('jardins');
     // Dense plutôt que long : chaque battement fait quelque chose (voir l'en-tête de GardensV6.ts).
     assert.ok(level.length > 450, 'a full level');
     assert.ok(
@@ -50,7 +50,7 @@ void test('jardins6 is built from the new bricks', () => {
 });
 
 void test('the reference robot runs the main route to the arena without a death', () => {
-    const state = createSimulation(courseLevel('jardins6'));
+    const state = createSimulation(courseLevel('jardins'));
     const boss = state.level.enemies.find((e) => e.kind === 'gardien');
     assert.ok(boss?.arena);
     const arena = boss.arena.from - 16;
@@ -61,7 +61,7 @@ void test('the reference robot runs the main route to the arena without a death'
 });
 
 void test('the three-phase Gardien can be beaten, and it goes through every phase', () => {
-    const state = createSimulation(courseLevel('jardins6'));
+    const state = createSimulation(courseLevel('jardins'));
     const boss = state.foes.find((f) => f.kind === 'gardien');
     assert.ok(boss);
     placePlayer(state, boss.x - 30);
@@ -79,13 +79,13 @@ void test('the three-phase Gardien can be beaten, and it goes through every phas
     assert.ok(summoned.size >= 2, 'the second phase summons Semeurs');
 });
 
-void test('jardins6 does not disturb the three authored courses', () => {
-    for (const id of ['jardins', 'marees', 'orage']) {
+void test('the version 5 courses stay playable by direct address, untouched', () => {
+    for (const id of ['jardins5', 'marees5', 'orage5']) {
         assert.equal(courseLevel(id).id, id);
         assert.ok(!courseLevel(id).platforms.some((p) => p.rise));
     }
-    assert.equal(courseLevel('jardins6').id, 'jardins6');
-    assert.equal(courseLevel('jardins6').theme, 'jardins');
+    assert.equal(courseLevel('jardins').id, 'jardins');
+    assert.equal(courseLevel('jardins').theme, 'jardins');
 });
 
 import { placePlayer } from '../../Scripts/echo/game/Simulation.ts';
@@ -96,7 +96,7 @@ void test('both secret rooms can be entered with Up, hold three cages, and lead 
         ['door-grotte', 'grotte'],
         ['door-serre', 'serre'],
     ] as const) {
-        const state = createSimulation(courseLevel('jardins6'));
+        const state = createSimulation(courseLevel('jardins'));
         const entry = state.level.doors?.find((d) => d.id === door);
         assert.ok(entry);
         placePlayer(state, entry.x + entry.w / 2);
@@ -127,7 +127,7 @@ void test('both secret rooms can be entered with Up, hold three cages, and lead 
 // La racine basse : à pied on bute dessous, en glissant on passe. C'est le chemin principal, pas une option.
 void test('a low root blocks a walker and lets a slider through', () => {
     const attempt = (slide: boolean) => {
-        const state = createSimulation(courseLevel('jardins6'));
+        const state = createSimulation(courseLevel('jardins'));
         const root = state.level.platforms.find((p) => p.id.startsWith('root'));
         assert.ok(root);
         placePlayer(state, root.x - 12);

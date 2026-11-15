@@ -91,7 +91,7 @@ void test('a walking foe keeps its feet on a slope', () => {
 });
 
 void test('the existing courses contain no slope yet and keep their reference timing', () => {
-    for (const id of ['jardins', 'marees', 'orage'])
+    for (const id of ['jardins5', 'marees5', 'orage5'])
         assert.ok(!courseLevel(id).platforms.some((p) => p.rise), `${id} is slope-free`);
-    assert.ok(createSimulation(courseLevel('jardins')).player.grounded);
+    assert.ok(createSimulation(courseLevel('jardins5')).player.grounded);
 });

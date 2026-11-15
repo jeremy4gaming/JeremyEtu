@@ -7,8 +7,8 @@ import { required } from '../../Scripts/shared/required.ts';
 import type { Platform } from '../../Scripts/echo/game/Simulation.ts';
 
 void test('jump buffer, coyote time and variable height behave like a precise platformer', () => {
-    const tall = createSimulation(courseLevel('jardins'));
-    const short = createSimulation(courseLevel('jardins'));
+    const tall = createSimulation(courseLevel('jardins5'));
+    const short = createSimulation(courseLevel('jardins5'));
     let tallPeak = 0;
     let shortPeak = 0;
     run(tall, 0.8, (state, index) => {
@@ -22,14 +22,14 @@ void test('jump buffer, coyote time and variable height behave like a precise pl
     assert.ok(tallPeak > 2.4, 'a held jump clears platforms');
     assert.ok(shortPeak < tallPeak * 0.7, 'releasing early cuts the jump');
 
-    const buffered = createSimulation(courseLevel('jardins'));
+    const buffered = createSimulation(courseLevel('jardins5'));
     buffered.player.y = 0.6;
     buffered.player.grounded = false;
     buffered.player.vy = -6;
     run(buffered, 0.3, (_, index) => ({ jumpPressed: index === 0, jumpHeld: true }));
     assert.ok(buffered.player.vy > 0 || buffered.player.y > 0.6, 'a press just before landing is kept');
 
-    const coyote = createSimulation(courseLevel('jardins'));
+    const coyote = createSimulation(courseLevel('jardins5'));
     const edge = required(coyote.level.platforms[0], 'platforms[0]');
     coyote.player.x = edge.x + edge.w + PLAYER.width / 2 + 0.05;
     coyote.player.grounded = false;
@@ -39,8 +39,8 @@ void test('jump buffer, coyote time and variable height behave like a precise pl
 });
 
 void test('glide slows the fall; down in the air is a plunge; no dash exists', () => {
-    const glide = createSimulation(courseLevel('jardins'));
-    const fall = createSimulation(courseLevel('jardins'));
+    const glide = createSimulation(courseLevel('jardins5'));
+    const fall = createSimulation(courseLevel('jardins5'));
     for (const state of [glide, fall]) {
         state.player.y = 8;
         state.player.grounded = false;
@@ -51,7 +51,7 @@ void test('glide slows the fall; down in the air is a plunge; no dash exists', (
     assert.ok(glide.player.gliding);
     assert.ok(glide.player.y > fall.player.y + 1.5);
     assert.ok(glide.player.vy >= -3.61);
-    const plunge = createSimulation(courseLevel('jardins'));
+    const plunge = createSimulation(courseLevel('jardins5'));
     plunge.player.y = 4;
     plunge.player.grounded = false;
     stepSimulation(plunge, { downPressed: true });
@@ -279,8 +279,8 @@ void test('a heart heals one hit, never beyond full health', () => {
 });
 
 void test('a reed cannon tilts its launch sideways; a straight spring keeps its column', () => {
-    const cannon = must((courseLevel('marees').springs ?? []).find((item) => item.angle));
-    const tilted = createSimulation(courseLevel('marees'));
+    const cannon = must((courseLevel('marees5').springs ?? []).find((item) => item.angle));
+    const tilted = createSimulation(courseLevel('marees5'));
     tilted.foes = [];
     tilted.level.enemies = [];
     tilted.level.hazards = [];

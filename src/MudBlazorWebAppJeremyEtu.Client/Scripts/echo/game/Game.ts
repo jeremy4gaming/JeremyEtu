@@ -46,7 +46,7 @@ export function createGame(mount: HTMLElement) {
     const directLevel =
         EXPERIENCES.find((item) => item.id === wanted) ??
         SCORES.find((item) => item.id === wanted) ??
-        (/^(jardins|marees|orage)6$/.test(wanted) ? { id: wanted } : undefined);
+        (/^(jardins|marees|orage)[56]$/.test(wanted) ? { id: wanted } : undefined);
     const g: GameContext = {
         root,
         stage,

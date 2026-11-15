@@ -9,7 +9,7 @@ import { run } from './echo-game-helpers.ts';
 // Marées v6 (`?level=marees6`) : l'eau qui monte et descend. Bassins, courants, Pinceurs, Sauteurs, roue à aubes,
 // conduites à glisser, crue verticale, et la Vanne-mère à trois phases.
 void test('marees6 has no blocking lint issue and few pacing warnings', () => {
-    const issues = lintLevel(courseLevel('marees6'));
+    const issues = lintLevel(courseLevel('marees'));
     assert.deepEqual(
         issues.filter((i) => i.severity === 'error'),
         []
@@ -18,7 +18,7 @@ void test('marees6 has no blocking lint issue and few pacing warnings', () => {
 });
 
 void test('marees6 is built around water', () => {
-    const level = courseLevel('marees6');
+    const level = courseLevel('marees');
     assert.equal(level.theme, 'marees');
     assert.ok(level.length > 500, 'a full level');
     assert.ok((level.waters ?? []).length >= 5, 'pools to swim');
@@ -51,7 +51,7 @@ void test('marees6 is built around water', () => {
 });
 
 void test('the reference robot swims, slides and climbs marees6 to the end without a death', () => {
-    const state = createSimulation(courseLevel('marees6'));
+    const state = createSimulation(courseLevel('marees'));
     let swam = false;
     let slid = false;
     for (let i = 0; i < 120 * 200 && !state.finished; i++) {
@@ -65,7 +65,7 @@ void test('the reference robot swims, slides and climbs marees6 to the end witho
 });
 
 void test('the Vanne-mère goes through its phases and can be beaten', () => {
-    const state = createSimulation(courseLevel('marees6'));
+    const state = createSimulation(courseLevel('marees'));
     const boss = state.foes.find((f) => f.script === 'vanne-mere');
     assert.ok(boss);
     assert.equal(boss.maxHp, 8);
@@ -81,7 +81,7 @@ void test('the Vanne-mère goes through its phases and can be beaten', () => {
 });
 
 void test('standing still in the dike, the flood catches up', () => {
-    const state = createSimulation(courseLevel('marees6'));
+    const state = createSimulation(courseLevel('marees'));
     const flood = state.level.chases?.find((c) => c.axis === 'y');
     assert.ok(flood);
     placePlayer(state, flood.from + 1);
