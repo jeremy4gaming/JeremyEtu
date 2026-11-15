@@ -5,6 +5,11 @@
 // lime grass lip that overhangs, blades and flowers standing on the walking line.
 import * as THREE from 'three/webgpu';
 import { required } from '../../shared/required.ts';
+import { SKIN_PALETTES, SKIN_WASHES, washedTexture } from './TerrainSkinLook.ts';
+import type { SkinPalette, SkinWash } from './TerrainSkinLook.ts';
+
+export { SKIN_PALETTES, SKIN_WASHES } from './TerrainSkinLook.ts';
+export type { SkinPalette, SkinWash } from './TerrainSkinLook.ts';
 
 export interface SkinPlatform {
     kind: string;
@@ -137,6 +142,7 @@ export function runContour(run: SkinPlatform[]): ContourPoint[] {
 
 const color = (hex: THREE.ColorRepresentation, alpha: number = 1, shade: number = 1): number[] => {
     const c = new THREE.Color(hex);
+    if (wash) c.lerp(new THREE.Color(wash.tint), wash.amount * 1.4);
     return [c.r * shade, c.g * shade, c.b * shade, alpha];
 };
 
@@ -252,55 +258,6 @@ function ribbon(
     return geometry;
 }
 
-// Palette de la peau, par monde. Jardins : terre chaude et herbe vive. Marées : pierre de quai moussue, algues.
-// Orage : roche bleue givrée, liseré de givre. Les lignes de terre sont [profondeur, couleur, opacité].
-export interface SkinPalette {
-    earth: [number, string, number][];
-    lip: [string, string, string, string];
-    grass: string[];
-    flowers: string[];
-}
-export const SKIN_PALETTES: Readonly<Record<string, SkinPalette>> = Object.freeze({
-    jardins: {
-        earth: [
-            [0, '#6b5420', 1],
-            [0.35, '#b5701f', 1],
-            [1.5, '#92532a', 1],
-            [3.4, '#5c4152', 0.96],
-            [5.6, '#2f4d58', 0.72],
-            [8.5, '#173340', 0],
-        ],
-        lip: ['#c6ee45', '#82d21e', '#3f9d12', '#1e5a14'],
-        grass: ['#b6ee2e', '#8ddb1c', '#d3f24a', '#6cc41a'],
-        flowers: ['#ff9bb8', '#ffe066', '#fff4e0', '#ff7a5c', '#c9a6ff'],
-    },
-    marees: {
-        earth: [
-            [0, '#4f5a3a', 1],
-            [0.35, '#a8752f', 1],
-            [1.5, '#8a5a32', 1],
-            [3.4, '#4d4a56', 0.96],
-            [5.6, '#27505e', 0.72],
-            [8.5, '#12303d', 0],
-        ],
-        lip: ['#7fd6a8', '#3fae86', '#1f7a66', '#124a46'],
-        grass: ['#6fd3a0', '#46b88c', '#9be3b8', '#2f9c7a'],
-        flowers: ['#ffd27a', '#fff4e0', '#ff9a7a', '#a9e7ff'],
-    },
-    orage: {
-        earth: [
-            [0, '#3a4a7a', 1],
-            [0.35, '#5a6fb0', 1],
-            [1.5, '#3f5190', 1],
-            [3.4, '#2b3566', 0.96],
-            [5.6, '#1c2552', 0.72],
-            [8.5, '#10163a', 0],
-        ],
-        lip: ['#f2fbff', '#b8e4ff', '#6aa9e0', '#2f5aa0'],
-        grass: ['#d8f4ff', '#a9dcff', '#ffffff', '#7fc0f0'],
-        flowers: ['#c9a6ff', '#ffffff', '#8fe7ff'],
-    },
-});
 const DEFAULT_PALETTE = required(SKIN_PALETTES['jardins'], 'SKIN_PALETTES.jardins');
 // La palette en cours de construction : la peau se bâtit en une seule passe synchrone.
 let palette: SkinPalette = DEFAULT_PALETTE;
@@ -367,6 +324,8 @@ export interface PaintedTile {
     height: number;
     top: number;
 }
+let wash: SkinWash | null = null;
+
 const TILE_ROWS = [0, 0.15, 0.35, 0.6, 1, 1.6, 2.4, 3.4, 4.6, 6, 7.5];
 
 function paintedRibbon(points: ContourPoint[], tile: PaintedTile, flank: number) {
@@ -403,6 +362,7 @@ export function createTerrainSkin(
     { z = 2.0, theme = 'jardins', tile = null }: { z?: number; theme?: string; tile?: PaintedTile | null } = {}
 ) {
     palette = SKIN_PALETTES[theme] ?? DEFAULT_PALETTE;
+    wash = tile ? (SKIN_WASHES[theme] ?? null) : null;
     const runs = groundRuns(platforms);
     const root = new THREE.Group();
     root.name = 'terrain-skin';
@@ -432,7 +392,7 @@ export function createTerrainSkin(
         return mesh;
     };
     // Une copie de la tuile qui se répète en x (l'originale, partagée avec les plateformes peintes, est bornée).
-    const tileMap = tile ? tile.texture.clone() : null;
+    const tileMap = tile ? (wash ? washedTexture(tile.texture, wash) : tile.texture.clone()) : null;
     if (tileMap) {
         tileMap.wrapS = THREE.RepeatWrapping;
         tileMap.needsUpdate = true;
