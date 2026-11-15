@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { draftPainting } from '../Art.ts';
+import { doorPainting, vinePainting } from '../art/Vines.ts';
 import type { Level, Rope, Spring, Updraft } from '../Simulation.ts';
 import type { createPropKit } from '../PropKit.ts';
 import type { BuildContext } from './Context.ts';
@@ -9,39 +10,37 @@ import type { MechModel } from './MechKit.ts';
 
 type KitRig = ReturnType<typeof createPropKit>;
 
-// Portes des salles secrètes : un cadre de bois sombre et une lueur chaude, que l'on franchit en pressant Haut.
+// Portes des salles secrètes : l'entrée peinte d'un tronc creux, que l'on franchit en pressant Haut.
 export function buildDoors(ctx: BuildContext, level: Level) {
+    if (!(level.doors ?? []).length) return;
+    const map = ctx.ownMap(doorPainting());
+    const material = ctx.basic('#ffffff', { map, transparent: true, depthWrite: false });
     for (const door of level.doors ?? []) {
-        const group = new THREE.Group();
-        group.position.set(door.x + door.w / 2, door.y, 2.8);
-        ctx.root.add(group);
-        ctx.mesh(ctx.box, ctx.basic('#2b1f14'), 0, door.h / 2, 0, door.w * 1.5, door.h * 1.05, 0.2, group);
-        ctx.mesh(
-            ctx.box,
-            ctx.basic('#ffe2a0', { transparent: true, opacity: 0.85, depthWrite: false }),
-            0,
-            door.h / 2 - 0.05,
-            0.12,
-            door.w * 1.05,
-            door.h * 0.92,
-            0.05,
-            group
-        );
+        // Le dessin est plus large que la zone de collision : l'arche déborde de chaque côté.
+        const width = Math.max(2.2, door.w * 1.9);
+        const height = width * 1.5;
+        ctx.mesh(ctx.plane, material, door.x + door.w / 2, door.y + height / 2 - 0.08, 2.6, width, height, 1);
     }
 }
 
-// Lianes : une corde brune accrochée à une branche, qui pivote avec le balancier (animateRopes).
+// Lianes : une liane peinte accrochée à sa branche, qui pivote avec le balancier (animateRopes).
 export function buildRopes(ctx: BuildContext, level: Level) {
     const ropes: { rope: Rope; group: THREE.Group; angle: number }[] = [];
+    const maps = new Map<number, THREE.Texture>();
     for (const rope of level.ropes ?? []) {
+        let map = maps.get(rope.length);
+        if (!map) {
+            map = ctx.ownMap(vinePainting(rope.length));
+            maps.set(rope.length, map);
+        }
         const group = new THREE.Group();
         group.position.set(rope.x, rope.y, 3.2);
         group.userData['dynamic'] = true;
         ctx.root.add(group);
-        const line = ctx.mesh(ctx.box, ctx.basic('#8a6a3d'), 0, -rope.length / 2, 0, 0.09, rope.length, 0.09, group);
-        const knot = ctx.mesh(ctx.sphere, ctx.basic('#c9a15a'), 0, -rope.length, 0, 0.2, 0.2, 0.2, group);
-        const branch = ctx.mesh(ctx.box, ctx.wood, 0, 0.05, 0, 0.9, 0.16, 0.16, group);
-        for (const part of [line, knot, branch]) part.userData['dynamic'] = true;
+        const material = ctx.basic('#ffffff', { map, transparent: true, depthWrite: false });
+        const vine = ctx.mesh(ctx.plane, material, 0, -rope.length / 2, 0, 1.5, rope.length, 1, group);
+        const branch = ctx.mesh(ctx.box, ctx.wood, 0, 0.12, 0, 1.6, 0.26, 0.26, group);
+        for (const part of [vine, branch]) part.userData['dynamic'] = true;
         ropes.push({ rope, group, angle: 0 });
     }
     return ropes;

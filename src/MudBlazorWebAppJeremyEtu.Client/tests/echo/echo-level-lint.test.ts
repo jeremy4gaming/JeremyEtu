@@ -50,9 +50,12 @@ void test('gap-too-wide: a void with no help is refused, with a spring it is all
 });
 
 void test('step-too-high: a tall step needs a marked wall or a spring', () => {
-    const bad = level({ platforms: [ground('a', 0, 20, 0), ground('b', 20, 20, 4)] });
+    // Up to 4,2 m a jump plus a ledge pull-up reaches the top; beyond, the step needs help.
+    const bad = level({ platforms: [ground('a', 0, 20, 0), ground('b', 20, 20, 5)] });
     assert.ok(rules(bad).includes('step-too-high'));
-    const wall = level({ platforms: [ground('a', 0, 20, 0), ground('b', 20, 20, 4, { runnable: true, face: 4 })] });
+    const climbable = level({ platforms: [ground('a', 0, 20, 0), ground('b', 20, 20, 4)] });
+    assert.ok(!rules(climbable).includes('step-too-high'));
+    const wall = level({ platforms: [ground('a', 0, 20, 0), ground('b', 20, 20, 5, { runnable: true, face: 5 })] });
     assert.ok(!rules(wall).includes('step-too-high'));
     const spring = level({ ...bad, springs: [{ id: 's', x: 17, y: 0, w: 1.2, power: 20 }] });
     assert.ok(!rules(spring).includes('step-too-high'));

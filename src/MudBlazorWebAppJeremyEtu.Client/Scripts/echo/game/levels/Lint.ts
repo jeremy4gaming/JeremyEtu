@@ -13,7 +13,8 @@ export interface LintIssue {
 export const LINT_LIMITS = Object.freeze({
     gap: 6.5,
     gapAided: 40,
-    step: 2.6,
+    // Un saut (3 m) plus un rétablissement au bord (jusqu'à 1,95 m au-dessus des pieds).
+    step: 4.2,
     checkpointSpacing: 60,
     flatRun: 14,
     landingSafe: 1.5,
