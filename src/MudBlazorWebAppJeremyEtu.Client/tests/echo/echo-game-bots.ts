@@ -1,3 +1,4 @@
+import { BOSS_SCRIPTS } from '../../Scripts/echo/game/BossScript.ts';
 import { platformTop, surfaceAt } from '../../Scripts/echo/game/Levels.ts';
 import { PLAYER } from '../../Scripts/echo/game/Simulation.ts';
 import type { Intent, Platform, SimState } from '../../Scripts/echo/game/Simulation.ts';
@@ -127,6 +128,14 @@ function veilOpen(state: SimState) {
     );
 }
 
+// Time left in the boss's stun, read from its script like a player reads the wobble slowing down.
+function stunLeft(boss: Boss) {
+    const script = BOSS_SCRIPTS[boss.script ?? boss.kind];
+    const loop = script?.phases[Math.max(0, boss.scriptPhase)]?.loop ?? [];
+    const step = loop[boss.step % Math.max(1, loop.length)];
+    return step?.do === 'stun' ? step.t - boss.t : 9;
+}
+
 function bossIntent(state: SimState, boss: Boss): Intent {
     const player = state.player;
     const gap = boss.x - player.x;
@@ -134,16 +143,108 @@ function bossIntent(state: SimState, boss: Boss): Intent {
         (item) => item.solid && (item.x - player.x) * item.vx < 0 && Math.abs(item.x - player.x) < 3.2
     );
     if (wave && player.grounded) return { x: 0, jumpPressed: true, jumpHeld: true };
-    if (boss.phase === 'stun') return gap > 1.9 ? { x: 1 } : { x: 0.01, attackPressed: player.attack < 0 };
+    // A wave still rolling towards the player: let it come and jump it standing, rather than run into it.
+    const incoming = state.shots.some(
+        (item) => item.solid && (item.x - player.x) * item.vx < 0 && Math.abs(item.x - player.x) < 9
+    );
+    // Airborne over a wave, keep the jump held: letting go cuts the jump short and lands on the wave.
+    const jumpHeld = !player.grounded;
+    // A seed volley is punched back at the boss (it bounces off the fist and hurts its sender).
+    const seed = state.shots.some(
+        (item) =>
+            !item.solid && !item.friendly && (item.x - player.x) * item.vx < 0 && Math.abs(item.x - player.x) < 2.2
+    );
+    if (seed) return { x: (Math.sign(gap) || 1) * 0.01, attackPressed: player.attack < 0, jumpHeld };
+    // The stun is ending: step back before the boss walks into the player.
+    if (boss.phase === 'stun' && stunLeft(boss) < 0.45 && Math.abs(gap) < 5)
+        return { x: -Math.sign(gap) || -1, run: true };
+    if (boss.phase === 'stun' && incoming && Math.abs(gap) > 5) return { x: 0, jumpHeld };
+    if (boss.phase === 'stun')
+        return gap > 1.9 ? { x: 1, run: true, jumpHeld } : { x: 0.01, attackPressed: player.attack < 0, jumpHeld };
     return { x: gap < 7 ? -1 : 0, run: gap < 7 };
+}
+
+// --- Les verbes ajoutés : liane, rétablissement, glissade, muret ---------------------------------------------
+
+// Sur une liane : pomper dans le sens du balancier, lâcher en bout de course vers l'avant.
+function swingIntent(state: SimState): Intent | null {
+    const swing = state.player.swing;
+    if (!swing) return null;
+    if (swing.angle > 0.6 && swing.speed > 0.5) return { x: 1, jumpPressed: true, jumpHeld: true };
+    return { x: Math.sign(swing.speed) || 1, jumpHeld: true };
+}
+
+// Une racine basse devant (ou au-dessus) : il faut glisser dessous.
+function lowRoofAhead(state: SimState) {
+    const player = state.player;
+    return state.level.platforms.some(
+        (item) =>
+            !item.oneWay &&
+            !item.broken &&
+            item.kind !== 'ground' &&
+            item.x + item.w > player.x - 0.6 &&
+            item.x - player.x < 3.2 &&
+            item.y > player.y + 0.85 &&
+            item.y < player.y + PLAYER.height
+    );
+}
+
+function slideNow(state: SimState) {
+    return state.player.grounded && lowRoofAhead(state);
+}
+
+// Un muret devant, trop haut pour une marche et sans marque : on saute, quitte à se rattraper au bord.
+function stepAhead(state: SimState) {
+    const player = state.player;
+    return state.level.platforms.some(
+        (item) =>
+            item.kind === 'ground' &&
+            !item.runnable &&
+            inFront(player, item.x, 1.3) &&
+            surfaceAt(item, item.x, state.time) > player.y + 0.5
+    );
+}
+
+// Un creux devant (sol plus bas) avec un sol à hauteur un peu plus loin : on le saute au lieu d'y descendre.
+function dipAhead(state: SimState, surface: Platform | undefined) {
+    if (!surface) return false;
+    const player = state.player;
+    const end = surface.x + surface.w;
+    if (end - player.x > 1.6) return false;
+    const next = state.level.platforms.find(
+        (item) => item.kind === 'ground' && Math.abs(item.x - end) < 0.2 && surfaceAt(item, item.x) < player.y - 1.2
+    );
+    if (!next) return false;
+    return state.level.platforms.some(
+        (item) =>
+            item.kind === 'ground' &&
+            item.x >= next.x + next.w - 0.2 &&
+            item.x - end < 6 &&
+            surfaceAt(item, item.x) > player.y - 0.6
+    );
+}
+
+// A low wall to hop or a dip to jump over, seen from the ground.
+function hopAhead(state: SimState) {
+    return state.player.grounded && (stepAhead(state) || dipAhead(state, surfaceUnder(state)));
 }
 
 // Simple honest player: runs right, jumps before edges and thorns, strikes Ronceurs ahead,
 // runs up marked walls, jumps over armour, punches seeds away and fights the Gardien.
-function play(state: SimState, landing: boolean): Intent {
-    const player = state.player;
+// It also swings on vines, pulls itself up from a ledge, slides under low roots and hops low walls.
+// Hanging from a ledge, swinging on a vine or fighting a boss: each takes over the controls.
+function takenOver(state: SimState): Intent | null {
+    if (state.player.hang) return { x: 1, jumpPressed: true, jumpHeld: true };
+    const swinging = swingIntent(state);
+    if (swinging) return swinging;
     const boss = state.boss && state.boss.phase !== 'idle' ? state.boss : null;
-    if (boss) return bossIntent(state, boss);
+    return boss ? bossIntent(state, boss) : null;
+}
+
+function play(state: SimState, landing: boolean): Intent {
+    const special = takenOver(state);
+    if (special) return special;
+    const player = state.player;
     const cliff = cliffAhead(state);
     const pace = paceFor(state, cliff);
     if (lampAhead(state)) return { x: 0.5, jumpHeld: true, attackPressed: player.attack < 0 };
@@ -151,9 +252,11 @@ function play(state: SimState, landing: boolean): Intent {
         return { x: 0, attackPressed: player.attack < 0 && !player.charging, attackHeld: true, jumpHeld: true };
     const attack = foeInReach(state) || seedAhead(state);
     const jumpHeld = !landing || veilOpen(state);
+    if (slideNow(state)) return { x: 1, run: true, downHeld: true, attackPressed: attack };
     if (dashWarning(state) && player.grounded)
         return { x: pace, run: cliff || !!state.chase, jumpPressed: true, jumpHeld, attackPressed: attack };
-    return { x: pace, run: cliff, jumpPressed: jumpAhead(state, cliff), jumpHeld, attackPressed: attack };
+    const hop = !cliff && hopAhead(state);
+    return { x: pace, run: cliff, jumpPressed: hop || jumpAhead(state, cliff), jumpHeld, attackPressed: attack };
 }
 
 export const bot = (state: SimState): Intent => play(state, false);

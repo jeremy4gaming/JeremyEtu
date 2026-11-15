@@ -32,6 +32,19 @@ export function applyZoom(view: ViewState, camera: THREE.OrthographicCamera) {
     camera.updateProjectionMatrix();
 }
 
+const groundFloors = new WeakMap<Level, number>();
+// Hauteur du sol le plus bas du niveau, calculée une fois : c'est le plancher de la caméra.
+function lowestGround(level: Level) {
+    let floor = groundFloors.get(level);
+    if (floor === undefined) {
+        floor = 0;
+        for (const item of level.platforms)
+            if (item.kind === 'ground') floor = Math.min(floor, item.y + item.h + Math.min(0, item.rise ?? 0));
+        groundFloors.set(level, floor);
+    }
+    return floor;
+}
+
 // Dans une salle secrète la caméra reste entre les murs de la salle (centrée si la salle est plus étroite que la vue).
 function roomCameraX(level: Level, state: SimState, viewW: number, follow: number) {
     const room = state.room ? level.rooms?.find((item) => item.id === state.room) : undefined;
@@ -62,7 +75,8 @@ export function followCamera(
         );
     const minY = frameLift(view, level);
     trackFooting(view, p);
-    const desiredY = goal.lockY ?? Math.max(minY, view.footY + minY) + goal.lift;
+    // La caméra suit le joueur vers le bas jusqu'au point le plus bas du sol (ravines, puits), jamais en dessous.
+    const desiredY = goal.lockY ?? Math.max(Math.min(0, lowestGround(level)) + minY, view.footY + minY) + goal.lift;
     const blend = reduced ? 1 : 1 - Math.exp(-dt * 5.8);
     view.cameraX += (desiredX - view.cameraX) * blend;
     view.cameraY += (desiredY - view.cameraY) * blend;

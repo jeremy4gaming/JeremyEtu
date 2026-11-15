@@ -5,8 +5,8 @@ import { createSimulation, stepSimulation } from '../../Scripts/echo/game/Simula
 import { lintLevel } from '../../Scripts/echo/game/levels/Lint.ts';
 import { landingBot } from './echo-game-bots.ts';
 
-// Jardins v6 (version grise, `?level=jardins6`) : l'élan végétal. Ces tests tiennent la formule : pentes, lianes,
-// parois, poursuite élastique, boss, et un chemin principal que le robot finit sans les nouveaux verbes.
+// Jardins v6 (composition v7, `?level=jardins6`) : l'élan végétal. Ces tests tiennent la formule : pentes, lianes,
+// parois, racines à glisser, poursuite élastique, boss ; les verbes sont sur le chemin, et le robot les joue.
 void test('jardins6 has no blocking lint issue and its pacing warnings do not grow', () => {
     const issues = lintLevel(courseLevel('jardins6'));
     assert.deepEqual(
@@ -18,7 +18,12 @@ void test('jardins6 has no blocking lint issue and its pacing warnings do not gr
 
 void test('jardins6 is built from the new bricks', () => {
     const level = courseLevel('jardins6');
-    assert.ok(level.length > 550, 'a long level');
+    // Dense plutôt que long : chaque battement fait quelque chose (voir l'en-tête de GardensV6.ts).
+    assert.ok(level.length > 450, 'a full level');
+    assert.ok(
+        level.platforms.some((p) => p.id.startsWith('root')),
+        'low roots to slide under'
+    );
     assert.ok(level.platforms.filter((p) => p.rise).length >= 8, 'real slopes');
     assert.ok((level.ropes ?? []).length >= 3, 'three ropes to chain');
     assert.ok(level.platforms.filter((p) => p.runnable).length >= 2, 'marked walls');
@@ -46,26 +51,27 @@ void test('jardins6 is built from the new bricks', () => {
 
 void test('the reference robot runs the main route to the arena without a death', () => {
     const state = createSimulation(courseLevel('jardins6'));
-    const arena = state.level.platforms.find((p) => p.id === 'landing');
-    assert.ok(arena);
-    for (let i = 0; i < 120 * 200 && state.player.x < arena.x + 4; i++) stepSimulation(state, landingBot(state));
-    assert.ok(state.player.x >= arena.x + 4, 'reaches the arena');
+    const boss = state.level.enemies.find((e) => e.kind === 'gardien');
+    assert.ok(boss?.arena);
+    const arena = boss.arena.from - 16;
+    for (let i = 0; i < 120 * 200 && state.player.x < arena; i++) stepSimulation(state, landingBot(state));
+    assert.ok(state.player.x >= arena, 'reaches the arena');
     assert.equal(state.deaths, 0);
     assert.ok(state.time < 140, `reaches it in ${state.time.toFixed(0)} s`);
 });
 
 void test('the three-phase Gardien can be beaten, and it goes through every phase', () => {
     const state = createSimulation(courseLevel('jardins6'));
-    placePlayer(state, 560);
     const boss = state.foes.find((f) => f.kind === 'gardien');
     assert.ok(boss);
+    placePlayer(state, boss.x - 30);
     assert.equal(boss.maxHp, 7);
     const phases = new Set<number>();
     const summoned = new Set<string>();
     for (let i = 0; i < 120 * 90 && !state.finished; i++) {
         stepSimulation(state, landingBot(state));
         phases.add(boss.scriptPhase);
-        for (const foe of state.foes) if (foe.id.startsWith('g-boss-s')) summoned.add(foe.id);
+        for (const foe of state.foes) if (foe.id.startsWith(`${boss.id}-s`)) summoned.add(foe.id);
     }
     assert.ok(state.finished, 'the level ends once the boss falls');
     assert.equal(state.deaths, 0);
@@ -97,7 +103,9 @@ void test('both secret rooms can be entered with Up, hold three cages, and lead 
         state.player.y = entry.y;
         run(state, 0.2, () => ({ y: -1 }));
         assert.equal(state.room, room, `${door} leads into ${room}`);
-        const cages = state.foes.filter((f) => f.kind === 'cage' && f.id.startsWith(`cage-${room}`));
+        const bounds = state.level.rooms?.find((r) => r.id === room);
+        assert.ok(bounds);
+        const cages = state.foes.filter((f) => f.kind === 'cage' && f.x >= bounds.from && f.x <= bounds.to);
         assert.equal(cages.length, 3);
         assert.ok(
             cages.every((c) => state.level.platforms.some((p) => c.x >= p.x && c.x <= p.x + p.w)),
@@ -116,33 +124,21 @@ void test('both secret rooms can be entered with Up, hold three cages, and lead 
     }
 });
 
-void test('the high ledge of the toboggans is a slide tunnel: blocked on foot, open to a slide', () => {
+// La racine basse : à pied on bute dessous, en glissant on passe. C'est le chemin principal, pas une option.
+void test('a low root blocks a walker and lets a slider through', () => {
     const attempt = (slide: boolean) => {
         const state = createSimulation(courseLevel('jardins6'));
-        const ledge = state.level.platforms.find((p) => p.id === 'slide-ledge');
-        const roof = state.level.platforms.find((p) => p.id === 'slide-roof');
-        assert.ok(ledge && roof);
-        state.player.x = ledge.x + 0.8;
-        state.player.y = ledge.y + ledge.h;
-        state.player.grounded = true;
-        state.checkpoint = { x: ledge.x, y: ledge.y + ledge.h };
-        let sliding = false;
+        const root = state.level.platforms.find((p) => p.id.startsWith('root'));
+        assert.ok(root);
+        placePlayer(state, root.x - 12);
         for (let i = 0; i < 120 * 3; i++) {
-            const inside = state.player.x > roof.x - 0.5 && state.player.x < roof.x + roof.w;
-            stepSimulation(state, { x: 1, run: true, downHeld: slide && state.player.x > roof.x - 2 && inside });
-            sliding ||= state.player.sliding > 0;
+            const near = state.player.x > root.x - 2.5 && state.player.x < root.x + root.w;
+            stepSimulation(state, { x: 1, run: true, downHeld: slide && near });
         }
-        return { x: state.player.x, end: ledge.x + ledge.w, roof, sliding };
+        return { x: state.player.x, root };
     };
     const walking = attempt(false);
-    assert.ok(walking.x < walking.roof.x + 0.5, `a walker stops at the roof (x ${walking.x.toFixed(1)})`);
+    assert.ok(walking.x < walking.root.x, `a walker stops at the root (x ${walking.x.toFixed(1)})`);
     const slid = attempt(true);
-    assert.ok(slid.sliding);
-    assert.ok(slid.x > slid.end - 2, `a slider comes out the other side (x ${slid.x.toFixed(1)})`);
-});
-
-void test('the slide tunnel is not on the main route', () => {
-    const level = courseLevel('jardins6');
-    const roof = level.platforms.find((p) => p.id === 'slide-roof');
-    assert.ok(roof && roof.y > 2, 'above the ground the robot walks on');
+    assert.ok(slid.x > slid.root.x + slid.root.w, `a slider comes out the other side (x ${slid.x.toFixed(1)})`);
 });
