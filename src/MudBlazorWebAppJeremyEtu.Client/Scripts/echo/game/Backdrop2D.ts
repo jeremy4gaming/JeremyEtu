@@ -89,6 +89,9 @@ function ownTexture(texture: THREE.Texture) {
     return copy;
 }
 
+// Part du feuillage d'avant-plan qui dépasse au-dessus du cadre (mètres).
+const FG_BLEED = 0.8;
+
 // La profondeur d'une couche pour la brume : 1 au loin (parallaxe nulle), 0 au premier plan.
 const hazeDepth = (spec: BackdropLayerSpec) => Math.max(0, 1 - spec.parallax / 0.7);
 
@@ -134,12 +137,14 @@ export function createBackdrop(data: BackdropData, theme?: string) {
             cameraX = 0,
             cameraY = refY,
             viewW = 28,
+            viewH = 16,
             reduced = false,
             time = 0,
         }: {
             cameraX?: number;
             cameraY?: number;
             viewW?: number;
+            viewH?: number;
             reduced?: boolean;
             time?: number;
         }) {
@@ -152,7 +157,12 @@ export function createBackdrop(data: BackdropData, theme?: string) {
                 map.offset.x = (cameraX * spec.parallax + sway - width / 2) / period;
                 mesh.scale.set(width, height, 1);
                 mesh.position.x = cameraX;
-                mesh.position.y = (spec.yBottom ?? -10) + height / 2 + (1 - (spec.py ?? 0.5)) * (cameraY - refY);
+                // Le feuillage d'avant-plan est accroché au bord haut de l'écran (il déborde un peu au-dessus), quelle que
+                // soit la hauteur de la caméra ou le zoom : jamais de ciel visible au-dessus de lui.
+                mesh.position.y =
+                    spec.name === 'fg'
+                        ? cameraY + viewH / 2 - height / 2 + FG_BLEED
+                        : (spec.yBottom ?? -10) + height / 2 + (1 - (spec.py ?? 0.5)) * (cameraY - refY);
             }
         },
         dispose() {

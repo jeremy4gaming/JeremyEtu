@@ -10,7 +10,8 @@ const FACE_LEFT = Math.PI + 0.8;
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 export function createFoeActor(kind: string, gltf: Parameters<typeof instantiate>[0]) {
-    const model = instantiate(gltf);
+    // Contour et liseré plus marqués que le décor : les ennemis se lisent sur le fond lavé.
+    const model = instantiate(gltf, { thickness: 0.036, rim: 0.75, lift: 0.1 });
     const root = new THREE.Group();
     const turn = new THREE.Group();
     turn.add(model.root);
