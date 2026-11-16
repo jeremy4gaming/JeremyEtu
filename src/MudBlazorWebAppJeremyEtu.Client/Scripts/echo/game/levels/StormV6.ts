@@ -2,6 +2,7 @@ import type { Platform } from '../Simulation.ts';
 import { ground, guide, ledge } from './Builders.ts';
 import { createDraft } from './Draft.ts';
 import type { Draft } from './Draft.ts';
+import { arenaSteps, skyHop } from './SetPieces.ts';
 import type { AuthoredLevel } from './Types.ts';
 
 // Orage, version 6 : le vent et la foudre. Le troisième monde punit davantage (de vrais vides), mais prévient toujours :
@@ -35,6 +36,8 @@ function actConstellation(d: Draft) {
         .slopeTo(8, 0.4)
         .trail(start, start + 12);
     d.foe('ronceur', d.x - 3).flat(6);
+    // Portées par le vent de dos : trois fleurs-tremplins vers une gerbe d'éclats.
+    skyHop(d, d.x - 4, d.y, 3, 'shards');
     d.arc(d.x - 0.4, d.y + 1.6, 6, 0.95, 1.5)
         .gap(5.5)
         .flat(8);
@@ -217,6 +220,7 @@ function actCoeur(d: Draft) {
     );
     d.camera({ from: arena - 2, to: arena + 64, zoom: 1.25 });
     d.flat(62);
+    arenaSteps(d, arena, d.y);
     d.foe('gardien', arena + 34, d.y, { hp: 8, script: 'coeur-orage', arena: { from: arena + 22, to: arena + 46 } });
     d.parts.checkpoints.push({ x: arena + 4, y: d.y });
     d.flat(22);

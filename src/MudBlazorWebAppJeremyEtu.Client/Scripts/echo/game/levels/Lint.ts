@@ -122,8 +122,16 @@ function features(level: Level): number[] {
         ...(level.ropes ?? []),
         ...level.pickups.filter((item) => item.kind !== 'shard'),
     ].map((item) => item.x);
+    // Ce qui change le geste sans changer le sol : un toit bas (on glisse), un rebord ou une planche au-dessus (on
+    // monte), l'entrée et la sortie d'une eau (on nage), une zone de vent.
+    const overhead = level.platforms
+        .filter((item) => item.kind !== 'ground')
+        .flatMap((item) => [item.x, item.x + item.w]);
+    const zones = [...(level.waters ?? []), ...(level.updrafts ?? [])].flatMap((item) => [item.x, item.x + item.w]);
     const edges = holes(walkable(level)).flat();
-    return [...placed, ...edges, ...heightChanges(level)].filter((x) => !inRoom(level, x)).sort((a, b) => a - b);
+    return [...placed, ...overhead, ...zones, ...edges, ...heightChanges(level)]
+        .filter((x) => !inRoom(level, x))
+        .sort((a, b) => a - b);
 }
 
 function flatRun(level: Level): LintIssue[] {

@@ -180,6 +180,12 @@ export function createDraft(startX = -8, startY = 0) {
             parts.springs.push({ id: id('spring'), x: sx, y: sy, w: 1.4, power });
             return draft;
         },
+        // Fleur-tremplin flottante : un petit rebord et son ressort, en l'air (jamais ramenée au sol par finish).
+        bloom(bx: number, by: number, power: number, angle = 0) {
+            parts.platforms.push(ledge(id('bloomleaf'), bx - 0.9, by, 1.8));
+            parts.springs.push({ id: id('bloom'), x: bx, y: by, w: 1.5, power, ...(angle ? { angle } : {}) });
+            return draft;
+        },
         rope(rx: number, attachY: number, length: number) {
             parts.ropes.push({ id: id('rope'), x: rx, y: attachY, length });
             return draft;
@@ -232,7 +238,8 @@ export function createDraft(startX = -8, startY = 0) {
             for (const hazard of parts.hazards)
                 hazard.y = snapToGround(parts.platforms, hazard.x + hazard.w / 2, hazard.y);
             for (const lever of parts.switches) lever.y = snapToGround(parts.platforms, lever.x + lever.w / 2, lever.y);
-            for (const spring of parts.springs) spring.y = snapToGround(parts.platforms, spring.x, spring.y);
+            for (const spring of parts.springs)
+                if (!spring.id.startsWith('bloom')) spring.y = snapToGround(parts.platforms, spring.x, spring.y);
             return parts;
         },
     };
