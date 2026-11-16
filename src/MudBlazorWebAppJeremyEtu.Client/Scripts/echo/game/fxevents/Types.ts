@@ -79,6 +79,10 @@ export interface FxPlayer {
     charging: boolean;
     charge: number;
     pounding: boolean;
+    // Verbes de la version 6 (facultatifs : les anciens états ne les ont pas).
+    vy?: number;
+    sliding?: number;
+    swimming?: boolean;
 }
 export interface FxView {
     x: number;

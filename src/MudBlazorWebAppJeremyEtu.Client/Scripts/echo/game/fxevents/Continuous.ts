@@ -13,13 +13,29 @@ interface Timers {
     pound: number;
     speed: number;
     mote: number;
+    slide: number;
+    swim: number;
+    wasSwimming: boolean;
 }
 
 const TIMERS = new WeakMap<ParticleSink, Timers>();
 const timersOf = (particles: ParticleSink) => {
     let timers = TIMERS.get(particles);
     if (!timers) {
-        timers = { run: 0, wall: 0, wallPuff: 0, glide: 0, glideStar: 0, charge: 0, pound: 0, speed: 0, mote: 0 };
+        timers = {
+            run: 0,
+            wall: 0,
+            wallPuff: 0,
+            glide: 0,
+            glideStar: 0,
+            charge: 0,
+            pound: 0,
+            speed: 0,
+            mote: 0,
+            slide: 0,
+            swim: 0,
+            wasSwimming: false,
+        };
         TIMERS.set(particles, timers);
     }
     return timers;
@@ -40,6 +56,55 @@ function runDust(player: FxPlayer, particles: ParticleSink, t: Timers, theme: Re
             { scale: 0.62, color: theme.dust, alpha: reduced ? 0.7 : 1, calm: reduced }
         );
     }
+}
+
+// Glissade : une gerbe de poussière serrée derrière le héros, et une traînée claire au ras du sol.
+function slideFx(player: FxPlayer, particles: ParticleSink, t: Timers, theme: Readonly<ThemeFx>, reduced: boolean) {
+    if (!((player.sliding ?? 0) > 0) || t.slide > 0) return;
+    t.slide = reduced ? 0.16 : 0.035;
+    const back = player.vx >= 0 ? -1 : 1;
+    particles.spawn(
+        'dust',
+        player.x + back * 0.5,
+        player.y + 0.1,
+        back * (1.2 + particles.random() * 1.6),
+        0.5 + particles.random(),
+        {
+            scale: 0.85,
+            color: theme.dust,
+            calm: reduced,
+        }
+    );
+    if (!reduced)
+        particles.spawn('streak', player.x + back * 0.2, player.y + 0.12 + particles.random() * 0.25, back * 2.5, 0, {
+            scale: 0.6,
+            alpha: 0.7,
+        });
+}
+
+// Nage : des bulles qui montent du héros ; une gerbe à l'entrée dans l'eau et à la sortie.
+function swimFx(player: FxPlayer, particles: ParticleSink, t: Timers, reduced: boolean) {
+    const swimming = !!player.swimming;
+    if (swimming !== t.wasSwimming) {
+        t.wasSwimming = swimming;
+        particles.fan('bubble', player.x, player.y + 1, {
+            count: reduced ? 4 : 10,
+            angle: Math.PI / 2,
+            arc: 2.2,
+            speed: 3.2,
+            speedVar: 0.6,
+            scale: 0.7,
+            life: 0.7,
+            calm: reduced,
+        });
+    }
+    if (!swimming || t.swim > 0) return;
+    t.swim = reduced ? 0.5 : 0.16;
+    particles.spawn('bubble', player.x - player.facing * 0.3, player.y + 1.2, (particles.random() - 0.5) * 0.6, 0.9, {
+        scale: 0.45 + particles.random() * 0.3,
+        life: 1.2,
+        calm: reduced,
+    });
 }
 
 // Wall run: mint streaks trail below the hero, a little dust is scraped off the wall.
@@ -189,7 +254,11 @@ export function fxContinuous(
     t.pound -= dt;
     t.speed -= dt;
     t.mote -= dt;
+    t.slide -= dt;
+    t.swim -= dt;
     runDust(player, particles, t, theme, reduced);
+    slideFx(player, particles, t, theme, reduced);
+    swimFx(player, particles, t, reduced);
     wallRunFx(player, particles, t, theme, reduced);
     glideFx(player, particles, t, theme, reduced);
     chargeFx(player, particles, t, reduced);
