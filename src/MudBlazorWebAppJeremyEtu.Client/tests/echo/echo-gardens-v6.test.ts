@@ -13,7 +13,7 @@ void test('jardins6 has no blocking lint issue and its pacing warnings do not gr
         issues.filter((i) => i.severity === 'error'),
         []
     );
-    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 19, 'pacing warnings (baseline 19)');
+    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 7, 'pacing warnings (baseline 7)');
 });
 
 void test('jardins6 is built from the new bricks', () => {
@@ -141,4 +141,35 @@ void test('a low root blocks a walker and lets a slider through', () => {
     assert.ok(walking.x < walking.root.x, `a walker stops at the root (x ${walking.x.toFixed(1)})`);
     const slid = attempt(true);
     assert.ok(slid.x > slid.root.x + slid.root.w, `a slider comes out the other side (x ${slid.x.toFixed(1)})`);
+});
+
+// Les fleurs-tremplins (levels/SetPieces.ts, skyHop) : depuis le perchoir, un saut puis les rebonds mènent au rebord
+// de la récompense, dans les trois mondes, que l'on tienne la direction à fond ou à peine.
+void test('the spring blooms carry a player from the perch to the reward ledge in every world', () => {
+    for (const id of ['jardins', 'marees', 'orage']) {
+        const level = courseLevel(id);
+        const blooms = (level.springs ?? []).filter((s) => s.id.startsWith('bloom'));
+        const first = blooms[0];
+        const last = blooms[blooms.length - 1];
+        assert.ok(first && last && blooms.length >= 3, `${id} has a chain of blooms`);
+        const perch = level.platforms
+            .filter((p) => p.kind === 'ledge' && p.x < first.x - 1 && p.x > first.x - 5 && p.y + p.h < first.y)
+            .sort((a, b) => b.y - a.y)[0];
+        const goal = level.platforms.find((p) => p.kind === 'ledge' && p.w > 4 && Math.abs(p.x - (last.x + 4.4)) < 1.2);
+        assert.ok(perch && goal, `${id} has a perch and a reward ledge`);
+        for (const hold of [1, 0.3]) {
+            const state = createSimulation(level);
+            const p = state.player;
+            p.x = perch.x + 0.6;
+            p.y = perch.y + perch.h;
+            p.grounded = true;
+            state.checkpoint = { ...state.checkpoint, x: p.x, y: p.y };
+            let landed = false;
+            for (let i = 0; i < 120 * 8 && !landed; i++) {
+                stepSimulation(state, { x: hold, run: true, jumpPressed: i === 20, jumpHeld: true });
+                landed = p.grounded && Math.abs(p.y - (goal.y + goal.h)) < 0.05 && p.x >= goal.x;
+            }
+            assert.ok(landed, `${id}: reaches the reward ledge holding ${hold}`);
+        }
+    }
 });

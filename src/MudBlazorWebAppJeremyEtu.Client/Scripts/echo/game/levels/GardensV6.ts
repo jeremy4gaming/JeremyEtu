@@ -1,6 +1,7 @@
 import { ground, guide } from './Builders.ts';
 import { createDraft } from './Draft.ts';
 import type { Draft } from './Draft.ts';
+import { arenaSteps, leafLifts, skyHop } from './SetPieces.ts';
 import type { AuthoredLevel } from './Types.ts';
 
 // Les jardins suspendus, version 7 (`?level=jardins6`) : l'élan végétal.
@@ -69,6 +70,8 @@ function actOree(d: Draft) {
     for (let index = 0; index < 5; index++) d.pickup('shard', root + 0.5 + index, d.y + 0.6);
     d.pickup('letter', root + 2.5, d.y + 3.4, 'I');
     d.flat(13).foe('cage', root + 7, d.y, { patrol: 0 });
+    // Au-dessus de la sortie de la racine : trois fleurs-tremplins, un cœur au bout.
+    skyHop(d, root + 12, d.y, 3, 'heart');
 
     // La fourche : le ressort mène aux rebords (souvenir), le sol passe entre épines et Ronceurs.
     d.spring(d.x + 1.6, 17);
@@ -161,6 +164,8 @@ function actTronc(d: Draft) {
         .gap(15)
         .step(-1.4)
         .flat(12);
+    // À l'atterrissage : deux feuilles-ascenseurs vers une gerbe d'éclats.
+    leafLifts(d, d.x - 11, d.y, 2, 'shards');
     const door = { x: d.x - 5, y: d.y };
     d.foe('carapace', d.x - 8).checkpoint();
     return door;
@@ -223,6 +228,7 @@ function actArene(d: Draft) {
     const arena = d.x;
     d.event('Le Gardien-racine.', 'Sautez ses ondes. Frappez-le quand il vacille. Renvoyez ses graines.', arena + 4);
     d.flat(62);
+    arenaSteps(d, arena, d.y);
     d.foe('gardien', arena + 34, d.y, { hp: 7, script: 'gardien-v6', arena: { from: arena + 22, to: arena + 46 } });
     d.parts.checkpoints.push({ x: arena + 4, y: d.y });
     d.flat(22);

@@ -14,7 +14,7 @@ void test('marees6 has no blocking lint issue and few pacing warnings', () => {
         issues.filter((i) => i.severity === 'error'),
         []
     );
-    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 10, 'pacing warnings (baseline 10)');
+    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 9, 'pacing warnings (baseline 9)');
 });
 
 void test('marees6 is built around water', () => {

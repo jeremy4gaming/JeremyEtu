@@ -1,6 +1,7 @@
 import { ground, guide } from './Builders.ts';
 import { createDraft } from './Draft.ts';
 import type { Draft } from './Draft.ts';
+import { arenaSteps, leafLifts, skyHop } from './SetPieces.ts';
 import type { AuthoredLevel } from './Types.ts';
 
 // Marées, version 6 : l'eau qui monte et descend. Même règles de composition que les Jardins (voir GardensV6.ts) :
@@ -43,6 +44,8 @@ function actPort(d: Draft) {
 
     d.event('Le Pinceur.', 'Son dos rebondit. Bas en pleine course : glissez dedans pour le renverser.', d.x);
     d.flat(14).foe('pinceur', d.x - 5, d.y, { patrol: 1.4 });
+    // Au-dessus du premier Pinceur : des fleurs-tremplins vers une gerbe d'éclats.
+    skyHop(d, d.x - 8, d.y, 3, 'shards');
     d.slopeTo(6, -1).flat(10);
     d.foe('pinceur', d.x - 6, d.y, { patrol: 1.2 }).foe('pinceur', d.x - 2.5, d.y, { patrol: 0.8 });
     d.slopeTo(6, 0).checkpoint();
@@ -93,6 +96,8 @@ function actBassins(d: Draft) {
     stones(d, long + 4, 2, 9, -0.3);
     for (let index = 0; index < 8; index++) d.pickup('shard', long + 3 + index * 2.2, -3.2);
     d.foe('sauteur', long + 9, -4.2 + 2.4, { patrol: 0 });
+    // Au-dessus du bassin long : trois pontons-ascenseurs vers un cœur.
+    leafLifts(d, long + 5, -0.3, 3, 'heart');
     d.flat(8)
         .pickup('heart', d.x - 3, 1.6)
         .checkpoint();
@@ -154,6 +159,9 @@ function actConduites(d: Draft) {
     const canal = d.x;
     d.pool(26, 2.6, 0.7, { x: 4.2, y: 0 });
     d.arc(canal + 2, d.y - 1.4, 12, 1.9, 0.3);
+    // Au-dessus du courant : deux pierres pour qui préfère sauter, et un arc d'éclats entre elles.
+    stones(d, canal + 7, 2, 10, d.y - 0.2);
+    d.arc(canal + 9.6, d.y + 1.4, 8, 1, 1.6);
     d.flat(8)
         .slopeTo(8, 0)
         .flat(4)
@@ -220,6 +228,7 @@ function actVanne(d: Draft) {
     );
     d.camera({ from: arena - 2, to: arena + 64, zoom: 1.25 });
     d.flat(62);
+    arenaSteps(d, arena, d.y);
     d.foe('gardien', arena + 34, d.y, { hp: 8, script: 'vanne-mere', arena: { from: arena + 22, to: arena + 46 } });
     d.parts.checkpoints.push({ x: arena + 4, y: d.y });
     d.flat(22);

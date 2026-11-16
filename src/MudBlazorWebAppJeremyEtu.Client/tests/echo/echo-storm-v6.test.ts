@@ -14,7 +14,7 @@ void test('orage6 has no blocking lint issue and few pacing warnings', () => {
         issues.filter((i) => i.severity === 'error'),
         []
     );
-    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 12, 'pacing warnings (baseline 12)');
+    assert.ok(issues.filter((i) => i.severity === 'warn').length <= 8, 'pacing warnings (baseline 8)');
 });
 
 void test('orage6 is built around wind and lightning', () => {
