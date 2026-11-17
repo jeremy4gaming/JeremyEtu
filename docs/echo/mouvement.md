@@ -1,6 +1,10 @@
-# Echo v2 — étape 2 : la palette de mouvements
+# Echo v2 — étape 2 : la palette de mouvements (3D)
 
-Statut : **première version jouable, à régler ensemble** (17/11/2026).
+Statut : **salle d'essai 3D jouable, à régler ensemble** (17/11/2026).
+
+Historique : une première salle en 2D (commits `41618e5` à `2d85332`) a servi à poser les verbes, la caméra
+calme et les commandes ; le 17/11, Echo est passé en **3D à la troisième personne**, dans l'esprit d'Astro Bot et de
+Super Mario Odyssey (voir la décision dans [roadmap-v2.md](roadmap-v2.md)). La salle 3D la remplace.
 
 ## Ouvrir la salle d'essai
 
@@ -11,82 +15,86 @@ python3 -m http.server 5182 --directory wwwroot
 ```
 
 Puis `http://localhost:5182/echo2/index.html?debug` (sans `?debug` : sans le panneau de réglages).
-Echo v1 reste intact à côté (`/echo`, `echo/game.html`).
+Echo v1 reste intact à côté.
 
-Code : `Scripts/echo2/` (simulation `Sim.ts`, réglages `Tuning.ts`, salle `Room.ts`, commandes `Input.ts`,
-rendu `View.ts`, panneau `DebugPanel.ts`, point d'entrée `Salle.ts`). Tests : `npm run test:echo2`.
+Code : `Scripts/echo2/` — simulation `Sim.ts`, caméra `Camera.ts`, réglages `Tuning.ts`, salle `Room.ts`,
+commandes `Input.ts`, rendu Three.js `View.ts`, panneau `DebugPanel.ts`, point d'entrée `Salle.ts`.
+Tests : `npm run test:echo2`.
 
 ## Commandes
 
-Inspirées des conventions des grands jeux de plateforme 3D récents (Astro Bot, Super Mario Odyssey) : le bouton
-du bas saute, celui de gauche frappe, garder saut appuyé fait planer, on se hisse en poussant vers le rebord,
-Start met en pause, Select recommence ; vibrations courtes sur les moments forts.
+Conventions des grands jeux de plateforme 3D : stick gauche pour courir (relatif à la caméra, petite inclinaison
+= marche), stick droit pour la caméra, bouton du bas pour sauter, bouton de gauche pour frapper.
 
-| Action | Clavier et souris | Manette (Xbox / PlayStation) |
+| Action | Manette (Xbox / PlayStation) | Clavier et souris |
 | --- | --- | --- |
-| Courir | ZQSD / WASD ou flèches | stick gauche ou croix |
-| Sauter | Espace ou K (tenir : plus haut) | A / Croix |
-| Planer | garder saut appuyé en redescendant (ou rappuyer en l'air) | A / Croix tenu |
-| Frapper | clic gauche, J ou X | X / Carré, ou R2 / RT |
-| Se hisser au rebord | pousser vers lui, haut ou saut | idem |
-| Lâcher le rebord | bas, ou s'éloigner | idem |
-| Saut au mur | saut en touchant un mur en l'air | A / Croix |
-| Pause | Échap ou P | Start / Options |
-| Recommencer le coin | R | Select / Partage |
+| Courir | stick gauche (ou croix) | ZQSD / WASD |
+| Caméra | stick droit | souris (cliquer dans le jeu pour la capturer), sinon flèches |
+| Recentrer la caméra derrière Brin | LB / L1 ou LT / L2 | C |
+| Sauter | A / Croix (tenir : plus haut) | Espace ou K |
+| Planer | garder saut appuyé en redescendant | idem |
+| Frapper | X / Carré, ou RT / R2 | clic gauche (souris capturée), J ou X |
+| Se hisser au rebord | pousser vers lui, ou sauter | idem |
+| Lâcher le rebord | s'éloigner du mur | idem |
+| Saut au mur | saut en touchant un mur en l'air | idem |
+| Pause | Start / Options | Échap ou P |
+| Recommencer le coin | Select / Partage | R |
 
-Vibrations : atterrissage lourd, coup porté, saut au mur (seulement à la manette, si elle vibre).
-Le plané en gardant appuyé se coupe dans le panneau (« Planer en gardant saut » à 0).
+Vibrations courtes à la manette : atterrissage lourd, coup porté, saut au mur.
 
 ## Verbes
 
-Retenus : **courir, sauter (hauteur variable), planer, frapper, s'accrocher au bord, sauter au mur.**
+Retenus : **courir (analogique, dérapage au demi-tour), sauter (hauteur variable), planer, frapper,
+s'accrocher au bord, sauter au mur.**
 
-Écartés exprès pour l'instant (ils reviendront seulement si un niveau en a besoin) : double saut (le plané
-remplit ce rôle), sprint séparé, glissade au sol, accroupi, nage, liane, dash, attaque chargée.
-
-## La salle d'essai
-
-Sept coins, de gauche à droite, chacun annoncé par un titre :
-
-1. **Course** : 30 cases de plat, repères tous les 5 (départ, freinage, demi-tour).
-2. **Hauteurs** : marches de 1, 2, 3 et 4 cases (petit saut, grand saut).
-3. **Vides** : 3, 5, 7 et 9 cases ; on remonte des fosses par une marche.
-4. **Plané** : une tour de 6 cases, puis 16 cases de vide (impossible sans planer).
-5. **Saut au mur** : un puits de 3 cases de large et 12 de haut.
-6. **Rebords** : corniches de 4,4 et 8,6 cases, trop hautes pour un saut simple.
-7. **Frappe** : trois mannequins, dont un sur une passerelle traversable.
-
-Le panneau `?debug` donne : un curseur par réglage (enregistré dans le navigateur), « Copier les réglages »
-(JSON à coller ici quand une séance valide), « Valeurs par défaut », un bouton par coin pour s'y rendre, l'état
-et la vitesse en direct. En mode debug, la trace du saut (points bleus), la boîte du personnage, celle du coup
-et la hauteur maximale de saut (pointillés) sont dessinées.
+Écartés pour l'instant (ils reviendront si un niveau en a besoin) : double saut (le plané remplit ce rôle),
+accroupi et saut en longueur, roulade, plongeon, attaque au sol plongeante, nage, liane, déplacement le long
+d'un rebord.
 
 ## Caméra
 
-Retour du 17/11 : « la caméra bouge trop ». Elle est maintenant calme :
-- zone morte de 1,2 case de part et d'autre du centre (les petits pas ne la bougent pas) ;
-- avance de 2,5 cases dans le sens d'une course soutenue, prise et rendue en 1,2 s (plus de bascule à chaque demi-tour) ;
-- hauteur calée sur le dernier sol touché (ou le rebord, le mur) : elle ne suit pas les sauts, sauf si Brin
-  approche à moins de 2,2 cases du bord haut ou bas de l'écran.
+À la troisième personne, réglée calme :
+- orientée par le joueur au stick droit ou à la souris (non inversée) ; recentrage sur un bouton ;
+- sans action du joueur, elle revient doucement derrière Brin quand il court de côté, jamais quand il vient vers elle ;
+- sa hauteur suit le sol où Brin se pose (ou le rebord, le mur), pas ses sauts ; elle ne monte pendant un saut
+  que si la tête dépasse 3,5 cases au-dessus du point visé ;
+- une ombre ronde juste sous Brin indique où il va retomber.
 
-Réglages dans `CAMERA` en tête de `Scripts/echo2/View.ts`.
+## La salle d'essai
 
-## Réglages de départ (unités : case, seconde)
+Sept coins le long d'un chemin, chacun annoncé par un panneau :
+
+1. **Course** : une esplanade de 42 × 20 cases, poteaux tous les 5.
+2. **Hauteurs** : blocs de 1, 2, 3 et 4 cases (le dernier s'attrape au rebord).
+3. **Vides** : 3, 5, 7 et 9 cases au-dessus d'une fosse.
+4. **Plané** : une tour de 6 cases en escalier, puis 16 cases de vide.
+5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 12 de haut ; on entre par le côté.
+6. **Rebords** : corniches de 4,2 et 8,2 cases.
+7. **Frappe** : trois mannequins, dont un sur une estrade.
+
+Le panneau `?debug` : un curseur par réglage (enregistré dans le navigateur), « Copier les réglages »,
+« Valeurs par défaut », un bouton par coin, l'état et la vitesse en direct, la trace du saut.
+
+## Réglages de départ (unités : case, seconde, degré)
 
 | Réglage | Valeur | Réglage | Valeur |
 | --- | --- | --- | --- |
-| Vitesse de course | 8,5 c/s | Saut après le bord (coyote) | 0,10 s |
-| Accélération / freinage au sol | 70 / 85 c/s² | Saut mémorisé (tampon) | 0,12 s |
-| Demi-tour au sol | 140 c/s² | Plané : descente / vitesse | 2,8 / 6,5 c/s |
-| Contrôle / freinage en l'air | 45 / 18 c/s² | Glissade au mur | 4 c/s |
-| Gravité (montée) | 55 c/s² | Saut au mur : poussée / hauteur | 8 c/s / 2,8 c |
-| Hauteur de saut max / min | 3,4 / 1,1 c | Saut au mur : contrôle repris | 0,16 s |
-| Gravité en chute | × 1,6 | Portée d'accroche | 0,45 c |
-| Sommet : zone / gravité | 2,5 c/s / × 0,55 | Coup : durée / délai / portée | 0,14 / 0,3 s / 1,1 c |
-| Chute maximale | 22 c/s | | |
+| Vitesse de course | 8 c/s | Saut après le bord (coyote) | 0,10 s |
+| Accélération / freinage au sol | 45 / 60 c/s² | Saut mémorisé (tampon) | 0,12 s |
+| Demi-tour (dérapage) | 90 c/s² | Plané : descente / vitesse | 2,6 / 6 c/s |
+| Rotation au sol / en l'air | 900 / 360 °/s | Glissade au mur | 4 c/s |
+| Contrôle / freinage en l'air | 28 / 6 c/s² | Saut au mur : poussée / hauteur | 7 c/s / 2,8 c |
+| Gravité (montée) | 50 c/s² | Saut au mur : contrôle repris | 0,18 s |
+| Hauteur de saut max / min | 3,2 / 1,1 c | Portée d'accroche | 0,45 c |
+| Gravité en chute | × 1,6 | Coup : durée / délai / portée | 0,16 / 0,3 s / 1,2 c |
+| Sommet : zone / gravité | 2,5 c/s / × 0,55 | Caméra : distance / angle | 8 c / 22° |
+| Chute maximale | 24 c/s | Caméra : stick / souris | 160 °/s / 0,25 °/px |
 
-Brin mesure 1,4 case de haut et 0,7 de large. Simulation à pas fixe de 1/120 s.
+Brin est une boîte de 0,7 × 1,4 × 0,7 case (une capsule à l'écran). Simulation à pas fixe de 1/120 s.
 
 ## Séances de réglage
 
 À remplir avec vous : date, ce qui a changé, réglages validés (JSON copié depuis le panneau).
+
+- 17/11 (2D) : « la caméra bouge trop » → caméra calme ; « inspire-toi des meilleurs jeux 3D » → commandes
+  revues ; puis passage à la 3D.

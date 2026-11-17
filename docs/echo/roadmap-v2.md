@@ -3,6 +3,15 @@
 Date : 17 novembre 2026. Remplace [plan-plateforme.md](plan-plateforme.md) et [journal-plateforme.md](journal-plateforme.md),
 gardés pour l'historique.
 
+## Décision du 17/11 : Echo devient un jeu de plateforme 3D
+
+Echo passe en **3D, à la troisième personne**, dans l'esprit d'Astro Bot et de Super Mario Odyssey (sans rien
+leur emprunter : ni personnages, ni niveaux, ni musiques). Conséquences sur les étapes :
+- étape 2 : mouvement en 3D (déplacement relatif à la caméra, ombre portée), **plus la caméra** ;
+- étape 3 : Brin en 3D (le modèle de l'étape 1 et ses animations) remplace la capsule ;
+- étape 4 : un kit de décor 3D (sols, plateformes, pentes, murs, décor lointain) au lieu des couches de parallaxe ;
+- étapes 5 à 10 : inchangées dans leur principe ; les niveaux sont des parcours en volume.
+
 ## Pourquoi on repart de zéro
 
 Rien dans la version actuelle ne convient : ni le mouvement, ni les niveaux, ni le visuel, ni les ennemis, ni le son.
@@ -46,10 +55,12 @@ Livrable : `docs/echo/personnage.md` + les planches. **Validation : « c'est lui
 
 ## Étape 2 · La palette de mouvements
 
-But : un mouvement agréable avant tout dessin définitif. On joue avec une forme simple (capsule colorée).
+But : un mouvement agréable avant tout dessin définitif. On joue avec une forme simple (capsule colorée), **en 3D**.
 
 1. **Liste des verbes** retenus, et ceux qu'on écarte exprès. Proposition de base : courir, sauter (hauteur variable),
    planer, frapper, s'accrocher au bord, sauter au mur. Les autres viendront plus tard s'ils servent les niveaux.
+   **Caméra** à la troisième personne : orbite au stick droit ou à la souris, calme, recentrage, ombre portée sous
+   le héros pour juger les sauts.
 2. **Réglages** chiffrés (vitesse, accélération, gravité, temps de saut, coyote time, tampon de saut), modifiables
    **en direct** dans la salle d'essai avec des curseurs (`?debug`).
 3. **Séances de réglage** avec vous : on note chaque réglage validé.
@@ -75,7 +86,7 @@ But : un premier monde dont le style est arrêté, sans encore de niveau.
 
 1. **Planches d'ambiance** : 3 directions pour le premier monde (lumière, palette, matières, profondeur).
 2. **Règles de lisibilité** : ce qui est jouable (sol, plateformes, dangers) contraste toujours avec le décor.
-3. **Kit** : sol, bords, plateformes, pentes, murs, décor de fond en 3 à 4 couches de parallaxe, avant-plan.
+3. **Kit 3D** : sol, bords, plateformes, pentes, murs, décor lointain (relief, ciel), éléments de premier plan.
 4. **Scène de démonstration** : la salle d'essai habillée avec ce kit.
 
 Livrable : la salle d'essai habillée. **Validation : « je veux jouer là-dedans ».**
@@ -117,8 +128,8 @@ Un boss à 2 ou 3 phases, chaque attaque annoncée, une seule façon claire de l
 
 ## Étape 9 · L'enrobage
 
-Menu ou galerie d'entrée, écran de fin de niveau, sauvegarde, réglages (touches, volume, accessibilité),
-contrôles tactiles. **Validation : on lance le jeu sans explication et on s'y retrouve.**
+Menu ou galerie d'entrée, écran de fin de niveau, sauvegarde, réglages (touches, volume, sensibilité et inversion
+de la caméra, accessibilité), contrôles tactiles. **Validation : on lance le jeu sans explication et on s'y retrouve.**
 
 ## Étape 10 · Les mondes suivants
 

@@ -4,7 +4,7 @@
 import type { Corner } from './Room.ts';
 import { DEFAULT_TUNING, readTuning, TUNING_FIELDS, type Tuning } from './Tuning.ts';
 
-const STORAGE = 'echo2.tuning';
+const STORAGE = 'echo2.tuning.3d'; // les réglages de la salle 2D ne sont pas repris
 
 export function loadTuning(): Tuning {
     try {
