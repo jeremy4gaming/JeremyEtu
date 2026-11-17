@@ -68,6 +68,57 @@ But : un mouvement agréable avant tout dessin définitif. On joue avec une form
 
 Livrable : `/echo?debug` jouable. **Validation : « ça se joue bien » au clavier et à la manette.**
 
+### Où on en est (17/11)
+
+Fait : salle d'essai 3D (`wwwroot/echo2/index.html?debug`), six verbes, caméra libre puis retour derrière le
+héros, ombre portée, panneau de réglages, **réglages par défaut repris de Super Mario Odyssey** à l'échelle de
+Brin (saut à montée tenue, plus haut en course), salle redimensionnée. Détail et sources : [mouvement.md](mouvement.md).
+Retour du 17/11 : « c'est beaucoup mieux ».
+
+### Reste à faire : affiner les verbes existants d'après Odyssey (valeurs connues)
+
+Valeurs extraites du jeu par la communauté (constantes `PlayerConst`, wiki smo.wiki), ramenées à Brin
+(1 u/image ≈ 0,525 case/s ; 1 u/image² ≈ 31,5 case/s²).
+
+- [ ] **Virage progressif** : la vitesse de rotation monte peu à peu (1/20 du maximum par image si l'écart
+      au stick est sous 45°, 1/5 entre 45° et 95°), plafond de 390 à 510 °/s selon la vitesse ; rien sous 0,5°.
+- [ ] **Demi-tour en deux temps** : stick à plus de 95° du regard → freinage (10 images), pivot, puis départ
+      avec un bonus de vitesse (17 u/image ≈ 8,9 c/s pendant 30 images ≈ 0,5 s).
+- [ ] **Contrôle en l'air asymétrique** : accélérer vers l'avant 0,5 u/image² (16 c/s²), freiner ou reculer
+      1 u/image² (31 c/s²), tourner 0,3 u/image² (9 c/s²) ; rotation en l'air 1° puis jusqu'à 6 °/image.
+- [ ] **Élan conservé au saut** : 70 % de la vitesse au sol (`JumpInertiaRate` 0,7) ; vitesse en l'air plafonnée
+      de 11 à 30 u/image (5,8 à 15,8 c/s) selon l'élan.
+- [ ] **Accroche au rebord** : fenêtre de 120 à 150 u au-dessus des pieds (1,05 à 1,31 case), angle d'approche
+      jusqu'à 43° ; **se déplacer le long du rebord** (70 u par pas, 10 images) ; remonter, lâcher, sauter du rebord.
+- [ ] **Glissade au mur** : gravité réduite (0,5 u/image² ≈ 16 c/s²) au lieu d'une vitesse plafonnée ;
+      mur gardé 3 images ; pas de glissade sur un mur de moins de 120 u (1,05 case).
+- [ ] **Atterrissage sans perte d'élan** quand le stick reste vers l'avant (vitesse ramenée au plafond du saut).
+- [ ] **Tests** de chaque point ci-dessus, puis séance de réglage avec vous.
+
+### À décider ensemble : nouveaux verbes (valeurs d'Odyssey connues)
+
+La liste des verbes de base les écartait ; on en retient **deux au plus**, s'ils servent les niveaux.
+Recommandation : **sauts enchaînés** et **saut en longueur** (rythme et vitesse, sans doublon avec le plané).
+
+- [ ] **Sauts enchaînés** (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
+      (impulsion 21 u/image), 3ᵉ ≈ 1,5× (impulsion 25 u/image, gravité 1,0 u/image²) ; élan requis.
+- [ ] **Saut en longueur** (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
+      gravité 0,48 u/image² (bas et long, ≈ 1,3 case de haut) ; enchaînable trois fois.
+- [ ] **Saut retourné** (saut pendant un demi-tour) : impulsion 32 u/image, gravité 1,0 (≈ 4,5 cases),
+      9 u/image d'élan horizontal.
+- [ ] **Attaque plongeante** (accroupi en l'air) : chute rapide, rebond plus haut si on saute à l'impact.
+- [ ] **Plongeon** (en l'air) : élan vers l'avant pour allonger un saut.
+- [ ] **Roulade** : rapide au sol, enchaînable.
+
+À ne pas reprendre (identité de Mario) : la casquette lancée et la capture d'ennemis. L'équivalent propre à Brin
+est **sa feuille** : le plané, et peut-être plus tard un lancer de feuille.
+
+### Ensuite
+
+- [ ] **Séances de réglage** : noter chaque réglage validé dans [mouvement.md](mouvement.md).
+- [ ] **Essai à la manette** (vibrations comprises) et au clavier-souris.
+- [ ] **Validation « ça se joue bien »**, puis passage à l'étape 3.
+
 ## Étape 3 · L'animation
 
 But : que chaque mouvement validé à l'étape 2 se voie, se ressente et se lise.
@@ -76,6 +127,7 @@ But : que chaque mouvement validé à l'étape 2 se voie, se ressente et se lise
 2. **Clips** : repos, course (2 vitesses), départ et freinage, saut (montée, apex, chute), réception, plané,
    frappe, accroche, saut au mur, blessure, victoire.
 3. **Transitions et poids** : anticipation, étirement et écrasement, inclinaison dans la course, petite poussière.
+   Repère Odyssey : le personnage s'incline jusqu'à 20° dans les virages et suit la pente jusqu'à 45°.
 4. **Lisibilité** : le joueur sait à chaque instant ce que fait le personnage, même en petit sur téléphone.
 
 Livrable : la salle d'essai avec le héros animé. **Validation : « il est vivant ».**
@@ -87,6 +139,8 @@ But : un premier monde dont le style est arrêté, sans encore de niveau.
 1. **Planches d'ambiance** : 3 directions pour le premier monde (lumière, palette, matières, profondeur).
 2. **Règles de lisibilité** : ce qui est jouable (sol, plateformes, dangers) contraste toujours avec le décor.
 3. **Kit 3D** : sol, bords, plateformes, pentes, murs, décor lointain (relief, ciel), éléments de premier plan.
+   Repères Odyssey : on glisse sur une pente au-delà de 26° (jusqu'à 10° pour s'arrêter) ; l'ombre portée se
+   projette jusqu'à 4 000 u (≈ 35 cases) sous le héros.
 4. **Scène de démonstration** : la salle d'essai habillée avec ce kit.
 
 Livrable : la salle d'essai habillée. **Validation : « je veux jouer là-dedans ».**
@@ -98,6 +152,9 @@ But : ce que l'on fait dans ce monde, en dehors de courir.
 1. **2 ennemis** au plus pour commencer, chacun avec un seul comportement clair et un moyen évident de le battre.
 2. **Ce qu'on ramasse** et pourquoi (score, vies, secrets) : une seule boucle simple.
 3. **1 ou 2 éléments de décor actifs** (ressort, plateforme qui bouge…), choisis pour servir le mouvement validé.
+   Repères Odyssey pour les **dégâts** : petit bond de recul (12 u/image ≈ 6 c/s, poussée 2 u/image), commandes
+   rendues après 45 images (0,75 s), invincibilité de 240 images (4 s), 120 images (2 s) après une chute dans le vide ;
+   **rebond sur un ennemi** : impulsion 20 u/image (25 si saut gardé).
 4. **Arène d'essai** pour chaque élément.
 
 Livrable : salles d'essai par élément. **Validation : « c'est amusant tout seul, même sans niveau ».**
