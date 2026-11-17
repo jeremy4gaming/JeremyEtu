@@ -1,6 +1,9 @@
-// Caméra à la troisième personne, dans l'esprit des grands jeux de plateforme 3D : on l'oriente au stick droit
-// ou à la souris ; sinon elle revient doucement derrière Brin quand il court (sans jamais faire volte-face quand
-// il vient vers elle) ; sa hauteur suit le sol où Brin se pose, pas chacun de ses sauts. Sans Three.js : testable.
+// Caméra à la troisième personne, dans l'esprit des grands jeux de plateforme 3D :
+// - libre : dès que le joueur l'oriente (stick droit, souris), elle reste où il l'a mise ;
+// - puis, après un court délai sans y toucher, elle revient en douceur derrière Brin, vers où il regarde, et
+//   reprend son angle de départ ; elle attend seulement si Brin court vers elle (sinon les commandes, relatives
+//   à la caméra, tourneraient sous les doigts) ;
+// - sa hauteur suit le sol où Brin se pose, pas chacun de ses sauts. Sans Three.js : testable.
 
 import type { State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
@@ -11,7 +14,6 @@ const MARGIN_UP = 3.5; // la tête peut monter jusque-là au-dessus du point vis
 const MARGIN_DOWN = 2.5; // et les pieds descendre jusque-là en dessous
 const PITCH_MIN = -10 * DEG;
 const PITCH_MAX = 70 * DEG;
-const MANUAL_HOLD = 1.2; // s sans retour automatique après une action du joueur sur la caméra
 
 export interface CameraInput {
     /** Stick droit ou flèches : -1 à 1 (x vers la droite, y vers le haut). */
@@ -89,7 +91,7 @@ export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning,
     // Le joueur oriente la caméra.
     const turning = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15 || input.mouseX !== 0 || input.mouseY !== 0;
     if (turning) {
-        rig.manual = MANUAL_HOLD;
+        rig.manual = t.camReturnDelay;
         rig.recentering = 0;
     }
     rig.yaw -= input.stickX * t.camSpeed * DEG * dt + input.mouseX * t.camMouse * DEG;
@@ -115,13 +117,13 @@ function recenter(rig: Rig, state: State, t: Tuning, dt: number): void {
     rig.pitch += (t.camPitch * DEG - rig.pitch) * ease(0.08);
 }
 
-/** Retour automatique derrière Brin : proportionnel à sa vitesse, nul quand il vient vers la caméra. */
+/** Retour derrière Brin, vers où il regarde ; en attente tant qu'il court vers la caméra. */
 function autoFollow(rig: Rig, state: State, t: Tuning, dt: number): void {
-    const speed = Math.hypot(state.vx, state.vz);
-    if (speed <= 1 || state.mode === 'hang') return;
-    const diff = wrap(Math.atan2(state.vx, state.vz) + Math.PI - rig.yaw);
-    if (Math.abs(diff) >= 150 * DEG) return;
-    rig.yaw += diff * Math.min(1, speed / Math.max(1, t.runSpeed)) * easeOf(dt)(1.6);
+    const ease = easeOf(dt)(t.camReturnTime);
+    const diff = wrap(state.yaw + Math.PI - rig.yaw);
+    const comingAtUs = Math.hypot(state.vx, state.vz) > 1 && Math.abs(diff) > 135 * DEG;
+    if (!comingAtUs) rig.yaw += diff * ease;
+    rig.pitch += (t.camPitch * DEG - rig.pitch) * ease;
 }
 
 /** Point visé : suit Brin à l'horizontale, et en hauteur le sol où il se tient (sans le perdre par un bord). */
