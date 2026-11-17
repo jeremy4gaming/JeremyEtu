@@ -1,0 +1,142 @@
+# Echo — roadmap v2 (repartir de zéro)
+
+Date : 17 novembre 2026. Remplace [plan-plateforme.md](plan-plateforme.md) et [journal-plateforme.md](journal-plateforme.md),
+gardés pour l'historique.
+
+## Pourquoi on repart de zéro
+
+Rien dans la version actuelle ne convient : ni le mouvement, ni les niveaux, ni le visuel, ni les ennemis, ni le son.
+L'erreur de la version précédente : tout construire en même temps (moteur, niveaux, boss, progression) et ne juger
+le résultat qu'à la fin. Cette fois, on avance **une couche à la fois**, et chaque couche est **validée par vous,
+manette ou clavier en main**, avant de passer à la suivante. Une étape non validée ne se termine pas.
+
+Ordre retenu : le personnage, puis ce qu'il sait faire, puis comment il bouge à l'écran, puis le monde autour de lui,
+puis ce qu'on y fait, puis les niveaux, le son, les boss et l'enrobage.
+
+## Règles qui valent pour toutes les étapes
+
+1. **Une étape = un livrable jouable ou regardable**, à une adresse précise, et une question de validation simple.
+2. **Vous validez, pas les tests.** Les tests protègent ce qui est validé ; ils ne remplacent jamais un essai.
+3. **On ne passe pas à l'étape suivante** tant que la précédente n'a pas reçu un « oui ».
+4. **Original.** On vise la qualité et les principes d'un grand jeu de plateforme 2D (fluidité, lisibilité, générosité),
+   jamais ses personnages, décors, niveaux, noms ou musiques.
+5. **Un journal court** (`docs/echo/journal-v2.md`) dit où l'on en est, pour reprendre après une coupure.
+
+## Étape 0 · Faire place nette
+
+- **Archiver l'actuel** : le code d'Echo est conservé sur une branche `echo-v1` et retiré de `develop`.
+  La page `/echo` affiche une **salle d'essai** vide : un sol, un mur, trois plateformes, une pente.
+- **On garde** l'outillage du dépôt (Vite, TypeScript, Three.js, pipeline Blender, tests, hébergement Blazor),
+  pas le contenu du jeu.
+- **Décision à prendre ensemble** : repartir d'une simulation neuve (recommandé, puisque le ressenti ne convient pas)
+  ou en récupérer des morceaux (collisions, pas fixe à 120 Hz) au cas par cas.
+- **Validation** : la salle d'essai s'ouvre, rien d'autre.
+
+## Étape 1 · Le personnage (style)
+
+But : un héros que l'on a envie de diriger, lisible sur n'importe quel décor.
+
+1. **Intention** : 5 mots qui le décrivent (ex. vif, malicieux, léger, bavard, maladroit) et son rôle dans le monde.
+2. **Planches** : 3 propositions de silhouette très différentes (proportions, tête/corps, signe distinctif), en images.
+3. **Choix et itération** : vous en choisissez une, on fait 2 ou 3 tours de retouches.
+4. **Palette** : 3 à 5 couleurs, testées sur fond clair, sombre et chargé (le héros doit toujours ressortir).
+5. **Fiche** : vues de face, profil et trois-quarts, expressions (content, effort, peur, victoire).
+
+Livrable : `docs/echo/personnage.md` + les planches. **Validation : « c'est lui ».**
+
+## Étape 2 · La palette de mouvements
+
+But : un mouvement agréable avant tout dessin définitif. On joue avec une forme simple (capsule colorée).
+
+1. **Liste des verbes** retenus, et ceux qu'on écarte exprès. Proposition de base : courir, sauter (hauteur variable),
+   planer, frapper, s'accrocher au bord, sauter au mur. Les autres viendront plus tard s'ils servent les niveaux.
+2. **Réglages** chiffrés (vitesse, accélération, gravité, temps de saut, coyote time, tampon de saut), modifiables
+   **en direct** dans la salle d'essai avec des curseurs (`?debug`).
+3. **Séances de réglage** avec vous : on note chaque réglage validé.
+4. **Salle d'essai complète** : chaque verbe y a son coin (vide à sauter, mur à remonter, rebord à attraper).
+
+Livrable : `/echo?debug` jouable. **Validation : « ça se joue bien » au clavier et à la manette.**
+
+## Étape 3 · L'animation
+
+But : que chaque mouvement validé à l'étape 2 se voie, se ressente et se lise.
+
+1. **Modèle** du personnage (Blender) d'après la fiche de l'étape 1.
+2. **Clips** : repos, course (2 vitesses), départ et freinage, saut (montée, apex, chute), réception, plané,
+   frappe, accroche, saut au mur, blessure, victoire.
+3. **Transitions et poids** : anticipation, étirement et écrasement, inclinaison dans la course, petite poussière.
+4. **Lisibilité** : le joueur sait à chaque instant ce que fait le personnage, même en petit sur téléphone.
+
+Livrable : la salle d'essai avec le héros animé. **Validation : « il est vivant ».**
+
+## Étape 4 · Le graphisme du monde
+
+But : un premier monde dont le style est arrêté, sans encore de niveau.
+
+1. **Planches d'ambiance** : 3 directions pour le premier monde (lumière, palette, matières, profondeur).
+2. **Règles de lisibilité** : ce qui est jouable (sol, plateformes, dangers) contraste toujours avec le décor.
+3. **Kit** : sol, bords, plateformes, pentes, murs, décor de fond en 3 à 4 couches de parallaxe, avant-plan.
+4. **Scène de démonstration** : la salle d'essai habillée avec ce kit.
+
+Livrable : la salle d'essai habillée. **Validation : « je veux jouer là-dedans ».**
+
+## Étape 5 · Le gameplay du monde
+
+But : ce que l'on fait dans ce monde, en dehors de courir.
+
+1. **2 ennemis** au plus pour commencer, chacun avec un seul comportement clair et un moyen évident de le battre.
+2. **Ce qu'on ramasse** et pourquoi (score, vies, secrets) : une seule boucle simple.
+3. **1 ou 2 éléments de décor actifs** (ressort, plateforme qui bouge…), choisis pour servir le mouvement validé.
+4. **Arène d'essai** pour chaque élément.
+
+Livrable : salles d'essai par élément. **Validation : « c'est amusant tout seul, même sans niveau ».**
+
+## Étape 6 · Le premier niveau
+
+But : un niveau de 2 à 3 minutes, fini et poli, qui donne envie de le refaire.
+
+1. **Tracé sur papier** : sections, rythme (calme, tension, calme), une idée par section, présentée puis variée.
+2. **Version grise** jouable, essais, corrections.
+3. **Habillage** avec le kit de l'étape 4, éclats qui dessinent les sauts, secrets.
+4. **Polissage** : caméra, points de contrôle, morts jamais injustes.
+
+Livrable : le niveau. **Validation : vous le refaites trois fois de suite par envie.**
+
+## Étape 7 · Le son et la musique
+
+1. **Bruitages** de chaque verbe et de chaque élément (pas, saut, réception, frappe, ramassage…).
+2. **Musique** du monde : une ambiance, une boucle de niveau, une montée pour les moments tendus.
+3. **Mixage** et réglages de volume.
+
+**Validation : écouté au casque et sur téléphone.**
+
+## Étape 8 · Le boss du premier monde
+
+Un boss à 2 ou 3 phases, chaque attaque annoncée, une seule façon claire de le toucher par phase.
+**Validation : on le bat, on a envie de le rebattre.**
+
+## Étape 9 · L'enrobage
+
+Menu ou galerie d'entrée, écran de fin de niveau, sauvegarde, réglages (touches, volume, accessibilité),
+contrôles tactiles. **Validation : on lance le jeu sans explication et on s'y retrouve.**
+
+## Étape 10 · Les mondes suivants
+
+Pour chaque nouveau monde, on reprend les étapes 4 à 8 avec une idée de jeu propre à ce monde.
+Le personnage, ses mouvements et l'enrobage ne bougent plus, sauf nouveau verbe décidé ensemble.
+
+## Récapitulatif
+
+| Étape | Livrable | Question de validation |
+| --- | --- | --- |
+| 0 | Salle d'essai vide, ancien jeu archivé | Ça s'ouvre ? |
+| 1 | Fiche du personnage | C'est lui ? |
+| 2 | Mouvements réglables en direct | Ça se joue bien ? |
+| 3 | Héros animé | Il est vivant ? |
+| 4 | Salle d'essai habillée | Je veux jouer là-dedans ? |
+| 5 | Ennemis et éléments | C'est amusant tout seul ? |
+| 6 | Premier niveau | Je le refais par envie ? |
+| 7 | Son et musique | Ça sonne bien ? |
+| 8 | Premier boss | Je veux le rebattre ? |
+| 9 | Menus, sauvegarde, tactile | Je m'y retrouve seul ? |
+| 10 | Mondes suivants | (étapes 4 à 8 par monde) |
