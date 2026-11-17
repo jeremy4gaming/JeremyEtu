@@ -268,3 +268,87 @@ void test('the health bar names each boss and gives the hint of the step it is p
     assert.equal(bossLabel(boss).hint, 'Étourdi : frappez maintenant !', 'a missing water ends the flood step at once');
     for (const script of Object.values(BOSS_SCRIPTS)) assert.ok(script.phases.length > 0);
 });
+
+void test('a rise step lifts the boss above its floor and brings it back; a respawn sets it down', () => {
+    const { state, boss } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'rise', to: 3, speed: 3 },
+                        { do: 'stun', t: 0.5 },
+                        { do: 'rise', to: 0, speed: 6 },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'rise'
+    );
+    const floor = boss.y;
+    run(state, 0.55);
+    assert.ok(boss.y - floor > 1.4 && boss.y - floor < 1.8, `rising at 3 m/s (${(boss.y - floor).toFixed(2)})`);
+    run(state, 0.6);
+    assert.equal(boss.y, floor + 3);
+    run(state, 1.2);
+    assert.equal(boss.y, floor, 'back on its floor');
+});
+
+void test('an aimed volley fires toward the player, never steeper than the aim slope, and a parry sends it back up', () => {
+    const { state, boss } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'rise', to: 3.2, speed: 9 },
+                        { do: 'warn', t: 0.2 },
+                        { do: 'volley', count: 1, gap: 1, aim: true },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'aim'
+    );
+    state.player.invulnerable = 0;
+    run(state, 0.75);
+    const shot = state.shots.find((s) => s.kind === 'seed');
+    assert.ok(shot, 'a seed was fired');
+    assert.ok(shot.vy < 0, 'downward, from the air');
+    assert.ok(Math.abs(shot.vy / shot.vx) <= 0.46, 'at a bounded slope: it arrives from the front');
+    assert.ok(Math.sign(shot.vx) === Math.sign(state.player.x - boss.x), 'toward the player');
+    // Punch it back as it comes in: it flies up again and hurts the boss although it is not stunned.
+    const before = boss.hp;
+    run(state, 3, (s) => {
+        const seed = s.shots.find((item) => !item.friendly);
+        const near = !!seed && Math.hypot(seed.x - s.player.x, seed.y - (s.player.y + 1)) < 2.3;
+        return { x: (Math.sign(boss.x - s.player.x) || 1) * 0.01, attackPressed: near && s.player.attack < 0 };
+    });
+    assert.equal(state.player.health, 3, 'parried, not hit');
+    assert.equal(boss.hp, before - 1, 'the boss takes it');
+});
+
+void test('a boss takes one reflected shot at a time: a whole volley sent back is worth one point', () => {
+    const state = arena();
+    const boss = foeAt(state, 24, 'g', 'gardien', 0, { arena: { from: 20, to: 40 } });
+    state.player.x = 5;
+    for (let index = 0; index < 4; index++)
+        state.shots.push({
+            id: index + 1,
+            alive: true,
+            kind: 'seed',
+            x: 19 - index * 0.6,
+            y: 1,
+            vx: 8,
+            vy: 0,
+            w: 0.4,
+            h: 0.4,
+            life: 3,
+            friendly: true,
+        });
+    const before = boss.hp;
+    run(state, 1);
+    assert.equal(boss.hp, before - 1);
+});

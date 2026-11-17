@@ -59,7 +59,9 @@ export const MOVES = Object.freeze({
     // Frappes en mouvement : coup aérien tournoyant (1,2 m de chaque côté ; une chute freinée cassait les sauts de Marées, abandonnée), coup en course plus long.
     air: Object.freeze({ reach: 1.2 }),
     runStrike: Object.freeze({ minSpeed: 8, reach: 0.5 }),
-    reflect: Object.freeze({ gain: 1.15, life: 2.5 }),
+    // Parade des projectiles : jusqu'à `above` m au-dessus de la tête, `reach` m plus loin que le poing.
+    parry: Object.freeze({ above: 0.6, reach: 0.5 }),
+    reflect: Object.freeze({ gain: 1.15, life: 2.5, bossMercy: 1.5 }),
     // Poursuite élastique : tension constante sans injustice.
     chase: Object.freeze({ farGap: 14, farBoost: 1.15, nearGap: 4, nearSlow: 0.9 }),
     // How close to a beat an action must land to count as "on the beat" in a musical level.

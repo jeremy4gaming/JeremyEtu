@@ -76,14 +76,17 @@ void test('the Cœur de l’orage goes through its phases and can be beaten', ()
     assert.equal(boss.maxHp, 8);
     placePlayer(state, boss.x - 30);
     const phases = new Set<number>();
+    const floor = boss.y;
+    let highest = 0;
     for (let i = 0; i < 120 * 120 && !state.finished; i++) {
         stepSimulation(state, landingBot(state));
         phases.add(boss.scriptPhase);
+        highest = Math.max(highest, boss.y - floor);
     }
     assert.ok(state.finished, 'the level ends once the boss falls');
     assert.equal(state.deaths, 0);
-    // Deux ou trois coups par vacillement : selon le compte, la dernière phase peut être sautée par le robot.
-    assert.ok(phases.has(0) && phases.has(1), 'the first two phases were played');
+    assert.ok(phases.has(0) && phases.has(1) && phases.has(2), 'three phases were played');
+    assert.ok(highest > 3, 'in the last one it rises above the arena');
 });
 
 void test('at two hit points the Cœur fires a volley that can be punched back', () => {

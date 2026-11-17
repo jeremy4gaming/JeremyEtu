@@ -152,9 +152,13 @@ function bossIntent(state: SimState, boss: Boss): Intent {
     // Airborne over a wave, keep the jump held: letting go cuts the jump short and lands on the wave.
     const jumpHeld = !player.grounded;
     // A seed volley is punched back at the boss (it bounces off the fist and hurts its sender).
+    // Measured in 2D: a boss perched in the air fires down at an angle.
     const seed = state.shots.some(
         (item) =>
-            !item.solid && !item.friendly && (item.x - player.x) * item.vx < 0 && Math.abs(item.x - player.x) < 2.2
+            !item.solid &&
+            !item.friendly &&
+            (item.x - player.x) * item.vx < 0 &&
+            Math.hypot(item.x - player.x, item.y - (player.y + 1)) < 2.3
     );
     if (seed) return { x: (Math.sign(gap) || 1) * 0.01, attackPressed: player.attack < 0, jumpHeld };
     // The stun is ending: step back before the boss walks into the player.

@@ -46,7 +46,7 @@ Tableau détaillé des briques (état au 13 novembre, toujours valable) :
 | D5 `flightPath` | fait | non utilisé dans un niveau |
 | D2 salles secrètes, D3 poursuite verticale | faits | portes franchies en pressant Haut ; pas de fondu ; deux salles dans `jardins6` |
 | F1, F2 six ennemis, F3 boss en script | fait côté comportement | art provisoire (modèles empruntés) ; blocs de glace non transformés en plateformes |
-| F4 boss Vanne-mère et Cœur de l'orage | **non fait** | demande modèles et composition |
+| F4 boss Vanne-mère et Cœur de l'orage | phases faites : arène inondée (`flood`), boss qui s'élève et tire visé (`rise`, `aim`) | modèles propres manquants (Gardien teinté) ; le Cœur plane au lieu d'une ascension en tour |
 | I poursuites v2 | élastique, vertical, décor qui cède : fait | poursuivants modélisés et musique de poursuite non faits |
 | K1 à K3, K5 | données, cumul, règles de déblocage, coût de la mort : fait | clé de sauvegarde inchangée (extension compatible) ; étoiles inchangées ; **galerie pas encore verrouillée** ; compteur de cages `n/10` ajouté au HUD |
 | E : Jardins v6 grise faite (`?level=jardins6`), en attente d'essai humain ; G, H niveaux v6 ; J finales ; K4, K6 ; L, M ; N | **non faits** | niveaux, art, animations, audio et coopération demandent essais humains et création artistique |
