@@ -1,6 +1,7 @@
 import { ground, guide } from './Builders.ts';
 import { createDraft } from './Draft.ts';
 import type { Draft } from './Draft.ts';
+import { ARENA_FLOOD } from '../BossScript.ts';
 import { arenaSteps, leafLifts, skyHop } from './SetPieces.ts';
 import type { AuthoredLevel } from './Types.ts';
 
@@ -230,6 +231,8 @@ function actVanne(d: Draft) {
     d.flat(62);
     arenaSteps(d, arena, d.y);
     d.foe('gardien', arena + 34, d.y, { hp: 8, script: 'vanne-mere', arena: { from: arena + 22, to: arena + 46 } });
+    // L'eau de l'arène, vide au départ : la Vanne-mère la fait monter à sa deuxième phase.
+    d.parts.waters.push({ id: ARENA_FLOOD, x: arena + 1, y: d.y, w: 60, h: 0 });
     d.parts.checkpoints.push({ x: arena + 4, y: d.y });
     d.flat(22);
     return { gateX: arena + 56 };

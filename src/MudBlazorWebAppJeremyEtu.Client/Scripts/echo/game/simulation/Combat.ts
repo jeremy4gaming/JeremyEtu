@@ -1,5 +1,5 @@
 import { makeFoe } from '../Foes.ts';
-import { emit, reward, specOf, stopTime } from './Core.ts';
+import { dismissSummons, emit, reward, specOf, stopTime } from './Core.ts';
 import { MOVES } from './Tuning.ts';
 import type { Foe, SimState } from './Types.ts';
 
@@ -34,6 +34,7 @@ export function damageBoss(state: SimState, foe: Foe, amount: number, direction:
     state.shots = state.shots.filter((shot) => !shot.solid);
     defeat(state, foe, { direction, heavy: true, source: 'boss' });
     state.score += 1500;
+    dismissSummons(state, foe.id);
     emit(state, 'boss-defeated', { x: foe.x, y: foe.y });
 }
 

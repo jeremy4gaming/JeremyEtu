@@ -105,6 +105,8 @@ export function createGame(mount: HTMLElement) {
     // QA only: /echo?level=orage&debug&x=140 starts a course near a given position.
     if (directLevel && query.has('debug') && Number.isFinite(Number(query.get('x'))))
         placePlayer(g.state, Number(query.get('x')));
+    // QA only, with ?debug: the live simulation state, to set up a scene (boss phase, health) from the console.
+    if (query.has('debug')) (globalThis as { __echoDebug?: unknown }).__echoDebug = { state: () => g.state };
     bindControls(g);
     bindPointers(g);
     bindLifecycle(g);

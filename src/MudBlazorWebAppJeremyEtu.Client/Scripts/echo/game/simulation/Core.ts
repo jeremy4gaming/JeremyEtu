@@ -25,6 +25,17 @@ export function cycleOn(cycle: { on: number; off: number; phase?: number }, time
     return (time + (cycle.phase ?? 0)) % (cycle.on + cycle.off) < cycle.on;
 }
 
+// Les créatures invoquées par un boss (identifiants `<boss>-s<n>`) disparaissent dans une bouffée : à sa chute,
+// ou quand l'eau qui les portait se retire.
+export function dismissSummons(state: SimState, bossId: string) {
+    for (const foe of state.foes) {
+        if (!foe.alive || !foe.id.startsWith(`${bossId}-s`)) continue;
+        foe.alive = false;
+        foe.defeatedAt = state.time;
+        emit(state, 'enemy-hit', { x: foe.x, y: foe.y, direction: 1, heavy: false, source: 'dismiss', kind: foe.kind });
+    }
+}
+
 export function emit(state: SimState, type: string, detail: Omit<SimEvent, 'type'> = {}) {
     state.events.push({ type, ...detail });
 }
@@ -106,7 +117,13 @@ export function respawn(state: SimState, reason: string) {
     if (state.checkpoint.time !== undefined) state.time = state.checkpoint.time;
     state.shots.length = 0;
     state.chase = null;
-    for (const foe of state.foes) if (foe.alive && specOf(foe.kind).boss) resetBoss(foe);
+    for (const water of state.level.waters ?? []) if (water.rest !== undefined) water.h = water.rest;
+    for (const foe of state.foes) {
+        if (!foe.alive || !specOf(foe.kind).boss) continue;
+        resetBoss(foe);
+        // Le combat recommence au complet : plus de créatures invoquées.
+        dismissSummons(state, foe.id);
+    }
     state.combo = 0;
     state.comboTime = 0;
     state.deaths++;

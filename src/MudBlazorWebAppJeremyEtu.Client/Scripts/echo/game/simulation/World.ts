@@ -4,7 +4,7 @@ import type { FoeSpec } from '../Foes.ts';
 import { isActive } from '../FoeExtras.ts';
 import { snapToGround } from '../levels/Builders.ts';
 import { damageBoss, strike } from './Combat.ts';
-import { box, damage, emit, overlap, reward, respawn, specOf, stopTime } from './Core.ts';
+import { box, damage, dismissSummons, emit, overlap, respawn, reward, specOf, stopTime } from './Core.ts';
 import { MOVES, PLAYER } from './Tuning.ts';
 import type {
     ChaseZone,
@@ -168,6 +168,7 @@ function updateFoes(state: SimState, dt: number, attackActive: boolean, fist: Re
         emit: (type: string, detail: Omit<SimEvent, 'type'>) => emit(state, type, detail),
         shoot: (spec: Omit<Shot, 'id' | 'alive'>) => state.shots.push({ id: ++state.shotId, alive: true, ...spec }),
         spawn: (spec: FoeSpec) => state.foes.push(makeFoe(spec)),
+        dismiss: (bossId: string) => dismissSummons(state, bossId),
     };
     const sloped = state.level.platforms.some((item) => item.rise);
     for (const foe of state.foes) {

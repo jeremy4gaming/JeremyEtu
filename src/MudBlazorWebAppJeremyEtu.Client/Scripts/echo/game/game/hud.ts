@@ -1,3 +1,4 @@
+import { bossLabel } from '../BossScript.ts';
 import { formatStars, starsFor, totalStars } from '../Progress.ts';
 import { icon } from '../Icons.ts';
 import type { SimState } from '../Simulation.ts';
@@ -21,12 +22,6 @@ function intensityFor(state: SimState) {
               : Math.abs(state.player.vx) > 7.5 || state.player.attack >= 0
                 ? 0.6
                 : 0.45;
-}
-
-function bossHint(phase: string) {
-    if (phase === 'stun') return 'Étourdi : frappez maintenant !';
-    if (phase === 'telegraph') return 'Il lève les bras : sautez par-dessus l’onde.';
-    return 'Gardez vos distances, attendez qu’il vacille.';
 }
 
 function updateMode(g: GameContext, hub: boolean) {
@@ -116,7 +111,14 @@ function updateBoss(g: GameContext) {
     if (!boss) return;
     g.$('i', bossPanel).style.width = `${(boss.hp / boss.maxHp) * 100}%`;
     g.$('.jg-boss-bar', bossPanel).setAttribute('aria-valuenow', String(boss.hp));
-    g.field('boss-hint').textContent = bossHint(boss.phase);
+    const label = bossLabel(boss);
+    const name = g.field('boss-name');
+    if (name.textContent !== label.name) {
+        name.textContent = label.name;
+        g.$('.jg-boss-bar', bossPanel).setAttribute('aria-label', `Vie : ${label.name}`);
+    }
+    g.$('.jg-boss-bar', bossPanel).setAttribute('aria-valuemax', String(boss.maxHp));
+    g.field('boss-hint').textContent = label.hint;
 }
 
 function updatePlayer(g: GameContext) {
