@@ -100,3 +100,20 @@ tunique, revers, jambières et bottes taillés dans le corps (ils suivent les é
 
 Encore mauvais : visage « étrange » (un visage humain réaliste dont on grossit la tête et les yeux tombe dans la
 vallée de l'étrange), yeux encore peu expressifs, feuille-chapeau trop basse sur les yeux, col trop épais.
+
+## Version 3 sur base KayKit (17/11, à valider)
+
+Script : `src/MudBlazorWebAppJeremyEtu.Client/tools/blender/brin_kaykit.py`. Base : le voleur du pack KayKit
+Adventurers (Kay Lousberg, CC0, `tools/blender/sources/kaykit/`). Rendus : `personnage/brin/v3/` (repos, course, saut,
+victoire, face, profil, dos), poses tirées des animations du pack.
+
+Adaptation :
+- texture-palette recolorée case par case (dégradés conservés) : tunique terre cuite, col/cape/revers orange d'automne,
+  cheveux brun chocolat, gants et bottes brun foncé, culotte vert mousse ;
+- armes retirées ;
+- feuille-chapeau accrochée à l'os `head`, collerette de neuf feuilles d'automne accrochée à `chest` : elles suivent
+  les animations.
+
+Atouts : style de jeu cohérent et propre, squelette et 76 animations prêts (utiles pour l'étape 3).
+Limites : silhouette et visage hérités du pack (moins uniques), boucle d'oreille et boucle de ceinture métalliques
+d'origine, la cape reste une cape et non des feuilles.
