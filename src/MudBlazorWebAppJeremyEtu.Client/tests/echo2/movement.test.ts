@@ -149,7 +149,7 @@ void test('en tombant contre un rebord à portée, Brin s’accroche, monte avec
     let grabbed = false;
     run(s, room, DEFAULT_TUNING, 1.2, (st, i) => {
         if (st.mode === 'hang') grabbed = true;
-        return intent({ x: 1, jumpPressed: i === 0, jumpHeld: !grabbed });
+        return intent({ x: grabbed ? 0 : 1, jumpPressed: i === 0, jumpHeld: !grabbed });
     });
     assert.ok(grabbed, 'accroché');
     assert.equal(s.mode, 'hang');
@@ -170,6 +170,37 @@ void test('en tombant contre un rebord à portée, Brin s’accroche, monte avec
     run(t, room, DEFAULT_TUNING, 1, () => intent());
     assert.equal(t.mode, 'ground');
     assert.equal(t.y, 0);
+});
+
+void test('comme dans les grands jeux 3D : pousser vers le rebord hisse Brin (après un court temps suspendu), saut tenu compris', () => {
+    const room = flatRoom([{ x: 2, y: 0, w: 3, h: 4.4 }]);
+    const s = createState(room);
+    s.x = 0.5;
+    let hungFor = 0;
+    let climbedAt = Number.NaN;
+    run(s, room, DEFAULT_TUNING, 1.5, (st, i) => {
+        if (st.mode === 'hang') hungFor += STEP;
+        if (st.events.includes('climb') && Number.isNaN(climbedAt)) climbedAt = st.y;
+        return intent({ x: 1, jumpPressed: i === 0, jumpHeld: true }); // saut gardé appuyé : il plane, puis s'accroche
+    });
+    assert.equal(climbedAt, 4.4, 'debout sur la corniche');
+    assert.ok(hungFor > 0.1 && hungFor < 0.2, `suspendu ${hungFor} s`);
+});
+
+void test('garder saut appuyé ouvre le plané dès la descente ; réglable à 0 pour l’empêcher', () => {
+    const room = flatRoom();
+    for (const [onHold, expected] of [
+        [1, true],
+        [0, false],
+    ] as const) {
+        const s = createState(room);
+        let glided = false;
+        run(s, room, { ...DEFAULT_TUNING, glideOnHold: onHold }, 1.5, (st, i) => {
+            if (st.mode === 'glide') glided = true;
+            return intent({ jumpPressed: i === 0, jumpHeld: true });
+        });
+        assert.equal(glided, expected, `glideOnHold ${onHold}`);
+    }
 });
 
 void test('pas d’accroche à une marche basse : on atterrit à côté', () => {

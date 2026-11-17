@@ -10,6 +10,11 @@
         .e2-canvas { display: block; width: 100%; height: 100%; outline: none; }
         .e2-help { position: absolute; left: 12px; bottom: 8px; right: 340px; margin: 0; padding: 6px 10px; border-radius: 8px;
             background: rgba(20, 28, 22, 0.6); color: #f3eedf; font-size: 13px; line-height: 1.4; }
+        .e2-help b { color: #b9e36a; font-weight: 600; }
+        .e2-pause { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 8px; background: rgba(20, 28, 22, 0.55); color: #f3eedf; }
+        .e2-pause[hidden] { display: none; }
+        .e2-pause strong { font-size: 40px; letter-spacing: 0.05em; }
         .e2-panel { position: absolute; top: 8px; right: 8px; width: 310px; max-height: calc(100% - 16px); overflow: auto;
             background: rgba(250, 246, 236, 0.94); color: #2b2118; border-radius: 10px; padding: 8px 12px; font-size: 13px;
             box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
