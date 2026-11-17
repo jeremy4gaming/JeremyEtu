@@ -11,11 +11,13 @@ Rendus : docs/echo/personnage/brin/v3/*.png, dans des poses tirées des animatio
 Lancer :  tools/blender/run.sh tools/blender/brin_kaykit.py     (BRIN_SAMPLES=48 BRIN_SHOT=brin-course pour un essai)
 """
 import bpy
+import bmesh
 import math
 import os
 import sys
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,6 +37,10 @@ RECOLOR = {
     (7, 1): ('#7fa046', '#34501c'),  # culotte : vert mousse, rappel de la feuille
     (1, 0): ('#8a5634', '#3a2014'),  # cheveux : brun chocolat, qui sépare la tête du corps et fait ressortir la feuille
 }
+HAIR_CELL = (1, 0)
+HAIR_CUT = (1.6, 1.22)
+HAIR_SIDEBURN = 1.36
+EARRING_CELL = (3, 0)  # métal sur la tête : les boucles d'oreilles (sur le corps, la même case est la boucle de ceinture)  # hauteur de coupe des cheveux devant, derrière (le crâne va de 1,22 à 2,19)
 DROP = ('1H_Crossbow', '2H_Crossbow', 'Icosphere', 'Knife', 'Knife_Offhand', 'Throwable')
 
 
@@ -80,6 +86,133 @@ def mat_flat_leaf(name, light, dark, vein):
     return m
 
 
+def mat_hat_leaf():
+    """Feuille-chapeau : dégradé base → pointe, nervure centrale et nervures latérales claires en chevrons."""
+    m, nt, out = K.new_mat('feuille_chapeau')
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(uv.outputs['UV'], sep.inputs[0])
+    u = sep.outputs['X']
+    across = K.math_node(nt, 'MULTIPLY', K.math_node(nt, 'ABSOLUTE', K.math_node(nt, 'SUBTRACT', sep.outputs['Y'], 0.5)), 2)
+    rib = K.math_node(nt, 'SUBTRACT', 1.0, K.math_node(nt, 'DIVIDE', across, 0.05), clamp=True)
+    f = K.math_node(nt, 'FRACT', K.math_node(nt, 'MULTIPLY', K.math_node(nt, 'SUBTRACT', u, K.math_node(nt, 'MULTIPLY', across, 0.32)), 6.5))
+    d = K.math_node(nt, 'MINIMUM', f, K.math_node(nt, 'SUBTRACT', 1.0, f))
+    side = K.math_node(nt, 'SUBTRACT', 1.0, K.math_node(nt, 'DIVIDE', d, 0.045), clamp=True)
+    side = K.math_node(nt, 'MULTIPLY', side, K.math_node(nt, 'SUBTRACT', 0.85, across, clamp=True))
+    veins = K.math_node(nt, 'MAXIMUM', rib, K.math_node(nt, 'MULTIPLY', side, 0.8))
+    grad = K.math_node(nt, 'ADD', K.math_node(nt, 'MULTIPLY', u, 0.35), K.math_node(nt, 'MULTIPLY', across, 0.55))
+    body = K.ramp(nt, grad, [(0.05, K.rgb('#9fd456')), (0.55, K.rgb('#5fa83a')), (0.95, K.rgb('#2f6e24'))])
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    nt.links.new(K.math_node(nt, 'MULTIPLY', veins, 0.75), mix.inputs['Factor'])
+    nt.links.new(body.outputs['Color'], mix.inputs['A'])
+    mix.inputs['B'].default_value = K.rgb('#d9f29a')
+    p = K.principled(nt, K.rgb('#5fa83a'), 0.5, **{'Sheen Weight': 0.3})
+    nt.links.new(mix.outputs['Result'], p.inputs['Base Color'])
+    bump = nt.nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.35
+    nt.links.new(K.math_node(nt, 'SUBTRACT', 1.0, veins), bump.inputs['Height'])
+    nt.links.new(bump.outputs['Normal'], p.inputs['Normal'])
+    nt.links.new(p.outputs[0], out.inputs[0])
+    return m
+
+
+def hat_leaf(name, length, width, top_width, mat, thickness):
+    """Vraie feuille posée sur la tête : +X de la base (nuque) à la pointe (front), largeur selon Y.
+
+    Contour ovale à pointe effilée (plus large au premier tiers), bord légèrement ondulé ; le centre reste plat
+    sur le dessus du crâne (`top_width`), les côtés retombent souplement, la nervure centrale est un peu creusée,
+    la base retombe sur la nuque et la pointe se relève au-dessus du front.
+    """
+    nu, nv = 40, 24
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new('UVMap')
+    grid = []
+    for i in range(nu + 1):
+        u = i / nu
+        shape = math.sin(math.pi * min(1.0, u ** 0.8)) ** 0.85 * (1 - 0.15 * u)
+        wave = 1 + 0.035 * math.sin(u * math.pi * 9)
+        w = width * shape * wave + 0.004
+        x = u * length
+        z_long = -0.16 * length * max(0.0, 1 - u / 0.22) ** 2 + 0.22 * length * max(0.0, (u - 0.72) / 0.28) ** 2.2
+        row = []
+        for j in range(nv + 1):
+            v = j / nv * 2 - 1
+            y = v * w
+            out = max(0.0, abs(y) - top_width) / max(1e-4, width - top_width)
+            z = z_long - 0.55 * width * out ** 1.6 - 0.02 * width * math.exp(-(v / 0.12) ** 2)
+            row.append((bm.verts.new((x, y, z)), (u, (v + 1) / 2)))
+        grid.append(row)
+    for i in range(nu):
+        for j in range(nv):
+            quad = (grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1])
+            f = bm.faces.new([q[0] for q in quad])
+            for loop, q in zip(f.loops, quad):
+                loop[uvl].uv = q[1]
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new(name, me)
+    K.link(obj, None, mat)
+    sol = obj.modifiers.new('epaisseur', 'SOLIDIFY')
+    sol.thickness = thickness
+    sol.offset = 1.0
+    sub = obj.modifiers.new('lisse', 'SUBSURF')
+    sub.levels = sub.render_levels = 1
+    return obj
+
+
+def drop_cell(obj, cell):
+    """Supprime d'un maillage les faces peintes dans une case de la palette (ici les boucles d'oreilles en métal)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    uvl = bm.loops.layers.uv.active
+    doomed = set()
+    for f in bm.faces:
+        u = sum(l[uvl].uv[0] for l in f.loops) / len(f.loops)
+        v = sum(l[uvl].uv[1] for l in f.loops) / len(f.loops)
+        if (int(u * 8), int((1 - v) * 4)) == cell:
+            doomed.update(f.verts)
+    bmesh.ops.delete(bm, geom=list(doomed), context='VERTS')
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def short_hair(head):
+    """Coupe courte : les sommets des cheveux (case (1, 0)) sous la ligne de coupe y sont remontés.
+
+    La ligne passe à hauteur des yeux devant (la frange reste), sous l'oreille sur les côtés et au ras de la nuque
+    derrière. Les cheveux ne partagent aucun sommet avec la peau : rien ne se déchire.
+    """
+    me = head.data
+    uv = me.uv_layers.active.data
+    hair, skin_faces = set(), []
+    for poly in me.polygons:
+        u = sum(uv[k].uv[0] for k in poly.loop_indices) / poly.loop_total
+        v = sum(uv[k].uv[1] for k in poly.loop_indices) / poly.loop_total
+        if (int(u * 8), int((1 - v) * 4)) == HAIR_CELL:
+            hair.update(poly.vertices)
+        else:
+            skin_faces.append(tuple(poly.vertices))
+    w, inv = head.matrix_world, head.matrix_world.inverted()
+    skull = BVHTree.FromPolygons([w @ v.co for v in me.vertices], skin_faces)
+    for i in hair:
+        p = w @ me.vertices[i].co
+        t = min(1.0, max(0.0, (p.y + 0.45) / 0.9))  # 0 devant (-Y), 1 derrière
+        cut = HAIR_CUT[0] + (HAIR_CUT[1] - HAIR_CUT[0]) * t
+        if abs(p.x) > 0.3 and p.y < 0.05:
+            cut = HAIR_SIDEBURN  # pattes : le modèle n'a pas de peau entre la joue et l'oreille, sous ses mèches
+        if p.z < cut:
+            # Le bord coupé est plaqué sur le crâne (nuque dégradée) : on ne voit pas l'intérieur creux de la chevelure.
+            p.z = cut
+            hit, normal, _, _ = skull.find_nearest(p)
+            if hit is not None:
+                p = hit + normal * 0.012
+            me.vertices[i].co = inv @ p
+    me.update()
+
+
 def attach(obj, arm, bone_name):
     """Accroche `obj` (placé en coordonnées monde, squelette au repos) à un os, sans le déplacer."""
     bone = arm.data.bones[bone_name]
@@ -108,6 +241,8 @@ def build(action, frame):
             bpy.data.objects.remove(obj, do_unlink=True)
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     recolor(bpy.data.images['rogue_texture'])
+    short_hair(bpy.data.objects['Rogue_Head'])
+    drop_cell(bpy.data.objects['Rogue_Head'], EARRING_CELL)
 
     # Au repos pour placer les accessoires.
     arm.data.pose_position = 'REST'
@@ -119,15 +254,14 @@ def build(action, frame):
     autumn = mat_flat_leaf('feuille_automne', '#ffd06a', '#d0561c', '#ffe7b0')
 
     # Feuille-chapeau : posée sur le haut du crâne, pétiole à l'arrière (+Y), pointe relevée au-dessus du front (-Y).
-    hat = K.leaf('chapeau', size.y * 1.35, size.x * 0.62, leaf_mat, None, cup=-0.42, curl=0.1, nu=28, nv=12,
-                 thickness=size.z * 0.02)
-    hat.location = (head_c.x, head_hi.y + size.y * 0.1, head_hi.z + size.z * 0.0)
-    hat.rotation_euler = (rad(-5), 0, rad(-90))
+    hat = hat_leaf('chapeau', size.y * 1.45, size.x * 0.62, size.x * 0.3, mat_hat_leaf(), size.z * 0.025)
+    hat.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z - size.z * 0.02)
+    hat.rotation_euler = (rad(-4), 0, rad(-90))
     bpy.context.view_layer.update()
     attach(hat, arm, 'head')
     stem = K.tube('petiole', [V((0, 0, 0)), V((0, 0.06, 0.02)), V((0, 0.09, 0.08)), V((0, 0.06, 0.12))],
                   [0.03, 0.026, 0.02, 0.012], leaf_mat)
-    stem.location = (head_c.x, head_hi.y + size.y * 0.1, head_hi.z + size.z * 0.0)
+    stem.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z - size.z * 0.02 - size.y * 1.45 * 0.16)
     stem.scale = (size.x, size.x, size.x)
     bpy.context.view_layer.update()
     attach(stem, arm, 'head')
