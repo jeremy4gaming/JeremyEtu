@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="Georgia, serif">
+  <defs>
+    <filter id="sil"><feFlood flood-color="#15121a"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <radialGradient id="skin" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff0dc"/><stop offset="1" stop-color="#e9c09a"/></radialGradient>
+    <linearGradient id="flame" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff2a8"/><stop offset=".45" stop-color="#ffb43a"/><stop offset="1" stop-color="#e2541e"/></linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4f8f"/><stop offset="1" stop-color="#1b2c57"/></linearGradient>
+
+    <g id="flameHair">
+      <path d="M-30,-168 C-60,-176 -92,-160 -128,-170 C-104,-150 -84,-150 -70,-140 C-96,-136 -112,-120 -130,-122 C-100,-104 -60,-118 -36,-128 C-20,-150 -10,-170 -30,-168z" fill="#ffb43a" filter="url(#glow)" opacity=".7"/>
+      <path d="M-30,-168 C-60,-176 -92,-160 -128,-170 C-104,-150 -84,-150 -70,-140 C-96,-136 -112,-120 -130,-122 C-100,-104 -60,-118 -36,-128 C-20,-150 -10,-170 -30,-168z" fill="url(#flame)" stroke="#9a3410" stroke-width="2.5"/>
+      <path d="M-20,-176 C0,-200 30,-194 40,-180 C20,-182 4,-176 -20,-176z" fill="url(#flame)" stroke="#9a3410" stroke-width="2.5"/>
+    </g>
+
+    <g id="head">
+      <circle cx="6" cy="-138" r="42" fill="url(#skin)" stroke="#4a2c18" stroke-width="3"/>
+      <path d="M-34,-150 C-30,-182 30,-190 46,-160 C20,-170 -10,-166 -34,-150z" fill="#b8431c" stroke="#4a2c18" stroke-width="2.5"/>
+      <ellipse cx="24" cy="-138" rx="8" ry="11" fill="#fff" stroke="#2a1a10" stroke-width="2"/>
+      <ellipse cx="43" cy="-136" rx="7" ry="10" fill="#fff" stroke="#2a1a10" stroke-width="2"/>
+      <circle cx="27" cy="-136" r="4.5" fill="#1d120a"/><circle cx="45" cy="-134" r="4" fill="#1d120a"/>
+      <circle cx="28.5" cy="-138" r="1.6" fill="#fff"/><circle cx="46.5" cy="-136" r="1.4" fill="#fff"/>
+      <path d="M26,-116 q9,6 18,0" fill="none" stroke="#2a1a10" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="12" cy="-120" rx="7" ry="4" fill="#f09a78" opacity=".7"/>
+    </g>
+
+    <g id="body">
+      <ellipse cx="0" cy="-66" rx="34" ry="36" fill="url(#jacket)" stroke="#0f1a36" stroke-width="3"/>
+      <path d="M-30,-76 Q0,-68 30,-76 M-33,-58 Q0,-50 33,-58 M-26,-40 Q0,-34 26,-40" fill="none" stroke="#5f7fc4" stroke-width="2" opacity=".8"/>
+      <rect x="-30" y="-104" width="60" height="12" rx="6" fill="#b8431c" stroke="#5a1e0a" stroke-width="2"/>
+    </g>
+
+    <g id="run">
+      <use href="#flameHair"/>
+      <path d="M-14,-38 L-28,-22" stroke="#d9b48a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-50,-16 h30 a10,10 0 0 1 10,10 v6 h-46 a6,6 0 0 1 -6,-6 v-2 a8,8 0 0 1 12,-8z" fill="#a8341c" stroke="#4a140a" stroke-width="2.5" transform="rotate(-18 -30 -8)"/>
+      <path d="M-26,-86 L-46,-72 L-52,-56" fill="none" stroke="#1b2c57" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="-53" cy="-53" r="7" fill="#e9c09a" stroke="#4a2c18" stroke-width="2"/>
+      <use href="#body"/>
+      <path d="M12,-36 L22,-14" stroke="#d9b48a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M8,-14 h32 a12,12 0 0 1 12,12 v6 h-50 a6,6 0 0 1 -6,-6 v-2 a10,10 0 0 1 12,-10z" fill="#c2401f" stroke="#4a140a" stroke-width="2.5"/>
+      <path d="M22,-88 L44,-96 L54,-112" fill="none" stroke="#2f4f8f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="55" cy="-115" r="7" fill="#e9c09a" stroke="#4a2c18" stroke-width="2"/>
+      <use href="#head"/>
+    </g>
+
+    <g id="glide">
+      <path d="M-6,-170 C-20,-200 6,-214 14,-232 C24,-210 30,-196 18,-174z" fill="url(#flame)" stroke="#9a3410" stroke-width="2.5"/>
+      <path d="M-12,-36 L-14,-16" stroke="#d9b48a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M12,-36 L14,-16" stroke="#d9b48a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-40,-16 h28 a8,8 0 0 1 8,8 v6 h-40 a6,6 0 0 1 -6,-6 v-2 a8,8 0 0 1 10,-6z" fill="#a8341c" stroke="#4a140a" stroke-width="2.5"/>
+      <path d="M8,-16 h28 a8,8 0 0 1 8,8 v6 h-40 a6,6 0 0 1 -6,-6 v-2 a8,8 0 0 1 10,-6z" fill="#c2401f" stroke="#4a140a" stroke-width="2.5"/>
+      <use href="#body"/>
+      <path d="M20,-92 L36,-150 L40,-200" fill="none" stroke="#2f4f8f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#head"/>
+      <path d="M40,-200 L40,-262" stroke="#4a2c18" stroke-width="4"/>
+      <path d="M-50,-250 C-30,-300 110,-300 130,-250 C100,-262 70,-256 40,-250 C10,-256 -20,-262 -50,-250z" fill="#e8d3a6" stroke="#6a4a22" stroke-width="3"/>
+      <path d="M40,-290 L40,-252 M-6,-282 L14,-252 M86,-282 L66,-252" stroke="#c2401f" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <rect width="900" height="560" fill="#f4efe4"/>
+  <text x="30" y="44" font-size="30" fill="#2b2418">B · Mèche — l'enfant-lanterne</text>
+  <text x="30" y="70" font-size="15" fill="#6a5c48">chaleureux · brave · une flamme douce pour cheveux · plane sous un parapluie de toile</text>
+
+  <ellipse cx="300" cy="470" rx="95" ry="10" fill="#000" opacity=".12"/>
+  <use href="#run" transform="translate(300,468) scale(1.55)"/>
+  <text x="300" y="525" font-size="14" text-anchor="middle" fill="#6a5c48">course</text>
+
+  <use href="#run" transform="translate(610,250) scale(.75)" filter="url(#sil)"/>
+  <text x="610" y="275" font-size="14" text-anchor="middle" fill="#6a5c48">silhouette</text>
+
+  <use href="#glide" transform="translate(760,480) scale(.8)"/>
+  <text x="790" y="525" font-size="14" text-anchor="middle" fill="#6a5c48">plané</text>
+
+  <g transform="translate(520,330)" font-size="12" fill="#2b2418">
+    <rect width="34" height="34" rx="6" fill="#24396e"/><text y="50">nuit</text>
+    <rect x="44" width="34" height="34" rx="6" fill="#ffb43a"/><text x="44" y="50">ambre</text>
+    <rect x="88" width="34" height="34" rx="6" fill="#b8431c"/><text x="88" y="50">brique</text>
+    <rect x="132" width="34" height="34" rx="6" fill="#e8d3a6"/><text x="132" y="50">toile</text>
+  </g>
+</svg>
