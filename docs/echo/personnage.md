@@ -113,7 +113,11 @@ Adaptation :
 - armes retirées ;
 - feuille-chapeau accrochée à l'os `head`, collerette de neuf feuilles d'automne accrochée à `chest` : elles suivent
   les animations.
+- retouches demandées (17/11) : cheveux courts (les mèches sous la ligne de coupe sont remontées et plaquées sur le
+  crâne, pattes conservées car le modèle n'a pas de peau entre joue et oreille), boucles d'oreilles supprimées,
+  feuille-chapeau refaite en vraie feuille (contour ovale à pointe, bord ondulé, nervures centrale et latérales,
+  côtés qui retombent, pointe relevée au-dessus du front).
 
 Atouts : style de jeu cohérent et propre, squelette et 76 animations prêts (utiles pour l'étape 3).
-Limites : silhouette et visage hérités du pack (moins uniques), boucle d'oreille et boucle de ceinture métalliques
+Limites : silhouette et visage hérités du pack (moins uniques), boucle de ceinture métallique
 d'origine, la cape reste une cape et non des feuilles.
