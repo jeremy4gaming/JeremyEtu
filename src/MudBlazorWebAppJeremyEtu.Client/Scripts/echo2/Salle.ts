@@ -1,11 +1,12 @@
-// Salle d'essai d'Echo v2 (étape 2 : la palette de mouvements). Page : wwwroot/echo2/index.html ;
-// ?debug ouvre le panneau de réglages. La simulation avance par pas fixes de 1/120 s ; l'image interpole
-// la position entre les deux derniers pas.
+// Salle d'essai 3D d'Echo v2 (étape 2 : la palette de mouvements et la caméra). Page : wwwroot/echo2/index.html ;
+// ?debug ouvre le panneau de réglages. La simulation avance par pas fixes de 1/120 s ; l'image interpole la position
+// entre les deux derniers pas ; la caméra est mise à jour à chaque image.
 
+import { createRig, moveBasis, snapRig, updateRig } from './Camera.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
-import { createControls } from './Input.ts';
+import { createControls, type Frame } from './Input.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
-import { createState, STEP, step, type SimEvent } from './Sim.ts';
+import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
 import { createView } from './View.ts';
 
 const MODE_NAMES = { ground: 'au sol', air: 'en l’air', glide: 'plané', wall: 'contre le mur', hang: 'suspendu' } as const;
@@ -15,51 +16,46 @@ export function mount(host: HTMLElement) {
     const debug = query.has('debug');
     host.classList.add('e2-host');
     host.innerHTML = `
-        <canvas class="e2-canvas" aria-label="Salle d’essai d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
-        <p class="e2-help"><b>Clavier</b> : ZQSD / WASD ou flèches · Espace sauter (tenir : plus haut, puis planer) ·
-        clic gauche, J ou X frapper · Échap pause · R recommencer le coin<br />
-        <b>Manette</b> : stick ou croix · A / Croix sauter · X / Carré ou R2 frapper · Start pause · Select recommencer ·
-        Rebord : pousser vers lui ou sauter pour monter, bas pour lâcher</p>
+        <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
+        <p class="e2-help"><b>Manette</b> : stick gauche courir · stick droit caméra · A / Croix sauter (tenir : plus haut,
+        puis planer) · X / Carré ou R2 frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
+        <b>Clavier</b> : ZQSD / WASD courir · cliquer pour piloter la caméra à la souris (flèches sinon) · Espace sauter ·
+        clic, J ou X frapper · C recentrer · Échap pause · R recommencer · Rebord : pousser vers lui ou sauter</p>
         <div class="e2-pause" hidden><strong>Pause</strong><span>Échap, P ou Start pour reprendre</span></div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+    const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
     const room = buildRoom();
     const tuning = loadTuning();
     const state = createState(room);
+    const rig = createRig(state, tuning);
     const controls = createControls(globalThis.window, canvas);
-    const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
-    let paused = false;
     const view = createView(canvas, room);
+    const previous = { x: state.x, y: state.y, z: state.z };
+    const events: SimEvent[] = [];
+    let paused = false;
+
     const goTo = (corner: Corner) => {
-        state.x = corner.x + 1;
-        state.y = corner.spawnY;
-        state.vx = 0;
-        state.vy = 0;
+        Object.assign(state, { x: corner.x, y: corner.y, z: corner.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI / 2, wall: null });
         state.mode = 'ground';
-        state.facing = 1;
-        previous.x = state.x;
-        previous.y = state.y;
+        Object.assign(previous, { x: state.x, y: state.y, z: state.z });
+        snapRig(rig, state, tuning);
     };
     let panel: DebugPanel | null = null;
     if (debug) {
         panel = createDebugPanel(host, tuning, room.corners, goTo);
-        Object.assign(globalThis, { __echo2: { state, tuning, room, camera: view.camera } });
+        Object.assign(globalThis, { __echo2: { state, tuning, room, rig } });
     }
 
-    const previous = { x: state.x, y: state.y };
-    const events: SimEvent[] = [];
-    let accumulator = 0;
-    let last = performance.now();
-    let frame = 0;
-    let readoutClock = 0;
-    let running = true;
-
-    const handleMenu = () => {
-        const menu = controls.takeMenu();
-        if (menu.pause) {
-            paused = !paused;
-            pauseBox.hidden = !paused;
-        }
-        if (menu.restart) goTo(cornerAt(room, state.x));
+    /** Le stick gauche (repère de l'écran) devient une direction dans le monde, vue depuis la caméra. */
+    const intentOf = (frame: Frame, first: boolean): Intent => {
+        const b = moveBasis(rig);
+        return {
+            moveX: b.rightX * frame.moveX + b.forwardX * frame.moveY,
+            moveZ: b.rightZ * frame.moveX + b.forwardZ * frame.moveY,
+            jumpPressed: first && frame.jumpPressed,
+            jumpHeld: frame.jumpHeld,
+            attackPressed: first && frame.attackPressed,
+        };
     };
     const rumble = (list: readonly SimEvent[]) => {
         for (const e of list) {
@@ -68,46 +64,75 @@ export function mount(host: HTMLElement) {
             else if (e === 'wallJump') controls.rumble('wall');
         }
     };
+    // Un appui arrivé pendant une image sans pas de simulation attend le pas suivant.
+    const pending = { jump: false, attack: false };
+
+    let accumulator = 0;
+    let last = performance.now();
+    let frameId = 0;
+    let readoutClock = 0;
+    let running = true;
+
+    const simulate = (frame: Frame) => {
+        let steps = 0;
+        while (accumulator >= STEP && steps < 24) {
+            Object.assign(previous, { x: state.x, y: state.y, z: state.z });
+            const first = steps === 0;
+            step(state, room, intentOf(frame, first), tuning);
+            events.push(...state.events);
+            accumulator -= STEP;
+            steps += 1;
+        }
+        return steps;
+    };
 
     const loop = (now: number) => {
         if (!running) return;
         const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
         last = now;
         controls.poll();
-        handleMenu();
-        if (!paused) accumulator += dt;
+        const frame = controls.take();
+        if (frame.pause) {
+            paused = !paused;
+            pauseBox.hidden = !paused;
+            if (paused && controls.mouseCaptured) document.exitPointerLock();
+        }
+        if (frame.restart) goTo(cornerAt(room, state.x));
         events.length = 0;
-        let steps = 0;
-        while (accumulator >= STEP && steps < 24) {
-            previous.x = state.x;
-            previous.y = state.y;
-            step(state, room, controls.take(), tuning);
-            events.push(...state.events);
-            accumulator -= STEP;
-            steps += 1;
+        if (!paused) {
+            accumulator += dt;
+            frame.jumpPressed ||= pending.jump;
+            frame.attackPressed ||= pending.attack;
+            const steps = simulate(frame);
+            pending.jump = steps === 0 && frame.jumpPressed;
+            pending.attack = steps === 0 && frame.attackPressed;
+            updateRig(rig, state, { stickX: frame.camX, stickY: frame.camY, mouseX: frame.mouseX, mouseY: frame.mouseY, recenter: frame.recenter }, tuning, dt);
         }
         rumble(events);
-        if (paused) controls.take(); // les appuis faits pendant la pause ne partent pas à la reprise
         const alpha = accumulator / STEP;
         // Pas d'interpolation à travers une téléportation (réapparition, montée sur un rebord).
-        const jumped = Math.hypot(state.x - previous.x, state.y - previous.y) > 0.5;
+        const jumped = Math.hypot(state.x - previous.x, state.y - previous.y, state.z - previous.z) > 0.5;
         const pose = jumped
-            ? { x: state.x, y: state.y }
-            : { x: previous.x + (state.x - previous.x) * alpha, y: previous.y + (state.y - previous.y) * alpha };
-        view.draw(state, pose, tuning, debug, dt, events);
+            ? { x: state.x, y: state.y, z: state.z }
+            : {
+                  x: previous.x + (state.x - previous.x) * alpha,
+                  y: previous.y + (state.y - previous.y) * alpha,
+                  z: previous.z + (state.z - previous.z) * alpha,
+              };
+        view.draw(state, pose, rig, tuning, debug, dt, events);
         readoutClock += dt;
         if (panel && readoutClock > 0.1) {
             readoutClock = 0;
             panel.readout(
                 `${cornerAt(room, state.x).title} · ${MODE_NAMES[state.mode]}\n` +
-                    `vitesse ${state.vx.toFixed(1)} / ${state.vy.toFixed(1)} c/s\n` +
-                    `position ${state.x.toFixed(1)} ; ${state.y.toFixed(1)}\n` +
+                    `vitesse ${Math.hypot(state.vx, state.vz).toFixed(1)} (sol) / ${state.vy.toFixed(1)} (vertical) c/s\n` +
+                    `position ${state.x.toFixed(1)} ; ${state.y.toFixed(1)} ; ${state.z.toFixed(1)}\n` +
                     `coups portés ${state.hits}`
             );
         }
-        frame = requestAnimationFrame(loop);
+        frameId = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(loop);
+    frameId = requestAnimationFrame(loop);
     const onResize = () => view.resize();
     globalThis.addEventListener('resize', onResize);
     canvas.tabIndex = 0;
@@ -116,7 +141,7 @@ export function mount(host: HTMLElement) {
     return {
         dispose() {
             running = false;
-            cancelAnimationFrame(frame);
+            cancelAnimationFrame(frameId);
             globalThis.removeEventListener('resize', onResize);
             controls.dispose();
             view.dispose();

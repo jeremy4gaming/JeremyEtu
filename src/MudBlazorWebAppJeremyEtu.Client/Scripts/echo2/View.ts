@@ -1,300 +1,288 @@
-// Rendu de la salle d'essai (Canvas 2D) : décor simple et lisible, Brin en capsule aux couleurs validées à l'étape 1
-// (tunique terre cuite, feuille verte sur la tête). L'animation viendra à l'étape 3 ; ici seuls l'étirement,
-// l'écrasement et la direction du regard aident à lire le mouvement.
+// Rendu 3D de la salle d'essai (Three.js, WebGL). Brin est encore une capsule aux couleurs validées à l'étape 1
+// (tunique terre cuite, visage, feuille verte qui s'ouvre en plané) ; son vrai modèle animé viendra à l'étape 3.
+// L'ombre portée juste sous lui (comme dans les grands jeux de plateforme 3D) sert à juger les sauts.
 
-import type { Room } from './Room.ts';
-import { attackBox, HEIGHT, WIDTH, type SimEvent, type State } from './Sim.ts';
+import * as THREE from 'three';
+import type { Rig } from './Camera.ts';
+import type { Room, Solid } from './Room.ts';
+import { attackSphere, groundBelow, HEIGHT, RADIUS, type SimEvent, type State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
 
-const VIEW_HEIGHT = 15; // cases visibles en hauteur
-const CAMERA = {
-    deadZone: 1.2, // cases de liberté de part et d'autre du centre
-    lead: 2.5, // avance maximale dans le sens de la course
-    leadTime: 1.2, // s pour prendre ou rendre l'avance
-    followX: 0.35, // s : temps de rattrapage horizontal hors zone morte
-    followY: 0.45, // s : temps de rattrapage vertical vers le sol
-    above: 2.5, // le sol est montré 2,5 cases sous le centre
-    margin: 2.2, // marge haute et basse avant que la caméra suive un saut
-};
-
 const COLORS = {
-    skyTop: '#9fd3e6',
-    skyLow: '#e9f3e1',
-    rock: '#5b4636',
-    rockEdge: '#3d2e24',
-    grass: '#79b83a',
-    plank: '#a8784a',
-    mark: 'rgba(40, 30, 20, 0.55)',
-    tunic: '#d77042',
-    tunicDark: '#7a2e16',
-    skin: '#f2c9a0',
-    leaf: '#6fae32',
-    leafLight: '#b9e36a',
-    target: '#e2b04a',
-    targetDown: '#8c7a5a',
+    sky: 0x9fd3e6,
+    fog: 0xcfe6e4,
+    grass: 0x7cbf45,
+    soil: 0x8a6440,
+    rock: 0xb9a68c,
+    rockTop: 0x93c25a,
+    wood: 0xb07c4c,
+    tunic: 0xd77042,
+    tunicDark: 0x7a2e16,
+    skin: 0xf2c9a0,
+    eye: 0x2a1d16,
+    leaf: 0x6fae32,
+    target: 0xe2b04a,
+    trail: 0x2f5fd0,
 };
 
 export interface Pose {
     x: number;
     y: number;
+    z: number;
 }
 
 export interface View {
-    /** `events` : tout ce qui s'est passé pendant les pas de simulation de cette image. */
-    draw(state: State, pose: Pose, tuning: Tuning, debug: boolean, frameDt: number, events: readonly SimEvent[]): void;
+    draw(state: State, pose: Pose, rig: Rig, tuning: Tuning, debug: boolean, frameDt: number, events: readonly SimEvent[]): void;
     resize(): void;
-    /** Centre de la caméra, en cases (lecture seule, pour le debug). */
-    readonly camera: { readonly x: number; readonly y: number };
     dispose(): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, room: Room): View {
+function label(text: string, size: number, color = '#2b2118', background = 'rgba(250, 246, 236, 0.85)'): THREE.Sprite {
+    const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    let scale = 48;
-    // Caméra calme : zone morte horizontale, avance lente dans le sens d'une course soutenue, hauteur calée
-    // sur le dernier sol touché (elle ne suit pas les sauts, sauf pour ne pas perdre Brin par un bord).
-    const camera = { x: room.spawn.x, y: room.spawn.y + CAMERA.above, lead: 0, floor: room.spawn.y };
-    let squash = 0; // >0 écrasé, <0 étiré
-    const trail: { x: number; y: number; mode: string }[] = [];
+    const font = `700 64px system-ui, sans-serif`;
+    ctx.font = font;
+    const width = Math.ceil(ctx.measureText(text).width) + 48;
+    canvas.width = width;
+    canvas.height = 96;
+    ctx.font = font;
+    ctx.fillStyle = background;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, width, 96, 28);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 24, 50);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
+    sprite.scale.set((size * width) / 96, size, 1);
+    return sprite;
+}
+
+function solidMesh(solid: Solid, materials: Record<string, THREE.Material[]>): THREE.Mesh {
+    const geometry = new THREE.BoxGeometry(solid.w, solid.h, solid.d);
+    const mesh = new THREE.Mesh(geometry, materials[solid.kind ?? 'rock']);
+    mesh.position.set(solid.x + solid.w / 2, solid.y + solid.h / 2, solid.z + solid.d / 2);
+    mesh.castShadow = solid.kind !== 'ground';
+    mesh.receiveShadow = true;
+    return mesh;
+}
+
+function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const mat = (color: number, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness });
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, HEIGHT - RADIUS * 2, 8, 20), mat(COLORS.tunic));
+    torso.position.y = HEIGHT / 2;
+    torso.castShadow = true;
+    body.add(torso);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS * 1.02, RADIUS * 1.02, 0.09, 24), mat(COLORS.tunicDark));
+    belt.position.y = HEIGHT * 0.42;
+    body.add(belt);
+    const face = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 0.82, 24, 16), mat(COLORS.skin, 0.6));
+    face.scale.set(1, 0.8, 0.6);
+    face.position.set(0, HEIGHT * 0.74, RADIUS * 0.55);
+    body.add(face);
+    for (const side of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), mat(COLORS.eye, 0.3));
+        eye.scale.set(0.8, 1.3, 0.6);
+        eye.position.set(side * 0.11, HEIGHT * 0.76, RADIUS * 0.98);
+        body.add(eye);
+    }
+    // Feuille-chapeau : une ellipse bombée, pointe vers l'avant.
+    const leafGeometry = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const leaf = new THREE.Mesh(leafGeometry, new THREE.MeshStandardMaterial({ color: COLORS.leaf, roughness: 0.5, side: THREE.DoubleSide }));
+    leaf.scale.set(RADIUS * 1.25, 0.12, RADIUS * 1.6);
+    leaf.position.set(0, HEIGHT - 0.04, RADIUS * 0.1);
+    leaf.castShadow = true;
+    body.add(leaf);
+    return { root, body, leaf };
+}
+
+export function createView(canvas: HTMLCanvasElement, room: Room): View {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(COLORS.sky);
+    scene.fog = new THREE.Fog(COLORS.fog, 40, 120);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+
+    scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x5a4a32, 1.4));
+    const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -22;
+    sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 22;
+    sun.shadow.camera.bottom = -22;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 90;
+    sun.shadow.bias = -0.0004;
+    scene.add(sun, sun.target);
+
+    const std = (color: number, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
+    // Ordre des faces d'une boîte : +x, -x, +y, -y, +z, -z ; le dessus est herbeux.
+    const faces = (side: number, top: number) => [std(side), std(side), std(top), std(side), std(side), std(side)];
+    const materials: Record<string, THREE.Material[]> = {
+        ground: faces(COLORS.soil, COLORS.grass),
+        rock: faces(COLORS.rock, COLORS.rockTop),
+        wood: faces(COLORS.wood, COLORS.wood),
+    };
+    const world = new THREE.Group();
+    for (const solid of room.solids) world.add(solidMesh(solid, materials));
+    for (const mark of room.marks) {
+        const sprite = label(mark.text, 0.6);
+        sprite.position.set(mark.x, mark.y, mark.z);
+        world.add(sprite);
+    }
+    for (const c of room.corners) {
+        const title = label(c.title, 1.1, '#fffaf0', 'rgba(122, 46, 22, 0.85)');
+        title.position.set(c.x + 3, c.y + 4.2, c.z - 4);
+        const hint = label(c.hint, 0.55);
+        hint.position.set(c.x + 3, c.y + 3.3, c.z - 4);
+        world.add(title, hint);
+    }
+    scene.add(world);
+
+    const dummies = room.targets.map((t) => {
+        const g = new THREE.Group();
+        const m = std(COLORS.target, 0.6);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(t.radius * 0.8, t.radius, t.height * 0.7, 20), m);
+        trunk.position.y = t.height * 0.35;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(t.radius * 0.75, 20, 12), m);
+        head.position.y = t.height * 0.82;
+        trunk.castShadow = head.castShadow = true;
+        g.add(trunk, head);
+        g.position.set(t.x, t.y, t.z);
+        scene.add(g);
+        return { group: g, material: m };
+    });
+
+    const hero = makeHero();
+    scene.add(hero.root);
+    const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(RADIUS * 1.1, 32),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    scene.add(shadow);
+    // Arc du coup : un tore ouvert à plat ; le groupe tourne autour de la verticale pour le centrer devant Brin.
+    const SWEEP = Math.PI * 1.2;
+    const swipeArc = new THREE.Mesh(
+        new THREE.TorusGeometry(1, 0.08, 8, 32, SWEEP),
+        new THREE.MeshBasicMaterial({ color: 0xfff5c8, transparent: true, opacity: 0.8 })
+    );
+    swipeArc.rotation.x = -Math.PI / 2; // (cos a, sin a, 0) devient (cos a, 0, -sin a)
+    const swipe = new THREE.Group();
+    swipe.add(swipeArc);
+    scene.add(swipe);
+    const arcMiddle = Math.atan2(Math.cos(SWEEP / 2), -Math.sin(SWEEP / 2)); // direction du milieu de l'arc (angle de regard)
+
+    const trailMax = 240;
+    const trailPositions = new Float32Array(trailMax * 3);
+    const trailGeometry = new THREE.BufferGeometry();
+    trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trail = new THREE.Points(trailGeometry, new THREE.PointsMaterial({ color: COLORS.trail, size: 0.09 }));
+    trail.frustumCulled = false;
+    scene.add(trail);
+    let trailCount = 0;
+    let squash = 0;
 
     const resize = () => {
-        const ratio = Math.min(2, globalThis.devicePixelRatio || 1);
-        canvas.width = Math.round(canvas.clientWidth * ratio);
-        canvas.height = Math.round(canvas.clientHeight * ratio);
-        scale = canvas.height / VIEW_HEIGHT;
+        const w = canvas.clientWidth || 1;
+        const h = canvas.clientHeight || 1;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
     };
     resize();
 
-    const sx = (x: number) => (x - camera.x) * scale + canvas.width / 2;
-    const sy = (y: number) => canvas.height / 2 - (y - camera.y) * scale;
-
-    const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
-    };
-
-    function background() {
-        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, COLORS.skyTop);
-        g.addColorStop(1, COLORS.skyLow);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        // Collines lointaines, en parallaxe, pour sentir la vitesse.
-        ctx.fillStyle = 'rgba(120, 170, 120, 0.35)';
-        const base = canvas.height * 0.72;
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height);
-        for (let px = 0; px <= canvas.width; px += 16) {
-            const wx = (px + camera.x * scale * 0.3) / scale;
-            ctx.lineTo(px, base - (Math.sin(wx * 0.35) * 0.9 + Math.sin(wx * 0.11) * 1.6) * scale);
-        }
-        ctx.lineTo(canvas.width, canvas.height);
-        ctx.fill();
-    }
-
-    function solids() {
-        for (const s of room.solids) {
-            const x = sx(s.x);
-            const y = sy(s.y + s.h);
-            const w = s.w * scale;
-            const h = s.h * scale;
-            if (x > canvas.width || x + w < 0 || y > canvas.height || y + h < 0) continue;
-            if (s.oneWay) {
-                ctx.fillStyle = COLORS.plank;
-                roundRect(x, y, w, h, scale * 0.08);
-                ctx.fill();
-                continue;
-            }
-            ctx.fillStyle = COLORS.rock;
-            ctx.strokeStyle = COLORS.rockEdge;
-            ctx.lineWidth = Math.max(1, scale * 0.05);
-            roundRect(x, y, w, h, scale * 0.12);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = COLORS.grass;
-            roundRect(x - scale * 0.04, y - scale * 0.04, w + scale * 0.08, scale * 0.22, scale * 0.1);
-            ctx.fill();
-        }
-    }
-
-    function marks() {
-        ctx.fillStyle = COLORS.mark;
-        ctx.font = `600 ${Math.round(scale * 0.38)}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        for (const m of room.marks) ctx.fillText(m.text, sx(m.x), sy(m.y) - scale * 0.35);
-        ctx.font = `700 ${Math.round(scale * 0.55)}px system-ui, sans-serif`;
-        for (const c of room.corners) {
-            ctx.fillStyle = 'rgba(40, 30, 20, 0.75)';
-            ctx.textAlign = 'left';
-            ctx.fillText(c.title, sx(c.x), sy(c.spawnY + 6.2));
-            ctx.font = `500 ${Math.round(scale * 0.32)}px system-ui, sans-serif`;
-            ctx.fillText(c.hint, sx(c.x), sy(c.spawnY + 5.6));
-            ctx.font = `700 ${Math.round(scale * 0.55)}px system-ui, sans-serif`;
-        }
-    }
-
-    function targets(state: State) {
-        for (const t of state.targets) {
-            const down = t.down > 0;
-            const h = down ? t.h * 0.35 : t.h;
-            ctx.fillStyle = t.flash > 0 ? '#ffffff' : down ? COLORS.targetDown : COLORS.target;
-            roundRect(sx(t.x), sy(t.y + h), t.w * scale, h * scale, scale * 0.25);
-            ctx.fill();
-            ctx.strokeStyle = COLORS.rockEdge;
-            ctx.lineWidth = Math.max(1, scale * 0.04);
-            ctx.stroke();
-        }
-    }
-
-    function hero(state: State, pose: Pose, tuning: Tuning) {
-        const facing = state.facing;
-        let w = WIDTH;
-        let h = HEIGHT;
+    function updateHero(state: State, pose: Pose, tuning: Tuning, events: readonly SimEvent[], dt: number) {
+        for (const e of events) if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 22);
+        squash *= Math.exp(-dt * 12);
+        hero.root.position.set(pose.x, pose.y, pose.z);
+        hero.root.rotation.y = state.yaw;
+        let sx = 1 + squash * 0.35;
+        let sy = 1 - squash * 0.3;
         if (state.mode === 'air' || state.mode === 'glide') {
-            const stretch = Math.max(-0.18, Math.min(0.18, state.vy / 60));
-            w *= 1 - Math.abs(stretch) * 0.6;
-            h *= 1 + Math.abs(stretch);
+            const stretch = Math.min(0.15, Math.abs(state.vy) / 70);
+            sx *= 1 - stretch * 0.6;
+            sy *= 1 + stretch;
         }
-        w *= 1 + squash * 0.35;
-        h *= 1 - squash * 0.3;
-        const lean = state.mode === 'ground' ? (state.vx / Math.max(1, tuning.runSpeed)) * 0.12 : 0;
-        const cx = sx(pose.x);
-        const by = sy(pose.y);
-        ctx.save();
-        ctx.translate(cx, by);
-        ctx.rotate(lean);
-        const pw = w * scale;
-        const ph = h * scale;
-        // Corps.
-        ctx.fillStyle = COLORS.tunic;
-        roundRect(-pw / 2, -ph, pw, ph, pw / 2);
-        ctx.fill();
-        ctx.fillStyle = COLORS.tunicDark;
-        ctx.fillRect(-pw / 2, -ph * 0.38, pw, ph * 0.07);
-        // Visage et œil, côté du regard.
-        ctx.fillStyle = COLORS.skin;
-        ctx.beginPath();
-        ctx.ellipse(facing * pw * 0.12, -ph * 0.74, pw * 0.36, ph * 0.15, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#2a1d16';
-        ctx.beginPath();
-        ctx.ellipse(facing * pw * 0.28, -ph * 0.76, pw * 0.06, ph * 0.045, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Feuille-chapeau : ouverte en grand pendant le plané.
+        hero.body.scale.set(sx, sy, sx);
+        // Penché dans la course, redressé en dérapage.
+        const speed = Math.hypot(state.vx, state.vz);
+        hero.body.rotation.x = state.mode === 'ground' ? (state.skid > 0 ? -0.25 : (speed / tuning.runSpeed) * 0.12) : 0;
         const open = state.mode === 'glide' ? 1 : 0;
-        const leafW = pw * (0.75 + open * 1.1);
-        const leafY = -ph - scale * (0.06 + open * 0.25);
-        ctx.fillStyle = COLORS.leaf;
-        ctx.beginPath();
-        ctx.moveTo(-facing * leafW, leafY + scale * 0.06);
-        ctx.quadraticCurveTo(0, leafY - scale * (0.38 + open * 0.1), facing * leafW * (1.1 - open * 0.1), leafY - scale * 0.22 * (1 - open));
-        ctx.quadraticCurveTo(0, leafY + scale * 0.12, -facing * leafW, leafY + scale * 0.06);
-        ctx.fill();
-        ctx.strokeStyle = COLORS.leafLight;
-        ctx.lineWidth = Math.max(1, scale * 0.03);
-        ctx.beginPath();
-        ctx.moveTo(-facing * leafW * 0.8, leafY + scale * 0.02);
-        ctx.quadraticCurveTo(0, leafY - scale * 0.16, facing * leafW * 0.9, leafY - scale * 0.18 * (1 - open));
-        ctx.stroke();
-        // Mains au rebord.
-        if (state.mode === 'hang') {
-            ctx.fillStyle = COLORS.skin;
-            ctx.beginPath();
-            ctx.arc(facing * pw * 0.5, -ph, scale * 0.11, 0, Math.PI * 2);
-            ctx.fill();
+        hero.leaf.scale.set(RADIUS * (1.25 + open * 1.4), 0.12 + open * 0.1, RADIUS * (1.6 + open * 0.8));
+        hero.leaf.position.y = HEIGHT - 0.04 + open * 0.25;
+
+        const floor = groundBelow(room, pose.x, pose.z, pose.y + 0.05);
+        shadow.visible = Number.isFinite(floor);
+        if (shadow.visible) {
+            const height = pose.y - floor;
+            shadow.position.set(pose.x, floor + 0.02, pose.z);
+            const s = Math.max(0.45, 1 - height * 0.05);
+            shadow.scale.set(s, s, s);
+            (shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.15, 0.4 - height * 0.02);
         }
-        ctx.restore();
-        // Coup : un arc devant soi.
-        if (state.attack > 0) {
-            const box = attackBox(state, tuning);
+
+        swipe.visible = state.attack > 0;
+        if (swipe.visible) {
+            const hit = attackSphere(state, tuning);
             const progress = 1 - state.attack / Math.max(1e-6, tuning.attackTime);
-            ctx.strokeStyle = `rgba(255, 245, 200, ${0.9 - progress * 0.6})`;
-            ctx.lineWidth = scale * 0.16;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            const ax = sx(pose.x);
-            const ay = sy(pose.y + 0.7);
-            const r = (box.w + WIDTH / 2) * scale * 0.85;
-            const a0 = facing > 0 ? -1.1 : Math.PI + 1.1;
-            const sweep = 2.2 * Math.min(1, progress * 1.6 + 0.2);
-            ctx.arc(ax, ay, r, a0, a0 + sweep * facing, facing < 0);
-            ctx.stroke();
+            swipe.position.set(pose.x, hit.y, pose.z);
+            swipe.scale.setScalar(hit.r + RADIUS);
+            swipe.rotation.y = state.yaw - arcMiddle + (progress - 0.5) * 0.9;
+            (swipeArc.material as THREE.MeshBasicMaterial).opacity = 0.85 - progress * 0.6;
         }
-    }
-
-    function debugLayer(state: State, tuning: Tuning) {
-        ctx.fillStyle = 'rgba(30, 60, 160, 0.5)';
-        for (const p of trail) {
-            ctx.beginPath();
-            ctx.arc(sx(p.x), sy(p.y), Math.max(1.5, scale * 0.04), 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sx(state.x - WIDTH / 2), sy(state.y + HEIGHT), WIDTH * scale, HEIGHT * scale);
-        if (state.attack > 0) {
-            const b = attackBox(state, tuning);
-            ctx.strokeStyle = 'rgba(200, 0, 0, 0.8)';
-            ctx.strokeRect(sx(b.x), sy(b.y + b.h), b.w * scale, b.h * scale);
-        }
-        // Repère de la hauteur maximale de saut, depuis le sol courant.
-        if (state.mode === 'ground') {
-            ctx.strokeStyle = 'rgba(30, 60, 160, 0.35)';
-            ctx.setLineDash([6, 6]);
-            ctx.beginPath();
-            const yTop = sy(state.y + tuning.jumpHeight);
-            ctx.moveTo(sx(state.x - 2), yTop);
-            ctx.lineTo(sx(state.x + 2), yTop);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
-    }
-
-    function follow(state: State, pose: Pose, dt: number) {
-        const ease = (time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));
-        // Avance : seulement quand la course dure (vitesse proche du maximum), prise et rendue lentement.
-        const run = state.mode === 'ground' || state.mode === 'glide' ? state.vx : state.vx * 0.5;
-        const wanted = Math.abs(run) > 4 ? Math.sign(run) * CAMERA.lead : camera.lead * (Math.abs(run) > 0.5 ? 1 : 0);
-        camera.lead += (wanted - camera.lead) * ease(CAMERA.leadTime);
-        // Horizontal : la caméra ne bouge que si Brin sort de la zone morte autour du point visé.
-        const aim = pose.x + camera.lead;
-        const offset = aim - camera.x;
-        const excess = Math.abs(offset) > CAMERA.deadZone ? offset - Math.sign(offset) * CAMERA.deadZone : 0;
-        camera.x += excess * ease(CAMERA.followX);
-        // Vertical : calé sur le sol où Brin se tient (ou sur ses mains au rebord, sur le mur qu'il longe).
-        if (state.mode === 'ground' || state.mode === 'hang' || state.mode === 'wall') camera.floor = pose.y;
-        camera.y += (camera.floor + CAMERA.above - camera.y) * ease(CAMERA.followY);
-        // Sans jamais laisser Brin s'approcher des bords haut et bas.
-        const half = VIEW_HEIGHT / 2;
-        const low = pose.y - (camera.y - half + CAMERA.margin);
-        if (low < 0) camera.y += low;
-        const high = pose.y + HEIGHT - (camera.y + half - CAMERA.margin);
-        if (high > 0) camera.y += high;
     }
 
     return {
-        camera,
         resize,
-        draw(state, pose, tuning, debug, frameDt, events) {
-            if (canvas.clientWidth * Math.min(2, globalThis.devicePixelRatio || 1) !== canvas.width) resize();
-            follow(state, pose, frameDt);
-
-            for (const e of events) if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 25);
-            squash *= Math.exp(-frameDt * 12);
-
-            trail.push({ x: pose.x, y: pose.y, mode: state.mode });
-            if (trail.length > 150) trail.shift();
-
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            background();
-            marks();
-            solids();
-            targets(state);
-            hero(state, pose, tuning);
-            if (debug) debugLayer(state, tuning);
+        draw(state, pose, rig, tuning, debug, frameDt, events) {
+            if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
+            updateHero(state, pose, tuning, events, frameDt);
+            state.targets.forEach((t, i) => {
+                const d = dummies[i];
+                if (!d) return;
+                d.group.scale.y = t.down > 0 ? 0.35 : 1;
+                d.material.emissive.setHex(t.flash > 0 ? 0xffffff : 0x000000);
+            });
+            // Le soleil suit Brin pour que son ombre reste nette.
+            sun.position.set(pose.x - 12, pose.y + 30, pose.z + 14);
+            sun.target.position.set(pose.x, pose.y, pose.z);
+            trail.visible = debug;
+            if (debug) {
+                trailPositions.copyWithin(0, 3);
+                trailPositions.set([pose.x, pose.y + 0.05, pose.z], (trailMax - 1) * 3);
+                trailCount = Math.min(trailMax, trailCount + 1);
+                trailGeometry.setDrawRange(trailMax - trailCount, trailCount);
+                trailGeometry.attributes['position']!.needsUpdate = true;
+            }
+            camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
+            camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
+            renderer.render(scene, camera);
         },
         dispose() {
-            trail.length = 0;
+            renderer.dispose();
+            scene.traverse((o) => {
+                if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {
+                    o.geometry.dispose();
+                    const m = o.material as THREE.Material | THREE.Material[];
+                    for (const material of Array.isArray(m) ? m : [m]) {
+                        (material as THREE.SpriteMaterial).map?.dispose();
+                        material.dispose();
+                    }
+                }
+            });
         },
     };
 }

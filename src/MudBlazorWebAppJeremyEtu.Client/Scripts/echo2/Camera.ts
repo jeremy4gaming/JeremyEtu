@@ -1,0 +1,148 @@
+// Caméra à la troisième personne, dans l'esprit des grands jeux de plateforme 3D : on l'oriente au stick droit
+// ou à la souris ; sinon elle revient doucement derrière Brin quand il court (sans jamais faire volte-face quand
+// il vient vers elle) ; sa hauteur suit le sol où Brin se pose, pas chacun de ses sauts. Sans Three.js : testable.
+
+import type { State } from './Sim.ts';
+import type { Tuning } from './Tuning.ts';
+
+const DEG = Math.PI / 180;
+const ABOVE = 1.3; // point visé : au-dessus des pieds
+const MARGIN_UP = 3.5; // la tête peut monter jusque-là au-dessus du point visé avant que la caméra suive
+const MARGIN_DOWN = 2.5; // et les pieds descendre jusque-là en dessous
+const PITCH_MIN = -10 * DEG;
+const PITCH_MAX = 70 * DEG;
+const MANUAL_HOLD = 1.2; // s sans retour automatique après une action du joueur sur la caméra
+
+export interface CameraInput {
+    /** Stick droit ou flèches : -1 à 1 (x vers la droite, y vers le haut). */
+    stickX: number;
+    stickY: number;
+    /** Déplacement de la souris depuis le dernier pas (pixels). */
+    mouseX: number;
+    mouseY: number;
+    recenter: boolean;
+}
+
+export interface Rig {
+    /** Angle autour de Brin : la caméra est en (sin yaw, cos yaw) × distance par rapport au point visé. */
+    yaw: number;
+    pitch: number;
+    focusX: number;
+    focusY: number;
+    focusZ: number;
+    /** Hauteur du sol de référence (dernier sol, rebord ou mur touché). */
+    floor: number;
+    manual: number;
+    recentering: number;
+    /** Position calculée de la caméra et point regardé. */
+    eye: { x: number; y: number; z: number };
+    look: { x: number; y: number; z: number };
+}
+
+export function createRig(state: State, t: Tuning): Rig {
+    const yaw = state.yaw + Math.PI; // derrière Brin
+    const rig: Rig = {
+        yaw,
+        pitch: t.camPitch * DEG,
+        focusX: state.x,
+        focusY: state.y + ABOVE,
+        focusZ: state.z,
+        floor: state.y,
+        manual: 0,
+        recentering: 0,
+        eye: { x: 0, y: 0, z: 0 },
+        look: { x: 0, y: 0, z: 0 },
+    };
+    place(rig, t);
+    return rig;
+}
+
+/** Ramène un angle dans ]-π, π]. */
+export function wrap(angle: number): number {
+    let a = angle % (Math.PI * 2);
+    if (a > Math.PI) a -= Math.PI * 2;
+    if (a <= -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+function place(rig: Rig, t: Tuning): void {
+    const d = t.camDistance;
+    rig.look = { x: rig.focusX, y: rig.focusY, z: rig.focusZ };
+    rig.eye = {
+        x: rig.focusX + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d,
+        y: rig.focusY + Math.sin(rig.pitch) * d,
+        z: rig.focusZ + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d,
+    };
+}
+
+/** Repère du joueur : où vont « devant » et « droite » pour le stick gauche, vus depuis la caméra. */
+export function moveBasis(rig: Rig): { forwardX: number; forwardZ: number; rightX: number; rightZ: number } {
+    return {
+        forwardX: -Math.sin(rig.yaw),
+        forwardZ: -Math.cos(rig.yaw),
+        rightX: Math.cos(rig.yaw),
+        rightZ: -Math.sin(rig.yaw),
+    };
+}
+
+export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning, dt: number): void {
+    // Le joueur oriente la caméra.
+    const turning = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15 || input.mouseX !== 0 || input.mouseY !== 0;
+    if (turning) {
+        rig.manual = MANUAL_HOLD;
+        rig.recentering = 0;
+    }
+    rig.yaw -= input.stickX * t.camSpeed * DEG * dt + input.mouseX * t.camMouse * DEG;
+    // Non inversé : pousser vers le haut (ou monter la souris) lève le regard, donc abaisse la caméra.
+    rig.pitch += -input.stickY * t.camSpeed * DEG * dt * 0.6 + input.mouseY * t.camMouse * DEG;
+    rig.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, rig.pitch));
+    rig.manual = Math.max(0, rig.manual - dt);
+    if (input.recenter) rig.recentering = 0.35;
+
+    if (rig.recentering > 0) recenter(rig, state, t, dt);
+    else if (t.camAuto >= 0.5 && rig.manual <= 0) autoFollow(rig, state, t, dt);
+    rig.yaw = wrap(rig.yaw);
+    follow(rig, state, t, dt);
+    place(rig, t);
+}
+
+const easeOf = (dt: number) => (time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));
+
+function recenter(rig: Rig, state: State, t: Tuning, dt: number): void {
+    const ease = easeOf(dt);
+    rig.recentering = Math.max(0, rig.recentering - dt);
+    rig.yaw += wrap(state.yaw + Math.PI - rig.yaw) * ease(0.08);
+    rig.pitch += (t.camPitch * DEG - rig.pitch) * ease(0.08);
+}
+
+/** Retour automatique derrière Brin : proportionnel à sa vitesse, nul quand il vient vers la caméra. */
+function autoFollow(rig: Rig, state: State, t: Tuning, dt: number): void {
+    const speed = Math.hypot(state.vx, state.vz);
+    if (speed <= 1 || state.mode === 'hang') return;
+    const diff = wrap(Math.atan2(state.vx, state.vz) + Math.PI - rig.yaw);
+    if (Math.abs(diff) >= 150 * DEG) return;
+    rig.yaw += diff * Math.min(1, speed / Math.max(1, t.runSpeed)) * easeOf(dt)(1.6);
+}
+
+/** Point visé : suit Brin à l'horizontale, et en hauteur le sol où il se tient (sans le perdre par un bord). */
+function follow(rig: Rig, state: State, t: Tuning, dt: number): void {
+    const ease = easeOf(dt);
+    rig.focusX += (state.x - rig.focusX) * ease(t.camFollow);
+    rig.focusZ += (state.z - rig.focusZ) * ease(t.camFollow);
+    if (state.mode === 'ground' || state.mode === 'hang' || state.mode === 'wall') rig.floor = state.y;
+    rig.focusY += (rig.floor + ABOVE - rig.focusY) * ease(0.35);
+    const low = state.y + 0.2 - (rig.focusY - MARGIN_DOWN);
+    if (low < 0) rig.focusY += low;
+    const high = state.y + 1.4 - (rig.focusY + MARGIN_UP);
+    if (high > 0) rig.focusY += high;
+}
+
+export function snapRig(rig: Rig, state: State, t: Tuning): void {
+    rig.yaw = wrap(state.yaw + Math.PI);
+    rig.pitch = t.camPitch * DEG;
+    rig.focusX = state.x;
+    rig.focusY = state.y + ABOVE;
+    rig.focusZ = state.z;
+    rig.floor = state.y;
+    place(rig, t);
+}
