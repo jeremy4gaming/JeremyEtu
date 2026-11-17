@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Echo · étape 1 · trois personnages</title>
+<style>
+  body { margin: 0; background: #e9e2d3; font: 15px/1.5 Georgia, serif; color: #2b2418; }
+  main { max-width: 940px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  img { width: 100%; display: block; margin: 18px 0; border-radius: 10px; box-shadow: 0 2px 10px #0002; }
+  .strip { display: grid; grid-template-columns: 120px repeat(3, 1fr); gap: 6px; align-items: center; margin-top: 10px; }
+  .strip svg { width: 100%; height: 110px; border-radius: 8px; }
+</style>
+<main>
+  <h1>Étape 1 · trois propositions de héros</h1>
+  <p>Choisissez-en une (ou un mélange) et dites ce qui ne va pas. Détails : <code>docs/echo/personnage.md</code>.</p>
+  <img src="a-brin.svg" alt="A · Brin">
+  <img src="b-meche.svg" alt="B · Mèche">
+  <img src="c-pirouette.svg" alt="C · Pirouette">
+  <h2>Lisibilité à taille de jeu</h2>
+  <p>Chaque héros à environ 14 % de la hauteur d'écran, sur les trois ambiances probables des mondes : forêt, nuit, terre ocre.</p>
+  <div class="strip">
+    <span></span><b>forêt</b><b>nuit</b><b>ocre</b>
+    <b>A · Brin</b>
+    <svg viewBox="-120 -260 240 280"><rect x="-120" y="-260" width="240" height="280" fill="#3f6b33"/><rect x="-120" y="0" width="240" height="20" fill="#2c4a22"/><use href="a-brin.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-120 -260 240 280"><rect x="-120" y="-260" width="240" height="280" fill="#1a2240"/><rect x="-120" y="0" width="240" height="20" fill="#10162c"/><use href="a-brin.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-120 -260 240 280"><rect x="-120" y="-260" width="240" height="280" fill="#c08a3e"/><rect x="-120" y="0" width="240" height="20" fill="#8a5a24"/><use href="a-brin.svg#run" transform="scale(.9)"/></svg>
+    <b>B · Mèche</b>
+    <svg viewBox="-140 -260 240 280"><rect x="-140" y="-260" width="240" height="280" fill="#3f6b33"/><rect x="-140" y="0" width="240" height="20" fill="#2c4a22"/><use href="b-meche.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-140 -260 240 280"><rect x="-140" y="-260" width="240" height="280" fill="#1a2240"/><rect x="-140" y="0" width="240" height="20" fill="#10162c"/><use href="b-meche.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-140 -260 240 280"><rect x="-140" y="-260" width="240" height="280" fill="#c08a3e"/><rect x="-140" y="0" width="240" height="20" fill="#8a5a24"/><use href="b-meche.svg#run" transform="scale(.9)"/></svg>
+    <b>C · Pirouette</b>
+    <svg viewBox="-150 -260 240 280"><rect x="-150" y="-260" width="240" height="280" fill="#3f6b33"/><rect x="-150" y="0" width="240" height="20" fill="#2c4a22"/><use href="c-pirouette.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-150 -260 240 280"><rect x="-150" y="-260" width="240" height="280" fill="#1a2240"/><rect x="-150" y="0" width="240" height="20" fill="#10162c"/><use href="c-pirouette.svg#run" transform="scale(.9)"/></svg>
+    <svg viewBox="-150 -260 240 280"><rect x="-150" y="-260" width="240" height="280" fill="#c08a3e"/><rect x="-150" y="0" width="240" height="20" fill="#8a5a24"/><use href="c-pirouette.svg#run" transform="scale(.9)"/></svg>
+  </div>
+</main>
+</html>
