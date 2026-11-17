@@ -51,6 +51,16 @@ Le panneau `?debug` donne : un curseur par réglage (enregistré dans le navigat
 et la vitesse en direct. En mode debug, la trace du saut (points bleus), la boîte du personnage, celle du coup
 et la hauteur maximale de saut (pointillés) sont dessinées.
 
+## Caméra
+
+Retour du 17/11 : « la caméra bouge trop ». Elle est maintenant calme :
+- zone morte de 1,2 case de part et d'autre du centre (les petits pas ne la bougent pas) ;
+- avance de 2,5 cases dans le sens d'une course soutenue, prise et rendue en 1,2 s (plus de bascule à chaque demi-tour) ;
+- hauteur calée sur le dernier sol touché (ou le rebord, le mur) : elle ne suit pas les sauts, sauf si Brin
+  approche à moins de 2,2 cases du bord haut ou bas de l'écran.
+
+Réglages dans `CAMERA` en tête de `Scripts/echo2/View.ts`.
+
 ## Réglages de départ (unités : case, seconde)
 
 | Réglage | Valeur | Réglage | Valeur |

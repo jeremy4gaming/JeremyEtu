@@ -7,6 +7,16 @@ import { attackBox, HEIGHT, WIDTH, type SimEvent, type State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
 
 const VIEW_HEIGHT = 15; // cases visibles en hauteur
+const CAMERA = {
+    deadZone: 1.2, // cases de liberté de part et d'autre du centre
+    lead: 2.5, // avance maximale dans le sens de la course
+    leadTime: 1.2, // s pour prendre ou rendre l'avance
+    followX: 0.35, // s : temps de rattrapage horizontal hors zone morte
+    followY: 0.45, // s : temps de rattrapage vertical vers le sol
+    above: 2.5, // le sol est montré 2,5 cases sous le centre
+    margin: 2.2, // marge haute et basse avant que la caméra suive un saut
+};
+
 const COLORS = {
     skyTop: '#9fd3e6',
     skyLow: '#e9f3e1',
@@ -33,13 +43,17 @@ export interface View {
     /** `events` : tout ce qui s'est passé pendant les pas de simulation de cette image. */
     draw(state: State, pose: Pose, tuning: Tuning, debug: boolean, frameDt: number, events: readonly SimEvent[]): void;
     resize(): void;
+    /** Centre de la caméra, en cases (lecture seule, pour le debug). */
+    readonly camera: { readonly x: number; readonly y: number };
     dispose(): void;
 }
 
 export function createView(canvas: HTMLCanvasElement, room: Room): View {
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     let scale = 48;
-    const camera = { x: room.spawn.x, y: room.spawn.y + 3 };
+    // Caméra calme : zone morte horizontale, avance lente dans le sens d'une course soutenue, hauteur calée
+    // sur le dernier sol touché (elle ne suit pas les sauts, sauf pour ne pas perdre Brin par un bord).
+    const camera = { x: room.spawn.x, y: room.spawn.y + CAMERA.above, lead: 0, floor: room.spawn.y };
     let squash = 0; // >0 écrasé, <0 étiré
     const trail: { x: number; y: number; mode: string }[] = [];
 
@@ -236,22 +250,34 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
         }
     }
 
+    function follow(state: State, pose: Pose, dt: number) {
+        const ease = (time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));
+        // Avance : seulement quand la course dure (vitesse proche du maximum), prise et rendue lentement.
+        const run = state.mode === 'ground' || state.mode === 'glide' ? state.vx : state.vx * 0.5;
+        const wanted = Math.abs(run) > 4 ? Math.sign(run) * CAMERA.lead : camera.lead * (Math.abs(run) > 0.5 ? 1 : 0);
+        camera.lead += (wanted - camera.lead) * ease(CAMERA.leadTime);
+        // Horizontal : la caméra ne bouge que si Brin sort de la zone morte autour du point visé.
+        const aim = pose.x + camera.lead;
+        const offset = aim - camera.x;
+        const excess = Math.abs(offset) > CAMERA.deadZone ? offset - Math.sign(offset) * CAMERA.deadZone : 0;
+        camera.x += excess * ease(CAMERA.followX);
+        // Vertical : calé sur le sol où Brin se tient (ou sur ses mains au rebord, sur le mur qu'il longe).
+        if (state.mode === 'ground' || state.mode === 'hang' || state.mode === 'wall') camera.floor = pose.y;
+        camera.y += (camera.floor + CAMERA.above - camera.y) * ease(CAMERA.followY);
+        // Sans jamais laisser Brin s'approcher des bords haut et bas.
+        const half = VIEW_HEIGHT / 2;
+        const low = pose.y - (camera.y - half + CAMERA.margin);
+        if (low < 0) camera.y += low;
+        const high = pose.y + HEIGHT - (camera.y + half - CAMERA.margin);
+        if (high > 0) camera.y += high;
+    }
+
     return {
+        camera,
         resize,
         draw(state, pose, tuning, debug, frameDt, events) {
             if (canvas.clientWidth * Math.min(2, globalThis.devicePixelRatio || 1) !== canvas.width) resize();
-            // Caméra : avance dans le sens de la course, suit verticalement le sol plus que les sauts.
-            const lookX = pose.x + state.facing * 2.2 + state.vx * 0.15;
-            const ground = state.mode === 'ground' || state.mode === 'hang' || state.mode === 'wall';
-            const lookY = pose.y + 2.5;
-            const kx = 1 - Math.exp(-frameDt * 4);
-            const ky = 1 - Math.exp(-frameDt * (ground ? 5 : 1.5));
-            camera.x += (lookX - camera.x) * kx;
-            camera.y += (lookY - camera.y) * ky;
-            const below = pose.y - (camera.y - VIEW_HEIGHT / 2 + 2);
-            if (below < 0) camera.y += below; // ne jamais perdre le personnage par le bas
-            const above = pose.y + HEIGHT - (camera.y + VIEW_HEIGHT / 2 - 1.5);
-            if (above > 0) camera.y += above;
+            follow(state, pose, frameDt);
 
             for (const e of events) if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 25);
             squash *= Math.exp(-frameDt * 12);

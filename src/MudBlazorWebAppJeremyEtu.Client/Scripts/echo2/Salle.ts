@@ -35,7 +35,7 @@ export function mount(host: HTMLElement) {
             previous.x = state.x;
             previous.y = state.y;
         });
-        Object.assign(globalThis, { __echo2: { state, tuning, room } });
+        Object.assign(globalThis, { __echo2: { state, tuning, room, camera: view.camera } });
     }
 
     const previous = { x: state.x, y: state.y };
