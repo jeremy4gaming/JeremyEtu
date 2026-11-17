@@ -693,8 +693,9 @@ def render_shot(name, pose, cam, target, lens):
     print('rendu', name, flush=True)
 
 
-only = os.environ.get('BRIN_SHOT')
-for shot in SHOTS:
-    if only and shot[0] != only:
-        continue
-    render_shot(*shot)
+if __name__ == '__main__':
+    only = os.environ.get('BRIN_SHOT')
+    for shot in SHOTS:
+        if only and shot[0] != only:
+            continue
+        render_shot(*shot)
