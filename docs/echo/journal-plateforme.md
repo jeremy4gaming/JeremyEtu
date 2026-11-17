@@ -22,13 +22,17 @@ Rendu ajouté : eau et marée, crue montante, vent en rafales, lianes et portes 
 - Barre de vie : nom et consigne propres à chaque boss et à l'étape jouée (`bossLabel`).
 - `?debug` expose `__echoDebug.state()` (l'outil de navigation l'atteint par une balise `<script>` injectée).
 - Médailles de Marées recalées (or 170 s).
+- Étape `rise` et tirs visés (`aim`, pente bornée à 0,42) : le Cœur de l'orage plane à 3,2 m en dernière phase, on l'abat en renvoyant ses tirs, puis il retombe et vacille. Vu en jeu.
+- Parade des projectiles plus généreuse que le coup (jusqu'à 0,6 m au-dessus de la tête, 0,5 m plus loin) ; un tir renvoyé remonte vers son lanceur.
+- Un boss ne prend qu'un tir renvoyé par 1,5 s : une salve renvoyée vaut un point (avant, quatre points d'un coup sautaient sa dernière phase).
+- Médailles d'Orage recalées (or 150 s).
 
 ## En cours
 Essai humain des trois niveaux v6 (manette et clavier), puis corrections notées avec leur `x`.
 
 ## Défauts connus
 - Bande horizontale nette dans la canopée des Jardins (bord d'une couche de décor). À corriger côté assets.
-- Vanne-mère et Cœur de l'orage : modèle du Gardien teinté. Arène inondée faite (17/11) ; « ascension » du Cœur de l'orage non faite.
+- Vanne-mère et Cœur de l'orage : modèle du Gardien teinté. Arène inondée faite (17/11) ; dernière phase du Cœur « il s'élève » faite (17/11), mais pas une vraie ascension en tour.
 - Avertissements de rythme (`lintLevel`, règle flat-run) : 9 à 12 par niveau v6, surtout les arènes plates.
 - Pendant le développement, ouvrir le jeu avec `&mute`.
 

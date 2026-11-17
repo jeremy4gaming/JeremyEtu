@@ -176,9 +176,22 @@ function updateFoes(state: SimState, dt: number, attackActive: boolean, fist: Re
         thinkFoe(state, foe, dt, hooks);
         // Sur un sol en pente, un ennemi qui marche garde les pieds au sol.
         const kind = specOf(foe.kind);
-        if (sloped && !kind.flying && !kind.wisp) foe.y = snapToGround(state.level.platforms, foe.x, foe.y);
+        if (sloped && !kind.flying && !kind.wisp && !kind.boss)
+            foe.y = snapToGround(state.level.platforms, foe.x, foe.y);
         updateFoeContact(state, foe, attackActive, fist);
     }
+}
+
+// La parade d'un projectile est plus généreuse que le coup : elle couvre aussi la hauteur de la tête et porte
+// un peu plus loin, pour qu'un tir qui arrive d'en haut se renvoie au lieu de toucher Sile au-dessus du poing.
+function parry(fist: Rect, player: PlayerState): Rect {
+    const reach = MOVES.parry.reach;
+    return {
+        x: player.facing > 0 || fist.w > MOVES.air.reach * 1.5 ? fist.x : fist.x - reach,
+        y: fist.y,
+        w: fist.w + reach,
+        h: Math.max(fist.h, player.y + (player.height ?? PLAYER.height) + MOVES.parry.above - fist.y),
+    };
 }
 
 // Une graine renvoyée blesse le premier ennemi qu'elle touche ; un boss prend 1 point, étourdi ou non.
@@ -187,7 +200,10 @@ function shotHitsFoe(state: SimState, shot: Shot, body: Rect) {
         if (!foe.alive || !overlap(body, foeBox(foe))) continue;
         const kind = specOf(foe.kind);
         if (kind.cage || kind.wisp || (kind.hides && !isActive(foe))) continue;
-        if (kind.boss) damageBoss(state, foe, 1, Math.sign(shot.vx) || 1);
+        // Un boss ne prend qu'un tir renvoyé par moment : une salve renvoyée vaut un point, pas toute sa vie.
+        if (kind.boss && foe.hurtAt >= 0 && state.time - foe.hurtAt < MOVES.reflect.bossMercy)
+            emit(state, 'guard', { x: foe.x, y: foe.y + 1.5 });
+        else if (kind.boss) damageBoss(state, foe, 1, Math.sign(shot.vx) || 1);
         else strike(state, foe, { heavy: false, source: 'seed' });
         emit(state, 'shot-hit', { x: shot.x, y: shot.y });
         return true;
@@ -214,10 +230,12 @@ function updateShots(state: SimState, dt: number, attackActive: boolean, fist: R
                 shot.alive = false;
                 removed = true;
             }
-        } else if (!shot.solid && attackActive && overlap(fist, body)) {
+        } else if (!shot.solid && attackActive && overlap(parry(fist, player), body)) {
             // Frappée, la graine repart en sens inverse et devient un tir du joueur.
             shot.friendly = true;
             shot.vx = (Math.sign(player.facing) || 1) * Math.max(Math.abs(shot.vx), 4) * MOVES.reflect.gain;
+            // Un tir qui tombait remonte vers celui qui l'a lancé (un boss perché en l'air).
+            shot.vy = -shot.vy * MOVES.reflect.gain;
             shot.life = MOVES.reflect.life;
             reward(state, 30);
             stopTime(state, 0.03);

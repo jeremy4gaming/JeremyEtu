@@ -9,12 +9,15 @@ export type BossStep =
     | { do: 'walk'; t: number; speed: number }
     | { do: 'warn'; t: number }
     | { do: 'waves'; speed: number; hold?: number }
-    | { do: 'volley'; count: number; gap: number; arc?: boolean }
+    // `aim` : tirs droits vers le joueur (un boss perché tire vers le bas) ; `arc` : en cloche.
+    | { do: 'volley'; count: number; gap: number; arc?: boolean; aim?: boolean }
     | { do: 'summon'; kind: string; count: number }
     | { do: 'move'; to: number; t: number }
     | { do: 'stun'; t: number }
     // Fait monter (ou baisser) l'eau `water` jusqu'à `to` mètres, à `speed` m/s ; l'étape finit quand elle y est.
-    | { do: 'flood'; water: string; to: number; speed: number };
+    | { do: 'flood'; water: string; to: number; speed: number }
+    // S'élève (ou redescend) à `to` mètres au-dessus de son sol, à `speed` m/s ; l'étape finit quand il y est.
+    | { do: 'rise'; to: number; speed: number };
 
 // `above` : la phase est active tant que les points de vie dépassent cette valeur.
 export interface BossPhase {
@@ -38,6 +41,7 @@ const DEFAULT_HINTS: Record<BossStep['do'], string> = {
     summon: 'Il appelle du renfort : écrasez-les.',
     stun: 'Étourdi : frappez maintenant !',
     flood: 'L’eau monte : nagez ou grimpez sur les gradins.',
+    rise: 'Il s’élève : renvoyez ses tirs d’un coup de poing.',
 };
 
 // L'eau de l'arène de la Vanne-mère (posée par TidesV6.actVanne).
@@ -53,6 +57,7 @@ const POSE: Record<BossStep['do'], string> = {
     move: 'walk',
     stun: 'stun',
     flood: 'telegraph',
+    rise: 'walk',
 };
 
 const SCRIPTS: Record<string, BossScript> = {
@@ -196,15 +201,18 @@ const SCRIPTS: Record<string, BossScript> = {
                 ],
             },
             {
+                // Il s'élève au-dessus de l'arène et tire droit sur Sile : on ne l'atteint qu'en renvoyant ses tirs.
+                // Puis il retombe, frappe le sol (foudre au sol à sauter) et reste étourdi : la fenêtre au poing.
                 above: 0,
                 loop: [
-                    { do: 'walk', t: 1.2, speed: 3.2 },
-                    { do: 'warn', t: 0.55 },
-                    { do: 'waves', speed: 10.5, hold: 0.2 },
+                    { do: 'rise', to: 3.2, speed: 3 },
+                    { do: 'warn', t: 0.6 },
+                    { do: 'volley', count: 3, gap: 0.7, aim: true },
+                    { do: 'warn', t: 0.5 },
+                    { do: 'volley', count: 3, gap: 0.7, aim: true },
+                    { do: 'rise', to: 0, speed: 6 },
                     { do: 'warn', t: 0.5 },
                     { do: 'waves', speed: 10.5, hold: 0.2 },
-                    { do: 'warn', t: 0.5 },
-                    { do: 'volley', count: 3, gap: 0.45 },
                     { do: 'stun', t: 2.2 },
                 ],
             },
@@ -280,18 +288,37 @@ function runWalk(ctx: Ctx, step: Of<'walk'>) {
     return foe.t >= step.t;
 }
 
+const AIM_SLOPE = 0.42;
+
+// Vitesse d'un tir droit de `speed` m/s vers un point à (dx, dy).
+function aimAt(dx: number, dy: number, speed: number) {
+    const length = Math.hypot(dx, dy) || 1;
+    return { vx: (dx / length) * speed, vy: (dy / length) * speed };
+}
+
+function runRise({ foe, dt }: Ctx, step: Of<'rise'>) {
+    const target = foe.baseY + step.to;
+    const delta = target - foe.y;
+    const move = step.speed * dt;
+    foe.y = Math.abs(delta) <= move ? target : foe.y + Math.sign(delta) * move;
+    return foe.y === target;
+}
+
 function runVolley(ctx: Ctx, step: Of<'volley'>) {
     const { state, foe, hooks } = ctx;
     const due = Math.min(Math.floor(foe.t / step.gap) + 1, step.count);
     while (foe.sub < due) {
         foe.sub++;
         const dx = state.player.x - foe.x;
+        const y = foe.y + 1.6;
+        // Visé vers le bas du corps, avec une pente bornée : le tir arrive de face, à hauteur de poing, jamais sur la tête.
+        const aim = aimAt(dx, Math.max(state.player.y + 0.7 - y, -AIM_SLOPE * Math.abs(dx)), 7.5);
         hooks.shoot({
             kind: step.arc ? 'ice' : 'seed',
             x: foe.x + Math.sign(dx || 1) * 1.2,
-            y: foe.y + 1.6,
-            vx: step.arc ? clamp(dx / 0.82, -9, 9) : Math.sign(dx || 1) * 7.5,
-            vy: step.arc ? 9 : 0,
+            y,
+            vx: step.arc ? clamp(dx / 0.82, -9, 9) : step.aim ? aim.vx : Math.sign(dx || 1) * 7.5,
+            vy: step.arc ? 9 : step.aim ? aim.vy : 0,
             w: 0.42,
             h: 0.42,
             life: 3.5,
@@ -345,6 +372,8 @@ function run(state: FoeState, foe: Foe, step: BossStep, dt: number, hooks: FoeHo
             return foe.t >= step.t;
         case 'flood':
             return runFlood(ctx, step);
+        case 'rise':
+            return runRise(ctx, step);
     }
 }
 

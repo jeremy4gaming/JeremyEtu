@@ -192,6 +192,7 @@ export function resetBoss(foe: Foe) {
     foe.entered = false;
     foe.scriptPhase = -1;
     foe.x = foe.originX;
+    foe.y = foe.baseY;
     foe.exposed = 0;
 }
 
