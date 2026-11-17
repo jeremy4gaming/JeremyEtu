@@ -94,6 +94,37 @@ Le panneau `?debug` : un curseur par réglage (enregistré dans le navigateur), 
 
 Brin est une boîte de 0,7 × 1,4 × 0,7 case (une capsule à l'écran). Simulation à pas fixe de 1/120 s.
 
+## Repères : Super Mario Odyssey (valeurs extraites du jeu par la communauté)
+
+Sources : constantes du joueur (`PlayerConst`, décompilées : https://pastebin.com/raRJaE8a) et mesures du wiki
+https://smo.wiki (pages Running, Jump, Unit). Le jeu tourne à 60 images/s ; Mario mesure 160 unités
+(`Tall`), Brin 1,4 case : 1 case ≈ 114 unités. Conversions ci-dessous à l'échelle de Brin.
+Aucune valeur de **caméra** n'est publiée (paramètres propres à chaque niveau, non documentés) ; **Astro Bot** :
+aucune donnée publique (jeu fermé, seulement des conférences sur le design).
+
+| Grandeur | Odyssey (brut) | À l'échelle de Brin | Echo actuel |
+| --- | --- | --- | --- |
+| Vitesse de course | 14 u/image | 7,35 c/s | 8 c/s |
+| Temps pour l'atteindre | 40 images | 0,67 s (≈ 11 c/s²) | 0,18 s (45 c/s²) |
+| Freinage | 10 images | 0,17 s (≈ 44 c/s²) | 60 c/s² |
+| Rotation en course | 6,5 à 8,5 °/image | 390 à 510 °/s | 900 °/s |
+| Rotation en l'air | 6 °/image | 360 °/s | 360 °/s |
+| Gravité (montée et chute) | 1,5 u/image² | 47 c/s², identique en chute | 50 c/s², × 1,6 en chute |
+| Saut : impulsion | 17 à 19,5 u/image | 8,9 à 10,2 c/s | |
+| Saut : maintien du bouton | vitesse constante jusqu'à 10 images | | gravité réduite au sommet |
+| Saut à l'arrêt : min / max | 105 / 258 u | 0,92 / 2,26 c | 1,1 / 3,2 c |
+| Saut en pleine course : max | 312 u | 2,73 c | 3,2 c |
+| Chute maximale | 35 u/image | 18,4 c/s | 24 c/s |
+| Saut après le bord (coyote) | 6 images | 0,10 s | 0,10 s |
+| Saut mémorisé | 5 images | 0,08 s | 0,12 s |
+| Contrôle en l'air (avant / arrière) | 0,5 / 1 u/image² | 16 / 31 c/s² | 28 c/s² |
+| Saut au mur : vertical / horizontal | 23 / 8,6 u/image | 12 / 4,5 c/s (≈ 2,4 c de haut) | 2,8 c, 7 c/s |
+| Saut au mur : commandes bloquées | 25 images | 0,42 s | 0,18 s |
+
+À retenir : Mario démarre lentement (0,67 s), tourne moins vite, saute moins haut qu'Echo aujourd'hui, avec une
+gravité égale en montée et en chute ; le saut tenu prolonge la montée à vitesse constante au lieu d'adoucir le sommet ;
+il saute plus haut en pleine course.
+
 ## Séances de réglage
 
 À remplir avec vous : date, ce qui a changé, réglages validés (JSON copié depuis le panneau).
