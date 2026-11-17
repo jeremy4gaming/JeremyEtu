@@ -18,6 +18,8 @@ export interface Tuning {
     coyoteTime: number;
     jumpBuffer: number;
     glideFall: number;
+    /** 1 : garder saut appuyé fait planer dès la descente (comme le vol plané des grands jeux de plateforme 3D). */
+    glideOnHold: number;
     glideSpeed: number;
     wallSlide: number;
     wallJumpPush: number;
@@ -56,6 +58,7 @@ export const DEFAULT_TUNING: Tuning = {
     coyoteTime: 0.1,
     jumpBuffer: 0.12,
     glideFall: 2.8,
+    glideOnHold: 1,
     glideSpeed: 6.5,
     wallSlide: 4,
     wallJumpPush: 8,
@@ -90,6 +93,7 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     { key: 'maxFall', label: 'Chute maximale', group: JUMP, min: 6, max: 40, step: 0.5, unit: 'c/s' },
     { key: 'coyoteTime', label: 'Saut après le bord', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
     { key: 'jumpBuffer', label: 'Saut mémorisé avant l’atterrissage', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
+    { key: 'glideOnHold', label: 'Planer en gardant saut (0 non, 1 oui)', group: GLIDE, min: 0, max: 1, step: 1, unit: '' },
     { key: 'glideFall', label: 'Vitesse de descente', group: GLIDE, min: 0.5, max: 8, step: 0.1, unit: 'c/s' },
     { key: 'glideSpeed', label: 'Vitesse horizontale', group: GLIDE, min: 2, max: 14, step: 0.1, unit: 'c/s' },
     { key: 'wallSlide', label: 'Glissade le long du mur', group: WALL, min: 0.5, max: 12, step: 0.1, unit: 'c/s' },

@@ -18,14 +18,24 @@ rendu `View.ts`, panneau `DebugPanel.ts`, point d'entrée `Salle.ts`). Tests : `
 
 ## Commandes
 
-| Action | Clavier | Manette |
+Inspirées des conventions des grands jeux de plateforme 3D récents (Astro Bot, Super Mario Odyssey) : le bouton
+du bas saute, celui de gauche frappe, garder saut appuyé fait planer, on se hisse en poussant vers le rebord,
+Start met en pause, Select recommence ; vibrations courtes sur les moments forts.
+
+| Action | Clavier et souris | Manette (Xbox / PlayStation) |
 | --- | --- | --- |
-| Courir | ← → (ou Q D sur AZERTY, A D sur QWERTY) | stick gauche, croix |
-| Sauter | Espace ou K (tenir pour monter plus haut) | A |
-| Planer | rappuyer sur saut en l'air et tenir | A, à nouveau, tenu |
-| Frapper | J ou X | X (ou B) |
-| Rebord | ↑ monter, ↓ lâcher, saut pour bondir | haut, bas, A |
-| Saut au mur | saut quand on touche un mur en l'air | A |
+| Courir | ZQSD / WASD ou flèches | stick gauche ou croix |
+| Sauter | Espace ou K (tenir : plus haut) | A / Croix |
+| Planer | garder saut appuyé en redescendant (ou rappuyer en l'air) | A / Croix tenu |
+| Frapper | clic gauche, J ou X | X / Carré, ou R2 / RT |
+| Se hisser au rebord | pousser vers lui, haut ou saut | idem |
+| Lâcher le rebord | bas, ou s'éloigner | idem |
+| Saut au mur | saut en touchant un mur en l'air | A / Croix |
+| Pause | Échap ou P | Start / Options |
+| Recommencer le coin | R | Select / Partage |
+
+Vibrations : atterrissage lourd, coup porté, saut au mur (seulement à la manette, si elle vibre).
+Le plané en gardant appuyé se coupe dans le panneau (« Planer en gardant saut » à 0).
 
 ## Verbes
 

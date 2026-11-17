@@ -218,9 +218,11 @@ function hang(s: State, room: Room, intent: Intent, t: Tuning): void {
     s.vx = 0;
     s.vy = 0;
     const side = s.facing;
-    if (intent.y > 0.5 || s.buffer > 0) {
+    // Se hisser : haut, saut, ou pousser vers le rebord après un court temps suspendu (pour qu'on voie l'accroche).
+    const toward = intent.x * side > 0.5 && s.modeTime > 0.12;
+    if (intent.y > 0.5 || s.buffer > 0 || toward) {
         const ledge = findLedge(s, room, t, side);
-        if (ledge && intent.y > 0.5) {
+        if (ledge) {
             // Monter : on se retrouve debout sur le rebord.
             s.y = ledge.y + ledge.h;
             s.x = side > 0 ? ledge.x + WIDTH / 2 + 0.05 : ledge.x + ledge.w - WIDTH / 2 - 0.05;
@@ -235,6 +237,7 @@ function hang(s: State, room: Room, intent: Intent, t: Tuning): void {
         return;
     }
     if (intent.y < -0.5 || intent.x * side < -0.5) {
+        // Lâcher : bas, ou s'éloigner du mur.
         s.grabCooldown = 0.3;
         setMode(s, 'air');
     }
@@ -264,7 +267,7 @@ function tickTimers(s: State, intent: Intent, t: Tuning, dt: number): void {
 }
 
 /** Saut : au sol (ou juste après le bord), sinon contre un mur, sinon un nouvel appui ouvre le plané. */
-function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
+function takeOff(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
     if (s.buffer > 0) {
         if (grounded || s.coyote > 0) {
             startJump(s, launchSpeed(t.gravity, t.jumpHeight));
@@ -281,6 +284,10 @@ function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
             s.events.push('glide');
         }
     }
+}
+
+function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
+    takeOff(s, intent, t, grounded);
     // Hauteur variable : relâcher pendant la montée ramène la vitesse à celle du saut minimal.
     if (s.rising && !intent.jumpHeld) {
         s.rising = false;
@@ -288,6 +295,11 @@ function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
     }
     if (s.vy <= 0) s.rising = false;
     if (s.mode === 'glide' && !intent.jumpHeld) setMode(s, 'air');
+    // Garder saut appuyé : le plané s'ouvre dès que Brin redescend.
+    if (t.glideOnHold >= 0.5 && s.mode === 'air' && intent.jumpHeld && s.vy < 0 && s.modeTime > 0.05) {
+        setMode(s, 'glide');
+        s.events.push('glide');
+    }
 }
 
 function fall(s: State, intent: Intent, t: Tuning, dt: number): void {
@@ -316,7 +328,7 @@ function airborne(s: State, room: Room, intent: Intent, t: Tuning): void {
 }
 
 function grab(s: State, room: Room, intent: Intent, t: Tuning): void {
-    if (s.vy > 0 || s.grabCooldown > 0 || s.mode === 'glide') return;
+    if (s.vy > 0 || s.grabCooldown > 0) return;
     const side = s.wall !== 0 ? s.wall : s.facing;
     if (intent.x * side <= 0.2 && s.wall === 0) return;
     const ledge = findLedge(s, room, t, side);
