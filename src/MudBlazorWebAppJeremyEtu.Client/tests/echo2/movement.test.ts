@@ -37,13 +37,25 @@ function peakOfJump(t: Tuning, holdSteps: number): number {
     return peak;
 }
 
-void test('saut tenu : la hauteur maximale réglée (à 5 % près) ; appui bref : le petit saut ; entre les deux selon l’appui', () => {
+void test('saut d’Odyssey à l’arrêt : 2,26 cases bouton gardé, 0,92 sur un appui, entre les deux selon l’appui', () => {
     const full = peakOfJump(DEFAULT_TUNING, 1000);
-    assert.ok(Math.abs(full - DEFAULT_TUNING.jumpHeight) / DEFAULT_TUNING.jumpHeight < 0.05, `sommet ${full}`);
+    assert.ok(Math.abs(full - 2.26) < 0.06, `sommet ${full}`);
     const tap = peakOfJump(DEFAULT_TUNING, 1);
-    assert.ok(Math.abs(tap - DEFAULT_TUNING.minJumpHeight) < 0.15, `petit saut ${tap}`);
-    const mid = peakOfJump(DEFAULT_TUNING, 8);
-    assert.ok(tap < mid && mid < full, `${tap} < ${mid} < ${full}`);
+    assert.ok(Math.abs(tap - 0.92) < 0.1, `petit saut ${tap}`);
+    const mid = peakOfJump(DEFAULT_TUNING, 9);
+    assert.ok(tap + 0.2 < mid && mid < full - 0.2, `${tap} < ${mid} < ${full}`);
+});
+
+void test('saut d’Odyssey en pleine course : plus haut (2,73 cases)', () => {
+    const room = flatRoom();
+    const s = createState(room);
+    run(s, room, DEFAULT_TUNING, 1.5, () => intent({ moveX: 1 }));
+    let peak = 0;
+    run(s, room, { ...DEFAULT_TUNING, glideOnHold: 0 }, 1.5, (st, i) => {
+        peak = Math.max(peak, st.y);
+        return intent({ moveX: 1, jumpPressed: i === 0, jumpHeld: true });
+    });
+    assert.ok(Math.abs(peak - 2.73) < 0.08, `sommet en course ${peak}`);
 });
 
 void test('course analogique dans toutes les directions : vitesse, diagonale juste, freinage, regard tourné', () => {
@@ -150,7 +162,7 @@ void test('contre un mur : glissade lente, puis le saut au mur repousse selon la
 });
 
 void test('rebord : accroche en descendant (saut tenu compris), on se hisse en poussant vers lui ou on lâche en s’éloignant', () => {
-    const ledge = { x: 2, y: 0, z: -2, w: 3, h: 4.2, d: 4 };
+    const ledge = { x: 2, y: 0, z: -2, w: 3, h: 3.4, d: 4 };
     const room = flatRoom([ledge]);
     const s = createState(room);
     s.x = 0.5;
@@ -161,7 +173,7 @@ void test('rebord : accroche en descendant (saut tenu compris), on se hisse en p
         if (st.events.includes('climb') && Number.isNaN(climbedAt)) climbedAt = st.y;
         return intent({ moveX: 1, jumpPressed: i === 0, jumpHeld: true });
     });
-    assert.equal(climbedAt, 4.2, 'debout sur la corniche');
+    assert.equal(climbedAt, 3.4, 'debout sur la corniche');
     assert.ok(hungFor > 0.1 && hungFor < 0.2, `suspendu ${hungFor} s`);
 
     const t = createState(room);
@@ -172,7 +184,7 @@ void test('rebord : accroche en descendant (saut tenu compris), on se hisse en p
         return intent({ moveX: grabbed ? 0 : 1, jumpPressed: i === 0, jumpHeld: !grabbed });
     });
     assert.equal(t.mode, 'hang');
-    assert.ok(Math.abs(t.y + HEIGHT - 4.2) < 1e-9);
+    assert.ok(Math.abs(t.y + HEIGHT - 3.4) < 1e-9);
     step(t, room, intent({ moveX: -1 }), DEFAULT_TUNING);
     assert.equal(t.mode, 'air');
     run(t, room, DEFAULT_TUNING, 1, () => intent());
@@ -290,6 +302,45 @@ void test('réglages relus bornés ; valeurs par défaut dans leurs bornes', () 
     assert.equal(t.runSpeed, TUNING_FIELDS.find((f) => f.key === 'runSpeed')?.max);
     assert.equal(t.gravity, DEFAULT_TUNING.gravity);
     for (const f of TUNING_FIELDS) assert.ok(DEFAULT_TUNING[f.key] >= f.min && DEFAULT_TUNING[f.key] <= f.max, f.key);
+});
+
+void test('salle mesurée pour ces sauts : vide de 5 en courant, bloc de 2,25, puits de 9 par sauts au mur', () => {
+    // Vide de 5 cases, élan de 6 cases.
+    const gap: Room = { ...flatRoom(), solids: [{ x: -10, y: -4, z: -5, w: 10, h: 4, d: 10 }, { x: 5, y: -4, z: -5, w: 10, h: 4, d: 10 }, { x: -20, y: -24, z: -20, w: 60, h: 4, d: 40 }] };
+    const runner = createState(gap);
+    runner.x = -6;
+    let jumped = false;
+    run(runner, gap, { ...DEFAULT_TUNING, glideOnHold: 0 }, 2, (st) => {
+        const press = !jumped && st.x > -0.4;
+        if (press) jumped = true;
+        return intent({ moveX: 1, jumpPressed: press, jumpHeld: true });
+    });
+    assert.equal(runner.y, 0, `vide de 5 franchi (x = ${runner.x})`);
+
+    // Bloc de 2,25 : saut à l'arrêt, bouton gardé, en avançant.
+    const block = flatRoom([{ x: 1, y: 0, z: -2, w: 2.5, h: 2.25, d: 4 }]);
+    const climber = createState(block);
+    climber.x = 0.3;
+    let onTop = false;
+    run(climber, block, { ...DEFAULT_TUNING, glideOnHold: 0 }, 1, (st, i) => {
+        if (st.mode === 'ground' && st.y === 2.25) onTop = true;
+        return intent({ moveX: i > 8 ? 1 : 0, jumpPressed: i === 0, jumpHeld: true });
+    });
+    assert.ok(onTop, 'posé sur le bloc de 2,25');
+
+    // Puits de 9 cases : sauter au mur en poussant vers le mur touché.
+    const shaft = flatRoom([{ x: 0, y: 0, z: -2, w: 1, h: 9, d: 4 }, { x: 4, y: 0, z: -2, w: 1, h: 9, d: 4 }]);
+    const wall = createState(shaft);
+    wall.x = 2.5;
+    let toward = 1;
+    let best = 0;
+    run(wall, shaft, { ...DEFAULT_TUNING, glideOnHold: 0 }, 8, (st, i) => {
+        best = Math.max(best, st.y);
+        if (st.events.includes('wallJump')) toward = -toward;
+        const press = i === 0 || (st.mode === 'wall' && st.modeTime > 0.03);
+        return intent({ moveX: toward, jumpPressed: press, jumpHeld: true });
+    });
+    assert.ok(best > 9 - HEIGHT, `remonté à ${best.toFixed(2)} (mains au sommet)`);
 });
 
 void test('la salle 3D : sept coins, chacun avec un sol sous son entrée', () => {

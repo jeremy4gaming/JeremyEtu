@@ -65,6 +65,8 @@ export interface State {
     landSpeed: number;
     /** Dérapage en cours (demi-tour brusque au sol). */
     skid: number;
+    /** Temps restant de montée à vitesse constante tant que le saut est gardé (modèle d'Odyssey). */
+    holdLeft: number;
     targets: TargetState[];
     hits: number;
     time: number;
@@ -92,6 +94,7 @@ export function createState(room: Room): State {
         modeTime: 0,
         landSpeed: 0,
         skid: 0,
+        holdLeft: 0,
         targets: room.targets.map((t) => ({ ...t, down: 0, flash: 0 })),
         hits: 0,
         time: 0,
@@ -144,10 +147,7 @@ function setMode(s: State, mode: Mode): void {
     }
 }
 
-// ----------------------------------------------------------------------------------------------------------------
 // Collisions
-// ----------------------------------------------------------------------------------------------------------------
-
 function moveAxis(s: State, room: Room, axis: 'x' | 'z', delta: number): void {
     if (delta === 0) return;
     s[axis] += delta;
@@ -226,9 +226,7 @@ function ledgeOf(s: State, room: Room, t: Tuning, c: Contact): boolean {
     return !room.solids.some((o) => overlaps(body(hanging), o));
 }
 
-// ----------------------------------------------------------------------------------------------------------------
 // Étapes du pas
-// ----------------------------------------------------------------------------------------------------------------
 
 function tickTimers(s: State, intent: Intent, t: Tuning, dt: number): void {
     s.events.length = 0;
@@ -302,18 +300,35 @@ function steer(s: State, intent: Intent, t: Tuning, grounded: boolean, dt: numbe
     }
 }
 
-function startJump(s: State, speed: number): void {
+function startJump(s: State, speed: number, hold = 0): void {
     s.vy = speed;
-    s.rising = true;
+    s.rising = hold > 0;
+    s.holdLeft = hold;
     s.buffer = 0;
     s.coyote = 0;
     setMode(s, 'air');
 }
 
+/**
+ * Saut au sol, modèle d'Odyssey : une impulsion qui donne le saut minimal, puis, tant que le bouton est gardé,
+ * une montée à vitesse constante jusqu'à atteindre le saut maximal. En pleine course, les deux hauteurs augmentent.
+ */
+export function groundJump(s: State, t: Tuning): { speed: number; hold: number } {
+    const speed = Math.hypot(s.vx, s.vz);
+    const low = t.runSpeed * (3 / 14); // Odyssey : de 3 à 14 u/image
+    const f = Math.max(0, Math.min(1, (speed - low) / Math.max(1e-6, t.runSpeed - low)));
+    const scale = 1 + f * (t.runJumpScale - 1);
+    const min = t.minJumpHeight * scale;
+    const max = Math.max(min, t.jumpHeight * scale);
+    const v = launchSpeed(t.gravity, min);
+    return { speed: v, hold: (max - min) / Math.max(1e-6, v) };
+}
+
 function takeOff(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
     if (s.buffer <= 0) return;
     if (grounded || s.coyote > 0) {
-        startJump(s, launchSpeed(t.gravity, t.jumpHeight));
+        const jump = groundJump(s, t);
+        startJump(s, jump.speed, jump.hold);
         s.events.push('jump');
     } else if (s.wall) {
         const { nx, nz } = s.wall;
@@ -333,11 +348,8 @@ function takeOff(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
 
 function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
     takeOff(s, intent, t, grounded);
-    // Hauteur variable : relâcher pendant la montée ramène la vitesse à celle du saut minimal.
-    if (s.rising && !intent.jumpHeld) {
-        s.rising = false;
-        s.vy = Math.min(s.vy, launchSpeed(t.gravity, t.minJumpHeight));
-    }
+    // Hauteur variable : la montée à vitesse constante dure tant que le saut est gardé (et au plus `hold`).
+    if (s.rising && (!intent.jumpHeld || s.holdLeft <= 0)) s.rising = false;
     if (s.vy <= 0) s.rising = false;
     if (s.mode === 'glide' && !intent.jumpHeld) setMode(s, 'air');
     if (t.glideOnHold >= 0.5 && s.mode === 'air' && intent.jumpHeld && s.vy < 0 && s.modeTime > 0.05) {
@@ -346,11 +358,13 @@ function jumps(s: State, intent: Intent, t: Tuning, grounded: boolean): void {
     }
 }
 
-function fall(s: State, intent: Intent, t: Tuning, dt: number): void {
+function fall(s: State, t: Tuning, dt: number): void {
     if (s.mode === 'ground') return;
-    let g = t.gravity;
-    if (s.vy < 0) g *= t.fallGravity;
-    if (Math.abs(s.vy) < t.apexBand && intent.jumpHeld) g = t.gravity * t.apexGravity;
+    if (s.rising) {
+        s.holdLeft -= dt; // montée à vitesse constante : pas de gravité
+        return;
+    }
+    const g = s.vy < 0 ? t.gravity * t.fallGravity : t.gravity;
     s.vy -= g * dt;
     if (s.mode === 'glide' && s.vy < -t.glideFall) s.vy = approach(s.vy, -t.glideFall, g * 3 * dt);
     if (s.mode === 'wall' && s.vy < -t.wallSlide) s.vy = approach(s.vy, -t.wallSlide, g * 2 * dt);
@@ -460,7 +474,7 @@ export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP)
     const grounded = s.mode === 'ground';
     steer(s, intent, t, grounded, dt);
     jumps(s, intent, t, grounded);
-    fall(s, intent, t, dt);
+    fall(s, t, dt);
 
     const before = s.vy;
     moveAxis(s, room, 'x', s.vx * dt);

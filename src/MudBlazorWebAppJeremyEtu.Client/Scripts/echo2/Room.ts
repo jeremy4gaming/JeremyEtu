@@ -1,4 +1,6 @@
 // La salle d'essai 3D de l'étape 2 : un coin par verbe, le long d'un chemin qui avance vers +x.
+// Mesurée pour le saut d'Odyssey ramené à Brin : 2,26 cases à l'arrêt, 2,73 en pleine course, environ 5 cases
+// de long en courant ; on attrape un rebord jusqu'à environ 3,9 cases (4,3 en courant).
 // Repère : y vers le haut, une unité = une case, le sol principal en y = 0. Tout est fait de boîtes alignées.
 
 export interface Box {
@@ -77,18 +79,18 @@ export function buildRoom(): Room {
         marks.push({ x, y: 1.6, z: -9.45, text: `${x}` });
     }
 
-    // 2. Hauteurs : blocs de 1, 2, 3 et 4 cases.
-    corner('Hauteurs', 'Petit saut, grand saut', 35);
+    // 2. Hauteurs : 0,75, 1,5 et 2,25 cases (saut complet), puis 3,25 (seulement en s'accrochant au bord).
+    corner('Hauteurs', 'Petit saut, grand saut, puis s’accrocher', 35);
     solids.push(ground(34, 60));
-    [1, 2, 3, 4].forEach((h, i) => {
+    [0.75, 1.5, 2.25, 3.25].forEach((h, i) => {
         solids.push(box(38 + i * 5, 0, -1.5, 2.5, h, 3));
-        marks.push({ x: 39.25 + i * 5, y: h + 0.5, z: 1.5, text: `${h}` });
+        marks.push({ x: 39.25 + i * 5, y: h + 0.5, z: 1.5, text: `${h}`.replace('.', ',') });
     });
 
-    // 3. Vides de 3, 5, 7 et 9 cases au-dessus d'une fosse (fond à -3, marches pour remonter).
-    corner('Vides', '3, 5, 7 et 9 cases', 61);
+    // 3. Vides de 2, 3, 4 et 5 cases au-dessus d'une fosse (fond à -3, marches pour remonter) ; 5 en courant.
+    corner('Vides', '2, 3, 4 et 5 cases (5 : en courant)', 61);
     let x = 60;
-    for (const gap of [3, 5, 7, 9]) {
+    for (const gap of [2, 3, 4, 5]) {
         solids.push(ground(x, x + 4, 3));
         solids.push(ground(x + 4, x + 4 + gap, 3, -3));
         solids.push(box(x + 4 + gap - 1.5, -3, -3, 1.5, 1.5, 6));
@@ -98,40 +100,40 @@ export function buildRoom(): Room {
     solids.push(ground(x, x + 6, 5));
     x += 6;
 
-    // 4. Plané : une tour en escalier (2, 4, 6), puis 16 cases de vide.
+    // 4. Plané : une tour en escalier (marches de 1,5, sommet à 4,5), puis 12 cases de vide ; marches pour remonter.
     corner('Plané', 'Sauter et garder saut appuyé', x + 1);
     solids.push(ground(x, x + 6, 5));
-    solids.push(box(x, 0, -2, 6, 2, 4), box(x + 2, 2, -2, 4, 2, 4), box(x + 4, 4, -2, 2, 2, 4));
-    solids.push(ground(x + 6, x + 22, 5, -6));
-    solids.push(box(x + 19, -6, -2, 1.5, 1.5, 4), box(x + 20.5, -6, -2, 1.5, 3, 4));
-    marks.push({ x: x + 14, y: 0.6, z: 0, text: '16' });
-    x += 22;
+    solids.push(box(x, 0, -2, 6, 1.5, 4), box(x + 2, 1.5, -2, 4, 1.5, 4), box(x + 4, 3, -2, 2, 1.5, 4));
+    solids.push(ground(x + 6, x + 18, 5, -6));
+    solids.push(box(x + 13.5, -6, -2, 1.5, 1.5, 4), box(x + 15, -6, -2, 1.5, 3, 4), box(x + 16.5, -6, -2, 1.5, 4.5, 4));
+    marks.push({ x: x + 12, y: 0.6, z: 0, text: '12' });
+    x += 18;
     solids.push(ground(x, x + 6, 5));
     x += 6;
 
-    // 5. Saut au mur : deux murs face à face, 3 cases d'écart, 12 de haut ; on entre par le côté.
+    // 5. Saut au mur : deux murs face à face, 3 cases d'écart, 9 de haut ; on entre par le côté.
     corner('Saut au mur', 'Contre le mur, sauter de l’un à l’autre', x + 1);
     solids.push(ground(x, x + 16, 5));
-    solids.push(box(x + 4, 0, -2, 1, 12, 4));
-    solids.push(box(x + 8, 0, -2, 1, 12, 4));
-    solids.push(box(x + 9, 11, -2, 5, 1, 4)); // palier d'arrivée
-    marks.push({ x: x + 11.5, y: 12.6, z: 0, text: '12' });
+    solids.push(box(x + 4, 0, -2, 1, 9, 4));
+    solids.push(box(x + 8, 0, -2, 1, 9, 4));
+    solids.push(box(x + 9, 8, -2, 5, 1, 4)); // palier d'arrivée
+    marks.push({ x: x + 11.5, y: 9.6, z: 0, text: '9' });
     x += 16;
 
     // 6. Rebords : deux corniches trop hautes pour un saut simple.
     corner('Rebords', 'Toucher le bord en sautant, puis pousser vers lui', x + 1);
     solids.push(ground(x, x + 18, 5));
-    solids.push(box(x + 4, 0, -2, 3, 4.2, 4));
-    solids.push(box(x + 10, 0, -2, 3, 8.2, 4));
-    marks.push({ x: x + 5.5, y: 4.8, z: 0, text: '4,2' }, { x: x + 11.5, y: 8.8, z: 0, text: '8,2' });
+    solids.push(box(x + 4, 0, -2, 3, 3.4, 4));
+    solids.push(box(x + 10, 0, -2, 3, 6.8, 4));
+    marks.push({ x: x + 5.5, y: 4, z: 0, text: '3,4' }, { x: x + 11.5, y: 7.4, z: 0, text: '6,8' });
     x += 18;
 
     // 7. Frappe : trois mannequins, dont un sur une estrade.
     corner('Frappe', 'Au sol et en l’air', x + 1);
     solids.push(ground(x, x + 18, 8));
     targets.push({ x: x + 6, y: 0, z: -2, radius: 0.45, height: 1.4 }, { x: x + 9, y: 0, z: 2, radius: 0.45, height: 1.4 });
-    solids.push(box(x + 12, 0, -2, 4, 2.5, 4, 'wood'));
-    targets.push({ x: x + 14, y: 2.5, z: 0, radius: 0.45, height: 1.4 });
+    solids.push(box(x + 12, 0, -2, 4, 1.5, 4, 'wood'));
+    targets.push({ x: x + 14, y: 1.5, z: 0, radius: 0.45, height: 1.4 });
 
     return { solids, targets, corners, marks, spawn: { x: 2, y: 0, z: 0 }, killY: -16 };
 }
