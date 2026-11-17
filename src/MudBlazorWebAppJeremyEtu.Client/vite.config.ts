@@ -23,6 +23,7 @@ export default defineConfig({
                 immersive: source('Scripts/entries/immersive.ts'),
                 draw: source('Scripts/entries/draw.ts'),
                 'echo-standalone': source('Scripts/echo/Standalone.ts'),
+                echo2: source('Scripts/echo2/Salle.ts'),
                 'blazor-host': source('Scripts/host/blazor-host.ts'),
                 app: source('Scripts/host/app.ts'),
                 theme: source('Scripts/host/theme.ts'),
