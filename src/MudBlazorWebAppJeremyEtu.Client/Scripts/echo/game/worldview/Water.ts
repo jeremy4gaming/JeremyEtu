@@ -93,6 +93,11 @@ export function animateWaters(views: WaterView[], state: SimState, dt: number, r
         const top = flood && state.chase ? state.chase.x : waterTop(item.water, state);
         const floor = flood ? top - FLOOD_DEPTH : item.water.y;
         const height = Math.max(0.05, top - floor);
+        // Une eau vidée (arène de boss au repos) disparaît au lieu de laisser un trait d'écume.
+        if (!flood && top - floor < 0.06) {
+            item.deep.visible = item.veil.visible = item.foam.visible = false;
+            continue;
+        }
         item.deep.scale.y = item.veil.scale.y = height;
         item.deep.position.y = item.veil.position.y = floor + height / 2;
         item.foam.position.y = top - 0.12 + (reduced ? 0 : Math.sin(state.time * 2.4 + item.water.x) * 0.05);

@@ -16,12 +16,19 @@ Robot : nage, glisse sous les racines et dans les Pinceurs, se balance, se réta
 Sauteurs et planches d'éclair, saute les ondes de boss en tenant le saut, renvoie les graines, recule en fin d'étourdissement.
 Rendu ajouté : eau et marée, crue montante, vent en rafales, lianes et portes peintes, teinte des boss empruntés.
 
+## Fait le 17/11
+- Étape de boss `flood` (eau d'arène montée/vidée à vitesse fixe) ; Vanne-mère phase 2 à la nage (Sauteurs, boulets en cloche), phase 3 au sec. Vu en jeu.
+- Les invocations d'un boss disparaissent à sa chute, à la vidange et à la réapparition (`dismissSummons`).
+- Barre de vie : nom et consigne propres à chaque boss et à l'étape jouée (`bossLabel`).
+- `?debug` expose `__echoDebug.state()` (l'outil de navigation l'atteint par une balise `<script>` injectée).
+- Médailles de Marées recalées (or 170 s).
+
 ## En cours
 Essai humain des trois niveaux v6 (manette et clavier), puis corrections notées avec leur `x`.
 
 ## Défauts connus
 - Bande horizontale nette dans la canopée des Jardins (bord d'une couche de décor). À corriger côté assets.
-- Vanne-mère et Cœur de l'orage : modèle du Gardien teinté ; phases « arène inondée » et « ascension » non faites.
+- Vanne-mère et Cœur de l'orage : modèle du Gardien teinté. Arène inondée faite (17/11) ; « ascension » du Cœur de l'orage non faite.
 - Avertissements de rythme (`lintLevel`, règle flat-run) : 9 à 12 par niveau v6, surtout les arènes plates.
 - Pendant le développement, ouvrir le jeu avec `&mute`.
 

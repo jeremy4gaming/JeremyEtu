@@ -86,8 +86,14 @@ export type FoeHooks = {
     shoot: (shot: FoeShot) => void;
     // Fait apparaître un ennemi en cours de combat (invocation de boss).
     spawn?: (spec: FoeSpec) => void;
+    // Fait disparaître les créatures invoquées par ce boss.
+    dismiss?: (bossId: string) => void;
 };
-export type FoeState = { player: { x: number; y: number } };
+// L'état qu'un ennemi peut lire : le joueur, et les eaux du niveau (un boss peut inonder son arène).
+export type FoeState = {
+    player: { x: number; y: number };
+    level?: { waters?: { id: string; h: number; rest?: number }[] };
+};
 
 const DEFAULT_FOE_KIND: Readonly<FoeKind> = Object.freeze({ w: 0.88, h: 1.35, hp: 1 });
 export const FOES: Readonly<Record<string, Readonly<FoeKind>>> = Object.freeze({

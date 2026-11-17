@@ -6,7 +6,8 @@ import type { Medals } from './Types.ts';
 // Versions 5 (adresse directe) : seuils d'origine. Tous les seuils sont à recaler après de vrais essais.
 export const LEVEL_MEDALS: Readonly<Record<string, Readonly<Medals>>> = Object.freeze({
     jardins: Object.freeze({ gold: 125, silver: 170, bronze: 240 }),
-    marees: Object.freeze({ gold: 150, silver: 200, bronze: 270 }),
+    // La Vanne-mère se combat aussi à la nage (arène inondée) : le combat est plus long.
+    marees: Object.freeze({ gold: 170, silver: 225, bronze: 300 }),
     orage: Object.freeze({ gold: 140, silver: 190, bronze: 260 }),
     jardins5: Object.freeze({ gold: 150, silver: 200, bronze: 270 }),
     marees5: Object.freeze({ gold: 140, silver: 190, bronze: 260 }),

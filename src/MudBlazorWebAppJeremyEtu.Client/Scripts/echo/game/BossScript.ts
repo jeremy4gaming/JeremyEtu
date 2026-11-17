@@ -12,7 +12,9 @@ export type BossStep =
     | { do: 'volley'; count: number; gap: number; arc?: boolean }
     | { do: 'summon'; kind: string; count: number }
     | { do: 'move'; to: number; t: number }
-    | { do: 'stun'; t: number };
+    | { do: 'stun'; t: number }
+    // Fait monter (ou baisser) l'eau `water` jusqu'à `to` mètres, à `speed` m/s ; l'étape finit quand elle y est.
+    | { do: 'flood'; water: string; to: number; speed: number };
 
 // `above` : la phase est active tant que les points de vie dépassent cette valeur.
 export interface BossPhase {
@@ -20,8 +22,26 @@ export interface BossPhase {
     loop: BossStep[];
 }
 export interface BossScript {
+    // Nom affiché sur la barre de vie, et consignes propres à ce boss (sinon celles par défaut, plus bas).
+    name?: string;
+    hints?: Partial<Record<BossStep['do'], string>>;
     phases: BossPhase[];
 }
+
+// Ce que la barre de vie dit, étape par étape, quand le script n'en dit pas plus.
+const DEFAULT_HINTS: Record<BossStep['do'], string> = {
+    walk: 'Gardez vos distances, attendez qu’il vacille.',
+    move: 'Gardez vos distances, attendez qu’il vacille.',
+    warn: 'Il se prépare : écartez-vous ou sautez.',
+    waves: 'Sautez par-dessus l’onde.',
+    volley: 'Frappez ses projectiles pour les lui renvoyer.',
+    summon: 'Il appelle du renfort : écrasez-les.',
+    stun: 'Étourdi : frappez maintenant !',
+    flood: 'L’eau monte : nagez ou grimpez sur les gradins.',
+};
+
+// L'eau de l'arène de la Vanne-mère (posée par TidesV6.actVanne).
+export const ARENA_FLOOD = 'arena-flood';
 
 // Le vocabulaire de poses que le rendu connaît (idle, walk, telegraph, slam, stun).
 const POSE: Record<BossStep['do'], string> = {
@@ -32,11 +52,14 @@ const POSE: Record<BossStep['do'], string> = {
     summon: 'telegraph',
     move: 'walk',
     stun: 'stun',
+    flood: 'telegraph',
 };
 
 const SCRIPTS: Record<string, BossScript> = {
     // Le Gardien-racine d'origine : marche, lève les bras, frappe le sol (deux ondes), vacille. Enragé à 2 PV.
     gardien: {
+        name: 'Le Gardien-racine',
+        hints: { warn: 'Il lève les bras : préparez-vous à sauter l’onde.' },
         phases: [
             {
                 above: 2,
@@ -60,6 +83,8 @@ const SCRIPTS: Record<string, BossScript> = {
     },
     // Jardins v6 : trois phases. Ondes seules ; puis des Semeurs invoqués ; puis une volée de graines que l'on peut renvoyer.
     'gardien-v6': {
+        name: 'Le Gardien-racine',
+        hints: { warn: 'Il lève les bras : préparez-vous à sauter l’onde.' },
         phases: [
             {
                 above: 4,
@@ -97,6 +122,12 @@ const SCRIPTS: Record<string, BossScript> = {
     // Marées : la Vanne-mère, machine de marée. Lames d'eau doublées au tempo ; puis des Pinceurs lâchés de ses vannes ;
     // puis des boulets en cloche, que l'on renvoie d'un coup de poing.
     'vanne-mere': {
+        name: 'La Vanne-mère',
+        hints: {
+            waves: 'Sautez ses lames d’eau.',
+            volley: 'Boulets ! Écartez-vous de leur ombre, ou renvoyez-les.',
+            stun: 'Elle crache sa vapeur : frappez-la !',
+        },
         phases: [
             {
                 above: 5,
@@ -110,19 +141,24 @@ const SCRIPTS: Record<string, BossScript> = {
                 ],
             },
             {
+                // L'arène inondée : la Vanne ouvre ses vannes, on nage ou on se réfugie sur les gradins ; des Sauteurs
+                // jaillissent de l'eau et des boulets tombent en cloche. Elle reste à demi immergée, frappable à la nage.
                 above: 2,
                 loop: [
-                    { do: 'walk', t: 1.4, speed: 2.8 },
-                    { do: 'warn', t: 0.6 },
-                    { do: 'summon', kind: 'pinceur', count: 2 },
-                    { do: 'warn', t: 0.8 },
-                    { do: 'waves', speed: 10.5, hold: 0.25 },
-                    { do: 'stun', t: 2.1 },
+                    { do: 'flood', water: ARENA_FLOOD, to: 2.6, speed: 2 },
+                    { do: 'walk', t: 1.2, speed: 2.4 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'summon', kind: 'sauteur', count: 2 },
+                    { do: 'warn', t: 0.7 },
+                    { do: 'volley', count: 2, gap: 0.7, arc: true },
+                    { do: 'stun', t: 2.8 },
                 ],
             },
             {
+                // Elle vide l'arène d'un coup, puis se bat au sec, plus vite, boulets et lames d'eau.
                 above: 0,
                 loop: [
+                    { do: 'flood', water: ARENA_FLOOD, to: 0, speed: 2.2 },
                     { do: 'walk', t: 1.4, speed: 3 },
                     { do: 'warn', t: 0.6 },
                     { do: 'volley', count: 3, gap: 0.45 },
@@ -136,6 +172,8 @@ const SCRIPTS: Record<string, BossScript> = {
     // Orage : le Cœur de l'orage. Ondes de foudre ; puis il recule et tire des salves droites ; puis ondes doublées
     // et éclats de glace en cloche.
     'coeur-orage': {
+        name: 'Le Cœur de l’orage',
+        hints: { waves: 'Sautez par-dessus la foudre qui court au sol.', stun: 'Il s’éteint un instant : frappez !' },
         phases: [
             {
                 above: 5,
@@ -208,6 +246,7 @@ function enter(state: FoeState, foe: Foe, step: BossStep, hooks: FoeHooks) {
     else if (step.do === 'waves') fireWaves(foe, step.speed, hooks);
     else if (step.do === 'move') foe.vx = foe.x;
     else if (step.do === 'summon') summon(foe, step, hooks);
+    else if (step.do === 'flood') hooks.emit('boss-flood', { x: foe.x, y: foe.y, id: step.water });
     foe.facing = state.player.x < foe.x ? -1 : 1;
 }
 
@@ -270,6 +309,21 @@ function runMove({ foe }: Ctx, step: Of<'move'>) {
     return foe.t >= step.t;
 }
 
+function runFlood(ctx: Ctx, step: Of<'flood'>) {
+    const { state, foe, dt, hooks } = ctx;
+    faceTarget(ctx);
+    const water = state.level?.waters?.find((item) => item.id === step.water);
+    if (!water) return true;
+    water.rest ??= water.h;
+    const delta = step.to - water.h;
+    const move = step.speed * dt;
+    water.h = Math.abs(delta) <= move ? step.to : water.h + Math.sign(delta) * move;
+    if (water.h !== step.to) return false;
+    // L'eau retirée, les créatures qu'elle portait n'ont plus où vivre.
+    if (step.to <= 0 && delta !== 0) hooks.dismiss?.(foe.id);
+    return true;
+}
+
 // Une étape par image : rend vrai quand elle est terminée.
 function run(state: FoeState, foe: Foe, step: BossStep, dt: number, hooks: FoeHooks): boolean {
     const ctx: Ctx = { state, foe, dt, hooks };
@@ -289,6 +343,8 @@ function run(state: FoeState, foe: Foe, step: BossStep, dt: number, hooks: FoeHo
             return runMove(ctx, step);
         case 'stun':
             return foe.t >= step.t;
+        case 'flood':
+            return runFlood(ctx, step);
     }
 }
 
@@ -349,4 +405,13 @@ export function thinkScripted(state: FoeState, foe: Foe, dt: number, hooks: FoeH
         const next = loop[foe.step % loop.length];
         if (next) enter(state, foe, next, hooks);
     }
+}
+
+// Nom et consigne de la barre de vie, d'après l'étape que le boss joue en ce moment.
+export function bossLabel(foe: Foe): { name: string; hint: string } {
+    const script = BOSS_SCRIPTS[foe.script ?? foe.kind] ?? BOSS_SCRIPTS['gardien'];
+    const loop = script?.phases[Math.max(0, foe.scriptPhase)]?.loop ?? [];
+    const step = loop[foe.step % Math.max(1, loop.length)];
+    const kind: BossStep['do'] = foe.phase === 'stun' ? 'stun' : (step?.do ?? 'walk');
+    return { name: script?.name ?? 'Le Gardien-racine', hint: script?.hints?.[kind] ?? DEFAULT_HINTS[kind] };
 }

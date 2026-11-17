@@ -82,6 +82,8 @@ export interface Water {
     w: number;
     h: number;
     flow?: { x: number; y: number };
+    // Hauteur de repos, notée la première fois qu'un boss change `h` (étape `flood`) : la réapparition la rétablit.
+    rest?: number;
 }
 
 // Marée globale : la surface de toutes les eaux oscille entre `low` et `high` mètres ajoutés à leur hauteur.

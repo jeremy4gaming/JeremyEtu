@@ -150,3 +150,121 @@ void test('a boss without a script of its own falls back to the Gardien', () => 
     run(state, 0.3);
     assert.equal(boss.phase, 'walk');
 });
+
+void test('a flood step raises the arena water at its speed, a drain empties it, and its creatures vanish', () => {
+    const { state, boss } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'flood', water: 'pool', to: 2, speed: 1 },
+                        { do: 'warn', t: 0.5 },
+                        { do: 'summon', kind: 'sauteur', count: 2 },
+                        { do: 'flood', water: 'pool', to: 0, speed: 2 },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'flood'
+    );
+    state.level.waters = [{ id: 'pool', x: 20, y: 0, w: 40, h: 0 }];
+    const water = state.level.waters[0]!;
+    run(state, 1.05);
+    assert.ok(water.h > 0.8 && water.h < 1.2, `rising at 1 m/s (${water.h.toFixed(2)})`);
+    run(state, 1.2);
+    assert.equal(water.h, 2, 'stops at its level');
+    run(state, 1.5);
+    const summoned = state.foes.filter((foe) => foe.id.startsWith(`${boss.id}-s`));
+    assert.equal(summoned.length, 2);
+    run(state, 1.5);
+    assert.equal(water.h, 0, 'drained');
+    assert.ok(
+        summoned.every((foe) => !foe.alive),
+        'the creatures of the water go with it'
+    );
+});
+
+void test('a respawn puts a boss-flooded water back to its rest level', () => {
+    const { state } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'flood', water: 'pool', to: 3, speed: 3 },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'flood-rest'
+    );
+    state.level.waters = [{ id: 'pool', x: 20, y: 0, w: 40, h: 0 }];
+    state.player.invulnerable = 0;
+    run(state, 1.5);
+    assert.equal(state.level.waters[0]?.h, 3);
+    state.player.health = 1;
+    state.level.hazards = [{ x: state.player.x - 1, y: state.player.y - 1, w: 3, h: 4 }];
+    run(state, 0.1);
+    assert.equal(state.deaths, 1);
+    assert.equal(state.level.waters[0]?.h, 0);
+});
+
+void test('a boss defeat takes its summoned creatures with it', () => {
+    const { state, boss } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'warn', t: 0.2 },
+                        { do: 'summon', kind: 'semeur', count: 2 },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'dismiss',
+        1
+    );
+    run(state, 1.5);
+    assert.equal(boss.phase, 'stun');
+    boss.hp = 1;
+    state.player.x = boss.x - 1.6;
+    state.player.facing = 1;
+    run(state, 0.4, (_, i) => ({ attackPressed: i === 0 }));
+    assert.ok(!boss.alive);
+    assert.ok(state.foes.filter((f) => f.id.startsWith(`${boss.id}-s`)).every((f) => !f.alive));
+});
+
+import { bossLabel } from '../../Scripts/echo/game/BossScript.ts';
+import { courseLevel } from '../../Scripts/echo/game/Levels.ts';
+import { createSimulation } from '../../Scripts/echo/game/Simulation.ts';
+
+void test('the health bar names each boss and gives the hint of the step it is playing', () => {
+    const names = ['jardins', 'marees', 'orage'].map((id) => {
+        const boss = createSimulation(courseLevel(id)).foes.find((f) => f.kind === 'gardien');
+        assert.ok(boss);
+        return bossLabel(boss).name;
+    });
+    assert.deepEqual(names, ['Le Gardien-racine', 'La Vanne-mère', 'Le Cœur de l’orage']);
+    const { state, boss } = fight(
+        {
+            phases: [
+                {
+                    above: 0,
+                    loop: [
+                        { do: 'flood', water: 'none', to: 1, speed: 1 },
+                        { do: 'stun', t: 9 },
+                    ],
+                },
+            ],
+        },
+        'label'
+    );
+    run(state, 0.02);
+    assert.equal(bossLabel(boss).hint, 'Étourdi : frappez maintenant !', 'a missing water ends the flood step at once');
+    for (const script of Object.values(BOSS_SCRIPTS)) assert.ok(script.phases.length > 0);
+});

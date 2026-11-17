@@ -71,10 +71,19 @@ void test('the Vanne-mère goes through its phases and can be beaten', () => {
     assert.equal(boss.maxHp, 8);
     placePlayer(state, boss.x - 30);
     const phases = new Set<number>();
+    const water = state.level.waters?.find((item) => item.id === 'arena-flood');
+    assert.ok(water, 'the arena has a water');
+    let deepest = 0;
+    let swam = false;
     for (let i = 0; i < 120 * 120 && !state.finished; i++) {
         stepSimulation(state, landingBot(state));
         phases.add(boss.scriptPhase);
+        deepest = Math.max(deepest, water.h);
+        swam ||= state.player.swimming;
     }
+    assert.ok(deepest > 2, 'the second phase floods the arena');
+    assert.ok(swam, 'the fight is partly swum');
+    assert.equal(water.h, 0, 'and the third drains it');
     assert.ok(state.finished, 'the level ends once the boss falls');
     assert.equal(state.deaths, 0);
     assert.ok(phases.has(0) && phases.has(1) && phases.has(2), 'three phases were played');
