@@ -36,6 +36,8 @@ export interface Tuning {
     camSpeed: number;
     camMouse: number;
     camAuto: number;
+    camReturnDelay: number;
+    camReturnTime: number;
     camFollow: number;
 }
 
@@ -83,6 +85,8 @@ export const DEFAULT_TUNING: Tuning = {
     camSpeed: 160,
     camMouse: 0.25,
     camAuto: 1,
+    camReturnDelay: 1,
+    camReturnTime: 0.6,
     camFollow: 0.12,
 };
 
@@ -128,6 +132,8 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     { key: 'camSpeed', label: 'Vitesse au stick / aux flèches', group: CAM, min: 30, max: 400, step: 5, unit: '°/s' },
     { key: 'camMouse', label: 'Sensibilité de la souris', group: CAM, min: 0.05, max: 1, step: 0.01, unit: '°/px' },
     { key: 'camAuto', label: 'Retour derrière Brin (0 non, 1 oui)', group: CAM, min: 0, max: 1, step: 1, unit: '' },
+    { key: 'camReturnDelay', label: 'Caméra libre pendant', group: CAM, min: 0.2, max: 5, step: 0.1, unit: 's' },
+    { key: 'camReturnTime', label: 'Durée du retour derrière Brin', group: CAM, min: 0.1, max: 2, step: 0.05, unit: 's' },
     { key: 'camFollow', label: 'Temps de suivi', group: CAM, min: 0.02, max: 0.6, step: 0.01, unit: 's' },
 ];
 

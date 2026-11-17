@@ -236,9 +236,28 @@ void test('caméra : le stick avant va là où regarde la caméra, et elle revie
     assert.ok(Math.abs(wrap(rig.yaw - Math.PI)) < 0.15, `caméra ${rig.yaw}`);
     // Brin vient vers la caméra : elle ne fait pas volte-face.
     s.vz = -DEFAULT_TUNING.runSpeed;
+    s.yaw = Math.PI;
     const before = rig.yaw;
     for (let i = 0; i < 120; i += 1) updateRig(rig, s, { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false }, DEFAULT_TUNING, 1 / 60);
     assert.ok(Math.abs(wrap(rig.yaw - before)) < 0.1);
+});
+
+void test('caméra libre quand le joueur la tourne, puis retour derrière Brin (vers où il regarde) après le délai', () => {
+    const s = createState(flatRoom()); // regarde vers +x : derrière lui, la caméra est à yaw -π/2
+    const rig = createRig(s, DEFAULT_TUNING);
+    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
+    // Le joueur tourne la caméra d'un quart de tour à la souris.
+    updateRig(rig, s, { ...idle, mouseX: 90 / DEFAULT_TUNING.camMouse }, DEFAULT_TUNING, 1 / 60);
+    const turned = rig.yaw;
+    assert.ok(Math.abs(wrap(turned + Math.PI)) < 0.01, `caméra tournée ${turned}`);
+    // Pendant le délai, elle ne bouge pas, même si Brin court.
+    s.vx = DEFAULT_TUNING.runSpeed;
+    const delaySteps = Math.floor((DEFAULT_TUNING.camReturnDelay * 60) * 0.9);
+    for (let i = 0; i < delaySteps; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
+    assert.ok(Math.abs(wrap(rig.yaw - turned)) < 1e-9, 'libre pendant le délai');
+    // Ensuite elle revient derrière Brin.
+    for (let i = 0; i < 240; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
+    assert.ok(Math.abs(wrap(rig.yaw - (s.yaw + Math.PI))) < 0.02, `revenue derrière ${rig.yaw}`);
 });
 
 void test('caméra : sa hauteur suit le sol, pas un saut sur place', () => {

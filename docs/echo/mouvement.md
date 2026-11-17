@@ -54,8 +54,10 @@ d'un rebord.
 ## Caméra
 
 À la troisième personne, réglée calme :
-- orientée par le joueur au stick droit ou à la souris (non inversée) ; recentrage sur un bouton ;
-- sans action du joueur, elle revient doucement derrière Brin quand il court de côté, jamais quand il vient vers elle ;
+- **libre** dès que le joueur l'oriente (stick droit ou souris, non inversée) : elle reste où il l'a mise ;
+- **puis retour derrière Brin**, vers où il regarde, après 1 s sans y toucher (« Caméra libre pendant »), en
+  0,6 s environ (« Durée du retour »), angle de départ compris ; elle attend seulement tant que Brin court vers
+  elle (sinon les commandes, relatives à la caméra, tourneraient sous les doigts) ; recentrage immédiat sur un bouton ;
 - sa hauteur suit le sol où Brin se pose (ou le rebord, le mur), pas ses sauts ; elle ne monte pendant un saut
   que si la tête dépasse 3,5 cases au-dessus du point visé ;
 - une ombre ronde juste sous Brin indique où il va retomber.
@@ -98,3 +100,5 @@ Brin est une boîte de 0,7 × 1,4 × 0,7 case (une capsule à l'écran). Simulat
 
 - 17/11 (2D) : « la caméra bouge trop » → caméra calme ; « inspire-toi des meilleurs jeux 3D » → commandes
   revues ; puis passage à la 3D.
+- 17/11 (3D) : « la caméra ne suit pas comme Astro Bot / Mario Odyssey » → caméra libre quand on la bouge, puis
+  retour derrière Brin, vers où il regarde.
