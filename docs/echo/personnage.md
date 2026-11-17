@@ -89,3 +89,14 @@ Limites honnêtes de cette maquette :
 - la pose de course est encore raide (le vrai travail de pose et d'animation est l'étape 3).
 
 À décider : proportions (tête plus petite ou plus grosse ?), âge apparent, forme de la feuille, couleurs, détails à ajouter ou retirer.
+
+## Version 2 sur base anatomique MPFB (17/11, non validée)
+
+Script : `src/MudBlazorWebAppJeremyEtu.Client/tools/blender/brin_mpfb.py` (extension MPFB installée dans Blender 4.5).
+Rendus : `personnage/brin/v2/`.
+
+Mieux que la v1 : vraie anatomie (épaules, cou, mains à cinq doigts), squelette complet prêt pour l'animation,
+tunique, revers, jambières et bottes taillés dans le corps (ils suivent les épaules et les bras).
+
+Encore mauvais : visage « étrange » (un visage humain réaliste dont on grossit la tête et les yeux tombe dans la
+vallée de l'étrange), yeux encore peu expressifs, feuille-chapeau trop basse sur les yeux, col trop épais.
