@@ -1,6 +1,6 @@
 # Étape 1 · Le personnage
 
-Roadmap : [roadmap-v2.md](roadmap-v2.md). Statut : **3 propositions, en attente de votre choix.**
+Roadmap : [roadmap-v2.md](roadmap-v2.md). Statut : **A · Brin choisi le 17/11. Maquette 3D en cours de retouches.**
 
 ## Intention
 
@@ -67,3 +67,25 @@ d'une autre couleur que le vert, Mèche d'une veste plus claire ou d'un liseré 
 2. **Ce qui ne va pas** dans celle choisie : proportions, couleurs, âge apparent, détails.
 
 Ensuite : 2 ou 3 tours de retouches, puis la fiche finale (face, profil, trois-quarts, quatre expressions).
+
+## Maquette 3D de Brin (17/11)
+
+Choix : **A · Brin**. Le générateur d'images peintes refusant toujours la clé du fournisseur, la maquette est un
+modèle 3D construit par code dans Blender et rendu en Cycles : `src/MudBlazorWebAppJeremyEtu.Client/tools/blender/brin_maquette.py`
+(`tools/blender/run.sh tools/blender/brin_maquette.py`, environ 2 min 20 pour les quatre vues sur le M3 Pro).
+
+Rendus (1600 × 1200) dans `personnage/brin/` : `brin-course.png`, `brin-trois-quarts.png`, `brin-face.png`, `brin-profil.png`.
+
+Ce qui a changé par rapport à la planche A :
+- tunique de feutre **terre cuite** (et non verte) : il ressort en forêt ;
+- yeux ambrés à iris peint et reflet, sourcils en arc, mèches de mousse sous la feuille ;
+- feuille-chapeau nervurée et translucide, posée en béret ; écharpe de feutre orange garnie de feuilles d'automne ;
+- jambières et bottes d'écorce à radicelles, ceinture et sacoche de cuir, gland, boutons de bois.
+
+Limites honnêtes de cette maquette :
+- c'est un rendu « jouet » propre, pas encore le niveau d'un film d'animation : mains en moufles sans doigts, visage simple,
+  tunique en cloche rigide, pas de plis de tissu ;
+- en vue de face et de trois-quarts, l'écharpe passe derrière le personnage et ne se voit presque pas ;
+- la pose de course est encore raide (le vrai travail de pose et d'animation est l'étape 3).
+
+À décider : proportions (tête plus petite ou plus grosse ?), âge apparent, forme de la feuille, couleurs, détails à ajouter ou retirer.
