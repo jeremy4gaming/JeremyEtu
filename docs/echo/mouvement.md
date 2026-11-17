@@ -64,35 +64,44 @@ d'un rebord.
 
 ## La salle d'essai
 
-Sept coins le long d'un chemin, chacun annoncé par un panneau :
+Mesurée pour le saut d'Odyssey ramené à Brin (2,26 cases à l'arrêt, 2,73 en courant, environ 5 de long) :
 
 1. **Course** : une esplanade de 42 × 20 cases, poteaux tous les 5.
-2. **Hauteurs** : blocs de 1, 2, 3 et 4 cases (le dernier s'attrape au rebord).
-3. **Vides** : 3, 5, 7 et 9 cases au-dessus d'une fosse.
-4. **Plané** : une tour de 6 cases en escalier, puis 16 cases de vide.
-5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 12 de haut ; on entre par le côté.
-6. **Rebords** : corniches de 4,2 et 8,2 cases.
-7. **Frappe** : trois mannequins, dont un sur une estrade.
+2. **Hauteurs** : 0,75, 1,5 et 2,25 cases (saut complet), puis 3,25 (seulement en s'accrochant au bord).
+3. **Vides** : 2, 3, 4 et 5 cases au-dessus d'une fosse (5 : en courant).
+4. **Plané** : une tour de 4,5 cases en marches de 1,5, puis 12 cases de vide.
+5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 9 de haut ; on entre par le côté.
+6. **Rebords** : corniches de 3,4 et 6,8 cases.
+7. **Frappe** : trois mannequins, dont un sur une estrade de 1,5.
 
 Le panneau `?debug` : un curseur par réglage (enregistré dans le navigateur), « Copier les réglages »,
 « Valeurs par défaut », un bouton par coin, l'état et la vitesse en direct, la trace du saut.
 
-## Réglages de départ (unités : case, seconde, degré)
+## Réglages par défaut : ceux de Super Mario Odyssey, à l'échelle de Brin (17/11)
 
-| Réglage | Valeur | Réglage | Valeur |
-| --- | --- | --- | --- |
-| Vitesse de course | 8 c/s | Saut après le bord (coyote) | 0,10 s |
-| Accélération / freinage au sol | 45 / 60 c/s² | Saut mémorisé (tampon) | 0,12 s |
-| Demi-tour (dérapage) | 90 c/s² | Plané : descente / vitesse | 2,6 / 6 c/s |
-| Rotation au sol / en l'air | 900 / 360 °/s | Glissade au mur | 4 c/s |
-| Contrôle / freinage en l'air | 28 / 6 c/s² | Saut au mur : poussée / hauteur | 7 c/s / 2,8 c |
-| Gravité (montée) | 50 c/s² | Saut au mur : contrôle repris | 0,18 s |
-| Hauteur de saut max / min | 3,2 / 1,1 c | Portée d'accroche | 0,45 c |
-| Gravité en chute | × 1,6 | Coup : durée / délai / portée | 0,16 / 0,3 s / 1,2 c |
-| Sommet : zone / gravité | 2,5 c/s / × 0,55 | Caméra : distance / angle | 8 c / 22° |
-| Chute maximale | 24 c/s | Caméra : stick / souris | 160 °/s / 0,25 °/px |
+Le saut suit le modèle d'Odyssey : une impulsion qui donne le saut minimal ; tant que le bouton est gardé, la montée
+continue à vitesse constante (au plus ≈ 0,15 s) jusqu'au saut maximal ; puis la même gravité en montée et en chute.
+En pleine course, les deux hauteurs sont multipliées par 1,21.
 
-Brin est une boîte de 0,7 × 1,4 × 0,7 case (une capsule à l'écran). Simulation à pas fixe de 1/120 s.
+| Réglage | Valeur | Origine dans Odyssey |
+| --- | --- | --- |
+| Vitesse de course | 7,35 c/s | 14 u/image |
+| Accélération / freinage au sol | 11 / 44 c/s² | pleine vitesse en 40 images, arrêt en 10 |
+| Demi-tour | 44 c/s² | freinage, puis repart |
+| Rotation au sol / en l'air | 450 / 360 °/s | 6,5 à 8,5 / 6 °/image |
+| Contrôle / freinage en l'air | 16 / 4 c/s² | 0,5 u/image² ; frottement 0,99 par image |
+| Gravité (montée et chute) | 47,25 c/s² | 1,5 u/image² |
+| Saut à l'arrêt : appui / gardé | 0,92 / 2,26 c | 105 / 258 u |
+| Saut en pleine course | × 1,21 (2,73 c) | 312 u |
+| Chute maximale | 18,4 c/s | 35 u/image |
+| Saut après le bord / mémorisé | 0,10 / 0,08 s | 6 / 5 images |
+| Saut au mur : poussée / hauteur / commandes bloquées | 4,5 c/s / 2,43 c / 0,42 s | 8,6 et 23 u/image, 25 images |
+
+Sans équivalent dans Odyssey (gardés) : plané (descente 2,6 c/s, vitesse 6 c/s), glissade au mur (4 c/s),
+portée d'accroche (0,45 c), frappe (0,16 s, délai 0,3 s, portée 1,2 c), caméra (distance 8 c, angle 22°,
+stick 160 °/s, souris 0,25 °/px, libre 1 s puis retour en 0,6 s).
+
+Les réglages enregistrés dans le navigateur avant ce changement ne sont pas repris (nouvelle clé).
 
 ## Repères : Super Mario Odyssey (valeurs extraites du jeu par la communauté)
 
@@ -133,3 +142,5 @@ il saute plus haut en pleine course.
   revues ; puis passage à la 3D.
 - 17/11 (3D) : « la caméra ne suit pas comme Astro Bot / Mario Odyssey » → caméra libre quand on la bouge, puis
   retour derrière Brin, vers où il regarde.
+- 17/11 (3D) : « applique par défaut les réglages de Mario Odyssey » → valeurs et modèle de saut d'Odyssey,
+  salle redimensionnée.

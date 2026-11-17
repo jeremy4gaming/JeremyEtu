@@ -1,5 +1,7 @@
 // Réglages du mouvement et de la caméra d'Echo v2 (3D), tous modifiables en direct (?debug). Unités : la case
 // (Brin mesure 1,4 case de haut), la seconde, le degré.
+// Valeurs par défaut : celles de Super Mario Odyssey (constantes extraites du jeu par la communauté), ramenées à la
+// taille de Brin (Mario : 160 unités, 60 images/s ; 1 case ≈ 114 unités). Détail : docs/echo/mouvement.md.
 
 export interface Tuning {
     runSpeed: number;
@@ -11,11 +13,12 @@ export interface Tuning {
     airDecel: number;
     airTurnRate: number;
     gravity: number;
+    /** Saut à l'arrêt, bouton gardé (maximum) et simple appui (minimum). */
     jumpHeight: number;
     minJumpHeight: number;
+    /** Multiplicateur des hauteurs de saut en pleine course. */
+    runJumpScale: number;
     fallGravity: number;
-    apexBand: number;
-    apexGravity: number;
     maxFall: number;
     coyoteTime: number;
     jumpBuffer: number;
@@ -52,30 +55,29 @@ export interface TuningField {
 }
 
 export const DEFAULT_TUNING: Tuning = {
-    runSpeed: 8,
-    groundAccel: 45,
-    groundDecel: 60,
-    turnAccel: 90,
-    turnRate: 900,
-    airAccel: 28,
-    airDecel: 6,
-    airTurnRate: 360,
-    gravity: 50,
-    jumpHeight: 3.2,
-    minJumpHeight: 1.1,
-    fallGravity: 1.6,
-    apexBand: 2.5,
-    apexGravity: 0.55,
-    maxFall: 24,
-    coyoteTime: 0.1,
-    jumpBuffer: 0.12,
+    runSpeed: 7.35, // 14 u/image
+    groundAccel: 11, // pleine vitesse en 40 images
+    groundDecel: 44, // arrêt en 10 images
+    turnAccel: 44, // demi-tour : freinage, puis repart
+    turnRate: 450, // 6,5 à 8,5 °/image
+    airAccel: 16, // 0,5 u/image²
+    airDecel: 4, // frottement de l'air 0,99 par image
+    airTurnRate: 360, // 6 °/image
+    gravity: 47.25, // 1,5 u/image²
+    jumpHeight: 2.26, // 258 u à l'arrêt, bouton gardé
+    minJumpHeight: 0.92, // 105 u, simple appui
+    runJumpScale: 1.21, // 312 u en pleine course
+    fallGravity: 1, // même gravité en chute
+    maxFall: 18.4, // 35 u/image
+    coyoteTime: 0.1, // 6 images
+    jumpBuffer: 0.08, // 5 images
     glideOnHold: 1,
     glideFall: 2.6,
     glideSpeed: 6,
     wallSlide: 4,
-    wallJumpPush: 7,
-    wallJumpHeight: 2.8,
-    wallJumpLock: 0.18,
+    wallJumpPush: 4.5, // 8,6 u/image
+    wallJumpHeight: 2.43, // 23 u/image sous 0,95 u/image²
+    wallJumpLock: 0.42, // 25 images
     ledgeReach: 0.45,
     attackTime: 0.16,
     attackCooldown: 0.3,
@@ -108,11 +110,10 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     { key: 'airDecel', label: 'Freinage en l’air', group: RUN, min: 0, max: 200, step: 1, unit: 'c/s²' },
     { key: 'airTurnRate', label: 'Rotation en l’air', group: RUN, min: 30, max: 2000, step: 10, unit: '°/s' },
     { key: 'gravity', label: 'Gravité (montée)', group: JUMP, min: 15, max: 150, step: 1, unit: 'c/s²' },
-    { key: 'jumpHeight', label: 'Hauteur de saut maximale', group: JUMP, min: 1, max: 7, step: 0.05, unit: 'c' },
-    { key: 'minJumpHeight', label: 'Hauteur de saut minimale', group: JUMP, min: 0.3, max: 4, step: 0.05, unit: 'c' },
+    { key: 'jumpHeight', label: 'Saut à l’arrêt, bouton gardé', group: JUMP, min: 0.5, max: 7, step: 0.01, unit: 'c' },
+    { key: 'minJumpHeight', label: 'Saut à l’arrêt, simple appui', group: JUMP, min: 0.3, max: 4, step: 0.01, unit: 'c' },
+    { key: 'runJumpScale', label: 'Saut plus haut en pleine course', group: JUMP, min: 1, max: 1.6, step: 0.01, unit: '×' },
     { key: 'fallGravity', label: 'Gravité en chute', group: JUMP, min: 1, max: 4, step: 0.05, unit: '×' },
-    { key: 'apexBand', label: 'Zone de sommet', group: JUMP, min: 0, max: 8, step: 0.1, unit: 'c/s' },
-    { key: 'apexGravity', label: 'Gravité au sommet', group: JUMP, min: 0.2, max: 1, step: 0.05, unit: '×' },
     { key: 'maxFall', label: 'Chute maximale', group: JUMP, min: 6, max: 40, step: 0.5, unit: 'c/s' },
     { key: 'coyoteTime', label: 'Saut après le bord', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
     { key: 'jumpBuffer', label: 'Saut mémorisé avant l’atterrissage', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
