@@ -40,6 +40,8 @@ export interface HeroModel {
     readonly object: THREE.Object3D;
     /** Pour les tests : distance (unités du monde) entre chaque main et le bord de feuille qu'elle doit tenir. */
     gripGap(): { l: number; r: number } | null;
+    /** Pour les tests : les deux points de la feuille que tiennent les mains (monde). */
+    gripPoints(): { l: THREE.Vector3; r: THREE.Vector3 } | null;
     update(state: State, tuning: Tuning, events: readonly SimEvent[], dt: number): void;
     dispose(): void;
 }
@@ -168,6 +170,9 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
 
     return {
         object: holder,
+        gripPoints() {
+            return leaf ? { l: leaf.grip('l'), r: leaf.grip('r') } : null;
+        },
         gripGap() {
             if (!leaf) return null;
             const gap = (side: 'l' | 'r') => {

@@ -257,7 +257,7 @@ def build(action, frame):
     # Le centre plat de la feuille passe juste au-dessus du sommet des cheveux (sinon le crâne la perce).
     hat = hat_leaf('chapeau', size.y * 1.45, size.x * 0.68, size.x * 0.34, mat_hat_leaf(), size.z * 0.025)
     hat.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z + size.z * 0.012)
-    hat.rotation_euler = (rad(-4), 0, rad(-90))
+    hat.rotation_euler = (0, 0, rad(-90))  # symétrique : aucun roulis (une rotation en X la faisait pencher d’un côté)
     bpy.context.view_layer.update()
     attach(hat, arm, 'head')
     stem = K.tube('petiole', [V((0, 0, 0)), V((0, 0.06, 0.02)), V((0, 0.09, 0.08)), V((0, 0.06, 0.12))],

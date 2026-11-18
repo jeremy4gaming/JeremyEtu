@@ -34,10 +34,22 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
     const rest = Float32Array.from(geometry.getAttribute('position').array as Float32Array);
     let shape = 0; // forme appliquée à la géométrie (0 : chapeau, 1 : parachute)
 
-    // Place de la tête au repos, dans le repère du modèle : la feuille tenue y est rapportée, puis soulevée.
+    // Feuille tenue, dans le repère du modèle : à sa place de repos soulevée de LIFT, et parfaitement de niveau
+    // (tournée seulement selon le regard de Brin, sans pencher d'un côté) : les deux bords retombent pareil.
     model.updateMatrixWorld(true);
-    const headRest = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(head.matrixWorld);
-    const held = new THREE.Matrix4().makeTranslation(0, LIFT, 0).multiply(headRest);
+    const leafRest = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(leaf.matrixWorld);
+    const restPos = new THREE.Vector3();
+    const restQuat = new THREE.Quaternion();
+    const restScale = new THREE.Vector3();
+    leafRest.decompose(restPos, restQuat, restScale);
+    const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(restQuat); // l'axe de la feuille (base → pointe)
+    const level = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        Math.atan2(-forward.z, forward.x)
+    );
+    const leafHeld = new THREE.Matrix4().compose(restPos.clone().add(new THREE.Vector3(0, LIFT, 0)), level, restScale);
+    // Le support porte la feuille : support = feuille tenue × inverse(place de la feuille dans le support).
+    const held = leafHeld.multiply(leaf.matrix.clone().invert());
 
     // Bords de la feuille (sommets les plus à gauche et à droite) : la largeur est l'axe z local de la feuille,
     // et son +z est du côté droit de Brin.
