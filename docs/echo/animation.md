@@ -23,7 +23,7 @@ Code : `Scripts/echo2/Animation.ts` (choix, testable), `Scripts/echo2/Hero.ts` (
 | Freinage (demi-tour) | `Dodge_Backward` figé | |
 | Accroupi | `PickUp` figé, penché | |
 | Saut | `Jump_Start` puis `Jump_Idle` ; réception `Jump_Land` (à l'arrêt) | étirement en l'air, écrasement à la réception |
-| Plané | `Cheer` figé | **bras levés** par le jeu (os orientés vers le haut), feuille agrandie × 1,45 |
+| Plané | `Cheer` figé | **la feuille quitte la tête pour les mains** : soulevée, à plat, ses côtés retombent en parachute jusqu'aux joues, et chaque main (bras orientés par le jeu) en tient un bord (`Leaf.ts`) |
 | Rebord | `Cheer` figé | bras levés |
 | Mur | `Blocking` | |
 | Saut en longueur | `Dodge_Forward` figé | penché vers l'avant |
@@ -43,5 +43,8 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
 
 - Le pack n'a pas de vraie pose accroupie, de plané ni de suspension : ce sont des images figées d'autres clips,
   complétées par le jeu (bras levés, rotations).
-- Les bras sont courts et la tête grande : bras levés, les mains restent près de la tête.
+- Les bras sont courts (≈ 0,5 unité du modèle, de l'épaule au poignet) et la tête grande (≈ 1 unité) : les mains ne
+  peuvent pas monter au-dessus de la tête. En plané, Brin tient donc la feuille bombée en parachute par ses bords, de
+  part et d'autre de la tête ; un test charge le vrai modèle sous Node et vérifie que les poings sont sur les bords.
+- 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).

@@ -1,0 +1,56 @@
+// Echo v2, étape 3 : le vrai Brin chargé sous Node (Three.js sans affichage, textures retirées) : en plané, ses mains
+// tiennent les bords de la feuille bombée en parachute, et la feuille reste au-dessus des cheveux.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { heroFrom } from '../../Scripts/echo2/Hero.ts';
+import { createState } from '../../Scripts/echo2/Sim.ts';
+import { flatRoom, T } from './helpers.ts';
+
+/** brin.glb sans ses images (inutiles ici, et impossibles à décoder sans navigateur). */
+function glbWithoutImages(): ArrayBuffer {
+    const glb = readFileSync(new URL('../../wwwroot/models/echo2/brin.glb', import.meta.url));
+    const jsonLength = glb.readUInt32LE(12);
+    const json = JSON.parse(glb.toString('utf8', 20, 20 + jsonLength)) as Record<string, unknown> & {
+        materials?: { pbrMetallicRoughness?: { baseColorTexture?: unknown } }[];
+    };
+    delete json['images'];
+    delete json['textures'];
+    delete json['samplers'];
+    for (const m of json.materials ?? []) delete m.pbrMetallicRoughness?.baseColorTexture;
+    const text = Buffer.from(JSON.stringify(json));
+    const padded = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)]);
+    const bin = glb.subarray(20 + jsonLength);
+    const header = Buffer.alloc(20);
+    header.write('glTF', 0, 'ascii');
+    header.writeUInt32LE(2, 4);
+    header.writeUInt32LE(20 + padded.length + bin.length, 8);
+    header.writeUInt32LE(padded.length, 12);
+    header.write('JSON', 16, 'ascii');
+    const out = Buffer.concat([header, padded, bin]);
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.length);
+}
+
+void test('en plané, les mains de Brin tiennent les bords de la feuille, au-dessus de ses cheveux', async () => {
+    const gltf = await new GLTFLoader().parseAsync(glbWithoutImages(), '');
+    const hero = heroFrom(gltf);
+    const scene = new THREE.Scene();
+    scene.add(hero.object);
+    const state = createState(flatRoom());
+    state.mode = 'glide';
+    state.vy = -T.glideFall;
+    for (let i = 0; i < 90; i += 1) hero.update(state, T, [], 1 / 60);
+    const gap = hero.gripGap();
+    assert.ok(gap, 'feuille trouvée');
+    // Unités du monde (Brin mesure 1,4) : les poings recouvrent le bord.
+    assert.ok(gap.l < 0.11 && gap.r < 0.11, `mains à ${gap.l.toFixed(3)} / ${gap.r.toFixed(3)} des bords`);
+    // La feuille tenue est plus haute que le sommet des cheveux.
+    const leaf = gltf.scene.getObjectByName('chapeau') as THREE.Mesh;
+    const hair = gltf.scene.getObjectByName('Rogue_Head') as THREE.Mesh;
+    leaf.geometry.computeBoundingBox(); // la feuille a été déformée en parachute
+    const leafTop = new THREE.Box3().setFromObject(leaf).max.y;
+    const headTop = new THREE.Box3().setFromObject(hair).max.y;
+    assert.ok(leafTop > headTop, 'la feuille dépasse au-dessus de la tête');
+});

@@ -5,34 +5,28 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCape } from './Cape.ts';
+import { createHeldLeaf } from './Leaf.ts';
 import { LAND_TIME, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
 
 /** Le modèle mesure 2,15 unités (sans la feuille) ; Brin, 1,4 case. */
 const MODEL_SCALE = HEIGHT / 2.15;
-const HAT_OPEN = 1.45;
 
 /**
- * Bras levés (plané : tenir la feuille ; rebord : s'y tenir). Le pack n'a pas cette pose : on oriente les os du bras
- * vers une direction du modèle (x à gauche de Brin, y en haut, z devant), après l'animation, en fondu.
+ * Bras levés au rebord (s'y tenir) ; au plané, les mains vont aux bords de la feuille tenue au-dessus de la tête.
+ * Le pack n'a pas ces poses : on oriente les os du bras après l'animation, en fondu. Directions dans le repère du
+ * modèle : x à gauche de Brin, y en haut, z devant.
  */
 const ARMS_UP: Record<'l' | 'r', THREE.Vector3> = {
     l: new THREE.Vector3(0.28, 1, 0.12).normalize(),
     r: new THREE.Vector3(-0.28, 1, 0.12).normalize(),
 };
 
-/** Oriente `bone` pour que le segment vers `child` pointe vers `dir` (repère du modèle), avec le poids `weight`. */
-function aim(
-    bone: THREE.Object3D,
-    child: THREE.Object3D,
-    model: THREE.Object3D,
-    dir: THREE.Vector3,
-    weight: number
-): void {
+/** Oriente `bone` pour que le segment vers `child` pointe vers `to` (direction dans le monde), avec le poids `weight`. */
+function aim(bone: THREE.Object3D, child: THREE.Object3D, to: THREE.Vector3, weight: number): void {
     const a = bone.getWorldPosition(new THREE.Vector3());
     const from = child.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
-    const to = dir.clone().transformDirection(model.matrixWorld);
     const target = from.clone().lerp(to, weight).normalize();
     const turn = new THREE.Quaternion().setFromUnitVectors(from, target);
     const world = bone.getWorldQuaternion(new THREE.Quaternion());
@@ -44,6 +38,8 @@ function aim(
 export interface HeroModel {
     /** À placer dans le pivot du corps (centre à mi-hauteur). */
     readonly object: THREE.Object3D;
+    /** Pour les tests : distance (unités du monde) entre chaque main et le bord de feuille qu'elle doit tenir. */
+    gripGap(): { l: number; r: number } | null;
     update(state: State, tuning: Tuning, events: readonly SimEvent[], dt: number): void;
     dispose(): void;
 }
@@ -55,7 +51,11 @@ interface Overlay {
 }
 
 export async function loadHero(url: string): Promise<HeroModel> {
-    const gltf = await new GLTFLoader().loadAsync(url);
+    return heroFrom(await new GLTFLoader().loadAsync(url));
+}
+
+/** Brin à partir du modèle déjà chargé (séparé du chargement pour être testable sous Node). */
+export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }): HeroModel {
     const model = gltf.scene;
     model.scale.setScalar(MODEL_SCALE);
     model.position.y = -HEIGHT / 2;
@@ -71,10 +71,7 @@ export async function loadHero(url: string): Promise<HeroModel> {
     holder.add(model);
     const capeMesh = model.getObjectByName('Rogue_Cape');
     const cape = capeMesh instanceof THREE.Mesh ? createCape(capeMesh) : null;
-    const hat = ['chapeau', 'petiole']
-        .map((name) => model.getObjectByName(name))
-        .filter((o): o is THREE.Object3D => !!o);
-    const hatScale = hat.map((o) => o.scale.clone());
+    const leaf = createHeldLeaf(model);
 
     const mixer = new THREE.AnimationMixer(model);
     const clips = new Map(gltf.animations.map((c) => [c.name, c]));
@@ -150,34 +147,41 @@ export async function loadHero(url: string): Promise<HeroModel> {
         }
     };
 
-    /** Bras levés au plané et au rebord, par-dessus l'animation. */
-    const raiseArms = (state: State, dt: number) => {
-        const raise = state.mode === 'glide' || state.mode === 'hang' ? 1 : 0;
-        armsUp += (raise - armsUp) * (1 - Math.exp(-dt * 12));
-        if (armsUp <= 0.01) return;
-        model.updateMatrixWorld(true);
+    /** Plané : la feuille passe de la tête aux mains ; rebord : bras levés. Par-dessus l'animation. */
+    const holdLeaf = (state: State, dt: number) => {
+        const ease = 1 - Math.exp(-dt * 12);
+        open += ((state.mode === 'glide' ? 1 : 0) - open) * ease;
+        armsUp += ((state.mode === 'hang' ? 1 : 0) - armsUp) * ease;
+        leaf?.update(open);
+        const weight = Math.max(open, armsUp);
+        if (weight <= 0.01) return;
         for (const { side, upper, lower, wrist } of arms) {
             if (!upper || !lower || !wrist) continue;
-            aim(upper, lower, model, ARMS_UP[side], armsUp);
-            aim(lower, wrist, model, ARMS_UP[side], armsUp);
+            const up = ARMS_UP[side].clone().transformDirection(model.matrixWorld);
+            const grip = leaf && open > armsUp ? leaf.grip(side) : null;
+            const toward = (from: THREE.Object3D) =>
+                grip ? grip.clone().sub(from.getWorldPosition(new THREE.Vector3())).normalize() : up;
+            aim(upper, lower, toward(upper), weight);
+            aim(lower, wrist, toward(lower), weight);
         }
-    };
-
-    /** La feuille-chapeau s'ouvre en grand pendant le plané. */
-    const openLeaf = (state: State, dt: number) => {
-        open += ((state.mode === 'glide' ? 1 : 0) - open) * (1 - Math.exp(-dt * 10));
-        hat.forEach((o, i) => o.scale.copy(hatScale[i]!).multiplyScalar(1 + (HAT_OPEN - 1) * open));
     };
 
     return {
         object: holder,
+        gripGap() {
+            if (!leaf) return null;
+            const gap = (side: 'l' | 'r') => {
+                const hand = arms.find((a) => a.side === side)?.wrist;
+                return hand ? hand.getWorldPosition(new THREE.Vector3()).distanceTo(leaf.grip(side)) : Infinity;
+            };
+            return { l: gap('l'), r: gap('r') };
+        },
         update(state, tuning, events, dt) {
             layer(state, tuning, events, dt);
             mixer.update(dt);
-            raiseArms(state, dt);
             model.updateMatrixWorld(true);
+            holdLeaf(state, dt);
             cape?.update(state, dt);
-            openLeaf(state, dt);
         },
         dispose() {
             mixer.stopAllAction();
