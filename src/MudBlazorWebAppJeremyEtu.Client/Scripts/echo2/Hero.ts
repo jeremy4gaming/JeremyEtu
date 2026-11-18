@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createCape } from './Cape.ts';
 import { LAND_TIME, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
@@ -68,6 +69,8 @@ export async function loadHero(url: string): Promise<HeroModel> {
     });
     const holder = new THREE.Group();
     holder.add(model);
+    const capeMesh = model.getObjectByName('Rogue_Cape');
+    const cape = capeMesh instanceof THREE.Mesh ? createCape(capeMesh) : null;
     const hat = ['chapeau', 'petiole']
         .map((name) => model.getObjectByName(name))
         .filter((o): o is THREE.Object3D => !!o);
@@ -172,6 +175,8 @@ export async function loadHero(url: string): Promise<HeroModel> {
             layer(state, tuning, events, dt);
             mixer.update(dt);
             raiseArms(state, dt);
+            model.updateMatrixWorld(true);
+            cape?.update(state, dt);
             openLeaf(state, dt);
         },
         dispose() {

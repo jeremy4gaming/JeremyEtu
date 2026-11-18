@@ -32,6 +32,11 @@ Code : `Scripts/echo2/Animation.ts` (choix, testable), `Scripts/echo2/Hero.ts` (
 | Plongeon, glissade | `Dodge_Forward` figé | corps couché vers l'avant |
 | Frappe | `Unarmed_Melee_Attack_Punch_A` au sol, `…_Kick` en l'air | jouée par-dessus la pose (0,35 s), arc lumineux |
 
+**Cape** (`Scripts/echo2/Cape.ts`) : la plaque rigide du modèle devient une cape en mouvement secondaire. Deux angles
+(en arrière, sur le côté) suivent leur cible par un ressort amorti (légèrement rebondissant) : elle pend sous la
+pesanteur même quand le torse se penche ou fait un salto, traîne selon la vitesse, se soulève en chute et en plané,
+balance à l'opposé des virages, ondule à grande vitesse, ne rentre jamais dans le dos, et se courbe du haut vers le bas.
+
 Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affichée.
 
 ## Limites connues
