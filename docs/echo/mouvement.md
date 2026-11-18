@@ -176,3 +176,7 @@ il saute plus haut en pleine course.
   le navigateur (alors la souris ne faisait rien), et la caméra revenait derrière Brin 1 s après. Désormais : glisser
   bouton gardé (gauche ou droit) tourne la caméra même sans capture ; placée à la souris, elle reste où le joueur
   l'a mise jusqu'au recentrage (C) ou au stick / aux flèches, qui gardent le retour automatique après le délai.
+- 18/11 : « tourner la caméra librement sans modifier la direction du personnage, comme Mario Odyssey » → tant que
+  le stick gauche reste tenu dans la même direction (à 25° près), Brin garde son cap dans le monde quand la caméra
+  tourne (souris, stick droit ou retour automatique) ; le repère de la caméra est repris au relâchement du stick ou à
+  un changement net de direction (`createSteering` dans `Camera.ts`).
