@@ -254,14 +254,15 @@ def build(action, frame):
     autumn = mat_flat_leaf('feuille_automne', '#ffd06a', '#d0561c', '#ffe7b0')
 
     # Feuille-chapeau : posée sur le haut du crâne, pétiole à l'arrière (+Y), pointe relevée au-dessus du front (-Y).
-    hat = hat_leaf('chapeau', size.y * 1.45, size.x * 0.62, size.x * 0.3, mat_hat_leaf(), size.z * 0.025)
-    hat.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z - size.z * 0.02)
+    # Le centre plat de la feuille passe juste au-dessus du sommet des cheveux (sinon le crâne la perce).
+    hat = hat_leaf('chapeau', size.y * 1.45, size.x * 0.68, size.x * 0.34, mat_hat_leaf(), size.z * 0.025)
+    hat.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z + size.z * 0.012)
     hat.rotation_euler = (rad(-4), 0, rad(-90))
     bpy.context.view_layer.update()
     attach(hat, arm, 'head')
     stem = K.tube('petiole', [V((0, 0, 0)), V((0, 0.06, 0.02)), V((0, 0.09, 0.08)), V((0, 0.06, 0.12))],
                   [0.03, 0.026, 0.02, 0.012], leaf_mat)
-    stem.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z - size.z * 0.02 - size.y * 1.45 * 0.16)
+    stem.location = (head_c.x, head_hi.y + size.y * 0.08, head_hi.z + size.z * 0.012 - size.y * 1.45 * 0.16)
     stem.scale = (size.x, size.x, size.x)
     bpy.context.view_layer.update()
     attach(stem, arm, 'head')
