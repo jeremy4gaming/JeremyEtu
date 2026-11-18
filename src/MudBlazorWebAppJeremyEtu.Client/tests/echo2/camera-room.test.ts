@@ -26,11 +26,25 @@ void test('caméra : le stick avant va là où elle regarde ; elle revient derri
     assert.ok(Math.abs(wrap(rig.yaw - before)) < 0.1);
 });
 
-void test('caméra libre quand le joueur la tourne, puis retour derrière Brin après le délai', () => {
+void test('caméra à la souris : elle reste où le joueur l’a mise ; recentrage ou stick : suivi automatique', () => {
     const s = createState(flatRoom());
     const rig = createRig(s, DEFAULT_TUNING);
     const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
     updateRig(rig, s, { ...idle, mouseX: 90 / DEFAULT_TUNING.camMouse }, DEFAULT_TUNING, 1 / 60);
+    const placed = rig.yaw;
+    s.vx = DEFAULT_TUNING.runSpeed;
+    for (let i = 0; i < 300; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
+    assert.ok(Math.abs(wrap(rig.yaw - placed)) < 1e-9, 'reste libre, même longtemps après');
+    updateRig(rig, s, { ...idle, recenter: true }, DEFAULT_TUNING, 1 / 60);
+    for (let i = 0; i < 60; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
+    assert.ok(Math.abs(wrap(rig.yaw - (s.yaw + Math.PI))) < 0.02, 'recentrée derrière Brin');
+});
+
+void test('caméra au stick : libre pendant le délai, puis retour derrière Brin', () => {
+    const s = createState(flatRoom());
+    const rig = createRig(s, DEFAULT_TUNING);
+    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
+    for (let i = 0; i < 30; i += 1) updateRig(rig, s, { ...idle, stickX: 1 }, DEFAULT_TUNING, 1 / 60);
     const turned = rig.yaw;
     s.vx = DEFAULT_TUNING.runSpeed;
     for (let i = 0; i < Math.floor(DEFAULT_TUNING.camReturnDelay * 60 * 0.9); i += 1)

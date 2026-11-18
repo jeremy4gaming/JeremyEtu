@@ -38,7 +38,7 @@ export function mount(host: HTMLElement) {
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
         <p class="e2-help"><b>Manette</b> : stick gauche courir · stick droit caméra · A / Croix sauter (tenir : plus haut,
         puis planer) · gâchettes s’accroupir · X / Carré frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
-        <b>Clavier</b> : ZQSD / WASD courir · cliquer pour la caméra à la souris (flèches sinon) · Espace sauter · Maj ou E
+        <b>Clavier</b> : ZQSD / WASD courir · souris : cliquer pour la capturer, ou glisser bouton gardé, pour tourner la caméra (elle reste où vous la mettez ; C ou les flèches la font revenir derrière Brin) · Espace sauter · Maj ou E
         s’accroupir · clic, J ou X frapper · C recentrer · Échap pause · R recommencer<br />
         <b>Acrobaties</b> : un seul saut, le saut classique (gardé : plus haut, puis plané) · accroupi en l’air :
         attaque plongeante, puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>

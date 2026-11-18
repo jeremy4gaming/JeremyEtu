@@ -172,3 +172,7 @@ il saute plus haut en pleine course.
   saut en longueur, saltos arrière et latéral, et saut rebondi retirés : accroupi, en courant, pendant un demi-tour
   ou après l'attaque plongeante, le bouton donne le saut classique. Coins « Saut en longueur » et « Saltos » retirés
   (la salle en a huit). Les tableaux ci-dessus gardent leurs valeurs pour mémoire.
+- 18/11 : « on ne peut pas bouger la caméra librement avec la souris » → la capture de la souris peut être refusée par
+  le navigateur (alors la souris ne faisait rien), et la caméra revenait derrière Brin 1 s après. Désormais : glisser
+  bouton gardé (gauche ou droit) tourne la caméra même sans capture ; placée à la souris, elle reste où le joueur
+  l'a mise jusqu'au recentrage (C) ou au stick / aux flèches, qui gardent le retour automatique après le délai.
