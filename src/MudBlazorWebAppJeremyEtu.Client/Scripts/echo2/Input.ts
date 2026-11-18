@@ -1,48 +1,15 @@
-// Clavier, souris et manette, sur les conventions des grands jeux de plateforme 3D :
-// - manette : stick gauche pour courir, stick droit pour la caméra, bouton du bas (A, Croix) pour sauter,
-//   gâchettes (LT/RT, L2/R2) pour s'accroupir comme ZL/ZR dans Odyssey, boutons de gauche et du haut (X/Y,
-//   Carré/Triangle) pour frapper, LB / L1 pour recentrer la caméra, Start pour la pause, Select pour recommencer ;
-// - clavier et souris : ZQSD / WASD pour courir (touches lues par position physique), la souris oriente la caméra
-//   une fois capturée par un clic, Espace saute, Maj ou E accroupit, clic gauche, J ou X frappe ; flèches pour la
-//   caméra sans souris, C recentre, Échap ou P met en pause, R recommence le coin.
+// Clavier, souris, manette et écran tactile. Les touches et boutons de chaque action viennent des attributions du
+// joueur (Bindings.ts, réglées dans le menu des commandes). Conventions par défaut, celles des grands jeux de
+// plateforme 3D :
+// - manette : stick gauche (ou croix) pour courir, stick droit pour la caméra, bouton du bas pour sauter, gâchettes pour
+//   s'accroupir, boutons de gauche et du haut pour frapper, LB / L1 pour recentrer, Start pause, Select recommencer ;
+// - clavier et souris : ZQSD / WASD (position physique) pour courir, la souris oriente la caméra (capturée par un clic,
+//   ou bouton gardé en glissant), Espace saute, Maj ou E accroupit, clic gauche ou J frappe ; flèches pour la caméra,
+//   C recentre, Échap ou P met en pause, R recommence le coin ;
+// - tactile : joystick à gauche, glisser à droite pour la caméra, boutons (Touch.ts).
 
-const FORWARD = new Set(['KeyW']);
-const BACK = new Set(['KeyS']);
-const LEFT = new Set(['KeyA']);
-const RIGHT = new Set(['KeyD']);
-const CAM_LEFT = new Set(['ArrowLeft']);
-const CAM_RIGHT = new Set(['ArrowRight']);
-const CAM_UP = new Set(['ArrowUp']);
-const CAM_DOWN = new Set(['ArrowDown']);
-const JUMP = new Set(['Space', 'KeyK']);
-const ATTACK = new Set(['KeyJ', 'KeyX']);
-const CROUCH = new Set(['ShiftLeft', 'ShiftRight', 'KeyE']);
-const RECENTER = new Set(['KeyC']);
-const PAUSE = new Set(['Escape', 'KeyP']);
-const RESTART = new Set(['KeyR']);
-const GAME_KEYS = new Set([
-    ...FORWARD,
-    ...BACK,
-    ...LEFT,
-    ...RIGHT,
-    ...CAM_LEFT,
-    ...CAM_RIGHT,
-    ...CAM_UP,
-    ...CAM_DOWN,
-    ...JUMP,
-    ...ATTACK,
-    ...CROUCH,
-    ...RECENTER,
-    ...PAUSE,
-    ...RESTART,
-]);
-// Manette (disposition standard) : 0 bas, 2 gauche, 3 haut, 4 LB/L1, 6 LT/L2, 7 RT/R2, 8 Select, 9 Start.
-const PAD_JUMP = 0;
-const PAD_ATTACK = [2, 3];
-const PAD_CROUCH = [6, 7];
-const PAD_RECENTER = [4];
-const PAD_PAUSE = 9;
-const PAD_RESTART = 8;
+import { keyMap, type Action, type Bindings } from './Bindings.ts';
+
 const DEAD_ZONE = 0.2;
 
 export type Rumble = 'land' | 'hit' | 'wall';
@@ -70,6 +37,23 @@ export interface Frame {
     restart: boolean;
 }
 
+/** Ce que rend la couche tactile à chaque image (appuis déjà détectés, glissé de caméra remis à zéro). */
+export interface TouchFrame {
+    moveX: number;
+    moveY: number;
+    camDX: number;
+    camDY: number;
+    jumpHeld: boolean;
+    crouchHeld: boolean;
+    pressed: Partial<Record<'jump' | 'attack' | 'crouch' | 'recenter' | 'pause', boolean>>;
+}
+
+export interface TouchSource {
+    take(): TouchFrame;
+}
+
+export type Device = 'keyboard' | 'pad' | 'touch';
+
 export interface Controls {
     /** Lit la manette (une fois par image). */
     poll(): void;
@@ -77,6 +61,13 @@ export interface Controls {
     take(): Frame;
     rumble(kind: Rumble): void;
     readonly mouseCaptured: boolean;
+    /** Le dernier appareil utilisé (pour l'aide affichée). */
+    readonly device: Device;
+    /** Faux pendant que le menu est ouvert : le jeu ne reçoit plus rien. */
+    enabled: boolean;
+    /** À appeler après une modification des attributions. */
+    refresh(): void;
+    setTouch(source: TouchSource | null): void;
     dispose(): void;
 }
 
@@ -88,126 +79,162 @@ export function radial(x: number, y: number, dead = DEAD_ZONE): { x: number; y: 
     return { x: (x / length) * scaled, y: (y / length) * scaled };
 }
 
+/** Une gâchette compte comme enfoncée à mi-course, même si la manette ne la déclare pas « pressée ». */
+export const pulled = (gp: Gamepad, i: number) => Boolean(gp.buttons[i]?.pressed) || (gp.buttons[i]?.value ?? 0) > 0.5;
+
+/** La première manette branchée, s'il y en a une. */
+export function firstPad(): Gamepad | null {
+    const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+    return [...pads].find((g): g is Gamepad => !!g?.connected) ?? null;
+}
+
+const BUTTON_ACTIONS = ['jump', 'attack', 'crouch', 'recenter', 'pause', 'restart'] as const;
+type ButtonAction = (typeof BUTTON_ACTIONS)[number];
+
 interface Pad {
     moveX: number;
     moveY: number;
     camX: number;
     camY: number;
-    jump: boolean;
-    attack: boolean;
-    crouch: boolean;
-    recenter: boolean;
-    pause: boolean;
-    restart: boolean;
+    buttons: Record<ButtonAction, boolean>;
 }
 
-/** Boutons dont on retient l'appui (passage de relâché à enfoncé). */
-const EDGES = ['jump', 'attack', 'crouch', 'recenter', 'pause', 'restart'] as const;
-
-const NO_PAD: Pad = {
-    moveX: 0,
-    moveY: 0,
-    camX: 0,
-    camY: 0,
+const noButtons = (): Record<ButtonAction, boolean> => ({
     jump: false,
     attack: false,
     crouch: false,
     recenter: false,
     pause: false,
     restart: false,
+});
+const NO_PAD: Pad = { moveX: 0, moveY: 0, camX: 0, camY: 0, buttons: noButtons() };
+const EMPTY_TOUCH: TouchFrame = {
+    moveX: 0,
+    moveY: 0,
+    camDX: 0,
+    camDY: 0,
+    jumpHeld: false,
+    crouchHeld: false,
+    pressed: {},
 };
+const touched = (t: TouchFrame) =>
+    t.moveX !== 0 ||
+    t.moveY !== 0 ||
+    t.camDX !== 0 ||
+    t.camDY !== 0 ||
+    t.jumpHeld ||
+    Object.values(t.pressed).some(Boolean);
 
-/** Une gâchette compte comme enfoncée à mi-course, même si la manette ne la déclare pas « pressée ». */
-const pulled = (gp: Gamepad, i: number) => Boolean(gp.buttons[i]?.pressed) || (gp.buttons[i]?.value ?? 0) > 0.5;
-
-function readPad(gp: Gamepad): Pad {
+function readPad(gp: Gamepad, b: Bindings): Pad {
     const button = (i: number) => pulled(gp, i);
     const move = radial(gp.axes[0] ?? 0, -(gp.axes[1] ?? 0));
     const cam = radial(gp.axes[2] ?? 0, -(gp.axes[3] ?? 0));
     const crossX = (button(15) ? 1 : 0) - (button(14) ? 1 : 0);
     const crossY = (button(12) ? 1 : 0) - (button(13) ? 1 : 0);
+    const buttons = noButtons();
+    for (const a of BUTTON_ACTIONS) buttons[a] = b.pad[a].some((i) => i !== null && button(i));
+    const sensitivity = b.gamepad.sensitivity;
     return {
         moveX: crossX || move.x,
         moveY: crossY || move.y,
-        camX: cam.x,
-        camY: cam.y,
-        jump: button(PAD_JUMP),
-        attack: PAD_ATTACK.some(button),
-        crouch: PAD_CROUCH.some(button),
-        recenter: PAD_RECENTER.some(button),
-        pause: button(PAD_PAUSE),
-        restart: button(PAD_RESTART),
+        camX: cam.x * sensitivity,
+        camY: cam.y * sensitivity * (b.gamepad.invertY ? -1 : 1),
+        buttons,
     };
 }
 
-export function createControls(target: Window, surface: HTMLElement): Controls {
+export function createControls(target: Window, surface: HTMLElement, bindings: Bindings): Controls {
     const held = new Set<string>();
-    const pressed = { jump: false, attack: false, crouch: false, recenter: false, pause: false, restart: false };
+    const pressed = noButtons();
+    let keys = keyMap(bindings);
     let pad: Pad = NO_PAD;
     let padWas: Pad = NO_PAD;
     let mouseX = 0;
     let mouseY = 0;
-    let usingPad = false;
+    let device: Device = 'keyboard';
+    let enabled = true;
+    let touch: TouchSource | null = null;
     let actuator: GamepadHapticActuator | null = null;
 
-    const any = (keys: Set<string>) => [...keys].some((k) => held.has(k));
+    const isHeld = (action: Action) => bindings.keys[action].some((c) => c !== null && held.has(c));
     /** Deux axes au clavier (diagonale ramenée à 1), sinon ceux de la manette. */
-    const keyAxes = (
-        pos: Set<string>,
-        neg: Set<string>,
-        up: Set<string>,
-        down: Set<string>,
-        padX: number,
-        padY: number
-    ) => {
-        const x = (any(pos) ? 1 : 0) - (any(neg) ? 1 : 0);
-        const y = (any(up) ? 1 : 0) - (any(down) ? 1 : 0);
+    const keyAxes = (pos: Action, neg: Action, up: Action, down: Action, padX: number, padY: number) => {
+        const x = (isHeld(pos) ? 1 : 0) - (isHeld(neg) ? 1 : 0);
+        const y = (isHeld(up) ? 1 : 0) - (isHeld(down) ? 1 : 0);
         if (!x && !y) return { x: padX, y: padY };
         const length = Math.hypot(x, y);
         return { x: x / length, y: y / length };
     };
     const captured = () => document.pointerLockElement === surface;
+    /** Appui ponctuel venu du clavier, de la souris, de la manette ou de l'écran tactile. */
+    const tapped = (t: TouchFrame, a: ButtonAction) =>
+        pressed[a] || (a !== 'restart' && t.pressed[a as keyof TouchFrame['pressed']] === true);
+    const compose = (t: TouchFrame): Frame => {
+        const move = keyAxes('right', 'left', 'forward', 'back', t.moveX || pad.moveX, t.moveY || pad.moveY);
+        const cam = keyAxes('camRight', 'camLeft', 'camUp', 'camDown', pad.camX, pad.camY);
+        return {
+            moveX: move.x,
+            moveY: move.y,
+            camX: cam.x,
+            camY: cam.y,
+            mouseX: mouseX + t.camDX,
+            mouseY: mouseY + t.camDY,
+            jumpPressed: tapped(t, 'jump'),
+            jumpHeld: isHeld('jump') || pad.buttons.jump || t.jumpHeld,
+            attackPressed: tapped(t, 'attack'),
+            crouchPressed: tapped(t, 'crouch'),
+            crouchHeld: isHeld('crouch') || pad.buttons.crouch || t.crouchHeld,
+            recenter: tapped(t, 'recenter'),
+            pause: tapped(t, 'pause'),
+            restart: tapped(t, 'restart'),
+        };
+    };
+
+    /** Une touche (ou un bouton de souris) vient d'être enfoncée : appuis ponctuels des actions qui l'utilisent. */
+    const press = (code: string) => {
+        for (const action of keys.get(code) ?? [])
+            if ((BUTTON_ACTIONS as readonly string[]).includes(action)) pressed[action as ButtonAction] = true;
+    };
 
     const keydown = (event: KeyboardEvent) => {
-        if (!GAME_KEYS.has(event.code) || event.target instanceof HTMLInputElement) return;
+        if (!enabled || !keys.has(event.code) || event.target instanceof HTMLInputElement) return;
         event.preventDefault();
-        if (!event.repeat) {
-            if (JUMP.has(event.code)) pressed.jump = true;
-            if (ATTACK.has(event.code)) pressed.attack = true;
-            if (CROUCH.has(event.code)) pressed.crouch = true;
-            if (RECENTER.has(event.code)) pressed.recenter = true;
-            if (PAUSE.has(event.code)) pressed.pause = true;
-            if (RESTART.has(event.code)) pressed.restart = true;
-        }
+        if (!event.repeat) press(event.code);
         held.add(event.code);
-        usingPad = false;
+        device = 'keyboard';
     };
     const keyup = (event: KeyboardEvent) => held.delete(event.code);
     const blur = () => held.clear();
+
     // Caméra à la souris, de deux façons : souris capturée (premier clic gauche), ou bouton gardé en glissant (gauche
     // ou droit). La seconde marche même quand le navigateur refuse la capture (il peut le faire, par exemple juste
     // après Échap) : on n'est jamais privé de caméra.
     let dragging = false;
     const mousedown = (event: MouseEvent) => {
-        if (event.button !== 0 && event.button !== 2) return;
-        usingPad = false;
-        dragging = true;
-        if (event.button !== 0) return;
-        // Premier clic : capture la souris pour la caméra ; ensuite, le clic gauche frappe.
-        if (!captured()) {
+        if (!enabled) return;
+        device = 'keyboard';
+        dragging = event.button === 0 || event.button === 2;
+        const code = `Mouse${event.button}`;
+        // Premier clic gauche : capture la souris pour la caméra (ne frappe pas encore).
+        if (event.button === 0 && !captured()) {
             const request = surface.requestPointerLock?.() as Promise<void> | undefined;
             void request?.catch(() => undefined);
             return;
         }
-        pressed.attack = true;
+        if (keys.has(code)) {
+            press(code);
+            held.add(code);
+        }
     };
-    const mouseup = () => {
+    const mouseup = (event: MouseEvent) => {
         dragging = false;
+        held.delete(`Mouse${event.button}`);
     };
     const mousemove = (event: MouseEvent) => {
-        if (!captured() && !(dragging && event.buttons !== 0)) return;
-        mouseX += event.movementX;
-        mouseY += event.movementY;
+        if (!enabled || (!captured() && !(dragging && event.buttons !== 0))) return;
+        const sensitivity = bindings.mouse.sensitivity;
+        mouseX += event.movementX * sensitivity;
+        mouseY += event.movementY * sensitivity * (bindings.mouse.invertY ? -1 : 1);
     };
     const contextmenu = (event: Event) => event.preventDefault(); // clic droit : glisser pour tourner la caméra
     target.addEventListener('keydown', keydown);
@@ -222,41 +249,51 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
         get mouseCaptured() {
             return captured();
         },
+        get device() {
+            return device;
+        },
+        get enabled() {
+            return enabled;
+        },
+        set enabled(value: boolean) {
+            enabled = value;
+            // Les boutons encore tenus en revenant au jeu (A pour « Fermer », Start) ne comptent pas comme un appui.
+            const gp = firstPad();
+            pad = value && gp ? readPad(gp, bindings) : NO_PAD;
+            if (!value) {
+                held.clear();
+                Object.assign(pressed, noButtons());
+                mouseX = mouseY = 0;
+                dragging = false;
+            }
+        },
+        refresh() {
+            keys = keyMap(bindings);
+            held.clear();
+        },
+        setTouch(source) {
+            touch = source;
+        },
         poll() {
-            const gamepads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
-            const gp = [...gamepads].find((g) => g?.connected);
+            const gp = firstPad();
             padWas = pad;
-            pad = gp ? readPad(gp) : NO_PAD;
+            pad = gp && enabled ? readPad(gp, bindings) : NO_PAD;
             actuator = gp?.vibrationActuator ?? null;
-            for (const key of EDGES) if (pad[key] && !padWas[key]) pressed[key] = true;
-            if (pad.moveX || pad.moveY || pad.camX || pad.camY || pad.jump || pad.attack) usingPad = true;
+            for (const a of BUTTON_ACTIONS) if (pad.buttons[a] && !padWas.buttons[a]) pressed[a] = true;
+            if (pad.moveX || pad.moveY || pad.camX || pad.camY || Object.values(pad.buttons).some(Boolean))
+                device = 'pad';
         },
         take() {
-            const move = keyAxes(RIGHT, LEFT, FORWARD, BACK, pad.moveX, pad.moveY);
-            const cam = keyAxes(CAM_RIGHT, CAM_LEFT, CAM_UP, CAM_DOWN, pad.camX, pad.camY);
-            const frame: Frame = {
-                moveX: move.x,
-                moveY: move.y,
-                camX: cam.x,
-                camY: cam.y,
-                mouseX,
-                mouseY,
-                jumpPressed: pressed.jump,
-                jumpHeld: any(JUMP) || pad.jump,
-                attackPressed: pressed.attack,
-                crouchPressed: pressed.crouch,
-                crouchHeld: any(CROUCH) || pad.crouch,
-                recenter: pressed.recenter,
-                pause: pressed.pause,
-                restart: pressed.restart,
-            };
+            const t = (enabled && touch?.take()) || EMPTY_TOUCH;
+            if (touched(t)) device = 'touch';
+            const frame = compose(t);
             mouseX = 0;
             mouseY = 0;
-            pressed.jump = pressed.attack = pressed.crouch = pressed.recenter = pressed.pause = pressed.restart = false;
+            Object.assign(pressed, noButtons());
             return frame;
         },
         rumble(kind) {
-            if (!usingPad || !actuator) return;
+            if (device !== 'pad' || !actuator || !bindings.gamepad.vibration) return;
             void actuator.playEffect('dual-rumble', RUMBLES[kind]).catch(() => undefined);
         },
         dispose() {
