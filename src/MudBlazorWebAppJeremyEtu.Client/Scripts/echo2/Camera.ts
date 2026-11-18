@@ -39,6 +39,8 @@ export interface Rig {
     manual: number;
     /** Placée à la souris : elle reste où le joueur l'a mise (pas de retour automatique) jusqu'au stick ou au recentrage. */
     mouseFree: boolean;
+    /** Rotation cumulée donnée par le joueur (souris, stick droit, flèches), sans le suivi automatique. */
+    turned: number;
     recentering: number;
     /** Position calculée de la caméra et point regardé. */
     eye: { x: number; y: number; z: number };
@@ -56,6 +58,7 @@ export function createRig(state: State, t: Tuning): Rig {
         floor: state.y,
         manual: 0,
         mouseFree: false,
+        turned: 0,
         recentering: 0,
         eye: { x: 0, y: 0, z: 0 },
         look: { x: 0, y: 0, z: 0 },
@@ -106,7 +109,9 @@ export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning,
     // À la souris, la caméra reste libre ; au stick (ou aux flèches), elle revient derrière Brin après le délai.
     if (mouse) rig.mouseFree = true;
     if (stick || input.recenter) rig.mouseFree = false;
-    rig.yaw -= input.stickX * t.camSpeed * DEG * dt + input.mouseX * t.camMouse * DEG;
+    const turn = -(input.stickX * t.camSpeed * DEG * dt + input.mouseX * t.camMouse * DEG);
+    rig.yaw += turn;
+    rig.turned += turn;
     // Non inversé : pousser vers le haut (ou monter la souris) lève le regard, donc abaisse la caméra.
     rig.pitch += -input.stickY * t.camSpeed * DEG * dt * 0.6 + input.mouseY * t.camMouse * DEG;
     rig.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, rig.pitch));
@@ -170,26 +175,28 @@ export interface Steering {
 }
 
 /**
- * Direction de course stable quand la caméra tourne (comme dans Mario Odyssey) : tant que le stick reste tenu dans la
- * même direction, Brin garde son cap dans le monde, même si le joueur fait tourner la caméra autour de lui. Le repère de
- * la caméra n'est repris qu'au relâchement du stick ou quand sa direction change nettement.
+ * Direction de course stable quand le joueur tourne la caméra (comme dans Mario Odyssey) : tant que le stick reste
+ * tenu dans la même direction, les rotations données par le joueur (souris, stick droit, flèches) ne dévient pas Brin.
+ * Le suivi automatique, lui, compte : stick tenu à gauche, la caméra revient derrière Brin et il tourne en rond, comme
+ * avant. Le repère complet de la caméra est repris au relâchement du stick ou quand sa direction change nettement.
  */
 export function createSteering(): Steering {
-    let lockedYaw: number | null = null;
+    let lockedTurn: number | null = null;
     let lockedAngle = 0;
     return {
         world(rig, moveX, moveY) {
             const length = Math.hypot(moveX, moveY);
             if (length < 0.1) {
-                lockedYaw = null;
+                lockedTurn = null;
                 return { x: 0, z: 0 };
             }
             const angle = Math.atan2(moveX, moveY);
-            if (lockedYaw === null || Math.abs(wrap(angle - lockedAngle)) > STEER_CHANGE) {
-                lockedYaw = rig.yaw;
+            if (lockedTurn === null || Math.abs(wrap(angle - lockedAngle)) > STEER_CHANGE) {
+                lockedTurn = rig.turned;
                 lockedAngle = angle;
             }
-            const b = moveBasis(rig, lockedYaw);
+            // Le repère de la caméra, moins ce que le joueur l'a tournée depuis.
+            const b = moveBasis(rig, rig.yaw - (rig.turned - lockedTurn));
             return { x: b.rightX * moveX + b.forwardX * moveY, z: b.rightZ * moveX + b.forwardZ * moveY };
         },
     };
