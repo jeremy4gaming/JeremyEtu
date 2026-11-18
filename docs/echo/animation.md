@@ -23,7 +23,7 @@ Code : `Scripts/echo2/Animation.ts` (choix, testable), `Scripts/echo2/Hero.ts` (
 | Freinage (demi-tour) | `Dodge_Backward` figé | |
 | Accroupi | `PickUp` figé, penché | |
 | Saut | `Jump_Start` puis `Jump_Idle` ; réception `Jump_Land` (à l'arrêt) | étirement en l'air, écrasement à la réception |
-| Plané | `Cheer` figé | **la feuille quitte la tête pour les mains** : soulevée, à plat, ses côtés retombent en parachute jusqu'aux joues, et chaque main (bras orientés par le jeu) en tient un bord (`Leaf.ts`) |
+| Plané | `Jump_Idle` (pose de chute, symétrique) | **la feuille quitte la tête pour les mains** : soulevée, à plat, ses côtés retombent en parachute jusqu'aux joues, et chaque main (bras orientés par le jeu) en tient un bord (`Leaf.ts`) |
 | Rebord | `Cheer` figé | bras levés |
 | Mur | `Blocking` | |
 | Saut en longueur | `Dodge_Forward` figé | penché vers l'avant |
@@ -54,5 +54,9 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
 - Cette poussée est rendue symétrique : chaque sommet et son jumeau (miroir gauche-droite de la feuille) prennent la plus
   forte des deux poussées, et les sommets de l'axe restent sur l'axe. Sinon le côté gauche (plus de cheveux) était
   plus gonflé que le droit. Un test vérifie que les deux moitiés de la feuille tenue se répondent à 0,005 près.
+- Le plané ne part plus de `Cheer` (épaules à 0,25 et −0,17 de l'axe, tête décalée) mais de `Jump_Idle`, la pose
+  du pack la plus symétrique adaptée à une chute (mesure des 76 clips : 0,005). Et la feuille ne prend jamais le
+  roulis de la tête, ni sur la tête ni en s'ouvrant / se refermant. Le test vérifie aussi épaules, coudes et mains
+  en miroir (à 0,02 près).
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).
