@@ -6,9 +6,11 @@ import { actionButtons, actionKeys, helpLines, loadBindings } from './Bindings.t
 import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
 import { createControlsMenu } from './ControlsMenu.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
-import { createControls, type Frame } from './Input.ts';
+import { createHud } from './Hud.ts';
+import { createControls, firstPad, pulled, type Frame } from './Input.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
+import { MAX_HEALTH } from './Types.ts';
 import { createTouch } from './Touch.ts';
 import { createView } from './View.ts';
 
@@ -39,14 +41,29 @@ export function mount(host: HTMLElement) {
     host.classList.add('e2-host');
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
-        <button type="button" class="e2-open-menu" aria-haspopup="dialog">Commandes</button>
-        <p class="e2-help"><b>Manette</b> : <span data-help="pad"></span><br />
+        <button type="button" class="e2-open-menu" aria-haspopup="dialog"${debug ? '' : ' hidden'}>Commandes</button>
+        <p class="e2-help"${debug ? '' : ' hidden'}><b>Manette</b> : <span data-help="pad"></span><br />
         <b>Clavier</b> : <span data-help="keyboard"></span><br />
         <b>Acrobaties</b> : un seul saut, le saut classique (gardé : plus haut, puis plané) · accroupi en l’air :
         attaque plongeante, puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
-        <div class="e2-pause" hidden><strong>Pause</strong><span data-help="resume"></span>
-            <div class="e2-pause-actions"><button type="button" data-act="resume">Reprendre</button>
-            <button type="button" data-act="menu">Commandes</button></div></div>`;
+        <p class="e2-hint" data-help="hint" hidden></p>
+        <div class="e2-pause" hidden role="dialog" aria-modal="true" aria-labelledby="e2-pause-title">
+            <div class="e2-pause-card">
+                <p class="e2-pause-place" data-pause="corner"></p>
+                <h2 id="e2-pause-title">Pause</h2>
+                <dl class="e2-pause-stats">
+                    <div><dt>Éclats</dt><dd data-pause="shards"></dd></div>
+                    <div><dt>Souvenirs</dt><dd data-pause="memories"></dd></div>
+                    <div><dt>Vie</dt><dd data-pause="health"></dd></div>
+                </dl>
+                <nav class="e2-pause-actions">
+                    <button type="button" data-act="resume">Reprendre</button>
+                    <button type="button" data-act="menu">Commandes</button>
+                    <button type="button" data-act="restart">Recommencer le coin</button>
+                </nav>
+                <p class="e2-pause-keys" data-help="resume"></p>
+            </div>
+        </div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
     const room = buildRoom();
@@ -74,17 +91,36 @@ export function mount(host: HTMLElement) {
         .catch(() => undefined);
     showHelp();
     const touch = createTouch(host, bindings, (on) => {
-        help.hidden = on; // sur écran tactile, les boutons parlent d'eux-mêmes
+        help.hidden = on || !debug; // sur écran tactile, les boutons parlent d'eux-mêmes
     });
+    const totalMemories = (room.pickups ?? []).filter((p) => p.kind === 'memory').length;
+    const hud = createHud(host, totalMemories);
+    // Un rappel discret au lancement (clavier ou manette), qui s'efface tout seul.
+    const hint = host.querySelector('[data-help="hint"]') as HTMLElement;
+    if (!debug && !touch.visible) {
+        hint.textContent = `${actionKeys(bindings, 'pause', layout)} · ${actionButtons(bindings, 'pause')} : pause et commandes`;
+        hint.hidden = false;
+        setTimeout(() => hint.classList.add('e2-hint-out'), 6000);
+    }
     controls.setTouch(touch);
     const view = createView(canvas, room, new URL('../models/echo2/brin.glb', globalThis.location.href).href);
     const previous = { x: state.x, y: state.y, z: state.z };
     const events: SimEvent[] = [];
     let paused = false;
+    const fill = (key: string, text: string) => {
+        (pauseBox.querySelector(`[data-pause="${key}"]`) as HTMLElement).textContent = text;
+    };
     const setPaused = (on: boolean) => {
+        const opening = on && !paused;
         paused = on;
         pauseBox.hidden = !on;
         if (on && controls.mouseCaptured) document.exitPointerLock();
+        if (!opening) return;
+        fill('corner', cornerAt(room, state.x).title);
+        fill('shards', String(state.shards));
+        fill('memories', `${state.memories} / ${totalMemories}`);
+        fill('health', `${state.health} / ${MAX_HEALTH}`);
+        (pauseBox.querySelector('[data-act="resume"]') as HTMLElement).focus({ preventScroll: true });
     };
     // Menu des commandes : il met le jeu en pause, et le rend tel qu'il était à sa fermeture.
     let pausedBeforeMenu = false;
@@ -112,6 +148,10 @@ export function mount(host: HTMLElement) {
         const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
         if (act === 'resume') setPaused(false);
         else if (act === 'menu') openMenu();
+        else if (act === 'restart') {
+            goTo(cornerAt(room, state.x));
+            setPaused(false);
+        }
     });
 
     const goTo = (corner: Corner) => {
@@ -201,6 +241,35 @@ export function mount(host: HTMLElement) {
         updateRig(rig, state, camera, tuning, dt);
     };
 
+    /** Direction à la manette (stick gauche et croix), le long de la liste des boutons. */
+    const padAxis = (pad: Gamepad) => {
+        const button = (i: number) => (pulled(pad, i) ? 1 : 0);
+        const x = (pad.axes[0] ?? 0) + button(15) - button(14);
+        const y = (pad.axes[1] ?? 0) + button(13) - button(12);
+        return Math.abs(x) > Math.abs(y) ? x : y;
+    };
+
+    /** Écran de pause à la manette : croix ou stick pour choisir, A pour valider, B pour reprendre. */
+    const padDown = new Set<number>();
+    let padRepeat = 0;
+    const pauseNav = (now: number) => {
+        const pad = firstPad();
+        if (!pad) return;
+        const fresh = (i: number) => pulled(pad, i) && !padDown.has(i);
+        const items = [...pauseBox.querySelectorAll<HTMLElement>('button')];
+        const along = padAxis(pad);
+        if (Math.abs(along) < 0.5) padRepeat = 0;
+        else if (now >= padRepeat) {
+            padRepeat = now + (padRepeat === 0 ? 350 : 140);
+            const i = items.indexOf(document.activeElement as HTMLElement);
+            items[(i + (along > 0 ? 1 : -1) + items.length) % items.length]?.focus();
+        }
+        if (fresh(0)) (document.activeElement as HTMLElement | null)?.click();
+        else if (fresh(1)) setPaused(false);
+        padDown.clear();
+        pad.buttons.forEach((_, i) => pulled(pad, i) && padDown.add(i));
+    };
+
     const loop = (now: number) => {
         if (!running) return;
         const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -222,6 +291,8 @@ export function mount(host: HTMLElement) {
                   z: previous.z + (state.z - previous.z) * alpha,
               };
         view.draw(state, pose, rig, tuning, debug, dt, events);
+        hud.update(state, events, dt, paused || controlsMenu.isOpen);
+        if (paused && !controlsMenu.isOpen) pauseNav(now);
         readoutClock += dt;
         if (panel && readoutClock > 0.1) {
             readoutClock = 0;
@@ -248,6 +319,7 @@ export function mount(host: HTMLElement) {
             controls.dispose();
             controlsMenu.dispose();
             touch.dispose();
+            hud.dispose();
             view.dispose();
             panel?.dispose();
             host.innerHTML = '';

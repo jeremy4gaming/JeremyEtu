@@ -196,6 +196,13 @@ Un boss à 2 ou 3 phases, chaque attaque annoncée, une seule façon claire de l
 
 ## Étape 9 · L'enrobage
 
+Fait en avance (18/11, à la demande) : **menu des commandes** (clavier et souris, manette, écran tactile ; touches
+réattribuables) et **HUD épuré** inspiré d'Odyssey : éclats et souvenirs en haut à gauche, vie (pousse à trois
+feuilles) en haut à droite, affichés seulement quand ils servent (après un ramassage ou un coup, Brin immobile, pause) ;
+écran de pause avec bilan (Reprendre, Commandes, Recommencer le coin). Pour le faire vivre, la salle d'essai a déjà
+une version minimale de l'étape 5 : lignes d'éclats, 3 souvenirs, une feuille de vie perdue par chute dans le vide
+(à zéro, Brin se relève vie pleine). Aide détaillée et bouton « Commandes » permanents : seulement avec `?debug`.
+
 Menu ou galerie d'entrée, écran de fin de niveau, sauvegarde, réglages (touches, volume, sensibilité et inversion
 de la caméra, accessibilité), contrôles tactiles. **Validation : on lance le jeu sans explication et on s'y retrouve.**
 

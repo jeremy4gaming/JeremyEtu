@@ -184,6 +184,48 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         return { group: g, material: m };
     });
 
+    // Éclats (cristaux dorés) et souvenirs (orbes lumineux) : ils tournent et flottent ; ramassés, ils montent en
+    // rétrécissant puis disparaissent.
+    const shardGeometry = new THREE.OctahedronGeometry(0.15);
+    shardGeometry.scale(1, 1.45, 1);
+    const shardMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffd36a,
+        emissive: 0xffa82e,
+        emissiveIntensity: 0.7,
+        roughness: 0.25,
+        metalness: 0.2,
+    });
+    const memoryMaterial = new THREE.MeshStandardMaterial({
+        color: 0xdff4ff,
+        emissive: 0x8fd6ff,
+        emissiveIntensity: 1.1,
+        roughness: 0.2,
+    });
+    const haloMaterial = new THREE.MeshBasicMaterial({
+        color: 0xbfe8ff,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    const pickups = (room.pickups ?? []).map((p, i) => {
+        const g = new THREE.Group();
+        if (p.kind === 'shard') {
+            const m = new THREE.Mesh(shardGeometry, shardMaterial);
+            m.castShadow = true;
+            g.add(m);
+        } else {
+            const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), memoryMaterial);
+            const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), haloMaterial);
+            core.castShadow = true;
+            g.add(core, halo);
+        }
+        g.position.set(p.x, p.y, p.z);
+        scene.add(g);
+        return { group: g, y: p.y, phase: i * 0.7, gone: 0 };
+    });
+    let clock = 0;
+
     const hero = makeHero();
     scene.add(hero.root);
     let model: HeroModel | null = null;
@@ -324,6 +366,16 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         draw(state, pose, rig, tuning, debug, frameDt, events) {
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
             updateHero(state, pose, tuning, events, frameDt);
+            clock += frameDt;
+            pickups.forEach((p, i) => {
+                if (state.taken[i]) p.gone = Math.min(1, p.gone + frameDt / 0.25);
+                else p.gone = 0;
+                p.group.visible = p.gone < 1;
+                if (!p.group.visible) return;
+                p.group.rotation.y = clock * 2 + p.phase;
+                p.group.position.y = p.y + Math.sin(clock * 2.4 + p.phase) * 0.08 + p.gone * 0.6;
+                p.group.scale.setScalar(1 - p.gone * 0.9);
+            });
             state.targets.forEach((t, i) => {
                 const d = dummies[i];
                 if (!d) return;
