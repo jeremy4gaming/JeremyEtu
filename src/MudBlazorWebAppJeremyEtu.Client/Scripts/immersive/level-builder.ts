@@ -30,7 +30,7 @@ export function buildLevelLayout(
         add: (object, hidden = false) => entries.push({ object, hidden }),
     };
 
-    const sortedObjects = [...level.objects].sort((left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0));
+    const sortedObjects = level.objects.toSorted((left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0));
     for (const object of sortedObjects) {
         ctx.add(object);
     }

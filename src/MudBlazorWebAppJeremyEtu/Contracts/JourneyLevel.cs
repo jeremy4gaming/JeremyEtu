@@ -31,7 +31,7 @@ internal static partial class JourneyLevelSchema
     /// </summary>
     public static IReadOnlyList<string> Validate(JourneyLevel? level, string fileId)
     {
-        var errors = new List<string>();
+        List<string> errors = [];
         if (level is null)
         {
             errors.Add("document is empty or null");

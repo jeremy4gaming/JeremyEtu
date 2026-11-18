@@ -98,7 +98,7 @@ function placeFlowZoneB(ctx: ActContext, free: Float64Array, rocks: readonly Fea
 
 // Demands >= 40 u apart (the second rail of a lower phrase belongs to it).
 function keepSpaced(rails: Rail[], thermals: Thermal[]): ActFeatures {
-    const demands = [...rails.filter((rail) => rail.route === 'ground' && rail.id % 8 !== 1), ...thermals].sort(
+    const demands = [...rails.filter((rail) => rail.route === 'ground' && rail.id % 8 !== 1), ...thermals].toSorted(
         (a, b) => a.x0 - b.x0
     );
     const dropped = new Set<Rail | Thermal>();

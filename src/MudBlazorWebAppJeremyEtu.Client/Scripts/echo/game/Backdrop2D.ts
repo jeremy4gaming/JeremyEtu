@@ -33,12 +33,19 @@ function backdropUrl(folder: string, file: string) {
     return new URL(`${folder}/${file}`, BASE).href;
 }
 
-async function loadBackdropManifest(folder: string): Promise<BackdropManifest | null> {
+async function fetchBackdropManifest(folder: string): Promise<BackdropManifest | null> {
+    try {
+        const response = await fetch(backdropUrl(folder, 'backdrop.json'), { cache: 'no-cache' });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+function loadBackdropManifest(folder: string): Promise<BackdropManifest | null> {
     let manifest = manifests.get(folder);
     if (!manifest) {
-        manifest = fetch(backdropUrl(folder, 'backdrop.json'), { cache: 'no-cache' })
-            .then((response) => (response.ok ? response.json() : null))
-            .catch(() => null);
+        manifest = fetchBackdropManifest(folder);
         manifests.set(folder, manifest);
     }
     return manifest;

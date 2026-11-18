@@ -6,24 +6,27 @@ namespace MudBlazorWebAppJeremyEtu.Features.Levels;
 
 internal static class LevelEndpoints
 {
-    public static IEndpointRouteBuilder MapLevelEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels").CacheOutput(HttpServiceExtensions.LevelsCachePolicy).WithPublicCache(60);
-
-        group.MapGet("/", async Task<Ok<IReadOnlyList<LevelSummaryDto>>> (LevelCatalog catalog, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await catalog.GetAllAsync(cancellationToken).ConfigureAwait(false)));
-
-        group.MapGet("/{id}", async Task<Results<Ok<LevelDto>, NotFound, BadRequest>> (string id, LevelCatalog catalog, CancellationToken cancellationToken) =>
+        public IEndpointRouteBuilder MapLevelEndpoints()
         {
-            if (!GameId.IsValid(id))
+            var group = endpoints.MapGroup("/api/game/levels").WithTags("Levels").CacheOutput(HttpServiceExtensions.LevelsCachePolicy).WithPublicCache(60);
+
+            group.MapGet("/", async Task<Ok<IReadOnlyList<LevelSummaryDto>>> (LevelCatalog catalog, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await catalog.GetAllAsync(cancellationToken).ConfigureAwait(false)));
+
+            group.MapGet("/{id}", async Task<Results<Ok<LevelDto>, NotFound, BadRequest>> (string id, LevelCatalog catalog, CancellationToken cancellationToken) =>
             {
-                return TypedResults.BadRequest();
-            }
+                if (!GameId.IsValid(id))
+                {
+                    return TypedResults.BadRequest();
+                }
 
-            var level = await catalog.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
-            return level is null ? TypedResults.NotFound() : TypedResults.Ok(level);
-        });
+                var level = await catalog.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+                return level is null ? TypedResults.NotFound() : TypedResults.Ok(level);
+            });
 
-        return endpoints;
+            return endpoints;
+        }
     }
 }

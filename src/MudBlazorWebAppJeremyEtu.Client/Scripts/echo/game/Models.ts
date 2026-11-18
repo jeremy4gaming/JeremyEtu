@@ -21,6 +21,23 @@ const notify = (name: string) => {
     for (const listener of listeners.get(name) ?? []) listener(fractions.get(name) ?? 0);
 };
 
+async function fetchModel(name: string): Promise<GLTF> {
+    try {
+        return await loader.loadAsync(modelUrl(name), (event) => {
+            if (event.lengthComputable && event.total > 0) {
+                fractions.set(name, Math.min(0.99, event.loaded / event.total));
+                notify(name);
+            }
+        });
+    } catch (error) {
+        cache.delete(name);
+        throw error;
+    } finally {
+        fractions.set(name, 1);
+        notify(name);
+    }
+}
+
 // onProgress(0..1) fires for this model whether it was already loading or is loaded (then once with 1).
 export function loadModel(name: string, onProgress?: (fraction: number) => void): Promise<GLTF> {
     if (onProgress) {
@@ -31,29 +48,7 @@ export function loadModel(name: string, onProgress?: (fraction: number) => void)
     }
     if (!cache.has(name)) {
         fractions.set(name, 0);
-        cache.set(
-            name,
-            loader
-                .loadAsync(modelUrl(name), (event) => {
-                    if (event.lengthComputable && event.total > 0) {
-                        fractions.set(name, Math.min(0.99, event.loaded / event.total));
-                        notify(name);
-                    }
-                })
-                .then(
-                    (gltf) => {
-                        fractions.set(name, 1);
-                        notify(name);
-                        return gltf;
-                    },
-                    (error) => {
-                        cache.delete(name);
-                        fractions.set(name, 1);
-                        notify(name);
-                        throw error;
-                    }
-                )
-        );
+        cache.set(name, fetchModel(name));
     }
     return cache.get(name) as Promise<GLTF>;
 }

@@ -8,15 +8,18 @@ namespace MudBlazorWebAppJeremyEtu.Features.Scores;
 
 internal static class ScoreEndpoints
 {
-    public static IEndpointRouteBuilder MapScoreEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/scores").WithTags("Scores");
+        public IEndpointRouteBuilder MapScoreEndpoints()
+        {
+            var group = endpoints.MapGroup("/api/game/scores").WithTags("Scores");
 
-        group.MapGet("/", GetAll);
-        group.MapGet("/level/{levelId}", GetForLevel);
-        group.MapPost("/", Submit).RequireRateLimiting(GameRateLimits.Write);
+            group.MapGet("/", GetAll);
+            group.MapGet("/level/{levelId}", GetForLevel);
+            group.MapPost("/", Submit).RequireRateLimiting(GameRateLimits.Write);
 
-        return endpoints;
+            return endpoints;
+        }
     }
 
     private const int DefaultPageSize = 50;

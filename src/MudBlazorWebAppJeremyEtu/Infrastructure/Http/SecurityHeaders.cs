@@ -6,28 +6,34 @@ internal static class SecurityHeaders
 {
     private const string NonceKey = "csp-nonce";
 
-    /// <summary>Per-request nonce allowed by the Content-Security-Policy; empty when the policy is disabled.</summary>
-    public static string GetCspNonce(this HttpContext context) => context.Items[NonceKey] as string ?? string.Empty;
+    extension(HttpContext context)
+    {
+        /// <summary>Per-request nonce allowed by the Content-Security-Policy; empty when the policy is disabled.</summary>
+        public string GetCspNonce() => context.Items[NonceKey] as string ?? string.Empty;
+    }
 
-    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, bool contentSecurityPolicy) =>
-        app.Use((context, next) =>
-        {
-            var headers = context.Response.Headers;
-            headers.XContentTypeOptions = "nosniff";
-            headers.XFrameOptions = "DENY";
-            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-
-            // Scalar (development only) ships its own inline bootstrap, which the strict policy would block.
-            if (contentSecurityPolicy && !context.Request.Path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase))
+    extension(IApplicationBuilder app)
+    {
+        public IApplicationBuilder UseSecurityHeaders(bool contentSecurityPolicy) =>
+            app.Use((context, next) =>
             {
-                var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
-                context.Items[NonceKey] = nonce;
-                headers.ContentSecurityPolicy = BuildPolicy(nonce);
-            }
+                var headers = context.Response.Headers;
+                headers.XContentTypeOptions = "nosniff";
+                headers.XFrameOptions = "DENY";
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
-            return next(context);
-        });
+                // Scalar (development only) ships its own inline bootstrap, which the strict policy would block.
+                if (contentSecurityPolicy && !context.Request.Path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase))
+                {
+                    var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+                    context.Items[NonceKey] = nonce;
+                    headers.ContentSecurityPolicy = BuildPolicy(nonce);
+                }
+
+                return next(context);
+            });
+    }
 
     // 'wasm-unsafe-eval' is required by Blazor WebAssembly; inline styles by MudBlazor and the style attributes
     // of the pages. Scripts are limited to same-origin files and nonce-marked inline blocks.

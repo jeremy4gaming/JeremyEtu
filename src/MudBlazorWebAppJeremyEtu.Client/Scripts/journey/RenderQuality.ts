@@ -80,7 +80,7 @@ export function measureRenderQuality(
     if (quality.elapsed < 2.5) return null;
     quality.fps = Math.round(quality.samples / quality.elapsed);
     if (quality.frameIntervals.length >= 30) {
-        const sorted = [...quality.frameIntervals].sort((left, right) => left - right);
+        const sorted = quality.frameIntervals.toSorted((left, right) => left - right);
         const interval = required(sorted[Math.floor(sorted.length * 0.2)], 'sorted frame interval');
         quality.refreshRate = Math.min(240, Math.round(1 / interval));
     }
