@@ -1,7 +1,7 @@
 // Echo v2, étape 2 (3D) : caméra, zone morte du stick et salle d'essai.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRig, moveBasis, updateRig, wrap } from '../../Scripts/echo2/Camera.ts';
+import { createRig, createSteering, moveBasis, updateRig, wrap } from '../../Scripts/echo2/Camera.ts';
 import { radial } from '../../Scripts/echo2/Input.ts';
 import { buildRoom, type Room } from '../../Scripts/echo2/Room.ts';
 import { createState, IDLE, step } from '../../Scripts/echo2/Sim.ts';
@@ -24,6 +24,24 @@ void test('caméra : le stick avant va là où elle regarde ; elle revient derri
     const before = rig.yaw;
     for (let i = 0; i < 120; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
     assert.ok(Math.abs(wrap(rig.yaw - before)) < 0.1);
+});
+
+void test('tourner la caméra ne change pas la direction de Brin tant que le stick reste tenu (comme Odyssey)', () => {
+    const s = createState(flatRoom());
+    const rig = createRig(s, DEFAULT_TUNING);
+    const steering = createSteering();
+    const first = steering.world(rig, 0, 1); // stick vers l'avant
+    rig.yaw += 1.2; // le joueur fait tourner la caméra
+    const held = steering.world(rig, 0, 1);
+    assert.ok(Math.abs(held.x - first.x) < 1e-9 && Math.abs(held.z - first.z) < 1e-9, 'même cap dans le monde');
+    // Petit ajustement du stick : toujours le même repère.
+    const nudged = steering.world(rig, 0.2, 1);
+    assert.ok(Math.abs(Math.atan2(nudged.x, nudged.z) - Math.atan2(first.x, first.z)) < 0.25);
+    // Stick relâché puis repris : le nouveau point de vue de la caméra compte.
+    steering.world(rig, 0, 0);
+    const again = steering.world(rig, 0, 1);
+    const b = moveBasis(rig);
+    assert.ok(Math.abs(again.x - b.forwardX) < 1e-9 && Math.abs(again.z - b.forwardZ) < 1e-9, 'repère de la caméra');
 });
 
 void test('caméra à la souris : elle reste où le joueur l’a mise ; recentrage ou stick : suivi automatique', () => {

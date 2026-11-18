@@ -2,7 +2,7 @@
 // ?debug ouvre le panneau de réglages. La simulation avance par pas fixes de 1/120 s ; l'image interpole la position
 // entre les deux derniers pas ; la caméra est mise à jour à chaque image.
 
-import { createRig, moveBasis, snapRig, updateRig } from './Camera.ts';
+import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
 import { createControls, type Frame } from './Input.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
@@ -77,11 +77,12 @@ export function mount(host: HTMLElement) {
     }
 
     /** Le stick gauche (repère de l'écran) devient une direction dans le monde, vue depuis la caméra. */
+    const steering = createSteering();
     const intentOf = (frame: Frame, first: boolean): Intent => {
-        const b = moveBasis(rig);
+        const move = steering.world(rig, frame.moveX, frame.moveY);
         return {
-            moveX: b.rightX * frame.moveX + b.forwardX * frame.moveY,
-            moveZ: b.rightZ * frame.moveX + b.forwardZ * frame.moveY,
+            moveX: move.x,
+            moveZ: move.z,
             jumpPressed: first && frame.jumpPressed,
             jumpHeld: frame.jumpHeld,
             attackPressed: first && frame.attackPressed,

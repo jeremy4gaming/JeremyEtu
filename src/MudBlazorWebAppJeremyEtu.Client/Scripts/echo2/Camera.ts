@@ -82,13 +82,16 @@ function place(rig: Rig, t: Tuning): void {
     };
 }
 
-/** Repère du joueur : où vont « devant » et « droite » pour le stick gauche, vus depuis la caméra. */
-export function moveBasis(rig: Rig): { forwardX: number; forwardZ: number; rightX: number; rightZ: number } {
+/** Repère du joueur : où vont « devant » et « droite » pour le stick gauche, vus depuis la caméra (ou `yaw`). */
+export function moveBasis(
+    rig: Rig,
+    yaw = rig.yaw
+): { forwardX: number; forwardZ: number; rightX: number; rightZ: number } {
     return {
-        forwardX: -Math.sin(rig.yaw),
-        forwardZ: -Math.cos(rig.yaw),
-        rightX: Math.cos(rig.yaw),
-        rightZ: -Math.sin(rig.yaw),
+        forwardX: -Math.sin(yaw),
+        forwardZ: -Math.cos(yaw),
+        rightX: Math.cos(yaw),
+        rightZ: -Math.sin(yaw),
     };
 }
 
@@ -156,4 +159,38 @@ export function snapRig(rig: Rig, state: State, t: Tuning): void {
     rig.focusZ = state.z;
     rig.floor = state.y;
     place(rig, t);
+}
+
+/** Écart d'angle du stick au-delà duquel on considère que le joueur a changé de direction. */
+const STEER_CHANGE = (25 * Math.PI) / 180;
+
+export interface Steering {
+    /** Stick gauche (repère de l'écran) → direction dans le monde. */
+    world(rig: Rig, moveX: number, moveY: number): { x: number; z: number };
+}
+
+/**
+ * Direction de course stable quand la caméra tourne (comme dans Mario Odyssey) : tant que le stick reste tenu dans la
+ * même direction, Brin garde son cap dans le monde, même si le joueur fait tourner la caméra autour de lui. Le repère de
+ * la caméra n'est repris qu'au relâchement du stick ou quand sa direction change nettement.
+ */
+export function createSteering(): Steering {
+    let lockedYaw: number | null = null;
+    let lockedAngle = 0;
+    return {
+        world(rig, moveX, moveY) {
+            const length = Math.hypot(moveX, moveY);
+            if (length < 0.1) {
+                lockedYaw = null;
+                return { x: 0, z: 0 };
+            }
+            const angle = Math.atan2(moveX, moveY);
+            if (lockedYaw === null || Math.abs(wrap(angle - lockedAngle)) > STEER_CHANGE) {
+                lockedYaw = rig.yaw;
+                lockedAngle = angle;
+            }
+            const b = moveBasis(rig, lockedYaw);
+            return { x: b.rightX * moveX + b.forwardX * moveY, z: b.rightZ * moveX + b.forwardZ * moveY };
+        },
+    };
 }
