@@ -39,7 +39,6 @@ s'accroupir (comme ZL/ZR), bouton de gauche pour frapper.
 
 | Acrobatie | Comment |
 | --- | --- |
-| Sauts enchaînés (×3) | en courant, resauter dès la réception (moins de 0,17 s) |
 | Saut en longueur | accroupi en pleine course, puis saut |
 | Salto arrière | accroupi presque à l'arrêt, puis saut |
 | Salto latéral | demi-tour brusque en courant, puis saut pendant le freinage |
@@ -54,10 +53,10 @@ Vibrations courtes à la manette : atterrissage lourd, coup porté, saut au mur.
 ## Verbes
 
 Retenus (18/11) : **courir (virage progressif, demi-tour en deux temps), sauter (hauteur selon l'appui et
-l'élan), sauts enchaînés, saut en longueur, saltos arrière et latéral, s'accroupir, attaque plongeante et saut
+l'élan), saut en longueur, saltos arrière et latéral, s'accroupir, attaque plongeante et saut
 rebondi, plongeon et glissade, planer, frapper, rebord (accroche, déplacement, montée, saut), glissade et saut au mur.**
 
-Écartés : roulade et lancer de casquette, capture d'ennemis (identité de Mario) ; nage, liane, mât (plus tard si un
+Écartés : sauts enchaînés (retirés le 18/11 : ils cassaient la dynamique du plané), roulade et lancer de casquette, capture d'ennemis (identité de Mario) ; nage, liane, mât (plus tard si un
 niveau en a besoin). L'équivalent de la casquette chez Brin est sa feuille (plané ; lancer de feuille à étudier).
 
 ## Caméra
@@ -73,7 +72,7 @@ niveau en a besoin). L'équivalent de la casquette chez Brin est sa feuille (pla
 
 ## La salle d'essai
 
-Mesurée pour les sauts d'Odyssey ramenés à Brin. Onze coins, le long d'un chemin :
+Mesurée pour les sauts d'Odyssey ramenés à Brin. Dix coins, le long d'un chemin :
 
 1. **Course** : esplanade de 42 × 20 cases, poteaux tous les 5.
 2. **Hauteurs** : 0,75, 1,5 et 2,25 cases, puis 3,25 (seulement en s'accrochant au bord).
@@ -82,10 +81,9 @@ Mesurée pour les sauts d'Odyssey ramenés à Brin. Onze coins, le long d'un che
 5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 9 de haut.
 6. **Rebords** : corniches de 3,4 et 6,8 cases.
 7. **Frappe** : trois mannequins, dont un sur une estrade.
-8. **Sauts enchaînés** : une plateforme de 4,5 cases, atteinte seulement au 3ᵉ saut (4,9).
-9. **Saut en longueur** : 9 cases de vide (un saut normal en course fait environ 5).
-10. **Saltos** : une corniche de 4,2 cases (salto : 4,5).
-11. **Attaque plongeante** : plaques à enfoncer, au sol et sur un bloc, puis une corniche de 4,4 cases à atteindre
+8. **Saut en longueur** : 9 cases de vide (un saut normal en course fait environ 5).
+9. **Saltos** : une corniche de 4,2 cases (salto : 4,5).
+10. **Attaque plongeante** : plaques à enfoncer, au sol et sur un bloc, puis une corniche de 4,4 cases à atteindre
     par le saut rebondi (4,7).
 
 Le panneau `?debug` : un curseur par réglage (enregistré dans le navigateur), « Copier les réglages »,
@@ -108,7 +106,6 @@ commentaire dans `Scripts/echo2/Tuning.ts`.
 | Saut simple | 0,92 c (appui) à 2,26 c (gardé), × 1,21 en course | 105 / 258 / 312 u ; ExtendFrame 10 |
 | Gravité | 47,25 c/s², la même en chute ; chute max 18,4 c/s | JumpGravity 1,5 ; FallSpeedMax 35 |
 | En l'air | avant 15,75, freiner 31,5, dévier 9,45 c/s² ; vitesse 5,8 à 15,75 c/s ; frottement 0,99/image | JumpAccelFront 0,5, Back 1, Turn 0,3 ; JumpMoveSpeed 11–30 ; FrictionAir |
-| Sauts enchaînés | 2ᵉ : 3,12 c ; 3ᵉ : 4,92 c (gravité × 0,67) ; délai 0,17 s | JumpPowerMax2nd 21, 3rd 25, Gravity3rd 1,0 ; ContinuousJumpTimer 10 |
 | Saut en longueur | 12,1 c/s vers l'avant, 6,3 c/s vers le haut, gravité 15,1 c/s² (≈ 10 cases) | LongJumpSpeed 23, JumpPow 12, Gravity 0,48 |
 | Saltos | 16,8 c/s, gravité 31,5 c/s² (≈ 4,5 cases) ; arrière : recul 2,6 c/s ; latéral : 4,7 c/s | SquatJump / TurnJump Power 32, Gravity 1 |
 | Attaque plongeante | suspension 0,25 s, chute à 23,6 c/s, immobile 0,4 s | HipDropSpeed 45, LandCancelFrame 24 |
@@ -169,3 +166,5 @@ il saute plus haut en pleine course.
 - 18/11 : « continue, travaille les actions du personnage, reprends ce qui se fait de mieux comme Mario Odyssey » →
   affinages (virage, demi-tour, contrôle en l'air, mur, rebord) et nouveaux verbes (sauts enchaînés, saut en
   longueur, saltos, accroupi, attaque plongeante, plongeon), quatre nouveaux coins.
+- 18/11 : « retire les triples sauts, ça casse la dynamique de planer » → sauts enchaînés retirés (et leur coin) :
+  un seul saut, que l'on prolonge en plané en gardant le bouton.

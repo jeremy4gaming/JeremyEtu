@@ -48,7 +48,7 @@ export type Mode =
     | 'climb';
 
 /** Sorte du saut en cours : pour la caméra, le rendu et (étape 3) les animations. */
-export type JumpKind = 'none' | 'single' | 'double' | 'triple' | 'long' | 'back' | 'side' | 'pound' | 'wall' | 'ledge';
+export type JumpKind = 'none' | 'single' | 'long' | 'back' | 'side' | 'pound' | 'wall' | 'ledge';
 
 export type SimEvent =
     | 'jump'
@@ -107,9 +107,6 @@ export interface State {
     buffer: number;
     rising: boolean;
     holdLeft: number;
-    /** Sauts enchaînés : rang du dernier saut (1 à 3) et temps depuis la dernière réception. */
-    chain: number;
-    sinceLand: number;
     /** Bonus de vitesse après un demi-tour (temps restant). */
     afterTurn: number;
     wallLock: number;

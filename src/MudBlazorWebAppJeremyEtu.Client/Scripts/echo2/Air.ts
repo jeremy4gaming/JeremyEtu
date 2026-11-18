@@ -3,13 +3,11 @@
 // frottement de l'air sans commande. Plus le plané (propre à Brin), l'attaque plongeante et le plongeon.
 
 import { groundSpeed, rotateToward, setMode, stick, wrap } from './Ground.ts';
-import { heldLaunchSpeed, launchSpeed, type Tuning } from './Tuning.ts';
+import { launchSpeed, type Tuning } from './Tuning.ts';
 import type { Intent, JumpKind, Mode, State } from './Types.ts';
 
 const DEG = Math.PI / 180;
 const FRAME = 1 / 60;
-/** Odyssey : le bouton gardé prolonge la montée au plus 10 images (sauts enchaînés). */
-const HOLD = 10 / 60;
 
 export const AIRBORNE: readonly Mode[] = ['air', 'glide', 'pound', 'dive', 'wall'];
 
@@ -94,19 +92,8 @@ export function takeOff(s: State, intent: Intent, t: Tuning): boolean {
         }
         return true;
     }
-    // Sauts enchaînés : rebondir aussitôt après la réception, avec de l'élan, monte d'un cran (jusqu'à trois).
-    const chained = s.sinceLand <= t.chainWindow && speed >= t.chainMinSpeed && (s.chain === 1 || s.chain === 2);
-    const rank = chained ? s.chain + 1 : 1;
-    s.chain = rank;
-    if (rank === 1) {
-        const jump = singleJump(s, t);
-        launch(s, 'single', jump.speed, t.gravity, jump.hold, cap);
-    } else if (rank === 2) {
-        launch(s, 'double', heldLaunchSpeed(t.gravity, t.jump2Height, HOLD), t.gravity, HOLD, cap);
-    } else {
-        const g = t.gravity * t.jump3Gravity;
-        launch(s, 'triple', heldLaunchSpeed(g, t.jump3Height, HOLD), g, HOLD, cap);
-    }
+    const jump = singleJump(s, t);
+    launch(s, 'single', jump.speed, t.gravity, jump.hold, cap);
     return true;
 }
 

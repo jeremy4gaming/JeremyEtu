@@ -29,7 +29,6 @@ export function wallJump(s: State, t: Tuning): boolean {
     s.jump = 'wall';
     s.wall = null;
     s.buffer = 0;
-    s.chain = 0;
     setMode(s, 'air');
     s.events.push('wallJump');
     return true;
@@ -66,7 +65,6 @@ function grab(s: State, c: Contact): void {
     s.vx = s.vy = s.vz = 0;
     s.rising = false;
     s.jump = 'none';
-    s.chain = 0;
     setMode(s, 'hang');
     s.events.push('grab');
 }

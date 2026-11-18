@@ -246,7 +246,6 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
             case 'glide':
                 if (state.jump === 'back') pitch = -turnFor((2 * tuning.flipPower) / tuning.flipGravity);
                 else if (state.jump === 'side') roll = turnFor((2 * tuning.flipPower) / tuning.flipGravity);
-                else if (state.jump === 'triple') pitch = turnFor(0.75);
                 else if (state.jump === 'long') pitch = 0.6;
                 break;
             default:

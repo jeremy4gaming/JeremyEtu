@@ -104,40 +104,6 @@ void test('saut juste après le bord accepté, trop tard refusé ; saut mémoris
     assert.equal(jumps, 2);
 });
 
-/** Court, puis enchaîne `count` sauts en resautant dès la réception ; renvoie les sommets et les sortes de saut. */
-function chain(count: number, delay = 0): { peaks: number[]; kinds: string[] } {
-    const room = flatRoom();
-    const s = createState(room);
-    runUp(s, room, 1);
-    const peaks: number[] = [];
-    const kinds: string[] = [];
-    let wait = -1;
-    let top = 0;
-    run(s, room, T, 6, (st, i) => {
-        if (st.events.includes('jump')) kinds.push(st.jump);
-        if (st.mode === 'air') top = Math.max(top, st.y);
-        if (st.events.includes('land')) {
-            peaks.push(top);
-            top = 0;
-            wait = Math.round(delay / STEP);
-        }
-        const press = kinds.length < count && (i === 0 || wait === 0);
-        if (wait >= 0) wait -= 1;
-        return intent({ moveX: 1, jumpPressed: press, jumpHeld: true });
-    });
-    return { peaks, kinds };
-}
-
-void test('sauts enchaînés : trois sauts de plus en plus hauts en resautant dès la réception (3ᵉ ≈ 4,9 cases)', () => {
-    const { peaks, kinds } = chain(3);
-    assert.deepEqual(kinds, ['single', 'double', 'triple']);
-    assert.ok(peaks[0]! < peaks[1]! && peaks[1]! < peaks[2]!, peaks.join(' < '));
-    assert.ok(Math.abs(peaks[1]! - T.jump2Height) < 0.08, `2ᵉ ${peaks[1]}`);
-    assert.ok(Math.abs(peaks[2]! - T.jump3Height) < 0.1, `3ᵉ ${peaks[2]}`);
-    const late = chain(2, 0.3);
-    assert.deepEqual(late.kinds, ['single', 'single'], 'trop tard : on repart du premier saut');
-});
-
 void test('saut en longueur : accroupi en courant puis saut, bas et deux fois plus long qu’un saut normal', () => {
     const distance = (crouch: boolean) => {
         const room = flatRoom();

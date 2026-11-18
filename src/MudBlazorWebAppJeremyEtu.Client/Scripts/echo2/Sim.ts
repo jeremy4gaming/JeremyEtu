@@ -33,8 +33,6 @@ export function createState(room: Room): State {
         buffer: 0,
         rising: false,
         holdLeft: 0,
-        chain: 0,
-        sinceLand: 1,
         afterTurn: 0,
         wallLock: 0,
         grabCooldown: 0,
@@ -64,7 +62,6 @@ function tick(s: State, intent: Intent, t: Tuning, dt: number): void {
     s.events.length = 0;
     s.time += dt;
     s.modeTime += dt;
-    s.sinceLand += dt;
     for (const key of [
         'wallLock',
         'grabCooldown',
@@ -96,8 +93,6 @@ function land(s: State, before: number): void {
     s.vy = 0;
     s.rising = false;
     s.wall = null;
-    s.sinceLand = 0;
-    if (s.jump !== 'single' && s.jump !== 'double') s.chain = 0;
     s.jump = 'none';
     s.events.push('land');
     if (s.mode === 'pound') {
@@ -151,7 +146,6 @@ function respawn(s: State, room: Room): void {
         yaw: Math.PI / 2,
         wall: null,
         jump: 'none',
-        chain: 0,
     });
     setMode(s, 'ground');
     s.events.push('respawn');
