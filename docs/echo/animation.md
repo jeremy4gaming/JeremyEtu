@@ -58,5 +58,8 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
   du pack la plus symétrique adaptée à une chute (mesure des 76 clips : 0,005). Et la feuille ne prend jamais le
   roulis de la tête, ni sur la tête ni en s'ouvrant / se refermant. Le test vérifie aussi épaules, coudes et mains
   en miroir (à 0,02 près).
+- De dos en plané, le soleil (placé derrière et à droite de Brin) laissait sa moitié gauche dans l'ombre : tout
+  paraissait penché. Le soleil vient maintenant de derrière la caméra, en hauteur (`View.ts`) : vu par le joueur,
+  Brin est éclairé pareil des deux côtés, et son ombre part droit devant lui.
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).

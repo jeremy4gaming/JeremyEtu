@@ -336,8 +336,12 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
                 d.group.scale.y = t.down > 0 ? 0.35 : 1;
                 d.material.emissive.setHex(t.flash > 0 ? 0xffffff : 0x000000);
             });
-            // Le soleil suit Brin pour que son ombre reste nette.
-            sun.position.set(pose.x - 12, pose.y + 30, pose.z + 14);
+            // Le soleil suit Brin pour que son ombre reste nette. Il vient de derrière la caméra, en hauteur : vu par
+            // le joueur, Brin est éclairé pareil à gauche et à droite (de dos en plané, aucune moitié dans l'ombre).
+            const viewX = rig.look.x - rig.eye.x;
+            const viewZ = rig.look.z - rig.eye.z;
+            const viewLength = Math.hypot(viewX, viewZ) || 1;
+            sun.position.set(pose.x - (viewX / viewLength) * 18, pose.y + 30, pose.z - (viewZ / viewLength) * 18);
             sun.target.position.set(pose.x, pose.y, pose.z);
             trail.visible = debug;
             if (debug) {
