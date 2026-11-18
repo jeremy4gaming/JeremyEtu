@@ -180,3 +180,11 @@ il saute plus haut en pleine course.
   le stick gauche reste tenu dans la même direction (à 25° près), Brin garde son cap dans le monde quand la caméra
   tourne (souris, stick droit ou retour automatique) ; le repère de la caméra est repris au relâchement du stick ou à
   un changement net de direction (`createSteering` dans `Camera.ts`).
+- 18/11 : « un menu de touches pour clavier souris, manette et mobile » → bouton **Commandes** (et dans l'écran de
+  pause) : un onglet par appareil. Clavier et souris : deux touches par action, réattribuables (y compris les boutons
+  de la souris), sensibilité et inversion de la souris. Manette : boutons réattribuables (sticks et croix fixes),
+  sensibilité et inversion du stick droit, vibrations. Écran tactile : joystick qui naît sous le pouce (moitié
+  gauche), glisser pour la caméra (moitié droite), boutons Sauter / Frapper / Accroupi / Caméra / Pause ; affichage
+  automatique, taille, opacité, sensibilité, mode gaucher. Une touche réattribuée est retirée de l'action qui l'avait
+  (c'est signalé) ; réglages gardés dans le navigateur ; le menu se pilote aussi à la manette. L'aide en bas de
+  l'écran suit les attributions. Fichiers : `Bindings.ts` (logique pure, testée), `ControlsMenu.ts`, `Touch.ts`.

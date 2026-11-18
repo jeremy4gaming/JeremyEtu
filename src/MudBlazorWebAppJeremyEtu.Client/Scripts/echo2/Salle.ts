@@ -2,11 +2,14 @@
 // ?debug ouvre le panneau de réglages. La simulation avance par pas fixes de 1/120 s ; l'image interpole la position
 // entre les deux derniers pas ; la caméra est mise à jour à chaque image.
 
+import { actionButtons, actionKeys, helpLines, loadBindings } from './Bindings.ts';
 import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
+import { createControlsMenu } from './ControlsMenu.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
 import { createControls, type Frame } from './Input.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
+import { createTouch } from './Touch.ts';
 import { createView } from './View.ts';
 
 const MODE_NAMES = {
@@ -36,24 +39,80 @@ export function mount(host: HTMLElement) {
     host.classList.add('e2-host');
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
-        <p class="e2-help"><b>Manette</b> : stick gauche courir · stick droit caméra · A / Croix sauter (tenir : plus haut,
-        puis planer) · gâchettes s’accroupir · X / Carré frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
-        <b>Clavier</b> : ZQSD / WASD courir · souris : cliquer pour la capturer, ou glisser bouton gardé, pour tourner la caméra (elle reste où vous la mettez ; C ou les flèches la font revenir derrière Brin) · Espace sauter · Maj ou E
-        s’accroupir · clic, J ou X frapper · C recentrer · Échap pause · R recommencer<br />
+        <button type="button" class="e2-open-menu" aria-haspopup="dialog">Commandes</button>
+        <p class="e2-help"><b>Manette</b> : <span data-help="pad"></span><br />
+        <b>Clavier</b> : <span data-help="keyboard"></span><br />
         <b>Acrobaties</b> : un seul saut, le saut classique (gardé : plus haut, puis plané) · accroupi en l’air :
         attaque plongeante, puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
-        <div class="e2-pause" hidden><strong>Pause</strong><span>Échap, P ou Start pour reprendre</span></div>`;
+        <div class="e2-pause" hidden><strong>Pause</strong><span data-help="resume"></span>
+            <div class="e2-pause-actions"><button type="button" data-act="resume">Reprendre</button>
+            <button type="button" data-act="menu">Commandes</button></div></div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
     const room = buildRoom();
     const tuning = loadTuning();
     const state = createState(room);
     const rig = createRig(state, tuning);
-    const controls = createControls(globalThis.window, canvas);
+    const bindings = loadBindings();
+    const controls = createControls(globalThis.window, canvas, bindings);
+    const help = host.querySelector('.e2-help') as HTMLElement;
+    let layout: ReadonlyMap<string, string> | undefined;
+    const showHelp = () => {
+        const lines = helpLines(bindings, layout);
+        (host.querySelector('[data-help="pad"]') as HTMLElement).textContent = lines.pad;
+        (host.querySelector('[data-help="keyboard"]') as HTMLElement).textContent = lines.keyboard;
+        (host.querySelector('[data-help="resume"]') as HTMLElement).textContent =
+            `Pour reprendre : ${actionKeys(bindings, 'pause', layout)} (clavier) · ${actionButtons(bindings, 'pause')} (manette)`;
+    };
+    // Les vraies lettres de la disposition du joueur (Z au lieu de W en AZERTY), si le navigateur les donne.
+    void (navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<Map<string, string>> } }).keyboard
+        ?.getLayoutMap?.()
+        .then((map) => {
+            layout = map;
+            showHelp();
+        })
+        .catch(() => undefined);
+    showHelp();
+    const touch = createTouch(host, bindings, (on) => {
+        help.hidden = on; // sur écran tactile, les boutons parlent d'eux-mêmes
+    });
+    controls.setTouch(touch);
     const view = createView(canvas, room, new URL('../models/echo2/brin.glb', globalThis.location.href).href);
     const previous = { x: state.x, y: state.y, z: state.z };
     const events: SimEvent[] = [];
     let paused = false;
+    const setPaused = (on: boolean) => {
+        paused = on;
+        pauseBox.hidden = !on;
+        if (on && controls.mouseCaptured) document.exitPointerLock();
+    };
+    // Menu des commandes : il met le jeu en pause, et le rend tel qu'il était à sa fermeture.
+    let pausedBeforeMenu = false;
+    const controlsMenu = createControlsMenu(host, bindings, {
+        onChange() {
+            controls.refresh();
+            touch.refresh();
+            showHelp();
+        },
+        onClose() {
+            controls.enabled = true;
+            setPaused(pausedBeforeMenu);
+            canvas.focus();
+        },
+    });
+    const openMenu = () => {
+        if (controlsMenu.isOpen) return;
+        pausedBeforeMenu = paused;
+        controls.enabled = false;
+        setPaused(true);
+        controlsMenu.open(touch.visible ? 'touch' : controls.device === 'pad' ? 'pad' : 'keyboard');
+    };
+    host.querySelector('.e2-open-menu')?.addEventListener('click', openMenu);
+    pauseBox.addEventListener('click', (e) => {
+        const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
+        if (act === 'resume') setPaused(false);
+        else if (act === 'menu') openMenu();
+    });
 
     const goTo = (corner: Corner) => {
         Object.assign(state, {
@@ -120,11 +179,7 @@ export function mount(host: HTMLElement) {
     };
 
     const menu = (frame: Frame) => {
-        if (frame.pause) {
-            paused = !paused;
-            pauseBox.hidden = !paused;
-            if (paused && controls.mouseCaptured) document.exitPointerLock();
-        }
+        if (frame.pause) setPaused(!paused);
         if (frame.restart) goTo(cornerAt(room, state.x));
     };
     const advance = (frame: Frame, dt: number) => {
@@ -191,6 +246,8 @@ export function mount(host: HTMLElement) {
             cancelAnimationFrame(frameId);
             globalThis.removeEventListener('resize', onResize);
             controls.dispose();
+            controlsMenu.dispose();
+            touch.dispose();
             view.dispose();
             panel?.dispose();
             host.innerHTML = '';
