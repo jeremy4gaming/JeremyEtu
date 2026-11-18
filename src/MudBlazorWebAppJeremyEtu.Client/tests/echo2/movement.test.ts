@@ -2,45 +2,10 @@
 // propriétés chiffrées ; le ressenti, lui, se valide manette en main.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRig, moveBasis, updateRig, wrap } from '../../Scripts/echo2/Camera.ts';
-import { radial } from '../../Scripts/echo2/Input.ts';
-import { buildRoom, type Room, type Solid } from '../../Scripts/echo2/Room.ts';
-import { createState, groundBelow, IDLE, RADIUS, step, STEP, type Intent, type State } from '../../Scripts/echo2/Sim.ts';
-import { DEFAULT_TUNING, readTuning, TUNING_FIELDS, type Tuning } from '../../Scripts/echo2/Tuning.ts';
-
-const T: Tuning = { ...DEFAULT_TUNING, glideOnHold: 0 };
-
-function flatRoom(extra: Solid[] = [], targets: Room['targets'] = []): Room {
-    return {
-        solids: [{ x: -100, y: -4, z: -100, w: 300, h: 4, d: 200 }, ...extra],
-        targets,
-        corners: [{ title: 'essai', hint: '', x: 0, y: 0, z: 0 }],
-        marks: [],
-        spawn: { x: 0, y: 0, z: 0 },
-        killY: -30,
-    };
-}
-
-const intent = (patch: Partial<Intent> = {}): Intent => ({ ...IDLE, ...patch });
-
-function run(s: State, room: Room, t: Tuning, seconds: number, input: (s: State, i: number) => Intent) {
-    const n = Math.round(seconds / STEP);
-    for (let i = 0; i < n; i += 1) step(s, room, input(s, i), t);
-}
-
-/** Court vers +x à pleine vitesse pendant `seconds`. */
-function runUp(s: State, room: Room, seconds = 1.5) {
-    run(s, room, T, seconds, () => intent({ moveX: 1 }));
-}
-
-function peak(s: State, room: Room, t: Tuning, seconds: number, input: (s: State, i: number) => Intent): number {
-    let top = s.y;
-    run(s, room, t, seconds, (st, i) => {
-        top = Math.max(top, st.y);
-        return input(st, i);
-    });
-    return top;
-}
+import { wrap } from '../../Scripts/echo2/Camera.ts';
+import { createState, groundBelow, RADIUS, step, STEP } from '../../Scripts/echo2/Sim.ts';
+import { type Room } from '../../Scripts/echo2/Room.ts';
+import { flatRoom, intent, peak, run, runUp, T } from './helpers.ts';
 
 void test('saut simple d’Odyssey : 0,92 case sur un appui, 2,26 bouton gardé, 2,73 en pleine course', () => {
     const room = flatRoom();
@@ -105,7 +70,13 @@ void test('saut juste après le bord accepté, trop tard refusé ; saut mémoris
         [0.05, true],
         [0.2, false],
     ] as const) {
-        const room: Room = { ...flatRoom(), solids: [{ x: -50, y: -4, z: -50, w: 50, h: 4, d: 100 }, { x: -50, y: -24, z: -50, w: 200, h: 4, d: 100 }] };
+        const room: Room = {
+            ...flatRoom(),
+            solids: [
+                { x: -50, y: -4, z: -50, w: 50, h: 4, d: 100 },
+                { x: -50, y: -24, z: -50, w: 200, h: 4, d: 100 },
+            ],
+        };
         const s = createState(room);
         s.x = -3;
         run(s, room, T, 0.5, () => intent({ moveX: 1 }));
@@ -178,7 +149,13 @@ void test('saut en longueur : accroupi en courant puis saut, bas et deux fois pl
         run(s, room, T, 2, (st, i) => {
             if (st.mode !== 'ground' && st.mode !== 'crouch') top = Math.max(top, st.y);
             if (Number.isNaN(landedAt) && st.events.includes('land')) landedAt = st.x;
-            return intent({ moveX: 1, crouchHeld: crouch && i < 3, crouchPressed: crouch && i === 0, jumpPressed: i === 2, jumpHeld: true });
+            return intent({
+                moveX: 1,
+                crouchHeld: crouch && i < 3,
+                crouchPressed: crouch && i === 0,
+                jumpPressed: i === 2,
+                jumpHeld: true,
+            });
         });
         return { far: landedAt - x0, top };
     };
@@ -192,7 +169,9 @@ void test('salto arrière (accroupi presque à l’arrêt) et salto latéral (pe
     const room = flatRoom();
     const back = createState(room);
     const x0 = back.x;
-    const high = peak(back, room, T, 1.5, (_, i) => intent({ crouchHeld: i < 3, crouchPressed: i === 0, jumpPressed: i === 2, jumpHeld: true }));
+    const high = peak(back, room, T, 1.5, (_, i) =>
+        intent({ crouchHeld: i < 3, crouchPressed: i === 0, jumpPressed: i === 2, jumpHeld: true })
+    );
     assert.ok(Math.abs(high - 4.48) < 0.1, `salto arrière ${high}`);
     assert.ok(back.x < x0 - 1, 'recule');
 
@@ -216,7 +195,12 @@ void test('attaque plongeante : suspension, chute rapide, immobile à l’impact
     run(s, room, T, 1.2, (st, i) => {
         fastest = Math.min(fastest, st.vy);
         if (st.events.includes('poundLand') && poundAt < 0) poundAt = i;
-        return intent({ jumpPressed: i === 0, jumpHeld: i < 20, crouchPressed: i === 40, crouchHeld: i >= 40 && i < 45 });
+        return intent({
+            jumpPressed: i === 0,
+            jumpHeld: i < 20,
+            crouchPressed: i === 40,
+            crouchHeld: i >= 40 && i < 45,
+        });
     });
     assert.ok(Math.abs(fastest + T.poundSpeed) < 1e-9, `chute ${fastest}`);
     assert.ok(poundAt > 0);
@@ -229,10 +213,15 @@ void test('attaque plongeante : suspension, chute rapide, immobile à l’impact
         const press = landed > 0 && i === landed + 12;
         return intent({ jumpPressed: i === 0 || press, jumpHeld: i < 20 || press, crouchPressed: i === 40 });
     });
-    assert.ok(Math.abs(top - (T.poundJumpPower ** 2) / (2 * T.gravity)) < 0.1, `saut rebondi ${top}`);
+    assert.ok(Math.abs(top - T.poundJumpPower ** 2 / (2 * T.gravity)) < 0.1, `saut rebondi ${top}`);
     // Une frappe ordinaire n'enfonce pas une plaque.
     const plain = createState(flatRoom([], [{ x: 1.2, y: 0, z: 0, radius: 0.6, height: 0.15, plate: true }]));
-    step(plain, flatRoom([], [{ x: 1.2, y: 0, z: 0, radius: 0.6, height: 0.15, plate: true }]), intent({ attackPressed: true }), T);
+    step(
+        plain,
+        flatRoom([], [{ x: 1.2, y: 0, z: 0, radius: 0.6, height: 0.15, plate: true }]),
+        intent({ attackPressed: true }),
+        T
+    );
     assert.equal(plain.hits, 0);
 });
 
@@ -242,14 +231,26 @@ void test('plongeon : en attaque plongeante puis frappe, Brin file vers l’avan
     const modes = new Set<string>();
     run(s, room, T, 2, (st, i) => {
         modes.add(st.mode);
-        return intent({ moveX: 1, jumpPressed: i === 0, jumpHeld: i < 20, crouchPressed: i === 40, attackPressed: i === 45 });
+        return intent({
+            moveX: 1,
+            jumpPressed: i === 0,
+            jumpHeld: i < 20,
+            crouchPressed: i === 40,
+            attackPressed: i === 45,
+        });
     });
     for (const m of ['pound', 'dive', 'slide', 'ground']) assert.ok(modes.has(m), m);
     assert.ok(s.x > 4, `parti loin : ${s.x}`);
 });
 
 void test('plané en gardant saut : descente limitée, bien plus loin ; à 0, pas de plané', () => {
-    const room: Room = { ...flatRoom(), solids: [{ x: -10, y: 2, z: -5, w: 10, h: 4, d: 10 }, { x: -50, y: -24, z: -50, w: 300, h: 4, d: 100 }] };
+    const room: Room = {
+        ...flatRoom(),
+        solids: [
+            { x: -10, y: 2, z: -5, w: 10, h: 4, d: 10 },
+            { x: -50, y: -24, z: -50, w: 300, h: 4, d: 100 },
+        ],
+    };
     const reach = (onHold: number) => {
         const s = createState(room);
         s.x = -1;
@@ -313,7 +314,9 @@ void test('rebord : attrapé dans la fenêtre d’Odyssey, longé, monté en pou
     // Lâcher : accroupi.
     const t = createState(room);
     t.x = 0.5;
-    run(t, room, T, 1.2, (st, i) => intent({ moveX: st.mode === 'hang' ? 0 : 1, jumpPressed: i === 0, jumpHeld: true }));
+    run(t, room, T, 1.2, (st, i) =>
+        intent({ moveX: st.mode === 'hang' ? 0 : 1, jumpPressed: i === 0, jumpHeld: true })
+    );
     step(t, room, intent({ crouchPressed: true, crouchHeld: true }), T);
     assert.equal(t.mode, 'air');
 });
@@ -349,112 +352,4 @@ void test('ombre portée : la hauteur du sol sous Brin, le plus haut sous ses pi
     assert.equal(groundBelow(room, 1, 1, 10), 3);
     assert.equal(groundBelow(room, 1, 1, 2), 0);
     assert.equal(groundBelow(room, 5, 5, 10), 0);
-});
-
-void test('caméra : le stick avant va là où elle regarde ; elle revient derrière Brin, pas quand il vient vers elle', () => {
-    const s = createState(flatRoom());
-    const rig = createRig(s, DEFAULT_TUNING);
-    const b = moveBasis(rig);
-    assert.ok(Math.abs(b.forwardX - 1) < 1e-9 && Math.abs(b.forwardZ) < 1e-9);
-    assert.ok(Math.abs(b.rightX) < 1e-9 && Math.abs(b.rightZ - 1) < 1e-9);
-    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
-    s.vz = DEFAULT_TUNING.runSpeed;
-    s.yaw = 0;
-    for (let i = 0; i < 300; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    assert.ok(Math.abs(wrap(rig.yaw - Math.PI)) < 0.15, `caméra ${rig.yaw}`);
-    s.vz = -DEFAULT_TUNING.runSpeed;
-    s.yaw = Math.PI;
-    const before = rig.yaw;
-    for (let i = 0; i < 120; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    assert.ok(Math.abs(wrap(rig.yaw - before)) < 0.1);
-});
-
-void test('caméra libre quand le joueur la tourne, puis retour derrière Brin après le délai', () => {
-    const s = createState(flatRoom());
-    const rig = createRig(s, DEFAULT_TUNING);
-    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
-    updateRig(rig, s, { ...idle, mouseX: 90 / DEFAULT_TUNING.camMouse }, DEFAULT_TUNING, 1 / 60);
-    const turned = rig.yaw;
-    s.vx = DEFAULT_TUNING.runSpeed;
-    for (let i = 0; i < Math.floor(DEFAULT_TUNING.camReturnDelay * 60 * 0.9); i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    assert.ok(Math.abs(wrap(rig.yaw - turned)) < 1e-9, 'libre pendant le délai');
-    for (let i = 0; i < 240; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    assert.ok(Math.abs(wrap(rig.yaw - (s.yaw + Math.PI))) < 0.02);
-});
-
-void test('caméra : sa hauteur suit le sol, pas un saut sur place', () => {
-    const s = createState(flatRoom());
-    const rig = createRig(s, DEFAULT_TUNING);
-    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
-    const y0 = rig.focusY;
-    s.mode = 'air';
-    for (let i = 0; i < 30; i += 1) {
-        s.y = DEFAULT_TUNING.jumpHeight * Math.sin((Math.PI * i) / 30);
-        updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    }
-    assert.ok(Math.abs(rig.focusY - y0) < 1e-9);
-    s.mode = 'ground';
-    s.y = 4;
-    for (let i = 0; i < 180; i += 1) updateRig(rig, s, idle, DEFAULT_TUNING, 1 / 60);
-    assert.ok(Math.abs(rig.focusY - (y0 + 4)) < 0.05);
-});
-
-void test('stick : zone morte radiale, puis toute l’amplitude ; réglages relus bornés', () => {
-    assert.deepEqual(radial(0.1, 0.1), { x: 0, y: 0 });
-    assert.ok(Math.abs(radial(1, 0).x - 1) < 1e-9);
-    const t = readTuning({ runSpeed: 999, gravity: 'x', inconnu: 3 });
-    assert.equal(t.runSpeed, TUNING_FIELDS.find((f) => f.key === 'runSpeed')?.max);
-    assert.equal(t.gravity, DEFAULT_TUNING.gravity);
-    for (const f of TUNING_FIELDS) assert.ok(DEFAULT_TUNING[f.key] >= f.min && DEFAULT_TUNING[f.key] <= f.max, f.key);
-});
-
-void test('la salle : onze coins, chacun avec un sol sous son entrée', () => {
-    const room = buildRoom();
-    assert.deepEqual(
-        room.corners.map((c) => c.title),
-        ['Course', 'Hauteurs', 'Vides', 'Plané', 'Saut au mur', 'Rebords', 'Frappe', 'Sauts enchaînés', 'Saut en longueur', 'Saltos', 'Attaque plongeante']
-    );
-    for (const c of room.corners) {
-        const s = createState(room);
-        Object.assign(s, { x: c.x, y: c.y, z: c.z });
-        step(s, room, IDLE, T);
-        assert.equal(s.mode, 'ground', c.title);
-    }
-});
-
-void test('salle mesurée : vide de 5 en courant, puits de 9 par sauts au mur, 9 cases en saut en longueur', () => {
-    const gap: Room = { ...flatRoom(), solids: [{ x: -20, y: -4, z: -5, w: 20, h: 4, d: 10 }, { x: 5, y: -4, z: -5, w: 10, h: 4, d: 10 }, { x: -30, y: -24, z: -20, w: 60, h: 4, d: 40 }] };
-    const runner = createState(gap);
-    runner.x = -12;
-    let jumped = false;
-    run(runner, gap, T, 3, (st) => {
-        const press = !jumped && st.x > -0.4;
-        if (press) jumped = true;
-        return intent({ moveX: 1, jumpPressed: press, jumpHeld: true });
-    });
-    assert.equal(runner.y, 0, `vide de 5 franchi (x = ${runner.x})`);
-
-    const shaft = flatRoom([{ x: 0, y: 0, z: -2, w: 1, h: 9, d: 4 }, { x: 4, y: 0, z: -2, w: 1, h: 9, d: 4 }]);
-    const wall = createState(shaft);
-    wall.x = 2.5;
-    let toward = 1;
-    let best = 0;
-    run(wall, shaft, T, 8, (st, i) => {
-        best = Math.max(best, st.y);
-        if (st.events.includes('wallJump')) toward = -toward;
-        const press = i === 0 || (st.mode === 'wall' && st.modeTime > 0.03);
-        return intent({ moveX: toward, jumpPressed: press, jumpHeld: true });
-    });
-    assert.ok(best > 9 - 1.4, `remonté à ${best.toFixed(2)}`);
-
-    const longGap: Room = { ...flatRoom(), solids: [{ x: -20, y: -4, z: -5, w: 20, h: 4, d: 10 }, { x: 9, y: -4, z: -5, w: 10, h: 4, d: 10 }, { x: -30, y: -24, z: -20, w: 60, h: 4, d: 40 }] };
-    const jumper = createState(longGap);
-    jumper.x = -12;
-    let at = -1;
-    run(jumper, longGap, T, 3, (st, i) => {
-        if (at < 0 && st.x > -0.6) at = i;
-        const crouching = at >= 0 && i < at + 3;
-        return intent({ moveX: 1, crouchHeld: crouching, crouchPressed: i === at, jumpPressed: i === at + 2, jumpHeld: true });
-    });
-    assert.equal(jumper.y, 0, `9 cases franchies en saut en longueur (x = ${jumper.x})`);
 });

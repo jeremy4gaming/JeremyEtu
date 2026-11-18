@@ -52,7 +52,12 @@ export function createState(room: Room): State {
 /** Centre et rayon de la zone touchée par le coup, devant Brin. */
 export function attackSphere(s: State, t: Tuning): { x: number; y: number; z: number; r: number } {
     const reach = RADIUS + t.attackReach * 0.5;
-    return { x: s.x + Math.sin(s.yaw) * reach, y: s.y + 0.75, z: s.z + Math.cos(s.yaw) * reach, r: t.attackReach * 0.6 };
+    return {
+        x: s.x + Math.sin(s.yaw) * reach,
+        y: s.y + 0.75,
+        z: s.z + Math.cos(s.yaw) * reach,
+        r: t.attackReach * 0.6,
+    };
 }
 
 function tick(s: State, intent: Intent, t: Tuning, dt: number): void {
@@ -60,7 +65,15 @@ function tick(s: State, intent: Intent, t: Tuning, dt: number): void {
     s.time += dt;
     s.modeTime += dt;
     s.sinceLand += dt;
-    for (const key of ['wallLock', 'grabCooldown', 'attackCooldown', 'attack', 'coyote', 'buffer', 'afterTurn'] as const) {
+    for (const key of [
+        'wallLock',
+        'grabCooldown',
+        'attackCooldown',
+        'attack',
+        'coyote',
+        'buffer',
+        'afterTurn',
+    ] as const) {
         s[key] = Math.max(0, s[key] - dt);
     }
     if (intent.jumpPressed) s.buffer = t.jumpBuffer > 0 ? t.jumpBuffer : dt / 2;
@@ -128,7 +141,18 @@ function strike(s: State, t: Tuning): void {
 function respawn(s: State, room: Room): void {
     if (s.y >= room.killY) return;
     const c = cornerAt(room, s.x);
-    Object.assign(s, { x: c.x, y: c.y, z: c.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI / 2, wall: null, jump: 'none', chain: 0 });
+    Object.assign(s, {
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: Math.PI / 2,
+        wall: null,
+        jump: 'none',
+        chain: 0,
+    });
     setMode(s, 'ground');
     s.events.push('respawn');
 }
