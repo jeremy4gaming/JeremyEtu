@@ -86,6 +86,26 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
         const off = Math.max(Math.abs(l.x + r.x), Math.abs(l.y - r.y), Math.abs(l.z - r.z));
         assert.ok(off < 0.02, `${bone} : gauche et droite décalés de ${off.toFixed(3)}`);
     }
+    // Le modèle lui-même est symétrique (coiffure à raie au milieu, sacoches de part et d'autre) : chaque sommet de la
+    // tête et du corps a son reflet de l'autre côté, à quelques millièmes près (le reste vient de la pose).
+    for (const name of ['Rogue_Head', 'Rogue_Body']) {
+        const mesh = gltf.scene.getObjectByName(name) as THREE.SkinnedMesh;
+        const vertices = mesh.geometry.getAttribute('position');
+        const points: THREE.Vector3[] = [];
+        for (let i = 0; i < vertices.count; i += 1) {
+            const v = new THREE.Vector3().fromBufferAttribute(vertices, i);
+            mesh.applyBoneTransform(i, v);
+            points.push(v.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse));
+        }
+        let worst = 0;
+        for (let i = 0; i < points.length; i += 7) {
+            const p = points[i]!;
+            let best = Infinity;
+            for (const q of points) best = Math.min(best, Math.hypot(p.x + q.x, p.y - q.y, p.z - q.z));
+            worst = Math.max(worst, best);
+        }
+        assert.ok(worst < 0.03, `${name} : un sommet est à ${worst.toFixed(3)} de son reflet`);
+    }
     leaf.geometry.computeBoundingBox(); // la feuille a été déformée en parachute
     const leafTop = new THREE.Box3().setFromObject(leaf).max.y;
     const headTop = new THREE.Box3().setFromObject(hair).max.y;

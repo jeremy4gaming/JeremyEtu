@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCape } from './Cape.ts';
 import { createHeldLeaf } from './Leaf.ts';
+import { createMirrorPose } from './Mirror.ts';
 import { LAND_TIME, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
@@ -74,6 +75,8 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     const capeMesh = model.getObjectByName('Rogue_Cape');
     const cape = capeMesh instanceof THREE.Mesh ? createCape(capeMesh) : null;
     const leaf = createHeldLeaf(model);
+    const mirror = createMirrorPose(model); // à créer au repos, comme la feuille
+    let symmetric = 0;
 
     const mixer = new THREE.AnimationMixer(model);
     const clips = new Map(gltf.animations.map((c) => [c.name, c]));
@@ -220,7 +223,11 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         },
         update(state, tuning, events, dt) {
             layer(state, tuning, events, dt);
+            mirror.restore();
             mixer.update(dt);
+            // En plané, Brin est vu de dos, bras et feuille écartés : sa pose est rendue symétrique (en fondu).
+            symmetric += ((state.mode === 'glide' ? 1 : 0) - symmetric) * (1 - Math.exp(-dt * 12));
+            mirror.apply(symmetric);
             model.updateMatrixWorld(true);
             holdLeaf(state, dt);
             cape?.update(state, dt);
