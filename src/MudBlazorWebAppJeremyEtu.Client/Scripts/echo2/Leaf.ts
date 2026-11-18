@@ -101,6 +101,18 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
 
     const halfWidth = Math.max(Math.abs(minZ), Math.abs(maxZ), 1e-3);
 
+    // Symétrie : la géométrie de la feuille est son propre miroir (z → −z). `mirror[i]` est le sommet jumeau de `i`.
+    const mirror = new Int32Array(position.count);
+    {
+        const key = (x: number, y: number, z: number) =>
+            `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+        const byKey = new Map<string, number>();
+        for (let i = 0; i < position.count; i += 1) byKey.set(key(rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!), i);
+        for (let i = 0; i < position.count; i += 1)
+            mirror[i] = byKey.get(key(rest[i * 3]!, rest[i * 3 + 1]!, -rest[i * 3 + 2]!)) ?? i;
+    }
+    const pushed = new Float32Array(position.count); // ampleur de la poussée hors de la tête, par sommet
+
     const toHead = new THREE.Matrix4();
     const fromHead = new THREE.Matrix4();
     const v = new THREE.Vector3();
@@ -118,7 +130,10 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
         point.set(centre.x + dx * k * radii.x, centre.y + dy * k * radii.y, centre.z + dz * k * radii.z);
     };
 
-    /** Côtés qui retombent en dôme, largeur réduite, et jamais à travers la tête. */
+    /**
+     * Côtés qui retombent en dôme, largeur réduite, et jamais à travers la tête. La coiffure n'étant pas symétrique,
+     * chaque sommet et son jumeau prennent la plus forte des deux poussées (en miroir) : la feuille reste symétrique.
+     */
     const reshape = (open: number) => {
         if (open === 0 && shape === 0) return;
         shape = open;
@@ -130,15 +145,29 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
         for (let i = 0; i < array.length; i += 3) {
             const z = rest[i + 2]!;
             const side = Math.min(1, Math.abs(z) / halfWidth);
-            v.set(rest[i]!, rest[i + 1]! - open * DROOP * side ** 1.6, z * (1 + (WIDTH - 1) * open));
+            const bx = rest[i]!;
+            const by = rest[i + 1]! - open * DROOP * side ** 1.6;
+            const bz = z * (1 + (WIDTH - 1) * open);
+            v.set(bx, by, bz);
             if (open > 0) {
                 v.applyMatrix4(toHead);
                 clear(v);
                 v.applyMatrix4(fromHead);
             }
+            if (mirror[i / 3] === i / 3) v.z = bz; // sur l'axe de la feuille : y reste
             array[i] = v.x;
             array[i + 1] = v.y;
             array[i + 2] = v.z;
+            pushed[i / 3] = Math.hypot(v.x - bx, v.y - by, v.z - bz);
+        }
+        if (open > 0) {
+            for (let i = 0; i < position.count; i += 1) {
+                const j = mirror[i]!;
+                if (j === i || pushed[j]! <= pushed[i]!) continue;
+                array[i * 3] = array[j * 3]!;
+                array[i * 3 + 1] = array[j * 3 + 1]!;
+                array[i * 3 + 2] = -array[j * 3 + 2]!;
+            }
         }
         position.needsUpdate = true;
         geometry.computeVertexNormals();
