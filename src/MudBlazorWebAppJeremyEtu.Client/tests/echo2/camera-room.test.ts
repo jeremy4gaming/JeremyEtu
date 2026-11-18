@@ -30,10 +30,18 @@ void test('tourner la caméra ne change pas la direction de Brin tant que le sti
     const s = createState(flatRoom());
     const rig = createRig(s, DEFAULT_TUNING);
     const steering = createSteering();
+    const idle = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
     const first = steering.world(rig, 0, 1); // stick vers l'avant
-    rig.yaw += 1.2; // le joueur fait tourner la caméra
+    updateRig(rig, s, { ...idle, mouseX: 1.2 / (DEFAULT_TUNING.camMouse * (Math.PI / 180)) }, DEFAULT_TUNING, 1 / 60);
     const held = steering.world(rig, 0, 1);
-    assert.ok(Math.abs(held.x - first.x) < 1e-9 && Math.abs(held.z - first.z) < 1e-9, 'même cap dans le monde');
+    assert.ok(Math.abs(held.x - first.x) < 1e-6 && Math.abs(held.z - first.z) < 1e-6, 'même cap dans le monde');
+    // Le suivi automatique, lui, oriente Brin : stick tenu à gauche, il tourne en rond au lieu de filer tout droit.
+    const auto = createSteering();
+    const circling = createRig(s, DEFAULT_TUNING);
+    const start = auto.world(circling, -1, 0);
+    circling.yaw += 0.8; // retour automatique de la caméra derrière Brin
+    const later = auto.world(circling, -1, 0);
+    assert.ok(Math.abs(wrap(Math.atan2(later.x, later.z) - Math.atan2(start.x, start.z))) > 0.7, 'il tourne');
     // Petit ajustement du stick : toujours le même repère.
     const nudged = steering.world(rig, 0.2, 1);
     assert.ok(Math.abs(Math.atan2(nudged.x, nudged.z) - Math.atan2(first.x, first.z)) < 0.25);
