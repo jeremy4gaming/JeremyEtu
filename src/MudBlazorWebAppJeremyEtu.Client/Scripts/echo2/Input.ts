@@ -152,7 +152,14 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
 
     const any = (keys: Set<string>) => [...keys].some((k) => held.has(k));
     /** Deux axes au clavier (diagonale ramenée à 1), sinon ceux de la manette. */
-    const keyAxes = (pos: Set<string>, neg: Set<string>, up: Set<string>, down: Set<string>, padX: number, padY: number) => {
+    const keyAxes = (
+        pos: Set<string>,
+        neg: Set<string>,
+        up: Set<string>,
+        down: Set<string>,
+        padX: number,
+        padY: number
+    ) => {
         const x = (any(pos) ? 1 : 0) - (any(neg) ? 1 : 0);
         const y = (any(up) ? 1 : 0) - (any(down) ? 1 : 0);
         if (!x && !y) return { x: padX, y: padY };

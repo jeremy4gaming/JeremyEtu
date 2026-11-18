@@ -91,7 +91,8 @@ export function moveBasis(rig: Rig): { forwardX: number; forwardZ: number; right
 
 export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning, dt: number): void {
     // Le joueur oriente la caméra.
-    const turning = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15 || input.mouseX !== 0 || input.mouseY !== 0;
+    const turning =
+        Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15 || input.mouseX !== 0 || input.mouseY !== 0;
     if (turning) {
         rig.manual = t.camReturnDelay;
         rig.recentering = 0;

@@ -172,7 +172,15 @@ const WALL = 'Mur et rebord';
 const HIT = 'Frappe';
 const CAM = 'Caméra';
 
-const field = (key: keyof Tuning, label: string, group: string, min: number, max: number, step: number, unit: string): TuningField => ({
+const field = (
+    key: keyof Tuning,
+    label: string,
+    group: string,
+    min: number,
+    max: number,
+    step: number,
+    unit: string
+): TuningField => ({
     key,
     label,
     group,
@@ -270,7 +278,8 @@ export function readTuning(source: unknown): Tuning {
     const record = source as Record<string, unknown>;
     for (const f of TUNING_FIELDS) {
         const value = record[f.key];
-        if (typeof value === 'number' && Number.isFinite(value)) tuning[f.key] = Math.min(f.max, Math.max(f.min, value));
+        if (typeof value === 'number' && Number.isFinite(value))
+            tuning[f.key] = Math.min(f.max, Math.max(f.min, value));
     }
     return tuning;
 }

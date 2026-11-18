@@ -133,7 +133,10 @@ function steer(s: State, intent: Intent, t: Tuning, dt: number): void {
     const forward = along > 0 ? along * f.front : along * f.back;
     s.vx += (dx * forward + px * f.side) * dt * lock;
     s.vz += (dz * forward + pz * f.side) * dt * lock;
-    const cap = s.mode === 'glide' ? Math.max(t.glideSpeed, Math.min(s.airCap, speed)) : Math.max(s.airCap, Math.min(speed, t.airSpeedMax));
+    const cap =
+        s.mode === 'glide'
+            ? Math.max(t.glideSpeed, Math.min(s.airCap, speed))
+            : Math.max(s.airCap, Math.min(speed, t.airSpeedMax));
     const now = Math.hypot(s.vx, s.vz);
     if (now > cap && now > speed) {
         // Le stick n'ajoute pas de vitesse au-delà du plafond, mais n'enlève pas l'élan acquis.
@@ -141,7 +144,8 @@ function steer(s: State, intent: Intent, t: Tuning, dt: number): void {
         s.vx *= keep;
         s.vz *= keep;
     }
-    if (s.jump !== 'back' && s.mode !== 'dive' && s.wallLock <= 0) s.yaw = rotateToward(s.yaw, dir, t.airTurnRate * DEG * dt * r);
+    if (s.jump !== 'back' && s.mode !== 'dive' && s.wallLock <= 0)
+        s.yaw = rotateToward(s.yaw, dir, t.airTurnRate * DEG * dt * r);
 }
 
 /** Plané, attaque plongeante et plongeon : entrées depuis un saut ou une chute. */
@@ -203,7 +207,8 @@ function applyGravity(s: State, t: Tuning, dt: number): void {
     const g = s.mode === 'wall' ? t.wallSlideGravity : base * (s.vy < 0 ? t.fallGravity : 1);
     if (s.mode === 'glide') {
         // Plané : la descente est freinée jusqu'à sa vitesse, sans la dépasser ensuite.
-        s.vy = s.vy < -t.glideFall ? Math.min(-t.glideFall, s.vy + base * 3 * dt) : Math.max(-t.glideFall, s.vy - g * dt);
+        s.vy =
+            s.vy < -t.glideFall ? Math.min(-t.glideFall, s.vy + base * 3 * dt) : Math.max(-t.glideFall, s.vy - g * dt);
         return;
     }
     s.vy = Math.max(s.vy - g * dt, -t.maxFall);

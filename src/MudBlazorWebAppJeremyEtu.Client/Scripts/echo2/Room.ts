@@ -53,7 +53,15 @@ export interface Room {
     killY: number;
 }
 
-const box = (x: number, y: number, z: number, w: number, h: number, d: number, kind: Solid['kind'] = 'rock'): Solid => ({
+const box = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    kind: Solid['kind'] = 'rock'
+): Solid => ({
     x,
     y,
     z,
@@ -64,7 +72,8 @@ const box = (x: number, y: number, z: number, w: number, h: number, d: number, k
 });
 
 /** Dalle de sol de 4 cases d'épaisseur, dessus en y0, de x0 à x1 et de -half à +half en z. */
-const ground = (x0: number, x1: number, half = 7, y0 = 0): Solid => box(x0, y0 - 4, -half, x1 - x0, 4, half * 2, 'ground');
+const ground = (x0: number, x1: number, half = 7, y0 = 0): Solid =>
+    box(x0, y0 - 4, -half, x1 - x0, 4, half * 2, 'ground');
 
 export function buildRoom(): Room {
     const solids: Solid[] = [];
@@ -133,7 +142,10 @@ export function buildRoom(): Room {
     // 7. Frappe : trois mannequins, dont un sur une estrade.
     corner('Frappe', 'Au sol et en l’air', x + 1);
     solids.push(ground(x, x + 18, 8));
-    targets.push({ x: x + 6, y: 0, z: -2, radius: 0.45, height: 1.4 }, { x: x + 9, y: 0, z: 2, radius: 0.45, height: 1.4 });
+    targets.push(
+        { x: x + 6, y: 0, z: -2, radius: 0.45, height: 1.4 },
+        { x: x + 9, y: 0, z: 2, radius: 0.45, height: 1.4 }
+    );
     solids.push(box(x + 12, 0, -2, 4, 1.5, 4, 'wood'));
     targets.push({ x: x + 14, y: 1.5, z: 0, radius: 0.45, height: 1.4 });
     x += 18;
@@ -142,7 +154,12 @@ export function buildRoom(): Room {
     corner('Sauts enchaînés', 'En courant : sauter, et resauter dès la réception, trois fois', x + 1);
     solids.push(ground(x, x + 34, 6));
     solids.push(box(x + 22, 0, -3, 6, 4.5, 6));
-    for (const [px, label] of [[x + 6, '1'], [x + 11, '2'], [x + 16, '3']] as const) marks.push({ x: px, y: 0.4, z: -3.5, text: label });
+    for (const [px, label] of [
+        [x + 6, '1'],
+        [x + 11, '2'],
+        [x + 16, '3'],
+    ] as const)
+        marks.push({ x: px, y: 0.4, z: -3.5, text: label });
     marks.push({ x: x + 25, y: 5, z: 0, text: '4,5' });
     x += 34;
 
@@ -165,7 +182,10 @@ export function buildRoom(): Room {
     // 11. Attaque plongeante : des plaques à enfoncer, au sol et sur un bloc ; rebondir dessus vers la corniche.
     corner('Attaque plongeante', 'En l’air : s’accroupir ; puis sauter à l’impact pour rebondir très haut', x + 1);
     solids.push(ground(x, x + 18, 6));
-    targets.push({ x: x + 5, y: 0, z: -2, radius: 0.6, height: 0.15, plate: true }, { x: x + 5, y: 0, z: 2, radius: 0.6, height: 0.15, plate: true });
+    targets.push(
+        { x: x + 5, y: 0, z: -2, radius: 0.6, height: 0.15, plate: true },
+        { x: x + 5, y: 0, z: 2, radius: 0.6, height: 0.15, plate: true }
+    );
     solids.push(box(x + 9, 0, -1.5, 3, 2, 3));
     targets.push({ x: x + 10.5, y: 2, z: 0, radius: 0.6, height: 0.15, plate: true });
     solids.push(box(x + 14, 0, -3, 4, 4.4, 6));

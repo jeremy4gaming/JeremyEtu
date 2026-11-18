@@ -63,7 +63,16 @@ export function mount(host: HTMLElement) {
     let paused = false;
 
     const goTo = (corner: Corner) => {
-        Object.assign(state, { x: corner.x, y: corner.y, z: corner.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI / 2, wall: null });
+        Object.assign(state, {
+            x: corner.x,
+            y: corner.y,
+            z: corner.z,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            yaw: Math.PI / 2,
+            wall: null,
+        });
         state.mode = 'ground';
         Object.assign(previous, { x: state.x, y: state.y, z: state.z });
         snapRig(rig, state, tuning);
@@ -133,7 +142,13 @@ export function mount(host: HTMLElement) {
         pending.jump = steps === 0 && frame.jumpPressed;
         pending.attack = steps === 0 && frame.attackPressed;
         pending.crouch = steps === 0 && frame.crouchPressed;
-        const camera = { stickX: frame.camX, stickY: frame.camY, mouseX: frame.mouseX, mouseY: frame.mouseY, recenter: frame.recenter };
+        const camera = {
+            stickX: frame.camX,
+            stickY: frame.camY,
+            mouseX: frame.mouseX,
+            mouseY: frame.mouseY,
+            recenter: frame.recenter,
+        };
         updateRig(rig, state, camera, tuning, dt);
     };
 

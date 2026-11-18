@@ -89,9 +89,13 @@ function run(s: State, intent: Intent, t: Tuning, dt: number): void {
         s.yaw = dir; // à l'arrêt : Brin se tourne tout de suite vers le stick
         s.spin = 0;
     } else turn(s, diff, t, dt);
-    const cap = s.afterTurn > 0 ? Math.max(t.afterTurnSpeed * r, t.runSpeed * (3 + 11 * r) / 14) : (t.runSpeed * (3 + 11 * r)) / 14;
+    const cap =
+        s.afterTurn > 0
+            ? Math.max(t.afterTurnSpeed * r, (t.runSpeed * (3 + 11 * r)) / 14)
+            : (t.runSpeed * (3 + 11 * r)) / 14;
     // Après un demi-tour, Odyssey relance Mario jusqu'à sa vitesse bonus en 30 images.
-    const accel = s.afterTurn > 0 ? Math.max(t.groundAccel, t.afterTurnSpeed / Math.max(0.05, t.afterTurnTime)) : t.groundAccel;
+    const accel =
+        s.afterTurn > 0 ? Math.max(t.groundAccel, t.afterTurnSpeed / Math.max(0.05, t.afterTurnTime)) : t.groundAccel;
     speed = speed < cap ? Math.min(cap, speed + accel * dt) : Math.max(cap, speed - t.overSpeedDecel * dt);
     setVelocity(s, speed);
 }
@@ -121,7 +125,8 @@ function crouch(s: State, intent: Intent, t: Tuning, dt: number): void {
     const { r, dir } = stick(intent);
     const speed = groundSpeed(s);
     const target = t.crouchSpeed * r;
-    const next = speed > target ? Math.max(target, speed * 0.95 ** (dt / FRAME)) : Math.min(target, speed + t.groundAccel * dt);
+    const next =
+        speed > target ? Math.max(target, speed * 0.95 ** (dt / FRAME)) : Math.min(target, speed + t.groundAccel * dt);
     if (r > 0.1) s.yaw = rotateToward(s.yaw, dir, CROUCH_TURN * dt);
     setVelocity(s, next, speed > target ? Math.atan2(s.vx, s.vz) : s.yaw);
 }

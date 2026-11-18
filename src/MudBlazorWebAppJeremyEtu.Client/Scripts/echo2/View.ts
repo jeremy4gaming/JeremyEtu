@@ -32,7 +32,15 @@ export interface Pose {
 }
 
 export interface View {
-    draw(state: State, pose: Pose, rig: Rig, tuning: Tuning, debug: boolean, frameDt: number, events: readonly SimEvent[]): void;
+    draw(
+        state: State,
+        pose: Pose,
+        rig: Rig,
+        tuning: Tuning,
+        debug: boolean,
+        frameDt: number,
+        events: readonly SimEvent[]
+    ): void;
     resize(): void;
     dispose(): void;
 }
@@ -78,7 +86,10 @@ function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } 
     torso.position.y = HEIGHT / 2;
     torso.castShadow = true;
     body.add(torso);
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS * 1.02, RADIUS * 1.02, 0.09, 24), mat(COLORS.tunicDark));
+    const belt = new THREE.Mesh(
+        new THREE.CylinderGeometry(RADIUS * 1.02, RADIUS * 1.02, 0.09, 24),
+        mat(COLORS.tunicDark)
+    );
     belt.position.y = HEIGHT * 0.42;
     body.add(belt);
     const face = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 0.82, 24, 16), mat(COLORS.skin, 0.6));
@@ -93,7 +104,10 @@ function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } 
     }
     // Feuille-chapeau : une ellipse bombée, pointe vers l'avant.
     const leafGeometry = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    const leaf = new THREE.Mesh(leafGeometry, new THREE.MeshStandardMaterial({ color: COLORS.leaf, roughness: 0.5, side: THREE.DoubleSide }));
+    const leaf = new THREE.Mesh(
+        leafGeometry,
+        new THREE.MeshStandardMaterial({ color: COLORS.leaf, roughness: 0.5, side: THREE.DoubleSide })
+    );
     leaf.scale.set(RADIUS * 1.25, 0.12, RADIUS * 1.6);
     leaf.position.set(0, HEIGHT - 0.04, RADIUS * 0.1);
     leaf.castShadow = true;
