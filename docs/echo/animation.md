@@ -48,5 +48,8 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
   part et d'autre de la tête. Les bras y vont par **cinématique inverse à deux os** (coude plié vers l'extérieur et le
   bas) : la pose d'origine étant asymétrique (épaule gauche plus proche), un bras simplement tendu dépassait du bord à
   gauche. Un test charge le vrai modèle sous Node et vérifie que chaque main est sur son bord, à moins d'un centième.
+- La coiffure du modèle est asymétrique (raie sur le côté : les cheveux débordent plus à gauche). La feuille tenue est
+  donc centrée sur la tête, et chaque sommet de la feuille qui entrerait dans la tête (approchée par un ellipsoïde
+  « carré », recalculé à chaque image car la tête bouge) est repoussé à sa surface : les cheveux ne la percent plus.
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).
