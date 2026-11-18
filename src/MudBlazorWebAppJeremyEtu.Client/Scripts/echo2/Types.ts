@@ -66,7 +66,14 @@ export type SimEvent =
     | 'crouch'
     | 'pound'
     | 'poundLand'
-    | 'dive';
+    | 'dive'
+    | 'shard'
+    | 'memory'
+    | 'hurt'
+    | 'revive';
+
+/** Vie de Brin : trois feuilles (comme les trois parts de vie d'Odyssey). */
+export const MAX_HEALTH = 3;
 
 export interface TargetState {
     x: number;
@@ -118,6 +125,11 @@ export interface State {
     landSpeed: number;
     targets: TargetState[];
     hits: number;
+    /** Vie (0 à MAX_HEALTH), éclats et souvenirs ramassés ; `taken[i]` : l'objet i de la salle est ramassé. */
+    health: number;
+    shards: number;
+    memories: number;
+    taken: boolean[];
     time: number;
     events: SimEvent[];
 }

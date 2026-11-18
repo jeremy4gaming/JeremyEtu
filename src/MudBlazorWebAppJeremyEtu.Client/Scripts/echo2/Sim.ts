@@ -7,7 +7,7 @@ import { moveAxis, moveY, support } from './Collide.ts';
 import { groundStep, isGrounded, setMode } from './Ground.ts';
 import { cornerAt, type Room } from './Room.ts';
 import type { Tuning } from './Tuning.ts';
-import { RADIUS, STEP, type Intent, type State } from './Types.ts';
+import { HEIGHT, MAX_HEALTH, RADIUS, STEP, type Intent, type State } from './Types.ts';
 import { ledgeStep, wallContact, wallJump } from './Wall.ts';
 
 export { body, groundBelow, overlaps } from './Collide.ts';
@@ -42,6 +42,10 @@ export function createState(room: Room): State {
         landSpeed: 0,
         targets: room.targets.map((t) => ({ ...t, plate: t.plate ?? false, down: 0, flash: 0 })),
         hits: 0,
+        health: MAX_HEALTH,
+        shards: 0,
+        memories: 0,
+        taken: (room.pickups ?? []).map(() => false),
         time: 0,
         events: [],
     };
@@ -133,8 +137,30 @@ function strike(s: State, t: Tuning): void {
     }
 }
 
+/** Ramasse les éclats et souvenirs que Brin touche (distance au milieu de son corps). */
+function collect(s: State, room: Room): void {
+    const pickups = room.pickups ?? [];
+    for (let i = 0; i < pickups.length; i += 1) {
+        const p = pickups[i]!;
+        if (s.taken[i]) continue;
+        const reach = p.kind === 'memory' ? 0.95 : 0.75;
+        if (Math.hypot(p.x - s.x, p.y - (s.y + HEIGHT / 2), p.z - s.z) > reach) continue;
+        s.taken[i] = true;
+        if (p.kind === 'memory') s.memories += 1;
+        else s.shards += 1;
+        s.events.push(p.kind);
+    }
+}
+
+/** Chute dans le vide : une feuille de vie en moins ; à zéro, Brin se relève au début du coin, vie pleine. */
 function respawn(s: State, room: Room): void {
     if (s.y >= room.killY) return;
+    s.health -= 1;
+    s.events.push('hurt');
+    if (s.health <= 0) {
+        s.health = MAX_HEALTH;
+        s.events.push('revive');
+    }
     const c = cornerAt(room, s.x);
     Object.assign(s, {
         x: c.x,
@@ -177,6 +203,7 @@ export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP)
         movePhase(s, room, rest, t, dt);
     }
     strike(s, t);
+    collect(s, room);
     respawn(s, room);
     return s;
 }

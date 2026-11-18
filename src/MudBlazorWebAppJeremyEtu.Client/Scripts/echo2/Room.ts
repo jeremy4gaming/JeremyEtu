@@ -44,9 +44,18 @@ export interface Target {
     plate?: boolean;
 }
 
+/** À ramasser : éclat (petit, en lignes qui dessinent les sauts) ou souvenir (3 par salle, aux endroits durs). */
+export interface Pickup {
+    kind: 'shard' | 'memory';
+    x: number;
+    y: number;
+    z: number;
+}
+
 export interface Room {
     solids: Solid[];
     targets: Target[];
+    pickups?: Pickup[];
     corners: Corner[];
     marks: Mark[];
     spawn: { x: number; y: number; z: number };
@@ -81,6 +90,9 @@ export function buildRoom(): Room {
     const corners: Corner[] = [];
     const targets: Target[] = [];
     const corner = (title: string, hint: string, x: number, y = 0) => corners.push({ title, hint, x, y, z: 0 });
+    const pickups: Pickup[] = [];
+    const shard = (x: number, y: number, z = 0) => pickups.push({ kind: 'shard', x, y, z });
+    const memory = (x: number, y: number, z = 0) => pickups.push({ kind: 'memory', x, y, z });
 
     // 1. Course : une grande esplanade, des poteaux tous les 5 cases sur le bord.
     corner('Course', 'Départ, freinage, demi-tour, virages', 0);
@@ -89,6 +101,7 @@ export function buildRoom(): Room {
         solids.push(box(x - 0.15, 0, -9.6, 0.3, 1.2, 0.3, 'wood'));
         marks.push({ x, y: 1.6, z: -9.45, text: `${x}` });
     }
+    for (let x = 8; x <= 22; x += 2) shard(x, 0.6, Math.sin(x / 3) * 2); // un ruban qui ondule
 
     // 2. Hauteurs : 0,75, 1,5 et 2,25 cases (saut complet), puis 3,25 (seulement en s'accrochant au bord).
     corner('Hauteurs', 'Petit saut, grand saut, puis s’accrocher', 35);
@@ -96,7 +109,9 @@ export function buildRoom(): Room {
     [0.75, 1.5, 2.25, 3.25].forEach((h, i) => {
         solids.push(box(38 + i * 5, 0, -1.5, 2.5, h, 3));
         marks.push({ x: 39.25 + i * 5, y: h + 0.5, z: 1.5, text: `${h}`.replace('.', ',') });
+        if (i < 3) shard(39.25 + i * 5, h + 0.7);
     });
+    memory(54.25, 3.25 + 0.9); // au sommet de la marche qu'on n'atteint qu'en s'accrochant
 
     // 3. Vides de 2, 3, 4 et 5 cases au-dessus d'une fosse (fond à -3, marches pour remonter) ; 5 en courant.
     corner('Vides', '2, 3, 4 et 5 cases (5 : en courant)', 61);
@@ -106,6 +121,8 @@ export function buildRoom(): Room {
         solids.push(ground(x + 4, x + 4 + gap, 3, -3));
         solids.push(box(x + 4 + gap - 1.5, -3, -3, 1.5, 1.5, 6));
         marks.push({ x: x + 4 + gap / 2, y: 0.6, z: 3, text: `${gap}` });
+        // Un arc d'éclats au-dessus de chaque vide : la trajectoire du saut.
+        for (const k of [0.2, 0.5, 0.8]) shard(x + 4 + gap * k, 0.9 + Math.sin(k * Math.PI) * 0.9);
         x += 4 + gap;
     }
     solids.push(ground(x, x + 6, 5));
@@ -118,6 +135,7 @@ export function buildRoom(): Room {
     solids.push(ground(x + 6, x + 18, 5, -6));
     solids.push(box(x + 13.5, -6, -2, 1.5, 1.5, 4), box(x + 15, -6, -2, 1.5, 3, 4), box(x + 16.5, -6, -2, 1.5, 4.5, 4));
     marks.push({ x: x + 12, y: 0.6, z: 0, text: '12' });
+    for (let k = 0; k < 6; k += 1) shard(x + 7.5 + k * 2, 4.6 - k * 0.7); // la ligne du plané
     x += 18;
     solids.push(ground(x, x + 6, 5));
     x += 6;
@@ -129,6 +147,8 @@ export function buildRoom(): Room {
     solids.push(box(x + 8, 0, -2, 1, 9, 4));
     solids.push(box(x + 9, 8, -2, 5, 1, 4)); // palier d'arrivée
     marks.push({ x: x + 11.5, y: 9.6, z: 0, text: '9' });
+    for (const y of [2.5, 4.5, 6.5]) shard(x + 6.5, y);
+    memory(x + 12, 9.9); // sur le palier, en haut des murs
     x += 16;
 
     // 6. Rebords : deux corniches trop hautes pour un saut simple.
@@ -137,6 +157,8 @@ export function buildRoom(): Room {
     solids.push(box(x + 4, 0, -2, 3, 3.4, 4));
     solids.push(box(x + 10, 0, -2, 3, 6.8, 4));
     marks.push({ x: x + 5.5, y: 4, z: 0, text: '3,4' }, { x: x + 11.5, y: 7.4, z: 0, text: '6,8' });
+    shard(x + 5.5, 4.2);
+    memory(x + 11.5, 7.9); // sur la plus haute corniche
     x += 18;
 
     // 7. Frappe : trois mannequins, dont un sur une estrade.
@@ -161,8 +183,9 @@ export function buildRoom(): Room {
     targets.push({ x: x + 10.5, y: 2, z: 0, radius: 0.6, height: 0.15, plate: true });
     solids.push(box(x + 14, 0, -3, 4, 4.4, 6));
     marks.push({ x: x + 16, y: 5, z: 0, text: '4,4' });
+    for (const z of [-1.5, 0, 1.5]) shard(x + 16, 5.1, z);
 
-    return { solids, targets, corners, marks, spawn: { x: 2, y: 0, z: 0 }, killY: -16 };
+    return { solids, targets, pickups, corners, marks, spawn: { x: 2, y: 0, z: 0 }, killY: -16 };
 }
 
 /** Le coin où se trouve x (le dernier dont l'entrée est à gauche de x). */
