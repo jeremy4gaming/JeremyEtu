@@ -44,6 +44,10 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
     for (let i = 0; i < 90; i += 1) hero.update(state, T, [], 1 / 60);
     const gap = hero.gripGap();
     assert.ok(gap, 'feuille trouvée');
+    // Les deux bords de la feuille retombent à la même hauteur (la feuille ne penche pas d'un côté).
+    const edges = hero.gripPoints();
+    assert.ok(edges, 'bords de la feuille');
+    assert.ok(Math.abs(edges.l.y - edges.r.y) < 0.01, `bords à ${edges.l.y.toFixed(3)} et ${edges.r.y.toFixed(3)}`);
     // Unités du monde (Brin mesure 1,4) : les poings recouvrent le bord.
     assert.ok(gap.l < 0.11 && gap.r < 0.11, `mains à ${gap.l.toFixed(3)} / ${gap.r.toFixed(3)} des bords`);
     // La feuille tenue est plus haute que le sommet des cheveux.
