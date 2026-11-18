@@ -9,6 +9,8 @@ import type { State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
 
 const DEG = Math.PI / 180;
+/** États où Brin se tient sur (ou à) quelque chose : la caméra recale sa hauteur. */
+const ON_SOMETHING = new Set(['ground', 'brake', 'crouch', 'slide', 'poundLand', 'hang', 'climb', 'wall']);
 const ABOVE = 1.3; // point visé : au-dessus des pieds
 const MARGIN_UP = 3.5; // la tête peut monter jusque-là au-dessus du point visé avant que la caméra suive
 const MARGIN_DOWN = 2.5; // et les pieds descendre jusque-là en dessous
@@ -131,7 +133,7 @@ function follow(rig: Rig, state: State, t: Tuning, dt: number): void {
     const ease = easeOf(dt);
     rig.focusX += (state.x - rig.focusX) * ease(t.camFollow);
     rig.focusZ += (state.z - rig.focusZ) * ease(t.camFollow);
-    if (state.mode === 'ground' || state.mode === 'hang' || state.mode === 'wall') rig.floor = state.y;
+    if (ON_SOMETHING.has(state.mode)) rig.floor = state.y;
     rig.focusY += (rig.floor + ABOVE - rig.focusY) * ease(0.35);
     const low = state.y + 0.2 - (rig.focusY - MARGIN_DOWN);
     if (low < 0) rig.focusY += low;

@@ -1,36 +1,70 @@
 // Réglages du mouvement et de la caméra d'Echo v2 (3D), tous modifiables en direct (?debug). Unités : la case
 // (Brin mesure 1,4 case de haut), la seconde, le degré.
-// Valeurs par défaut : celles de Super Mario Odyssey (constantes extraites du jeu par la communauté), ramenées à la
-// taille de Brin (Mario : 160 unités, 60 images/s ; 1 case ≈ 114 unités). Détail : docs/echo/mouvement.md.
+// Valeurs par défaut : celles de Super Mario Odyssey (constantes `PlayerConst` extraites du jeu par la communauté),
+// ramenées à la taille de Brin : Mario mesure 160 unités et le jeu tourne à 60 images/s, donc
+// 1 u/image = 0,525 case/s et 1 u/image² = 31,5 case/s². Détail et sources : docs/echo/mouvement.md.
+
+const SPEED = 0.525; // case/s pour 1 u/image
+const ACCEL = 31.5; // case/s² pour 1 u/image²
 
 export interface Tuning {
     runSpeed: number;
     groundAccel: number;
     groundDecel: number;
-    turnAccel: number;
+    overSpeedDecel: number;
     turnRate: number;
+    afterTurnSpeed: number;
+    afterTurnTime: number;
+    crouchSpeed: number;
     airAccel: number;
-    airDecel: number;
+    airBrake: number;
+    airSide: number;
+    airSpeedMin: number;
+    airSpeedMax: number;
+    airDrag: number;
     airTurnRate: number;
     gravity: number;
-    /** Saut à l'arrêt, bouton gardé (maximum) et simple appui (minimum). */
     jumpHeight: number;
     minJumpHeight: number;
-    /** Multiplicateur des hauteurs de saut en pleine course. */
     runJumpScale: number;
     fallGravity: number;
     maxFall: number;
     coyoteTime: number;
     jumpBuffer: number;
-    /** 1 : garder saut appuyé fait planer dès la descente. */
+    chainWindow: number;
+    chainMinSpeed: number;
+    jump2Height: number;
+    jump3Height: number;
+    jump3Gravity: number;
+    longJumpSpeed: number;
+    longJumpPower: number;
+    longJumpGravity: number;
+    flipPower: number;
+    flipGravity: number;
+    backflipBack: number;
+    sideflipSpeed: number;
+    poundHang: number;
+    poundSpeed: number;
+    poundLand: number;
+    poundJumpPower: number;
+    poundJumpWindow: number;
+    diveSpeed: number;
+    diveLift: number;
+    slideTime: number;
     glideOnHold: number;
     glideFall: number;
     glideSpeed: number;
-    wallSlide: number;
+    wallSlideGravity: number;
+    wallMinHeight: number;
+    wallJumpPower: number;
+    wallJumpGravity: number;
     wallJumpPush: number;
-    wallJumpHeight: number;
     wallJumpLock: number;
-    ledgeReach: number;
+    ledgeLow: number;
+    ledgeHigh: number;
+    ledgeAngle: number;
+    shimmySpeed: number;
+    climbTime: number;
     attackTime: number;
     attackCooldown: number;
     attackReach: number;
@@ -54,31 +88,66 @@ export interface TuningField {
     unit: string;
 }
 
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
 export const DEFAULT_TUNING: Tuning = {
-    runSpeed: 7.35, // 14 u/image
-    groundAccel: 11, // pleine vitesse en 40 images
-    groundDecel: 44, // arrêt en 10 images
-    turnAccel: 44, // demi-tour : freinage, puis repart
-    turnRate: 450, // 6,5 à 8,5 °/image
-    airAccel: 16, // 0,5 u/image²
-    airDecel: 4, // frottement de l'air 0,99 par image
-    airTurnRate: 360, // 6 °/image
-    gravity: 47.25, // 1,5 u/image²
+    runSpeed: r2(14 * SPEED), // NormalMaxSpeed 14
+    groundAccel: 11, // pleine vitesse en 40 images (NormalAccelFrame)
+    groundDecel: 44, // arrêt en 10 images (NormalBrakeFrame)
+    overSpeedDecel: r2((7 / 60) * ACCEL), // au-dessus du plafond : 7/60 u/image²
+    turnRate: 390, // RoundLimitDegreeMin 6,5 °/image (8,5 au-delà de 16 u/image)
+    afterTurnSpeed: r2(17 * SPEED), // RunAfterTurnSpeedMax 17
+    afterTurnTime: 0.5, // RunAfterTurnFrame 30
+    crouchSpeed: r2(3.5 * SPEED), // SquatWalkSpeed 3,5
+    airAccel: r2(0.5 * ACCEL), // JumpAccelFront 0,5
+    airBrake: r2(1 * ACCEL), // JumpAccelBack 1
+    airSide: r2(0.3 * ACCEL), // JumpAccelTurn 0,3
+    airSpeedMin: r2(11 * SPEED), // JumpMoveSpeedMin 11
+    airSpeedMax: r2(30 * SPEED), // JumpMoveSpeedMax 30
+    airDrag: 0.99, // FrictionAir, par image de 1/60 s, sans commande
+    airTurnRate: 360, // JumpTurnAngleLimit 6 °/image
+    gravity: r2(1.5 * ACCEL), // JumpGravity 1,5
     jumpHeight: 2.26, // 258 u à l'arrêt, bouton gardé
     minJumpHeight: 0.92, // 105 u, simple appui
     runJumpScale: 1.21, // 312 u en pleine course
-    fallGravity: 1, // même gravité en chute
-    maxFall: 18.4, // 35 u/image
+    fallGravity: 1,
+    maxFall: r2(35 * SPEED), // FallSpeedMax 35
     coyoteTime: 0.1, // 6 images
     jumpBuffer: 0.08, // 5 images
+    chainWindow: r2(10 / 60), // ContinuousJumpTimer 10 images
+    chainMinSpeed: 2.2, // il faut de l'élan pour enchaîner
+    jump2Height: 3.12, // impulsion 21 u/image, gravité 1,5, maintien 10 images
+    jump3Height: 4.92, // impulsion 25 u/image, gravité 1,0, maintien 10 images
+    jump3Gravity: 0.67, // JumpGravity3rd 1,0 / 1,5
+    longJumpSpeed: r2(23 * SPEED), // LongJumpSpeed 23
+    longJumpPower: r2(12 * SPEED), // LongJumpJumpPow 12
+    longJumpGravity: r2(0.48 * ACCEL), // LongJumpGravity 0,48
+    flipPower: r2(32 * SPEED), // SquatJumpPower / TurnJumpPower 32
+    flipGravity: r2(1 * ACCEL), // SquatJumpGravity / TurnJumpGravity 1,0
+    backflipBack: r2(5 * SPEED), // SquatJumpBackPower 5
+    sideflipSpeed: r2(9 * SPEED), // TurnJumpVelH 9
+    poundHang: 0.25, // suspension avant la chute
+    poundSpeed: r2(45 * SPEED), // HipDropSpeed 45
+    poundLand: 0.4, // HipDropLandCancelFrame 24
+    poundJumpPower: r2(40 * SPEED), // JumpHipDropPower 40
+    poundJumpWindow: 0.5, // JumpHipDropPermitEndFrame 30
+    diveSpeed: r2(26.5 * SPEED), // DiveStartSpeed 26,5
+    diveLift: 4,
+    slideTime: 0.75, // HeadSlidingBrakeFrame 45
     glideOnHold: 1,
     glideFall: 2.6,
     glideSpeed: 6,
-    wallSlide: 4,
-    wallJumpPush: 4.5, // 8,6 u/image
-    wallJumpHeight: 2.43, // 23 u/image sous 0,95 u/image²
-    wallJumpLock: 0.42, // 25 images
-    ledgeReach: 0.45,
+    wallSlideGravity: r2(0.5 * ACCEL), // GravityWallSlide 0,5
+    wallMinHeight: 1.05, // WallHeightLowLimit 120 u
+    wallJumpPower: r2(23 * SPEED), // WallJumpPower 23
+    wallJumpGravity: r2(0.95 * ACCEL), // WallJumpGravity 0,95
+    wallJumpPush: r2(8.6 * SPEED), // WallJumpHSpeed 8,6
+    wallJumpLock: 0.42, // WallJumpInvalidateInputFrame 25
+    ledgeLow: 1.05, // WallCatchHeightEdgeTop 120 u
+    ledgeHigh: 1.31, // WallCatchHeightBottom 150 u
+    ledgeAngle: 43, // WallCatchDegree
+    shimmySpeed: r2(7 * SPEED), // WallCatchMoveSpeed 70 u en 10 images
+    climbTime: 0.33, // WallClimbStartFrame 20
     attackTime: 0.16,
     attackCooldown: 0.3,
     attackReach: 1.2,
@@ -93,49 +162,95 @@ export const DEFAULT_TUNING: Tuning = {
 };
 
 const RUN = 'Course';
+const AIR = 'En l’air';
 const JUMP = 'Saut';
-const HELP = 'Aides au saut';
+const CHAIN = 'Sauts enchaînés';
+const ACRO = 'Saut en longueur, saltos';
+const POUND = 'Attaque plongeante, plongeon';
 const GLIDE = 'Plané';
 const WALL = 'Mur et rebord';
 const HIT = 'Frappe';
 const CAM = 'Caméra';
 
+const field = (key: keyof Tuning, label: string, group: string, min: number, max: number, step: number, unit: string): TuningField => ({
+    key,
+    label,
+    group,
+    min,
+    max,
+    step,
+    unit,
+});
+
 export const TUNING_FIELDS: readonly TuningField[] = [
-    { key: 'runSpeed', label: 'Vitesse de course', group: RUN, min: 3, max: 16, step: 0.1, unit: 'c/s' },
-    { key: 'groundAccel', label: 'Accélération au sol', group: RUN, min: 10, max: 300, step: 1, unit: 'c/s²' },
-    { key: 'groundDecel', label: 'Freinage au sol', group: RUN, min: 10, max: 300, step: 1, unit: 'c/s²' },
-    { key: 'turnAccel', label: 'Demi-tour (dérapage)', group: RUN, min: 10, max: 400, step: 1, unit: 'c/s²' },
-    { key: 'turnRate', label: 'Rotation au sol', group: RUN, min: 90, max: 2000, step: 10, unit: '°/s' },
-    { key: 'airAccel', label: 'Contrôle en l’air', group: RUN, min: 5, max: 200, step: 1, unit: 'c/s²' },
-    { key: 'airDecel', label: 'Freinage en l’air', group: RUN, min: 0, max: 200, step: 1, unit: 'c/s²' },
-    { key: 'airTurnRate', label: 'Rotation en l’air', group: RUN, min: 30, max: 2000, step: 10, unit: '°/s' },
-    { key: 'gravity', label: 'Gravité (montée)', group: JUMP, min: 15, max: 150, step: 1, unit: 'c/s²' },
-    { key: 'jumpHeight', label: 'Saut à l’arrêt, bouton gardé', group: JUMP, min: 0.5, max: 7, step: 0.01, unit: 'c' },
-    { key: 'minJumpHeight', label: 'Saut à l’arrêt, simple appui', group: JUMP, min: 0.3, max: 4, step: 0.01, unit: 'c' },
-    { key: 'runJumpScale', label: 'Saut plus haut en pleine course', group: JUMP, min: 1, max: 1.6, step: 0.01, unit: '×' },
-    { key: 'fallGravity', label: 'Gravité en chute', group: JUMP, min: 1, max: 4, step: 0.05, unit: '×' },
-    { key: 'maxFall', label: 'Chute maximale', group: JUMP, min: 6, max: 40, step: 0.5, unit: 'c/s' },
-    { key: 'coyoteTime', label: 'Saut après le bord', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
-    { key: 'jumpBuffer', label: 'Saut mémorisé avant l’atterrissage', group: HELP, min: 0, max: 0.3, step: 0.01, unit: 's' },
-    { key: 'glideOnHold', label: 'Planer en gardant saut (0 non, 1 oui)', group: GLIDE, min: 0, max: 1, step: 1, unit: '' },
-    { key: 'glideFall', label: 'Vitesse de descente', group: GLIDE, min: 0.5, max: 8, step: 0.1, unit: 'c/s' },
-    { key: 'glideSpeed', label: 'Vitesse horizontale', group: GLIDE, min: 2, max: 14, step: 0.1, unit: 'c/s' },
-    { key: 'wallSlide', label: 'Glissade le long du mur', group: WALL, min: 0.5, max: 12, step: 0.1, unit: 'c/s' },
-    { key: 'wallJumpPush', label: 'Saut au mur : poussée', group: WALL, min: 2, max: 16, step: 0.1, unit: 'c/s' },
-    { key: 'wallJumpHeight', label: 'Saut au mur : hauteur', group: WALL, min: 0.5, max: 6, step: 0.05, unit: 'c' },
-    { key: 'wallJumpLock', label: 'Saut au mur : contrôle repris après', group: WALL, min: 0, max: 0.5, step: 0.01, unit: 's' },
-    { key: 'ledgeReach', label: 'Portée d’accroche au rebord', group: WALL, min: 0, max: 1, step: 0.05, unit: 'c' },
-    { key: 'attackTime', label: 'Durée du coup', group: HIT, min: 0.05, max: 0.4, step: 0.01, unit: 's' },
-    { key: 'attackCooldown', label: 'Délai entre deux coups', group: HIT, min: 0.05, max: 1, step: 0.01, unit: 's' },
-    { key: 'attackReach', label: 'Portée du coup', group: HIT, min: 0.4, max: 2.5, step: 0.05, unit: 'c' },
-    { key: 'camDistance', label: 'Distance', group: CAM, min: 4, max: 16, step: 0.1, unit: 'c' },
-    { key: 'camPitch', label: 'Hauteur (angle de départ)', group: CAM, min: 0, max: 60, step: 1, unit: '°' },
-    { key: 'camSpeed', label: 'Vitesse au stick / aux flèches', group: CAM, min: 30, max: 400, step: 5, unit: '°/s' },
-    { key: 'camMouse', label: 'Sensibilité de la souris', group: CAM, min: 0.05, max: 1, step: 0.01, unit: '°/px' },
-    { key: 'camAuto', label: 'Retour derrière Brin (0 non, 1 oui)', group: CAM, min: 0, max: 1, step: 1, unit: '' },
-    { key: 'camReturnDelay', label: 'Caméra libre pendant', group: CAM, min: 0.2, max: 5, step: 0.1, unit: 's' },
-    { key: 'camReturnTime', label: 'Durée du retour derrière Brin', group: CAM, min: 0.1, max: 2, step: 0.05, unit: 's' },
-    { key: 'camFollow', label: 'Temps de suivi', group: CAM, min: 0.02, max: 0.6, step: 0.01, unit: 's' },
+    field('runSpeed', 'Vitesse de course', RUN, 3, 16, 0.05, 'c/s'),
+    field('groundAccel', 'Accélération', RUN, 3, 200, 0.5, 'c/s²'),
+    field('groundDecel', 'Freinage', RUN, 5, 200, 0.5, 'c/s²'),
+    field('overSpeedDecel', 'Retour à la vitesse de course', RUN, 0.5, 40, 0.05, 'c/s²'),
+    field('turnRate', 'Rotation maximale', RUN, 90, 1500, 10, '°/s'),
+    field('afterTurnSpeed', 'Vitesse après un demi-tour', RUN, 3, 16, 0.05, 'c/s'),
+    field('afterTurnTime', 'Durée de ce bonus', RUN, 0, 2, 0.05, 's'),
+    field('crouchSpeed', 'Marche accroupie', RUN, 0.5, 6, 0.05, 'c/s'),
+    field('airAccel', 'Accélérer vers l’avant', AIR, 1, 100, 0.25, 'c/s²'),
+    field('airBrake', 'Freiner, reculer', AIR, 1, 150, 0.25, 'c/s²'),
+    field('airSide', 'Dévier sur le côté', AIR, 1, 100, 0.25, 'c/s²'),
+    field('airSpeedMin', 'Vitesse en l’air (sans élan)', AIR, 1, 16, 0.05, 'c/s'),
+    field('airSpeedMax', 'Vitesse en l’air maximale', AIR, 4, 25, 0.05, 'c/s'),
+    field('airDrag', 'Frottement de l’air (par image)', AIR, 0.9, 1, 0.001, '×'),
+    field('airTurnRate', 'Rotation en l’air', AIR, 30, 1500, 10, '°/s'),
+    field('gravity', 'Gravité', JUMP, 10, 150, 0.25, 'c/s²'),
+    field('jumpHeight', 'Saut à l’arrêt, bouton gardé', JUMP, 0.5, 7, 0.01, 'c'),
+    field('minJumpHeight', 'Saut à l’arrêt, simple appui', JUMP, 0.3, 4, 0.01, 'c'),
+    field('runJumpScale', 'Saut plus haut en pleine course', JUMP, 1, 1.6, 0.01, '×'),
+    field('fallGravity', 'Gravité en chute', JUMP, 1, 4, 0.05, '×'),
+    field('maxFall', 'Chute maximale', JUMP, 6, 40, 0.1, 'c/s'),
+    field('coyoteTime', 'Saut après le bord', JUMP, 0, 0.3, 0.01, 's'),
+    field('jumpBuffer', 'Saut mémorisé avant la réception', JUMP, 0, 0.3, 0.01, 's'),
+    field('chainWindow', 'Délai pour enchaîner', CHAIN, 0.05, 0.5, 0.01, 's'),
+    field('chainMinSpeed', 'Élan minimal', CHAIN, 0, 8, 0.1, 'c/s'),
+    field('jump2Height', '2ᵉ saut (gardé)', CHAIN, 1, 8, 0.01, 'c'),
+    field('jump3Height', '3ᵉ saut (gardé)', CHAIN, 1, 10, 0.01, 'c'),
+    field('jump3Gravity', '3ᵉ saut : gravité', CHAIN, 0.3, 1.5, 0.01, '×'),
+    field('longJumpSpeed', 'Saut en longueur : vitesse', ACRO, 4, 25, 0.05, 'c/s'),
+    field('longJumpPower', 'Saut en longueur : impulsion', ACRO, 1, 15, 0.05, 'c/s'),
+    field('longJumpGravity', 'Saut en longueur : gravité', ACRO, 3, 60, 0.25, 'c/s²'),
+    field('flipPower', 'Saltos : impulsion', ACRO, 5, 30, 0.05, 'c/s'),
+    field('flipGravity', 'Saltos : gravité', ACRO, 10, 80, 0.25, 'c/s²'),
+    field('backflipBack', 'Salto arrière : recul', ACRO, 0, 8, 0.05, 'c/s'),
+    field('sideflipSpeed', 'Salto latéral : élan', ACRO, 0, 12, 0.05, 'c/s'),
+    field('poundHang', 'Suspension avant la chute', POUND, 0, 0.8, 0.01, 's'),
+    field('poundSpeed', 'Vitesse de chute', POUND, 5, 40, 0.1, 'c/s'),
+    field('poundLand', 'Immobile à la réception', POUND, 0, 1, 0.01, 's'),
+    field('poundJumpPower', 'Saut rebondi : impulsion', POUND, 5, 35, 0.05, 'c/s'),
+    field('poundJumpWindow', 'Saut rebondi : délai', POUND, 0.05, 1, 0.01, 's'),
+    field('diveSpeed', 'Plongeon : vitesse', POUND, 4, 25, 0.05, 'c/s'),
+    field('diveLift', 'Plongeon : élan vers le haut', POUND, 0, 10, 0.1, 'c/s'),
+    field('slideTime', 'Glissade sur le ventre', POUND, 0.1, 2, 0.05, 's'),
+    field('glideOnHold', 'Planer en gardant saut (0 non, 1 oui)', GLIDE, 0, 1, 1, ''),
+    field('glideFall', 'Vitesse de descente', GLIDE, 0.5, 8, 0.1, 'c/s'),
+    field('glideSpeed', 'Vitesse horizontale', GLIDE, 2, 14, 0.1, 'c/s'),
+    field('wallSlideGravity', 'Glissade au mur : gravité', WALL, 2, 60, 0.25, 'c/s²'),
+    field('wallMinHeight', 'Mur assez haut pour glisser', WALL, 0.3, 3, 0.05, 'c'),
+    field('wallJumpPower', 'Saut au mur : impulsion', WALL, 4, 25, 0.05, 'c/s'),
+    field('wallJumpGravity', 'Saut au mur : gravité', WALL, 10, 80, 0.25, 'c/s²'),
+    field('wallJumpPush', 'Saut au mur : poussée', WALL, 1, 14, 0.05, 'c/s'),
+    field('wallJumpLock', 'Saut au mur : commandes reprises après', WALL, 0, 0.8, 0.01, 's'),
+    field('ledgeLow', 'Rebord attrapé : au plus bas', WALL, 0.5, 1.6, 0.01, 'c'),
+    field('ledgeHigh', 'Rebord attrapé : au plus haut', WALL, 0.8, 2, 0.01, 'c'),
+    field('ledgeAngle', 'Rebord : angle d’approche', WALL, 10, 90, 1, '°'),
+    field('shimmySpeed', 'Le long du rebord', WALL, 0.5, 8, 0.05, 'c/s'),
+    field('climbTime', 'Durée de la montée', WALL, 0, 1, 0.01, 's'),
+    field('attackTime', 'Durée du coup', HIT, 0.05, 0.4, 0.01, 's'),
+    field('attackCooldown', 'Délai entre deux coups', HIT, 0.05, 1, 0.01, 's'),
+    field('attackReach', 'Portée du coup', HIT, 0.4, 2.5, 0.05, 'c'),
+    field('camDistance', 'Distance', CAM, 4, 16, 0.1, 'c'),
+    field('camPitch', 'Hauteur (angle de départ)', CAM, 0, 60, 1, '°'),
+    field('camSpeed', 'Vitesse au stick / aux flèches', CAM, 30, 400, 5, '°/s'),
+    field('camMouse', 'Sensibilité de la souris', CAM, 0.05, 1, 0.01, '°/px'),
+    field('camAuto', 'Retour derrière Brin (0 non, 1 oui)', CAM, 0, 1, 1, ''),
+    field('camReturnDelay', 'Caméra libre pendant', CAM, 0.2, 5, 0.1, 's'),
+    field('camReturnTime', 'Durée du retour derrière Brin', CAM, 0.1, 2, 0.05, 's'),
+    field('camFollow', 'Temps de suivi', CAM, 0.02, 0.6, 0.01, 's'),
 ];
 
 /** Vitesse verticale qui fait monter de `height` sous la gravité `gravity`. */
@@ -143,16 +258,19 @@ export function launchSpeed(gravity: number, height: number): number {
     return Math.sqrt(2 * gravity * Math.max(0, height));
 }
 
+/** Impulsion d'un saut qui, maintenu `hold` secondes à vitesse constante, culmine à `height` sous `gravity`. */
+export function heldLaunchSpeed(gravity: number, height: number, hold: number): number {
+    return -gravity * hold + Math.sqrt(gravity * gravity * hold * hold + 2 * gravity * Math.max(0, height));
+}
+
 /** Réglages lus depuis un objet partiel (stockage local, presse-papiers) : clés inconnues ignorées, bornes respectées. */
 export function readTuning(source: unknown): Tuning {
     const tuning = { ...DEFAULT_TUNING };
     if (typeof source !== 'object' || source === null) return tuning;
     const record = source as Record<string, unknown>;
-    for (const field of TUNING_FIELDS) {
-        const value = record[field.key];
-        if (typeof value === 'number' && Number.isFinite(value)) {
-            tuning[field.key] = Math.min(field.max, Math.max(field.min, value));
-        }
+    for (const f of TUNING_FIELDS) {
+        const value = record[f.key];
+        if (typeof value === 'number' && Number.isFinite(value)) tuning[f.key] = Math.min(f.max, Math.max(f.min, value));
     }
     return tuning;
 }

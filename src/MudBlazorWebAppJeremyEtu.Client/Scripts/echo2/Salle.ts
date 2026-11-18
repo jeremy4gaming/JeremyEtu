@@ -9,7 +9,32 @@ import { buildRoom, cornerAt, type Corner } from './Room.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
 import { createView } from './View.ts';
 
-const MODE_NAMES = { ground: 'au sol', air: 'en l’air', glide: 'plané', wall: 'contre le mur', hang: 'suspendu' } as const;
+const MODE_NAMES = {
+    ground: 'au sol',
+    brake: 'freinage',
+    crouch: 'accroupi',
+    slide: 'glissade',
+    poundLand: 'impact',
+    air: 'en l’air',
+    glide: 'plané',
+    pound: 'attaque plongeante',
+    dive: 'plongeon',
+    wall: 'contre le mur',
+    hang: 'suspendu',
+    climb: 'monte',
+} as const;
+const JUMP_NAMES = {
+    none: '',
+    single: 'saut',
+    double: '2ᵉ saut',
+    triple: '3ᵉ saut',
+    long: 'saut en longueur',
+    back: 'salto arrière',
+    side: 'salto latéral',
+    pound: 'saut rebondi',
+    wall: 'saut au mur',
+    ledge: 'saut du rebord',
+} as const;
 
 export function mount(host: HTMLElement) {
     const query = new URL(globalThis.location.href).searchParams;
@@ -18,9 +43,12 @@ export function mount(host: HTMLElement) {
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
         <p class="e2-help"><b>Manette</b> : stick gauche courir · stick droit caméra · A / Croix sauter (tenir : plus haut,
-        puis planer) · X / Carré ou R2 frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
-        <b>Clavier</b> : ZQSD / WASD courir · cliquer pour piloter la caméra à la souris (flèches sinon) · Espace sauter ·
-        clic, J ou X frapper · C recentrer · Échap pause · R recommencer · Rebord : pousser vers lui ou sauter</p>
+        puis planer) · gâchettes s’accroupir · X / Carré frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
+        <b>Clavier</b> : ZQSD / WASD courir · cliquer pour la caméra à la souris (flèches sinon) · Espace sauter · Maj ou E
+        s’accroupir · clic, J ou X frapper · C recentrer · Échap pause · R recommencer<br />
+        <b>Acrobaties</b> : resauter à la réception (×3) · accroupi en courant + saut : longueur · accroupi + saut : salto
+        arrière · demi-tour + saut : salto latéral · accroupi en l’air : attaque plongeante (saut à l’impact : rebond),
+        puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
         <div class="e2-pause" hidden><strong>Pause</strong><span>Échap, P ou Start pour reprendre</span></div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
@@ -55,6 +83,8 @@ export function mount(host: HTMLElement) {
             jumpPressed: first && frame.jumpPressed,
             jumpHeld: frame.jumpHeld,
             attackPressed: first && frame.attackPressed,
+            crouchPressed: first && frame.crouchPressed,
+            crouchHeld: frame.crouchHeld,
         };
     };
     const rumble = (list: readonly SimEvent[]) => {
@@ -65,7 +95,7 @@ export function mount(host: HTMLElement) {
         }
     };
     // Un appui arrivé pendant une image sans pas de simulation attend le pas suivant.
-    const pending = { jump: false, attack: false };
+    const pending = { jump: false, attack: false, crouch: false };
 
     let accumulator = 0;
     let last = performance.now();
@@ -86,28 +116,36 @@ export function mount(host: HTMLElement) {
         return steps;
     };
 
-    const loop = (now: number) => {
-        if (!running) return;
-        const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-        last = now;
-        controls.poll();
-        const frame = controls.take();
+    const menu = (frame: Frame) => {
         if (frame.pause) {
             paused = !paused;
             pauseBox.hidden = !paused;
             if (paused && controls.mouseCaptured) document.exitPointerLock();
         }
         if (frame.restart) goTo(cornerAt(room, state.x));
+    };
+    const advance = (frame: Frame, dt: number) => {
+        accumulator += dt;
+        frame.jumpPressed ||= pending.jump;
+        frame.attackPressed ||= pending.attack;
+        frame.crouchPressed ||= pending.crouch;
+        const steps = simulate(frame);
+        pending.jump = steps === 0 && frame.jumpPressed;
+        pending.attack = steps === 0 && frame.attackPressed;
+        pending.crouch = steps === 0 && frame.crouchPressed;
+        const camera = { stickX: frame.camX, stickY: frame.camY, mouseX: frame.mouseX, mouseY: frame.mouseY, recenter: frame.recenter };
+        updateRig(rig, state, camera, tuning, dt);
+    };
+
+    const loop = (now: number) => {
+        if (!running) return;
+        const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+        last = now;
+        controls.poll();
+        const frame = controls.take();
+        menu(frame);
         events.length = 0;
-        if (!paused) {
-            accumulator += dt;
-            frame.jumpPressed ||= pending.jump;
-            frame.attackPressed ||= pending.attack;
-            const steps = simulate(frame);
-            pending.jump = steps === 0 && frame.jumpPressed;
-            pending.attack = steps === 0 && frame.attackPressed;
-            updateRig(rig, state, { stickX: frame.camX, stickY: frame.camY, mouseX: frame.mouseX, mouseY: frame.mouseY, recenter: frame.recenter }, tuning, dt);
-        }
+        if (!paused) advance(frame, dt);
         rumble(events);
         const alpha = accumulator / STEP;
         // Pas d'interpolation à travers une téléportation (réapparition, montée sur un rebord).
@@ -124,7 +162,7 @@ export function mount(host: HTMLElement) {
         if (panel && readoutClock > 0.1) {
             readoutClock = 0;
             panel.readout(
-                `${cornerAt(room, state.x).title} · ${MODE_NAMES[state.mode]}\n` +
+                `${cornerAt(room, state.x).title} · ${MODE_NAMES[state.mode]}${state.jump !== 'none' ? ` · ${JUMP_NAMES[state.jump]}` : ''}\n` +
                     `vitesse ${Math.hypot(state.vx, state.vz).toFixed(1)} (sol) / ${state.vy.toFixed(1)} (vertical) c/s\n` +
                     `position ${state.x.toFixed(1)} ; ${state.y.toFixed(1)} ; ${state.z.toFixed(1)}\n` +
                     `coups portés ${state.hits}`
