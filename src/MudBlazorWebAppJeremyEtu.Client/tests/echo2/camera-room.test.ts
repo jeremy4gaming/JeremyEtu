@@ -66,22 +66,11 @@ void test('stick : zone morte radiale, puis toute l’amplitude ; réglages relu
     for (const f of TUNING_FIELDS) assert.ok(DEFAULT_TUNING[f.key] >= f.min && DEFAULT_TUNING[f.key] <= f.max, f.key);
 });
 
-void test('la salle : dix coins, chacun avec un sol sous son entrée', () => {
+void test('la salle : huit coins, chacun avec un sol sous son entrée', () => {
     const room = buildRoom();
     assert.deepEqual(
         room.corners.map((c) => c.title),
-        [
-            'Course',
-            'Hauteurs',
-            'Vides',
-            'Plané',
-            'Saut au mur',
-            'Rebords',
-            'Frappe',
-            'Saut en longueur',
-            'Saltos',
-            'Attaque plongeante',
-        ]
+        ['Course', 'Hauteurs', 'Vides', 'Plané', 'Saut au mur', 'Rebords', 'Frappe', 'Attaque plongeante']
     );
     for (const c of room.corners) {
         const s = createState(room);
@@ -91,7 +80,7 @@ void test('la salle : dix coins, chacun avec un sol sous son entrée', () => {
     }
 });
 
-void test('salle mesurée : vide de 5 en courant, puits de 9 par sauts au mur, 9 cases en saut en longueur', () => {
+void test('salle mesurée : vide de 5 en courant, puits de 9 par sauts au mur', () => {
     const gap: Room = {
         ...flatRoom(),
         solids: [
@@ -125,28 +114,4 @@ void test('salle mesurée : vide de 5 en courant, puits de 9 par sauts au mur, 9
         return intent({ moveX: toward, jumpPressed: press, jumpHeld: true });
     });
     assert.ok(best > 9 - 1.4, `remonté à ${best.toFixed(2)}`);
-
-    const longGap: Room = {
-        ...flatRoom(),
-        solids: [
-            { x: -20, y: -4, z: -5, w: 20, h: 4, d: 10 },
-            { x: 9, y: -4, z: -5, w: 10, h: 4, d: 10 },
-            { x: -30, y: -24, z: -20, w: 60, h: 4, d: 40 },
-        ],
-    };
-    const jumper = createState(longGap);
-    jumper.x = -12;
-    let at = -1;
-    run(jumper, longGap, T, 3, (st, i) => {
-        if (at < 0 && st.x > -0.6) at = i;
-        const crouching = at >= 0 && i < at + 3;
-        return intent({
-            moveX: 1,
-            crouchHeld: crouching,
-            crouchPressed: i === at,
-            jumpPressed: i === at + 2,
-            jumpHeld: true,
-        });
-    });
-    assert.equal(jumper.y, 0, `9 cases franchies en saut en longueur (x = ${jumper.x})`);
 });

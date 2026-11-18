@@ -168,3 +168,7 @@ il saute plus haut en pleine course.
   longueur, saltos, accroupi, attaque plongeante, plongeon), quatre nouveaux coins.
 - 18/11 : « retire les triples sauts, ça casse la dynamique de planer » → sauts enchaînés retirés (et leur coin) :
   un seul saut, que l'on prolonge en plané en gardant le bouton.
+- 18/11 : « garde seulement le saut classique, pas de triple saut ni de saut spécifique quand on fait demi-tour » →
+  saut en longueur, saltos arrière et latéral, et saut rebondi retirés : accroupi, en courant, pendant un demi-tour
+  ou après l'attaque plongeante, le bouton donne le saut classique. Coins « Saut en longueur » et « Saltos » retirés
+  (la salle en a huit). Les tableaux ci-dessus gardent leurs valeurs pour mémoire.

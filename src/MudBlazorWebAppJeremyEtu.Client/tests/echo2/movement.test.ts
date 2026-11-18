@@ -104,56 +104,39 @@ void test('saut juste après le bord accepté, trop tard refusé ; saut mémoris
     assert.equal(jumps, 2);
 });
 
-void test('saut en longueur : accroupi en courant puis saut, bas et deux fois plus long qu’un saut normal', () => {
-    const distance = (crouch: boolean) => {
-        const room = flatRoom();
-        const s = createState(room);
-        runUp(s, room);
-        const x0 = s.x;
-        let landedAt = Number.NaN;
-        let top = 0;
-        run(s, room, T, 2, (st, i) => {
-            if (st.mode !== 'ground' && st.mode !== 'crouch') top = Math.max(top, st.y);
-            if (Number.isNaN(landedAt) && st.events.includes('land')) landedAt = st.x;
-            return intent({
-                moveX: 1,
-                crouchHeld: crouch && i < 3,
-                crouchPressed: crouch && i === 0,
-                jumpPressed: i === 2,
-                jumpHeld: true,
-            });
-        });
-        return { far: landedAt - x0, top };
-    };
-    const normal = distance(false);
-    const long = distance(true);
-    assert.ok(long.far > 9 && long.far > normal.far * 1.7, `longueur ${long.far} contre ${normal.far}`);
-    assert.ok(long.top < 1.5, `bas : ${long.top}`);
-});
-
-void test('salto arrière (accroupi presque à l’arrêt) et salto latéral (pendant un demi-tour) : ≈ 4,5 cases', () => {
+void test('un seul saut, le classique : accroupi, en courant, pendant un demi-tour ou après l’attaque plongeante', () => {
     const room = flatRoom();
-    const back = createState(room);
-    const x0 = back.x;
-    const high = peak(back, room, T, 1.5, (_, i) =>
+    const jumpOf = (s: ReturnType<typeof createState>, input: Parameters<typeof peak>[4]) => {
+        let kind = '';
+        const top = peak(s, room, T, 1.5, (st, i) => {
+            if (st.events.includes('jump') && !kind) kind = st.jump;
+            return input(st, i);
+        });
+        return { kind, top };
+    };
+    // Accroupi à l'arrêt : pas de salto arrière, le saut normal (2,26 bouton gardé).
+    const crouch = jumpOf(createState(room), (_, i) =>
         intent({ crouchHeld: i < 3, crouchPressed: i === 0, jumpPressed: i === 2, jumpHeld: true })
     );
-    assert.ok(Math.abs(high - 4.48) < 0.1, `salto arrière ${high}`);
-    assert.ok(back.x < x0 - 1, 'recule');
-
-    const side = createState(room);
-    runUp(side, room);
-    let kind = '';
-    const top = peak(side, room, T, 1.5, (st, i) => {
-        if (st.events.includes('jump')) kind = st.jump;
-        return intent({ moveX: -1, jumpPressed: i === 3, jumpHeld: true });
-    });
-    assert.equal(kind, 'side');
-    assert.ok(Math.abs(top - 4.48) < 0.1, `salto latéral ${top}`);
-    assert.ok(Math.abs(wrap(side.yaw + Math.PI / 2)) < 0.01, 'regarde dans le nouveau sens');
+    assert.equal(crouch.kind, 'single');
+    assert.ok(Math.abs(crouch.top - T.jumpHeight) < 0.15, `accroupi : ${crouch.top}`);
+    // Accroupi en courant : pas de saut en longueur.
+    const running = createState(room);
+    runUp(running, room);
+    const slide = jumpOf(running, (_, i) =>
+        intent({ moveX: 1, crouchHeld: i < 3, crouchPressed: i === 0, jumpPressed: i === 2, jumpHeld: true })
+    );
+    assert.equal(slide.kind, 'single');
+    assert.ok(slide.top > 2 && slide.top < 3, `accroupi en courant : ${slide.top}`);
+    // Pendant le freinage d'un demi-tour : pas de salto latéral.
+    const turning = createState(room);
+    runUp(turning, room);
+    const turn = jumpOf(turning, (_, i) => intent({ moveX: -1, jumpPressed: i === 3, jumpHeld: true }));
+    assert.equal(turn.kind, 'single');
+    assert.ok(turn.top < 3, `demi-tour : ${turn.top}`);
 });
 
-void test('attaque plongeante : suspension, chute rapide, immobile à l’impact, saut rebondi très haut ; plaques enfoncées', () => {
+void test('attaque plongeante : suspension, chute rapide, immobile à l’impact ; plaques enfoncées ; sauter ensuite est un saut normal', () => {
     const room = flatRoom([], [{ x: 0, y: 0, z: 0, radius: 0.6, height: 0.15, plate: true }]);
     const s = createState(room);
     let fastest = 0;
@@ -172,14 +155,18 @@ void test('attaque plongeante : suspension, chute rapide, immobile à l’impact
     assert.ok(poundAt > 0);
     assert.equal(s.hits, 1, 'plaque enfoncée');
 
+    // À la réception, sauter donne le saut classique (plus de saut rebondi).
     const bounce = createState(room);
     let landed = -1;
+    let kind = '';
     const top = peak(bounce, room, T, 2.5, (st, i) => {
         if (landed < 0 && st.events.includes('poundLand')) landed = i;
         const press = landed > 0 && i === landed + 12;
+        if (landed > 0 && st.events.includes('jump')) kind = st.jump;
         return intent({ jumpPressed: i === 0 || press, jumpHeld: i < 20 || press, crouchPressed: i === 40 });
     });
-    assert.ok(Math.abs(top - T.poundJumpPower ** 2 / (2 * T.gravity)) < 0.1, `saut rebondi ${top}`);
+    assert.equal(kind, 'single');
+    assert.ok(top < 3, `pas de rebond très haut : ${top}`);
     // Une frappe ordinaire n'enfonce pas une plaque.
     const plain = createState(flatRoom([], [{ x: 1.2, y: 0, z: 0, radius: 0.6, height: 0.15, plate: true }]));
     step(

@@ -31,18 +31,9 @@ export interface Tuning {
     maxFall: number;
     coyoteTime: number;
     jumpBuffer: number;
-    longJumpSpeed: number;
-    longJumpPower: number;
-    longJumpGravity: number;
-    flipPower: number;
-    flipGravity: number;
-    backflipBack: number;
-    sideflipSpeed: number;
     poundHang: number;
     poundSpeed: number;
     poundLand: number;
-    poundJumpPower: number;
-    poundJumpWindow: number;
     diveSpeed: number;
     diveLift: number;
     slideTime: number;
@@ -108,19 +99,10 @@ export const DEFAULT_TUNING: Tuning = {
     fallGravity: 1,
     maxFall: r2(35 * SPEED), // FallSpeedMax 35
     coyoteTime: 0.1, // 6 images
-    jumpBuffer: 0.08, // 5 images
-    longJumpSpeed: r2(23 * SPEED), // LongJumpSpeed 23
-    longJumpPower: r2(12 * SPEED), // LongJumpJumpPow 12
-    longJumpGravity: r2(0.48 * ACCEL), // LongJumpGravity 0,48
-    flipPower: r2(32 * SPEED), // SquatJumpPower / TurnJumpPower 32
-    flipGravity: r2(1 * ACCEL), // SquatJumpGravity / TurnJumpGravity 1,0
-    backflipBack: r2(5 * SPEED), // SquatJumpBackPower 5
-    sideflipSpeed: r2(9 * SPEED), // TurnJumpVelH 9
+    jumpBuffer: 0.08, // 5 images480
     poundHang: 0.25, // suspension avant la chute
     poundSpeed: r2(45 * SPEED), // HipDropSpeed 45
     poundLand: 0.4, // HipDropLandCancelFrame 24
-    poundJumpPower: r2(40 * SPEED), // JumpHipDropPower 40
-    poundJumpWindow: 0.5, // JumpHipDropPermitEndFrame 30
     diveSpeed: r2(26.5 * SPEED), // DiveStartSpeed 26,5
     diveLift: 4,
     slideTime: 0.75, // HeadSlidingBrakeFrame 45
@@ -154,7 +136,6 @@ export const DEFAULT_TUNING: Tuning = {
 const RUN = 'Course';
 const AIR = 'En l’air';
 const JUMP = 'Saut';
-const ACRO = 'Saut en longueur, saltos';
 const POUND = 'Attaque plongeante, plongeon';
 const GLIDE = 'Plané';
 const WALL = 'Mur et rebord';
@@ -203,18 +184,9 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     field('maxFall', 'Chute maximale', JUMP, 6, 40, 0.1, 'c/s'),
     field('coyoteTime', 'Saut après le bord', JUMP, 0, 0.3, 0.01, 's'),
     field('jumpBuffer', 'Saut mémorisé avant la réception', JUMP, 0, 0.3, 0.01, 's'),
-    field('longJumpSpeed', 'Saut en longueur : vitesse', ACRO, 4, 25, 0.05, 'c/s'),
-    field('longJumpPower', 'Saut en longueur : impulsion', ACRO, 1, 15, 0.05, 'c/s'),
-    field('longJumpGravity', 'Saut en longueur : gravité', ACRO, 3, 60, 0.25, 'c/s²'),
-    field('flipPower', 'Saltos : impulsion', ACRO, 5, 30, 0.05, 'c/s'),
-    field('flipGravity', 'Saltos : gravité', ACRO, 10, 80, 0.25, 'c/s²'),
-    field('backflipBack', 'Salto arrière : recul', ACRO, 0, 8, 0.05, 'c/s'),
-    field('sideflipSpeed', 'Salto latéral : élan', ACRO, 0, 12, 0.05, 'c/s'),
     field('poundHang', 'Suspension avant la chute', POUND, 0, 0.8, 0.01, 's'),
     field('poundSpeed', 'Vitesse de chute', POUND, 5, 40, 0.1, 'c/s'),
     field('poundLand', 'Immobile à la réception', POUND, 0, 1, 0.01, 's'),
-    field('poundJumpPower', 'Saut rebondi : impulsion', POUND, 5, 35, 0.05, 'c/s'),
-    field('poundJumpWindow', 'Saut rebondi : délai', POUND, 0.05, 1, 0.01, 's'),
     field('diveSpeed', 'Plongeon : vitesse', POUND, 4, 25, 0.05, 'c/s'),
     field('diveLift', 'Plongeon : élan vers le haut', POUND, 0, 10, 0.1, 'c/s'),
     field('slideTime', 'Glissade sur le ventre', POUND, 0.1, 2, 0.05, 's'),

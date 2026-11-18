@@ -2,7 +2,7 @@
 // bouton prolonge la montée à vitesse constante ; contrôle en l'air asymétrique (accélérer, freiner, dévier) avec
 // frottement de l'air sans commande. Plus le plané (propre à Brin), l'attaque plongeante et le plongeon.
 
-import { groundSpeed, rotateToward, setMode, stick, wrap } from './Ground.ts';
+import { groundSpeed, rotateToward, setMode, stick } from './Ground.ts';
 import { launchSpeed, type Tuning } from './Tuning.ts';
 import type { Intent, JumpKind, Mode, State } from './Types.ts';
 
@@ -18,17 +18,8 @@ interface AirFeel {
     side: number;
 }
 
-function feel(s: State, t: Tuning): AirFeel {
-    switch (s.jump) {
-        case 'long':
-            return { front: t.airAccel * 0.5, back: t.airBrake * 0.5, side: t.airAccel * 0.5 }; // 0,25 / 0,5 / 0,25
-        case 'back':
-            return { front: t.airAccel * 0.4, back: t.airAccel * 0.4, side: t.airAccel * 0.4 }; // 0,2
-        case 'side':
-            return { front: t.airAccel * 0.5, back: t.airAccel * 0.5, side: t.airSide * 0.25 }; // 0,25 / 0,075
-        default:
-            return { front: t.airAccel, back: t.airBrake, side: t.airSide };
-    }
+function feel(t: Tuning): AirFeel {
+    return { front: t.airAccel, back: t.airBrake, side: t.airSide };
 }
 
 function launch(s: State, kind: JumpKind, vy: number, gravity: number, hold: number, cap: number): void {
@@ -61,37 +52,11 @@ function setHorizontal(s: State, speed: number, yaw: number): void {
 }
 
 /** Sauts depuis le sol (ou juste après le bord) ; renvoie vrai si Brin a décollé. */
-export function takeOff(s: State, intent: Intent, t: Tuning): boolean {
+export function takeOff(s: State, t: Tuning): boolean {
     if (s.buffer <= 0) return false;
     const speed = groundSpeed(s);
     const cap = Math.max(t.airSpeedMin, Math.min(t.airSpeedMax, speed));
-    if (s.mode === 'poundLand') {
-        if (s.modeTime > t.poundJumpWindow) return false;
-        launch(s, 'pound', t.poundJumpPower, t.gravity, 0, t.airSpeedMin);
-        return true;
-    }
-    if (s.mode === 'brake' && speed > 1) {
-        // Salto latéral : sauter pendant le freinage d'un demi-tour.
-        const { r, dir } = stick(intent);
-        s.yaw = r > 0.1 ? dir : wrap(s.yaw + Math.PI);
-        setHorizontal(s, t.sideflipSpeed, s.yaw);
-        launch(s, 'side', t.flipPower, t.flipGravity, 0, t.sideflipSpeed);
-        return true;
-    }
-    if (s.mode === 'crouch') {
-        if (speed > 1.3) {
-            // Saut en longueur : accroupi en pleine course, puis saut.
-            const heading = Math.atan2(s.vx, s.vz);
-            s.yaw = heading;
-            setHorizontal(s, Math.max(speed, t.longJumpSpeed), heading);
-            launch(s, 'long', t.longJumpPower, t.longJumpGravity, 0, Math.max(speed, t.longJumpSpeed));
-        } else {
-            // Salto arrière : accroupi presque à l'arrêt, puis saut.
-            setHorizontal(s, -t.backflipBack, s.yaw);
-            launch(s, 'back', t.flipPower, t.flipGravity, 0, t.sideflipSpeed);
-        }
-        return true;
-    }
+    // Un seul saut : le saut classique, quoi que fasse Brin (accroupi, demi-tour, réception d'une attaque plongeante).
     const jump = singleJump(s, t);
     launch(s, 'single', jump.speed, t.gravity, jump.hold, cap);
     return true;
@@ -107,7 +72,7 @@ function steer(s: State, intent: Intent, t: Tuning, dt: number): void {
         s.vz *= drag;
         return;
     }
-    const f = s.mode === 'dive' ? { front: 0, back: t.airSide * 0.5, side: t.airSide * 0.5 } : feel(s, t);
+    const f = s.mode === 'dive' ? { front: 0, back: t.airSide * 0.5, side: t.airSide * 0.5 } : feel(t);
     const lock = s.wallLock > 0 ? 1 - s.wallLock / Math.max(1e-6, t.wallJumpLock) : 1;
     const speed = Math.hypot(s.vx, s.vz);
     const dx = speed > 0.3 ? s.vx / speed : Math.sin(s.yaw);
@@ -131,8 +96,7 @@ function steer(s: State, intent: Intent, t: Tuning, dt: number): void {
         s.vx *= keep;
         s.vz *= keep;
     }
-    if (s.jump !== 'back' && s.mode !== 'dive' && s.wallLock <= 0)
-        s.yaw = rotateToward(s.yaw, dir, t.airTurnRate * DEG * dt * r);
+    if (s.mode !== 'dive' && s.wallLock <= 0) s.yaw = rotateToward(s.yaw, dir, t.airTurnRate * DEG * dt * r);
 }
 
 /** Plané, attaque plongeante et plongeon : entrées depuis un saut ou une chute. */

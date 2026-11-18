@@ -165,7 +165,7 @@ function ledgePhase(s: State, room: Room, intent: Intent, t: Tuning, dt: number)
 function controlPhase(s: State, intent: Intent, t: Tuning, dt: number): void {
     if (isGrounded(s.mode)) groundStep(s, intent, t, dt);
     const fromGround = isGrounded(s.mode) || (s.coyote > 0 && s.mode === 'air' && !s.rising && s.vy <= 0);
-    if (!(fromGround && takeOff(s, intent, t)) && AIRBORNE.includes(s.mode)) wallJump(s, t);
+    if (!(fromGround && takeOff(s, t)) && AIRBORNE.includes(s.mode)) wallJump(s, t);
     if (AIRBORNE.includes(s.mode)) airStep(s, intent, t, dt);
 }
 
