@@ -55,7 +55,7 @@ export function mount(host: HTMLElement) {
     const state = createState(room);
     const rig = createRig(state, tuning);
     const controls = createControls(globalThis.window, canvas);
-    const view = createView(canvas, room);
+    const view = createView(canvas, room, new URL('../models/echo2/brin.glb', globalThis.location.href).href);
     const previous = { x: state.x, y: state.y, z: state.z };
     const events: SimEvent[] = [];
     let paused = false;

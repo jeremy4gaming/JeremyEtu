@@ -12,7 +12,7 @@ const DEG = Math.PI / 180;
 /** États où Brin se tient sur (ou à) quelque chose : la caméra recale sa hauteur. */
 const ON_SOMETHING = new Set(['ground', 'brake', 'crouch', 'slide', 'poundLand', 'hang', 'climb', 'wall']);
 const ABOVE = 1.3; // point visé : au-dessus des pieds
-const MARGIN_UP = 3.5; // la tête peut monter jusque-là au-dessus du point visé avant que la caméra suive
+const MARGIN_UP = 2.6; // la tête peut monter jusque-là au-dessus du point visé avant que la caméra suive (un saut à l’arrêt reste dessous ; elle suit les saltos)
 const MARGIN_DOWN = 2.5; // et les pieds descendre jusque-là en dessous
 const PITCH_MIN = -10 * DEG;
 const PITCH_MAX = 70 * DEG;

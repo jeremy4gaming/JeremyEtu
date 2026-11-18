@@ -1,0 +1,42 @@
+# Echo v2 — étape 3 : l'animation (le vrai Brin)
+
+Statut : **Brin animé dans la salle d'essai, à valider** (18/11/2026).
+
+## Le modèle
+
+- `wwwroot/models/echo2/brin.glb` (3,5 Mo) : le Brin validé à l'étape 1 (voleur KayKit CC0 recoloré, cheveux courts,
+  sans boucles d'oreilles, feuille-chapeau et collerette accrochées aux os de la tête et de la poitrine) avec les
+  **76 animations** du pack.
+- Produit par `tools/blender/brin_export.py` (`tools/blender/run.sh tools/blender/brin_export.py`) : reprend
+  `brin_kaykit.py`, peint les matières des feuilles en textures (le glTF ne transporte pas les nœuds de Blender),
+  retire le studio.
+- Planche de poses pour choisir les images figées : `docs/echo/personnage/brin/poses.png`
+  (`tools/blender/brin_poses.py`).
+
+## Une pose par action
+
+Code : `Scripts/echo2/Animation.ts` (choix, testable), `Scripts/echo2/Hero.ts` (chargement, fondus, couches).
+
+| Action | Animation | Complément du jeu |
+| --- | --- | --- |
+| Repos / marche / course | `Unarmed_Idle`, `Walking_A`, `Running_A` | cadence selon la vitesse ; léger penché en course |
+| Freinage (demi-tour) | `Dodge_Backward` figé | |
+| Accroupi | `PickUp` figé, penché | |
+| Saut | `Jump_Start` puis `Jump_Idle` ; réception `Jump_Land` (à l'arrêt) | étirement en l'air, écrasement à la réception |
+| Plané | `Cheer` figé | **bras levés** par le jeu (os orientés vers le haut), feuille agrandie × 1,45 |
+| Rebord | `Cheer` figé | bras levés |
+| Mur | `Blocking` | |
+| Saut en longueur | `Dodge_Forward` figé | penché vers l'avant |
+| Saltos | `PickUp` figé (en boule) | rotation complète du corps (arrière / latérale) |
+| Attaque plongeante | `Jump_Idle` puis `PickUp` figé ; impact `Jump_Land` figé | toupie pendant la suspension |
+| Plongeon, glissade | `Dodge_Forward` figé | corps couché vers l'avant |
+| Frappe | `Unarmed_Melee_Attack_Punch_A` au sol, `…_Kick` en l'air | jouée par-dessus la pose (0,35 s), arc lumineux |
+
+Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affichée.
+
+## Limites connues
+
+- Le pack n'a pas de vraie pose accroupie, de plané ni de suspension : ce sont des images figées d'autres clips,
+  complétées par le jeu (bras levés, rotations).
+- Les bras sont courts et la tête grande : bras levés, les mains restent près de la tête.
+- Pas encore de poussière, de traînée ni de sons (étape 7).
