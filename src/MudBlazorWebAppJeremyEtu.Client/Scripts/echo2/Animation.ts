@@ -84,6 +84,9 @@ export function poseFor(s: State, t: Tuning): Pose {
                 ? pose(CLIPS.air, 'loop', 0, 1, 0.05)
                 : pose(CLIPS.crouch, 'hold', 0.35, 1, 0.06);
         case 'glide':
+            // Pose de chute du pack, symétrique (épaules et tête dans l'axe) : la feuille tenue et les deux bras, posés
+            // par-dessus, restent en miroir. (`Cheer`, penché d'un côté, faisait tout pencher.)
+            return pose(CLIPS.air, 'loop', 0, 1, 0.12);
         case 'hang':
             return pose(CLIPS.armsUp, 'hold', 0.25, 1, 0.12);
         case 'climb':

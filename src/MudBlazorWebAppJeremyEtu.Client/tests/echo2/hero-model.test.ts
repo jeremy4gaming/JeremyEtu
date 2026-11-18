@@ -76,6 +76,16 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
         );
     }
     assert.ok(asymmetry < 0.005, `écart entre les deux moitiés de la feuille : ${asymmetry.toFixed(3)}`);
+    // Tout le haut du corps est en miroir (repère du modèle, x vers la gauche de Brin) : épaules, coudes, mains.
+    const inverse = gltf.scene.matrixWorld.clone().invert();
+    const at = (name: string) =>
+        gltf.scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse);
+    for (const bone of ['upperarm', 'lowerarm', 'hand']) {
+        const l = at(THREE.PropertyBinding.sanitizeNodeName(`${bone}.l`));
+        const r = at(THREE.PropertyBinding.sanitizeNodeName(`${bone}.r`));
+        const off = Math.max(Math.abs(l.x + r.x), Math.abs(l.y - r.y), Math.abs(l.z - r.z));
+        assert.ok(off < 0.02, `${bone} : gauche et droite décalés de ${off.toFixed(3)}`);
+    }
     leaf.geometry.computeBoundingBox(); // la feuille a été déformée en parachute
     const leafTop = new THREE.Box3().setFromObject(leaf).max.y;
     const headTop = new THREE.Box3().setFromObject(hair).max.y;

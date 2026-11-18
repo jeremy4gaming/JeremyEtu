@@ -179,22 +179,59 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
     const quat = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     const identity = new THREE.Quaternion();
+    const toModel = new THREE.Matrix4();
+    const axis = new THREE.Vector3();
+    const across = new THREE.Vector3();
+    const levelAcross = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pivot = new THREE.Vector3();
+    const unroll = new THREE.Quaternion();
+    const turn = new THREE.Matrix4();
+    const around = new THREE.Matrix4();
+
+    /**
+     * Annule le roulis de la feuille par rapport au corps : elle suit les hochements et les rotations de la tête, mais
+     * ne penche jamais d'un côté (sur la tête comme en s'ouvrant ou en se refermant), ses deux moitiés restent égales.
+     */
+    const unrollLeaf = () => {
+        toModel.copy(model.matrixWorld).invert().multiply(leaf.matrixWorld);
+        axis.set(1, 0, 0).transformDirection(toModel); // axe de la feuille (base → pointe)
+        across.set(0, 0, 1).transformDirection(toModel); // largeur de la feuille
+        levelAcross.crossVectors(axis, up);
+        if (levelAcross.lengthSq() < 1e-6) return; // feuille verticale : pas de roulis défini
+        levelAcross.normalize();
+        if (levelAcross.dot(across) < 0) levelAcross.negate();
+        across.sub(axis.clone().multiplyScalar(across.dot(axis))).normalize();
+        unroll.setFromUnitVectors(across, levelAcross);
+        // Rotation autour de la base de la feuille, ramenée au repère du support (enfant de la tête).
+        pivot.setFromMatrixPosition(leaf.matrixWorld);
+        const unrollWorld = unroll.clone().premultiply(model.getWorldQuaternion(new THREE.Quaternion()));
+        unrollWorld.multiply(model.getWorldQuaternion(new THREE.Quaternion()).invert());
+        around
+            .makeTranslation(pivot.x, pivot.y, pivot.z)
+            .multiply(turn.makeRotationFromQuaternion(unrollWorld))
+            .multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+        rig.updateMatrixWorld(true);
+        const rigWorld = around.multiply(rig.matrixWorld);
+        rigWorld.premultiply(head.matrixWorld.clone().invert()).decompose(rig.position, rig.quaternion, scale);
+        rig.updateMatrixWorld(true);
+    };
 
     return {
         update(open) {
             if (open <= 0.001) {
                 rig.position.set(0, 0, 0);
                 rig.quaternion.identity();
-                reshape(0);
-                return;
+            } else {
+                // Repère du support pour que la feuille soit à sa place « tenue » quel que soit le mouvement de la tête.
+                target.copy(head.matrixWorld).invert().multiply(model.matrixWorld).multiply(held);
+                target.decompose(pos, quat, scale);
+                rig.position.copy(pos).multiplyScalar(open);
+                rig.quaternion.copy(identity).slerp(quat, open);
             }
-            // Repère du support pour que la feuille soit à sa place « tenue » quel que soit le mouvement de la tête.
-            target.copy(head.matrixWorld).invert().multiply(model.matrixWorld).multiply(held);
-            target.decompose(pos, quat, scale);
-            rig.position.copy(pos).multiplyScalar(open);
-            rig.quaternion.copy(identity).slerp(quat, open);
             rig.updateMatrixWorld(true);
-            reshape(open);
+            unrollLeaf();
+            reshape(open > 0.001 ? open : 0);
         },
         grip(side) {
             const i = side === 'l' ? edgeIndex.l : edgeIndex.r;
