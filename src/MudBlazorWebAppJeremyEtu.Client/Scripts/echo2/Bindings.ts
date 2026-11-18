@@ -308,19 +308,3 @@ export function joystick(dx: number, dy: number, radius: number, dead = 0.12): {
     // L'écran a y vers le bas ; le jeu, y vers l'avant.
     return { x: (dx / length) * scaled, y: (-dy / length) * scaled };
 }
-
-/** L'aide en bas de l'écran, d'après les attributions du moment (une ligne par appareil). */
-export function helpLines(b: Bindings, layout?: ReadonlyMap<string, string>): { keyboard: string; pad: string } {
-    const k = (a: Action) => actionKeys(b, a, layout);
-    const p = (a: Action) => actionButtons(b, a);
-    const move = (['forward', 'left', 'back', 'right'] as const).map((a) => keyLabel(b.keys[a][0], layout)).join('');
-    return {
-        keyboard:
-            `${move} courir · souris : caméra (cliquer, ou glisser bouton gardé) · ${k('jump')} sauter (tenir : plus haut, ` +
-            `puis planer) · ${k('crouch')} s’accroupir · ${k('attack')} frapper · ${k('recenter')} recentrer · ` +
-            `${k('pause')} pause · ${k('restart')} recommencer`,
-        pad:
-            `stick gauche courir · stick droit caméra · ${p('jump')} sauter · ${p('crouch')} s’accroupir · ` +
-            `${p('attack')} frapper · ${p('recenter')} recentrer · ${p('pause')} pause · ${p('restart')} recommencer`,
-    };
-}

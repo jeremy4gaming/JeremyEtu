@@ -7,7 +7,6 @@ import {
     bindKey,
     bindPad,
     defaultBindings,
-    helpLines,
     joystick,
     keyLabel,
     keyMap,
@@ -100,23 +99,4 @@ void test('joystick tactile : zone morte, amplitude complète au bord, y de l’
     assert.ok(Math.abs(full.x) < 1e-9 && Math.abs(full.y - 1) < 1e-9);
     const half = joystick(30, 0, 56);
     assert.ok(half.x > 0.4 && half.x < 0.55, `mi-course ${half.x}`);
-});
-
-void test('aide générée : suit les réattributions', () => {
-    const b = defaultBindings();
-    const before = helpLines(
-        b,
-        new Map([
-            ['KeyW', 'z'],
-            ['KeyA', 'q'],
-        ])
-    );
-    assert.match(before.keyboard, /^ZQSD courir/);
-    assert.match(before.keyboard, /Espace ou K sauter/);
-    assert.match(before.pad, /A \/ Croix sauter/);
-    bindKey(b, 'jump', 1, null);
-    bindPad(b, 'jump', 0, 1);
-    const after = helpLines(b);
-    assert.match(after.keyboard, /Espace sauter/);
-    assert.match(after.pad, /B \/ Rond sauter/);
 });

@@ -2,7 +2,7 @@
 // ?debug ouvre le panneau de réglages. La simulation avance par pas fixes de 1/120 s ; l'image interpole la position
 // entre les deux derniers pas ; la caméra est mise à jour à chaque image.
 
-import { actionButtons, actionKeys, helpLines, loadBindings } from './Bindings.ts';
+import { actionButtons, actionKeys, loadBindings } from './Bindings.ts';
 import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
 import { createControlsMenu } from './ControlsMenu.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
@@ -42,10 +42,6 @@ export function mount(host: HTMLElement) {
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
         <button type="button" class="e2-open-menu" aria-haspopup="dialog"${debug ? '' : ' hidden'}>Commandes</button>
-        <p class="e2-help"${debug ? '' : ' hidden'}><b>Manette</b> : <span data-help="pad"></span><br />
-        <b>Clavier</b> : <span data-help="keyboard"></span><br />
-        <b>Acrobaties</b> : un seul saut, le saut classique (gardé : plus haut, puis plané) · accroupi en l’air :
-        attaque plongeante, puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
         <p class="e2-hint" data-help="hint" hidden></p>
         <div class="e2-pause" hidden role="dialog" aria-modal="true" aria-labelledby="e2-pause-title">
             <div class="e2-pause-card">
@@ -72,12 +68,8 @@ export function mount(host: HTMLElement) {
     const rig = createRig(state, tuning);
     const bindings = loadBindings();
     const controls = createControls(globalThis.window, canvas, bindings);
-    const help = host.querySelector('.e2-help') as HTMLElement;
     let layout: ReadonlyMap<string, string> | undefined;
     const showHelp = () => {
-        const lines = helpLines(bindings, layout);
-        (host.querySelector('[data-help="pad"]') as HTMLElement).textContent = lines.pad;
-        (host.querySelector('[data-help="keyboard"]') as HTMLElement).textContent = lines.keyboard;
         (host.querySelector('[data-help="resume"]') as HTMLElement).textContent =
             `Pour reprendre : ${actionKeys(bindings, 'pause', layout)} (clavier) · ${actionButtons(bindings, 'pause')} (manette)`;
     };
@@ -90,9 +82,7 @@ export function mount(host: HTMLElement) {
         })
         .catch(() => undefined);
     showHelp();
-    const touch = createTouch(host, bindings, (on) => {
-        help.hidden = on || !debug; // sur écran tactile, les boutons parlent d'eux-mêmes
-    });
+    const touch = createTouch(host, bindings, () => undefined);
     const totalMemories = (room.pickups ?? []).filter((p) => p.kind === 'memory').length;
     const hud = createHud(host, totalMemories);
     // Un rappel discret au lancement (clavier ou manette), qui s'efface tout seul.
