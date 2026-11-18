@@ -51,5 +51,8 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
 - La coiffure du modèle est asymétrique (raie sur le côté : les cheveux débordent plus à gauche). La feuille tenue est
   donc centrée sur la tête, et chaque sommet de la feuille qui entrerait dans la tête (approchée par un ellipsoïde
   « carré », recalculé à chaque image car la tête bouge) est repoussé à sa surface : les cheveux ne la percent plus.
+- Cette poussée est rendue symétrique : chaque sommet et son jumeau (miroir gauche-droite de la feuille) prennent la plus
+  forte des deux poussées, et les sommets de l'axe restent sur l'axe. Sinon le côté gauche (plus de cheveux) était
+  plus gonflé que le droit. Un test vérifie que les deux moitiés de la feuille tenue se répondent à 0,005 près.
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).

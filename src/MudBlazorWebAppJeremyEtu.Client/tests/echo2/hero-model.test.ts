@@ -53,6 +53,29 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
     // La feuille tenue est plus haute que le sommet des cheveux.
     const leaf = gltf.scene.getObjectByName('chapeau') as THREE.Mesh;
     const hair = gltf.scene.getObjectByName('Rogue_Head') as THREE.Mesh;
+    // La feuille entière est symétrique (repère de la feuille : z est la largeur), malgré la coiffure asymétrique.
+    // Les jumeaux (z → −z) sont appariés sur une copie intacte de la feuille.
+    const intact = (await new GLTFLoader().parseAsync(glbWithoutImages(), '')).scene.getObjectByName(
+        'chapeau'
+    ) as THREE.Mesh;
+    const rest = intact.geometry.getAttribute('position');
+    const position = leaf.geometry.getAttribute('position');
+    const key = (x: number, y: number, z: number) =>
+        `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+    const index = new Map<string, number>();
+    for (let i = 0; i < rest.count; i += 1) index.set(key(rest.getX(i), rest.getY(i), rest.getZ(i)), i);
+    let asymmetry = 0;
+    for (let i = 0; i < rest.count; i += 1) {
+        const twin = index.get(key(rest.getX(i), rest.getY(i), -rest.getZ(i)));
+        if (twin === undefined) continue;
+        asymmetry = Math.max(
+            asymmetry,
+            Math.abs(position.getX(i) - position.getX(twin)),
+            Math.abs(position.getY(i) - position.getY(twin)),
+            Math.abs(position.getZ(i) + position.getZ(twin))
+        );
+    }
+    assert.ok(asymmetry < 0.005, `écart entre les deux moitiés de la feuille : ${asymmetry.toFixed(3)}`);
     leaf.geometry.computeBoundingBox(); // la feuille a été déformée en parachute
     const leafTop = new THREE.Box3().setFromObject(leaf).max.y;
     const headTop = new THREE.Box3().setFromObject(hair).max.y;
