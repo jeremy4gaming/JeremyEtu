@@ -77,3 +77,29 @@ void test('en l’air : départ du saut puis attitude en vol ; saltos en boule ;
     s.mode = 'air';
     assert.equal(strikeClip(s), CLIPS.kick);
 });
+
+void test('cape : le ressort rejoint sa cible sans s’emballer, la cape se soulève en course, en chute et en plané', async () => {
+    const { capeTarget, spring } = await import('../../Scripts/echo2/Cape.ts');
+    let angle = 0;
+    let speed = 0;
+    let overshoot = 0;
+    for (let i = 0; i < 240; i += 1) {
+        [angle, speed] = spring(angle, speed, 1, 1 / 60);
+        overshoot = Math.max(overshoot, angle - 1);
+    }
+    assert.ok(Math.abs(angle - 1) < 0.01, `rejoint : ${angle}`);
+    assert.ok(overshoot > 0 && overshoot < 0.3, `léger rebond : ${overshoot}`);
+    // Même avec une grosse image (0,1 s), pas d'explosion.
+    [angle] = spring(0, 0, 1, 0.1);
+    assert.ok(angle > 0 && angle < 1.5);
+    const s = createState(flatRoom());
+    s.yaw = Math.PI / 2;
+    const still = capeTarget(s, 0, 0).back;
+    s.vx = T.runSpeed;
+    const running = capeTarget(s, 0, 0).back;
+    s.mode = 'glide';
+    s.vy = -T.glideFall;
+    const gliding = capeTarget(s, 0, 0).back;
+    assert.ok(still < running && running < gliding, `${still} < ${running} < ${gliding}`);
+    assert.ok(capeTarget(s, 2, 0).side < 0, 'part à l’opposé du virage');
+});
