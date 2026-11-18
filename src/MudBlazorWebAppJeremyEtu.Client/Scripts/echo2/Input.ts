@@ -184,25 +184,38 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
     };
     const keyup = (event: KeyboardEvent) => held.delete(event.code);
     const blur = () => held.clear();
+    // Caméra à la souris, de deux façons : souris capturée (premier clic gauche), ou bouton gardé en glissant (gauche
+    // ou droit). La seconde marche même quand le navigateur refuse la capture (il peut le faire, par exemple juste
+    // après Échap) : on n'est jamais privé de caméra.
+    let dragging = false;
     const mousedown = (event: MouseEvent) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 && event.button !== 2) return;
         usingPad = false;
+        dragging = true;
+        if (event.button !== 0) return;
         // Premier clic : capture la souris pour la caméra ; ensuite, le clic gauche frappe.
         if (!captured()) {
-            void surface.requestPointerLock?.();
+            const request = surface.requestPointerLock?.() as Promise<void> | undefined;
+            void request?.catch(() => undefined);
             return;
         }
         pressed.attack = true;
     };
+    const mouseup = () => {
+        dragging = false;
+    };
     const mousemove = (event: MouseEvent) => {
-        if (!captured()) return;
+        if (!captured() && !(dragging && event.buttons !== 0)) return;
         mouseX += event.movementX;
         mouseY += event.movementY;
     };
+    const contextmenu = (event: Event) => event.preventDefault(); // clic droit : glisser pour tourner la caméra
     target.addEventListener('keydown', keydown);
     target.addEventListener('keyup', keyup);
     target.addEventListener('blur', blur);
     surface.addEventListener('mousedown', mousedown);
+    surface.addEventListener('contextmenu', contextmenu);
+    target.addEventListener('mouseup', mouseup);
     target.addEventListener('mousemove', mousemove);
 
     return {
@@ -251,6 +264,8 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
             target.removeEventListener('keyup', keyup);
             target.removeEventListener('blur', blur);
             surface.removeEventListener('mousedown', mousedown);
+            surface.removeEventListener('contextmenu', contextmenu);
+            target.removeEventListener('mouseup', mouseup);
             target.removeEventListener('mousemove', mousemove);
             if (captured()) document.exitPointerLock();
         },

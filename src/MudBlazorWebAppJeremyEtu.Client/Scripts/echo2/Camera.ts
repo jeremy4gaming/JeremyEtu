@@ -37,6 +37,8 @@ export interface Rig {
     /** Hauteur du sol de référence (dernier sol, rebord ou mur touché). */
     floor: number;
     manual: number;
+    /** Placée à la souris : elle reste où le joueur l'a mise (pas de retour automatique) jusqu'au stick ou au recentrage. */
+    mouseFree: boolean;
     recentering: number;
     /** Position calculée de la caméra et point regardé. */
     eye: { x: number; y: number; z: number };
@@ -53,6 +55,7 @@ export function createRig(state: State, t: Tuning): Rig {
         focusZ: state.z,
         floor: state.y,
         manual: 0,
+        mouseFree: false,
         recentering: 0,
         eye: { x: 0, y: 0, z: 0 },
         look: { x: 0, y: 0, z: 0 },
@@ -91,12 +94,15 @@ export function moveBasis(rig: Rig): { forwardX: number; forwardZ: number; right
 
 export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning, dt: number): void {
     // Le joueur oriente la caméra.
-    const turning =
-        Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15 || input.mouseX !== 0 || input.mouseY !== 0;
-    if (turning) {
+    const stick = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15;
+    const mouse = input.mouseX !== 0 || input.mouseY !== 0;
+    if (stick || mouse) {
         rig.manual = t.camReturnDelay;
         rig.recentering = 0;
     }
+    // À la souris, la caméra reste libre ; au stick (ou aux flèches), elle revient derrière Brin après le délai.
+    if (mouse) rig.mouseFree = true;
+    if (stick || input.recenter) rig.mouseFree = false;
     rig.yaw -= input.stickX * t.camSpeed * DEG * dt + input.mouseX * t.camMouse * DEG;
     // Non inversé : pousser vers le haut (ou monter la souris) lève le regard, donc abaisse la caméra.
     rig.pitch += -input.stickY * t.camSpeed * DEG * dt * 0.6 + input.mouseY * t.camMouse * DEG;
@@ -105,7 +111,7 @@ export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning,
     if (input.recenter) rig.recentering = 0.35;
 
     if (rig.recentering > 0) recenter(rig, state, t, dt);
-    else if (t.camAuto >= 0.5 && rig.manual <= 0) autoFollow(rig, state, t, dt);
+    else if (t.camAuto >= 0.5 && rig.manual <= 0 && !rig.mouseFree) autoFollow(rig, state, t, dt);
     rig.yaw = wrap(rig.yaw);
     follow(rig, state, t, dt);
     place(rig, t);
