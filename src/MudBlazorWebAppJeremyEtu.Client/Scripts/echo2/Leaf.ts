@@ -11,6 +11,29 @@ const LIFT = 0.06;
 /** Feuille tenue : largeur (axe local z) et retombée des côtés en dôme (unités du modèle, au bord). */
 const WIDTH = 0.95;
 const DROOP = 0.62;
+/** Marge autour de la tête (et des cheveux) que la feuille ne traverse jamais (unités de l'os de la tête). */
+const CLEARANCE = 1.06;
+/** Forme de la tête : ellipsoïde « carré » (exposant 4), plus fidèle à la chevelure en casque du modèle. */
+const SQUARENESS = 4;
+
+/** La tête et ses cheveux, dans le repère de l'os de la tête : centre et demi-axes de leur boîte au repos. */
+function headShape(
+    model: THREE.Object3D,
+    head: THREE.Object3D
+): { centre: THREE.Vector3; radii: THREE.Vector3 } | null {
+    const mesh = model.getObjectByName('Rogue_Head');
+    if (!(mesh instanceof THREE.Mesh)) return null;
+    const toHead = new THREE.Matrix4().copy(head.matrixWorld).invert().multiply(mesh.matrixWorld);
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    const position = (mesh.geometry as THREE.BufferGeometry).getAttribute('position');
+    for (let i = 0; i < position.count; i += 1)
+        box.expandByPoint(p.fromBufferAttribute(position, i).applyMatrix4(toHead));
+    return {
+        centre: box.getCenter(new THREE.Vector3()),
+        radii: box.getSize(new THREE.Vector3()).multiplyScalar(0.5 * CLEARANCE),
+    };
+}
 
 export interface HeldLeaf {
     /** `open` : 0 sur la tête, 1 tenue au-dessus. À appeler après l'animation (matrices du squelette à jour). */
@@ -36,7 +59,12 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
 
     // Feuille tenue, dans le repère du modèle : à sa place de repos soulevée de LIFT, et parfaitement de niveau
     // (tournée seulement selon le regard de Brin, sans pencher d'un côté) : les deux bords retombent pareil.
+    // Elle est centrée sur la tête (la coiffure du modèle n'est pas symétrique : raie sur le côté).
     model.updateMatrixWorld(true);
+    const shapeOfHead = headShape(model, head);
+    const headCentre = shapeOfHead
+        ? shapeOfHead.centre.clone().applyMatrix4(head.matrixWorld).applyMatrix4(model.matrixWorld.clone().invert())
+        : null;
     const leafRest = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(leaf.matrixWorld);
     const restPos = new THREE.Vector3();
     const restQuat = new THREE.Quaternion();
@@ -47,7 +75,9 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
         new THREE.Vector3(0, 1, 0),
         Math.atan2(-forward.z, forward.x)
     );
-    const leafHeld = new THREE.Matrix4().compose(restPos.clone().add(new THREE.Vector3(0, LIFT, 0)), level, restScale);
+    const heldPos = restPos.clone().add(new THREE.Vector3(0, LIFT, 0));
+    if (headCentre) heldPos.x = headCentre.x;
+    const leafHeld = new THREE.Matrix4().compose(heldPos, level, restScale);
     // Le support porte la feuille : support = feuille tenue × inverse(place de la feuille dans le support).
     const held = leafHeld.multiply(leaf.matrix.clone().invert());
 
@@ -71,16 +101,44 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
 
     const halfWidth = Math.max(Math.abs(minZ), Math.abs(maxZ), 1e-3);
 
-    /** Côtés qui retombent en dôme et largeur réduite, d'autant plus que `open` est grand. */
+    const toHead = new THREE.Matrix4();
+    const fromHead = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+
+    /** Pousse le point (repère de la tête) hors de la tête s'il y est entré : la feuille se pose dessus. */
+    const clear = (point: THREE.Vector3) => {
+        if (!shapeOfHead) return;
+        const { centre, radii } = shapeOfHead;
+        const dx = (point.x - centre.x) / radii.x;
+        const dy = (point.y - centre.y) / radii.y;
+        const dz = (point.z - centre.z) / radii.z;
+        const inside = Math.abs(dx) ** SQUARENESS + Math.abs(dy) ** SQUARENESS + Math.abs(dz) ** SQUARENESS;
+        if (inside >= 1 || inside === 0) return;
+        const k = inside ** (-1 / SQUARENESS);
+        point.set(centre.x + dx * k * radii.x, centre.y + dy * k * radii.y, centre.z + dz * k * radii.z);
+    };
+
+    /** Côtés qui retombent en dôme, largeur réduite, et jamais à travers la tête. */
     const reshape = (open: number) => {
-        if (Math.abs(open - shape) < 1e-4) return;
+        if (open === 0 && shape === 0) return;
         shape = open;
         const array = position.array as Float32Array;
+        if (open > 0) {
+            toHead.copy(head.matrixWorld).invert().multiply(leaf.matrixWorld);
+            fromHead.copy(toHead).invert();
+        }
         for (let i = 0; i < array.length; i += 3) {
             const z = rest[i + 2]!;
             const side = Math.min(1, Math.abs(z) / halfWidth);
-            array[i + 1] = rest[i + 1]! - open * DROOP * side ** 1.6;
-            array[i + 2] = z * (1 + (WIDTH - 1) * open);
+            v.set(rest[i]!, rest[i + 1]! - open * DROOP * side ** 1.6, z * (1 + (WIDTH - 1) * open));
+            if (open > 0) {
+                v.applyMatrix4(toHead);
+                clear(v);
+                v.applyMatrix4(fromHead);
+            }
+            array[i] = v.x;
+            array[i + 1] = v.y;
+            array[i + 2] = v.z;
         }
         position.needsUpdate = true;
         geometry.computeVertexNormals();
@@ -95,10 +153,10 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
 
     return {
         update(open) {
-            reshape(open > 0.001 ? open : 0);
             if (open <= 0.001) {
                 rig.position.set(0, 0, 0);
                 rig.quaternion.identity();
+                reshape(0);
                 return;
             }
             // Repère du support pour que la feuille soit à sa place « tenue » quel que soit le mouvement de la tête.
@@ -107,6 +165,7 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
             rig.position.copy(pos).multiplyScalar(open);
             rig.quaternion.copy(identity).slerp(quat, open);
             rig.updateMatrixWorld(true);
+            reshape(open);
         },
         grip(side) {
             const i = side === 'l' ? edgeIndex.l : edgeIndex.r;
