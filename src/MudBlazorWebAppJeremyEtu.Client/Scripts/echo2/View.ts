@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { Rig } from './Camera.ts';
+import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
 import { attackSphere, groundBelow, HEIGHT, RADIUS, type SimEvent, type State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
@@ -118,7 +119,8 @@ function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } 
     return { root, body, leaf };
 }
 
-export function createView(canvas: HTMLCanvasElement, room: Room): View {
+/** `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. */
+export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: string): View {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
@@ -184,6 +186,19 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
 
     const hero = makeHero();
     scene.add(hero.root);
+    let model: HeroModel | null = null;
+    let disposed = false;
+    if (modelUrl) {
+        loadHero(modelUrl).then(
+            (loaded) => {
+                if (disposed) return loaded.dispose();
+                model = loaded;
+                for (const part of hero.body.children) part.visible = false; // la capsule s'efface
+                hero.body.add(loaded.object);
+            },
+            (error: unknown) => console.warn('Brin : modèle introuvable, la capsule reste.', error)
+        );
+    }
     const shadow = new THREE.Mesh(
         new THREE.CircleGeometry(RADIUS * 1.1, 32),
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
@@ -228,16 +243,18 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
         let pitch = 0;
         let roll = 0;
         let twist = 0;
+        // Avec le vrai modèle, l'animation porte déjà l'essentiel de l'attitude : on n'ajoute qu'un complément.
+        const k = model ? 0.4 : 1;
         switch (state.mode) {
             case 'ground':
-                pitch = (speed / tuning.runSpeed) * 0.12;
+                pitch = (speed / tuning.runSpeed) * 0.12 * k;
                 break;
             case 'brake':
-                pitch = -0.35;
+                pitch = -0.35 * k;
                 break;
             case 'slide':
             case 'dive':
-                pitch = 1.35;
+                pitch = model ? 1.15 : 1.35;
                 break;
             case 'pound':
                 if (state.modeTime < tuning.poundHang) twist = turnFor(tuning.poundHang);
@@ -246,7 +263,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
             case 'glide':
                 if (state.jump === 'back') pitch = -turnFor((2 * tuning.flipPower) / tuning.flipGravity);
                 else if (state.jump === 'side') roll = turnFor((2 * tuning.flipPower) / tuning.flipGravity);
-                else if (state.jump === 'long') pitch = 0.6;
+                else if (state.jump === 'long') pitch = 0.6 * k;
                 break;
             default:
                 break;
@@ -266,16 +283,26 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
             sx *= 1 - stretch * 0.6;
             sy *= 1 + stretch;
         }
-        if (state.mode === 'crouch' || state.mode === 'poundLand') {
+        if (!model && (state.mode === 'crouch' || state.mode === 'poundLand')) {
             sx *= 1.15;
             sy *= 0.62;
         }
+        if (model) {
+            // L'animation porte les poses : écrasement et étirement restent discrets.
+            sx = 1 + (sx - 1) * 0.5;
+            sy = 1 + (sy - 1) * 0.5;
+        }
         hero.body.scale.set(sx, sy, sx);
-        hero.body.position.y = (HEIGHT / 2) * sy;
+        // Couché (plongeon, glissade), le centre du corps descend près du sol.
+        const lying = state.mode === 'slide' || state.mode === 'dive' ? 0.5 : 1;
+        hero.body.position.y = (HEIGHT / 2) * sy * lying;
         pose3(state, tuning);
-        const open = state.mode === 'glide' ? 1 : 0;
-        hero.leaf.scale.set(RADIUS * (1.25 + open * 1.4), 0.12 + open * 0.1, RADIUS * (1.6 + open * 0.8));
-        hero.leaf.position.y = HEIGHT - 0.04 + open * 0.25;
+        if (model) model.update(state, tuning, events, dt);
+        else {
+            const open = state.mode === 'glide' ? 1 : 0;
+            hero.leaf.scale.set(RADIUS * (1.25 + open * 1.4), 0.12 + open * 0.1, RADIUS * (1.6 + open * 0.8));
+            hero.leaf.position.y = HEIGHT - 0.04 + open * 0.25;
+        }
 
         const floor = groundBelow(room, pose.x, pose.z, pose.y + 0.05);
         shadow.visible = Number.isFinite(floor);
@@ -325,6 +352,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
             renderer.render(scene, camera);
         },
         dispose() {
+            disposed = true;
+            model?.dispose();
             renderer.dispose();
             scene.traverse((o) => {
                 if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {

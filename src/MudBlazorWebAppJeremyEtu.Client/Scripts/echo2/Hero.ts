@@ -1,0 +1,191 @@
+// Le vrai Brin à l'écran (étape 3) : le modèle validé à l'étape 1 (wwwroot/models/echo2/brin.glb, exporté par
+// tools/blender/brin_export.py) et ses animations, choisies par Animation.ts et enchaînées en fondu. Les coups et
+// les réceptions se jouent par-dessus la pose de base ; la feuille-chapeau s'ouvre en grand pendant le plané.
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LAND_TIME, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
+import type { Tuning } from './Tuning.ts';
+import { HEIGHT, type SimEvent, type State } from './Types.ts';
+
+/** Le modèle mesure 2,15 unités (sans la feuille) ; Brin, 1,4 case. */
+const MODEL_SCALE = HEIGHT / 2.15;
+const HAT_OPEN = 1.45;
+
+/**
+ * Bras levés (plané : tenir la feuille ; rebord : s'y tenir). Le pack n'a pas cette pose : on oriente les os du bras
+ * vers une direction du modèle (x à gauche de Brin, y en haut, z devant), après l'animation, en fondu.
+ */
+const ARMS_UP: Record<'l' | 'r', THREE.Vector3> = {
+    l: new THREE.Vector3(0.28, 1, 0.12).normalize(),
+    r: new THREE.Vector3(-0.28, 1, 0.12).normalize(),
+};
+
+/** Oriente `bone` pour que le segment vers `child` pointe vers `dir` (repère du modèle), avec le poids `weight`. */
+function aim(
+    bone: THREE.Object3D,
+    child: THREE.Object3D,
+    model: THREE.Object3D,
+    dir: THREE.Vector3,
+    weight: number
+): void {
+    const a = bone.getWorldPosition(new THREE.Vector3());
+    const from = child.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
+    const to = dir.clone().transformDirection(model.matrixWorld);
+    const target = from.clone().lerp(to, weight).normalize();
+    const turn = new THREE.Quaternion().setFromUnitVectors(from, target);
+    const world = bone.getWorldQuaternion(new THREE.Quaternion());
+    const parent = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+    bone.quaternion.copy(parent.invert().multiply(turn.multiply(world)));
+    bone.updateMatrixWorld(true);
+}
+
+export interface HeroModel {
+    /** À placer dans le pivot du corps (centre à mi-hauteur). */
+    readonly object: THREE.Object3D;
+    update(state: State, tuning: Tuning, events: readonly SimEvent[], dt: number): void;
+    dispose(): void;
+}
+
+interface Overlay {
+    action: THREE.AnimationAction;
+    left: number;
+    kind: 'strike' | 'land';
+}
+
+export async function loadHero(url: string): Promise<HeroModel> {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    const model = gltf.scene;
+    model.scale.setScalar(MODEL_SCALE);
+    model.position.y = -HEIGHT / 2;
+    model.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+            o.castShadow = true;
+            o.frustumCulled = false; // maillages animés : leur boîte de repos ne suit pas les poses
+            const materials = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of materials) if (m instanceof THREE.MeshStandardMaterial) m.metalness = 0;
+        }
+    });
+    const holder = new THREE.Group();
+    holder.add(model);
+    const hat = ['chapeau', 'petiole']
+        .map((name) => model.getObjectByName(name))
+        .filter((o): o is THREE.Object3D => !!o);
+    const hatScale = hat.map((o) => o.scale.clone());
+
+    const mixer = new THREE.AnimationMixer(model);
+    const clips = new Map(gltf.animations.map((c) => [c.name, c]));
+    let current: Pose | null = null;
+    let base: THREE.AnimationAction | null = null;
+    let overlay: Overlay | null = null;
+    let open = 0;
+    let armsUp = 0;
+    const arms = (['l', 'r'] as const).map((side) => ({
+        side,
+        // Le chargeur glTF retire les points des noms de nœuds (« upperarm.l » devient « upperarml »).
+        upper: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`upperarm.${side}`)),
+        lower: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`lowerarm.${side}`)),
+        wrist: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`wrist.${side}`)),
+    }));
+
+    const action = (name: string) => {
+        const clip = clips.get(name);
+        if (!clip) throw new Error(`animation absente de brin.glb : ${name}`);
+        return mixer.clipAction(clip);
+    };
+
+    const start = (p: Pose, from: THREE.AnimationAction | null) => {
+        const next = action(p.clip);
+        const duration = next.getClip().duration;
+        next.reset();
+        next.enabled = true;
+        next.setLoop(p.play === 'loop' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+        next.clampWhenFinished = p.play !== 'loop';
+        next.time = duration * p.at;
+        next.timeScale = p.play === 'hold' ? 0 : p.speed;
+        if (from && from !== next) next.crossFadeFrom(from, p.fade, false);
+        else next.fadeIn(p.fade);
+        next.play();
+        return next;
+    };
+
+    const setBase = (p: Pose) => {
+        if (samePose(current, p) && base) {
+            if (p.play === 'loop') base.timeScale = p.speed; // cadence de la course selon la vitesse
+            return;
+        }
+        base = start(p, overlay ? overlay.action : base);
+        current = p;
+    };
+
+    const play = (kind: Overlay['kind'], clip: string, time: number, from: THREE.AnimationAction | null) => {
+        const a = action(clip);
+        const duration = a.getClip().duration;
+        a.reset();
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+        a.timeScale = duration / time;
+        if (from && from !== a) a.crossFadeFrom(from, 0.05, false);
+        a.play();
+        overlay = { action: a, left: time, kind };
+    };
+
+    /** Coups et réceptions par-dessus la pose de base, puis retour à la pose de base en fondu. */
+    const layer = (state: State, tuning: Tuning, events: readonly SimEvent[], dt: number) => {
+        const still = state.mode === 'ground' && Math.hypot(state.vx, state.vz) < 1;
+        if (events.includes('attack')) play('strike', strikeClip(state), STRIKE_TIME, overlay?.action ?? base);
+        else if (events.includes('land') && still && !overlay) play('land', 'Jump_Land', LAND_TIME, base);
+        if (!overlay) {
+            setBase(poseFor(state, tuning));
+            return;
+        }
+        overlay.left -= dt;
+        if (overlay.left <= 0 || (overlay.kind === 'land' && !still)) {
+            current = null; // reprendre la pose de base en fondu depuis le coup
+            setBase(poseFor(state, tuning));
+            overlay = null;
+        }
+    };
+
+    /** Bras levés au plané et au rebord, par-dessus l'animation. */
+    const raiseArms = (state: State, dt: number) => {
+        const raise = state.mode === 'glide' || state.mode === 'hang' ? 1 : 0;
+        armsUp += (raise - armsUp) * (1 - Math.exp(-dt * 12));
+        if (armsUp <= 0.01) return;
+        model.updateMatrixWorld(true);
+        for (const { side, upper, lower, wrist } of arms) {
+            if (!upper || !lower || !wrist) continue;
+            aim(upper, lower, model, ARMS_UP[side], armsUp);
+            aim(lower, wrist, model, ARMS_UP[side], armsUp);
+        }
+    };
+
+    /** La feuille-chapeau s'ouvre en grand pendant le plané. */
+    const openLeaf = (state: State, dt: number) => {
+        open += ((state.mode === 'glide' ? 1 : 0) - open) * (1 - Math.exp(-dt * 10));
+        hat.forEach((o, i) => o.scale.copy(hatScale[i]!).multiplyScalar(1 + (HAT_OPEN - 1) * open));
+    };
+
+    return {
+        object: holder,
+        update(state, tuning, events, dt) {
+            layer(state, tuning, events, dt);
+            mixer.update(dt);
+            raiseArms(state, dt);
+            openLeaf(state, dt);
+        },
+        dispose() {
+            mixer.stopAllAction();
+            model.traverse((o) => {
+                if (o instanceof THREE.Mesh) {
+                    o.geometry.dispose();
+                    const materials = Array.isArray(o.material) ? o.material : [o.material];
+                    for (const m of materials) {
+                        (m as THREE.MeshStandardMaterial).map?.dispose();
+                        m.dispose();
+                    }
+                }
+            });
+        },
+    };
+}

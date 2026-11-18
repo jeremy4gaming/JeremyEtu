@@ -134,6 +134,13 @@ But : que chaque mouvement validé à l'étape 2 se voie, se ressente et se lise
 
 Livrable : la salle d'essai avec le héros animé. **Validation : « il est vivant ».**
 
+### Où on en est (18/11)
+
+Fait : le vrai Brin (étape 1) dans la salle d'essai, avec une animation par action (repos, marche, course, freinage,
+accroupi, saut, plané, rebord, mur, saut en longueur, saltos, attaque plongeante, plongeon, glissade, frappe),
+fondus entre poses, coups et réceptions par-dessus, bras levés au plané et au rebord. Détail : [animation.md](animation.md).
+Reste : poussière et traînées, anticipation plus marquée, validation « il est vivant ».
+
 ## Étape 4 · Le graphisme du monde
 
 But : un premier monde dont le style est arrêté, sans encore de niveau.

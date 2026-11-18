@@ -9,3 +9,5 @@ Où l'on en est, pour reprendre après une coupure. Feuille de route : [roadmap-
 - **Étape 2** (palette de mouvements et caméra, en 3D) : salle d'essai 3D jouable (Three.js), six verbes, caméra
   orbitale calme, ombre portée, panneau de réglages `?debug`. Voir [mouvement.md](mouvement.md).
   **En attente : séances de réglage et validation « ça se joue bien » au clavier et à la manette.**
+- **Étape 3** (animation) : le vrai Brin et ses animations dans la salle d'essai (`wwwroot/models/echo2/brin.glb`).
+  Voir [animation.md](animation.md). **En attente : validation « il est vivant ».**
