@@ -97,10 +97,12 @@ Valeurs extraites du jeu par la communauté (constantes `PlayerConst`, wiki smo.
 
 ### Nouveaux verbes (valeurs d'Odyssey)
 
-Décision du 18/11 : « reprends ce qui se fait de mieux comme Mario Odyssey » ; tous faits sauf la roulade, avec
+Décision du 18/11 : « reprends ce qui se fait de mieux comme Mario Odyssey » ; tous faits sauf la roulade
+et les sauts enchaînés (retirés : ils cassaient le plané), avec
 s'accroupir (gâchettes, Maj ou E) et quatre nouveaux coins dans la salle. Le salto latéral = saut retourné.
 
-- [x] **Sauts enchaînés** (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
+- [ ] ~~**Sauts enchaînés**~~ retirés le 18/11 (ils cassaient la dynamique du plané).
+      Valeurs gardées pour mémoire : (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
       (impulsion 21 u/image), 3ᵉ ≈ 1,5× (impulsion 25 u/image, gravité 1,0 u/image²) ; élan requis.
 - [x] **Saut en longueur** (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
       gravité 0,48 u/image² (bas et long, ≈ 1,3 case de haut) ; enchaînable trois fois.

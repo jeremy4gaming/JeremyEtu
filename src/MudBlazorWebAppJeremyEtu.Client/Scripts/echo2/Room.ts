@@ -150,20 +150,7 @@ export function buildRoom(): Room {
     targets.push({ x: x + 14, y: 1.5, z: 0, radius: 0.45, height: 1.4 });
     x += 18;
 
-    // 8. Sauts enchaînés : une plateforme de 4,5 cases, atteinte seulement au troisième saut (4,9).
-    corner('Sauts enchaînés', 'En courant : sauter, et resauter dès la réception, trois fois', x + 1);
-    solids.push(ground(x, x + 34, 6));
-    solids.push(box(x + 22, 0, -3, 6, 4.5, 6));
-    for (const [px, label] of [
-        [x + 6, '1'],
-        [x + 11, '2'],
-        [x + 16, '3'],
-    ] as const)
-        marks.push({ x: px, y: 0.4, z: -3.5, text: label });
-    marks.push({ x: x + 25, y: 5, z: 0, text: '4,5' });
-    x += 34;
-
-    // 9. Saut en longueur : 9 cases de vide (un saut normal en course fait environ 5).
+    // 8. Saut en longueur : 9 cases de vide (un saut normal en course fait environ 5).
     corner('Saut en longueur', 'En courant : s’accroupir, puis sauter', x + 1);
     solids.push(ground(x, x + 12, 4));
     solids.push(ground(x + 12, x + 21, 4, -3));
@@ -172,14 +159,14 @@ export function buildRoom(): Room {
     solids.push(ground(x + 21, x + 28, 4));
     x += 28;
 
-    // 10. Saltos : une corniche de 4,2 cases (salto : 4,5), trop haute pour un saut simple.
+    // 9. Saltos : une corniche de 4,2 cases (salto : 4,5), trop haute pour un saut simple.
     corner('Saltos', 'Accroupi puis saut : salto arrière ; demi-tour en courant puis saut : salto latéral', x + 1);
     solids.push(ground(x, x + 18, 6));
     solids.push(box(x + 8, 0, 2, 6, 4.2, 4));
     marks.push({ x: x + 11, y: 4.8, z: 4, text: '4,2' });
     x += 18;
 
-    // 11. Attaque plongeante : des plaques à enfoncer, au sol et sur un bloc ; rebondir dessus vers la corniche.
+    // 10. Attaque plongeante : des plaques à enfoncer, au sol et sur un bloc ; rebondir dessus vers la corniche.
     corner('Attaque plongeante', 'En l’air : s’accroupir ; puis sauter à l’impact pour rebondir très haut', x + 1);
     solids.push(ground(x, x + 18, 6));
     targets.push(

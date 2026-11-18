@@ -31,11 +31,6 @@ export interface Tuning {
     maxFall: number;
     coyoteTime: number;
     jumpBuffer: number;
-    chainWindow: number;
-    chainMinSpeed: number;
-    jump2Height: number;
-    jump3Height: number;
-    jump3Gravity: number;
     longJumpSpeed: number;
     longJumpPower: number;
     longJumpGravity: number;
@@ -114,11 +109,6 @@ export const DEFAULT_TUNING: Tuning = {
     maxFall: r2(35 * SPEED), // FallSpeedMax 35
     coyoteTime: 0.1, // 6 images
     jumpBuffer: 0.08, // 5 images
-    chainWindow: r2(10 / 60), // ContinuousJumpTimer 10 images
-    chainMinSpeed: 2.2, // il faut de l'élan pour enchaîner
-    jump2Height: 3.12, // impulsion 21 u/image, gravité 1,5, maintien 10 images
-    jump3Height: 4.92, // impulsion 25 u/image, gravité 1,0, maintien 10 images
-    jump3Gravity: 0.67, // JumpGravity3rd 1,0 / 1,5
     longJumpSpeed: r2(23 * SPEED), // LongJumpSpeed 23
     longJumpPower: r2(12 * SPEED), // LongJumpJumpPow 12
     longJumpGravity: r2(0.48 * ACCEL), // LongJumpGravity 0,48
@@ -164,7 +154,6 @@ export const DEFAULT_TUNING: Tuning = {
 const RUN = 'Course';
 const AIR = 'En l’air';
 const JUMP = 'Saut';
-const CHAIN = 'Sauts enchaînés';
 const ACRO = 'Saut en longueur, saltos';
 const POUND = 'Attaque plongeante, plongeon';
 const GLIDE = 'Plané';
@@ -214,11 +203,6 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     field('maxFall', 'Chute maximale', JUMP, 6, 40, 0.1, 'c/s'),
     field('coyoteTime', 'Saut après le bord', JUMP, 0, 0.3, 0.01, 's'),
     field('jumpBuffer', 'Saut mémorisé avant la réception', JUMP, 0, 0.3, 0.01, 's'),
-    field('chainWindow', 'Délai pour enchaîner', CHAIN, 0.05, 0.5, 0.01, 's'),
-    field('chainMinSpeed', 'Élan minimal', CHAIN, 0, 8, 0.1, 'c/s'),
-    field('jump2Height', '2ᵉ saut (gardé)', CHAIN, 1, 8, 0.01, 'c'),
-    field('jump3Height', '3ᵉ saut (gardé)', CHAIN, 1, 10, 0.01, 'c'),
-    field('jump3Gravity', '3ᵉ saut : gravité', CHAIN, 0.3, 1.5, 0.01, '×'),
     field('longJumpSpeed', 'Saut en longueur : vitesse', ACRO, 4, 25, 0.05, 'c/s'),
     field('longJumpPower', 'Saut en longueur : impulsion', ACRO, 1, 15, 0.05, 'c/s'),
     field('longJumpGravity', 'Saut en longueur : gravité', ACRO, 3, 60, 0.25, 'c/s²'),
@@ -264,11 +248,6 @@ export const TUNING_FIELDS: readonly TuningField[] = [
 /** Vitesse verticale qui fait monter de `height` sous la gravité `gravity`. */
 export function launchSpeed(gravity: number, height: number): number {
     return Math.sqrt(2 * gravity * Math.max(0, height));
-}
-
-/** Impulsion d'un saut qui, maintenu `hold` secondes à vitesse constante, culmine à `height` sous `gravity`. */
-export function heldLaunchSpeed(gravity: number, height: number, hold: number): number {
-    return -gravity * hold + Math.sqrt(gravity * gravity * hold * hold + 2 * gravity * Math.max(0, height));
 }
 
 /** Réglages lus depuis un objet partiel (stockage local, presse-papiers) : clés inconnues ignorées, bornes respectées. */

@@ -26,8 +26,6 @@ const MODE_NAMES = {
 const JUMP_NAMES = {
     none: '',
     single: 'saut',
-    double: '2ᵉ saut',
-    triple: '3ᵉ saut',
     long: 'saut en longueur',
     back: 'salto arrière',
     side: 'salto latéral',
@@ -46,7 +44,7 @@ export function mount(host: HTMLElement) {
         puis planer) · gâchettes s’accroupir · X / Carré frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
         <b>Clavier</b> : ZQSD / WASD courir · cliquer pour la caméra à la souris (flèches sinon) · Espace sauter · Maj ou E
         s’accroupir · clic, J ou X frapper · C recentrer · Échap pause · R recommencer<br />
-        <b>Acrobaties</b> : resauter à la réception (×3) · accroupi en courant + saut : longueur · accroupi + saut : salto
+        <b>Acrobaties</b> : accroupi en courant + saut : longueur · accroupi + saut : salto
         arrière · demi-tour + saut : salto latéral · accroupi en l’air : attaque plongeante (saut à l’impact : rebond),
         puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
         <div class="e2-pause" hidden><strong>Pause</strong><span>Échap, P ou Start pour reprendre</span></div>`;
