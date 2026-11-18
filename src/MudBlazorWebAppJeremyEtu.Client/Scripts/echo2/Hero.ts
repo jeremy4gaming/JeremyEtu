@@ -88,6 +88,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         upper: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`upperarm.${side}`)),
         lower: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`lowerarm.${side}`)),
         wrist: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`wrist.${side}`)),
+        hand: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`hand.${side}`)),
     }));
 
     const action = (name: string) => {
@@ -149,6 +150,40 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         }
     };
 
+    /**
+     * Cinématique inverse à deux os : place le coude (plié vers l'extérieur et vers le bas) pour que le poing tombe
+     * exactement sur `target`, quelle que soit la distance de l'épaule (la pose d'origine n'est pas symétrique).
+     */
+    const reach = (
+        upper: THREE.Object3D,
+        lower: THREE.Object3D,
+        hand: THREE.Object3D,
+        target: THREE.Vector3,
+        side: 'l' | 'r',
+        weight: number
+    ) => {
+        const s = upper.getWorldPosition(new THREE.Vector3());
+        const e = lower.getWorldPosition(new THREE.Vector3());
+        const h = hand.getWorldPosition(new THREE.Vector3());
+        const a = s.distanceTo(e);
+        const b = e.distanceTo(h);
+        const toTarget = target.clone().sub(s);
+        const d = Math.min(Math.max(toTarget.length(), Math.abs(a - b) + 1e-3), a + b - 1e-3);
+        const dir = toTarget.normalize();
+        // Le coude part vers l'extérieur et vers le bas (repère du modèle), perpendiculairement à l'épaule → poing.
+        const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
+        const bendAxis = pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+        const cosA = (a * a + d * d - b * b) / (2 * a * d);
+        const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+        const elbow = s
+            .clone()
+            .addScaledVector(dir, a * cosA)
+            .addScaledVector(bendAxis, a * sinA);
+        aim(upper, lower, elbow.sub(s).normalize(), weight);
+        const elbowNow = lower.getWorldPosition(new THREE.Vector3());
+        aim(lower, hand, target.clone().sub(elbowNow).normalize(), weight);
+    };
+
     /** Plané : la feuille passe de la tête aux mains ; rebord : bras levés. Par-dessus l'animation. */
     const holdLeaf = (state: State, dt: number) => {
         const ease = 1 - Math.exp(-dt * 12);
@@ -157,14 +192,16 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         leaf?.update(open);
         const weight = Math.max(open, armsUp);
         if (weight <= 0.01) return;
-        for (const { side, upper, lower, wrist } of arms) {
+        for (const { side, upper, lower, wrist, hand } of arms) {
             if (!upper || !lower || !wrist) continue;
-            const up = ARMS_UP[side].clone().transformDirection(model.matrixWorld);
             const grip = leaf && open > armsUp ? leaf.grip(side) : null;
-            const toward = (from: THREE.Object3D) =>
-                grip ? grip.clone().sub(from.getWorldPosition(new THREE.Vector3())).normalize() : up;
-            aim(upper, lower, toward(upper), weight);
-            aim(lower, wrist, toward(lower), weight);
+            if (grip && hand) {
+                reach(upper, lower, hand, grip, side, weight);
+                continue;
+            }
+            const up = ARMS_UP[side].clone().transformDirection(model.matrixWorld);
+            aim(upper, lower, up, weight);
+            aim(lower, wrist, up, weight);
         }
     };
 
@@ -176,7 +213,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         gripGap() {
             if (!leaf) return null;
             const gap = (side: 'l' | 'r') => {
-                const hand = arms.find((a) => a.side === side)?.wrist;
+                const hand = arms.find((a) => a.side === side)?.hand;
                 return hand ? hand.getWorldPosition(new THREE.Vector3()).distanceTo(leaf.grip(side)) : Infinity;
             };
             return { l: gap('l'), r: gap('r') };

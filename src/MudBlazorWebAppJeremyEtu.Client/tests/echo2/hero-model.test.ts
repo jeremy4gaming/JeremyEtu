@@ -48,8 +48,8 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
     const edges = hero.gripPoints();
     assert.ok(edges, 'bords de la feuille');
     assert.ok(Math.abs(edges.l.y - edges.r.y) < 0.01, `bords à ${edges.l.y.toFixed(3)} et ${edges.r.y.toFixed(3)}`);
-    // Unités du monde (Brin mesure 1,4) : les poings recouvrent le bord.
-    assert.ok(gap.l < 0.11 && gap.r < 0.11, `mains à ${gap.l.toFixed(3)} / ${gap.r.toFixed(3)} des bords`);
+    // Cinématique inverse : chaque main exactement sur son bord, des deux côtés (la pose d'origine est asymétrique).
+    assert.ok(gap.l < 0.01 && gap.r < 0.01, `mains à ${gap.l.toFixed(3)} / ${gap.r.toFixed(3)} des bords`);
     // La feuille tenue est plus haute que le sommet des cheveux.
     const leaf = gltf.scene.getObjectByName('chapeau') as THREE.Mesh;
     const hair = gltf.scene.getObjectByName('Rogue_Head') as THREE.Mesh;

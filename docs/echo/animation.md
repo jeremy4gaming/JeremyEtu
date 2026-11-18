@@ -45,6 +45,8 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
   complétées par le jeu (bras levés, rotations).
 - Les bras sont courts (≈ 0,5 unité du modèle, de l'épaule au poignet) et la tête grande (≈ 1 unité) : les mains ne
   peuvent pas monter au-dessus de la tête. En plané, Brin tient donc la feuille bombée en parachute par ses bords, de
-  part et d'autre de la tête ; un test charge le vrai modèle sous Node et vérifie que les poings sont sur les bords.
+  part et d'autre de la tête. Les bras y vont par **cinématique inverse à deux os** (coude plié vers l'extérieur et le
+  bas) : la pose d'origine étant asymétrique (épaule gauche plus proche), un bras simplement tendu dépassait du bord à
+  gauche. Un test charge le vrai modèle sous Node et vérifie que chaque main est sur son bord, à moins d'un centième.
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).
