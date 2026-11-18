@@ -23,33 +23,42 @@ Tests : `npm run test:echo2`.
 
 ## Commandes
 
-Conventions des grands jeux de plateforme 3D : stick gauche pour courir (relatif à la caméra, petite inclinaison
-= marche), stick droit pour la caméra, bouton du bas pour sauter, bouton de gauche pour frapper.
+Conventions des grands jeux de plateforme 3D (Super Mario Odyssey en tête) : stick gauche pour courir (relatif à la
+caméra, petite inclinaison = marche), stick droit pour la caméra, bouton du bas pour sauter, gâchettes pour
+s'accroupir (comme ZL/ZR), bouton de gauche pour frapper.
 
 | Action | Manette (Xbox / PlayStation) | Clavier et souris |
 | --- | --- | --- |
 | Courir | stick gauche (ou croix) | ZQSD / WASD |
 | Caméra | stick droit | souris (cliquer dans le jeu pour la capturer), sinon flèches |
-| Recentrer la caméra derrière Brin | LB / L1 ou LT / L2 | C |
+| Recentrer la caméra | LB / L1 | C |
 | Sauter | A / Croix (tenir : plus haut) | Espace ou K |
-| Planer | garder saut appuyé en redescendant | idem |
-| Frapper | X / Carré, ou RT / R2 | clic gauche (souris capturée), J ou X |
-| Se hisser au rebord | pousser vers lui, ou sauter | idem |
-| Lâcher le rebord | s'éloigner du mur | idem |
-| Saut au mur | saut en touchant un mur en l'air | idem |
-| Pause | Start / Options | Échap ou P |
-| Recommencer le coin | Select / Partage | R |
+| S'accroupir | LT ou RT / L2 ou R2 | Maj ou E |
+| Frapper | X / Carré ou Y / Triangle | clic gauche (souris capturée), J ou X |
+| Pause / recommencer le coin | Start / Select | Échap ou P / R |
+
+| Acrobatie | Comment |
+| --- | --- |
+| Sauts enchaînés (×3) | en courant, resauter dès la réception (moins de 0,17 s) |
+| Saut en longueur | accroupi en pleine course, puis saut |
+| Salto arrière | accroupi presque à l'arrêt, puis saut |
+| Salto latéral | demi-tour brusque en courant, puis saut pendant le freinage |
+| Attaque plongeante | accroupi en l'air ; sauter juste après l'impact : saut rebondi |
+| Plongeon | frapper pendant l'attaque plongeante (ou accroupi + frappe en l'air) ; finit en glissade |
+| Plané | garder saut appuyé en redescendant |
+| Rebord | s'y accroche en tombant face à lui ; le longer au stick ; pousser vers lui pour monter ; sauter pour bondir ; accroupi ou s'éloigner pour lâcher |
+| Saut au mur | contre un mur en l'air, sauter |
 
 Vibrations courtes à la manette : atterrissage lourd, coup porté, saut au mur.
 
 ## Verbes
 
-Retenus : **courir (analogique, dérapage au demi-tour), sauter (hauteur variable), planer, frapper,
-s'accrocher au bord, sauter au mur.**
+Retenus (18/11) : **courir (virage progressif, demi-tour en deux temps), sauter (hauteur selon l'appui et
+l'élan), sauts enchaînés, saut en longueur, saltos arrière et latéral, s'accroupir, attaque plongeante et saut
+rebondi, plongeon et glissade, planer, frapper, rebord (accroche, déplacement, montée, saut), glissade et saut au mur.**
 
-Écartés pour l'instant (ils reviendront si un niveau en a besoin) : double saut (le plané remplit ce rôle),
-accroupi et saut en longueur, roulade, plongeon, attaque au sol plongeante, nage, liane, déplacement le long
-d'un rebord.
+Écartés : roulade et lancer de casquette, capture d'ennemis (identité de Mario) ; nage, liane, mât (plus tard si un
+niveau en a besoin). L'équivalent de la casquette chez Brin est sa feuille (plané ; lancer de feuille à étudier).
 
 ## Caméra
 
@@ -64,44 +73,57 @@ d'un rebord.
 
 ## La salle d'essai
 
-Mesurée pour le saut d'Odyssey ramené à Brin (2,26 cases à l'arrêt, 2,73 en courant, environ 5 de long) :
+Mesurée pour les sauts d'Odyssey ramenés à Brin. Onze coins, le long d'un chemin :
 
-1. **Course** : une esplanade de 42 × 20 cases, poteaux tous les 5.
-2. **Hauteurs** : 0,75, 1,5 et 2,25 cases (saut complet), puis 3,25 (seulement en s'accrochant au bord).
-3. **Vides** : 2, 3, 4 et 5 cases au-dessus d'une fosse (5 : en courant).
-4. **Plané** : une tour de 4,5 cases en marches de 1,5, puis 12 cases de vide.
-5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 9 de haut ; on entre par le côté.
+1. **Course** : esplanade de 42 × 20 cases, poteaux tous les 5.
+2. **Hauteurs** : 0,75, 1,5 et 2,25 cases, puis 3,25 (seulement en s'accrochant au bord).
+3. **Vides** : 2, 3, 4 et 5 cases (5 : en courant).
+4. **Plané** : tour de 4,5 cases en marches de 1,5, puis 12 cases de vide.
+5. **Saut au mur** : deux murs face à face, 3 cases d'écart, 9 de haut.
 6. **Rebords** : corniches de 3,4 et 6,8 cases.
-7. **Frappe** : trois mannequins, dont un sur une estrade de 1,5.
+7. **Frappe** : trois mannequins, dont un sur une estrade.
+8. **Sauts enchaînés** : une plateforme de 4,5 cases, atteinte seulement au 3ᵉ saut (4,9).
+9. **Saut en longueur** : 9 cases de vide (un saut normal en course fait environ 5).
+10. **Saltos** : une corniche de 4,2 cases (salto : 4,5).
+11. **Attaque plongeante** : plaques à enfoncer, au sol et sur un bloc, puis une corniche de 4,4 cases à atteindre
+    par le saut rebondi (4,7).
 
 Le panneau `?debug` : un curseur par réglage (enregistré dans le navigateur), « Copier les réglages »,
-« Valeurs par défaut », un bouton par coin, l'état et la vitesse en direct, la trace du saut.
+« Valeurs par défaut », un bouton par coin, l'état et la sorte de saut en direct, la trace du saut.
 
-## Réglages par défaut : ceux de Super Mario Odyssey, à l'échelle de Brin (17/11)
+## Réglages par défaut : ceux de Super Mario Odyssey, à l'échelle de Brin
 
-Le saut suit le modèle d'Odyssey : une impulsion qui donne le saut minimal ; tant que le bouton est gardé, la montée
-continue à vitesse constante (au plus ≈ 0,15 s) jusqu'au saut maximal ; puis la même gravité en montée et en chute.
-En pleine course, les deux hauteurs sont multipliées par 1,21.
+Source : constantes `PlayerConst` du jeu (extraites par la communauté) et wiki smo.wiki. Mario mesure 160 unités
+et le jeu tourne à 60 images/s : 1 u/image = 0,525 case/s, 1 u/image² = 31,5 case/s². Chaque valeur est rappelée en
+commentaire dans `Scripts/echo2/Tuning.ts`.
 
-| Réglage | Valeur | Origine dans Odyssey |
+| Verbe | Réglage (Brin) | Origine (Odyssey) |
 | --- | --- | --- |
-| Vitesse de course | 7,35 c/s | 14 u/image |
-| Accélération / freinage au sol | 11 / 44 c/s² | pleine vitesse en 40 images, arrêt en 10 |
-| Demi-tour | 44 c/s² | freinage, puis repart |
-| Rotation au sol / en l'air | 450 / 360 °/s | 6,5 à 8,5 / 6 °/image |
-| Contrôle / freinage en l'air | 16 / 4 c/s² | 0,5 u/image² ; frottement 0,99 par image |
-| Gravité (montée et chute) | 47,25 c/s² | 1,5 u/image² |
-| Saut à l'arrêt : appui / gardé | 0,92 / 2,26 c | 105 / 258 u |
-| Saut en pleine course | × 1,21 (2,73 c) | 312 u |
-| Chute maximale | 18,4 c/s | 35 u/image |
+| Course | 7,35 c/s ; 3/14 à 14/14 selon le stick | NormalMaxSpeed 14, MinSpeed 3 |
+| | pleine vitesse en 0,67 s, arrêt en 0,17 s | NormalAccelFrame 40, NormalBrakeFrame 10 |
+| | au-dessus du plafond : −3,7 c/s² | 7/60 u/image² |
+| Virage | rotation jusqu'à 390 °/s, qui monte de 1/20 (écart < 45°) ou 1/5 (45 à 95°) par image | RoundLimitDegree 6,5 ; RoundAccelFrame |
+| Demi-tour (> 95°) | freinage, pivot, relance à 8,9 c/s pendant 0,5 s | BrakeFrame 10 ; RunAfterTurnSpeedMax 17, Frame 30 |
+| Accroupi | marche à 1,8 c/s, la vitesse fond de 5 % par image | SquatWalkSpeed 3,5 ; SquatBrakeRate 0,95 |
+| Saut simple | 0,92 c (appui) à 2,26 c (gardé), × 1,21 en course | 105 / 258 / 312 u ; ExtendFrame 10 |
+| Gravité | 47,25 c/s², la même en chute ; chute max 18,4 c/s | JumpGravity 1,5 ; FallSpeedMax 35 |
+| En l'air | avant 15,75, freiner 31,5, dévier 9,45 c/s² ; vitesse 5,8 à 15,75 c/s ; frottement 0,99/image | JumpAccelFront 0,5, Back 1, Turn 0,3 ; JumpMoveSpeed 11–30 ; FrictionAir |
+| Sauts enchaînés | 2ᵉ : 3,12 c ; 3ᵉ : 4,92 c (gravité × 0,67) ; délai 0,17 s | JumpPowerMax2nd 21, 3rd 25, Gravity3rd 1,0 ; ContinuousJumpTimer 10 |
+| Saut en longueur | 12,1 c/s vers l'avant, 6,3 c/s vers le haut, gravité 15,1 c/s² (≈ 10 cases) | LongJumpSpeed 23, JumpPow 12, Gravity 0,48 |
+| Saltos | 16,8 c/s, gravité 31,5 c/s² (≈ 4,5 cases) ; arrière : recul 2,6 c/s ; latéral : 4,7 c/s | SquatJump / TurnJump Power 32, Gravity 1 |
+| Attaque plongeante | suspension 0,25 s, chute à 23,6 c/s, immobile 0,4 s | HipDropSpeed 45, LandCancelFrame 24 |
+| Saut rebondi | 21 c/s (≈ 4,7 cases), dans les 0,5 s après l'impact | JumpHipDropPower 40, PermitEndFrame 30 |
+| Plongeon | 13,9 c/s vers l'avant, puis glissade de 0,75 s | DiveStartSpeed 26,5 ; HeadSlidingBrakeFrame 45 |
+| Glissade au mur | gravité 15,75 c/s², sur un mur d'au moins 1,05 case | GravityWallSlide 0,5 ; WallHeightLowLimit 120 |
+| Saut au mur | 12,1 c/s, gravité 29,9 c/s² (≈ 2,4 cases), poussée 4,5 c/s, commandes bloquées 0,42 s | WallJumpPower 23, Gravity 0,95, HSpeed 8,6, Invalidate 25 |
+| Rebord | sommet entre 1,05 et 1,31 case au-dessus des pieds, face au mur (43°) ; longé à 3,7 c/s ; montée 0,33 s | WallCatchHeight 120–150, Degree 43, MoveSpeed 70/10 ; ClimbStartFrame 20 |
 | Saut après le bord / mémorisé | 0,10 / 0,08 s | 6 / 5 images |
-| Saut au mur : poussée / hauteur / commandes bloquées | 4,5 c/s / 2,43 c / 0,42 s | 8,6 et 23 u/image, 25 images |
 
-Sans équivalent dans Odyssey (gardés) : plané (descente 2,6 c/s, vitesse 6 c/s), glissade au mur (4 c/s),
-portée d'accroche (0,45 c), frappe (0,16 s, délai 0,3 s, portée 1,2 c), caméra (distance 8 c, angle 22°,
-stick 160 °/s, souris 0,25 °/px, libre 1 s puis retour en 0,6 s).
+Propres à Brin (sans équivalent) : plané (descente 2,6 c/s, vitesse 6 c/s), frappe (0,16 s, délai 0,3 s, portée
+1,2 c), caméra (distance 8 c, angle 22°, libre 1 s puis retour en 0,6 s).
 
-Les réglages enregistrés dans le navigateur avant ce changement ne sont pas repris (nouvelle clé).
+Pas encore repris : le léger retard de la direction de la vitesse sur le regard dans les virages, les pentes
+(étape 4), la hauteur réduite du corps accroupi.
 
 ## Repères : Super Mario Odyssey (valeurs extraites du jeu par la communauté)
 
@@ -144,3 +166,6 @@ il saute plus haut en pleine course.
   retour derrière Brin, vers où il regarde.
 - 17/11 (3D) : « applique par défaut les réglages de Mario Odyssey » → valeurs et modèle de saut d'Odyssey,
   salle redimensionnée.
+- 18/11 : « continue, travaille les actions du personnage, reprends ce qui se fait de mieux comme Mario Odyssey » →
+  affinages (virage, demi-tour, contrôle en l'air, mur, rebord) et nouveaux verbes (sauts enchaînés, saut en
+  longueur, saltos, accroupi, attaque plongeante, plongeon), quatre nouveaux coins.

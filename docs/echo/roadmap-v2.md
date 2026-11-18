@@ -68,7 +68,7 @@ But : un mouvement agréable avant tout dessin définitif. On joue avec une form
 
 Livrable : `/echo?debug` jouable. **Validation : « ça se joue bien » au clavier et à la manette.**
 
-### Où on en est (17/11)
+### Où on en est (18/11)
 
 Fait : salle d'essai 3D (`wwwroot/echo2/index.html?debug`), six verbes, caméra libre puis retour derrière le
 héros, ombre portée, panneau de réglages, **réglages par défaut repris de Super Mario Odyssey** à l'échelle de
@@ -80,35 +80,35 @@ Retour du 17/11 : « c'est beaucoup mieux ».
 Valeurs extraites du jeu par la communauté (constantes `PlayerConst`, wiki smo.wiki), ramenées à Brin
 (1 u/image ≈ 0,525 case/s ; 1 u/image² ≈ 31,5 case/s²).
 
-- [ ] **Virage progressif** : la vitesse de rotation monte peu à peu (1/20 du maximum par image si l'écart
+- [x] **Virage progressif** : la vitesse de rotation monte peu à peu (1/20 du maximum par image si l'écart
       au stick est sous 45°, 1/5 entre 45° et 95°), plafond de 390 à 510 °/s selon la vitesse ; rien sous 0,5°.
-- [ ] **Demi-tour en deux temps** : stick à plus de 95° du regard → freinage (10 images), pivot, puis départ
+- [x] **Demi-tour en deux temps** : stick à plus de 95° du regard → freinage (10 images), pivot, puis départ
       avec un bonus de vitesse (17 u/image ≈ 8,9 c/s pendant 30 images ≈ 0,5 s).
-- [ ] **Contrôle en l'air asymétrique** : accélérer vers l'avant 0,5 u/image² (16 c/s²), freiner ou reculer
+- [x] **Contrôle en l'air asymétrique** : accélérer vers l'avant 0,5 u/image² (16 c/s²), freiner ou reculer
       1 u/image² (31 c/s²), tourner 0,3 u/image² (9 c/s²) ; rotation en l'air 1° puis jusqu'à 6 °/image.
-- [ ] **Élan conservé au saut** : 70 % de la vitesse au sol (`JumpInertiaRate` 0,7) ; vitesse en l'air plafonnée
-      de 11 à 30 u/image (5,8 à 15,8 c/s) selon l'élan.
-- [ ] **Accroche au rebord** : fenêtre de 120 à 150 u au-dessus des pieds (1,05 à 1,31 case), angle d'approche
+- [x] **Élan en l'air** : vitesse en l'air plafonnée de 11 à 30 u/image (5,8 à 15,8 c/s) selon l'élan. `JumpInertiaRate`
+      (0,7) non appliqué : d'après les mesures du wiki, l'élan au sol est conservé au saut.
+- [x] **Accroche au rebord** : fenêtre de 120 à 150 u au-dessus des pieds (1,05 à 1,31 case), angle d'approche
       jusqu'à 43° ; **se déplacer le long du rebord** (70 u par pas, 10 images) ; remonter, lâcher, sauter du rebord.
-- [ ] **Glissade au mur** : gravité réduite (0,5 u/image² ≈ 16 c/s²) au lieu d'une vitesse plafonnée ;
+- [x] **Glissade au mur** : gravité réduite (0,5 u/image² ≈ 16 c/s²) au lieu d'une vitesse plafonnée ;
       mur gardé 3 images ; pas de glissade sur un mur de moins de 120 u (1,05 case).
-- [ ] **Atterrissage sans perte d'élan** quand le stick reste vers l'avant (vitesse ramenée au plafond du saut).
-- [ ] **Tests** de chaque point ci-dessus, puis séance de réglage avec vous.
+- [x] **Atterrissage sans perte d'élan** quand le stick reste vers l'avant (vitesse ramenée au plafond du saut).
+- [x] **Tests** de chaque point ci-dessus (22 tests). Reste : séance de réglage avec vous.
 
-### À décider ensemble : nouveaux verbes (valeurs d'Odyssey connues)
+### Nouveaux verbes (valeurs d'Odyssey)
 
-La liste des verbes de base les écartait ; on en retient **deux au plus**, s'ils servent les niveaux.
-Recommandation : **sauts enchaînés** et **saut en longueur** (rythme et vitesse, sans doublon avec le plané).
+Décision du 18/11 : « reprends ce qui se fait de mieux comme Mario Odyssey » ; tous faits sauf la roulade, avec
+s'accroupir (gâchettes, Maj ou E) et quatre nouveaux coins dans la salle. Le salto latéral = saut retourné.
 
-- [ ] **Sauts enchaînés** (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
+- [x] **Sauts enchaînés** (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
       (impulsion 21 u/image), 3ᵉ ≈ 1,5× (impulsion 25 u/image, gravité 1,0 u/image²) ; élan requis.
-- [ ] **Saut en longueur** (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
+- [x] **Saut en longueur** (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
       gravité 0,48 u/image² (bas et long, ≈ 1,3 case de haut) ; enchaînable trois fois.
-- [ ] **Saut retourné** (saut pendant un demi-tour) : impulsion 32 u/image, gravité 1,0 (≈ 4,5 cases),
+- [x] **Saut retourné** (saut pendant un demi-tour) : impulsion 32 u/image, gravité 1,0 (≈ 4,5 cases),
       9 u/image d'élan horizontal.
-- [ ] **Attaque plongeante** (accroupi en l'air) : chute rapide, rebond plus haut si on saute à l'impact.
-- [ ] **Plongeon** (en l'air) : élan vers l'avant pour allonger un saut.
-- [ ] **Roulade** : rapide au sol, enchaînable.
+- [x] **Attaque plongeante** (accroupi en l'air) : chute rapide, rebond plus haut si on saute à l'impact.
+- [x] **Plongeon** (en l'air) : élan vers l'avant pour allonger un saut.
+- [ ] **Roulade** : écartée (liée à la casquette dans Odyssey).
 
 À ne pas reprendre (identité de Mario) : la casquette lancée et la capture d'ennemis. L'équivalent propre à Brin
 est **sa feuille** : le plané, et peut-être plus tard un lancer de feuille.

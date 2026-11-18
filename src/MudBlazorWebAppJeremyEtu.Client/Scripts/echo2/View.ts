@@ -98,6 +98,9 @@ function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } 
     leaf.position.set(0, HEIGHT - 0.04, RADIUS * 0.1);
     leaf.castShadow = true;
     body.add(leaf);
+    // Pivot au centre du corps (pour les saltos et le plongeon) : les pièces sont décalées d'une demi-hauteur.
+    for (const part of body.children) part.position.y -= HEIGHT / 2;
+    body.position.y = HEIGHT / 2;
     return { root, body, leaf };
 }
 
@@ -204,6 +207,40 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
     };
     resize();
 
+    /** Attitude du corps selon l'état : penché, couché, en toupie, en salto. */
+    function pose3(state: State, tuning: Tuning) {
+        const speed = Math.hypot(state.vx, state.vz);
+        const turnFor = (seconds: number) => Math.min(1, state.modeTime / seconds) * Math.PI * 2;
+        let pitch = 0;
+        let roll = 0;
+        let twist = 0;
+        switch (state.mode) {
+            case 'ground':
+                pitch = (speed / tuning.runSpeed) * 0.12;
+                break;
+            case 'brake':
+                pitch = -0.35;
+                break;
+            case 'slide':
+            case 'dive':
+                pitch = 1.35;
+                break;
+            case 'pound':
+                if (state.modeTime < tuning.poundHang) twist = turnFor(tuning.poundHang);
+                break;
+            case 'air':
+            case 'glide':
+                if (state.jump === 'back') pitch = -turnFor((2 * tuning.flipPower) / tuning.flipGravity);
+                else if (state.jump === 'side') roll = turnFor((2 * tuning.flipPower) / tuning.flipGravity);
+                else if (state.jump === 'triple') pitch = turnFor(0.75);
+                else if (state.jump === 'long') pitch = 0.6;
+                break;
+            default:
+                break;
+        }
+        hero.body.rotation.set(pitch, twist, roll);
+    }
+
     function updateHero(state: State, pose: Pose, tuning: Tuning, events: readonly SimEvent[], dt: number) {
         for (const e of events) if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 22);
         squash *= Math.exp(-dt * 12);
@@ -216,10 +253,13 @@ export function createView(canvas: HTMLCanvasElement, room: Room): View {
             sx *= 1 - stretch * 0.6;
             sy *= 1 + stretch;
         }
+        if (state.mode === 'crouch' || state.mode === 'poundLand') {
+            sx *= 1.15;
+            sy *= 0.62;
+        }
         hero.body.scale.set(sx, sy, sx);
-        // Penché dans la course, redressé en dérapage.
-        const speed = Math.hypot(state.vx, state.vz);
-        hero.body.rotation.x = state.mode === 'ground' ? (state.skid > 0 ? -0.25 : (speed / tuning.runSpeed) * 0.12) : 0;
+        hero.body.position.y = (HEIGHT / 2) * sy;
+        pose3(state, tuning);
         const open = state.mode === 'glide' ? 1 : 0;
         hero.leaf.scale.set(RADIUS * (1.25 + open * 1.4), 0.12 + open * 0.1, RADIUS * (1.6 + open * 0.8));
         hero.leaf.position.y = HEIGHT - 0.04 + open * 0.25;

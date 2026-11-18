@@ -1,10 +1,10 @@
 // Clavier, souris et manette, sur les conventions des grands jeux de plateforme 3D :
 // - manette : stick gauche pour courir, stick droit pour la caméra, bouton du bas (A, Croix) pour sauter,
-//   bouton de gauche (X, Carré) ou gâchette droite pour frapper, gâchette ou bouton gauche (LB, L1) pour recentrer
-//   la caméra, Start pour la pause, Select pour recommencer le coin ;
+//   gâchettes (LT/RT, L2/R2) pour s'accroupir comme ZL/ZR dans Odyssey, boutons de gauche et du haut (X/Y,
+//   Carré/Triangle) pour frapper, LB / L1 pour recentrer la caméra, Start pour la pause, Select pour recommencer ;
 // - clavier et souris : ZQSD / WASD pour courir (touches lues par position physique), la souris oriente la caméra
-//   une fois capturée par un clic, Espace saute, clic gauche, J ou X frappe ; flèches pour la caméra sans souris,
-//   C recentre, Échap ou P met en pause, R recommence le coin.
+//   une fois capturée par un clic, Espace saute, Maj ou E accroupit, clic gauche, J ou X frappe ; flèches pour la
+//   caméra sans souris, C recentre, Échap ou P met en pause, R recommence le coin.
 
 const FORWARD = new Set(['KeyW']);
 const BACK = new Set(['KeyS']);
@@ -16,6 +16,7 @@ const CAM_UP = new Set(['ArrowUp']);
 const CAM_DOWN = new Set(['ArrowDown']);
 const JUMP = new Set(['Space', 'KeyK']);
 const ATTACK = new Set(['KeyJ', 'KeyX']);
+const CROUCH = new Set(['ShiftLeft', 'ShiftRight', 'KeyE']);
 const RECENTER = new Set(['KeyC']);
 const PAUSE = new Set(['Escape', 'KeyP']);
 const RESTART = new Set(['KeyR']);
@@ -30,14 +31,16 @@ const GAME_KEYS = new Set([
     ...CAM_DOWN,
     ...JUMP,
     ...ATTACK,
+    ...CROUCH,
     ...RECENTER,
     ...PAUSE,
     ...RESTART,
 ]);
-// Manette (disposition standard) : 0 bas, 2 gauche, 4 LB/L1, 6 LT/L2, 7 RT/R2, 8 Select, 9 Start.
+// Manette (disposition standard) : 0 bas, 2 gauche, 3 haut, 4 LB/L1, 6 LT/L2, 7 RT/R2, 8 Select, 9 Start.
 const PAD_JUMP = 0;
-const PAD_ATTACK = [2, 7];
-const PAD_RECENTER = [4, 6];
+const PAD_ATTACK = [2, 3];
+const PAD_CROUCH = [6, 7];
+const PAD_RECENTER = [4];
 const PAD_PAUSE = 9;
 const PAD_RESTART = 8;
 const DEAD_ZONE = 0.2;
@@ -60,6 +63,8 @@ export interface Frame {
     jumpPressed: boolean;
     jumpHeld: boolean;
     attackPressed: boolean;
+    crouchPressed: boolean;
+    crouchHeld: boolean;
     recenter: boolean;
     pause: boolean;
     restart: boolean;
@@ -90,18 +95,33 @@ interface Pad {
     camY: number;
     jump: boolean;
     attack: boolean;
+    crouch: boolean;
     recenter: boolean;
     pause: boolean;
     restart: boolean;
 }
 
 /** Boutons dont on retient l'appui (passage de relâché à enfoncé). */
-const EDGES = ['jump', 'attack', 'recenter', 'pause', 'restart'] as const;
+const EDGES = ['jump', 'attack', 'crouch', 'recenter', 'pause', 'restart'] as const;
 
-const NO_PAD: Pad = { moveX: 0, moveY: 0, camX: 0, camY: 0, jump: false, attack: false, recenter: false, pause: false, restart: false };
+const NO_PAD: Pad = {
+    moveX: 0,
+    moveY: 0,
+    camX: 0,
+    camY: 0,
+    jump: false,
+    attack: false,
+    crouch: false,
+    recenter: false,
+    pause: false,
+    restart: false,
+};
+
+/** Une gâchette compte comme enfoncée à mi-course, même si la manette ne la déclare pas « pressée ». */
+const pulled = (gp: Gamepad, i: number) => Boolean(gp.buttons[i]?.pressed) || (gp.buttons[i]?.value ?? 0) > 0.5;
 
 function readPad(gp: Gamepad): Pad {
-    const button = (i: number) => Boolean(gp.buttons[i]?.pressed);
+    const button = (i: number) => pulled(gp, i);
     const move = radial(gp.axes[0] ?? 0, -(gp.axes[1] ?? 0));
     const cam = radial(gp.axes[2] ?? 0, -(gp.axes[3] ?? 0));
     const crossX = (button(15) ? 1 : 0) - (button(14) ? 1 : 0);
@@ -113,6 +133,7 @@ function readPad(gp: Gamepad): Pad {
         camY: cam.y,
         jump: button(PAD_JUMP),
         attack: PAD_ATTACK.some(button),
+        crouch: PAD_CROUCH.some(button),
         recenter: PAD_RECENTER.some(button),
         pause: button(PAD_PAUSE),
         restart: button(PAD_RESTART),
@@ -121,7 +142,7 @@ function readPad(gp: Gamepad): Pad {
 
 export function createControls(target: Window, surface: HTMLElement): Controls {
     const held = new Set<string>();
-    const pressed = { jump: false, attack: false, recenter: false, pause: false, restart: false };
+    const pressed = { jump: false, attack: false, crouch: false, recenter: false, pause: false, restart: false };
     let pad: Pad = NO_PAD;
     let padWas: Pad = NO_PAD;
     let mouseX = 0;
@@ -130,6 +151,14 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
     let actuator: GamepadHapticActuator | null = null;
 
     const any = (keys: Set<string>) => [...keys].some((k) => held.has(k));
+    /** Deux axes au clavier (diagonale ramenée à 1), sinon ceux de la manette. */
+    const keyAxes = (pos: Set<string>, neg: Set<string>, up: Set<string>, down: Set<string>, padX: number, padY: number) => {
+        const x = (any(pos) ? 1 : 0) - (any(neg) ? 1 : 0);
+        const y = (any(up) ? 1 : 0) - (any(down) ? 1 : 0);
+        if (!x && !y) return { x: padX, y: padY };
+        const length = Math.hypot(x, y);
+        return { x: x / length, y: y / length };
+    };
     const captured = () => document.pointerLockElement === surface;
 
     const keydown = (event: KeyboardEvent) => {
@@ -138,6 +167,7 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
         if (!event.repeat) {
             if (JUMP.has(event.code)) pressed.jump = true;
             if (ATTACK.has(event.code)) pressed.attack = true;
+            if (CROUCH.has(event.code)) pressed.crouch = true;
             if (RECENTER.has(event.code)) pressed.recenter = true;
             if (PAUSE.has(event.code)) pressed.pause = true;
             if (RESTART.has(event.code)) pressed.restart = true;
@@ -182,28 +212,27 @@ export function createControls(target: Window, surface: HTMLElement): Controls {
             if (pad.moveX || pad.moveY || pad.camX || pad.camY || pad.jump || pad.attack) usingPad = true;
         },
         take() {
-            const keyMoveX = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0);
-            const keyMoveY = (any(FORWARD) ? 1 : 0) - (any(BACK) ? 1 : 0);
-            const keyLength = Math.hypot(keyMoveX, keyMoveY) || 1;
-            const keyCamX = (any(CAM_RIGHT) ? 1 : 0) - (any(CAM_LEFT) ? 1 : 0);
-            const keyCamY = (any(CAM_UP) ? 1 : 0) - (any(CAM_DOWN) ? 1 : 0);
+            const move = keyAxes(RIGHT, LEFT, FORWARD, BACK, pad.moveX, pad.moveY);
+            const cam = keyAxes(CAM_RIGHT, CAM_LEFT, CAM_UP, CAM_DOWN, pad.camX, pad.camY);
             const frame: Frame = {
-                moveX: keyMoveX ? keyMoveX / keyLength : pad.moveX,
-                moveY: keyMoveY ? keyMoveY / keyLength : pad.moveY,
-                camX: keyCamX || pad.camX,
-                camY: keyCamY || pad.camY,
+                moveX: move.x,
+                moveY: move.y,
+                camX: cam.x,
+                camY: cam.y,
                 mouseX,
                 mouseY,
                 jumpPressed: pressed.jump,
                 jumpHeld: any(JUMP) || pad.jump,
                 attackPressed: pressed.attack,
+                crouchPressed: pressed.crouch,
+                crouchHeld: any(CROUCH) || pad.crouch,
                 recenter: pressed.recenter,
                 pause: pressed.pause,
                 restart: pressed.restart,
             };
             mouseX = 0;
             mouseY = 0;
-            pressed.jump = pressed.attack = pressed.recenter = pressed.pause = pressed.restart = false;
+            pressed.jump = pressed.attack = pressed.crouch = pressed.recenter = pressed.pause = pressed.restart = false;
             return frame;
         },
         rumble(kind) {

@@ -4,7 +4,7 @@
 import type { Corner } from './Room.ts';
 import { DEFAULT_TUNING, readTuning, TUNING_FIELDS, type Tuning } from './Tuning.ts';
 
-const STORAGE = 'echo2.tuning.odyssey'; // les réglages enregistrés avant les valeurs d'Odyssey ne sont pas repris
+const STORAGE = 'echo2.tuning.odyssey2'; // les réglages enregistrés avant la refonte des verbes ne sont pas repris
 
 export function loadTuning(): Tuning {
     try {
