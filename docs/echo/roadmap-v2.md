@@ -104,11 +104,13 @@ s'accroupir (gâchettes, Maj ou E) et quatre nouveaux coins dans la salle. Le sa
 - [ ] ~~**Sauts enchaînés**~~ retirés le 18/11 (ils cassaient la dynamique du plané).
       Valeurs gardées pour mémoire : (×3) : rebondir dans les 10 images après l'atterrissage ; 2ᵉ saut plus haut
       (impulsion 21 u/image), 3ᵉ ≈ 1,5× (impulsion 25 u/image, gravité 1,0 u/image²) ; élan requis.
-- [x] **Saut en longueur** (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
+- [ ] ~~**Saut en longueur, saut retourné (salto latéral), salto arrière, saut rebondi**~~ retirés le 18/11 :
+      « garde seulement le saut classique ». Valeurs gardées pour mémoire ci-dessous.
+- [x] ~~**Saut en longueur**~~ (accroupi en courant + saut) : vitesse 23 u/image (12 c/s), impulsion 12 u/image,
       gravité 0,48 u/image² (bas et long, ≈ 1,3 case de haut) ; enchaînable trois fois.
-- [x] **Saut retourné** (saut pendant un demi-tour) : impulsion 32 u/image, gravité 1,0 (≈ 4,5 cases),
+- [x] ~~**Saut retourné**~~ (saut pendant un demi-tour) : impulsion 32 u/image, gravité 1,0 (≈ 4,5 cases),
       9 u/image d'élan horizontal.
-- [x] **Attaque plongeante** (accroupi en l'air) : chute rapide, rebond plus haut si on saute à l'impact.
+- [x] **Attaque plongeante** (accroupi en l'air) : chute rapide (le rebond à l'impact est retiré).
 - [x] **Plongeon** (en l'air) : élan vers l'avant pour allonger un saut.
 - [ ] **Roulade** : écartée (liée à la casquette dans Odyssey).
 

@@ -26,10 +26,6 @@ const MODE_NAMES = {
 const JUMP_NAMES = {
     none: '',
     single: 'saut',
-    long: 'saut en longueur',
-    back: 'salto arrière',
-    side: 'salto latéral',
-    pound: 'saut rebondi',
     wall: 'saut au mur',
     ledge: 'saut du rebord',
 } as const;
@@ -44,9 +40,8 @@ export function mount(host: HTMLElement) {
         puis planer) · gâchettes s’accroupir · X / Carré frapper · L1 / LB recentrer · Start pause · Select recommencer<br />
         <b>Clavier</b> : ZQSD / WASD courir · cliquer pour la caméra à la souris (flèches sinon) · Espace sauter · Maj ou E
         s’accroupir · clic, J ou X frapper · C recentrer · Échap pause · R recommencer<br />
-        <b>Acrobaties</b> : accroupi en courant + saut : longueur · accroupi + saut : salto
-        arrière · demi-tour + saut : salto latéral · accroupi en l’air : attaque plongeante (saut à l’impact : rebond),
-        puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
+        <b>Acrobaties</b> : un seul saut, le saut classique (gardé : plus haut, puis plané) · accroupi en l’air :
+        attaque plongeante, puis frappe : plongeon · rebord : pousser vers lui, le longer, sauter</p>
         <div class="e2-pause" hidden><strong>Pause</strong><span>Échap, P ou Start pour reprendre</span></div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;

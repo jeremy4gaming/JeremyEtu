@@ -259,12 +259,6 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             case 'pound':
                 if (state.modeTime < tuning.poundHang) twist = turnFor(tuning.poundHang);
                 break;
-            case 'air':
-            case 'glide':
-                if (state.jump === 'back') pitch = -turnFor((2 * tuning.flipPower) / tuning.flipGravity);
-                else if (state.jump === 'side') roll = turnFor((2 * tuning.flipPower) / tuning.flipGravity);
-                else if (state.jump === 'long') pitch = 0.6 * k;
-                break;
             default:
                 break;
         }

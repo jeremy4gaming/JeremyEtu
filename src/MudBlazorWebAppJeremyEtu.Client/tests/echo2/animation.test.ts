@@ -61,7 +61,7 @@ void test('chaque état de Brin a une pose, et au sol la cadence suit la vitesse
     assert.ok(samePose(run, poseFor(s, T)), 'même course : pas de nouveau fondu');
 });
 
-void test('en l’air : départ du saut puis attitude en vol ; saltos en boule ; frappe au poing au sol, au pied en l’air', () => {
+void test('en l’air : départ du saut puis attitude en vol ; frappe au poing au sol, au pied en l’air', () => {
     const s = createState(flatRoom());
     s.mode = 'air';
     s.jump = 'single';
@@ -70,8 +70,6 @@ void test('en l’air : départ du saut puis attitude en vol ; saltos en boule ;
     assert.equal(poseFor(s, T).clip, CLIPS.jumpStart);
     s.modeTime = 0.5;
     assert.equal(poseFor(s, T).clip, CLIPS.air);
-    s.jump = 'back';
-    assert.equal(poseFor(s, T).clip, CLIPS.crouch);
     s.mode = 'ground';
     assert.equal(strikeClip(s), CLIPS.punch);
     s.mode = 'air';

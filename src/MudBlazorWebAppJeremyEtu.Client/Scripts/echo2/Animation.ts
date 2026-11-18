@@ -52,18 +52,10 @@ function groundPose(s: State, t: Tuning): Pose {
 }
 
 function airPose(s: State): Pose {
-    switch (s.jump) {
-        case 'long':
-            return pose(CLIPS.lunge, 'hold', 0.5, 1, 0.08);
-        case 'back':
-        case 'side':
-            return pose(CLIPS.crouch, 'hold', 0.35, 1, 0.08); // en boule pendant le salto
-        default:
-            // Montée : départ du saut (joué une fois), puis attitude en l'air.
-            return s.vy > 0 && s.modeTime < 0.25
-                ? pose(CLIPS.jumpStart, 'once', 0.3, 2.2, 0.06)
-                : pose(CLIPS.air, 'loop', 0, 1, 0.15);
-    }
+    // Montée : départ du saut (joué une fois), puis attitude en l'air.
+    return s.vy > 0 && s.modeTime < 0.25
+        ? pose(CLIPS.jumpStart, 'once', 0.3, 2.2, 0.06)
+        : pose(CLIPS.air, 'loop', 0, 1, 0.15);
 }
 
 export function poseFor(s: State, t: Tuning): Pose {

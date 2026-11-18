@@ -48,7 +48,8 @@ export type Mode =
     | 'climb';
 
 /** Sorte du saut en cours : pour la caméra, le rendu et (étape 3) les animations. */
-export type JumpKind = 'none' | 'single' | 'long' | 'back' | 'side' | 'pound' | 'wall' | 'ledge';
+/** Un seul saut depuis le sol, le saut classique (ni triple saut, ni salto, ni saut en longueur, ni rebond). */
+export type JumpKind = 'none' | 'single' | 'wall' | 'ledge';
 
 export type SimEvent =
     | 'jump'
