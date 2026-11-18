@@ -31,6 +31,7 @@ export async function connect(state: JourneyState) {
     if (!state.connection) {
         const connection = new signalR.HubConnectionBuilder()
             .withUrl('/hubs/immersive')
+            .withStatefulReconnect()
             .withAutomaticReconnect()
             .build();
         state.connection = connection;

@@ -15,7 +15,11 @@ export function createImmersiveConnection(
         onClose: () => void;
     }
 ) {
-    const connection = new signalR.HubConnectionBuilder().withUrl(hubUrl).withAutomaticReconnect().build();
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl(hubUrl)
+        .withStatefulReconnect()
+        .withAutomaticReconnect()
+        .build();
 
     connection.on('ReceivePlayers', (players) => handlers.onPlayers(players));
     connection.on('ReceivePlayerJoined', (player) => handlers.onPlayerJoined(player));

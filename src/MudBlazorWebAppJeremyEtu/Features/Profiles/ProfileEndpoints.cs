@@ -8,15 +8,18 @@ namespace MudBlazorWebAppJeremyEtu.Features.Profiles;
 
 internal static class ProfileEndpoints
 {
-    public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/profiles").WithTags("Profiles");
+        public IEndpointRouteBuilder MapProfileEndpoints()
+        {
+            var group = endpoints.MapGroup("/api/game/profiles").WithTags("Profiles");
 
-        group.MapGet("/", GetAll);
-        group.MapGet("/{id}", GetById);
-        group.MapPost("/", Create).RequireRateLimiting(GameRateLimits.Write);
+            group.MapGet("/", GetAll);
+            group.MapGet("/{id}", GetById);
+            group.MapPost("/", Create).RequireRateLimiting(GameRateLimits.Write);
 
-        return endpoints;
+            return endpoints;
+        }
     }
 
     private const int DefaultPageSize = 50;

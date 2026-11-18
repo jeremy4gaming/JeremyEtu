@@ -41,15 +41,22 @@ const manifests = new Map<string, Promise<TerrainManifest | null>>();
 
 const terrainUrl = (folder: string, file: string) => new URL(`${folder}/${file}`, BASE).href;
 
-async function loadTerrainManifest(folder: string) {
-    if (!manifests.has(folder))
-        manifests.set(
-            folder,
-            fetch(terrainUrl(folder, 'terrain.json'), { cache: 'no-cache' })
-                .then((response) => (response.ok ? response.json() : null))
-                .catch(() => null)
-        );
-    return manifests.get(folder) as Promise<TerrainManifest | null>;
+async function fetchTerrainManifest(folder: string): Promise<TerrainManifest | null> {
+    try {
+        const response = await fetch(terrainUrl(folder, 'terrain.json'), { cache: 'no-cache' });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+function loadTerrainManifest(folder: string) {
+    let manifest = manifests.get(folder);
+    if (!manifest) {
+        manifest = fetchTerrainManifest(folder);
+        manifests.set(folder, manifest);
+    }
+    return manifest;
 }
 
 const files = (manifest: TerrainManifest) => {

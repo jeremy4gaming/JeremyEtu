@@ -75,6 +75,6 @@ app.MapProfileEndpoints();
 app.MapScoreEndpoints();
 app.MapLevelEndpoints();
 app.MapJourneyEndpoints();
-app.MapHub<ImmersiveGameHub>("/hubs/immersive");
+app.MapHub<ImmersiveGameHub>("/hubs/immersive", options => options.AllowStatefulReconnects = true);
 
 app.Run();

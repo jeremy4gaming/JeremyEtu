@@ -14,7 +14,7 @@ export default defineConfig({
     build: {
         outDir: 'wwwroot/dist',
         emptyOutDir: true,
-        target: 'es2022',
+        target: 'es2023',
         chunkSizeWarningLimit: 1300,
         rollupOptions: {
             input: {

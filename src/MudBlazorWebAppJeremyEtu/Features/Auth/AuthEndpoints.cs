@@ -12,14 +12,17 @@ internal sealed record ApiMessage(string Message);
 
 internal static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/game/auth").WithTags("Auth").RequireRateLimiting(GameRateLimits.Auth);
+        public IEndpointRouteBuilder MapAuthEndpoints()
+        {
+            var group = endpoints.MapGroup("/api/game/auth").WithTags("Auth").RequireRateLimiting(GameRateLimits.Auth);
 
-        group.MapPost("/register", Register);
-        group.MapPost("/login", Login);
+            group.MapPost("/register", Register);
+            group.MapPost("/login", Login);
 
-        return endpoints;
+            return endpoints;
+        }
     }
 
     private static async Task<Results<Ok<AuthResponseDto>, Conflict<ApiMessage>, ValidationProblem>> Register(
