@@ -26,7 +26,7 @@ import brin_maquette as K  # noqa: E402  (studio, lumières, caméra, feuille, u
 V = Vector
 rad = math.radians
 SOURCE = os.path.join(HERE, 'sources', 'kaykit', 'Rogue.glb')
-OUT = os.path.join(K.REPO, 'docs', 'echo', 'personnage', 'brin', 'v3')
+OUT = os.environ.get('BRIN_OUT') or os.path.join(K.REPO, 'docs', 'echo', 'personnage', 'brin', 'v3')
 
 # Cases de la texture-palette (colonne, ligne depuis le haut ; 8 × 4 cases) -> (clair, sombre).
 RECOLOR = {
@@ -41,6 +41,10 @@ HAIR_CELL = (1, 0)
 HAIR_CUT = (1.6, 1.22)
 HAIR_SIDEBURN = 1.36
 EARRING_CELL = (3, 0)  # métal sur la tête : les boucles d'oreilles (sur le corps, la même case est la boucle de ceinture)  # hauteur de coupe des cheveux devant, derrière (le crâne va de 1,22 à 2,19)
+# Symétrie : la moitié gauche de Brin (+X) est reflétée sur la droite. Tête : la frange devient une raie au milieu
+# (au lieu d'une raie sur le côté). Corps : ceinture nette, boucle au centre, une sacoche sur chaque hanche (au lieu
+# d'une sacoche devant à droite). L'autre moitié donnait une coiffure en bol sans frange et deux sacoches devant.
+MIRROR = {'Rogue_Head': '+', 'Rogue_Body': '+'}
 DROP = ('1H_Crossbow', '2H_Crossbow', 'Icosphere', 'Knife', 'Knife_Offhand', 'Throwable')
 
 
@@ -213,6 +217,25 @@ def short_hair(head):
     me.update()
 
 
+def mirror_half(obj, keep):
+    """Rend le maillage symétrique : garde la moitié `keep` ('+' : X > 0, à gauche de Brin) et la reflète sur l'autre.
+
+    Le modificateur Miroir coupe au plan X = 0 (le plan médian du squelette), soude la couture et échange les groupes
+    de sommets gauche/droite (`.l` / `.r`) : la moitié reflétée suit les bons os. Appliqué avant le squelette.
+    """
+    mod = obj.modifiers.new('symetrie', 'MIRROR')
+    mod.use_axis = (True, False, False)
+    mod.use_bisect_axis = (True, False, False)
+    mod.use_bisect_flip_axis = (keep == '-', False, False)
+    mod.use_mirror_vertex_groups = True
+    mod.use_clip = True
+    mod.use_mirror_merge = True
+    mod.merge_threshold = 0.002
+    with bpy.context.temp_override(object=obj, active_object=obj):
+        bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
 def attach(obj, arm, bone_name):
     """Accroche `obj` (placé en coordonnées monde, squelette au repos) à un os, sans le déplacer."""
     bone = arm.data.bones[bone_name]
@@ -243,6 +266,8 @@ def build(action, frame):
     recolor(bpy.data.images['rogue_texture'])
     short_hair(bpy.data.objects['Rogue_Head'])
     drop_cell(bpy.data.objects['Rogue_Head'], EARRING_CELL)
+    for name, keep in MIRROR.items():
+        mirror_half(bpy.data.objects[name], keep)
 
     # Au repos pour placer les accessoires.
     arm.data.pose_position = 'REST'

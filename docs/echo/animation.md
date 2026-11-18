@@ -61,5 +61,13 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
 - De dos en plané, le soleil (placé derrière et à droite de Brin) laissait sa moitié gauche dans l'ombre : tout
   paraissait penché. Le soleil vient maintenant de derrière la caméra, en hauteur (`View.ts`) : vu par le joueur,
   Brin est éclairé pareil des deux côtés, et son ombre part droit devant lui.
+- Brin lui-même est rendu symétrique dans Blender (`mirror_half` dans `brin_kaykit.py`) : la moitié gauche de la tête
+  et du corps est reflétée sur la droite. La frange tombe en raie au milieu (au lieu d'une raie sur le côté), la
+  ceinture est nette avec la boucle au centre et une sacoche sur chaque hanche. L'autre moitié donnait une coiffure en
+  bol sans frange et deux sacoches devant.
+- Aucune animation du pack n'est symétrique sur tout le corps (mesure des 76 clips : bassin tourné, une jambe en
+  avant ; seule la T-pose l'est). En plané, la pose est donc mise en miroir par le jeu (`Mirror.ts`) : chaque os prend
+  la moyenne de sa rotation et du reflet de celle de son jumeau (les os du milieu ne gardent que la flexion
+  avant-arrière), en fondu. Le test vérifie que chaque sommet de la tête et du corps a son reflet (à 0,03 près).
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
 - Pas encore de poussière, de traînée ni de sons (étape 7).
