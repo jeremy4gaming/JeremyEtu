@@ -8,6 +8,7 @@ import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
 import { attackSphere, groundBelow, HEIGHT, RADIUS, type SimEvent, type State } from './Sim.ts';
+import { QUALITY, type Video } from './Bindings.ts';
 import type { Tuning } from './Tuning.ts';
 
 const COLORS = {
@@ -44,6 +45,8 @@ export interface View {
         events: readonly SimEvent[]
     ): void;
     resize(): void;
+    /** Réglages d'affichage : finesse, ombres, particules, champ de vision. */
+    applyVideo(video: Video): void;
     dispose(): void;
 }
 
@@ -416,6 +419,19 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
 
     return {
         resize,
+        applyVideo(video) {
+            const q = QUALITY[video.quality];
+            renderer.setPixelRatio(Math.min(q.pixelRatio, globalThis.devicePixelRatio || 1) * video.scale);
+            sun.castShadow = q.shadows > 0;
+            if (q.shadows > 0 && sun.shadow.mapSize.x !== q.shadows) {
+                sun.shadow.mapSize.set(q.shadows, q.shadows);
+                sun.shadow.map?.dispose();
+                sun.shadow.map = null; // recréée à la bonne taille au prochain rendu
+            }
+            camera.fov = video.fov;
+            effects.setDensity(video.effects ? q.particles : 0);
+            resize();
+        },
         draw(state, pose, rig, tuning, debug, frameDt, events) {
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
             updateHero(state, pose, tuning, events, frameDt);

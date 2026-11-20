@@ -63,6 +63,36 @@ export interface Bindings {
         leftHanded: boolean;
         sensitivity: number;
     };
+    video: Video;
+}
+
+/** Affichage (onglet « Affichage » des options), comme dans les jeux récents. */
+export interface Video {
+    /** Compteur d'images : caché, images par seconde, ou détaillé (temps d'image, minimum récent). */
+    fps: 'off' | 'fps' | 'detail';
+    /** Préréglage : finesse de l'image, ombres, densité des particules. */
+    quality: 'low' | 'medium' | 'high' | 'ultra';
+    /** Échelle de rendu (0,5 à 1) : moins de pixels calculés, image plus douce. */
+    scale: number;
+    /** Images par seconde au plus (0 : sans limite, celle de l'écran). */
+    frameCap: 0 | 30 | 60 | 120;
+    /** Champ de vision vertical de la caméra, en degrés. */
+    fov: number;
+    /** HUD : automatique (quand il sert), toujours affiché, ou masqué. */
+    hud: 'auto' | 'always' | 'hidden';
+    /** Poussière, étincelles et vent. */
+    effects: boolean;
+}
+
+export const QUALITY: Record<Video['quality'], { pixelRatio: number; shadows: number; particles: number }> = {
+    low: { pixelRatio: 1, shadows: 0, particles: 0.4 },
+    medium: { pixelRatio: 1.5, shadows: 1024, particles: 0.7 },
+    high: { pixelRatio: 2, shadows: 2048, particles: 1 },
+    ultra: { pixelRatio: 3, shadows: 4096, particles: 1 },
+};
+
+export function defaultVideo(): Video {
+    return { fps: 'off', quality: 'high', scale: 1, frameCap: 0, fov: 50, hud: 'auto', effects: true };
 }
 
 const NO_PAD: PadSlots = [null, null];
@@ -104,6 +134,7 @@ export function defaultBindings(): Bindings {
         mouse: { sensitivity: 1, invertY: false },
         gamepad: { sensitivity: 1, invertY: false, vibration: true },
         touch: { show: 'auto', size: 1, opacity: 0.6, leftHanded: false, sensitivity: 1 },
+        video: defaultVideo(),
     };
 }
 
@@ -197,6 +228,23 @@ function readOptions(b: Bindings, r: Partial<Record<keyof Bindings, Record<strin
         opacity: clamp(t['opacity'], 0.2, 1, 0.6),
         leftHanded: t['leftHanded'] === true,
         sensitivity: clamp(t['sensitivity'], 0.3, 3, 1),
+    };
+    b.video = readVideo(r.video ?? {});
+}
+
+const oneOf = <T extends string | number>(value: unknown, allowed: readonly T[], fallback: T): T =>
+    allowed.includes(value as T) ? (value as T) : fallback;
+
+function readVideo(v: Record<string, unknown>): Video {
+    const d = defaultVideo();
+    return {
+        fps: oneOf(v['fps'], ['off', 'fps', 'detail'] as const, d.fps),
+        quality: oneOf(v['quality'], ['low', 'medium', 'high', 'ultra'] as const, d.quality),
+        scale: clamp(v['scale'], 0.5, 1, d.scale),
+        frameCap: oneOf(v['frameCap'], [0, 30, 60, 120] as const, d.frameCap),
+        fov: clamp(v['fov'], 40, 75, d.fov),
+        hud: oneOf(v['hud'], ['auto', 'always', 'hidden'] as const, d.hud),
+        effects: v['effects'] !== false,
     };
 }
 

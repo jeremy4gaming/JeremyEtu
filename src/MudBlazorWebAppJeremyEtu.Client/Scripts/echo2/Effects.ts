@@ -35,6 +35,8 @@ export interface Particles {
     /** Temps depuis le dernier pas de course (poussière des pieds). */
     stride: number;
     foot: number;
+    /** Part des particules réellement émises (qualité d'affichage) : 1 = toutes, 0 = aucune. */
+    density: number;
 }
 
 export function createParticles(seed = 1): Particles {
@@ -50,6 +52,7 @@ export function createParticles(seed = 1): Particles {
         seed,
         stride: 0,
         foot: 1,
+        density: 1,
     };
 }
 
@@ -73,6 +76,7 @@ interface Spawn {
 }
 
 function spawn(p: Particles, s: Spawn): void {
+    if (p.density < 1 && random(p) >= p.density) return;
     const i = p.next;
     p.next = (p.next + 1) % MAX_PARTICLES; // le réservoir plein recycle la plus ancienne
     p.kind[i] = s.kind;
@@ -257,6 +261,8 @@ export interface Effects {
     update(state: State, x: number, y: number, z: number, events: readonly SimEvent[], t: Tuning, dt: number): void;
     /** Taille de l'écran (pixels du tampon de dessin) et angle de vue, pour la taille des points. */
     resize(heightPixels: number, fovDegrees: number): void;
+    /** Part des particules émises (0 : effets coupés). */
+    setDensity(density: number): void;
     dispose(): void;
 }
 
@@ -303,6 +309,7 @@ export function createEffects(scene: THREE.Scene): Effects {
 
     return {
         update(state, x, y, z, events, t, dt) {
+            if (!points.visible) return;
             emitFor(particles, state, x, y, z, events, t, dt);
             stepParticles(particles, dt);
             for (let i = 0; i < MAX_PARTICLES; i += 1) {
@@ -316,6 +323,11 @@ export function createEffects(scene: THREE.Scene): Effects {
                 tint.setXYZW(i, look[0], look[1], look[2], alpha);
             }
             position.needsUpdate = size.needsUpdate = tint.needsUpdate = true;
+        },
+        setDensity(density) {
+            particles.density = density;
+            points.visible = density > 0;
+            if (density <= 0) particles.life.fill(0);
         },
         resize(heightPixels, fovDegrees) {
             material.uniforms['scale']!.value = heightPixels / (2 * Math.tan((fovDegrees * Math.PI) / 360));

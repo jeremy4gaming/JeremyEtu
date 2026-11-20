@@ -1,4 +1,5 @@
-// Menu des commandes : un onglet par appareil (clavier et souris, manette, écran tactile). Chaque action a deux
+// Menu des options : affichage (compteur d'images, qualité, échelle de rendu, champ de vision, HUD…), puis un onglet
+// de commandes par appareil (clavier et souris, manette, écran tactile). Chaque action a deux
 // emplacements : un clic (ou A à la manette) sur un emplacement, puis la touche ou le bouton voulu. Échap annule,
 // Retour arrière vide l'emplacement ; une touche déjà prise ailleurs y est retirée (et c'est signalé). Les réglages
 // sont gardés dans le navigateur. Le menu se pilote aussi à la manette : croix ou stick pour aller d'un élément à
@@ -18,10 +19,12 @@ import {
     type Bindings,
 } from './Bindings.ts';
 import { firstPad, pulled } from './Input.ts';
+import { check, formatValue, range, type Format, videoPanel } from './MenuFields.ts';
 
-export type MenuTab = 'keyboard' | 'pad' | 'touch';
+export type MenuTab = 'video' | 'keyboard' | 'pad' | 'touch';
 
 const TABS: { id: MenuTab; label: string }[] = [
+    { id: 'video', label: 'Affichage' },
     { id: 'keyboard', label: 'Clavier et souris' },
     { id: 'pad', label: 'Manette' },
     { id: 'touch', label: 'Écran tactile' },
@@ -100,11 +103,6 @@ export function createControlsMenu(
         return `<button type="button" class="e2-slot${waiting ? ' e2-slot-wait' : ''}${value === null && !waiting ? ' e2-slot-empty' : ''}" data-bind="${kind}" data-action="${action}" data-slot="${slot}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
     };
 
-    const range = (key: string, label: string, value: number, min: number, max: number, step: number, unit = '×') =>
-        `<label class="e2-opt"><span>${label}</span><input type="range" data-opt="${key}" min="${min}" max="${max}" step="${step}" value="${value}" /><output>${value.toFixed(2).replace('.', ',')} ${unit}</output></label>`;
-    const check = (key: string, label: string, value: boolean) =>
-        `<label class="e2-opt e2-opt-check"><input type="checkbox" data-opt="${key}"${value ? ' checked' : ''} /><span>${label}</span></label>`;
-
     const keyboardPanel = () => {
         const groups = ['Déplacement', 'Actions', 'Caméra', 'Jeu'] as const;
         return `${groups
@@ -163,6 +161,7 @@ export function createControlsMenu(
 
     const focusKeyOf = (el: HTMLElement): string => {
         const d = el.dataset;
+        if (el instanceof HTMLSelectElement && d['opt']) return d['opt'];
         if (el instanceof HTMLInputElement && d['opt'])
             return `${d['opt']}${el.type === 'radio' ? `.${el.value}` : ''}`;
         if (d['bind']) return `${d['bind']}.${d['action']}.${d['slot']}`;
@@ -171,10 +170,16 @@ export function createControlsMenu(
 
     const render = () => {
         const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.['focus'];
-        const panel = tab === 'keyboard' ? keyboardPanel() : tab === 'pad' ? padPanel() : touchPanel();
+        const panels: Record<MenuTab, () => string> = {
+            video: () => videoPanel(bindings.video),
+            keyboard: keyboardPanel,
+            pad: padPanel,
+            touch: touchPanel,
+        };
+        const panel = panels[tab]();
         root.innerHTML = `
             <div class="e2-menu-card">
-                <header><h2 id="e2-menu-title">Commandes</h2><button type="button" class="e2-menu-close" data-act="close" aria-label="Fermer">✕</button></header>
+                <header><h2 id="e2-menu-title">Options</h2><button type="button" class="e2-menu-close" data-act="close" aria-label="Fermer">✕</button></header>
                 <nav class="e2-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id === tab}">${t.label}</button>`).join('')}</nav>
                 <section class="e2-menu-body" role="tabpanel">${panel}</section>
                 <footer><p class="e2-menu-note" aria-live="polite">${escapeHtml(note)}</p>
@@ -182,7 +187,7 @@ export function createControlsMenu(
                     <button type="button" class="e2-menu-done" data-act="close">Fermer</button></footer>
             </div>`;
         // Identifiant stable de chaque élément, pour garder le focus d'un rendu à l'autre.
-        root.querySelectorAll<HTMLElement>('button, input').forEach((el) => {
+        root.querySelectorAll<HTMLElement>('button, input, select').forEach((el) => {
             el.dataset['focus'] = focusKeyOf(el);
         });
         const again = focusKey ? root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focusKey)}"]`) : null;
@@ -191,10 +196,12 @@ export function createControlsMenu(
         });
     };
 
-    const setOption = (key: string, input: HTMLInputElement) => {
+    const setOption = (key: string, input: HTMLInputElement | HTMLSelectElement) => {
         const [group, name] = key.split('.') as [keyof Bindings, string];
         const target = bindings[group] as unknown as Record<string, unknown>;
-        if (input.type === 'checkbox') target[name] = input.checked;
+        if (input instanceof HTMLSelectElement)
+            target[name] = 'num' in input.dataset ? Number(input.value) : input.value;
+        else if (input.type === 'checkbox') target[name] = input.checked;
         else if (input.type === 'radio') target[name] = input.value;
         else target[name] = Number(input.value);
         changed();
@@ -228,7 +235,8 @@ export function createControlsMenu(
         } else if (el.dataset['act'] === 'close') menu.close();
         else if (el.dataset['act'] === 'reset') {
             const fresh = defaultBindings();
-            if (tab === 'keyboard') Object.assign(bindings, { keys: fresh.keys, mouse: fresh.mouse });
+            if (tab === 'video') Object.assign(bindings, { video: fresh.video });
+            else if (tab === 'keyboard') Object.assign(bindings, { keys: fresh.keys, mouse: fresh.mouse });
             else if (tab === 'pad') Object.assign(bindings, { pad: fresh.pad, gamepad: fresh.gamepad });
             else Object.assign(bindings, { touch: fresh.touch });
             listening = null;
@@ -251,7 +259,7 @@ export function createControlsMenu(
         if (!input.dataset['opt']) return;
         if (input.type === 'range') {
             const out = input.nextElementSibling;
-            if (out) out.textContent = `${Number(input.value).toFixed(2).replace('.', ',')} ×`;
+            if (out) out.textContent = formatValue(Number(input.value), (input.dataset['format'] ?? 'x') as Format);
             const [group, name] = input.dataset['opt'].split('.') as [keyof Bindings, string];
             (bindings[group] as unknown as Record<string, unknown>)[name] = Number(input.value);
             saveBindings(bindings);
@@ -259,7 +267,7 @@ export function createControlsMenu(
         }
     });
     root.addEventListener('change', (e) => {
-        const input = e.target as HTMLInputElement;
+        const input = e.target as HTMLInputElement | HTMLSelectElement;
         if (input.dataset['opt']) setOption(input.dataset['opt'], input);
     });
 
@@ -354,13 +362,19 @@ export function createControlsMenu(
         if (now < repeatAt) return;
         repeatAt = now + (repeatAt === 0 ? 380 : 120);
         const current = document.activeElement as HTMLElement;
+        if (horizontal && current instanceof HTMLSelectElement) {
+            const count = current.options.length;
+            current.selectedIndex = (current.selectedIndex + (x > 0 ? 1 : count - 1)) % count;
+            current.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
         if (horizontal && current instanceof HTMLInputElement && current.type === 'range') {
             if (x > 0) current.stepUp();
             else current.stepDown();
             current.dispatchEvent(new Event('input', { bubbles: true }));
             return;
         }
-        const items = [...root.querySelectorAll<HTMLElement>('button, input')];
+        const items = [...root.querySelectorAll<HTMLElement>('button, input, select')];
         const delta = (Math.abs(y) > 0.5 ? y : x) > 0 ? 1 : -1;
         items[(items.indexOf(current) + delta + items.length) % items.length]?.focus();
     };

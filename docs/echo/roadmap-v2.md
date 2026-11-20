@@ -203,6 +203,10 @@ feuilles) en haut à droite, affichés seulement quand ils servent (après un ra
 écran de pause avec bilan (Reprendre, Commandes, Recommencer le coin). Pour le faire vivre, la salle d'essai a déjà
 une version minimale de l'étape 5 : lignes d'éclats, 3 souvenirs, une feuille de vie perdue par chute dans le vide
 (à zéro, Brin se relève vie pleine). Aide détaillée et bouton « Commandes » permanents : seulement avec `?debug`.
+20/11 : le menu devient **Options**, avec un onglet **Affichage** comme les jeux récents : compteur d'images (images/s,
+ou détaillé : temps d'image et « 1 % bas »), limite d'images/s (30, 60, 120, aucune), préréglage de qualité (basse :
+sans ombres, moyenne, haute, ultra : finesse, ombres, densité des particules), échelle de rendu (50 à 100 %), effets,
+champ de vision (40 à 75°), HUD (automatique, toujours, masqué).
 
 Menu ou galerie d'entrée, écran de fin de niveau, sauvegarde, réglages (touches, volume, sensibilité et inversion
 de la caméra, accessibilité), contrôles tactiles. **Validation : on lance le jeu sans explication et on s'y retrouve.**

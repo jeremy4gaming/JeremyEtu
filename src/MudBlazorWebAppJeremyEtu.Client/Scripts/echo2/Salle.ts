@@ -6,6 +6,7 @@ import { actionButtons, actionKeys, loadBindings } from './Bindings.ts';
 import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
 import { createControlsMenu } from './ControlsMenu.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
+import { createFps } from './Fps.ts';
 import { createHud } from './Hud.ts';
 import { createControls, firstPad, pulled, type Frame } from './Input.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
@@ -41,7 +42,7 @@ export function mount(host: HTMLElement) {
     host.classList.add('e2-host');
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
-        <button type="button" class="e2-open-menu" aria-haspopup="dialog"${debug ? '' : ' hidden'}>Commandes</button>
+        <button type="button" class="e2-open-menu" aria-haspopup="dialog"${debug ? '' : ' hidden'}>Options</button>
         <p class="e2-hint" data-help="hint" hidden></p>
         <div class="e2-pause" hidden role="dialog" aria-modal="true" aria-labelledby="e2-pause-title">
             <div class="e2-pause-card">
@@ -54,7 +55,7 @@ export function mount(host: HTMLElement) {
                 </dl>
                 <nav class="e2-pause-actions">
                     <button type="button" data-act="resume">Reprendre</button>
-                    <button type="button" data-act="menu">Commandes</button>
+                    <button type="button" data-act="menu">Options</button>
                     <button type="button" data-act="restart">Recommencer le coin</button>
                 </nav>
                 <p class="e2-pause-keys" data-help="resume"></p>
@@ -88,12 +89,20 @@ export function mount(host: HTMLElement) {
     // Un rappel discret au lancement (clavier ou manette), qui s'efface tout seul.
     const hint = host.querySelector('[data-help="hint"]') as HTMLElement;
     if (!debug && !touch.visible) {
-        hint.textContent = `${actionKeys(bindings, 'pause', layout)} · ${actionButtons(bindings, 'pause')} : pause et commandes`;
+        hint.textContent = `${actionKeys(bindings, 'pause', layout)} · ${actionButtons(bindings, 'pause')} : pause et options`;
         hint.hidden = false;
         setTimeout(() => hint.classList.add('e2-hint-out'), 6000);
     }
     controls.setTouch(touch);
     const view = createView(canvas, room, new URL('../models/echo2/brin.glb', globalThis.location.href).href);
+    const fps = createFps(host);
+    /** Réglages d'affichage : appliqués au lancement et à chaque changement dans les options. */
+    const applyVideo = () => {
+        view.applyVideo(bindings.video);
+        hud.setMode(bindings.video.hud);
+        fps.setMode(bindings.video.fps, bindings.video.frameCap);
+    };
+    applyVideo();
     const previous = { x: state.x, y: state.y, z: state.z };
     const events: SimEvent[] = [];
     let paused = false;
@@ -112,10 +121,11 @@ export function mount(host: HTMLElement) {
         fill('health', `${state.health} / ${MAX_HEALTH}`);
         (pauseBox.querySelector('[data-act="resume"]') as HTMLElement).focus({ preventScroll: true });
     };
-    // Menu des commandes : il met le jeu en pause, et le rend tel qu'il était à sa fermeture.
+    // Menu des options : il met le jeu en pause, et le rend tel qu'il était à sa fermeture.
     let pausedBeforeMenu = false;
     const controlsMenu = createControlsMenu(host, bindings, {
         onChange() {
+            applyVideo();
             controls.refresh();
             touch.refresh();
             showHelp();
@@ -131,7 +141,7 @@ export function mount(host: HTMLElement) {
         pausedBeforeMenu = paused;
         controls.enabled = false;
         setPaused(true);
-        controlsMenu.open(touch.visible ? 'touch' : controls.device === 'pad' ? 'pad' : 'keyboard');
+        controlsMenu.open('video');
     };
     host.querySelector('.e2-open-menu')?.addEventListener('click', openMenu);
     pauseBox.addEventListener('click', (e) => {
@@ -262,6 +272,13 @@ export function mount(host: HTMLElement) {
 
     const loop = (now: number) => {
         if (!running) return;
+        // Limite d'images par seconde : une image de l'écran sur deux (ou plus) est sautée.
+        const cap = bindings.video.frameCap;
+        if (cap > 0 && now - last < 1000 / cap - 1.5) {
+            frameId = requestAnimationFrame(loop);
+            return;
+        }
+        fps.frame(now - last);
         const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
         last = now;
         controls.poll();
@@ -310,6 +327,7 @@ export function mount(host: HTMLElement) {
             controlsMenu.dispose();
             touch.dispose();
             hud.dispose();
+            fps.dispose();
             view.dispose();
             panel?.dispose();
             host.innerHTML = '';
