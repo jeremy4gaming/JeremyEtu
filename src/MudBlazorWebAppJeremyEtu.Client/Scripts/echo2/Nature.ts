@@ -5,9 +5,10 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { triplanar, type DetailTextures } from './Detail.ts';
 import { canopy, leafTexture } from './Foliage.ts';
 import type { Decor } from './Room.ts';
+import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
+import { PROP_TYPES } from './Props.ts';
 import { noise } from './Terrain.ts';
 
 const hex = (h: string) => new THREE.Color(h);
@@ -68,7 +69,7 @@ function blob(radius: number, seed: number, detail = 1): THREE.BufferGeometry {
 
 /** Tronc légèrement courbé et évasé au pied. */
 function trunk(height: number, radius: number, bend: number): THREE.BufferGeometry {
-    const g = new THREE.CylinderGeometry(radius * 0.65, radius * 1.25, height, 9, 6);
+    const g = new THREE.CylinderGeometry(radius * 0.65, radius * 1.25, height, 20, 10);
     g.translate(0, height / 2, 0);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i += 1) {
@@ -116,12 +117,13 @@ function tree(bins: Bins, d: Decor): void {
 
 function pine(bins: Bins, d: Decor): void {
     const s = d.scale ?? 1;
-    bins.wood.push(piece(trunk(1.4 * s, 0.2 * s, 0), BARK[0]!, BARK[1]!, 0, at(d.x, d.y, d.z)));
+    bins.wood.push(piece(trunk(5.2 * s, 0.2 * s, 0), BARK[0]!, BARK[1]!, 0, at(d.x, d.y, d.z)));
+    // Étages de branches : un cœur sombre (bouche les trous) et des cartes d'aiguilles, plus petits vers la cime.
     for (let i = 0; i < 4; i += 1) {
         const r = (1.5 - i * 0.3) * s;
-        const g = new THREE.ConeGeometry(r, 1.9 * s, 9, 1);
-        g.translate(0, 1.2 * s + i * 1.15 * s, 0);
-        bins.leaf.push(piece(g, PINE[0]!, PINE[1]!, 0.35, at(d.x, d.y, d.z, (d.rot ?? 0) + i), 0.2));
+        const y = d.y + 1.5 * s + i * 1.15 * s;
+        bins.leaf.push(piece(blob(r * 0.55, d.x + i, 2), PINE[0]!, PINE[0]!, 0.2, at(d.x, y, d.z, 0, 1, 0.6)));
+        bins.cards.push(canopy(d.x, y, d.z, r, Math.round(55 * r), PINE[0]!, PINE[1]!, d.z * 11 + i));
     }
 }
 
@@ -133,8 +135,8 @@ function bush(bins: Bins, d: Decor): void {
         const x = d.x + Math.cos(a) * 0.45 * s;
         const y = d.y + 0.35 * s;
         const z = d.z + Math.sin(a) * 0.45 * s;
-        bins.leaf.push(piece(blob(radius * 0.7, d.z + i, 2), hex('#1f4a26'), hex('#2f6a34'), 0.2, at(x, y, z)));
-        bins.cards.push(canopy(x, y, z, radius, Math.round(60 * radius), hex('#2f6a34'), hex('#8fcf5a'), d.z * 7 + i));
+        bins.leaf.push(piece(blob(radius * 0.5, d.z + i, 2), hex('#1a3f20'), hex('#1f4a26'), 0.2, at(x, y, z)));
+        bins.cards.push(canopy(x, y, z, radius, Math.round(110 * radius), hex('#2f6a34'), hex('#8fcf5a'), d.z * 7 + i));
     }
     // Quelques baies rouges : de petits accents.
     if (noise(d.x, d.z * 3) > 0.55)
@@ -176,12 +178,12 @@ function flowers(bins: Bins, d: Decor): void {
         const x = d.x + Math.cos(a) * r;
         const z = d.z + Math.sin(a) * r;
         const h = 0.3 + noise(x * 3, z * 3) * 0.3;
-        const stem = new THREE.CylinderGeometry(0.015, 0.02, h, 3);
+        const stem = new THREE.CylinderGeometry(0.008, 0.012, h, 4);
         stem.translate(0, h / 2, 0);
         bins.plant.push(piece(stem, hex('#3f7a2e'), hex('#6fae46'), 0.6, at(x, d.y, z)));
         const color = hex(FLOWER_COLORS[Math.floor(noise(x, z) * FLOWER_COLORS.length) % FLOWER_COLORS.length]!);
-        const head = new THREE.IcosahedronGeometry(0.08, 0);
-        head.scale(1, 0.55, 1);
+        const head = new THREE.CircleGeometry(0.055, 7);
+        head.rotateX(-Math.PI / 2 + 0.3);
         head.translate(0, h, 0);
         bins.plant.push(piece(head, color.clone().multiplyScalar(0.8), color, 0.6, at(x, d.y, z)));
     }
@@ -210,11 +212,11 @@ function reeds(bins: Bins, d: Decor): void {
         const x = d.x + Math.cos(a) * 0.35;
         const z = d.z + Math.sin(a) * 0.35;
         const h = 0.6 + noise(x * 4, z * 4) * 0.6;
-        const g = new THREE.ConeGeometry(0.035, h, 3);
+        const g = new THREE.ConeGeometry(0.02, h, 5);
         g.translate(0, h / 2, 0);
         bins.plant.push(piece(g, hex('#4f7a3a'), hex('#a9c96a'), 0.8, at(x, d.y - 0.3, z)));
         if (i % 2 === 0) {
-            const tip = new THREE.CylinderGeometry(0.06, 0.06, 0.28, 5);
+            const tip = new THREE.CapsuleGeometry(0.035, 0.22, 3, 8);
             tip.translate(0, h - 0.15, 0);
             bins.plant.push(piece(tip, hex('#5a3a22'), hex('#7a5232'), 0.8, at(x, d.y - 0.3, z)));
         }
@@ -235,15 +237,37 @@ function rock(bins: Bins, d: Decor): void {
     bins.rock.push(piece(g, hex('#5d6a5e'), hex('#9fb08a'), 0, at(d.x, d.y + 0.1 * s, d.z, d.rot)));
 }
 
-/** Arbres de la forêt lointaine : de simples cônes sombres que la brume pâlit. */
+/** Arbres de la forêt lointaine : silhouettes de sapins (tronc, cœur sombre, cartes de feuilles) que la brume pâlit. */
 function farTree(bins: Bins, d: Decor): void {
     const s = d.scale ?? 1;
-    // Une silhouette de sapin : trois étages de cônes, que la brume pâlit.
-    for (let i = 0; i < 3; i += 1) {
-        const g = new THREE.ConeGeometry((1.5 - i * 0.35) * s, 2.6 * s, 7, 1);
-        g.translate(0, (1.6 + i * 1.5) * s, 0);
-        bins.far.push(piece(g, hex('#1d4438'), hex('#3a6f52'), 0, at(d.x, d.y, d.z, (d.rot ?? 0) + i)));
+    bins.far.push(piece(trunk(3 * s, 0.18 * s, 0), BARK[0]!, BARK[0]!, 0, at(d.x, d.y, d.z)));
+    for (let i = 0; i < 4; i += 1) {
+        const r = (1.4 - i * 0.28) * s;
+        const y = d.y + (1.6 + i * 0.9) * s;
+        bins.far.push(piece(blob(r * 0.42, d.x + i, 2), hex('#173a30'), hex('#1d4438'), 0, at(d.x, y, d.z, 0, 1, 0.7)));
+        bins.cards.push(canopy(d.x, y, d.z, r, 40, hex('#1d4438'), hex('#3a6f52'), d.x * 5 + i));
     }
+}
+
+/** La rive lointaine : un anneau de terre basse (ellipse de demi-axes w, d) qui ferme le lac sous la forêt. */
+function farBank(bins: Bins, d: Decor): void {
+    const g = new THREE.RingGeometry(1, 6, 96, 3);
+    g.rotateX(-Math.PI / 2);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i += 1) {
+        const x = p.getX(i);
+        const z = p.getZ(i);
+        const r = Math.hypot(x, z);
+        // Berge en pente douce depuis l'eau, puis bosselée.
+        p.setY(i, Math.min(1, (r - 1) * 8) * (0.9 + noise(x * 4, z * 4) * 1.2) - 0.4);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(d.x, d.y, d.z),
+        new THREE.Quaternion(),
+        new THREE.Vector3(d.w ?? 140, 1, d.d ?? 90)
+    );
+    bins.far.push(piece(g, hex('#26402c'), hex('#3d5a34'), 0, m));
 }
 
 /** L'arbre géant : un tronc énorme aux racines étalées, des lianes, une masse de feuilles sous la couronne. */
@@ -334,6 +358,7 @@ const BUILDERS: Partial<Record<string, (bins: Bins, d: Decor) => void>> = {
     reeds,
     rock,
     farTree,
+    farBank,
     giantTree,
     arch,
     sign,
@@ -361,9 +386,9 @@ export interface Nature {
     dispose(): void;
 }
 
-export function createNature(scene: THREE.Scene, decor: readonly Decor[], detail: DetailTextures): Nature {
+export function createNature(scene: THREE.Scene, decor: readonly Decor[], pbr: PbrLibrary): Nature {
     const bins: Bins = { wood: [], leaf: [], plant: [], rock: [], far: [], glow: [], cards: [] };
-    for (const d of decor) BUILDERS[d.type]?.(bins, d);
+    for (const d of decor) if (!PROP_TYPES.has(d.type)) BUILDERS[d.type]?.(bins, d);
     const time = { value: 0 };
     const group = new THREE.Group();
     const make = (parts: THREE.BufferGeometry[], material: THREE.Material, shadows: boolean) => {
@@ -406,12 +431,24 @@ export function createNature(scene: THREE.Scene, decor: readonly Decor[], detail
     windy(cards, time, 0.16);
     make(bins.cards, cards, true);
     const bark = std(0.95);
-    triplanar(bark, detail.bark, detail.bark, { top: 0.6, side: 0.6 });
+    triplanarPbr(bark, {
+        top: pbr.get('bark_brown_02'),
+        side: pbr.get('bark_brown_02'),
+        topScale: 0.6,
+        sideScale: 0.45,
+        tint: 0.35,
+    });
     make(bins.wood, bark, true);
     make(bins.leaf, leaf, true);
     make(bins.plant, plant, false);
     const stone = std(0.9);
-    triplanar(stone, detail.rock, detail.rock, { top: 0.5, side: 0.5 }, 0.8);
+    triplanarPbr(stone, {
+        top: pbr.get('mossy_rock'),
+        side: pbr.get('mossy_rock'),
+        topScale: 0.4,
+        sideScale: 0.4,
+        tint: 0.3,
+    });
     make(bins.rock, stone, true);
     make(bins.far, new THREE.MeshLambertMaterial({ vertexColors: true }), false);
     make(bins.glow, glow, false);

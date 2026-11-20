@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { triplanar, type DetailTextures } from './Detail.ts';
+import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
 import type { Solid } from './Room.ts';
 
 /** Bruit de valeur 2D lissé, déterministe (pas de dépendance). */
@@ -361,8 +362,15 @@ function mushroom(b: Solid): { group: THREE.Group; cap: THREE.Group } {
     return { group, cap };
 }
 
-export function createTerrain(scene: THREE.Scene, solids: readonly Solid[], detail: DetailTextures): Terrain {
+export function createTerrain(
+    scene: THREE.Scene,
+    solids: readonly Solid[],
+    detail: DetailTextures,
+    pbr: PbrLibrary
+): Terrain {
     const parts: THREE.BufferGeometry[] = [];
+    /** Terres et pierres : matières numérisées (herbe, sente de terre, roche moussue). */
+    const earthParts: THREE.BufferGeometry[] = [];
     const springs: (Springy & { cap: THREE.Group; squash: number; speed: number })[] = [];
     const group = new THREE.Group();
     solids.forEach((b, i) => {
@@ -371,7 +379,7 @@ export function createTerrain(scene: THREE.Scene, solids: readonly Solid[], deta
             case 'isle':
             case 'cliff':
             case 'stone':
-                parts.push(earth(b, b.kind, seed));
+                earthParts.push(earth(b, b.kind, seed));
                 break;
             case 'branch':
                 parts.push(shelf(b, seed));
@@ -404,15 +412,31 @@ export function createTerrain(scene: THREE.Scene, solids: readonly Solid[], deta
                 break;
         }
     });
-    const merged = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     triplanar(material, detail.moss, detail.rock, { top: 0.22, side: 0.16 });
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    const earthMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    triplanarPbr(earthMaterial, {
+        top: pbr.get('leafy_grass'),
+        side: pbr.get('mossy_rock'),
+        path: pbr.get('forest_ground_04'),
+        topScale: 0.28,
+        sideScale: 0.2,
+        pathScale: 0.32,
+        tint: 0.45,
+        bump: 1.2,
+    });
+    for (const [list, m] of [
+        [parts, material],
+        [earthParts, earthMaterial],
+    ] as const) {
+        if (!list.length) continue;
+        const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), m);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        list.forEach((g) => g.dispose());
+    }
     scene.add(group);
-    parts.forEach((g) => g.dispose());
 
     return {
         springs,
