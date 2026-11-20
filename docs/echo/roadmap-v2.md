@@ -173,6 +173,9 @@ Livrable : salles d'essai par élément. **Validation : « c'est amusant tout se
 
 ## Étape 6 · Le premier niveau
 
+Pris d'avance le 20/11 (à la demande) : « Le Bois des Sources », monde forêt et eau, voir
+[niveau-foret.md](niveau-foret.md). **En attente : validation « je le refais par envie ».**
+
 But : un niveau de 2 à 3 minutes, fini et poli, qui donne envie de le refaire.
 
 1. **Tracé sur papier** : sections, rythme (calme, tension, calme), une idée par section, présentée puis variée.

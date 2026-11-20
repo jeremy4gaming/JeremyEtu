@@ -46,7 +46,7 @@ export const videoPanel = (v: Video) => {
             ['low', 'Basse (sans ombres)'],
             ['medium', 'Moyenne'],
             ['high', 'Haute'],
-            ['ultra', 'Ultra'],
+            ['ultra', 'Ultra (occlusion ambiante)'],
         ])}
         ${range('video.scale', 'Échelle de rendu', v.scale, 0.5, 1, 0.05, 'pct')}
         ${check('video.effects', 'Effets (poussière, étincelles, vent)', v.effects)}
