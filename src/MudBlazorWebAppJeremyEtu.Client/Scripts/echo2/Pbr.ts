@@ -1,9 +1,30 @@
 // Matières réalistes (textures PBR CC0 de Poly Haven : couleur, normales, rugosité), posées en projection triplanaire
 // selon l'orientation de chaque surface : une texture pour les dessus (herbe, mousse), une autre pour les flancs
 // (terre caillouteuse, roche) ; le chemin du niveau devient une sente de terre forestière aux bords irréguliers.
-// Les normales sont fusionnées par la méthode « UDN » (relief juste sur les trois axes, sans couture).
+// Les normales sont fusionnées par la méthode « UDN » (relief juste sur les trois axes, sans couture). Écrit en TSL
+// (WebGPU).
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import type { Node } from 'three/webgpu';
+import {
+    abs,
+    clamp,
+    float,
+    materialRoughness,
+    mix,
+    normalize,
+    normalWorldGeometry,
+    positionWorld,
+    pow,
+    select,
+    sin,
+    smoothstep,
+    texture,
+    transformNormalToView,
+    vec3,
+    vec4,
+    vertexColor,
+} from 'three/tsl';
 
 const ROOT = new URL('../assets/echo2/polyhaven/', globalThis.location?.href ?? 'http://localhost/').href;
 
@@ -21,10 +42,11 @@ export interface PbrLibrary {
     dispose(): void;
 }
 
-export function createPbrLibrary(renderer: THREE.WebGLRenderer): PbrLibrary {
+export function createPbrLibrary(renderer: THREE.WebGPURenderer): PbrLibrary {
     const loader = new THREE.TextureLoader();
     const sets = new Map<PbrName, PbrSet>();
-    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    void renderer; // filtrage anisotrope : WebGPU borne lui-même à ce que le GPU accepte
+    const anisotropy = 8;
     const load = (name: PbrName, file: string, srgb: boolean) => {
         const t = loader.load(`${ROOT}textures/${name}/${file}.jpg`);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -70,87 +92,58 @@ export interface TriplanarOptions {
     bump?: number;
 }
 
-/** Ajoute la projection triplanaire PBR à un MeshStandardMaterial (couleur, rugosité, normales). */
-export function triplanarPbr(material: THREE.MeshStandardMaterial, o: TriplanarOptions): void {
+/** Ajoute la projection triplanaire PBR à un matériau (couleur, rugosité, normales), en TSL. */
+export function triplanarPbr(material: THREE.MeshStandardNodeMaterial, o: TriplanarOptions): void {
     const path = o.path ?? o.top;
-    material.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, {
-            tTopD: { value: o.top.map },
-            tTopN: { value: o.top.normal },
-            tTopR: { value: o.top.rough },
-            tSideD: { value: o.side.map },
-            tSideN: { value: o.side.normal },
-            tSideR: { value: o.side.rough },
-            tPathD: { value: path.map },
-            tPathN: { value: path.normal },
-            tPathR: { value: path.rough },
-        });
-        const f = (n: number) => n.toFixed(4);
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', 'varying vec3 vWPos;\nvarying vec3 vWNor;\n#include <common>')
-            .replace(
-                '#include <worldpos_vertex>',
-                `#include <worldpos_vertex>
-                vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-                vWNor = normalize(mat3(modelMatrix) * objectNormal);`
-            );
-        shader.fragmentShader = shader.fragmentShader
-            .replace(
-                '#include <common>',
-                `#include <common>
-                varying vec3 vWPos; varying vec3 vWNor;
-                uniform sampler2D tTopD, tTopN, tTopR, tSideD, tSideN, tSideR, tPathD, tPathN, tPathR;
-                vec3 triW(vec3 n) { vec3 w = pow(abs(n), vec3(6.0)); return w / (w.x + w.y + w.z); }
-                float pathMask(vec3 p, vec3 n) {
-                    ${o.path ? '' : 'return 0.0;'}
-                    float wob = texture2D(tSideR, p.xz * 0.11).g - 0.5;
-                    float d = abs(p.z - sin(p.x * 0.11) * 0.6) + wob * 0.9;
-                    return (1.0 - smoothstep(0.75, 1.35, d)) * smoothstep(0.75, 0.95, n.y);
-                }
-                vec4 topSample(sampler2D a, sampler2D b, vec3 p, float m) {
-                    return mix(texture2D(a, p.xz * ${f(o.topScale)}), texture2D(b, p.xz * ${f(o.pathScale ?? o.topScale)}), m);
-                }`
-            )
-            .replace(
-                '#include <map_fragment>',
-                `vec3 tn = normalize(vWNor);
-                vec3 tw = triW(tn);
-                float pm = pathMask(vWPos, tn);
-                vec4 cX = texture2D(tSideD, vWPos.zy * ${f(o.sideScale)});
-                vec4 cZ = texture2D(tSideD, vWPos.xy * ${f(o.sideScale)});
-                vec4 cY = tn.y > 0.0 ? topSample(tTopD, tPathD, vWPos, pm) : texture2D(tSideD, vWPos.xz * ${f(o.sideScale)});
-                diffuseColor *= cX * tw.x + cY * tw.y + cZ * tw.z;`
-            )
-            .replace(
-                '#include <color_fragment>',
-                `#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
-                    diffuseColor.rgb *= mix(vec3(1.0), clamp(vColor.rgb * 1.7, 0.0, 1.4), ${f(o.tint ?? 0.25)});
-                #endif`
-            )
-            .replace(
-                '#include <roughnessmap_fragment>',
-                `float rX = texture2D(tSideR, vWPos.zy * ${f(o.sideScale)}).g;
-                float rZ = texture2D(tSideR, vWPos.xy * ${f(o.sideScale)}).g;
-                float rY = tn.y > 0.0 ? topSample(tTopR, tPathR, vWPos, pm).g : texture2D(tSideR, vWPos.xz * ${f(o.sideScale)}).g;
-                float roughnessFactor = roughness * (rX * tw.x + rY * tw.y + rZ * tw.z);`
-            )
-            .replace(
-                '#include <normal_fragment_maps>',
-                `{
-                    float k = ${f(o.bump ?? 1)};
-                    vec3 nX = texture2D(tSideN, vWPos.zy * ${f(o.sideScale)}).xyz * 2.0 - 1.0;
-                    vec3 nZ = texture2D(tSideN, vWPos.xy * ${f(o.sideScale)}).xyz * 2.0 - 1.0;
-                    vec3 nY = (tn.y > 0.0 ? topSample(tTopN, tPathN, vWPos, pm) : texture2D(tSideN, vWPos.xz * ${f(o.sideScale)})).xyz * 2.0 - 1.0;
-                    nX.xy *= k; nY.xy *= k; nZ.xy *= k;
-                    // UDN : on ajoute la pente de la texture à la normale de la surface, sur chaque axe.
-                    vec3 wX = vec3(abs(nX.z) * tn.x, nX.y + tn.y, nX.x + tn.z);
-                    vec3 wY = vec3(nY.x + tn.x, abs(nY.z) * tn.y, nY.y + tn.z);
-                    vec3 wZ = vec3(nZ.x + tn.x, nZ.y + tn.y, abs(nZ.z) * tn.z);
-                    vec3 worldN = normalize(wX * tw.x + wY * tw.y + wZ * tw.z);
-                    normal = normalize((viewMatrix * vec4(worldN, 0.0)).xyz);
-                }`
-            );
-    };
-    material.customProgramCacheKey = () =>
-        `pbr-${o.top.map.uuid}-${o.side.map.uuid}-${path.map.uuid}-${o.topScale}-${o.sideScale}-${o.tint}-${o.bump}`;
+    const n = normalWorldGeometry;
+    const w0 = pow(abs(n), vec3(6));
+    const w = w0.div(w0.x.add(w0.y).add(w0.z));
+    const p = positionWorld;
+    const ss = o.sideScale;
+    const ts = o.topScale;
+    const ps = o.pathScale ?? o.topScale;
+    // Sente de terre sur les dessus, le long du chemin du niveau, aux bords irréguliers.
+    let pm: Node<'float'> = float(0);
+    if (o.path) {
+        const wob = texture(o.side.rough, p.xz.mul(0.11)).g.sub(0.5);
+        const d = abs(p.z.sub(sin(p.x.mul(0.11)).mul(0.6))).add(wob.mul(0.9));
+        pm = float(1)
+            .sub(smoothstep(0.75, 1.35, d))
+            .mul(smoothstep(0.75, 0.95, n.y));
+    }
+    const facingUp = n.y.greaterThan(0);
+    /** Échantillon du dessus (herbe ou sente) ou, sous les surplombs, du flanc. */
+    const topOf = (a: THREE.Texture, b: THREE.Texture, under: THREE.Texture) =>
+        select(facingUp, mix(texture(a, p.xz.mul(ts)), texture(b, p.xz.mul(ps)), pm), texture(under, p.xz.mul(ss)));
+    const blend = (x: Node<'vec4'>, y: Node<'vec4'>, z: Node<'vec4'>) => x.mul(w.x).add(y.mul(w.y)).add(z.mul(w.z));
+    const side = (t: THREE.Texture, uvs: Node<'vec2'>) => texture(t, uvs) as unknown as Node<'vec4'>;
+    // Couleur : la texture, à peine teintée par la couleur des sommets (palette du niveau).
+    const albedo = blend(
+        side(o.side.map, p.zy.mul(ss)),
+        topOf(o.top.map, path.map, o.side.map) as unknown as Node<'vec4'>,
+        side(o.side.map, p.xy.mul(ss))
+    );
+    const tint = mix(vec3(1), clamp(vertexColor().rgb.mul(1.7), 0, 1.4), o.tint ?? 0.25);
+    material.vertexColors = false; // la teinte est dosée ici
+    material.colorNode = vec4(albedo.rgb.mul(tint), 1);
+    material.roughnessNode = blend(
+        side(o.side.rough, p.zy.mul(ss)),
+        topOf(o.top.rough, path.rough, o.side.rough) as unknown as Node<'vec4'>,
+        side(o.side.rough, p.xy.mul(ss))
+    ).g.mul(materialRoughness);
+    // Normales : la pente de chaque texture ajoutée à la normale de la surface, par axe (méthode « UDN »).
+    const k = o.bump ?? 1;
+    const unpack = (c: Node<'vec4'>) =>
+        c.xyz
+            .mul(2)
+            .sub(1)
+            .mul(vec3(k, k, 1));
+    const nX = unpack(side(o.side.normal, p.zy.mul(ss)));
+    const nY = unpack(topOf(o.top.normal, path.normal, o.side.normal) as unknown as Node<'vec4'>);
+    const nZ = unpack(side(o.side.normal, p.xy.mul(ss)));
+    const wX = vec3(abs(nX.z).mul(n.x), nX.y.add(n.y), nX.x.add(n.z));
+    const wY = vec3(nY.x.add(n.x), abs(nY.z).mul(n.y), nY.y.add(n.z));
+    const wZ = vec3(nZ.x.add(n.x), nZ.y.add(n.y), abs(nZ.z).mul(n.z));
+    const worldN = normalize(wX.mul(w.x).add(wY.mul(w.y)).add(wZ.mul(w.z)));
+    material.normalNode = transformNormalToView(worldN);
 }

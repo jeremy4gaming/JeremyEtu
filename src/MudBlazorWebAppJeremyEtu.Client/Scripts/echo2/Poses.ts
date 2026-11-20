@@ -7,7 +7,7 @@
 //   puis pousse sur les bras ; le corps rejoint en continu la place où la simulation le pose à la fin.
 // Tout se calcule dans le monde, après l'animation, et s'efface en fondu.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { twoBone } from './IK.ts';
 import { HANG_DROP } from './Collide.ts';
 import { RADIUS, type State } from './Types.ts';

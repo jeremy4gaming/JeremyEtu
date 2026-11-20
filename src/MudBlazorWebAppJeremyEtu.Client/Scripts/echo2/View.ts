@@ -1,10 +1,12 @@
-// Rendu 3D (Three.js, WebGL) : Brin (vrai modèle, ou capsule tant qu'il charge), la salle d'essai en boîtes colorées
+// Rendu 3D (Three.js, WebGPU ; repli WebGL 2 automatique sur les navigateurs sans WebGPU) : Brin (vrai modèle, ou capsule tant qu'il charge), la salle d'essai en boîtes colorées
 // ou un niveau habillé (Dressing.ts). L'ombre portée juste sous Brin sert à juger les sauts.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { wrap, type Rig } from './Camera.ts';
 import { makeHero } from './Capsule.ts';
+import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { dressLevel } from './Dressing.ts';
+import { createPost } from './Post.ts';
 import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
@@ -85,7 +87,14 @@ function solidMesh(solid: Solid, materials: Record<string, THREE.Material[]>): T
 
 /** `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. */
 export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: string): View {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    // Pas d'anticrénelage matériel : la chaîne de post-traitement le fait (SMAA), sur l'image finale.
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    watchGpuLoss(renderer);
+    // Le GPU s'initialise en asynchrone : rien n'est dessiné avant (l'environnement du ciel en dépend aussi).
+    let ready = false;
+    const gpu = renderer.init().then(() => {
+        ready = true;
+    });
     renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -137,7 +146,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.add(world);
 
     // Niveau à thème (forêt) : ciel, terrain organique, végétation, eau, ambiance et post-traitement.
-    const level = themed ? dressLevel(scene, room, renderer, camera, hemisphere, sun) : null;
+    const level = themed ? dressLevel(scene, room, renderer, gpu, hemisphere, sun) : null;
+    const post = createPost(renderer, scene, camera);
 
     const dummies = room.targets.map((t) => {
         const g = new THREE.Group();
@@ -232,7 +242,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     const trailPositions = new Float32Array(trailMax * 3);
     const trailGeometry = new THREE.BufferGeometry();
     trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-    const trail = new THREE.Points(trailGeometry, new THREE.PointsMaterial({ color: COLORS.trail, size: 0.09 }));
+    const trail = new THREE.Line(trailGeometry, new THREE.LineBasicMaterial({ color: COLORS.trail }));
     trail.frustumCulled = false;
     scene.add(trail);
     let trailCount = 0;
@@ -250,7 +260,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         effects.resize(h * renderer.getPixelRatio(), camera.fov);
-        level?.post.setSize(w, h, renderer.getPixelRatio());
+        post.setSize(w, h, renderer.getPixelRatio());
     };
     resize();
 
@@ -397,11 +407,14 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             camera.fov = video.fov;
             effects.setDensity(video.effects ? q.particles : 0);
             level?.setQuality(video.quality);
+            post.setQuality(video.quality);
             resize();
         },
         draw(state, pose, rig, tuning, debug, frameDt, events) {
+            if (!ready || disposed) return;
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
             updateHero(state, pose, tuning, events, frameDt);
+            effects.setEye(rig.eye.x, rig.eye.y, rig.eye.z);
             effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
             level?.update(state, pose, rig, events, frameDt);
             clock += frameDt;
@@ -437,15 +450,15 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             }
             camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
             camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
-            if (level) level.post.render();
-            else renderer.render(scene, camera);
+            post.render();
         },
         dispose() {
             disposed = true;
             model?.dispose();
             effects.dispose();
             level?.dispose();
-            renderer.dispose();
+            post.dispose();
+            void renderer.dispose();
             scene.traverse((o) => {
                 if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {
                     o.geometry.dispose();

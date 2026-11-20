@@ -2,7 +2,7 @@
 // tools/blender/brin_export.py) et ses animations, choisies par Animation.ts et enchaînées en fondu. Les coups et
 // les réceptions se jouent par-dessus la pose de base ; la feuille-chapeau s'ouvre en grand pendant le plané.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCape } from './Cape.ts';
 import { createHeldLeaf } from './Leaf.ts';

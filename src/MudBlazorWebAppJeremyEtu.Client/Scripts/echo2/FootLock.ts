@@ -4,7 +4,7 @@
 // cinématique inverse pour l'y garder, semelle à plat. Le pied se libère quand l'animation le lève ; hors de portée,
 // le point d'appui suit la jambe tendue au lieu de l'arracher.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { twoBone } from './IK.ts';
 
 export interface FootLock {

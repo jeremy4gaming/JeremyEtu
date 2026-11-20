@@ -2,7 +2,8 @@
 // colorée entre les plans) : un dôme en dégradé (zénith bleu-vert, horizon jade pâle, halo chaud autour du soleil),
 // de grands nuages doux qui dérivent, deux rangées de collines lointaines noyées dans la brume.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import { clamp, color, dot, max, mix, normalize, positionLocal, pow, smoothstep, vec3 } from 'three/tsl';
 
 export const SKY = {
     zenith: new THREE.Color('#3f93c9'),
@@ -34,63 +35,19 @@ function softTexture(size = 128): THREE.CanvasTexture {
     return texture;
 }
 
-/** Le dôme du ciel : dégradé zénith → horizon, halo chaud et disque du soleil. */
-function domeMaterial(): THREE.ShaderMaterial {
-    return new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        uniforms: {
-            zenith: { value: SKY.zenith },
-            horizon: { value: SKY.horizon },
-            glow: { value: SKY.glow },
-            sun: { value: SUN_DIRECTION },
-        },
-        vertexShader: `
-                varying vec3 vDir;
-                void main() {
-                    vDir = normalize(position);
-                    vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                    gl_Position = p.xyww;
-                }`,
-        fragmentShader: `
-                uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun;
-                varying vec3 vDir;
-                void main() {
-                    float h = clamp(vDir.y, -0.2, 1.0);
-                    vec3 c = mix(horizon, zenith, pow(max(h, 0.0), 0.55));
-                    float s = max(dot(normalize(vDir), sun), 0.0);
-                    c += glow * (pow(s, 6.0) * 0.35 + pow(s, 400.0) * 1.6);
-                    c = mix(c, horizon * 0.92, smoothstep(0.0, -0.2, vDir.y));
-                    gl_FragColor = vec4(c, 1.0);
-                }`,
-    });
-}
-
-/**
- * Éclairage d'ambiance tiré du ciel (IBL) : le dôme rendu dans une carte d'environnement préfiltrée. Les matières
- * prennent la couleur du ciel par le haut et la lumière se reflète doucement (eau, roches, feuilles).
- */
-export function skyEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const scene = new THREE.Scene();
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), domeMaterial());
-    scene.add(dome);
-    // Un sol vert sombre sous l'horizon : la lumière renvoyée par la forêt.
-    const ground = new THREE.Mesh(
-        new THREE.CircleGeometry(100, 32),
-        new THREE.MeshBasicMaterial({ color: '#3f5a34', side: THREE.DoubleSide })
+/** Le dôme du ciel (en attendant la photo) : dégradé zénith → horizon, halo chaud et disque du soleil (TSL). */
+function domeMaterial(): THREE.MeshBasicNodeMaterial {
+    const dir = normalize(positionLocal);
+    const h = clamp(dir.y, -0.2, 1);
+    const zenith = color(SKY.zenith);
+    const horizon = color(SKY.horizon);
+    const s = max(dot(dir, vec3(SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z)), 0);
+    const base = mix(horizon, zenith, pow(max(h, 0), 0.55)).add(
+        color(SKY.glow).mul(pow(s, 6).mul(0.35).add(pow(s, 400).mul(1.6)))
     );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -2;
-    scene.add(ground);
-    const texture = pmrem.fromScene(scene, 0.02, 0.1, 300).texture;
-    dome.geometry.dispose();
-    (dome.material as THREE.Material).dispose();
-    ground.geometry.dispose();
-    (ground.material as THREE.Material).dispose();
-    pmrem.dispose();
-    return texture;
+    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+    m.colorNode = mix(base, horizon.mul(0.92), smoothstep(0, -0.2, dir.y));
+    return m;
 }
 
 export interface Sky {
@@ -132,7 +89,7 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
     }
 
     // Collines lointaines : deux anneaux de croupes, la plus éloignée plus pâle (brume).
-    const hills = (radius: number, height: number, color: string, count: number) => {
+    const hills = (radius: number, height: number, tone: string, count: number) => {
         const geometry = new THREE.BufferGeometry();
         const positions: number[] = [];
         for (let i = 0; i < count; i += 1) {
@@ -147,7 +104,7 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
         geometry.computeVertexNormals();
         const mesh = new THREE.Mesh(
             geometry,
-            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false, depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: tone, side: THREE.DoubleSide, fog: false, depthWrite: false })
         );
         mesh.renderOrder = -9;
         return mesh;

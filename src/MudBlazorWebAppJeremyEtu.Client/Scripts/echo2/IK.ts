@@ -1,7 +1,7 @@
 // Cinématique inverse : orienter un os vers une direction, et une chaîne à deux os (bras, jambe) dont le bout doit
 // atteindre un point, l'articulation du milieu (coude, genou) pliée du côté d'un « pôle ».
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();

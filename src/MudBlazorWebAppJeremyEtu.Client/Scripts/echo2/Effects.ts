@@ -1,10 +1,11 @@
 // Effets de particules qui accompagnent les mouvements de Brin (étape 3) : poussière au saut, à la réception (d'autant
 // plus large que la chute est forte), aux pas de course, au freinage et au pivot, anneau après l'attaque plongeante,
 // bouffée contre le mur au saut au mur ; étincelles aux ramassages ; filets de vent au bord de la feuille en plané.
-// Un seul réservoir de particules, dessiné en un seul appel (points au shader, ronds et doux).
+// Un seul réservoir de particules, dessiné en un seul appel (disques doux instanciés, WebGPU).
 // La logique (`emitFor`, `stepParticles`) ne touche pas au rendu : elle est testée sous Node.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import { spriteCloud } from './Sprites.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, RADIUS, type SimEvent, type State } from './Types.ts';
 
@@ -263,79 +264,61 @@ export interface Effects {
     resize(heightPixels: number, fovDegrees: number): void;
     /** Part des particules émises (0 : effets coupés). */
     setDensity(density: number): void;
+    /** Position de la caméra (les particules tout près d'elle s'effacent). */
+    setEye(x: number, y: number, z: number): void;
     dispose(): void;
 }
 
 export function createEffects(scene: THREE.Scene): Effects {
     const particles = createParticles(Date.now() >>> 0);
-    const geometry = new THREE.BufferGeometry();
-    const position = new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
-    const size = new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES), 1);
-    const tint = new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES * 4), 4);
-    for (const a of [position, size, tint]) a.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position', position);
-    geometry.setAttribute('size', size);
-    geometry.setAttribute('tint', tint);
-    const material = new THREE.ShaderMaterial({
-        uniforms: { scale: { value: 400 } },
-        vertexShader: `
-            attribute float size;
-            attribute vec4 tint;
-            uniform float scale;
-            varying vec4 vTint;
-            void main() {
-                vec4 mv = modelViewMatrix * vec4(position, 1.0);
-                // Tout près de l'objectif (poussière laissée derrière Brin, que la caméra rattrape), la particule
-                // s'efface au lieu de devenir une énorme tache floue ; sa taille à l'écran reste bornée.
-                vTint = vec4(tint.rgb, tint.a * smoothstep(1.2, 3.0, -mv.z));
-                gl_PointSize = vTint.a > 0.0 ? min(size * scale / -mv.z, 64.0) : 0.0;
-                gl_Position = projectionMatrix * mv;
-            }`,
-        fragmentShader: `
-            varying vec4 vTint;
-            void main() {
-                float d = length(gl_PointCoord - 0.5);
-                float a = vTint.a * smoothstep(0.5, 0.15, d);
-                if (a < 0.01) discard;
-                gl_FragColor = vec4(vTint.rgb, a);
-            }`,
-        transparent: true,
-        depthWrite: false,
-    });
-    const points = new THREE.Points(geometry, material);
-    points.frustumCulled = false;
+    // Disques doux instanciés (WebGPU) : taille et teinte par particule.
+    const cloud = spriteCloud(MAX_PARTICLES, { perSize: true, perTint: true });
+    const points = cloud.object;
     points.renderOrder = 2;
     scene.add(points);
+    const eye = new THREE.Vector3();
 
     return {
         update(state, x, y, z, events, t, dt) {
             if (!points.visible) return;
             emitFor(particles, state, x, y, z, events, t, dt);
             stepParticles(particles, dt);
+            const { positions, sizes, tints } = cloud;
             for (let i = 0; i < MAX_PARTICLES; i += 1) {
                 const life = particles.life[i]!;
                 const look = LOOK[particles.kind[i]!];
                 // Apparition rapide, puis effacement sur la fin de vie.
                 const age = 1 - life / Math.max(1e-3, particles.span[i]!);
-                const alpha = life > 0 ? look[3] * Math.min(1, age * 8) * Math.min(1, (1 - age) * 2.2) : 0;
-                position.setXYZ(i, particles.pos[i * 3]!, particles.pos[i * 3 + 1]!, particles.pos[i * 3 + 2]!);
-                size.setX(i, particles.size[i]!);
-                tint.setXYZW(i, look[0], look[1], look[2], alpha);
+                let alpha = life > 0 ? look[3] * Math.min(1, age * 8) * Math.min(1, (1 - age) * 2.2) : 0;
+                const px = particles.pos[i * 3]!;
+                const py = particles.pos[i * 3 + 1]!;
+                const pz = particles.pos[i * 3 + 2]!;
+                // Tout près de l'objectif (poussière que la caméra rattrape), la particule s'efface au lieu de devenir
+                // une énorme tache floue.
+                const d = Math.hypot(px - eye.x, py - eye.y, pz - eye.z);
+                alpha *= Math.min(1, Math.max(0, (d - 1.2) / 1.8));
+                positions[i * 3] = px;
+                positions[i * 3 + 1] = py;
+                positions[i * 3 + 2] = pz;
+                sizes![i] = alpha > 0 ? particles.size[i]! : 0;
+                tints!.set([look[0], look[1], look[2], alpha], i * 4);
             }
-            position.needsUpdate = size.needsUpdate = tint.needsUpdate = true;
+            cloud.touch();
         },
         setDensity(density) {
             particles.density = density;
             points.visible = density > 0;
             if (density <= 0) particles.life.fill(0);
         },
-        resize(heightPixels, fovDegrees) {
-            material.uniforms['scale']!.value = heightPixels / (2 * Math.tan((fovDegrees * Math.PI) / 360));
+        setEye(x, y, z) {
+            eye.set(x, y, z);
+        },
+        resize() {
+            // La taille à l'écran suit d'elle-même la hauteur de l'image (sprites de taille fixe dans le monde).
         },
         dispose() {
             scene.remove(points);
-            geometry.dispose();
-            material.dispose();
+            cloud.dispose();
         },
     };
 }

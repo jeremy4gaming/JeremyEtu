@@ -5,7 +5,7 @@
 // Tout le terrain fixe est fusionné en un seul maillage (couleurs par sommet) ; les champignons-tremplins restent à
 // part pour pouvoir s'écraser quand on rebondit dessus.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { triplanar, type DetailTextures } from './Detail.ts';
 import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
@@ -412,9 +412,9 @@ export function createTerrain(
                 break;
         }
     });
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+    const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     triplanar(material, detail.moss, detail.rock, { top: 0.22, side: 0.16 });
-    const earthMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    const earthMaterial = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     triplanarPbr(earthMaterial, {
         top: pbr.get('leafy_grass'),
         side: pbr.get('mossy_rock'),

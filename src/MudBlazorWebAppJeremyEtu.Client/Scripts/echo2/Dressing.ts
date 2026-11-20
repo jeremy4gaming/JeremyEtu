@@ -1,15 +1,14 @@
-// Habillage d'un niveau à thème (forêt) : lumière du monde, ciel, terrain organique, végétation, eau, ambiance et
-// post-traitement. La salle d'essai, elle, garde ses boîtes colorées (View.ts).
+// Habillage d'un niveau à thème (forêt) : lumière du monde, ciel, terrain organique, végétation, eau et ambiance
+// (le post-traitement est commun à toutes les salles : Post.ts, créé par View.ts). La salle d'essai, elle, garde ses boîtes colorées (View.ts).
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { createAmbience } from './Ambience.ts';
 import type { Rig } from './Camera.ts';
 import { createNature } from './Nature.ts';
-import { createPost, type Post } from './Post.ts';
 import type { Room } from './Room.ts';
 import { createPbrLibrary } from './Pbr.ts';
 import { createProps } from './Props.ts';
-import { createSky, loadHdrSky, SUN_DIRECTION, skyEnvironment } from './Sky.ts';
+import { createSky, loadHdrSky, SUN_DIRECTION } from './Sky.ts';
 import { createDetailTextures } from './Detail.ts';
 import { createGrass, type Grass } from './Grass.ts';
 import { createTerrain } from './Terrain.ts';
@@ -27,7 +26,6 @@ interface Pose {
 const GRASS = { low: 0, medium: 7, high: 16, ultra: 28 } as const;
 
 export interface LevelDressing {
-    post: Post;
     /** Préréglage de qualité : densité de l'herbe, occlusion ambiante, halo. */
     setQuality(quality: 'low' | 'medium' | 'high' | 'ultra'): void;
     update(state: State, pose: Pose, rig: Rig, events: readonly SimEvent[], dt: number): void;
@@ -38,21 +36,23 @@ export interface LevelDressing {
 export function dressLevel(
     scene: THREE.Scene,
     room: Room,
-    renderer: THREE.WebGLRenderer,
-    camera: THREE.PerspectiveCamera,
+    renderer: THREE.WebGPURenderer,
+    /** Le GPU prêt (le précalcul de l'éclairage du ciel en a besoin). */
+    gpu: Promise<void>,
     hemisphere: THREE.HemisphereLight,
     sun: THREE.DirectionalLight
 ): LevelDressing {
-    // Lumière du sous-bois : ambiance tirée du ciel (IBL), léger rebond vert du sol, soleil chaud aux ombres douces.
-    scene.environment = skyEnvironment(renderer);
-    scene.environmentIntensity = 0.75;
+    // Lumière du sous-bois : ambiance tirée du ciel photographié (IBL, dès qu'il est chargé), léger rebond vert du sol,
+    // soleil chaud aux ombres douces.
+    scene.environmentIntensity = 0.35; // la photo du ciel éclaire fort
     hemisphere.color.set('#dff4ff');
     hemisphere.groundColor.set('#4f6a3a');
     hemisphere.intensity = 0.35;
     sun.color.set('#ffe4b5');
     sun.intensity = 3.2;
     sun.shadow.normalBias = 0.03;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    sun.shadow.radius = 3; // pénombre adoucie (filtrage PCF élargi)
     renderer.toneMappingExposure = 1.0;
     for (const k of ['left', 'bottom'] as const) sun.shadow.camera[k] = -28;
     for (const k of ['right', 'top'] as const) sun.shadow.camera[k] = 28;
@@ -68,10 +68,10 @@ export function dressLevel(
             .href,
         Math.atan2(SUN_DIRECTION.z, SUN_DIRECTION.x)
     )
-        .then((hdr) => {
+        .then(async (hdr) => {
+            await gpu;
             if (disposed) return hdr.texture.dispose();
             sky.useHdr(hdr);
-            scene.environmentIntensity = 0.35; // la photo éclaire bien plus que le ciel peint
             const pmrem = new THREE.PMREMGenerator(renderer);
             scene.environment?.dispose();
             scene.environment = pmrem.fromEquirectangular(hdr.texture).texture;
@@ -92,11 +92,9 @@ export function dressLevel(
     let grassDensity = -1;
     const water = createWater(scene, room.water ?? [], room.solids, room.decor ?? []);
     const ambience = createAmbience(scene, room, new URL('../models/echo/ronceur.glb', globalThis.location.href).href);
-    const post = createPost(renderer, scene, camera);
     const eye = new THREE.Vector3();
     let time = 0;
     return {
-        post,
         setQuality(quality) {
             const density = GRASS[quality];
             if (density !== grassDensity) {
@@ -104,11 +102,10 @@ export function dressLevel(
                 grass = density > 0 ? createGrass(scene, room.solids, density, onPath) : null;
                 grassDensity = density;
             }
-            post.setQuality(quality);
         },
         update(state, pose, rig, events, dt) {
             time += dt;
-            grass?.update(time);
+            grass?.update(time, pose.x, pose.y, pose.z);
             eye.set(rig.eye.x, rig.eye.y, rig.eye.z);
             sky.update(time, eye);
             nature.update(time);
@@ -135,7 +132,6 @@ export function dressLevel(
             if (scene.background instanceof THREE.Texture) scene.background.dispose();
             detail.dispose();
             scene.environment?.dispose();
-            post.dispose();
             ambience.dispose();
             water.dispose();
             nature.dispose();
