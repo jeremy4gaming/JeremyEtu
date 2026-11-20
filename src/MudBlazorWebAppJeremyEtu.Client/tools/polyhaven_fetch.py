@@ -21,7 +21,6 @@ MODELS = [
     'rock_moss_set_01',
     'rock_moss_set_02',
     'fern_02',
-    'tree_stump_01',
     'shrub_03',
     'nettle_plant',
     'weed_plant_02',
