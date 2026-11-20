@@ -1,5 +1,12 @@
 # EnvironmentAgent
 
+## Echo v2 — Bois des Sources : décor dense, collisions du décor (2026-11-20)
+
+- Collisions : `Woodland.ts` (pur) sème la forêt et rend les boîtes `hidden` des troncs, rochers, blocs, souches, troncs couchés, pans de roche, panneau, lanternes, arche, vasque ; `PropShapes.ts` + `PropShapeTable.ts` (écrit par `tools/prop_shapes.py`) donnent la pièce Poly Haven et sa boîte, sans Three.js. Rien de solide sur le chemin, les montées, les patrouilles ni autour des plateformes (vivantes : marge 4). Test : `tests/echo2/forest-decor.test.ts`.
+- Rendu (TSL) : `Trees.ts`, `Foliage.ts`, `Atlas.ts`, `Undergrowth.ts`, `Crafted.ts`, `Nature.ts`, `Props.ts`, `Wildlife.ts` ; `Terrain.ts` + `TerrainMass.ts` (coins arrondis fixes, flancs qui rentrent dans la boîte, pierres de gué et tronc PBR).
+- Coût : qualité haute 116-120 i/s mesurés (Haut-Bois, clairière) ; souche (41 k triangles) et arbuste shrub_04 (27 k) écartés.
+
+---
 ## R6 — Blender backdrop layers `jardins` + `galerie` (offline-rendered, 2026-10-02)
 
 **Task:** brief-render.md. Blender as an offline renderer for the 7 backdrop layers per theme (no terrain pictures). No game JS touched.

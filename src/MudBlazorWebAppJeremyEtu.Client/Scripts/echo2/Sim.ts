@@ -5,10 +5,12 @@
 import { airStep, AIRBORNE, takeOff } from './Air.ts';
 import { moveAxis, moveY, support } from './Collide.ts';
 import { groundStep, isGrounded, setMode } from './Ground.ts';
+import { createCaches, createTrials, placeCaches, playStep } from './Interactive.ts';
+import { livesStep } from './Living.ts';
 import type { Room } from './Room.ts';
 import { createFoes, worldStep } from './World.ts';
 import type { Tuning } from './Tuning.ts';
-import { HEIGHT, MAX_HEALTH, RADIUS, STEP, type Intent, type State } from './Types.ts';
+import { MAX_HEALTH, RADIUS, STEP, type Intent, type State } from './Types.ts';
 import { ledgeStep, wallContact, wallJump } from './Wall.ts';
 
 export { body, groundBelow, overlaps } from './Collide.ts';
@@ -48,6 +50,9 @@ export function createState(room: Room): State {
         memories: 0,
         taken: (room.pickups ?? []).map(() => false),
         foes: createFoes(room),
+        caches: createCaches(room),
+        trials: createTrials(room),
+        lives: (room.lives ?? []).map(() => 0),
         checkpoint: -1,
         invulnerable: 0,
         finished: false,
@@ -142,21 +147,6 @@ function strike(s: State, t: Tuning): void {
     }
 }
 
-/** Ramasse les éclats et souvenirs que Brin touche (distance au milieu de son corps). */
-function collect(s: State, room: Room): void {
-    const pickups = room.pickups ?? [];
-    for (let i = 0; i < pickups.length; i += 1) {
-        const p = pickups[i]!;
-        if (s.taken[i]) continue;
-        const reach = p.kind === 'memory' ? 0.95 : 0.75;
-        if (Math.hypot(p.x - s.x, p.y - (s.y + HEIGHT / 2), p.z - s.z) > reach) continue;
-        s.taken[i] = true;
-        if (p.kind === 'memory') s.memories += 1;
-        else s.shards += 1;
-        s.events.push(p.kind);
-    }
-}
-
 /** Suspendu ou en train de monter : renvoie l'intention restante, ou null si Brin y est encore. */
 function ledgePhase(s: State, room: Room, intent: Intent, t: Tuning, dt: number): Intent | null {
     if (s.mode !== 'hang' && s.mode !== 'climb') return intent;
@@ -177,6 +167,9 @@ function controlPhase(s: State, intent: Intent, t: Tuning, dt: number): void {
 
 export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP): State {
     tick(s, intent, t, dt);
+    // Le monde de cette partie : cosses cassées ou non, plateformes vivantes (qui emportent Brin).
+    placeCaches(s, room);
+    livesStep(s, room, dt);
     const pounded = s.mode === 'pound';
     const rest = ledgePhase(s, room, intent, t, dt);
     if (rest) {
@@ -184,8 +177,9 @@ export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP)
         movePhase(s, room, rest, t, dt);
     }
     strike(s, t);
-    collect(s, room);
-    worldStep(s, room, t, dt, s.attack > 0 ? attackSphere(s, t) : null, pounded);
+    const attack = s.attack > 0 ? attackSphere(s, t) : null;
+    playStep(s, room, attack, dt);
+    worldStep(s, room, t, dt, attack, pounded);
     return s;
 }
 

@@ -9,11 +9,17 @@
 //   5. Le Grand Plané (140 → 186)  sauter de la falaise, planer sur le lac, rebondir sur l'îlot, replaner ; souvenir
 //                                  n° 3 sur un îlot à l'écart ;
 //   6. La Source (186 → 206)       l'île de l'arche : l'arrivée.
+// Dans chaque zone, de quoi jouer toutes les 5 à 10 secondes (ForestPlay.ts) : cosses et coques à casser, buissons à
+// frapper, deux défis de la fleur-interrupteur (souvenirs n° 4 et 6), une cosse dorée (souvenir n° 5), un tronc qui
+// fait la navette sur le Gué, un radeau que la cascade soulève, des nénuphars qui s'enfoncent.
 // Mesures (voir Room.ts) : saut 2,26 cases (2,73 en course), environ 5 de long en courant, rebord jusqu'à ~3,9 ;
 // plané 6 c/s en avant pour 2,6 c/s de descente. Repère : y vers le haut ; l'eau affleure en y = -0,8.
 
-import type { Checkpoint, Decor, Foe, Pickup, Room, Solid, Water } from './Room.ts';
+import { furnish } from './ForestPlay.ts';
+import { living } from './Living.ts';
+import type { Cache, Checkpoint, Decor, Foe, Live, Pickup, Room, Solid, Trial, Water } from './Room.ts';
 import type { Look } from './Room.ts';
+import { fixtureBoxes, keepClear, plantWoods, wildlife } from './Woodland.ts';
 
 /** Surface de l'eau (rivière, bassin, lac). */
 export const WATER_Y = -0.8;
@@ -43,6 +49,9 @@ export function buildForest(): Room {
     const pickups: Pickup[] = [];
     const decor: Decor[] = [];
     const foes: Foe[] = [];
+    const caches: Cache[] = [];
+    const trials: Trial[] = [];
+    const lives: Live[] = [];
     const shard = (x: number, y: number, z = 0) => pickups.push({ kind: 'shard', x, y, z });
     const memory = (x: number, y: number, z = 0) => pickups.push({ kind: 'memory', x, y, z });
     const add = (d: Decor) => decor.push(d);
@@ -87,8 +96,11 @@ export function buildForest(): Room {
         [49.5, -0.6],
         [53.5, 0.4],
     ];
-    for (const [x, z] of pads)
-        solids.push(box(x - 1.15, x + 1.15, z - 1.15, z + 1.15, WATER_Y - 0.4, WATER_Y + 0.2, 'pad'));
+    // Les nénuphars s'enfoncent doucement sous le poids de Brin, puis remontent.
+    for (const [x, z] of pads) {
+        const b = box(x - 1.15, x + 1.15, z - 1.15, z + 1.15, WATER_Y - 0.4, WATER_Y + 0.2, 'pad');
+        lives.push(living(solids, b, { kind: 'sink' }));
+    }
     line([31.5, 1.2, 0], [53.5, 0.4, 0.6], 8, 0.8);
     // Le tronc tombé, cassé au milieu (vide de 4 à franchir en courant).
     solids.push(box(29, 42, -14.6, -13.2, -0.5, 0.35, 'log'), box(46, 59, -14.6, -13.2, -0.5, 0.35, 'log'));
@@ -159,6 +171,8 @@ export function buildForest(): Room {
     ];
     for (const c of checkpoints) add({ type: 'lantern', x: c.x, y: c.y, z: c.z - 1.6 });
 
+    // Le monde qui réagit : cosses, coques, buissons, défis, tronc et radeau, nénuphars (ForestPlay.ts).
+    furnish({ solids, pickups, caches, trials, lives });
     dress(add, solids);
     return {
         solids,
@@ -166,6 +180,9 @@ export function buildForest(): Room {
         pickups,
         water,
         foes,
+        caches,
+        trials,
+        lives,
         checkpoints,
         goal: { x: 200, y: 0.5, z: 0, radius: 1.6 },
         decor,
@@ -178,42 +195,34 @@ export function buildForest(): Room {
     };
 }
 
-/** Ce qui pousse sur une terre, par tirage : arbres (loin du bord), buissons, fougères, rochers, fleurs, champignons. */
-const PLANTS: [number, string, number, number, number][] = [
-    // [probabilité cumulée, type, marge au bord, taille min, écart de taille]
-    [0.32, 'tree', 1.6, 0.85, 0.6],
-    [0.42, 'pine', 1.2, 0.8, 0.5],
-    [0.58, 'bush', 0, 0.7, 0.6],
-    [0.7, 'fern', 0, 0.8, 0.5],
-    [0.8, 'rock', 0, 0.5, 0.9],
-    [0.9, 'flowers', 0, 1, 0],
-    [1, 'shroom', 0, 0.7, 0.6],
+/**
+ * Les objets posés par buildForest() (panneau, lanternes des jalons, arche et vasque de la Source), pour leurs boîtes
+ * de collision : dress() ne reçoit que les boîtes du niveau, pas son décor. À tenir d'accord avec buildForest().
+ */
+const FIXTURES: Decor[] = [
+    { type: 'sign', x: 9, y: 0, z: 3.2, rot: -0.3 },
+    { type: 'lantern', x: 61, y: 0, z: -1.6 },
+    { type: 'lantern', x: 88, y: 9, z: -1.6 },
+    { type: 'lantern', x: 136, y: 9, z: -1.6 },
+    { type: 'arch', x: 200, y: 0.5, z: 0 },
+    { type: 'spring', x: 200, y: 0.5, z: 0 },
 ];
 
-/** Sème la végétation sur le dessus d'une terre (une plante pour 9 cases²), hors du chemin. */
-function scatter(add: (d: Decor) => void, b: Solid, random: () => number, onPath: (x: number, z: number) => boolean) {
-    if (b.kind !== 'isle' && b.kind !== 'cliff') return;
-    const top = b.y + b.h;
-    const area = b.w * b.d;
-    if (area < 30) return;
-    for (let i = 0; i < Math.round(area / 9); i += 1) {
-        const x = b.x + 0.8 + random() * (b.w - 1.6);
-        const z = b.z + 0.8 + random() * (b.d - 1.6);
-        if (onPath(x, z)) continue;
-        const edge = Math.min(x - b.x, b.x + b.w - x, z - b.z, b.z + b.d - z);
-        const r = random();
-        const plant = PLANTS.find(([p]) => r < p) ?? PLANTS[PLANTS.length - 1]!;
-        const [, type, margin, size, spread] = plant;
-        if (edge < margin) continue;
-        // Les arbres encadrent le chemin sans le boucher : à 7 cases au moins de sa ligne.
-        if ((type === 'tree' || type === 'pine') && Math.abs(z) < 7) continue;
-        add({ type, x, y: top, z, scale: size + random() * spread, rot: random() * Math.PI * 2 });
-    }
-}
+/** Les patrouilles des Ronceurs (place, axe, portée de buildForest) : rien de solide sur leur passage. */
+const PATROLS: [number, number, 'x' | 'z', number][] = [
+    [66, 7, 'x', 4],
+    [96, -6, 'z', 4],
+    [128, 5, 'x', 5],
+    [191, -5, 'z', 3],
+];
+
+/** La sente (comme l'herbe et la matière du sol) : rien n'y pousse. */
+const onSente = (x: number, z: number) => Math.abs(z - Math.sin(x * 0.11) * 0.6) < 1.2;
 
 /**
- * Végétation et rochers semés sur les terres, à l'écart du chemin : arbres (plus serrés vers les bords), buissons,
- * fougères, fleurs, champignons, roseaux au bord de l'eau ; et la forêt lointaine tout autour.
+ * Habille le niveau (Woodland.ts) : forêt en étages, rives, falaises, et la vie ; puis ajoute aux boîtes du niveau
+ * celles de tout ce qui est solide (troncs, rochers, souches, troncs couchés, pans de roche, panneau, lanternes,
+ * arche). Rien de solide sur le chemin, aux abords des montées et des plateformes, ni sur les patrouilles.
  */
 function dress(add: (d: Decor) => void, solids: Solid[]): void {
     const random = rng(7);
@@ -222,38 +231,31 @@ function dress(add: (d: Decor) => void, solids: Solid[]): void {
         Math.abs(z) < 4.5 ||
         (x > 15 && x < 26 && z < -4 && z > -13) ||
         (x > 72 && x < 80) ||
-        (x > 108 && x < 122 && z > -8 && z < 4);
-    for (const b of solids) scatter(add, b, random, onPath);
-    // Fleurs et touffes au bord du chemin de la clairière.
-    for (let x = 3; x < 28; x += 2.2) {
-        add({ type: 'flowers', x, y: 0, z: 3.6 + random() * 1.5, rot: random() * 6 });
-        add({ type: 'flowers', x: x + 1, y: 0, z: -3.6 - random() * 1.5, rot: random() * 6 });
-    }
-    // Roseaux au bord de la rivière, du bassin et du lac.
-    // (Jamais devant le passage : |z| > 3.)
-    for (let z = -13; z < 12; z += 1.7) {
-        if (Math.abs(z) < 3.5) continue;
-        add({ type: 'reeds', x: 29.6, y: 0, z: z + random(), rot: random() * 6 });
-        add({ type: 'reeds', x: 58.4, y: 0, z: z + random(), rot: random() * 6 });
-    }
-    for (let z = -8; z <= 8; z += 2)
-        if (Math.abs(z) > 3) add({ type: 'reeds', x: 184.4, y: 0.5, z: z + random(), rot: random() * 6 });
-    // La rive lointaine qui ferme le lac, sous la forêt.
+        (x > 108 && x < 122 && z > -8 && z < 4) ||
+        PATROLS.some(([px, pz, axis, range]) =>
+            axis === 'x'
+                ? Math.abs(x - px) < range + 1.6 && Math.abs(z - pz) < 1.6
+                : Math.abs(z - pz) < range + 1.6 && Math.abs(x - px) < 1.6
+        );
+    /** Parois nues : rebords des corniches à attraper, rideau de la cascade. */
+    const bareWall = (x: number, y: number, z: number) =>
+        (x > 74 && x < 85 && z > 3 && z < 12 && y < 10) || (x > 76 && x < 85 && z > -5 && z < 3);
+    const woods = {
+        add,
+        solids,
+        random,
+        clear: keepClear(solids, onPath),
+        path: onSente,
+        bareWall,
+        water: WATER_Y,
+    };
+    const boxes = plantWoods(woods);
+    wildlife(woods);
+    for (const d of FIXTURES) boxes.push(...fixtureBoxes(d));
+    solids.push(...boxes);
+    // La rive lointaine qui ferme le lac, sous la forêt ; les collines boisées au loin, dans la brume.
     add({ type: 'farBank', x: 100, y: WATER_Y, z: 0, w: 140, d: 88 });
-    // Forêt lointaine : un anneau d'arbres sombres, au-delà du niveau, dans la brume.
-    for (let i = 0; i < 140; i += 1) {
-        const a = (i / 140) * Math.PI * 2;
-        const rx = 150 + random() * 30;
-        const rz = 95 + random() * 25;
-        add({
-            type: 'farTree',
-            x: 100 + Math.cos(a) * rx,
-            y: -1,
-            z: Math.sin(a) * rz,
-            scale: 2.4 + random() * 2.4,
-            rot: random() * 6,
-        });
-    }
+    farForest(add, random);
     // Lucioles et rayons de lumière : dans les sous-bois.
     for (const [x, y, z] of [
         [12, 3, -8],
@@ -271,4 +273,20 @@ function dress(add: (d: Decor) => void, solids: Solid[]): void {
         [196, -4],
     ] as const)
         add({ type: 'sunbeam', x, y: 0, z });
+}
+
+/** Forêt lointaine : deux anneaux d'arbres (imposteurs) au-delà du niveau, le second sur des collines, dans la brume. */
+function farForest(add: (d: Decor) => void, random: () => number): void {
+    add({ type: 'farHills', x: 100, y: WATER_Y, z: 0, w: 215, d: 150 });
+    for (const [count, rx0, rz0, spread, lift] of [
+        [220, 150, 95, 26, 0],
+        [260, 200, 135, 40, 5],
+    ] as const)
+        for (let i = 0; i < count; i += 1) {
+            const a = (i / count) * Math.PI * 2 + random() * 0.02;
+            const k = random();
+            const x = 100 + Math.cos(a) * (rx0 + k * spread);
+            const z = Math.sin(a) * (rz0 + k * spread * 0.7);
+            add({ type: 'farTree', x, y: -1 + lift * k, z, scale: 2.4 + random() * 2.4, rot: random() * 6 });
+        }
 }

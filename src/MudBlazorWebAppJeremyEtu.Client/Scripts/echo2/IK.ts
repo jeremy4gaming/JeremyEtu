@@ -3,8 +3,18 @@
 
 import * as THREE from 'three/webgpu';
 
+// Temporaires de module : aucune allocation à chaque image.
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
+const c = new THREE.Vector3();
+const s = new THREE.Vector3();
+const e = new THREE.Vector3();
+const h = new THREE.Vector3();
+const dir = new THREE.Vector3();
+const bend = new THREE.Vector3();
+const side = new THREE.Vector3();
+const joint = new THREE.Vector3();
+const jointNow = new THREE.Vector3();
 const turn = new THREE.Quaternion();
 const world = new THREE.Quaternion();
 const parent = new THREE.Quaternion();
@@ -13,7 +23,7 @@ const parent = new THREE.Quaternion();
 export function aim(bone: THREE.Object3D, child: THREE.Object3D, to: THREE.Vector3, weight: number): void {
     bone.getWorldPosition(a);
     const from = child.getWorldPosition(b).sub(a).normalize();
-    const target = from.clone().lerp(to, weight).normalize();
+    const target = c.copy(from).lerp(to, weight).normalize();
     turn.setFromUnitVectors(from, target);
     bone.getWorldQuaternion(world);
     if (bone.parent) bone.parent.getWorldQuaternion(parent);
@@ -35,25 +45,25 @@ export function twoBone(
     pole: THREE.Vector3,
     weight: number
 ): void {
-    const s = upper.getWorldPosition(new THREE.Vector3());
-    const e = lower.getWorldPosition(new THREE.Vector3());
-    const h = end.getWorldPosition(new THREE.Vector3());
+    upper.getWorldPosition(s);
+    lower.getWorldPosition(e);
+    end.getWorldPosition(h);
     const la = s.distanceTo(e);
     const lb = e.distanceTo(h);
-    const toTarget = target.clone().sub(s);
-    const d = Math.min(Math.max(toTarget.length(), Math.abs(la - lb) + 1e-4), la + lb - 1e-4);
-    const dir = toTarget.normalize();
-    const bend = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir)));
-    if (bend.lengthSq() < 1e-10) bend.set(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y));
+    dir.copy(target).sub(s);
+    const d = Math.min(Math.max(dir.length(), Math.abs(la - lb) + 1e-4), la + lb - 1e-4);
+    dir.normalize();
+    bend.copy(pole).sub(side.copy(dir).multiplyScalar(pole.dot(dir)));
+    if (bend.lengthSq() < 1e-10) bend.set(0, 1, 0).sub(side.copy(dir).multiplyScalar(dir.y));
     bend.normalize();
     const cos = (la * la + d * d - lb * lb) / (2 * la * d);
     const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
-    const joint = s
-        .clone()
+    joint
+        .copy(s)
         .addScaledVector(dir, la * cos)
         .addScaledVector(bend, la * sin);
     aim(upper, lower, joint.sub(s).normalize(), weight);
-    const jointNow = lower.getWorldPosition(new THREE.Vector3());
+    lower.getWorldPosition(jointNow);
     const goal = s.addScaledVector(dir, d); // cible ramenée à portée
     aim(lower, end, goal.sub(jointNow).normalize(), weight);
 }

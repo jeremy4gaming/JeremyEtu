@@ -190,3 +190,9 @@ Remaining work:
 - `forceSinglePass` on the storm body and the Flow ribbon (−2 draws in storm + Flow).
 - A browser measurement of Flow III + storm.
 - Still missing: physical-device FPS/GPU baselines (iOS Safari / Android Chrome), the WebGL2 fallback, and long sessions.
+
+## Echo v2 — moteur WebGPU (20/11/2026)
+Task: Echo v2 engine foundations: shared Assets.ts (GLTF + meshopt + KTX2, refcount), compression tool, CSM shadows, tone mapping, zero-allocation frame loop, impact camera shake, water splash/ripples.
+Changes: new `Scripts/echo2/{Assets,Shadows,Splash}.ts`, `tools/compress_assets.mjs`, `tests/echo2/engine.test.ts`; View/Camera/Pbr/Hero/Water/WaterMaterials/IK/FootLock/Poses/Leaf/Mirror/Effects/Ambience/Salle/Sky/Bindings/MenuFields edited; Neutral tone mapping; fixed sun behind-left (SUN_DIRECTION).
+Tests performed: typecheck, lint, test:echo2 77/77, build, test:stack 30/30. Chrome WebGPU, MacBook, level start, 8 s: high 110-117 → 107 fps (1 % low 59 → 47-59), ultra 62 → 60 (32 → 28); draw calls 214 → 494 (high; ~235 from 3 cascades, decor grew in parallel); texture memory 515-554 → 491 MB with more textures. PBR textures GPU 96 → 24 MB, disk 45.4 → 31.8 MB.
+Remaining work: Input.ts/Cape.ts still allocate a few small objects per frame (APIs pinned by tests); cascades could skip small casters; WebP textures (ronceur) not transcoded.

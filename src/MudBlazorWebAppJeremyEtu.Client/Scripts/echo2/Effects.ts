@@ -168,6 +168,9 @@ interface At {
     fz: number;
 }
 
+/** Réutilisé à chaque image (aucune allocation). */
+const at: At = { x: 0, y: 0, z: 0, fx: 0, fz: 1 };
+
 /** Les effets ponctuels, un par événement de la simulation. */
 const BURSTS: Partial<Record<SimEvent, (p: Particles, a: At, s: State) => void>> = {
     jump: (p, a) => ring(p, a.x, a.y, a.z, 6, 1.4, 0.22),
@@ -227,7 +230,12 @@ export function emitFor(
     t: Tuning,
     dt: number
 ): void {
-    const a: At = { x, y, z, fx: Math.sin(s.yaw), fz: Math.cos(s.yaw) };
+    const a = at;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+    a.fx = Math.sin(s.yaw);
+    a.fz = Math.cos(s.yaw);
     for (const e of events) BURSTS[e]?.(p, a, s);
     footsteps(p, s, a, t, dt);
     // Freinage : de la poussière sous les pieds tant qu'il dure.
@@ -301,7 +309,10 @@ export function createEffects(scene: THREE.Scene): Effects {
                 positions[i * 3 + 1] = py;
                 positions[i * 3 + 2] = pz;
                 sizes![i] = alpha > 0 ? particles.size[i]! : 0;
-                tints!.set([look[0], look[1], look[2], alpha], i * 4);
+                tints![i * 4] = look[0];
+                tints![i * 4 + 1] = look[1];
+                tints![i * 4 + 2] = look[2];
+                tints![i * 4 + 3] = alpha;
             }
             cloud.touch();
         },

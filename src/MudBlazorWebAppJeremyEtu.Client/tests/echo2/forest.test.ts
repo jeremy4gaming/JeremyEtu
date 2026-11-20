@@ -113,14 +113,14 @@ function hop(s: State, to: { x: number; z: number }, target: Solid, opts: { hold
 
 const fell = (s: State) => s.events.includes('respawn') || s.events.includes('splash');
 
-void test('le niveau : départ et jalons sur la terre ferme, chaque objet au-dessus d’un sol, trois souvenirs', () => {
+void test('le niveau : départ et jalons sur la terre ferme, chaque objet au-dessus d’un sol, six souvenirs', () => {
     for (const p of [room.spawn, ...room.checkpoints!]) {
         const s = placed(p.x, p.y + 0.01, p.z);
         assert.equal(s.mode, 'ground', `${p.x} ; ${p.y}`);
     }
     const pickups = room.pickups!;
-    assert.equal(pickups.filter((p) => p.kind === 'memory').length, 3);
-    assert.ok(pickups.filter((p) => p.kind === 'shard').length >= 60);
+    assert.equal(pickups.filter((p) => p.kind === 'memory').length, 6);
+    assert.ok(pickups.filter((p) => p.kind === 'shard').length >= 120);
     // Les souvenirs reposent au-dessus d'un sol ; les éclats peuvent dessiner un saut au-dessus du vide, mais jamais
     // à plus de 12 cases d’une terre (le grand plané).
     for (const p of pickups.filter((q) => q.kind === 'memory'))

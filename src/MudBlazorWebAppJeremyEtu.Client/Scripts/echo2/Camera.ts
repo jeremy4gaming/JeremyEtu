@@ -79,62 +79,70 @@ export function wrap(angle: number): number {
     return a;
 }
 
-/**
- * Premier obstacle (boîte) entre `from` et `to` : fraction du segment (0 à 1), ou 1 si rien. Test des plans de la
- * boîte (« slabs »), élargie d'une marge pour que la caméra ne frôle pas les parois.
- */
 interface Vec3 {
     x: number;
     y: number;
     z: number;
 }
 
+/** Resserre l'entrée et la sortie du segment sur la tranche [lo, hi] d'un axe ; faux si le segment la manque. */
+const slab = { t0: 0, t1: 1 };
+function clipSlab(o: number, dd: number, lo: number, hi: number): boolean {
+    if (Math.abs(dd) < 1e-9) return o >= lo && o <= hi;
+    const a = (lo - o) / dd;
+    const c = (hi - o) / dd;
+    slab.t0 = Math.max(slab.t0, Math.min(a, c));
+    slab.t1 = Math.min(slab.t1, Math.max(a, c));
+    return true;
+}
+
+/**
+ * Premier obstacle (boîte) entre `from` et `to` : fraction du segment (0 à 1), ou 1 si rien. Test des plans de la
+ * boîte (« slabs »), élargie d'une marge pour que la caméra ne frôle pas les parois.
+ */
 export function obstruction(solids: readonly Box[], from: Vec3, to: Vec3, margin = 0.25): number {
     let best = 1;
-    const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dz = to.z - from.z;
     for (const b of solids) {
-        let t0 = 0;
-        let t1 = best;
-        let hit = true;
-        for (const [o, dd, lo, hi] of [
-            [from.x, d.x, b.x - margin, b.x + b.w + margin],
-            [from.y, d.y, b.y - margin, b.y + b.h + margin],
-            [from.z, d.z, b.z - margin, b.z + b.d + margin],
-        ] as const) {
-            if (Math.abs(dd) < 1e-9) {
-                if (o < lo || o > hi) hit = false;
-                continue;
-            }
-            const a = (lo - o) / dd;
-            const c = (hi - o) / dd;
-            t0 = Math.max(t0, Math.min(a, c));
-            t1 = Math.min(t1, Math.max(a, c));
-        }
+        slab.t0 = 0;
+        slab.t1 = best;
+        const hit =
+            clipSlab(from.x, dx, b.x - margin, b.x + b.w + margin) &&
+            clipSlab(from.y, dy, b.y - margin, b.y + b.h + margin) &&
+            clipSlab(from.z, dz, b.z - margin, b.z + b.d + margin);
         // Brin lui-même peut être dans la marge d'une paroi : on ignore les boîtes qui contiennent le point de visée.
-        if (hit && t0 <= t1 && t0 > 0.02) best = Math.min(best, t0);
+        if (hit && slab.t0 <= slab.t1 && slab.t0 > 0.02) best = Math.min(best, slab.t0);
     }
     return best;
 }
 
+/** Temporaires de `place` (aucune allocation par image). */
+const focus = { x: 0, y: 0, z: 0 };
+const ideal = { x: 0, y: 0, z: 0 };
+
 function place(rig: Rig, t: Tuning, solids?: readonly Box[], dt = 0): void {
     const full = t.camDistance;
-    const ideal = {
-        x: rig.focusX + Math.sin(rig.yaw) * Math.cos(rig.pitch) * full,
-        y: rig.focusY + Math.sin(rig.pitch) * full,
-        z: rig.focusZ + Math.cos(rig.yaw) * Math.cos(rig.pitch) * full,
-    };
+    const ax = Math.sin(rig.yaw) * Math.cos(rig.pitch);
+    const ay = Math.sin(rig.pitch);
+    const az = Math.cos(rig.yaw) * Math.cos(rig.pitch);
+    focus.x = rig.focusX;
+    focus.y = rig.focusY;
+    focus.z = rig.focusZ;
+    ideal.x = rig.focusX + ax * full;
+    ideal.y = rig.focusY + ay * full;
+    ideal.z = rig.focusZ + az * full;
     // Un obstacle masquerait Brin : la caméra se rapproche tout de suite, puis reprend sa distance en douceur.
-    const free = solids
-        ? Math.max(0.15, obstruction(solids, { x: rig.focusX, y: rig.focusY, z: rig.focusZ }, ideal) - 0.04)
-        : 1;
+    const free = solids ? Math.max(0.15, obstruction(solids, focus, ideal) - 0.04) : 1;
     rig.reach = free < rig.reach || dt === 0 ? free : rig.reach + (free - rig.reach) * (1 - Math.exp(-dt * 2.5));
     const d = full * rig.reach;
-    rig.look = { x: rig.focusX, y: rig.focusY, z: rig.focusZ };
-    rig.eye = {
-        x: rig.focusX + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d,
-        y: rig.focusY + Math.sin(rig.pitch) * d,
-        z: rig.focusZ + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d,
-    };
+    rig.look.x = rig.focusX;
+    rig.look.y = rig.focusY;
+    rig.look.z = rig.focusZ;
+    rig.eye.x = rig.focusX + ax * d;
+    rig.eye.y = rig.focusY + ay * d;
+    rig.eye.z = rig.focusZ + az * d;
 }
 
 /** Repère du joueur : où vont « devant » et « droite » pour le stick gauche, vus depuis la caméra (ou `yaw`). */
@@ -184,31 +192,30 @@ export function updateRig(
     place(rig, t, solids, dt);
 }
 
-const easeOf = (dt: number) => (time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));
+const ease = (dt: number, time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));
 
 function recenter(rig: Rig, state: State, t: Tuning, dt: number): void {
-    const ease = easeOf(dt);
     rig.recentering = Math.max(0, rig.recentering - dt);
-    rig.yaw += wrap(state.yaw + Math.PI - rig.yaw) * ease(0.08);
-    rig.pitch += (t.camPitch * DEG - rig.pitch) * ease(0.08);
+    rig.yaw += wrap(state.yaw + Math.PI - rig.yaw) * ease(dt, 0.08);
+    rig.pitch += (t.camPitch * DEG - rig.pitch) * ease(dt, 0.08);
 }
 
 /** Retour derrière Brin, vers où il regarde ; en attente tant qu'il court vers la caméra. */
 function autoFollow(rig: Rig, state: State, t: Tuning, dt: number): void {
-    const ease = easeOf(dt)(t.camReturnTime);
+    const k = ease(dt, t.camReturnTime);
     const diff = wrap(state.yaw + Math.PI - rig.yaw);
     const comingAtUs = Math.hypot(state.vx, state.vz) > 1 && Math.abs(diff) > 135 * DEG;
-    if (!comingAtUs) rig.yaw += diff * ease;
-    rig.pitch += (t.camPitch * DEG - rig.pitch) * ease;
+    if (!comingAtUs) rig.yaw += diff * k;
+    rig.pitch += (t.camPitch * DEG - rig.pitch) * k;
 }
 
 /** Point visé : suit Brin à l'horizontale, et en hauteur le sol où il se tient (sans le perdre par un bord). */
 function follow(rig: Rig, state: State, t: Tuning, dt: number): void {
-    const ease = easeOf(dt);
-    rig.focusX += (state.x - rig.focusX) * ease(t.camFollow);
-    rig.focusZ += (state.z - rig.focusZ) * ease(t.camFollow);
+    const k = ease(dt, t.camFollow);
+    rig.focusX += (state.x - rig.focusX) * k;
+    rig.focusZ += (state.z - rig.focusZ) * k;
     if (ON_SOMETHING.has(state.mode)) rig.floor = state.y;
-    rig.focusY += (rig.floor + ABOVE - rig.focusY) * ease(0.35);
+    rig.focusY += (rig.floor + ABOVE - rig.focusY) * ease(dt, 0.35);
     const low = state.y + 0.2 - (rig.focusY - MARGIN_DOWN);
     if (low < 0) rig.focusY += low;
     const high = state.y + 1.4 - (rig.focusY + MARGIN_UP);
@@ -259,4 +266,46 @@ export function createSteering(): Steering {
             return { x: b.rightX * moveX + b.forwardX * moveY, z: b.rightZ * moveX + b.forwardZ * moveY };
         },
     };
+}
+
+/**
+ * Tremblement à l'impact (grande chute, attaque plongeante, coup reçu) : un « choc » qui s'amortit vite ; l'écart
+ * suit le carré du choc (les petits chocs restent discrets) et un bruit doux fait de sinus de fréquences sans rapport
+ * entre elles (pas de motif répété). Décalage dans le plan de l'écran et léger roulis. Sans allocation.
+ */
+export interface Shake {
+    /** 0 à 1. */
+    trauma: number;
+    time: number;
+    /** Décalage (unités du monde) vers la droite et vers le haut de l'écran, et roulis (radians). */
+    x: number;
+    y: number;
+    roll: number;
+}
+
+const SHAKE_MOVE = 0.14;
+const SHAKE_ROLL = 1.4 * DEG;
+/** Choc perdu par seconde. */
+const SHAKE_DECAY = 2.4;
+
+export function createShake(): Shake {
+    return { trauma: 0, time: 0, x: 0, y: 0, roll: 0 };
+}
+
+export function kickShake(shake: Shake, amount: number): void {
+    shake.trauma = Math.min(1, Math.max(shake.trauma, 0) + amount);
+}
+
+const wobble = (t: number, a: number, b: number, c: number) =>
+    (Math.sin(t * a) + Math.sin(t * b + 1.7) * 0.6 + Math.sin(t * c + 4.1) * 0.35) / 1.95;
+
+/** `scale` : 0 coupe le tremblement (option ou préférence « mouvements réduits »). */
+export function updateShake(shake: Shake, dt: number, scale: number): void {
+    shake.trauma = Math.max(0, shake.trauma - dt * SHAKE_DECAY);
+    shake.time += dt;
+    const k = shake.trauma * shake.trauma * scale;
+    const t = shake.time;
+    shake.x = k * SHAKE_MOVE * wobble(t, 97, 61, 143);
+    shake.y = k * SHAKE_MOVE * wobble(t + 13, 83, 127, 53);
+    shake.roll = k * SHAKE_ROLL * wobble(t + 29, 71, 109, 47);
 }

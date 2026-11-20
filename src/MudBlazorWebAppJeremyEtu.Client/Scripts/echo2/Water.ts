@@ -6,7 +6,9 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import type { Decor, Solid, Water } from './Room.ts';
+import { createSplashes, type Splashes } from './Splash.ts';
 import { spriteCloud, type SpriteCloud } from './Sprites.ts';
+import type { SimEvent, State } from './Types.ts';
 import { fallMaterial, surfaceMaterial, type SurfaceOptions } from './WaterMaterials.ts';
 
 /** La zone couverte par la carte de l'eau : les eaux du parcours, plus une marge d'eau libre. */
@@ -102,7 +104,8 @@ function streamRibbon(x0: number, y: number, z0: number, length: number, width: 
 }
 
 export interface WaterView {
-    update(time: number): void;
+    /** Avec Brin (état, position, événements) : gerbe quand il tombe à l'eau, rides sous ses pas (Splash.ts). */
+    update(time: number, state?: State, pose?: { x: number; y: number; z: number }, events?: readonly SimEvent[]): void;
     dispose(): void;
 }
 
@@ -129,6 +132,9 @@ export function createWater(
     const materials: THREE.Material[] = [];
     const textures: THREE.Texture[] = [];
     const clouds: SpriteCloud[] = [];
+    const puff = softDot();
+    textures.push(puff);
+    let splashes: Splashes | null = null;
     const surface = (shore: THREE.Texture, current: Omit<SurfaceOptions, 'shore'>) => {
         const m = surfaceMaterial(time, { shore, ...current });
         materials.push(m);
@@ -140,7 +146,12 @@ export function createWater(
         const level = Math.min(...waters.map((w) => w.y + w.h));
         const field = waterField(waters, solids, decor, level);
         textures.push(field.texture);
-        const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), surface(field.texture, { rect: field.rect }));
+        splashes = createSplashes(waters, level, puff);
+        group.add(splashes.object);
+        const sea = new THREE.Mesh(
+            new THREE.PlaneGeometry(1400, 1400),
+            surface(field.texture, { rect: field.rect, ripples: splashes.ripples })
+        );
         sea.rotation.x = -Math.PI / 2;
         sea.position.set(field.rect.x + field.rect.w / 2, level, field.rect.z + field.rect.d / 2);
         sea.renderOrder = 1;
@@ -149,8 +160,6 @@ export function createWater(
     }
 
     // Cascades : rideau, ruisseau sur le plateau, bruine et brume au pied.
-    const puff = softDot();
-    textures.push(puff);
     const falls: { mist: SpriteCloud; haze: SpriteCloud; d: Decor; width: number; seed: number[] }[] = [];
     for (const d of decor.filter((x) => x.type === 'waterfall')) {
         const width = d.w ?? 6;
@@ -196,12 +205,14 @@ export function createWater(
     scene.add(group);
 
     return {
-        update(t) {
+        update(t, state, pose, events) {
             time.value = t;
             for (const f of falls) animateFall(f, t);
+            if (state && pose && events) splashes?.update(t, state, pose.x, pose.y, pose.z, events);
         },
         dispose() {
             scene.remove(group);
+            splashes?.dispose();
             group.traverse((o) => {
                 if (o instanceof THREE.Mesh) o.geometry.dispose();
             });
