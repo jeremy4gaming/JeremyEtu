@@ -70,7 +70,26 @@ export type SimEvent =
     | 'shard'
     | 'memory'
     | 'hurt'
-    | 'revive';
+    | 'revive'
+    | 'splash'
+    | 'spring'
+    | 'stomp'
+    | 'defeat'
+    | 'checkpoint'
+    | 'goal';
+
+/** Un Ronceur en jeu : il patrouille entre deux bornes ; vaincu, il se fane puis disparaît. */
+export interface FoeState {
+    x: number;
+    y: number;
+    z: number;
+    /** Sens de la patrouille (+1 ou -1) et regard (rad). */
+    dir: number;
+    yaw: number;
+    /** Temps depuis sa défaite (0 : debout), et clignotement d'un coup reçu. */
+    defeated: number;
+    flash: number;
+}
 
 /** Vie de Brin : trois feuilles (comme les trois parts de vie d'Odyssey). */
 export const MAX_HEALTH = 3;
@@ -130,6 +149,11 @@ export interface State {
     shards: number;
     memories: number;
     taken: boolean[];
+    /** Niveau : ennemis, dernier jalon atteint (-1 : départ), invincibilité après un coup, arrivée. */
+    foes: FoeState[];
+    checkpoint: number;
+    invulnerable: number;
+    finished: boolean;
     time: number;
     events: SimEvent[];
 }
