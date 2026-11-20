@@ -95,6 +95,8 @@ export function skyEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
 
 export interface Sky {
     update(time: number, eye: THREE.Vector3): void;
+    /** Remplace le ciel peint (dôme, nuages, collines) par la photo HDR. */
+    useHdr(hdr: HdrSky): void;
     dispose(): void;
 }
 
@@ -155,6 +157,17 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
     scene.add(group);
 
     return {
+        useHdr(hdr) {
+            group.visible = false;
+            scene.background = hdr.texture;
+            scene.backgroundIntensity = 0.85;
+            scene.backgroundRotation.set(0, hdr.rotation, 0);
+            scene.environmentRotation.set(0, hdr.rotation, 0);
+            // Brume de la couleur de l'horizon, ramenée sous 1 (elle s'ajoute après le rendu des tons).
+            const fog = hdr.horizon.clone().lerp(SKY.fog, 0.45);
+            fog.multiplyScalar(0.8 / Math.max(0.01, fog.r, fog.g, fog.b));
+            (scene.fog as THREE.Fog).color.copy(fog);
+        },
         update(time, eye) {
             // Le dôme et les collines suivent la caméra (horizon à l'infini) ; les nuages dérivent.
             group.position.set(eye.x, 0, eye.z);
@@ -176,4 +189,71 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
             cloudTextures.forEach((t) => t.dispose());
         },
     };
+}
+
+/** Ciel réel (photo HDR) : la texture, la direction du soleil (après rotation) et la couleur de l'horizon. */
+export interface HdrSky {
+    texture: THREE.DataTexture;
+    /** Rotation à appliquer au fond et à l'environnement (radians, autour de la verticale). */
+    rotation: number;
+    sun: THREE.Vector3;
+    horizon: THREE.Color;
+}
+
+/**
+ * Charge un ciel HDR équirectangulaire, y trouve le soleil (pixel le plus lumineux) et tourne le ciel pour que la
+ * lumière vienne de `azimuth` (radians, 0 vers +x, π/2 vers +z). Couleur d'horizon : moyenne d'une bande juste
+ * au-dessus de l'horizon (pour la brume).
+ */
+export async function loadHdrSky(url: string, azimuth: number): Promise<HdrSky> {
+    const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js');
+    const texture = (await new HDRLoader().loadAsync(url)) as THREE.DataTexture;
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    const { width, height, data } = texture.image as {
+        width: number;
+        height: number;
+        data: Uint16Array | Float32Array;
+    };
+    const value = (i: number) =>
+        data instanceof Uint16Array ? THREE.DataUtils.fromHalfFloat(data[i]!) : (data[i] as number);
+    let best = -1;
+    let bx = 0;
+    let by = 0;
+    const horizon = new THREE.Color(0, 0, 0);
+    let n = 0;
+    for (let y = 0; y < height; y += 1)
+        for (let x = 0; x < width; x += 2) {
+            const i = (y * width + x) * 4;
+            const r = value(i);
+            const g = value(i + 1);
+            const b = value(i + 2);
+            const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+            if (lum > best) {
+                best = lum;
+                bx = x;
+                by = y;
+            }
+            // Bande de 3 à 10° au-dessus de l'horizon (l'image est rangée de haut en bas).
+            const lat = (0.5 - (y + 0.5) / height) * 180;
+            if (lat > 3 && lat < 10) {
+                horizon.r += r;
+                horizon.g += g;
+                horizon.b += b;
+                n += 1;
+            }
+        }
+    horizon.multiplyScalar(1 / Math.max(1, n));
+    // Direction du soleil dans l'image (convention équirectangulaire de Three.js).
+    const u = (bx + 0.5) / width;
+    const v = 1 - (by + 0.5) / height;
+    const theta = (u - 0.5) * Math.PI * 2;
+    const lat = (v - 0.5) * Math.PI;
+    // Le fond est lu dans la direction R(-rotation)·d : l'azimut du soleil devient theta − rotation = azimuth.
+    const rotation = theta - azimuth;
+    const sun = new THREE.Vector3(
+        Math.cos(lat) * Math.cos(azimuth),
+        Math.sin(lat),
+        Math.cos(lat) * Math.sin(azimuth)
+    ).normalize();
+    return { texture, rotation, sun, horizon };
 }

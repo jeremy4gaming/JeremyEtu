@@ -42,8 +42,15 @@ dernier rebord de la couronne trop haut de 0,5 (7 centièmes de marge).
 | Lucioles, rayons de soleil, pollen, lanternes des jalons, colonne de lumière de la Source, Ronceurs | `Ambience.ts` |
 | Halo lumineux, vignettage ; occlusion ambiante (GTAO) en Ultra | `Post.ts` |
 | Caméra qui se rapproche devant un obstacle, puis reprend sa distance | `Camera.ts` |
+| Matières numérisées (Poly Haven, CC0) : herbe, sente de terre forestière, roche moussue, écorce, en projection triplanaire PBR (couleur, normales, rugosité) | `Pbr.ts` |
+| Ciel photographié (HDR) en fond et en éclairage d'ambiance, tourné vers le soleil du niveau ; brume de la couleur de son horizon | `Sky.ts` |
+| Rochers moussus, souches et fougères numérisés (Poly Haven, CC0), instanciés | `Props.ts` |
+| Lac prolongé jusqu'à une rive lointaine boisée | `Water.ts`, `Nature.ts` |
 
 Performances mesurées (MacBook, écran 120 Hz) : Moyenne et Haute 120 i/s, Ultra environ 50 i/s (occlusion ambiante).
+
+Ressources externes : `wwwroot/assets/echo2/polyhaven/` (30 Mo, liste dans `SOURCE.md`), récupérées par
+`tools/polyhaven_fetch.py`.
 
 ## Reste à faire
 

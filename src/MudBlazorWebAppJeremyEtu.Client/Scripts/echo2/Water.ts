@@ -91,11 +91,11 @@ const WATER_FRAGMENT = `
         col = mix(col, uSky, fres * 0.65);
         // Éclats du soleil.
         vec3 h = normalize(uSun + view);
-        col += vec3(1.0, 0.95, 0.8) * pow(max(dot(n, h), 0.0), 220.0) * 2.2;
+        col += vec3(1.0, 0.95, 0.8) * pow(max(dot(n, h), 0.0), 260.0) * 1.4;
         // Écume le long des rives, qui frémit.
         float edge = 1.0 - smoothstep(0.0, 0.12, shore + (vnoise(p * 2.5 + t * 0.6) - 0.5) * 0.05);
         float lace = smoothstep(0.55, 0.75, vnoise(p * 3.0 - t * 0.5)) * (1.0 - smoothstep(0.08, 0.25, shore));
-        col = mix(col, vec3(0.95, 0.98, 0.96), clamp(edge * 0.85 + lace * 0.6, 0.0, 1.0));
+        col = mix(col, vec3(0.9, 0.95, 0.93), clamp(edge * 0.55 + lace * 0.3, 0.0, 1.0));
         gl_FragColor = vec4(col, 0.93);
         #include <fog_fragment>
     }`;
@@ -210,6 +210,20 @@ export function createWater(
         for (let i = 0; i < uv.count; i += 1) uv.setY(i, 1 - uv.getY(i)); // v vers +z
         plane.renderOrder = 1;
         group.add(plane);
+    }
+
+    // Au-delà du niveau, l'eau s'étend jusqu'à l'horizon (un peu plus bas, sous les étendues du parcours).
+    if (waters.length) {
+        const open = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+        open.needsUpdate = true;
+        textures.push(open);
+        const surface = Math.min(...waters.map((w) => w.y + w.h)) - 0.03;
+        const cx = waters.reduce((a, w) => a + w.x + w.w / 2, 0) / waters.length;
+        const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), surfaceMaterial(open));
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.set(cx, surface, 0);
+        sea.renderOrder = 0;
+        group.add(sea);
     }
 
     // Cascades : rideau, ruisseau sur le plateau, écume et bruine au pied.

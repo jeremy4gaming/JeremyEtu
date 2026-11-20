@@ -238,6 +238,8 @@ function dress(add: (d: Decor) => void, solids: Solid[]): void {
     }
     for (let z = -8; z <= 8; z += 2)
         if (Math.abs(z) > 3) add({ type: 'reeds', x: 184.4, y: 0.5, z: z + random(), rot: random() * 6 });
+    // La rive lointaine qui ferme le lac, sous la forêt.
+    add({ type: 'farBank', x: 100, y: WATER_Y, z: 0, w: 140, d: 88 });
     // Forêt lointaine : un anneau d'arbres sombres, au-delà du niveau, dans la brume.
     for (let i = 0; i < 140; i += 1) {
         const a = (i / 140) * Math.PI * 2;

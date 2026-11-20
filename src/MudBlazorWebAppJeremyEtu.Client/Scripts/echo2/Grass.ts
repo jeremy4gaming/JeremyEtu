@@ -14,7 +14,7 @@ function bladeGeometry(): THREE.BufferGeometry {
     const uvs: number[] = [];
     for (let i = 0; i <= rows; i += 1) {
         const t = i / rows;
-        const w = 0.032 * (1 - t) ** 0.9;
+        const w = 0.024 * (1 - t) ** 0.9;
         positions.push(-w, t, 0, w, t, 0);
         uvs.push(0, t, 1, t);
     }
@@ -82,7 +82,7 @@ export function createGrass(
             .replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
-                diffuseColor.rgb *= mix(0.62, 1.12, vTip); // pied un peu dans l'ombre, pointe claire`
+                diffuseColor.rgb *= mix(0.42, 1.05, vTip); // pied un peu dans l'ombre, pointe claire`
             );
     };
     const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, count));
@@ -94,9 +94,9 @@ export function createGrass(
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const color = new THREE.Color();
-    const lush = new THREE.Color('#5f9e3c');
-    const bright = new THREE.Color('#a5d45e');
-    const dry = new THREE.Color('#c9c16a');
+    const lush = new THREE.Color('#4a8530');
+    const bright = new THREE.Color('#8fc04c');
+    const dry = new THREE.Color('#b3a858');
     let placed = 0;
     let seed = 1;
     const random = () => {

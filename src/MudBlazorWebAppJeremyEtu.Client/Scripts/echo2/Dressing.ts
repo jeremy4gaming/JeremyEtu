@@ -7,7 +7,9 @@ import type { Rig } from './Camera.ts';
 import { createNature } from './Nature.ts';
 import { createPost, type Post } from './Post.ts';
 import type { Room } from './Room.ts';
-import { createSky, skyEnvironment } from './Sky.ts';
+import { createPbrLibrary } from './Pbr.ts';
+import { createProps } from './Props.ts';
+import { createSky, loadHdrSky, SUN_DIRECTION, skyEnvironment } from './Sky.ts';
 import { createDetailTextures } from './Detail.ts';
 import { createGrass, type Grass } from './Grass.ts';
 import { createTerrain } from './Terrain.ts';
@@ -56,9 +58,31 @@ export function dressLevel(
     for (const k of ['right', 'top'] as const) sun.shadow.camera[k] = 28;
     sun.shadow.camera.updateProjectionMatrix();
     const sky = createSky(scene, new THREE.Vector3());
+    // Mode réglages : la scène et ses lumières, pour ajuster l'image depuis la console.
+    if (new URLSearchParams(globalThis.location.search).has('debug'))
+        Object.assign(globalThis, { __echo2scene: { scene, renderer, sun, hemisphere } });
+    // Ciel photographié (HDR, Poly Haven) : fond et éclairage d'ambiance, tourné pour que le soleil soit du bon côté.
+    let disposed = false;
+    loadHdrSky(
+        new URL('../assets/echo2/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr', globalThis.location.href)
+            .href,
+        Math.atan2(SUN_DIRECTION.z, SUN_DIRECTION.x)
+    )
+        .then((hdr) => {
+            if (disposed) return hdr.texture.dispose();
+            sky.useHdr(hdr);
+            scene.environmentIntensity = 0.35; // la photo éclaire bien plus que le ciel peint
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            scene.environment?.dispose();
+            scene.environment = pmrem.fromEquirectangular(hdr.texture).texture;
+            pmrem.dispose();
+        })
+        .catch((e: unknown) => console.warn('Echo v2 : ciel HDR non chargé', e));
     const detail = createDetailTextures();
-    const terrain = createTerrain(scene, room.solids, detail);
-    const nature = createNature(scene, room.decor ?? [], detail);
+    const pbr = createPbrLibrary(renderer);
+    const terrain = createTerrain(scene, room.solids, detail, pbr);
+    const nature = createNature(scene, room.decor ?? [], pbr);
+    const props = createProps(scene, room.decor ?? []);
     // Pas d'herbe sur le chemin (une sente de mousse qui serpente un peu) ni dans le lit du ruisseau du plateau.
     const falls = (room.decor ?? []).filter((d) => d.type === 'waterfall');
     const onPath = (x: number, z: number) =>
@@ -104,7 +128,11 @@ export function dressLevel(
             }
         },
         dispose() {
+            disposed = true;
             grass?.dispose();
+            props.dispose();
+            pbr.dispose();
+            if (scene.background instanceof THREE.Texture) scene.background.dispose();
             detail.dispose();
             scene.environment?.dispose();
             post.dispose();
