@@ -2,7 +2,7 @@
 // modèle devient un maillage instancié (un appel de dessin par pièce, quel que soit le nombre d'exemplaires). Les
 // modèles arrivent après le chargement du niveau : ils remplacent alors les rochers et fougères générés.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Decor } from './Room.ts';
 import { noise } from './Terrain.ts';
 

@@ -4,7 +4,7 @@
 // hochements de la tête), et ses côtés retombent en dôme jusqu'à hauteur des joues : Brin (grosse tête, bras courts)
 // ne peut pas tendre les mains au-dessus de sa tête, il tient donc les bords de la feuille de part et d'autre (Hero.ts).
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 /** Hauteur dont la feuille est soulevée au-dessus de sa place sur la tête (unités du modèle). */
 const LIFT = 0.06;

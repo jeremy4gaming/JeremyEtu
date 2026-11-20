@@ -1,7 +1,7 @@
 // Feuillages en cartes de feuilles : la texture (feuilles nervurées sur fond transparent) et les couronnes (cartes
 // semées dans un ellipsoïde, normales en volume).
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 /** Texture de feuilles (canevas) : une dizaine de feuilles nervurées sur fond transparent. */
 export function leafTexture(): THREE.CanvasTexture {

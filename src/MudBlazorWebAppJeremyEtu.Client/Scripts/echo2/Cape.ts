@@ -4,7 +4,7 @@
 // dans le dos. Deux angles (en arrière, sur le côté) suivent leur cible par un ressort amorti ; la plaque est ensuite
 // courbée du haut vers le bas, sommet par sommet.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { State } from './Types.ts';
 
 const STIFFNESS = 55; // ressort (1/s²)

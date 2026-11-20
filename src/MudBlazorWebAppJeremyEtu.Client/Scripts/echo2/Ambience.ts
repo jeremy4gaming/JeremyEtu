@@ -2,10 +2,11 @@
 // soleil obliques, pollen qui flotte autour de la caméra, lanternes des jalons (éteintes, puis allumées quand Brin
 // les atteint), colonne de lumière au-dessus de la Source, et les Ronceurs (modèle animé d'Echo v1) qui patrouillent.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { Room } from './Room.ts';
+import { spriteCloud } from './Sprites.ts';
 import type { State } from './Types.ts';
 import { FOE_FADE } from './World.ts';
 
@@ -41,18 +42,11 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
     const group = new THREE.Group();
     const glow = glowTexture();
     const disposables: { dispose(): void }[] = [glow];
-    const additive = (color: string, size: number, opacity = 1) => {
-        const m = new THREE.PointsMaterial({
-            color,
-            size,
-            map: glow,
-            transparent: true,
-            opacity,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        });
-        disposables.push(m);
-        return m;
+    const additive = (count: number, color: string, size: number, opacity = 1) => {
+        const cloud = spriteCloud(count, { color, size, map: glow, opacity, additive: true });
+        disposables.push(cloud);
+        group.add(cloud.object);
+        return cloud;
     };
 
     // Lucioles : des essaims qui tournoient lentement.
@@ -60,14 +54,8 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
         .filter((d) => d.type === 'fireflies')
         .map((d) => {
             const count = 24;
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-            disposables.push(geometry);
-            const points = new THREE.Points(geometry, additive('#e8ff8a', 0.35));
-            points.frustumCulled = false;
-            group.add(points);
             return {
-                points,
+                points: additive(count, '#e8ff8a', 0.35),
                 d,
                 seeds: Array.from({ length: count }, () => [Math.random(), Math.random(), Math.random()]),
             };
@@ -98,13 +86,8 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
 
     // Pollen et petites graines autour de la caméra (sens de la profondeur).
     const pollenCount = 260;
-    const pollenGeometry = new THREE.BufferGeometry();
-    const pollenPos = new Float32Array(pollenCount * 3);
-    pollenGeometry.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
-    disposables.push(pollenGeometry);
-    const pollen = new THREE.Points(pollenGeometry, additive('#fff8d8', 0.09, 0.8));
-    pollen.frustumCulled = false;
-    group.add(pollen);
+    const pollen = additive(pollenCount, '#fff8d8', 0.09, 0.8);
+    const pollenPos = pollen.positions;
     const pollenSeeds = Array.from({ length: pollenCount }, () => [Math.random(), Math.random(), Math.random()]);
 
     // Lanternes des jalons : un poteau, une lanterne de papier ; elle s'allume quand Brin l'atteint.
@@ -167,12 +150,9 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
         sourceBeam.position.set(goal.x + 3, goal.y + 15, goal.z);
         group.add(sourceBeam);
     }
-    const sparks = new THREE.Points(new THREE.BufferGeometry(), additive('#c8f6ff', 0.22));
-    const sparkPos = new Float32Array(60 * 3);
-    sparks.geometry.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
-    disposables.push(sparks.geometry);
-    sparks.frustumCulled = false;
-    if (goal) group.add(sparks);
+    const sparks = additive(60, '#c8f6ff', 0.22);
+    const sparkPos = sparks.positions;
+    sparks.object.visible = !!goal;
 
     // Ronceurs : le modèle animé d'Echo v1, cloné pour chacun.
     const foes: FoeView[] = [];
@@ -238,18 +218,15 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
     return {
         update(state, time, dt, eye) {
             for (const s of swarms) {
-                const pos = s.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+                const pos = s.points.positions;
                 s.seeds.forEach(([a, b, c], i) => {
                     const t = time * (0.3 + a! * 0.4) + c! * 20;
-                    pos.setXYZ(
-                        i,
-                        s.d.x + Math.cos(t) * (1.5 + b! * 2.5),
-                        s.d.y + Math.sin(t * 1.7) * 0.8 + b! * 1.5,
-                        s.d.z + Math.sin(t * 0.8) * (1.5 + a! * 2.5)
-                    );
+                    pos[i * 3] = s.d.x + Math.cos(t) * (1.5 + b! * 2.5);
+                    pos[i * 3 + 1] = s.d.y + Math.sin(t * 1.7) * 0.8 + b! * 1.5;
+                    pos[i * 3 + 2] = s.d.z + Math.sin(t * 0.8) * (1.5 + a! * 2.5);
                 });
-                pos.needsUpdate = true;
-                (s.points.material as THREE.PointsMaterial).opacity = 0.6 + Math.sin(time * 3) * 0.3;
+                s.points.touch();
+                s.points.opacity.value = 0.6 + Math.sin(time * 3) * 0.3;
             }
             for (const b of beams) b.material.opacity = 0.025 + Math.sin(time * 0.5 + b.phase) * 0.012;
             pollenSeeds.forEach(([a, b, c], i) => {
@@ -259,7 +236,7 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
                 pollenPos[i * 3 + 1] = eye.y - 3 + ((b! * 10 + time * 0.15) % 10);
                 pollenPos[i * 3 + 2] = eye.z + wrap(c! * 24 + Math.sin(time * 0.3 + a! * 9) * 2 - eye.z);
             });
-            pollenGeometry.getAttribute('position').needsUpdate = true;
+            pollen.touch();
             lanterns.forEach((l, i) => {
                 const target = state.checkpoint >= i ? 1 : 0;
                 l.lit += (target - l.lit) * Math.min(1, dt * 3);
@@ -277,7 +254,7 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
                     sparkPos[i * 3 + 1] = goal.y + 0.5 + life * 7;
                     sparkPos[i * 3 + 2] = goal.z + Math.sin(a + time) * (0.4 + life * 0.6);
                 }
-                sparks.geometry.getAttribute('position').needsUpdate = true;
+                sparks.touch();
             }
             updateFoes(state, dt);
         },

@@ -3,7 +3,20 @@
 // (dessus : mousse ; flancs : roche ou terre ; troncs : écorce). Elles modulent la couleur de la palette (centrées
 // autour de 1) et perturbent un peu la normale : la lumière accroche le relief.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import {
+    abs,
+    float,
+    materialColor,
+    mix,
+    normalWorldGeometry,
+    positionWorld,
+    pow,
+    step,
+    texture,
+    vec3,
+    vec4,
+} from 'three/tsl';
 
 /** Bruit de valeur périodique (période `p` cellules) : texture qui se répète sans couture. */
 function periodicNoise(x: number, y: number, p: number): number {
@@ -119,50 +132,27 @@ export function createDetailTextures(): DetailTextures {
 }
 
 /**
- * Ajoute à un matériau le détail triplanaire : `top` sur les surfaces tournées vers le haut, `side` sur les flancs
- * (échelle en répétitions par case). La couleur est multipliée par le détail (moyenne ≈ 1), la normale un peu
- * perturbée selon sa pente.
+ * Ajoute à un matériau le détail triplanaire (TSL) : `top` sur les surfaces tournées vers le haut, `side` sur les
+ * flancs (échelle en répétitions par case). La couleur (et celle des sommets) est multipliée par le détail
+ * (moyenne ≈ 1).
  */
 export function triplanar(
-    material: THREE.MeshStandardMaterial,
+    material: THREE.MeshStandardNodeMaterial,
     top: THREE.Texture,
     side: THREE.Texture,
     scale: { top: number; side: number },
     strength = 1
 ): void {
-    const previous = material.onBeforeCompile.bind(material);
-    material.onBeforeCompile = (shader, renderer) => {
-        previous(shader, renderer);
-        shader.uniforms['tTop'] = { value: top };
-        shader.uniforms['tSide'] = { value: side };
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', 'varying vec3 vTriPos;\nvarying vec3 vTriNormal;\n#include <common>')
-            .replace(
-                '#include <worldpos_vertex>',
-                `#include <worldpos_vertex>
-                vTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-                vTriNormal = normalize(mat3(modelMatrix) * objectNormal);`
-            );
-        shader.fragmentShader = shader.fragmentShader
-            .replace(
-                '#include <common>',
-                `uniform sampler2D tTop; uniform sampler2D tSide;
-                varying vec3 vTriPos; varying vec3 vTriNormal;
-                #include <common>`
-            )
-            .replace(
-                '#include <color_fragment>',
-                `#include <color_fragment>
-                vec3 tw = pow(abs(normalize(vTriNormal)), vec3(4.0));
-                tw /= (tw.x + tw.y + tw.z);
-                float up = step(0.0, vTriNormal.y);
-                float dTop = texture2D(tTop, vTriPos.xz * ${scale.top.toFixed(3)}).r;
-                float dX = texture2D(tSide, vTriPos.zy * ${scale.side.toFixed(3)}).r;
-                float dZ = texture2D(tSide, vTriPos.xy * ${scale.side.toFixed(3)}).r;
-                float dY = mix(texture2D(tSide, vTriPos.xz * ${scale.side.toFixed(3)}).r, dTop, up);
-                float detail = dX * tw.x + dY * tw.y + dZ * tw.z;
-                diffuseColor.rgb *= mix(1.0, 0.45 + detail * 1.1, ${strength.toFixed(2)});`
-            );
-    };
-    material.customProgramCacheKey = () => `triplanar-${scale.top}-${scale.side}-${strength}`;
+    const n = normalWorldGeometry;
+    const w0 = pow(abs(n), vec3(4));
+    const w = w0.div(w0.x.add(w0.y).add(w0.z));
+    const p = positionWorld;
+    const up = step(0, n.y);
+    const dTop = texture(top, p.xz.mul(scale.top)).r;
+    const dX = texture(side, p.zy.mul(scale.side)).r;
+    const dZ = texture(side, p.xy.mul(scale.side)).r;
+    const dY = mix(texture(side, p.xz.mul(scale.side)).r, dTop, up);
+    const detail = dX.mul(w.x).add(dY.mul(w.y)).add(dZ.mul(w.z));
+    const k = mix(float(1), detail.mul(1.1).add(0.45), strength);
+    material.colorNode = vec4(materialColor.rgb.mul(k), 1);
 }

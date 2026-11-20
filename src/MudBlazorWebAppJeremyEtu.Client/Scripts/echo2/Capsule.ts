@@ -1,7 +1,7 @@
 // Brin en capsule (tunique terre cuite, visage, feuille-chapeau) : affiché tant que le vrai modèle charge, ou s'il
 // manque.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { HEIGHT, RADIUS } from './Types.ts';
 
 const COLORS = { tunic: 0xd77042, tunicDark: 0x7a2e16, skin: 0xf2c9a0, eye: 0x2a1d16, leaf: 0x6fae32 };

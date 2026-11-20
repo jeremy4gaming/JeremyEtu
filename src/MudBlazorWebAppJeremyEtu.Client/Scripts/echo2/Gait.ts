@@ -6,7 +6,7 @@
 // avec le sol) ; sa « phase d'appui » est l'instant où le pied gauche est le plus en avant (il se pose). Ainsi, à
 // toute vitesse, le pied d'appui reste immobile au sol, et marche et course posent le même pied au même moment.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 export interface Gait {
     /** Durée d'un cycle (deux pas) en lecture normale, en secondes. */

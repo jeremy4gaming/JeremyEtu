@@ -3,7 +3,9 @@
 // fusionné en une seule géométrie (peu d'appels de dessin) ; un attribut « souplesse » (0 au pied, 1 en haut) laisse
 // le vent balancer feuillages et herbes dans le shader. Tout est original (formes simples, couleurs du guide).
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import type { UniformNode } from 'three/webgpu';
+import { attribute, cos, positionLocal, sin, uniform, vec3, vertexColor } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canopy, leafTexture } from './Foliage.ts';
 import type { Decor } from './Room.ts';
@@ -364,21 +366,15 @@ const BUILDERS: Partial<Record<string, (bins: Bins, d: Decor) => void>> = {
     sign,
 };
 
-/** Vent : déplacement du sommet des plantes selon `sway` et la position (ondes qui traversent la forêt). */
-export function windy(material: THREE.MeshStandardMaterial, time: { value: number }, strength: number) {
-    material.onBeforeCompile = (shader) => {
-        shader.uniforms['uTime'] = time;
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', 'attribute float sway;\nuniform float uTime;\n#include <common>')
-            .replace(
-                '#include <begin_vertex>',
-                `#include <begin_vertex>
-                float wave = sin(uTime * 1.6 + position.x * 0.35 + position.z * 0.22) * 0.6
-                           + sin(uTime * 2.7 + position.x * 0.9) * 0.25;
-                transformed.x += wave * sway * ${strength.toFixed(3)};
-                transformed.z += cos(uTime * 1.3 + position.z * 0.4) * sway * ${(strength * 0.6).toFixed(3)};`
-            );
-    };
+/** Vent : déplacement du sommet des plantes selon `sway` et la position (ondes qui traversent la forêt), en TSL. */
+export function windy(material: THREE.MeshStandardNodeMaterial, time: UniformNode<'float', number>, strength: number) {
+    const p = positionLocal;
+    const sway = attribute<'float'>('sway', 'float');
+    const wave = sin(time.mul(1.6).add(p.x.mul(0.35)).add(p.z.mul(0.22)))
+        .mul(0.6)
+        .add(sin(time.mul(2.7).add(p.x.mul(0.9))).mul(0.25));
+    const across = cos(time.mul(1.3).add(p.z.mul(0.4)));
+    material.positionNode = p.add(vec3(wave.mul(sway).mul(strength), 0, across.mul(sway).mul(strength * 0.6)));
 }
 
 export interface Nature {
@@ -389,7 +385,7 @@ export interface Nature {
 export function createNature(scene: THREE.Scene, decor: readonly Decor[], pbr: PbrLibrary): Nature {
     const bins: Bins = { wood: [], leaf: [], plant: [], rock: [], far: [], glow: [], cards: [] };
     for (const d of decor) if (!PROP_TYPES.has(d.type)) BUILDERS[d.type]?.(bins, d);
-    const time = { value: 0 };
+    const time = uniform(0);
     const group = new THREE.Group();
     const make = (parts: THREE.BufferGeometry[], material: THREE.Material, shadows: boolean) => {
         if (!parts.length) return;
@@ -402,26 +398,16 @@ export function createNature(scene: THREE.Scene, decor: readonly Decor[], pbr: P
         group.add(mesh);
     };
     const std = (roughness: number, side: THREE.Side = THREE.FrontSide) =>
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, side });
+        new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness, metalness: 0, side });
     const leaf = std(0.85);
     windy(leaf, time, 0.18);
     const plant = std(0.8, THREE.DoubleSide);
     windy(plant, time, 0.12);
-    const glow = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.4,
-        emissive: '#ffffff',
-        emissiveIntensity: 0.55,
-    });
-    glow.onBeforeCompile = (shader) => {
-        // Lueur de la couleur du sommet (champignons, runes, eau de la Source).
-        shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <emissivemap_fragment>',
-            '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;'
-        );
-    };
+    const glow = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.4 });
+    // Lueur de la couleur du sommet (champignons, runes, eau de la Source).
+    glow.emissiveNode = vertexColor().rgb.mul(0.55);
     const leafMap = leafTexture();
-    const cards = new THREE.MeshStandardMaterial({
+    const cards = new THREE.MeshStandardNodeMaterial({
         vertexColors: true,
         map: leafMap,
         alphaTest: 0.45,

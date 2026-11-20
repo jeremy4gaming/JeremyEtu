@@ -7,7 +7,7 @@
 // côté ; pour un os du milieu, lui-même) : les os du milieu ne gardent que la flexion avant-arrière, chaque paire
 // d'os gauche-droite bouge en miroir. Le bassin est aussi ramené sur le plan médian.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 export interface MirrorPose {
     /** `weight` : 0 laisse l'animation telle quelle, 1 la rend parfaitement symétrique. Après `mixer.update`. */

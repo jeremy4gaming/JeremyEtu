@@ -52,6 +52,27 @@ Performances mesurées (MacBook, écran 120 Hz) : Moyenne et Haute 120 i/s, Ultr
 Ressources externes : `wwwroot/assets/echo2/polyhaven/` (30 Mo, liste dans `SOURCE.md`), récupérées par
 `tools/polyhaven_fetch.py`.
 
+## Rendu WebGPU (20/11/2026)
+
+Echo v2 passe à `WebGPURenderer` (repli WebGL 2 automatique), comme Echo v1 et Journey : 100 % des matières et effets
+personnalisés sont en TSL, aucun GLSL.
+
+- Moteur : `View.ts` (haute performance, perte du GPU gérée par `shared/GpuLoss.ts`, rien n'est dessiné avant
+  l'initialisation du GPU).
+- Post-traitement (`Post.ts`, `RenderPipeline`) : basse = rendu direct ; moyenne = SMAA ; haute = + halo (seuil 1,0 :
+  seule la lumière HDR rayonne) ; ultra = + GTAO appliqué à la seule lumière d'ambiance (`builtinAOContext`).
+  Vignettage léger ; tons ACES ; SMAA en dernier, sur l'image sRGB. La salle d'essai en profite aussi.
+- Matières : triplanaire PBR (`Pbr.ts`) et détail (`Detail.ts`), vent de la végétation (`Nature.ts`), ciel de secours
+  (`Sky.ts`), herbe (`Grass.ts`) qui **se couche au passage de Brin**.
+- Eau (`WaterMaterials.ts`, `Water.ts`) : une seule surface pour tout le niveau (plus de jonction entre étendues), une
+  carte de l'eau (rivage, courant, force des vagues) ; reflet physique du ciel HDR et du soleil, **réfraction du fond**
+  et absorption selon l'épaisseur d'eau réelle (profondeur de la scène), courant à deux phases, écume des rives.
+  Cascade : filets qui accélèrent, lèvre blanche, mousse, bords déchirés ; bruine et brume au pied.
+- Particules (`Sprites.ts`) : sprites instanciés (WebGPU ne dessine les points qu'à 1 pixel) pour la poussière, les
+  étincelles, les lucioles, le pollen et la bruine.
+
+Mesuré (MacBook, onglet Chrome) : haute 105-120 i/s, ultra environ 56 i/s ; comme avant la migration.
+
 ## Reste à faire
 
 - Validation manette en main ; durée réelle et difficulté à mesurer.
