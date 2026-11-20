@@ -10,22 +10,13 @@ import { createMirrorPose } from './Mirror.ts';
 import { CLIPS, LAND_TIME, LOCOMOTION, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
 import { cyclesPerSecond, gaitWeights, measureGait } from './Gait.ts';
 import { createFootLock } from './FootLock.ts';
-import { aim, twoBone } from './IK.ts';
+import { createPoses } from './Poses.ts';
+import { twoBone } from './IK.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
 
 /** Le modèle mesure 2,15 unités (sans la feuille) ; Brin, 1,4 case. */
 const MODEL_SCALE = HEIGHT / 2.15;
-
-/**
- * Bras levés au rebord (s'y tenir) ; au plané, les mains vont aux bords de la feuille tenue au-dessus de la tête.
- * Le pack n'a pas ces poses : on oriente les os du bras après l'animation, en fondu. Directions dans le repère du
- * modèle : x à gauche de Brin, y en haut, z devant.
- */
-const ARMS_UP: Record<'l' | 'r', THREE.Vector3> = {
-    l: new THREE.Vector3(0.28, 1, 0.12).normalize(),
-    r: new THREE.Vector3(-0.28, 1, 0.12).normalize(),
-};
 
 export interface HeroModel {
     /** À placer dans le pivot du corps (centre à mi-hauteur). */
@@ -80,13 +71,11 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     let current: Pose | null = null;
     let overlay: Overlay | null = null;
     let open = 0;
-    let armsUp = 0;
     const arms = (['l', 'r'] as const).map((side) => ({
         side,
         // Le chargeur glTF retire les points des noms de nœuds (« upperarm.l » devient « upperarml »).
         upper: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`upperarm.${side}`)),
         lower: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`lowerarm.${side}`)),
-        wrist: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`wrist.${side}`)),
         hand: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`hand.${side}`)),
     }));
 
@@ -114,6 +103,8 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     let fade = 0.15;
     let phase = 0;
     const feet = createFootLock(model); // au repos, comme la feuille
+    const poses = createPoses(model);
+    let crouching = false;
     let walking = 0;
 
     /** (Re)lance une animation comme le veut la pose : en boucle, une fois, ou figée à l'instant `at`. */
@@ -177,8 +168,9 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         else if (current?.clip === LOCOMOTION) {
             const w = gaitWeights(speed);
             targets.set(CLIPS.idle, w.idle);
-            targets.set(CLIPS.walk, w.walk);
-            targets.set(CLIPS.run, w.run);
+            // Accroupi : on ne court pas, on marche à petits pas (bassin baissé par Poses.ts).
+            targets.set(CLIPS.walk, crouching ? w.walk + w.run : w.walk);
+            targets.set(CLIPS.run, crouching ? 0 : w.run);
         } else if (current) targets.set(current.clip, 1);
         return targets;
     };
@@ -206,26 +198,16 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         run.action.time = ((phase + gaits.run.contact) % 1) * gaits.run.duration;
     };
 
-    /** Plané : la feuille passe de la tête aux mains ; rebord : bras levés. Par-dessus l'animation. */
+    /** Plané : la feuille passe de la tête aux mains, qui en tiennent les bords. Par-dessus l'animation. */
     const holdLeaf = (state: State, dt: number) => {
-        const ease = 1 - Math.exp(-dt * 12);
-        open += ((state.mode === 'glide' ? 1 : 0) - open) * ease;
-        armsUp += ((state.mode === 'hang' ? 1 : 0) - armsUp) * ease;
+        open += ((state.mode === 'glide' ? 1 : 0) - open) * (1 - Math.exp(-dt * 12));
         leaf?.update(open);
-        const weight = Math.max(open, armsUp);
-        if (weight <= 0.01) return;
-        for (const { side, upper, lower, wrist, hand } of arms) {
-            if (!upper || !lower || !wrist) continue;
-            const grip = leaf && open > armsUp ? leaf.grip(side) : null;
-            if (grip && hand) {
-                // Coude plié vers l'extérieur et vers le bas (repère du modèle).
-                const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
-                twoBone(upper, lower, hand, grip, pole, weight);
-                continue;
-            }
-            const up = ARMS_UP[side].clone().transformDirection(model.matrixWorld);
-            aim(upper, lower, up, weight);
-            aim(lower, wrist, up, weight);
+        if (open <= 0.01 || !leaf) return;
+        for (const { side, upper, lower, hand } of arms) {
+            if (!upper || !lower || !hand) continue;
+            // Coude plié vers l'extérieur et vers le bas (repère du modèle).
+            const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
+            twoBone(upper, lower, hand, leaf.grip(side), pole, open);
         }
     };
 
@@ -243,14 +225,17 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
             return { l: gap('l'), r: gap('r') };
         },
         update(state, tuning, events, dt) {
+            crouching = state.mode === 'crouch';
             layer(state, tuning, events);
             blend(state, dt);
             mirror.restore();
+            poses?.restore();
             mixer.update(dt);
             // En plané, Brin est vu de dos, bras et feuille écartés : sa pose est rendue symétrique (en fondu).
             symmetric += ((state.mode === 'glide' ? 1 : 0) - symmetric) * (1 - Math.exp(-dt * 12));
             mirror.apply(symmetric);
             model.updateMatrixWorld(true);
+            poses?.update(state, tuning.climbTime, dt);
             feet?.update(Math.hypot(state.vx, state.vz) / MODEL_SCALE, overlay ? 0 : walking, dt);
             holdLeaf(state, dt);
             cape?.update(state, dt);

@@ -95,3 +95,21 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
   - inclinaison comme Odyssey (`View.ts`) : vers l'intérieur des virages selon l'accélération latérale (20° au plus,
     moitié en l'air), en avant à l'accélération, en arrière au ralentissement ; rotation autour des pieds.
 - Pas encore de sons (étape 7).
+
+## Accroupi, rebord et montée (20/11/2026)
+
+Le pack n'a ni marche accroupie, ni suspension, ni montée : ces poses sont construites par-dessus ses clips
+(`Scripts/echo2/Poses.ts`), après l'animation, et chaque os retouché est rendu à sa pose animée avant l'image suivante.
+
+- **Accroupi** : repos ou marche (calée sur les pas, sans course), bassin baissé de 0,075 case, buste penché de 18°,
+  tête relevée ; les jambes se plient par cinématique inverse pour garder les pieds où l'animation les pose, puis le
+  verrouillage des pieds les tient au sol. Avant : une image figée de « ramasser » qui glissait sur le sol.
+- **Suspendu** : avec sa grosse tête et ses bras courts (0,37 case), Brin ne peut pas pendre bras tendus ; il regarde
+  par-dessus le rebord, mains posées sur le dessus (cinématique inverse), poitrine contre la paroi, jambes qui pendent
+  et se balancent. Avant : bras tournés vers le ciel, mains dans le vide.
+- **Montée** : les mains restent sur le rebord pendant que le corps monte (la hauteur d'abord, puis l'avancée) et
+  rejoint exactement la place où la simulation le pose à la fin. Avant : image figée, puis saut de 1,5 case d'un coup.
+
+Vérifié sous Node (`tests/echo2/hero-model.test.ts`) : bassin baissé et stable, pieds au-dessus du sol ; mains à la
+hauteur du rebord et au-delà du bord, tête au-dessus, jambes devant la paroi ; aucun saut de plus de 0,2 case par
+image pendant la montée.

@@ -6,8 +6,10 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stance } from '../../Scripts/echo2/Gait.ts';
+import { HANG_DROP } from '../../Scripts/echo2/Collide.ts';
 import { heroFrom } from '../../Scripts/echo2/Hero.ts';
 import { createState } from '../../Scripts/echo2/Sim.ts';
+import { HEIGHT, RADIUS } from '../../Scripts/echo2/Types.ts';
 import { flatRoom, T } from './helpers.ts';
 
 /** brin.glb sans ses images (inutiles ici, et impossibles à décoder sans navigateur). */
@@ -144,4 +146,82 @@ void test('au sol, les pieds de Brin ne glissent pas : marche lente, entre-deux 
         const ratio = slide / weight / speed;
         assert.ok(ratio < 0.25, `à ${speed} c/s, le pied d’appui glisse à ${(ratio * 100).toFixed(0)} % de la vitesse`);
     }
+});
+
+/** Brin placé comme à l'écran : pieds à la position de la simulation, corps centré à mi-hauteur. */
+async function placedHero() {
+    const gltf = await new GLTFLoader().parseAsync(glbWithoutImages(), '');
+    const hero = heroFrom(gltf);
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    body.position.y = HEIGHT / 2;
+    body.add(hero.object);
+    root.add(body);
+    new THREE.Scene().add(root);
+    const at = (n: string) => gltf.scene.getObjectByName(n)!.getWorldPosition(new THREE.Vector3());
+    const box = (n: string) => new THREE.Box3().setFromObject(gltf.scene.getObjectByName(n)!);
+    return { hero, root, at, box };
+}
+
+void test('accroupi, Brin baisse le bassin et marche à petits pas, pieds au sol sans y entrer', async () => {
+    const { hero, at } = await placedHero();
+    const state = createState(flatRoom());
+    Object.assign(state, { x: 0, y: 0, z: 0, yaw: 0 });
+    for (let i = 0; i < 60; i += 1) hero.update(state, T, [], 1 / 60);
+    const standing = at('hips').y;
+    const ankle = at('footl').y; // cheville du pied posé
+    state.mode = 'crouch';
+    state.vz = T.crouchSpeed;
+    let low = Infinity;
+    let hips = 0;
+    for (let i = 0; i < 180; i += 1) {
+        hero.update(state, T, [], 1 / 60);
+        low = Math.min(low, at('footl').y, at('footr').y);
+        hips = at('hips').y;
+    }
+    assert.ok(hips < standing - 0.05, `bassin ${hips.toFixed(3)} (debout ${standing.toFixed(3)})`);
+    assert.ok(low > ankle - 0.02, `un pied entre dans le sol (${low.toFixed(3)} sous ${ankle.toFixed(3)})`);
+    // Rien ne s'accumule d'une image à l'autre : la pose reste stable.
+    for (let i = 0; i < 120; i += 1) hero.update(state, T, [], 1 / 60);
+    assert.ok(Math.abs(at('hips').y - hips) < 0.03, 'pose accroupie stable');
+    assert.ok(at('head').z > at('hips').z - 0.05, 'le buste penche en avant, pas en arrière');
+});
+
+void test('suspendu, Brin pose les mains sur le rebord et regarde par-dessus, sans entrer dans la paroi', async () => {
+    const { hero, at, box } = await placedHero();
+    const state = createState(flatRoom());
+    // Rebord : dessus à HANG_DROP au-dessus des pieds, paroi à RADIUS devant (Brin regarde vers +z).
+    Object.assign(state, { x: 0, y: 0, z: 0, yaw: 0, mode: 'hang', modeTime: 0 });
+    for (let i = 0; i < 60; i += 1) hero.update(state, T, [], 1 / 60);
+    for (const n of ['handl', 'handr']) {
+        const h = at(n);
+        assert.ok(Math.abs(h.y - HANG_DROP) < 0.08, `${n} à la hauteur du rebord (${h.y.toFixed(3)})`);
+        assert.ok(h.z > RADIUS, `${n} posée sur le dessus, au-delà du bord (${h.z.toFixed(3)})`);
+    }
+    assert.ok(box('Rogue_Head').min.y > HANG_DROP - 0.05, 'la tête passe au-dessus du rebord');
+    for (const n of ['footl', 'footr', 'toesl', 'toesr', 'lowerlegl', 'lowerlegr'])
+        assert.ok(at(n).z < RADIUS, `${n} reste devant la paroi`);
+});
+
+void test('la montée du rebord amène Brin sans saut à la place où la simulation le pose', async () => {
+    const { hero, root, at } = await placedHero();
+    const state = createState(flatRoom());
+    Object.assign(state, { x: 0, y: 0, z: 0, yaw: 0, mode: 'hang', modeTime: 0 });
+    for (let i = 0; i < 60; i += 1) hero.update(state, T, [], 1 / 60);
+    state.mode = 'climb';
+    state.modeTime = 0;
+    let previous = at('hips');
+    let jump = 0;
+    while (state.modeTime < T.climbTime) {
+        state.modeTime += 1 / 60;
+        hero.update(state, T, [], 1 / 60);
+        jump = Math.max(jump, at('hips').distanceTo(previous));
+        previous = at('hips');
+    }
+    // Fin de la montée : la simulation pose Brin sur le dessus, en retrait du bord.
+    Object.assign(state, { mode: 'ground', modeTime: 0, y: HANG_DROP, z: RADIUS * 2 + 0.05 });
+    root.position.set(0, state.y, state.z);
+    hero.update(state, T, ['climb'], 1 / 60);
+    jump = Math.max(jump, at('hips').distanceTo(previous));
+    assert.ok(jump < 0.2, `le bassin saute de ${jump.toFixed(3)} en une image`);
 });

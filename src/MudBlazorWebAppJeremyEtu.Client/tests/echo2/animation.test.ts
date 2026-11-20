@@ -31,25 +31,15 @@ void test('brin.glb contient toutes les animations que le jeu demande', () => {
 
 void test('chaque état de Brin a une pose ; au sol, repos, marche et course mélangés selon la vitesse', () => {
     const s = createState(flatRoom());
-    const modes: Mode[] = [
-        'brake',
-        'crouch',
-        'slide',
-        'poundLand',
-        'air',
-        'glide',
-        'pound',
-        'dive',
-        'wall',
-        'hang',
-        'climb',
-    ];
+    const modes: Mode[] = ['brake', 'slide', 'poundLand', 'air', 'glide', 'pound', 'dive', 'wall', 'hang', 'climb'];
     for (const mode of modes) {
         s.mode = mode;
         const p = poseFor(s, T);
         assert.ok((Object.values(CLIPS) as string[]).includes(p.clip), `${mode} → ${p.clip}`);
     }
     s.mode = 'ground';
+    assert.equal(poseFor(s, T).clip, LOCOMOTION);
+    s.mode = 'crouch'; // accroupi : la même locomotion, bassin baissé par Poses.ts
     assert.equal(poseFor(s, T).clip, LOCOMOTION);
     const at = (v: number) => gaitWeights(v);
     assert.deepEqual(at(0), { idle: 1, walk: 0, run: 0 });

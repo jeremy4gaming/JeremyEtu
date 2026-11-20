@@ -60,7 +60,8 @@ export function poseFor(s: State, t: Tuning): Pose {
         case 'brake':
             return pose(CLIPS.brake, 'hold', 0.5, 1, 0.08);
         case 'crouch':
-            return pose(CLIPS.crouch, 'hold', 0.35, 1, 0.1);
+            // Repos ou marche, accroupis par Poses.ts (bassin baissé, jambes pliées, pieds qui ne glissent pas).
+            return pose(LOCOMOTION, 'loop', 0, 1, 0.15);
         case 'slide':
         case 'dive':
             return pose(CLIPS.lunge, 'hold', 0.5, 1, 0.08);
@@ -75,9 +76,11 @@ export function poseFor(s: State, t: Tuning): Pose {
             // par-dessus, restent en miroir. (`Cheer`, penché d'un côté, faisait tout pencher.)
             return pose(CLIPS.air, 'loop', 0, 1, 0.12);
         case 'hang':
-            return pose(CLIPS.armsUp, 'hold', 0.25, 1, 0.12);
+            // Debout immobile ; Poses.ts pose les mains sur le rebord et laisse pendre les jambes.
+            return pose(CLIPS.idle, 'hold', 0, 1, 0.1);
         case 'climb':
-            return pose(CLIPS.crouch, 'hold', 0.35, 1, 0.08);
+            // Buste droit, genoux pliés (pose en l'air figée) ; Poses.ts tient les mains au rebord et monte le corps.
+            return pose(CLIPS.air, 'hold', 0.5, 1, 0.08);
         case 'wall':
             return pose(CLIPS.wall, 'loop', 0, 1, 0.1);
         case 'air':
