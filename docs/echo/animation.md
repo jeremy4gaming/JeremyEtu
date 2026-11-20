@@ -70,4 +70,14 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
   la moyenne de sa rotation et du reflet de celle de son jumeau (les os du milieu ne gardent que la flexion
   avant-arrière), en fondu. Le test vérifie que chaque sommet de la tête et du corps a son reflet (à 0,03 près).
 - 18/11 : la feuille-chapeau a été remontée et élargie (`brin_kaykit.py`) : le sommet des cheveux la perçait.
-- Pas encore de poussière, de traînée ni de sons (étape 7).
+- 20/11 : **effets** (`Effects.ts`, un seul réservoir de 320 particules, un seul appel de dessin) :
+  - poussière : anneau au décollage ; à la réception, d'autant plus large que la chute est forte (rien sous 5 c/s) ;
+    grand anneau après l'attaque plongeante ; une bouffée par foulée en pleine course (et serrée en glissade) ;
+    gerbe au freinage et au pivot du demi-tour ; bouffée contre le mur au saut au mur ;
+  - étincelles dorées pour un éclat, bleutées et plus nombreuses pour un souvenir ;
+  - filets de vent aux deux bords de la feuille en plané ;
+  - les particules trop proches de la caméra s'effacent (sinon la poussière laissée derrière Brin, rattrapée par la
+    caméra, devenait une grosse tache floue) ; tests sous Node (`effects.test.ts`).
+- 20/11 : **élan du décollage** : Brin s'écrase 1/20 s puis s'étire, sans retarder le saut (comme Odyssey, la
+  réactivité d'abord) ; écrasement et étirement du vrai modèle un peu plus marqués (65 % au lieu de 50 %).
+- Pas encore de sons (étape 7).

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { Rig } from './Camera.ts';
+import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
 import { attackSphere, groundBelow, HEIGHT, RADIUS, type SimEvent, type State } from './Sim.ts';
@@ -268,6 +269,9 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.add(trail);
     let trailCount = 0;
     let squash = 0;
+    /** Temps depuis le dernier décollage (élan : écrasement bref, puis étirement). */
+    let takeoff = 1;
+    const effects = createEffects(scene);
 
     const resize = () => {
         const w = canvas.clientWidth || 1;
@@ -275,6 +279,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        effects.resize(h * renderer.getPixelRatio(), camera.fov);
     };
     resize();
 
@@ -307,11 +312,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         hero.body.rotation.set(pitch, twist, roll);
     }
 
-    function updateHero(state: State, pose: Pose, tuning: Tuning, events: readonly SimEvent[], dt: number) {
-        for (const e of events) if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 22);
-        squash *= Math.exp(-dt * 12);
-        hero.root.position.set(pose.x, pose.y, pose.z);
-        hero.root.rotation.y = state.yaw;
+    /** Écrasement et étirement du corps : réception, élan du décollage, vitesse verticale, accroupi (capsule). */
+    function bodyScale(state: State): { sx: number; sy: number } {
         let sx = 1 + squash * 0.35;
         let sy = 1 - squash * 0.3;
         if (state.mode === 'air' || state.mode === 'glide') {
@@ -319,15 +321,36 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             sx *= 1 - stretch * 0.6;
             sy *= 1 + stretch;
         }
+        // Élan du décollage : écrasé pendant 1/20 s (les jambes poussent), puis étiré, et ça retombe vite. Le saut
+        // part tout de suite (aucun retard sur l'appui) : l'élan n'est que visuel.
+        const after = takeoff - 0.05;
+        const pop = after < 0 ? -0.7 * (1 - takeoff / 0.05) : Math.min(1, after / 0.03) * Math.exp(-after * 10);
+        if (takeoff < 0.5) {
+            sx *= 1 - pop * 0.16;
+            sy *= 1 + pop * 0.24;
+        }
         if (!model && (state.mode === 'crouch' || state.mode === 'poundLand')) {
             sx *= 1.15;
             sy *= 0.62;
         }
         if (model) {
-            // L'animation porte les poses : écrasement et étirement restent discrets.
-            sx = 1 + (sx - 1) * 0.5;
-            sy = 1 + (sy - 1) * 0.5;
+            // L'animation porte les poses : écrasement et étirement restent discrets (mais visibles).
+            sx = 1 + (sx - 1) * 0.65;
+            sy = 1 + (sy - 1) * 0.65;
         }
+        return { sx, sy };
+    }
+
+    function updateHero(state: State, pose: Pose, tuning: Tuning, events: readonly SimEvent[], dt: number) {
+        for (const e of events) {
+            if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 22);
+            if (e === 'jump' || e === 'wallJump') takeoff = 0;
+        }
+        squash *= Math.exp(-dt * 12);
+        takeoff += dt;
+        hero.root.position.set(pose.x, pose.y, pose.z);
+        hero.root.rotation.y = state.yaw;
+        const { sx, sy } = bodyScale(state);
         hero.body.scale.set(sx, sy, sx);
         // Couché (plongeon, glissade), le centre du corps descend près du sol.
         const lying = state.mode === 'slide' || state.mode === 'dive' ? 0.5 : 1;
@@ -366,6 +389,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         draw(state, pose, rig, tuning, debug, frameDt, events) {
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
             updateHero(state, pose, tuning, events, frameDt);
+            effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
             clock += frameDt;
             pickups.forEach((p, i) => {
                 if (state.taken[i]) p.gone = Math.min(1, p.gone + frameDt / 0.25);
@@ -404,6 +428,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         dispose() {
             disposed = true;
             model?.dispose();
+            effects.dispose();
             renderer.dispose();
             scene.traverse((o) => {
                 if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {
