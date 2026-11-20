@@ -5,6 +5,7 @@
 //   à la caméra, tourneraient sous les doigts) ;
 // - sa hauteur suit le sol où Brin se pose, pas chacun de ses sauts. Sans Three.js : testable.
 
+import type { Box } from './Room.ts';
 import type { State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
 
@@ -37,6 +38,8 @@ export interface Rig {
     /** Hauteur du sol de référence (dernier sol, rebord ou mur touché). */
     floor: number;
     manual: number;
+    /** Part de la distance gardée (1 : toute ; moins quand un obstacle cacherait Brin). */
+    reach: number;
     /** Placée à la souris : elle reste où le joueur l'a mise (pas de retour automatique) jusqu'au stick ou au recentrage. */
     mouseFree: boolean;
     /** Rotation cumulée donnée par le joueur (souris, stick droit, flèches), sans le suivi automatique. */
@@ -57,6 +60,7 @@ export function createRig(state: State, t: Tuning): Rig {
         focusZ: state.z,
         floor: state.y,
         manual: 0,
+        reach: 1,
         mouseFree: false,
         turned: 0,
         recentering: 0,
@@ -75,8 +79,56 @@ export function wrap(angle: number): number {
     return a;
 }
 
-function place(rig: Rig, t: Tuning): void {
-    const d = t.camDistance;
+/**
+ * Premier obstacle (boîte) entre `from` et `to` : fraction du segment (0 à 1), ou 1 si rien. Test des plans de la
+ * boîte (« slabs »), élargie d'une marge pour que la caméra ne frôle pas les parois.
+ */
+interface Vec3 {
+    x: number;
+    y: number;
+    z: number;
+}
+
+export function obstruction(solids: readonly Box[], from: Vec3, to: Vec3, margin = 0.25): number {
+    let best = 1;
+    const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+    for (const b of solids) {
+        let t0 = 0;
+        let t1 = best;
+        let hit = true;
+        for (const [o, dd, lo, hi] of [
+            [from.x, d.x, b.x - margin, b.x + b.w + margin],
+            [from.y, d.y, b.y - margin, b.y + b.h + margin],
+            [from.z, d.z, b.z - margin, b.z + b.d + margin],
+        ] as const) {
+            if (Math.abs(dd) < 1e-9) {
+                if (o < lo || o > hi) hit = false;
+                continue;
+            }
+            const a = (lo - o) / dd;
+            const c = (hi - o) / dd;
+            t0 = Math.max(t0, Math.min(a, c));
+            t1 = Math.min(t1, Math.max(a, c));
+        }
+        // Brin lui-même peut être dans la marge d'une paroi : on ignore les boîtes qui contiennent le point de visée.
+        if (hit && t0 <= t1 && t0 > 0.02) best = Math.min(best, t0);
+    }
+    return best;
+}
+
+function place(rig: Rig, t: Tuning, solids?: readonly Box[], dt = 0): void {
+    const full = t.camDistance;
+    const ideal = {
+        x: rig.focusX + Math.sin(rig.yaw) * Math.cos(rig.pitch) * full,
+        y: rig.focusY + Math.sin(rig.pitch) * full,
+        z: rig.focusZ + Math.cos(rig.yaw) * Math.cos(rig.pitch) * full,
+    };
+    // Un obstacle masquerait Brin : la caméra se rapproche tout de suite, puis reprend sa distance en douceur.
+    const free = solids
+        ? Math.max(0.15, obstruction(solids, { x: rig.focusX, y: rig.focusY, z: rig.focusZ }, ideal) - 0.04)
+        : 1;
+    rig.reach = free < rig.reach || dt === 0 ? free : rig.reach + (free - rig.reach) * (1 - Math.exp(-dt * 2.5));
+    const d = full * rig.reach;
     rig.look = { x: rig.focusX, y: rig.focusY, z: rig.focusZ };
     rig.eye = {
         x: rig.focusX + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d,
@@ -98,7 +150,14 @@ export function moveBasis(
     };
 }
 
-export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning, dt: number): void {
+export function updateRig(
+    rig: Rig,
+    state: State,
+    input: CameraInput,
+    t: Tuning,
+    dt: number,
+    solids?: readonly Box[]
+): void {
     // Le joueur oriente la caméra.
     const stick = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15;
     const mouse = input.mouseX !== 0 || input.mouseY !== 0;
@@ -122,7 +181,7 @@ export function updateRig(rig: Rig, state: State, input: CameraInput, t: Tuning,
     else if (t.camAuto >= 0.5 && rig.manual <= 0 && !rig.mouseFree) autoFollow(rig, state, t, dt);
     rig.yaw = wrap(rig.yaw);
     follow(rig, state, t, dt);
-    place(rig, t);
+    place(rig, t, solids, dt);
 }
 
 const easeOf = (dt: number) => (time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));

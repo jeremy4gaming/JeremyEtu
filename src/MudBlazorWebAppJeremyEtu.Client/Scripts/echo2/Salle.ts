@@ -9,7 +9,9 @@ import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
 import { createFps } from './Fps.ts';
 import { createHud } from './Hud.ts';
 import { createControls, firstPad, pulled, type Frame } from './Input.ts';
+import { buildForest } from './Forest.ts';
 import { buildRoom, cornerAt, type Corner } from './Room.ts';
+import { relocate } from './World.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
 import { MAX_HEALTH } from './Types.ts';
 import { createTouch } from './Touch.ts';
@@ -39,11 +41,26 @@ const JUMP_NAMES = {
 export function mount(host: HTMLElement) {
     const query = new URL(globalThis.location.href).searchParams;
     const debug = query.has('debug');
+    /** `?niveau=foret` : le premier niveau, « Le Bois des Sources » ; sinon, la salle d'essai. */
+    const level = query.get('niveau') === 'foret';
     host.classList.add('e2-host');
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
         <button type="button" class="e2-open-menu" aria-haspopup="dialog"${debug ? '' : ' hidden'}>Options</button>
         <p class="e2-hint" data-help="hint" hidden></p>
+        <div class="e2-title" aria-hidden="true" hidden><span>Monde 1</span><strong></strong></div>
+        <div class="e2-finish" hidden role="dialog" aria-modal="true" aria-labelledby="e2-finish-title">
+            <div class="e2-pause-card">
+                <p class="e2-pause-place">Niveau terminé</p>
+                <h2 id="e2-finish-title"></h2>
+                <dl class="e2-pause-stats">
+                    <div><dt>Temps</dt><dd data-finish="time"></dd></div>
+                    <div><dt>Éclats</dt><dd data-finish="shards"></dd></div>
+                    <div><dt>Souvenirs</dt><dd data-finish="memories"></dd></div>
+                </dl>
+                <nav class="e2-pause-actions"><button type="button" data-act="replay">Rejouer</button></nav>
+            </div>
+        </div>
         <div class="e2-pause" hidden role="dialog" aria-modal="true" aria-labelledby="e2-pause-title">
             <div class="e2-pause-card">
                 <p class="e2-pause-place" data-pause="corner"></p>
@@ -56,14 +73,15 @@ export function mount(host: HTMLElement) {
                 <nav class="e2-pause-actions">
                     <button type="button" data-act="resume">Reprendre</button>
                     <button type="button" data-act="menu">Options</button>
-                    <button type="button" data-act="restart">Recommencer le coin</button>
+                    <button type="button" data-act="restart">${level ? 'Revenir au jalon' : 'Recommencer le coin'}</button>
                 </nav>
                 <p class="e2-pause-keys" data-help="resume"></p>
             </div>
         </div>`;
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
-    const room = buildRoom();
+    const finishBox = host.querySelector('.e2-finish') as HTMLElement;
+    const room = level ? buildForest() : buildRoom();
     const tuning = loadTuning();
     const state = createState(room);
     const rig = createRig(state, tuning);
@@ -103,6 +121,34 @@ export function mount(host: HTMLElement) {
         fps.setMode(bindings.video.fps, bindings.video.frameCap);
     };
     applyVideo();
+
+    // Titre du monde, au lancement d'un niveau (comme l'arrivée dans un royaume), puis il s'efface.
+    const titleCard = host.querySelector('.e2-title') as HTMLElement;
+    if (room.title) {
+        (titleCard.querySelector('strong') as HTMLElement).textContent = room.title;
+        // Après les premières images (la scène est prête), pour qu'on le voie vraiment.
+        setTimeout(() => (titleCard.hidden = false), 700);
+        setTimeout(() => titleCard.classList.add('e2-title-out'), 4200);
+        setTimeout(() => (titleCard.hidden = true), 5400);
+    }
+    const totalShards = (room.pickups ?? []).filter((p) => p.kind === 'shard').length;
+    /** Fin du niveau : temps, éclats et souvenirs ; « Rejouer » recharge le niveau. */
+    const showFinish = () => {
+        const seconds = Math.floor(state.time);
+        const text = (k: string, v: string) => {
+            (finishBox.querySelector(`[data-finish="${k}"]`) as HTMLElement).textContent = v;
+        };
+        (finishBox.querySelector('h2') as HTMLElement).textContent = room.title ?? '';
+        text('time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
+        text('shards', `${state.shards} / ${totalShards}`);
+        text('memories', `${state.memories} / ${totalMemories}`);
+        finishBox.hidden = false;
+        if (controls.mouseCaptured) document.exitPointerLock();
+        (finishBox.querySelector('button') as HTMLElement).focus();
+    };
+    finishBox.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('[data-act="replay"]')) globalThis.location.reload();
+    });
     const previous = { x: state.x, y: state.y, z: state.z };
     const events: SimEvent[] = [];
     let paused = false;
@@ -115,7 +161,7 @@ export function mount(host: HTMLElement) {
         pauseBox.hidden = !on;
         if (on && controls.mouseCaptured) document.exitPointerLock();
         if (!opening) return;
-        fill('corner', cornerAt(room, state.x).title);
+        fill('corner', room.title ?? cornerAt(room, state.x).title);
         fill('shards', String(state.shards));
         fill('memories', `${state.memories} / ${totalMemories}`);
         fill('health', `${state.health} / ${MAX_HEALTH}`);
@@ -149,7 +195,7 @@ export function mount(host: HTMLElement) {
         if (act === 'resume') setPaused(false);
         else if (act === 'menu') openMenu();
         else if (act === 'restart') {
-            goTo(cornerAt(room, state.x));
+            restartHere();
             setPaused(false);
         }
     });
@@ -168,6 +214,14 @@ export function mount(host: HTMLElement) {
         state.mode = 'ground';
         Object.assign(previous, { x: state.x, y: state.y, z: state.z });
         snapRig(rig, state, tuning);
+    };
+    /** Recommencer : au dernier jalon dans un niveau, au début du coin dans la salle d'essai. */
+    const restartHere = () => {
+        if (room.checkpoints) {
+            relocate(state, room);
+            Object.assign(previous, { x: state.x, y: state.y, z: state.z });
+            snapRig(rig, state, tuning);
+        } else goTo(cornerAt(room, state.x));
     };
     let panel: DebugPanel | null = null;
     if (debug) {
@@ -220,7 +274,7 @@ export function mount(host: HTMLElement) {
 
     const menu = (frame: Frame) => {
         if (frame.pause) setPaused(!paused);
-        if (frame.restart) goTo(cornerAt(room, state.x));
+        if (frame.restart) restartHere();
     };
     const advance = (frame: Frame, dt: number) => {
         accumulator += dt;
@@ -238,7 +292,7 @@ export function mount(host: HTMLElement) {
             mouseY: frame.mouseY,
             recenter: frame.recenter,
         };
-        updateRig(rig, state, camera, tuning, dt);
+        updateRig(rig, state, camera, tuning, dt, room.theme ? room.solids : undefined);
     };
 
     /** Direction à la manette (stick gauche et croix), le long de la liste des boutons. */
@@ -285,7 +339,8 @@ export function mount(host: HTMLElement) {
         const frame = controls.take();
         menu(frame);
         events.length = 0;
-        if (!paused) advance(frame, dt);
+        if (!paused && !state.finished) advance(frame, dt);
+        if (state.finished && finishBox.hidden) showFinish();
         rumble(events);
         const alpha = accumulator / STEP;
         // Pas d'interpolation à travers une téléportation (réapparition, montée sur un rebord).

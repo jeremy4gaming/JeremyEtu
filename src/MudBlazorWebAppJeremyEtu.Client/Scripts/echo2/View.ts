@@ -1,9 +1,10 @@
-// Rendu 3D de la salle d'essai (Three.js, WebGL). Brin est encore une capsule aux couleurs validées à l'étape 1
-// (tunique terre cuite, visage, feuille verte qui s'ouvre en plané) ; son vrai modèle animé viendra à l'étape 3.
-// L'ombre portée juste sous lui (comme dans les grands jeux de plateforme 3D) sert à juger les sauts.
+// Rendu 3D (Three.js, WebGL) : Brin (vrai modèle, ou capsule tant qu'il charge), la salle d'essai en boîtes colorées
+// ou un niveau habillé (Dressing.ts). L'ombre portée juste sous Brin sert à juger les sauts.
 
 import * as THREE from 'three';
 import { wrap, type Rig } from './Camera.ts';
+import { makeHero } from './Capsule.ts';
+import { dressLevel } from './Dressing.ts';
 import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
@@ -82,47 +83,6 @@ function solidMesh(solid: Solid, materials: Record<string, THREE.Material[]>): T
     return mesh;
 }
 
-function makeHero(): { root: THREE.Group; body: THREE.Group; leaf: THREE.Mesh } {
-    const root = new THREE.Group();
-    const body = new THREE.Group();
-    root.add(body);
-    const mat = (color: number, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness });
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(RADIUS, HEIGHT - RADIUS * 2, 8, 20), mat(COLORS.tunic));
-    torso.position.y = HEIGHT / 2;
-    torso.castShadow = true;
-    body.add(torso);
-    const belt = new THREE.Mesh(
-        new THREE.CylinderGeometry(RADIUS * 1.02, RADIUS * 1.02, 0.09, 24),
-        mat(COLORS.tunicDark)
-    );
-    belt.position.y = HEIGHT * 0.42;
-    body.add(belt);
-    const face = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 0.82, 24, 16), mat(COLORS.skin, 0.6));
-    face.scale.set(1, 0.8, 0.6);
-    face.position.set(0, HEIGHT * 0.74, RADIUS * 0.55);
-    body.add(face);
-    for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), mat(COLORS.eye, 0.3));
-        eye.scale.set(0.8, 1.3, 0.6);
-        eye.position.set(side * 0.11, HEIGHT * 0.76, RADIUS * 0.98);
-        body.add(eye);
-    }
-    // Feuille-chapeau : une ellipse bombée, pointe vers l'avant.
-    const leafGeometry = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    const leaf = new THREE.Mesh(
-        leafGeometry,
-        new THREE.MeshStandardMaterial({ color: COLORS.leaf, roughness: 0.5, side: THREE.DoubleSide })
-    );
-    leaf.scale.set(RADIUS * 1.25, 0.12, RADIUS * 1.6);
-    leaf.position.set(0, HEIGHT - 0.04, RADIUS * 0.1);
-    leaf.castShadow = true;
-    body.add(leaf);
-    // Pivot au centre du corps (pour les saltos et le plongeon) : les pièces sont décalées d'une demi-hauteur.
-    for (const part of body.children) part.position.y -= HEIGHT / 2;
-    body.position.y = HEIGHT / 2;
-    return { root, body, leaf };
-}
-
 /** `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. */
 export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: string): View {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -137,7 +97,9 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.fog = new THREE.Fog(COLORS.fog, 40, 120);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 
-    scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x5a4a32, 1.4));
+    const themed = !!room.theme;
+    const hemisphere = new THREE.HemisphereLight(0xe8f4ff, 0x5a4a32, 1.4);
+    scene.add(hemisphere);
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -159,13 +121,13 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         wood: faces(COLORS.wood, COLORS.wood),
     };
     const world = new THREE.Group();
-    for (const solid of room.solids) world.add(solidMesh(solid, materials));
-    for (const mark of room.marks) {
+    if (!themed) for (const solid of room.solids) world.add(solidMesh(solid, materials));
+    for (const mark of themed ? [] : room.marks) {
         const sprite = label(mark.text, 0.6);
         sprite.position.set(mark.x, mark.y, mark.z);
         world.add(sprite);
     }
-    for (const c of room.corners) {
+    for (const c of themed ? [] : room.corners) {
         const title = label(c.title, 1.1, '#fffaf0', 'rgba(122, 46, 22, 0.85)');
         title.position.set(c.x + 3, c.y + 4.2, c.z - 4);
         const hint = label(c.hint, 0.55);
@@ -173,6 +135,9 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         world.add(title, hint);
     }
     scene.add(world);
+
+    // Niveau à thème (forêt) : ciel, terrain organique, végétation, eau, ambiance et post-traitement.
+    const level = themed ? dressLevel(scene, room, renderer, camera, hemisphere, sun) : null;
 
     const dummies = room.targets.map((t) => {
         const g = new THREE.Group();
@@ -285,6 +250,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         effects.resize(h * renderer.getPixelRatio(), camera.fov);
+        level?.post.setSize(w, h, renderer.getPixelRatio());
     };
     resize();
 
@@ -430,12 +396,14 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             }
             camera.fov = video.fov;
             effects.setDensity(video.effects ? q.particles : 0);
+            level?.setQuality(video.quality);
             resize();
         },
         draw(state, pose, rig, tuning, debug, frameDt, events) {
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
             updateHero(state, pose, tuning, events, frameDt);
             effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
+            level?.update(state, pose, rig, events, frameDt);
             clock += frameDt;
             pickups.forEach((p, i) => {
                 if (state.taken[i]) p.gone = Math.min(1, p.gone + frameDt / 0.25);
@@ -469,12 +437,14 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             }
             camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
             camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
-            renderer.render(scene, camera);
+            if (level) level.post.render();
+            else renderer.render(scene, camera);
         },
         dispose() {
             disposed = true;
             model?.dispose();
             effects.dispose();
+            level?.dispose();
             renderer.dispose();
             scene.traverse((o) => {
                 if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {

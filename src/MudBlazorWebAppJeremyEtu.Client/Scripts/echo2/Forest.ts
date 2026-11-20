@@ -205,6 +205,8 @@ function scatter(add: (d: Decor) => void, b: Solid, random: () => number, onPath
         const plant = PLANTS.find(([p]) => r < p) ?? PLANTS[PLANTS.length - 1]!;
         const [, type, margin, size, spread] = plant;
         if (edge < margin) continue;
+        // Les arbres encadrent le chemin sans le boucher : à 7 cases au moins de sa ligne.
+        if ((type === 'tree' || type === 'pine') && Math.abs(z) < 7) continue;
         add({ type, x, y: top, z, scale: size + random() * spread, rot: random() * Math.PI * 2 });
     }
 }
@@ -228,11 +230,14 @@ function dress(add: (d: Decor) => void, solids: Solid[]): void {
         add({ type: 'flowers', x: x + 1, y: 0, z: -3.6 - random() * 1.5, rot: random() * 6 });
     }
     // Roseaux au bord de la rivière, du bassin et du lac.
+    // (Jamais devant le passage : |z| > 3.)
     for (let z = -13; z < 12; z += 1.7) {
+        if (Math.abs(z) < 3.5) continue;
         add({ type: 'reeds', x: 29.6, y: 0, z: z + random(), rot: random() * 6 });
         add({ type: 'reeds', x: 58.4, y: 0, z: z + random(), rot: random() * 6 });
     }
-    for (let z = -8; z <= 8; z += 2) add({ type: 'reeds', x: 184.4, y: 0.5, z: z + random(), rot: random() * 6 });
+    for (let z = -8; z <= 8; z += 2)
+        if (Math.abs(z) > 3) add({ type: 'reeds', x: 184.4, y: 0.5, z: z + random(), rot: random() * 6 });
     // Forêt lointaine : un anneau d'arbres sombres, au-delà du niveau, dans la brume.
     for (let i = 0; i < 140; i += 1) {
         const a = (i / 140) * Math.PI * 2;
