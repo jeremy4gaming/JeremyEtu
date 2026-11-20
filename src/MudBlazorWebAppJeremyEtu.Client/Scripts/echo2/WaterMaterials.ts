@@ -3,14 +3,17 @@
 // le shader (deux houles de bruit qui défilent à des vitesses et des sens différents, plus de fines rides), le fond vu
 // à travers l'eau et déformé par les vagues (réfraction), assombri et teinté selon l'épaisseur d'eau réelle (lue dans
 // la profondeur de la scène), et une écume qui frémit le long des rives, des pierres et des nénuphars.
+// Rides : anneaux qui s'élargissent depuis les points où Brin tombe à l'eau ou marche (Water.ts les lance), avec un
+// liseré d'écume sur la crête des plus fortes.
 // Cascade : rideau de filets rapides qui accélèrent en tombant, lèvre blanche où l'eau bascule, mousse au pied, bords
 // qui se déchirent, éclairé comme le reste du monde.
 
 import * as THREE from 'three/webgpu';
-import type { Node, UniformNode } from 'three/webgpu';
+import type { Node, UniformArrayNode, UniformNode } from 'three/webgpu';
 import {
     abs,
     cameraFar,
+    cos,
     cameraNear,
     clamp,
     color,
@@ -18,13 +21,16 @@ import {
     float,
     Fn,
     fract,
+    length,
     linearDepth,
+    Loop,
     mix,
     mx_noise_float,
     normalize,
     positionWorld,
     screenUV,
     smoothstep,
+    step,
     texture,
     transformNormalToView,
     uv,
@@ -46,6 +52,37 @@ export interface SurfaceOptions {
     /** Sans carte : courant (cases/s) et force des vagues (1 : rivière). */
     flow?: [number, number];
     chop?: number;
+    /** Rides (vec4 : x, z, instant de départ, force), voir `RIPPLES`. */
+    ripples?: UniformArrayNode<'vec4'>;
+}
+
+/** Nombre de rides suivies à la fois ; vitesse du front (cases/s). */
+export const RIPPLES = 10;
+const RIPPLE_SPEED = 1.5;
+
+/** Pente (x, z) des rides en ce point, et écume sur la crête (z). */
+function rippleField(list: UniformArrayNode<'vec4'>, p: Node<'vec2'>, t: Node<'float'>): Node<'vec3'> {
+    return Fn(() => {
+        const acc = vec3(0).toVar();
+        Loop(RIPPLES, ({ i }: { i: Node<'int'> }) => {
+            const r = list.element(i) as unknown as Node<'vec4'>;
+            const age = t.sub(r.z);
+            const off = p.sub(r.xy);
+            const d = length(off).max(1e-3);
+            const front = d.sub(age.mul(RIPPLE_SPEED));
+            // Paquet d'ondes étroit autour du front, qui s'affaiblit avec le temps et en s'élargissant.
+            const env = exp(front.mul(front).mul(-5))
+                .mul(exp(age.mul(-1.4)))
+                .mul(r.w)
+                .mul(step(0, age))
+                .div(d.mul(0.6).add(1));
+            const wave = cos(front.mul(13)).mul(env);
+            // Écume sur la crête : seulement pour les rides fortes (force au carré : les pas n'en font presque pas).
+            const crest = env.mul(r.w).mul(smoothstep(0.4, 1, cos(front.mul(13))));
+            acc.addAssign(vec3(off.div(d).mul(wave), crest));
+        });
+        return acc;
+    })() as unknown as Node<'vec3'>;
 }
 
 /** Hauteur de la surface en un point (deux houles qui dérivent lentement, fines rides). */
@@ -84,13 +121,15 @@ export function surfaceMaterial(time: Time, o: SurfaceOptions): THREE.MeshStanda
         const hz = waveHeight(q.add(vec2(0, e)), time);
         return vec2(hx.sub(h0), hz.sub(h0)).div(e);
     };
+    const ring = o.ripples ? rippleField(o.ripples, p, time) : vec3(0);
     const slope = mix(
         slopeAt(flow.mul(ph0).mul(cycle)),
         slopeAt(flow.mul(ph1).mul(cycle).add(vec2(3.7, 1.9))),
         mixPhase
     )
         .mul(chop)
-        .mul(0.16);
+        .mul(0.16)
+        .add(ring.xy.mul(0.45));
     const n = normalize(vec3(slope.x.negate(), 1, slope.y.negate()));
     m.normalNode = transformNormalToView(n);
     // Épaisseur d'eau devant le fond (cases), puis le fond vu à travers, déformé par les vagues.
@@ -109,7 +148,7 @@ export function surfaceMaterial(time: Time, o: SurfaceOptions): THREE.MeshStanda
     const lace = smoothstep(0.25, 0.6, mx_noise_float(vec3(drift.mul(3.2), time.mul(0.5)))).mul(
         float(1).sub(smoothstep(0.04, 0.14, shore))
     );
-    const foam = clamp(edge.mul(0.38).add(lace.mul(0.18)), 0, 1);
+    const foam = clamp(edge.mul(0.38).add(lace.mul(0.18)).add(ring.z.mul(0.5)), 0, 1);
     water = mix(water, vec3(0.6, 0.66, 0.64), foam);
     m.backdropNode = water;
     m.roughnessNode = mix(float(0.04), float(0.6), foam);

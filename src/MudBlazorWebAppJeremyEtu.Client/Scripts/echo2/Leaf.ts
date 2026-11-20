@@ -188,6 +188,13 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
     const unroll = new THREE.Quaternion();
     const turn = new THREE.Matrix4();
     const around = new THREE.Matrix4();
+    // Temporaires réutilisés à chaque image (aucune allocation).
+    const along = new THREE.Vector3();
+    const bodyTurn = new THREE.Quaternion();
+    const unrollWorld = new THREE.Quaternion();
+    const back = new THREE.Matrix4();
+    const headInverse = new THREE.Matrix4();
+    const grips = { l: new THREE.Vector3(), r: new THREE.Vector3() };
 
     /**
      * Annule le roulis de la feuille par rapport au corps : elle suit les hochements et les rotations de la tête, mais
@@ -201,19 +208,22 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
         if (levelAcross.lengthSq() < 1e-6) return; // feuille verticale : pas de roulis défini
         levelAcross.normalize();
         if (levelAcross.dot(across) < 0) levelAcross.negate();
-        across.sub(axis.clone().multiplyScalar(across.dot(axis))).normalize();
+        across.sub(along.copy(axis).multiplyScalar(across.dot(axis))).normalize();
         unroll.setFromUnitVectors(across, levelAcross);
         // Rotation autour de la base de la feuille, ramenée au repère du support (enfant de la tête).
         pivot.setFromMatrixPosition(leaf.matrixWorld);
-        const unrollWorld = unroll.clone().premultiply(model.getWorldQuaternion(new THREE.Quaternion()));
-        unrollWorld.multiply(model.getWorldQuaternion(new THREE.Quaternion()).invert());
+        model.getWorldQuaternion(bodyTurn);
+        unrollWorld.copy(unroll).premultiply(bodyTurn);
+        unrollWorld.multiply(bodyTurn.invert());
         around
             .makeTranslation(pivot.x, pivot.y, pivot.z)
             .multiply(turn.makeRotationFromQuaternion(unrollWorld))
-            .multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+            .multiply(back.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
         rig.updateMatrixWorld(true);
         const rigWorld = around.multiply(rig.matrixWorld);
-        rigWorld.premultiply(head.matrixWorld.clone().invert()).decompose(rig.position, rig.quaternion, scale);
+        rigWorld
+            .premultiply(headInverse.copy(head.matrixWorld).invert())
+            .decompose(rig.position, rig.quaternion, scale);
         rig.updateMatrixWorld(true);
     };
 
@@ -235,7 +245,7 @@ export function createHeldLeaf(model: THREE.Object3D): HeldLeaf | null {
         },
         grip(side) {
             const i = side === 'l' ? edgeIndex.l : edgeIndex.r;
-            return new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(leaf.matrixWorld);
+            return grips[side].fromBufferAttribute(position, i).applyMatrix4(leaf.matrixWorld);
         },
     };
 }

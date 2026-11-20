@@ -12,8 +12,12 @@ export const SKY = {
     fog: new THREE.Color('#a3d0c0'),
 };
 
-/** Direction du soleil (vers lui) : haut, de face et un peu de côté par rapport au parcours (qui avance vers +x). */
-export const SUN_DIRECTION = new THREE.Vector3(0.55, 0.62, -0.56).normalize();
+/**
+ * Direction du soleil (vers lui) : haut, derrière le joueur et sur sa gauche par rapport au parcours (qui avance vers
+ * +x). Brin, vu de dos, est éclairé (pas à contre-jour) et son ombre part devant lui ; le ciel photographié est tourné
+ * pour que son soleil soit à cet endroit. Fixe : les ombres (en cascade) ne bougent pas quand la caméra tourne.
+ */
+export const SUN_DIRECTION = new THREE.Vector3(-0.35, 0.62, -0.7).normalize();
 
 function softTexture(size = 128): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
@@ -128,12 +132,13 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
         update(time, eye) {
             // Le dôme et les collines suivent la caméra (horizon à l'infini) ; les nuages dérivent.
             group.position.set(eye.x, 0, eye.z);
-            clouds.forEach((c, i) => {
+            for (let i = 0; i < clouds.length; i += 1) {
+                const c = clouds[i]!;
                 const a = time * 0.004 + (i / 16) * Math.PI * 2;
                 const r = Math.hypot(c.position.x, c.position.z);
                 c.position.x = Math.cos(a) * r;
                 c.position.z = Math.sin(a) * r;
-            });
+            }
         },
         dispose() {
             scene.remove(group);

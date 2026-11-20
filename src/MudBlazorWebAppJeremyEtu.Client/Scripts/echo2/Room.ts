@@ -18,6 +18,11 @@ export interface Solid extends Box {
     kind?: 'ground' | 'rock' | 'wood' | Look;
     /** Champignon-tremplin : hauteur du rebond (cases) quand Brin s'y pose. */
     bounce?: number;
+    /**
+     * Boîte vivante (plateforme qui bouge, cosse qu'on casse) : la simulation la déplace à chaque pas, le terrain fixe
+     * l'ignore (Interactive.ts, Living.ts ; rendu : PlayView.ts).
+     */
+    live?: boolean;
 }
 
 /** Habillage d'une boîte dans un niveau : ce qu'on voit à sa place (la collision reste la boîte). */
@@ -30,6 +35,10 @@ export type Look =
     | 'branch' // branche plate de l'arbre géant
     | 'crown' // dessus de la couronne de l'arbre géant
     | 'mushroom' // champignon-tremplin
+    | 'drift' // tronc flottant qui fait la navette (selon x)
+    | 'raft' // radeau d'écorce que le courant de la cascade soulève
+    | 'husk' // cosse à casser (fragile : elle cède aussi quand on retombe dessus)
+    | 'shell' // coque de graine (dure : on monte dessus ; seule une frappe ou une attaque plongeante la casse)
     | 'hidden'; // rien (le décor s'en charge : tronc, arche)
 
 /** Volume d'eau : on s'y noie sous la surface (y + h). */
@@ -92,12 +101,62 @@ export interface Target {
     plate?: boolean;
 }
 
-/** À ramasser : éclat (petit, en lignes qui dessinent les sauts) ou souvenir (3 par salle, aux endroits durs). */
+/**
+ * À ramasser : éclat (petit, en lignes qui dessinent les sauts), souvenir (aux endroits durs ou cachés) ou éclat de
+ * rosée (le parcours d'un défi, d'une autre couleur : il n'existe que pendant le défi et ne compte pas parmi les
+ * éclats).
+ */
 export interface Pickup {
-    kind: 'shard' | 'memory';
+    kind: 'shard' | 'memory' | 'dew';
     x: number;
     y: number;
     z: number;
+    /** Caché dans la cachette n° `inside` (cosse, buisson) : il en jaillit quand on l'ouvre. */
+    inside?: number;
+    /** Éclat de rosée du défi n° `trial`, ou prix (souvenir) qui apparaît quand ce défi est réussi. */
+    trial?: number;
+    prize?: number;
+}
+
+/**
+ * Cachette : cosse ou coque (une boîte qu'on casse et qui disparaît), ou buisson (sans collision : frappé, il
+ * frissonne et lâche ce qu'il cache, une seule fois).
+ */
+export interface Cache {
+    kind: 'husk' | 'shell' | 'bush';
+    x: number;
+    y: number;
+    z: number;
+    /** Cosse ou coque : index de sa boîte dans `solids`. Dorée : elle cache un souvenir. */
+    solid?: number;
+    golden?: boolean;
+}
+
+/** Défi : une fleur-interrupteur ; la toucher ou la frapper fait éclore ses éclats de rosée pour `time` secondes. */
+export interface Trial {
+    x: number;
+    y: number;
+    z: number;
+    time: number;
+}
+
+/**
+ * Plateforme vivante, posée sur la boîte n° `solid` de `solids` (sa place de départ : `home`).
+ * - `sink` : nénuphar qui s'enfonce doucement sous le poids de Brin (jusqu'à `depth`), puis remonte ;
+ * - `ferry` : va de sa place à sa place + (dx, dy, dz) en `travel` secondes, attend `wait` secondes à chaque bout,
+ *   et revient (`offset` : décalage de son cycle). Elle porte Brin.
+ */
+export interface Live {
+    kind: 'sink' | 'ferry';
+    solid: number;
+    home: { x: number; y: number; z: number };
+    depth?: number;
+    dx?: number;
+    dy?: number;
+    dz?: number;
+    travel?: number;
+    wait?: number;
+    offset?: number;
 }
 
 export interface Room {
@@ -106,6 +165,9 @@ export interface Room {
     pickups?: Pickup[];
     water?: Water[];
     foes?: Foe[];
+    caches?: Cache[];
+    trials?: Trial[];
+    lives?: Live[];
     checkpoints?: Checkpoint[];
     /** Arrivée du niveau. */
     goal?: { x: number; y: number; z: number; radius: number };

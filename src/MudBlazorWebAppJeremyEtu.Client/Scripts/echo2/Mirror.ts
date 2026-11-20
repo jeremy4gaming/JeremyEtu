@@ -19,10 +19,15 @@ export interface MirrorPose {
     restore(): void;
 }
 
-/** Reflet d'une rotation par le plan X = 0 : M·R·M avec M = diag(−1, 1, 1). */
-function reflect(q: THREE.Quaternion): THREE.Quaternion {
-    return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
+/** Reflet d'une rotation par le plan X = 0 : M·R·M avec M = diag(−1, 1, 1) (écrit dans `out`). */
+function reflect(q: THREE.Quaternion, out: THREE.Quaternion): THREE.Quaternion {
+    return out.set(q.x, -q.y, -q.z, q.w);
 }
+
+/** Temporaires de module (aucune allocation à chaque image). */
+const toBone = new THREE.Matrix4();
+const mirrored = new THREE.Quaternion();
+const blended = new THREE.Quaternion();
 
 export function createMirrorPose(model: THREE.Object3D): MirrorPose {
     // Os dans l'ordre de la hiérarchie (parents d'abord), avec leur orientation de repos dans le repère du modèle.
@@ -33,8 +38,9 @@ export function createMirrorPose(model: THREE.Object3D): MirrorPose {
     model.updateMatrixWorld(true);
     const toModel = new THREE.Matrix4().copy(model.matrixWorld).invert();
     const modelQuat = (o: THREE.Object3D, out: THREE.Quaternion) =>
-        out.setFromRotationMatrix(new THREE.Matrix4().multiplyMatrices(toModel, o.matrixWorld));
+        out.setFromRotationMatrix(toBone.multiplyMatrices(toModel, o.matrixWorld));
     const rest = new Map(bones.map((b) => [b, modelQuat(b, new THREE.Quaternion())]));
+    const restInverse = new Map(bones.map((b) => [b, rest.get(b)!.clone().invert()]));
     // Jumeau : « upperarml » ↔ « upperarmr » (le chargeur glTF retire le point de « upperarm.l »).
     const byName = new Map(bones.map((b) => [b.name, b]));
     const twin = new Map(
@@ -59,25 +65,25 @@ export function createMirrorPose(model: THREE.Object3D): MirrorPose {
     return {
         apply(weight) {
             if (weight <= 0.001) return;
-            bones.forEach((b, i) => {
-                saved[i]!.quaternion.copy(b.quaternion);
-                saved[i]!.position.copy(b.position);
-            });
+            for (let i = 0; i < bones.length; i += 1) {
+                saved[i]!.quaternion.copy(bones[i]!.quaternion);
+                saved[i]!.position.copy(bones[i]!.position);
+            }
             dirty = true;
             model.updateMatrixWorld(true);
             toModel.copy(model.matrixWorld).invert();
             // Pose de l'animation : orientation de chaque os, et sa rotation par rapport au repos (repère du modèle).
             for (const b of bones) {
                 modelQuat(b, animated.get(b)!);
-                delta.get(b)!.copy(animated.get(b)!).multiply(rest.get(b)!.clone().invert());
+                delta.get(b)!.copy(animated.get(b)!).multiply(restInverse.get(b)!);
             }
             // Parents d'abord : chaque os est reposé dans le repère de son parent déjà rendu symétrique.
             for (const b of bones) {
                 const own = delta.get(b)!;
-                const mirrored = reflect(delta.get(twin.get(b)!)!);
+                reflect(delta.get(twin.get(b)!)!, mirrored);
                 if (own.dot(mirrored) < 0) mirrored.set(-mirrored.x, -mirrored.y, -mirrored.z, -mirrored.w);
                 target.copy(own).slerp(mirrored, 0.5).multiply(rest.get(b)!);
-                target.copy(animated.get(b)!.clone().slerp(target, weight));
+                target.copy(blended.copy(animated.get(b)!).slerp(target, weight));
                 const parent = b.parent!;
                 modelQuat(parent, parentQuat);
                 b.quaternion.copy(parentQuat.invert().multiply(target));
@@ -95,10 +101,10 @@ export function createMirrorPose(model: THREE.Object3D): MirrorPose {
         restore() {
             if (!dirty) return;
             dirty = false;
-            bones.forEach((b, i) => {
-                b.quaternion.copy(saved[i]!.quaternion);
-                b.position.copy(saved[i]!.position);
-            });
+            for (let i = 0; i < bones.length; i += 1) {
+                bones[i]!.quaternion.copy(saved[i]!.quaternion);
+                bones[i]!.position.copy(saved[i]!.position);
+            }
         },
     };
 }

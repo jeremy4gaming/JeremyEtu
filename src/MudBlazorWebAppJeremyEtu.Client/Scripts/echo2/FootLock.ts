@@ -25,6 +25,8 @@ interface Leg {
     toesRest: number;
     length: number;
     lock: THREE.Vector3 | null;
+    /** Vecteur réutilisé pour `lock` (aucune allocation quand le pied se pose). */
+    anchor: THREE.Vector3;
     /** Dernier point d'appui : le pied s'en détache en fondu quand l'animation le lève. */
     hold: THREE.Vector3;
     lockWeight: number;
@@ -56,6 +58,7 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
             length: local(upper).distanceTo(local(lower)) + local(lower).distanceTo(local(foot)),
             lock: null,
             hold: new THREE.Vector3(),
+            anchor: new THREE.Vector3(),
             lockWeight: 0,
             previous: null,
         });
@@ -66,18 +69,20 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
     const hip = new THREE.Vector3();
     const target = new THREE.Vector3();
     const footQuat = new THREE.Quaternion();
+    const knee = new THREE.Vector3();
+    const blended = new THREE.Vector3();
     const parentQuat = new THREE.Quaternion();
 
     /** Suit l'appui d'une jambe : pose, avance du point d'appui avec le sol, relâche quand l'animation lève le pied. */
     const track = (leg: Leg, speed: number, weight: number, dt: number) => {
         leg.foot.getWorldPosition(p).applyMatrix4(toModel);
         const backward = leg.previous ? p.z < leg.previous.z : false;
-        leg.previous = (leg.previous ?? new THREE.Vector3()).copy(p);
+        leg.previous = (leg.previous ?? new THREE.Vector3()).copy(p); // créé une seule fois par jambe
         // Au sol par le talon (marche) ou par la pointe (course : la cheville reste haute).
         leg.toes.getWorldPosition(toe).applyMatrix4(toModel);
         const down = p.y < leg.rest + LIFT || toe.y < leg.toesRest + LIFT;
         if (!(weight > 0.01 && down && (backward || leg.lock !== null))) leg.lock = null;
-        else if (!leg.lock) leg.lock = p.clone();
+        else if (!leg.lock) leg.lock = leg.anchor.copy(p);
         if (leg.lock) {
             // Le sol recule sous Brin : le point d'appui aussi. Il garde la hauteur de l'animation (talon, pointe).
             leg.lock.set(p.x, p.y, leg.lock.z - speed * dt);
@@ -95,8 +100,8 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
     const plant = (leg: Leg, w: number) => {
         leg.foot.getWorldQuaternion(footQuat);
         target.copy(leg.hold).applyMatrix4(model.matrixWorld);
-        const knee = new THREE.Vector3(0, 0, 1).transformDirection(model.matrixWorld); // genou vers l'avant
-        const blended = leg.foot.getWorldPosition(new THREE.Vector3()).lerp(target, w);
+        knee.set(0, 0, 1).transformDirection(model.matrixWorld); // genou vers l'avant
+        leg.foot.getWorldPosition(blended).lerp(target, w);
         twoBone(leg.upper, leg.lower, leg.foot, blended, knee, 1);
         if (leg.foot.parent) leg.foot.parent.getWorldQuaternion(parentQuat);
         else parentQuat.identity();

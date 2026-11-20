@@ -5,7 +5,8 @@
 // (WebGPU).
 
 import * as THREE from 'three/webgpu';
-import type { Node } from 'three/webgpu';
+import type { Node, TextureNode } from 'three/webgpu';
+import { loadTexture, releaseTexture } from './Assets.ts';
 import {
     abs,
     clamp,
@@ -42,39 +43,68 @@ export interface PbrLibrary {
     dispose(): void;
 }
 
+/**
+ * Bibliothèque des matières : chaque texture est d'abord une texture vide, puis la vraie (KTX2 si elle a été compressée,
+ * sinon le JPG) prend sa place dans les nœuds TSL qui l'utilisent, dès qu'elle arrive (Assets.ts).
+ */
 export function createPbrLibrary(renderer: THREE.WebGPURenderer): PbrLibrary {
-    const loader = new THREE.TextureLoader();
     const sets = new Map<PbrName, PbrSet>();
+    const urls: string[] = [];
+    let disposed = false;
     void renderer; // filtrage anisotrope : WebGPU borne lui-même à ce que le GPU accepte
     const anisotropy = 8;
-    const load = (name: PbrName, file: string, srgb: boolean) => {
-        const t = loader.load(`${ROOT}textures/${name}/${file}.jpg`);
+    const prepare = (t: THREE.Texture, srgb: boolean) => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = anisotropy;
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         return t;
     };
+    const load = (set: PbrSet, key: keyof PbrSet, url: string, srgb: boolean) => {
+        const waiting = set[key];
+        urls.push(url);
+        loadTexture(url, srgb).then(
+            (real) => {
+                if (disposed) return;
+                prepare(real, srgb);
+                set[key] = real;
+                for (const node of USERS.get(waiting) ?? []) node.value = real;
+                USERS.delete(waiting);
+                waiting.dispose();
+            },
+            (e: unknown) => console.warn(`Echo v2 : texture absente (${url})`, e)
+        );
+    };
     return {
         get(name) {
             let s = sets.get(name);
             if (!s) {
-                s = {
-                    map: load(name, 'diff', true),
-                    normal: load(name, 'nor', false),
-                    rough: load(name, 'rough', false),
-                };
+                const wait = (srgb: boolean) => prepare(new THREE.Texture(), srgb);
+                s = { map: wait(true), normal: wait(false), rough: wait(false) };
+                const at = (file: string) => `${ROOT}textures/${name}/${file}.jpg`;
+                load(s, 'map', at('diff'), true);
+                load(s, 'normal', at('nor'), false);
+                load(s, 'rough', at('rough'), false);
                 sets.set(name, s);
             }
             return s;
         },
         dispose() {
-            for (const s of sets.values()) {
-                s.map.dispose();
-                s.normal.dispose();
-                s.rough.dispose();
-            }
+            disposed = true;
+            for (const s of sets.values()) for (const t of [s.map, s.normal, s.rough]) USERS.delete(t);
+            for (const url of urls) releaseTexture(url);
         },
     };
+}
+
+/** Nœuds TSL qui échantillonnent une texture d'attente : ils passent à la vraie texture quand elle arrive. */
+const USERS = new WeakMap<THREE.Texture, TextureNode[]>();
+
+function sample(t: THREE.Texture, uvs: Node<'vec2'>): TextureNode {
+    const node = texture(t, uvs);
+    const list = USERS.get(t);
+    if (list) list.push(node);
+    else USERS.set(t, [node]);
+    return node;
 }
 
 export interface TriplanarOptions {
@@ -105,7 +135,7 @@ export function triplanarPbr(material: THREE.MeshStandardNodeMaterial, o: Tripla
     // Sente de terre sur les dessus, le long du chemin du niveau, aux bords irréguliers.
     let pm: Node<'float'> = float(0);
     if (o.path) {
-        const wob = texture(o.side.rough, p.xz.mul(0.11)).g.sub(0.5);
+        const wob = sample(o.side.rough, p.xz.mul(0.11)).g.sub(0.5);
         const d = abs(p.z.sub(sin(p.x.mul(0.11)).mul(0.6))).add(wob.mul(0.9));
         pm = float(1)
             .sub(smoothstep(0.75, 1.35, d))
@@ -114,9 +144,9 @@ export function triplanarPbr(material: THREE.MeshStandardNodeMaterial, o: Tripla
     const facingUp = n.y.greaterThan(0);
     /** Échantillon du dessus (herbe ou sente) ou, sous les surplombs, du flanc. */
     const topOf = (a: THREE.Texture, b: THREE.Texture, under: THREE.Texture) =>
-        select(facingUp, mix(texture(a, p.xz.mul(ts)), texture(b, p.xz.mul(ps)), pm), texture(under, p.xz.mul(ss)));
+        select(facingUp, mix(sample(a, p.xz.mul(ts)), sample(b, p.xz.mul(ps)), pm), sample(under, p.xz.mul(ss)));
     const blend = (x: Node<'vec4'>, y: Node<'vec4'>, z: Node<'vec4'>) => x.mul(w.x).add(y.mul(w.y)).add(z.mul(w.z));
-    const side = (t: THREE.Texture, uvs: Node<'vec2'>) => texture(t, uvs) as unknown as Node<'vec4'>;
+    const side = (t: THREE.Texture, uvs: Node<'vec2'>) => sample(t, uvs) as unknown as Node<'vec4'>;
     // Couleur : la texture, à peine teintée par la couleur des sommets (palette du niveau).
     const albedo = blend(
         side(o.side.map, p.zy.mul(ss)),

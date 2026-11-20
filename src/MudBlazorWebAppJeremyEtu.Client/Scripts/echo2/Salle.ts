@@ -57,6 +57,8 @@ export function mount(host: HTMLElement) {
                     <div><dt>Temps</dt><dd data-finish="time"></dd></div>
                     <div><dt>Éclats</dt><dd data-finish="shards"></dd></div>
                     <div><dt>Souvenirs</dt><dd data-finish="memories"></dd></div>
+                    <div data-finish-row="trials"><dt>Défis</dt><dd data-finish="trials"></dd></div>
+                    <div data-finish-row="caches"><dt>Cachettes ouvertes</dt><dd data-finish="caches"></dd></div>
                 </dl>
                 <nav class="e2-pause-actions"><button type="button" data-act="replay">Rejouer</button></nav>
             </div>
@@ -103,7 +105,7 @@ export function mount(host: HTMLElement) {
     showHelp();
     const touch = createTouch(host, bindings, () => undefined);
     const totalMemories = (room.pickups ?? []).filter((p) => p.kind === 'memory').length;
-    const hud = createHud(host, totalMemories);
+    const hud = createHud(host, totalMemories, room);
     // Un rappel discret au lancement (clavier ou manette), qui s'efface tout seul.
     const hint = host.querySelector('[data-help="hint"]') as HTMLElement;
     if (!debug && !touch.visible) {
@@ -142,6 +144,13 @@ export function mount(host: HTMLElement) {
         text('time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
         text('shards', `${state.shards} / ${totalShards}`);
         text('memories', `${state.memories} / ${totalMemories}`);
+        // Défis réussis et cachettes ouvertes (cosses, coques, buissons) : seulement dans un niveau qui en a.
+        const trials = room.trials?.length ?? 0;
+        const caches = room.caches?.length ?? 0;
+        text('trials', `${state.trials.filter((t) => t.won).length} / ${trials}`);
+        text('caches', `${state.caches.filter((c) => c.open > 0).length} / ${caches}`);
+        (finishBox.querySelector('[data-finish-row="trials"]') as HTMLElement).hidden = trials === 0;
+        (finishBox.querySelector('[data-finish-row="caches"]') as HTMLElement).hidden = caches === 0;
         finishBox.hidden = false;
         if (controls.mouseCaptured) document.exitPointerLock();
         (finishBox.querySelector('button') as HTMLElement).focus();
@@ -231,18 +240,29 @@ export function mount(host: HTMLElement) {
 
     /** Le stick gauche (repère de l'écran) devient une direction dans le monde, vue depuis la caméra. */
     const steering = createSteering();
+    // Objets réutilisés à chaque pas et à chaque image (aucune allocation dans la boucle).
+    const intent: Intent = {
+        moveX: 0,
+        moveZ: 0,
+        jumpPressed: false,
+        jumpHeld: false,
+        attackPressed: false,
+        crouchPressed: false,
+        crouchHeld: false,
+    };
     const intentOf = (frame: Frame, first: boolean): Intent => {
         const move = steering.world(rig, frame.moveX, frame.moveY);
-        return {
-            moveX: move.x,
-            moveZ: move.z,
-            jumpPressed: first && frame.jumpPressed,
-            jumpHeld: frame.jumpHeld,
-            attackPressed: first && frame.attackPressed,
-            crouchPressed: first && frame.crouchPressed,
-            crouchHeld: frame.crouchHeld,
-        };
+        intent.moveX = move.x;
+        intent.moveZ = move.z;
+        intent.jumpPressed = first && frame.jumpPressed;
+        intent.jumpHeld = frame.jumpHeld;
+        intent.attackPressed = first && frame.attackPressed;
+        intent.crouchPressed = first && frame.crouchPressed;
+        intent.crouchHeld = frame.crouchHeld;
+        return intent;
     };
+    const cameraInput = { stickX: 0, stickY: 0, mouseX: 0, mouseY: 0, recenter: false };
+    const pose = { x: 0, y: 0, z: 0 };
     const rumble = (list: readonly SimEvent[]) => {
         for (const e of list) {
             if (e === 'land' && state.landSpeed < -12) controls.rumble('land');
@@ -262,10 +282,12 @@ export function mount(host: HTMLElement) {
     const simulate = (frame: Frame) => {
         let steps = 0;
         while (accumulator >= STEP && steps < 24) {
-            Object.assign(previous, { x: state.x, y: state.y, z: state.z });
+            previous.x = state.x;
+            previous.y = state.y;
+            previous.z = state.z;
             const first = steps === 0;
             step(state, room, intentOf(frame, first), tuning);
-            events.push(...state.events);
+            for (const e of state.events) events.push(e);
             accumulator -= STEP;
             steps += 1;
         }
@@ -285,14 +307,12 @@ export function mount(host: HTMLElement) {
         pending.jump = steps === 0 && frame.jumpPressed;
         pending.attack = steps === 0 && frame.attackPressed;
         pending.crouch = steps === 0 && frame.crouchPressed;
-        const camera = {
-            stickX: frame.camX,
-            stickY: frame.camY,
-            mouseX: frame.mouseX,
-            mouseY: frame.mouseY,
-            recenter: frame.recenter,
-        };
-        updateRig(rig, state, camera, tuning, dt, room.theme ? room.solids : undefined);
+        cameraInput.stickX = frame.camX;
+        cameraInput.stickY = frame.camY;
+        cameraInput.mouseX = frame.mouseX;
+        cameraInput.mouseY = frame.mouseY;
+        cameraInput.recenter = frame.recenter;
+        updateRig(rig, state, cameraInput, tuning, dt, room.theme ? room.solids : undefined);
     };
 
     /** Direction à la manette (stick gauche et croix), le long de la liste des boutons. */
@@ -345,13 +365,10 @@ export function mount(host: HTMLElement) {
         const alpha = accumulator / STEP;
         // Pas d'interpolation à travers une téléportation (réapparition, montée sur un rebord).
         const jumped = Math.hypot(state.x - previous.x, state.y - previous.y, state.z - previous.z) > 0.5;
-        const pose = jumped
-            ? { x: state.x, y: state.y, z: state.z }
-            : {
-                  x: previous.x + (state.x - previous.x) * alpha,
-                  y: previous.y + (state.y - previous.y) * alpha,
-                  z: previous.z + (state.z - previous.z) * alpha,
-              };
+        const k = jumped ? 1 : alpha;
+        pose.x = previous.x + (state.x - previous.x) * k;
+        pose.y = previous.y + (state.y - previous.y) * k;
+        pose.z = previous.z + (state.z - previous.z) * k;
         view.draw(state, pose, rig, tuning, debug, dt, events);
         hud.update(state, events, dt, paused || controlsMenu.isOpen);
         if (paused && !controlsMenu.isOpen) pauseNav(now);

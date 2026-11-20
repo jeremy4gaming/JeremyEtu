@@ -76,7 +76,33 @@ export type SimEvent =
     | 'stomp'
     | 'defeat'
     | 'checkpoint'
-    | 'goal';
+    | 'goal'
+    // Le monde qui réagit (Interactive.ts) : cosse cassée, buisson frappé, éclat de rosée, défi lancé, réussi ou
+    // raté, feuille de vie rendue au palier d'éclats.
+    | 'break'
+    | 'rustle'
+    | 'dew'
+    | 'trialStart'
+    | 'trialWon'
+    | 'trialFail'
+    | 'leaf';
+
+/** Une cachette en jeu : temps depuis son ouverture (0 : fermée) et frisson d'un coup reçu (buisson). */
+export interface CacheState {
+    open: number;
+    shake: number;
+}
+
+/**
+ * Un défi en jeu : temps restant (0 : au repos), réussi ou non, temps depuis son dernier changement (lancé, réussi,
+ * raté : pour les animations), et repos de la fleur après un échec.
+ */
+export interface TrialState {
+    left: number;
+    won: boolean;
+    since: number;
+    rest: number;
+}
 
 /** Un Ronceur en jeu : il patrouille entre deux bornes ; vaincu, il se fane puis disparaît. */
 export interface FoeState {
@@ -151,6 +177,10 @@ export interface State {
     taken: boolean[];
     /** Niveau : ennemis, dernier jalon atteint (-1 : départ), invincibilité après un coup, arrivée. */
     foes: FoeState[];
+    /** Cachettes, défis, et enfoncement de chaque plateforme vivante (nénuphars ; 0 pour les autres). */
+    caches: CacheState[];
+    trials: TrialState[];
+    lives: number[];
     checkpoint: number;
     invulnerable: number;
     finished: boolean;

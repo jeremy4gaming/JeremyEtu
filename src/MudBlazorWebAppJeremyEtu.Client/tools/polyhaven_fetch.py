@@ -17,7 +17,19 @@ AGENT = {'User-Agent': 'echo2-asset-fetch/1.0'}
 
 HDRI = ('kloofendal_48d_partly_cloudy_puresky', '2k')
 TEXTURES = ['leafy_grass', 'forest_ground_04', 'brown_mud_rocks_01', 'cliff_side', 'mossy_rock', 'bark_brown_02']
-MODELS = ['rock_moss_set_01', 'rock_moss_set_02', 'fern_02', 'tree_stump_01']
+MODELS = [
+    'rock_moss_set_01',
+    'rock_moss_set_02',
+    'fern_02',
+    'tree_stump_01',
+    'shrub_03',
+    'nettle_plant',
+    'weed_plant_02',
+    'shrub_sorrel_01',
+    'dry_branches_medium_01',
+    'rock_07',
+    'rock_face_01',
+]
 MAPS = {'Diffuse': 'diff', 'nor_gl': 'nor', 'Rough': 'rough'}
 
 

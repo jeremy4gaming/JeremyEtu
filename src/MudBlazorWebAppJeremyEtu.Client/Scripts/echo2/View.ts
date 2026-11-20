@@ -2,11 +2,15 @@
 // ou un niveau habillé (Dressing.ts). L'ombre portée juste sous Brin sert à juger les sauts.
 
 import * as THREE from 'three/webgpu';
-import { wrap, type Rig } from './Camera.ts';
+import { bindRenderer, disposeAssets } from './Assets.ts';
+import { createShake, kickShake, updateShake, wrap, type Rig } from './Camera.ts';
 import { makeHero } from './Capsule.ts';
 import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { dressLevel } from './Dressing.ts';
+import { createPickups } from './PickupView.ts';
 import { createPost } from './Post.ts';
+import { createSunShadows } from './Shadows.ts';
+import { SUN_DIRECTION } from './Sky.ts';
 import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
@@ -85,6 +89,32 @@ function solidMesh(solid: Solid, materials: Record<string, THREE.Material[]>): T
     return mesh;
 }
 
+/** Écrasement et étirement du corps (réutilisé à chaque image). */
+const scale = { sx: 1, sy: 1 };
+
+/** Force du tremblement de caméra pour un événement : grande chute, attaque plongeante, coup reçu. */
+function impact(e: SimEvent, state: State): number {
+    if (e === 'poundLand') return 0.55;
+    if (e === 'hurt') return 0.5;
+    if (e === 'land') return Math.max(0, Math.min(0.5, (-state.landSpeed - 16) / 24));
+    return 0;
+}
+
+/** Préférence du système « réduire les animations » : pas de tremblement. */
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/**
+ * Rendu des tons : « Neutral » (Khronos PBR Neutral), comparé sur la forêt à ACES (verts qui tirent vers le jaune,
+ * ombres bouchées) et AgX (verts délavés, image terne) : il garde la couleur des matières et des verts francs, et le ciel
+ * HDR reste doux. `?tons=aces|agx|neutre` permet de comparer.
+ */
+function toneMapping(): THREE.ToneMapping {
+    const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('tons');
+    if (wanted === 'aces') return THREE.ACESFilmicToneMapping;
+    if (wanted === 'agx') return THREE.AgXToneMapping;
+    return THREE.NeutralToneMapping;
+}
+
 /** `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. */
 export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: string): View {
     // Pas d'anticrénelage matériel : la chaîne de post-traitement le fait (SMAA), sur l'image finale.
@@ -95,10 +125,11 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     const gpu = renderer.init().then(() => {
         ready = true;
     });
+    bindRenderer(renderer, gpu); // modèles et textures compressés (Assets.ts)
     renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = toneMapping();
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
@@ -110,16 +141,15 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     const hemisphere = new THREE.HemisphereLight(0xe8f4ff, 0x5a4a32, 1.4);
     scene.add(hemisphere);
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -22;
-    sun.shadow.camera.right = 22;
-    sun.shadow.camera.top = 22;
-    sun.shadow.camera.bottom = -22;
-    sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 90;
     sun.shadow.bias = -0.0004;
     scene.add(sun, sun.target);
+    // Ombres en cascade (Shadows.ts), réglées par le préréglage. Dans un niveau, le soleil reste là où le ciel le
+    // montre (ombres stables quand la caméra tourne) ; dans la salle d'essai, il suit la caméra (voir draw).
+    const shadows = createSunShadows(sun);
+    shadows.setQuality('high');
+    if (themed) sun.position.copy(SUN_DIRECTION).multiplyScalar(50);
+    const shake = createShake();
+    let shakeScale = 1;
 
     const std = (color: number, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
     // Ordre des faces d'une boîte : +x, -x, +y, -y, +z, -z ; le dessus est herbeux.
@@ -163,47 +193,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         return { group: g, material: m };
     });
 
-    // Éclats (cristaux dorés) et souvenirs (orbes lumineux) : ils tournent et flottent ; ramassés, ils montent en
-    // rétrécissant puis disparaissent.
-    const shardGeometry = new THREE.OctahedronGeometry(0.15);
-    shardGeometry.scale(1, 1.45, 1);
-    const shardMaterial = new THREE.MeshStandardMaterial({
-        color: 0xffd36a,
-        emissive: 0xffa82e,
-        emissiveIntensity: 0.7,
-        roughness: 0.25,
-        metalness: 0.2,
-    });
-    const memoryMaterial = new THREE.MeshStandardMaterial({
-        color: 0xdff4ff,
-        emissive: 0x8fd6ff,
-        emissiveIntensity: 1.1,
-        roughness: 0.2,
-    });
-    const haloMaterial = new THREE.MeshBasicMaterial({
-        color: 0xbfe8ff,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-    });
-    const pickups = (room.pickups ?? []).map((p, i) => {
-        const g = new THREE.Group();
-        if (p.kind === 'shard') {
-            const m = new THREE.Mesh(shardGeometry, shardMaterial);
-            m.castShadow = true;
-            g.add(m);
-        } else {
-            const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), memoryMaterial);
-            const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), haloMaterial);
-            core.castShadow = true;
-            g.add(core, halo);
-        }
-        g.position.set(p.x, p.y, p.z);
-        scene.add(g);
-        return { group: g, y: p.y, phase: i * 0.7, gone: 0 };
-    });
-    let clock = 0;
+    // Éclats, éclats de rosée et souvenirs : PickupView.ts.
+    const pickups = createPickups(scene, room);
 
     const hero = makeHero();
     scene.add(hero.root);
@@ -321,7 +312,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     }
 
     /** Écrasement et étirement du corps : réception, élan du décollage, vitesse verticale, accroupi (capsule). */
-    function bodyScale(state: State): { sx: number; sy: number } {
+    function bodyScale(state: State): typeof scale {
         let sx = 1 + squash * 0.35;
         let sy = 1 - squash * 0.3;
         if (state.mode === 'air' || state.mode === 'glide') {
@@ -346,13 +337,16 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             sx = 1 + (sx - 1) * 0.65;
             sy = 1 + (sy - 1) * 0.65;
         }
-        return { sx, sy };
+        scale.sx = sx;
+        scale.sy = sy;
+        return scale;
     }
 
     function updateHero(state: State, pose: Pose, tuning: Tuning, events: readonly SimEvent[], dt: number) {
         for (const e of events) {
             if (e === 'land') squash = Math.min(1, Math.abs(state.landSpeed) / 22);
             if (e === 'jump' || e === 'wallJump') takeoff = 0;
+            kickShake(shake, impact(e, state));
         }
         squash *= Math.exp(-dt * 12);
         takeoff += dt;
@@ -398,12 +392,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         applyVideo(video) {
             const q = QUALITY[video.quality];
             renderer.setPixelRatio(Math.min(q.pixelRatio, globalThis.devicePixelRatio || 1) * video.scale);
-            sun.castShadow = q.shadows > 0;
-            if (q.shadows > 0 && sun.shadow.mapSize.x !== q.shadows) {
-                sun.shadow.mapSize.set(q.shadows, q.shadows);
-                sun.shadow.map?.dispose();
-                sun.shadow.map = null; // recréée à la bonne taille au prochain rendu
-            }
+            shadows.setQuality(video.quality);
+            shakeScale = video.shake && !reducedMotion() ? 1 : 0;
             camera.fov = video.fov;
             effects.setDensity(video.effects ? q.particles : 0);
             level?.setQuality(video.quality);
@@ -417,39 +407,43 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             effects.setEye(rig.eye.x, rig.eye.y, rig.eye.z);
             effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
             level?.update(state, pose, rig, events, frameDt);
-            clock += frameDt;
-            pickups.forEach((p, i) => {
-                if (state.taken[i]) p.gone = Math.min(1, p.gone + frameDt / 0.25);
-                else p.gone = 0;
-                p.group.visible = p.gone < 1;
-                if (!p.group.visible) return;
-                p.group.rotation.y = clock * 2 + p.phase;
-                p.group.position.y = p.y + Math.sin(clock * 2.4 + p.phase) * 0.08 + p.gone * 0.6;
-                p.group.scale.setScalar(1 - p.gone * 0.9);
-            });
-            state.targets.forEach((t, i) => {
-                const d = dummies[i];
-                if (!d) return;
+            pickups.update(state, frameDt);
+            for (let i = 0; i < dummies.length; i += 1) {
+                const t = state.targets[i];
+                const d = dummies[i]!;
+                if (!t) continue;
                 d.group.scale.y = t.down > 0 ? 0.35 : 1;
                 d.material.emissive.setHex(t.flash > 0 ? 0xffffff : 0x000000);
-            });
+            }
             // Le soleil suit Brin pour que son ombre reste nette. Il vient de derrière la caméra, en hauteur : vu par
             // le joueur, Brin est éclairé pareil à gauche et à droite (de dos en plané, aucune moitié dans l'ombre).
-            const viewX = rig.look.x - rig.eye.x;
-            const viewZ = rig.look.z - rig.eye.z;
-            const viewLength = Math.hypot(viewX, viewZ) || 1;
-            sun.position.set(pose.x - (viewX / viewLength) * 18, pose.y + 30, pose.z - (viewZ / viewLength) * 18);
-            sun.target.position.set(pose.x, pose.y, pose.z);
+            if (!themed) {
+                const viewX = rig.look.x - rig.eye.x;
+                const viewZ = rig.look.z - rig.eye.z;
+                const viewLength = Math.hypot(viewX, viewZ) || 1;
+                sun.position.set(pose.x - (viewX / viewLength) * 18, pose.y + 30, pose.z - (viewZ / viewLength) * 18);
+                sun.target.position.set(pose.x, pose.y, pose.z);
+            }
+            shadows.update();
             trail.visible = debug;
             if (debug) {
                 trailPositions.copyWithin(0, 3);
-                trailPositions.set([pose.x, pose.y + 0.05, pose.z], (trailMax - 1) * 3);
+                trailPositions[(trailMax - 1) * 3] = pose.x;
+                trailPositions[(trailMax - 1) * 3 + 1] = pose.y + 0.05;
+                trailPositions[(trailMax - 1) * 3 + 2] = pose.z;
                 trailCount = Math.min(trailMax, trailCount + 1);
                 trailGeometry.setDrawRange(trailMax - trailCount, trailCount);
                 trailGeometry.attributes['position']!.needsUpdate = true;
             }
             camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
             camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
+            // Tremblement à l'impact, dans le plan de l'écran (Camera.ts).
+            updateShake(shake, frameDt, shakeScale);
+            if (shake.trauma > 0) {
+                camera.translateX(shake.x);
+                camera.translateY(shake.y);
+                camera.rotateZ(shake.roll);
+            }
             post.render();
         },
         dispose() {
@@ -457,7 +451,10 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             model?.dispose();
             effects.dispose();
             level?.dispose();
+            pickups.dispose();
+            shadows.dispose();
             post.dispose();
+            disposeAssets();
             void renderer.dispose();
             scene.traverse((o) => {
                 if (o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points) {

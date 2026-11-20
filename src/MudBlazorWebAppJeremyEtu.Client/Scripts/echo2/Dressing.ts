@@ -7,6 +7,7 @@ import type { Rig } from './Camera.ts';
 import { createNature } from './Nature.ts';
 import type { Room } from './Room.ts';
 import { createPbrLibrary } from './Pbr.ts';
+import { createPlayView } from './PlayView.ts';
 import { createProps } from './Props.ts';
 import { createSky, loadHdrSky, SUN_DIRECTION } from './Sky.ts';
 import { createDetailTextures } from './Detail.ts';
@@ -90,13 +91,19 @@ export function dressLevel(
         falls.some((f) => x > f.x && x < f.x + 18 && Math.abs(z - f.z - Math.sin(((x - f.x) / 16) * 5.2) * 0.9) < 2.2);
     let grass: Grass | null = null;
     let grassDensity = -1;
-    const water = createWater(scene, room.water ?? [], room.solids, room.decor ?? []);
+    // L'eau ne voit pas ce qui bouge (tronc, radeau : leur écume resterait sur place) ; les nénuphars, si.
+    const still = room.solids.filter((b) => !b.live || b.kind === 'pad');
+    const water = createWater(scene, room.water ?? [], still, room.decor ?? []);
+    // Le monde qui réagit : cosses, buissons, fleurs-interrupteurs, plateformes vivantes (PlayView.ts).
+    const play = createPlayView(scene, room);
     const ambience = createAmbience(scene, room, new URL('../models/echo/ronceur.glb', globalThis.location.href).href);
     const eye = new THREE.Vector3();
     let time = 0;
     return {
         setQuality(quality) {
             const density = GRASS[quality];
+            nature.setQuality(quality);
+            props.setQuality(quality);
             if (density !== grassDensity) {
                 grass?.dispose();
                 grass = density > 0 ? createGrass(scene, room.solids, density, onPath) : null;
@@ -109,8 +116,10 @@ export function dressLevel(
             eye.set(rig.eye.x, rig.eye.y, rig.eye.z);
             sky.update(time, eye);
             nature.update(time);
-            water.update(time);
+            props.update(time);
+            water.update(time, state, pose, events);
             terrain.update(dt);
+            play.update(state, time, dt);
             ambience.update(state, time, dt, eye);
             // Le champignon sous Brin s'écrase quand il rebondit.
             if (events.includes('spring')) {
@@ -136,6 +145,7 @@ export function dressLevel(
             water.dispose();
             nature.dispose();
             terrain.dispose();
+            play.dispose();
             sky.dispose();
         },
     };

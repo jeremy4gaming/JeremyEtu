@@ -52,11 +52,13 @@ export const videoPanel = (v: Video) => {
         ${check('video.effects', 'Effets (poussière, étincelles, vent)', v.effects)}
         <h3>Caméra et écran</h3>
         ${range('video.fov', 'Champ de vision', v.fov, 40, 75, 1, 'deg')}
+        ${check('video.shake', 'Tremblement de la caméra aux impacts', v.shake)}
         ${select('video.hud', 'HUD', v.hud, [
             ['auto', 'Automatique (quand il sert)'],
             ['always', 'Toujours affiché'],
             ['hidden', 'Masqué'],
         ])}
         <p class="e2-menu-hint">Préréglage : finesse de l’image, taille des ombres et densité des particules. L’échelle de
-        rendu calcule moins de pixels (image plus douce, jeu plus fluide sur un appareil modeste).</p>`;
+        rendu calcule moins de pixels (image plus douce, jeu plus fluide sur un appareil modeste). Le tremblement de la
+        caméra est coupé d’office si le système demande de réduire les animations.</p>`;
 };

@@ -10,34 +10,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { triplanar, type DetailTextures } from './Detail.ts';
 import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
 import type { Solid } from './Room.ts';
+import { mass, noise, type Palette, type Ring } from './TerrainMass.ts';
 
-/** Bruit de valeur 2D lissé, déterministe (pas de dépendance). */
-function hash(x: number, y: number): number {
-    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return s - Math.floor(s);
-}
-export function noise(x: number, y: number): number {
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    const xf = x - xi;
-    const yf = y - yi;
-    const u = xf * xf * (3 - 2 * xf);
-    const v = yf * yf * (3 - 2 * yf);
-    const a = hash(xi, yi);
-    const b = hash(xi + 1, yi);
-    const c = hash(xi, yi + 1);
-    const d = hash(xi + 1, yi + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-const fbm = (x: number, y: number) => noise(x, y) * 0.6 + noise(x * 2.1, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3) * 0.1;
-
-interface Palette {
-    moss: THREE.Color;
-    mossDark: THREE.Color;
-    rim: THREE.Color;
-    side: THREE.Color;
-    deep: THREE.Color;
-}
+export { noise } from './TerrainMass.ts';
 
 const hex = (h: string) => new THREE.Color(h);
 const PALETTES: Record<'isle' | 'cliff' | 'stone' | 'crown' | 'shelf', Palette> = {
@@ -78,103 +53,6 @@ const PALETTES: Record<'isle' | 'cliff' | 'stone' | 'crown' | 'shelf', Palette> 
     },
 };
 
-/** Point du contour d'un rectangle arrondi (superellipse d'exposant `n`) de demi-tailles (hw, hd), angle `a`. */
-function contour(a: number, hw: number, hd: number, n: number): [number, number] {
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    return [hw * Math.sign(c) * Math.abs(c) ** (2 / n), hd * Math.sign(s) * Math.abs(s) ** (2 / n)];
-}
-
-interface Ring {
-    y: number;
-    scale: number;
-    /** Bosses (cases) ajoutées vers l'extérieur ou l'intérieur. */
-    bump: number;
-    color: (depth: number, n: number) => THREE.Color;
-}
-
-/**
- * Une masse : un dessus plat (rectangle arrondi), puis des anneaux de flanc qui descendent. Le dessus coïncide avec
- * le dessus de la boîte ; les flancs peuvent déborder un peu (la lèvre d'herbe), jamais le dessus.
- */
-function mass(b: Solid, n: number, rings: Ring[], palette: Palette, seed: number): THREE.BufferGeometry {
-    const cx = b.x + b.w / 2;
-    const cz = b.z + b.d / 2;
-    const hw = b.w / 2;
-    const hd = b.d / 2;
-    const top = b.y + b.h;
-    const count = Math.max(24, Math.min(180, Math.round((b.w + b.d) * 3)));
-    const positions: number[] = [];
-    const colors: number[] = [];
-    const push = (x: number, y: number, z: number, c: THREE.Color) => {
-        positions.push(x, y, z);
-        colors.push(c.r, c.g, c.b);
-    };
-    const moss = (x: number, z: number) =>
-        palette.mossDark
-            .clone()
-            .lerp(palette.moss, THREE.MathUtils.smoothstep(fbm(x * 0.35 + seed, z * 0.35), 0.3, 0.7));
-
-    // Dessus : anneaux concentriques plats (pour la variété de couleur), et le centre.
-    const capScales = [1, 0.8, 0.55, 0.3];
-    const capStart = 0;
-    for (const k of capScales)
-        for (let i = 0; i < count; i += 1) {
-            const [x, z] = contour((i / count) * Math.PI * 2, hw * k, hd * k, n);
-            push(cx + x, top, cz + z, moss(cx + x, cz + z));
-        }
-    const centre = positions.length / 3;
-    push(cx, top, cz, moss(cx, cz));
-    const index: number[] = [];
-    const quad = (a: number, b2: number, c: number, d: number) => index.push(a, c, b2, b2, c, d);
-    for (let r = 0; r < capScales.length - 1; r += 1)
-        for (let i = 0; i < count; i += 1) {
-            const j = (i + 1) % count;
-            const o = capStart + r * count;
-            quad(o + i, o + j, o + count + i, o + count + j);
-        }
-    const inner = capStart + (capScales.length - 1) * count;
-    for (let i = 0; i < count; i += 1) index.push(inner + i, centre, inner + ((i + 1) % count));
-    const cap = new THREE.BufferGeometry();
-    cap.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    cap.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    cap.setIndex(index);
-    cap.computeVertexNormals();
-    // Le dessus est plat : normales vers le haut (pas d'arêtes sombres).
-    const normal = cap.getAttribute('normal') as THREE.BufferAttribute;
-    for (let i = 0; i < normal.count; i += 1) normal.setXYZ(i, 0, 1, 0);
-
-    // Flancs : anneaux du bord du dessus vers le bas.
-    const sidePos: number[] = [];
-    const sideCol: number[] = [];
-    const allRings: Ring[] = [{ y: top, scale: 1, bump: 0, color: () => palette.rim }, ...rings];
-    for (const ring of allRings)
-        for (let i = 0; i < count; i += 1) {
-            const a = (i / count) * Math.PI * 2;
-            const [x, z] = contour(a, hw * ring.scale, hd * ring.scale, n);
-            const len = Math.hypot(x, z) || 1;
-            const bumpy = (fbm(a * 3 + seed, ring.y * 0.45) - 0.45) * 2 * ring.bump;
-            const px = cx + x + (x / len) * bumpy;
-            const pz = cz + z + (z / len) * bumpy;
-            const c = ring.color(top - ring.y, fbm(px * 0.6, ring.y * 0.6 + seed));
-            sidePos.push(px, ring.y, pz);
-            sideCol.push(c.r, c.g, c.b);
-        }
-    const sideIndex: number[] = [];
-    for (let r = 0; r < allRings.length - 1; r += 1)
-        for (let i = 0; i < count; i += 1) {
-            const j = (i + 1) % count;
-            const o = r * count;
-            sideIndex.push(o + i, o + j, o + count + i, o + j, o + count + j, o + count + i);
-        }
-    const sides = new THREE.BufferGeometry();
-    sides.setAttribute('position', new THREE.Float32BufferAttribute(sidePos, 3));
-    sides.setAttribute('color', new THREE.Float32BufferAttribute(sideCol, 3));
-    sides.setIndex(sideIndex);
-    sides.computeVertexNormals();
-    return mergeGeometries([cap, sides])!;
-}
-
 /** Couleur des flancs : lèvre d'herbe, puis terre (ou roche) qui s'assombrit vers le teal profond. */
 function sideColor(p: Palette, depthScale: number) {
     return (depth: number, n: number) => {
@@ -187,17 +65,20 @@ function sideColor(p: Palette, depthScale: number) {
     };
 }
 
+/** Rayon des coins du dessus, par aspect (cases). */
+const ROUND = { isle: 1.6, cliff: 0.9, stone: 0.45 } as const;
+
 /** Masse de terre (îles, rives), de roche (falaise, corniches) ou pierre de gué. */
 function earth(b: Solid, look: 'isle' | 'cliff' | 'stone', seed: number): THREE.BufferGeometry {
     const p = PALETTES[look];
     const top = b.y + b.h;
     const bottom = b.y;
-    const rough = look === 'cliff' ? 0.55 : look === 'stone' ? 0.12 : 0.35;
-    const n = look === 'stone' ? 2.6 : look === 'cliff' ? 7 : 5;
+    if (look === 'stone') return mass(b, ROUND.stone, boulderRings(top, bottom, sideColor(p, 2)), p, seed);
+    const rough = look === 'cliff' ? 0.5 : 0.32;
     const colour = sideColor(p, look === 'cliff' ? 9 : 5);
     const rings: Ring[] = [
-        { y: top - 0.1, scale: 1.02, bump: rough * 0.2, color: colour },
-        { y: top - 0.45, scale: 1.0, bump: rough * 0.6, color: colour },
+        { y: top - 0.1, scale: 1, grow: 0.05, bump: rough * 0.15, color: colour },
+        { y: top - 0.45, scale: 1, bump: rough * 0.6, color: colour },
     ];
     const steps = Math.max(2, Math.round((top - 0.45 - bottom) / 1.2));
     for (let i = 1; i <= steps; i += 1) {
@@ -209,7 +90,23 @@ function earth(b: Solid, look: 'isle' | 'cliff' | 'stone', seed: number): THREE.
             color: colour,
         });
     }
-    return mass(b, n, rings, p, seed);
+    return mass(b, ROUND[look], rings, p, seed);
+}
+
+/**
+ * Pierre de gué : un gros galet dont le dessus est aplani à la hauteur de la collision, l'arête arrondie, le ventre
+ * bombé sous la surface de l'eau (personne ne s'y appuie), bosselé.
+ */
+function boulderRings(top: number, bottom: number, colour: Ring['color']): Ring[] {
+    const rings: Ring[] = [
+        { y: top - 0.06, scale: 1, grow: 0.06, bump: 0.02, color: colour },
+        { y: top - 0.2, scale: 1, grow: 0.14, bump: 0.05, color: colour },
+        { y: top - 0.45, scale: 1, grow: 0.22, bump: 0.08, color: colour },
+        { y: top - 0.8, scale: 1, grow: 0.26, bump: 0.1, color: colour },
+        { y: top - 1.25, scale: 1, grow: 0.18, bump: 0.1, color: colour },
+    ];
+    rings.push({ y: Math.max(bottom, top - 2), scale: 0.85, bump: 0.08, color: colour });
+    return rings;
 }
 
 /** Champignon-étagère sur l'arbre géant : dessus crème et plat, bord orange, dessous bombé à lamelles. */
@@ -225,7 +122,7 @@ function shelf(b: Solid, seed: number): THREE.BufferGeometry {
         { y: top - 1.6, scale: 0.55, bump: 0.08, color: colour },
         { y: b.y, scale: 0.2, bump: 0, color: colour },
     ];
-    return mass(b, 3, rings, p, seed);
+    return mass(b, Math.min(b.w, b.d) * 0.3, rings, p, seed);
 }
 
 /** Dessus de la couronne : un tapis de feuilles plat, des bords feuillus qui retombent. */
@@ -239,7 +136,7 @@ function crown(b: Solid, seed: number): THREE.BufferGeometry {
         { y: top - 1.6, scale: 0.9, bump: 0.4, color: colour },
         { y: b.y, scale: 0.5, bump: 0.2, color: colour },
     ];
-    return mass(b, 3, rings, p, seed);
+    return mass(b, Math.min(b.w, b.d) * 0.3, rings, p, seed);
 }
 
 /** Nénuphar : un disque fendu, à fleur d'eau, nervuré du centre vers le bord. */
@@ -285,7 +182,15 @@ function pad(b: Solid, seed: number): THREE.BufferGeometry {
 function log(b: Solid): THREE.BufferGeometry {
     const r = b.d / 2;
     const top = b.y + b.h;
-    const g = new THREE.CylinderGeometry(r, r * 1.04, b.w, 14, 6, false);
+    const g = new THREE.CylinderGeometry(r, r * 1.04, b.w, 32, Math.max(6, Math.round(b.w * 1.5)), false);
+    // Écorce bosselée : des creux seulement (le dessus reste à la hauteur de la collision).
+    const raw = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < raw.count; i += 1) {
+        const a = Math.atan2(raw.getZ(i), raw.getX(i));
+        const k = 1 - noise(a * 3, raw.getY(i) * 1.7) * 0.07;
+        raw.setXYZ(i, raw.getX(i) * k, raw.getY(i), raw.getZ(i) * k);
+    }
+    g.computeVertexNormals();
     g.rotateZ(Math.PI / 2);
     g.translate(b.x + b.w / 2, top - r, b.z + b.d / 2);
     const position = g.getAttribute('position') as THREE.BufferAttribute;
@@ -328,7 +233,7 @@ function mushroom(b: Solid): { group: THREE.Group; cap: THREE.Group } {
     const r = Math.min(b.w, b.d) / 2;
     const top = b.y + b.h;
     const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.32, r * 0.42, b.h, 14),
+        new THREE.CylinderGeometry(r * 0.32, r * 0.42, b.h, 32, 4),
         new THREE.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.8 })
     );
     stem.position.y = b.h / 2 - 0.05;
@@ -369,17 +274,22 @@ export function createTerrain(
     pbr: PbrLibrary
 ): Terrain {
     const parts: THREE.BufferGeometry[] = [];
-    /** Terres et pierres : matières numérisées (herbe, sente de terre, roche moussue). */
+    /** Terres : matières numérisées (herbe, sente de terre, roche moussue) ; pierres de gué ; troncs couchés. */
     const earthParts: THREE.BufferGeometry[] = [];
+    const stoneParts: THREE.BufferGeometry[] = [];
+    const woodParts: THREE.BufferGeometry[] = [];
     const springs: (Springy & { cap: THREE.Group; squash: number; speed: number })[] = [];
     const group = new THREE.Group();
     solids.forEach((b, i) => {
+        if (b.live) return; // plateformes vivantes et cosses : dessinées par PlayView.ts
         const seed = i * 1.37;
         switch (b.kind) {
             case 'isle':
             case 'cliff':
-            case 'stone':
                 earthParts.push(earth(b, b.kind, seed));
+                break;
+            case 'stone':
+                stoneParts.push(earth(b, b.kind, seed));
                 break;
             case 'branch':
                 parts.push(shelf(b, seed));
@@ -391,7 +301,7 @@ export function createTerrain(
                 parts.push(pad(b, i));
                 break;
             case 'log':
-                parts.push(log(b));
+                woodParts.push(log(b));
                 break;
             case 'mushroom': {
                 const m = mushroom(b);
@@ -425,9 +335,28 @@ export function createTerrain(
         tint: 0.45,
         bump: 1.2,
     });
+    const stoneMaterial = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    triplanarPbr(stoneMaterial, {
+        top: pbr.get('mossy_rock'),
+        side: pbr.get('mossy_rock'),
+        topScale: 0.45,
+        sideScale: 0.45,
+        tint: 0.3,
+        bump: 1.3,
+    });
+    const woodMaterial = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    triplanarPbr(woodMaterial, {
+        top: pbr.get('bark_brown_02'),
+        side: pbr.get('bark_brown_02'),
+        topScale: 0.7,
+        sideScale: 0.7,
+        tint: 0.55,
+    });
     for (const [list, m] of [
         [parts, material],
         [earthParts, earthMaterial],
+        [stoneParts, stoneMaterial],
+        [woodParts, woodMaterial],
     ] as const) {
         if (!list.length) continue;
         const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), m);

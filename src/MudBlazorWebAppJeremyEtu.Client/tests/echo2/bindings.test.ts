@@ -112,9 +112,19 @@ void test('options d’affichage : valeurs par défaut, relecture bornée ; comp
         fov: 50,
         hud: 'auto',
         effects: true,
+        shake: true,
     });
     const v = readBindings({
-        video: { fps: 'detail', quality: 'turbo', scale: 3, frameCap: 45, fov: 10, hud: 'hidden', effects: false },
+        video: {
+            fps: 'detail',
+            quality: 'turbo',
+            scale: 3,
+            frameCap: 45,
+            fov: 10,
+            hud: 'hidden',
+            effects: false,
+            shake: false,
+        },
     }).video;
     assert.deepEqual(v, {
         fps: 'detail',
@@ -124,6 +134,7 @@ void test('options d’affichage : valeurs par défaut, relecture bornée ; comp
         fov: 40,
         hud: 'hidden',
         effects: false,
+        shake: false,
     });
     // 99 images à 16 ms et une saccade de 50 ms : ~60 i/s en moyenne, 20 i/s pour le 1 % le plus lent.
     const frames = [...Array.from({ length: 99 }, () => 16), 50];

@@ -82,6 +82,8 @@ export interface Video {
     hud: 'auto' | 'always' | 'hidden';
     /** Poussière, étincelles et vent. */
     effects: boolean;
+    /** Tremblement de la caméra aux impacts (coupé aussi quand le système demande moins d'animations). */
+    shake: boolean;
 }
 
 export const QUALITY: Record<Video['quality'], { pixelRatio: number; shadows: number; particles: number }> = {
@@ -92,7 +94,7 @@ export const QUALITY: Record<Video['quality'], { pixelRatio: number; shadows: nu
 };
 
 export function defaultVideo(): Video {
-    return { fps: 'off', quality: 'high', scale: 1, frameCap: 0, fov: 50, hud: 'auto', effects: true };
+    return { fps: 'off', quality: 'high', scale: 1, frameCap: 0, fov: 50, hud: 'auto', effects: true, shake: true };
 }
 
 const NO_PAD: PadSlots = [null, null];
@@ -245,6 +247,7 @@ function readVideo(v: Record<string, unknown>): Video {
         fov: clamp(v['fov'], 40, 75, d.fov),
         hud: oneOf(v['hud'], ['auto', 'always', 'hidden'] as const, d.hud),
         effects: v['effects'] !== false,
+        shake: v['shake'] !== false,
     };
 }
 

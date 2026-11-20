@@ -3,7 +3,7 @@
 // les réceptions se jouent par-dessus la pose de base ; la feuille-chapeau s'ouvre en grand pendant le plané.
 
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGltf, releaseGltf } from './Assets.ts';
 import { createCape } from './Cape.ts';
 import { createHeldLeaf } from './Leaf.ts';
 import { createMirrorPose } from './Mirror.ts';
@@ -36,13 +36,22 @@ interface Overlay {
 }
 
 interface Track {
+    name: string;
     action: THREE.AnimationAction;
     weight: number;
     target: number;
 }
 
+/** Chargé par le module commun (Assets.ts) : version compressée si elle existe ; libéré avec le modèle. */
 export async function loadHero(url: string): Promise<HeroModel> {
-    return heroFrom(await new GLTFLoader().loadAsync(url));
+    const hero = heroFrom(await loadGltf(url));
+    return {
+        ...hero,
+        dispose() {
+            hero.dispose();
+            releaseGltf(url);
+        },
+    };
 }
 
 /** Brin à partir du modèle déjà chargé (séparé du chargement pour être testable sous Node). */
@@ -91,7 +100,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
             const a = mixer.clipAction(clip);
             a.play();
             a.setEffectiveWeight(0);
-            t = { action: a, weight: 0, target: 0 };
+            t = { name, action: a, weight: 0, target: 0 };
             tracks.set(name, t);
         }
         return t;
@@ -162,8 +171,9 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     };
 
     /** Poids voulus pour chaque animation : le coup en cours, sinon la locomotion mélangée, sinon la pose. */
+    const targets = new Map<string, number>(); // réutilisée à chaque image
     const targetsFor = (speed: number) => {
-        const targets = new Map<string, number>();
+        targets.clear();
         if (overlay) targets.set(overlay.clip, 1);
         else if (current?.clip === LOCOMOTION) {
             const w = gaitWeights(speed);
@@ -178,11 +188,11 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     const blend = (state: State, dt: number) => {
         endOverlay(state, dt);
         const speed = Math.hypot(state.vx, state.vz);
-        const targets = targetsFor(speed);
+        const wanted = targetsFor(speed);
         const step = dt / Math.max(1e-3, fade);
         let sum = 0;
-        for (const [name, t] of tracks) {
-            t.target = targets.get(name) ?? 0;
+        for (const t of tracks.values()) {
+            t.target = wanted.get(t.name) ?? 0;
             t.weight += Math.max(-step, Math.min(step, t.target - t.weight));
             sum += t.weight;
         }
@@ -199,6 +209,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     };
 
     /** Plané : la feuille passe de la tête aux mains, qui en tiennent les bords. Par-dessus l'animation. */
+    const pole = new THREE.Vector3();
     const holdLeaf = (state: State, dt: number) => {
         open += ((state.mode === 'glide' ? 1 : 0) - open) * (1 - Math.exp(-dt * 12));
         leaf?.update(open);
@@ -206,7 +217,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         for (const { side, upper, lower, hand } of arms) {
             if (!upper || !lower || !hand) continue;
             // Coude plié vers l'extérieur et vers le bas (repère du modèle).
-            const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
+            pole.set(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
             twoBone(upper, lower, hand, leaf.grip(side), pole, open);
         }
     };
