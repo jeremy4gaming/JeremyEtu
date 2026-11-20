@@ -100,3 +100,35 @@ void test('joystick tactile : zone morte, amplitude complète au bord, y de l’
     const half = joystick(30, 0, 56);
     assert.ok(half.x > 0.4 && half.x < 0.55, `mi-course ${half.x}`);
 });
+
+void test('options d’affichage : valeurs par défaut, relecture bornée ; compteur : moyenne et 1 % bas', async () => {
+    const { summarize } = await import('../../Scripts/echo2/Fps.ts');
+    const b = defaultBindings();
+    assert.deepEqual(b.video, {
+        fps: 'off',
+        quality: 'high',
+        scale: 1,
+        frameCap: 0,
+        fov: 50,
+        hud: 'auto',
+        effects: true,
+    });
+    const v = readBindings({
+        video: { fps: 'detail', quality: 'turbo', scale: 3, frameCap: 45, fov: 10, hud: 'hidden', effects: false },
+    }).video;
+    assert.deepEqual(v, {
+        fps: 'detail',
+        quality: 'high',
+        scale: 1,
+        frameCap: 0,
+        fov: 40,
+        hud: 'hidden',
+        effects: false,
+    });
+    // 99 images à 16 ms et une saccade de 50 ms : ~60 i/s en moyenne, 20 i/s pour le 1 % le plus lent.
+    const frames = [...Array.from({ length: 99 }, () => 16), 50];
+    const r = summarize(frames);
+    assert.ok(Math.abs(r.fps - 1000 / 16.34) < 0.1, `${r.fps}`);
+    assert.equal(Math.round(r.low), 20);
+    assert.deepEqual(summarize([]), { fps: 0, ms: 0, low: 0 });
+});

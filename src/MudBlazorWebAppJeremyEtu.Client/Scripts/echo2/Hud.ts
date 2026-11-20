@@ -16,6 +16,8 @@ const IDLE_BEFORE_SHOW = 1.2;
 
 export interface Hud {
     update(state: State, events: readonly SimEvent[], dt: number, paused: boolean): void;
+    /** Automatique (quand il sert), toujours affiché, ou masqué. */
+    setMode(mode: 'auto' | 'always' | 'hidden'): void;
     dispose(): void;
 }
 
@@ -51,6 +53,7 @@ export function createHud(host: HTMLElement, totalMemories: number): Hud {
     let lifeFor = 0;
     let still = 0;
     let shown = { shards: -1, memories: -1, health: -1 };
+    let mode: 'auto' | 'always' | 'hidden' = 'auto';
 
     /** Relance une animation CSS (même si elle vient de jouer). */
     const replay = (el: Element, name: string) => {
@@ -93,10 +96,14 @@ export function createHud(host: HTMLElement, totalMemories: number): Hud {
             lifeFor = Math.max(0, lifeFor - dt);
             const idle = s.mode === 'ground' && Math.hypot(s.vx, s.vz) < 0.2;
             still = idle ? still + dt : 0;
-            const resting = paused || still > IDLE_BEFORE_SHOW;
+            const resting = mode === 'always' || paused || still > IDLE_BEFORE_SHOW;
+            root.hidden = mode === 'hidden';
             left.classList.toggle('e2-hud-on', resting || countersFor > 0);
             life.classList.toggle('e2-hud-on', resting || lifeFor > 0 || s.health < MAX_HEALTH);
             render(s);
+        },
+        setMode(next) {
+            mode = next;
         },
         dispose() {
             root.remove();
