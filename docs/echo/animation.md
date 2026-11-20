@@ -80,4 +80,18 @@ Tant que le modèle charge (ou s'il manque), la capsule de l'étape 2 reste affi
     caméra, devenait une grosse tache floue) ; tests sous Node (`effects.test.ts`).
 - 20/11 : **élan du décollage** : Brin s'écrase 1/20 s puis s'étire, sans retarder le saut (comme Odyssey, la
   réactivité d'abord) ; écrasement et étirement du vrai modèle un peu plus marqués (65 % au lieu de 50 %).
+- 20/11 : **locomotion sans patinage** (« actions et animations définitives, les plus propres et réalistes ») :
+  - mesuré sur le modèle : à pleine course, l'ancienne cadence faisait avancer les pieds à ~2,9 c/s pour 7,35 c/s
+    de vitesse (patinage ≈ 60 %) ; la marche, jusqu'à 4 fois trop lente ;
+  - `Gait.ts` : chaque allure est mesurée au chargement (vitesse qui colle le mieux le pied d'appui au sol, par
+    moindres carrés ; instant où le pied gauche se pose) ; repos, marche et course mélangés selon la vitesse
+    (repos → marche entre 0,1 et 0,45 c/s, marche → course entre 0,9 et 2,3 c/s), marche et course calées sur la
+    même phase de pas, avancée selon la distance réellement parcourue ;
+  - `FootLock.ts` : pieds verrouillés au sol pendant l'appui (détecté au talon en marchant, à la pointe en
+    courant), jambe pliée par cinématique inverse (`IK.ts`, partagé avec les bras du plané), semelle orientée
+    comme dans l'animation ; hors de portée, le point d'appui suit la jambe tendue ;
+  - mélangeur de la pose de base réécrit (`Hero.ts`) : un poids par animation, fondus linéaires, somme ramenée à 1 ;
+  - résultat mesuré : glissement du pied d'appui 15 à 18 % de la vitesse (au lieu de ~35 à 60 %) ; test sous Node ;
+  - inclinaison comme Odyssey (`View.ts`) : vers l'intérieur des virages selon l'accélération latérale (20° au plus,
+    moitié en l'air), en avant à l'accélération, en arrière au ralentissement ; rotation autour des pieds.
 - Pas encore de sons (étape 7).

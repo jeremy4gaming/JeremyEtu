@@ -38,18 +38,13 @@ export const CLIPS = {
     kick: 'Unarmed_Melee_Attack_Kick',
 } as const;
 
+/** Au sol : repos, marche et course mélangés selon la vitesse, sans patinage (Gait.ts, Hero.ts). */
+export const LOCOMOTION = 'locomotion';
+
 /** Durée d'un coup à l'écran : le clip est accéléré pour tenir dans ce temps. */
 export const STRIKE_TIME = 0.35;
 /** Durée de la réception à l'écran. */
 export const LAND_TIME = 0.22;
-
-function groundPose(s: State, t: Tuning): Pose {
-    const speed = Math.hypot(s.vx, s.vz);
-    if (speed < 0.3) return pose(CLIPS.idle, 'loop', 0, 1, 0.2);
-    // Marche jusqu'au tiers de la vitesse de course, puis course ; la cadence suit la vitesse.
-    if (speed < t.runSpeed * 0.38) return pose(CLIPS.walk, 'loop', 0, Math.max(0.6, speed / (t.runSpeed * 0.25)), 0.2);
-    return pose(CLIPS.run, 'loop', 0, Math.max(0.8, speed / t.runSpeed) * 1.1, 0.15);
-}
 
 function airPose(s: State): Pose {
     // Montée : départ du saut (joué une fois), puis attitude en l'air.
@@ -61,7 +56,7 @@ function airPose(s: State): Pose {
 export function poseFor(s: State, t: Tuning): Pose {
     switch (s.mode) {
         case 'ground':
-            return groundPose(s, t);
+            return pose(LOCOMOTION, 'loop', 0, 1, 0.15);
         case 'brake':
             return pose(CLIPS.brake, 'hold', 0.5, 1, 0.08);
         case 'crouch':

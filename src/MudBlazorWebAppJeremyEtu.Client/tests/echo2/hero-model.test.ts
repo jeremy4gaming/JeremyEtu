@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { stance } from '../../Scripts/echo2/Gait.ts';
 import { heroFrom } from '../../Scripts/echo2/Hero.ts';
 import { createState } from '../../Scripts/echo2/Sim.ts';
 import { flatRoom, T } from './helpers.ts';
@@ -110,4 +111,37 @@ void test('en plané, les mains de Brin tiennent les bords de la feuille, au-des
     const leafTop = new THREE.Box3().setFromObject(leaf).max.y;
     const headTop = new THREE.Box3().setFromObject(hair).max.y;
     assert.ok(leafTop > headTop, 'la feuille dépasse au-dessus de la tête');
+});
+
+void test('au sol, les pieds de Brin ne glissent pas : marche lente, entre-deux et pleine course', async () => {
+    const gltf = await new GLTFLoader().parseAsync(glbWithoutImages(), '');
+    const hero = heroFrom(gltf);
+    new THREE.Scene().add(hero.object);
+    const model = gltf.scene;
+    const feet = ['footl', 'footr'].map((n) => model.getObjectByName(n)!);
+    for (const speed of [0.7, 1.6, T.runSpeed]) {
+        const state = createState(flatRoom());
+        state.vz = speed; // le modèle regarde vers +z dans son propre repère
+        const dt = 1 / 120;
+        for (let i = 0; i < 120; i += 1) hero.update(state, T, [], dt); // fondus terminés
+        const track = feet.map(() => [] as THREE.Vector3[]);
+        for (let i = 0; i < 240; i += 1) {
+            hero.update(state, T, [], dt);
+            feet.forEach((f, k) => track[k]!.push(f.getWorldPosition(new THREE.Vector3())));
+        }
+        // Vitesse au sol du pied qui touche (poids selon sa hauteur), comparée à l'avance de Brin.
+        let slide = 0;
+        let weight = 0;
+        for (const t of track) {
+            // Repère du modèle : z vers l'avant ; le pied d'appui recule par rapport au corps.
+            const local = t.map((p) => ({ y: p.y, z: p.z }));
+            for (let i = 1; i < t.length; i += 1) {
+                const w = stance(local, i);
+                slide += w * Math.abs(speed + (t[i]!.z - t[i - 1]!.z) / dt);
+                weight += w;
+            }
+        }
+        const ratio = slide / weight / speed;
+        assert.ok(ratio < 0.25, `à ${speed} c/s, le pied d’appui glisse à ${(ratio * 100).toFixed(0)} % de la vitesse`);
+    }
 });
