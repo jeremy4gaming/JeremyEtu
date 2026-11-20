@@ -5,7 +5,8 @@
 import { airStep, AIRBORNE, takeOff } from './Air.ts';
 import { moveAxis, moveY, support } from './Collide.ts';
 import { groundStep, isGrounded, setMode } from './Ground.ts';
-import { cornerAt, type Room } from './Room.ts';
+import type { Room } from './Room.ts';
+import { createFoes, worldStep } from './World.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, MAX_HEALTH, RADIUS, STEP, type Intent, type State } from './Types.ts';
 import { ledgeStep, wallContact, wallJump } from './Wall.ts';
@@ -46,6 +47,10 @@ export function createState(room: Room): State {
         shards: 0,
         memories: 0,
         taken: (room.pickups ?? []).map(() => false),
+        foes: createFoes(room),
+        checkpoint: -1,
+        invulnerable: 0,
+        finished: false,
         time: 0,
         events: [],
     };
@@ -152,31 +157,6 @@ function collect(s: State, room: Room): void {
     }
 }
 
-/** Chute dans le vide : une feuille de vie en moins ; à zéro, Brin se relève au début du coin, vie pleine. */
-function respawn(s: State, room: Room): void {
-    if (s.y >= room.killY) return;
-    s.health -= 1;
-    s.events.push('hurt');
-    if (s.health <= 0) {
-        s.health = MAX_HEALTH;
-        s.events.push('revive');
-    }
-    const c = cornerAt(room, s.x);
-    Object.assign(s, {
-        x: c.x,
-        y: c.y,
-        z: c.z,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        yaw: Math.PI / 2,
-        wall: null,
-        jump: 'none',
-    });
-    setMode(s, 'ground');
-    s.events.push('respawn');
-}
-
 /** Suspendu ou en train de monter : renvoie l'intention restante, ou null si Brin y est encore. */
 function ledgePhase(s: State, room: Room, intent: Intent, t: Tuning, dt: number): Intent | null {
     if (s.mode !== 'hang' && s.mode !== 'climb') return intent;
@@ -197,6 +177,7 @@ function controlPhase(s: State, intent: Intent, t: Tuning, dt: number): void {
 
 export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP): State {
     tick(s, intent, t, dt);
+    const pounded = s.mode === 'pound';
     const rest = ledgePhase(s, room, intent, t, dt);
     if (rest) {
         controlPhase(s, rest, t, dt);
@@ -204,7 +185,7 @@ export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP)
     }
     strike(s, t);
     collect(s, room);
-    respawn(s, room);
+    worldStep(s, room, t, dt, s.attack > 0 ? attackSphere(s, t) : null, pounded);
     return s;
 }
 

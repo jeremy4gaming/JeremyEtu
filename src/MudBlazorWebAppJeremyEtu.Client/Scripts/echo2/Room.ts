@@ -14,8 +14,56 @@ export interface Box {
 }
 
 export interface Solid extends Box {
-    /** Couleur de rendu : sol, rocher ou bois. */
-    kind?: 'ground' | 'rock' | 'wood';
+    /** Rendu : sol, rocher, bois (salle d'essai) ; dans un niveau, l'habillage (Scenery.ts). */
+    kind?: 'ground' | 'rock' | 'wood' | Look;
+    /** Champignon-tremplin : hauteur du rebond (cases) quand Brin s'y pose. */
+    bounce?: number;
+}
+
+/** Habillage d'une boîte dans un niveau : ce qu'on voit à sa place (la collision reste la boîte). */
+export type Look =
+    | 'isle' // masse de terre, dessus de mousse et d'herbe
+    | 'cliff' // rocher massif, dessus moussu
+    | 'stone' // pierre de gué
+    | 'pad' // nénuphar
+    | 'log' // tronc couché (selon x)
+    | 'branch' // branche plate de l'arbre géant
+    | 'crown' // dessus de la couronne de l'arbre géant
+    | 'mushroom' // champignon-tremplin
+    | 'hidden'; // rien (le décor s'en charge : tronc, arche)
+
+/** Volume d'eau : on s'y noie sous la surface (y + h). */
+export type Water = Box;
+
+/** Ronceur : patrouille de `range` cases de part et d'autre de sa place, selon `axis`. */
+export interface Foe {
+    x: number;
+    y: number;
+    z: number;
+    axis: 'x' | 'z';
+    range: number;
+}
+
+/** Jalon : on s'y relève après une chute ; `yaw` : le regard en se relevant. */
+export interface Checkpoint {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+}
+
+/** Élément de décor (sans collision propre) : arbres, rochers, fleurs, cascade, arche… */
+export interface Decor {
+    type: string;
+    x: number;
+    y: number;
+    z: number;
+    /** Taille, orientation (rad), et paramètres propres au type (hauteur d'une cascade…). */
+    scale?: number;
+    rot?: number;
+    w?: number;
+    h?: number;
+    d?: number;
 }
 
 export interface Corner {
@@ -56,6 +104,15 @@ export interface Room {
     solids: Solid[];
     targets: Target[];
     pickups?: Pickup[];
+    water?: Water[];
+    foes?: Foe[];
+    checkpoints?: Checkpoint[];
+    /** Arrivée du niveau. */
+    goal?: { x: number; y: number; z: number; radius: number };
+    decor?: Decor[];
+    /** Thème visuel d'un niveau (absent : salle d'essai). */
+    theme?: 'foret';
+    title?: string;
     corners: Corner[];
     marks: Mark[];
     spawn: { x: number; y: number; z: number };
