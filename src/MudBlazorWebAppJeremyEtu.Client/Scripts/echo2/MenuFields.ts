@@ -33,7 +33,7 @@ export const videoPanel = (v: Video) => {
         ${select('video.fps', 'Compteur d’images', v.fps, [
             ['off', 'Masqué'],
             ['fps', 'Images par seconde'],
-            ['detail', 'Détaillé (temps d’image, 1 % bas)'],
+            ['detail', 'Détaillé (temps d’image, 1 % low)'],
         ])}
         ${select('video.frameCap', 'Limite d’images par seconde', v.frameCap, [
             [0, 'Aucune (écran)'],

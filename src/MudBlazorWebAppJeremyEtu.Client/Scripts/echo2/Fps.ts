@@ -1,5 +1,5 @@
 // Compteur d'images, comme dans les options des jeux récents : images par seconde (moyenne sur une demi-seconde),
-// ou détaillé : temps d'image moyen et le plus lent récent (« 1 % bas »), qui trahit les saccades. Couleur jugée par
+// ou détaillé : temps d'image moyen et le plus lent récent (« 1 % low »), qui trahit les saccades. Couleur jugée par
 // rapport à la cible (la limite choisie, sinon 60) : vert à 92 % de la cible, jaune dès la moitié, rouge en dessous.
 // Les images de plus d'un quart de seconde (chargement, onglet en arrière-plan) ne comptent pas.
 
@@ -30,7 +30,7 @@ export function createFps(host: HTMLElement): FpsCounter {
     host.append(box);
     let mode: 'off' | 'fps' | 'detail' = 'off';
     let window: number[] = []; // demi-seconde en cours
-    let recent: number[] = []; // dernières secondes, pour le « 1 % bas »
+    let recent: number[] = []; // dernières secondes, pour le « 1 % low »
     let elapsed = 0;
     let target = 60;
 
@@ -48,7 +48,7 @@ export function createFps(host: HTMLElement): FpsCounter {
             box.textContent =
                 mode === 'fps'
                     ? `${Math.round(now.fps)} i/s`
-                    : `${Math.round(now.fps)} i/s · ${now.ms.toFixed(1).replace('.', ',')} ms · 1 % bas ${Math.round(low)}`;
+                    : `${Math.round(now.fps)} i/s · ${now.ms.toFixed(1).replace('.', ',')} ms · 1 % low ${Math.round(low)}`;
             window = [];
             elapsed = 0;
         },
