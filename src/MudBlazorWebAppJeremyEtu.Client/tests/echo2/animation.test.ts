@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLIPS, poseFor, samePose, strikeClip } from '../../Scripts/echo2/Animation.ts';
+import { CLIPS, LOCOMOTION, poseFor, strikeClip } from '../../Scripts/echo2/Animation.ts';
+import { gaitWeights } from '../../Scripts/echo2/Gait.ts';
 import { createState } from '../../Scripts/echo2/Sim.ts';
 import type { Mode } from '../../Scripts/echo2/Types.ts';
 import { flatRoom, T } from './helpers.ts';
@@ -28,10 +29,9 @@ void test('brin.glb contient toutes les animations que le jeu demande', () => {
     for (const clip of Object.values(CLIPS)) assert.ok(names.has(clip), clip);
 });
 
-void test('chaque état de Brin a une pose, et au sol la cadence suit la vitesse (repos, marche, course)', () => {
+void test('chaque état de Brin a une pose ; au sol, repos, marche et course mélangés selon la vitesse', () => {
     const s = createState(flatRoom());
     const modes: Mode[] = [
-        'ground',
         'brake',
         'crouch',
         'slide',
@@ -50,15 +50,13 @@ void test('chaque état de Brin a une pose, et au sol la cadence suit la vitesse
         assert.ok((Object.values(CLIPS) as string[]).includes(p.clip), `${mode} → ${p.clip}`);
     }
     s.mode = 'ground';
-    assert.equal(poseFor(s, T).clip, CLIPS.idle);
-    s.vx = T.runSpeed * 0.2;
-    assert.equal(poseFor(s, T).clip, CLIPS.walk);
-    s.vx = T.runSpeed;
-    const run = poseFor(s, T);
-    assert.equal(run.clip, CLIPS.run);
-    s.vx = T.runSpeed * 0.6;
-    assert.ok(poseFor(s, T).speed < run.speed, 'plus lent, cadence plus lente');
-    assert.ok(samePose(run, poseFor(s, T)), 'même course : pas de nouveau fondu');
+    assert.equal(poseFor(s, T).clip, LOCOMOTION);
+    const at = (v: number) => gaitWeights(v);
+    assert.deepEqual(at(0), { idle: 1, walk: 0, run: 0 });
+    assert.ok(at(0.7).walk > 0.99, 'marche lente');
+    assert.ok(at(T.runSpeed).run > 0.99, 'pleine course');
+    const mid = at(1.6);
+    assert.ok(mid.walk > 0 && mid.run > 0 && Math.abs(mid.idle + mid.walk + mid.run - 1) < 1e-9, 'fondu continu');
 });
 
 void test('en l’air : départ du saut puis attitude en vol ; frappe au poing au sol, au pied en l’air', () => {

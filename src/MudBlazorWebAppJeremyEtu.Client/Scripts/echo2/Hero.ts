@@ -7,7 +7,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCape } from './Cape.ts';
 import { createHeldLeaf } from './Leaf.ts';
 import { createMirrorPose } from './Mirror.ts';
-import { LAND_TIME, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
+import { CLIPS, LAND_TIME, LOCOMOTION, poseFor, samePose, STRIKE_TIME, strikeClip, type Pose } from './Animation.ts';
+import { cyclesPerSecond, gaitWeights, measureGait } from './Gait.ts';
+import { createFootLock } from './FootLock.ts';
+import { aim, twoBone } from './IK.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
 
@@ -24,18 +27,6 @@ const ARMS_UP: Record<'l' | 'r', THREE.Vector3> = {
     r: new THREE.Vector3(-0.28, 1, 0.12).normalize(),
 };
 
-/** Oriente `bone` pour que le segment vers `child` pointe vers `to` (direction dans le monde), avec le poids `weight`. */
-function aim(bone: THREE.Object3D, child: THREE.Object3D, to: THREE.Vector3, weight: number): void {
-    const a = bone.getWorldPosition(new THREE.Vector3());
-    const from = child.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
-    const target = from.clone().lerp(to, weight).normalize();
-    const turn = new THREE.Quaternion().setFromUnitVectors(from, target);
-    const world = bone.getWorldQuaternion(new THREE.Quaternion());
-    const parent = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-    bone.quaternion.copy(parent.invert().multiply(turn.multiply(world)));
-    bone.updateMatrixWorld(true);
-}
-
 export interface HeroModel {
     /** À placer dans le pivot du corps (centre à mi-hauteur). */
     readonly object: THREE.Object3D;
@@ -48,9 +39,15 @@ export interface HeroModel {
 }
 
 interface Overlay {
-    action: THREE.AnimationAction;
+    clip: string;
     left: number;
     kind: 'strike' | 'land';
+}
+
+interface Track {
+    action: THREE.AnimationAction;
+    weight: number;
+    target: number;
 }
 
 export async function loadHero(url: string): Promise<HeroModel> {
@@ -81,7 +78,6 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
     const mixer = new THREE.AnimationMixer(model);
     const clips = new Map(gltf.animations.map((c) => [c.name, c]));
     let current: Pose | null = null;
-    let base: THREE.AnimationAction | null = null;
     let overlay: Overlay | null = null;
     let open = 0;
     let armsUp = 0;
@@ -94,97 +90,120 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         hand: model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(`hand.${side}`)),
     }));
 
-    const action = (name: string) => {
-        const clip = clips.get(name);
-        if (!clip) throw new Error(`animation absente de brin.glb : ${name}`);
-        return mixer.clipAction(clip);
+    // Mélangeur de la pose de base : chaque animation a un poids qui glisse vers sa cible (fondu linéaire) ; les poids
+    // sont ramenés à une somme de 1. Au sol, repos, marche et course sont mélangés selon la vitesse ; marche et course
+    // sont calées sur une même phase de pas, avancée selon la distance parcourue (pieds qui ne glissent pas).
+    const tracks = new Map<string, Track>();
+    const track = (name: string): Track => {
+        let t = tracks.get(name);
+        if (!t) {
+            const clip = clips.get(name);
+            if (!clip) throw new Error(`animation absente de brin.glb : ${name}`);
+            const a = mixer.clipAction(clip);
+            a.play();
+            a.setEffectiveWeight(0);
+            t = { action: a, weight: 0, target: 0 };
+            tracks.set(name, t);
+        }
+        return t;
     };
+    const gaits = {
+        walk: measureGait(model, clips.get(CLIPS.walk)!),
+        run: measureGait(model, clips.get(CLIPS.run)!),
+    };
+    let fade = 0.15;
+    let phase = 0;
+    const feet = createFootLock(model); // au repos, comme la feuille
+    let walking = 0;
 
-    const start = (p: Pose, from: THREE.AnimationAction | null) => {
-        const next = action(p.clip);
-        const duration = next.getClip().duration;
-        next.reset();
-        next.enabled = true;
-        next.setLoop(p.play === 'loop' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-        next.clampWhenFinished = p.play !== 'loop';
-        next.time = duration * p.at;
-        next.timeScale = p.play === 'hold' ? 0 : p.speed;
-        if (from && from !== next) next.crossFadeFrom(from, p.fade, false);
-        else next.fadeIn(p.fade);
-        next.play();
-        return next;
+    /** (Re)lance une animation comme le veut la pose : en boucle, une fois, ou figée à l'instant `at`. */
+    const begin = (name: string, play: Pose['play'], at: number, speed: number) => {
+        const a = track(name).action;
+        a.reset();
+        a.setLoop(play === 'loop' ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+        a.clampWhenFinished = play !== 'loop';
+        a.time = a.getClip().duration * at;
+        a.timeScale = play === 'hold' ? 0 : speed;
+        a.play();
     };
 
     const setBase = (p: Pose) => {
-        if (samePose(current, p) && base) {
-            if (p.play === 'loop') base.timeScale = p.speed; // cadence de la course selon la vitesse
+        if (samePose(current, p)) {
+            if (p.play === 'loop' && p.clip !== LOCOMOTION) track(p.clip).action.timeScale = p.speed;
             return;
         }
-        base = start(p, overlay ? overlay.action : base);
+        fade = p.fade;
+        if (p.clip === LOCOMOTION) {
+            if (current?.clip !== LOCOMOTION) {
+                begin(CLIPS.idle, 'loop', 0, 1);
+                begin(CLIPS.walk, 'hold', 0, 0); // temps imposé par la phase de pas
+                begin(CLIPS.run, 'hold', 0, 0);
+            }
+        } else begin(p.clip, p.play, p.at, p.speed);
         current = p;
     };
 
-    const play = (kind: Overlay['kind'], clip: string, time: number, from: THREE.AnimationAction | null) => {
-        const a = action(clip);
-        const duration = a.getClip().duration;
-        a.reset();
-        a.setLoop(THREE.LoopOnce, 1);
-        a.clampWhenFinished = true;
-        a.timeScale = duration / time;
-        if (from && from !== a) a.crossFadeFrom(from, 0.05, false);
-        a.play();
-        overlay = { action: a, left: time, kind };
+    const play = (kind: Overlay['kind'], clip: string, time: number) => {
+        const duration = track(clip).action.getClip().duration;
+        begin(clip, 'once', 0, duration / time);
+        overlay = { clip, left: time, kind };
+        fade = 0.05;
     };
 
     /** Coups et réceptions par-dessus la pose de base, puis retour à la pose de base en fondu. */
-    const layer = (state: State, tuning: Tuning, events: readonly SimEvent[], dt: number) => {
+    const layer = (state: State, tuning: Tuning, events: readonly SimEvent[]) => {
         const still = state.mode === 'ground' && Math.hypot(state.vx, state.vz) < 1;
-        if (events.includes('attack')) play('strike', strikeClip(state), STRIKE_TIME, overlay?.action ?? base);
-        else if (events.includes('land') && still && !overlay) play('land', 'Jump_Land', LAND_TIME, base);
-        if (!overlay) {
-            setBase(poseFor(state, tuning));
-            return;
-        }
+        if (events.includes('attack')) play('strike', strikeClip(state), STRIKE_TIME);
+        else if (events.includes('land') && still && !overlay) play('land', CLIPS.land, LAND_TIME);
+        setBase(poseFor(state, tuning));
+    };
+
+    /** Poids cibles, fondus, et phase de pas de la locomotion. */
+    /** Fin du coup ou de la réception par-dessus la pose de base. */
+    const endOverlay = (state: State, dt: number) => {
+        if (!overlay) return;
         overlay.left -= dt;
+        const still = state.mode === 'ground' && Math.hypot(state.vx, state.vz) < 1;
         if (overlay.left <= 0 || (overlay.kind === 'land' && !still)) {
-            current = null; // reprendre la pose de base en fondu depuis le coup
-            setBase(poseFor(state, tuning));
             overlay = null;
+            fade = 0.12;
         }
     };
 
-    /**
-     * Cinématique inverse à deux os : place le coude (plié vers l'extérieur et vers le bas) pour que le poing tombe
-     * exactement sur `target`, quelle que soit la distance de l'épaule (la pose d'origine n'est pas symétrique).
-     */
-    const reach = (
-        upper: THREE.Object3D,
-        lower: THREE.Object3D,
-        hand: THREE.Object3D,
-        target: THREE.Vector3,
-        side: 'l' | 'r',
-        weight: number
-    ) => {
-        const s = upper.getWorldPosition(new THREE.Vector3());
-        const e = lower.getWorldPosition(new THREE.Vector3());
-        const h = hand.getWorldPosition(new THREE.Vector3());
-        const a = s.distanceTo(e);
-        const b = e.distanceTo(h);
-        const toTarget = target.clone().sub(s);
-        const d = Math.min(Math.max(toTarget.length(), Math.abs(a - b) + 1e-3), a + b - 1e-3);
-        const dir = toTarget.normalize();
-        // Le coude part vers l'extérieur et vers le bas (repère du modèle), perpendiculairement à l'épaule → poing.
-        const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
-        const bendAxis = pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
-        const cosA = (a * a + d * d - b * b) / (2 * a * d);
-        const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-        const elbow = s
-            .clone()
-            .addScaledVector(dir, a * cosA)
-            .addScaledVector(bendAxis, a * sinA);
-        aim(upper, lower, elbow.sub(s).normalize(), weight);
-        const elbowNow = lower.getWorldPosition(new THREE.Vector3());
-        aim(lower, hand, target.clone().sub(elbowNow).normalize(), weight);
+    /** Poids voulus pour chaque animation : le coup en cours, sinon la locomotion mélangée, sinon la pose. */
+    const targetsFor = (speed: number) => {
+        const targets = new Map<string, number>();
+        if (overlay) targets.set(overlay.clip, 1);
+        else if (current?.clip === LOCOMOTION) {
+            const w = gaitWeights(speed);
+            targets.set(CLIPS.idle, w.idle);
+            targets.set(CLIPS.walk, w.walk);
+            targets.set(CLIPS.run, w.run);
+        } else if (current) targets.set(current.clip, 1);
+        return targets;
+    };
+
+    const blend = (state: State, dt: number) => {
+        endOverlay(state, dt);
+        const speed = Math.hypot(state.vx, state.vz);
+        const targets = targetsFor(speed);
+        const step = dt / Math.max(1e-3, fade);
+        let sum = 0;
+        for (const [name, t] of tracks) {
+            t.target = targets.get(name) ?? 0;
+            t.weight += Math.max(-step, Math.min(step, t.target - t.weight));
+            sum += t.weight;
+        }
+        for (const t of tracks.values()) t.action.setEffectiveWeight(sum > 1e-6 ? t.weight / sum : 0);
+        // Phase de pas : la distance d'un cycle suit le mélange marche / course réellement affiché.
+        const walk = tracks.get(CLIPS.walk);
+        const run = tracks.get(CLIPS.run);
+        if (!walk || !run) return;
+        const share = walk.weight + run.weight > 1e-6 ? run.weight / (walk.weight + run.weight) : 0;
+        walking = sum > 1e-6 ? (walk.weight + run.weight) / sum : 0;
+        phase = (phase + cyclesPerSecond(speed / MODEL_SCALE, gaits.walk, gaits.run, share) * dt) % 1;
+        walk.action.time = ((phase + gaits.walk.contact) % 1) * gaits.walk.duration;
+        run.action.time = ((phase + gaits.run.contact) % 1) * gaits.run.duration;
     };
 
     /** Plané : la feuille passe de la tête aux mains ; rebord : bras levés. Par-dessus l'animation. */
@@ -199,7 +218,9 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
             if (!upper || !lower || !wrist) continue;
             const grip = leaf && open > armsUp ? leaf.grip(side) : null;
             if (grip && hand) {
-                reach(upper, lower, hand, grip, side, weight);
+                // Coude plié vers l'extérieur et vers le bas (repère du modèle).
+                const pole = new THREE.Vector3(side === 'l' ? 1 : -1, -1, -0.3).transformDirection(model.matrixWorld);
+                twoBone(upper, lower, hand, grip, pole, weight);
                 continue;
             }
             const up = ARMS_UP[side].clone().transformDirection(model.matrixWorld);
@@ -222,13 +243,15 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
             return { l: gap('l'), r: gap('r') };
         },
         update(state, tuning, events, dt) {
-            layer(state, tuning, events, dt);
+            layer(state, tuning, events);
+            blend(state, dt);
             mirror.restore();
             mixer.update(dt);
             // En plané, Brin est vu de dos, bras et feuille écartés : sa pose est rendue symétrique (en fondu).
             symmetric += ((state.mode === 'glide' ? 1 : 0) - symmetric) * (1 - Math.exp(-dt * 12));
             mirror.apply(symmetric);
             model.updateMatrixWorld(true);
+            feet?.update(Math.hypot(state.vx, state.vz) / MODEL_SCALE, overlay ? 0 : walking, dt);
             holdLeaf(state, dt);
             cape?.update(state, dt);
         },

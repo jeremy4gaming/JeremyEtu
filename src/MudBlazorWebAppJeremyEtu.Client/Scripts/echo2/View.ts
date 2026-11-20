@@ -3,7 +3,7 @@
 // L'ombre portée juste sous lui (comme dans les grands jeux de plateforme 3D) sert à juger les sauts.
 
 import * as THREE from 'three';
-import type { Rig } from './Camera.ts';
+import { wrap, type Rig } from './Camera.ts';
 import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
 import type { Room, Solid } from './Room.ts';
@@ -269,6 +269,8 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.add(trail);
     let trailCount = 0;
     let squash = 0;
+    /** Inclinaison dans les virages (roulis) et selon l'accélération (tangage), lissées ; dernier cap et vitesse. */
+    const attitude = { bank: 0, lean: 0, yaw: Number.NaN, speed: 0 };
     /** Temps depuis le dernier décollage (élan : écrasement bref, puis étirement). */
     let takeoff = 1;
     const effects = createEffects(scene);
@@ -282,6 +284,28 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         effects.resize(h * renderer.getPixelRatio(), camera.fov);
     };
     resize();
+
+    /**
+     * Comme Odyssey : penché vers l'intérieur des virages (jusqu'à 20°, selon l'accélération latérale), en avant quand
+     * il accélère, en arrière quand il ralentit. Mesuré sur le cap affiché, d'une image à l'autre, puis lissé.
+     */
+    function updateAttitude(state: State, dt: number) {
+        const speed = Math.hypot(state.vx, state.vz);
+        const turnRate = Number.isNaN(attitude.yaw) || dt <= 0 ? 0 : wrap(state.yaw - attitude.yaw) / dt;
+        const accel = dt > 0 ? (speed - attitude.speed) / dt : 0;
+        attitude.yaw = state.yaw;
+        attitude.speed = speed;
+        const grounded = state.mode === 'ground';
+        const airborne = state.mode === 'air' || state.mode === 'glide';
+        const sway = grounded ? 1 : airborne ? 0.5 : 0;
+        const MAX_BANK = (20 * Math.PI) / 180;
+        // Tourner à gauche (cap qui augmente) penche à gauche : roulis négatif dans le repère de Brin.
+        const bank = -Math.max(-MAX_BANK, Math.min(MAX_BANK, Math.atan((speed * turnRate) / 28))) * sway;
+        const lean = grounded ? Math.max(-0.14, Math.min(0.14, accel / 70)) : 0;
+        const ease = 1 - Math.exp(-dt * 9);
+        attitude.bank += (bank - attitude.bank) * ease;
+        attitude.lean += (lean - attitude.lean) * ease;
+    }
 
     /** Attitude du corps selon l'état : penché, couché, en toupie, en salto. */
     function pose3(state: State, tuning: Tuning) {
@@ -309,7 +333,12 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
             default:
                 break;
         }
-        hero.body.rotation.set(pitch, twist, roll);
+        // Virages et accélérations : rotation autour des pieds (ils restent au sol), par-dessus l'attitude de l'état.
+        const bank = attitude.bank;
+        const lean = attitude.lean * k;
+        hero.body.rotation.set(pitch + lean, twist, roll + bank);
+        hero.body.position.x = -(HEIGHT / 2) * Math.sin(bank);
+        hero.body.position.z = (HEIGHT / 2) * Math.sin(lean);
     }
 
     /** Écrasement et étirement du corps : réception, élan du décollage, vitesse verticale, accroupi (capsule). */
@@ -355,6 +384,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         // Couché (plongeon, glissade), le centre du corps descend près du sol.
         const lying = state.mode === 'slide' || state.mode === 'dive' ? 0.5 : 1;
         hero.body.position.y = (HEIGHT / 2) * sy * lying;
+        updateAttitude(state, dt);
         pose3(state, tuning);
         if (model) model.update(state, tuning, events, dt);
         else {
