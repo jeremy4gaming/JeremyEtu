@@ -141,7 +141,8 @@ Livrable : la salle d'essai avec le héros animé. **Validation : « il est viva
 Fait : le vrai Brin (étape 1) dans la salle d'essai, avec une animation par action (repos, marche, course, freinage,
 accroupi, saut, plané, rebord, mur, saut en longueur, saltos, attaque plongeante, plongeon, glissade, frappe),
 fondus entre poses, coups et réceptions par-dessus, bras levés au plané et au rebord. Détail : [animation.md](animation.md).
-Reste : poussière et traînées, anticipation plus marquée, validation « il est vivant ».
+20/11 : poussière et traînées (`Effects.ts`) et élan du décollage faits ; le saut en longueur et les saltos ont été
+retirés entre-temps (un seul saut). Reste : **validation « il est vivant »**.
 
 ## Étape 4 · Le graphisme du monde
 
