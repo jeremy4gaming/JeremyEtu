@@ -13,7 +13,6 @@ Récupérées par `tools/polyhaven_fetch.py`.
 - Modèle : rock_moss_set_01 (glTF, textures 1k)
 - Modèle : rock_moss_set_02 (glTF, textures 1k)
 - Modèle : fern_02 (glTF, textures 1k)
-- Modèle : tree_stump_01 (glTF, textures 1k)
 - Modèle : shrub_03 (glTF, textures 1k)
 - Modèle : nettle_plant (glTF, textures 1k)
 - Modèle : weed_plant_02 (glTF, textures 1k)
