@@ -1,7 +1,25 @@
 // La salle d'essai 3D de l'étape 2 : un coin par verbe, le long d'un chemin qui avance vers +x.
 // Mesurée pour le saut d'Odyssey ramené à Brin : 2,26 cases à l'arrêt, 2,73 en pleine course, environ 5 cases
 // de long en courant ; on attrape un rebord jusqu'à environ 3,9 cases (4,3 en courant).
-// Repère : y vers le haut, une unité = une case, le sol principal en y = 0. Tout est fait de boîtes alignées.
+// Repère : y vers le haut, une unité = une case, le sol principal en y = 0. Tout est fait de boîtes alignées (plus,
+// dans un monde ouvert, le relief : `terrain`, Heightfield.ts). Mécaniques du monde ouvert : MechanicTypes.ts.
+
+import type { Heightfield } from './Heightfield.ts';
+import { realmCorner } from './RoomRealm.ts';
+import type {
+    Bloom,
+    Cable,
+    Current,
+    District,
+    Door,
+    Dweller,
+    Guardian,
+    Objective,
+    Race,
+    Rhythm,
+    Switch,
+    Updraft,
+} from './MechanicTypes.ts';
 
 export interface Box {
     x: number;
@@ -59,6 +77,8 @@ export interface Checkpoint {
     y: number;
     z: number;
     yaw: number;
+    /** Nom de la lanterne (carte, voyage rapide). */
+    name?: string;
 }
 
 /** Élément de décor (sans collision propre) : arbres, rochers, fleurs, cascade, arche… */
@@ -107,7 +127,8 @@ export interface Target {
  * éclats).
  */
 export interface Pickup {
-    kind: 'shard' | 'memory' | 'dew';
+    /** `drop` : Goutte de Source (objectif `objective`) ; `item` : objet de quête (`item`). */
+    kind: 'shard' | 'memory' | 'dew' | 'drop' | 'item';
     x: number;
     y: number;
     z: number;
@@ -116,6 +137,12 @@ export interface Pickup {
     /** Éclat de rosée du défi n° `trial`, ou prix (souvenir) qui apparaît quand ce défi est réussi. */
     trial?: number;
     prize?: number;
+    /** Goutte de Source : l'`id` de son objectif (journal). */
+    objective?: string;
+    /** Objet de quête : son nom (`Quest.item`). */
+    item?: string;
+    /** N'apparaît qu'une fois ce drapeau levé (`race:0`, `quest:pepin`, `group:1`, `guardian:roc`, `trial:2`). */
+    after?: string;
 }
 
 /**
@@ -160,7 +187,23 @@ export interface Live {
 }
 
 export interface Room {
+    /** Identifiant du niveau (sauvegarde de la progression) ; sans lui, rien n'est enregistré. */
+    id?: string;
     solids: Solid[];
+    /** Relief (champs de hauteurs) : sol marchable jusqu'à 45°, glissade au-delà. */
+    terrain?: Heightfield[];
+    districts?: District[];
+    updrafts?: Updraft[];
+    cables?: Cable[];
+    blooms?: Bloom[];
+    currents?: Current[];
+    rhythms?: Rhythm[];
+    switches?: Switch[];
+    doors?: Door[];
+    races?: Race[];
+    dwellers?: Dweller[];
+    guardians?: Guardian[];
+    objectives?: Objective[];
     targets: Target[];
     pickups?: Pickup[];
     water?: Water[];
@@ -303,8 +346,12 @@ export function buildRoom(): Room {
     solids.push(box(x + 14, 0, -3, 4, 4.4, 6));
     marks.push({ x: x + 16, y: 5, z: 0, text: '4,4' });
     for (const z of [-1.5, 0, 1.5]) shard(x + 16, 5.1, z);
+    x += 18;
 
-    return { solids, targets, pickups, corners, marks, spawn: { x: 2, y: 0, z: 0 }, killY: -16 };
+    // 9. Monde ouvert : relief et mécaniques (RoomRealm.ts).
+    const realm = realmCorner(solids, pickups, corners, marks, x);
+
+    return { ...realm, solids, targets, pickups, corners, marks, spawn: { x: 2, y: 0, z: 0 }, killY: -16 };
 }
 
 /** Le coin où se trouve x (le dernier dont l'entrée est à gauche de x). */

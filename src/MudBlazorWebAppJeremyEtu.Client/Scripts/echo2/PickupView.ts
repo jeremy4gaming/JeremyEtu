@@ -140,7 +140,8 @@ function memoryMaterial(): { material: THREE.MeshPhysicalNodeMaterial; release: 
 }
 
 interface Item {
-    kind: 'shard' | 'dew' | 'memory';
+    /** Gouttes de Source et objets de quête : dessinés par RealmView.ts. */
+    kind: 'shard' | 'dew' | 'memory' | 'drop' | 'item';
     /** Index dans sa sorte (instance, ou souvenir n°). */
     slot: number;
     x: number;
@@ -159,7 +160,7 @@ interface Item {
 
 export function createPickups(scene: THREE.Scene, room: Room): PickupView {
     const list = room.pickups ?? [];
-    const counts = { shard: 0, dew: 0, memory: 0 };
+    const counts = { shard: 0, dew: 0, memory: 0, drop: 0, item: 0 };
     const ranks = new Map<number, number>();
     const items: Item[] = list.map((p, i) => {
         const cache = p.inside !== undefined ? room.caches?.[p.inside] : undefined;
@@ -292,6 +293,7 @@ export function createPickups(scene: THREE.Scene, room: Room): PickupView {
             clock += dt;
             for (let i = 0; i < items.length; i += 1) {
                 const it = items[i]!;
+                if (it.kind === 'drop' || it.kind === 'item') continue;
                 const taken = !!s.taken[i];
                 it.gone = taken ? Math.min(1, it.gone + dt / GONE_TIME) : 0;
                 let scale = it.gone >= 1 ? 0 : place(it, s, taken);

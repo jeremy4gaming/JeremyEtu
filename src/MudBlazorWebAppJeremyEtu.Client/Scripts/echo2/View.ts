@@ -8,6 +8,7 @@ import { makeHero } from './Capsule.ts';
 import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { dressLevel } from './Dressing.ts';
 import { createPickups } from './PickupView.ts';
+import { createRealmView, hasRealm } from './RealmView.ts';
 import { setMaterialQuality } from './Materials.ts';
 import { createPost } from './Post.ts';
 import { createSunShadows } from './Shadows.ts';
@@ -118,7 +119,7 @@ export function createView(
         wood: faces(COLORS.wood, COLORS.wood),
     };
     const world = new THREE.Group();
-    if (!themed) for (const solid of room.solids) world.add(solidMesh(solid, materials));
+    if (!themed) for (const solid of room.solids) if (!solid.live) world.add(solidMesh(solid, materials));
     for (const mark of themed ? [] : room.marks) {
         const sprite = label(mark.text, 0.6);
         sprite.position.set(mark.x, mark.y, mark.z);
@@ -135,6 +136,7 @@ export function createView(
 
     // Niveau à thème (forêt) : ciel, terrain organique, végétation, eau, ambiance et post-traitement.
     const level = themed ? dressLevel(scene, room, renderer, gpu, hemisphere, sun) : null;
+    const realm = hasRealm(room) ? createRealmView(scene, room, renderer) : null;
     const post = createPost(renderer, scene, camera);
 
     const dummies = room.targets.map((t) => {
@@ -374,6 +376,7 @@ export function createView(
         effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
         level?.update(state, pose, rig, events, frameDt);
         pickups.update(state, frameDt);
+        realm?.update(state, frameDt);
         for (let i = 0; i < dummies.length; i += 1) {
             const t = state.targets[i];
             const d = dummies[i]!;
@@ -477,6 +480,7 @@ export function createView(
             effects.dispose();
             level?.dispose();
             pickups.dispose();
+            realm?.dispose();
             shadows.dispose();
             post.dispose();
             disposeAssets();

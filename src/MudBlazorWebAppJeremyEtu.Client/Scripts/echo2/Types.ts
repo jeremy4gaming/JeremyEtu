@@ -1,6 +1,7 @@
 // Types partagés de la simulation d'Echo v2 (3D). Repère : y vers le haut ; le regard (yaw) vaut 0 vers +z,
 // π/2 vers +x. Brin est une boîte de 0,7 × 1,4 × 0,7 case posée par le milieu de ses pieds.
 
+import type { RealmState } from './MechanicTypes.ts';
 import type { Solid } from './Room.ts';
 
 export const STEP = 1 / 120;
@@ -85,7 +86,34 @@ export type SimEvent =
     | 'trialStart'
     | 'trialWon'
     | 'trialFail'
-    | 'leaf';
+    | 'leaf'
+    // Monde ouvert (Realm.ts et ses modules) : courant d'air, câbles, fleurs, énigmes, courses, habitants, gardien,
+    // Gouttes de Source, lanternes.
+    | 'updraft'
+    | 'zip'
+    | 'swing'
+    | 'release'
+    | 'bloom'
+    | 'switch'
+    | 'solved'
+    | 'raceStart'
+    | 'raceWon'
+    | 'raceFail'
+    | 'talk'
+    | 'line'
+    | 'questGiven'
+    | 'questDone'
+    | 'found'
+    | 'item'
+    | 'drop'
+    | 'lantern'
+    | 'travel'
+    | 'district'
+    | 'bossWake'
+    | 'bossWindup'
+    | 'bossSlam'
+    | 'bossHit'
+    | 'bossDown';
 
 /** Une cachette en jeu : temps depuis son ouverture (0 : fermée) et frisson d'un coup reçu (buisson). */
 export interface CacheState {
@@ -185,5 +213,7 @@ export interface State {
     invulnerable: number;
     finished: boolean;
     time: number;
+    /** Monde ouvert : câbles, énigmes, courses, habitants, gardien, lanternes, progression (MechanicTypes.ts). */
+    realm: RealmState;
     events: SimEvent[];
 }

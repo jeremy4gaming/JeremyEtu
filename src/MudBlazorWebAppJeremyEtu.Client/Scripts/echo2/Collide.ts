@@ -1,6 +1,8 @@
 // Collisions d'Echo v2 : Brin (une boîte) contre des boîtes alignées sur les axes, résolues axe par axe.
 // Aussi : le sol sous les pieds, les murs touchés et les rebords accrochables.
 
+import { nearSolids } from './Broad.ts';
+import { terrainHeight } from './Heightfield.ts';
 import type { Box, Room } from './Room.ts';
 import type { Tuning } from './Tuning.ts';
 import { HEIGHT, RADIUS, type Contact, type State } from './Types.ts';
@@ -20,14 +22,21 @@ export function overlaps(a: Box, b: Box): boolean {
     );
 }
 
+/** Les boîtes proches de la boîte `b` (numéros, dans l'ordre de la salle ; tableau partagé). */
+const around = (room: Room, b: Box) => nearSolids(room, b.x, b.z, b.x + b.w, b.z + b.d);
+
 export function blocked(room: Room, b: Box): boolean {
-    return room.solids.some((s) => overlaps(b, s));
+    const near = around(room, b);
+    for (let k = 0; k < near.length; k += 1) if (overlaps(b, room.solids[near[k]!]!)) return true;
+    return false;
 }
 
 export function moveAxis(s: State, room: Room, axis: 'x' | 'z', delta: number): void {
     if (delta === 0) return;
     s[axis] += delta;
-    for (const solid of room.solids) {
+    const near = nearSolids(room, s.x - RADIUS - 0.2, s.z - RADIUS - 0.2, s.x + RADIUS + 0.2, s.z + RADIUS + 0.2);
+    for (let k = 0; k < near.length; k += 1) {
+        const solid = room.solids[near[k]!]!;
         if (!overlaps(body(s), solid)) continue;
         const min = axis === 'x' ? solid.x : solid.z;
         const size = axis === 'x' ? solid.w : solid.d;
@@ -42,7 +51,9 @@ export function moveY(s: State, room: Room, delta: number): boolean {
     if (delta === 0) return false;
     s.y += delta;
     let landed = false;
-    for (const solid of room.solids) {
+    const near = nearSolids(room, s.x - RADIUS, s.z - RADIUS, s.x + RADIUS, s.z + RADIUS);
+    for (let k = 0; k < near.length; k += 1) {
+        const solid = room.solids[near[k]!]!;
         if (!overlaps(body(s), solid)) continue;
         if (delta < 0) {
             s.y = solid.y + solid.h;
@@ -61,14 +72,24 @@ export function moveY(s: State, room: Room, delta: number): boolean {
 export function support(s: State, room: Room): number | null {
     const feet: Box = { x: s.x - RADIUS, y: s.y - PROBE, z: s.z - RADIUS, w: RADIUS * 2, h: PROBE, d: RADIUS * 2 };
     let top: number | null = null;
-    for (const solid of room.solids) if (overlaps(feet, solid)) top = Math.max(top ?? -Infinity, solid.y + solid.h);
+    const near = around(room, feet);
+    for (let k = 0; k < near.length; k += 1) {
+        const solid = room.solids[near[k]!]!;
+        if (overlaps(feet, solid)) top = Math.max(top ?? -Infinity, solid.y + solid.h);
+    }
     return top;
 }
 
-/** Hauteur du sol sous (x, z), au plus haut à `fromY` : pour l'ombre portée. -Infinity s'il n'y a rien. */
+/**
+ * Hauteur du sol sous (x, z), au plus haut à `fromY` (boîtes et relief) : pour l'ombre portée. -Infinity s'il n'y a
+ * rien.
+ */
 export function groundBelow(room: Room, x: number, z: number, fromY: number): number {
-    let best = -Infinity;
-    for (const s of room.solids) {
+    const relief = terrainHeight(room.terrain, x, z);
+    let best = relief <= fromY + 0.05 ? relief : -Infinity;
+    const near = nearSolids(room, x, z, x, z);
+    for (let k = 0; k < near.length; k += 1) {
+        const s = room.solids[near[k]!]!;
         if (x < s.x || x > s.x + s.w || z < s.z || z > s.z + s.d) continue;
         const top = s.y + s.h;
         if (top <= fromY + 0.01 && top > best) best = top;
@@ -95,8 +116,13 @@ export function contacts(s: State, room: Room, preferX: number, preferZ: number)
             h: HEIGHT - 0.5,
             d: dz !== 0 ? PROBE : RADIUS * 2 - 0.1,
         };
-        const solid = room.solids.find((w) => overlaps(probe, w));
-        if (solid) found.push({ nx: -dx, nz: -dz, solid });
+        const near = around(room, probe);
+        for (let k = 0; k < near.length; k += 1) {
+            const solid = room.solids[near[k]!]!;
+            if (!overlaps(probe, solid)) continue;
+            found.push({ nx: -dx, nz: -dz, solid });
+            break;
+        }
     }
     return found.sort((a, b) => a.nx * preferX + a.nz * preferZ - (b.nx * preferX + b.nz * preferZ));
 }

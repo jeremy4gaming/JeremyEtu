@@ -2,6 +2,8 @@
 // colorée entre les plans) : un dôme en dégradé (zénith bleu-vert, horizon jade pâle, halo chaud autour du soleil),
 // de grands nuages doux qui dérivent, deux rangées de collines lointaines noyées dans la brume.
 
+import { skyPath, type Tier } from './AssetCatalog.ts';
+import { resolveTier } from './Assets.ts';
 import * as THREE from 'three/webgpu';
 import { clamp, color, dot, max, mix, normalize, positionLocal, pow, smoothstep, vec3 } from 'three/tsl';
 
@@ -151,6 +153,14 @@ export function createSky(scene: THREE.Scene, centre: THREE.Vector3): Sky {
             cloudTextures.forEach((t) => t.dispose());
         },
     };
+}
+
+/** Ciel du Bois des Sources (catalogue : AssetCatalog.ts, `SKIES`). */
+export const LEVEL_SKY = 'kloofendal_48d_partly_cloudy_puresky';
+
+/** Adresse du ciel HDR `id` au palier voulu (4K en ultra, 2K, 1K ; repli sur le palier inférieur), ou `null`. */
+export function hdrSkyUrl(id: string, tier: Tier): Promise<{ url: string; tier: Tier } | null> {
+    return resolveTier((t) => skyPath(id, t), tier);
 }
 
 /** Ciel réel (photo HDR) : la texture, la direction du soleil (après rotation) et la couleur de l'horizon. */

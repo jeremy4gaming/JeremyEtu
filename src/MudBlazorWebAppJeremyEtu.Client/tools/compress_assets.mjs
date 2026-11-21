@@ -1,4 +1,5 @@
 // Compression des ressources d'Echo v2 (Node seul, sans binaire système : encodeurs en WebAssembly).
+// (Le décor Poly Haven a sa propre chaîne par paliers : tools/echo2_assets.ts. Restent ici Brin et le Ronceur.)
 //   - modèles glTF : géométrie et animations compressées par meshopt (EXT_meshopt_compression), textures intégrées
 //     passées en KTX2 (KHR_texture_basisu) ; écrits en `<nom>.opt.glb` à côté de l'original. Décor et Ronceur :
 //     méthode « filtre » (positions en flottants, normales octaédriques sur 8 bits). Brin (models/echo2) : sans perte,
@@ -42,7 +43,6 @@ const isSource = (p) => !p.endsWith('.opt.glb');
 /** Modèles déformés par le processeur (normales recalculées) : leurs attributs restent en flottants. */
 const lossless = (p) => p.includes('/models/echo2/');
 const models = [
-    ...walk(join(WWW, 'assets/echo2/polyhaven/models'), (p) => p.endsWith('.gltf')),
     ...(allModels
         ? walk(join(WWW, 'models'), (p) => p.endsWith('.glb') && isSource(p))
         : [
@@ -50,7 +50,8 @@ const models = [
               join(WWW, 'models/echo/ronceur.glb'),
           ]),
 ];
-const textures = walk(join(WWW, 'assets/echo2/polyhaven/textures'), (p) => /\/(diff|nor|rough)\.jpg$/.test(p));
+// Textures et modèles du décor : bibliothèque par paliers, produite par tools/echo2_assets.ts.
+const textures = [];
 
 /** Image JPG ou PNG en pixels RGBA (l'encodeur Basis en a besoin sous Node). */
 async function imageDecoder(buffer) {

@@ -5,6 +5,7 @@
 //   à la caméra, tourneraient sous les doigts) ;
 // - sa hauteur suit le sol où Brin se pose, pas chacun de ses sauts. Sans Three.js : testable.
 
+import { terrainHeight, type Heightfield } from './Heightfield.ts';
 import type { Box } from './Room.ts';
 import type { State } from './Sim.ts';
 import type { Tuning } from './Tuning.ts';
@@ -118,11 +119,42 @@ export function obstruction(solids: readonly Box[], from: Vec3, to: Vec3, margin
     return best;
 }
 
+/** Échantillons le long du rayon caméra–Brin pour le relief, puis affinage par dichotomie. */
+const RELIEF_SAMPLES = 24;
+const RELIEF_MARGIN = 0.35;
+
+const under = (fields: readonly Heightfield[], from: Vec3, dx: number, dy: number, dz: number, t: number) =>
+    from.y + dy * t < terrainHeight(fields, from.x + dx * t, from.z + dz * t) + RELIEF_MARGIN;
+
+/** Premier passage du segment sous le relief (plus une marge) : fraction du segment (0 à 1), ou 1 si rien. */
+export function reliefObstruction(fields: readonly Heightfield[], from: Vec3, to: Vec3): number {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dz = to.z - from.z;
+    let prev = 0;
+    for (let i = 1; i <= RELIEF_SAMPLES; i += 1) {
+        const t = i / RELIEF_SAMPLES;
+        if (!under(fields, from, dx, dy, dz, t)) {
+            prev = t;
+            continue;
+        }
+        let lo = prev;
+        let hi = t;
+        for (let k = 0; k < 6; k += 1) {
+            const mid = (lo + hi) / 2;
+            if (under(fields, from, dx, dy, dz, mid)) hi = mid;
+            else lo = mid;
+        }
+        return lo;
+    }
+    return 1;
+}
+
 /** Temporaires de `place` (aucune allocation par image). */
 const focus = { x: 0, y: 0, z: 0 };
 const ideal = { x: 0, y: 0, z: 0 };
 
-function place(rig: Rig, t: Tuning, solids?: readonly Box[], dt = 0): void {
+function place(rig: Rig, t: Tuning, solids?: readonly Box[], dt = 0, terrain?: readonly Heightfield[]): void {
     const full = t.camDistance;
     const ax = Math.sin(rig.yaw) * Math.cos(rig.pitch);
     const ay = Math.sin(rig.pitch);
@@ -134,7 +166,9 @@ function place(rig: Rig, t: Tuning, solids?: readonly Box[], dt = 0): void {
     ideal.y = rig.focusY + ay * full;
     ideal.z = rig.focusZ + az * full;
     // Un obstacle masquerait Brin : la caméra se rapproche tout de suite, puis reprend sa distance en douceur.
-    const free = solids ? Math.max(0.15, obstruction(solids, focus, ideal) - 0.04) : 1;
+    let free = solids ? Math.max(0.15, obstruction(solids, focus, ideal) - 0.04) : 1;
+    // Relief : une colline entre Brin et la caméra la rapproche aussi.
+    if (terrain?.length) free = Math.min(free, Math.max(0.15, reliefObstruction(terrain, focus, ideal) - 0.04));
     rig.reach = free < rig.reach || dt === 0 ? free : rig.reach + (free - rig.reach) * (1 - Math.exp(-dt * 2.5));
     const d = full * rig.reach;
     rig.look.x = rig.focusX;
@@ -164,7 +198,8 @@ export function updateRig(
     input: CameraInput,
     t: Tuning,
     dt: number,
-    solids?: readonly Box[]
+    solids?: readonly Box[],
+    terrain?: readonly Heightfield[]
 ): void {
     // Le joueur oriente la caméra.
     const stick = Math.abs(input.stickX) > 0.15 || Math.abs(input.stickY) > 0.15;
@@ -189,7 +224,7 @@ export function updateRig(
     else if (t.camAuto >= 0.5 && rig.manual <= 0 && !rig.mouseFree) autoFollow(rig, state, t, dt);
     rig.yaw = wrap(rig.yaw);
     follow(rig, state, t, dt);
-    place(rig, t, solids, dt);
+    place(rig, t, solids, dt, terrain);
 }
 
 const ease = (dt: number, time: number) => 1 - Math.exp(-dt / Math.max(1e-3, time));

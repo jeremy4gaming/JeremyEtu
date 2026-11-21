@@ -7,6 +7,10 @@ palette « vert-jade brumeux »). Seul emprunt : le Ronceur, modèle animé d'Ec
 
 Adresse : `http://localhost:5182/echo2/index.html?niveau=foret` (ajouter `&debug` pour le panneau de réglages).
 
+**Suite (21/11/2026)** : le Bois des Sources est étendu en un monde ouvert de 600 × 600, « Le Royaume des Sources »
+(`?niveau=royaume`, `Kingdom*.ts`) : plan, objectifs et état dans `royaume-sources.md`. Ce niveau-ci reste jouable
+tel quel (`buildForest()` inchangé) comme parcours d'initiation.
+
 ## Tracé (environ 210 cases, de 3 à 5 minutes)
 
 | Zone | Ce qu'on y fait |

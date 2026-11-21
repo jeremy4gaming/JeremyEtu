@@ -7,6 +7,8 @@ import { moveAxis, moveY, support } from './Collide.ts';
 import { groundStep, isGrounded, setMode } from './Ground.ts';
 import { createCaches, createTrials, placeCaches, playStep } from './Interactive.ts';
 import { livesStep } from './Living.ts';
+import { createRealm, realmAfter, realmBefore, type Interaction } from './Realm.ts';
+import { reliefAxis, reliefVertical } from './Slope.ts';
 import type { Room } from './Room.ts';
 import { createFoes, worldStep } from './World.ts';
 import type { Tuning } from './Tuning.ts';
@@ -57,6 +59,7 @@ export function createState(room: Room): State {
         invulnerable: 0,
         finished: false,
         time: 0,
+        realm: createRealm(room),
         events: [],
     };
 }
@@ -165,13 +168,18 @@ function controlPhase(s: State, intent: Intent, t: Tuning, dt: number): void {
     if (AIRBORNE.includes(s.mode)) airStep(s, intent, t, dt);
 }
 
+/** Ce que Brin fait aux choses dans ce pas (réutilisé : aucune allocation par pas). */
+const interaction: Interaction = { attack: null, pounded: false };
+
 export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP): State {
     tick(s, intent, t, dt);
     // Le monde de cette partie : cosses cassées ou non, plateformes vivantes (qui emportent Brin).
     placeCaches(s, room);
     livesStep(s, room, dt);
     const pounded = s.mode === 'pound';
-    const rest = ledgePhase(s, room, intent, t, dt);
+    // Monde ouvert : plateformes rythmées ; Brin qui parle ou tient un câble n'a ni contrôle ni déplacement propres.
+    const held = realmBefore(s, room, intent, t, dt);
+    const rest = held ? null : ledgePhase(s, room, intent, t, dt);
     if (rest) {
         controlPhase(s, rest, t, dt);
         movePhase(s, room, rest, t, dt);
@@ -180,15 +188,34 @@ export function step(s: State, room: Room, intent: Intent, t: Tuning, dt = STEP)
     const attack = s.attack > 0 ? attackSphere(s, t) : null;
     playStep(s, room, attack, dt);
     worldStep(s, room, t, dt, attack, pounded);
+    interaction.attack = attack;
+    interaction.pounded = pounded;
+    realmAfter(s, room, t, interaction, dt);
     return s;
+}
+
+/** Déplacement horizontal (boîtes, puis murs du relief), sur un axe. */
+function slideAxis(s: State, room: Room, axis: 'x' | 'z', delta: number): void {
+    moveAxis(s, room, axis, delta);
+    reliefAxis(s, room, axis, delta);
 }
 
 function movePhase(s: State, room: Room, intent: Intent, t: Tuning, dt: number): void {
     const before = s.vy;
-    moveAxis(s, room, 'x', s.vx * dt);
-    moveAxis(s, room, 'z', s.vz * dt);
-    const landed = moveY(s, room, s.vy * dt);
-    const floor = !landed && s.vy <= 0 ? support(s, room) : null;
+    const wasGrounded = isGrounded(s.mode);
+    // Descente d'une pente : Brin colle au sol jusqu'à 45° (autant de chute que de chemin parcouru).
+    const reach = Math.hypot(s.vx, s.vz) * dt + 0.05;
+    slideAxis(s, room, 'x', s.vx * dt);
+    slideAxis(s, room, 'z', s.vz * dt);
+    let landed = moveY(s, room, s.vy * dt);
+    let floor = !landed && s.vy <= 0 ? support(s, room) : null;
+    const snap = wasGrounded && !landed && floor === null && s.vy <= 0 ? reach : 0;
+    const relief = reliefVertical(s, room, snap, dt);
+    if (relief === 'land') {
+        landed = true;
+        floor = null; // le relief, plus haut que la boîte, porte Brin
+    } else if (relief === 'floor') floor = s.y;
+    else if (relief === 'lift') floor = null;
     if (landed || floor !== null) {
         if (floor !== null) s.y = floor; // posé à plat, jamais en lévitation
         if (!isGrounded(s.mode)) land(s, before);

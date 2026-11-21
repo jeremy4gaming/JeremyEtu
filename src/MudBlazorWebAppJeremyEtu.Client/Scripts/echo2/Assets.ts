@@ -5,11 +5,17 @@
 // Les versions compressées sont produites par `tools/compress_assets.mjs` et listées dans
 // `assets/echo2/compressed.json` (original → compressé, chemins depuis la racine du site) : le jeu charge la version
 // compressée si elle existe, sinon l'originale. Le transcodeur Basis est servi depuis `assets/echo2/basis/`.
+//
+// Bibliothèque par paliers (AssetCatalog.ts, `assets/echo2/lib/`) : le préréglage choisit un palier (4K / 2K / 1K) ;
+// les manifestes disent quels fichiers existent (le 4K n'est pas versionné : il peut manquer), et `resolveTier` retombe
+// sur le palier inférieur. Changer de palier prévient les abonnés (`onTierChange`), qui chargent la nouvelle version
+// puis rendent l'ancienne : sa mémoire GPU est libérée dès que plus personne ne l'utilise.
 
 import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { TIERS, manifestPaths, tierChain, tierFor, type Quality, type Tier } from './AssetCatalog.ts';
 
 /** Racine du site (le jeu tourne dans /echo2/). */
 const SITE = new URL('../', globalThis.location?.href ?? 'http://localhost/echo2/').href;
@@ -32,6 +38,20 @@ let manifest: Promise<Record<string, string>> | null = null;
 export function bindRenderer(next: THREE.WebGPURenderer, gpu: Promise<unknown>): void {
     renderer = next;
     gpuReady = gpu;
+    // Mode réglages : état du cache depuis la console (`await __echo2assets.stats()`).
+    if (new URLSearchParams(globalThis.location?.search ?? '').has('debug'))
+        Object.assign(globalThis, { __echo2assets: { stats: cacheStats } });
+}
+
+/** Ressources en cache : nombre, références et mémoire GPU estimée des textures (Mo), palier courant. */
+async function cacheStats(): Promise<{ tier: Tier; entries: number; refs: number; textureMo: number; big: string[] }> {
+    let refs = 0;
+    const big: string[] = [];
+    for (const [key, entry] of cache) {
+        refs += entry.refs;
+        if (/\/4k\/|_4k\./.test(key)) big.push(key.slice(key.lastIndexOf('/lib/') + 5));
+    }
+    return { tier, entries: cache.size, refs, textureMo: Math.round((await textureMemory()) / 1048576), big };
 }
 
 function readManifest(): Promise<Record<string, string>> {
@@ -124,6 +144,10 @@ export function releaseGltf(url: string): void {
 
 async function fetchTexture(url: string, srgb: boolean): Promise<THREE.Texture> {
     const transcoder = await ktx2Loader();
+    if (url.endsWith('.ktx2')) {
+        if (!transcoder) throw new Error(`transcodeur KTX2 indisponible (${url})`);
+        return transcoder.loadAsync(url);
+    }
     const packed = transcoder ? await compressedUrl(url) : null;
     if (transcoder && packed) {
         try {
@@ -146,6 +170,81 @@ export function releaseTexture(url: string): void {
     release(`tex:${url}`);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Paliers de la bibliothèque
+
+let tierFiles: Promise<Map<Tier, Set<string>>> | null = null;
+let tier: Tier = '2k';
+const tierListeners = new Set<(next: Tier) => void>();
+
+const readList = (rel: string) =>
+    fetch(SITE + rel)
+        .then((r) => (r.ok ? (r.json() as Promise<string[]>) : []))
+        .catch(() => [] as string[]);
+
+/** Fichiers présents par palier (manifeste versionné + fichiers locaux). */
+function readTiers(): Promise<Map<Tier, Set<string>>> {
+    tierFiles ??= Promise.all(
+        TIERS.map(async (t) => [t, new Set((await Promise.all(manifestPaths(t).map(readList))).flat())] as const)
+    ).then((entries) => new Map(entries));
+    return tierFiles;
+}
+
+/** Adresse absolue d'un chemin relatif à la racine du site. */
+export function siteUrl(rel: string): string {
+    return SITE + rel;
+}
+
+/**
+ * Le meilleur fichier disponible à partir du palier `wanted` (puis les plus grossiers) : `path(t)` donne le chemin du
+ * palier `t`. `null` si aucun n'existe.
+ */
+export async function resolveTier(
+    path: (t: Tier) => string,
+    wanted: Tier = tier
+): Promise<{ url: string; tier: Tier } | null> {
+    const files = await readTiers();
+    for (const t of tierChain(wanted)) {
+        const rel = path(t);
+        if (files.get(t)?.has(rel)) return { url: SITE + rel, tier: t };
+    }
+    return null;
+}
+
+/** Palier courant des ressources. */
+export function assetTier(): Tier {
+    return tier;
+}
+
+/** Préréglage de qualité → palier (la mémoire de l'appareil départage « haute ») ; prévient les abonnés s'il change. */
+export function setAssetQuality(quality: Quality): void {
+    const memory = (globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory;
+    const next = tierFor(quality, memory);
+    if (next === tier) return;
+    tier = next;
+    for (const fn of tierListeners) fn(next);
+}
+
+/** S'abonne aux changements de palier ; renvoie la fonction de désabonnement. */
+export function onTierChange(fn: (next: Tier) => void): () => void {
+    tierListeners.add(fn);
+    return () => tierListeners.delete(fn);
+}
+
+/** Mémoire GPU estimée des textures en cache (octets), pour le panneau de mesure : largeur × hauteur × octets/pixel. */
+export async function textureMemory(): Promise<number> {
+    let total = 0;
+    for (const [key, entry] of cache) {
+        if (!key.startsWith('tex:')) continue;
+        const t = (await entry.promise.catch(() => null)) as THREE.Texture | null;
+        const img = t?.image as { width?: number; height?: number } | undefined;
+        if (!img?.width || !img.height) continue;
+        const compressed = t instanceof THREE.CompressedTexture;
+        total += img.width * img.height * (compressed ? 1 : 4) * (4 / 3);
+    }
+    return total;
+}
+
 /** Fin de partie : tout ce qui est en cache est libéré, et le transcodeur arrêté. */
 export function disposeAssets(): void {
     for (const entry of cache.values()) entry.promise.then(entry.free, () => undefined);
@@ -154,4 +253,5 @@ export function disposeAssets(): void {
     ktx2 = null;
     renderer = null;
     gpuReady = Promise.resolve();
+    tierListeners.clear();
 }

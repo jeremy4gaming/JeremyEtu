@@ -1,4 +1,5 @@
-// Matières réalistes (textures PBR CC0 de Poly Haven : couleur, normales, rugosité), posées en projection triplanaire
+// Matières réalistes (textures PBR CC0 de Poly Haven en 4K / 2K / 1K selon le préréglage : couleur, normales,
+// rugosité ; catalogue dans AssetCatalog.ts), posées en projection triplanaire
 // selon l'orientation de chaque surface : une texture pour les dessus (herbe, mousse), une autre pour les flancs
 // (terre caillouteuse, roche) ; le chemin du niveau devient une sente de terre forestière aux bords irréguliers.
 // Les normales sont fusionnées par la méthode « UDN » (relief juste sur les trois axes, sans couture). Écrit en TSL
@@ -7,7 +8,8 @@
 
 import * as THREE from 'three/webgpu';
 import type { Node, TextureNode } from 'three/webgpu';
-import { loadTexture, releaseTexture } from './Assets.ts';
+import { texturePath, type PbrMap, type Tier } from './AssetCatalog.ts';
+import { assetTier, loadTexture, onTierChange, releaseTexture, resolveTier, siteUrl } from './Assets.ts';
 import { puddleMask, rainRipples, skyTint, wetSurface, type WetOptions } from './Wetness.ts';
 import {
     abs,
@@ -33,71 +35,109 @@ import {
     vertexColor,
 } from 'three/tsl';
 
-const ROOT = new URL('../assets/echo2/polyhaven/', globalThis.location?.href ?? 'http://localhost/').href;
-
 export interface PbrSet {
     map: THREE.Texture;
     normal: THREE.Texture;
     rough: THREE.Texture;
 }
 
-export type PbrName =
-    'leafy_grass' | 'forest_ground_04' | 'brown_mud_rocks_01' | 'cliff_side' | 'mossy_rock' | 'bark_brown_02';
+/** Une texture du catalogue (AssetCatalog.ts, famille et quartiers dans docs/echo/ressources.md). */
+export type PbrName = string;
 
 export interface PbrLibrary {
     get(name: PbrName): PbrSet;
     dispose(): void;
 }
 
+const MAPS = [
+    ['map', 'diff', true],
+    ['normal', 'nor', false],
+    ['rough', 'rough', false],
+] as const;
+
 /**
- * Bibliothèque des matières : chaque texture est d'abord une texture vide, puis la vraie (KTX2 si elle a été compressée,
- * sinon le JPG) prend sa place dans les nœuds TSL qui l'utilisent, dès qu'elle arrive (Assets.ts).
+ * Bibliothèque des matières : chaque texture est d'abord une texture vide, puis la vraie (KTX2 du palier de qualité,
+ * Assets.ts) prend sa place dans les nœuds TSL qui l'utilisent, dès qu'elle arrive. Quand le palier change, les trois
+ * cartes du nouveau palier sont chargées, remplacent les anciennes ensemble, puis les anciennes sont rendues (leur
+ * mémoire GPU est libérée). Sans transcodeur KTX2, repli sur le JPG 1K.
  */
 export function createPbrLibrary(renderer: THREE.WebGPURenderer): PbrLibrary {
     const sets = new Map<PbrName, PbrSet>();
-    const urls: string[] = [];
+    /** Adresses en usage par ensemble (rendues au changement de palier ou à la fin). */
+    const held = new Map<PbrName, string[]>();
+    /** Dernière demande par ensemble : une réponse plus ancienne est ignorée. */
+    const turn = new Map<PbrName, number>();
     let disposed = false;
     void renderer; // filtrage anisotrope : WebGPU borne lui-même à ce que le GPU accepte
-    const anisotropy = 8;
+    const anisotropy = 16;
     const prepare = (t: THREE.Texture, srgb: boolean) => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = anisotropy;
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         return t;
     };
-    const load = (set: PbrSet, key: keyof PbrSet, url: string, srgb: boolean) => {
-        const waiting = set[key];
-        urls.push(url);
-        loadTexture(url, srgb).then(
-            (real) => {
-                if (disposed) return;
-                prepare(real, srgb);
-                set[key] = real;
-                for (const node of USERS.get(waiting) ?? []) node.value = real;
-                USERS.delete(waiting);
-                waiting.dispose();
-            },
-            (e: unknown) => console.warn(`Echo v2 : texture absente (${url})`, e)
+    /** Une carte au meilleur palier disponible (ou le JPG 1K si le KTX2 est illisible). */
+    const fetchMap = async (name: PbrName, file: PbrMap, srgb: boolean, wanted: Tier) => {
+        const found = await resolveTier((t) => texturePath(name, file, t), wanted);
+        const fallback = siteUrl(texturePath(name, file, '1k', 'jpg'));
+        if (found) {
+            try {
+                return { url: found.url, texture: await loadTexture(found.url, srgb) };
+            } catch (e) {
+                releaseTexture(found.url);
+                console.warn(`Echo v2 : texture illisible (${found.url}), repli JPG`, e);
+            }
+        }
+        return { url: fallback, texture: await loadTexture(fallback, srgb) };
+    };
+    const load = async (name: PbrName, wanted: Tier) => {
+        const mine = (turn.get(name) ?? 0) + 1;
+        turn.set(name, mine);
+        const loaded = await Promise.all(MAPS.map(([, file, srgb]) => fetchMap(name, file, srgb, wanted)));
+        const set = sets.get(name);
+        if (disposed || turn.get(name) !== mine || !set) {
+            for (const l of loaded) releaseTexture(l.url);
+            return;
+        }
+        MAPS.forEach(([key, , srgb], i) => {
+            const real = prepare(loaded[i]!.texture, srgb);
+            const before = set[key];
+            if (before === real) return;
+            const nodes = USERS.get(before) ?? [];
+            for (const node of nodes) node.value = real;
+            USERS.delete(before);
+            USERS.set(real, nodes);
+            set[key] = real;
+            if (!before.image) before.dispose(); // texture d'attente
+        });
+        for (const url of held.get(name) ?? []) releaseTexture(url);
+        held.set(
+            name,
+            loaded.map((l) => l.url)
         );
     };
+    const request = (name: PbrName, wanted: Tier) =>
+        load(name, wanted).catch((e: unknown) => console.warn(`Echo v2 : texture absente (${name})`, e));
+    const stop = onTierChange((next) => {
+        for (const name of sets.keys()) void request(name, next);
+    });
     return {
         get(name) {
             let s = sets.get(name);
             if (!s) {
                 const wait = (srgb: boolean) => prepare(new THREE.Texture(), srgb);
                 s = { map: wait(true), normal: wait(false), rough: wait(false) };
-                const at = (file: string) => `${ROOT}textures/${name}/${file}.jpg`;
-                load(s, 'map', at('diff'), true);
-                load(s, 'normal', at('nor'), false);
-                load(s, 'rough', at('rough'), false);
                 sets.set(name, s);
+                void request(name, assetTier());
             }
             return s;
         },
         dispose() {
             disposed = true;
+            stop();
             for (const s of sets.values()) for (const t of [s.map, s.normal, s.rough]) USERS.delete(t);
-            for (const url of urls) releaseTexture(url);
+            for (const urls of held.values()) for (const url of urls) releaseTexture(url);
+            held.clear();
         },
     };
 }
