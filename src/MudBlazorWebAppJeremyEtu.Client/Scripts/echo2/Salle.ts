@@ -11,6 +11,8 @@ import { createGameAudio } from './GameAudio.ts';
 import { createHud } from './Hud.ts';
 import { createControls, firstPad, pulled, type Frame } from './Input.ts';
 import { buildForest } from './Forest.ts';
+import { buildKingdom } from './Kingdom.ts';
+import { createRealmShell } from './RealmShell.ts';
 import { buildRoom, cornerAt, type Corner, type Room } from './Room.ts';
 import { relocate } from './World.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
@@ -56,12 +58,18 @@ function startView(canvas: HTMLCanvasElement, room: Room, limits: Record<string,
     return { view, started: view.ready.then(() => loader.finish()) };
 }
 
+/** La salle demandée par l'adresse. */
+const levelRoom = (which: string | null): Room =>
+    which === 'royaume' ? buildKingdom() : which === 'foret' ? buildForest() : buildRoom();
+
 /** `limits` : limites WebGPU demandées au démarrage (`gpuLimits`). */
 export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
     const query = new URL(globalThis.location.href).searchParams;
     const debug = query.has('debug');
-    /** `?niveau=foret` : le premier niveau, « Le Bois des Sources » ; sinon, la salle d'essai. */
-    const level = query.get('niveau') === 'foret';
+    /** `?niveau=foret` : « Le Bois des Sources » ; `?niveau=royaume` : le royaume ouvert ; sinon, la salle d'essai. */
+    const which = query.get('niveau');
+    const level = which === 'foret' || which === 'royaume';
+    const room = levelRoom(which);
     host.classList.add('e2-host');
     host.innerHTML = `
         <canvas class="e2-canvas" aria-label="Salle d’essai 3D d’Echo : Brin, ses mouvements, un coin par verbe"></canvas>
@@ -93,6 +101,8 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
                 </dl>
                 <nav class="e2-pause-actions">
                     <button type="button" data-act="resume">Reprendre</button>
+                    <button type="button" data-act="map" hidden>Carte</button>
+                    <button type="button" data-act="journal" hidden>Journal</button>
                     <button type="button" data-act="menu">Options</button>
                     <button type="button" data-act="restart">${level ? 'Revenir au jalon' : 'Recommencer le coin'}</button>
                 </nav>
@@ -102,16 +112,31 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
     const canvas = host.querySelector('canvas') as HTMLCanvasElement;
     const pauseBox = host.querySelector('.e2-pause') as HTMLElement;
     const finishBox = host.querySelector('.e2-finish') as HTMLElement;
-    const room = level ? buildForest() : buildRoom();
     const tuning = loadTuning();
     const state = createState(room);
+    // Monde ouvert : HUD, carte et journal, voyage rapide, sauvegarde (relue ici : Brin repart de sa lanterne).
+    const shell = createRealmShell(host, room, state, {
+        moved: () => {
+            Object.assign(previous, { x: state.x, y: state.y, z: state.z });
+            snapRig(rig, state, tuning);
+        },
+        closed: (traveled) => {
+            if (traveled) setPaused(false);
+            else (pauseBox.querySelector('[data-act="resume"]') as HTMLElement).focus({ preventScroll: true });
+        },
+        sound: (kind) => audio.ui(kind),
+    });
+    for (const act of ['map', 'journal'])
+        (pauseBox.querySelector(`[data-act="${act}"]`) as HTMLElement).hidden = !shell.hasBook;
     const rig = createRig(state, tuning);
     const bindings = loadBindings();
     // Le son : chargé tout de suite, il démarre au premier geste du joueur (GameAudio.ts).
     const audio = createGameAudio(room, bindings.audio);
     const controls = createControls(globalThis.window, canvas, bindings);
     let layout: ReadonlyMap<string, string> | undefined;
+    let talkKeys = '';
     const showHelp = () => {
+        talkKeys = `${actionKeys(bindings, 'attack', layout)} · ${actionButtons(bindings, 'attack')}`;
         (host.querySelector('[data-help="resume"]') as HTMLElement).textContent =
             `Pour reprendre : ${actionKeys(bindings, 'pause', layout)} (clavier) · ${actionButtons(bindings, 'pause')} (manette)`;
     };
@@ -142,6 +167,7 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
     const applyVideo = () => {
         view.applyVideo(bindings.video);
         hud.setMode(bindings.video.hud);
+        shell.setHudMode(bindings.video.hud);
         fps.setMode(bindings.video.fps, bindings.video.frameCap);
     };
     applyVideo();
@@ -195,6 +221,8 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
         paused = on;
         pauseBox.hidden = !on;
         if (on && controls.mouseCaptured) document.exitPointerLock();
+        if (on) shell.flush();
+        if (!on && shell.book.isOpen) shell.book.close();
         if (!opening) return;
         fill('corner', room.title ?? cornerAt(room, state.x).title);
         fill('shards', String(state.shards));
@@ -231,7 +259,10 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
         const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
         if (act === 'restart') audio.ui('confirm');
         if (act === 'resume') setPaused(false);
-        else if (act === 'menu') openMenu();
+        else if (act === 'map' || act === 'journal') {
+            audio.ui('open');
+            shell.book.open(act);
+        } else if (act === 'menu') openMenu();
         else if (act === 'restart') {
             restartHere();
             setPaused(false);
@@ -264,7 +295,7 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
     let panel: DebugPanel | null = null;
     if (debug) {
         panel = createDebugPanel(host, tuning, room.corners, goTo);
-        Object.assign(globalThis, { __echo2: { state, tuning, room, rig, audio } });
+        Object.assign(globalThis, { __echo2: { state, tuning, room, rig, audio, shell } });
     }
 
     /** Le stick gauche (repère de l'écran) devient une direction dans le monde, vue depuis la caméra. */
@@ -365,7 +396,8 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
         const pad = firstPad();
         if (!pad) return;
         const fresh = (i: number) => pulled(pad, i) && !padDown.has(i);
-        const items = [...pauseBox.querySelectorAll<HTMLElement>('button')];
+        const box = shell.book.isOpen ? shell.book.element : pauseBox;
+        const items = [...box.querySelectorAll<HTMLElement>('button:not([hidden])')];
         const along = padAxis(pad);
         if (Math.abs(along) < 0.5) padRepeat = 0;
         else if (now >= padRepeat) {
@@ -375,6 +407,7 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
             audio.ui('move');
         }
         if (fresh(0)) (document.activeElement as HTMLElement | null)?.click();
+        else if (fresh(1) && shell.book.isOpen) shell.book.close();
         else if (fresh(1)) setPaused(false);
         padDown.clear();
         pad.buttons.forEach((_, i) => pulled(pad, i) && padDown.add(i));
@@ -413,6 +446,7 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
         pose.z = previous.z + (state.z - previous.z) * k;
         view.draw(state, pose, rig, tuning, debug, dt, events);
         hud.update(state, events, dt, paused || controlsMenu.isOpen);
+        shell.update(state, events, dt, paused || controlsMenu.isOpen, talkKeys);
         sound(dt);
         if (paused && !controlsMenu.isOpen) pauseNav(now);
         readoutClock += dt;
@@ -442,6 +476,7 @@ export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
             controlsMenu.dispose();
             touch.dispose();
             hud.dispose();
+            shell.dispose();
             fps.dispose();
             view.dispose();
             audio.dispose();

@@ -106,11 +106,21 @@ void test('stick : zone morte radiale, puis toute l’amplitude ; réglages relu
     for (const f of TUNING_FIELDS) assert.ok(DEFAULT_TUNING[f.key] >= f.min && DEFAULT_TUNING[f.key] <= f.max, f.key);
 });
 
-void test('la salle : huit coins, chacun avec un sol sous son entrée', () => {
+void test('la salle : neuf coins, chacun avec un sol sous son entrée', () => {
     const room = buildRoom();
     assert.deepEqual(
         room.corners.map((c) => c.title),
-        ['Course', 'Hauteurs', 'Vides', 'Plané', 'Saut au mur', 'Rebords', 'Frappe', 'Attaque plongeante']
+        [
+            'Course',
+            'Hauteurs',
+            'Vides',
+            'Plané',
+            'Saut au mur',
+            'Rebords',
+            'Frappe',
+            'Attaque plongeante',
+            'Monde ouvert',
+        ]
     );
     for (const c of room.corners) {
         const s = createState(room);

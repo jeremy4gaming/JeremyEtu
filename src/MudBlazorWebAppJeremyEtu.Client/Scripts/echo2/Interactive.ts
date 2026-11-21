@@ -6,6 +6,7 @@
 //   rosée ; tous ramassés à temps, un souvenir apparaît ; ratés, ils s'évanouissent et on peut recommencer ;
 // - ramassage, et palier : tous les 50 éclats, une feuille de vie rendue.
 
+import { nearPickups } from './Broad.ts';
 import { body, overlaps } from './Collide.ts';
 import { setMode } from './Ground.ts';
 import type { Box, Pickup, Room } from './Room.ts';
@@ -140,6 +141,7 @@ function caches(s: State, room: Room, attack: Sphere | null, dt: number): void {
 
 /** L'objet peut-il être ramassé maintenant ? (sorti de sa cachette, défi en cours, prix gagné) */
 export function available(s: State, p: Pickup): boolean {
+    if (p.after !== undefined && !s.realm.flags.includes(p.after)) return false;
     if (p.inside !== undefined && (s.caches[p.inside]?.open ?? 0) < POP_TIME) return false;
     if (p.trial !== undefined && !((s.trials[p.trial]?.left ?? 0) > 0)) return false;
     if (p.prize !== undefined) {
@@ -159,20 +161,34 @@ function gainShard(s: State): void {
     }
 }
 
+/** Goutte de Source, objet de quête, souvenir, rosée ou éclat : ce que compte la partie. */
+function gain(s: State, p: Pickup): void {
+    if (p.kind === 'memory') {
+        s.memories += 1;
+        s.events.push('memory');
+    } else if (p.kind === 'drop') {
+        s.realm.drops += 1;
+        s.events.push('drop');
+    } else if (p.kind === 'item') {
+        const name = p.item ?? '';
+        s.realm.carry[name] = (s.realm.carry[name] ?? 0) + 1;
+        s.events.push('item');
+    } else if (p.kind === 'dew') s.events.push('dew');
+    else gainShard(s);
+}
+
 /** Ramasse ce que Brin touche (distance au milieu de son corps). */
 function collect(s: State, room: Room): void {
     const pickups = room.pickups ?? [];
-    for (let i = 0; i < pickups.length; i += 1) {
+    const near = nearPickups(room, s.x, s.z, 1);
+    for (let k = 0; k < near.length; k += 1) {
+        const i = near[k]!;
         const p = pickups[i]!;
         if (s.taken[i] || !available(s, p)) continue;
-        const reach = p.kind === 'memory' ? 0.95 : 0.75;
+        const reach = p.kind === 'memory' || p.kind === 'drop' ? 0.95 : 0.75;
         if (Math.hypot(p.x - s.x, p.y - (s.y + HEIGHT / 2), p.z - s.z) > reach) continue;
         s.taken[i] = true;
-        if (p.kind === 'memory') {
-            s.memories += 1;
-            s.events.push('memory');
-        } else if (p.kind === 'dew') s.events.push('dew');
-        else gainShard(s);
+        gain(s, p);
     }
 }
 

@@ -4,59 +4,34 @@
 // Le choix de la pièce et sa place viennent de PropShapes.ts (sans Three.js), qui donne aussi leurs boîtes de
 // collision aux objets solides. Les modèles arrivent après le chargement du niveau ; les plantes se balancent au vent
 // (TSL), les petits couvre-sols suivent le préréglage de qualité.
+// Bibliothèque par paliers (PropLoad.ts) : textures 4K / 2K / 1K selon le préréglage, rechargées au changement de
+// palier ; géométrie en trois niveaux de détail, choisis par tranche selon la distance à la caméra (AssetCatalog.ts).
 
 import * as THREE from 'three/webgpu';
 import type { UniformNode } from 'three/webgpu';
 import { clamp, cos, positionGeometry, positionLocal, sin, uniform, vec3 } from 'three/tsl';
-import { loadGltf, releaseGltf } from './Assets.ts';
+import { lodFor, type Quality, type Tier } from './AssetCatalog.ts';
+import { assetTier, onTierChange, releaseTexture } from './Assets.ts';
+import {
+    applyModelTextures,
+    loadModelPieces,
+    loadModelTextures,
+    releaseModel,
+    type ModelTextures,
+    type Piece,
+} from './PropLoad.ts';
 import { PROP_KINDS, hash2, propPlacement } from './PropShapes.ts';
 import type { Decor } from './Room.ts';
 import { wetSurface } from './Wetness.ts';
 
-const ROOT = new URL('../assets/echo2/polyhaven/models/', globalThis.location?.href ?? 'http://localhost/').href;
-
-interface Piece {
-    geometry: THREE.BufferGeometry;
-    source: THREE.MeshStandardMaterial;
-    bottom: number;
-    height: number;
-}
-
-const modelUrl = (name: string) => `${ROOT}${name}/${name}.gltf`;
-
-/** Les pièces d'un modèle, chargé par le module commun (Assets.ts : version compressée si elle existe). */
-async function loadPieces(name: string): Promise<Piece[]> {
-    const gltf = await loadGltf(modelUrl(name));
-    const pieces: Piece[] = [];
-    gltf.scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        const geometry = o.geometry as THREE.BufferGeometry;
-        geometry.computeBoundingBox();
-        const box = geometry.boundingBox!;
-        pieces.push({
-            geometry,
-            source: o.material as THREE.MeshStandardMaterial,
-            bottom: box.min.y,
-            height: Math.max(1e-3, box.max.y - box.min.y),
-        });
-    });
-    return pieces;
-}
-
 /**
- * La matière d'une pièce en TSL (mêmes textures PBR que le glTF) ; pour une plante, le vent balance le haut de la
- * pièce (sa hauteur `y` dans le modèle), le pied reste planté.
+ * La matière d'une pièce en TSL (réglages du glTF, textures du palier posées ensuite) ; pour une plante, le vent
+ * balance le haut de la pièce (sa hauteur `y` dans le modèle), le pied reste planté.
  */
 function propMaterial(p: Piece, time: UniformNode<'float', number>, wind: number): THREE.MeshStandardNodeMaterial {
     const s = p.source;
-    if (s.map) s.map.anisotropy = 8;
     const m = new THREE.MeshStandardNodeMaterial({
-        map: s.map,
-        normalMap: s.normalMap,
         normalScale: s.normalScale,
-        roughnessMap: s.roughnessMap,
-        metalnessMap: s.metalnessMap,
-        aoMap: s.aoMap,
         color: s.color,
         roughness: s.roughness,
         metalness: s.metalness,
@@ -88,8 +63,9 @@ function propMaterial(p: Piece, time: UniformNode<'float', number>, wind: number
 const SMALL_SHARE = { low: 0.25, medium: 0.55, high: 0.85, ultra: 1 } as const;
 
 export interface Props {
-    update(time: number): void;
-    setQuality(quality: keyof typeof SMALL_SHARE): void;
+    /** Temps du vent ; `eye` (caméra) choisit le niveau de détail de chaque tranche. */
+    update(time: number, eye?: THREE.Vector3): void;
+    setQuality(quality: Quality): void;
     dispose(): void;
 }
 
@@ -123,28 +99,74 @@ function place(decor: readonly Decor[], loaded: Map<string, Piece[]>): Map<strin
     return placements;
 }
 
+/** Une matière de modèle et les textures qu'elle tient (rendues au changement de palier). */
+interface Skin {
+    model: string;
+    piece: Piece;
+    material: THREE.MeshStandardNodeMaterial;
+    held: string[];
+    turn: number;
+}
+
+/** Une tranche instanciée : ses niveaux de détail et son centre (choix du niveau selon la distance). */
+interface Chunk {
+    mesh: THREE.InstancedMesh;
+    piece: Piece;
+    center: THREE.Vector3;
+    radius: number;
+}
+
 export function createProps(scene: THREE.Scene, decor: readonly Decor[]): Props {
     const group = new THREE.Group();
     scene.add(group);
     const time = uniform(0);
     const small: { mesh: THREE.InstancedMesh; total: number }[] = [];
-    const materials = new Map<Piece, THREE.MeshStandardNodeMaterial>();
+    const chunks: Chunk[] = [];
+    const skins = new Map<Piece, Skin>();
     const used = new Set(decor.map((d) => propPlacement(d)?.model).filter((m): m is string => !!m));
     let share: number = SMALL_SHARE.high;
+    let quality: Quality = 'high';
     let disposed = false;
+    /** Textures d'une matière au palier `tier`, posées ensemble ; les précédentes sont rendues. */
+    const skin = async (s: Skin, tier: Tier) => {
+        const mine = ++s.turn;
+        const textures: ModelTextures = await loadModelTextures(s.model, s.piece.source, tier);
+        if (disposed || mine !== s.turn) return textures.urls.forEach(releaseTexture);
+        applyModelTextures(s.material, textures);
+        s.held.forEach(releaseTexture);
+        s.held = textures.urls;
+    };
     const load = async () => {
-        const loaded = new Map(await Promise.all([...used].map(async (n) => [n, await loadPieces(n)] as const)));
+        const loaded = new Map(await Promise.all([...used].map(async (n) => [n, await loadModelPieces(n)] as const)));
+        if (disposed) return;
+        const tier = assetTier();
+        const waits: Promise<void>[] = [];
+        for (const [model, pieces] of loaded)
+            for (const piece of pieces) {
+                const kind = Object.keys(PROP_KINDS).find((k) => model in PROP_KINDS[k]!.models)!;
+                const s: Skin = {
+                    model,
+                    piece,
+                    material: propMaterial(piece, time, PROP_KINDS[kind]!.wind ?? 0),
+                    held: [],
+                    turn: 0,
+                };
+                skins.set(piece, s);
+                waits.push(skin(s, tier));
+            }
+        // Les matières reçoivent leurs textures avant d'être montrées (pas de programme GPU sans texture).
+        await Promise.all(waits);
         if (disposed) return;
         for (const { piece, matrices, kind } of place(decor, loaded).values()) {
             const spec = PROP_KINDS[kind]!;
-            let material = materials.get(piece);
-            if (!material) materials.set(piece, (material = propMaterial(piece, time, spec.wind ?? 0)));
-            const mesh = new THREE.InstancedMesh(piece.geometry, material, matrices.length);
+            const mesh = new THREE.InstancedMesh(piece.lods[0]!, skins.get(piece)!.material, matrices.length);
             matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
             mesh.computeBoundingSphere();
             mesh.castShadow = spec.shadows;
             mesh.receiveShadow = true;
             group.add(mesh);
+            const sphere = mesh.boundingSphere!;
+            chunks.push({ mesh, piece, center: sphere.center.clone(), radius: sphere.radius });
             if (spec.small) {
                 small.push({ mesh, total: matrices.length });
                 mesh.count = Math.max(1, Math.round(matrices.length * share));
@@ -152,23 +174,37 @@ export function createProps(scene: THREE.Scene, decor: readonly Decor[]): Props 
         }
     };
     load().catch((e: unknown) => console.warn('Echo v2 : objets du décor non chargés', e));
+    const stop = onTierChange((tier) => {
+        for (const s of skins.values()) void skin(s, tier).catch(() => undefined);
+    });
     return {
-        update(t) {
+        update(t, eye) {
             time.value = t;
+            if (!eye) return;
+            for (const c of chunks) {
+                const d = Math.max(0, c.center.distanceTo(eye) - c.radius);
+                const geometry = c.piece.lods[lodFor(d, quality, c.piece.lods.length)]!;
+                if (c.mesh.geometry !== geometry) c.mesh.geometry = geometry;
+            }
         },
-        setQuality(quality) {
-            share = SMALL_SHARE[quality];
+        setQuality(next) {
+            quality = next;
+            share = SMALL_SHARE[next];
             for (const s of small) s.mesh.count = Math.max(1, Math.round(s.total * share));
         },
         dispose() {
             disposed = true;
+            stop();
             scene.remove(group);
             group.traverse((o) => {
                 if (o instanceof THREE.InstancedMesh) o.dispose();
             });
-            for (const m of materials.values()) m.dispose();
-            // Géométries et textures des modèles : rendues au module commun, qui les libère.
-            for (const name of used) releaseGltf(modelUrl(name));
+            for (const s of skins.values()) {
+                s.material.dispose();
+                s.held.forEach(releaseTexture);
+            }
+            // Géométries des modèles : rendues au module commun, qui les libère.
+            for (const name of used) releaseModel(name);
         },
     };
 }

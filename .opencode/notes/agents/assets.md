@@ -254,3 +254,9 @@ Budget: 45,493 tris (<=120k), 2x2048^2 atlases, 3.5 MB (<=6 MB), 13 shared mater
 Verification: `node --test tests/journey-props-asset.test.mjs` 9/9, `npm run test:journey` 437/437, `dotnet build -c Release` 0 errors, `node tools/journey-versions.mjs` up to date.
 Lead must honour: shard authored 0.49 m (game x1.45 -> 0.71 m in game, was 0.58 m); Spring cap top 0.87 m (was 0.75), width still 1.64 m; PortalFrame crest replaces the hook ring (`hookHeight` -> `crestHeight`); root order is Blender order (look up by name). No benchmark/publish per testing budget.
 Weaknesses: PortalFrame is the heaviest node (10k tris, sunburst petals); Thorns bases still lean red; plank tops needed darker authoring (texture path renders lighter than old vertex colours); in-game (not harness) lighting check belongs to QA after PropKit wiring.
+
+## Echo v2 — bibliothèque AAA par paliers (2026-11-21)
+
+Catalogue `Scripts/echo2/AssetCatalog.ts` (49 textures PBR, 8 ciels HDR, 41 modèles dont 4 ruines générées, par famille et par quartier), outil `tools/echo2_assets.ts` (+ `tools/echo2-assets/`) : Poly Haven CC0 → KTX2 4K/2K/1K (basisu), LOD meshopt (feuillage éclairci en cartes), manifestes, partage site (`core` seulement) / cache `.cache/echo2-assets/built/`. Jeu : `Assets.ts` (palier, repli, `onTierChange`), `Pbr.ts`, `PropLoad.ts` + `Props.ts` (LOD par tranche), `Sky.ts`/`Dressing.ts` (ciel au palier). Doc : `docs/echo/ressources.md`.
+Poids site : 1K 57,6 Mo + 2K 100,2 Mo versionnés, 4K 517,5 Mo ignoré ; ancien `assets/echo2/polyhaven/` (66 Mo) supprimé. Vérifs : typecheck, lint, test:echo2 159/159, build.
+Faiblesses : 360 Mo téléchargés en ultra (démarrage progressif à faire), gain 4K surtout de près (répétition 2 m inchangée), cibles de rendu de la chaîne d'image qui s'accumulent au changement de préréglage (hors périmètre). Non commité ; stratégie de dépôt (LFS ou script) à décider par l'utilisateur.

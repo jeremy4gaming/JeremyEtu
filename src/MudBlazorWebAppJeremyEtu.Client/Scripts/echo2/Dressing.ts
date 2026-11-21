@@ -9,7 +9,9 @@ import type { Room } from './Room.ts';
 import { createPbrLibrary } from './Pbr.ts';
 import { createPlayView } from './PlayView.ts';
 import { createProps } from './Props.ts';
-import { createSky, loadHdrSky, SUN_DIRECTION } from './Sky.ts';
+import { createSky, hdrSkyUrl, LEVEL_SKY, loadHdrSky, SUN_DIRECTION } from './Sky.ts';
+import type { Tier } from './AssetCatalog.ts';
+import { assetTier, onTierChange, setAssetQuality } from './Assets.ts';
 import { createDetailTextures } from './Detail.ts';
 import { createGrass, type Grass } from './Grass.ts';
 import { createTerrain } from './Terrain.ts';
@@ -73,23 +75,31 @@ export function dressLevel(
     // Mode réglages : la scène et ses lumières, pour ajuster l'image depuis la console.
     if (new URLSearchParams(globalThis.location.search).has('debug'))
         Object.assign(globalThis, { __echo2scene: { scene, renderer, sun, hemisphere } });
-    // Ciel photographié (HDR, Poly Haven) : fond et éclairage d'ambiance, tourné pour que le soleil soit du bon côté.
+    // Ciel photographié (HDR, Poly Haven) : fond et éclairage d'ambiance, tourné pour que le soleil soit du bon côté ;
+    // au palier de qualité (4K en ultra), rechargé quand le palier change (AssetCatalog.ts).
     let disposed = false;
-    loadHdrSky(
-        new URL('../assets/echo2/polyhaven/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr', globalThis.location.href)
-            .href,
-        Math.atan2(SUN_DIRECTION.z, SUN_DIRECTION.x)
-    )
-        .then(async (hdr) => {
-            await gpu;
-            if (disposed) return hdr.texture.dispose();
-            sky.useHdr(hdr);
-            const pmrem = new THREE.PMREMGenerator(renderer);
-            scene.environment?.dispose();
-            scene.environment = pmrem.fromEquirectangular(hdr.texture).texture;
-            pmrem.dispose();
-        })
-        .catch((e: unknown) => console.warn('Echo v2 : ciel HDR non chargé', e));
+    setAssetQuality(loadBindings().video.quality);
+    let skyTier: Tier | null = null;
+    let skyTurn = 0;
+    const applySky = async (tier: Tier) => {
+        const found = await hdrSkyUrl(LEVEL_SKY, tier);
+        if (!found || found.tier === skyTier) return;
+        const mine = ++skyTurn;
+        const hdr = await loadHdrSky(found.url, Math.atan2(SUN_DIRECTION.z, SUN_DIRECTION.x));
+        await gpu;
+        if (disposed || mine !== skyTurn) return hdr.texture.dispose();
+        const before = scene.background instanceof THREE.Texture ? scene.background : null;
+        sky.useHdr(hdr);
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment?.dispose();
+        scene.environment = pmrem.fromEquirectangular(hdr.texture).texture;
+        pmrem.dispose();
+        if (before && before !== hdr.texture) before.dispose();
+        skyTier = found.tier;
+    };
+    const skyFailed = (e: unknown) => console.warn('Echo v2 : ciel HDR non chargé', e);
+    void applySky(assetTier()).catch(skyFailed);
+    const stopSkyTier = onTierChange((tier) => void applySky(tier).catch(skyFailed));
     // Météo (ciel, nuages, pluie, humidité) : créée avant les matières, qui lisent sa carte de hauteur.
     const weatherView = createWeatherView(scene, renderer, sun, hemisphere, weatherMode());
     const detail = createDetailTextures();
@@ -127,6 +137,7 @@ export function dressLevel(
     return {
         setQuality(quality) {
             const density = GRASS[quality];
+            setAssetQuality(quality); // palier des textures, du ciel et des modèles (4K / 2K / 1K)
             nature.setQuality(quality);
             props.setQuality(quality);
             // Les options viennent de changer (ou le jeu démarre) : préréglage et mode de la météo.
@@ -146,7 +157,7 @@ export function dressLevel(
             look.set(rig.look.x, rig.look.y, rig.look.z);
             weatherView.update(dt, eye, look);
             nature.update(time);
-            props.update(time);
+            props.update(time, eye);
             water.update(time, state, pose, events);
             terrain.update(dt);
             play.update(state, time, dt);
@@ -165,6 +176,7 @@ export function dressLevel(
         },
         dispose() {
             disposed = true;
+            stopSkyTier();
             grass?.dispose();
             props.dispose();
             pbr.dispose();

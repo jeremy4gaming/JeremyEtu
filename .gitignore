@@ -281,3 +281,6 @@ src/MudBlazorWebAppJeremyEtu/App_Data/*.db-*
 
 src/MudBlazorWebAppJeremyEtu.Client/wwwroot/dist/
 src/MudBlazorWebAppJeremyEtu.Client/tools/blender/_preview/
+
+# Echo v2 : sources téléchargées et catalogue encodé hors du jeu (tools/echo2_assets.ts)
+src/MudBlazorWebAppJeremyEtu.Client/.cache/
