@@ -576,3 +576,11 @@ Task: add depth separation to the three existing distant GLB ridges without new 
 Changes: `Environment.js` now creates three palette-derived, fogged MeshBasicNodeMaterials, one per distant ridge layer. `Scenery.js` accepts an optional sixth `environment` argument. Ridge positions, GLB geometry and deterministic placement are unchanged. The three materials are flagged `sharedJourneyAsset`, and `Environment.dispose()` disposes them. **Integration needed:** pass `state.environment` as the sixth argument of `createSceneryChunk`.
 
 Cost: 0 added draws, triangles or texture bytes, and three environment-scoped materials. Tests at the time: `node --check`, `npm run test:journey` (26 passed). No browser validation in that session.
+
+## 2026-11-21 — Echo v2 : météo et ciel vivants
+
+Changements : `Weather.ts` (cycle pur), `WeatherView.ts`, `Clouds.ts`, `RainMap.ts`, `Rain.ts`, `Wetness.ts`, `Impostors.ts` ; branchements dans `Dressing.ts`, `Pbr.ts`, `Terrain.ts`, `Nature.ts`, `WaterMaterials.ts`, `Props.ts`, `BrinLook.ts` ; option « Météo » (`Bindings.ts`, `MenuFields.ts`). Détail : `docs/echo/niveau-foret.md` (« Météo et ciel vivants »).
+
+Coût : +1 rendu orthogonal de la scène (surcharge de matière) toutes les 2 à 6 images pendant la pluie ou tant que c'est mouillé, +2 calculs GPU par image sous la pluie, +2 appels de dessin (traits, éclaboussures), +1 dôme de nuages ; imposteurs : 2 appels au lieu des silhouettes croisées, atlas 4 × 1024² RGBA8 (16 Mo) ; carte de hauteur 512² demi-flottant + tampon 1 Mo. Limite des 16 textures par étape : la matière du terrain y était déjà, d'où le tampon des hauteurs (stockage) et les ombres de nuages calculées (sans texture).
+
+Vérifié : typecheck, lint, test:echo2 (106/106), build ; captures pluie et beau temps. Reste : ombres des nuages peu visibles sur captures fixes ; mesures bruitées (machine partagée).

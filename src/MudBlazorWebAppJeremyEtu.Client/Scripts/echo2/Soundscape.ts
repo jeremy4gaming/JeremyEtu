@@ -1,10 +1,12 @@
 // Paysage sonore d'un niveau, tiré de sa description (eau, décor) : rivières qui coulent (et le ruisseau du plateau
-// qui alimente la cascade), rideau de la cascade, lac, Source, lucioles, et perchoirs des oiseaux (cimes des arbres).
+// qui alimente la cascade), rideau de la cascade, lac, Source, lucioles, perchoirs des oiseaux (cimes des arbres),
+// et pour la pluie : couvert des arbres et dessus des rochers.
 // Une source étendue (rivière, lac, rideau) s'entend depuis son point le plus proche de l'auditeur. Pur : testé
 // sous Node.
 
 import type { Box, Room } from './Room.ts';
-import { roll, type Dice } from './SoundRules.ts';
+import { roll, surfaceOf, type Dice } from './SoundRules.ts';
+import { CROWN_RADIUS } from './WeatherSound.ts';
 
 export interface Soundscape {
     /** Eau qui coule (surface : boîtes plates). */
@@ -18,6 +20,10 @@ export interface Soundscape {
     /** Lucioles et perchoirs d'oiseaux : (x, y, z) à la suite. */
     fireflies: Float32Array;
     perches: Float32Array;
+    /** Couvert des arbres à feuilles : (x, z, rayon) à la suite (WeatherSound.canopyAt). */
+    crowns: Float32Array;
+    /** Rochers et pierres où la pluie crépite : leur dessus (boîtes plates). */
+    rocks: Box[];
 }
 
 const TREES = new Set(['tree', 'pine', 'birch', 'deadTree', 'giantTree']);
@@ -48,6 +54,12 @@ export function soundscapeOf(room: Room): Soundscape {
         return out;
     };
     const trees = decor.filter((d) => TREES.has(d.type));
+    const leafy = trees.filter((t) => CROWN_RADIUS[t.type] !== undefined);
+    const crowns = new Float32Array(leafy.length * 3);
+    leafy.forEach((t, i) => crowns.set([t.x, t.z, CROWN_RADIUS[t.type]! * (t.scale ?? 1)], i * 3));
+    const rocks = room.solids
+        .filter((b) => !b.live && b.w * b.d >= 1 && surfaceOf(b, b.x + b.w / 2, b.z + b.d / 2) === 'stone')
+        .map((b): Box => ({ x: b.x, y: b.y + b.h, z: b.z, w: b.w, h: 0, d: b.d }));
     return {
         rivers,
         lake,
@@ -57,6 +69,8 @@ export function soundscapeOf(room: Room): Soundscape {
         perches: points(
             trees.map((t) => ({ x: t.x, y: t.y + (t.type === 'giantTree' ? 14 : 4.5 + 2.5 * (t.scale ?? 1)), z: t.z }))
         ),
+        crowns,
+        rocks,
     };
 }
 
@@ -109,4 +123,22 @@ export function nearestFirefly(fireflies: Float32Array, x: number, y: number, z:
 export function gust(time: number): number {
     const g = Math.sin(time * 0.13) * 0.5 + Math.sin(time * 0.31 + 1.7) * 0.3 + Math.sin(time * 0.057 + 4) * 0.2;
     return 0.775 + 0.225 * g;
+}
+
+/** L'indice de la boîte la plus proche de (x, y, z) à moins de `range` cases (-1 : aucune). */
+export function nearestBox(boxes: readonly Box[], x: number, y: number, z: number, range: number): number {
+    let best = -1;
+    let bestD = range * range;
+    for (let i = 0; i < boxes.length; i += 1) {
+        const b = boxes[i]!;
+        const dx = Math.max(b.x - x, 0, x - b.x - b.w);
+        const dy = Math.max(b.y - y, 0, y - b.y - b.h);
+        const dz = Math.max(b.z - z, 0, z - b.z - b.d);
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+    }
+    return best;
 }

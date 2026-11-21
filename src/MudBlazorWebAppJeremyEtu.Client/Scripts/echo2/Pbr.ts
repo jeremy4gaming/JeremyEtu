@@ -2,21 +2,27 @@
 // selon l'orientation de chaque surface : une texture pour les dessus (herbe, mousse), une autre pour les flancs
 // (terre caillouteuse, roche) ; le chemin du niveau devient une sente de terre forestière aux bords irréguliers.
 // Les normales sont fusionnées par la méthode « UDN » (relief juste sur les trois axes, sans couture). Écrit en TSL
-// (WebGPU).
+// (WebGPU). Sous la pluie (Wetness.ts), ces matières s'assombrissent et deviennent brillantes ; la sente garde des
+// flaques dans ses creux, où l'eau lisse reflète le ciel et se ride sous les gouttes.
 
 import * as THREE from 'three/webgpu';
 import type { Node, TextureNode } from 'three/webgpu';
 import { loadTexture, releaseTexture } from './Assets.ts';
+import { puddleMask, rainRipples, skyTint, wetSurface, type WetOptions } from './Wetness.ts';
 import {
     abs,
+    cameraPosition,
     clamp,
+    dot,
     float,
     materialRoughness,
     mix,
+    mx_noise_float,
     normalize,
     normalWorldGeometry,
     positionWorld,
     pow,
+    saturate,
     select,
     sin,
     smoothstep,
@@ -120,6 +126,10 @@ export interface TriplanarOptions {
     tint?: number;
     /** Force du relief des normales. */
     bump?: number;
+    /** Humidité sous la pluie (par défaut : poreux, abrité par les arbres) ; `false` : jamais mouillé. */
+    wet?: WetOptions | false;
+    /** Flaques dans les creux de la sente (avec `path`). */
+    puddles?: boolean;
 }
 
 /** Ajoute la projection triplanaire PBR à un matériau (couleur, rugosité, normales), en TSL. */
@@ -176,4 +186,33 @@ export function triplanarPbr(material: THREE.MeshStandardNodeMaterial, o: Tripla
     const wZ = vec3(nZ.x.add(n.x), nZ.y.add(n.y), abs(nZ.z).mul(n.z));
     const worldN = normalize(wX.mul(w.x).add(wY.mul(w.y)).add(wZ.mul(w.z)));
     material.normalNode = transformNormalToView(worldN);
+    if (o.wet !== false) wetSurface(material, o.wet ?? { porosity: 0.75, gloss: 0.35, sheltered: true });
+    if (o.puddles && o.path) puddle(material, pm, worldN);
+}
+
+/**
+ * Flaques de la sente : eau sombre et lisse (le ciel s'y reflète par l'éclairage d'ambiance), surface plane ridée par
+ * les gouttes, bord mouillé autour. Les creux sont ceux d'un bruit lent, à l'échelle de quelques pas.
+ */
+function puddle(material: THREE.MeshStandardNodeMaterial, onPath: Node<'float'>, worldN: Node<'vec3'>) {
+    const p = positionWorld;
+    // Mêmes cellules que le son (WeatherSound.ts, `puddleAt`) : une flaque ronde au milieu de chaque cellule tirée,
+    // au bord ondulé par un bruit lent.
+    const wobble = mx_noise_float(vec3(p.x.mul(1.3), 2.3, p.z.mul(1.3))).mul(0.18);
+    const water = puddleMask(p.xz, wobble, onPath);
+    const rim = puddleMask(p.xz, wobble.add(0.12), onPath).sub(water);
+    const base = vec4(material.colorNode as Node<'vec4'>);
+    material.colorNode = vec4(base.rgb.mul(float(1).sub(water.mul(0.62)).sub(rim.mul(0.2))), base.a);
+    material.roughnessNode = mix(material.roughnessNode as Node<'float'>, float(0.03), water);
+    const ripple = rainRipples(p.xz);
+    const flat = normalize(vec3(ripple.x.negate(), 1, ripple.y.negate()));
+    const n = normalize(mix(worldN, flat, water));
+    material.normalNode = transformNormalToView(n);
+    // Reflet du ciel (Fresnel) : l'éclairage d'ambiance est volontairement bas dans le sous-bois, une flaque doit
+    // pourtant renvoyer le ciel clair ; les rides le font frémir.
+    const view = normalize(cameraPosition.sub(p));
+    const fresnel = pow(float(1).sub(saturate(dot(n, view))), 5)
+        .mul(0.95)
+        .add(0.05);
+    material.emissiveNode = skyTint.mul(fresnel.mul(water).mul(0.4));
 }

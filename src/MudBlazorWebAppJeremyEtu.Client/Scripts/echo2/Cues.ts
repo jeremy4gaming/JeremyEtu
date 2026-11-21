@@ -1,8 +1,11 @@
 // Ce qu'on entend, et où : chaque événement de la simulation (`state.events`, comme Effects.ts) devient un ou
 // plusieurs « signaux » (son, volume, hauteur, position), et l'état du monde en ajoute à chaque image : pas de Brin
 // sur la foulée réelle (pied qui se pose, Hero.ts) selon la surface, pas des Ronceurs, nénuphars qui s'enfoncent,
-// tronc et radeau qui accostent, tic du minuteur des défis. Pur (aucun accès à Web Audio) : testé sous Node.
+// tronc et radeau qui accostent, tic du minuteur des défis ; sur un sol mouillé (météo), le pas clapote et le pied
+// trouve des flaques (WeatherSound.ts). Pur (aucun accès à Web Audio) : testé sous Node.
 // Aucune allocation par image : les signaux sont pris dans une réserve fixe.
+// Pas de secours (sans modèle) cadencés à la distance : technique adaptée de « threejs-conference », Anderson
+// Mancini et Sunag, licence MIT, © 2026 (voir docs/echo/credits.md).
 
 import { ferryPhase } from './Living.ts';
 import type { Room } from './Room.ts';
@@ -18,6 +21,7 @@ import {
     type Surface,
 } from './SoundRules.ts';
 import { HEIGHT, type SimEvent, type State } from './Types.ts';
+import { dryStepScale, puddleAt, wetStepGain } from './WeatherSound.ts';
 
 export interface Cue {
     id: SoundId;
@@ -83,6 +87,11 @@ export interface CueMemory {
     /** Pieds posés (compteur de Hero.ts, -1 sans modèle) et horloge de foulée de secours. */
     footfalls: number;
     stride: number;
+    /** Secours sans modèle : temps depuis le dernier pas (s), et distance parcourue depuis (cases). */
+    sinceStep: number;
+    /** Humidité du sol et étendue des flaques (0 à 1, données par la météo à chaque image). */
+    wetness: number;
+    puddles: number;
     /** Dernière surface foulée, et position de Brin à l'image précédente (là où il est tombé à l'eau). */
     surface: Surface;
     lastX: number;
@@ -106,6 +115,9 @@ export function createCueMemory(room: Room, s: State, seed = 7): CueMemory {
         moving: new Float32Array(lives),
         footfalls: -1,
         stride: 0,
+        sinceStep: 0,
+        wetness: 0,
+        puddles: 0,
         surface: 'grass',
         lastX: s.x,
         lastY: s.y,
@@ -120,9 +132,22 @@ export function createCueMemory(room: Room, s: State, seed = 7): CueMemory {
 /** Volume d'un pas selon la vitesse : la marche est plus discrète que la course. */
 const stepGain = (s: State) => 0.5 + 0.5 * Math.min(1, Math.hypot(s.vx, s.vz) / 7);
 
+/**
+ * Un pied qui se pose : le son de la surface ; sur un sol mouillé, un clapotis en plus (et le pas sec adouci), ou
+ * l'éclaboussure d'une flaque à la place du pas.
+ */
 function stepAt(out: CueList, s: State, room: Room, m: CueMemory, gain: number) {
-    m.surface = surfaceUnder(room, s.x, s.y, s.z);
-    push(out, STEP_SOUND[m.surface], gain, s.x, s.y, s.z);
+    const surface = surfaceUnder(room, s.x, s.y, s.z);
+    m.surface = surface;
+    const wet = m.wetness;
+    if (m.puddles > 0 && puddleAt(s.x, s.z, m.puddles, surface)) {
+        push(out, 'puddle', Math.min(1, gain * 1.1), s.x, s.y, s.z);
+        push(out, STEP_SOUND[surface], gain * 0.35, s.x, s.y, s.z);
+        return;
+    }
+    push(out, STEP_SOUND[surface], gain * (wet > 0 ? dryStepScale(surface, wet) : 1), s.x, s.y, s.z);
+    const splash = wet > 0 ? wetStepGain(surface, wet) : 0;
+    if (splash > 0.02) push(out, 'stepWet', gain * splash, s.x, s.y, s.z);
 }
 
 function landing(out: CueList, s: State, room: Room, m: CueMemory, events: readonly SimEvent[]) {
@@ -241,8 +266,23 @@ export function eventCues(
 const GROUND = new Set(['ground', 'brake', 'crouch']);
 
 /**
- * Pas de Brin : à chaque pied posé (compteur `footfalls` de Hero.ts) ; sans modèle (-1), sur une cadence tirée de
- * la vitesse. La glissade sur le ventre frotte le sol.
+ * Secours sans modèle : longueur de foulée (cases) de la marche à la course, et écart minimal entre deux pas (s).
+ * Technique adaptée de « threejs-conference » (createWetFootstepAudio.js), Anderson Mancini et Sunag, MIT, © 2026.
+ */
+const WALK_SPEED = 2.5;
+const WALK_STRIDE = 0.75;
+const RUN_STRIDE = 1.5;
+const MIN_STEP = 0.2;
+
+/** Longueur de foulée à cette vitesse : elle s'allonge en courant, la cadence n'accélère qu'un peu. */
+export function strideFor(speed: number): number {
+    const run = Math.min(1, Math.max(0, (speed - WALK_SPEED) / (WALK_SPEED * 2)));
+    return WALK_STRIDE + (RUN_STRIDE - WALK_STRIDE) * run;
+}
+
+/**
+ * Pas de Brin : à chaque pied posé (compteur `footfalls` de Hero.ts) ; sans modèle (-1), à chaque foulée parcourue
+ * (distance, pas temps : le pas suit le sol réellement couvert). La glissade sur le ventre frotte le sol.
  */
 function footsteps(out: CueList, s: State, room: Room, m: CueMemory, footfalls: number, dt: number) {
     const speed = Math.hypot(s.vx, s.vz);
@@ -254,11 +294,18 @@ function footsteps(out: CueList, s: State, room: Room, m: CueMemory, footfalls: 
         if (fresh && grounded) stepAt(out, s, room, m, stepGain(s) * quiet);
         return;
     }
-    m.stride += dt;
     const slide = s.mode === 'slide' && speed > 1;
-    const every = slide ? 0.22 : Math.min(0.55, Math.max(0.24, 0.62 - speed * 0.05));
-    if (!(grounded || slide) || m.stride < every) return;
-    m.stride = 0;
+    if (!(grounded || slide)) {
+        m.stride = 0;
+        m.sinceStep = MIN_STEP;
+        return;
+    }
+    m.sinceStep += dt;
+    m.stride += speed * dt;
+    const every = slide ? speed * 0.22 : strideFor(speed);
+    if (m.stride < every || m.sinceStep < MIN_STEP) return;
+    m.stride %= every;
+    m.sinceStep = 0;
     if (slide) push(out, 'skid', 0.45, s.x, s.y, s.z);
     else stepAt(out, s, room, m, stepGain(s) * quiet);
 }

@@ -156,6 +156,17 @@ export const SOUNDS = {
         gap: 0.4,
     }),
     firefly: sfx(3, 0.18, { bus: 'ambience', pitch: 3, spread: 3, max: 2, priority: 1, ref: 2, far: 14, gap: 0.3 }),
+    // ——— Météo (WeatherSound.ts) : lits de pluie, gouttes, tonnerre ; pas mouillés et flaques ———
+    rainLeaves: bed(0.42, { spatial: false, stereo: true }),
+    rainGround: bed(0.34, { spatial: false, stereo: true }),
+    rainWater: bed(0.55, { ref: 5, far: 60 }),
+    rainRock: bed(0.4, { ref: 3, far: 24 }),
+    drip: sfx(6, 0.3, { bus: 'ambience', pitch: 2, spread: 4, max: 3, priority: 1, ref: 2, far: 16, gap: 0.05 }),
+    // Lointain : pas atténué par la distance (portée immense), seulement placé (direction) ; il passe sous les sons
+    // de jeu (priorité basse, pas d'esquive), et deux grondements ne se superposent pas.
+    thunder: sfx(4, 0.8, { bus: 'ambience', pitch: 1.5, spread: 2, max: 1, priority: 2, ref: 400, far: 2000, gap: 6 }),
+    stepWet: step(4, 0.32),
+    puddle: sfx(4, 0.5, { pitch: 1.5, spread: 2, max: 2, priority: 4, ref: 2, far: 24, gap: 0.07 }),
 } satisfies Record<string, SoundDef>;
 
 export type SoundId = keyof typeof SOUNDS;

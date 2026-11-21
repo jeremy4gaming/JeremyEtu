@@ -174,18 +174,44 @@ créé au premier geste du joueur ; fichiers téléchargés dès le lancement, d
 
 | Partie | Fichier |
 | --- | --- |
-| Moteur : bus effets / ambiance / interface / musique, compresseur puis limiteur, sortie mono possible, réverbération de sous-bois générée (une convolution, envoi selon la zone), voix réutilisées (HRTF, filtre de l'air), polyphonie et priorités, esquive de l'ambiance sous les sons importants, pause, onglet caché suspendu | `AudioEngine.ts` |
-| Banque : 59 sons, 146 prises, bus, volume, variations de hauteur et de volume, polyphonie, priorité, portée | `SoundBank.ts` |
+| Moteur : bus effets / ambiance / interface / musique, compresseur doux de l'ambiance (« colle »), compresseur puis limiteur (-3 dBFS, attaque immédiate) et écrêteur doux de secours (jamais au-delà de 0,99), sortie mono possible, réverbération de sous-bois générée (une convolution, envoi selon la zone), voix réutilisées (HRTF, filtre de l'air), polyphonie et priorités, esquive de l'ambiance sous les sons importants (plus profonde sous la pluie), pause ; onglet caché : fondu puis contexte suspendu, retour en fondu ; contexte interrompu (veille, appel) relancé seul ; fenêtre inactive : son gardé ou coupé (option) | `AudioEngine.ts`, `AudioGraph.ts` |
+| Banque : 67 sons, 168 prises, bus, volume, variations de hauteur et de volume, polyphonie, priorité, portée | `SoundBank.ts` |
 | Règles pures : surface sous les pieds, prises sans répétition, attribution des voix, gamme des éclats enchaînés, tic des défis, distance, air, occlusion, plafond, zones | `SoundRules.ts` |
 | Événements → sons (un par `SimEvent`), pas sur la vraie foulée (compteur de pieds posés de `FootLock.ts`), Ronceurs, nénuphars, tronc et radeau, minuteur | `Cues.ts` |
 | Paysage sonore : rivière du Gué et ruisseau du plateau (sources étendues : point le plus proche), rideau de la cascade, lac, Source, lucioles, perchoirs d'oiseaux | `Soundscape.ts` |
 | Le jeu : écoute sur la caméra (avancée d'un tiers vers Brin), ambiance en couches (vent en rafales, insectes, oiseaux, eau, Source), mélange par zone, souffle du plané | `GameAudio.ts` |
-| Options : onglet « Audio » (volumes général, effets, ambiance, musique, interface ; mono), gardé dans `echo2.commandes` | `AudioSettings.ts`, `MenuFields.ts`, `ControlsMenu.ts` |
+| Météo (lit l'état partagé `weather` de `Weather.ts`) : pluie sur les feuilles (au-dessus, mate sous les grands arbres), sur le sol à découvert, sur l'eau (rivières, lac) et sur le rocher le plus proche ; vent qui se lève avec les nuages et forcit à l'arrivée de l'averse ; oiseaux et insectes qui se taisent, oiseaux qui chantent plus à l'éclaircie ; gouttes des branches après l'averse (et du plafond de la grotte) ; tonnerre lointain rare pendant les fortes averses, ou après chaque éclair, retardé de 3 s par km ; pas mouillés selon la surface, flaques toujours aux mêmes endroits (`puddleAt`, utilisable par le rendu) | `WeatherSound.ts`, `GameAudio.ts`, `Cues.ts` |
+| Options : onglet « Audio » (volumes général, effets, ambiance, musique, interface ; mono ; tout couper ; son quand la fenêtre n'est pas active), gardé dans `echo2.commandes` | `AudioSettings.ts`, `MenuFields.ts`, `ControlsMenu.ts` |
 
-Sons : `wwwroot/assets/echo2/audio/` (Opus et AAC de repli, 4,4 Mo en tout), fabriqués par
+Sons : `wwwroot/assets/echo2/audio/` (Opus et AAC de repli, 6,1 Mo en tout, dont 1,7 Mo pour la météo), fabriqués par
 `node tools/echo2_audio.ts` (sortie identique d'une fois à l'autre) ; pas, coups et chocs de bois : enregistrements
 CC0 de Kenney retouchés ; tout le reste synthétisé (originaux). Détail : `SOURCE.md`. Tests :
-`tests/echo2/audio.test.ts`. Mesuré dans Chrome : 109 → 103 i/s au départ du niveau, crête de sortie ≤ 0,63.
+`tests/echo2/audio.test.ts`. Mesuré dans Chrome : 109 → 103 i/s au départ du niveau, crête de sortie ≤ 0,63 ; sous
+forte averse, tonnerres proches répétés, au pied de la cascade en courant : crête ≤ 0,56, limiteur jamais sollicité.
+
+## Météo et ciel vivants (21/11/2026)
+
+Cycle beau temps → ciel qui se couvre → averse → éclaircie (`Weather.ts`, logique pure testée : `tests/echo2/weather.test.ts`) ;
+départ par beau temps, première averse vers 75 s, puis toutes les 2 à 3 minutes. Option « Météo » (Affichage) :
+automatique, toujours beau, pluie ; `?meteo=auto|beau|pluie` pour les essais. État partagé `weather` (`rain`,
+`wetness`, `overcast`, `puddles`, `lightning`, `lightningDistance`), lu par le son. La simulation n'en dépend pas.
+
+| Partie | Fichier |
+| --- | --- |
+| Ciel couvert : soleil voilé, ambiance et fond plus bas, brume plus grise et plus dense ; éclairs pendant les fortes averses (éclat bref, compteur pour le tonnerre) | `WeatherView.ts` |
+| Nuages qui défilent au-dessus du ciel HDR (bruit fractal raccordable généré, liseré argenté, voile gris par temps couvert) ; ombres des nuages qui glissent au sol, via le nœud de couleur du soleil (`light.colorNode`) | `Clouds.ts` |
+| Carte de hauteur de la pluie : vue orthogonale de dessus des obstacles (calque `RAIN_MAP`), cible flottante au plus proche, volume qui suit la caméra calé sur les texels, redessinée toutes les 2 à 6 images selon le préréglage, recopiée dans un tampon (hors limite de textures) | `RainMap.ts`, `Wetness.ts` |
+| Pluie GPU : `compute()` sur `instancedArray`, volume torique devant la caméra, arrêt sur le sol, les branches, les champignons, Brin, l'eau ; réapparition au-dessus de l'obstacle ; traits face caméra étirés par la vitesse ; éclaboussure en couronne au vrai point d'impact ; calque `RAIN` (hors GTAO) ; 2 500 / 5 000 / 9 000 / 14 000 gouttes | `Rain.ts` |
+| Surfaces mouillées : couleur assombrie et rugosité baissée selon l'humidité, dessus plus mouillés, abri sous les couronnes (lu dans la carte) ; terrain, rochers, écorce, feuillages, planches, objets Poly Haven, Brin | `Wetness.ts` (`wetSurface`), `Pbr.ts`, `Terrain.ts`, `Nature.ts`, `Props.ts`, `BrinLook.ts` |
+| Flaques de la sente : rondes, aux cellules où le son entend une flaque (`puddleAt` de `WeatherSound.ts`, même hachage), eau lisse, reflet du ciel (Fresnel), rides | `Wetness.ts` (`puddleMask`), `Pbr.ts` |
+| Rides de pluie procédurales (trois grilles d'anneaux, densité selon la pluie) sur l'eau et dans les flaques | `Wetness.ts` (`rainRipples`), `WaterMaterials.ts` |
+| Forêt lointaine en imposteurs octaédriques : un vrai feuillu et un vrai sapin cuits sous 8 × 8 directions (albédo + normales, cible MRT), une carte par arbre qui mélange les 4 vues voisines, éclairée par le soleil ; les anciennes silhouettes servent jusqu'à la cuisson | `Impostors.ts` |
+
+Mesures (MacBook, Chrome, départ du niveau, onglet visible ; machine partagée avec d'autres agents, mesures bruitées) :
+avant ce lot 94-111 i/s en haute par beau temps. Après, dans une copie isolée du dépôt : haute 93-96 par beau temps,
+94-95 sous la pluie (carte de hauteur et calcul des gouttes : ~2 i/s). Dans le dépôt commun (avec le lot image en
+cours) : haute 98-103 par beau temps, 83-96 sous la pluie selon les passages ; ultra 60-98 par beau temps, 50-96 sous
+la pluie.
 
 ## Reste à faire
 

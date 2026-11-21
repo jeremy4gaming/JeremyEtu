@@ -37,6 +37,7 @@ import { plankMaterial } from './PropLook.ts';
 import type { Decor } from './Room.ts';
 import { SUN_DIRECTION } from './Sky.ts';
 import { TREE_BUILDERS } from './Trees.ts';
+import { wetSurface } from './Wetness.ts';
 import { buildUndergrowth } from './Undergrowth.ts';
 
 /** Vent : déplacement du sommet des plantes selon `sway` et la position (rafales qui traversent la forêt), en TSL. */
@@ -59,6 +60,8 @@ export interface Nature {
     update(time: number): void;
     /** Préréglage : le couvre-sol de détail n'est dessiné qu'en haute et ultra ; ombres des feuillages dès moyenne. */
     setQuality(quality: 'low' | 'medium' | 'high' | 'ultra'): void;
+    /** Les imposteurs octaédriques (Impostors.ts) sont cuits : les anciennes silhouettes croisées s'effacent. */
+    useImpostors(): void;
     dispose(): void;
 }
 
@@ -137,6 +140,8 @@ function foliageMaterial(map: THREE.Texture, time: UniformNode<'float', number>,
         m.emissiveNode = albedo.mul(vec3(SUN_COLOR.r, SUN_COLOR.g, SUN_COLOR.b)).mul(glow);
     }
     windy(m, time, wind);
+    // Sous la pluie, les feuilles foncent un peu et luisent (cire mouillée) ; pas d'abri : elles sont dessus.
+    wetSurface(m, { porosity: 0.3, gloss: 0.6, upward: false });
     return m;
 }
 
@@ -169,8 +174,10 @@ function materials(pbr: PbrLibrary, time: UniformNode<'float', number>, textures
         1
     );
     windy(birch, time, 0.05);
+    wetSurface(birch, { porosity: 0.45, gloss: 0.35, sheltered: true });
     const plant = stdMaterial(0.7, THREE.DoubleSide);
     windy(plant, time, 0.05);
+    wetSurface(plant, { porosity: 0.35, gloss: 0.55, sheltered: true });
     const rock = stdMaterial(0.9);
     triplanarPbr(rock, {
         top: pbr.get('mossy_rock'),
@@ -201,7 +208,7 @@ function materials(pbr: PbrLibrary, time: UniformNode<'float', number>, textures
         atlas: foliageMaterial(atlasMap, time, 0.12, 0.6),
         impostor,
         far,
-        planks: plankMaterial(),
+        planks: wetSurface(plankMaterial(), { porosity: 0.6, gloss: 0.35, sheltered: true }),
     } satisfies Record<keyof Bins | 'atlas', THREE.Material>;
 }
 
@@ -252,6 +259,9 @@ export function createNature(scene: THREE.Scene, decor: readonly Decor[], pbr: P
     return {
         update(t) {
             time.value = t;
+        },
+        useImpostors() {
+            for (const m of built.meshes.get('impostor') ?? []) m.visible = false;
         },
         setQuality(quality) {
             for (const m of built.meshes.get('detail') ?? []) m.visible = quality === 'high' || quality === 'ultra';

@@ -5,7 +5,8 @@ Fabriqués par `node tools/echo2_audio.ts` (recettes : `tools/echo2-audio/`), d'
 en AAC (`.m4a`, repli pour Safari ancien) ; `<id>-<n>` est la prise n° n.
 
 - **Synthèse originale** : sons calculés par nos recettes (bruits filtrés, bulles, partiels de verre, de cloche et de
-  bois, réverbération), créés pour ce jeu ; domaine public (CC0), comme le reste d'Echo v2.
+  bois, réverbération ; pluie, tonnerre, gouttes et flaques dans `recipes-weather.ts`), créés pour ce jeu ; domaine
+  public (CC0), comme le reste d'Echo v2. Aucun son d'un autre projet n'est repris.
 - **Kenney** (kenney.nl), paquet « Impact Sounds » : licence Creative Commons Zero (CC0,
   domaine public, https://creativecommons.org/publicdomain/zero/1.0/) ; crédit facultatif, donné ici : merci Kenney.
   Les fichiers d'origine sont retouchés (hauteur, filtre, couches synthétisées) comme indiqué.
@@ -71,3 +72,11 @@ en AAC (`.m4a`, repli pour Safari ancien) ; `<id>-<n>` est la prise n° n.
 | `source` | 1 | Synthèse originale (tools/echo2-audio), domaine public |
 | `bird` | 8 | Synthèse originale (tools/echo2-audio), domaine public |
 | `firefly` | 3 | Synthèse originale (tools/echo2-audio), domaine public |
+| `rainLeaves` | 1 | Synthèse originale (tools/echo2-audio), domaine public |
+| `rainGround` | 1 | Synthèse originale (tools/echo2-audio), domaine public |
+| `rainWater` | 1 | Synthèse originale (tools/echo2-audio), domaine public |
+| `rainRock` | 1 | Synthèse originale (tools/echo2-audio), domaine public |
+| `drip` | 6 | Synthèse originale (tools/echo2-audio), domaine public |
+| `thunder` | 4 | Synthèse originale (tools/echo2-audio), domaine public |
+| `stepWet` | 4 | Synthèse originale (tools/echo2-audio), domaine public |
+| `puddle` | 4 | Synthèse originale (tools/echo2-audio), domaine public |
