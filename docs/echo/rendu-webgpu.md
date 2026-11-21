@@ -38,10 +38,15 @@ Règles communes à tout le code d'Echo v2 (`src/MudBlazorWebAppJeremyEtu.Client
   d'une texture : `node tools/compress_assets.mjs` (versions `*.opt.glb` / `*.ktx2` et `assets/echo2/compressed.json`,
   lus par `Assets.ts` ; l'original sert de repli).
 
-## 6. Qualité et performances
-- Préréglages `low | medium | high | ultra` (`setQuality`) : tout effet coûteux y est rattaché. Cible : **haute à
-  120 i/s** sur MacBook (écran 120 Hz), ultra ≥ 50 i/s, basse jouable sur portable modeste.
-- Les i/s d'un onglet en arrière-plan sont bridés : comparer avant/après dans les mêmes conditions.
+## 6. Qualité et performances (cibles fixées par l'utilisateur le 21/11/2026)
+- Priorité absolue : **le plus beau jeu possible** et un **monde riche, varié, grandiose** (effet « waouh »).
+- Préréglages `low | medium | high | ultra` (`setQuality`) : tout effet coûteux y est rattaché.
+  - **ultra** : aucune contrainte d'i/s ; qualité maximale (textures 4K, géométrie et ombres maximales, tous les effets).
+  - **high** : ≥ 30 i/s moyens sur MacBook ; textures 4K ou 2K selon la mémoire.
+  - **medium** : ≥ 60 i/s ; textures 2K.
+  - **low** : ≥ 120 i/s ; textures 1K, effets coupés.
+- Ressources par palier de qualité (4K / 2K / 1K, KTX2 ; géométrie en LOD générés, imposteurs au loin) chargées selon le préréglage.
+- Les i/s d'un onglet en arrière-plan sont bridés : mesurer onglet visible, dans les mêmes conditions.
 
 ## 7. Jeu et collisions
 - La simulation (`Sim.ts`, `World.ts`, `Collide.ts`…) reste pure (aucun Three.js), déterministe et testée sous Node.
