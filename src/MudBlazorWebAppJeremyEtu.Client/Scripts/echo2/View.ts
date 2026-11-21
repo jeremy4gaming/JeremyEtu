@@ -8,6 +8,7 @@ import { makeHero } from './Capsule.ts';
 import { watchGpuLoss } from '../shared/GpuLoss.ts';
 import { dressLevel } from './Dressing.ts';
 import { createPickups } from './PickupView.ts';
+import { setMaterialQuality } from './Materials.ts';
 import { createPost } from './Post.ts';
 import { createSunShadows } from './Shadows.ts';
 import { SUN_DIRECTION } from './Sky.ts';
@@ -52,6 +53,8 @@ export interface View {
         events: readonly SimEvent[]
     ): void;
     resize(): void;
+    /** Pieds de Brin posés au sol depuis le début (-1 tant que le modèle n'est pas chargé) : le son des pas. */
+    footfalls(): number;
     /** Réglages d'affichage : finesse, ombres, particules, champ de vision. */
     applyVideo(video: Video): void;
     dispose(): void;
@@ -389,10 +392,12 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
 
     return {
         resize,
+        footfalls: () => model?.footfalls() ?? -1,
         applyVideo(video) {
             const q = QUALITY[video.quality];
             renderer.setPixelRatio(Math.min(q.pixelRatio, globalThis.devicePixelRatio || 1) * video.scale);
             shadows.setQuality(video.quality);
+            setMaterialQuality(video.quality);
             shakeScale = video.shake && !reducedMotion() ? 1 : 0;
             camera.fov = video.fov;
             effects.setDensity(video.effects ? q.particles : 0);

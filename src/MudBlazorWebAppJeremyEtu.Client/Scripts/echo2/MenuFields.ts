@@ -1,5 +1,6 @@
-// Champs des menus d'options (curseurs, listes, cases) et l'onglet « Affichage », en HTML.
+// Champs des menus d'options (curseurs, listes, cases) et les onglets « Affichage » et « Audio », en HTML.
 
+import type { AudioOptions } from './AudioSettings.ts';
 import type { Video } from './Bindings.ts';
 
 /** Valeur d'un curseur, lisible : facteur (× 1,25), pourcentage (80 %) ou degrés (55°). */
@@ -62,3 +63,15 @@ export const videoPanel = (v: Video) => {
         rendu calcule moins de pixels (image plus douce, jeu plus fluide sur un appareil modeste). Le tremblement de la
         caméra est coupé d’office si le système demande de réduire les animations.</p>`;
 };
+
+export const audioPanel = (a: AudioOptions) => `<h3>Volumes</h3>
+        ${range('audio.master', 'Volume général', a.master, 0, 1, 0.05, 'pct')}
+        ${range('audio.effects', 'Effets (pas, sauts, objets)', a.effects, 0, 1, 0.05, 'pct')}
+        ${range('audio.ambience', 'Ambiance (forêt, eau, oiseaux)', a.ambience, 0, 1, 0.05, 'pct')}
+        ${range('audio.music', 'Musique', a.music, 0, 1, 0.05, 'pct')}
+        ${range('audio.ui', 'Interface (menus)', a.ui, 0, 1, 0.05, 'pct')}
+        <h3>Sortie</h3>
+        ${check('audio.mono', 'Son mono (un seul haut-parleur, une seule oreille)', a.mono)}
+        <p class="e2-menu-hint">Le son démarre au premier appui sur une touche, un bouton ou l’écran (règle des
+        navigateurs). Il est spatialisé autour de la caméra : un casque rend mieux la place des sons. En mono, tout est
+        mélangé sur les deux côtés ; la distance reste audible.</p>`;

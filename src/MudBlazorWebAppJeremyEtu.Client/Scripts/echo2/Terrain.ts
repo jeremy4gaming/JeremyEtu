@@ -11,6 +11,7 @@ import { triplanar, type DetailTextures } from './Detail.ts';
 import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
 import type { Solid } from './Room.ts';
 import { mass, noise, type Palette, type Ring } from './TerrainMass.ts';
+import { mushroomCap, mushroomGills, mushroomStem } from './PropLook.ts';
 
 export { noise } from './TerrainMass.ts';
 
@@ -227,42 +228,52 @@ export interface Terrain {
     dispose(): void;
 }
 
-/** Champignon-tremplin : pied crème, chapeau corail tacheté (accent jouable, chaud et saturé). */
-function mushroom(b: Solid): { group: THREE.Group; cap: THREE.Group } {
+/** Pied du champignon-tremplin : profil tourné (bulbe au pied, anneau sous le chapeau), lisse. */
+function stemGeometry(r: number, h: number): THREE.BufferGeometry {
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 24; i += 1) {
+        const t = i / 24;
+        const bulb = Math.exp(-((t / 0.18) ** 2)) * 0.12;
+        const ring = Math.exp(-(((t - 0.82) / 0.04) ** 2)) * 0.06;
+        pts.push(new THREE.Vector2(r * (0.33 + 0.06 * (1 - t) + bulb + ring), t * h));
+    }
+    pts.unshift(new THREE.Vector2(0, 0));
+    pts.push(new THREE.Vector2(0, h));
+    return new THREE.LatheGeometry(pts, 48);
+}
+
+/** Dessous du chapeau : un cône très ouvert du bord vers le pied, où se voient les lamelles. */
+function gillsGeometry(r: number): THREE.BufferGeometry {
+    const pts = [
+        new THREE.Vector2(r * 0.3, r * 0.2),
+        new THREE.Vector2(r * 0.8, r * 0.07),
+        new THREE.Vector2(r * 1.1, 0),
+    ];
+    return new THREE.LatheGeometry(pts, 96);
+}
+
+/**
+ * Champignon-tremplin (accent jouable, chaud et saturé) : chapeau corail charnu aux verrues crème, lamelles dessous,
+ * pied fibreux à bulbe et anneau ; matières PBR translucides (PropLook.ts).
+ */
+function mushroom(b: Solid, materials: THREE.Material[]): { group: THREE.Group; cap: THREE.Group } {
     const group = new THREE.Group();
     const r = Math.min(b.w, b.d) / 2;
     const top = b.y + b.h;
-    const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.32, r * 0.42, b.h, 32, 4),
-        new THREE.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.8 })
-    );
-    stem.position.y = b.h / 2 - 0.05;
-    const capGeometry = new THREE.SphereGeometry(r * 1.12, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+    const stem = new THREE.Mesh(stemGeometry(r, b.h), materials[0]);
+    stem.position.y = -0.05;
+    // Chapeau et lamelles unitaires, mis à l'échelle : une seule matière pour tous les champignons.
+    const capGeometry = new THREE.SphereGeometry(1, 96, 40, 0, Math.PI * 2, 0, Math.PI / 2);
     capGeometry.scale(1, 0.55, 1);
-    const colors: number[] = [];
-    const position = capGeometry.getAttribute('position') as THREE.BufferAttribute;
-    const coral = hex('#ff6a45');
-    const cream = hex('#fff1d6');
-    for (let i = 0; i < position.count; i += 1) {
-        const spot = noise(position.getX(i) * 3 + 7, position.getZ(i) * 3) > 0.7 && position.getY(i) > 0.12;
-        const c = spot ? cream : coral.clone().lerp(hex('#d9452c'), 1 - position.getY(i) / (r * 0.6));
-        colors.push(c.r, c.g, c.b);
-    }
-    capGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const capMesh = new THREE.Mesh(
-        capGeometry,
-        new THREE.MeshStandardMaterial({
-            vertexColors: true,
-            roughness: 0.55,
-            emissive: '#5a1a08',
-            emissiveIntensity: 0.15,
-        })
-    );
+    const capMesh = new THREE.Mesh(capGeometry, materials[1]);
+    const gills = new THREE.Mesh(gillsGeometry(1), materials[2]);
+    gills.position.y = 0.005;
+    for (const m of [capMesh, gills]) m.scale.setScalar(r * 1.12);
     const cap = new THREE.Group();
-    cap.add(capMesh);
+    cap.add(capMesh, gills);
     cap.position.y = b.h - r * 0.62 + 0.02; // le sommet du chapeau affleure le dessus de la collision
     group.add(stem, cap);
-    for (const m of [stem, capMesh]) m.castShadow = m.receiveShadow = true;
+    for (const m of [stem, capMesh, gills]) m.castShadow = m.receiveShadow = true;
     group.position.set(b.x + b.w / 2, top - b.h, b.z + b.d / 2);
     return { group, cap };
 }
@@ -280,6 +291,7 @@ export function createTerrain(
     const woodParts: THREE.BufferGeometry[] = [];
     const springs: (Springy & { cap: THREE.Group; squash: number; speed: number })[] = [];
     const group = new THREE.Group();
+    const shroomMaterials = [mushroomStem(), mushroomCap(), mushroomGills()];
     solids.forEach((b, i) => {
         if (b.live) return; // plateformes vivantes et cosses : dessinées par PlayView.ts
         const seed = i * 1.37;
@@ -304,7 +316,7 @@ export function createTerrain(
                 woodParts.push(log(b));
                 break;
             case 'mushroom': {
-                const m = mushroom(b);
+                const m = mushroom(b, shroomMaterials);
                 group.add(m.group);
                 const spring = {
                     solid: b,

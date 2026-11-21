@@ -33,6 +33,7 @@ import { bleedTexture, foliageTexture } from './Foliage.ts';
 import { emptyBins, type Bins } from './NatureKit.ts';
 import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
 import { PROP_TYPES } from './PropShapes.ts';
+import { plankMaterial } from './PropLook.ts';
 import type { Decor } from './Room.ts';
 import { SUN_DIRECTION } from './Sky.ts';
 import { TREE_BUILDERS } from './Trees.ts';
@@ -200,6 +201,7 @@ function materials(pbr: PbrLibrary, time: UniformNode<'float', number>, textures
         atlas: foliageMaterial(atlasMap, time, 0.12, 0.6),
         impostor,
         far,
+        planks: plankMaterial(),
     } satisfies Record<keyof Bins | 'atlas', THREE.Material>;
 }
 
@@ -208,6 +210,7 @@ const SHADOWS: Record<string, boolean> = {
     wood: true,
     birch: true,
     rock: true,
+    planks: true,
     cards: true,
     needles: true,
     glow: false,

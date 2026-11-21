@@ -510,3 +510,26 @@ Event-bus subscriptions live in `attachAudioEvents`. It is called in `initAudio`
 - UiAgent: no dependency. The storm meter's `data-warn` and the audio read the same `state.storm`.
 - VfxAgent: independent. The storm wall rendering and `stormAudio` share the same danger curve source.
 - ProgressionAgent: none.
+
+---
+
+# Echo v2 — tout l'audio du Bois des Sources (sauf musique), 21/11/2026
+
+## Task
+Moteur Web Audio, bruitages de tous les `SimEvent`, ambiance spatialisée en couches, onglet Audio, sons originaux ou CC0.
+
+## Changes
+- `Scripts/echo2/` : `AudioEngine.ts`, `AudioSettings.ts`, `SoundBank.ts`, `SoundRules.ts`, `Cues.ts`, `Soundscape.ts`,
+  `GameAudio.ts` ; branchements dans `Salle.ts`, `Bindings.ts`, `MenuFields.ts`, `ControlsMenu.ts` ; accesseur des pieds
+  posés (`FootLock.steps` → `HeroModel.footfalls()` → `View.footfalls()`).
+- `tools/echo2_audio.ts` + `tools/echo2-audio/` (DSP, recettes) ; `wwwroot/assets/echo2/audio/` (146 prises ×
+  Opus/AAC, 4,4 Mo, `SOURCE.md`). Kenney « Impact Sounds » (CC0) pour pas/coups/bois ; le reste synthétisé.
+- `tests/echo2/audio.test.ts` (16 tests).
+
+## Verification
+typecheck, lint, test:echo2 (109), build, test:stack OK. Chrome : contexte créé au premier clic, 146/146 décodées,
+sons aux bons événements (pas, sauts, plané, eau, frappe + cosse, jalon, défi, interface), crête ≤ 0,63, 0 voix
+perdue sur 40 s, 109 → 103 i/s.
+
+## Remaining
+Écoute au casque (mélange, coutures des boucles, chants d'oiseaux, pas Kenney), musique (MusicAgent : bus `music`).

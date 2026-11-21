@@ -1,5 +1,7 @@
-// Rendu des objets à ramasser (WebGPU, TSL) : éclats (cristaux ambrés vernis), éclats de rosée des défis (bleu-vert,
-// irisés) et souvenirs (orbes irisés et leur halo). Un appel de dessin par sorte (instances) ; aucune
+// Rendu des objets à ramasser (WebGPU, TSL ; charte : docs/echo/matieres.md) : éclats (cristaux d'ambre à six pans
+// biseautés), rosée des défis (gouttes d'eau lisses) et souvenirs (orbes de verre irisé, une lumière qui tourbillonne
+// au cœur, et leur halo). Vraie transmission en ultra (réfraction, absorption, légère dispersion), verre simulé
+// ailleurs ; une lueur propre les rend lisibles de loin. Un appel de dessin par sorte (instances) ; aucune
 // allocation par image.
 // Animations : ils tournent et flottent ; ramassés, ils montent en rétrécissant puis disparaissent. Ce qui sort d'une
 // cachette jaillit d'elle en arc avant de se poser ; la rosée d'un défi éclôt de proche en proche le long du parcours,
@@ -7,7 +9,21 @@
 // tourbillonnant.
 
 import * as THREE from 'three/webgpu';
-import { color, float, mix, positionWorld, sin, time } from 'three/tsl';
+import {
+    float,
+    mix,
+    normalView,
+    positionLocal,
+    positionViewDirection,
+    positionWorld,
+    pow,
+    saturate,
+    sin,
+    time,
+    vec3,
+} from 'three/tsl';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fakeGlass, glass, noise01, rgb, rim } from './Materials.ts';
 import { POP_TIME, PRIZE_TIME } from './Interactive.ts';
 import type { Room } from './Room.ts';
 import { spriteCloud } from './Sprites.ts';
@@ -25,33 +41,102 @@ const springy = (u: number) => (u >= 1 ? 1 : 1 - Math.cos(u * Math.PI * 2.5) * M
 /** Durée de la montée d'un objet ramassé (s). */
 const GONE_TIME = 0.25;
 
-/** Cristal à six pans, pointe en haut et en bas, facettes nettes (normales par face). */
+/** Cristal à six pans biseautés, pointe en haut et en bas : facettes nettes (normales par face), comme un vrai cristal. */
 function crystalGeometry(radius: number, height: number): THREE.BufferGeometry {
     const pts = [
         new THREE.Vector2(0, -height / 2),
-        new THREE.Vector2(radius, -height * 0.08),
-        new THREE.Vector2(radius * 0.82, height * 0.12),
-        new THREE.Vector2(0, height / 2),
+        new THREE.Vector2(radius * 0.9, -height * 0.11),
+        new THREE.Vector2(radius, -height * 0.06),
+        new THREE.Vector2(radius, height * 0.04),
+        new THREE.Vector2(radius * 0.9, height * 0.12),
+        new THREE.Vector2(0.004, height / 2),
     ];
     const g = new THREE.LatheGeometry(pts, 6).toNonIndexed();
     g.computeVertexNormals();
     return g;
 }
 
-/** Éclat : ambre vernis, qui scintille selon sa place (le reflet du ciel fait le reste). */
-function shardMaterial(base: string, glow: string, strength: number): THREE.MeshPhysicalNodeMaterial {
+/** Goutte de rosée : lisse, ronde en bas, pointue en haut. */
+function dropGeometry(radius: number, height: number): THREE.BufferGeometry {
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 24; i += 1) {
+        const t = Math.PI * (1 - i / 24);
+        pts.push(new THREE.Vector2(radius * Math.sin(t) * Math.sin(t / 2), (height / 2) * Math.cos(t)));
+    }
+    const g = new THREE.LatheGeometry(pts, 40);
+    g.deleteAttribute('uv');
+    const out = mergeVertices(g, 1e-5);
+    g.dispose();
+    out.computeVertexNormals();
+    return out;
+}
+
+/**
+ * Cristal ou goutte (charte : famille « cristal » / « eau ») : vraie transmission en ultra (réfraction, absorption
+ * teintée, légère dispersion), verre simulé ailleurs (cœur plus clair que les bords). Toujours une lueur propre, qui
+ * scintille selon sa place : un objet à ramasser se voit de loin.
+ */
+function gemMaterial(o: {
+    base: string;
+    glow: string;
+    strength: number;
+    ior: number;
+    dispersion: number;
+    absorb: number;
+}): { material: THREE.MeshPhysicalNodeMaterial; release: () => void } {
     const m = new THREE.MeshPhysicalNodeMaterial({
-        color: base,
-        roughness: 0.16,
-        metalness: 0.05,
+        color: o.base,
+        roughness: 0.05,
         clearcoat: 1,
-        clearcoatRoughness: 0.06,
+        clearcoatRoughness: 0.02,
+        ior: o.ior,
+        thickness: 0.25,
+        attenuationColor: o.base,
+        attenuationDistance: o.absorb,
+        dispersion: o.dispersion,
+        specularIntensity: 1,
     });
     const twinkle = sin(time.mul(3.2).add(positionWorld.x.mul(1.7)).add(positionWorld.z.mul(1.3)))
         .mul(0.5)
-        .add(0.5);
-    m.emissiveNode = color(glow).mul(mix(float(strength * 0.55), float(strength), twinkle.pow(4)));
-    return m;
+        .add(0.5)
+        .clamp(0, 1); // jamais négatif : une puissance d'un négatif donne NaN (taches blanches au halo)
+    const core = pow(saturate(normalView.dot(positionViewDirection)), float(2)).mul(fakeGlass.mul(0.4).add(0.6));
+    // Lueur propre (lisibilité de loin) modulée par l'orientation des facettes : le cristal garde son modelé.
+    const glow = mix(float(o.strength * 0.3), float(o.strength), twinkle.mul(twinkle).mul(twinkle).mul(twinkle)).add(
+        core
+    );
+    m.emissiveNode = rgb(o.glow)
+        .mul(glow)
+        .add(rim(rgb(o.base), 0.35, 4));
+    return { material: m, release: glass(m, 0.6) };
+}
+
+/** Souvenir : orbe de verre irisé, une lumière qui tourbillonne au cœur (vue à travers le verre). */
+function memoryMaterial(): { material: THREE.MeshPhysicalNodeMaterial; release: () => void } {
+    const m = new THREE.MeshPhysicalNodeMaterial({
+        color: '#eaf8ff',
+        roughness: 0.04,
+        ior: 1.45,
+        thickness: 0.5,
+        attenuationColor: '#bfe8ff',
+        attenuationDistance: 1,
+        iridescence: 0.8,
+        iridescenceIOR: 1.4,
+        clearcoat: 1,
+        clearcoatRoughness: 0.02,
+    });
+    const facing = saturate(normalView.dot(positionViewDirection));
+    const swirl = noise01(positionLocal.mul(5).add(vec3(0, time.mul(0.4), 0)));
+    const breathe = sin(time.mul(2.2)).mul(0.25).add(1);
+    const core = pow(facing, float(2.2))
+        .mul(swirl.mul(1.2).add(0.5))
+        .mul(breathe)
+        .mul(2.6)
+        .add(pow(facing, float(8)).mul(breathe).mul(4));
+    m.emissiveNode = rgb('#7fd0ff')
+        .mul(core.add(0.25))
+        .add(rim(rgb('#d8f2ff'), 0.6, 3));
+    return { material: m, release: glass(m, 0.7) };
 }
 
 interface Item {
@@ -100,26 +185,34 @@ export function createPickups(scene: THREE.Scene, room: Room): PickupView {
 
     const group = new THREE.Group();
     const shardGeometry = crystalGeometry(0.13, 0.42);
-    const shardMat = shardMaterial('#ffc23d', '#ff9a1f', 0.9);
+    const shardGem = gemMaterial({
+        base: '#e08a1c',
+        glow: '#ff9a1f',
+        strength: 0.9,
+        ior: 1.55,
+        dispersion: 0.25,
+        absorb: 0.3,
+    });
+    const shardMat = shardGem.material;
     const shards = new THREE.InstancedMesh(shardGeometry, shardMat, Math.max(1, counts.shard));
     shards.count = counts.shard;
     shards.castShadow = true;
-    const dewGeometry = crystalGeometry(0.15, 0.4);
-    const dewMat = shardMaterial('#7ef7ff', '#1fd2e8', 1.6);
-    dewMat.iridescence = 0.6;
+    const dewGeometry = dropGeometry(0.17, 0.42);
+    const dewGem = gemMaterial({
+        base: '#9ff8ff',
+        glow: '#1fd2e8',
+        strength: 1.5,
+        ior: 1.33,
+        dispersion: 0,
+        absorb: 0.6,
+    });
+    const dewMat = dewGem.material;
     const dews = new THREE.InstancedMesh(dewGeometry, dewMat, Math.max(1, counts.dew));
     dews.count = counts.dew;
     // Souvenir : orbe irisé, vernis, qui respire ; un halo doux autour (sprites).
-    const memoryGeometry = new THREE.IcosahedronGeometry(0.3, 3);
-    const memoryMat = new THREE.MeshPhysicalNodeMaterial({
-        color: '#e8f8ff',
-        roughness: 0.12,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        iridescence: 1,
-        iridescenceIOR: 1.4,
-    });
-    memoryMat.emissiveNode = color('#7fd0ff').mul(sin(time.mul(2.2)).mul(0.25).add(1.05));
+    const memoryGeometry = new THREE.SphereGeometry(0.3, 48, 32);
+    const memoryLook = memoryMaterial();
+    const memoryMat = memoryLook.material;
     const memories = new THREE.InstancedMesh(memoryGeometry, memoryMat, Math.max(1, counts.memory));
     memories.count = counts.memory;
     memories.castShadow = true;
@@ -228,6 +321,7 @@ export function createPickups(scene: THREE.Scene, room: Room): PickupView {
             scene.remove(group);
             for (const g of [shardGeometry, dewGeometry, memoryGeometry]) g.dispose();
             for (const m of [shardMat, dewMat, memoryMat]) m.dispose();
+            for (const look of [shardGem, dewGem, memoryLook]) look.release();
             for (const mesh of [shards, dews, memories]) mesh.dispose();
             halo.dispose();
         },

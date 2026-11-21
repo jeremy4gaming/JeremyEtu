@@ -5,6 +5,9 @@
 // W sur un QWERTY. Les boutons de la souris s'écrivent « Mouse0 » (gauche), « Mouse1 » (milieu), « Mouse2 » (droit).
 // Manette : disposition standard du navigateur (0 bas, 1 droite, 2 gauche, 3 haut, 4/5 LB/RB, 6/7 LT/RT, 8 Select,
 // 9 Start, 10/11 clic des sticks). Les sticks et la croix directionnelle restent dédiés à la course et à la caméra.
+// Les réglages d'affichage et de son (AudioSettings.ts) sont gardés avec les commandes.
+
+import { defaultAudio, readAudio, type AudioOptions } from './AudioSettings.ts';
 
 export type Action =
     | 'forward'
@@ -64,6 +67,7 @@ export interface Bindings {
         sensitivity: number;
     };
     video: Video;
+    audio: AudioOptions;
 }
 
 /** Affichage (onglet « Affichage » des options), comme dans les jeux récents. */
@@ -137,6 +141,7 @@ export function defaultBindings(): Bindings {
         gamepad: { sensitivity: 1, invertY: false, vibration: true },
         touch: { show: 'auto', size: 1, opacity: 0.6, leftHanded: false, sensitivity: 1 },
         video: defaultVideo(),
+        audio: defaultAudio(),
     };
 }
 
@@ -232,6 +237,7 @@ function readOptions(b: Bindings, r: Partial<Record<keyof Bindings, Record<strin
         sensitivity: clamp(t['sensitivity'], 0.3, 3, 1),
     };
     b.video = readVideo(r.video ?? {});
+    b.audio = readAudio(r.audio);
 }
 
 const oneOf = <T extends string | number>(value: unknown, allowed: readonly T[], fallback: T): T =>
