@@ -156,8 +156,39 @@ avant ce lot, 110-117 et 62. Les cascades ajoutent environ 160 appels de dessin 
   oiseaux et feuilles qui tombent animés sur le GPU (`Wildlife.ts`). Terrain : coins arrondis fixes (le dessus épouse
   la boîte), flancs qui ne débordent plus, pierres de gué en galets moussus, tronc tombé en écorce PBR.
 
+## Charte des matières (21/11/2026)
+
+Brin et les objets de jeu au niveau du décor numérisé : charte `matieres.md` (densité de texels, familles, vernis,
+velours, translucidité, transmission en ultra, lisibilité). Brin : matières par zone de sa palette (peau à diffusion,
+cheveux anisotropes, feutre et toile veloutés, cuir, bottes d'écorce, œil verni), feuilles nervurées translucides,
+normales lissées par angle (`BrinLook.ts`). Cosses fibreuses cirées, coques craquelées, cosse dorée à la feuille d'or,
+buissons en cartes de feuilles, baies et pétales translucides, nénuphar nervuré (`PlayLook.ts`, formes lisses dans
+`PlayKit.ts`) ; éclats en cristal biseauté, rosée en gouttes, souvenirs en orbes de verre au cœur lumineux
+(`PickupView.ts`) ; lanternes de papier éclairé de l'intérieur, panneau en planches sciées, champignon-tremplin
+(verrues, lamelles, pied à bulbe), peau des Ronceurs reprise en PBR (`PropLook.ts`).
+
+## Le son (21/11/2026)
+
+Tout l'audio sauf la musique (qui viendra se brancher sur le bus « musique » déjà prévu). Web Audio, un seul contexte
+créé au premier geste du joueur ; fichiers téléchargés dès le lancement, décodés ensuite.
+
+| Partie | Fichier |
+| --- | --- |
+| Moteur : bus effets / ambiance / interface / musique, compresseur puis limiteur, sortie mono possible, réverbération de sous-bois générée (une convolution, envoi selon la zone), voix réutilisées (HRTF, filtre de l'air), polyphonie et priorités, esquive de l'ambiance sous les sons importants, pause, onglet caché suspendu | `AudioEngine.ts` |
+| Banque : 59 sons, 146 prises, bus, volume, variations de hauteur et de volume, polyphonie, priorité, portée | `SoundBank.ts` |
+| Règles pures : surface sous les pieds, prises sans répétition, attribution des voix, gamme des éclats enchaînés, tic des défis, distance, air, occlusion, plafond, zones | `SoundRules.ts` |
+| Événements → sons (un par `SimEvent`), pas sur la vraie foulée (compteur de pieds posés de `FootLock.ts`), Ronceurs, nénuphars, tronc et radeau, minuteur | `Cues.ts` |
+| Paysage sonore : rivière du Gué et ruisseau du plateau (sources étendues : point le plus proche), rideau de la cascade, lac, Source, lucioles, perchoirs d'oiseaux | `Soundscape.ts` |
+| Le jeu : écoute sur la caméra (avancée d'un tiers vers Brin), ambiance en couches (vent en rafales, insectes, oiseaux, eau, Source), mélange par zone, souffle du plané | `GameAudio.ts` |
+| Options : onglet « Audio » (volumes général, effets, ambiance, musique, interface ; mono), gardé dans `echo2.commandes` | `AudioSettings.ts`, `MenuFields.ts`, `ControlsMenu.ts` |
+
+Sons : `wwwroot/assets/echo2/audio/` (Opus et AAC de repli, 4,4 Mo en tout), fabriqués par
+`node tools/echo2_audio.ts` (sortie identique d'une fois à l'autre) ; pas, coups et chocs de bois : enregistrements
+CC0 de Kenney retouchés ; tout le reste synthétisé (originaux). Détail : `SOURCE.md`. Tests :
+`tests/echo2/audio.test.ts`. Mesuré dans Chrome : 109 → 103 i/s au départ du niveau, crête de sortie ≤ 0,63.
+
 ## Reste à faire
 
 - Validation manette en main ; durée réelle et difficulté à mesurer.
-- Sons et musique (étape 7) ; Ronceurs à doter de leur propre réaction (aujourd'hui : patrouille simple).
+- Musique (étape 7) ; écoute des sons au casque et réglage fin du mélange ; Ronceurs à doter de leur propre réaction (aujourd'hui : patrouille simple).
 - Cartes de feuilles aussi pour les sapins ; Brin qui s'estompe quand la caméra se colle à lui.

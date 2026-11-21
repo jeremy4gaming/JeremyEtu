@@ -13,6 +13,8 @@ export interface FootLock {
      * À appeler après l'animation, matrices du squelette à jour.
      */
     update(speed: number, weight: number, dt: number): void;
+    /** Pieds posés depuis le début (un de plus à chaque appui pris au sol) : le son des pas suit la vraie foulée. */
+    readonly steps: number;
 }
 
 interface Leg {
@@ -65,6 +67,7 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
     }
 
     const p = new THREE.Vector3();
+    let steps = 0;
     const toe = new THREE.Vector3();
     const hip = new THREE.Vector3();
     const target = new THREE.Vector3();
@@ -82,7 +85,10 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
         leg.toes.getWorldPosition(toe).applyMatrix4(toModel);
         const down = p.y < leg.rest + LIFT || toe.y < leg.toesRest + LIFT;
         if (!(weight > 0.01 && down && (backward || leg.lock !== null))) leg.lock = null;
-        else if (!leg.lock) leg.lock = leg.anchor.copy(p);
+        else if (!leg.lock) {
+            leg.lock = leg.anchor.copy(p);
+            steps += 1;
+        }
         if (leg.lock) {
             // Le sol recule sous Brin : le point d'appui aussi. Il garde la hauteur de l'animation (talon, pointe).
             leg.lock.set(p.x, p.y, leg.lock.z - speed * dt);
@@ -110,6 +116,9 @@ export function createFootLock(model: THREE.Object3D): FootLock | null {
     };
 
     return {
+        get steps() {
+            return steps;
+        },
         update(speed, weight, dt) {
             toModel.copy(model.matrixWorld).invert();
             for (const leg of legs) {

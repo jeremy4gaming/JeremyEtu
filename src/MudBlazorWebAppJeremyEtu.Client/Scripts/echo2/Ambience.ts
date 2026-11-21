@@ -11,6 +11,8 @@ import type { Room } from './Room.ts';
 import { spriteCloud } from './Sprites.ts';
 import type { State } from './Types.ts';
 import { createWildlife } from './Wildlife.ts';
+import { foeMaterial, lanternPaper, roundedDisc, turnedWood } from './PropLook.ts';
+import { uniform } from 'three/tsl';
 import { FOE_FADE } from './World.ts';
 
 function glowTexture(): THREE.CanvasTexture {
@@ -56,7 +58,7 @@ function lanternMeshes(wood: THREE.Material, paper: THREE.Material) {
     shell.computeVertexNormals();
     const lamp = new THREE.Mesh(shell, paper);
     lamp.position.set(0.55, 1.75, 0);
-    const capGeometry = new THREE.CylinderGeometry(0.1, 0.12, 0.06, 20);
+    const capGeometry = roundedDisc(0.115, 0.06);
     const top = capGeometry.clone().translate(0, 0.32, 0);
     const bottom = capGeometry.translate(0, -0.32, 0);
     const caps = new THREE.Mesh(mergeGeometries([top, bottom])!, wood);
@@ -140,13 +142,9 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
         .filter((d) => d.type === 'lantern')
         .map((d) => {
             const root = new THREE.Group();
-            const wood = new THREE.MeshStandardMaterial({ color: '#6a4528', roughness: 0.9 });
-            const paper = new THREE.MeshStandardMaterial({
-                color: '#f6e2b8',
-                roughness: 0.6,
-                emissive: lanternLight,
-                emissiveIntensity: 0.05,
-            });
+            const wood = turnedWood('#6a4528');
+            const flame = uniform(0);
+            const paper = lanternPaper(flame);
             disposables.push(wood, paper);
             const { post, arm, lamp, caps } = lanternMeshes(wood, paper);
             const halo = new THREE.Sprite(
@@ -165,7 +163,7 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
             root.add(post, arm, lamp, caps, halo);
             root.position.set(d.x, d.y, d.z);
             group.add(root);
-            return { paper, halo, lit: 0 };
+            return { flame, halo, lit: 0 };
         });
 
     // La Source : une colonne de lumière douce au-dessus de la vasque, des étincelles qui montent.
@@ -192,8 +190,18 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
     const sparkPos = sparks.positions;
     sparks.object.visible = !!goal;
 
-    // Ronceurs : le modèle animé d'Echo v1, cloné pour chacun.
+    // Ronceurs : le modèle animé d'Echo v1, cloné pour chacun ; matières reprises en PBR (PropLook.ts), partagées.
     const foes: FoeView[] = [];
+    const skins = new Map<THREE.Material, THREE.Material>();
+    const skinOf = (source: THREE.MeshStandardMaterial) => {
+        let m = skins.get(source);
+        if (!m) {
+            m = foeMaterial(source);
+            skins.set(source, m);
+            disposables.push(m);
+        }
+        return m;
+    };
     let disposed = false;
     if (room.foes?.length)
         loadGltf(foeUrl).then(
@@ -204,7 +212,9 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
                     model.rotation.y = -Math.PI / 2; // le modèle regarde vers +x ; le jeu, vers +z
                     model.scale.setScalar(0.78);
                     model.traverse((o) => {
-                        if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+                        if (!(o instanceof THREE.Mesh)) return;
+                        o.castShadow = o.receiveShadow = true;
+                        o.material = skinOf(o.material as THREE.MeshStandardMaterial);
                     });
                     const root = new THREE.Group();
                     root.add(model);
@@ -286,7 +296,7 @@ export function createAmbience(scene: THREE.Scene, room: Room, foeUrl: string): 
                 const target = state.checkpoint >= i ? 1 : 0;
                 l.lit += (target - l.lit) * Math.min(1, dt * 3);
                 const flicker = 1 + Math.sin(time * 9 + i) * 0.06;
-                l.paper.emissiveIntensity = 0.05 + l.lit * 1.6 * flicker;
+                l.flame.value = l.lit * flicker;
                 (l.halo.material as THREE.SpriteMaterial).opacity = l.lit * 0.75 * flicker;
                 l.halo.visible = l.lit > 0.01;
             }

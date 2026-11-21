@@ -189,16 +189,19 @@ function arch(bins: Bins, d: Decor): void {
         bins.rock.push(piece(stone(0.95, 0.6, 0.75, i * 3), grey[0], grey[1], 0, m));
     }
     // La Source : une vasque de pierre tournée, l'eau lumineuse.
-    const bowl = [
-        [0, 0],
-        [1.45, 0],
-        [1.55, 0.2],
-        [1.5, 0.45],
-        [1.3, 0.5],
-        [1.2, 0.35],
-        [0, 0.35],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    bins.rock.push(piece(new THREE.LatheGeometry(bowl, 48), grey[0], grey[1], 0, at(d.x + 3, d.y, d.z)));
+    // Profil arrondi (courbe passant par les points clés) : lèvre roulée, aucune arête vive.
+    const bowl = new THREE.SplineCurve(
+        [
+            [0, 0],
+            [1.45, 0],
+            [1.56, 0.2],
+            [1.5, 0.44],
+            [1.32, 0.5],
+            [1.2, 0.36],
+            [0, 0.35],
+        ].map(([x, y]) => new THREE.Vector2(x, y))
+    ).getPoints(40);
+    bins.rock.push(piece(new THREE.LatheGeometry(bowl, 64), grey[0], grey[1], 0, at(d.x + 3, d.y, d.z)));
     const pool = new THREE.CircleGeometry(1.22, 48);
     pool.rotateX(-Math.PI / 2);
     pool.translate(0, 0.42, 0);
@@ -209,9 +212,10 @@ function arch(bins: Bins, d: Decor): void {
 function sign(bins: Bins, d: Decor): void {
     const post = limb(new THREE.Vector3(0, -0.1, 0), new THREE.Vector3(0, 1.22, 0), 0.075, 0.065, 0, 12);
     bins.wood.push(piece(post, hex('#5a3a22'), hex('#7a5232'), 0, at(d.x, d.y, d.z, d.rot)));
-    const board = new RoundedBoxGeometry(0.95, 0.46, 0.07, 3, 0.025);
+    // Planche sciée, grisée par les intempéries (fibres le long de sa longueur : UV gardées).
+    const board = new RoundedBoxGeometry(0.95, 0.46, 0.07, 4, 0.025);
     board.translate(0, 1.0, 0.08);
-    bins.wood.push(piece(board, hex('#b08458'), hex('#d0a874'), 0, at(d.x, d.y, d.z, d.rot)));
+    bins.planks.push(piece(board, hex('#7a6448'), hex('#9c8462'), 0, at(d.x, d.y, d.z, d.rot), 0.1, true));
 }
 
 /** La rive lointaine : un anneau de terre basse (ellipse de demi-axes w, d) qui ferme le lac sous la forêt. */

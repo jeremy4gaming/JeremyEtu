@@ -1,5 +1,5 @@
-// Menu des options : affichage (compteur d'images, qualité, échelle de rendu, champ de vision, HUD…), puis un onglet
-// de commandes par appareil (clavier et souris, manette, écran tactile). Chaque action a deux
+// Menu des options : affichage (compteur d'images, qualité, échelle de rendu, champ de vision, HUD…), son (volumes
+// par bus, mono), puis un onglet de commandes par appareil (clavier et souris, manette, écran tactile). Chaque action a deux
 // emplacements : un clic (ou A à la manette) sur un emplacement, puis la touche ou le bouton voulu. Échap annule,
 // Retour arrière vide l'emplacement ; une touche déjà prise ailleurs y est retirée (et c'est signalé). Les réglages
 // sont gardés dans le navigateur. Le menu se pilote aussi à la manette : croix ou stick pour aller d'un élément à
@@ -19,12 +19,16 @@ import {
     type Bindings,
 } from './Bindings.ts';
 import { firstPad, pulled } from './Input.ts';
-import { check, formatValue, range, type Format, videoPanel } from './MenuFields.ts';
+import { audioPanel, check, formatValue, range, type Format, videoPanel } from './MenuFields.ts';
 
-export type MenuTab = 'video' | 'keyboard' | 'pad' | 'touch';
+export type MenuTab = 'video' | 'audio' | 'keyboard' | 'pad' | 'touch';
+
+/** Sons de l'interface : élément suivant, validation, retour, case ou liste, ouverture et fermeture. */
+export type MenuSound = 'move' | 'confirm' | 'back' | 'toggle' | 'open' | 'close';
 
 const TABS: { id: MenuTab; label: string }[] = [
     { id: 'video', label: 'Affichage' },
+    { id: 'audio', label: 'Audio' },
     { id: 'keyboard', label: 'Clavier et souris' },
     { id: 'pad', label: 'Manette' },
     { id: 'touch', label: 'Écran tactile' },
@@ -52,8 +56,11 @@ const escapeHtml = (text: string) =>
 export function createControlsMenu(
     host: HTMLElement,
     bindings: Bindings,
-    events: { onChange(): void; onClose(): void }
+    events: { onChange(): void; onClose(): void; onSound?(kind: MenuSound): void }
 ): ControlsMenu {
+    const sound = (kind: MenuSound) => events.onSound?.(kind);
+    /** Pendant un rendu, le focus rendu à l'élément n'est pas un déplacement du joueur. */
+    let rendering = false;
     const root = document.createElement('div');
     root.className = 'e2-menu';
     root.hidden = true;
@@ -172,6 +179,7 @@ export function createControlsMenu(
         const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.['focus'];
         const panels: Record<MenuTab, () => string> = {
             video: () => videoPanel(bindings.video),
+            audio: () => audioPanel(bindings.audio),
             keyboard: keyboardPanel,
             pad: padPanel,
             touch: touchPanel,
@@ -191,9 +199,11 @@ export function createControlsMenu(
             el.dataset['focus'] = focusKeyOf(el);
         });
         const again = focusKey ? root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focusKey)}"]`) : null;
+        rendering = true;
         (again ?? root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'))?.focus({
             preventScroll: true,
         });
+        rendering = false;
     };
 
     const setOption = (key: string, input: HTMLInputElement | HTMLSelectElement) => {
@@ -227,6 +237,7 @@ export function createControlsMenu(
     root.addEventListener('click', (e) => {
         const el = (e.target as HTMLElement).closest<HTMLElement>('button');
         if (!el) return;
+        if (el.dataset['act'] !== 'close') sound('confirm'); // la fermeture a son propre son
         if (el.dataset['tab']) {
             tab = el.dataset['tab'] as MenuTab;
             listening = null;
@@ -236,6 +247,7 @@ export function createControlsMenu(
         else if (el.dataset['act'] === 'reset') {
             const fresh = defaultBindings();
             if (tab === 'video') Object.assign(bindings, { video: fresh.video });
+            else if (tab === 'audio') Object.assign(bindings, { audio: fresh.audio });
             else if (tab === 'keyboard') Object.assign(bindings, { keys: fresh.keys, mouse: fresh.mouse });
             else if (tab === 'pad') Object.assign(bindings, { pad: fresh.pad, gamepad: fresh.gamepad });
             else Object.assign(bindings, { touch: fresh.touch });
@@ -264,11 +276,21 @@ export function createControlsMenu(
             (bindings[group] as unknown as Record<string, unknown>)[name] = Number(input.value);
             saveBindings(bindings);
             events.onChange();
+            sound('move');
         }
     });
     root.addEventListener('change', (e) => {
         const input = e.target as HTMLInputElement | HTMLSelectElement;
-        if (input.dataset['opt']) setOption(input.dataset['opt'], input);
+        if (!input.dataset['opt']) return;
+        if (!(input instanceof HTMLInputElement && input.type === 'range')) sound('toggle');
+        setOption(input.dataset['opt'], input);
+    });
+    // Aller d'un élément à l'autre (clavier, manette) : un petit son ; pas au clic de la souris (il valide déjà).
+    let pointer = false;
+    root.addEventListener('pointerdown', () => (pointer = true));
+    root.addEventListener('focusin', () => {
+        if (!rendering && !pointer && isOpen) sound('move');
+        pointer = false;
     });
 
     // Pendant l'attente d'une touche, le clavier et la souris vont au menu, pas au jeu (écoute en capture).
@@ -418,6 +440,7 @@ export function createControlsMenu(
             listening = null;
             note = '';
             root.hidden = false;
+            sound('open');
             if (document.pointerLockElement) document.exitPointerLock();
             // Les boutons déjà enfoncés (Start, A) ne comptent pas comme un appui dans le menu.
             const pad = firstPad();
@@ -432,6 +455,7 @@ export function createControlsMenu(
             isOpen = false;
             listening = null;
             root.hidden = true;
+            sound('close');
             cancelAnimationFrame(frame);
             events.onClose();
         },

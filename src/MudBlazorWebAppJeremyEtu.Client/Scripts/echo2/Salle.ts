@@ -7,6 +7,7 @@ import { createRig, createSteering, snapRig, updateRig } from './Camera.ts';
 import { createControlsMenu } from './ControlsMenu.ts';
 import { createDebugPanel, loadTuning, type DebugPanel } from './DebugPanel.ts';
 import { createFps } from './Fps.ts';
+import { createGameAudio } from './GameAudio.ts';
 import { createHud } from './Hud.ts';
 import { createControls, firstPad, pulled, type Frame } from './Input.ts';
 import { buildForest } from './Forest.ts';
@@ -88,6 +89,8 @@ export function mount(host: HTMLElement) {
     const state = createState(room);
     const rig = createRig(state, tuning);
     const bindings = loadBindings();
+    // Le son : chargé tout de suite, il démarre au premier geste du joueur (GameAudio.ts).
+    const audio = createGameAudio(room, bindings.audio);
     const controls = createControls(globalThis.window, canvas, bindings);
     let layout: ReadonlyMap<string, string> | undefined;
     const showHelp = () => {
@@ -164,8 +167,10 @@ export function mount(host: HTMLElement) {
     const fill = (key: string, text: string) => {
         (pauseBox.querySelector(`[data-pause="${key}"]`) as HTMLElement).textContent = text;
     };
-    const setPaused = (on: boolean) => {
+    /** `quiet` : la pause vient du menu des options, qui a ses propres sons. */
+    const setPaused = (on: boolean, quiet = false) => {
         const opening = on && !paused;
+        if (on !== paused && !quiet) audio.ui(on ? 'open' : 'close');
         paused = on;
         pauseBox.hidden = !on;
         if (on && controls.mouseCaptured) document.exitPointerLock();
@@ -181,26 +186,29 @@ export function mount(host: HTMLElement) {
     const controlsMenu = createControlsMenu(host, bindings, {
         onChange() {
             applyVideo();
+            audio.setOptions(bindings.audio);
             controls.refresh();
             touch.refresh();
             showHelp();
         },
         onClose() {
             controls.enabled = true;
-            setPaused(pausedBeforeMenu);
+            setPaused(pausedBeforeMenu, true);
             canvas.focus();
         },
+        onSound: (kind) => audio.ui(kind),
     });
     const openMenu = () => {
         if (controlsMenu.isOpen) return;
         pausedBeforeMenu = paused;
         controls.enabled = false;
-        setPaused(true);
+        setPaused(true, true);
         controlsMenu.open('video');
     };
     host.querySelector('.e2-open-menu')?.addEventListener('click', openMenu);
     pauseBox.addEventListener('click', (e) => {
         const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
+        if (act === 'restart') audio.ui('confirm');
         if (act === 'resume') setPaused(false);
         else if (act === 'menu') openMenu();
         else if (act === 'restart') {
@@ -235,7 +243,7 @@ export function mount(host: HTMLElement) {
     let panel: DebugPanel | null = null;
     if (debug) {
         panel = createDebugPanel(host, tuning, room.corners, goTo);
-        Object.assign(globalThis, { __echo2: { state, tuning, room, rig } });
+        Object.assign(globalThis, { __echo2: { state, tuning, room, rig, audio } });
     }
 
     /** Le stick gauche (repère de l'écran) devient une direction dans le monde, vue depuis la caméra. */
@@ -337,11 +345,18 @@ export function mount(host: HTMLElement) {
             padRepeat = now + (padRepeat === 0 ? 350 : 140);
             const i = items.indexOf(document.activeElement as HTMLElement);
             items[(i + (along > 0 ? 1 : -1) + items.length) % items.length]?.focus();
+            audio.ui('move');
         }
         if (fresh(0)) (document.activeElement as HTMLElement | null)?.click();
         else if (fresh(1)) setPaused(false);
         padDown.clear();
         pad.buttons.forEach((_, i) => pulled(pad, i) && padDown.add(i));
+    };
+
+    /** Le son de l'image ; la partie finie se tait comme en pause (après le son de l'arrivée). */
+    const sound = (dt: number) => {
+        const quiet = paused || controlsMenu.isOpen || (state.finished && !events.includes('goal'));
+        audio.update(state, rig, events, dt, quiet, view.footfalls());
     };
 
     const loop = (now: number) => {
@@ -371,6 +386,7 @@ export function mount(host: HTMLElement) {
         pose.z = previous.z + (state.z - previous.z) * k;
         view.draw(state, pose, rig, tuning, debug, dt, events);
         hud.update(state, events, dt, paused || controlsMenu.isOpen);
+        sound(dt);
         if (paused && !controlsMenu.isOpen) pauseNav(now);
         readoutClock += dt;
         if (panel && readoutClock > 0.1) {
@@ -401,6 +417,7 @@ export function mount(host: HTMLElement) {
             hud.dispose();
             fps.dispose();
             view.dispose();
+            audio.dispose();
             panel?.dispose();
             host.innerHTML = '';
         },

@@ -9,10 +9,10 @@ export const hex = (h: string) => new THREE.Color(h);
 
 /**
  * Les pièces à fusionner, par matière : bois (écorce PBR), écorce de bouleau, petites plantes, roche, lueurs, cartes
- * de feuilles, d'aiguilles, imposteurs de la forêt lointaine, terres lointaines.
+ * de feuilles, d'aiguilles, imposteurs de la forêt lointaine, terres lointaines, planches sciées (avec UV).
  */
 export type Bins = Record<
-    'wood' | 'birch' | 'plant' | 'rock' | 'glow' | 'cards' | 'needles' | 'impostor' | 'far',
+    'wood' | 'birch' | 'plant' | 'rock' | 'glow' | 'cards' | 'needles' | 'impostor' | 'far' | 'planks',
     THREE.BufferGeometry[]
 >;
 
@@ -26,6 +26,7 @@ export const emptyBins = (): Bins => ({
     needles: [],
     impostor: [],
     far: [],
+    planks: [],
 });
 
 const tint = new THREE.Color();

@@ -50,7 +50,7 @@ function instanced(geometry: THREE.BufferGeometry, material: THREE.Material | TH
 
 /** Débris et poussière : petites particules à durée de vie, écrites en place. */
 function createBursts(group: THREE.Group) {
-    const debrisMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, side: THREE.DoubleSide });
+    const debrisMat = kit.debrisMaterial();
     const debris = instanced(kit.debrisGeometry(), debrisMat, DEBRIS);
     const d = {
         p: new Float32Array(DEBRIS * 3),
@@ -274,11 +274,11 @@ function createBushes(group: THREE.Group, room: Room, bursts: Bursts) {
     const phase = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, list.length)), 1);
     geometry.setAttribute('shake', shake);
     geometry.setAttribute('phase', phase);
-    const material = kit.bushMaterial();
-    const mesh = instanced(geometry, material, list.length);
+    const look = kit.bushMaterials();
+    const mesh = instanced(geometry, look.materials, list.length);
     const loot = new Set((room.pickups ?? []).map((p) => p.inside ?? -1));
     const berried = list.filter((i) => loot.has(i));
-    const berryGeometry = new THREE.SphereGeometry(0.07, 10, 8);
+    const berryGeometry = kit.berryGeometry();
     const berryMat = kit.berryMaterial();
     const berries = instanced(berryGeometry, berryMat, berried.length * 3);
     berries.castShadow = false;
@@ -330,7 +330,8 @@ function createBushes(group: THREE.Group, room: Room, bursts: Bursts) {
         },
         dispose() {
             geometry.dispose();
-            material.dispose();
+            for (const m of look.materials) m.dispose();
+            look.map.dispose();
             mesh.dispose();
             berryGeometry.dispose();
             berryMat.dispose();
@@ -345,11 +346,10 @@ function createFlowers(group: THREE.Group, room: Room, bursts: Bursts) {
     const petalGeometry = kit.petalGeometry();
     const petalMat = kit.petalMaterial();
     const petals = instanced(petalGeometry, petalMat, trials.length * PETALS);
-    const heartGeometry = new THREE.SphereGeometry(0.16, 16, 12);
+    const heartGeometry = kit.heartGeometry();
     const heartMat = kit.heartMaterial();
     const hearts = instanced(heartGeometry, heartMat, trials.length);
-    const stemGeometry = new THREE.CylinderGeometry(0.035, 0.06, 1, 8);
-    stemGeometry.translate(0, 0.5, 0);
+    const stemGeometry = kit.stemGeometry();
     const stemMat = kit.stemMaterial();
     const stems = instanced(stemGeometry, stemMat, trials.length);
     trials.forEach((t, k) => {

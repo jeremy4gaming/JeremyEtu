@@ -4,6 +4,7 @@
 
 import * as THREE from 'three/webgpu';
 import { loadGltf, releaseGltf } from './Assets.ts';
+import { dressBrin } from './BrinLook.ts';
 import { createCape } from './Cape.ts';
 import { createHeldLeaf } from './Leaf.ts';
 import { createMirrorPose } from './Mirror.ts';
@@ -26,6 +27,8 @@ export interface HeroModel {
     /** Pour les tests : les deux points de la feuille que tiennent les mains (monde). */
     gripPoints(): { l: THREE.Vector3; r: THREE.Vector3 } | null;
     update(state: State, tuning: Tuning, events: readonly SimEvent[], dt: number): void;
+    /** Pieds posés au sol depuis le début (FootLock.ts) : pour le son des pas, sur la vraie foulée. */
+    footfalls(): number;
     dispose(): void;
 }
 
@@ -63,10 +66,10 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         if (o instanceof THREE.Mesh) {
             o.castShadow = true;
             o.frustumCulled = false; // maillages animés : leur boîte de repos ne suit pas les poses
-            const materials = Array.isArray(o.material) ? o.material : [o.material];
-            for (const m of materials) if (m instanceof THREE.MeshStandardMaterial) m.metalness = 0;
         }
     });
+    // Matières par zone (peau, cheveux, tissus, cuir, feuilles), au niveau du décor : BrinLook.ts.
+    const look = dressBrin(model);
     const holder = new THREE.Group();
     holder.add(model);
     const capeMesh = model.getObjectByName('Rogue_Cape');
@@ -224,6 +227,7 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
 
     return {
         object: holder,
+        footfalls: () => feet?.steps ?? -1,
         gripPoints() {
             return leaf ? { l: leaf.grip('l'), r: leaf.grip('r') } : null;
         },
@@ -254,15 +258,9 @@ export function heroFrom(gltf: { scene: THREE.Group; animations: THREE.Animation
         dispose() {
             mixer.stopAllAction();
             model.traverse((o) => {
-                if (o instanceof THREE.Mesh) {
-                    o.geometry.dispose();
-                    const materials = Array.isArray(o.material) ? o.material : [o.material];
-                    for (const m of materials) {
-                        (m as THREE.MeshStandardMaterial).map?.dispose();
-                        m.dispose();
-                    }
-                }
+                if (o instanceof THREE.Mesh) o.geometry.dispose();
             });
+            look.dispose();
         },
     };
 }

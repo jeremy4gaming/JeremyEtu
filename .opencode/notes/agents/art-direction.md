@@ -1,5 +1,20 @@
 # ArtDirectionAgent
 
+## Echo v2 : charte des matières, Brin et objets de jeu au niveau du décor numérisé (2026-11-21)
+
+**Tâche :** unifier les matières (Brin, objets de jeu, créatures, objets fabriqués) avec le décor PBR Poly Haven.
+**Audit :** Brin = une palette 8 × 4 (KayKit recoloré) : zones relevées par case UV ; Ronceur = textures d'Echo v1
+(bleu, ORM) ; objets en primitives lisses « jouet » (Standard), lanternes en MeshStandardMaterial.
+**Décisions :** charte `docs/echo/matieres.md` + `Materials.ts` (familles, `bumpNormal` procédural de Mikkelsen,
+`footprint` anti-scintillement, `backlight`, `subsurface`, `rim`, verre simulé / transmission ultra).
+**Fichiers :** `Materials.ts`, `BrinLook.ts`, `PlayLook.ts`, `PropLook.ts` (nouveaux) ; `Hero.ts`, `PlayKit.ts`,
+`PlayView.ts`, `PickupView.ts`, `Ambience.ts`, `Terrain.ts`, `Crafted.ts`, `Nature.ts`/`NatureKit.ts` (bac
+« planks »), `View.ts` (1 ligne).
+**Mesures :** haute 104-108 → 109-111 i/s ; ultra 59-61 → 56 (transmission). Corrigé au passage : NaN de
+`twinkle.pow(4)` (taches blanches dans le halo).
+
+---
+
 ## Blender foes: Ronceur, Carapace, Tireur, Luciole, Gardien-racine, shots (2026-10-02)
 
 **Task:** model and animate the five enemies and the two projectiles as real GLBs (`tools/blender/foes.py` -> `wwwroot/models/journey-next/*.glb`). Original designs only (script header documents them).
