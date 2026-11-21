@@ -5,6 +5,8 @@
 // la profondeur de la scène), et une écume qui frémit le long des rives, des pierres et des nénuphars.
 // Rides : anneaux qui s'élargissent depuis les points où Brin tombe à l'eau ou marche (Water.ts les lance), avec un
 // liseré d'écume sur la crête des plus fortes.
+// Pluie : anneaux des gouttes sur toute la surface (Wetness.ts), selon l'intensité de l'averse ; la surface arrête les
+// gouttes de la pluie (carte de hauteur, RainMap.ts) bien qu'elle soit transparente.
 // Cascade : rideau de filets rapides qui accélèrent en tombant, lèvre blanche où l'eau bascule, mousse au pied, bords
 // qui se déchirent, éclairé comme le reste du monde.
 
@@ -39,6 +41,8 @@ import {
     viewportLinearDepth,
     viewportSharedTexture,
 } from 'three/tsl';
+
+import { rainRipples } from './Wetness.ts';
 
 type Time = UniformNode<'float', number>;
 
@@ -105,6 +109,7 @@ function waterAt(o: SurfaceOptions, p: Node<'vec2'>) {
 
 export function surfaceMaterial(time: Time, o: SurfaceOptions): THREE.MeshStandardNodeMaterial {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.04, metalness: 0, transparent: true });
+    m.userData['rainMap'] = true;
     const p = positionWorld.xz;
     const { shore, flow, chop } = waterAt(o, p);
     // Courant : le motif est entraîné dans le sens de l'eau sur deux phases décalées qui se relaient en fondu (sans
@@ -129,7 +134,8 @@ export function surfaceMaterial(time: Time, o: SurfaceOptions): THREE.MeshStanda
     )
         .mul(chop)
         .mul(0.16)
-        .add(ring.xy.mul(0.45));
+        .add(ring.xy.mul(0.45))
+        .add(rainRipples(p).mul(0.6));
     const n = normalize(vec3(slope.x.negate(), 1, slope.y.negate()));
     m.normalNode = transformNormalToView(n);
     // Épaisseur d'eau devant le fond (cases), puis le fond vu à travers, déformé par les vagues.

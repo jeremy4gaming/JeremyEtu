@@ -26,6 +26,7 @@ import {
     vec4,
 } from 'three/tsl';
 import { backlight, bumpNormal, footprint, noise01, rgb, rim, subsurface } from './Materials.ts';
+import { wetSurface } from './Wetness.ts';
 
 /** Cases de la palette (colonne + 8 × ligne), relevées dans brin.glb. */
 const ZONE = {
@@ -187,6 +188,8 @@ function bodyMaterial(source: THREE.MeshStandardMaterial): THREE.MeshPhysicalNod
     // qui le détache du décor sans le dessiner au trait.
     const skin = pick(id, [[ZONE.skin, 1]], 0);
     m.emissiveNode = subsurface(rgb('#d2462a').mul(skin), 0.5).add(rim(rgb('#ffd9a8'), 0.06));
+    // Sous la pluie : tissus et cheveux foncent, tout luit un peu (Wetness.ts).
+    wetSurface(m, { porosity: 0.45, gloss: 0.4, sheltered: true });
     return m;
 }
 

@@ -204,9 +204,48 @@
         .e2-touch-left .e2-tb-recenter { right: auto; left: calc(22px + env(safe-area-inset-left)); }
         .e2-host:has(.e2-touch:not([hidden])) .e2-open-menu { top: calc(52px + env(safe-area-inset-top)); }
         @media (max-width: 760px) { .e2-panel { width: 240px; } }
+
+        /* Écran de chargement (Loader.ts) : anneau de progression réelle, puis un cercle qui s'ouvre sur la scène */
+        @property --e2-reveal { syntax: '<length>'; inherits: false; initial-value: 0px; }
+        .e2-loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; --e2-reveal: 0px;
+            background: radial-gradient(ellipse at 50% 42%, #24382a 0%, #142019 58%, #0b120d 100%); color: #f3eedf;
+            font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+            transition: --e2-reveal 0.95s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.95s ease-in; }
+        .e2-loader-out { --e2-reveal: 150vmax; opacity: 0; pointer-events: none;
+            -webkit-mask-image: radial-gradient(circle at center, transparent calc(var(--e2-reveal) - 90px), #000 var(--e2-reveal));
+            mask-image: radial-gradient(circle at center, transparent calc(var(--e2-reveal) - 90px), #000 var(--e2-reveal)); }
+        .e2-loader-stack { display: flex; flex-direction: column; align-items: center; gap: 18px; transition: opacity 0.18s ease; }
+        .e2-loader-out .e2-loader-stack { opacity: 0; }
+        .e2-loader-kicker { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.34em; text-transform: uppercase; color: #d9f2a6; }
+        .e2-loader-stage { position: relative; width: 168px; height: 168px; display: grid; place-items: center; }
+        .e2-loader-ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+        .e2-loader-track { fill: none; stroke: rgba(243, 238, 223, 0.12); stroke-width: 3; }
+        .e2-loader-fill { fill: none; stroke: #f2cf7a; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 414.69;
+            stroke-dashoffset: 414.69; transition: stroke-dashoffset 0.25s ease; filter: drop-shadow(0 0 6px rgba(242, 207, 122, 0.55)); }
+        .e2-loader-percent { margin: 0; font-size: 46px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+        .e2-loader-status { margin: 0; min-height: 1.3em; font-size: 13px; letter-spacing: 0.12em; color: rgba(243, 238, 223, 0.68);
+            animation: e2-loader-pulse 1.8s ease-in-out infinite; }
+        @keyframes e2-loader-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+        .e2-busy { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 12;
+            margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(20, 28, 22, 0.72); color: #f3eedf; font: 600 13px system-ui, sans-serif;
+            animation: e2-loader-pulse 1.4s ease-in-out infinite; pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) { .e2-loader-status, .e2-busy { animation: none; } .e2-loader { transition: none; } }
     </style>
 </head>
 <body>
+    <div id="e2-loader" class="e2-loader" role="progressbar" aria-label="Chargement d’Echo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-busy="true">
+        <div class="e2-loader-stack">
+            <p class="e2-loader-kicker">Echo</p>
+            <div class="e2-loader-stage">
+                <svg class="e2-loader-ring" viewBox="0 0 168 168" aria-hidden="true">
+                    <circle class="e2-loader-track" cx="84" cy="84" r="66"></circle>
+                    <circle class="e2-loader-fill" cx="84" cy="84" r="66"></circle>
+                </svg>
+                <p class="e2-loader-percent" aria-hidden="true">0</p>
+            </div>
+            <p class="e2-loader-status">Préparation du moteur graphique…</p>
+        </div>
+    </div>
     <main id="echo2"></main>
     <noscript><p>JavaScript est nécessaire pour la salle d’essai d’Echo.</p></noscript>
     <script type="module" src="../dist/echo2.js"></script>

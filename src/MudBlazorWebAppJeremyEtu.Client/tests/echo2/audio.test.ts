@@ -7,7 +7,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defaultAudio, readAudio, sliderGain } from '../../Scripts/echo2/AudioSettings.ts';
 import { loadBindings, readBindings, saveBindings } from '../../Scripts/echo2/Bindings.ts';
-import { createCueList, createCueMemory, eventCues, motionCues, type CueList } from '../../Scripts/echo2/Cues.ts';
+import {
+    createCueList,
+    createCueMemory,
+    eventCues,
+    motionCues,
+    strideFor,
+    type CueList,
+} from '../../Scripts/echo2/Cues.ts';
 import { buildForest } from '../../Scripts/echo2/Forest.ts';
 import { ferryPhase } from '../../Scripts/echo2/Living.ts';
 import { createState } from '../../Scripts/echo2/Sim.ts';
@@ -31,6 +38,21 @@ import {
 } from '../../Scripts/echo2/SoundRules.ts';
 import { pickPerch, soundscapeOf } from '../../Scripts/echo2/Soundscape.ts';
 import type { SimEvent } from '../../Scripts/echo2/Types.ts';
+import {
+    canopyAt,
+    createThunderClock,
+    createWeatherMix,
+    dryStepScale,
+    PUDDLE_CELL,
+    puddleAt,
+    SOUND_SPEED,
+    thunderGain,
+    thunderPlace,
+    thunderStep,
+    weatherMix,
+    wetStepGain,
+    type WeatherInput,
+} from '../../Scripts/echo2/WeatherSound.ts';
 
 const AUDIO = fileURLToPath(new URL('../../wwwroot/assets/echo2/audio/', import.meta.url));
 const ids = (list: CueList) => list.items.slice(0, list.count).map((c) => c.id);
@@ -38,7 +60,18 @@ const ids = (list: CueList) => list.items.slice(0, list.count).map((c) => c.id);
 void test('réglages audio : valeurs par défaut, relecture bornée, sauvegardés avec les commandes', () => {
     assert.deepEqual(readAudio(null), defaultAudio());
     const a = readAudio({ master: 3, effects: -1, ambience: 'fort', music: 0.25, ui: 0.5, mono: true });
-    assert.deepEqual(a, { master: 1, effects: 0, ambience: defaultAudio().ambience, music: 0.25, ui: 0.5, mono: true });
+    assert.deepEqual(a, {
+        master: 1,
+        effects: 0,
+        ambience: defaultAudio().ambience,
+        music: 0.25,
+        ui: 0.5,
+        mono: true,
+        mute: false,
+        background: true,
+    });
+    assert.equal(readAudio({ mute: true, background: false }).mute, true);
+    assert.equal(readAudio({ mute: true, background: false }).background, false);
     const b = readBindings({ audio: { master: 0.4, mono: true } });
     assert.equal(b.audio.master, 0.4);
     assert.equal(b.audio.mono, true);
@@ -325,4 +358,117 @@ void test('monde : pas des Ronceurs proches, nénuphar qui s’enfonce, tronc qu
     s.trials[0]!.left = 10.99;
     motionCues(s, room, m, -1, 1 / 120, out, false);
     assert.ok(ids(out).includes('tick'));
+});
+
+// ——— Météo (WeatherSound.ts) ———
+
+void test('météo : couvert des arbres, pluie sur les feuilles assourdie dessous, au sol à découvert', () => {
+    const scape = soundscapeOf(forest);
+    assert.ok(scape.crowns.length / 3 > 20, 'arbres à feuilles');
+    assert.ok(scape.rocks.length > 0, 'rochers où la pluie crépite');
+    const one = new Float32Array([0, 0, 4]);
+    assert.equal(canopyAt(one, 10, 0), 0);
+    assert.ok(canopyAt(one, 0, 0) > 0.7 && canopyAt(one, 2, 0) < canopyAt(one, 0, 0));
+    assert.ok(canopyAt(new Float32Array([0, 0, 4, 0.5, 0, 4]), 0, 0) > canopyAt(one, 0, 0), 'feuillages cumulés');
+    const w = { rain: 1, wetness: 1 };
+    const settle = (canopy: number, cave = false) => {
+        const m = createWeatherMix();
+        for (let i = 0; i < 600; i += 1) weatherMix(w, canopy, cave, 1 / 60, m);
+        return { ...m };
+    };
+    const open = settle(0);
+    const under = settle(0.9);
+    const cave = settle(0, true);
+    assert.ok(open.rain > 0.99 && open.ground > under.ground && under.leaves > open.leaves);
+    assert.ok(under.leavesCutoff < open.leavesCutoff, 'sous les grands arbres : feuillage mat');
+    assert.ok(cave.leaves < 0.3 && cave.leavesCutoff <= 1200 && cave.drips > 0, 'grotte : pluie dehors, suintement');
+    assert.ok(open.birds < 0.01 && open.insects < 0.2, 'oiseaux et insectes se taisent');
+    assert.ok(open.duck > 1.5, 'esquive plus profonde sous la pluie');
+});
+
+void test('météo : le vent forcit quand le ciel se couvre et que l’averse arrive ; les oiseaux reprennent après', () => {
+    const m = createWeatherMix();
+    const w = { rain: 0, wetness: 0, overcast: 0 };
+    weatherMix(w, 0, false, 1 / 60, m);
+    assert.equal(m.wind, 1);
+    w.overcast = 1;
+    for (let i = 0; i < 300; i += 1) weatherMix(w, 0, false, 1 / 60, m);
+    const cloudy = m.wind;
+    assert.ok(cloudy > 1.2, 'nuages : le vent se lève');
+    let peak = 0;
+    for (let i = 0; i < 1200; i += 1) {
+        w.rain = Math.min(1, i / 600);
+        w.wetness = w.rain;
+        weatherMix(w, 0, false, 1 / 60, m);
+        peak = Math.max(peak, m.wind);
+    }
+    assert.ok(peak > cloudy + 0.3, `front de l’averse : ${peak.toFixed(2)}`);
+    for (let i = 0; i < 1200; i += 1) weatherMix(w, 0, false, 1 / 60, m);
+    assert.ok(m.wind < peak - 0.2, 'sous la pluie installée, le vent retombe un peu');
+    // Éclaircie : pluie finie, sol mouillé : les oiseaux chantent plus qu'avant, les gouttes tombent des branches.
+    w.rain = 0;
+    w.wetness = 0.9;
+    for (let i = 0; i < 600; i += 1) weatherMix(w, 0.6, false, 1 / 60, m);
+    assert.ok(m.birds > 1.3 && m.drips > 1 && m.leaves < 0.01);
+});
+
+void test('météo : tonnerre rare pendant les fortes averses, ou retardé selon la distance après un éclair', () => {
+    const dice = { seed: 5 };
+    const c = createThunderClock();
+    const w: WeatherInput = { rain: 1, wetness: 1 };
+    let claps = 0;
+    for (let t = 0; t < 600; t += 0.1) if (thunderStep(c, w, 1, 0.1, dice) >= 0) claps += 1;
+    assert.ok(claps >= 6 && claps <= 25, `${claps} coups en 10 min`);
+    const calm = createThunderClock();
+    for (let t = 0; t < 600; t += 0.1) assert.equal(thunderStep(calm, w, 0.5, 0.1, dice), -1, 'pluie modérée');
+    // Avec éclairs : chacun suivi de son tonnerre, 3 s par kilomètre.
+    const lit = createThunderClock();
+    const w2: WeatherInput = { rain: 1, wetness: 1, lightning: 0, lightningDistance: 1029 };
+    thunderStep(lit, w2, 1, 0.1, dice);
+    w2.lightning = 1;
+    let at = -1;
+    for (let k = 1; k <= 50 && at < 0; k += 1) if (thunderStep(lit, w2, 1, 0.1, dice) >= 0) at = k * 0.1;
+    assert.ok(Math.abs(at - 1029 / SOUND_SPEED) < 0.11, `${at} s`);
+    assert.ok(thunderGain(500) > thunderGain(4000) && thunderPlace(4000) > thunderPlace(500));
+    assert.ok(airCutoff(thunderPlace(4000)) < airCutoff(thunderPlace(500)), 'plus loin, plus sourd');
+});
+
+void test('météo : pas mouillés selon la surface, flaques toujours aux mêmes endroits', () => {
+    assert.equal(wetStepGain('dirt', 0), 0);
+    assert.ok(wetStepGain('dirt', 1) > wetStepGain('wood', 1) && wetStepGain('water', 1) === 0);
+    assert.ok(dryStepScale('grass', 1) < dryStepScale('stone', 1) && dryStepScale('grass', 0) === 1);
+    let dirt = 0;
+    let grass = 0;
+    for (let x = 0; x < 200; x += PUDDLE_CELL)
+        for (let z = -10; z < 10; z += PUDDLE_CELL) {
+            assert.equal(puddleAt(x, z, 0, 'dirt'), false);
+            assert.equal(puddleAt(x, z, 1, 'wood'), false);
+            if (puddleAt(x, z, 1, 'dirt')) dirt += 1;
+            if (puddleAt(x, z, 1, 'grass')) grass += 1;
+        }
+    assert.ok(dirt > grass && grass > 0, `${dirt} flaques sur la terre, ${grass} dans l’herbe`);
+    // Dans les signaux : un sol trempé ajoute le clapotis au pas ; une flaque remplace le pas par l'éclaboussure.
+    const room = buildForest();
+    const s = createState(room);
+    const m = createCueMemory(room, s);
+    const out = createCueList();
+    s.vx = 6;
+    m.wetness = 1;
+    motionCues(s, room, m, 1, 1 / 60, out, false);
+    motionCues(s, room, m, 2, 1 / 60, out, false);
+    assert.ok(ids(out).includes('stepWet'), ids(out).join());
+    out.count = 0;
+    m.puddles = 1;
+    let splashed = false;
+    for (let k = 3; k < 400 && !splashed; k += 1) {
+        s.x += 0.7;
+        motionCues(s, room, m, k, 1 / 60, out, false);
+        splashed = ids(out).includes('puddle');
+    }
+    assert.ok(splashed, 'une flaque sur le chemin');
+});
+
+void test('pas sans modèle : foulée selon la distance, plus longue en courant (la cadence monte peu)', () => {
+    assert.ok(strideFor(7) > strideFor(2));
+    assert.ok(7 / strideFor(7) < (2 * 7) / 2 / strideFor(2));
 });

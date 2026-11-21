@@ -15,12 +15,23 @@ import { createGrass, type Grass } from './Grass.ts';
 import { createTerrain } from './Terrain.ts';
 import type { SimEvent, State } from './Types.ts';
 import { createWater } from './Water.ts';
+import { loadBindings } from './Bindings.ts';
+import type { WeatherMode } from './Weather.ts';
+import { createWeatherView } from './WeatherView.ts';
+import { createImpostorForest, type ImpostorForest } from './Impostors.ts';
 
 /** Position affichée de Brin (interpolée). */
 interface Pose {
     x: number;
     y: number;
     z: number;
+}
+
+/** Météo choisie : `?meteo=auto|beau|pluie` dans l'adresse (essais), sinon le réglage « Météo » des options. */
+function weatherMode(): WeatherMode {
+    const asked = new URLSearchParams(globalThis.location.search).get('meteo');
+    if (asked) return asked === 'pluie' ? 'rain' : asked === 'beau' ? 'clear' : 'auto';
+    return loadBindings().video.weather;
 }
 
 /** Brins d'herbe par case², selon le préréglage. */
@@ -79,11 +90,24 @@ export function dressLevel(
             pmrem.dispose();
         })
         .catch((e: unknown) => console.warn('Echo v2 : ciel HDR non chargé', e));
+    // Météo (ciel, nuages, pluie, humidité) : créée avant les matières, qui lisent sa carte de hauteur.
+    const weatherView = createWeatherView(scene, renderer, sun, hemisphere, weatherMode());
     const detail = createDetailTextures();
     const pbr = createPbrLibrary(renderer);
     const terrain = createTerrain(scene, room.solids, detail, pbr);
     const nature = createNature(scene, room.decor ?? [], pbr);
     const props = createProps(scene, room.decor ?? []);
+    // Forêt lointaine : de vrais arbres du jeu photographiés sous 64 angles (imposteurs octaédriques), dès que le GPU
+    // est prêt ; les silhouettes croisées servent en attendant (et si la cuisson échoue).
+    let impostors: ImpostorForest | null = null;
+    gpu.then(() => {
+        if (disposed) return;
+        try {
+            impostors = createImpostorForest(scene, renderer, room.decor ?? [], () => nature.useImpostors());
+        } catch (e) {
+            console.warn('Echo v2 : imposteurs de la forêt lointaine indisponibles', e);
+        }
+    }).catch(() => undefined);
     // Pas d'herbe sur le chemin (une sente de mousse qui serpente un peu) ni dans le lit du ruisseau du plateau.
     const falls = (room.decor ?? []).filter((d) => d.type === 'waterfall');
     const onPath = (x: number, z: number) =>
@@ -98,12 +122,16 @@ export function dressLevel(
     const play = createPlayView(scene, room);
     const ambience = createAmbience(scene, room, new URL('../models/echo/ronceur.glb', globalThis.location.href).href);
     const eye = new THREE.Vector3();
+    const look = new THREE.Vector3();
     let time = 0;
     return {
         setQuality(quality) {
             const density = GRASS[quality];
             nature.setQuality(quality);
             props.setQuality(quality);
+            // Les options viennent de changer (ou le jeu démarre) : préréglage et mode de la météo.
+            weatherView.setQuality(quality);
+            weatherView.setMode(weatherMode());
             if (density !== grassDensity) {
                 grass?.dispose();
                 grass = density > 0 ? createGrass(scene, room.solids, density, onPath) : null;
@@ -115,6 +143,8 @@ export function dressLevel(
             grass?.update(time, pose.x, pose.y, pose.z);
             eye.set(rig.eye.x, rig.eye.y, rig.eye.z);
             sky.update(time, eye);
+            look.set(rig.look.x, rig.look.y, rig.look.z);
+            weatherView.update(dt, eye, look);
             nature.update(time);
             props.update(time);
             water.update(time, state, pose, events);
@@ -143,10 +173,12 @@ export function dressLevel(
             scene.environment?.dispose();
             ambience.dispose();
             water.dispose();
+            impostors?.dispose();
             nature.dispose();
             terrain.dispose();
             play.dispose();
             sky.dispose();
+            weatherView.dispose();
         },
     };
 }

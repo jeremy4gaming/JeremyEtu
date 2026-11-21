@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { triplanar, type DetailTextures } from './Detail.ts';
 import { triplanarPbr, type PbrLibrary } from './Pbr.ts';
+import { wetSurface } from './Wetness.ts';
 import type { Solid } from './Room.ts';
 import { mass, noise, type Palette, type Ring } from './TerrainMass.ts';
 import { mushroomCap, mushroomGills, mushroomStem } from './PropLook.ts';
@@ -336,6 +337,7 @@ export function createTerrain(
     });
     const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     triplanar(material, detail.moss, detail.rock, { top: 0.22, side: 0.16 });
+    wetSurface(material, { porosity: 0.5, gloss: 0.4, sheltered: true });
     const earthMaterial = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     triplanarPbr(earthMaterial, {
         top: pbr.get('leafy_grass'),
@@ -346,6 +348,7 @@ export function createTerrain(
         pathScale: 0.32,
         tint: 0.45,
         bump: 1.2,
+        puddles: true,
     });
     const stoneMaterial = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     triplanarPbr(stoneMaterial, {

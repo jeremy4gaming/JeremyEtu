@@ -88,6 +88,16 @@ export interface Video {
     effects: boolean;
     /** Tremblement de la caméra aux impacts (coupé aussi quand le système demande moins d'animations). */
     shake: boolean;
+    /** Météo des niveaux en extérieur : cycle automatique (beau temps, averse, éclaircie), toujours beau, pluie. */
+    weather: 'auto' | 'clear' | 'rain';
+    /** Ambiance de l'image (étalonnage, Look.ts) : celle du niveau, ou une au choix. */
+    look: 'auto' | 'matin' | 'neutre' | 'sousbois' | 'soir';
+    /** Reflet d'objectif quand on regarde le soleil (haute et ultra). */
+    lensFlare: boolean;
+    /** Profondeur de champ légère sur Brin (ultra). */
+    dof: boolean;
+    /** Netteté adaptative : baisse seule si les images par seconde s'effondrent. */
+    adaptive: boolean;
 }
 
 export const QUALITY: Record<Video['quality'], { pixelRatio: number; shadows: number; particles: number }> = {
@@ -98,7 +108,21 @@ export const QUALITY: Record<Video['quality'], { pixelRatio: number; shadows: nu
 };
 
 export function defaultVideo(): Video {
-    return { fps: 'off', quality: 'high', scale: 1, frameCap: 0, fov: 50, hud: 'auto', effects: true, shake: true };
+    return {
+        fps: 'off',
+        quality: 'high',
+        scale: 1,
+        frameCap: 0,
+        fov: 50,
+        hud: 'auto',
+        effects: true,
+        shake: true,
+        weather: 'auto',
+        look: 'auto',
+        lensFlare: true,
+        dof: true,
+        adaptive: true,
+    };
 }
 
 const NO_PAD: PadSlots = [null, null];
@@ -254,6 +278,11 @@ function readVideo(v: Record<string, unknown>): Video {
         hud: oneOf(v['hud'], ['auto', 'always', 'hidden'] as const, d.hud),
         effects: v['effects'] !== false,
         shake: v['shake'] !== false,
+        weather: oneOf(v['weather'], ['auto', 'clear', 'rain'] as const, d.weather),
+        look: oneOf(v['look'], ['auto', 'matin', 'neutre', 'sousbois', 'soir'] as const, d.look),
+        lensFlare: v['lensFlare'] !== false,
+        dof: v['dof'] !== false,
+        adaptive: v['adaptive'] !== false,
     };
 }
 

@@ -17,6 +17,7 @@ import { loopify, peakOf, rmsOf, rng, scale, SR, wav, type Sig } from './echo2-a
 import { AMBIENCE } from './echo2-audio/recipes-ambience.ts';
 import { MOVES, type Recipe } from './echo2-audio/recipes-moves.ts';
 import { REWARDS } from './echo2-audio/recipes-rewards.ts';
+import { WEATHER } from './echo2-audio/recipes-weather.ts';
 import { WORLD } from './echo2-audio/recipes-world.ts';
 
 const OUT = fileURLToPath(new URL('../wwwroot/assets/echo2/audio/', import.meta.url));
@@ -24,7 +25,7 @@ const CACHE = process.env['ECHO2_KENNEY'] ?? join(tmpdir(), 'echo2-kenney');
 const PACKS = ['impact-sounds'];
 const AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
-const RECIPES: Record<string, Recipe> = { ...MOVES, ...WORLD, ...REWARDS, ...AMBIENCE };
+const RECIPES: Record<string, Recipe> = { ...MOVES, ...WORLD, ...REWARDS, ...AMBIENCE, ...WEATHER };
 
 /** Télécharge un paquet Kenney (page, lien signé, archive) et le décompresse dans son propre dossier. */
 async function fetchPack(pack: string): Promise<void> {
@@ -136,7 +137,8 @@ Fabriqués par \`node tools/echo2_audio.ts\` (recettes : \`tools/echo2-audio/\`)
 en AAC (\`.m4a\`, repli pour Safari ancien) ; \`<id>-<n>\` est la prise n° n.
 
 - **Synthèse originale** : sons calculés par nos recettes (bruits filtrés, bulles, partiels de verre, de cloche et de
-  bois, réverbération), créés pour ce jeu ; domaine public (CC0), comme le reste d'Echo v2.
+  bois, réverbération ; pluie, tonnerre, gouttes et flaques dans \`recipes-weather.ts\`), créés pour ce jeu ; domaine
+  public (CC0), comme le reste d'Echo v2. Aucun son d'un autre projet n'est repris.
 - **Kenney** (kenney.nl), paquet « Impact Sounds » : licence Creative Commons Zero (CC0,
   domaine public, https://creativecommons.org/publicdomain/zero/1.0/) ; crédit facultatif, donné ici : merci Kenney.
   Les fichiers d'origine sont retouchés (hauteur, filtre, couches synthétisées) comme indiqué.

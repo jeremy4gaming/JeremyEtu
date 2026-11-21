@@ -533,3 +533,29 @@ perdue sur 40 s, 109 → 103 i/s.
 
 ## Remaining
 Écoute au casque (mélange, coutures des boucles, chants d'oiseaux, pas Kenney), musique (MusicAgent : bus `music`).
+
+---
+
+# Echo v2 — pluie, météo et mixage, 21/11/2026
+
+## Task
+Comparer l'audio de « threejs-conference » (ektogamat, MIT) et reprendre ce qui sert ; son de la météo (`Weather.ts`) ;
+mélange lisible sous la pluie, limiteur jamais saturé.
+
+## Changes
+- `WeatherSound.ts` (pur) : mélange météo (feuilles/sol/eau/roche, vent, oiseaux, insectes, gouttes, esquive), couvert
+  des arbres, tonnerre (auto ou après éclair, 3 s/km), pas mouillés, flaques stables (`puddleAt`).
+- `GameAudio.ts` lit `weather` de `Weather.ts` (ou `setWeather`) ; `Soundscape.ts` : couverts et rochers ; `Cues.ts` :
+  clapotis/flaques, foulée de secours à la distance.
+- `AudioEngine.ts` + `AudioGraph.ts` : colle de l'ambiance, limiteur -3 dBFS + écrêteur doux 0,99, esquive × pluie,
+  premier plan (fondu, suspension, relance après veille/interruption), options muet et arrière-plan.
+- 8 sons synthétisés (22 prises, 1,7 Mo ; total 6,1 Mo) : `recipes-weather.ts`.
+
+## Verification
+typecheck, lint, build OK ; test:echo2 : tests audio OK (l'échec restant : options d'affichage, champ `weather` de
+l'agent météo). Chrome : 168/168 décodées, tonnerre, gouttes, pas mouillés, flaques, oiseaux ×1,9 à l'éclaircie ;
+crête ≤ 0,56 sous averse + tonnerres proches + cascade, limiteur 0 dB, 0 voix perdue, 0 erreur.
+
+## Remaining
+Écoute au casque : grain de la pluie (feuilles/sol), roulement du tonnerre sur haut-parleurs de portable, densité des
+flaques. Le rendu peut dessiner ses flaques avec `puddleAt` ; éclairs : incrémenter `weather.lightning`.

@@ -11,12 +11,14 @@ import { createGameAudio } from './GameAudio.ts';
 import { createHud } from './Hud.ts';
 import { createControls, firstPad, pulled, type Frame } from './Input.ts';
 import { buildForest } from './Forest.ts';
-import { buildRoom, cornerAt, type Corner } from './Room.ts';
+import { buildRoom, cornerAt, type Corner, type Room } from './Room.ts';
 import { relocate } from './World.ts';
 import { createState, STEP, step, type Intent, type SimEvent } from './Sim.ts';
 import { MAX_HEALTH } from './Types.ts';
 import { createTouch } from './Touch.ts';
 import { createView } from './View.ts';
+import { createLoader } from './Loader.ts';
+import { gpuLimits } from './Warmup.ts';
 
 const MODE_NAMES = {
     ground: 'au sol',
@@ -39,7 +41,23 @@ const JUMP_NAMES = {
     ledge: 'saut du rebord',
 } as const;
 
-export function mount(host: HTMLElement) {
+/** Le rendu, derrière l'écran de chargement (index.html, Loader.ts) : progression réelle jusqu'aux premières images. */
+function startView(canvas: HTMLCanvasElement, room: Room, limits: Record<string, number>) {
+    const loader = createLoader();
+    const kicker = document.querySelector('.e2-loader-kicker');
+    if (kicker) kicker.textContent = room.title ?? 'Echo · salle d’essai';
+    const view = createView(
+        canvas,
+        room,
+        new URL('../models/echo2/brin.glb', globalThis.location.href).href,
+        { progress: (f, text) => loader.progress(f, text), busy: (on) => loader.busy(on) },
+        limits
+    );
+    return { view, started: view.ready.then(() => loader.finish()) };
+}
+
+/** `limits` : limites WebGPU demandées au démarrage (`gpuLimits`). */
+export function mount(host: HTMLElement, limits: Record<string, number> = {}) {
     const query = new URL(globalThis.location.href).searchParams;
     const debug = query.has('debug');
     /** `?niveau=foret` : le premier niveau, « Le Bois des Sources » ; sinon, la salle d'essai. */
@@ -111,13 +129,14 @@ export function mount(host: HTMLElement) {
     const hud = createHud(host, totalMemories, room);
     // Un rappel discret au lancement (clavier ou manette), qui s'efface tout seul.
     const hint = host.querySelector('[data-help="hint"]') as HTMLElement;
-    if (!debug && !touch.visible) {
-        hint.textContent = `${actionKeys(bindings, 'pause', layout)} · ${actionButtons(bindings, 'pause')} : pause et options`;
-        hint.hidden = false;
-        setTimeout(() => hint.classList.add('e2-hint-out'), 6000);
-    }
     controls.setTouch(touch);
-    const view = createView(canvas, room, new URL('../models/echo2/brin.glb', globalThis.location.href).href);
+    const { view, started } = startView(canvas, room, limits);
+    if (!debug && !touch.visible)
+        void started.then(() => {
+            hint.textContent = `${actionKeys(bindings, 'pause', layout)} · ${actionButtons(bindings, 'pause')} : pause et options`;
+            hint.hidden = false;
+            setTimeout(() => hint.classList.add('e2-hint-out'), 6000);
+        });
     const fps = createFps(host);
     /** Réglages d'affichage : appliqués au lancement et à chaque changement dans les options. */
     const applyVideo = () => {
@@ -131,10 +150,12 @@ export function mount(host: HTMLElement) {
     const titleCard = host.querySelector('.e2-title') as HTMLElement;
     if (room.title) {
         (titleCard.querySelector('strong') as HTMLElement).textContent = room.title;
-        // Après les premières images (la scène est prête), pour qu'on le voie vraiment.
-        setTimeout(() => (titleCard.hidden = false), 700);
-        setTimeout(() => titleCard.classList.add('e2-title-out'), 4200);
-        setTimeout(() => (titleCard.hidden = true), 5400);
+        // Une fois l'écran de chargement levé (la scène est prête), pour qu'on le voie vraiment.
+        void started.then(() => {
+            setTimeout(() => (titleCard.hidden = false), 250);
+            setTimeout(() => titleCard.classList.add('e2-title-out'), 3750);
+            setTimeout(() => (titleCard.hidden = true), 4950);
+        });
     }
     const totalShards = (room.pickups ?? []).filter((p) => p.kind === 'shard').length;
     /** Fin du niveau : temps, éclats et souvenirs ; « Rejouer » recharge le niveau. */
@@ -323,6 +344,12 @@ export function mount(host: HTMLElement) {
         updateRig(rig, state, cameraInput, tuning, dt, room.theme ? room.solids : undefined);
     };
 
+    /** Pendant le chargement (ou la préparation d'un préréglage), la partie attend. */
+    const play = (frame: Frame, dt: number) => {
+        if (!view.live()) accumulator = 0;
+        else if (!paused && !state.finished) advance(frame, dt);
+    };
+
     /** Direction à la manette (stick gauche et croix), le long de la liste des boutons. */
     const padAxis = (pad: Gamepad) => {
         const button = (i: number) => (pulled(pad, i) ? 1 : 0);
@@ -374,7 +401,7 @@ export function mount(host: HTMLElement) {
         const frame = controls.take();
         menu(frame);
         events.length = 0;
-        if (!paused && !state.finished) advance(frame, dt);
+        play(frame, dt);
         if (state.finished && finishBox.hidden) showFinish();
         rumble(events);
         const alpha = accumulator / STEP;
@@ -425,4 +452,4 @@ export function mount(host: HTMLElement) {
 }
 
 const page = document.getElementById('echo2');
-if (page) mount(page);
+if (page) void gpuLimits().then((limits) => mount(page, limits));

@@ -1,8 +1,9 @@
 // Moteur audio d'Echo v2 (Web Audio API). Un seul AudioContext, créé au premier geste du joueur (règle des
 // navigateurs) ; les fichiers sont téléchargés dès le lancement, puis décodés une fois le contexte créé.
 //
-// Graphe :  voix des effets ─→ effets ─→ pause ─┬─────────────→ général ─→ compresseur ─→ limiteur ─→ mono? ─→ sortie
-//           voix et lits d'ambiance ─→ ambiance ─→ esquive ─→ pause ─┤      (la réverbération rejoint le général)
+// Graphe :  voix des effets ─→ effets ─→ pause ─┬──────→ général ─→ premier plan ─→ compresseur ─→ limiteur ─→ écrêteur
+//                                                │                                     doux de secours ─→ mono? ─→ sortie
+//           voix et lits d'ambiance ─→ ambiance ─→ esquive ─→ colle ─→ pause ─┤ (la réverbération rejoint le général)
 //           interface ─→ interface ─────────────────────────────────┤
 //           musique (à venir) ─→ musique ───────────────────────────┘
 //           effets et ambiance ─→ envois ─→ réverbération (réponse générée, une seule convolution)
@@ -10,7 +11,17 @@
 // Voix : une réserve fixe de chaînes (filtre de l'air → volume → panoramique HRTF) réutilisées ; seule la source
 // (AudioBufferSourceNode, à usage unique par la norme) est créée à chaque son. Polyphonie, priorités, écart minimal,
 // prises sans répétition et variations : SoundRules.ts. Rien n'est alloué dans la mise à jour par image.
+//
+// Lisibilité : l'ambiance passe par un compresseur doux (« colle ») qui tient la pluie et la cascade sous les sons de
+// jeu, et s'efface sous les sons importants (plus profondément sous la pluie : setDuckScale). Le limiteur (seuil
+// -3 dBFS, attaque immédiate) est suivi d'un écrêteur doux qui ne laisse jamais passer plus de 0,99 : aucune saturation.
+//
+// Premier plan (idée reprise de « threejs-conference » d'Anderson Mancini et Sunag, MIT, © 2026 : couper le son quand
+// la fenêtre perd la main et le relancer au retour s'il jouait) : onglet caché, fondu puis contexte suspendu ; retour,
+// contexte relancé puis fondu d'entrée (pas de claquement) ; fenêtre inactive, fondu à zéro si l'option le demande ;
+// contexte interrompu par le système (mise en veille, appel), relancé au retour ou au prochain son.
 
+import { buildGraph, pickFormat, type AudioGraph } from './AudioGraph.ts';
 import { sliderGain, type AudioOptions } from './AudioSettings.ts';
 import { soundFiles, SOUNDS, SOUND_IDS, type SoundDef, type SoundId } from './SoundBank.ts';
 import {
@@ -53,6 +64,8 @@ export interface AudioStats {
 export interface AudioEngine {
     /** Contexte créé et sons décodés. */
     readonly ready: boolean;
+    /** Profondeur de l'esquive de l'ambiance (1 : celle de la banque ; plus sous la pluie). */
+    setDuckScale(scale: number): void;
     /** À appeler pendant un geste du joueur : crée (ou relance) le contexte. */
     unlock(): void;
     play(id: SoundId, gain: number, semis: number, x: number, y: number, z: number, flat: boolean): void;
@@ -63,43 +76,16 @@ export interface AudioEngine {
     setOptions(o: AudioOptions): void;
     setPaused(on: boolean): void;
     setReverb(send: number): void;
-    /** Crête (0 à 1+) en sortie du limiteur, sur la dernière fenêtre (sonde de mise au point). */
+    /** Crête (0 à 1+) en sortie du limiteur, avant l'écrêteur, sur la dernière fenêtre (sonde de mise au point). */
     peak(): number;
+    /** Réduction de gain du limiteur en ce moment (dB, ≤ 0). */
+    limiting(): number;
     stats(): AudioStats;
     dispose(): void;
 }
 
 /** Voix : placées dans l'espace, « dans la tête », interface. */
 const [VOICES_SPATIAL, VOICES_FLAT, VOICES_UI] = [28, 10, 4];
-
-/** Opus (Ogg) si le navigateur le décode, sinon AAC (Safari ancien). */
-function pickFormat(): 'ogg' | 'm4a' {
-    const probe = typeof document !== 'undefined' ? document.createElement('audio') : null;
-    return probe?.canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
-}
-
-/** Réponse de salle générée : sous-bois (queue courte, aigus qui s'éteignent vite), stéréo décorrélée. */
-function forestImpulse(ctx: BaseAudioContext, seconds = 2.2): AudioBuffer {
-    const rate = ctx.sampleRate;
-    const length = Math.floor(rate * seconds);
-    const ir = ctx.createBuffer(2, length, rate);
-    for (let ch = 0; ch < 2; ch += 1) {
-        const data = ir.getChannelData(ch);
-        let seed = 12345 + ch * 777;
-        let low = 0;
-        for (let i = 0; i < length; i += 1) {
-            seed = (seed * 1664525 + 1013904223) >>> 0;
-            const noise = seed / 2147483648 - 1;
-            const t = i / rate;
-            // Le filtre se ferme avec le temps : la queue s'assombrit (feuillage, sol meuble).
-            const k = 0.85 - 0.75 * Math.min(1, t / seconds);
-            low += (noise - low) * k;
-            const early = t < 0.08 ? 0.6 * (1 - t / 0.08) : 0;
-            data[i] = low * (Math.exp(-t / 0.42) + early * 0.4) * (t < 0.004 ? t / 0.004 : 1);
-        }
-    }
-    return ir;
-}
 
 export function createAudioEngine(base: string, options: AudioOptions): AudioEngine {
     const format = pickFormat();
@@ -122,68 +108,10 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
             .catch(() => null);
     for (const id of SOUND_IDS) for (const name of soundFiles(id)) raw.set(name, fetchFile(name));
 
-    let nodes: ReturnType<typeof buildGraph> | null = null;
+    let nodes: AudioGraph | null = null;
     let pools: { spatial: Voice[]; flat: Voice[]; ui: Voice[] } | null = null;
     const slots = { spatial: createSlots(VOICES_SPATIAL), flat: createSlots(VOICES_FLAT), ui: createSlots(VOICES_UI) };
     const loops: LoopVoice[] = [];
-
-    function buildGraph(c: AudioContext) {
-        const gain = (value = 1) => {
-            const g = c.createGain();
-            g.gain.value = value;
-            return g;
-        };
-        const master = gain();
-        const compressor = c.createDynamicsCompressor();
-        compressor.threshold.value = -16;
-        compressor.knee.value = 8;
-        compressor.ratio.value = 3;
-        compressor.attack.value = 0.004;
-        compressor.release.value = 0.25;
-        const limiter = c.createDynamicsCompressor();
-        limiter.threshold.value = -2;
-        limiter.knee.value = 0;
-        limiter.ratio.value = 20;
-        limiter.attack.value = 0.001;
-        limiter.release.value = 0.08;
-        const out = gain();
-        const meter = c.createAnalyser();
-        meter.fftSize = 2048;
-        master.connect(compressor).connect(limiter).connect(out).connect(meter).connect(c.destination);
-        const sfx = gain();
-        const sfxPause = gain();
-        const ambience = gain();
-        const duck = gain();
-        const ambiencePause = gain();
-        const ui = gain();
-        const music = gain();
-        sfx.connect(sfxPause).connect(master);
-        ambience.connect(duck).connect(ambiencePause).connect(master);
-        ui.connect(master);
-        music.connect(master);
-        const reverb = c.createConvolver();
-        reverb.buffer = forestImpulse(c);
-        const sfxSend = gain(0.12);
-        const ambienceSend = gain(0.06);
-        sfxPause.connect(sfxSend).connect(reverb);
-        ambiencePause.connect(ambienceSend).connect(reverb);
-        reverb.connect(master);
-        return {
-            master,
-            out,
-            meter,
-            sfx,
-            sfxPause,
-            ambience,
-            duck,
-            ambiencePause,
-            ui,
-            music,
-            sfxSend,
-            ambienceSend,
-            probe: new Float32Array(meter.fftSize),
-        };
-    }
 
     const busNode = (bus: SoundDef['bus']) => {
         const n = nodes!;
@@ -210,14 +138,65 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
     function applyOptions() {
         if (!ctx || !nodes) return;
         const t = ctx.currentTime;
-        nodes.master.gain.setTargetAtTime(sliderGain(opts.master), t, 0.03);
+        nodes.master.gain.setTargetAtTime(opts.mute ? 0 : sliderGain(opts.master), t, 0.03);
         nodes.sfx.gain.setTargetAtTime(sliderGain(opts.effects), t, 0.03);
         nodes.ambience.gain.setTargetAtTime(sliderGain(opts.ambience), t, 0.03);
         nodes.music.gain.setTargetAtTime(sliderGain(opts.music), t, 0.03);
         nodes.ui.gain.setTargetAtTime(sliderGain(opts.ui), t, 0.03);
         nodes.out.channelCount = opts.mono ? 1 : 2;
         nodes.out.channelCountMode = opts.mono ? 'explicit' : 'max';
+        applyFocus();
     }
+
+    // ——— Premier plan, mise en veille, reprise ———
+    const page = typeof document !== 'undefined' ? document : null;
+    let blurred = false;
+    let resumeTry = -1e9;
+    /** Fondu du premier plan : à zéro onglet caché (ou fenêtre inactive si l'option le veut), sinon à un. */
+    function applyFocus() {
+        if (!ctx || !nodes) return;
+        const silent = (page?.hidden ?? false) || (blurred && !opts.background);
+        const g = nodes.focus.gain;
+        const t = ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        g.setTargetAtTime(silent ? 0 : 1, t, silent ? 0.03 : 0.15);
+    }
+    /** Relance le contexte (sans geste : le navigateur l'accepte une fois la page activée), puis fondu d'entrée. */
+    function revive() {
+        const c = ctx;
+        if (!c || disposed || page?.hidden || c.state === 'running' || c.state === 'closed') return;
+        resumeTry = performance.now();
+        nodes?.focus.gain.setValueAtTime(0, c.currentTime);
+        void c
+            .resume()
+            .then(applyFocus)
+            .catch(() => undefined);
+    }
+    const onVisibility = () => {
+        if (!ctx || disposed) return;
+        applyFocus();
+        if (page?.hidden) {
+            const c = ctx;
+            // Le fondu d'abord (pas de claquement), puis le contexte s'arrête : plus aucun calcul en arrière-plan.
+            setTimeout(() => {
+                if (page.hidden && c.state === 'running') void c.suspend();
+            }, 160);
+        } else revive();
+    };
+    const onBlur = () => {
+        blurred = true;
+        applyFocus();
+    };
+    const onFocus = () => {
+        blurred = false;
+        revive();
+        applyFocus();
+    };
+    const PAGE_EVENTS = ['visibilitychange', 'resume', 'pageshow'] as const;
+    if (page) for (const e of PAGE_EVENTS) page.addEventListener(e, onVisibility);
+    globalThis.addEventListener?.('blur', onBlur);
+    globalThis.addEventListener?.('focus', onFocus);
 
     function applyPause() {
         if (!ctx || !nodes) return;
@@ -261,13 +240,6 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
         void decodeAll(c);
     }
 
-    const onVisibility = () => {
-        if (!ctx || disposed) return;
-        if (document.hidden) void ctx.suspend();
-        else void ctx.resume();
-    };
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
-
     /** Les voix d'un son : celles de l'interface, les voix « dans la tête », ou les voix placées dans l'espace. */
     const poolOf = (def: SoundDef, flat: boolean): [Voice[], VoiceSlot[]] => {
         const p = pools!;
@@ -277,6 +249,7 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
 
     const listener = { x: 0, y: 0, z: 0 };
 
+    let duckScale = 1;
     /** Ambiance qui s'efface un instant sous un son important (souvenir, gerbe, coup). */
     function duckAmbience(depth: number) {
         if (!ctx || !nodes) return;
@@ -284,7 +257,7 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
         const g = nodes.duck.gain;
         g.cancelScheduledValues(t);
         g.setValueAtTime(g.value, t);
-        g.setTargetAtTime(1 - depth, t, 0.03);
+        g.setTargetAtTime(1 - Math.min(0.85, depth * duckScale), t, 0.03);
         g.setTargetAtTime(1, t + 0.4, 0.6);
     }
 
@@ -324,7 +297,13 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
 
     /** Le son peut-il partir : contexte en marche, sons décodés, pas en pause (sauf l'interface), écart minimal. */
     const playable = (def: SoundDef, id: SoundId) => {
-        if (!ctx || !ready || ctx.state !== 'running' || (paused && def.bus !== 'ui')) return false;
+        if (!ctx || !ready) return false;
+        // Contexte arrêté par le système (veille, appel) alors que la page est là : on le relance (une fois par s).
+        if (ctx.state !== 'running') {
+            if (performance.now() - resumeTry > 1000) revive();
+            return false;
+        }
+        if (paused && def.bus !== 'ui') return false;
         return ctx.currentTime - (lastPlayed.get(id) ?? -1e9) >= def.gap;
     };
 
@@ -342,10 +321,13 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
         get ready() {
             return ready;
         },
+        setDuckScale(scale) {
+            duckScale = scale;
+        },
         unlock() {
             if (disposed) return;
             if (!ctx) start();
-            else if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
+            else revive();
         },
         play(id, gain, semis, x, y, z, flat) {
             const def: SoundDef = SOUNDS[id];
@@ -475,6 +457,9 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
             for (let i = 0; i < nodes.probe.length; i += 1) top = Math.max(top, Math.abs(nodes.probe[i]!));
             return top;
         },
+        limiting() {
+            return nodes ? nodes.limiter.reduction : 0;
+        },
         stats() {
             let active = 0;
             const now = ctx?.currentTime ?? 0;
@@ -485,7 +470,9 @@ export function createAudioEngine(base: string, options: AudioOptions): AudioEng
         dispose() {
             disposed = true;
             ready = false;
-            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
+            if (page) for (const e of PAGE_EVENTS) page.removeEventListener(e, onVisibility);
+            globalThis.removeEventListener?.('blur', onBlur);
+            globalThis.removeEventListener?.('focus', onFocus);
             buffers.clear();
             raw.clear();
             loops.length = 0;

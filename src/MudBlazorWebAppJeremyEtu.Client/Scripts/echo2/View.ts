@@ -14,27 +14,17 @@ import { createSunShadows } from './Shadows.ts';
 import { SUN_DIRECTION } from './Sky.ts';
 import { createEffects } from './Effects.ts';
 import { loadHero, type HeroModel } from './Hero.ts';
-import type { Room, Solid } from './Room.ts';
+import type { Room } from './Room.ts';
 import { attackSphere, groundBelow, HEIGHT, RADIUS, type SimEvent, type State } from './Sim.ts';
 import { QUALITY, type Video } from './Bindings.ts';
 import type { Tuning } from './Tuning.ts';
-
-const COLORS = {
-    sky: 0x9fd3e6,
-    fog: 0xcfe6e4,
-    grass: 0x7cbf45,
-    soil: 0x8a6440,
-    rock: 0xb9a68c,
-    rockTop: 0x93c25a,
-    wood: 0xb07c4c,
-    tunic: 0xd77042,
-    tunicDark: 0x7a2e16,
-    skin: 0xf2c9a0,
-    eye: 0x2a1d16,
-    leaf: 0x6fae32,
-    target: 0xe2b04a,
-    trail: 0x2f5fd0,
-};
+import { createAdaptiveScale } from './AdaptiveScale.ts';
+import { seeAllLayers } from './Layers.ts';
+import { lookFor } from './Look.ts';
+import { performanceProfile } from './PerfProfile.ts';
+import { createRimLight } from './RimLight.ts';
+import { createStartup, NO_HOOKS, type StartupHooks } from './Warmup.ts';
+import { COLORS, impact, label, reducedMotion, solidMesh, toneMapping } from './ViewParts.ts';
 
 export interface Pose {
     x: number;
@@ -55,73 +45,37 @@ export interface View {
     resize(): void;
     /** Pieds de Brin posés au sol depuis le début (-1 tant que le modèle n'est pas chargé) : le son des pas. */
     footfalls(): number;
-    /** Réglages d'affichage : finesse, ombres, particules, champ de vision. */
+    /** Réglages d'affichage : finesse, ombres, particules, champ de vision, image. */
     applyVideo(video: Video): void;
+    /** Résolue quand le jeu est jouable (matières compilées, premières images rendues). */
+    readonly ready: Promise<void>;
+    /** Faux pendant le chargement et la préparation d'un nouveau préréglage : la partie attend. */
+    live(): boolean;
     dispose(): void;
-}
-
-function label(text: string, size: number, color = '#2b2118', background = 'rgba(250, 246, 236, 0.85)'): THREE.Sprite {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const font = `700 64px system-ui, sans-serif`;
-    ctx.font = font;
-    const width = Math.ceil(ctx.measureText(text).width) + 48;
-    canvas.width = width;
-    canvas.height = 96;
-    ctx.font = font;
-    ctx.fillStyle = background;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, width, 96, 28);
-    ctx.fill();
-    ctx.fillStyle = color;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 24, 50);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
-    sprite.scale.set((size * width) / 96, size, 1);
-    return sprite;
-}
-
-function solidMesh(solid: Solid, materials: Record<string, THREE.Material[]>): THREE.Mesh {
-    const geometry = new THREE.BoxGeometry(solid.w, solid.h, solid.d);
-    const mesh = new THREE.Mesh(geometry, materials[solid.kind ?? 'rock']);
-    mesh.position.set(solid.x + solid.w / 2, solid.y + solid.h / 2, solid.z + solid.d / 2);
-    mesh.castShadow = solid.kind !== 'ground';
-    mesh.receiveShadow = true;
-    return mesh;
 }
 
 /** Écrasement et étirement du corps (réutilisé à chaque image). */
 const scale = { sx: 1, sy: 1 };
 
-/** Force du tremblement de caméra pour un événement : grande chute, attaque plongeante, coup reçu. */
-function impact(e: SimEvent, state: State): number {
-    if (e === 'poundLand') return 0.55;
-    if (e === 'hurt') return 0.5;
-    if (e === 'land') return Math.max(0, Math.min(0.5, (-state.landSpeed - 16) / 24));
-    return 0;
-}
-
-/** Préférence du système « réduire les animations » : pas de tremblement. */
-const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
 /**
- * Rendu des tons : « Neutral » (Khronos PBR Neutral), comparé sur la forêt à ACES (verts qui tirent vers le jaune,
- * ombres bouchées) et AgX (verts délavés, image terne) : il garde la couleur des matières et des verts francs, et le ciel
- * HDR reste doux. `?tons=aces|agx|neutre` permet de comparer.
+ * `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. `hooks` : écran de
+ * chargement (Loader.ts) ; `limits` : limites WebGPU (`gpuLimits`).
  */
-function toneMapping(): THREE.ToneMapping {
-    const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('tons');
-    if (wanted === 'aces') return THREE.ACESFilmicToneMapping;
-    if (wanted === 'agx') return THREE.AgXToneMapping;
-    return THREE.NeutralToneMapping;
-}
-
-/** `modelUrl` : le vrai Brin (brin.glb) ; tant qu'il charge, ou s'il manque, une capsule le remplace. */
-export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: string): View {
-    // Pas d'anticrénelage matériel : la chaîne de post-traitement le fait (SMAA), sur l'image finale.
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+export function createView(
+    canvas: HTMLCanvasElement,
+    room: Room,
+    modelUrl?: string,
+    hooks: StartupHooks = NO_HOOKS,
+    limits: Record<string, number> = {}
+): View {
+    // Pas d'anticrénelage matériel : la chaîne de post-traitement le fait (SMAA), sur l'image finale ; pas de pochoir.
+    const renderer = new THREE.WebGPURenderer({
+        canvas,
+        antialias: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+        requiredLimits: limits,
+    });
     watchGpuLoss(renderer);
     // Le GPU s'initialise en asynchrone : rien n'est dessiné avant (l'environnement du ciel en dépend aussi).
     let ready = false;
@@ -139,6 +93,7 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.background = new THREE.Color(COLORS.sky);
     scene.fog = new THREE.Fog(COLORS.fog, 40, 120);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+    seeAllLayers(camera); // particules, pluie, voiles (Layers.ts)
 
     const themed = !!room.theme;
     const hemisphere = new THREE.HemisphereLight(0xe8f4ff, 0x5a4a32, 1.4);
@@ -203,17 +158,31 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
     scene.add(hero.root);
     let model: HeroModel | null = null;
     let disposed = false;
-    if (modelUrl) {
-        loadHero(modelUrl).then(
-            (loaded) => {
-                if (disposed) return loaded.dispose();
-                model = loaded;
-                for (const part of hero.body.children) part.visible = false; // la capsule s'efface
-                hero.body.add(loaded.object);
-            },
-            (error: unknown) => console.warn('Brin : modèle introuvable, la capsule reste.', error)
-        );
-    }
+    // Lumière de contour : n'éclaire que Brin (RimLight.ts).
+    const rim = createRimLight([sun, hemisphere]);
+    const heroLoaded = modelUrl
+        ? loadHero(modelUrl).then(
+              (loaded) => {
+                  if (disposed) return loaded.dispose();
+                  model = loaded;
+                  for (const part of hero.body.children) part.visible = false; // la capsule s'efface
+                  hero.body.add(loaded.object);
+                  rim.attach(loaded.object);
+              },
+              (error: unknown) => console.warn('Brin : modèle introuvable, la capsule reste.', error)
+          )
+        : Promise.resolve();
+    // Démarrage en deux temps et changements de préréglage précompilés (Warmup.ts).
+    const startup = createStartup(scene, gpu, heroLoaded, post, shadows, hooks);
+    /** Netteté adaptative (descend seulement), multipliée à l'échelle de rendu choisie. */
+    const adaptive = createAdaptiveScale();
+    let video: Video | null = null;
+    const applyPixelRatio = () => {
+        if (!video) return;
+        const q = QUALITY[video.quality];
+        const most = Math.min(q.pixelRatio, performanceProfile.maxPixelRatio, globalThis.devicePixelRatio || 1);
+        renderer.setPixelRatio(most * video.scale * adaptive.factor);
+    };
     const shadow = new THREE.Mesh(
         new THREE.CircleGeometry(RADIUS * 1.1, 32),
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
@@ -390,69 +359,120 @@ export function createView(canvas: HTMLCanvasElement, room: Room, modelUrl?: str
         }
     }
 
+    /** Tout ce qui bouge (Brin, effets, niveau, objets), avant l'image. */
+    function animate(
+        state: State,
+        pose: Pose,
+        rig: Rig,
+        tuning: Tuning,
+        debug: boolean,
+        frameDt: number,
+        events: readonly SimEvent[]
+    ) {
+        updateHero(state, pose, tuning, events, frameDt);
+        effects.setEye(rig.eye.x, rig.eye.y, rig.eye.z);
+        effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
+        level?.update(state, pose, rig, events, frameDt);
+        pickups.update(state, frameDt);
+        for (let i = 0; i < dummies.length; i += 1) {
+            const t = state.targets[i];
+            const d = dummies[i]!;
+            if (!t) continue;
+            d.group.scale.y = t.down > 0 ? 0.35 : 1;
+            d.material.emissive.setHex(t.flash > 0 ? 0xffffff : 0x000000);
+        }
+        // Le soleil suit Brin pour que son ombre reste nette. Il vient de derrière la caméra, en hauteur : vu par
+        // le joueur, Brin est éclairé pareil à gauche et à droite (de dos en plané, aucune moitié dans l'ombre).
+        if (!themed) {
+            const viewX = rig.look.x - rig.eye.x;
+            const viewZ = rig.look.z - rig.eye.z;
+            const viewLength = Math.hypot(viewX, viewZ) || 1;
+            sun.position.set(pose.x - (viewX / viewLength) * 18, pose.y + 30, pose.z - (viewZ / viewLength) * 18);
+            sun.target.position.set(pose.x, pose.y, pose.z);
+        }
+        trail.visible = debug;
+        if (debug) {
+            trailPositions.copyWithin(0, 3);
+            trailPositions[(trailMax - 1) * 3] = pose.x;
+            trailPositions[(trailMax - 1) * 3 + 1] = pose.y + 0.05;
+            trailPositions[(trailMax - 1) * 3 + 2] = pose.z;
+            trailCount = Math.min(trailMax, trailCount + 1);
+            trailGeometry.setDrawRange(trailMax - trailCount, trailCount);
+            trailGeometry.attributes['position']!.needsUpdate = true;
+        }
+    }
+
+    /** La caméra du jeu, avec le tremblement à l'impact. */
+    function placeCamera(rig: Rig, frameDt: number) {
+        camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
+        camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
+        // Tremblement à l'impact, dans le plan de l'écran (Camera.ts).
+        updateShake(shake, frameDt, shakeScale);
+        if (shake.trauma > 0) {
+            camera.translateX(shake.x);
+            camera.translateY(shake.y);
+            camera.rotateZ(shake.roll);
+        }
+    }
+
+    /** Ombres, contour, puis l'image ; pendant le chargement ou la préparation d'un préréglage, l'image reste figée. */
+    function present(pose: Pose, frameDt: number) {
+        shadows.update(camera);
+        const eye = camera.position;
+        rim.update(eye.x, eye.y, eye.z, pose.x, pose.y, pose.z);
+        startup.placed();
+        const phase = startup.phase;
+        if (phase === 'loading' || phase === 'switching') return;
+        if (phase === 'live' && !startup.compiling && adaptive.frame(frameDt * 1000)) {
+            applyPixelRatio();
+            resize();
+        }
+        post.frame(camera, Math.hypot(eye.x - pose.x, eye.y - pose.y - 0.7, eye.z - pose.z));
+        post.render();
+    }
+
     return {
         resize,
         footfalls: () => model?.footfalls() ?? -1,
-        applyVideo(video) {
-            const q = QUALITY[video.quality];
-            renderer.setPixelRatio(Math.min(q.pixelRatio, globalThis.devicePixelRatio || 1) * video.scale);
-            shadows.setQuality(video.quality);
-            setMaterialQuality(video.quality);
-            shakeScale = video.shake && !reducedMotion() ? 1 : 0;
-            camera.fov = video.fov;
-            effects.setDensity(video.effects ? q.particles : 0);
-            level?.setQuality(video.quality);
-            post.setQuality(video.quality);
+        ready: startup.ready,
+        live: () => startup.phase === 'live',
+        applyVideo(next) {
+            const before = video;
+            video = { ...next };
+            const q = QUALITY[next.quality];
+            const quality = before?.quality !== next.quality;
+            if (quality || before?.scale !== next.scale) adaptive.reset();
+            adaptive.setEnabled(next.adaptive && performanceProfile.adaptive);
+            adaptive.setTarget(next.frameCap > 0 ? next.frameCap * 0.9 : 50);
+            applyPixelRatio();
+            shadows.setQuality(next.quality);
+            setMaterialQuality(next.quality);
+            shakeScale = next.shake && !reducedMotion() ? 1 : 0;
+            camera.fov = next.fov;
+            effects.setDensity(next.effects ? q.particles : 0);
+            level?.setQuality(next.quality);
+            const look = lookFor(next.look, room.theme);
+            const rebuilt = post.setOptions({ quality: next.quality, look, lensFlare: next.lensFlare, dof: next.dof });
+            if (quality) rim.refresh(next.quality !== 'low');
+            // En cours de partie : précompiler la nouvelle chaîne avant de la montrer (pas de gel).
+            if (before && (rebuilt || quality)) startup.requestSwitch();
             resize();
         },
         draw(state, pose, rig, tuning, debug, frameDt, events) {
             if (!ready || disposed) return;
             if (canvas.clientWidth !== renderer.domElement.width / renderer.getPixelRatio()) resize();
-            updateHero(state, pose, tuning, events, frameDt);
-            effects.setEye(rig.eye.x, rig.eye.y, rig.eye.z);
-            effects.update(state, pose.x, pose.y, pose.z, events, tuning, frameDt);
-            level?.update(state, pose, rig, events, frameDt);
-            pickups.update(state, frameDt);
-            for (let i = 0; i < dummies.length; i += 1) {
-                const t = state.targets[i];
-                const d = dummies[i]!;
-                if (!t) continue;
-                d.group.scale.y = t.down > 0 ? 0.35 : 1;
-                d.material.emissive.setHex(t.flash > 0 ? 0xffffff : 0x000000);
-            }
-            // Le soleil suit Brin pour que son ombre reste nette. Il vient de derrière la caméra, en hauteur : vu par
-            // le joueur, Brin est éclairé pareil à gauche et à droite (de dos en plané, aucune moitié dans l'ombre).
-            if (!themed) {
-                const viewX = rig.look.x - rig.eye.x;
-                const viewZ = rig.look.z - rig.eye.z;
-                const viewLength = Math.hypot(viewX, viewZ) || 1;
-                sun.position.set(pose.x - (viewX / viewLength) * 18, pose.y + 30, pose.z - (viewZ / viewLength) * 18);
-                sun.target.position.set(pose.x, pose.y, pose.z);
-            }
-            shadows.update();
-            trail.visible = debug;
-            if (debug) {
-                trailPositions.copyWithin(0, 3);
-                trailPositions[(trailMax - 1) * 3] = pose.x;
-                trailPositions[(trailMax - 1) * 3 + 1] = pose.y + 0.05;
-                trailPositions[(trailMax - 1) * 3 + 2] = pose.z;
-                trailCount = Math.min(trailMax, trailCount + 1);
-                trailGeometry.setDrawRange(trailMax - trailCount, trailCount);
-                trailGeometry.attributes['position']!.needsUpdate = true;
-            }
-            camera.position.set(rig.eye.x, rig.eye.y, rig.eye.z);
-            camera.lookAt(rig.look.x, rig.look.y, rig.look.z);
-            // Tremblement à l'impact, dans le plan de l'écran (Camera.ts).
-            updateShake(shake, frameDt, shakeScale);
-            if (shake.trauma > 0) {
-                camera.translateX(shake.x);
-                camera.translateY(shake.y);
-                camera.rotateZ(shake.roll);
-            }
-            post.render();
+            // Pendant le chargement ou la préparation d'un préréglage, rien d'autre ne dessine (carte de la pluie…) :
+            // la précompilation a le moteur pour elle seule. Seuls Brin et la caméra se placent.
+            const phase = startup.phase;
+            if (phase === 'loading' || phase === 'switching') updateHero(state, pose, tuning, events, frameDt);
+            else animate(state, pose, rig, tuning, debug, frameDt, events);
+            placeCamera(rig, frameDt);
+            present(pose, frameDt);
         },
         dispose() {
             disposed = true;
+            startup.dispose();
+            rim.dispose();
             model?.dispose();
             effects.dispose();
             level?.dispose();

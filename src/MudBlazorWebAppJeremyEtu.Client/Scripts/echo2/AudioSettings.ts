@@ -1,5 +1,5 @@
 // Réglages du son d'Echo v2 (onglet « Audio » des options) : volumes général, effets, ambiance, musique et interface,
-// et sortie mono. Logique pure (aucun accès au DOM ni à Web Audio) : valeurs par défaut, relecture d'un réglage
+// sortie mono, son coupé, et son quand la fenêtre n'est pas au premier plan. Logique pure (aucun accès au DOM ni à Web Audio) : valeurs par défaut, relecture d'un réglage
 // sauvegardé, et courbe des curseurs. Gardés avec les commandes (`echo2.commandes`, Bindings.ts).
 
 export interface AudioOptions {
@@ -11,10 +11,23 @@ export interface AudioOptions {
     ui: number;
     /** Tout en mono (un seul haut-parleur, appareil auditif) : la position des sons reste audible par leur volume. */
     mono: boolean;
+    /** Tout couper d'un geste (les volumes sont gardés). */
+    mute: boolean;
+    /** Le son continue quand la fenêtre du jeu n'a plus la main (onglet visible) ; un onglet caché se tait toujours. */
+    background: boolean;
 }
 
 export function defaultAudio(): AudioOptions {
-    return { master: 0.8, effects: 0.9, ambience: 0.8, music: 0.7, ui: 0.7, mono: false };
+    return {
+        master: 0.8,
+        effects: 0.9,
+        ambience: 0.8,
+        music: 0.7,
+        ui: 0.7,
+        mono: false,
+        mute: false,
+        background: true,
+    };
 }
 
 const level = (v: unknown, fallback: number) =>
@@ -32,6 +45,8 @@ export function readAudio(raw: unknown): AudioOptions {
         music: level(v['music'], d.music),
         ui: level(v['ui'], d.ui),
         mono: v['mono'] === true,
+        mute: v['mute'] === true,
+        background: v['background'] !== false,
     };
 }
 

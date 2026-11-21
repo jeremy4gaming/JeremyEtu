@@ -11,6 +11,7 @@ import { clamp, cos, positionGeometry, positionLocal, sin, uniform, vec3 } from 
 import { loadGltf, releaseGltf } from './Assets.ts';
 import { PROP_KINDS, hash2, propPlacement } from './PropShapes.ts';
 import type { Decor } from './Room.ts';
+import { wetSurface } from './Wetness.ts';
 
 const ROOT = new URL('../assets/echo2/polyhaven/models/', globalThis.location?.href ?? 'http://localhost/').href;
 
@@ -79,7 +80,8 @@ function propMaterial(p: Piece, time: UniformNode<'float', number>, wind: number
             )
         );
     }
-    return m;
+    // Sous la pluie : roche, souches et fougères foncent et luisent, moins sous les arbres (Wetness.ts).
+    return wetSurface(m, { porosity: 0.6, gloss: 0.5, sheltered: true });
 }
 
 /** Part des petits couvre-sols gardés selon le préréglage (les exemplaires sont mêlés au hasard). */
