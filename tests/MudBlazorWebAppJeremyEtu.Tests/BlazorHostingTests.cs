@@ -13,7 +13,6 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
     [InlineData("/draw")]
     [InlineData("/immersive")]
     [InlineData("/journey")]
-    [InlineData("/echo")]
     public async Task PagesPrerenderWithAFingerprintingImportMapAndNoExternalDependencies(string path)
     {
         using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
@@ -55,12 +54,6 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
     [InlineData("/dist/draw.js")]
     [InlineData("/dist/immersive.js")]
     [InlineData("/dist/journey.js")]
-    [InlineData("/dist/echo.js")]
-    [InlineData("/dist/echo-standalone.js")]
-    [InlineData("/css/Echo.css")]
-    [InlineData("/echo/game.html")]
-    [InlineData("/css/EchoGame.css")]
-    [InlineData("/echo/art/icon.svg")]
     [InlineData("/dist/blazor-host.js")]
     [InlineData("/dist/app.js")]
     [InlineData("/_content/MudBlazor/MudBlazor.min.css")]
@@ -153,16 +146,5 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
         var policy = OwnPolicy(response);
         var start = policy.IndexOf("'nonce-", StringComparison.Ordinal) + "'nonce-".Length;
         return policy[start..policy.IndexOf('\'', start, StringComparison.Ordinal)];
-    }
-
-    [Theory]
-    [InlineData("/echo/game.html")]
-    public async Task StaticEchoPagesLoadNoExternalResources(string path)
-    {
-        using var response = await fixture.Client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain("googleapis", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("gstatic", html, StringComparison.Ordinal);
-        Assert.DoesNotMatch("(src|href)=\"https?://", html);
     }
 }

@@ -46,12 +46,12 @@ public sealed class PageTests : BunitContext
     }
 
     [Fact]
-    public void GamesListsTheThreeGamesWithTheFirstPreviewLoadedEagerly()
+    public void GamesListsEveryGameWithTheFirstPreviewLoadedEagerly()
     {
         var cut = Render<Games>();
         var cards = cut.FindAll("a.rc-card");
-        Assert.Equal(["journey", "immersive", "echo"], cards.Select(card => card.GetAttribute("href")));
-        Assert.Equal(["Jouer", "Jouer", "Ouvrir"], cut.FindAll(".home-card-link").Select(link => link.TextContent.Trim()));
+        Assert.Equal(["journey", "immersive", "https://jeremy4gaming.itch.io/echo"], cards.Select(card => card.GetAttribute("href")));
+        Assert.Equal(["Jouer", "Jouer", "Télécharger"], cut.FindAll(".home-card-link").Select(link => link.TextContent.Trim()));
         var images = cut.FindAll("img");
         Assert.Equal("high", images[0].GetAttribute("fetchpriority"));
         Assert.All(images.Skip(1), image => Assert.Equal("lazy", image.GetAttribute("loading")));
@@ -98,7 +98,7 @@ public sealed class PageTests : BunitContext
         var hrefs = Render<Home>().FindAll("a").Select(a => a.GetAttribute("href")).ToArray();
         Assert.Contains("journey", hrefs);
         Assert.Contains("immersive", hrefs);
-        Assert.Contains("echo", hrefs);
+        Assert.Contains("https://jeremy4gaming.itch.io/echo", hrefs);
         Assert.Contains("draw", hrefs);
         Assert.Contains("jeux", hrefs);
     }
@@ -128,14 +128,6 @@ public sealed class PageTests : BunitContext
         var cut = Render<NavMenu>();
         var active = cut.FindAll("a.mud-nav-link.active").Select(a => a.TextContent.Trim());
         Assert.Equal(["Jeux"], active);
-    }
-
-    [Fact]
-    public void EchoLayoutOnlyWrapsTheBodyInMain()
-    {
-        var cut = Render<EchoLayout>(parameters => parameters.Add(p => p.Body, (RenderFragment)(b => b.AddMarkupContent(0, "<p id=\"x\">corps</p>"))));
-        Assert.Equal("corps", cut.Find("main > #x").TextContent);
-        Assert.Empty(cut.FindAll(".app-header"));
     }
 
     private IRenderedComponent<MainLayout> RenderLayout(string? initialTheme = null, string path = "")

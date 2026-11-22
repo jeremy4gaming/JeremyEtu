@@ -76,7 +76,6 @@ void test('raccourcis du manifeste : routes du site et icônes existantes', () =
         '/a-propos',
         '/mentions-legales',
         '/journey',
-        '/echo',
         '/immersive',
         '/draw',
         '/demo',

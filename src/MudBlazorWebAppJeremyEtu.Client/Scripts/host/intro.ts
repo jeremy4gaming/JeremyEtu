@@ -67,7 +67,7 @@
         void window.Blazor.start().catch((error) => console.error('[intro] Blazor.start failed', error));
     };
 
-    if (/^\/(immersive|journey|echo|draw)(\/|$)/.test(location.pathname)) {
+    if (/^\/(immersive|journey|draw)(\/|$)/.test(location.pathname)) {
         start();
         return;
     }

@@ -54,18 +54,16 @@ void test('browser dependencies and build tools use exact versions that match th
 void test('every Vite entry exists and Blazor loads only the bundled output', () => {
     const config = read('vite.config.ts');
     const entries = [...config.matchAll(/entry\('([\w-]+)'\)|'(Scripts\/[\w/.-]+\.ts)'/g)];
-    assert.ok(entries.length >= 5, 'the five browser entry points are declared');
-    for (const name of ['journey', 'echo', 'immersive', 'draw']) {
+    assert.ok(entries.length >= 4, 'the four browser entry points are declared');
+    for (const name of ['journey', 'immersive', 'draw']) {
         assert.ok(existsSync(new URL(`Scripts/entries/${name}.ts`, client)), `${name} entry`);
     }
-    assert.ok(existsSync(new URL('Scripts/echo/Standalone.ts', client)));
     for (const page of [
         'Pages/Journey/Journey.Lifecycle.cs',
-        'Pages/Echo/Echo.razor',
         'Pages/Immersive/Immersive.Lifecycle.cs',
         'Pages/Draw/Draw.razor',
     ]) {
-        assert.match(read(page), /"\.\/dist\/(journey|echo|immersive|draw)\.js"/, page);
+        assert.match(read(page), /"\.\/dist\/(journey|immersive|draw)\.js"/, page);
     }
 });
 
@@ -81,7 +79,7 @@ void test('application modules use one bundled Three.js and never import from a 
             `${file.pathname} imports from a URL instead of an npm package.`
         );
     }
-    for (const html of ['wwwroot/index.html', 'wwwroot/echo/game.html']) {
+    for (const html of ['wwwroot/index.html']) {
         assert.doesNotMatch(read(html), /type="importmap" id="browser-imports"|cdn\.jsdelivr\.net/, html);
     }
 });
