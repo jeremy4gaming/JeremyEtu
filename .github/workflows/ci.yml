@@ -43,7 +43,6 @@ jobs:
       - run: npm --prefix "$CLIENT" run test:journey
       - run: npm --prefix "$CLIENT" run test:draw
       - run: npm --prefix "$CLIENT" run test:immersive
-      - run: npm --prefix "$CLIENT" run test:echo
       - run: npm --prefix "$CLIENT" run test:coverage
       # Shipped dependencies only: picomatch (<= 4.0.7, no patched release yet) reaches Vite and Stylelint, which are build tools.
       # Drop --omit=dev once picomatch publishes a fix.

@@ -584,3 +584,26 @@ Changements : `Weather.ts` (cycle pur), `WeatherView.ts`, `Clouds.ts`, `RainMap.
 Coût : +1 rendu orthogonal de la scène (surcharge de matière) toutes les 2 à 6 images pendant la pluie ou tant que c'est mouillé, +2 calculs GPU par image sous la pluie, +2 appels de dessin (traits, éclaboussures), +1 dôme de nuages ; imposteurs : 2 appels au lieu des silhouettes croisées, atlas 4 × 1024² RGBA8 (16 Mo) ; carte de hauteur 512² demi-flottant + tampon 1 Mo. Limite des 16 textures par étape : la matière du terrain y était déjà, d'où le tampon des hauteurs (stockage) et les ombres de nuages calculées (sans texture).
 
 Vérifié : typecheck, lint, test:echo2 (106/106), build ; captures pluie et beau temps. Reste : ombres des nuages peu visibles sur captures fixes ; mesures bruitées (machine partagée).
+
+## 2026-11-22 — Habillage du Royaume des Sources (agent environnement)
+
+Fait :
+- Générateur pur `KingdomDress.ts` (+ `KingdomClear.ts` zones libres lues dans la salle, `KingdomAccents.ts`
+  compositions, `Biomes.ts` frontières organiques et identité par quartier). Collisions `hidden` pour le solide.
+  Branché par une ligne dans `Kingdom.ts` (`dressKingdom(room)` en fin de `buildKingdomPlan`).
+- Densité décor (outil densité) : Gué 964, Gorge 793, Haut-Bois 1129, Lac 575, Ruines 824, Prés 1352, Pic 720,
+  Grottes 1139 / 10 000 c² (R9 ≥ 400 tenu partout). Tests de jeu du royaume inchangés par l'habillage.
+- Rendu : `Flora.ts` (instanciation en flux autour de la caméra, LOD feuillage éclairci, silhouettes au loin),
+  `Species.ts` (8 essences), `KingdomShapes.ts`, `Monuments.ts`, `ReliefGrass.ts` (herbe GPU sur relief),
+  `GroundMaps.ts` + `ReliefLayers.ts` (sol en couches par quartier, ≤ 16 échantillonneurs), peaux des boîtes `cliff`
+  (`Biomes.solidSkin`, `Terrain.ts`). Feuillus numérisés `tree_small_02` / `island_tree_01` (type `oak`, `Props.ts`
+  modèle entier, tronc en collision `PropShapes.scannedTrunk`).
+- Bug bloquant corrigé : sol « miroir » = programmes du relief > 16 échantillonneurs (tuile non compilée → l'eau
+  dessous). Budget lu au démarrage (`Warmup.ts`, limite des échantillonneurs). `Relief.ts` : `mean()` remplacé par
+  des constantes.
+- Ressources : 6 textures promues core (+286 Mo, dont 219 Mo de 4K), JPG de repli 1K régénérés.
+
+Reste : arbres numérisés pour les autres essences (saule, cyprès, automne : payant, décision utilisateur) ; imposteurs
+recuits depuis les arbres numérisés (`Impostors.ts`, agent rendu) ; herbe en cartes numérisées (attend grass_medium_*) ;
+ruines/tours en pièces modulaires (`modular_fort_01`) ; étagères de l'arbre géant sculptées ; grottes (sol numérisé) ;
+à-coups de compilation du relief à la première vue d'une combinaison (13 programmes) ; i/s à remesurer seul.

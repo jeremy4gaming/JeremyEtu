@@ -10,9 +10,8 @@ Retour au [README](../README.md).
 - Blazor WebAssembly
 - MudBlazor 9.12.0
 - Three.js 0.187.0 (WebGL, WebGPU et TSL sur la même version). `WebGPURenderer` (repli WebGL2
-  automatique) pour toutes les pages 3D : Horizons, Echo, Immersive et Draw. Les
-  matériaux et le post-traitement d'Echo sont écrits en TSL (`RenderPipeline`, bloom, étalonnage,
-  tilt-shift) ; il n'y a plus de GLSL ni de `onBeforeCompile` dans le code
+  automatique) pour toutes les pages 3D : Horizons, Immersive et Draw ; il n'y a plus de GLSL ni de `onBeforeCompile`
+  dans le code
 - SignalR JavaScript 11.0.0
 - TypeScript 7.0.2, Vite 8.3.8, Oxlint 1.93.0 (+ oxlint-tsgolint 7.0.2006), Prettier 3.10.0, Stylelint 18.0.0
   (+ stylelint-config-recommended 19.0.0), Node.js 26+
@@ -31,7 +30,7 @@ Migration vers .NET 11 (SDK 11.0.100, C# 15) effectuée le même jour.
 - `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
   `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
 - Le TypeScript des jeux vit dans `Client/Scripts/` (fichiers `.ts`) et est empaqueté par **Vite** (`npm run build`) vers
-  `wwwroot/dist/` : un bundle par page (`journey`, `echo`, `immersive`, `draw`, `echo-standalone`) et cinq petits points d'entrée hôte (`blazor-host`, `app`, `theme`, `motion`, `intro`) et des
+  `wwwroot/dist/` : un bundle par page (`journey`, `immersive`, `draw`) et cinq petits points d'entrée hôte (`blazor-host`, `app`, `theme`, `motion`, `intro`) et des
   chunks à empreinte pour le code partagé. Three.js et SignalR (versions exactes du `package.json`) sont
   embarqués dans les bundles : plus de CDN, plus d'import map de dépendances, plus d'outil de versions maison.
   Le build .NET du Client lance `npm run build` automatiquement (`npm ci` si `node_modules` manque ;
@@ -91,7 +90,6 @@ npm --prefix src/MudBlazorWebAppJeremyEtu.Client run format:check
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run typecheck
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:echo
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:draw
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:immersive
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:coverage
@@ -117,9 +115,8 @@ Mesures sur un build Release local (`dotnet publish`, sans AOT) servi en HTTP, C
 | Draw | 98 | 1,8 s | 1,8 s | 40 ms | 1,1 Mio |
 | Horizons (`/journey`) | 77 | 2,2 s | 2,2 s | 800 ms | 1,1 Mio |
 | Immersive | 68 | 2,0 s | 8,3 s | 270 ms | 1,0 Mio |
-| Echo | 56 | 2,0 s | 10,2 s | 450 ms | 1,5 Mio |
 
-CLS à 0 partout. Le rendu logiciel (sans carte graphique) pénalise surtout Echo, Immersive et Horizons ;
+CLS à 0 partout. Le rendu logiciel (sans carte graphique) pénalise surtout Immersive et Horizons ;
 il reste à mesurer sur un vrai téléphone. Le framework WebAssembly pèse environ 4,1 Mo en Brotli
 (runtime natif 0,9 Mo, CoreLib 0,6 Mo, MudBlazor 0,3 Mo) et les bundles JavaScript environ 0,6 Mo.
 

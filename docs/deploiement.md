@@ -148,5 +148,5 @@ dans la console du navigateur.
   `az webapp deploy --type zip --clean false --restart false --async true`. Le statut `4` de
   `/api/deployments/latest` signale un succès.
 - **Vérification** : tester `/`, `/jeux`, `/projets`, `/contact`, `/mentions-legales`, `/journey`,
-  `/immersive`, `/echo`, `/draw`, `/api/journey/levels`, `robots.txt` et `sitemap.xml`, puis comparer le
+  `/immersive`, `/draw`, `/api/journey/levels`, `robots.txt` et `sitemap.xml`, puis comparer le
   contenu de `App_Data` avec la sauvegarde.

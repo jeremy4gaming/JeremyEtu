@@ -1,7 +1,8 @@
 # Jeux
 
-Retour au [README](../README.md). Trois jeux sont jouables dans le navigateur : Horizons (`/journey`),
-Immersive (`/immersive`) et Echo (`/echo`).
+Retour au [README](../README.md). Deux jeux sont jouables dans le navigateur : Horizons (`/journey`) et
+Immersive (`/immersive`). Echo, jeu de plateforme 3D, est développé en Unity dans son propre dépôt et se
+télécharge sur [itch.io](https://jeremy4gaming.itch.io/echo) ; le site n'en affiche que la carte.
 
 ## Horizons — jeu de glisse
 
@@ -40,34 +41,9 @@ l'appareil testé, pas une garantie de performances sur tous les smartphones.
   Ajoutez un fichier avec un `id` unique composé de lettres minuscules, chiffres et tirets ;
   il sera disponible à la prochaine publication. Aucun éditeur de niveaux n'est exposé.
 
-## Echo — jeu de plateforme indépendant
+## Echo — jeu de plateforme 3D (Unity)
 
-La page **`/echo`** ouvre une **galerie jouable** : on y marche jusqu'à trois tableaux,
- puis on **saute dans une peinture** pour entrer dans son long parcours (plusieurs minutes chacun).
- Les autres expériences (dérive infinie, récit, courses rythmées) restent jouables par adresse directe. Horizons reste sur `/journey`,
-sans remplacement de ses systèmes, niveaux ou sauvegardes.
-
-- Moteur de plateforme réel à 120 Hz : course, saut variable, plané, rebond au mur, **course sur les parois
-  marquées**, **frappe chargée** (maintenir), plongeon avec **onde de choc**, arrêt sur impact, collisions,
-  points de vie, jalons, score et bilan calculés. Pas d'élan ni de dash.
-- Trois longs parcours (3 à 4 minutes chacun) : Jardins, Marées, Orage — ressorts (dont **méga-rebond**
-  en plongeant), **cages** de ronces à libérer, **fonceurs** qui chargent, **cœurs** (+1 PV), tunnels bas au
-  **coup lourd**, grands vides à planer, **fuite** sur pont à usage unique, verglas, Carapaces, Tireurs,
-  Lucioles, **boss** Gardien-racine.
-- Les trois **courses rythmées** (96 / 112 / 128 BPM, musique maîtresse, jugement « sur le temps ») restent
-  disponibles par adresse directe (`?level=`) ; la galerie ne montre que les trois parcours.
-- Desktop : ZQSD, Espace pour le saut/plané, **F ou clic gauche pour frapper**, Maj pour courir,
-  S pour le plongeon, Échap pour la pause ; **touches remappables**. Mobile : **joystick virtuel**
-  multitouch, boutons Saut et Frappe, portrait et paysage.
-- Décors, personnages et ennemis dessinés localement, inspirés des principes de Rayman Legends
-  (mouvement, lisibilité, rythme) sans en reprendre aucun asset, personnage, niveau ni musique.
-  La [parité de gameplay](echo/legends-parity.md) détaille ce qui est reproduit et ce qui ne l'est pas.
-- Sans Blazor : `/echo/game.html`, en servant le `wwwroot` Client, par exemple
-  `python3 -m http.server 5182 --directory src/MudBlazorWebAppJeremyEtu.Client/wwwroot`.
-- Tests dédiés : `npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:echo`.
-
-La [galerie jouable](echo/gallery.md) décrit le contenu, la validation et les limites.
-La [parité de gameplay avec Rayman Legends](echo/legends-parity.md) liste chaque mécanique,
-ses tests et ses limites. Les [références vérifiées](echo/references.md),
-les [étapes du vrai jeu](echo/roadmap.md)
-et l'[étude des vidéos et captures réelles](echo/video-study.md) complètent le dossier.
+Echo est développé en Unity (dépôt séparé) et distribué sur [itch.io](https://jeremy4gaming.itch.io/echo)
+pour Windows et macOS. Les deux versions web (Echo, galerie 2D, et Echo v2, 3D en WebGPU) ont été retirées du
+site le 22 novembre 2026 ; leur code, leur conception et leurs ressources sources ont été repris dans le dépôt
+Unity (`Reference/`, `docs/heritage-web/`, `SourceAssets/`). Ils restent aussi dans l'historique Git de ce dépôt.

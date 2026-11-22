@@ -4,7 +4,7 @@
 // répond) et conservées pour une lecture hors ligne ; les fichiers statiques passent en
 // stale-while-revalidate. Incrémenter VERSION à chaque déploiement qui doit purger les caches.
 
-const VERSION = 'jeremy-lab-v2';
+const VERSION = 'jeremy-lab-v3';
 const PRECACHE = `${VERSION}-precache`;
 const RUNTIME = `${VERSION}-runtime`;
 const OFFLINE_URL = '/offline.html';
@@ -38,7 +38,6 @@ const ASSET_PATHS = [
     /^\/img\//,
     /^\/models\//,
     /^\/audio\//,
-    /^\/echo\//,
     /^\/_content\//,
     /^\/_framework\//
 ];

@@ -1,4 +1,4 @@
-// Render-time interpolation of a moving body (Journey rider, Echo hero) between fixed simulation steps.
+// Render-time interpolation of a moving body (Journey rider) between fixed simulation steps.
 // The simulation runs at a fixed 120 Hz; on displays whose refresh rate is not a multiple of it
 // (144, 165 Hz...) some frames get no new step and the rider would advance unevenly. The render
 // phase therefore shows the pose `alpha` of the way between the last two steps, then puts the

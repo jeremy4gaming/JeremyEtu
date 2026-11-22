@@ -37,7 +37,7 @@ tierce n'est copiée.
 <table>
   <tr>
     <td width="50%"><img src="docs/images/horizons.jpg" alt="Horizons" /><br /><sub><b>Horizons</b> — glisse en 3D dans un désert de dunes (WebGPU)</sub></td>
-    <td width="50%"><img src="docs/images/echo.jpg" alt="Echo" /><br /><sub><b>Echo</b> — galerie de tableaux jouables</sub></td>
+    <td width="50%"><img src="docs/images/echo.jpg" alt="Echo" /><br /><sub><b>Echo</b> — plateforme 3D en Unity, à télécharger sur <a href="https://jeremy4gaming.itch.io/echo">itch.io</a></sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/immersive.jpg" alt="Immersive" /><br /><sub><b>Immersive</b> — course multijoueur en temps réel (SignalR)</sub></td>
@@ -50,8 +50,8 @@ tierce n'est copiée.
 | Route | Contenu |
 | --- | --- |
 | `/` | Accueil : présentation, jeux et projets |
-| `/jeux` | Horizons, Immersive et Echo |
-| `/journey` · `/immersive` · `/echo` | Les trois jeux ([détails](docs/jeux.md)) |
+| `/jeux` | Horizons, Immersive, et Echo (lien vers itch.io) |
+| `/journey` · `/immersive` | Les deux jeux web ([détails](docs/jeux.md)) |
 | `/projets` · `/draw` | Projets non-jeux : atelier de dessin technique |
 | `/a-propos` · `/contact` | Présentation, LinkedIn et GitHub |
 | `/mentions-legales` | Informations légales |
@@ -93,7 +93,7 @@ dotnet run --project src/MudBlazorWebAppJeremyEtu.Client/MudBlazorWebAppJeremyEt
 dotnet test --solution MudBlazorWebAppJeremyEtu.slnx
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
 npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint        # aussi lint:css, lint:razor, format:check, typecheck
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:echo, test:draw, test:immersive, test:stack
+npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey   # aussi test:draw, test:immersive, test:stack
 ```
 
 Le certificat HTTPS de développement s'approuve avec `dotnet dev-certs https --trust` si besoin.
@@ -104,16 +104,16 @@ Le certificat HTTPS de développement s'approuve avec `dotnet dev-certs https --
 src/
 ├── MudBlazorWebAppJeremyEtu/          Serveur : Features/ (Auth, Profiles, Scores, Levels, Journey, Presence) et Infrastructure/ (EF Core + SQLite, HTTP)
 └── MudBlazorWebAppJeremyEtu.Client/   Client Blazor WebAssembly
-    ├── Pages/                         Pages de contenu ; un dossier par jeu (Journey/, Echo/, Immersive/, Draw/)
+    ├── Pages/                         Pages de contenu ; un dossier par jeu (Journey/, Immersive/, Draw/)
     ├── Components/                    Composants réutilisables : PageHeader, ProjectCard, SiteFooter
-    ├── Layout/                        MainLayout, NavMenu, EchoLayout
+    ├── Layout/                        MainLayout, NavMenu
     ├── wwwroot/css/                   Feuilles de style et jetons de thème
-    ├── Scripts/                       Moteurs de jeu (Journey, Echo, Immersive), empaquetés par Vite vers wwwroot/dist/
-    ├── tests/                         Tests `node --test` par jeu (journey, echo, immersive, draw, tooling)
+    ├── Scripts/                       Moteurs de jeu (Journey, Immersive), empaquetés par Vite vers wwwroot/dist/
+    ├── tests/                         Tests `node --test` par jeu (journey, immersive, draw, tooling)
     └── tools/                         Outils de versions et de vérification
 tests/
 └── MudBlazorWebAppJeremyEtu.Tests/    Tests serveur, API et stockage isolé
-docs/                                  Jeux, déploiement, maintenance, études Echo
+docs/                                  Jeux, déploiement, maintenance
 ```
 
 ## Composants réutilisables
@@ -136,10 +136,9 @@ leur code.
 
 | Document | Contenu |
 | --- | --- |
-| [docs/jeux.md](docs/jeux.md) | Horizons et Echo : commandes, niveaux, moteur, limites |
+| [docs/jeux.md](docs/jeux.md) | Horizons : commandes, niveaux, moteur, limites ; Echo (Unity) |
 | [docs/deploiement.md](docs/deploiement.md) | Publication Azure, sauvegarde des données, retours d'expérience F1 |
 | [docs/maintenance.md](docs/maintenance.md) | Versions, verrous, build Vite, validation complète |
-| [docs/echo/](docs/echo) | Références, étapes du jeu, galerie jouable et parité de gameplay d'Echo |
 
 ## Déploiement
 
