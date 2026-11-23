@@ -30,7 +30,7 @@
     <PackageVersion Include="System.Composition.Hosting" Version="11.0.0" />
     <PackageVersion Include="System.Composition.Runtime" Version="11.0.0" />
     <PackageVersion Include="System.Composition.TypedParts" Version="11.0.0" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.0.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.1.1" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.341" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
