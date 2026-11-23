@@ -66,7 +66,7 @@ tierce n'est copiée.
 | **3D** | Three.js 0.187.0 : WebGL, WebGPU et TSL |
 | **Temps réel** | SignalR 11.0.0 (multijoueur d'Immersive) |
 | **Front** | TypeScript 7.0.2, Vite 8.3.8, Node.js 26+ |
-| **API** | EF Core + SQLite 11.0.0, ASP.NET Core Identity, Scalar 3.0.1 |
+| **API** | EF Core + SQLite 11.0.0, ASP.NET Core Identity, Scalar 3.1.1 |
 | **Qualité** | xUnit v3 4.0.3, bUnit 2.15.2, `node --test`, Oxlint 1.94.0, Prettier 3.10.1, Stylelint 18.0.0, `dotnet format`, analyseurs .NET |
 | **Hébergement** | Azure App Service (Windows, 64 bits, .NET 11), déploiement par Zip Deploy |
 
