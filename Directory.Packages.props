@@ -32,7 +32,7 @@
     <PackageVersion Include="System.Composition.TypedParts" Version="11.0.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.1.1" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.341" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.342" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="MudBlazor" Version="9.14.0" />
     <PackageVersion Include="bunit" Version="2.15.2" />
