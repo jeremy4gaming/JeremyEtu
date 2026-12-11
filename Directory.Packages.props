@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
+    <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
     <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
   </PropertyGroup>
   <ItemGroup>
