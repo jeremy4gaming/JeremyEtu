@@ -28,7 +28,7 @@ export function presenceFields() {
 }
 
 export function getPlayerName() {
-    return state.session.profile?.displayName || 'Invite';
+    return state.session.profile?.displayName || 'Invité';
 }
 
 export function getOnlinePlayers() {

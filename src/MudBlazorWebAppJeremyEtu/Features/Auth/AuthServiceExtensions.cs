@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
@@ -8,15 +8,8 @@ internal static class AuthServiceExtensions
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddGameAuthentication(IHostEnvironment environment)
+        public IServiceCollection AddGameAuthentication()
         {
-            services.AddOptions<GameTokenOptions>()
-                .BindConfiguration(GameTokenOptions.SectionName)
-                .Validate(options => options.HasValidSigningKey(environment.IsDevelopment()),
-                    "Configure GameToken__SigningKey with a secret of at least 32 UTF-8 bytes; development keys are forbidden in production.")
-                .Validate(options => options.TokenMinutes > 0, "GameToken:TokenMinutes must be positive.")
-                .ValidateOnStart();
-
             services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
 
             services.AddIdentityCore<AppUser>(options =>
@@ -32,10 +25,10 @@ internal static class AuthServiceExtensions
                 .AddEntityFrameworkStores<GameDbContext>()
                 .AddSignInManager();
 
-            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-            services.ConfigureOptions<ConfigureJwtBearerOptions>();
+            services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
+                .AddBearerToken(options => options.BearerTokenExpiration = TimeSpan.FromHours(4));
             services.AddAuthorization();
-            services.AddSingleton<JwtTokenService>();
+            services.AddSingleton<BearerTokenIssuer>();
             return services;
         }
     }

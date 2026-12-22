@@ -29,7 +29,7 @@ internal static class AuthEndpoints
         AuthRequestDto request,
         UserManager<AppUser> users,
         GameDbContext db,
-        JwtTokenService tokens,
+        BearerTokenIssuer tokens,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
@@ -73,7 +73,7 @@ internal static class AuthEndpoints
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
         GameDbContext db,
-        JwtTokenService tokens,
+        BearerTokenIssuer tokens,
         TimeProvider time,
         CancellationToken cancellationToken)
     {

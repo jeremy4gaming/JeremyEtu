@@ -18,7 +18,10 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
 
     private static readonly JsonSerializerOptions LevelJson = new(JsonSerializerDefaults.Web)
     {
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
+        // An incomplete file is skipped here instead of failing the insert, which would stop the whole site from starting.
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true
     };
 
     private static readonly JsonSerializerOptions JourneyJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -40,9 +43,9 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
                 continue;
             }
 
-            if (!GameId.IsValid(dto.Metadata?.Id) || dto.Metadata!.Id != fileId || dto.Objects is null)
+            if (!GameId.IsValid(dto.Metadata.Id) || dto.Metadata.Id != fileId || dto.Objects.Any(item => item is null))
             {
-                LogSkipped(logger, path, "invalid id or missing objects");
+                LogSkipped(logger, path, "invalid id or empty object");
                 continue;
             }
 

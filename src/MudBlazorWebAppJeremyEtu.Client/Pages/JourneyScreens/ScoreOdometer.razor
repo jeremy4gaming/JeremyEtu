@@ -1,0 +1,23 @@
+@* The score rolls in with CSS alone: one reel of 0–9, twice, per digit, moved to its final digit; the
+   columns on the right roll longer. Reduced motion and skip leave the reels on their digit. *@
+<span class="journey-odo">
+    @foreach (var (index, character) in Text.Index())
+    {
+        if (char.IsDigit(character))
+        {
+            <span class="journey-odo-col"><span class="journey-odo-reel" style="--d:@(character - '0');--c:@Text[(index + 1)..].Count(char.IsDigit)">@Reel</span></span>
+        }
+        else
+        {
+            <span class="journey-odo-sep">@character</span>
+        }
+    }
+</span>
+
+@code {
+    private static readonly MarkupString Reel = new(string.Concat(Enumerable.Range(0, 20).Select(step => $"<i>{(char)('0' + step % 10)}</i>")));
+
+    [Parameter, EditorRequired] public long Value { get; set; }
+
+    private string Text => Format(Math.Max(0, Value));
+}

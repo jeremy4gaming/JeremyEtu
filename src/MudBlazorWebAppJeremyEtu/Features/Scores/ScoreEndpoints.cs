@@ -45,9 +45,10 @@ internal static class ScoreEndpoints
 
     private static async Task<Ok<ScoreDto>> Submit(SubmitScoreRequestDto request, GameDbContext db, TimeProvider time, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow();
         var score = new Score
         {
-            Id = Guid.NewGuid().ToString("N"),
+            Id = Guid.CreateVersion7(now).ToString("N"),
             PlayerId = request.PlayerId,
             PlayerName = request.PlayerName,
             LevelId = request.LevelId,
@@ -56,7 +57,7 @@ internal static class ScoreEndpoints
             Accuracy = request.Accuracy,
             Percentage = request.Percentage,
             Stars = request.Stars,
-            CompletedAtUtc = time.GetUtcNow(),
+            CompletedAtUtc = now,
             // Client-reported results can be forged, so they are never marked as verified.
             IsVerified = false
         };

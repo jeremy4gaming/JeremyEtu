@@ -19,7 +19,7 @@ internal sealed class PlayerProfile
 
     public static PlayerProfile Create(string displayName, string? bio, DateTimeOffset now, string? userId = null) => new()
     {
-        Id = Guid.NewGuid().ToString("N"),
+        Id = Guid.CreateVersion7(now).ToString("N"),
         DisplayName = displayName,
         Bio = bio,
         JoinedAtUtc = now,

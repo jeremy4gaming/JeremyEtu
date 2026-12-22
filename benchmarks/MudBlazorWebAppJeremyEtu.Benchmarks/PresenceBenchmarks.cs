@@ -21,7 +21,7 @@ public class PresenceBenchmarks
         for (var i = 0; i < Players; i++)
         {
             var id = $"conn-{i}";
-            _registry.Join(id, PresenceRules.NewPresence(id, $"level-{i % 10}", $"Joueur {i}", "#22d3ee", Now));
+            _registry.Join(PresenceRules.NewPresence(id, $"level-{i % 10}", $"Joueur {i}", "#22d3ee", Now));
         }
 
         _update = PresenceRules.NewPresence("conn-0", "level-0", "Joueur 0", "#22d3ee", Now) with { X = 12.5, Y = 3.2 };
@@ -32,8 +32,8 @@ public class PresenceBenchmarks
 
     [Benchmark]
     public int Join() =>
-        _registry.Join("conn-0", PresenceRules.NewPresence("conn-0", "level-0", "Joueur 0", "#22d3ee", Now)).OtherPlayers.Count;
+        _registry.Join(PresenceRules.NewPresence("conn-0", "level-0", "Joueur 0", "#22d3ee", Now)).OtherPlayers.Length;
 
     [Benchmark]
-    public bool Update() => _registry.Update("conn-0", _update) is not null;
+    public void Update() => _registry.Update(_update);
 }

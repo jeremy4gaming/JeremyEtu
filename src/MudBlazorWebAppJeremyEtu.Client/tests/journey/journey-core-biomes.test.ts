@@ -131,7 +131,7 @@ void test('arches-de-lune: early and grounded rewards are collected by an unjump
             placed.push({ x, y: terrainHeight(level, x) + Math.min(pickup.y * 0.43, 2.2) + 0.35, lap, number });
         });
     const collected = new Set<string>();
-    // Same proximity rule as Journey.razor.js step(); authored relics have no route restriction.
+    // Same proximity rule as the engine's step(); authored relics have no route restriction.
     lowerLineRun(level, 14, (x, y) => {
         for (const pickup of placed)
             if (Math.abs(pickup.x - x) <= 0.7 && Math.abs(pickup.y - y) <= 1.25)

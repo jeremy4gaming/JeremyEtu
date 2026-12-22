@@ -27,7 +27,7 @@ function letGo(state: BotState) {
     state.pressed = false;
     state.inputOwner = null;
 }
-// Journey.razor.js release(): grounded (or coyote) → jump, airborne → grab tap.
+// the engine's release(): grounded (or coyote) → jump, airborne → grab tap.
 function release(state: BotState) {
     if (state.grounded || state.coyote > 0) Sim.jump(state);
     else Sim.releaseInAir(state);

@@ -1,63 +1,64 @@
-@* Réglages: Son, Commandes, Accessibilité, Affichage. Every choice is an aria-pressed
-   button group, persisted in journey-settings-v1 and applied at once (audio / input in JS,
-   text, contrast, colours and captions through the data attributes on .journey). *@
+@using System.Globalization
+@* Every change is sent as a patch, applied at once and stored by the engine (audio and input in JS;
+   text, contrast, colours and captions through the data attributes of .journey). *@
 <strong class="journey-settings-head">Son</strong>
-<label>Général <span class="journey-value">@Settings.Volumes.Master</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Master" @oninput='e => OnVolume.InvokeAsync(("master", e))' /></label>
-<label>Musique <span class="journey-value">@Settings.Volumes.Music</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Music" @oninput='e => OnVolume.InvokeAsync(("music", e))' /></label>
-<label>Effets <span class="journey-value">@Settings.Volumes.Sfx</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Sfx" @oninput='e => OnVolume.InvokeAsync(("sfx", e))' /></label>
-<label>Vent <span class="journey-value">@Settings.Volumes.Ambient</span><input type="range" min="0" max="100" step="5" value="@Settings.Volumes.Ambient" @oninput='e => OnVolume.InvokeAsync(("ambient", e))' /></label>
+@foreach (var (label, read, patch) in Volumes)
+{
+    <label>@label <span class="journey-value">@read(Settings.Volumes)</span><input type="range" min="0" max="100" step="5" value="@read(Settings.Volumes)" @oninput="args => SetVolumeAsync(args, patch)" /></label>
+}
 <strong class="journey-settings-head">Commandes</strong>
-<ChoiceGroup Legend="Charge du saut" Options="JumpModes" Current="@Settings.JumpMode" OnApply="OnJumpMode"
-             Note='@(Settings.JumpMode == "toggle" ? "Un appui plonge (vitesse en descente), le suivant saute au sommet. En l\'air : un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s\'envoler.")' />
-<ChoiceGroup Legend="Bouton Sauter" Options="TouchModes" Current="@Settings.TouchButton" OnApply="OnTouchButton" />
+<ChoiceGroup Legend="Charge du saut" Options="JumpModes" Current="Settings.JumpMode" OnApply="(JumpMode value) => ApplyAsync(new() { JumpMode = value })"
+             Note='@(Settings.JumpMode == JumpMode.Toggle ? "Un appui plonge (vitesse en descente), le suivant saute au sommet. En l\'air : un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s\'envoler.")' />
+<ChoiceGroup Legend="Bouton Sauter" Options="TouchSides" Current="Settings.TouchButton" OnApply="(TouchButtonSide value) => ApplyAsync(new() { TouchButton = value })" />
 <strong class="journey-settings-head">Accessibilité</strong>
-<ChoiceGroup Legend="Taille du texte" Options="TextSizes" Current="@Settings.TextSize.ToString(System.Globalization.CultureInfo.InvariantCulture)" OnApply="OnTextSize" />
-<ChoiceGroup Legend="Contraste" Options="ContrastModes" Current="@Settings.HudContrast" OnApply="OnContrast" Note="Renforcé : HUD et menus sur fond opaque, bordures nettes." />
-<ChoiceGroup Legend="Couleurs des états" Options="PaletteModes" Current="@Settings.Palette" OnApply="OnPalette" Note="Réussi, risque et nouveau restent aussi signalés par un mot ou une forme." />
-<ChoiceGroup Legend="Sous-titres du récit" Options="SubtitleSizes" Current="@Settings.SubtitleSize" OnApply="OnSubtitleSize" />
-<ChoiceGroup Legend="Animations" Options="MotionModes" Current="@Settings.ReducedMotion" OnApply="OnMotion" />
+<ChoiceGroup Legend="Taille du texte" Options="TextSizes" Current="Settings.TextSize" OnApply="(int value) => ApplyAsync(new() { TextSize = value })" />
+<ChoiceGroup Legend="Contraste" Options="Contrasts" Current="Settings.HudContrast" OnApply="(HudContrast value) => ApplyAsync(new() { HudContrast = value })"
+             Note="Renforcé : HUD et menus sur fond opaque, bordures nettes." />
+<ChoiceGroup Legend="Couleurs des états" Options="Palettes" Current="Settings.Palette" OnApply="(StatePalette value) => ApplyAsync(new() { Palette = value })"
+             Note="Réussi, risque et nouveau restent aussi signalés par un mot ou une forme." />
+<ChoiceGroup Legend="Sous-titres du récit" Options="SubtitleSizes" Current="Settings.SubtitleSize" OnApply="(SubtitleSize value) => ApplyAsync(new() { SubtitleSize = value })" />
+<ChoiceGroup Legend="Animations" Options="Motions" Current="Settings.ReducedMotion" OnApply="(MotionPreference value) => ApplyAsync(new() { ReducedMotion = value })" />
 <strong class="journey-settings-head">Affichage</strong>
-<ChoiceGroup Legend="Effets" Options="GraphicsModes" Current="@Settings.Graphics" OnApply="OnGraphics"
-             Note='@(Settings.Graphics == "auto" ? "Auto : réduits sur petit écran, écran tactile ou si l\'image ralentit." : null)' />
+<ChoiceGroup Legend="Effets" Options="Graphics" Current="Settings.Graphics" OnApply="(GraphicsQuality value) => ApplyAsync(new() { Graphics = value })"
+             Note='@(Settings.Graphics == GraphicsQuality.Auto ? "Auto : réduits sur petit écran, écran tactile ou si l\'image ralentit." : null)' />
 @if (!Running)
 {
-    <label class="journey-name">Nom du voyageur <input maxlength="24" value="@PlayerName" @onchange="e => PlayerNameChanged.InvokeAsync(e.Value?.ToString())" placeholder="Voyageur" autocomplete="nickname" /></label>
+    <label class="journey-name">Nom du voyageur <input maxlength="24" value="@PlayerName" @onchange="args => PlayerNameChanged.InvokeAsync(args.Value?.ToString())" placeholder="Voyageur" autocomplete="nickname" /></label>
 }
 
 @code {
-    private static readonly (string Mode, string Label)[] TouchModes = [("left", "Gauche"), ("right", "Droite"), ("hidden", "Masqué")];
-    private static readonly (string Mode, string Label)[] MotionModes = [("system", "Système"), ("on", "Réduites"), ("off", "Complètes")];
-    private static readonly (string Mode, string Label)[] JumpModes = [("hold", "Maintenir"), ("toggle", "Appui pour basculer")];
-    private static readonly (string Mode, string Label)[] TextSizes = [("100", "100 %"), ("125", "125 %"), ("150", "150 %")];
-    private static readonly (string Mode, string Label)[] ContrastModes = [("standard", "Standard"), ("high", "Renforcé")];
-    private static readonly (string Mode, string Label)[] PaletteModes = [("standard", "Standard"), ("colorblind", "Adaptées au daltonisme")];
-    private static readonly (string Mode, string Label)[] SubtitleSizes = [("s", "Petits"), ("m", "Moyens"), ("l", "Grands")];
-    // Mirrors GRAPHICS_MODES (RenderQuality.js), normalized by Settings.js.
-    private static readonly (string Mode, string Label)[] GraphicsModes = [("auto", "Auto"), ("full", "Complets"), ("reduced", "Réduits")];
+    private static readonly (string Label, Func<JourneyVolumes, int> Read, Func<int, JourneyVolumesPatch> Patch)[] Volumes =
+    [
+        ("Général", volumes => volumes.Master, value => new() { Master = value }),
+        ("Musique", volumes => volumes.Music, value => new() { Music = value }),
+        ("Effets", volumes => volumes.Sfx, value => new() { Sfx = value }),
+        ("Vent", volumes => volumes.Ambient, value => new() { Ambient = value })
+    ];
+
+    private static readonly (TouchButtonSide, string)[] TouchSides = [(TouchButtonSide.Left, "Gauche"), (TouchButtonSide.Right, "Droite"), (TouchButtonSide.Hidden, "Masqué")];
+    private static readonly (MotionPreference, string)[] Motions = [(MotionPreference.System, "Système"), (MotionPreference.On, "Réduites"), (MotionPreference.Off, "Complètes")];
+    private static readonly (JumpMode, string)[] JumpModes = [(JumpMode.Hold, "Maintenir"), (JumpMode.Toggle, "Appui pour basculer")];
+    private static readonly (int, string)[] TextSizes = [(100, "100 %"), (125, "125 %"), (150, "150 %")];
+    private static readonly (HudContrast, string)[] Contrasts = [(HudContrast.Standard, "Standard"), (HudContrast.High, "Renforcé")];
+    private static readonly (StatePalette, string)[] Palettes = [(StatePalette.Standard, "Standard"), (StatePalette.Colorblind, "Adaptées au daltonisme")];
+    private static readonly (SubtitleSize, string)[] SubtitleSizes = [(SubtitleSize.S, "Petits"), (SubtitleSize.M, "Moyens"), (SubtitleSize.L, "Grands")];
+    private static readonly (GraphicsQuality, string)[] Graphics = [(GraphicsQuality.Auto, "Auto"), (GraphicsQuality.Full, "Complets"), (GraphicsQuality.Reduced, "Réduits")];
 
     [Parameter, EditorRequired] public JourneySettings Settings { get; set; } = default!;
 
+    [Parameter] public EventCallback<JourneySettingsPatch> OnChange { get; set; }
+
+    /// <summary>The name cannot change during a run.</summary>
     [Parameter] public bool Running { get; set; }
 
     [Parameter] public string? PlayerName { get; set; }
 
     [Parameter] public EventCallback<string?> PlayerNameChanged { get; set; }
 
-    [Parameter] public EventCallback<(string Channel, ChangeEventArgs Args)> OnVolume { get; set; }
+    private Task ApplyAsync(JourneySettingsPatch patch) => OnChange.InvokeAsync(patch);
 
-    [Parameter] public EventCallback<string> OnJumpMode { get; set; }
-
-    [Parameter] public EventCallback<string> OnTouchButton { get; set; }
-
-    [Parameter] public EventCallback<string> OnTextSize { get; set; }
-
-    [Parameter] public EventCallback<string> OnContrast { get; set; }
-
-    [Parameter] public EventCallback<string> OnPalette { get; set; }
-
-    [Parameter] public EventCallback<string> OnSubtitleSize { get; set; }
-
-    [Parameter] public EventCallback<string> OnMotion { get; set; }
-
-    [Parameter] public EventCallback<string> OnGraphics { get; set; }
+    private Task SetVolumeAsync(ChangeEventArgs args, Func<int, JourneyVolumesPatch> patch) =>
+        int.TryParse(args.Value?.ToString(), CultureInfo.InvariantCulture, out var value)
+            ? ApplyAsync(new() { Volumes = patch(Math.Clamp(value, 0, 100)) })
+            : Task.CompletedTask;
 }

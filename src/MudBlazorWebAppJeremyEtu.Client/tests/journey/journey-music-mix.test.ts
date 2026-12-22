@@ -237,7 +237,7 @@ void test('title and menus: after a run nothing plays but the intended tails; th
         updateAmbient(state);
         playSfx(state, 'glideLoop', { lift: 0.6 });
         assert.equal(state.sfx.stats().gliding, true);
-        // End of run -> menu (Journey.razor.js endRun order).
+        // End of run -> menu (the engine's endRun order).
         state.playing = false;
         state.scoreMusic.stop();
         updateAmbient(state);

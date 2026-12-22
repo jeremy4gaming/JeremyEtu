@@ -10,11 +10,11 @@ export interface Bounds {
 
 export function normalizePlayerName(name: unknown): string {
     const value = (typeof name === 'string' ? name : '').trim();
-    return value.length > 0 ? value.slice(0, 32) : 'Invite';
+    return value.length > 0 ? value.slice(0, 32) : 'Invité';
 }
 
 export function trimLabel(value: unknown): string {
-    const label = (typeof value === 'string' && value ? value : 'Invite').trim();
+    const label = (typeof value === 'string' && value ? value : 'Invité').trim();
     return label.length <= 18 ? label : `${label.slice(0, 17)}...`;
 }
 

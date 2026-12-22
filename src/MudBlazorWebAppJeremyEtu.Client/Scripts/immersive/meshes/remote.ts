@@ -21,7 +21,7 @@ export function createRemotePlayer(player: PresenceData): RemotePlayer {
         new THREE.BoxGeometry(WORLD.playerSize * 1.08, WORLD.playerSize * 1.08, WORLD.playerSize * 1.08),
         new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, wireframe: true })
     );
-    const label = createPlayerLabel(player.playerName || 'Invite', color);
+    const label = createPlayerLabel(player.playerName || 'Invité', color);
 
     group.add(outline, body, label);
     group.position.set(Number(player.x) || 0, Number(player.y) || 0, -0.2);
@@ -29,7 +29,7 @@ export function createRemotePlayer(player: PresenceData): RemotePlayer {
         group,
         body,
         label,
-        labelText: trimLabel(player.playerName || 'Invite'),
+        labelText: trimLabel(player.playerName || 'Invité'),
         presence: player,
         target: group.position.clone(),
         rotation: Number(player.rotation) || 0,

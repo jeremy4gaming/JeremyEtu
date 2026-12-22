@@ -4,13 +4,14 @@
 @inject IServiceProvider Services
 @inject PersistentComponentState PersistedState
 @implements IDisposable
+@using MudBlazorWebAppJeremyEtu.Client.Services
 
-<MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode" />
+<MudThemeProvider Theme="SiteTheme.Current" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 <MudLayout Class="@ShellClass">
-    @if (!IsImmersivePage)
+    @if (!_isImmersivePage)
     {
         <MudAppBar Class="app-header" Elevation="0">
             <div class="app-header-inner">
@@ -22,14 +23,14 @@
                     </span>
                 </button>
 
-                <NavMenu Class="app-nav-inline" Compact="true" />
+                <NavMenu Class="app-nav-inline" />
 
                 <div class="app-header-actions">
                     <MudTooltip Text="@ThemeButtonLabel" Placement="Placement.Bottom">
                         <MudIconButton Class="app-header-button" Icon="@ThemeButtonIcon" OnClick="DarkModeToggle" aria-label="@ThemeButtonLabel" title="@ThemeButtonLabel" />
                     </MudTooltip>
                     <MudTooltip Text="Menu de navigation" Placement="Placement.Bottom">
-                        <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="@((e) => DrawerToggle())" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@(_drawerOpen ? "true" : "false")" title="Ouvrir le menu" />
+                        <MudIconButton Class="app-header-button app-menu-button" Icon="@Icons.Material.Filled.Menu" OnClick="DrawerToggle" aria-label="Ouvrir le menu de navigation" aria-controls="app-drawer" aria-expanded="@Aria(_drawerOpen)" title="Ouvrir le menu" />
                     </MudTooltip>
                 </div>
             </div>
@@ -45,7 +46,7 @@
     </MudMainContent>
 </MudLayout>
 
-@if (!IsImmersivePage)
+@if (!_isImmersivePage)
 {
     <MudScrollToTop TopOffset="600" aria-label="Revenir en haut de la page" />
 }
@@ -57,83 +58,14 @@
 </div>
 
 @code {
-    private static readonly MudTheme Theme = new()
-    {
-        PaletteLight = new PaletteLight
-        {
-            Primary = "#d93a3f",
-            Secondary = "#0b6e99",
-            Black = "#121316",
-            White = "#ffffff",
-            AppbarText = "#121316",
-            AppbarBackground = "#f6f6f7",
-            DrawerBackground = "#ffffff",
-            Background = "#f6f6f7",
-            Surface = "#ffffff",
-            TextPrimary = "#121316",
-            TextSecondary = "#5c5f68",
-            GrayLight = "#a3a5ad",
-            GrayLighter = "#c7c9ce",
-            ActionDefault = "#121316",
-            ActionDisabled = "#8b8d96",
-            ActionDisabledBackground = "#e7e7ea",
-            Divider = "#00000014",
-            LinesDefault = "#00000016",
-            LinesInputs = "#00000026",
-            TableLines = "#00000014",
-            OverlayLight = "#ffffffaa",
-            Info = "#0b6e99",
-            Success = "#157f3c",
-            Warning = "#8a5a00",
-            Error = "#c22f35",
-        },
-        PaletteDark = new PaletteDark
-        {
-            Primary = "#ff6363",
-            Secondary = "#59c2ff",
-            Black = "#07080a",
-            White = "#ffffff",
-            AppbarText = "#f4f5f7",
-            AppbarBackground = "#07080a",
-            DrawerBackground = "#0a0b0d",
-            Background = "#07080a",
-            Surface = "#101114",
-            TextPrimary = "#f4f5f7",
-            TextSecondary = "#a2a4ab",
-            GrayLight = "#8b8d96",
-            GrayLighter = "#b9bbc2",
-            ActionDefault = "#d6d7db",
-            ActionDisabled = "#6b6d75",
-            ActionDisabledBackground = "#1a1c20",
-            Divider = "#ffffff17",
-            LinesDefault = "#ffffff1a",
-            LinesInputs = "#ffffff2b",
-            TableLines = "#ffffff1a",
-            OverlayLight = "#ffffff14",
-            Info = "#59c2ff",
-            Success = "#6fd68a",
-            Warning = "#f5c451",
-            Error = "#ff6363",
-        },
-        LayoutProperties = new LayoutProperties
-        {
-            DefaultBorderRadius = "12px",
-            AppbarHeight = "4.25rem",
-            DrawerWidthLeft = "17rem",
-        },
-    };
-
     private const string ThemeStateKey = "jl-initial-theme";
     private bool _drawerOpen;
     private bool _isDarkMode = true;
     private bool _hasRendered;
     private bool _replayIntro;
     private PersistingComponentStateSubscription _persistingSubscription;
-    private MudTheme _theme = Theme;
 
     private bool _isImmersivePage;
-
-    private bool IsImmersivePage => _isImmersivePage;
 
     private static bool IsImmersiveRoute(string relativePath)
     {
@@ -149,7 +81,7 @@
 
     private string ShellClass => $"app-shell {(_isDarkMode ? "is-dark" : "is-light")}";
 
-    private string MainContentClass => IsImmersivePage
+    private string MainContentClass => _isImmersivePage
         ? "page-content immersive-page"
         : "page-content standard-page";
 
@@ -163,7 +95,8 @@
         base.OnInitialized();
         if (!PersistedState.TryTakeFromJson<string>(ThemeStateKey, out var theme))
         {
-            theme = Services.GetService<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme>()?.GetTheme();
+            theme = Services.GetService<IInitialTheme>()?.GetTheme();
+            // Not [PersistentState]: this layout also renders the static error pages, where no render mode can be inferred.
             _persistingSubscription = PersistedState.RegisterOnPersisting(() =>
             {
                 PersistedState.PersistAsJson(ThemeStateKey, theme);
@@ -178,63 +111,33 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (firstRender)
         {
-            if (_replayIntro)
-            {
-                _replayIntro = false;
-                try
-                {
-                    // Replay the page entrance animation after an in-app navigation.
-                    await JS.InvokeVoidAsync("jlIntro.replay");
-                }
-                catch (JSException)
-                {
-                    // The intro helper is optional: navigation still works without it.
-                }
-            }
-
-            return;
+            _hasRendered = true;
+            await TakeOverFromPrerenderAsync();
         }
-
-        _hasRendered = true;
-
-        var changed = false;
-
-        try
+        else if (_replayIntro)
         {
-            // A menu click during the prerendered window is handled by dist/app.js.
-            // Reopen the drawer once the interactive render owns it, so that click
-            // is not undone by the DOM replacement.
-            if (await JS.InvokeAsync<bool>("jlNav.consumeOpenIntent"))
-            {
-                _drawerOpen = true;
-                changed = true;
-            }
+            _replayIntro = false;
+            await JS.TryRunAsync("jlIntro.replay");
         }
-        catch (JSException)
-        {
-            // The fallback script is optional: navigation works once Blazor runs.
-        }
+    }
 
-        try
+    // Before the first interactive render, dist/app.js opens the menu and dist/theme.js knows the stored theme.
+    private async Task TakeOverFromPrerenderAsync()
+    {
+        var menuRequested = await JS.TryReadAsync<bool>("jlNav.consumeOpenIntent");
+        var isDarkMode = await JS.TryReadAsync<string>("jlTheme.get") switch
         {
-            var stored = await JS.InvokeAsync<string?>("jlTheme.get");
-            if (stored is "light" or "dark" && (stored == "light") == _isDarkMode)
-            {
-                _isDarkMode = stored != "light";
-                changed = true;
-            }
-        }
-        catch (JSException)
-        {
-            // Storage unavailable (private mode, blocked cookies): keep the default theme.
-        }
+            "light" => false,
+            "dark" => true,
+            _ => _isDarkMode
+        };
+        if (!menuRequested && isDarkMode == _isDarkMode) return;
 
-        if (changed)
-        {
-            StateHasChanged();
-        }
+        _drawerOpen |= menuRequested;
+        _isDarkMode = isDarkMode;
+        StateHasChanged();
     }
 
     private void OnLayoutLocationChanged(object? sender, LocationChangedEventArgs args)
@@ -260,22 +163,10 @@
         _drawerOpen = !_drawerOpen;
     }
 
-    private void DarkModeToggle()
+    private Task DarkModeToggle()
     {
         _isDarkMode = !_isDarkMode;
-        _ = PersistThemeAsync(_isDarkMode ? "dark" : "light");
-    }
-
-    private async Task PersistThemeAsync(string value)
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("jlTheme.set", value);
-        }
-        catch (JSException)
-        {
-            // Persistence is optional: the in-memory theme still switches.
-        }
+        return JS.TryRunAsync("jlTheme.set", _isDarkMode ? "dark" : "light");
     }
 
     private void NavigateToHome()

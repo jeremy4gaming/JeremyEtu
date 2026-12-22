@@ -11,7 +11,7 @@ import { required } from '../../Scripts/shared/required.ts';
 
 // ------------------------------------------------ V6 (ISS-042): the first minute
 // Reproduces ISS-042 through the real input API (Input.press / resetInput and
-// the Journey.razor.js release mirror, frame-quantized keys, human latency):
+// the engine's release mirror, frame-quantized keys, human latency):
 // an average human who holds in the descents and lets go near the crests, jumps
 // the telegraphed hazards and never tries a trick. Before V6 the same driver sat
 // at 8–11 u/s (median) for the first 30 s on every level (floor time 8–15 s).

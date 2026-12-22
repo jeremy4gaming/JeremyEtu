@@ -1,4 +1,3 @@
-
 <MudNavMenu Class="@($"app-nav-menu {Class}")">
     <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Accueil</MudNavLink>
     <MudNavLink Href="jeux" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Outlined.SportsEsports">Jeux</MudNavLink>
@@ -11,8 +10,4 @@
     /// <summary>Extra classes, used to render the same menu horizontally in the header.</summary>
     [Parameter]
     public string? Class { get; set; }
-
-    /// <summary>Shorter labels for the horizontal header variant.</summary>
-    [Parameter]
-    public bool Compact { get; set; }
 }

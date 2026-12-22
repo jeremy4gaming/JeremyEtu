@@ -8,9 +8,10 @@ L'application est publiée sur un App Service Windows, avec .NET 11 et WebSocket
 Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
 (ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
 L'App Service est configuré en **.NET 11 et 64 bits**. Le profil `AzureWindows` produit un package
-Windows x64 **autonome** (`SelfContained=true`, runtime embarqué) : au 11 novembre 2026, la plateforme Azure
-n'offre que .NET 11.0.0-rc.3 (erreur 500.31 avec un package dépendant du framework), donc le runtime GA 11.0.0
-est embarqué. Le serveur utilise le GC workstation non concurrent (`ServerGarbageCollection=false`), adapté à un petit plan.
+Windows x64 **dépendant du framework** (`SelfContained=false`) : le runtime est fourni et mis à jour par Azure
+(11.0.1 constaté sur App Service Windows le 20 décembre 2026). Le projet exige au moins la version `AspNetCoreVersion` de
+`Directory.Packages.props` : après une montée de version, vérifier qu'Azure l'a déjà (console Kudu : `dotnet --list-runtimes`),
+sinon le site répond 500.31. Le serveur utilise le GC workstation non concurrent (`ServerGarbageCollection=false`), adapté à un petit plan.
 
 À vérifier dans le portail Azure : lors du dernier contrôle (2 octobre 2026), Azure n'était pas relié à GitHub.
 Un commit/push déclenche la CI de validation, **pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
@@ -36,11 +37,9 @@ est requis sur la machine qui publie. Les noms de fichiers sont empreints par la
 
 ### Configuration et données
 
-- Ajouter **`GameToken__SigningKey`** dans les paramètres de l'App Service : clé aléatoire
-  d'au moins 32 octets UTF-8, jamais versionnée. L'application refuse de démarrer en
-  production sans clé valide ou avec une clé de développement. Une rotation de cette
-  clé invalide les anciens JWT et impose une reconnexion.
-- La clé locale est uniquement dans `appsettings.Development.json`, qui n'est pas publié.
+- Aucune clé secrète à configurer : les jetons (4 heures) sont protégés par **ASP.NET Core Data Protection**, dont App Service
+  conserve les clés dans `%HOME%\ASP.NET\DataProtection-Keys`. Supprimer ce dossier impose une reconnexion.
+  L'ancien paramètre `GameToken__SigningKey` n'est plus lu et peut être supprimé.
 - Les comptes sont gérés par **ASP.NET Core Identity** (PBKDF2 avec sel, verrouillage après échecs répétés).
 - Les comptes, profils et scores sont dans une base **SQLite** (`game.db`). Au démarrage, l'application
   applique les migrations EF Core.
@@ -70,7 +69,7 @@ dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c R
 ```
 
 Le profil produit un exécutable Windows et un `web.config` IIS pointant vers cet exécutable,
-même depuis macOS. Le runtime embarqué évite de dépendre du calendrier de maintenance d'Azure.
+même depuis macOS.
 **Après un changement d'architecture ou de mode (x86 → x64, autonome ↔ dépendant), supprimer les anciennes DLL du
 runtime dans `site/wwwroot`** (API VFS de Kudu, `DELETE` avec `If-Match: *`) : `--clean false` les conserve, et un ancien
 `hostfxr.dll` x86 provoque l'erreur 500.32 « bitness mismatch ».
@@ -89,7 +88,7 @@ Compress-Archive -Path "artifacts/azure-publish/*" -DestinationPath "artifacts/a
 Sous macOS/Linux, depuis `artifacts/azure-publish`, utiliser `zip -r ../azure-publish.zip .`.
 Le contenu publié doit être à la racine du ZIP, sans dossier parent.
 
-Déploiement, après vérification de la clé de production et sauvegarde des données :
+Déploiement, après sauvegarde des données :
 
 Sur Windows/IIS, une DLL chargée peut rester verrouillée même après `az webapp stop`.
 Si cela bloque la copie, placer temporairement un `app_offline.htm` dans le dossier

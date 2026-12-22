@@ -1,0 +1,62 @@
+<dl class="journey-results-stats hz-stage" style="--stage:3" aria-hidden="true">
+    <ResultStat Label="Distance" Value="@($"{Format(Summary.Distance)} m")" IsRecord="@Beaten(Records.Distance)" Note="@(Records.Distance is { Beaten: true } distance ? $"record +{Format((long)distance.Delta)} m" : null)" />
+    <ResultStat Label="Temps" Value="@FormatTime(Summary.Seconds)" IsRecord="@Beaten(Records.Seconds)" Note="@(Records.Seconds is { Beaten: true } seconds ? $"record +{FormatTime(seconds.Delta)}" : null)" />
+    <ResultStat Label="Meilleur combo" Value="@(Run.BestCombo > 1 ? $"×{Run.BestCombo}" : None)" IsRecord="@Beaten(Records.Combo)" Note="@ComboNote" />
+    <ResultStat Label="Éclats" Value="@Format(Summary.Coins)" />
+    <ResultStat Label="Flow" Value="@(Summary.Flows > 0 ? $"×{Summary.Flows}" : None)" />
+    <ResultStat Label="Au ras" Value="@(Summary.CloseCalls > 0 ? Format(Summary.CloseCalls) : None)" />
+    @if (Summary.BestTrick is { Length: > 0 } trick)
+    {
+        <ResultStat Label="Meilleure figure" Value="@($"{trick} · +{Format(Summary.BestTrickPoints)}")" Wide="true" IsRecord="@Beaten(Records.Trick)" Note="@(Beaten(Records.Trick) ? "record" : null)" />
+    }
+</dl>
+@if (Run.Report?.Medal?.Next is { } next)
+{
+    <p class="journey-medal-next hz-stage" style="--stage:3" data-medal="@next.Tier">
+        <span>Prochaine médaille · <strong>@next.Name</strong> à @Format(next.Score)</span>
+        <small>encore @Format(next.Remaining)</small>
+        <JourneyBar Ratio="(double)Summary.Score / next.Score" />
+    </p>
+}
+@if (Run.Report?.Challenges is { Count: > 0 } challenges)
+{
+    <ul class="journey-results-challenges hz-stage" style="--stage:4" aria-label="Défis de course : @challenges.Count(challenge => challenge.Done) sur @challenges.Count réussis">
+        @foreach (var challenge in challenges)
+        {
+            <li class="@(challenge.Done ? "complete" : "remaining")">
+                <HzIcon Name="@(challenge.Done ? "check" : "ring")" />
+                <span>@challenge.Label</span>@(" ")<span class="journey-mastery-state">@State(challenge)</span>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p class="journey-context hz-stage" style="--stage:4">Défis de course · @Run.MasteryCount/3 réussis</p>
+}
+
+@code {
+    private const string None = "—";
+
+    [Parameter, EditorRequired] public JourneyRun Run { get; set; } = default!;
+
+    private JourneyRunSummary Summary => Run.Summary;
+
+    private RunRecords Records => Run.Report?.Records ?? RunRecords.None;
+
+    private string? ComboNote => this switch
+    {
+        { Records.Combo.Beaten: true } => "record",
+        { Summary: { FinalComboMultiplier: > 0 } final } => $"final ×{final.FinalComboMultiplier} · +{Format(final.FinalComboPoints)}",
+        _ => null
+    };
+
+    private static bool Beaten(RecordLine? record) => record is { Beaten: true };
+
+    private static string State(ChallengeResult challenge) => challenge switch
+    {
+        { Done: true } => $"réussi · +{challenge.Xp} XP",
+        { Target: > 1 } => $"{Format(challenge.Progress)}/{Format(challenge.Target)}",
+        _ => "à faire"
+    };
+}

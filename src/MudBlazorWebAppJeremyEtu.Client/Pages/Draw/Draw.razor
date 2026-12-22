@@ -1,7 +1,5 @@
 @page "/draw"
 @namespace MudBlazorWebAppJeremyEtu.Client.Pages
-@inject IJSRuntime JSRuntime
-@inject NavigationManager Navigation
 @implements IAsyncDisposable
 
 <PageTitle>Atelier de dessin — Jeremy Lab</PageTitle>
@@ -20,7 +18,7 @@
         </header>
 
         <div class="draw-canvas-shell @(_isReady ? "ready" : "loading")">
-            <canvas @ref="_canvas" id="drawingCanvas" class="draw-canvas" aria-label="Zone de dessin technique" aria-busy="@_isInitializing"></canvas>
+            <canvas @ref="_canvas" id="drawingCanvas" class="draw-canvas" aria-label="Zone de dessin technique" aria-busy="@Aria(_isInitializing)"></canvas>
             @if (!_isReady)
             {
                 <div class="draw-loading-panel" role="status">
@@ -52,190 +50,47 @@
 </div>
 
 @code {
+    private readonly ScriptModule _drawing;
     private ElementReference _canvas;
-    private IJSObjectReference? module;
     private bool _disposed;
     private bool _isInitializing = true;
     private bool _isReady;
     private string? _initializationError;
 
-    /// <summary>
-    /// Initialisation du composant après le premier rendu
-    /// </summary>
+    public Draw(IJSRuntime js) => _drawing = new(js, "./dist/draw.js", "initDrawing", "disposeDrawing");
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await InitializeDrawingAsync();
-        }
+        if (!firstRender) return;
+        await InitializeDrawingAsync();
+        if (!_disposed) StateHasChanged();
     }
 
     private async Task InitializeDrawingAsync()
     {
-        if (_disposed || _isReady)
-        {
-            return;
-        }
-
         _isInitializing = true;
         _initializationError = null;
-        await InvokeAsync(StateHasChanged);
 
-        try
-        {
-            module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./dist/draw.js");
-            if (_disposed)
-            {
-                var orphan = module;
-                module = null;
-                if (orphan is not null)
-                {
-                    try
-                    {
-                        await orphan.DisposeAsync();
-                    }
-                    catch (JSDisconnectedException)
-                    {
-                    }
-                }
-
-                return;
-            }
-
-            await module.InvokeVoidAsync("initDrawing", _canvas);
-            if (!_disposed)
-            {
-                _isReady = true;
-            }
-        }
-        catch (Exception exception) when (!_disposed)
-        {
-            _initializationError = "Verifie la connexion puis relance l'initialisation.";
-            Console.Error.WriteLine($"Draw initialization failed: {exception.Message}");
-        }
-        finally
-        {
-            _isInitializing = false;
-            if (!_disposed)
-            {
-                await InvokeAsync(StateHasChanged);
-            }
-        }
+        var module = await _drawing.LoadAsync();
+        var start = module.Ok ? await _drawing.RunAsync("initDrawing", _canvas) : default;
+        _isReady = module.Ok && start.Ok;
+        if (module.Failed || start.Failed) _initializationError = "Vérifiez la connexion puis relancez l'initialisation.";
+        _isInitializing = false;
     }
 
-    /// <summary>
-    /// Effacement complet du dessin
-    /// </summary>
-    private async Task ClearDrawing()
-    {
-        if (module is not null && !_disposed)
-        {
-            try
-            {
-                await module.InvokeVoidAsync("clearDrawing");
-            }
-            catch (Exception)
-            {
-                // Ignore errors if connection is lost
-            }
-        }
-    }
+    private Task ClearDrawing() => _drawing.SendAsync("clearDrawing");
 
-    /// <summary>
-    /// Annulation du dernier point créé
-    /// </summary>
-    private async Task UndoLastPoint()
-    {
-        if (module is not null && !_disposed)
-        {
-            try
-            {
-                await module.InvokeVoidAsync("undoLastPoint");
-            }
-            catch (Exception)
-            {
-                // Ignore errors if connection is lost
-            }
-        }
-    }
+    private Task UndoLastPoint() => _drawing.SendAsync("undoLastPoint");
 
-    /// <summary>
-    /// Zoom avant
-    /// </summary>
-    private async Task ZoomIn()
-    {
-        if (module is not null && !_disposed)
-        {
-            try
-            {
-                await module.InvokeVoidAsync("zoomIn");
-            }
-            catch (Exception)
-            {
-                // Ignore errors if connection is lost
-            }
-        }
-    }
+    private Task ZoomIn() => _drawing.SendAsync("zoomIn");
 
-    /// <summary>
-    /// Zoom arrière
-    /// </summary>
-    private async Task ZoomOut()
-    {
-        if (module is not null && !_disposed)
-        {
-            try
-            {
-                await module.InvokeVoidAsync("zoomOut");
-            }
-            catch (Exception)
-            {
-                // Ignore errors if connection is lost
-            }
-        }
-    }
+    private Task ZoomOut() => _drawing.SendAsync("zoomOut");
 
-    /// <summary>
-    /// Remise à zéro du zoom
-    /// </summary>
-    private async Task ResetZoom()
-    {
-        if (module is not null && !_disposed)
-        {
-            try
-            {
-                await module.InvokeVoidAsync("resetZoom");
-            }
-            catch (Exception)
-            {
-                // Ignore errors if connection is lost
-            }
-        }
-    }
+    private Task ResetZoom() => _drawing.SendAsync("resetZoom");
 
-    /// <summary>
-    /// Nettoyage des ressources lors de la destruction du composant
-    /// </summary>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         _disposed = true;
-        var moduleToDispose = module;
-        module = null;
-        if (moduleToDispose is not null)
-        {
-            try
-            {
-                await moduleToDispose.InvokeVoidAsync("disposeDrawing");
-                await moduleToDispose.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-        }
+        return _drawing.DisposeAsync();
     }
 }

@@ -1,37 +1,23 @@
-@{
-    var ratio = Profile.Capped || Profile.Needed <= 0 ? 1 : Math.Clamp((double)Profile.Into / Profile.Needed, 0, 1);
-}
 <div class="journey-profile @(Compact ? "is-compact" : "")">
     <div class="journey-profile-head">
         <strong>Niveau @Profile.Level</strong>
         <span>@Profile.Title</span>
         @if (Profile.Stars > 0)
         {
-            <span class="journey-stars"><svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-star"></use></svg>@Profile.Stars<span class="visually-hidden"> étoiles</span></span>
+            <span class="journey-stars"><HzIcon Name="star" />@Profile.Stars<span class="visually-hidden"> étoiles</span></span>
         }
     </div>
-    <span class="journey-bar" role="img" aria-label="@(Profile.Capped ? "Niveau maximal atteint" : $"{JourneyText.Format(Profile.Into)} sur {JourneyText.Format(Profile.Needed)} points d'expérience vers le niveau {Profile.Level + 1}")"><i style="transform:scaleX(@ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"></i></span>
+    <JourneyBar Ratio="Ratio" Label="@(Profile.Capped ? "Niveau maximal atteint" : $"{Format(Profile.Into)} sur {Format(Profile.Needed)} points d'expérience vers le niveau {Profile.Level + 1}")" />
     @if (!Compact)
     {
-        <small>@(Profile.Capped ? "Niveau maximal · chaque 1 000 XP devient une étoile" : $"{JourneyText.Format(Profile.Into)} / {JourneyText.Format(Profile.Needed)} XP vers le niveau {Profile.Level + 1}")</small>
+        <small>@(Profile.Capped ? "Niveau maximal · chaque 1 000 XP devient une étoile" : $"{Format(Profile.Into)} / {Format(Profile.Needed)} XP vers le niveau {Profile.Level + 1}")</small>
     }
 </div>
 
 @code {
-
-    private (MetaProfile?, bool) _shown;
-    private bool _changed = true;
-
-    protected override void OnParametersSet()
-    {
-        var next = (Profile, Compact);
-        _changed = !EqualityComparer<(MetaProfile?, bool)>.Default.Equals(_shown, next);
-        _shown = next;
-    }
-
-    protected override bool ShouldRender() => _changed;
-
     [Parameter, EditorRequired] public MetaProfile Profile { get; set; } = default!;
 
     [Parameter] public bool Compact { get; set; }
+
+    private double Ratio => Profile.Capped || Profile.Needed <= 0 ? 1 : (double)Profile.Into / Profile.Needed;
 }

@@ -16,7 +16,7 @@ export default defineConfig({
         emptyOutDir: true,
         target: 'es2023',
         chunkSizeWarningLimit: 1300,
-        rollupOptions: {
+        rolldownOptions: {
             input: {
                 journey: source('Scripts/entries/journey.ts'),
                 immersive: source('Scripts/entries/immersive.ts'),

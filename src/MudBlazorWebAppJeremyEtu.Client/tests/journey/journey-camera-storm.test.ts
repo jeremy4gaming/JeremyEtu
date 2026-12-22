@@ -49,7 +49,7 @@ void test('storm catch: the camera holds for the engulf, then eases (slowly) to 
         const frame = state.cameraFrame!;
         const baseX = state.camera!.position.x - frame.offX,
             baseY = state.camera!.position.y - frame.offY;
-        state.playing = false; // Journey.razor.js endRun('storm')
+        state.playing = false; // the engine's endRun('storm')
         state.finished = true;
         state.stage!.parentElement!.dataset['screen'] = 'results';
         let held = 0;

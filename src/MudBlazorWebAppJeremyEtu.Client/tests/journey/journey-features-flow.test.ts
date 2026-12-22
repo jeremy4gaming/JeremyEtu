@@ -33,7 +33,7 @@ function letGo(state: SimState) {
     state.inputOwner = null;
     state.charge = 0;
 }
-// What Journey.razor.js release() does on a grounded (or coyote) release.
+// What the engine's release() does on a grounded (or coyote) release.
 function release(state: SimState) {
     if (state.grounded || state.coyote > 0) jump(state);
     letGo(state);

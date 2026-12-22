@@ -9,8 +9,8 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/jeremy4gaming/JeremyEtu/ci.yml?branch=develop&style=flat-square&label=CI)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Auto-512BD4?style=flat-square&logo=blazor&logoColor=white)
-![MudBlazor](https://img.shields.io/badge/MudBlazor-9.14.0-594AE2?style=flat-square)
-![Three.js](https://img.shields.io/badge/Three.js-0.187.0-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![MudBlazor](https://img.shields.io/badge/MudBlazor-9.17.0-594AE2?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-0.188.0-000000?style=flat-square&logo=threedotjs&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-App%20Service-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)
 
 [**Voir le site en ligne**](https://jeremyetu.azurewebsites.net/) ·
@@ -62,11 +62,11 @@ tierce n'est copiée.
 | | |
 | --- | --- |
 | **Application** | .NET 11, C# 15, Blazor Web App en Interactive Auto (serveur puis WebAssembly) |
-| **Interface** | MudBlazor 9.14.0, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
-| **3D** | Three.js 0.187.0 : WebGL, WebGPU et TSL |
+| **Interface** | MudBlazor 9.17.0, CSS maison (jetons, thèmes, animations), polices auto-hébergées |
+| **3D** | Three.js 0.188.0 : WebGL, WebGPU et TSL |
 | **Temps réel** | SignalR 11.0.0 (multijoueur d'Immersive) |
 | **Front** | TypeScript 7.0.2, Vite 8.3.8, Node.js 26+ |
-| **API** | EF Core + SQLite 11.0.0, ASP.NET Core Identity, Scalar 3.1.1 |
+| **API** | EF Core + SQLite 11.0.1, ASP.NET Core Identity, Scalar 3.6.0 |
 | **Qualité** | xUnit v3 4.0.3, bUnit 2.15.2, `node --test`, Oxlint 1.94.0, Prettier 3.10.1, Stylelint 18.0.0, `dotnet format`, analyseurs .NET |
 | **Hébergement** | Azure App Service (Windows, 64 bits, .NET 11), déploiement par Zip Deploy |
 
@@ -74,7 +74,7 @@ Les versions sont épinglées et vérifiées contre les registres officiels : vo
 
 ## Démarrage rapide
 
-Prérequis : **SDK .NET 11.0.100** (ou correctif compatible, voir `global.json`) et **Node.js 26+** pour les outils JavaScript.
+Prérequis : **SDK .NET 11.0.101** (ou correctif compatible, voir `global.json`) et **Node.js 26+** pour les outils JavaScript.
 
 ```sh
 # Application complète (serveur + client)

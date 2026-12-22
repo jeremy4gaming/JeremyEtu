@@ -278,9 +278,12 @@
     justify-items: center;
     text-align: center;
 }
+.immersive-root .im-banner.is-error {
+    --banner: var(--amber);
+}
 .immersive-root .im-banner strong {
     font: 400 calc(var(--u) * 2.4) / 1 var(--display);
-    color: var(--good);
+    color: var(--banner, var(--good));
     text-shadow: 0 calc(var(--u) * 0.2) 0 var(--ink);
 }
 .immersive-root .im-banner span {
@@ -556,7 +559,7 @@
     paint-order: stroke fill;
     text-shadow: 0 calc(var(--u) * 0.4) 0 var(--ink);
 }
-.immersive-root .im-crash small {
+.immersive-root .im-crash > small {
     margin-bottom: calc(var(--u) * 0.6);
     font-size: calc(var(--u) * 1);
     color: var(--muted);
@@ -918,7 +921,7 @@
     }
 }
 @media (max-height: 480px) {
-    .immersive-root .im-banner,
+    .immersive-root .im-banner:not(.is-error),
     .immersive-root .im-wordmark {
         display: none;
     }

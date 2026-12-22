@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MudBlazorWebAppJeremyEtu.Client.Pages;
+using MudBlazorWebAppJeremyEtu.Client.Pages.ImmersiveScreens.Models;
 
 namespace MudBlazorWebAppJeremyEtu.Tests;
 
@@ -19,7 +19,7 @@ public sealed class ClientSerializationTests
               "economy": { "balance": 7, "shop": [{ "name": "Cyan", "owned": true, "selected": true }] }
             }
             """;
-        var state = JsonSerializer.Deserialize(payload, Immersive.GameJsonContext.Default.GameState);
+        var state = JsonSerializer.Deserialize(payload, ImmersiveJsonContext.Default.GameState);
         Assert.NotNull(state);
         Assert.Equal(42, state.Hud.Progress);
         Assert.True(state.Hud.IsPaused);
@@ -37,12 +37,12 @@ public sealed class ClientSerializationTests
     public void GeneratedSettingsMetadataKeepsDefaultsAndCaseInsensitiveInput()
     {
         var settings = JsonSerializer.Deserialize("""{"MUSICVOLUME":25,"reducedEffects":true}""",
-            Immersive.GameJsonContext.Default.GameSettingsState);
+            ImmersiveJsonContext.Default.GameSettings);
         Assert.NotNull(settings);
         Assert.Equal(25, settings.MusicVolume);
         Assert.True(settings.ReducedEffects);
         Assert.True(settings.SoundEnabled);
         Assert.Equal(82, settings.SfxVolume);
-        Assert.Equal("balanced", settings.Quality);
+        Assert.Equal(RenderQuality.Balanced, settings.Quality);
     }
 }

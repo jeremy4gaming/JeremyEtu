@@ -64,7 +64,7 @@ export function pierMatrices(
 }
 
 // Ground pebbles of one chunk: PEBBLES_PER_CHUNK deterministic instances
-// (placement formerly built per chunk in Journey.razor.js / World.js).
+// (placement formerly built per chunk).
 export const PEBBLES_PER_CHUNK = 36;
 export function pebbleMatrices(start: number, chunkSize: number, heightAt: HeightFn) {
     const matrices = new Float32Array(PEBBLES_PER_CHUNK * 16);

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using MudBlazorWebAppJeremyEtu.Contracts;
@@ -36,29 +34,6 @@ public sealed class SecurityTests
     {
         Assert.True(GameId.IsValid(new string('a', 64)));
         Assert.False(GameId.IsValid(new string('a', 65)));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("too-short")]
-    [InlineData("development-signing-key-change-this-before-production-1234567890")]
-    [InlineData("replace-this-development-key-with-a-long-secret-for-production")]
-    public void ProductionRejectsMissingWeakOrDevelopmentSigningKeys(string key)
-    {
-        Assert.False(new GameTokenOptions { SigningKey = key }.HasValidSigningKey(isDevelopment: false));
-    }
-
-    [Fact]
-    public void DevelopmentAllowsItsOwnKeyAndProductionAcceptsASecureKey()
-    {
-        Assert.True(new GameTokenOptions
-        {
-            SigningKey = "development-signing-key-change-this-before-production-1234567890"
-        }.HasValidSigningKey(isDevelopment: true));
-        Assert.True(new GameTokenOptions
-        {
-            SigningKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
-        }.HasValidSigningKey(isDevelopment: false));
     }
 
     private static readonly AppUser User = new() { UserName = "player" };

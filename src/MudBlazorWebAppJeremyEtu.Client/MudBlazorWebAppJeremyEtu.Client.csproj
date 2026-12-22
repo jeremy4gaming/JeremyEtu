@@ -6,14 +6,13 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
     <UseSystemResourceKeys Condition="'$(Configuration)' == 'Release'">true</UseSystemResourceKeys>
     <MetadataUpdaterSupport Condition="'$(Configuration)' == 'Release'">false</MetadataUpdaterSupport>
-    <!-- BL0016 cible la déconnexion de circuit de Blazor Server : WebAssembly n'a pas de circuit. -->
-    <NoWarn>$(NoWarn);BL0016</NoWarn>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <!-- Pas Components.Gateway : son repli SPA (StaticWebAssetSpaFallbackEnabled) remonte dans les routes du serveur et masque ses 404. -->
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
     <PackageReference Include="MudBlazor" />
     <InternalsVisibleTo Include="MudBlazorWebAppJeremyEtu" />

@@ -85,6 +85,7 @@
     "no-shadow": "error",
     "no-unmodified-loop-condition": "error",
     "no-unneeded-ternary": "error",
+    "typescript/no-deprecated": "error",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",

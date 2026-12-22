@@ -1,0 +1,8 @@
+<svg class="hz-icon@(Class is null ? "" : $" {Class}")" aria-hidden="true" focusable="false"><use href="#hz-i-@Name"></use></svg>
+
+@code {
+    /// <summary>Symbol of <see cref="IconSprite"/>, without its prefix.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter] public string? Class { get; set; }
+}

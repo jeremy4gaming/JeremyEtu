@@ -3,24 +3,24 @@ using MudBlazorWebAppJeremyEtu.Contracts;
 
 namespace MudBlazorWebAppJeremyEtu.Features.Presence;
 
-internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProvider time) : Hub
+internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProvider time) : Hub<IImmersiveGameClient>
 {
     public async Task JoinLevel(string levelId, string playerName, string color)
     {
         levelId = PresenceRules.NormalizeLevelId(levelId);
         var connectionId = Context.ConnectionId;
         var presenceRecord = PresenceRules.NewPresence(connectionId, levelId, playerName, color, time.GetUtcNow());
-        var joined = presence.Join(connectionId, presenceRecord);
+        var joined = presence.Join(presenceRecord);
 
         if (joined.PreviousLevelId is { } previousLevelId)
         {
             await Groups.RemoveFromGroupAsync(connectionId, GroupName(previousLevelId)).ConfigureAwait(false);
-            await Clients.Group(GroupName(previousLevelId)).SendAsync("ReceivePlayerLeft", connectionId).ConfigureAwait(false);
+            await Clients.Group(GroupName(previousLevelId)).ReceivePlayerLeft(connectionId).ConfigureAwait(false);
         }
 
         await Groups.AddToGroupAsync(connectionId, GroupName(levelId)).ConfigureAwait(false);
-        await Clients.Caller.SendAsync("ReceivePlayers", joined.OtherPlayers).ConfigureAwait(false);
-        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerJoined", presenceRecord).ConfigureAwait(false);
+        await Clients.Caller.ReceivePlayers(joined.OtherPlayers).ConfigureAwait(false);
+        await Clients.OthersInGroup(GroupName(levelId)).ReceivePlayerJoined(presenceRecord).ConfigureAwait(false);
         await BroadcastLevelPresence().ConfigureAwait(false);
     }
 
@@ -28,7 +28,7 @@ internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProv
     {
         var connectionId = Context.ConnectionId;
         var levelId = PresenceRules.NormalizeLevelId(player.LevelId);
-        if (presence.LevelOf(connectionId) != levelId)
+        if (presence.Find(connectionId)?.LevelId != levelId)
         {
             await JoinLevel(levelId, player.PlayerName, player.Color).ConfigureAwait(false);
         }
@@ -46,25 +46,25 @@ internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProv
             UpdatedAtUtc = time.GetUtcNow()
         };
 
-        presence.Update(connectionId, updated);
-        await Clients.OthersInGroup(GroupName(levelId)).SendAsync("ReceivePlayerUpdated", updated).ConfigureAwait(false);
-        if (PresenceRules.AffectsCount(previous) != PresenceRules.AffectsCount(updated) || previous?.LevelId != updated.LevelId)
+        presence.Update(updated);
+        await Clients.OthersInGroup(GroupName(levelId)).ReceivePlayerUpdated(updated).ConfigureAwait(false);
+        if (PresenceRules.AffectsCount(previous) != PresenceRules.AffectsCount(updated))
         {
             await BroadcastLevelPresence().ConfigureAwait(false);
         }
     }
 
-    public Task RequestLevelPresence() => Clients.Caller.SendAsync("ReceiveLevelPresence", presence.LevelPresence());
+    public Task RequestLevelPresence() => Clients.Caller.ReceiveLevelPresence(presence.LevelPresence());
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var removal = presence.Remove(Context.ConnectionId);
-        if (removal.LevelId is { } levelId)
+        var player = presence.Remove(Context.ConnectionId);
+        if (player is not null)
         {
-            await Clients.Group(GroupName(levelId)).SendAsync("ReceivePlayerLeft", Context.ConnectionId).ConfigureAwait(false);
+            await Clients.Group(GroupName(player.LevelId)).ReceivePlayerLeft(Context.ConnectionId).ConfigureAwait(false);
         }
 
-        if (PresenceRules.AffectsCount(removal.Player))
+        if (PresenceRules.AffectsCount(player))
         {
             await BroadcastLevelPresence().ConfigureAwait(false);
         }
@@ -72,7 +72,7 @@ internal sealed class ImmersiveGameHub(PlayerPresenceRegistry presence, TimeProv
         await base.OnDisconnectedAsync(exception).ConfigureAwait(false);
     }
 
-    private Task BroadcastLevelPresence() => Clients.All.SendAsync("ReceiveLevelPresence", presence.LevelPresence());
+    private Task BroadcastLevelPresence() => Clients.All.ReceiveLevelPresence(presence.LevelPresence());
 
     private static string GroupName(string levelId) => $"level:{levelId}";
 }

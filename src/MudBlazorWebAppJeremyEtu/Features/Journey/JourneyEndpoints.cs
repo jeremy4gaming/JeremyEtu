@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using MudBlazorWebAppJeremyEtu.Contracts;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Http;
@@ -15,18 +16,18 @@ internal static class JourneyEndpoints
         {
             var group = endpoints.MapGroup("/api/journey").WithTags("Journey").CacheOutput(HttpServiceExtensions.LevelsCachePolicy).WithPublicCache(60);
 
-            group.MapGet("/levels", async (GameDbContext db, CancellationToken cancellationToken) =>
-                Results.Ok(await db.JourneyLevels.AsNoTracking()
+            group.MapGet("/levels", async Task<Ok<List<JourneyLevelSummary>>> (GameDbContext db, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await db.JourneyLevels.AsNoTracking()
                     .OrderBy(level => level.Difficulty)
                     .ThenBy(level => level.Id)
                     .Select(level => new JourneyLevelSummary(level.Id, level.Name, level.Subtitle, level.Biome, level.Difficulty, level.AccentColor))
                     .ToListAsync(cancellationToken).ConfigureAwait(false)));
 
-            group.MapGet("/levels/{id}", async (string id, GameDbContext db, CancellationToken cancellationToken) =>
+            group.MapGet("/levels/{id}", async Task<Results<Ok<JourneyLevel>, NotFound, BadRequest>> (string id, GameDbContext db, CancellationToken cancellationToken) =>
             {
                 if (!JourneyLevelSchema.IsValidId(id))
                 {
-                    return Results.BadRequest();
+                    return TypedResults.BadRequest();
                 }
 
                 var header = await db.JourneyLevels.AsNoTracking()
@@ -49,7 +50,7 @@ internal static class JourneyEndpoints
                     .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
                 if (header is null)
                 {
-                    return Results.NotFound();
+                    return TypedResults.NotFound();
                 }
 
                 var terrain = await db.JourneyTerrainPoints.AsNoTracking()
@@ -63,7 +64,7 @@ internal static class JourneyEndpoints
                     .Select(point => new JourneyPickup(point.X, point.Y))
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-                return Results.Ok(new JourneyLevel(
+                return TypedResults.Ok(new JourneyLevel(
                     header.Id, header.Name, header.Subtitle, header.Biome, header.SkyTop, header.SkyBottom, header.DistantColor,
                     header.MidColor, header.GroundColor, header.AccentColor, header.Difficulty, header.Length, terrain, pickups));
             });

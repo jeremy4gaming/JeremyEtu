@@ -1,0 +1,54 @@
+<h3 class="journey-subhead" id="journey-biomes-title">Paysage</h3>
+<div class="journey-biomes" role="group" aria-labelledby="journey-biomes-title">
+    @foreach (var level in Levels)
+    {
+        var selected = level.Id == SelectedId;
+        var biome = Meta?.Biome(level.Id);
+        var locked = biome is { Unlocked: false };
+        <button type="button" @key="level.Id" class="journey-level @(selected ? "active" : "") @(locked ? "is-locked" : "")" style="--level-accent:@level.AccentColor"
+                disabled="@(Loading && !selected)" aria-pressed="@Aria(selected)" aria-disabled="@Aria(locked)"
+                @onclick="() => OnSelect.InvokeAsync(level.Id)">
+            <span class="journey-level-name"><strong>@level.Name</strong>
+                @if (locked) { <HzIcon Name="lock" /> }
+            </span>
+            <small>@level.Subtitle</small>
+            <span class="journey-difficulty"><span class="journey-dots" aria-hidden="true">@for (var i = 1; i <= Scale; i++) { <i class="@(i <= level.Difficulty ? "on" : "")"></i> }</span>difficulté @Math.Clamp(level.Difficulty, 1, Scale) sur @Scale</span>
+            @if (locked)
+            {
+                <small class="journey-lock-hint">Verrouillé · @(biome?.Hint ?? "À découvrir en voyageant.")</small>
+            }
+            else if (Mode == JourneyMode.Libre && biome?.Record is { } record && (record.Score > 0 || record.Distance > 0))
+            {
+                <small class="journey-level-record">Record @Format(record.Score) pts · @Format(Math.Max(record.Distance, biome.Best)) m@(record.Seconds > 0 ? $" · {FormatTime(record.Seconds)}" : "")</small>
+                @if (record.Medal > 0)
+                {
+                    <span class="journey-medal is-small" data-medal="@record.Medal"><HzIcon Name="star" />@record.MedalName</span>
+                }
+            }
+            else if (Mode == JourneyMode.Libre && biome is { Best: > 0 })
+            {
+                <small>Record @Format(biome.Best) m</small>
+            }
+            @if (selected) { <em class="journey-level-selected">Sélectionné</em> }
+        </button>
+    }
+</div>
+
+@code {
+    private const int UsualScale = 4;
+
+    [Parameter, EditorRequired] public IReadOnlyList<JourneyLevel> Levels { get; set; } = [];
+
+    [Parameter, EditorRequired] public string SelectedId { get; set; } = "";
+
+    [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
+
+    [Parameter] public MetaView? Meta { get; set; }
+
+    [Parameter] public bool Loading { get; set; }
+
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    // The scale follows the list: the finale is harder than the usual 1 to 4.
+    private int Scale => Math.Max(UsualScale, Levels.Max(level => level.Difficulty));
+}

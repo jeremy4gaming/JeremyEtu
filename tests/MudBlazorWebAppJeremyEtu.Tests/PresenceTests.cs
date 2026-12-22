@@ -14,10 +14,10 @@ public sealed class PresenceTests
     public void JoiningAnotherLevelReportsThePreviousLevelAndKeepsOthersOnTheNewOne()
     {
         var registry = new PlayerPresenceRegistry();
-        registry.Join("a", Presence("a", "nebula-run"));
-        registry.Join("b", Presence("b", "sunrise-hop"));
+        registry.Join(Presence("a", "nebula-run"));
+        registry.Join(Presence("b", "sunrise-hop"));
 
-        var join = registry.Join("a", Presence("a", "sunrise-hop"));
+        var join = registry.Join(Presence("a", "sunrise-hop"));
 
         Assert.Equal("nebula-run", join.PreviousLevelId);
         Assert.Equal(["b"], join.OtherPlayers.Select(player => player.ConnectionId));
@@ -27,18 +27,18 @@ public sealed class PresenceTests
     public void RejoiningTheSameLevelReportsNoPreviousLevel()
     {
         var registry = new PlayerPresenceRegistry();
-        registry.Join("a", Presence("a", "nebula-run"));
+        registry.Join(Presence("a", "nebula-run"));
 
-        Assert.Null(registry.Join("a", Presence("a", "nebula-run")).PreviousLevelId);
+        Assert.Null(registry.Join(Presence("a", "nebula-run")).PreviousLevelId);
     }
 
     [Fact]
     public void LevelPresenceCountsOnlyAlivePlayersOutsideTheEditor()
     {
         var registry = new PlayerPresenceRegistry();
-        registry.Join("a", Presence("a", "nebula-run"));
-        registry.Join("b", Presence("b", "nebula-run", alive: false));
-        registry.Join("c", Presence("c", "nebula-run", mode: "editor"));
+        registry.Join(Presence("a", "nebula-run"));
+        registry.Join(Presence("b", "nebula-run", alive: false));
+        registry.Join(Presence("c", "nebula-run", mode: "editor"));
 
         var counts = registry.LevelPresence();
 
@@ -51,14 +51,14 @@ public sealed class PresenceTests
     public void RemovingAConnectionReturnsItsLevelAndPresence()
     {
         var registry = new PlayerPresenceRegistry();
-        registry.Join("a", Presence("a", "nebula-run"));
+        registry.Join(Presence("a", "nebula-run"));
 
         var removal = registry.Remove("a");
 
-        Assert.Equal("nebula-run", removal.LevelId);
-        Assert.Equal("a", removal.Player?.ConnectionId);
+        Assert.Equal("nebula-run", removal?.LevelId);
+        Assert.Equal("a", removal?.ConnectionId);
         Assert.Empty(registry.LevelPresence());
-        Assert.Null(registry.LevelOf("a"));
+        Assert.Null(registry.Find("a"));
     }
 
     [Theory]
@@ -72,14 +72,15 @@ public sealed class PresenceTests
     [Fact]
     public void PlayerNamesAreDefaultedAndTruncatedToThirtyTwoCharacters()
     {
-        Assert.Equal("Invite", PresenceRules.NormalizePlayerName("   "));
+        Assert.Equal("Invité", PresenceRules.NormalizePlayerName("   "));
         Assert.Equal(32, PresenceRules.NormalizePlayerName(new string('a', 40)).Length);
     }
 
-    [Fact]
-    public void InvalidColorsFallBackToTheDefaultAccent()
-    {
-        Assert.Equal("#22d3ee", PresenceRules.NormalizeColor(new string('f', 17)));
-        Assert.Equal("#22d3ee", PresenceRules.NormalizeColor(""));
-    }
+    [Theory]
+    [InlineData("")]
+    [InlineData("red")]
+    [InlineData("#12345")]
+    [InlineData("#fff;top:0")]
+    [InlineData("url(//x.example)")]
+    public void InvalidColorsFallBackToTheDefaultAccent(string color) => Assert.Equal("#22d3ee", PresenceRules.NormalizeColor(color));
 }

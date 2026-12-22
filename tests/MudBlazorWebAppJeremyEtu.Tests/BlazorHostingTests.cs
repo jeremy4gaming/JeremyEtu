@@ -96,7 +96,7 @@ public sealed partial class BlazorHostingTests(GameApiFixture fixture) : IClassF
         using var response = await fixture.Client.GetAsync(new Uri("/Error", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("An error occurred while processing your request.", html, StringComparison.Ordinal);
+        Assert.Contains("La page n'a pas pu s'afficher.", html, StringComparison.Ordinal);
         Assert.DoesNotContain("\"type\":\"auto\"", html, StringComparison.Ordinal);
     }
 

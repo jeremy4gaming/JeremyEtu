@@ -1,0 +1,28 @@
+@* Folded: the total and a new level are already in the summary line. *@
+<details class="journey-details hz-stage" style="--stage:5">
+    <summary>
+        <span>Expérience · +@Format(Report.XpTotal) XP</span>
+        @if (Report.LevelUp) { <em class="journey-new">Niveau @Report.LevelAfter</em> }
+        <HzIcon Name="chevron" Class="journey-details-chevron" />
+    </summary>
+    <div class="journey-xp">
+        <dl class="journey-score is-xp">
+            @foreach (var (label, value) in Report.Xp)
+            {
+                <div><dt>@label</dt><dd>+@Format(value)</dd></div>
+            }
+            <div class="is-total"><dt>Total</dt><dd>+@Format(Report.XpTotal) XP</dd></div>
+        </dl>
+        @if (Profile is not null) { <ProfileStrip Profile="Profile" /> }
+        @if (Report.LevelUp)
+        {
+            <p class="journey-levelup"><em class="journey-new">Nouveau</em> Niveau @Report.LevelAfter atteint</p>
+        }
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public RunReport Report { get; set; } = default!;
+
+    [Parameter] public MetaProfile? Profile { get; set; }
+}

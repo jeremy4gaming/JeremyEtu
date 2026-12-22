@@ -1,8 +1,9 @@
+@typeparam TValue
 <fieldset class="journey-choice">
     <legend>@Legend</legend>
-    @foreach (var (mode, label) in Options)
+    @foreach (var (value, label) in Options)
     {
-        <button type="button" aria-pressed="@(Current == mode ? "true" : "false")" @onclick="() => OnApply.InvokeAsync(mode)">@label</button>
+        <button type="button" aria-pressed="@Aria(EqualityComparer<TValue>.Default.Equals(Current, value))" @onclick="() => OnApply.InvokeAsync(value)">@label</button>
     }
     @if (Note is not null) { <small class="journey-choice-note">@Note</small> }
 </fieldset>
@@ -10,11 +11,11 @@
 @code {
     [Parameter, EditorRequired] public string Legend { get; set; } = "";
 
-    [Parameter, EditorRequired] public (string Mode, string Label)[] Options { get; set; } = [];
+    [Parameter, EditorRequired] public (TValue Value, string Label)[] Options { get; set; } = [];
 
-    [Parameter, EditorRequired] public string Current { get; set; } = "";
+    [Parameter, EditorRequired] public TValue Current { get; set; } = default!;
 
-    [Parameter] public EventCallback<string> OnApply { get; set; }
+    [Parameter] public EventCallback<TValue> OnApply { get; set; }
 
     [Parameter] public string? Note { get; set; }
 }

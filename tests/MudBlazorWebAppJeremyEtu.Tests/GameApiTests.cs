@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
+using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MudBlazorWebAppJeremyEtu.Contracts;
 using MudBlazorWebAppJeremyEtu.Features.Auth;
+using MudBlazorWebAppJeremyEtu.Features.Profiles;
 using MudBlazorWebAppJeremyEtu.Infrastructure.Persistence;
 
 namespace MudBlazorWebAppJeremyEtu.Tests;
@@ -40,6 +43,12 @@ public sealed class GameApiFixture : IDisposable
         {
             File.Copy(file, Path.Combine(gameLevelsRoot, Path.GetFileName(file)));
         }
+        // Files that would stop the site from starting if they reached the database.
+        const string BrokenMetadata = """{"id":"broken-name","name":null,"author":"T","version":"1","difficulty":1,"length":1,"theme":"T","isPublished":true,"updatedAtUtc":"2026-01-01T00:00:00Z"}""";
+        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-name.json"), $$"""{"metadata":{{BrokenMetadata}},"objects":[]}""");
+        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-object.json"),
+            $$"""{"metadata":{{BrokenMetadata.Replace("broken-name", "broken-object", StringComparison.Ordinal).Replace("null", "\"N\"", StringComparison.Ordinal)}},"objects":[null]}""");
+        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-missing.json"), """{"metadata":{"id":"broken-missing"}}""");
 
         _baseFactory = new WebApplicationFactory<Program>();
         Factory = _baseFactory.WithWebHostBuilder(builder =>
@@ -50,7 +59,6 @@ public sealed class GameApiFixture : IDisposable
             {
                 ["GameStorage:ContentPath"] = StorageRoot,
                 ["GameStorage:DataPath"] = StorageRoot,
-                ["GameToken:SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
                 ["RateLimits:AuthPerMinute"] = "1000",
                 ["RateLimits:WritePerMinute"] = "1000"
             }));
@@ -216,27 +224,60 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
         using var client = factory.CreateClient();
 
         var statuses = new List<HttpStatusCode>();
+        TimeSpan? retryAfter = null;
         for (var attempt = 0; attempt < 3; attempt++)
         {
             using var response = await client.PostAsJsonAsync("/api/game/auth/login", new { userName = "nobody", password = "wrong-password" }, TestContext.Current.CancellationToken);
             statuses.Add(response.StatusCode);
+            retryAfter = response.Headers.RetryAfter?.Delta;
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
         Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses.Take(2));
+        Assert.NotNull(retryAfter);
+        Assert.InRange(retryAfter.Value, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
     }
 
     [Fact]
-    public void ProductionStartupRequiresAnExplicitSigningKey()
+    public async Task ProductionStartsWithoutAnyConfiguredSecret()
     {
-        using var factory = fixture.Factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Production");
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["GameToken:SigningKey"] = string.Empty
-            }));
-        });
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+        using var factory = fixture.Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync(new Uri("/health", UriKind.Relative), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task IssuedTokensAuthenticateTheirPlayerUntilTheyExpireOrAreAltered()
+    {
+        using var registration = await fixture.Client.PostAsJsonAsync("/api/game/auth/register", new AuthRequestDto("token-player", "password123"), TestContext.Current.CancellationToken);
+        var auth = await registration.Content.ReadFromJsonAsync<AuthResponseDto>(TestContext.Current.CancellationToken);
+        Assert.NotNull(auth);
+
+        var valid = await AuthenticateAsync(auth.Token);
+        Assert.True(valid.Succeeded);
+        Assert.Equal(auth.Profile.Id, valid.Principal.FindFirstValue(ClaimTypes.NameIdentifier));
+        Assert.Equal("token-player", valid.Principal.Identity?.Name);
+        Assert.InRange(valid.Properties!.ExpiresUtc!.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(239), TimeSpan.FromMinutes(240));
+
+        Assert.False((await AuthenticateAsync(auth.Token[..^8] + "AAAAAAAA")).Succeeded);
+
+        var expiredIssuer = new BearerTokenIssuer(
+            fixture.Factory.Services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>(), new PastTimeProvider());
+        var expired = expiredIssuer.Issue("token-player", PlayerProfile.Create("token-player", null, DateTimeOffset.UtcNow));
+        Assert.False((await AuthenticateAsync(expired)).Succeeded);
+    }
+
+    private async Task<AuthenticateResult> AuthenticateAsync(string token)
+    {
+        using var scope = fixture.Factory.Services.CreateScope();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        context.Request.Headers.Authorization = $"Bearer {token}";
+        return await context.AuthenticateAsync().ConfigureAwait(true);
+    }
+
+    private sealed class PastTimeProvider : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow.AddDays(-1);
     }
 }

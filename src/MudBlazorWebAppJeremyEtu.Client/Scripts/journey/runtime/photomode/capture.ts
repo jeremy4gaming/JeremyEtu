@@ -98,7 +98,7 @@ function flash(state: JourneyState) {
     const element = photoOf(state)?.dom?.flash;
     if (!element) return;
     element.classList.remove('is-on');
-    void element.offsetWidth; // restart the CSS animation
+    element.getBoundingClientRect(); // forces a reflow, which restarts the CSS animation
     element.classList.add('is-on');
 }
 

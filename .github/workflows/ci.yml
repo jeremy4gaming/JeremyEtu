@@ -28,7 +28,7 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -44,16 +44,14 @@ jobs:
       - run: npm --prefix "$CLIENT" run test:draw
       - run: npm --prefix "$CLIENT" run test:immersive
       - run: npm --prefix "$CLIENT" run test:coverage
-      # Shipped dependencies only: picomatch (<= 4.0.7, no patched release yet) reaches Vite and Stylelint, which are build tools.
-      # Drop --omit=dev once picomatch publishes a fix.
-      - run: npm --prefix "$CLIENT" audit --omit=dev
+      - run: npm --prefix "$CLIENT" audit
       - run: dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
       - run: dotnet tool restore
       - run: dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
       - run: dotnet ef migrations has-pending-model-changes --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --no-build --configuration Release
       - run: dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
       - name: Coverage floor
-        run: python3 .github/scripts/coverage-floor.py artifacts/coverage 35
+        run: python3 .github/scripts/coverage-floor.py artifacts/coverage 85
       - run: dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
       - run: dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
 
@@ -62,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
       - run: npm --prefix "$CLIENT" run check:updates

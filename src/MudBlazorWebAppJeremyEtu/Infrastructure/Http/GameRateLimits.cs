@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 
 namespace MudBlazorWebAppJeremyEtu.Infrastructure.Http;
@@ -13,6 +14,16 @@ internal static class GameRateLimits
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.OnRejected = (context, _) =>
+                {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    {
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+                    }
+
+                    return ValueTask.CompletedTask;
+                };
                 options.AddPolicy(Auth, context => FixedWindow(context, configuration.GetValue("RateLimits:AuthPerMinute", 10)));
                 options.AddPolicy(Write, context => FixedWindow(context, configuration.GetValue("RateLimits:WritePerMinute", 30)));
             });

@@ -1,0 +1,117 @@
+<section class="im-menu" aria-labelledby="im-menu-title">
+    <header class="im-menu-top">
+        <a href="/" data-enhance-nav="false" class="im-round" aria-label="Quitter Immersive" title="Quitter">
+            <MudIcon Icon="@Icons.Material.Filled.ArrowBack" />
+        </a>
+        <h1 id="im-menu-title" class="im-wordmark">Immersive</h1>
+        <div class="im-menu-tools">
+            <span class="im-chip im-coins" title="Grosses pièces"><i class="im-coin"></i><b>@Economy.Balance</b></span>
+            <button type="button" class="im-round" @onclick="OnOptions" aria-label="Options" title="Options">
+                <MudIcon Icon="@Icons.Material.Filled.Tune" />
+            </button>
+        </div>
+    </header>
+
+    @if (Error is not null)
+    {
+        <div class="im-banner is-error" role="alert">
+            <strong>Le jeu n'a pas démarré</strong>
+            <span>@Error</span>
+            <button type="button" class="im-button" @onclick="OnRetry">Réessayer</button>
+        </div>
+    }
+    @if (LevelComplete)
+    {
+        <div class="im-banner is-win" role="status"><strong>Niveau terminé !</strong><span>@LevelName · @Economy.CurrentLevelBigCoins/@Economy.MaxBigCoinsPerLevel pièces · @State.Hud.Attempts essai@(State.Hud.Attempts > 1 ? "s" : "")</span></div>
+    }
+
+    <div class="im-worlds" role="tablist" aria-label="Difficulté">
+        @foreach (var world in LevelWorld.All)
+        {
+            var count = world.Pick(State.Levels).Count();
+            if (count > 0)
+            {
+                <button type="button" role="tab" class="im-world world-@world.Key @(world == World ? "selected" : "")" @onclick="() => WorldChanged.InvokeAsync(world)" aria-selected="@Aria(world == World)">
+                    <span>@world.Label</span><small>@count</small>
+                </button>
+            }
+        }
+    </div>
+
+    <div class="im-levels" role="list" aria-label="Courses">
+        @if (Loading)
+        {
+            @for (var index = 0; index < 6; index++)
+            {
+                <span class="im-level is-skeleton" aria-hidden="true"></span>
+            }
+        }
+        else
+        {
+            @foreach (var level in World.Pick(State.Levels))
+            {
+                var players = State.PlayersOn(level.Id);
+                <button type="button" role="listitem" @key="level.Id" class="im-level @(level.Id == LevelId ? "selected" : "")" @onclick="() => OnSelectLevel.InvokeAsync(level.Id)"
+                        aria-label="@level.Name, @players joueur@(players == 1 ? "" : "s") en ligne">
+                    <span class="im-level-name">@level.Name</span>
+                    <span class="im-level-meta">
+                        <span class="im-diff" data-level="@level.Difficulty" aria-label="Difficulté @level.Difficulty"><i></i><i></i><i></i><i></i><i></i></span>
+                        @if (players > 0)
+                        {
+                            <span class="im-live"><i></i>@players</span>
+                        }
+                    </span>
+                </button>
+            }
+        }
+    </div>
+
+    <footer class="im-menu-bottom">
+        <label class="im-player">
+            <span class="im-swatch" style="background:@Color"></span>
+            <input type="text" value="@PlayerName" @oninput="@(args => PlayerNameChanged.InvokeAsync(args.Value?.ToString() ?? ""))"
+                   placeholder="Ton pseudo" aria-label="Pseudo" maxlength="24" autocomplete="off" />
+        </label>
+        <button type="button" class="im-play" disabled="@Loading" @onclick="OnStart">
+            <MudIcon Icon="@Icons.Material.Filled.PlayArrow" />
+            <span><b>@(Loading ? "Chargement" : LevelComplete ? "Rejouer" : "Jouer")</b><small>@LevelName</small></span>
+        </button>
+        <p class="im-hint"><kbd>Espace</kbd><span>Maintiens pour sauter</span></p>
+    </footer>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Economy Economy { get; set; } = default!;
+
+    [Parameter, EditorRequired] public LevelWorld World { get; set; } = default!;
+
+    [Parameter] public EventCallback<LevelWorld> WorldChanged { get; set; }
+
+    [Parameter, EditorRequired] public string LevelId { get; set; } = "";
+
+    [Parameter] public bool LevelComplete { get; set; }
+
+    /// <summary>Why the engine did not start; null when all is well.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Colour of the player's cube.</summary>
+    [Parameter] public string Color { get; set; } = "";
+
+    [Parameter] public string PlayerName { get; set; } = "";
+
+    [Parameter] public EventCallback<string> PlayerNameChanged { get; set; }
+
+    [Parameter] public EventCallback<string> OnSelectLevel { get; set; }
+
+    [Parameter] public EventCallback OnStart { get; set; }
+
+    [Parameter] public EventCallback OnOptions { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    private bool Loading => State.Levels.Count == 0;
+
+    private string LevelName => State.Levels.FirstOrDefault(level => level.Id == LevelId)?.Name ?? State.Hud.LevelName;
+}

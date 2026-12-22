@@ -1,6 +1,6 @@
 // The single mutable runtime state shared by every Journey runtime module.
 // Modules receive it explicitly; there is exactly one instance per page module
-// (created by Pages/Journey/Journey.razor.js), and it survives dispose/initialize like before.
+// (created by entries/journey.ts), and it survives dispose/initialize like before.
 import { createInterpolation, type RenderInterpolation } from '../../shared/Interpolation.ts';
 import { createCombo } from '../Combo.ts';
 import { createRenderQuality } from '../RenderQuality.ts';

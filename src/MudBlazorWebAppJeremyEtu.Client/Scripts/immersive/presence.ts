@@ -32,7 +32,7 @@ export function upsertRemote(
     if (previousColor !== player.color) {
         updateRemoteAppearance(remote, player.color);
     }
-    updateRemoteLabel(remote, player.playerName || 'Invite');
+    updateRemoteLabel(remote, player.playerName || 'Invité');
 }
 
 export function removeRemote(

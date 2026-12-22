@@ -1,12 +1,12 @@
 <section class="journey-sheet journey-title-screen" aria-labelledby="journey-wordmark">
-    <h1 id="journey-wordmark" class="journey-hero hz-stage" style="--stage:0" tabindex="-1" @ref="Heading">Horizons</h1>
+    <h1 id="journey-wordmark" class="journey-hero hz-stage" style="--stage:0" tabindex="-1" @ref="_heading">Horizons</h1>
     <span class="journey-horizon hz-stage" style="--stage:1" aria-hidden="true"><i></i></span>
     <p class="journey-lede hz-stage" style="--stage:1">Une descente au bord du monde. On charge, on s'envole, on se pose.</p>
     <p class="journey-context hz-stage" style="--stage:2">
-        <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="@JourneyText.Icon(Mode switch { "zen" => "wind", "voyage" => "book", _ => "horizon" })"></use></svg>
+        <HzIcon Name="@Mode.Icon" />
         <span>@ContextText</span>
     </p>
-    @if (VoyageNote is not null && Mode == "voyage")
+    @if (VoyageNote is not null && Mode == JourneyMode.Voyage)
     {
         <p class="journey-note hz-stage" style="--stage:2" role="alert">@VoyageNote</p>
     }
@@ -19,29 +19,29 @@
         <div class="hz-stage" style="--stage:2"><ProfileStrip Profile="profile" Compact="true" /></div>
     }
     <div class="journey-menu-actions hz-stage" style="--stage:3">
-        <button type="button" class="journey-start" disabled="@(!Ready || Loading || Starting)" aria-busy="@(!Ready || Loading || Starting ? "true" : "false")" @onclick="OnStart">
-            @(!Ready || Loading || Starting ? "Préparation…" : StartLabel)<span aria-hidden="true"> →</span>
+        <button type="button" class="journey-start" disabled="@(!Ready)" aria-busy="@Aria(!Ready)" @onclick="OnStart">
+            @(Ready ? StartLabel : "Préparation…")<span aria-hidden="true"> →</span>
         </button>
         <button type="button" class="journey-secondary" @onclick="OnModes">Choisir un mode</button>
         <div class="journey-menu-row">
             <button type="button" class="journey-secondary" @onclick="OnMissions">
-                <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-flag"></use></svg>Missions
-                @if (Meta is { Missions.Count: > 0 } meta)
+                <HzIcon Name="flag" />Missions
+                @if (Meta is { Missions: { Count: > 0 } missions })
                 {
-                    <span class="journey-count">@meta.Missions.Count(m => m.Done)/@meta.Missions.Count</span>
+                    <span class="journey-count">@missions.Count(mission => mission.Done)/@missions.Count</span>
                 }
             </button>
             <button type="button" class="journey-secondary" @onclick="OnCollection">
-                <svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-shard"></use></svg>Collection
-                @if (Meta is { Unseen: > 0 } unseen)
+                <HzIcon Name="shard" />Collection
+                @if (Meta is { Unseen: > 0 and var unseen })
                 {
-                    <span class="journey-new">@unseen.Unseen nouveau@(unseen.Unseen > 1 ? "x" : "")</span>
+                    <span class="journey-new">@unseen nouveau@(Plural(unseen, "x"))</span>
                 }
             </button>
         </div>
     </div>
     @* The hold is an alternative to [Partir] (same gesture as the first jump).
-       JS (runtime/Input.js) sets data-hold on .journey; CSS fills the line. *@
+       JS (runtime/Input.ts) sets data-hold on .journey; CSS fills the line. *@
     <div class="journey-hold hz-stage" style="--stage:4" aria-hidden="true">
         <span class="journey-hold-line"><i></i></span>
         <span class="journey-hold-key">Maintenez <kbd>Espace</kbd> pour commencer</span>
@@ -50,20 +50,9 @@
 </section>
 
 @code {
+    private ElementReference _heading;
 
-    private (string, string, string?, string?, MetaView?, bool, bool, bool, string) _shown;
-    private bool _changed = true;
-
-    protected override void OnParametersSet()
-    {
-        var next = (Mode, ContextText, VoyageNote, Record, Meta, Ready, Loading, Starting, StartLabel);
-        _changed = !EqualityComparer<(string, string, string?, string?, MetaView?, bool, bool, bool, string)>.Default.Equals(_shown, next);
-        _shown = next;
-    }
-
-    protected override bool ShouldRender() => _changed;
-
-    [Parameter, EditorRequired] public string Mode { get; set; } = "libre";
+    [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
 
     [Parameter] public string ContextText { get; set; } = "";
 
@@ -74,11 +63,7 @@
 
     [Parameter] public MetaView? Meta { get; set; }
 
-    [Parameter] public bool Ready { get; set; }
-
-    [Parameter] public bool Loading { get; set; }
-
-    [Parameter] public bool Starting { get; set; }
+    [Parameter] public LaunchState Launch { get; set; }
 
     [Parameter] public string StartLabel { get; set; } = "Partir";
 
@@ -90,5 +75,8 @@
 
     [Parameter] public EventCallback OnCollection { get; set; }
 
-    public ElementReference Heading { get; private set; }
+    private bool Ready => Launch == LaunchState.Ready;
+
+    // The heading rather than the button: Space then starts the title hold.
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _heading.TryFocusAsync() : Task.CompletedTask;
 }

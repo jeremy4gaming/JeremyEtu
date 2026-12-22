@@ -145,7 +145,7 @@ export const trailPool = (scene: Scene, trailGeometry: BufferGeometry, trailMate
     );
 export const asMock = (mesh: unknown) => mesh as InstancedMesh;
 
-// Verbatim port of the original Journey.razor.js step() trail block.
+// Verbatim port of the original page script step() trail block.
 export function createReference(scene: Scene, capacity = 55) {
     const state = { trail: [] as { mesh: Mesh & { position: Vector3 }; life: number }[], trailTimer: 0 };
     return {

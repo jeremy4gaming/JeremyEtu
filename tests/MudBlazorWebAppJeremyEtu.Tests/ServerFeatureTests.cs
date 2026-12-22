@@ -67,6 +67,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.True(await db.Levels.CountAsync(TestContext.Current.CancellationToken) >= 18);
         Assert.True(await db.JourneyLevels.AnyAsync(level => level.Id == "aube-des-dunes", TestContext.Current.CancellationToken));
         Assert.False(await db.JourneyLevels.AnyAsync(level => level.Id == "broken-level", TestContext.Current.CancellationToken));
+        Assert.False(await db.Levels.AnyAsync(level => level.Id.StartsWith("broken-"), TestContext.Current.CancellationToken));
 
         var seeder = scope.ServiceProvider.GetRequiredService<GameContentSeeder>();
         var before = await db.LevelObjects.CountAsync(TestContext.Current.CancellationToken);
@@ -164,7 +165,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
     {
         Assert.Equal("unknown", PresenceRules.NormalizeLevelId("  "));
         Assert.Equal("lvl", PresenceRules.NormalizeLevelId(" lvl "));
-        Assert.Equal("Invite", PresenceRules.NormalizePlayerName(""));
+        Assert.Equal("Invité", PresenceRules.NormalizePlayerName(""));
         Assert.Equal(32, PresenceRules.NormalizePlayerName(new string('x', 80)).Length);
         Assert.Equal("#22d3ee", PresenceRules.NormalizeColor(new string('#', 17)));
         Assert.Equal("#22d3ee", PresenceRules.NormalizeColor(" "));
@@ -180,17 +181,15 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
     }
 
     [Fact]
-    public void RegistryUpdateReturnsThePreviousStateAndFindsConnections()
+    public void RegistryKeepsTheLatestStateOfEachConnection()
     {
         var registry = new PlayerPresenceRegistry();
         var first = PresenceRules.NewPresence("a", "lvl", "A", "#fff", DateTimeOffset.UnixEpoch);
-        registry.Join("a", first);
+        registry.Join(first);
+        registry.Update(first with { X = 5 });
 
-        var previous = registry.Update("a", first with { X = 5 });
-        Assert.Equal(0, previous!.X);
         Assert.Equal(5, registry.Find("a")!.X);
-        Assert.Equal("lvl", registry.LevelOf("a"));
         Assert.Null(registry.Find("zzz"));
-        Assert.Null(registry.Remove("zzz").Player);
+        Assert.Null(registry.Remove("zzz"));
     }
 }

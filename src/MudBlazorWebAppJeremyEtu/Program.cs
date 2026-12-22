@@ -17,13 +17,12 @@ builder.Services.AddMudServices();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MudBlazorWebAppJeremyEtu.Client.Services.IInitialTheme, CookieInitialTheme>();
 builder.Services.AddMemoryCache();
-builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 16 * 1024);
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddGameHttp();
 builder.Services.AddGameRateLimiting(builder.Configuration);
 builder.Services.AddGamePersistence();
-builder.Services.AddGameAuthentication(builder.Environment);
+builder.Services.AddGameAuthentication();
 builder.Services.AddScoped<LevelCatalog>();
 builder.Services.AddSingleton<PlayerPresenceRegistry>();
 
@@ -58,7 +57,6 @@ app.UseCookiePolicy();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseOutputCache();
-app.UseAntiforgery();
 
 // ASP.NET Core serves fingerprinted assets with precompressed Brotli/Gzip variants.
 // Stable module URLs are revalidated with ETags instead of bypassing these endpoints.

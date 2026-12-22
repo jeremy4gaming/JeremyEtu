@@ -2,7 +2,7 @@ import type { BufferGeometry, Material, Object3D } from 'three/webgpu';
 import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 
-// Rider trail flecks (GAME-025). Same numbers as the original per-mesh trail in Journey.razor.js step().
+// Rider trail flecks (GAME-025). Same numbers as the original per-mesh trail in the engine's step().
 export const TRAIL = Object.freeze({
     capacity: 55,
     interval: 0.055,

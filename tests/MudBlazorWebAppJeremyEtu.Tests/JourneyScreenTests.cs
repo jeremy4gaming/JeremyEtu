@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
-using MudBlazorWebAppJeremyEtu.Client.Pages;
 using MudBlazorWebAppJeremyEtu.Client.Pages.JourneyScreens;
-using static MudBlazorWebAppJeremyEtu.Client.Pages.Journey;
+using MudBlazorWebAppJeremyEtu.Client.Pages.JourneyScreens.Models;
 
 namespace MudBlazorWebAppJeremyEtu.Tests;
 
@@ -18,14 +17,14 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Equal("9\u202F000\u202F000\u202F000", JourneyText.Format(9_000_000_000L));
         Assert.Equal("1:05", JourneyText.FormatTime(65.4));
         Assert.Equal("0:00", JourneyText.FormatTime(0));
-        Assert.Equal("#hz-i-star", JourneyText.Icon("star"));
+        Assert.Equal(["", "", "s", "x"], [JourneyText.Plural(0), JourneyText.Plural(1), JourneyText.Plural(2), JourneyText.Plural(2, "x")]);
     }
 
     [Fact]
     public void ChoiceGroupMarksTheCurrentOptionAndReportsClicks()
     {
         string? applied = null;
-        var cut = Render<ChoiceGroup>(p => p
+        var cut = Render<ChoiceGroup<string>>(p => p
             .Add(c => c.Legend, "Contraste")
             .Add(c => c.Options, [("standard", "Standard"), ("high", "Renforcé")])
             .Add(c => c.Current, "high")
@@ -43,7 +42,7 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void ChoiceGroupOmitsTheNoteWhenNoneIsGiven()
     {
-        var cut = Render<ChoiceGroup>(p => p.Add(c => c.Options, [("a", "A")]).Add(c => c.Current, "a"));
+        var cut = Render<ChoiceGroup<string>>(p => p.Add(c => c.Options, [("a", "A")]).Add(c => c.Current, "a"));
         Assert.Empty(cut.FindAll(".journey-choice-note"));
     }
 
@@ -64,7 +63,7 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void ProfileStripShowsProgressTowardsTheNextLevel()
     {
-        var profile = new MetaProfile("Ysé", 3, 250, 1000, 4, false, "Éclaireur");
+        var profile = new MetaProfile(3, 250, 1000, 4, false, "Éclaireur");
         var cut = Render<ProfileStrip>(p => p.Add(c => c.Profile, profile));
         Assert.Contains("Niveau 3", cut.Find(".journey-profile-head strong").TextContent, StringComparison.Ordinal);
         Assert.Contains("Éclaireur", cut.Markup, StringComparison.Ordinal);
@@ -77,7 +76,7 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void ProfileStripCompactHidesTheCaptionAndCappedLevelsFillTheBar()
     {
-        var capped = new MetaProfile("Ysé", 50, 0, 0, 0, true, "Légende");
+        var capped = new MetaProfile(50, 0, 0, 0, true, "Légende");
         var cut = Render<ProfileStrip>(p => p.Add(c => c.Profile, capped).Add(c => c.Compact, true));
         Assert.Contains("is-compact", cut.Find(".journey-profile").ClassName, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll("small"));
@@ -159,34 +158,32 @@ public sealed class JourneyScreenTests : BunitContext
              "medals":[{"name":"Or","tier":3,"score":900},{"tier":1}],
              "save":{"status":"new"}}
             """);
-        Assert.Equal("Voyageur", meta.Profile!.Name);
+        Assert.Equal("Voyageur", meta.Profile!.Title);
         Assert.Equal(1, meta.Profile.Level);
         Assert.Equal(0, meta.Profile.Into);
         Assert.Equal(0, meta.Unseen);
-        var biome = Assert.Single(meta.Biomes).Value;
+        var biome = meta.Biome("dunes")!;
+        Assert.False(meta.IsUnlocked("dunes"));
+        Assert.True(meta.IsUnlocked("inconnu"));
         Assert.False(biome.Unlocked);
         Assert.Equal(0, biome.Best);
         Assert.Equal(12, biome.Record!.Score);
         Assert.Equal(4, biome.Record.Medal);
         Assert.Equal("Or", Assert.Single(meta.Medals).Name);
-        Assert.Equal("new", meta.SaveStatus);
+        Assert.True(meta.FirstLaunch);
     }
 
     [Fact]
     public void SettingsFieldsReflectCurrentSettingsAndForwardChoices()
     {
-        string? contrast = null;
-        string? jump = null;
+        JourneySettingsPatch? patch = null;
         string? renamed = null;
-        (string Channel, ChangeEventArgs Args)? volume = null;
-        var settings = new JourneySettings { JumpMode = "toggle", TextSize = 125, Volumes = new JourneyVolumes { Master = 40 } };
+        var settings = new JourneySettings { JumpMode = JumpMode.Toggle, TextSize = 125, Volumes = new JourneyVolumes { Master = 40 } };
         var cut = Render<SettingsFields>(p => p
             .Add(c => c.Settings, settings)
             .Add(c => c.PlayerName, "Ysé")
-            .Add(c => c.OnContrast, EventCallback.Factory.Create<string>(this, v => contrast = v))
-            .Add(c => c.OnJumpMode, EventCallback.Factory.Create<string>(this, v => jump = v))
-            .Add(c => c.PlayerNameChanged, EventCallback.Factory.Create<string?>(this, v => renamed = v))
-            .Add(c => c.OnVolume, EventCallback.Factory.Create<(string, ChangeEventArgs)>(this, v => volume = v)));
+            .Add(c => c.OnChange, EventCallback.Factory.Create<JourneySettingsPatch>(this, v => patch = v))
+            .Add(c => c.PlayerNameChanged, EventCallback.Factory.Create<string?>(this, v => renamed = v)));
 
         var legends = cut.FindAll("legend").Select(l => l.TextContent).ToArray();
         Assert.Equal(["Charge du saut", "Bouton Sauter", "Taille du texte", "Contraste", "Couleurs des états", "Sous-titres du récit", "Animations", "Effets"], legends);
@@ -197,11 +194,14 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Contains("Un appui plonge", cut.Markup, StringComparison.Ordinal);
 
         cut.FindAll("button").Single(b => b.TextContent.Trim() == "Renforcé").Click();
-        Assert.Equal("high", contrast);
+        Assert.Equal(new() { HudContrast = HudContrast.High }, patch);
         cut.FindAll("button").Single(b => b.TextContent.Trim() == "Maintenir").Click();
-        Assert.Equal("hold", jump);
-        cut.FindAll("input[type=range]")[1].Input("55");
-        Assert.Equal("music", volume!.Value.Channel);
+        Assert.Equal(new() { JumpMode = JumpMode.Hold }, patch);
+        cut.FindAll("input[type=range]")[1].Input("155");
+        Assert.Equal(new() { Volumes = new() { Music = 100 } }, patch);
+        patch = null;
+        cut.FindAll("input[type=range]")[1].Input("fort");
+        Assert.Null(patch);
         cut.Find("input[maxlength='24']").Change("Nova");
         Assert.Equal("Nova", renamed);
     }
@@ -261,19 +261,19 @@ public sealed class JourneyScreenTests : BunitContext
     [Fact]
     public void CollectionScreenTabsReflectSelectionAndRaiseChanges()
     {
-        var selected = new List<string>();
+        var selected = new List<CollectionTab>();
         var collection = Collection("{}");
         var cut = Render<CollectionScreen>(p => p
             .Add(c => c.Collection, collection)
-            .Add(c => c.Tab, "achievements")
-            .Add(c => c.TabChanged, EventCallback.Factory.Create<string>(this, tab => selected.Add(tab))));
+            .Add(c => c.Tab, CollectionTab.Achievements)
+            .Add(c => c.TabChanged, EventCallback.Factory.Create<CollectionTab>(this, tab => selected.Add(tab))));
 
         var tabs = cut.FindAll("[role=tab]");
         Assert.Equal(["false", "true", "false"], tabs.Select(t => t.GetAttribute("aria-selected")));
         Assert.Equal(["-1", "0", "-1"], tabs.Select(t => t.GetAttribute("tabindex")));
-        tabs[2].Click();
-        tabs[0].Click();
-        Assert.Equal(["records", "items"], selected);
+        cut.FindAll("[role=tab]")[2].Click();
+        cut.FindAll("[role=tab]")[0].Click();
+        Assert.Equal([CollectionTab.Records, CollectionTab.Items], selected);
         Assert.Contains("0 / 0 succès obtenus", cut.Find(".journey-context").TextContent, StringComparison.Ordinal);
     }
 
@@ -321,7 +321,7 @@ public sealed class JourneyScreenTests : BunitContext
         var collection = Collection("""
             {"achievements":[{"id":"a1","name":"Premier pas","text":"Courir","xp":0},{"id":"a2","name":"Envol","text":"Sauter","xp":50,"unlocked":true}]}
             """);
-        var cut = Render<CollectionScreen>(p => p.Add(c => c.Collection, collection).Add(c => c.Tab, "achievements"));
+        var cut = Render<CollectionScreen>(p => p.Add(c => c.Collection, collection).Add(c => c.Tab, CollectionTab.Achievements));
         var rows = cut.FindAll(".journey-achievements li");
         Assert.Equal(["Envol", "Premier pas"], rows.Select(r => r.QuerySelector("strong")!.TextContent));
         Assert.Contains("obtenu · 50 XP", rows[0].TextContent, StringComparison.Ordinal);
@@ -342,7 +342,7 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Equal("true", waiting.Find(".journey-start").GetAttribute("aria-busy"));
 
         var cut = Render<TitleScreen>(p => p
-            .Add(c => c.Ready, true).Add(c => c.Meta, meta).Add(c => c.StartLabel, "Continuer")
+            .Add(c => c.Launch, LaunchState.Ready).Add(c => c.Meta, meta).Add(c => c.StartLabel, "Continuer")
             .Add(c => c.OnStart, Cb("start")).Add(c => c.OnModes, Cb("modes"))
             .Add(c => c.OnMissions, Cb("missions")).Add(c => c.OnCollection, Cb("collection")));
         Assert.False(cut.Find(".journey-start").HasAttribute("disabled"));
@@ -359,15 +359,15 @@ public sealed class JourneyScreenTests : BunitContext
     }
 
     [Theory]
-    [InlineData("zen", "#hz-i-wind")]
-    [InlineData("voyage", "#hz-i-book")]
-    [InlineData("libre", "#hz-i-horizon")]
-    public void TitleScreenIconFollowsTheModeAndNotesAreModeSpecific(string mode, string icon)
+    [InlineData(JourneyMode.Zen, "#hz-i-wind")]
+    [InlineData(JourneyMode.Voyage, "#hz-i-book")]
+    [InlineData(JourneyMode.Libre, "#hz-i-horizon")]
+    public void TitleScreenIconFollowsTheModeAndNotesAreModeSpecific(JourneyMode mode, string icon)
     {
         var cut = Render<TitleScreen>(p => p
             .Add(c => c.Mode, mode).Add(c => c.ContextText, "Contexte").Add(c => c.VoyageNote, "Note du voyage").Add(c => c.Record, "Record : 10"));
         Assert.Equal(icon, cut.Find(".journey-context use").GetAttribute("href"));
-        Assert.Equal(mode == "voyage", cut.FindAll("[role=alert]").Count == 1);
+        Assert.Equal(mode == JourneyMode.Voyage, cut.FindAll("[role=alert]").Count == 1);
         Assert.Equal("Record : 10", cut.Find(".journey-title-record").TextContent);
     }
 
