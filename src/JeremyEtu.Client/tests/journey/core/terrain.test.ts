@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { terrainHeight, terrainSlope } from '../../../Scripts/journey/terrain.ts';
-import {
-    createRenderQuality,
-    maximumPixelRatio,
-    measureRenderQuality,
-    resetRefreshEstimate,
-} from '../../../Scripts/journey/render-quality.ts';
 import { ACT_LENGTH, hash, worldAct } from '../../../Scripts/journey/world-sequence.ts';
 import { levelIds, readLevel } from '../level-files.ts';
 import { required } from '../../../Scripts/shared/required.ts';
@@ -77,36 +71,6 @@ void test('level pickups offer grounded early rewards and optional elevated rewa
             );
         }
     }
-});
-
-void test('quality scales relative to observed refresh rate, not a fixed 60 FPS', () => {
-    const quality = createRenderQuality();
-    quality.pixelRatio = 1.5;
-    for (let frame = 1; frame <= 320; frame++) {
-        measureRenderQuality(quality, 1 / 120, (frame * 1000) / 120, 2);
-    }
-    assert.equal(quality.refreshRate, 120);
-    assert.equal(quality.fps, 120);
-    quality.frameIntervals = Array(90).fill(1 / 120);
-    quality.samples = 0;
-    quality.elapsed = 0;
-    let target = null as number | null;
-    for (let frame = 1; frame <= 180; frame++) {
-        target = measureRenderQuality(quality, 1 / 60, 8000 + (frame * 1000) / 60, 2) ?? target;
-    }
-    assert.ok(target! < 1.5, '60 FPS on a 120 Hz screen should lower internal resolution');
-    resetRefreshEstimate(quality);
-    for (let frame = 1; frame <= 360; frame++) {
-        measureRenderQuality(quality, 1 / 60, 15000 + (frame * 1000) / 60, 2);
-    }
-    assert.equal(quality.refreshRate, 60, 'the estimate must follow a monitor refresh change');
-});
-
-void test('native 4K resolution does not allocate an 8K framebuffer on HiDPI displays', () => {
-    assert.equal(maximumPixelRatio(1920, 1080, 2), 2);
-    assert.equal(maximumPixelRatio(3840, 2160, 2), 1);
-    assert.equal(maximumPixelRatio(1280, 720, 3, true), 1.5);
-    assert.equal(maximumPixelRatio(2560, 1440, 2), 1.5);
 });
 
 void test('visual acts vary over long runs without breaking terrain at act boundaries', async () => {

@@ -1,3 +1,5 @@
+import type { StingKind } from '../../music.ts';
+import type { SfxArgs, SfxName } from '../../sfx.ts';
 import type { JourneyState } from '../state.ts';
 // Event SFX go through the Sfx module on the existing SFX bus; music reactions
 // through the score. Both respect the global toggle and their channel volume.
@@ -6,27 +8,22 @@ import type { JourneyState } from '../state.ts';
 // cue really played (rate limits, voice cap) and the score is running and
 // unmuted; frequent cues (pickups, landings, joints) never duck.
 
-export type MusicDuck = readonly [db: number, hold: number];
-export const MUSIC_DUCKS: Readonly<Record<'wipeout' | 'act' | 'rareEvent' | 'stormCaught', MusicDuck>> = Object.freeze({
-    __proto__: null,
+type MusicDuck = readonly [db: number, hold: number];
+export const MUSIC_DUCKS: Readonly<Partial<Record<SfxName, MusicDuck>>> = Object.freeze({
     wipeout: Object.freeze<MusicDuck>([-3, 0.45]), // tumble: the thud and sand slide over the score's sigh
     act: Object.freeze<MusicDuck>([-2, 0.8]), // chapter / act arrival ("Nouvel horizon"): the swell blooms
-    rareEvent: Object.freeze<MusicDuck>([-3, 1.2]), // a leviathan, cranes, a mirage...: soft, long gestures
+    rareEvent: Object.freeze<MusicDuck>([-3, 1.2]), // a leviathan, cranes, a caravan: soft, long gestures
     stormCaught: Object.freeze<MusicDuck>([-4, 1.5]), // The storm engulfs the rider (the run ends)
 });
 
-export function playSfx(
-    state: JourneyState,
-    name: string,
-    params?: Parameters<NonNullable<JourneyState['sfx']>['play']>[1]
-) {
-    if (!state.sound || !(state.volumes.sfx > 0) || !state.sfx) return;
-    if (!state.sfx.play(name, params)) return;
-    const duck = Object.hasOwn(MUSIC_DUCKS, name) ? MUSIC_DUCKS[name as keyof typeof MUSIC_DUCKS] : undefined;
+export function playSfx<K extends SfxName>(state: JourneyState, name: K, ...params: SfxArgs<K>) {
+    if (!state.sound || state.volumes.sfx === 0) return;
+    if (!state.sfx?.play(name, ...params)) return;
+    const duck = MUSIC_DUCKS[name];
     if (duck && state.volumes.music > 0) state.scoreMusic?.duck(duck[0], duck[1]);
 }
 
-export function musicSting(state: JourneyState, kind: string) {
+export function musicSting(state: JourneyState, kind: StingKind) {
     if (state.sound && state.volumes.music > 0) state.scoreMusic?.sting(kind);
 }
 

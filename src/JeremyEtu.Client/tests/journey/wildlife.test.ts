@@ -14,8 +14,8 @@ import {
     RARE_EVENT_IDS,
     EVENT_WINDOW,
 } from '../../Scripts/journey/wildlife.ts';
-import type { Conditions } from '../../Scripts/journey/wildlife.ts';
-import type { EffectsTier } from '../../Scripts/journey/render-quality.ts';
+import type { Conditions, RareEventId } from '../../Scripts/journey/wildlife.ts';
+import type { EffectsTier } from '../../Scripts/journey/effects-tier.ts';
 import { createState, type JourneyState } from '../../Scripts/journey/runtime/state.ts';
 import { stubModules } from './stub-modules.ts';
 import { readLevel } from './level-files.ts';
@@ -213,14 +213,14 @@ void test('runtime wildlife pools once, idles for warm-up, stays behind the lane
     const { createWildlife, updateWildlife, disposeWildlife } =
         await import('../../Scripts/journey/runtime/wildlife.ts');
     const level = await readLevel('jardins-du-ciel');
-    const cues: [string, string][] = [];
+    const cues: [string, RareEventId][] = [];
     const scene = fakeScene();
     const state = Object.assign(createState(), {
         scene,
         level,
         speed: 14,
         playing: true,
-        sfx: { play: (name: string, params: { kind: string }) => cues.push([name, params.kind]) },
+        sfx: { play: (name: string, { kind }: { kind: RareEventId }) => cues.push([name, kind]) },
         weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0.5, visibility: 1 },
         environment: { clock: { night: 0.6, sunset: 0.3, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
         camera: {
@@ -296,7 +296,7 @@ void test('runtime wildlife pools once, idles for warm-up, stays behind the lane
 void test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
     const { createWildlife, updateWildlife, disposeWildlife } =
         await import('../../Scripts/journey/runtime/wildlife.ts');
-    const { EFFECT_TIERS } = await import('../../Scripts/journey/render-quality.ts');
+    const { EFFECT_TIERS } = await import('../../Scripts/journey/effects-tier.ts');
     const level = await readLevel('jardins-du-ciel');
     const run = (tier: EffectsTier, night: number) => {
         const scene = fakeScene();
@@ -305,7 +305,7 @@ void test('reduced effects tier halves fauna density (motes, flock, perch) witho
             level,
             speed: 14,
             runSeed: 7,
-            performance: { tier },
+            effects: { tier },
             weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0, visibility: 1 },
             environment: { clock: { night, sunset: 0, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
             camera: {

@@ -6,32 +6,7 @@ import type { RunMode } from './run-mode.ts';
 import { createPlan } from './terrain/plan.ts';
 import type { Level } from './terrain/types.ts';
 
-export type {
-    TerrainPoint,
-    Knots,
-    ChasmGap,
-    Rock,
-    Crest,
-    ActRecord,
-    TerrainPlan,
-    Level,
-    TerrainStyle,
-    HeightFn,
-    HeightSequence,
-    Launch,
-    HolderRun,
-    RockSpot,
-    RelicSpot,
-} from './terrain/types.ts';
-export {
-    GAP_CLEAR_MARGIN,
-    GAP_LAND_MARGIN,
-    GAP_SAFETY,
-    GAP_MIN,
-    GAP_MAX,
-    RELEASE_EARLY,
-    ROCK_MAX_SLOPE,
-} from './terrain/constants.ts';
+export type { ChasmGap, Level, HeightFn } from './terrain/types.ts';
 export { terrainHeight, terrainSlope } from './terrain/heights.ts';
 
 // ===========================================================================

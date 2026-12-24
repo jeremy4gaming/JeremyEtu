@@ -10,37 +10,29 @@ import { resetRun } from './run.ts';
 import { pushState } from './sync.ts';
 import { handleResize } from './view.ts';
 
+/** They go when the page is left (`state.leaving`). */
 export function registerEvents(container: HTMLElement) {
-    const { runtime } = state;
-    runtime.listen(window, 'resize', () => handleResize());
-    runtime.listen(
-        container,
-        'pointerdown',
-        (rawEvent) => {
-            const event = rawEvent as PointerEvent;
-            if (event.pointerType === 'mouse' && event.button !== 0) {
-                return;
-            }
-
-            event.preventDefault();
-            state.race.activePointerId = event.pointerId;
-            performPrimaryAction(event.timeStamp);
-        },
-        { passive: false }
-    );
-    runtime.listen(window, 'pointerup', releasePointer);
-    runtime.listen(window, 'pointercancel', releasePointer);
-    runtime.listen(window, 'keydown', onKeyDown);
-    runtime.listen(window, 'keyup', onKeyUp);
-    runtime.listen(document, 'fullscreenchange', () => {
-        void state.bridge.dotNet
-            ?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement))
-            .catch((error) => reportIgnoredError('fullscreen.notify', error));
-    });
+    const { signal } = state.leaving;
+    window.addEventListener('resize', handleResize, { signal });
+    window.addEventListener('keydown', onKeyDown, { signal });
+    window.addEventListener('keyup', onKeyUp, { signal });
+    window.addEventListener('pointerup', onPointerUp, { signal });
+    window.addEventListener('pointercancel', onPointerUp, { signal });
+    container.addEventListener('pointerdown', onPointerDown, { signal, passive: false });
+    document.addEventListener('fullscreenchange', tellFullscreen, { signal });
 }
 
-function releasePointer(rawEvent: Event) {
-    const event = rawEvent as PointerEvent;
+function onPointerDown(event: PointerEvent) {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+        return;
+    }
+
+    event.preventDefault();
+    state.race.activePointerId = event.pointerId;
+    performPrimaryAction(event.timeStamp);
+}
+
+function onPointerUp(event: PointerEvent) {
     const { race } = state;
     if (race.activePointerId !== null && event.pointerId !== race.activePointerId) {
         return;
@@ -50,39 +42,43 @@ function releasePointer(rawEvent: Event) {
     release(race.input, stepAt(race.clock, event.timeStamp));
 }
 
-function onKeyDown(rawEvent: Event) {
-    const event = rawEvent as KeyboardEvent;
-    if (isEditableTarget(event.target)) {
+const JUMP_CODES = ['Space', 'ArrowUp', 'KeyW'];
+
+function onKeyDown(event: KeyboardEvent) {
+    // With a modifier, the key belongs to the browser: Ctrl+R, Ctrl+P.
+    if (isEditableTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
         return;
     }
 
-    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-        if (!event.repeat) {
-            performPrimaryAction(event.timeStamp);
-        }
+    const jumps = JUMP_CODES.includes(event.code);
+    if (jumps) {
         event.preventDefault();
+    }
+    // A key held down asks only once.
+    if (event.repeat) {
         return;
     }
 
-    if (event.code === 'KeyP') {
+    if (jumps) {
+        performPrimaryAction(event.timeStamp);
+    } else if (event.code === 'KeyP') {
         togglePause();
-    }
-
-    if (event.code === 'KeyR') {
+    } else if (event.code === 'KeyR') {
         restartLevel();
     }
 }
 
-function onKeyUp(rawEvent: Event) {
-    const event = rawEvent as KeyboardEvent;
-    if (isEditableTarget(event.target)) {
-        return;
-    }
-
-    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
-        release(state.race.input, stepAt(state.race.clock, event.timeStamp));
+function onKeyUp(event: KeyboardEvent) {
+    if (JUMP_CODES.includes(event.code) && !isEditableTarget(event.target)) {
         event.preventDefault();
+        release(state.race.input, stepAt(state.race.clock, event.timeStamp));
     }
+}
+
+function tellFullscreen() {
+    state.bridge.dotNet
+        ?.invokeMethodAsync('OnFullscreenChanged', Boolean(document.fullscreenElement))
+        .catch((error) => reportIgnoredError('fullscreen.notify', error));
 }
 
 // After a crash, a fresh press retries at once (no menu in between). The short delay keeps a jump that was

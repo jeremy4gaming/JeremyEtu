@@ -21,7 +21,7 @@ export interface Side {
     editable: boolean;
 }
 
-export interface Corner {
+interface Corner {
     /** Index of the point. */
     index: number;
     /** Between the two sides, from 0 to 180 degrees. */

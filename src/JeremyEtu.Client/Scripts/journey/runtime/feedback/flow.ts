@@ -48,7 +48,7 @@ export function updateSpeedStreaks(state: JourneyState, timestamp: number) {
     const sx = 0.65 + rush * 1.6,
         sy = 0.6;
     // Zoom (view up to ~53 u wide): the pattern spreads with 1 / zoom.
-    const spread = 1 / (camera.zoom || 1);
+    const spread = 1 / camera.zoom;
     for (let index = 0; index < count; index++) {
         const cycle = (timestamp * (0.0002 + rush * 0.0005) + index * 0.618) % 1;
         const px = (16 - cycle * 38) * spread,

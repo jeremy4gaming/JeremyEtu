@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BIOME_ROOTS, SFX_EVENTS, SPIN_STEPS } from '../../../Scripts/journey/sfx.ts';
-import type { SfxInput } from '../../../Scripts/journey/sfx.ts';
-import { THEMES } from '../../../Scripts/journey/music.ts';
 import {
+    PARAMS,
     audioRig,
     built,
     defined,
@@ -18,41 +16,27 @@ import {
 } from './helpers.ts';
 import type { AudioRig, RigNode, Sfx } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { SPIN_STEPS, rootOf, type SfxName } from '../../../Scripts/journey/sfx/tables.ts';
+import type { SfxArgs } from '../../../Scripts/journey/sfx/types.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
 
-void test('Cues: every new event plays, is distinct and its tonal notes stay in the key of every theme', () => {
-    const V4 = [
-        'carve',
-        'perfect',
-        'boost',
-        'spin',
-        'chain',
-        'closeCall',
-        'gapClear',
-        'rockHit',
-        'flowStart',
-        'flowEnd',
-        'stormWarn',
-        'stormCaught',
-    ];
-    for (const name of V4) assert.ok(SFX_EVENTS.includes(name), name);
-    const TONAL: [string, SfxInput?][] = [
-        ['perfect'],
-        ['perfect'],
-        ['perfect'],
-        ['chain', { count: 4 }],
-        ['chain', { count: 9, special: true }],
-        ['closeCall'],
-        ['gapClear', { width: 3 }],
-        ['gapClear', { width: 14, close: true }],
-        ['flowStart', { level: 1 }],
-        ['flowStart', { level: 3 }],
-        ['flowEnd'],
-        ['stormWarn', { level: 3 }],
-        ['stormCaught'],
-        ...[1, 2, 3, 4, 5, 6].flatMap<[string, SfxInput?]>((turn) => [
-            ['spin', { turn }],
-            ['spin', { turn, back: true }],
-        ]),
+void test('Cues: the notes of Flow, of the chains and of the storm stay in the key of every theme', () => {
+    const cues: ((sfx: Sfx) => boolean)[] = [
+        (sfx) => sfx.play('perfect'),
+        (sfx) => sfx.play('perfect'),
+        (sfx) => sfx.play('perfect'),
+        (sfx) => sfx.play('chain', { count: 4, special: false }),
+        (sfx) => sfx.play('chain', { count: 9, special: true }),
+        (sfx) => sfx.play('closeCall'),
+        (sfx) => sfx.play('gapClear', { width: 3, close: false }),
+        (sfx) => sfx.play('gapClear', { width: 14, close: true }),
+        (sfx) => sfx.play('flowStart'),
+        (sfx) => sfx.play('flowEnd'),
+        (sfx) => sfx.play('stormWarn', { level: 3 }),
+        (sfx) => sfx.play('stormCaught'),
+        ...[1, 2, 3, 4, 5, 6].flatMap((turn) =>
+            [false, true].map((back) => (sfx: Sfx) => sfx.play('spin', { turn, back }))
+        ),
     ];
     for (const [id, theme] of Object.entries(THEMES)) {
         const key = new Set(theme.chords.flat().map((note) => note % 12));
@@ -60,10 +44,10 @@ void test('Cues: every new event plays, is distinct and its tonal notes stay in 
         const sfx = sfxOn(rig, seeded(21));
         sfx.setBiome(id);
         let time = 10;
-        for (const [name, params] of TONAL) {
+        for (const [index, play] of cues.entries()) {
             time += 3;
             rig.tick(time);
-            assert.equal(sfx.play(name, params), true, `${id} ${name}`);
+            assert.equal(play(sfx), true, `${id}: cue ${index}`);
         }
         const pitches = rig.sources
             .filter((item) => item.kind === 'oscillator')
@@ -98,7 +82,7 @@ void test('Spin whirr: one chord tone higher per turn, a distinct back-flip timb
             attack: eventTime(itemAt(itemAt(gains, 1).gain.events, 1)),
         };
     };
-    const root = required(BIOME_ROOTS['aube-des-dunes'], 'BIOME_ROOTS.aube-des-dunes');
+    const root = rootOf('aube-des-dunes');
     const front = [1, 2, 3, 4].map((turn) => spin(turn, false));
     front.forEach((item, index) =>
         assert.ok(Math.abs(item.pitch - (root + itemAt(SPIN_STEPS, index))) < 0.1, `turn ${index + 1}`)
@@ -124,16 +108,16 @@ void test('Spin whirr: one chord tone higher per turn, a distinct back-flip timb
     // Same instant spam: gap + max 2.
     rig.tick(rig.context.currentTime + 2);
     let count = 0;
-    for (let index = 0; index < 10; index++) if (sfx.play('spin', { turn: 2 })) count++;
+    for (let index = 0; index < 10; index++) if (sfx.play('spin', { turn: 2, back: false })) count++;
     assert.ok(count <= 2 && sfx.stats().active <= 2);
     sfx.dispose();
 });
 
 void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, the storm catch is not a wipeout', () => {
-    const shape = (name: string, params?: SfxInput, seed = 40) => {
+    const shape = <K extends SfxName>(seed: number, name: K, ...params: SfxArgs<K>) => {
         const rig = audioRig();
         const sfx = sfxOn(rig, seeded(seed));
-        const { played, created } = built(rig, sfx, name, params);
+        const { played, created } = built(rig, sfx, name, ...params);
         assert.equal(played, true, name);
         sfx.dispose();
         return {
@@ -145,13 +129,12 @@ void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, th
                 .map((item) => Math.round(firstValue(item.frequency))),
         };
     };
-    const generic = shape('wipeout');
-    const rock = shape('wipeout', { cause: 'rock' });
-    const pillar = shape('wipeout', { cause: 'pillar' });
-    const chasm = shape('wipeout', { cause: 'chasm' });
-    const caught = shape('stormCaught');
-    const stumble = shape('rockHit', { kind: 'rock' });
-    assert.equal(shape('wipeout', { cause: 'volcano' }).kinds, generic.kinds, 'unknown causes keep the sand tumble');
+    const generic = shape(40, 'wipeout', { cause: null });
+    const rock = shape(40, 'wipeout', { cause: 'rock' });
+    const pillar = shape(40, 'wipeout', { cause: 'pillar' });
+    const chasm = shape(40, 'wipeout', { cause: 'chasm' });
+    const caught = shape(40, 'stormCaught');
+    const stumble = shape(40, 'rockHit', { kind: 'rock' });
     const signatures = new Set(
         [generic, rock, chasm, caught, stumble].map((item) => `${item.kinds}|${item.tones.join('/')}`)
     );
@@ -162,7 +145,7 @@ void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, th
     assert.ok(caught.tones.length >= 3 && caught.hisses >= 3);
     // Debris ticks vary per hit (pitch and timing).
     const debris = (seed: number) =>
-        shape('rockHit', { kind: 'rock' }, seed)
+        shape(seed, 'rockHit', { kind: 'rock' })
             .created.filter((item) => item.kind === 'filter')
             .map((item) => Math.round(firstValue(item.frequency)));
     assert.notDeepEqual(debris(1), debris(2));
@@ -171,14 +154,14 @@ void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, th
 void test('Chains, near misses, chasms, perfect launches: climbing, rotated and rate-limited', () => {
     const rig = audioRig();
     const sfx = sfxOn(rig, seeded(50));
-    const firstPitch = (name: string, params?: SfxInput) => {
+    const firstPitch = <K extends SfxName>(name: K, ...params: SfxArgs<K>) => {
         rig.tick(rig.context.currentTime + 1);
-        const { played, created } = built(rig, sfx, name, params);
+        const { played, created } = built(rig, sfx, name, ...params);
         assert.equal(played, true);
         return created.filter((item) => item.kind === 'oscillator').map((item) => firstValue(item.frequency));
     };
     // « Enchaînement ×N » climbs with N and gets longer; named chains bloom.
-    const chains = [4, 5, 6, 7].map((count) => firstPitch('chain', { count }));
+    const chains = [4, 5, 6, 7].map((count) => firstPitch('chain', { count, special: false }));
     for (let index = 1; index < chains.length; index++) {
         assert.ok(
             itemAt(itemAt(chains, index), 0) > itemAt(itemAt(chains, index - 1), 0),
@@ -204,7 +187,7 @@ void test('Chains, near misses, chasms, perfect launches: climbing, rotated and 
         );
     rig.tick(rig.context.currentTime + 1);
     const narrowAt = rig.context.currentTime;
-    const narrow = built(rig, sfx, 'gapClear', { width: 3 });
+    const narrow = built(rig, sfx, 'gapClear', { width: 3, close: false });
     assert.equal(built(rig, sfx, 'gapClear', { width: 14, close: true }).played, false, 'gap between chasm cues');
     rig.tick(rig.context.currentTime + 1);
     const closeAt = rig.context.currentTime;
@@ -227,22 +210,14 @@ void test('Chains, near misses, chasms, perfect launches: climbing, rotated and 
         'stormCaught',
         'boost',
         'perfect',
-    ]) {
+    ] as const) {
         let played = 0;
-        for (let index = 0; index < 6; index++) if (sfx.play(name, { count: 5, level: 2 })) played++;
+        for (let index = 0; index < 6; index++) if (sfx.play(name, ...PARAMS[name])) played++;
         assert.equal(played, 1, name);
     }
-    // A jump flagged perfect also plays the perfect cue (one extra voice), a plain jump does not.
-    rig.tick(rig.context.currentTime + 2);
-    const before = sfx.stats().played;
-    sfx.play('jump', { charge: 0.5 });
-    assert.equal(sfx.stats().played, before + 1);
-    rig.tick(rig.context.currentTime + 1);
-    sfx.play('jump', { charge: 0.5, perfect: true });
-    assert.equal(sfx.stats().played, before + 3);
     // Stretch grabs hold the cloth: a longer graph than the snap.
     rig.tick(rig.context.currentTime + 1);
-    const snap = built(rig, sfx, 'grab').created.length;
+    const snap = built(rig, sfx, 'grab', { stretch: false }).created.length;
     rig.tick(rig.context.currentTime + 1);
     assert.ok(built(rig, sfx, 'grab', { stretch: true }).created.length > snap);
     sfx.dispose();
@@ -254,9 +229,9 @@ interface MixState {
     firstNodes: Map<string, string>;
 }
 
-function playGroundedCarve(sfx: Sfx, random: () => number, carve: { speed: number; pump: number }) {
+function playGroundedCarve(sfx: Sfx, random: () => number, carve: { speed: number; pump: boolean }) {
     carve.speed = 20 + 30 * random();
-    carve.pump = random() < 0.5 ? 1 : 0;
+    carve.pump = random() < 0.5;
     sfx.play('carve', carve);
 }
 
@@ -269,15 +244,15 @@ function playAirborneSpin(sfx: Sfx, random: () => number, cycle: number, mix: Mi
 }
 
 function playLandingCluster(rig: AudioRig, sfx: Sfx, random: () => number, mix: MixState) {
-    const cluster: [string, SfxInput?][] = [
-        ['landClean', { turns: 2 }],
-        ['boost', { amount: 4 * random() }],
-        ['chain', { count: 4 + Math.floor(random() * 6) }],
-        ['pickup'],
-    ];
-    for (const [name, params] of cluster) {
+    const cluster = [
+        ['landClean', () => sfx.play('landClean', { turns: 2 })],
+        ['boost', () => sfx.play('boost', { amount: 4 * random() })],
+        ['chain', () => sfx.play('chain', { count: 4 + Math.floor(random() * 6), special: false })],
+        ['pickup', () => sfx.play('pickup', { chainIndex: null })],
+    ] as const;
+    for (const [name, play] of cluster) {
         const before = rig.nodes.length;
-        if (sfx.play(name, params)) {
+        if (play()) {
             const pitch = defined(
                 rig.nodes.slice(before).find((item) => item.kind === 'oscillator' || item.kind === 'filter')
             );
@@ -289,9 +264,12 @@ function playLandingCluster(rig: AudioRig, sfx: Sfx, random: () => number, mix: 
 }
 
 function playPeriodicCues(sfx: Sfx, frame: number, random: () => number) {
-    if (frame % 211 === 0) sfx.play(random() < 0.5 ? 'closeCall' : 'gapClear', { width: 8, close: random() < 0.3 });
+    if (frame % 211 === 0) {
+        if (random() < 0.5) sfx.play('closeCall');
+        else sfx.play('gapClear', { width: 8, close: random() < 0.3 });
+    }
     if (frame % 397 === 0) sfx.play('stormWarn', { level: 1 + Math.floor(random() * 3) });
-    if (frame % 1200 === 0) sfx.play('flowStart', { level: 1 + Math.floor(random() * 3) });
+    if (frame % 1200 === 0) sfx.play('flowStart');
     if (frame % 1200 === 600) sfx.play('flowEnd');
     if (frame % 2900 === 0) sfx.play('wipeout', { cause: random() < 0.5 ? 'rock' : 'chasm' });
 }
@@ -300,7 +278,7 @@ void test('Mix: a ten-minute trick-heavy Flow run keeps the voice cap, leaks not
     const rig = audioRig();
     const random = seeded(77);
     const sfx = sfxOn(rig, seeded(78));
-    const carve = { speed: 20, pump: 0 };
+    const carve = { speed: 20, pump: false };
     let peak = 0;
     const mix: MixState = { turns: 0, repeats: 0, firstNodes: new Map() };
     // 60 Hz frames: carve on the ground, spins in the air, a landing cluster
@@ -314,10 +292,13 @@ void test('Mix: a ten-minute trick-heavy Flow run keeps the voice cap, leaks not
             playGroundedCarve(sfx, random, carve);
             mix.turns = 0;
         } else {
-            sfx.hush('carve');
+            sfx.hushCarve();
             playAirborneSpin(sfx, random, cycle, mix);
         }
-        if (Math.abs(cycle - 0.35) < 1 / 120) sfx.play('jump', { charge: random(), perfect: random() < 0.5 });
+        if (Math.abs(cycle - 0.35) < 1 / 120) {
+            sfx.play('jump', { charge: random() });
+            if (random() < 0.5) sfx.play('perfect');
+        }
         if (cycle < 1 / 60) playLandingCluster(rig, sfx, random, mix);
         playPeriodicCues(sfx, frame, random);
         const active = sfx.stats().active;

@@ -7,6 +7,8 @@ import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
 import { only } from '../events.ts';
 import { air, FOOT, press, X0 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+const { CALM_ELAN, DIVE_WINDOW, LIBRE_START_SPEED } =
+    await import('../../../Scripts/journey/runtime/simulation/constants.ts');
 
 // ------------------------------------------------ The first minute
 // A new player, through the real input API (press of input.ts, release of the
@@ -59,7 +61,7 @@ void test('« plongée »: an air press too close to the ground to finish a turn
     press(state);
     Sim.step(state, DT);
     assert.equal(state.diving, true);
-    assert.ok(state.pressGround < Sim.DIVE_WINDOW);
+    assert.ok(state.pressGround < DIVE_WINDOW);
     let rotation = 0;
     for (let t = 0; t < 2 && !state.grounded; t += DT) {
         Sim.step(state, DT);
@@ -93,7 +95,7 @@ void test('« plongée »: an air press too close to the ground to finish a turn
 });
 
 void test('« élan du calme » and start: Libre starts at 12 u/s; holding in the first acts pushes toward 22 (never passive, never later, never Voyage / Zen)', () => {
-    assert.equal(makeRun('aube-des-dunes', 11).speed, Sim.LIBRE_START_SPEED);
+    assert.equal(makeRun('aube-des-dunes', 11).speed, LIBRE_START_SPEED);
     assert.equal(makeRun('aube-des-dunes', 11, 'zen').speed, 8);
     assert.equal(makeRun('aube-des-dunes', 11, 'voyage').speed, 8);
     // Same seeded terrain for both modes (only state.mode differs; Voyage's
@@ -112,17 +114,14 @@ void test('« élan du calme » and start: Libre starts at 12 u/s; holding in th
     const x = 140;
     const libre = gain('libre', x, 14, true),
         voyage = gain('voyage', x, 14, true);
-    assert.ok(
-        Math.abs(libre.delta - voyage.delta - Sim.CALM_ELAN.accel * DT) < 1e-9,
-        `élan ${libre.delta - voyage.delta}`
-    );
+    assert.ok(Math.abs(libre.delta - voyage.delta - CALM_ELAN.accel * DT) < 1e-9, `élan ${libre.delta - voyage.delta}`);
     const passive = gain('libre', x, 14, false),
         passiveVoyage = gain('voyage', x, 14, false);
     assert.ok(Math.abs(passive.delta - passiveVoyage.delta) < 1e-9, 'a passive rider gets nothing');
-    const fast = gain('libre', x, Sim.CALM_ELAN.target + 1, true),
-        fastVoyage = gain('voyage', x, Sim.CALM_ELAN.target + 1, true);
+    const fast = gain('libre', x, CALM_ELAN.target + 1, true),
+        fastVoyage = gain('voyage', x, CALM_ELAN.target + 1, true);
     assert.ok(Math.abs(fast.delta - fastVoyage.delta) < 1e-9, 'nothing above the target');
-    const late = Sim.CALM_ELAN.until + 150;
+    const late = CALM_ELAN.until + 150;
     const later = gain('libre', late, 14, true),
         laterVoyage = gain('voyage', late, 14, true);
     assert.ok(Math.abs(later.delta - laterVoyage.delta) < 1e-6, 'nothing past the calm acts');

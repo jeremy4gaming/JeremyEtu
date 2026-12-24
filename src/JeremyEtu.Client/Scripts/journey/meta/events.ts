@@ -1,5 +1,6 @@
 // What happens during a run. The simulation tells it (runtime/simulation/events.ts); the challenges of the run, the
 // progression, the sound, the effects and the story listen.
+import { rethrowLater } from '../../shared/rethrow-later.ts';
 import type { ComboLossCause, FallCause, LandingKind } from '../combo.ts';
 import type { TrackRoute } from '../run-mode.ts';
 
@@ -79,9 +80,7 @@ export function createEventBus() {
                 try {
                     listener(event);
                 } catch (error) {
-                    queueMicrotask(() => {
-                        throw error;
-                    });
+                    rethrowLater(error);
                 }
             }
         },

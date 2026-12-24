@@ -7,7 +7,7 @@ import type { Theme } from './types.ts';
 // layer notes are chord tones of the current bar, so they follow each biome's
 // key. Changes are committed on beats (rising) or bars (falling) and then
 // crescendo/decrescendo note by note: nothing restarts and nothing is cut.
-export const INTENSITY = Object.freeze({ CALM: 0, FLOWING: 1, COMBO: 2 });
+
 // [chord tone, octave shift] on beats 0/2/4/6; with the existing offbeat harp
 // this forms one continuous eighth-note line (e.g. A D A F# D' A D F# in D).
 type Pair = [number, number];

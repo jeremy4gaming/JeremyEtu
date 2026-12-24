@@ -163,9 +163,9 @@ export function animateThermals(state: JourneyState) {
     const features = state.featureMeshes,
         camera = state.camera;
     if (!features || !state.level || !camera) return;
-    const zoom = camera.zoom || 1;
-    const left = camera.isOrthographicCamera ? camera.position.x + camera.left / zoom - 8 : state.x - 40;
-    const right = camera.isOrthographicCamera ? camera.position.x + camera.right / zoom + 8 : state.x + 60;
+    const zoom = camera.zoom;
+    const left = camera.position.x + camera.left / zoom - 8;
+    const right = camera.position.x + camera.right / zoom + 8;
     const list = thermalsInRange(course(state), left, right, features.thermalList);
     const mesh = features.thermals;
     const visible = Math.min(THERMAL_SLOTS, list.length);

@@ -7,13 +7,13 @@ import {
     createModel,
     finishRun,
     type Effect,
-    type Model,
     type RunResult,
 } from '../../../Scripts/journey/meta/progression.ts';
 import { createSave, loadSave } from '../../../Scripts/journey/meta/save.ts';
 import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { memoryStorage } from '../memory-storage.ts';
+import type { Model } from '../../../Scripts/journey/meta/progression/model.ts';
 
 export const { dunes: DUNES, canyon: CANYON, oasis: OASIS, ruins: RUINS, finale: FINALE } = Catalog.LEVEL_IDS;
 const SEED = 1234;

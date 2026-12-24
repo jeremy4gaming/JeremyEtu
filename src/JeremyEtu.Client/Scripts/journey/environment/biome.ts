@@ -64,7 +64,7 @@ export function createBiomeMaterials(
         }
     }
 
-    function applyBiomeMaterials(loadedAssets: JourneyAssets | null | undefined) {
+    function applyBiomeMaterials(loadedAssets: JourneyAssets | undefined) {
         if (!loadedAssets) return;
         brassAssets = loadedAssets;
         brassWeight = lookA.brass;

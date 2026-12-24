@@ -14,7 +14,7 @@ export interface GameSettings {
 
 const QUALITIES: Quality[] = ['performance', 'balanced', 'high'];
 
-export function parseGameSettings(raw: string | null | undefined): GameSettings {
+export function parseGameSettings(raw: string | null): GameSettings {
     const saved = JSON.parse(raw || '{}');
     return {
         enabled: saved.soundEnabled !== false,
@@ -35,7 +35,7 @@ export function serializeGameSettings(settings: GameSettings): string {
     });
 }
 
-export function parseEconomy(raw: string | null | undefined): {
+export function parseEconomy(raw: string | null): {
     bigCoinsByLevel: Record<string, unknown>;
     ownedColors: Set<string>;
     selectedColor: string;

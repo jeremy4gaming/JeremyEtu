@@ -13,6 +13,7 @@ import { assertStepOrder, only } from '../events.ts';
 import { presented } from '../stub-modules.ts';
 import { challengesOf } from './challenge-helpers.ts';
 import { CANYON, DUNES, OASIS, RUINS, end, giveMissions, playerAt } from './helpers.ts';
+const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
 const press = (state: BotState) => {
     state.pressed = true;
@@ -113,7 +114,7 @@ void describe('The missions and the achievements', () => {
     /** Seconds under the wing, opened in the column after a small jump just before it. */
     function glideOver(levelId: string, thermal: Thermal) {
         const state = placed(levelId, thermal.x0 - 4, { speed: 9 });
-        Sim.jump(state);
+        jump(state);
         for (let i = 0; i < 20 / DT; i++) {
             if (!state.pressed && state.x >= thermal.x0) press(state);
             Sim.step(state, DT);

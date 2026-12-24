@@ -26,7 +26,7 @@ import { dayCycle, timePreset } from './time-of-day.ts';
 import type { DayClock } from './time-of-day.ts';
 import { required } from '../shared/required.ts';
 
-export type WeatherKind = 'clear' | 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat';
+type WeatherKind = 'clear' | 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat';
 export type WeatherState = {
     kind: WeatherKind;
     next: WeatherKind;
@@ -51,12 +51,12 @@ export type WeatherFx = {
 };
 type WeatherLevel = { id?: string | null };
 /** A level ({ id }) or a Sequence (levelOfAct, timeAt). */
-export type WeatherSource = {
+type WeatherSource = {
     id?: string | null;
-    levelOfAct?: (act: number) => WeatherLevel | null | undefined;
+    levelOfAct?: (act: number) => WeatherLevel;
     timeAt?: (x: number) => unknown;
 };
-export type WeatherCell = { act: number; state: number; intensity: number; biome: BiomeKind };
+type WeatherCell = { act: number; state: number; intensity: number; biome: BiomeKind };
 
 export const WEATHER_KINDS: readonly WeatherKind[] = Object.freeze([
     'clear',
@@ -130,14 +130,14 @@ function smooth(t: number) {
 }
 
 // Biome kind of an act for a level or a Sequence (Voyage).
-function biomeOfAct(source: WeatherSource | null | undefined, act: number): BiomeKind {
+function biomeOfAct(source: WeatherSource | null, act: number): BiomeKind {
     const level = typeof source?.levelOfAct === 'function' ? source.levelOfAct(act) : source;
     const kind = biomeKind(level?.id);
     return Object.hasOwn(WEATHER_TABLES, kind) ? kind : 'desert';
 }
 
 // Clock factors at the act centre: a Voyage chapter's time preset, else the distance clock.
-function lightOfAct(source: WeatherSource | null | undefined, act: number, out: DayClock): DayClock {
+function lightOfAct(source: WeatherSource | null, act: number, out: DayClock): DayClock {
     const center = act * ACT_LENGTH + ACT_LENGTH / 2;
     const time = typeof source?.timeAt === 'function' ? source.timeAt(center) : null;
     const preset = time ? timePreset(time) : null;

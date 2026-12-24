@@ -102,7 +102,7 @@ function followPlay(state: JourneyState, frame: CameraFrame, profile: FrameProfi
     const frustumHeight = camera.top - camera.bottom;
     const aspect = (camera.right - camera.left) / Math.max(frustumHeight, 1e-6);
     const bounds = viewBounds(frame.layout, frustumHeight, state.size.height, frame.bounds);
-    if (!(frame.viewHeight > 0)) frame.viewHeight = frustumHeight / (camera.zoom || 1);
+    if (!(frame.viewHeight > 0)) frame.viewHeight = frustumHeight / camera.zoom;
     frame.time += step;
     const teleported = followTiming(state, frame, running, step);
     updateLook(state, frame, source, running, step);

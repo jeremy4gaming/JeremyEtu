@@ -80,7 +80,6 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
         moteKey: new Float64Array(moteCells).fill(NaN),
         moteGround: new Float32Array(moteCells),
         moteSpacing: 0,
-        // Public event state (hints, journal, diagnostics).
         event: null,
         eventAct: -1,
         eventAge: 0,
@@ -88,17 +87,14 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
         eventVariant: 0,
         eventCamX: 0,
         eventX: 0,
-        lastEvent: null,
-        sightings: 0,
         checkedAct: -1,
-        sfx: { kind: '' },
         flowerX: new Float32Array(FLOWERS),
         flowerY: new Float32Array(FLOWERS),
         flowerZ: new Float32Array(FLOWERS),
         instances: 0,
         draws: 0,
-        // Effects tier fauna density (EFFECT_TIERS of render-quality.ts: 1 full, 0.5 reduced),
-        // read every frame from state.performance.tier: flock, perch, skinks, motes.
+        // Effects tier fauna density (EFFECT_TIERS of effects-tier.ts: 1 full, 0.5 reduced),
+        // read every frame from state.effects.tier: flock, perch, skinks, motes.
         density: 1,
         inks: {
             bird: ink(),

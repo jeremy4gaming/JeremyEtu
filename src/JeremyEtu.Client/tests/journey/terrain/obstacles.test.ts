@@ -8,7 +8,6 @@ import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { only } from '../events.ts';
 import type { Phrase, SeededLevel, TerrainLayout, Surface } from './helpers.ts';
 import {
-    T,
     IDS,
     actLayout,
     seededLevel,
@@ -32,6 +31,7 @@ import {
     FLOW,
     VOYAGE_FLOW,
 } from './helpers.ts';
+import { ROCK_MAX_SLOPE } from '../../../Scripts/journey/terrain/constants.ts';
 
 type Rock = TerrainLayout['rocks'][number];
 
@@ -64,7 +64,7 @@ function rockSiteReadable(ground: Surface, layout: TerrainLayout, rock: Rock, la
             `${label}: fork approach`
         );
     for (let x = rock.x0 - 1; x <= rock.x1 + 1; x += 0.25)
-        assert.ok(Math.abs(slopeOf(ground, x)) <= T.ROCK_MAX_SLOPE + 1e-9, `${label}: slope`);
+        assert.ok(Math.abs(slopeOf(ground, x)) <= ROCK_MAX_SLOPE + 1e-9, `${label}: slope`);
     assert.ok(rock.height >= 0.7 && rock.height <= 1.2 && rock.top >= ground(rock.x) + rock.height - 1e-9);
 }
 

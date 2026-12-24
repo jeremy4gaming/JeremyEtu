@@ -33,7 +33,7 @@ export function biomeKind(levelId: string | null | undefined): BiomeKind {
 }
 
 // Small, seeded rhythmic variations; the first act teaches an unchanging line.
-export function rewardOffset(levelId: string | null | undefined, actIndex: number, slot: number) {
+export function rewardOffset(levelId: string, actIndex: number, slot: number) {
     if (actIndex === 0 || ![108, 124, 140].includes(slot)) return 0;
     return required(
         [-2, 0, 1][Math.floor(hash(actIndex * 7 + slot, BIOME_SALTS[biomeKind(levelId)]) * 3)],
@@ -96,7 +96,7 @@ function exchange(order: number[], i: number, j: number) {
     order[j] = value;
 }
 
-export function worldAct(levelId: string | null | undefined, x: number) {
+export function worldAct(levelId: string, x: number) {
     const index = Math.max(0, Math.floor(x / ACT_LENGTH));
     const kind = biomeKind(levelId);
     const variant = actVariant(index, kind);
@@ -104,7 +104,7 @@ export function worldAct(levelId: string | null | undefined, x: number) {
 }
 
 // Zero at each act boundary, so the terrain and rider collision stay seamless.
-export function journeyRelief(levelId: string | null | undefined, x: number) {
+export function journeyRelief(levelId: string, x: number) {
     if (x <= 0) return 0;
     const act = worldAct(levelId, x);
     const t = (x - act.start) / ACT_LENGTH;

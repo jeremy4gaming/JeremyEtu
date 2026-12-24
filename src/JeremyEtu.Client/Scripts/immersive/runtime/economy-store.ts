@@ -36,7 +36,7 @@ function updateTotalBigCoins() {
     state.economy.totalBigCoins = countTotalBigCoins(state.economy.bigCoinsByLevel);
 }
 
-export function getCollectedBigCoinSet(levelId: string | null | undefined) {
+export function getCollectedBigCoinSet(levelId: string | null) {
     return collectedCoinSet(state.economy.bigCoinsByLevel, levelId);
 }
 

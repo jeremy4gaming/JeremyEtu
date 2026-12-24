@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { disposeJourneyAssets, loadJourneyAssets } from '../journey/assets.ts';
 import { CHAPTERS } from '../journey/meta/catalog.ts';
-import { resetRefreshEstimate } from '../journey/render-quality.ts';
+import { restartMeasurement } from '../shared/render-quality.ts';
 import type { RunMode } from '../journey/run-mode.ts';
 import {
     disposeAudio,
@@ -23,7 +23,7 @@ import { attachInput, detachInput, resetInput } from '../journey/runtime/input.t
 import { loadLevel, loadLevels, loadLevelsById } from '../journey/runtime/levels.ts';
 import { createMetaBridge } from '../journey/runtime/meta-bridge.ts';
 import { broadcast, connect, disconnect } from '../journey/runtime/network.ts';
-import { disposePhoto, enterPhoto as enterPhotoMode, exitPhoto } from '../journey/runtime/photo-mode.ts';
+import { closePhoto, enterPhoto as enterPhotoMode } from '../journey/runtime/photo-mode.ts';
 import { createRenderer, disposeRenderer, resize, startRenderLoop } from '../journey/runtime/render.ts';
 import { buildScene, leaveScene } from '../journey/runtime/scene.ts';
 import { applySettings as applyAll, changeSettings } from '../journey/runtime/settings.ts';
@@ -96,14 +96,18 @@ async function buildStage(stage: HTMLElement) {
     state.clock = new THREE.Timer();
     state.lastFrameTime = 0;
     state.resize = () => {
-        resetRefreshEstimate(state.performance);
+        restartMeasurement(state.performance);
         resize(state);
     };
     window.addEventListener('resize', state.resize);
     // The HUD first: it has the touch button that the controls listen to.
     mountHud(state, hudElement);
     releaseTouchGuard = guardTouch(stage.closest<HTMLElement>('.journey') ?? stage);
-    attachInput(state, stage, { release: (owner) => release(state, owner), togglePause, enterPhoto });
+    attachInput(state, stage, {
+        release: (owner) => release(state, owner),
+        togglePause,
+        enterPhoto: () => enterPhotoMode(state),
+    });
     state.visibility = onVisibilityChange;
     document.addEventListener('visibilitychange', state.visibility);
     resize(state);
@@ -120,7 +124,7 @@ function onVisibilityChange() {
         resetInput(state);
         if (state.playing) state.scoreMusic?.pause();
     } else {
-        resetRefreshEstimate(state.performance);
+        restartMeasurement(state.performance);
         if (state.playing) state.scoreMusic?.resume();
     }
     updateAmbient(state);
@@ -136,7 +140,7 @@ export async function dispose() {
     state.disposed = true;
     state.building = null;
     stageOpening = null;
-    disposePhoto(state);
+    closePhoto(state);
     resetInput(state);
     state.loading++;
     if (state.renderer) stopAnimationLoop(state.renderer);
@@ -261,6 +265,7 @@ function begin(level: JourneyLevel, name: string) {
     state.finished = false;
     state.userPaused = false;
     state.paused = document.hidden;
+    restartMeasurement(state.performance);
     metaBridge.startRun(level.id);
     setupGhost(state, state.mode === 'libre' ? metaBridge.ghostPlan(level.id, state.runSeed) : null);
     initAudio(state);
@@ -274,7 +279,7 @@ function begin(level: JourneyLevel, name: string) {
 export function togglePause() {
     const { playing, storm, photo } = state;
     // Not under the sand of the storm: the results are about to open. Photo mode has its own way out.
-    if (!playing || storm.caught || photo?.active) return;
+    if (!playing || storm.caught || photo) return;
     state.userPaused = !state.userPaused;
     state.paused = state.userPaused || document.hidden;
     resetInput(state);
@@ -300,7 +305,7 @@ export function endRun() {
     const { metaBridge } = state;
     if (!state.playing || !metaBridge) return;
     const reason = state.storm.caught ? 'storm' : state.voyageArrived ? 'arrival' : 'quit';
-    exitPhoto(state, { notify: false });
+    closePhoto(state);
     if (reason === 'arrival') musicResolve(state);
     state.playing = false;
     state.finished = true;

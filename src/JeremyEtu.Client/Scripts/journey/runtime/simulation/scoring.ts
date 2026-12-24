@@ -166,7 +166,7 @@ function scoreChain(state: JourneyState, score: AirScore, label: string, live: b
             pushBack(state, state.storm.params.push.named);
         }
         text += ` · ${callout.special ? callout.name.toUpperCase() : quietNumbers(state.mode) ? 'ENCHAÎNEMENT' : `ENCHAÎNEMENT ×${callout.count}`}`;
-        playSfx(state, 'chain', { count: callout.count, special: !!callout.special }); // Audio
+        playSfx(state, 'chain', { count: callout.count, special: !!callout.special });
     }
     if (score.variety && live && !callout?.special) text += ' · VARIÉTÉ';
     return text;

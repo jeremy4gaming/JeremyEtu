@@ -14,10 +14,10 @@ import type { Landscape } from './landscape.ts';
 import type { GroundSurfaces } from './ground.ts';
 import type { Transition } from './transition.ts';
 import type { Weather } from './weather.ts';
-import type { Look, ViewCamera } from './types.ts';
+import type { Look } from './types.ts';
 import type { SharedUniforms, SkyLookUniforms } from './uniforms.ts';
 
-export interface FrameDeps {
+interface FrameDeps {
     bottom: THREE.Color;
     fogColor: THREE.Color;
     lookA: Look;
@@ -50,38 +50,30 @@ export function createFrame(deps: FrameDeps) {
     // Per frame, the sky plane covers the zoomed
     // orthographic frustum (skyPlaneScale of time-of-day.ts) and the sun shadow box the
     // visible width. Only touches three objects when the zoom / aspect changed.
-    // Returns the x the shadow box centres on (the view centre, else `distance`).
     const skyFit = { x: 0, y: 0, zoom: 0, left: 0, top: 0, shadow: 18 };
-    function fitView(camera: ViewCamera | null | undefined, distance: number) {
-        if (!camera?.isOrthographicCamera) return distance;
-        const zoom = camera.zoom || 1;
-        if (zoom !== skyFit.zoom || camera.left !== skyFit.left || camera.top !== skyFit.top) {
-            skyFit.zoom = zoom;
-            skyFit.left = camera.left;
-            skyFit.top = camera.top;
-            skyPlaneScale(camera.left, camera.right, camera.top, camera.bottom, zoom, skyFit);
-            skyMesh.scale.set(skyFit.x, skyFit.y, 1);
-            const half = shadowHalfWidth(2 * skyFit.x);
-            if (Math.abs(half - skyFit.shadow) > 0.25) {
-                skyFit.shadow = half;
-                sunlight.shadow.camera.left = -half;
-                sunlight.shadow.camera.right = half;
-                sunlight.shadow.camera.updateProjectionMatrix();
-            }
-        }
-        return camera.position.x;
+    function fitView(camera: THREE.OrthographicCamera) {
+        if (camera.zoom === skyFit.zoom && camera.left === skyFit.left && camera.top === skyFit.top) return;
+        skyFit.zoom = camera.zoom;
+        skyFit.left = camera.left;
+        skyFit.top = camera.top;
+        skyPlaneScale(camera.left, camera.right, camera.top, camera.bottom, camera.zoom, skyFit);
+        skyMesh.scale.set(skyFit.x, skyFit.y, 1);
+        const half = shadowHalfWidth(2 * skyFit.x);
+        if (Math.abs(half - skyFit.shadow) <= 0.25) return;
+        skyFit.shadow = half;
+        sunlight.shadow.camera.left = -half;
+        sunlight.shadow.camera.right = half;
+        sunlight.shadow.camera.updateProjectionMatrix();
     }
 
     // Voyage chapters: 'aube' | 'jour' | 'crépuscule' | 'nuit' | 'aube retrouvée'
     // or null (distance clock). Eased over TIME_EASE_SECONDS; snaps before the
     // first frame or with { immediate: true }.
-    function setTimeOverride(time: string | null | undefined, options?: { immediate?: boolean }) {
-        setTimeTarget(timeOverride, time ?? null, updates === 0 || options?.immediate === true);
+    function setTimeOverride(time: string | null, options?: { immediate?: boolean }) {
+        setTimeTarget(timeOverride, time, updates === 0 || options?.immediate === true);
     }
 
-    // `camera` (optional) is the scene camera: the fog of its parent scene
-    // follows the sky. `scene` (optional) takes precedence when passed.
-    function update(deltaTime: number, distance: number, camera?: ViewCamera | null, scene?: THREE.Scene | null) {
+    function update(deltaTime: number, distance: number, camera: THREE.OrthographicCamera) {
         updates++;
         shared.time.value += deltaTime;
         transition.advance(deltaTime);
@@ -101,9 +93,9 @@ export function createFrame(deps: FrameDeps) {
         shared.dawnFactor.value = dawnLevel;
         // The shadow box follows the view centre (the camera leads the
         // rider) and widens with the zoom; the light direction is unchanged.
-        const shadowX = fitView(camera, distance);
-        sunlight.position.x = shadowX - 12;
-        sunlight.target.position.x = shadowX;
+        fitView(camera);
+        sunlight.position.x = camera.position.x - 12;
+        sunlight.target.position.x = camera.position.x;
         // Dawn lights like a sunset (a low, dimmer sun); it is 0 before 3255 u.
         sunlight.position.y = 18 - sunsetLevel * 10 - nightFactor * 6 - dawnLevel * 10;
         sunlight.intensity =
@@ -117,11 +109,7 @@ export function createFrame(deps: FrameDeps) {
         horizonBase.copy(lookA.bottom).lerp(lookB.bottom, skyLook.blend.value);
         horizonColor(fogColor, horizonBase, sunsetLevel, dawnLevel, nightFactor);
         weather.applyWeather(nightFactor);
-        landscape.updateParallax(camera, distance);
-        const parent = camera?.parent as
-            (THREE.Object3D & { isScene?: boolean; fog?: THREE.Fog | THREE.FogExp2 | null }) | null | undefined;
-        const fog = scene?.fog ?? (parent?.isScene ? parent.fog : null);
-        if (fog?.color) fog.color.copy(fogColor);
+        landscape.updateParallax(camera);
         ground.rebasePattern(distance);
     }
 

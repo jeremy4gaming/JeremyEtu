@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
-import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt } from '../../world-sequence.ts';
+import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt, STEP } from '../../world-sequence.ts';
 import {
     AIR_FRAME_CLEARANCE,
     AIR_FRAME_TOP,
@@ -152,7 +152,7 @@ export function kickSeverity(fallVy: number, airTime: number) {
 export function stepKick(frame: { kick: number; kickV: number }, dt: number) {
     let left = dt;
     while (left > 1e-6) {
-        const h = Math.min(left, 1 / 120);
+        const h = Math.min(left, STEP);
         frame.kickV += (-KICK_OMEGA * KICK_OMEGA * frame.kick - 2 * KICK_OMEGA * frame.kickV) * h;
         frame.kick += frame.kickV * h;
         left -= h;

@@ -21,8 +21,7 @@ const EVENT_PERIOD = 3;
 const EVENT_FILL = 0.8;
 export const EVENT_WINDOW = Object.freeze({ start: 90, end: 150 });
 
-// Ids are the kinds of rare events (rareEventKind of sfx.ts); fogbow and bloom
-// fall back to Sfx's quiet generic shimmer. seconds: visual duration (0: audio only).
+// `seconds` on screen: 0 for the one that is only heard.
 export const RARE_EVENTS = Object.freeze({
     leviathan: Object.freeze({ seconds: 18, name: 'Les baleines de sable' }),
     cranes: Object.freeze({ seconds: 20, name: 'Migration des grues' }),
@@ -33,7 +32,8 @@ export const RARE_EVENTS = Object.freeze({
     constellation: Object.freeze({ seconds: 18, name: 'Constellation du veilleur' }),
     archChoir: Object.freeze({ seconds: 0, name: 'Chœur des arches' }),
 });
-export const RARE_EVENT_IDS = Object.freeze(Object.keys(RARE_EVENTS));
+export type RareEventId = keyof typeof RARE_EVENTS;
+export const RARE_EVENT_IDS = Object.freeze(Object.keys(RARE_EVENTS) as RareEventId[]);
 
 // Hash channels (one per independent decision).
 const CHANNEL = Object.freeze({
@@ -56,7 +56,7 @@ const CHANNEL = Object.freeze({
     eventVariant: 17,
 });
 
-export interface WeatherBlend {
+interface WeatherBlend {
     kind: string;
     next?: string | null;
     blend: number;
@@ -124,7 +124,7 @@ export function dominantWeather(weather: WeatherBlend | null | undefined) {
 }
 
 // Weight (0..1) of `kind` in the current weather blend, times its intensity.
-export function weatherWeight(weather: WeatherBlend | null | undefined, kind: string) {
+export function weatherWeight(weather: WeatherBlend | null, kind: string) {
     if (!weather || typeof weather.kind !== 'string') return 0;
     const blend =
         weather.next && weather.next !== weather.kind ? Math.max(0, Math.min(1, Number(weather.blend) || 0)) : 0;
@@ -175,11 +175,11 @@ export function faunaPlan(
     seed: number,
     biome: string,
     act: number,
-    conditions: Partial<Conditions> | null | undefined,
+    conditions: Partial<Conditions>,
     out: FaunaPlan = createFaunaPlan()
 ) {
-    const weather = conditions?.weather ?? 'clear';
-    const mood = conditions?.mood ?? '';
+    const weather = conditions.weather ?? 'clear';
+    const mood = conditions.mood ?? '';
     const storm = weather === 'sandstorm',
         wet = weather === 'drizzle';
     const calm = !storm && !wet;
@@ -247,7 +247,7 @@ function planMotes(
 
 // Eligibility weight rule of each rare event (0: not eligible), keyed by RARE_EVENTS id.
 type EventRule = (biome: string, conditions: Conditions) => number;
-const EVENT_RULES: Readonly<Record<string, EventRule>> = Object.freeze({
+const EVENT_RULES: Readonly<Record<RareEventId, EventRule>> = Object.freeze({
     leviathan: (biome, { night }) => (biome === 'desert' && night < 0.3 ? 3 : 0),
     cranes: (_biome, { weather, sunset, dawn, night }) => {
         if (night >= 0.6) return 0;
@@ -275,30 +275,19 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = Object.freeze({
     archChoir: (biome, { weather }) => (biome === 'ruins' && weather === 'breeze' ? 3 : 0),
 });
 
-// Eligibility weight of one event under conditions (0: not eligible).
-function eventWeight(id: string, biome: string, conditions: Conditions) {
-    const rule = Object.hasOwn(EVENT_RULES, id) ? EVENT_RULES[id] : undefined;
-    return rule ? rule(biome, conditions) : 0;
-}
-
 const weights = new Float64Array(RARE_EVENT_IDS.length);
 const eventIdAt = (index: number) => required(RARE_EVENT_IDS[index], 'RARE_EVENT_IDS[index]');
 const weightAt = (index: number) => required(weights[index], 'event weight');
 
 // The rare event of `act` under conditions sampled at its trigger, or null.
 // Sandstorms and low visibility never host an event (it would not be seen).
-export function eventPlan(
-    seed: number,
-    biome: string,
-    act: number,
-    conditions: Conditions | null | undefined
-): string | null {
-    if (!isEventSlot(seed, act) || !conditions) return null;
+export function eventPlan(seed: number, biome: string, act: number, conditions: Conditions): RareEventId | null {
+    if (!isEventSlot(seed, act)) return null;
     if (conditions.weather === 'sandstorm' || conditions.visibility < 0.6) return null;
     if (roll(seed, act, CHANNEL.fill) >= EVENT_FILL) return null;
     let total = 0;
     for (let index = 0; index < RARE_EVENT_IDS.length; index++) {
-        weights[index] = eventWeight(eventIdAt(index), biome, conditions);
+        weights[index] = EVENT_RULES[eventIdAt(index)](biome, conditions);
         total += weightAt(index);
     }
     if (total <= 0) return null;

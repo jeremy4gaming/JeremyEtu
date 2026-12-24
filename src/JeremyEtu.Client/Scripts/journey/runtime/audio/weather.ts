@@ -37,7 +37,7 @@ function addWeather(out: WeatherMix, kind: unknown, weight: number) {
 // crossfaded by `blend` and scaled by intensity, plus the score mood (rounded
 // to 0.01 so setMood only acts on real changes). Writes into `out`, no
 // allocation.
-export function weatherMix(weather: WeatherInput | null | undefined, out: WeatherMix = createWeatherMix()) {
+export function weatherMix(weather: WeatherInput | null, out: WeatherMix = createWeatherMix()) {
     out.breeze = out.mist = out.drizzle = out.sandstorm = out.heat = out.gust = out.front = 0;
     out.visibility = 1;
     out.brightness = out.density = 0.5;

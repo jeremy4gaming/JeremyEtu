@@ -36,7 +36,7 @@ export function startWipeout(
     const label = cause === 'chasm' ? 'DANS LE RAVIN' : cause ? 'OBSTACLE' : 'CHUTE';
     announce(state, lost.links ? `${label} · COMBO PERDU · ON SE RELÈVE` : `${label} · ON SE RELÈVE`, 2);
     // The wipeout cue already carries the loss; no separate comboLost on this step.
-    playSfx(state, 'wipeout', cause ? { cause } : undefined); // Audio: rock / chasm impacts
+    playSfx(state, 'wipeout', { cause });
     musicSting(state, 'wipeout');
     state.fallX = state.x;
     emit(state, { type: 'wipeout', cause });

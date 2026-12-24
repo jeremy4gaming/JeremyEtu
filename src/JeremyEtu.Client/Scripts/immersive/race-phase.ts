@@ -20,7 +20,3 @@ export function isAlive(race: RaceState) {
 export function isFinished(race: RaceState) {
     return race.phase === 'finished';
 }
-
-export function hasStarted(race: RaceState) {
-    return race.phase === 'running' || race.phase === 'paused' || race.phase === 'finished';
-}

@@ -1,4 +1,4 @@
-import { GRAVITY as BASE_GRAVITY, SPEED_CAP as FLOW_SPEED_CAP } from '../world-sequence.ts';
+import { GRAVITY as BASE_GRAVITY, SPEED_CAP as FLOW_SPEED_CAP, VOYAGE_FLOW } from '../world-sequence.ts';
 import type { BiomeKind } from '../world-sequence.ts';
 
 // --- Tolerances and numbers (explicit, testable; favour the player) ---
@@ -6,19 +6,17 @@ import type { BiomeKind } from '../world-sequence.ts';
 // the wing keeps this value). Rails and the wing keep the 7.2 floor (a slower
 // rider is never pushed up to it) and share the Flow cap.
 export const GRAVITY = BASE_GRAVITY;
-export const SPEED_FLOOR = 7.2;
+export const SPEED_FLOOR = VOYAGE_FLOW.floor;
 export const SPEED_CAP = FLOW_SPEED_CAP;
-export const RIDER_FOOT = 0.45; // rider origin above the surface it rides
 export const RAIL_JOINT = 4; // u between singing joints
 export const RAIL_LATCH_TOLERANCE = 0.35; // u above the rail top that still latches
 export const RAIL_ENTRY_MARGIN = 0.3; // latch window starts x0 + margin
 export const RAIL_EXIT_MARGIN = 1.0; // ... and ends x1 - margin
-export const RAIL_ALIGNMENT = 1.3; // rad from upright (= Combo DIFFICULT_ALIGNMENT)
 export const RAIL_FRICTION = 0.08; // vs 0.22 on sand; holding never brakes on stone
 export const RAIL_PLINTH_LEAD = 12; // u: low plinth before x0 (portrait lead-in telegraph)
 export const CADENCE_MIN = 3; // u: last-joint window is max(3 u, 0.22 s × speed)
 export const CADENCE_TIME = 0.22;
-export const GRAB_MIN_AIR = 0.23; // s of air time at the press (same as the spin delay)
+export const GRAB_MIN_AIR = 0.23; // s of air time at the press: the spin starts after it (AIR_SPIN_DELAY)
 export const GRAB_MAX_ANGLE = 0.6; // rad: near upright only; mid-flip taps stay nudges
 export const GRAB_TAP = 0.16; // s: released within this is a tap
 export const GRAB_POSE = 0.4; // s of grab pose

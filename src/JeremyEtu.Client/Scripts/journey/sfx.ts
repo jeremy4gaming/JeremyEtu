@@ -1,107 +1,57 @@
-// Procedural event sound effects for Horizons (/journey).
-// Web Audio synthesis only: no samples, no external or third-party material.
-// Every sound is built on demand from oscillators and one cached in-memory noise
-// buffer, played once through the caller's SFX bus, then fully disconnected.
-// There is no per-frame work: nothing runs between play() calls.
-// The one sustained sound, the wing glide loop, is a managed internal voice.
-// Each play('glideLoop', { lift }) renews a short lease, so the loop fades out by
-// itself if the calls stop (pause, missed glideClose). Renewals are throttled
-// and allocate nothing.
-
-import type { BuildFn, BuildParams, SfxInput, SfxOptions, SfxParams, SfxSpec, SfxSynth, Voice } from './sfx/types.ts';
-import { BIOME_ROOTS, EVENTS, PICKUP_CHAIN_WINDOW } from './sfx/tables.ts';
-import { clamp, finite, liftOf, pickupStep } from './sfx/math.ts';
-import { createPrimitives } from './sfx/primitives.ts';
-import { createLoops, pumpOf, speedOf } from './sfx/loops.ts';
-import { createRideBuilds } from './sfx/ride-builds.ts';
-import { createWingBuilds } from './sfx/wing-builds.ts';
-import { createFlowBuilds } from './sfx/flow-builds.ts';
-import { createRareBuilds } from './sfx/rare-builds.ts';
+// The sounds of Horizons, made on demand from oscillators and one buffer of noise: no recording, nothing from elsewhere.
+// Each one plays once into the bus that it is given, then lets go of all its nodes. The two sustained ones, the wing and
+// the carve, are renewed at each call (sfx/loops.ts). Between two calls, nothing runs.
 import { required } from '../shared/required.ts';
+import { rethrowLater } from '../shared/rethrow-later.ts';
+import { createFlowBuilds } from './sfx/flow-builds.ts';
+import { createLoops } from './sfx/loops.ts';
+import { createPrimitives } from './sfx/primitives.ts';
+import { createRareBuilds } from './sfx/rare-builds.ts';
+import { createRideBuilds } from './sfx/ride-builds.ts';
+import { EVENTS, rootOf, type SfxName } from './sfx/tables.ts';
+import type { SfxArgs, SfxBuilds, SfxSpec, SfxSynth, Voice } from './sfx/types.ts';
+import { createWingBuilds } from './sfx/wing-builds.ts';
 
-export type { BuildParams, CarveTargets, SfxInput, SfxOptions, SfxParams, SfxSpec, Voice } from './sfx/types.ts';
-export {
-    BIOME_ROOTS,
-    PICKUP_LADDER,
-    PICKUP_CHAIN_WINDOW,
-    RARE_EVENT_KINDS,
-    SFX_EVENTS,
-    SPIN_STEPS,
-    rareEventKind,
-} from './sfx/tables.ts';
-export { pickupStep } from './sfx/math.ts';
-export { CARVE_LEASE, CARVE_SPEED, GLIDE_LEASE, carveTargets } from './sfx/loops.ts';
+export { rootOf, type SfxName } from './sfx/tables.ts';
+export type { SfxArgs } from './sfx/types.ts';
 
-const DEFAULT_MAX_VOICES = 10;
-const NO_PARAMS: Readonly<SfxParams> = Object.freeze({});
+/** Its own generator: it takes nothing from the one that varies the sounds, and the tests hear the same thing twice. */
+function createNoise(context: BaseAudioContext) {
+    const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 1.5), context.sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 0x2f6b1d;
+    for (let index = 0; index < data.length; index++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        data[index] = seed / 2147483648 - 1;
+    }
+    return buffer;
+}
 
 export function createSfx(
     context: BaseAudioContext,
     destination: AudioNode,
     random: () => number = Math.random,
-    options: SfxOptions = {}
+    maxVoices = 10
 ) {
-    const maxVoices = Math.max(1, Math.floor(finite(options.maxVoices, DEFAULT_MAX_VOICES)));
     let disposed = false;
-    let bus: GainNode | null = null;
-    let noiseBuffer: AudioBuffer | null = null;
-    const voices: Set<Voice> = new Set();
-    const lastStart: Map<string, number> = new Map();
-    const chain = { index: -1, time: -Infinity };
-    const grind = { index: -1 };
+    const bus = context.createGain();
+    bus.connect(destination);
+    const voices = new Set<Voice>();
+    const lastStart = new Map<SfxName, number>();
     const counters = { played: 0, dropped: 0, stolen: 0 };
-    try {
-        bus = context.createGain();
-        bus.gain.value = clamp(finite(options.level, 1), 0, 2);
-        bus.connect(destination);
-    } catch {
-        disposed = true;
-    }
-
-    const rand = () => {
-        const value = Number(random());
-        return Number.isFinite(value) ? clamp(value, 0, 1) : 0.5;
-    };
-    const spread = (amount: number) => (rand() * 2 - 1) * amount;
-    const cents = (amount: number) => 2 ** (spread(amount) / 1200);
-
-    // One shared buffer for every noisy sound. Filled with a fixed LCG so it
-    // never consumes the injected variation random (keeps plays deterministic).
-    function noise(): AudioBuffer {
-        if (noiseBuffer) return noiseBuffer;
-        const length = Math.max(1, Math.floor(finite(context.sampleRate, 44100) * 1.5));
-        noiseBuffer = context.createBuffer(1, length, finite(context.sampleRate, 44100));
-        const data = noiseBuffer.getChannelData(0);
-        let seed = 0x2f6b1d;
-        for (let index = 0; index < data.length; index++) {
-            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            data[index] = seed / 2147483648 - 1;
-        }
-        return noiseBuffer;
-    }
-
-    // Build the buffer now (inside the Start gesture, with the wind buffer)
-    // rather than on the first landing mid-run (~1.6 ms at 48 kHz).
-    if (!disposed) {
-        try {
-            noise();
-        } catch {
-            noiseBuffer = null;
-        }
-    }
-
+    const spread = (amount: number) => (random() * 2 - 1) * amount;
     const synth: SfxSynth = {
         context,
-        root: finite(options.root, required(BIOME_ROOTS['aube-des-dunes'], "BIOME_ROOTS['aube-des-dunes']")),
-        rand,
+        root: rootOf(undefined),
+        random,
         spread,
-        cents,
-        noise,
+        cents: (amount) => 2 ** (spread(amount) / 1200),
+        noise: createNoise(context),
         release,
     };
     const prims = createPrimitives(synth);
     const loops = createLoops(synth, prims);
-    const BUILD: Record<string, BuildFn> = {
+    const builds: SfxBuilds = {
         ...createRideBuilds(synth, prims),
         ...createWingBuilds(synth, prims),
         ...createFlowBuilds(synth, prims),
@@ -109,79 +59,50 @@ export function createSfx(
         ...loops.builds,
     };
 
-    function createVoice(name: string, spec: SfxSpec, at: number): Voice {
-        const destinationBus = bus;
-        if (!destinationBus) throw new Error('Sfx bus unavailable');
+    function createVoice(name: SfxName, spec: SfxSpec, at: number): Voice {
         const out = context.createGain();
         out.gain.value = spec.level * (1 + spread(0.08));
-        const voice: Voice = {
+        const panner = context.createStereoPanner();
+        panner.pan.value = spread(0.18);
+        out.connect(panner).connect(bus);
+        return {
             name,
             priority: spec.priority,
             start: at,
             end: at,
             out,
-            nodes: [out],
+            nodes: [out, panner],
             sources: [],
             live: 0,
-            done: false,
             stolen: false,
         };
-        if (typeof context.createStereoPanner === 'function') {
-            const panner = context.createStereoPanner();
-            panner.pan.value = spread(0.18);
-            out.connect(panner);
-            panner.connect(destinationBus);
-            voice.nodes.push(panner);
-        } else {
-            out.connect(destinationBus);
-        }
-        return voice;
     }
 
     function release(voice: Voice) {
-        if (voice.done) return;
-        voice.done = true;
         voices.delete(voice);
         loops.forget(voice);
-        for (const node of voice.nodes) {
-            try {
-                node.disconnect();
-            } catch {
-                /* Already disconnected. */
-            }
-        }
-        voice.nodes.length = 0;
-        voice.sources.length = 0;
+        for (const node of voice.nodes) node.disconnect();
     }
 
+    /** A quick fade: its place is needed. */
     function steal(voice: Voice, now: number) {
         voice.stolen = true;
+        loops.forget(voice);
         counters.stolen++;
-        const stopAt = now + 0.05;
-        try {
-            voice.out.gain.cancelScheduledValues(now);
-            voice.out.gain.setTargetAtTime(0, now, 0.012);
-        } catch {
-            /* The voice may already be silent. */
-        }
-        for (const source of voice.sources) {
-            try {
-                source.stop(stopAt);
-            } catch {
-                /* Already stopped. */
-            }
-        }
-        voice.end = Math.min(voice.end, stopAt);
+        voice.out.gain.cancelScheduledValues(now);
+        voice.out.gain.setTargetAtTime(0, now, 0.012);
+        voice.end = Math.min(voice.end, now + 0.05);
+        for (const source of voice.sources) source.stop(now + 0.05);
     }
 
     const audible = (now: number) => [...voices].filter((voice) => !voice.stolen && voice.end > now);
 
-    // Fallback for voices whose onended never arrived (context suspended mid-tail).
+    // The end of a source is not always announced: the clock may have been stopped during its last notes.
     function prune(now: number) {
         for (const voice of voices) if (voice.end + 0.5 < now) release(voice);
     }
 
-    function admit(name: string, spec: SfxSpec, now: number) {
+    function admit(name: SfxName, spec: SfxSpec, now: number) {
         const live = audible(now);
         const same = live.filter((voice) => voice.name === name).sort((a, b) => a.start - b.start);
         if (same.length >= spec.max) {
@@ -197,178 +118,89 @@ export function createSfx(
         return true;
     }
 
-    function nextChain(params: SfxParams, now: number) {
-        const chainIndex = finite(params.chainIndex, NaN);
-        const explicit = Number.isFinite(chainIndex);
-        chain.index = explicit
-            ? Math.max(0, Math.floor(chainIndex))
-            : now - chain.time > PICKUP_CHAIN_WINDOW
-              ? 0
-              : chain.index + 1;
-        chain.time = now;
-        return pickupStep(chain.index);
+    /** Null when the last one of the same name is too close. Nothing is built before this: a sound asked too often is cheap. */
+    function startTime(name: SfxName, spec: SfxSpec, now: number) {
+        const at = now + 0.004 + random() * 0.006;
+        const earliest = (lastStart.get(name) ?? -Infinity) + spec.gap;
+        if (at >= earliest) return at;
+        return earliest - now > spec.queue ? null : earliest;
     }
 
-    // Joint number (explicit `index` or the next after grindStart) and ladder
-    // step (explicit `noteIndex`, else the joint number).
-    function nextJoint(params: SfxParams) {
-        const index = finite(params.index, NaN);
-        grind.index = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : grind.index + 1;
-        const noteIndex = finite(params.noteIndex, NaN);
-        return pickupStep(Number.isFinite(noteIndex) ? noteIndex : grind.index);
-    }
-
-    function readClock(): number | null {
-        // Suspended/interrupted clocks do not advance: never queue a burst
-        // that would fire all at once on resume. Closed contexts cannot play.
-        if (context.state !== 'running') return null;
+    function start<K extends SfxName>(name: K, params: SfxArgs<K>): boolean {
         const now = context.currentTime;
-        return Number.isFinite(now) ? now : null;
-    }
-
-    function safeNow(): number {
-        try {
-            return finite(context.currentTime, 0);
-        } catch {
-            return 0;
-        }
-    }
-
-    function sequenceStep(name: string, input: SfxParams, now: number): number {
-        if (name === 'pickup') return nextChain(input, now);
-        if (name === 'grindJoint') return nextJoint(input);
-        if (name === 'grindStart') grind.index = -1;
-        return 0;
-    }
-
-    // Rate limit before anything allocates, so per-frame spam is cheap.
-    function startTime(name: string, spec: SfxSpec, now: number): number | null {
-        let at = now + 0.004 + rand() * 0.006;
-        const previous = lastStart.get(name);
-        if (previous !== undefined && at < previous + spec.gap) {
-            const deferred = previous + spec.gap;
-            if (deferred - now > spec.queue) return null;
-            at = deferred;
-        }
-        return at;
-    }
-
-    function runBuild(name: string, spec: SfxSpec, at: number, values: BuildParams) {
-        const voice = createVoice(name, spec, at);
-        voices.add(voice);
-        try {
-            required(BUILD[name], `build '${name}'`)(voice, at, values);
-        } catch (error) {
-            for (const source of voice.sources) {
-                try {
-                    source.stop();
-                } catch {
-                    /* Not started. */
-                }
-            }
-            release(voice);
-            throw error;
-        }
-        if (voice.live === 0) release(voice);
-    }
-
-    function trigger(name: string, spec: SfxSpec, params?: SfxInput): boolean {
-        const now = readClock();
-        if (now === null) return false;
-        if (name === 'glideClose') loops.closeGlide(now);
-        const renewed = loops.renew(name, params, now);
-        if (renewed >= 0) return renewed === 1;
-        const input = params && typeof params === 'object' ? params : NO_PARAMS;
-        const step = sequenceStep(name, input, now);
+        const renewed = loops.renew[name]?.(now, ...params);
+        if (renewed !== undefined) return renewed;
+        const spec: SfxSpec = EVENTS[name];
         const at = startTime(name, spec, now);
-        if (at === null) {
-            counters.dropped++;
-            return false;
-        }
         prune(now);
-        if (!admit(name, spec, now)) {
+        if (at === null || !admit(name, spec, now)) {
             counters.dropped++;
-            // Do not retry the cap check every frame while the loop cannot fit.
             loops.block(name, now);
             return false;
         }
         lastStart.set(name, at);
-        const values: BuildParams = { ...input, step, index: grind.index, lift: liftOf(params) };
-        if (name === 'carve') {
-            values.speed = speedOf(params);
-            values.pump = pumpOf(params);
+        const voice = createVoice(name, spec, at);
+        voices.add(voice);
+        try {
+            builds[name](voice, at, ...params);
+        } catch (error) {
+            for (const source of voice.sources) source.stop();
+            release(voice);
+            throw error;
         }
-        runBuild(name, spec, at, values);
         counters.played++;
-        // A perfect crest release adds its own cue to the jump.
-        if (name === 'jump' && input.perfect === true) play('perfect', input);
         return true;
     }
 
-    function play(name: string, params?: SfxInput): boolean {
-        if (disposed || !Object.hasOwn(EVENTS, name)) return false;
+    /** Whether it is heard. */
+    function play<K extends SfxName>(name: K, ...params: SfxArgs<K>): boolean {
+        // The clock of a suspended context stands still: all the sounds asked meanwhile would start together on resume.
+        if (disposed || context.state !== 'running') return false;
         try {
-            return trigger(name, required(EVENTS[name], `event '${name}'`), params);
-        } catch {
-            counters.dropped++;
+            return start(name, params);
+        } catch (error) {
+            rethrowLater(error);
             return false;
         }
     }
 
     function setBiome(id: string) {
-        if (Object.hasOwn(BIOME_ROOTS, id)) synth.root = required(BIOME_ROOTS[id], `biome root '${id}'`);
+        synth.root = rootOf(id);
     }
 
-    function setKey(midi: number) {
-        if (Number.isFinite(midi)) synth.root = clamp(Math.round(midi), 40, 84);
+    /** Fades the sustained sounds, without the one of the wing that folds: pause, end of a run. */
+    function hush() {
+        loops.hushCarve(context.currentTime);
+        loops.hushGlide(context.currentTime);
     }
 
-    // Quiet fade of the managed loops without their cues (pause, end of run,
-    // menus): no name = every loop; 'carve' or 'glideLoop' = that one only
-    // (take-off / rail / wipeout hush the carve). Cheap no-op when none is open.
-    function hush(name?: string) {
-        if (disposed) return;
-        if (name !== 'glideLoop' && loops.hasCarve()) loops.hushCarve(safeNow());
-        if (name !== 'carve' && loops.hasGlide()) loops.hushGlide(safeNow());
+    /** The board leaves the sand. */
+    function hushCarve() {
+        loops.hushCarve(context.currentTime);
     }
 
     function stats() {
-        const now = finite(context.currentTime, 0);
         return {
-            active: disposed ? 0 : audible(now).length,
+            active: audible(context.currentTime).length,
             pending: voices.size,
-            maxVoices,
             root: synth.root,
-            gliding: !disposed && loops.hasGlide(),
-            carving: !disposed && loops.hasCarve(),
+            gliding: loops.gliding(),
+            carving: loops.carving(),
             ...counters,
         };
     }
 
     function dispose() {
-        if (disposed) return;
         disposed = true;
-        loops.clear();
         for (const voice of voices) {
             for (const source of voice.sources) {
-                try {
-                    source.onended = null;
-                    source.stop();
-                } catch {
-                    /* Already stopped. */
-                }
+                source.onended = null;
+                source.stop();
             }
             release(voice);
         }
-        lastStart.clear();
-        noiseBuffer = null;
-        try {
-            bus?.disconnect();
-        } catch {
-            /* Already disconnected. */
-        }
-        bus = null;
+        bus.disconnect();
     }
 
-    return { play, hush, setBiome, setKey, stats, dispose };
+    return { play, hush, hushCarve, setBiome, stats, dispose };
 }

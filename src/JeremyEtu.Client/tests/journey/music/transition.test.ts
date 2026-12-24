@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreAt } from '../../../Scripts/journey/music.ts';
 import { audioRig } from './rig.ts';
 import type { AudioRig } from './rig.ts';
 import {
@@ -26,6 +25,7 @@ import {
     type HeardVoice,
 } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
 
 void test('transitionTo: thins to the pads, switches on one bar downbeat, glides tempo and blooms, keeping intensity', () => {
     const rig = audioRig();

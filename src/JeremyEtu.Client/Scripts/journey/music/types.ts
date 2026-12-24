@@ -1,8 +1,13 @@
 import type { loadInstrumentSamples } from '../instrument-samples.ts';
 
+/** What plays a note. */
+export type Timbre = 'trumpet' | 'horn' | 'flute' | 'strings' | 'cello' | 'harp' | 'bass' | 'pluck';
+export type Percussion = 'timpani' | 'brush' | 'shaker' | 'hat';
+export type StingKind = 'comboBank' | 'wipeout' | 'flow';
+
 export interface Theme {
-    lead: string;
-    counter: string;
+    lead: Timbre;
+    counter: Timbre;
     tempo: number;
     chords: number[][];
     melody: (number | null)[];
@@ -39,7 +44,7 @@ export interface Sample {
 export interface Continuation {
     note: number;
     length: number;
-    timbre: string;
+    timbre: Timbre;
     volume: number;
     pan: number;
     sample: Sample | null;

@@ -14,20 +14,19 @@ import {
 } from '../../../Scripts/journey/runtime/input.ts';
 import type { InputOwner } from '../../../Scripts/journey/runtime/input.ts';
 import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
-import {
-    createStory,
-    showControls,
-    STAY,
-    storyBeat,
-    storyChapterEnd,
-    storyEnterChapter,
-    storyTick,
-} from '../../../Scripts/journey/runtime/hud-view.ts';
+import { showControls, storyEnterChapter } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { CHAPTERS } from '../../../Scripts/journey/meta/catalog.ts';
 import { followStory } from '../../../Scripts/journey/runtime/hud/voyage.ts';
 import { createState, type JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { happened } from '../events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import {
+    createStory,
+    STAY,
+    storyBeat,
+    storyChapterEnd,
+    storyTick,
+} from '../../../Scripts/journey/runtime/hud-view/story.ts';
 
 function titleState(screen = 'title') {
     const host = { dataset: { screen, busy: 'false' } as DOMStringMap };

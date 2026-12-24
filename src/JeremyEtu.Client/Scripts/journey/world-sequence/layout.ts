@@ -1,6 +1,6 @@
 import { ACT_LENGTH, SKYWAY_END, SKYWAY_RAMP, SKYWAY_START } from './constants.ts';
 import { biomeKind } from './biome.ts';
-import type { Chasm, Fork, Layout, LayoutSource, Obstacle, TerrainPhrase } from './types.ts';
+import type { Chasm, Fork, Layout, LayoutSource } from './types.ts';
 
 // --- Layout of each act --------
 // Every act has one frozen layout in world coordinates (cached, order-free):
@@ -17,7 +17,6 @@ import type { Chasm, Fork, Layout, LayoutSource, Obstacle, TerrainPhrase } from 
 const EMPTY_LIST: readonly never[] = Object.freeze([]);
 const LAYOUT_CACHE = 64;
 const layoutCaches: WeakMap<LayoutSource, (Layout | undefined)[]> = new WeakMap();
-export const DIFFICULTY_TIERS = Object.freeze(['calme', 'éveil', 'élan', 'vertige', 'expert']);
 
 export function actLayout(source: LayoutSource | null | undefined, act: number): Layout | null {
     if (!source || !(act >= 0)) return null;
@@ -45,7 +44,7 @@ function buildLayout(source: LayoutSource, act: number): Layout {
 }
 
 // Also terrain.ts's act 0 of a seeded level (the authored intro keeps its fork).
-export function legacyLayout(level: LayoutSource | null | undefined, act: number, difficulty: number = 0): Layout {
+export function legacyLayout(level: LayoutSource, act: number, difficulty: number = 0): Layout {
     const start = act * ACT_LENGTH;
     return Object.freeze({
         act,
@@ -58,7 +57,7 @@ export function legacyLayout(level: LayoutSource | null | undefined, act: number
             start: start + SKYWAY_START,
             end: start + SKYWAY_END,
             ramp: SKYWAY_RAMP,
-            arch: biomeKind(level?.id) === 'canyon' ? 5 : 4,
+            arch: biomeKind(level.id) === 'canyon' ? 5 : 4,
             skew: 1,
             gaps: EMPTY_LIST,
         }),
@@ -113,28 +112,4 @@ export function gapAt(source: LayoutSource | null | undefined, x: number): Chasm
     const gaps = actLayout(source, Math.floor(x / ACT_LENGTH))?.gaps ?? EMPTY_LIST;
     for (const gap of gaps) if (x > gap.x0 && x < gap.x1) return gap;
     return null;
-}
-
-// The hazard spanning x on the lower line: a chasm or an obstacle, else null.
-// (Read by the storm and the chevrons of the HUD.)
-export function hazardAt(source: LayoutSource | null | undefined, x: number): Chasm | Obstacle | null {
-    const gap = gapAt(source, x);
-    if (gap || !(x >= 0)) return gap;
-    const rocks = actLayout(source, Math.floor(x / ACT_LENGTH))?.rocks ?? EMPTY_LIST;
-    for (const rock of rocks) if (x >= rock.x0 && x <= rock.x1) return rock;
-    return null;
-}
-
-// Terrain phrase (segment of the terrain.ts library) holding x, or null
-// (authored acts). Named `phraseAt` because segmentAt of sequence.ts is the biome segment.
-export function phraseAt(source: LayoutSource | null | undefined, x: number): TerrainPhrase | null {
-    if (!(x >= 0)) return null;
-    const phrases = actLayout(source, Math.floor(x / ACT_LENGTH))?.phrases ?? EMPTY_LIST;
-    for (const phrase of phrases) if (x >= phrase.x0 && x < phrase.x1) return phrase;
-    return null;
-}
-
-// Tier (0 calme … 4 expert) of the act holding x.
-export function difficultyTier(source: LayoutSource | null | undefined, x: number) {
-    return actLayout(source, Math.max(0, Math.floor(x / ACT_LENGTH)))?.tier ?? 0;
 }

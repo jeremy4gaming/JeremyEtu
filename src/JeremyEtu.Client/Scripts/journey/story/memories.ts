@@ -1,13 +1,13 @@
 import { ACT_LENGTH } from '../world-sequence.ts';
-import { required } from '../../shared/required.ts';
-import { LAST_ACT_MAX_LOCAL, MAX_LOCAL, MEMORIES_PER_CHAPTER } from './constants.ts';
-import { deepFreeze } from './freeze.ts';
+import { LAST_ACT_MAX_LOCAL, MAX_LOCAL } from './constants.ts';
+import { deepFreeze } from '../../shared/freeze.ts';
 import { placeKind } from './place.ts';
 import type { Chapter } from '../meta/catalog.ts';
 import type { MemoryKind, PlacedMemory, StoryWorld } from './types.ts';
 
-// Per chapter: [kind, chapter-local act] × 3, echoing what the chapter introduces.
-const MEMORY_PLANS: Record<string, [MemoryKind, number][]> = deepFreeze({
+/** Where a memory is looked for first, echoing what the chapter introduces. */
+type Wish = readonly [kind: MemoryKind, act: number];
+const MEMORY_PLANS = deepFreeze<Record<Chapter['id'], readonly [Wish, Wish, Wish]>>({
     ch1: [
         ['crest', 1],
         ['skyway', 2],
@@ -36,18 +36,6 @@ const MEMORY_PLANS: Record<string, [MemoryKind, number][]> = deepFreeze({
 });
 const FALLBACK_KINDS: readonly MemoryKind[] = Object.freeze<MemoryKind[]>(['skyway', 'crest']);
 
-function defaultPlan(acts: number): [MemoryKind, number][] {
-    const plan: [MemoryKind, number][] = [];
-    const kinds: MemoryKind[] = ['skyway', 'cadence', 'crest'];
-    for (let i = 0; i < MEMORIES_PER_CHAPTER; i++) {
-        plan.push([
-            required(kinds[i], 'kinds[i]'),
-            Math.max(1, Math.round(((i + 1) * acts) / (MEMORIES_PER_CHAPTER + 1))),
-        ]);
-    }
-    return plan;
-}
-
 function actOrder(preferred: number, acts: number, used: Set<number>) {
     const order: number[] = [];
     for (let a = acts > 1 ? 1 : 0; a < acts; a++) if (!used.has(a)) order.push(a);
@@ -58,12 +46,10 @@ function actOrder(preferred: number, acts: number, used: Set<number>) {
 // Three memories for one chapter segment starting at world x `start` (a multiple of ACT_LENGTH).
 export function placeMemories(chapter: Chapter, start: number, world: StoryWorld, slotBase = 0): PlacedMemory[] {
     const { acts } = chapter;
-    const plan = MEMORY_PLANS[chapter.id] ?? defaultPlan(acts);
     const firstAct = Math.round(start / ACT_LENGTH);
     const used = new Set<number>();
     const taken = new Set<string>();
     const memories: PlacedMemory[] = [];
-    const count = Math.min(MEMORIES_PER_CHAPTER, chapter.memories);
     // First act (in preference order) where one of `kinds` fits and is not taken yet.
     const place = (kinds: readonly MemoryKind[], preferred: number) => {
         for (const candidate of kinds) {
@@ -85,8 +71,7 @@ export function placeMemories(chapter: Chapter, start: number, world: StoryWorld
         }
         return null;
     };
-    for (let index = 0; index < count; index++) {
-        const [kind, preferred] = required(plan[index] ?? plan.at(-1), 'memory plan entry');
+    for (const [index, [kind, preferred]] of MEMORY_PLANS[chapter.id].entries()) {
         const found = place([kind], preferred) ?? place(FALLBACK_KINDS, preferred);
         if (!found) continue;
         const placed = found.memory;

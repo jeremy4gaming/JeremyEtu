@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLOW_LEVELS, STORM_SHAPE, flowShape, scoreAt, stormShape } from '../../../Scripts/journey/music.ts';
 import { audioRig } from './rig.ts';
 import type { AudioRig } from './rig.ts';
 import { PULSE, lastOf, midiOf, pitchClasses, run, stepOf, synthVoices, themeOf } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { FLOW_LEVELS, STORM_SHAPE, flowShape, stormShape } from '../../../Scripts/journey/music/shapes.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
 
 const HAT = 7200;
 const hatsOf = (rig: Pick<AudioRig, 'sources'>, from = 0) =>

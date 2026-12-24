@@ -87,7 +87,7 @@ export function cueThermal(state: JourneyState) {
             const ahead = thermal.x0 - state.x;
             if (ahead > 0 && ahead <= reach && thermal.x0 > state.thermalCue) {
                 state.thermalCue = thermal.x0;
-                playSfx(state, 'thermalNear', { distance: ahead });
+                playSfx(state, 'thermalNear');
                 return;
             }
         }

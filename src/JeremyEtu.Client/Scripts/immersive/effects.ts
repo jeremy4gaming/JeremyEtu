@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { disposeMesh } from './meshes.ts';
 import { required } from '../shared/required.ts';
 
-export interface Particle {
+interface Particle {
     mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     life: number;
     maxLife: number;

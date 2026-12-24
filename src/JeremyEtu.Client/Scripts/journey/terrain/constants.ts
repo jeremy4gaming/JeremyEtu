@@ -9,11 +9,8 @@ export const GAP_LAND_MARGIN = 1.2; // ... this far past it, on the guaranteed l
 export const GAP_SAFETY = 0.75; // gap width ≤ this share of the guaranteed reach
 export const GAP_MIN = 3;
 export const GAP_MAX = 14;
-export const HOLD_WIND = 0.22; // worst headwind in the guarantee (= WIND_HEAD_MAX of simulation.ts)
 export const RELEASE_EARLY = 0.5; // u before the lip where the guaranteed line releases
 export const ROCK_MAX_SLOPE = 0.45;
-export const RIDER_FOOT = 0.45;
-export const SIM_DT = 1 / 120;
 export const INTRO_SLOPE_H = 1e-4;
 export const EMPTY = Object.freeze([] as never[]);
 export const NO_FORK = 0.2;

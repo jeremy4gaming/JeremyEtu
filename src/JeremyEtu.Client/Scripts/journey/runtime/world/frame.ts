@@ -13,11 +13,7 @@ export function animateWorld(state: JourneyState, delta: number) {
     cullChunkInstances(state);
     animateThermals(state);
     // The camera keeps the dunes balloon in its sky band (not in photo mode).
-    animateScenery(
-        state.chunks.values(),
-        state.environment?.shared.time.value ?? 0,
-        state.photo?.active ? null : state.camera
-    );
+    animateScenery(state.chunks.values(), state.environment?.shared.time.value ?? 0, state.photo ? null : state.camera);
     for (const pickup of state.collectibles) {
         if (pickup.mesh.visible) pickup.mesh.rotation.y += delta * 1.8;
     }
@@ -84,10 +80,13 @@ export function updateEnvironment(state: JourneyState, delta: number) {
     if (fx) stormWeather(state, fx);
     const environment = state.environment;
     environment.setWeather(state.weather, fx);
-    environment.update(delta, state.x, state.camera);
-    // Visibility thickens the fog (fogScale 1 in clear weather: the art density as is).
+    environment.update(delta, state.x, required(state.camera, 'camera'));
+    // The fog has the colour of the sky at the horizon, and thickens as the weather closes in.
     const fog = state.scene?.fog;
-    if (fog && 'density' in fog) fog.density = state.art.fogDensity * environment.fogScale;
+    if (fog && 'density' in fog) {
+        fog.color.copy(environment.fogColor);
+        fog.density = state.art.fogDensity * environment.fogScale;
+    }
     state.particles?.update(
         state.x,
         state.y,

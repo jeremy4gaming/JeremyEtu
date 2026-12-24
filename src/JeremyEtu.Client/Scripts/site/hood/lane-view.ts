@@ -9,7 +9,7 @@ import type { Run } from './screens.ts';
 import { toElement } from './shapes.ts';
 import { trace } from './trace.ts';
 
-export class LaneView {
+class LaneView {
     readonly #level: LevelData;
     readonly #run: Run;
     readonly #way: Element;

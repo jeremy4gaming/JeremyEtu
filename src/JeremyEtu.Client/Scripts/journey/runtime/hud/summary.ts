@@ -9,7 +9,7 @@ import { savedMemories, voyageChapter } from './voyage.ts';
 export type RunEndReason = 'storm' | 'arrival' | 'quit';
 
 /** How the run ended, what it brought, and where the player stands from now on. */
-export interface RunEnd {
+interface RunEnd {
     reason: RunEndReason;
     /** Null in Zen. */
     report: ReturnType<MetaBridge['endRun']>;

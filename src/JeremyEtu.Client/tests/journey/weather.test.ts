@@ -125,7 +125,7 @@ void test("weather: Voyage sequences follow each act's biome and chapter time", 
 });
 
 void test('reduced effects: visibility floor 0.5 on presentation only (gameplay fields untouched, thin follows)', async () => {
-    const { applyVisibilityFloor, EFFECT_TIERS } = await import('../../Scripts/journey/render-quality.ts');
+    const { applyVisibilityFloor, EFFECT_TIERS } = await import('../../Scripts/journey/effects-tier.ts');
     const floor = EFFECT_TIERS.reduced.visibilityFloor;
     assert.equal(floor, 0.5);
     assert.equal(EFFECT_TIERS.full.visibilityFloor, 0);

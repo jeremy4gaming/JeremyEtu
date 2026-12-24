@@ -6,7 +6,7 @@ import { required } from '../../../shared/required.ts';
 import { createEnvironment } from '../../environment.ts';
 import { createParticles, createTrailPool, createWeatherParticles } from '../../particles.ts';
 import { createRider } from '../../rider.ts';
-import { EFFECT_TIERS, resolveEffectsTier, surfaceTextureSize } from '../../render-quality.ts';
+import { chooseEffects, EFFECT_TIERS, surfaceTextureSize } from '../../effects-tier.ts';
 import type { JourneyLevel, JourneyState } from '../state.ts';
 import { createChunkInstances } from './chunk-instances.ts';
 import { createFeatureMeshes } from './features.ts';
@@ -25,7 +25,7 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     const camera = required(state.camera, 'camera'),
         scene = required(state.scene, 'scene');
     const { width, height } = state.size;
-    const tier = resolveEffectsTier(state.performance, state.settings.graphics, width);
+    const tier = chooseEffects(state);
     const environment = createEnvironment(level, surfaceTextureSize(tier, width), assets.sky, assets);
     state.environment = environment;
     environment.resize(width, height);

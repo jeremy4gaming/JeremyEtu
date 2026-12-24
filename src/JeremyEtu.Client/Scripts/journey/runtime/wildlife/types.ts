@@ -1,6 +1,6 @@
 // Types of the wildlife system (state.wildlife); re-exported by wildlife.ts.
 import type { BufferGeometry, InstancedMesh, Material } from 'three/webgpu';
-import type { Conditions, FaunaPlan } from '../../wildlife.ts';
+import type { Conditions, FaunaPlan, RareEventId } from '../../wildlife.ts';
 import type { PaletteKey } from './constants.ts';
 
 type InkKey = 'bird' | 'crane' | 'fur' | 'skink' | 'whale' | 'walker' | 'stem' | 'petal' | 'temp';
@@ -61,17 +61,14 @@ export interface WildlifeSystem {
     moteKey: Float64Array;
     moteGround: Float32Array;
     moteSpacing: number;
-    event: string | null;
+    event: RareEventId | null;
     eventAct: number;
     eventAge: number;
     eventSeconds: number;
     eventVariant: number;
     eventCamX: number;
     eventX: number;
-    lastEvent: string | null;
-    sightings: number;
     checkedAct: number;
-    sfx: { kind: string };
     flowerX: Float32Array;
     flowerY: Float32Array;
     flowerZ: Float32Array;

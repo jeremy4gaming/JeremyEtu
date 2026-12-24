@@ -17,6 +17,14 @@ import {
     terrainSlope,
 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import {
+    RAIL_ENTRY_HEIGHT,
+    RAIL_FRICTION,
+    RAIL_PLINTH_LEAD,
+    THERMAL_HEIGHT,
+    WING_RISE_MAX,
+    WING_SINK_MAX,
+} from '../../../Scripts/journey/features/tuning.ts';
 
 function surfaceAt(level: JourneyLevel, rail: Rail, x: number) {
     const groundY = terrainHeight(level, x);
@@ -33,7 +41,7 @@ function assertRailPlacement(level: JourneyLevel, id: string, act: number, rail:
     assert.ok(x0 >= 8 && x1 <= 232, `${id} act ${act}: rail inside the act seams`);
     assert.ok(x1 <= 56 || x0 >= 90, `${id} act ${act}: rail clear of the fork`);
     assert.ok(rail.length >= 12 && rail.length <= 44 && rail.joints >= 1);
-    assert.equal(rail.plinth, rail.x0 - F.RAIL_PLINTH_LEAD);
+    assert.equal(rail.plinth, rail.x0 - RAIL_PLINTH_LEAD);
     if (rail.route === 'skyway') assert.ok(x0 >= 100 && x1 <= 146 && rail.surface === 'parapet');
     for (let x = rail.x0; x <= rail.x1; x += 0.5) assertRailClearance(level, id, act, rail, x);
 }
@@ -41,7 +49,7 @@ function assertRailPlacement(level: JourneyLevel, id: string, act: number, rail:
 function assertRailClearance(level: JourneyLevel, id: string, act: number, rail: Rail, x: number) {
     const clearance = F.railY(rail, x) - surfaceAt(level, rail, x);
     assert.ok(clearance >= 0.7 && clearance <= 3.3, `${id} act ${act} rail ${rail.id}: clearance ${clearance}`);
-    if (x <= rail.x0 + 6) assert.ok(clearance <= F.RAIL_ENTRY_HEIGHT + 0.1, `${id}: reachable entry`);
+    if (x <= rail.x0 + 6) assert.ok(clearance <= RAIL_ENTRY_HEIGHT + 0.1, `${id}: reachable entry`);
 }
 
 function assertThermalPlacement(
@@ -55,7 +63,7 @@ function assertThermalPlacement(
         x1 = thermal.x1 - base;
     assert.ok(x0 >= 8 && x1 <= 232 && (x1 < SKYWAY_START || x0 > SKYWAY_END), `${id}: no deck above a thermal`);
     assert.ok(thermal.width >= 8 && thermal.width <= 12);
-    assert.ok(Math.abs(thermal.top - terrainHeight(level, thermal.center) - F.THERMAL_HEIGHT) < 1e-9);
+    assert.ok(Math.abs(thermal.top - terrainHeight(level, thermal.center) - THERMAL_HEIGHT) < 1e-9);
 }
 
 // Every rail and thermal of an act has a unique id; the entries (demands) stay 40 u apart.
@@ -139,7 +147,7 @@ void test('features: contact rules (latch, hop, cadence, notes, grab tap, wing)'
     assert.equal(F.cadenceWindow(20), 4.4);
     assert.equal(F.inCadenceWindow(rail, 117.1, 10), true);
     assert.equal(F.inCadenceWindow(rail, 116.9, 10), false);
-    assert.equal(F.railTravelSpeed(12, 0, 1), 12 - F.RAIL_FRICTION);
+    assert.equal(F.railTravelSpeed(12, 0, 1), 12 - RAIL_FRICTION);
     assert.equal(F.railTravelSpeed(7.2, 0.3, 1), 7.2, 'speed floor');
     assert.equal(F.jointIndex(rail, 103.9), 0);
     assert.equal(F.jointIndex(rail, 108.1), 2);
@@ -159,9 +167,9 @@ void test('features: contact rules (latch, hop, cadence, notes, grab tap, wing)'
     assert.equal(F.thermalAt(thermal, 9.7, 5), false);
     let vy = 0;
     for (let i = 0; i < 240; i++) vy = F.wingVertical(vy, true, 1, DT);
-    assert.equal(vy, F.WING_RISE_MAX, 'rise capped at 6 m/s');
+    assert.equal(vy, WING_RISE_MAX, 'rise capped at 6 m/s');
     for (let i = 0; i < 480; i++) vy = F.wingVertical(vy, false, 0, DT);
-    assert.ok(Math.abs(vy + F.WING_SINK_MAX) < 1e-9, 'sink capped at 2.4 m/s');
+    assert.ok(Math.abs(vy + WING_SINK_MAX) < 1e-9, 'sink capped at 2.4 m/s');
     assert.ok(F.wingSpeed(7.3, true, 1) === 7.2 && F.thermalTelegraph(20) === 30 && F.thermalTelegraph(8) === 18);
 });
 

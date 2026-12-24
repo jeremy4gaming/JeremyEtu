@@ -6,7 +6,7 @@ import type { Camera, StormFrame, StormFx } from '../storm-fx.ts';
 export function updateOverlay(state: JourneyState, fx: StormFx, camera: Camera, f: StormFrame, engulf: number) {
     const u = fx.uniforms;
     const vignette = stormVignette(f.danger, f.danger > 0 && f.lastChance);
-    if ((vignette > 0.01 || engulf > 0.001) && !state.photo?.active) {
+    if ((vignette > 0.01 || engulf > 0.001) && !state.photo) {
         u.vignette.value = vignette;
         u.engulf.value = engulf;
         u.sweep.value = f.motion ? 0 : 1;
@@ -26,7 +26,7 @@ export function updateOverlay(state: JourneyState, fx: StormFx, camera: Camera, 
 function placeOverlay(overlay: StormFx['overlay'], camera: Camera, span: number) {
     camera.updateMatrixWorld();
     const e = camera.matrixWorld.elements,
-        zoom = camera.zoom || 1;
+        zoom = camera.zoom;
     const viewW = (camera.right - camera.left) / zoom,
         viewH = (camera.top - camera.bottom) / zoom;
     const width = viewW * span * 1.002,

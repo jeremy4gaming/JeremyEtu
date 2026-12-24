@@ -11,20 +11,10 @@ import { setIntensity } from './music/intensity.ts';
 import { update } from './music/scheduler.ts';
 import { getTransition, setBiome, transitionTo } from './music/transition.ts';
 import { createVoiceBank } from './music/voices.ts';
-import type { MoodOptions, TransitionOptions } from './music/types.ts';
+import type { MoodOptions, StingKind, TransitionOptions } from './music/types.ts';
 
-export { THEMES } from './music/themes.ts';
-export {
-    INTENSITY,
-    MIN_DWELL_STEPS,
-    FALL_GRACE_STEPS,
-    INTENSITY_SPEED,
-    intensityLevel,
-    scoreAt,
-} from './music/score.ts';
-export { FLOW_LEVELS, flowShape, STORM_SHAPE, stormShape } from './music/shapes.ts';
-export { inSampleRange, stingLift } from './music/instruments.ts';
-export type { Theme, SwitchHook } from './music/types.ts';
+export { intensityLevel } from './music/score.ts';
+export type { StingKind } from './music/types.ts';
 
 export function createMusic(context: AudioContext, destination: AudioNode, biome = 'aube-des-dunes') {
     const samples = loadInstrumentSamples(context);
@@ -40,7 +30,7 @@ export function createMusic(context: AudioContext, destination: AudioNode, biome
         update: (speed: number, airborne: boolean, muted: boolean) => update(e, speed, airborne, muted),
         accent: () => accent(e),
         setIntensity: (value: number) => setIntensity(e, value),
-        sting: (kind: string) => sting(e, kind),
+        sting: (kind: StingKind) => sting(e, kind),
         resolve: () => resolve(e),
         duck: (db?: number, hold?: number) => duck(e, db, hold),
         getIntensity: () => e.level,

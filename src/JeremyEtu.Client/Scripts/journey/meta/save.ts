@@ -15,7 +15,7 @@ export const BACKUP_KEY = 'horizons-save-backup';
 
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-export interface SaveFile {
+interface SaveFile {
     save: Save;
     /** Where to write it back. Null when it cannot be, or must not be: it is from a newer version. */
     storage: SaveStorage | null;

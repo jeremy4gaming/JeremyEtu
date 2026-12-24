@@ -41,7 +41,7 @@ import { required } from '../shared/required.ts';
 //
 // The placement itself lives in FeatureParts, FeaturePlain and FeatureFlow; the
 // numbers in FeatureTuning and the line fitting in FeatureFit.
-import { ACT_LENGTH } from './world-sequence.ts';
+import { ACT_LENGTH, RIDER_FOOT } from './world-sequence.ts';
 import { EMPTY, createActContext } from './features/parts.ts';
 import { buildFlowAct } from './features/flow.ts';
 import { buildPlainAct } from './features/plain.ts';
@@ -55,14 +55,12 @@ import {
     GRAB_TAP,
     GRAVITY,
     NOTE_CONTOUR,
-    RAIL_ALIGNMENT,
     RAIL_ENTRY_MARGIN,
     RAIL_EXIT_MARGIN,
     RAIL_FRICTION,
     RAIL_JOINT,
     RAIL_LATCH_TOLERANCE,
     RAIL_PLINTH_LEAD,
-    RIDER_FOOT,
     SPEED_CAP,
     SPEED_FLOOR,
     THERMAL_FADE,
@@ -77,37 +75,17 @@ import {
     WING_SINK_RECOVERY,
 } from './features/tuning.ts';
 import type { ActFeatures, FeatureSource, Rail, SequenceSource, Thermal } from './features/types.ts';
+import { DIFFICULT_ALIGNMENT } from './combo/landing.ts';
 
-export type {
-    ActFeatures,
-    FeatureFork,
-    FeatureGap,
-    FeatureLayout,
-    FeatureRock,
-    FeatureSource,
-    Rail,
-    RailFit,
-    SequenceSource,
-    Thermal,
-} from './features/types.ts';
+export type { Rail, Thermal } from './features/types.ts';
 export {
     GRAVITY,
-    SPEED_FLOOR,
-    SPEED_CAP,
-    RIDER_FOOT,
     RAIL_JOINT,
-    RAIL_ENTRY_MARGIN,
-    RAIL_FRICTION,
-    RAIL_PLINTH_LEAD,
-    RAIL_ENTRY_HEIGHT,
     GRAB_TAP,
     GRAB_POSE,
     GRAB_REWIND,
     GRAB_MAX,
-    THERMAL_HEIGHT,
     THERMAL_EDGE,
-    WING_RISE_MAX,
-    WING_SINK_MAX,
     WING_UPRIGHT_RATE,
 } from './features/tuning.ts';
 
@@ -120,7 +98,7 @@ function isSequenceSource(source: FeatureSource): source is SequenceSource {
 
 // Frozen { rails, thermals } for one act; bounded direct-mapped cache per level
 // (or per sequence).
-export function actFeatures(level: FeatureSource | null | undefined, actIndex: number): ActFeatures {
+export function actFeatures(level: FeatureSource | null, actIndex: number): ActFeatures {
     if (!level || !(actIndex >= 1)) return EMPTY;
     const index = Math.floor(actIndex);
     let cache = caches.get(level);
@@ -146,7 +124,7 @@ function buildAct(source: FeatureSource, globalAct: number): ActFeatures {
 }
 
 // Rails overlapping [x0, x1] (their plinth lead-in included), written into `out`.
-export function railsInRange(level: FeatureSource | null | undefined, x0: number, x1: number, out: Rail[] = []) {
+export function railsInRange(level: FeatureSource | null, x0: number, x1: number, out: Rail[] = []) {
     out.length = 0;
     if (!level || !(x1 >= x0)) return out;
     const first = Math.max(0, Math.floor((x0 - 1) / ACT_LENGTH));
@@ -159,7 +137,7 @@ export function railsInRange(level: FeatureSource | null | undefined, x0: number
     return out;
 }
 
-export function thermalsInRange(level: FeatureSource | null | undefined, x0: number, x1: number, out: Thermal[] = []) {
+export function thermalsInRange(level: FeatureSource | null, x0: number, x1: number, out: Thermal[] = []) {
     out.length = 0;
     if (!level || !(x1 >= x0)) return out;
     const first = Math.max(0, Math.floor(x0 / ACT_LENGTH));
@@ -179,7 +157,7 @@ export function railY(rail: Pick<Rail, 'y0' | 'slope' | 'x0'>, x: number) {
 
 // Descending swept contact from above: the previous step's feet were over the
 // rail top and this step is at most RAIL_LATCH_TOLERANCE above it. Misaligned
-// riders (> RAIL_ALIGNMENT) pass through and resolve on the ground as usual.
+// riders (> DIFFICULT_ALIGNMENT) pass through and resolve on the ground as usual.
 export function railLatch(
     rail: Pick<Rail, 'y0' | 'slope' | 'x0' | 'x1'>,
     previousX: number,
@@ -189,7 +167,7 @@ export function railLatch(
     vy: number,
     alignment: number
 ) {
-    if (!(vy < 0) || alignment > RAIL_ALIGNMENT) return false;
+    if (!(vy < 0) || alignment > DIFFICULT_ALIGNMENT) return false;
     if (x < rail.x0 + RAIL_ENTRY_MARGIN || x > rail.x1 - RAIL_EXIT_MARGIN) return false;
     return previousY >= railY(rail, previousX) + RIDER_FOOT && y <= railY(rail, x) + RIDER_FOOT + RAIL_LATCH_TOLERANCE;
 }

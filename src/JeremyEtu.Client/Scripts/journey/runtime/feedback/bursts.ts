@@ -94,7 +94,7 @@ function edgeFlash(state: JourneyState, x: number, y: number, z: number, width: 
 }
 
 // Wipeout / rock hit: dark chips and a dust puff at the rider (behind it).
-export function debrisPuff(state: JourneyState, cause: string | null | undefined, amount: number) {
+export function debrisPuff(state: JourneyState, cause: string | null, amount: number) {
     const vfx = state.vfx;
     if (!vfx) return;
     const pool = vfx.pool;
@@ -147,7 +147,7 @@ export function chasmDust(state: JourneyState, dt: number) {
     vfx.chasmClock += dt * vfx.tier.chasmRate;
     if (vfx.chasmClock < 1) return;
     vfx.chasmClock -= Math.floor(vfx.chasmClock);
-    const zoom = camera.zoom || 1;
+    const zoom = camera.zoom;
     const left = camera.position.x + camera.left / zoom - 2,
         right = camera.position.x + camera.right / zoom + 2;
     for (let act = Math.max(0, Math.floor(left / ACT_LENGTH)); act * ACT_LENGTH < right; act++) {

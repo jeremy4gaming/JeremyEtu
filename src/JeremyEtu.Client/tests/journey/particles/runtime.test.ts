@@ -13,7 +13,7 @@ const { createStorm } = await import('../../../Scripts/journey/storm.ts');
 const { createFlow } = await import('../../../Scripts/journey/flow-mode.ts');
 const { seededLevel } = await import('../../../Scripts/journey/terrain.ts');
 const { actLayout } = await import('../../../Scripts/journey/world-sequence.ts');
-const { EFFECT_TIERS } = await import('../../../Scripts/journey/render-quality.ts');
+const { EFFECT_TIERS } = await import('../../../Scripts/journey/effects-tier.ts');
 const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../../Scripts/journey/vfx-rules.ts');
 const {
     Mesh: WebGpuMesh,
@@ -89,7 +89,7 @@ async function setupV4Runtime() {
         wipeout: 0,
         events: createEventBus(),
         settings: { reducedMotion: 'off' },
-        performance: { tier: EFFECT_TIERS.full },
+        effects: { tier: EFFECT_TIERS.full },
         environment: { shared: { nightFactor: { value: 0 } } },
         trailColor: new Color(0.9, 0.8, 0.5),
         trailMaterial: { color: new Color(0.9, 0.8, 0.5) },
@@ -328,7 +328,7 @@ function checkEventBursts(rt: V4Runtime) {
 function checkReducedTier(rt: V4Runtime) {
     const { state, vfx, storm, frame } = rt;
     // Tier: reduced lowers live counts and drops the far storm layer.
-    state.performance.tier = EFFECT_TIERS.reduced;
+    state.effects.tier = EFFECT_TIERS.reduced;
     frame(120); // the new limit applies from the next frame; live bursts just expire
     for (let i = 0; i < 200; i++)
         vfx.pool.spawn(

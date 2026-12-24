@@ -9,7 +9,7 @@ import type { Landscape } from './landscape.ts';
 import type { EnvironmentView, EnvLevel, Look } from './types.ts';
 import type { SkyLookUniforms } from './uniforms.ts';
 
-export interface TransitionDeps {
+interface TransitionDeps {
     lookA: Look;
     lookB: Look;
     baseStone: THREE.Color;
@@ -154,7 +154,7 @@ export function createTransition(deps: TransitionDeps) {
 
     // `targetLevel` is now the current biome (a segment was fully entered). Safe to
     // call every frame: the current level (A) never interrupts a transition.
-    function adoptLevel(targetLevel: EnvLevel | null | undefined) {
+    function adoptLevel(targetLevel: EnvLevel | null) {
         if (!targetLevel) return;
         if (transition.settling) {
             if (targetLevel.id !== lookB.id) settleTo(targetLevel);

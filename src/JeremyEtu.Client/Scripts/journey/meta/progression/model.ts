@@ -22,7 +22,7 @@ export const noXp = () => ({
     achievements: 0,
 });
 /** Where the experience of a run comes from. */
-export type XpBySource = ReturnType<typeof noXp>;
+type XpBySource = ReturnType<typeof noXp>;
 
 export interface RunMission {
     mission: Mission;
@@ -32,7 +32,7 @@ export interface RunMission {
     startProgress: number;
 }
 
-export interface FinishedChapter {
+interface FinishedChapter {
     id: string;
     seconds: number;
     /** An earlier time was beaten. */

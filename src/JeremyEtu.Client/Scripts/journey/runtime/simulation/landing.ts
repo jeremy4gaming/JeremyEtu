@@ -1,4 +1,4 @@
-import { landingRoute, landingSpeed, skywayHeight, speedCap, gapAt } from '../../world-sequence.ts';
+import { landingRoute, landingSpeed, skywayHeight, speedCap, gapAt, RIDER_FOOT } from '../../world-sequence.ts';
 import {
     classifyLanding,
     loseCombo,
@@ -8,7 +8,6 @@ import {
     type LandingKind,
 } from '../../combo.ts';
 import { flowBreak, flowGain, FLOW_GAIN } from '../../flow-mode.ts';
-import { RIDER_FOOT } from '../../features.ts';
 import { course, pathSlope, terrainHeight } from '../track.ts';
 import { announce, landingFeedback } from '../feedback.ts';
 import { playSfx } from '../audio.ts';
@@ -175,5 +174,5 @@ function applyLandingBoost(state: JourneyState, kind: LandingKind, fallVy: numbe
     state.lastLandingBoost = state.speed - before;
     // Riding the landing down the face is a style link.
     if (state.lastLandingBoost >= BOOST_STYLE) creditStyle(state, 'boost');
-    if (state.lastLandingBoost >= BOOST_STYLE) playSfx(state, 'boost', { amount: state.lastLandingBoost }); // Audio
+    if (state.lastLandingBoost >= BOOST_STYLE) playSfx(state, 'boost', { amount: state.lastLandingBoost });
 }

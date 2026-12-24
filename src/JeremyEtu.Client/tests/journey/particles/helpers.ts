@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import type { BufferGeometry, Material, Object3D as ThreeObject3D } from 'three/webgpu';
-import type { ThreeLib } from '../../../Scripts/journey/particles.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import './stubs.ts';
+import type { ThreeLib } from '../../../Scripts/journey/particles/types.ts';
+export { TRAIL } from '../../../Scripts/journey/particles/trail.ts';
 
-export const { createTrailPool, createParticles, TRAIL } = await import('../../../Scripts/journey/particles.ts');
+export const { createTrailPool, createParticles } = await import('../../../Scripts/journey/particles.ts');
 
 export interface Disposable {
     disposed?: boolean;

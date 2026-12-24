@@ -2,7 +2,8 @@
 // one visit to the next; each run starts its own part again (simulation/run.ts).
 import { createInterpolation, type RenderInterpolation } from '../../shared/interpolation.ts';
 import { createEventBus } from '../meta/events.ts';
-import { createRenderQuality } from '../render-quality.ts';
+import { createRenderQuality } from '../../shared/render-quality.ts';
+import { createEffects } from '../effects-tier.ts';
 import type { RunMode } from '../run-mode.ts';
 import { freshRun, type Run } from './simulation/run.ts';
 import { bindTrack } from './track.ts';
@@ -82,6 +83,8 @@ export interface JourneyState extends Run {
     scene: Scene | null;
     renderer: WebGPURenderer | null;
     pipeline: RenderPipeline | null;
+    /** What the pipeline draws with; `finish` is the one of the effects tier (render-quality.ts). */
+    composition: { finish: boolean; dispose: () => void } | null;
     camera: ReturnType<typeof createCamera> | null;
     level: JourneyLevel | null;
     clock: Timer | null;
@@ -136,7 +139,9 @@ export interface JourneyState extends Run {
     pickupConfirmation: Mesh<RingGeometry, MeshBasicMaterial> | null;
     speedStreaks: Object3D[];
     assets: Awaited<ReturnType<typeof loadJourneyAssets>> | null;
+    /** What the machine can do, as its images have shown it, and the effects that go with it. */
     performance: ReturnType<typeof createRenderQuality>;
+    effects: ReturnType<typeof createEffects>;
     art: {
         noiseStrength: number;
         detailStrength: number;
@@ -187,6 +192,7 @@ export function createState(): JourneyState {
         scene: null,
         renderer: null,
         pipeline: null,
+        composition: null,
         camera: null,
         level: null,
         clock: null,
@@ -241,6 +247,7 @@ export function createState(): JourneyState {
         speedStreaks: [],
         assets: null,
         performance: createRenderQuality(),
+        effects: createEffects(),
         art: { noiseStrength: 0.18, detailStrength: 0.017, slopeInfluence: 0.09, sunIntensity: 2, fogDensity: 0.012 },
         debugVisible: false,
         track: null,

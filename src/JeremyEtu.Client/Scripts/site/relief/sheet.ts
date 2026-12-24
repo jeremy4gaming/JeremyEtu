@@ -1,12 +1,12 @@
 // What the drawing shows, as SVG path data. Pure functions: the browser moves the same shapes that
 // tools/draw.ts writes into the page, so the sheet is complete before any script runs.
-import { RIDER_FOOT } from '../../journey/features/tuning.ts';
 import { TAU } from '../../journey/runtime/simulation/constants.ts';
 import { terrainHeight, terrainSlope } from '../../journey/terrain.ts';
 import type { Level } from '../../journey/terrain.ts';
 import { at, n } from './figure.ts';
 import type { Vec } from './figure.ts';
 import type { Flight, Ride } from './ride.ts';
+import { RIDER_FOOT } from '../../journey/world-sequence.ts';
 
 /** Pixels per metre, before the scale that the style sheet gives to small screens. */
 export const PX = 20;
@@ -24,7 +24,7 @@ const format = (options: Intl.NumberFormatOptions) => new Intl.NumberFormat('fr-
 const one = format({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const two = format({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = format({ maximumFractionDigits: 0, signDisplay: 'exceptZero' });
-export const formatMetres = (value: number) => `${one.format(value)} m`;
+const formatMetres = (value: number) => `${one.format(value)} m`;
 export const formatSpeed = (value: number) => `${one.format(value)} m/s`;
 
 const X = (metres: number) => metres * PX;

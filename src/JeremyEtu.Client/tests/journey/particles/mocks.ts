@@ -1,4 +1,4 @@
-import type { ThreeLib } from '../../../Scripts/journey/particles.ts';
+import type { ThreeLib } from '../../../Scripts/journey/particles/types.ts';
 
 // A mock of three.js for the weather layer (WeatherFx): it counts what is built, with a minimal geometry.
 export function weatherThree() {

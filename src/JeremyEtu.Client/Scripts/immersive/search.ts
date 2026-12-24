@@ -14,7 +14,7 @@ export interface RobotPlan extends Course {
 export type Point = readonly [x: number, y: number];
 
 /** A run under way, with everything it takes to go on from there. */
-export interface Run {
+interface Run {
     physics: Physics;
     step: number;
     jumps: number[];

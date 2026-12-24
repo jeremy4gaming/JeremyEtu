@@ -75,39 +75,13 @@
 // state.challengeText (the masteryText line). Voyage keeps the legacy mastery.
 
 export type { Run } from './simulation/run.ts';
-export { WIND_HEAD_MAX, WIND_TAIL_MAX, windAcceleration, windSpeed } from './simulation/wind.ts';
-export {
-    AIR_SPIN_RATE,
-    AIR_SPIN_DELAY,
-    CALM_ELAN,
-    CLOSE_GAP,
-    CLOSE_GAP_LANDING,
-    CLOSE_ROCK,
-    DIVE_GRAVITY,
-    DIVE_WINDOW,
-    GRAB_POSE_STRETCH,
-    LIBRE_START_SPEED,
-} from './simulation/constants.ts';
-export { clearAirTricks, isZen, noticePoints } from './simulation/common.ts';
+export { CLOSE_GAP, CLOSE_GAP_LANDING, CLOSE_ROCK } from './simulation/constants.ts';
+export { clearAirTricks, noticePoints } from './simulation/common.ts';
 export { emit } from './simulation/events.ts';
 export { closeWing } from './simulation/wing.ts';
-export { crestWindow, jump } from './simulation/launch.ts';
 export { release } from './simulation/release.ts';
 export { startWipeout } from './simulation/wipeout.ts';
-export { creditStyle, flowScale, surge, trickLabel } from './simulation/scoring.ts';
+export { creditStyle, flowScale, surge } from './simulation/scoring.ts';
 export { resetPlayer } from './simulation/reset.ts';
 export { bankLiveCombo } from './simulation/progress.ts';
 export { step } from './simulation/step.ts';
-export {
-    ONBOARD,
-    ONBOARD_ALL,
-    ONBOARD_TEXT,
-    ONBOARD_RUN_LIMIT,
-    ONBOARD_GRAB_ACT,
-    ONBOARD_FLOW,
-    ONBOARD_FLOW_ALL,
-    ONBOARD_FLOW_TEXT,
-    onboardingFlowMask,
-    onboardingMask,
-} from './onboarding.ts';
-export { HAZARD } from './hazards.ts';

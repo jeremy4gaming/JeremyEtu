@@ -63,7 +63,6 @@ export interface LookWeights {
     ridges: number[];
 }
 export type ParallaxMesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial>;
-export type ViewCamera = THREE.OrthographicCamera | (THREE.Camera & { isOrthographicCamera?: undefined });
 
 // Fields that the environment shares and that the transitions write again (see `environment` in environment.ts).
 export interface EnvironmentView {

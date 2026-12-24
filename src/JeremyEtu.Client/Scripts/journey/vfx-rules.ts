@@ -1,5 +1,3 @@
-import { required } from '../shared/required.ts';
-
 // Pure VFX rules, with no three.js and no DOM.
 // runtime/feedback.ts, runtime/storm-fx.ts and runtime/rider-pose.ts read these
 // numbers. tests/journey/particles pins them: tier budgets, storm depth
@@ -8,15 +6,14 @@ import { required } from '../shared/required.ts';
 // Depth contract (orthographic camera looking down −z, the rider at z = 1 and opaque):
 // - A transparent layer behind the rider (z < RIDER_Z) can never cover it, because the
 //   depth test keeps the rider. Such a layer may lean forward past the front.
-// - A layer in front of the rider (z ≥ RIDER_Z) must end at least STORM_CLEAR u
+// - A layer in front of the rider (z ≥ RIDER_Z) must end at least half a unit
 //   behind (left of) the storm front. The rider is always right of the front
 //   (gap > 0) until caught, so a front layer never covers the rider before the catch.
 //   At the catch, the screen overlay engulfs everything anyway.
 
 export const RIDER_Z = 1;
-const STORM_CLEAR = 0.5;
 
-// Per effects tier (EFFECT_TIERS of render-quality.ts: `reducedEffects`). Capacities
+// Per effects tier (EFFECT_TIERS of effects-tier.ts: `reducedEffects`). Capacities
 // are built once at full size, and the tier only lowers live counts.
 export const VFX_TIERS = Object.freeze({
     full: Object.freeze({
@@ -48,8 +45,8 @@ export const VFX_TIERS = Object.freeze({
 });
 export const VFX_CAPACITY = Object.freeze({ burst: 64, ribbon: 40, speedStreaks: 18, stormStreaks: 24 });
 
-export function vfxTier(effectsTier: { reducedEffects?: boolean } | null | undefined) {
-    return effectsTier?.reducedEffects ? VFX_TIERS.reduced : VFX_TIERS.full;
+export function vfxTier({ reducedEffects }: { reducedEffects: boolean }) {
+    return reducedEffects ? VFX_TIERS.reduced : VFX_TIERS.full;
 }
 
 // --- Storm wall -------------------------------------------------------------
@@ -123,7 +120,7 @@ export const STORM_LAYERS = Object.freeze([
     }),
 ]);
 
-export interface StormLayerShape {
+interface StormLayerShape {
     name: string;
     z: number;
     front: number;
@@ -136,25 +133,6 @@ export interface StormLayerShape {
 // The quad ends exactly there.
 export function stormLayerExtent(layer: StormLayerShape) {
     return layer.front + layer.lean + layer.wobble + layer.soft;
-}
-
-// Pure depth-ordering check. Returns the names of the layers that could cover a
-// rider standing right of the front: an empty array means the layers are safe.
-export function stormLayerViolations(
-    layers: readonly StormLayerShape[] = STORM_LAYERS,
-    riderZ = RIDER_Z,
-    clear = STORM_CLEAR
-) {
-    const bad: string[] = [];
-    for (const layer of layers) {
-        if (layer.z >= riderZ - 0.05 && stormLayerExtent(layer) > -clear) bad.push(layer.name);
-    }
-    for (let i = 1; i < layers.length; i++) {
-        const previous = required(layers[i - 1], `layers[${i - 1}]`);
-        const layer = required(layers[i], `layers[${i}]`);
-        if (layer.z < previous.z) bad.push(`order:${layer.name}`);
-    }
-    return bad;
 }
 
 // Storm dust streaks, the flying instances, stay behind the rider.
@@ -350,7 +328,7 @@ export function flowVisual(
 //   Salto arrière (back, +1)       open layout, arms spread
 //   Saisie tendue (long grab)      stretched grab, legs and free arm extended
 //   flip + grab in one air         tucked grab (spinDir locked in this air)
-export interface TrickPoseInput {
+interface TrickPoseInput {
     grounded: boolean;
     wing: boolean;
     pressed: boolean;
@@ -360,7 +338,7 @@ export interface TrickPoseInput {
     grabTotal: number;
     grabBase: number;
 }
-export interface TrickPoseTargets {
+interface TrickPoseTargets {
     tuck: number;
     layout: number;
     stretch: number;

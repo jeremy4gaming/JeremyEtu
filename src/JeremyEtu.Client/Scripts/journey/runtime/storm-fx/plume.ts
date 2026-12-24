@@ -27,7 +27,7 @@ export function writePlume(
     if (!shown && !fx.plumeShown) return;
     fx.plumeShown = shown;
     const baseY = fx.body.position.y;
-    const zoom = camera.zoom || 1;
+    const zoom = camera.zoom;
     const edgeGround = state.level
         ? terrainHeight(state, Math.max(left, Math.min(state.x - 1, left + 2)))
         : state.y - 0.45;

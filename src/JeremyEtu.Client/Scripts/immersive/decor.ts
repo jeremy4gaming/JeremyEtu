@@ -3,13 +3,13 @@
 
 import type { Object3D } from 'three/webgpu';
 
-export interface DecorObject {
+interface DecorObject {
     mesh: Object3D;
     data: { type: string };
 }
 
-export interface DecorScene {
-    finishGate: Object3D | null | undefined;
+interface DecorScene {
+    finishGate: Object3D | null;
     objects: DecorObject[];
     /** Only the objects around this point are animated. */
     center: number;

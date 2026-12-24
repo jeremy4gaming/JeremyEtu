@@ -129,6 +129,7 @@ export function jump(state: JourneyState) {
     state.rollOff = false;
     clearAirTricks(state);
     musicAccent(state);
-    playSfx(state, 'jump', { charge, perfect }); // Audio: perfect adds the crest chime
+    playSfx(state, 'jump', { charge });
+    if (perfect) playSfx(state, 'perfect');
     launchHints(state);
 }

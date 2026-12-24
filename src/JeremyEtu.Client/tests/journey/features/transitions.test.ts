@@ -20,6 +20,7 @@ import {
 import { required } from '../../../Scripts/shared/required.ts';
 import { assertStepOrder, only } from '../events.ts';
 import { presented } from '../stub-modules.ts';
+import { WING_RISE_MAX, WING_SINK_MAX } from '../../../Scripts/journey/features/tuning.ts';
 
 void test('grind: latch from above, joints sing, grace held, cadence hop in the last-joint window', () => {
     const { state, events } = makeRun();
@@ -167,14 +168,14 @@ void test('glide: a new press in a column opens the wing, lift is capped, holdin
         peak = Math.max(peak, state.vy);
         return false;
     });
-    assert.ok(peak > 0 && peak <= F.WING_RISE_MAX + 1e-9, `rises, capped (${peak})`);
+    assert.ok(peak > 0 && peak <= WING_RISE_MAX + 1e-9, `rises, capped (${peak})`);
     assert.ok(Math.abs(state.rotation) < 1e-9, 'upright under the wing');
     assert.ok(
         run(state, 3, () => state.x > thermal.x1 + 2),
         'forward speed carries the rider out'
     );
     run(state, 0.5);
-    assert.ok(state.vy >= -F.WING_SINK_MAX - 1e-9, 'held wing glides outside the column');
+    assert.ok(state.vy >= -WING_SINK_MAX - 1e-9, 'held wing glides outside the column');
     assert.equal(state.wing, true);
     state.pressed = false;
     state.inputOwner = null;

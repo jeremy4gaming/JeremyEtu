@@ -2,7 +2,7 @@
 // not among its choices, takes the first of them.
 import { fields } from '../../../shared/fields.ts';
 import { browserStorage } from '../../meta/save.ts';
-import { GRAPHICS_MODES } from '../../render-quality.ts';
+import { GRAPHICS_MODES } from '../../effects-tier.ts';
 import { RUN_MODES } from '../../run-mode.ts';
 
 export const SETTINGS_KEY = 'journey-settings-v1';

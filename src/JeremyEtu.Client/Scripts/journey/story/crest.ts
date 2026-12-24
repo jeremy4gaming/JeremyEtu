@@ -1,10 +1,9 @@
-import { JUMP_LOOKAHEAD, launchSpeed, launchVelocity } from '../world-sequence.ts';
-import { GRAVITY, RIDER_FOOT } from '../features.ts';
+import { JUMP_LOOKAHEAD, launchSpeed, launchVelocity, RIDER_FOOT } from '../world-sequence.ts';
+import { GRAVITY } from '../features.ts';
 import { MAX_LOCAL, MEMORY_REACH_X, MEMORY_REACH_Y } from './constants.ts';
 import { memoryReach } from './reach.ts';
 import type { GroundFn, Memory, StoryWorld } from './types.ts';
 
-export const CREST_MEMORY_LIFT = 4.4; // flat-ground equivalent (tap apex 3.03 + window 1.3 + margin)
 export const CREST_TAP_MARGIN = 0.12; // u between the memory window and the highest tap-jump arc
 const CREST_MEMORY_LOCAL = 182; // after the passage, before zone B demands
 const CREST_RUN_UP = 34; // u of take-offs checked (a 28 m/s tap jump reaches 31 u)

@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TrackRoute } from '../../../Scripts/journey/run-mode.ts';
-import type { PlacedMemory } from '../../../Scripts/journey/story.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import type { Surface } from './helpers.ts';
 import {
@@ -22,6 +21,10 @@ import {
     launchVelocity,
     launchSpeed,
 } from './helpers.ts';
+import type { PlacedMemory } from '../../../Scripts/journey/story/types.ts';
+import { cadenceArc, wingLine } from '../../../Scripts/journey/story/lines.ts';
+import { chargedReach } from '../../../Scripts/journey/story/crest.ts';
+import { MEMORY_REACH_X } from '../../../Scripts/journey/story/constants.ts';
 
 void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memory reachable on its line', () => {
     const levels = new Map(IDS.map((id) => [id, rawLevel(id)]));
@@ -61,7 +64,7 @@ void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memo
                 vy = launchVelocity(speed, slope, charge),
                 v = launchSpeed(speed, charge);
             const y0 = surface(x0) + FOOT;
-            for (let x = memory.x - S.MEMORY_REACH_X; x <= memory.x + S.MEMORY_REACH_X; x += 0.05) {
+            for (let x = memory.x - MEMORY_REACH_X; x <= memory.x + MEMORY_REACH_X; x += 0.05) {
                 const t = (x - x0) / v;
                 if (t > 0 && S.memoryReach(memory, x, y0 + vy * t - 10 * t * t, route)) return true;
             }
@@ -78,15 +81,15 @@ void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memo
             assert.equal(S.memoryReach(memory, memory.x, deck(memory.x) + FOOT, 'skyway'), false);
             assert.ok(hop(memory, deck, 11, 0, 'skyway'), `${memory.id}: deck hop`);
         } else if (memory.kind === 'crest') {
-            assert.ok(S.chargedReach(world.ground, memory, 11), `${memory.id}: charged jump`);
-            assert.equal(S.chargedReach(world.ground, memory, 11, 0), false, `${memory.id}: tap misses`);
+            assert.ok(chargedReach(world.ground, memory, 11), `${memory.id}: charged jump`);
+            assert.equal(chargedReach(world.ground, memory, 11, 0), false, `${memory.id}: tap misses`);
         } else if (memory.kind === 'cadence') {
             const rail = F.actFeatures(voyage, memory.act).rails.find((r) => r.id === memory.railId);
-            assert.ok(rail && S.memoryReach(memory, memory.x, S.cadenceArc(rail, memory.x), rail.route), memory.id);
+            assert.ok(rail && S.memoryReach(memory, memory.x, cadenceArc(rail, memory.x), rail.route), memory.id);
         } else {
             const thermal = F.actFeatures(voyage, memory.act).thermals.find((t) => t.id === memory.thermalId);
             assert.ok(thermal);
-            const line = S.wingLine(world, thermal, memory.x);
+            const line = wingLine(world, thermal, memory.x);
             assert.ok(line !== null && S.memoryReach(memory, memory.x, line, 'ground'), `${memory.id}: wing line`);
         }
     }

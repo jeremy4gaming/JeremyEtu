@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { resolveEffectsTier } from '../../../Scripts/journey/render-quality.ts';
+import { chooseEffects } from '../../../Scripts/journey/effects-tier.ts';
 import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { applySettings, changeSettings, prefersReducedMotion } from '../../../Scripts/journey/runtime/settings.ts';
 import { SETTINGS_KEY, loadSettings, readSettings } from '../../../Scripts/journey/runtime/settings/stored.ts';
@@ -109,10 +109,11 @@ void test('they reach the run: the sound before it starts, the button, the effec
     assert.equal(state.sound, false);
     assert.deepEqual(state.volumes, { master: 0.5, music: 0, sfx: 1, ambient: 0.35 });
     assert.equal(state.hud.root.dataset['touch'], 'hidden');
-    const tier = (width: number) => resolveEffectsTier(state.performance, state.settings.graphics, width).name;
-    assert.equal(tier(1920), 'reduced');
+    state.size.width = 1920;
+    assert.equal(chooseEffects(state).name, 'reduced');
+    state.size.width = 400;
     applySettings(state, { ...FIRST, graphics: 'full' });
-    assert.equal(tier(400), 'full');
+    assert.equal(chooseEffects(state).name, 'full');
 });
 
 void test('calmer movement: as the player asks, or else as the system does', (t) => {

@@ -1,4 +1,4 @@
-import { ACT_LENGTH } from '../../world-sequence.ts';
+import { ACT_LENGTH, RIDER_FOOT } from '../../world-sequence.ts';
 import {
     actFeatures,
     inCadenceWindow,
@@ -8,7 +8,6 @@ import {
     railHopVelocity,
     railLatch,
     railY,
-    RIDER_FOOT,
 } from '../../features.ts';
 import type { Rail } from '../../features.ts';
 import {
@@ -73,7 +72,7 @@ function enterRail(state: JourneyState, rail: Rail, alignment: number) {
     else grind = grindTrick(state, rail, zen, summary !== null);
     announceRailEntry(state, kind, summary, grind, lost);
     grindFeedback(state, 'start');
-    playSfx(state, 'grindStart', { railId: rail.id });
+    playSfx(state, 'grindStart');
     if (lost?.links) announceComboLost(state, lost, 'lateGrab');
     state.rotation = 0;
     state.airRotation = 0;
@@ -210,7 +209,7 @@ function scoreCadence(state: JourneyState, rail: Rail, zen: boolean) {
     const result = zen ? null : comboTrick(state.combo, 'cadence', { railId: rail.id, scale: flowScale(state) });
     if (zen || result?.trick) announceCadence(state, zen, result);
     cadenceFeedback(state);
-    playSfx(state, 'cadence', { railId: rail.id });
+    playSfx(state, 'cadence');
 }
 
 function announceCadence(state: JourneyState, zen: boolean, result: ReturnType<typeof comboTrick>) {

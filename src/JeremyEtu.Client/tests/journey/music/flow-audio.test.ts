@@ -2,17 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCombo } from '../../../Scripts/journey/combo.ts';
 import type { EventType } from '../../../Scripts/journey/meta/events.ts';
-import {
-    SPIN_LEAD,
-    STORM_AUDIO,
-    WIND_SPEED,
-    stormAudio,
-    windIntensity,
-} from '../../../Scripts/journey/runtime/audio.ts';
 import type { StormInput } from '../../../Scripts/journey/runtime/audio.ts';
 import { disposeAudio, stub, updateAmbient, updateMusic, withAudio } from './rig.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { happened } from '../events.ts';
+import { SPIN_LEAD } from '../../../Scripts/journey/runtime/audio/ride.ts';
+import { STORM_AUDIO, stormAudio } from '../../../Scripts/journey/runtime/audio/storm.ts';
+import { WIND_SPEED, windIntensity } from '../../../Scripts/journey/runtime/audio/ambience.ts';
 
 void test('Audio mapping: storm bed monotonic in danger, silent in Zen and Voyage; wind scales to 52 u/s', () => {
     let previous: ReturnType<typeof stormAudio> | null = null;
@@ -115,9 +111,9 @@ void test('Flow, the storm, the chasms and the near misses are heard once, and n
         state.scoreMusic.start();
         const cues: unknown[] = [];
         const play = state.sfx.play;
-        state.sfx.play = (name, params) => {
-            cues.push(params === undefined ? name : [name, params]);
-            return play(name, params);
+        state.sfx.play = (name, ...params) => {
+            cues.push([name, ...params]);
+            return play(name, ...params);
         };
         const stings: string[] = [];
         const sting = state.scoreMusic.sting;
@@ -142,15 +138,15 @@ void test('Flow, the storm, the chasms and the near misses are heard once, and n
         emit('obstacle:clear', { close: true });
         emit('storm:caught');
         assert.deepEqual(cues, [
-            'flowStart',
-            'flowEnd',
+            ['flowStart'],
+            ['flowEnd'],
             ['stormWarn', { level: 1 }],
             ['stormWarn', { level: 2 }],
             ['stormWarn', { level: 3 }],
             ['gapClear', { close: false, width: 9.5 }],
             ['gapClear', { close: true, width: 6 }],
-            'closeCall',
-            'stormCaught',
+            ['closeCall'],
+            ['stormCaught'],
         ]);
         assert.deepEqual(stings, ['flow']);
         cues.length = 0;
@@ -184,7 +180,7 @@ void test('Per frame: carve on sand, hushed in the air; a whirr per turn; Flow a
             played.push([name, { ...(params as object) }]);
             return true;
         },
-        hush: (name: string) => hushed.push(name),
+        hushCarve: () => hushed.push('carve'),
     };
     const state = stub({
         scoreMusic: score,
@@ -217,7 +213,7 @@ void test('Per frame: carve on sand, hushed in the air; a whirr per turn; Flow a
         return true;
     };
     updateMusic(state);
-    assert.deepEqual(played[0], ['carve', { speed: 24, pump: 1 }]);
+    assert.deepEqual(played[0], ['carve', { speed: 24, pump: true }]);
     assert.deepEqual(calls.flow.at(-1), [2, false]);
     assert.deepEqual(calls.storm.at(-1), [0.54, 1], 'danger quantized to 0.02, warn 2 = ostinato');
     assert.equal(calls.intensity.at(-1), 2, 'Flow brings the bright layer');

@@ -2,6 +2,8 @@
 // game decides when.
 
 import { watchGpuLoss } from '../shared/gpu-loss.ts';
+import { fitRatio, maximumPixelRatio } from '../shared/render-quality.ts';
+import type { RenderQuality } from '../shared/render-quality.ts';
 import { WebGPURenderer } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { createCharacter, paintCharacter } from './meshes/character.ts';
@@ -10,7 +12,7 @@ import { viewSize } from './motion.ts';
 import type { ViewSize } from './motion.ts';
 import type { Quality } from './storage.ts';
 
-export interface SceneView {
+interface SceneView {
     scene: THREE.Scene;
     timer: THREE.Timer;
     camera: THREE.OrthographicCamera;
@@ -41,13 +43,20 @@ function frame(camera: THREE.OrthographicCamera, { width, height }: ViewSize) {
     camera.updateProjectionMatrix();
 }
 
-export function applyRendererQuality(renderer: WebGPURenderer, quality: Quality) {
-    const ratioCap = quality === 'high' ? 2 : quality === 'performance' ? 1 : 1.5;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioCap));
-    renderer.shadowMap.enabled = quality !== 'performance';
+/** The finest picture of each setting; the machine may ask for less (`rendering`). */
+const FINEST: Record<Quality, number> = { performance: 1, balanced: 1.5, high: 2 };
+
+export function finestPixelRatio(container: HTMLElement, quality: Quality) {
+    const { width, height } = containerSize(container);
+    return maximumPixelRatio(width, height, window.devicePixelRatio, FINEST[quality]);
 }
 
-export function createScene(container: HTMLElement, quality: Quality): SceneView {
+export function applyRendererQuality(renderer: WebGPURenderer, quality: Quality, rendering: RenderQuality) {
+    renderer.setPixelRatio(rendering.pixelRatio);
+    renderer.shadowMap.enabled = quality !== 'performance' && rendering.strain !== 'overwhelmed';
+}
+
+export function createScene(container: HTMLElement, quality: Quality, rendering: RenderQuality): SceneView {
     const scene = new THREE.Scene();
     const timer = new THREE.Timer();
 
@@ -63,7 +72,8 @@ export function createScene(container: HTMLElement, quality: Quality): SceneView
         powerPreference: 'high-performance',
     });
     watchGpuLoss(renderer, container);
-    applyRendererQuality(renderer, quality);
+    fitRatio(rendering, finestPixelRatio(container, quality));
+    applyRendererQuality(renderer, quality, rendering);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -113,7 +123,7 @@ export function createPlayerRig(scene: THREE.Scene, color: THREE.ColorRepresenta
     return rig;
 }
 
-export function paintPlayerRig(rig: PlayerRig | null | undefined, color: THREE.ColorRepresentation) {
+export function paintPlayerRig(rig: PlayerRig | null, color: THREE.ColorRepresentation) {
     if (rig) {
         paintCharacter(rig.body, color);
     }

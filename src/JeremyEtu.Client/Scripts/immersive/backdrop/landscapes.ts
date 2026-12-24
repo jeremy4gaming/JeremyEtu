@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { PERIOD, waves } from './painter.ts';
 import type { Painter, Point } from './painter.ts';
 
-export interface LayerPalette {
+interface LayerPalette {
     /** Colour at the foot of the layer, close to the haze. */
     low: THREE.Color;
     high: THREE.Color;
@@ -11,7 +11,7 @@ export interface LayerPalette {
     secondary: THREE.Color;
 }
 
-export interface LayerFrame {
+interface LayerFrame {
     paint: Painter;
     colors: LayerPalette;
     random: () => number;
@@ -21,7 +21,7 @@ export interface LayerFrame {
 
 export type LayerPainter = (frame: LayerFrame) => void;
 
-export const BASE = -16;
+const BASE = -16;
 const WHITE = new THREE.Color('#ffffff');
 
 function lighter(color: THREE.Color, amount: number) {

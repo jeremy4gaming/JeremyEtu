@@ -2,7 +2,7 @@ import type { Tier } from '../catalog.ts';
 import type { Goal, GoalState } from '../goals.ts';
 import type { CHALLENGE_FAMILIES } from './pool.ts';
 
-export type ChallengeType = keyof typeof CHALLENGE_FAMILIES;
+type ChallengeType = keyof typeof CHALLENGE_FAMILIES;
 
 /** What a run is worth right now, asked for at every step: an event would tell it too late. */
 export interface Gauges {

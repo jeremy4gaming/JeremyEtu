@@ -1,7 +1,7 @@
 import type { JourneyLevel } from './state.ts';
 
 // Level discovery and loading: levels live in the server database and are served by the API.
-export async function fetchJson(url: string): Promise<unknown> {
+async function fetchJson(url: string): Promise<unknown> {
     let response: Response;
     try {
         response = await fetch(url);
@@ -16,12 +16,12 @@ export async function fetchJson(url: string): Promise<unknown> {
 }
 
 /** What the menus show of a landscape: the scenes load the rest. */
-export type LevelSummary = Pick<JourneyLevel, 'id' | 'name' | 'accentColor' | 'difficulty'> & { subtitle: string };
+type LevelSummary = Pick<JourneyLevel, 'id' | 'name' | 'accentColor' | 'difficulty'> & { subtitle: string };
 
 export const loadLevels = async () => (await fetchJson('/api/journey/levels')) as LevelSummary[];
 
 /** What a scene cannot do without. */
-export const isCompleteLevel = (level: Partial<JourneyLevel> | null): level is JourneyLevel =>
+const isCompleteLevel = (level: Partial<JourneyLevel> | null): level is JourneyLevel =>
     !!level?.id && !!level.terrain?.length && !!level.pickups && Number(level.length) > 0;
 
 export async function loadLevel(id: string): Promise<JourneyLevel> {

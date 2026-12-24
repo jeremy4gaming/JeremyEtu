@@ -45,7 +45,7 @@ function takePickup(state: JourneyState, pickup: ChunkPickup, zen: boolean) {
     if (kind === 'high') state.actStats.highTaken++;
     else if (kind === 'low') state.actStats.lowTaken++;
     if (pickup.route === 'skyway' && state.route === 'skyway') trackHighPickup(state, pickup);
-    playSfx(state, 'pickup', relic ? { chainIndex: relic.chainIndex } : undefined);
+    playSfx(state, 'pickup', { chainIndex: relic?.chainIndex ?? null });
     emit(state, { type: 'pickup', kind, route: state.route, points: zen ? 0 : pickup.points });
 }
 

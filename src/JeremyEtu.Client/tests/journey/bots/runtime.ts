@@ -32,10 +32,11 @@ export const W = await import('../../../Scripts/journey/world-sequence.ts');
 export const Sim = await import('../../../Scripts/journey/runtime/simulation.ts');
 export const Input = await import('../../../Scripts/journey/runtime/input.ts');
 const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
+const { ONBOARD_ALL } = await import('../../../Scripts/journey/runtime/onboarding.ts');
 
-export const DT = 1 / 120;
+export const DT = W.STEP;
 export const TAU = Math.PI * 2;
-export const FOOT = 0.45;
+export const FOOT = W.RIDER_FOOT;
 export const IDS = levelIds;
 export const RAW = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, await readLevel(id)])));
 
@@ -46,7 +47,7 @@ export function makeRun(id: string, seed: number, mode: RunMode = 'libre'): BotS
     state.mode = mode;
     const recorded = eventsOf(state);
     Sim.resetPlayer(state);
-    state.onboard = Sim.ONBOARD_ALL;
+    state.onboard = ONBOARD_ALL;
     state.playing = true;
     return Object.assign(state, { recorded });
 }

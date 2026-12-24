@@ -4,10 +4,12 @@ import './stubs.ts';
 import { v4Three } from './mocks.ts';
 import { floatAt, type Disposable } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { DUST_COUNT } from '../../../Scripts/journey/particles/dust.ts';
+import { RIBBON } from '../../../Scripts/journey/particles/ribbon.ts';
 
 void test('Burst pool: one mesh, compacted live quads, 0 draws when idle, no allocation per frame', async () => {
     const { createBurstPool, BURST } = await import('../../../Scripts/journey/particles.ts');
-    const { hasDrawRange } = await import('../../../Scripts/journey/render-quality.ts');
+    const { hasDrawRange } = await import('../../../Scripts/journey/draw-range.ts');
     const { THREE: three, created } = v4Three();
     const pool = createBurstPool(three, 64);
     assert.equal(created.meshes, 1);
@@ -79,8 +81,8 @@ void test('Burst pool: the tier limit bounds live quads; physics and alignment; 
 });
 
 void test('Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden when off', async () => {
-    const { createFlowRibbon, RIBBON } = await import('../../../Scripts/journey/particles.ts');
-    const { hasDrawRange } = await import('../../../Scripts/journey/render-quality.ts');
+    const { createFlowRibbon } = await import('../../../Scripts/journey/particles.ts');
+    const { hasDrawRange } = await import('../../../Scripts/journey/draw-range.ts');
     const { THREE: three, created } = v4Three();
     const ribbon = createFlowRibbon(three, 40);
     assert.equal(hasDrawRange(ribbon.mesh), false);
@@ -120,7 +122,7 @@ void test('Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden wh
 });
 
 void test('Rider dust writes the same matrices as the legacy Object3D path, anchored at the rider', async () => {
-    const { createParticles: createDust, DUST_COUNT } = await import('../../../Scripts/journey/particles.ts');
+    const { createParticles: createDust } = await import('../../../Scripts/journey/particles.ts');
     const { THREE: three } = v4Three();
     const dust = createDust({ accentColor: '#ffe1a0' }, three);
     assert.equal(dust.points.count, DUST_COUNT);

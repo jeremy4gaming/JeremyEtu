@@ -1,5 +1,5 @@
-import { airGravity, gapAt, skywayHeight, skywayProfileHeight } from '../../world-sequence.ts';
-import { GRAB_MAX, GRAB_POSE, GRAB_REWIND, RIDER_FOOT, THERMAL_EDGE, isGrabTap } from '../../features.ts';
+import { airGravity, gapAt, skywayHeight, skywayProfileHeight, RIDER_FOOT, STEP } from '../../world-sequence.ts';
+import { GRAB_MAX, GRAB_POSE, GRAB_REWIND, THERMAL_EDGE, isGrabTap } from '../../features.ts';
 import { course, terrainHeight } from '../track.ts';
 import { grabFeedback } from '../feedback.ts';
 import { playSfx } from '../audio.ts';
@@ -9,7 +9,6 @@ import { DIVE_WINDOW, GRAB_POSE_STRETCH } from './constants.ts';
 import { emit } from './events.ts';
 import { closeWing, openWing, thermalNear } from './wing.ts';
 
-const DIVE_STEP = 1 / 120;
 const STRETCH_VY = 2.5; // u/s: a grab tapped with |vy| <= this is « tendue »
 const GRAB_LOCK_SPIN = 0.3; // rad spun before a grab tap: the direction stays locked
 
@@ -67,14 +66,14 @@ function timeToGround(state: JourneyState, limit: number) {
     const start = terrainHeight(state, x);
     const deckStart = skywayProfileHeight(source, x, start);
     const onDeck = deckStart !== null && state.y >= deckStart + RIDER_FOOT - 0.05;
-    for (let t = 0; t < limit; t += DIVE_STEP) {
-        vy -= gravity * DIVE_STEP;
-        y += vy * DIVE_STEP;
-        x += speed * DIVE_STEP;
+    for (let t = 0; t < limit; t += STEP) {
+        vy -= gravity * STEP;
+        y += vy * STEP;
+        x += speed * STEP;
         if (gapAt(source, x)) continue;
         const ground = terrainHeight(state, x);
         const deck = onDeck ? skywayHeight(source, x, ground) : null;
-        if (y <= (deck ?? ground) + RIDER_FOOT) return t + DIVE_STEP;
+        if (y <= (deck ?? ground) + RIDER_FOOT) return t + STEP;
     }
     return Infinity;
 }
@@ -111,7 +110,7 @@ function startGrab(state: JourneyState) {
     if (state.airRotation - state.grabRewind < GRAB_LOCK_SPIN) state.spinDir = 0;
     state.grabHand ^= 1;
     grabFeedback(state);
-    playSfx(state, 'grab', { hand: state.grabHand, stretch }); // Audio
+    playSfx(state, 'grab', { stretch });
 }
 
 // Orchestrator hook (optional): a release while airborne, before resetInput.

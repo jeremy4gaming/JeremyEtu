@@ -3,8 +3,7 @@ import { journeyRelief } from '../world-sequence.ts';
 import { required } from '../../shared/required.ts';
 import type { HeightFn, Level, TerrainPoint, HeightSequence } from './types.ts';
 
-function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): number {
-    if (!points?.length) return 0;
+function smoothHeight(points: TerrainPoint[], x: number): number {
     const first = required(points[0], 'points[0]');
     if (x <= first.x) return first.y;
     for (let index = 1; index < points.length; index++) {
@@ -22,7 +21,7 @@ function smoothHeight(points: TerrainPoint[] | null | undefined, x: number): num
 // `level` may also be a Sequence (sequence.ts, duck-typed on segmentAt): its
 // blended terrain is returned. A seeded level (seededLevel below) evaluates its
 // generated plan. Plain levels take the historical looping path unchanged.
-export function terrainHeight(source: Level | HeightSequence | null | undefined, x: number): number {
+export function terrainHeight(source: Level | HeightSequence | null, x: number): number {
     if (!source) return 0;
     if (source.segmentAt) return (source.terrainHeight as HeightFn)(x);
     const level = source as Level;
@@ -41,7 +40,7 @@ export function terrainHeight(source: Level | HeightSequence | null | undefined,
     );
 }
 
-export function terrainSlope(level: Level | null | undefined, x: number) {
+export function terrainSlope(level: Level | null, x: number) {
     return (terrainHeight(level, x + 0.25) - terrainHeight(level, x - 0.25)) * 2;
 }
 

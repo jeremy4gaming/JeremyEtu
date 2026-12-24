@@ -12,13 +12,7 @@
 // canonical lines). Act 0 of each chapter (seam/transition, teaching) stays free.
 // world adapter: { ground(x) -> height, deck(x) -> skyway surface | null,
 //                  features(globalAct) -> { rails, thermals } (actFeatures of features.ts),
-//                  fork?(globalAct) -> forkOfAct of world-sequence.ts (forks move
-//                  per act; without it the historical act-local 62–174 is assumed) }
+//                  fork(globalAct) -> the fork of the act | null (forkOfAct of world-sequence.ts) }
 // The implementation is split under story/; this file keeps the entry point.
-export type { Memory, PlacedMemory } from './story/types.ts';
-export { MEMORY_REACH_X, MEMORY_REACH_Y } from './story/constants.ts';
-export { CREST_MEMORY_LIFT, CREST_TAP_MARGIN, chargedReach, tapCeiling } from './story/crest.ts';
-export { cadenceArc, rollOffArc, wingLine } from './story/lines.ts';
 export { memoryReach } from './story/reach.ts';
-export { placeMemories } from './story/memories.ts';
-export { beatPositions, buildStory } from './story/voyage.ts';
+export { buildStory } from './story/voyage.ts';

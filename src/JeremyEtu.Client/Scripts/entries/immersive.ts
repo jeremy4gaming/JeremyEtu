@@ -3,7 +3,6 @@
 import { createJumpInput } from '../immersive/input.ts';
 import { disposeMesh } from '../immersive/meshes.ts';
 import { guardTouch } from '../shared/touch-guards.ts';
-import { createResources } from '../immersive/resources.ts';
 import { closeAudio } from '../immersive/sound.ts';
 import type { DotNetRef, LevelCatalogEntry } from '../immersive/state.ts';
 import { stopMusic } from '../immersive/runtime/audio.ts';
@@ -81,8 +80,8 @@ export async function disposeImmersiveGame() {
     level.startWhenOpen = false;
     stopRealtime();
     stopMusic();
-    state.runtime.release();
-    state.runtime = createResources(window);
+    state.leaving.abort();
+    state.leaving = new AbortController();
 
     race.input = createJumpInput();
     race.activePointerId = null;

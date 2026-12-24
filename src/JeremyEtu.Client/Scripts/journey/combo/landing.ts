@@ -1,10 +1,11 @@
 // Kinds of landings, and what a fall needs (wipeouts, refused jump).
+import { VOYAGE_FLOW } from '../world-sequence.ts';
 import { LATE_GRAB_TOLERANCE } from './tuning.ts';
 import type { LandingKind } from './types.ts';
 
-const DIFFICULT_ALIGNMENT = 1.3;
+export const DIFFICULT_ALIGNMENT = 1.3;
 export const WIPEOUT_DURATION = 0.8; // seconds of tumble / refused jump input
-export const SPEED_FLOOR = 7.2; // matches nextTravelSpeed's floor
+export const SPEED_FLOOR = VOYAGE_FLOW.floor; // even after a fall
 const CLEAN_ALIGNMENT = 1.05; // rad from upright
 const WIPEOUT_ALIGNMENT = 2.2;
 const WIPEOUT_SPEED_FACTOR = 0.55;

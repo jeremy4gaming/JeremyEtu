@@ -16,6 +16,7 @@ import {
     ACT_LENGTH,
     skywayHeight,
 } from './helpers.ts';
+import { THERMAL_HEIGHT } from '../../../Scripts/journey/features/tuning.ts';
 
 type Features = ReturnType<typeof F.actFeatures>;
 type Rail = Features['rails'][number];
@@ -56,7 +57,7 @@ function checkThermal(layout: TerrainLayout, thermal: Thermal, base: number) {
         assert.ok(thermal.x1 < layout.fork.start || thermal.x0 > layout.fork.end, 'no deck above a thermal');
     if (thermal.gap) {
         const gap = layout.gaps.find((g) => thermal.center > g.x0 && thermal.center < g.x1);
-        assert.ok(gap && Math.abs(thermal.top - Math.max(gap.lipY0, gap.lipY1) - F.THERMAL_HEIGHT) < 1e-9);
+        assert.ok(gap && Math.abs(thermal.top - Math.max(gap.lipY0, gap.lipY1) - THERMAL_HEIGHT) < 1e-9);
     }
 }
 

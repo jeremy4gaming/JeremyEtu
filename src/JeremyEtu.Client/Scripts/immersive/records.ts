@@ -1,7 +1,7 @@
 // Best percentage of each level, kept in the browser.
 export type Records = Record<string, number>;
 
-export function parseRecords(raw: string | null | undefined): Records {
+export function parseRecords(raw: string | null): Records {
     const saved: unknown = JSON.parse(raw || '{}');
     if (!saved || typeof saved !== 'object') {
         return {};

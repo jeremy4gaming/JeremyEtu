@@ -1,6 +1,5 @@
 import {
     GRAVITY,
-    RIDER_FOOT,
     railY,
     railHopVelocity,
     railExitVelocity,
@@ -11,8 +10,9 @@ import {
     wingSpeed,
 } from '../features.ts';
 import type { Rail as StoryRail, Thermal as StoryThermal } from '../features.ts';
-import { CANONICAL_SPEED, SIM_STEP } from './constants.ts';
+import { CANONICAL_SPEED } from './constants.ts';
 import type { StoryWorld } from './types.ts';
+import { RIDER_FOOT, STEP } from '../world-sequence.ts';
 
 // Height of the canonical cadence hop (tap, in the middle of the window) at `x`.
 export function cadenceArc(rail: StoryRail, x: number, speed = CANONICAL_SPEED) {
@@ -44,15 +44,15 @@ export function wingLine(
     let wing = false;
     for (let guard = 0; guard < 2400 && x < untilX; guard++) {
         const inside = wing && thermalAt(thermal, x, y, 0);
-        if (wing) v = wingSpeed(v, inside, SIM_STEP);
-        x += v * SIM_STEP;
+        if (wing) v = wingSpeed(v, inside, STEP);
+        x += v * STEP;
         if (!wing) {
-            vy -= GRAVITY * SIM_STEP;
-            y += vy * SIM_STEP;
+            vy -= GRAVITY * STEP;
+            y += vy * STEP;
             if (x >= thermal.x0 && thermalAt(thermal, x, y, 0)) wing = true;
         } else {
-            vy = wingVertical(vy, inside, inside ? thermalLift(thermal, y) : 0, SIM_STEP);
-            y += vy * SIM_STEP;
+            vy = wingVertical(vy, inside, inside ? thermalLift(thermal, y) : 0, STEP);
+            y += vy * STEP;
         }
         if (y <= world.ground(x) + RIDER_FOOT) return null;
     }

@@ -24,6 +24,9 @@ test('Immersive: choose a course, race the robots, pause, crash, try again and f
     const crash = page.locator('.im-crash');
     await expect(crash).toBeVisible({ timeout: 60_000 });
     await expect(hud.getByRole('button', { name: 'Pause' })).toBeDisabled();
+    // The robots go on without the player, and the ranking follows them.
+    const lastRobot = page.locator('.im-race li', { hasText: 'Vega' }).locator('b');
+    await expect(lastRobot).not.toHaveText((await lastRobot.textContent())!);
     // The options open over the crash, and nothing pushes the game aside.
     await hud.getByRole('button', { name: 'Options' }).click();
     await page.getByRole('button', { name: 'Fermer les options' }).click();

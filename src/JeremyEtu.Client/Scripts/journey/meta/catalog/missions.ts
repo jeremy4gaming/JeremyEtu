@@ -1,7 +1,7 @@
 // Missions: goals by tier, with their hints.
 import type { Goal } from '../goals.ts';
 import type { RunMode } from '../../run-mode.ts';
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { LEVEL_IDS } from './biomes.ts';
 import { FALL, HARD_LANDING } from './faults.ts';
 import { required } from '../../../shared/required.ts';

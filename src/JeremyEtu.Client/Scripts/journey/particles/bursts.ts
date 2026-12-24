@@ -209,7 +209,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
 
     // spawn(preset, x, y, z, vx, vy, scale = 1, stretch = NaN (preset), color = null {r,g,b}, angle = 0)
     function spawn(
-        p: BurstPreset | null | undefined,
+        p: BurstPreset,
         x: number,
         y: number,
         z: number,
@@ -220,7 +220,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         tint: RgbColor | null = null,
         angle = 0
     ) {
-        if (disposed || !p) return -1;
+        if (disposed) return -1;
         const slot = required(counters[0], 'counters[0]');
         counters[0] = (slot + 1) % required(counters[2], 'counters[2]');
         px[slot] = x;

@@ -2,7 +2,7 @@
 import type { Goal } from '../goals.ts';
 import type { RunMode } from '../../run-mode.ts';
 import type { Feat } from './feats.ts';
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { FALL, HARD_LANDING } from './faults.ts';
 import { required } from '../../../shared/required.ts';
 

@@ -35,7 +35,7 @@ function skyBandLift(
     const q = camera.quaternion ?? { x: 0, y: 0, z: 0, w: 1 };
     const upY = 1 - 2 * (q.x * q.x + q.z * q.z),
         upZ = 2 * (q.y * q.z + q.w * q.x);
-    const zoom = camera.zoom || 1,
+    const zoom = camera.zoom,
         height = (camera.top - camera.bottom) / zoom;
     const s = (y - camera.position.y) * upY + (z - camera.position.z) * upZ;
     const limit = camera.top / zoom - margin * height,

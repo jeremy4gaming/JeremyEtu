@@ -4,11 +4,12 @@
 import { createFramePacer, paceFrame } from '../../shared/frame-pacer.ts';
 import { watchGpuLoss } from '../../shared/gpu-loss.ts';
 import { blendPose, captureBeforeStep, restorePose } from '../../shared/interpolation.ts';
+import { createRenderQuality, fitRatio, maximumPixelRatio, measureRenderQuality } from '../../shared/render-quality.ts';
 import { required } from '../../shared/required.ts';
 import * as THREE from 'three/webgpu';
-import { pass, saturation, uniform, vec4 } from 'three/tsl';
+import { pass, saturation, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { createRenderQuality, maximumPixelRatio, measureRenderQuality, resolveEffectsTier } from '../render-quality.ts';
+import { chooseEffects, createEffects } from '../effects-tier.ts';
 import { step } from './simulation.ts';
 import { createCamera, followRider, frustumViewHeight } from './camera.ts';
 import { animateWorld, updateEnvironment } from './world.ts';
@@ -18,10 +19,10 @@ import { updateGhost } from './ghost.ts';
 import { updateRemotes, broadcast } from './network.ts';
 import { updateAmbient, updateMusic } from './audio.ts';
 import { updateHud } from './hud.ts';
+import { createGrade } from './photo-mode/grade.ts';
 import type { JourneyState } from './state.ts';
 import { beginWarmupFrame, endWarmupFrame, isWarmFrame, startPipelineWarmup, warmupDue } from './render/warmup.ts';
-
-const FIXED_STEP = 1 / 120;
+import { STEP } from '../world-sequence.ts';
 
 // Frames that ran 0, 1, 2 and 3+ simulation steps while playing (exposed by the ?debug snapshot).
 const stepsPerFrame = [0, 0, 0, 0];
@@ -44,23 +45,36 @@ export async function createRenderer(state: JourneyState, stage: HTMLElement) {
     watchGpuLoss(state.renderer, stage);
     await state.renderer.init();
     state.pipeline = new THREE.RenderPipeline(state.renderer);
-    const sceneColor = pass(state.scene, state.camera);
-    // Only luminous highlights bloom; the landscape retains its texture and contrast.
-    const graded = saturation(sceneColor.add(bloom(sceneColor, 0.28, 0.35, 1.15)), 1.08);
-    // Photo-mode grades (photo-mode.ts): extra saturation and a linear tint
-    // before tone mapping, rgb only. The defaults (1, white) reproduce the output above.
-    const grade = { saturation: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)) };
-    state.grade = grade;
-    // three's typings declare saturation() as vec3, but it returns the vec4 it is given.
-    const gradedColor = graded as unknown as THREE.Node<'vec4'>;
-    state.pipeline.outputNode = vec4(saturation(gradedColor.rgb, grade.saturation).mul(grade.tint), gradedColor.a);
+    state.grade = createGrade();
     const quality = createRenderQuality();
     state.performance = quality;
     readSize(state, stage);
-    quality.pixelRatio = finestPixelRatio(state);
+    fitRatio(quality, finestPixelRatio(state));
     state.renderer.setPixelRatio(quality.pixelRatio);
-    resolveEffectsTier(quality, state.settings.graphics, state.size.width);
+    state.effects = createEffects();
+    compose(state, chooseEffects(state).finish);
     installQualityDebug(state);
+}
+
+/** What the pipeline draws: the scene, the glow of its lights, then the grade of the photo mode, neutral out of it. */
+function compose(state: JourneyState, finish: boolean) {
+    const pipeline = required(state.pipeline, 'pipeline'),
+        grade = required(state.grade, 'grade');
+    const scene = pass(required(state.scene, 'scene'), required(state.camera, 'camera'), finish ? {} : { samples: 0 });
+    // Only luminous highlights bloom; the landscape retains its texture and contrast.
+    const glow = finish ? bloom(scene, 0.28, 0.35, 1.15) : null;
+    // three's typings declare saturation() as vec3, but it returns the vec4 it is given.
+    const color = saturation(glow ? scene.add(glow) : scene, 1.08) as unknown as THREE.Node<'vec4'>;
+    pipeline.outputNode = vec4(saturation(color.rgb, grade.saturation).mul(grade.tint), color.a);
+    pipeline.needsUpdate = true;
+    state.composition?.dispose();
+    state.composition = {
+        finish,
+        dispose() {
+            scene.dispose();
+            glow?.dispose();
+        },
+    };
 }
 
 function readSize(state: JourneyState, stage: HTMLElement) {
@@ -68,7 +82,7 @@ function readSize(state: JourneyState, stage: HTMLElement) {
 }
 
 const finestPixelRatio = ({ size: { width, height } }: JourneyState) =>
-    maximumPixelRatio(width, height, window.devicePixelRatio, width < 700);
+    maximumPixelRatio(width, height, window.devicePixelRatio, width < 700 ? 1.5 : 2);
 
 // `/journey?nointerp` turns the between-steps rider interpolation off, to compare how the game feels.
 function interpolationDisabled() {
@@ -91,17 +105,15 @@ function installQualityDebug(state: JourneyState) {
             return frames;
         },
         snapshot: () => {
-            const quality = state.performance;
+            const { performance: quality, effects } = state;
             return {
                 stepsPerFrame: [...stepsPerFrame],
-                mode: quality.tierMode,
-                tier: quality.tier.name,
-                reducedEffects: quality.tier.reducedEffects,
-                reason: quality.tierReason,
-                lowFps: quality.lowFps,
+                mode: effects.chosenFor?.mode ?? null,
+                tier: effects.tier.name,
+                strain: quality.strain,
                 fps: quality.fps,
                 pixelRatio: quality.pixelRatio,
-                limits: { ...quality.tier },
+                limits: { ...effects.tier },
                 surfaceSize: state.environment?.surfaceSize ?? null,
                 weatherLimits: state.weatherParticles?.limits ?? null,
                 wildlifeDensity: state.wildlife?.density ?? null,
@@ -130,12 +142,8 @@ export function resize(state: JourneyState) {
     if (!state.stage || !state.renderer || !state.camera) return;
     readSize(state, state.stage);
     const { width, height } = state.size;
-    resolveEffectsTier(state.performance, state.settings.graphics, width);
-    const maximum = finestPixelRatio(state);
-    if (state.performance.pixelRatio > maximum) {
-        state.performance.pixelRatio = maximum;
-        state.renderer.setPixelRatio(maximum);
-    }
+    fitRatio(state.performance, finestPixelRatio(state));
+    state.renderer.setPixelRatio(state.performance.pixelRatio);
     // Frustum at zoom 1 (the resting view height). camera.ts zooms out from it
     // (speed look-ahead, big airs: up to VIEW_HEIGHTS.max) through camera.zoom,
     // and Environment refits the sky plane to the zoomed frustum every frame.
@@ -150,12 +158,14 @@ export function resize(state: JourneyState) {
     state.environment?.resize(width, height);
 }
 
-function adjustRenderingQuality(state: JourneyState, deltaTime: number, timestamp: number) {
-    if (state.paused || !state.playing) return;
-    const target = measureRenderQuality(state.performance, deltaTime, timestamp, finestPixelRatio(state));
-    if (target === null) return;
-    required(state.renderer, 'renderer').setPixelRatio(target);
-    resize(state);
+function adjustRenderingQuality(state: JourneyState, deltaTime: number) {
+    const { performance: quality } = state;
+    // A window that goes to a display of another density keeps its size: no event tells it.
+    if (finestPixelRatio(state) !== quality.maximum) resize(state);
+    // Some browsers go on asking for an image per second when the page is hidden.
+    if (!state.levelReady || document.hidden) return;
+    if (measureRenderQuality(quality, deltaTime, state.playing && !state.paused))
+        required(state.renderer, 'renderer').setPixelRatio(quality.pixelRatio);
 }
 
 /** Builds the shaders of a scene before its first image, a few at a time. */
@@ -180,17 +190,17 @@ export async function startRenderLoop(state: JourneyState) {
         restorePose(state.interpolation, state);
         const clock = required(state.clock, 'clock');
         clock.update(timestamp);
-        const actualDelta = state.lastFrameTime ? Math.min((timestamp - state.lastFrameTime) / 1000, 0.2) : 1 / 60;
+        const actualDelta = state.lastFrameTime ? (timestamp - state.lastFrameTime) / 1000 : 1 / 60;
         state.lastFrameTime = timestamp;
         const delta = Math.min(paceFrame(pacer, clock.getDelta()), 0.05);
-        adjustRenderingQuality(state, actualDelta, timestamp);
-        // Settings key `graphics` and the low-FPS latch (no allocation when unchanged).
-        resolveEffectsTier(state.performance, state.settings.graphics, state.size.width);
+        adjustRenderingQuality(state, actualDelta);
+        const { finish } = chooseEffects(state);
+        if (finish !== state.composition?.finish) compose(state, finish);
         state.accumulator = Math.min(0.1, state.accumulator + (state.paused ? 0 : delta));
         const simulationTime = advanceSimulation(state);
         reportRunEnds(state);
         // Show the rider between the last two fixed steps; the simulated pose is restored right after the draw.
-        if (!noInterpolation) blendPose(state.interpolation, state, state.accumulator / FIXED_STEP);
+        if (!noInterpolation) blendPose(state.interpolation, state, state.accumulator / STEP);
         if (state.level) updateLevelFrame(state, delta, simulationTime, timestamp);
         if (motionEnabled) recordMotion(state, timestamp);
         updateEnvironment(state, delta);
@@ -210,11 +220,11 @@ export async function startRenderLoop(state: JourneyState) {
 function advanceSimulation(state: JourneyState): number {
     let simulationTime = 0,
         steps = 0;
-    while (state.accumulator >= FIXED_STEP) {
+    while (state.accumulator >= STEP) {
         captureBeforeStep(state.interpolation, state);
-        step(state, FIXED_STEP);
-        simulationTime += FIXED_STEP;
-        state.accumulator -= FIXED_STEP;
+        step(state, STEP);
+        simulationTime += STEP;
+        state.accumulator -= STEP;
         steps++;
     }
     if (state.playing && !state.paused) {
@@ -280,6 +290,8 @@ function drawFrame(state: JourneyState) {
 
 export function disposeRenderer(state: JourneyState) {
     if (typeof window !== 'undefined') delete window.__JOURNEY_QUALITY__;
+    state.composition?.dispose();
+    state.composition = null;
     state.pipeline?.dispose();
     state.pipeline = null;
     void state.renderer?.dispose().catch((error) => console.warn('Journey renderer dispose failed:', error));

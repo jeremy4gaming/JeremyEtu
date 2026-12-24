@@ -48,7 +48,7 @@ export function landingRoute(
 // who holds (pumps) onto the ramp takes the skyway like one who rolls in.
 // The entrance is the first 4 u of the act's own fork (if any).
 export function skywayEntrance(
-    level: LayoutSource | null | undefined,
+    level: LayoutSource | null,
     x: number,
     riderY: number,
     groundHeight: number,
@@ -62,7 +62,7 @@ export function skywayEntrance(
 }
 
 export function routeDecision(
-    level: LayoutSource | null | undefined,
+    level: LayoutSource | null,
     x: number,
     groundHeight: number,
     riderY: number,

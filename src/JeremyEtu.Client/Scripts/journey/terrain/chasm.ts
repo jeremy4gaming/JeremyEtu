@@ -9,11 +9,11 @@ import {
     GAP_SAFETY,
     PIT_DEPTH,
     RELEASE_EARLY,
-    RIDER_FOOT,
 } from './constants.ts';
 import { clamp, round2 } from './math.ts';
 import { commit } from './phrases.ts';
 import type { ActState, Knots } from './types.ts';
+import { RIDER_FOOT } from '../world-sequence.ts';
 
 // Width = min(target(difficulty), GAP_SAFETY × what the guaranteed line crosses). False when the phrase does not fit,
 // or when the chasm would be too narrow.

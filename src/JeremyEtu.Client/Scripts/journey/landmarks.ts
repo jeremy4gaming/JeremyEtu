@@ -102,8 +102,8 @@ function tintSilhouette(model: THREE.Object3D, style: string) {
 // `sequence` (optional, Voyage): the chunk's slot layout and each silhouette's
 // style follow a deterministic dither across a transition; without it the
 // historical single-biome path is unchanged.
-export type LandmarkLevel = { id: string };
-export type LandmarkSequence = LayoutSource & {
+type LandmarkLevel = { id: string };
+type LandmarkSequence = LayoutSource & {
     pickAt: (x: number, key: number, lead?: number) => { level: { id: string } };
 };
 

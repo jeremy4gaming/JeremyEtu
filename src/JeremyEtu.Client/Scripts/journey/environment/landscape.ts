@@ -5,7 +5,7 @@ import { createSurfaceTextures } from '../surface-textures.ts';
 import { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } from '../time-of-day.ts';
 import type { JourneyAssets } from '../assets.ts';
 import type { GroundSurfaces } from './ground.ts';
-import type { Look, ParallaxMesh, ViewCamera } from './types.ts';
+import type { Look, ParallaxMesh } from './types.ts';
 import type { SharedUniforms, WeatherUniforms } from './uniforms.ts';
 import { required } from '../../shared/required.ts';
 
@@ -92,22 +92,13 @@ export function createLandscape(
         parallaxMeshes && parallaxMeshes.every((mesh): mesh is ParallaxMesh => !!mesh) ? parallaxMeshes : null;
     const parallaxScratch = { offset: 0, count: 0 };
 
-    function updateParallax(camera: ViewCamera | null | undefined, distance: number) {
+    function updateParallax(camera: THREE.OrthographicCamera) {
         if (!parallax) return;
-        let cameraX = distance,
-            left = -24,
-            right = 24;
-        if (camera?.isOrthographicCamera) {
-            const zoom = camera.zoom || 1;
-            cameraX = camera.position.x;
-            left = camera.left / zoom;
-            right = camera.right / zoom;
-        }
         for (const [layer, mesh] of parallax.entries()) {
             parallaxLayout(
-                cameraX,
-                left,
-                right,
+                camera.position.x,
+                camera.left / camera.zoom,
+                camera.right / camera.zoom,
                 required(PARALLAX_FACTORS[layer], 'PARALLAX_FACTORS[layer]'),
                 parallaxScratch
             );

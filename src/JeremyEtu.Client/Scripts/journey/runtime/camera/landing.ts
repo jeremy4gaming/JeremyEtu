@@ -7,11 +7,14 @@ import {
     skywayHeight,
     skywayProfileHeight,
     travelProfile,
+    RIDER_FOOT,
+    STEP,
 } from '../../world-sequence.ts';
 import { course, terrainHeight } from '../track.ts';
-import { DIVE_GRAVITY, GROUND_SAMPLES, LAND_DT, LAND_NEAR, LAND_PROBE, LAND_STEPS, RIDER_FOOT } from './tuning.ts';
+import { GROUND_SAMPLES, LAND_NEAR, LAND_PROBE, LAND_STEPS } from './tuning.ts';
 import type { AirSim, CourseSource, Landing } from './types.ts';
 import type { JourneyState } from '../state.ts';
+import { DIVE_GRAVITY } from '../simulation/constants.ts';
 
 type Flight = { profile: ReturnType<typeof travelProfile>; capBonus: number; flowEnd: number; diving: boolean };
 
@@ -52,24 +55,24 @@ function resetSim(state: JourneyState) {
 
 // capBonus lasts flowEnd s (Flow's timeLeft: it ends on schedule in the air).
 function airStep(s: AirSim, flight: Flight) {
-    s.t += LAND_DT;
+    s.t += STEP;
     s.speed = nextTravelSpeed(
         s.speed,
         0,
         false,
-        LAND_DT,
+        STEP,
         false,
         flight.profile,
         s.t <= flight.flowEnd ? flight.capBonus : 0
     );
     s.prevX = s.x;
-    s.x += s.speed * LAND_DT;
-    s.hold += LAND_DT;
+    s.x += s.speed * STEP;
+    s.hold += STEP;
     s.g = airGravity(s.speed) * (flight.diving && s.hold > GRAB_TAP ? DIVE_GRAVITY : 1);
-    s.vy -= s.g * LAND_DT;
-    s.y += s.vy * LAND_DT;
+    s.vy -= s.g * STEP;
+    s.y += s.vy * STEP;
     // The runtime's own previous-y expression (simulation.ts airborne branch).
-    s.prevY = s.y - (s.vy + s.g * LAND_DT) * LAND_DT;
+    s.prevY = s.y - (s.vy + s.g * STEP) * STEP;
 }
 
 // Exact runtime contact for the step just taken: null or the surface y.
@@ -122,7 +125,7 @@ function refineLanding(
         const surface = contactOf(state, source, sim);
         if (surface === null) continue;
         out.x = sim.x;
-        out.t = (i + k + 1) * LAND_DT;
+        out.t = (i + k + 1) * STEP;
         out.ground = surface;
         out.y = surface + RIDER_FOOT;
         out.valid = true;
@@ -133,7 +136,7 @@ function refineLanding(
 
 function fallbackLanding(state: JourneyState, out: Landing) {
     out.x = sim.x;
-    out.t = LAND_STEPS * LAND_DT;
+    out.t = LAND_STEPS * STEP;
     out.ground = terrainHeight(state, sim.x);
     out.y = out.ground + RIDER_FOOT;
     out.valid = true;

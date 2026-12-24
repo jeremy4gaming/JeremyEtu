@@ -4,7 +4,7 @@ import { FLOW_PAD_PANS } from './shapes.ts';
 import { stingLift } from './instruments.ts';
 import { chordAt, toneAt } from './score.ts';
 import { pendingSwitchTheme } from './transition.ts';
-import type { Theme } from './types.ts';
+import type { StingKind, Theme } from './types.ts';
 import { required } from '../../shared/required.ts';
 
 // Short dip of the whole score so a big SFX moment reads clearly:
@@ -27,8 +27,7 @@ export function accent(e: Engine) {
 
 // Short in-key reactions placed on the next scheduled eighth. No ducking:
 // they sit in the free upper register over the running score.
-export function sting(e: Engine, kind: string) {
-    if (kind !== 'comboBank' && kind !== 'wipeout' && kind !== 'flow') return false;
+export function sting(e: Engine, kind: StingKind) {
     if (kind === 'wipeout' && (e.requested !== 0 || e.level !== 0)) {
         // A fall calms the score at the next beat instead of after a bar's grace.
         if (e.requested !== 0) e.requestStep = e.step;

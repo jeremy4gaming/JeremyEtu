@@ -18,8 +18,6 @@ import { countIdleRuns, drawMissions, openMissions, stepMissions } from './missi
 import { earn, noXp, type Effect, type Model, type Run } from './model.ts';
 import { followStory } from './voyage.ts';
 
-export type RunReport = NonNullable<ReturnType<typeof finishRun>>;
-
 export function beginRun(model: Model, mode: RunMode, levelId: string) {
     const { save } = model;
     model.run = {

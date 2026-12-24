@@ -20,7 +20,7 @@ export function createStormAudio(): StormAudio {
     return { danger: 0, roar: 0, rumble: 0, tone: STORM_AUDIO.toneFar, pan: STORM_AUDIO.panFar, tension: 0 };
 }
 
-export function stormAudio(storm: StormInput | null | undefined, mode: string, out: StormAudio = createStormAudio()) {
+export function stormAudio(storm: StormInput | null, mode: string, out: StormAudio = createStormAudio()) {
     out.danger = out.roar = out.rumble = out.tension = 0;
     out.tone = STORM_AUDIO.toneFar;
     out.pan = STORM_AUDIO.panFar;

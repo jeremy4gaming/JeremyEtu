@@ -9,12 +9,12 @@ import {
     SKYWAY_RAMP,
     skywayHeight,
     landingRoute,
-    skywayEntrance,
     routeDecision,
     rewardOffset,
 } from '../../../Scripts/journey/world-sequence.ts';
 import { levelIds, readLevel } from '../level-files.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { skywayEntrance } from '../../../Scripts/journey/world-sequence/route.ts';
 
 void test('upper route connects across chunks and offers a genuine choice of landing', async () => {
     for (const id of levelIds) {

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { THEMES, inSampleRange, scoreAt, stingLift } from '../../../Scripts/journey/music.ts';
 import { audioRig } from './rig.ts';
 import {
     ARCHES,
@@ -18,6 +17,9 @@ import {
     themeOf,
 } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { inSampleRange, stingLift } from '../../../Scripts/journey/music/instruments.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
 
 void test('arches-de-lune: an original A-minor theme, in key and within the recorded ranges', () => {
     const theme = themeOf('arches-de-lune');

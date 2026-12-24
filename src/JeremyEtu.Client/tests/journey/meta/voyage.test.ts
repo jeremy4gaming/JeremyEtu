@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CHAPTERS, COSMETICS, MEMORY_XP } from '../../../Scripts/journey/meta/catalog.ts';
-import { beginRun, createModel, equip, progressView, type Model } from '../../../Scripts/journey/meta/progression.ts';
+import { beginRun, createModel, equip, progressView } from '../../../Scripts/journey/meta/progression.ts';
 import { chapterOf, createSave, recordOf } from '../../../Scripts/journey/meta/save.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { happened } from '../events.ts';
@@ -20,6 +20,7 @@ import {
     ride,
     tell,
 } from './helpers.ts';
+import type { Model } from '../../../Scripts/journey/meta/progression/model.ts';
 
 const memory = (chapterId: string, index: number, t = 0) =>
     happened('memory:found', { chapterId, index, memoryId: `${chapterId}-${index}`, t });

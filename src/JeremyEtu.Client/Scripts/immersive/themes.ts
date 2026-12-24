@@ -1,4 +1,4 @@
-export function themeKeyFor(theme: string | null | undefined) {
+export function themeKeyFor(theme: string | undefined) {
     const value = `${theme || ''}`.toLowerCase();
     const keys: [fragment: string, key: string][] = [
         ['volcan', 'volcanic'],

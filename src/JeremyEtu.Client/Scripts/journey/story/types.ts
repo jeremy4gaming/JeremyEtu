@@ -9,9 +9,9 @@ interface StoryFork {
 }
 export interface StoryWorld {
     ground: GroundFn;
-    deck: (x: number) => number | null | undefined;
-    features: (act: number) => { rails?: readonly StoryRail[]; thermals?: readonly StoryThermal[] } | null | undefined;
-    fork?: (act: number) => StoryFork | null | undefined;
+    deck: (x: number) => number | null;
+    features: (act: number) => { rails: readonly StoryRail[]; thermals: readonly StoryThermal[] };
+    fork: (act: number) => StoryFork | null;
 }
 export interface Memory {
     kind: MemoryKind;

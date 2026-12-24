@@ -15,8 +15,11 @@ function savedAfter(runs: number) {
 // through the bots harness (presentation stubbed; announce records notices).
 
 void test('Onboarding: Flow, storm and back-flip hints show once, on a free notice line, never after the run limit', async () => {
+    // The stubs of the bots come first: they are in place before the simulation is loaded.
     const { makeRun, Sim, DT } = await import('../bots/bots.ts');
-    const { ONBOARD_FLOW, ONBOARD_FLOW_ALL, ONBOARD_FLOW_TEXT, ONBOARD_RUN_LIMIT, onboardingFlowMask } = Sim;
+    const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
+    const { ONBOARD_FLOW, ONBOARD_FLOW_ALL, ONBOARD_FLOW_TEXT, ONBOARD_RUN_LIMIT, onboardingFlowMask } =
+        await import('../../../Scripts/journey/runtime/onboarding.ts');
     for (const text of Object.values(ONBOARD_FLOW_TEXT)) {
         assert.doesNotMatch(text, /\d/, text);
         assert.ok(text.length <= 40, text);
@@ -42,7 +45,7 @@ void test('Onboarding: Flow, storm and back-flip hints show once, on a free noti
     state.grounded = true;
     state.charge = 1;
     state.speed = 18;
-    Sim.jump(state);
+    jump(state);
     assert.ok(state.vy >= 9, `vy ${state.vy}`);
     assert.deepEqual(hints(), [ONBOARD_FLOW_TEXT.flow, ONBOARD_FLOW_TEXT.storm, ONBOARD_FLOW_TEXT.back]);
     assert.equal(state.onboardFlow, ONBOARD_FLOW_ALL);

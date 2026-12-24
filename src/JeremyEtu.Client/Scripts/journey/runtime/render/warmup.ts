@@ -20,7 +20,7 @@
 //     visible is drawn: keepers are zero-area, transients are off-screen.
 // Keepers are disposed by World.clearScene.
 import type * as THREE from 'three/webgpu';
-import { hasDrawRange } from '../../render-quality.ts';
+import { hasDrawRange } from '../../draw-range.ts';
 import type { JourneyLevel, JourneyState } from '../state.ts';
 import { createPipelineKeepers } from '../world.ts';
 import { required } from '../../../shared/required.ts';
@@ -135,7 +135,7 @@ function effectMeshes(state: JourneyState): (THREE.Object3D | null | undefined)[
     ];
 }
 
-function systemMeshes(state: JourneyState): (THREE.Object3D | null | undefined)[] {
+function systemMeshes(state: JourneyState): THREE.Object3D[] {
     return [
         ...(state.wildlife?.meshes ?? []),
         ...(state.weatherParticles?.meshes ?? []),

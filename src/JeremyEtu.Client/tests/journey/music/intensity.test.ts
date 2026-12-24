@@ -1,14 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-    FALL_GRACE_STEPS,
-    INTENSITY,
-    INTENSITY_SPEED,
-    MIN_DWELL_STEPS,
-    THEMES,
-    intensityLevel,
-    scoreAt,
-} from '../../../Scripts/journey/music.ts';
+import { intensityLevel } from '../../../Scripts/journey/music.ts';
 import { audioRig } from './rig.ts';
 import {
     ARPEGGIO_PAN,
@@ -24,6 +16,8 @@ import {
     themeOf,
 } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { FALL_GRACE_STEPS, INTENSITY_SPEED, MIN_DWELL_STEPS, scoreAt } from '../../../Scripts/journey/music/score.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
 
 void test('intensity layers are chord tones of every biome and bar, clear of the existing voices', () => {
     for (const theme of Object.values(THEMES)) {
@@ -67,7 +61,6 @@ void test('intensity layers are chord tones of every biome and bar, clear of the
     for (let frame = 0; frame < 400; frame++) previous = intensityLevel(26 + Math.sin(frame * 0.3) * 6, 1, previous);
     assert.equal(previous, 1);
     assert.equal(intensityLevel(NaN, NaN, 0), 0);
-    assert.deepEqual(INTENSITY, { CALM: 0, FLOWING: 1, COMBO: 2 });
 });
 
 void test('setIntensity is idempotent and a rise enters on the next beat with a crescendo', () => {
@@ -278,7 +271,6 @@ void test('stings land on the grid in key, are guarded, and wipeout calms the sc
     const now = rig.context.currentTime;
     assert.equal(music.sting('comboBank'), true);
     assert.equal(music.sting('comboBank'), false, 'rate-limited');
-    assert.equal(music.sting('fanfare'), false, 'unknown kinds are ignored');
     const bank = synthVoices(rig, { from });
     assert.equal(bank.length, 5);
     const at = required(bank[0], 'bank[0]').start;

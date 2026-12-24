@@ -1,17 +1,7 @@
 import { nearestSample } from '../instrument-samples.ts';
 import type { MixGraph } from './mix-bus.ts';
-import {
-    DEFAULT_HARMONICS,
-    HARMONICS,
-    SAMPLE_ATTACK,
-    SAMPLE_RELEASE,
-    SYNTH_ATTACK,
-    SYNTH_FILTER_HZ,
-    SYNTH_RELEASE,
-    midi,
-    pickTimbre,
-} from './instruments.ts';
-import type { Continuation, HeldVoice, Sample, SampleBank, Voice } from './types.ts';
+import { PERCUSSION, SYNTH, midi, sampledAttack, sampledRelease } from './instruments.ts';
+import type { Continuation, HeldVoice, Percussion, Sample, SampleBank, Timbre, Voice } from './types.ts';
 
 // Members typed as function properties, so that they can be destructured.
 export interface VoiceBank {
@@ -30,12 +20,12 @@ export interface VoiceBank {
         note: number,
         at: number,
         length: number,
-        timbre: string,
+        timbre: Timbre,
         volume: number,
         pan?: number,
         resumed?: HeldVoice | null
     ) => void;
-    percussion: (at: number, kind: string, volume: number) => void;
+    percussion: (at: number, kind: Percussion, volume: number) => void;
     thump: (at: number, volume: number, from?: number) => void;
 }
 
@@ -43,7 +33,7 @@ interface Strike {
     note: number;
     at: number;
     length: number;
-    timbre: string;
+    timbre: Timbre;
     volume: number;
     pan: number;
     elapsed: number;
@@ -110,8 +100,8 @@ export function createVoiceBank(context: AudioContext, graph: MixGraph, samples:
         source.buffer = sample.buffer;
         source.playbackRate.value = 2 ** ((note - sample.root) / 12);
         stereo.pan.value = pan;
-        const attack = pickTimbre(SAMPLE_ATTACK, timbre, 0.012);
-        const release = pickTimbre(SAMPLE_RELEASE, timbre, 0.13);
+        const attack = sampledAttack(timbre);
+        const release = sampledRelease(timbre);
         const naturalLength = sample.buffer.duration / source.playbackRate.value;
         const sustain = Math.min(length, Math.max(0.03, naturalLength - release - 0.04));
         const peakAt = Math.min(attack, sustain * 0.4);
@@ -143,15 +133,14 @@ export function createVoiceBank(context: AudioContext, graph: MixGraph, samples:
     }
 
     function playSynth({ note, at, length, timbre, volume, pan, elapsed, resumed, continuation }: Strike) {
+        const { wave, cutoff, attack, release, harmonics } = SYNTH[timbre];
         const envelope = context.createGain();
         const filter = context.createBiquadFilter();
         const stereo = context.createStereoPanner();
         filter.type = 'lowpass';
-        filter.frequency.value = pickTimbre(SYNTH_FILTER_HZ, timbre, 1800);
+        filter.frequency.value = cutoff;
         stereo.pan.value = pan;
         filter.connect(envelope).connect(stereo).connect(bus);
-        const attack = pickTimbre(SYNTH_ATTACK, timbre, 0.008);
-        const release = pickTimbre(SYNTH_RELEASE, timbre, 0.23);
         const peakAt = Math.min(attack, length * 0.4);
         const end = length + release;
         if (resumed) {
@@ -175,10 +164,10 @@ export function createVoiceBank(context: AudioContext, graph: MixGraph, samples:
         }
         const oscillators: OscillatorNode[] = [];
         const partials: GainNode[] = [];
-        for (const [multiple, amount] of pickTimbre(HARMONICS, timbre, DEFAULT_HARMONICS)) {
+        for (const [multiple, amount] of harmonics) {
             const oscillator = context.createOscillator();
             const partial = context.createGain();
-            oscillator.type = timbre === 'harp' || timbre === 'flute' ? 'sine' : 'triangle';
+            oscillator.type = wave;
             oscillator.frequency.setValueAtTime(midi(note) * multiple, at);
             partial.gain.value = amount;
             oscillator.connect(partial).connect(filter);
@@ -201,19 +190,18 @@ export function createVoiceBank(context: AudioContext, graph: MixGraph, samples:
         note: number,
         at: number,
         length: number,
-        timbre: string,
+        timbre: Timbre,
         volume: number,
         pan = 0,
         resumed: HeldVoice | null = null
     ) {
-        if (!Number.isFinite(note)) return;
         // Keep the same arrangement while the recordings load, then switch
         // voices independently to real instrumental attacks and body.
         // A resumed sustain keeps the same instrument even if samples finish
         // decoding during the pause. Its source starts at the elapsed offset,
         // while its envelope fades in at the *current* level, not a new attack.
         const sample = resumed ? resumed.sample : nearestSample(timbre, note, samples.bank);
-        const elapsed = resumed?.elapsed || 0;
+        const elapsed = resumed?.elapsed ?? 0;
         const continuation: Continuation = { note, length, timbre, volume, pan, sample };
         const strike: Strike = {
             note,
@@ -230,20 +218,20 @@ export function createVoiceBank(context: AudioContext, graph: MixGraph, samples:
         else playSynth(strike);
     }
 
-    function percussion(at: number, kind: string, volume: number) {
+    function percussion(at: number, kind: Percussion, volume: number) {
+        const { type, cutoff, length } = PERCUSSION[kind];
         const source = context.createBufferSource();
         source.buffer = noiseBuffer;
         const filter = context.createBiquadFilter();
-        filter.type = kind === 'timpani' ? 'lowpass' : 'highpass';
-        filter.frequency.value = kind === 'timpani' ? 210 : kind === 'brush' ? 1800 : kind === 'hat' ? 7200 : 5200;
+        filter.type = type;
+        filter.frequency.value = cutoff;
         const gain = context.createGain();
-        const duration = kind === 'timpani' ? 0.21 : kind === 'brush' ? 0.12 : kind === 'hat' ? 0.03 : 0.045;
         gain.gain.setValueAtTime(volume, at);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
         source.connect(filter).connect(gain).connect(bus);
         track([source], gain.gain, [filter, gain], at);
         source.start(at);
-        source.stop(at + duration + 0.01);
+        source.stop(at + length + 0.01);
         if (kind === 'timpani') play(33, at, 0.14, 'bass', volume * 0.8);
     }
 

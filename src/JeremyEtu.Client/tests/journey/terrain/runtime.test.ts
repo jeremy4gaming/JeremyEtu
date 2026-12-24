@@ -32,7 +32,7 @@ import {
     launchSpeed,
     launchAheadSlope,
     FLOW,
-    difficultyTier,
+    tierAt,
 } from './helpers.ts';
 
 void test('no tunnelling on seeded terrain: honest landings at 13–40 u/s across knots, chunk and act seams', () => {
@@ -148,7 +148,7 @@ void test('runtime on seeded terrain: a crest-rhythm rider crosses 4 km of Libre
                 assert.ok(state.y >= terrainHeight(level, state.x) + FOOT - 1e-6 || state.route === 'skyway');
             }
             maxTier = Math.max(maxTier, state.difficultyTier);
-            assert.equal(state.difficultyTier, difficultyTier(level, state.x));
+            assert.equal(state.difficultyTier, tierAt(level, state.x));
         }
         assert.ok(state.x >= 4000, `${id}: reached ${state.x.toFixed(0)}`);
         assert.ok(jumps > 20 && maxTier >= 3, `${id}: jumps ${jumps}, tier ${maxTier}`);

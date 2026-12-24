@@ -2,11 +2,11 @@
 // ended by their own schedule. This file holds the trigger, the dispatch and the
 // ground events (bloom, caravan); the sky and sea events are in rare-sky.ts.
 import { required } from '../../../shared/required.ts';
-import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, smooth } from '../../wildlife.ts';
+import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, RARE_EVENTS, smooth } from '../../wildlife.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
 import { playSfx } from '../audio.ts';
-import { FLOWERS, RARE, Z, jitter } from './constants.ts';
+import { FLOWERS, Z, jitter } from './constants.ts';
 import { shade } from './ink.ts';
 import { put } from './pool.ts';
 import { drawConstellation, drawCranes, drawFogbow, drawLeviathans, drawMoonVeil } from './rare-sky.ts';
@@ -29,16 +29,14 @@ export function triggerEvent(
     if (wildlife.event) return;
     const id = eventPlan(seed, wildlife.plan.biome, act, wildlife.conditions);
     if (!id) return;
-    const rare = required(RARE[id], 'RARE[id]');
-    wildlife.event = rare.seconds > 0 ? id : null;
+    const { seconds } = RARE_EVENTS[id];
+    wildlife.event = seconds > 0 ? id : null;
     wildlife.eventAct = act;
     wildlife.eventAge = 0;
-    wildlife.eventSeconds = rare.seconds;
+    wildlife.eventSeconds = seconds;
     wildlife.eventVariant = eventVariant(seed, act);
     wildlife.eventCamX = frame.camX;
     wildlife.eventX = state.x;
-    wildlife.lastEvent = id;
-    wildlife.sightings++;
     if (id === 'bloom') {
         for (let index = 0; index < FLOWERS; index++) {
             const fx = state.x + 12 + index * 6 + jitter(index + 30, 0) * 3;
@@ -47,8 +45,7 @@ export function triggerEvent(
             wildlife.flowerZ[index] = Z.flowers - jitter(index + 30, 1) * 3.2;
         }
     }
-    wildlife.sfx.kind = id;
-    playSfx(state, 'rareEvent', wildlife.sfx);
+    playSfx(state, 'rareEvent', { kind: id });
 }
 
 export function advanceEvent(wildlife: WildlifeSystem, dt: number) {

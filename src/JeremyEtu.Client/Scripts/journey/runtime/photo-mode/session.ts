@@ -1,75 +1,29 @@
-// Photo-mode session state shared by the photo-mode/ modules. `state.photo` is owned
-// by photo-mode.ts (richer than state.ts's `{ active }`); the types below describe it.
 import type { Frustum, LayoutClass, PhotoLimits, PhotoView } from '../camera.ts';
-import type { JourneyState } from '../state.ts';
+import type { PhotoGrade } from './grade.ts';
+import type { PhotoToolbar } from './toolbar.ts';
 
-type PhotoEntry = PhotoView & { exposure: number };
-export interface PhotoGrade {
-    id: string;
-    label: string;
-    exposure: number;
-    saturation: number;
-    tint: readonly number[];
-}
-export interface GradeUniforms {
-    saturation: { value: number };
-    tint: { value: { set?: (x: number, y: number, z: number) => unknown } };
-}
-interface PhotoDom {
-    root: HTMLElement;
-    owned: boolean;
-    layer: HTMLElement;
-    title: HTMLElement;
-    bar: HTMLElement;
-    show: HTMLElement;
-    status: HTMLElement;
-    flash: HTMLElement;
-    guides: HTMLElement;
-    hide: HTMLElement;
-    capture: HTMLButtonElement;
-    more: HTMLElement;
-    moreBody: HTMLElement;
-    grades: HTMLElement[];
-}
-export interface PhotoListeners {
-    click: (event: MouseEvent) => void;
-    keyDown: (event: KeyboardEvent) => void;
-    pointerDown: (event: PointerEvent) => void;
-    pointerMove: (event: PointerEvent) => void;
-    pointerUp: (event: PointerEvent) => void;
-    wheel: (event: WheelEvent) => void;
-    resize: () => void;
-    blur: () => void;
-}
+/** The photo mode, as long as it is open: `state.photo` is null the rest of the time. */
 export interface PhotoSession {
-    active: boolean;
-    view: PhotoView;
-    entry: PhotoEntry;
+    /** The pose and the light of the game, given back on the way out. */
+    readonly entry: PhotoView & { exposure: number };
+    /** Where the camera goes. It eases there, or cuts to it when `snap` is set. */
+    readonly view: PhotoView;
+    snap: boolean;
     limits: PhotoLimits;
     frustum: Frustum;
-    snap: boolean;
-    grade: string;
+    layout: LayoutClass;
+    /** The screen has turned since: the zoom of the entry is that of the new layout. */
+    turned: boolean;
+    grade: PhotoGrade;
     guides: boolean;
-    ui: boolean;
-    busy: boolean;
-    dom: PhotoDom | null;
-    listeners: PhotoListeners | null;
-    pointers: Map<number, { x: number; y: number }>;
+    /** The commands are there, and their rows of options are open. */
+    shown: boolean;
+    expanded: boolean;
+    capturing: boolean;
+    readonly pointers: Map<number, { x: number; y: number }>;
+    /** Between two fingers: their distance, and the point in the middle. */
     pinch: { distance: number; x: number; y: number } | null;
-    expanded: boolean | null;
-    layout: LayoutClass | null;
-    rebased: boolean;
-}
-
-export function photoOf(state: JourneyState | null | undefined) {
-    return (state?.photo ?? null) as PhotoSession | null;
-}
-
-export function host(state: JourneyState) {
-    return state.stage?.parentElement ?? null;
-}
-
-export function setStatus(state: JourneyState, text: string) {
-    const status = photoOf(state)?.dom?.status;
-    if (status) status.textContent = text;
+    readonly toolbar: PhotoToolbar;
+    /** Aborted on the way out: all the listeners of the mode go with it. */
+    readonly closing: AbortController;
 }

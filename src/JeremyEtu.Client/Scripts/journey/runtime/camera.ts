@@ -28,57 +28,9 @@
 // plane to the zoomed frustum every frame (no edge at any zoom).
 //
 // The parts are in ./camera/.
-export type {
-    LayoutClass,
-    Vec2,
-    FrameProfile,
-    ViewBounds,
-    MenuProfile,
-    StormFrame,
-    Landing,
-    AirSim,
-    CourseSource,
-    PhotoView,
-    PhotoLimits,
-    Frustum,
-    CameraFrame,
-} from './camera/types.ts';
-export {
-    SPEED_LEAN_MAX,
-    AIR_FRAME_CLEARANCE,
-    FRAME_PROFILES,
-    MIN_PX_PER_UNIT,
-    VIEW_HEIGHTS,
-    VIEW_OVERSHOOT,
-    AIR_OVERSHOOT,
-    AIR_MIN_PX_PER_UNIT,
-    LOOK_AHEAD_SECONDS,
-    AIR_TOP,
-    AIR_TOP_HARD,
-    DIVE_GRAVITY,
-    FLOW_ZOOM,
-    STORM_HOLD,
-    RESPAWN_SECONDS,
-    MENU_PROFILES,
-    TITLE_DRIFT,
-    PHOTO_PAN,
-    PHOTO_ZOOM_MAX,
-} from './camera/tuning.ts';
-export { createCamera, screenFractionY } from './camera/pose.ts';
-export { layoutClass, frustumViewHeight, skyViewHeight, viewBounds, playZoom } from './camera/layout.ts';
-export {
-    forkLook,
-    titleDrift,
-    speedFraction,
-    airViewHeight,
-    airViewCap,
-    lookAheadViewHeight,
-    shakeOffset,
-    kickSeverity,
-    airFraming,
-} from './camera/framing.ts';
-export { predictLanding } from './camera/landing.ts';
+export type { LayoutClass, PhotoView, PhotoLimits, Frustum, CameraFrame } from './camera/types.ts';
+export { createCamera } from './camera/pose.ts';
+export { layoutClass, frustumViewHeight, skyViewHeight, playZoom } from './camera/layout.ts';
 export { photoLimits, clampPhotoView, zoomPhotoView, loadedRange, restoreCameraPose } from './camera/photo.ts';
-export { cameraMode } from './camera/menu.ts';
 export { frameLevelPreview, snapCameraToSpawn } from './camera/spawn.ts';
 export { followRider } from './camera/follow.ts';

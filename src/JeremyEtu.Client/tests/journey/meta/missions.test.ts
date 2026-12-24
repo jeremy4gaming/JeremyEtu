@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as Catalog from '../../../Scripts/journey/meta/catalog.ts';
-import { beginRun, progressView, swapMission, type Model } from '../../../Scripts/journey/meta/progression.ts';
+import { beginRun, progressView, swapMission } from '../../../Scripts/journey/meta/progression.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { happened } from '../events.ts';
 import {
@@ -19,6 +19,7 @@ import {
     ride,
     tell,
 } from './helpers.ts';
+import type { Model } from '../../../Scripts/journey/meta/progression/model.ts';
 
 const { MISSIONS, missionById } = Catalog;
 

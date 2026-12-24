@@ -1,5 +1,5 @@
-import { ACT_LENGTH, SKYWAY_END } from '../world-sequence.ts';
-import { RIDER_FOOT, type Rail as StoryRail } from '../features.ts';
+import { ACT_LENGTH, SKYWAY_END, RIDER_FOOT } from '../world-sequence.ts';
+import { type Rail as StoryRail } from '../features.ts';
 import {
     CADENCE_MEMORY_AFTER,
     MEMORY_REACH_Y,
@@ -15,12 +15,12 @@ import type { Memory, MemoryKind, StoryWorld } from './types.ts';
 // --- Placement per kind (base = world x of the act start) ---
 // The deck memory keeps its place relative to the fork's end (22 u
 // before it, i.e. act-local 152 on the historical fork); no fork, no memory.
-function placeSkyway(world: StoryWorld, base: number, globalAct: number): Memory | null {
-    const fork = world.fork ? world.fork(globalAct) : undefined;
+function placeSkyway(world: StoryWorld, globalAct: number): Memory | null {
+    const fork = world.fork(globalAct);
     if (fork === null) return null;
-    const x = fork ? fork.end - (SKYWAY_END - SKYWAY_MEMORY_LOCAL) : base + SKYWAY_MEMORY_LOCAL;
+    const x = fork.end - (SKYWAY_END - SKYWAY_MEMORY_LOCAL);
     const deck = world.deck(x);
-    if (deck === null || deck === undefined || !Number.isFinite(deck)) return null;
+    if (deck === null) return null;
     return { kind: 'skyway', route: 'skyway', x, y: deck + RIDER_FOOT + SKYWAY_MEMORY_LIFT };
 }
 
@@ -39,16 +39,15 @@ function cadenceCandidate(
     if (Math.abs(rollOffArc(rail, x) - y) <= MEMORY_REACH_Y) return null;
     const deck = world.deck(x);
     const surface = rail.route === 'skyway' ? deck : world.ground(x);
-    if (typeof surface !== 'number' || !Number.isFinite(surface) || y < surface + RIDER_FOOT + MEMORY_REACH_Y + 0.1)
-        return null;
-    const underDeck = rail.route === 'ground' && typeof deck === 'number' && Number.isFinite(deck);
+    if (surface === null || y < surface + RIDER_FOOT + MEMORY_REACH_Y + 0.1) return null;
+    const underDeck = rail.route === 'ground' && deck !== null;
     if (underDeck && y + 0.6 > deck) return null;
     const rank = rail.route === 'skyway' ? 0 : underDeck ? 2 : 1;
     return { memory: { kind: 'cadence', route: rail.route, x, y, railId: rail.id }, rank };
 }
 
 function placeCadence(world: StoryWorld, base: number, act: number, maxLocal: number): Memory | null {
-    const rails = world.features(act)?.rails ?? [];
+    const { rails } = world.features(act);
     // Preference: a parapet on the deck (skyway + rail), then open-air rails, then under the deck.
     let best: Memory | null = null;
     let bestRank = Infinity;
@@ -63,7 +62,7 @@ function placeCadence(world: StoryWorld, base: number, act: number, maxLocal: nu
 }
 
 function placeThermal(world: StoryWorld, base: number, act: number, maxLocal: number): Memory | null {
-    const thermals = world.features(act)?.thermals ?? [];
+    const { thermals } = world.features(act);
     for (const thermal of thermals) {
         const x = thermal.x1 - 1;
         const local = x - base;
@@ -89,7 +88,7 @@ export function placeKind(
     const base = start + localAct * ACT_LENGTH;
     switch (kind) {
         case 'skyway':
-            return placeSkyway(world, base, globalAct);
+            return placeSkyway(world, globalAct);
         case 'crest':
             return placeCrest(world, base, maxLocal);
         case 'cadence':

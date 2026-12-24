@@ -9,7 +9,7 @@ const POINTS = 28;
 const MOMENTS = 14;
 
 /** What is under a dune line, `progress` going from 0 (below the picture) to 1 (above it). */
-export function duneShape(progress: number, lift = 0) {
+function duneShape(progress: number, lift = 0) {
     const risen = progress * progress * (3 - 2 * progress);
     // The dune is highest half-way, and glides sideways while it rises.
     const swell = 15 * Math.sin(Math.PI * progress);

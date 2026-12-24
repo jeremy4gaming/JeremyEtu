@@ -13,7 +13,6 @@ import {
     nextTravelSpeed,
     forkOfAct,
     ZEN_FLOW,
-    VOYAGE_FLOW,
     seedFromString,
 } from '../../Scripts/journey/world-sequence.ts';
 import { actFeatures, railY } from '../../Scripts/journey/features.ts';
@@ -22,6 +21,7 @@ import type { Rail } from '../../Scripts/journey/features.ts';
 import type { TravelProfile } from '../../Scripts/journey/world-sequence.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { levelIds, readLevel } from './level-files.ts';
+import { VOYAGE_FLOW } from '../../Scripts/journey/world-sequence/travel.ts';
 
 const levels = new Map(await Promise.all(levelIds.map(async (id) => [id, await readLevel(id)] as const)));
 const voyage = createSequence(CHAPTERS, levels);

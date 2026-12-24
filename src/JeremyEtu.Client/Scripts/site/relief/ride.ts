@@ -1,7 +1,7 @@
 // Horizons in two dimensions: the lower line of a Zen run, without decks, wings or score.
 // Every rule comes from the game's own modules; tests/site/ride.test.ts plays both side by side.
 import { WIPEOUT_DURATION, classifyLanding } from '../../journey/combo/landing.ts';
-import { GRAB_TAP, RIDER_FOOT } from '../../journey/features/tuning.ts';
+import { GRAB_TAP } from '../../journey/features/tuning.ts';
 import {
     AIR_SPIN_DELAY,
     AIR_SPIN_RATE,
@@ -26,6 +26,7 @@ import {
     launchSpeed,
     launchVelocity,
     nextTravelSpeed,
+    RIDER_FOOT,
 } from '../../journey/world-sequence.ts';
 import type { TravelProfile } from '../../journey/world-sequence.ts';
 
@@ -34,7 +35,7 @@ const START_SPEED = 8;
 /** The Zen mode of the game, slower at most: a jump at its full 32 m/s would be longer than the drawing. */
 export const SHEET_FLOW: Readonly<TravelProfile> = Object.freeze({ ...ZEN_FLOW, cap: 18 });
 
-export type Landing = ReturnType<typeof classifyLanding>;
+type Landing = ReturnType<typeof classifyLanding>;
 
 export interface Ride {
     readonly level: Level;

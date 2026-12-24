@@ -3,6 +3,8 @@
 import { rideHuman } from './human.ts';
 import { DT, FOOT, newTally, noteCatch, Sim, summarize, T, tallyStep, TAU, W } from './runtime.ts';
 import type { BotState, Policy, RideOptions, RideSummary } from './runtime.ts';
+const { AIR_SPIN_DELAY, AIR_SPIN_RATE } = await import('../../../Scripts/journey/runtime/simulation/constants.ts');
+const { crestWindow } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
 interface AirPlan {
     air: number;
@@ -85,7 +87,7 @@ function decideGround(state: BotState, plan: BotPlan) {
     }
     const slope = W.gapAt(state.level, state.x) ? 0 : T.terrainSlope(state.level, state.x);
     const rockReach = state.speed * 0.16 + 0.8;
-    if (state.pressed && (hazardAhead(state, rockReach) || (state.holdTime > 0.1 && Sim.crestWindow(state)))) {
+    if (state.pressed && (hazardAhead(state, rockReach) || (state.holdTime > 0.1 && crestWindow(state)))) {
         release(state);
         return;
     }
@@ -96,16 +98,16 @@ function decideGround(state: BotState, plan: BotPlan) {
 function planAir(state: BotState, policy: Policy, plan: BotPlan): AirPlan {
     if (plan.air) return plan.air;
     const { air, apex } = predictAir(state);
-    const spinTime = (n: number) => (n * TAU - 0.3) / Sim.AIR_SPIN_RATE;
+    const spinTime = (n: number) => (n * TAU - 0.3) / AIR_SPIN_RATE;
     let turns = 0;
-    while (Sim.AIR_SPIN_DELAY + spinTime(turns + 1) <= air - 0.08) turns++;
+    while (AIR_SPIN_DELAY + spinTime(turns + 1) <= air - 0.08) turns++;
     turns = Math.min(turns, policy === 'singles' ? 1 : 4);
     const back =
         policy === 'tricks' &&
         turns >= 1 &&
         plan.lastDir === 'front' &&
-        air - Math.max(apex + DT * 2, Sim.AIR_SPIN_DELAY) - 0.08 >= spinTime(turns);
-    const start = back ? Math.max(apex + DT * 2, Sim.AIR_SPIN_DELAY) : 0;
+        air - Math.max(apex + DT * 2, AIR_SPIN_DELAY) - 0.08 >= spinTime(turns);
+    const start = back ? Math.max(apex + DT * 2, AIR_SPIN_DELAY) : 0;
     const planned: AirPlan = { air, turns, back, start, end: start + spinTime(turns), grabbed: false, tapping: 0 };
     plan.air = planned;
     plan.lastDir = back ? 'back' : 'front';

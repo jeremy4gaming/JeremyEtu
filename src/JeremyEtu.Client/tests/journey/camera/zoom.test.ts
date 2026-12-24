@@ -14,6 +14,19 @@ import {
 } from './rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import {
+    AIR_MIN_PX_PER_UNIT,
+    AIR_OVERSHOOT,
+    FRAME_PROFILES,
+    MIN_PX_PER_UNIT,
+    VIEW_OVERSHOOT,
+} from '../../../Scripts/journey/runtime/camera/tuning.ts';
+import {
+    airViewCap,
+    airViewHeight,
+    lookAheadViewHeight,
+    speedFraction,
+} from '../../../Scripts/journey/runtime/camera/framing.ts';
 
 void test('zoom bounds: base / max per layout, readability floor, frustum and sky base agree', () => {
     assert.deepEqual({ ...boundsOf(...DESKTOP) }, { base: 18, max: 26 });
@@ -23,7 +36,7 @@ void test('zoom bounds: base / max per layout, readability floor, frustum and sk
             bounds = boundsOf(w, h);
         assert.ok(bounds.max >= bounds.base && bounds.max <= Math.max(26, bounds.base * 1.4), name);
         assert.ok(
-            h / bounds.max >= Cam.MIN_PX_PER_UNIT - 1e-9 || bounds.max === bounds.base,
+            h / bounds.max >= MIN_PX_PER_UNIT - 1e-9 || bounds.max === bounds.base,
             `${name}: ${h / bounds.max} px/u`
         );
         // Resting view = the size of the sky in environment.ts = photo mode's base.
@@ -33,17 +46,17 @@ void test('zoom bounds: base / max per layout, readability floor, frustum and sk
     // The look-ahead need, the lean and the air need are monotonic and bounded.
     let previous = 0;
     for (let v = 0; v <= 60; v += 2) {
-        const need = Cam.lookAheadViewHeight(v, 0.3, 16 / 9);
+        const need = lookAheadViewHeight(v, 0.3, 16 / 9);
         assert.ok(need >= previous);
         previous = need;
-        const fraction = Cam.speedFraction(Cam.FRAME_PROFILES.desktop, v);
+        const fraction = speedFraction(FRAME_PROFILES.desktop, v);
         assert.ok(
-            fraction >= required(Cam.FRAME_PROFILES.desktop.band[0], 'desktop band[0]') &&
-                fraction <= Cam.FRAME_PROFILES.desktop.x
+            fraction >= required(FRAME_PROFILES.desktop.band[0], 'desktop band[0]') &&
+                fraction <= FRAME_PROFILES.desktop.x
         );
     }
-    assert.equal(Cam.airViewHeight(5, 8), 0, 'a rider under the ground reference asks nothing');
-    assert.ok(Cam.airViewHeight(16, 0) > 26, '16 u of clearance asks more than the desktop max');
+    assert.equal(airViewHeight(5, 8), 0, 'a rider under the ground reference asks nothing');
+    assert.ok(airViewHeight(16, 0) > 26, '16 u of clearance asks more than the desktop max');
 });
 
 void test('zoom stays inside its bounds on real runs (every layout), and the zoom matches the view height', () => {
@@ -63,13 +76,13 @@ void test('zoom stays inside its bounds on real runs (every layout), and the zoo
         assert.ok(low >= bounds.base - 1e-6, `${name}: ${low}`);
         // Only the big-air need may pass max × VIEW_OVERSHOOT, up to
         // airViewCap, and never below the readability floor it did not already break.
-        const cap = Cam.airViewCap(bounds, h);
+        const cap = airViewCap(bounds, h);
         assert.ok(high <= cap + 1e-6, `${name}: ${high} > ${cap}`);
         assert.ok(
-            cap === bounds.max * Cam.VIEW_OVERSHOOT || h / cap >= Cam.AIR_MIN_PX_PER_UNIT - 1e-9,
+            cap === bounds.max * VIEW_OVERSHOOT || h / cap >= AIR_MIN_PX_PER_UNIT - 1e-9,
             `${name}: ${h / cap} px/u`
         );
-        assert.ok(cap <= bounds.max * Cam.AIR_OVERSHOOT + 1e-9);
+        assert.ok(cap <= bounds.max * AIR_OVERSHOOT + 1e-9);
         assert.ok(high > bounds.base + 0.5, `${name}: the zoom is actually used (${high})`);
     }
 });

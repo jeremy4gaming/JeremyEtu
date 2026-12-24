@@ -17,7 +17,7 @@ import { getPlayerName } from './players.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { saveRecord } from './records.ts';
 import { rememberPose, syncPlayerTransform } from './run.ts';
-import { pushState } from './sync.ts';
+import { holdSync, pushState } from './sync.ts';
 
 /** One image of the run: the steps it owes, then the cube between the last two. */
 export function updateGameplay(delta: number) {
@@ -25,7 +25,6 @@ export function updateGameplay(delta: number) {
     advance(race.clock, delta, playStep);
     syncPlayerTransform(isRaceRunning(race) ? race.clock.owed / STEP : 1);
     broadcastLocalPresence();
-    maybeSyncHud();
 }
 
 /** False when the run is over. */
@@ -79,16 +78,6 @@ function collectBigCoin(index: string) {
     pushState();
 }
 
-function maybeSyncHud() {
-    const { race } = state;
-    const now = performance.now();
-    if (race.progress !== race.sync.lastProgress || now - race.sync.lastSyncAt > 600) {
-        race.sync.lastProgress = race.progress;
-        race.sync.lastSyncAt = now;
-        pushState();
-    }
-}
-
 function finish() {
     state.race.progress = 100;
     completeRace(state.race);
@@ -110,8 +99,7 @@ function crash() {
     const position = playerPosition();
     if (position) state.view.particles?.burst(position, '#fb7185');
     broadcastLocalPresence(true);
-    // The crash is seen before the message covers it.
-    state.runtime.timeout(pushState, 520);
+    holdSync();
 }
 
 /** The jumps, not the result: the server plays the run again and works it out by itself. */

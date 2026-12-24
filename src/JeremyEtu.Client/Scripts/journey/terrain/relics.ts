@@ -1,9 +1,9 @@
 // Relics of an act: crests and lines on the ground, arcs of a release, pickups in the middle of a chasm.
 import { flyArc, holderLaunch, holderRun } from './guarantee.ts';
-import { RIDER_FOOT } from './constants.ts';
 import { round2, freezeList } from './math.ts';
 import type { Relic } from '../world-sequence.ts';
 import type { ActState, HeightFn, Launch, Rock } from './types.ts';
+import { RIDER_FOOT } from '../world-sequence.ts';
 
 // Relics follow the generated line: crests of rhythm sections and grounded
 // lines along descents (take them riding), the arc of the guaranteed release

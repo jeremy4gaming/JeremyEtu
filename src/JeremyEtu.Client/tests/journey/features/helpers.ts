@@ -10,17 +10,17 @@ import { readLevel } from '../level-files.ts';
 stubPresentation();
 
 export const F = await import('../../../Scripts/journey/features.ts');
-export const { ACT_LENGTH, SKYWAY_START, SKYWAY_END, skywayHeight, launchVelocity, launchSpeed } =
-    await import('../../../Scripts/journey/world-sequence.ts');
+const W = await import('../../../Scripts/journey/world-sequence.ts');
+export const { ACT_LENGTH, SKYWAY_START, SKYWAY_END, skywayHeight, launchVelocity, launchSpeed } = W;
 export const { terrainHeight, terrainSlope } = await import('../../../Scripts/journey/terrain.ts');
 export const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
-export const { resetPlayer, step, jump, release } = await import('../../../Scripts/journey/runtime/simulation.ts');
+export const { resetPlayer, step, release } = await import('../../../Scripts/journey/runtime/simulation.ts');
 export const { comboActive, LATE_GRAB_TOLERANCE } = await import('../../../Scripts/journey/combo.ts');
 export { comboHeld } from '../combo/helpers.ts';
 
 export const IDS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'];
 export const levels = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, await readLevel(id)])));
-export const DT = 1 / 120;
+export const DT = W.STEP;
 
 export function makeRun(id = 'aube-des-dunes', mode: RunMode = 'libre') {
     presented.sounds = [];
@@ -79,8 +79,9 @@ export function firstThermal(level: JourneyLevel | null) {
 }
 
 // --- Onboarding hints and roll-off balance -------------------------------
-export const { ONBOARD, ONBOARD_ALL, ONBOARD_TEXT, ONBOARD_RUN_LIMIT, ONBOARD_GRAB_ACT, onboardingMask } =
-    await import('../../../Scripts/journey/runtime/simulation.ts');
+export const { ONBOARD, ONBOARD_ALL, ONBOARD_GRAB_ACT, ONBOARD_RUN_LIMIT, ONBOARD_TEXT, onboardingMask } =
+    await import('../../../Scripts/journey/runtime/onboarding.ts');
+export const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 export const hints = () =>
     presented.notices.filter((message) => (Object.values(ONBOARD_TEXT) as string[]).includes(message));
 

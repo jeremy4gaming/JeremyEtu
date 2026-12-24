@@ -9,12 +9,7 @@ export const DECK_CLEARANCE = 1;
 
 // Lowest deck height over [x - halfWidth, x + halfWidth] (3 samples), or null
 // outside every skyway. `levelLike`: a level or a Voyage sequence (levelAt).
-export function deckFloor(
-    levelLike: LayoutSource | null | undefined,
-    x: number,
-    halfWidth: number,
-    heightAt: HeightFn
-): number | null {
+export function deckFloor(levelLike: LayoutSource, x: number, halfWidth: number, heightAt: HeightFn): number | null {
     let low: number | null = null;
     for (let i = -1; i <= 1; i++) {
         const sample = x + i * halfWidth;

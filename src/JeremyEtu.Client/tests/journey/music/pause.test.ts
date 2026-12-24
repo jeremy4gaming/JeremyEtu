@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreAt } from '../../../Scripts/journey/music.ts';
 import { audioRig } from './rig.ts';
 import { themeOf } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
 
 void test('short pause preserves the next unsounded phrase step and cancels old attacks', () => {
     const rig = audioRig();

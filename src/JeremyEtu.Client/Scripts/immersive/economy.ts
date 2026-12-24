@@ -2,7 +2,7 @@
 
 import { BIG_COIN_COUNT_PER_LEVEL, COLOR_SHOP } from './config.ts';
 
-export type BigCoinsByLevel = Record<string, unknown>;
+type BigCoinsByLevel = Record<string, unknown>;
 
 export function countTotalBigCoins(bigCoinsByLevel: BigCoinsByLevel): number {
     return Object.values(bigCoinsByLevel).reduce((total: number, coins) => {
@@ -10,7 +10,7 @@ export function countTotalBigCoins(bigCoinsByLevel: BigCoinsByLevel): number {
     }, 0);
 }
 
-export function collectedCoinSet(bigCoinsByLevel: BigCoinsByLevel, levelId: string | null | undefined): Set<string> {
+export function collectedCoinSet(bigCoinsByLevel: BigCoinsByLevel, levelId: string | null): Set<string> {
     const coins = bigCoinsByLevel[levelId || ''] || [];
     return new Set(Array.isArray(coins) ? coins.map(String) : []);
 }
@@ -31,7 +31,7 @@ export function canUseColor(item: { color: string; price: number }, ownedColors:
     return ownedColors.has(item.color) || balance >= item.price;
 }
 
-export function economyView(economy: Economy, levelId: string | null | undefined, selectedColor: string) {
+export function economyView(economy: Economy, levelId: string | null, selectedColor: string) {
     const balance = economyBalance(economy);
     return {
         totalBigCoins: economy.totalBigCoins,

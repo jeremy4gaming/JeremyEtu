@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+    clampPhotoView,
+    frustumViewHeight,
+    layoutClass,
+    loadedRange,
+    photoLimits,
+    skyViewHeight,
+    zoomPhotoView,
+} from '../../../Scripts/journey/runtime/camera.ts';
+import { enterPhoto } from '../../../Scripts/journey/runtime/photo-mode.ts';
+import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
+import { required } from '../../../Scripts/shared/required.ts';
+import {
     AIR_FRAME_CLEARANCE,
     FRAME_PROFILES,
     MENU_PROFILES,
@@ -8,22 +20,11 @@ import {
     PHOTO_ZOOM_MAX,
     SPEED_LEAN_MAX,
     TITLE_DRIFT,
-    airFraming,
-    cameraMode,
-    clampPhotoView,
-    frustumViewHeight,
-    layoutClass,
-    loadedRange,
-    photoLimits,
-    skyViewHeight,
-    speedFraction,
-    titleDrift,
-    viewBounds,
-    zoomPhotoView,
-} from '../../../Scripts/journey/runtime/camera.ts';
-import { canEnterPhoto, gradeById, photoFileName } from '../../../Scripts/journey/runtime/photo-mode.ts';
-import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { required } from '../../../Scripts/shared/required.ts';
+} from '../../../Scripts/journey/runtime/camera/tuning.ts';
+import { airFraming, speedFraction, titleDrift } from '../../../Scripts/journey/runtime/camera/framing.ts';
+import { cameraMode } from '../../../Scripts/journey/runtime/camera/menu.ts';
+import { viewBounds } from '../../../Scripts/journey/runtime/camera/layout.ts';
+import { photoFileName } from '../../../Scripts/journey/runtime/photo-mode/capture.ts';
 
 const AIR_CLEARANCE_LOW = required(AIR_FRAME_CLEARANCE[0], 'AIR_FRAME_CLEARANCE[0]');
 
@@ -161,30 +162,20 @@ void test('zoom about a focus point keeps that point under the cursor and respec
     assert.equal(zoomPhotoView(view, 0.001, limits, frustum).zoom, 1);
 });
 
-void test('photo file name, entry guard and grade fallback', () => {
-    const date = new Date(2026, 8, 5, 7, 3, 9);
-    assert.equal(photoFileName('aube-des-dunes', date), 'horizons-aube-des-dunes-20260905-070309.png');
-    assert.equal(photoFileName('Canyon Éclaté!', date), 'horizons-canyon-eclate-20260905-070309.png');
-    assert.equal(photoFileName(null, date), 'horizons-voyage-20260905-070309.png');
-    const ready = {
-        playing: true,
-        userPaused: true,
-        finished: false,
-        level: {},
-        camera: {},
-        renderer: {},
-        stage: {},
-    } as unknown as JourneyState;
-    assert.equal(canEnterPhoto(ready), true);
-    assert.equal(canEnterPhoto({ ...ready, userPaused: false }), false, 'only from pause');
-    assert.equal(canEnterPhoto({ ...ready, finished: true }), false);
-    assert.equal(gradeById('nope').id, 'naturelle');
+void test('a photo is named after its landscape and its time', () => {
+    const name = photoFileName('aube-des-dunes', new Date(2026, 8, 5, 7, 3, 9));
+    assert.equal(name, 'horizons-aube-des-dunes-20260905-070309.png');
+});
+
+void test('the photo mode opens from a pause only, and not twice', () => {
+    const camera = { position: { x: 0, y: 0 }, zoom: 1 };
+    const stage = { closest: () => assert.fail('the page must not be touched') };
+    const running = { playing: true, userPaused: false, photo: null, camera, renderer: {}, stage };
+    assert.equal(enterPhoto(running as unknown as JourneyState), false);
+    assert.equal(enterPhoto({ ...running, userPaused: true, photo: {} } as unknown as JourneyState), false);
 });
 
 void test('photo mode camera: cameraMode reports photo only while active', () => {
-    const photo = { active: true, view: { x: 0, y: 0, zoom: 1 } };
-    const state = { playing: true, photo } as unknown as JourneyState;
-    assert.equal(cameraMode(state), 'photo');
-    photo.active = false;
-    assert.equal(cameraMode(state), 'follow');
+    assert.equal(cameraMode({ playing: true, photo: {} } as unknown as JourneyState), 'photo');
+    assert.equal(cameraMode({ playing: true, photo: null } as unknown as JourneyState), 'follow');
 });

@@ -11,15 +11,14 @@ import { pierMatrices } from './scenery/ground.ts';
 import { addProps } from './scenery/props.ts';
 import type { SceneryBuild, SceneryEnvironment } from './scenery/types.ts';
 
-export type { SceneryEnvironment } from './scenery/types.ts';
 export { DECK_CLEARANCE, deckFloor } from './scenery/deck.ts';
-export { BALLOON, animateScenery } from './scenery/animate.ts';
-export { PEBBLES_PER_CHUNK, pebbleMatrices, pierMatrices } from './scenery/ground.ts';
+export { animateScenery } from './scenery/animate.ts';
+export { PEBBLES_PER_CHUNK, pebbleMatrices } from './scenery/ground.ts';
 export { createChunkInstancePool, fillChunkInstancePool } from './scenery/pool.ts';
 
 // The caller passes the environment; keep the GLB material fallback
 // for callers still using the original five-argument API.
-function addRidges(build: SceneryBuild, environment: SceneryEnvironment | null | undefined) {
+function addRidges(build: SceneryBuild, environment: SceneryEnvironment | null) {
     const { group, assets, start } = build;
     for (const [layer, name] of ['Distant_ridge_0', 'Distant_ridge_1', 'Distant_ridge_2'].entries()) {
         const template = requiredNode(assets.landscape, name) as THREE.Mesh;
@@ -54,7 +53,7 @@ export function createSceneryChunk(
     end: number,
     heightAt: HeightFn,
     assets: JourneyAssets,
-    environment: SceneryEnvironment | null | undefined,
+    environment: SceneryEnvironment | null,
     sequence: JourneySequence | null = null
 ) {
     const group = new THREE.Group();

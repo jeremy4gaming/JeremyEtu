@@ -181,27 +181,19 @@ function emptyFrame(): StormFrame {
 }
 
 // storm:caught → the engulf starts and the results wait ENGULF_TIME (state.stormHold).
-export function startEngulf(state: JourneyState, fx: StormFx | null | undefined) {
-    if (!fx || fx.engulfT >= 0) return;
+export function startEngulf(state: JourneyState, fx: StormFx) {
+    if (fx.engulfT >= 0) return;
     fx.engulfT = 0;
     state.stormHold = ENGULF_TIME;
 }
 
 // A warning level going up (storm:warn): a gust of lifted sand from the left edge.
-export function stormGust(
-    state: JourneyState,
-    fx: StormFx | null | undefined,
-    pool: BurstPool | null | undefined,
-    preset: BurstPreset,
-    level: number
-) {
+export function stormGust(state: JourneyState, fx: StormFx, pool: BurstPool, preset: BurstPreset, level: number) {
     const camera = state.camera;
-    if (!fx || !pool || !camera || !(level > fx.warnLevel)) {
-        if (fx) fx.warnLevel = level;
-        return;
-    }
+    const rising = level > fx.warnLevel;
     fx.warnLevel = level;
-    const zoom = camera.zoom || 1;
+    if (!camera || !rising) return;
+    const zoom = camera.zoom;
     const left = camera.position.x + camera.left / zoom;
     const ground = state.level ? terrainHeight(state, left + 2) : state.y;
     for (let i = 0; i < 4 + level * 2; i++) {
@@ -221,15 +213,14 @@ export function stormGust(
 // `pool` / `lift` are the burst pool and its 'lift' preset (ground sand at the front).
 export function updateStormFx(
     state: JourneyState,
-    fx: StormFx | null | undefined,
+    fx: StormFx,
     delta: number,
     timestamp: number,
     tier: VfxTier,
     motion: boolean,
-    pool: BurstPool | null | undefined,
-    lift: BurstPreset | null | undefined
+    pool: BurstPool,
+    lift: BurstPreset
 ) {
-    if (!fx) return;
     const storm = state.storm,
         camera = state.camera;
     const caught = !!storm.caught;
@@ -262,7 +253,7 @@ function setFrame(
     motion: boolean
 ) {
     const f = fx.frame;
-    const zoom = camera.zoom || 1;
+    const zoom = camera.zoom;
     f.motion = motion;
     f.caught = !!storm.caught;
     f.dt = state.paused ? 0 : delta;
@@ -280,7 +271,7 @@ function setFrame(
     f.riderOffset = state.x - f.left;
     const layout = state.cameraFrame?.layout ?? 'desktop';
     const plume = stormPlume(f.danger, layout, f.viewW, f.riderOffset, fx.plume);
-    f.plumeOn = !state.photo?.active && (plume.strength > 0.005 || plume.front.strength > 0.005);
+    f.plumeOn = !state.photo && (plume.strength > 0.005 || plume.front.strength > 0.005);
     f.onScreen = f.frontX + 7 > f.left;
 }
 
@@ -310,15 +301,8 @@ function updateBody(state: JourneyState, fx: StormFx, camera: Camera, tier: VfxT
 }
 
 // Ground sand lifted just ahead of the front.
-function spawnLift(
-    state: JourneyState,
-    fx: StormFx,
-    tier: VfxTier,
-    pool: BurstPool | null | undefined,
-    lift: BurstPreset | null | undefined,
-    f: StormFrame
-) {
-    if (!pool || !lift || !(f.dt > 0)) return;
+function spawnLift(state: JourneyState, fx: StormFx, tier: VfxTier, pool: BurstPool, lift: BurstPreset, f: StormFrame) {
+    if (f.dt <= 0) return;
     fx.liftClock += f.dt * tier.stormLiftRate * (0.4 + 0.6 * f.danger);
     while (fx.liftClock >= 1) {
         fx.liftClock -= 1;

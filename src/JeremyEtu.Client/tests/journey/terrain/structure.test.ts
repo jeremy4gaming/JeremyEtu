@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SeededLevel, TerrainLayout, Surface } from './helpers.ts';
 import {
-    T,
     W,
     IDS,
     ORIGINAL,
@@ -24,9 +23,9 @@ import {
     skywayProfileHeight,
     landingRoute,
     skywayEntrance,
-    difficultyTier,
-    DIFFICULTY_TIERS,
+    tierAt,
 } from './helpers.ts';
+import { RELEASE_EARLY } from '../../../Scripts/journey/terrain/constants.ts';
 
 void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, level difficulty as an offset, density grows', () => {
     for (const id of ORIGINAL) {
@@ -37,11 +36,10 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
             assert.ok(d >= previous - 1e-12 && d <= 1, `${id} act ${act}: ${d}`);
             previous = d;
         }
-        assert.equal(difficultyTier(level, 100), 0);
-        assert.equal(difficultyTier(level, 390), 0);
-        assert.ok(difficultyTier(level, 600) >= 1);
-        assert.equal(difficultyTier(level, 6000), 4);
-        assert.equal(DIFFICULTY_TIERS[difficultyTier(level, 6000)], 'expert');
+        assert.equal(tierAt(level, 100), 0);
+        assert.equal(tierAt(level, 390), 0);
+        assert.ok(tierAt(level, 600) >= 1);
+        assert.equal(tierAt(level, 6000), 4);
         assert.equal(W.actLayout(level, Math.floor(8000 / W.ACT_LENGTH))?.difficulty, 1, 'plateau');
     }
     assert.ok(
@@ -163,7 +161,7 @@ function checkRiddenRelic(level: SeededLevel, layout: TerrainLayout, relic: Reli
     if (relic.kind === 'gap') {
         const gap = layout.gaps.find((g) => relic.x > g.x0 && relic.x < g.x1);
         assert.ok(gap, label);
-        launch = guaranteedLine(level, gap.start, gap.x0 - T.RELEASE_EARLY);
+        launch = guaranteedLine(level, gap.start, gap.x0 - RELEASE_EARLY);
     } else {
         const phrase = layout.phrases
             .filter((p) => (p.type === 'kicker' || p.type === 'table') && p.lip < relic.x)

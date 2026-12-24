@@ -6,6 +6,7 @@ import type { JourneyLevel } from '../../Scripts/journey/runtime/state.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { stubModules } from './stub-modules.ts';
 import { readLevel } from './level-files.ts';
+import { pierMatrices } from '../../Scripts/journey/scenery/ground.ts';
 
 // Per-level pebble/pier InstancedMesh pools (scenery.ts). scenery.ts imports
 // three from the browser import map; stub it with a minimal THREE whose Object3D
@@ -79,7 +80,7 @@ stubModules({ 'three/webgpu': threeStub });
 const THREE: typeof ThreeModule = await import('three/webgpu');
 const {
     pebbleMatrices,
-    pierMatrices,
+
     PEBBLES_PER_CHUNK,
     createChunkInstancePool,
     fillChunkInstancePool,

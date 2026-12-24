@@ -9,7 +9,7 @@ import type { JourneyState } from '../state.ts';
 
 // 'photo' | 'follow' | 'title' | 'results' for this frame (allocation-free).
 export function cameraMode(state: JourneyState): 'photo' | 'follow' | 'title' | 'results' {
-    if (state.photo?.active) return 'photo';
+    if (state.photo) return 'photo';
     if (state.playing) return 'follow';
     const screen = state.stage?.parentElement?.dataset['screen'];
     if (screen !== undefined && RESULT_SCREENS.has(screen)) return 'results';

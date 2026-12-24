@@ -1,5 +1,5 @@
 // Landscapes of Libre and Zen, and what opens them.
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { required } from '../../../shared/required.ts';
 
 export const LEVEL_IDS = deepFreeze({

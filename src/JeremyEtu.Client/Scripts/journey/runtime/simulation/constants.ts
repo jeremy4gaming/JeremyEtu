@@ -1,4 +1,5 @@
 import { ACT_LENGTH } from '../../world-sequence.ts';
+import { GRAB_MIN_AIR } from '../../features/tuning.ts';
 
 export const TAU = Math.PI * 2;
 export const CHARGE_RATE = 1.8; // share of a full charge gained per second held on the sand
@@ -6,7 +7,7 @@ export const COYOTE_TIME = 0.13; // s after leaving the sand during which a jump
 // Air spin while held (after AIR_SPIN_DELAY s of air). A clean triple needs
 // ≈ 2.7 s of air: reachable with a pumped, perfect launch.
 export const AIR_SPIN_RATE = 7.4;
-export const AIR_SPIN_DELAY = 0.23;
+export const AIR_SPIN_DELAY = GRAB_MIN_AIR; // a shorter press is a grab
 export const GRAB_POSE_STRETCH = 0.55; // s of pose for a « saisie tendue » (GRAB_POSE = 0.4)
 export const CLOSE_ROCK = 0.5; // u of clearance over an obstacle's top that is « au ras »
 export const CLOSE_GAP = 1; // u above the far lip when crossing it, or …

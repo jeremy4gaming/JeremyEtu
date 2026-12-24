@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { MEDALS, medalForScore } from '../../../Scripts/journey/meta/catalog.ts';
-import { beginRun, collectionView, progressView, type Model } from '../../../Scripts/journey/meta/progression.ts';
+import { beginRun, collectionView, progressView } from '../../../Scripts/journey/meta/progression.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { happened } from '../events.ts';
 import { allDone } from './challenge-helpers.ts';
 import { CANYON, DUNES, OASIS, end, newPlayer, ride } from './helpers.ts';
+import type { Model } from '../../../Scripts/journey/meta/progression/model.ts';
 
 const recordOf = ({ save }: Model, levelId = DUNES) =>
     required(

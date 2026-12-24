@@ -1,12 +1,11 @@
-import { FLOW } from '../../world-sequence.ts';
+import { FLOW, WIND_HEAD_MAX } from '../../world-sequence.ts';
 import type { RunMode } from '../../run-mode.ts';
 
-export const WIND_HEAD_MAX = 0.22; // u/s², = flat ground friction ("slightly slower")
 export const WIND_TAIL_MAX = 0.14;
 
 // Wind acceleration (u/s², negative = slowing) for a grounded rider on sand.
 // Pure and bounded: a missing/partial weather object or Zen gives 0.
-export function windAcceleration(weather: { headwind?: unknown } | null | undefined, mode: RunMode, grounded: boolean) {
+export function windAcceleration(weather: { headwind?: unknown } | null, mode: RunMode, grounded: boolean) {
     if (!grounded || mode === 'zen' || !weather) return 0;
     const headwind = weather.headwind;
     if (!(headwind === headwind) || typeof headwind !== 'number' || headwind === 0) return 0; // NaN / absent

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { JourneyAssets } from '../../../Scripts/journey/assets.ts';
 import type { JourneyLevel } from '../../../Scripts/journey/runtime/state.ts';
 import { Group, type Object3D, type OrthographicCamera } from 'three/webgpu';
-import { Cam, SCREENS, bots, botRun, cameraOf, rideBot } from './rig.ts';
+import { SCREENS, bots, botRun, cameraOf, rideBot } from './rig.ts';
 import type { ScreenSpec } from './rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
@@ -16,6 +16,9 @@ import {
     PARALLAX_TILE,
     PARALLAX_TILES,
 } from '../../../Scripts/journey/time-of-day.ts';
+import { BALLOON } from '../../../Scripts/journey/scenery/animate.ts';
+import { airViewCap } from '../../../Scripts/journey/runtime/camera/framing.ts';
+import { PHOTO_ZOOM_MAX, VIEW_OVERSHOOT } from '../../../Scripts/journey/runtime/camera/tuning.ts';
 
 void test('sky plane, parallax strips and sun shadow cover the view at every zoom', () => {
     for (const [name, w, h] of [...SCREENS, ['superwide 3840×1080', 3840, 1080]] as ScreenSpec[]) {
@@ -31,9 +34,9 @@ void test('sky plane, parallax strips and sun shadow cover the view at every zoo
         for (const height of [
             bounds.base,
             bounds.max,
-            bounds.max * Cam.VIEW_OVERSHOOT,
-            Cam.airViewCap(bounds, h),
-            bounds.base / Cam.PHOTO_ZOOM_MAX,
+            bounds.max * VIEW_OVERSHOOT,
+            airViewCap(bounds, h),
+            bounds.base / PHOTO_ZOOM_MAX,
         ]) {
             const zoom = frustum / height;
             const sky = skyPlaneScale(camera.left, camera.right, camera.top, camera.bottom, zoom);
@@ -103,7 +106,7 @@ function sweepBalloonHeight(
             Scenery.animateScenery([chunk], t, camera);
             const fraction = balloonFraction(camera, balloon);
             assert.ok(
-                fraction >= Scenery.BALLOON.margin - 1e-9,
+                fraction >= BALLOON.margin - 1e-9,
                 `${name} @${height.toFixed(1)} u, dy ${dy}: top at ${fraction.toFixed(3)}`
             );
             if (t === 0 && previousLift !== null)
@@ -132,9 +135,9 @@ void test('Dunes balloon: smaller, lower, and its envelope never leaves the top 
     const first = balloonOf(chunkAt(1))!;
     assert.ok(first, 'act hero balloon');
     assert.equal(first.userData['float'], true);
-    assert.ok(Math.abs(first.userData['top'] - Scenery.BALLOON.top * Scenery.BALLOON.scale) < 1e-9);
+    assert.ok(Math.abs(first.userData['top'] - BALLOON.top * BALLOON.scale) < 1e-9);
     // Envelope top over its own ground, before any sky-band lift: ≤ 11 u (was 13.6).
-    assert.ok(first.userData['baseY'] + first.userData['top'] + Scenery.BALLOON.bob - heightAt(first.position.x) <= 11);
+    assert.ok(first.userData['baseY'] + first.userData['top'] + BALLOON.bob - heightAt(first.position.x) <= 11);
     // Synthetic sweep: every layout's zoom range (rest → max × overshoot, plus a
     // photo-style zoom-in), camera heights ±16 u around the balloon, bob phases.
     for (const [name, w, h] of SCREENS) {
@@ -144,8 +147,8 @@ void test('Dunes balloon: smaller, lower, and its envelope never leaves the top 
             bounds.base,
             (bounds.base + bounds.max) / 2,
             bounds.max,
-            bounds.max * Cam.VIEW_OVERSHOOT,
-            Cam.airViewCap(bounds, h),
+            bounds.max * VIEW_OVERSHOOT,
+            airViewCap(bounds, h),
         ]) {
             sweepBalloonHeight(name, camera, first, chunkAt(1), height);
         }
@@ -175,9 +178,6 @@ void test('Dunes balloon: smaller, lower, and its envelope never leaves the top 
             }
         });
         assert.ok(seen > 60, `${w}×${h}: balloon in view on ${seen} frames`);
-        assert.ok(
-            worst >= Scenery.BALLOON.margin - 1e-9,
-            `${w}×${h}: envelope top at ${worst.toFixed(3)} of the height`
-        );
+        assert.ok(worst >= BALLOON.margin - 1e-9, `${w}×${h}: envelope top at ${worst.toFixed(3)} of the height`);
     }
 });

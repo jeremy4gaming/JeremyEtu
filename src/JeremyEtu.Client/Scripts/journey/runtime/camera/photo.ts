@@ -112,11 +112,11 @@ export function framePhoto(state: JourneyState, delta: number) {
 }
 
 // Exit: cut back to the pose photo mode was entered from.
-export function restoreCameraPose(state: JourneyState, pose: PhotoView | null | undefined) {
-    if (!state.camera || !pose) return;
+export function restoreCameraPose(state: JourneyState, pose: PhotoView) {
+    if (!state.camera) return;
     applyZoom(state, pose.zoom);
     // The follow resumes from this zoom (no pop back to the pre-photo height).
-    frameState(state).viewHeight = (cameraOf(state).top - cameraOf(state).bottom) / (pose.zoom || 1);
+    frameState(state).viewHeight = (cameraOf(state).top - cameraOf(state).bottom) / pose.zoom;
     setPose(state, pose.x, pose.y);
     updateRiderScreen(state);
 }

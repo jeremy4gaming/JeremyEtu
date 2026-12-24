@@ -82,7 +82,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
  * createWeatherParticles(THREE, { streaks, banks }) -> { streaks, banks, meshes, update(frame), setLimits(streaks, banks), dispose }
- * `streaks` / `banks` are the capacities; setLimits (effects tier, EFFECT_TIERS of render-quality.ts)
+ * `streaks` / `banks` are the capacities; setLimits (effects tier, EFFECT_TIERS of effects-tier.ts)
  * lowers the live counts without rebuilding (a limit of 0 or NaN keeps the capacity).
  * Hidden meshes always have visible = false: their draw range is empty.
  * frame (reused by the caller): { camX, camY, viewW, viewH, delta, ground, weather, fx, colors: { rain, dust, haze } }
@@ -271,9 +271,9 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         banks.visible = true;
     }
 
-    function update(frame: WeatherFrame | null | undefined) {
+    function update(frame: WeatherFrame) {
         if (disposed) return;
-        const fx = frame?.fx;
+        const { fx } = frame;
         if (!fx) {
             hide(streaks, streakGeometry);
             hide(banks, bankGeometry);

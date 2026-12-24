@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { THEMES, inSampleRange, scoreAt, stingLift } from '../../../Scripts/journey/music.ts';
 import { SAMPLE_NOTES, nearestSample } from '../../../Scripts/journey/instrument-samples.ts';
 import { themeOf } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { inSampleRange, stingLift } from '../../../Scripts/journey/music/instruments.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
 
 void test('each biome has a distinct, pitched theme with playable phrasing', () => {
     const themes = Object.values(THEMES);

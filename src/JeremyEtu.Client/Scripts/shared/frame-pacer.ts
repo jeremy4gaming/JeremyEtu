@@ -15,7 +15,7 @@ const MAX_INTERVAL = 1 / 24;
 // Common display refresh rates: a measured interval within 2 % of one of them is that rate exactly.
 const STANDARD_RATES = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240, 360];
 
-export interface FramePacer {
+interface FramePacer {
     samples: Float64Array;
     count: number;
     next: number;

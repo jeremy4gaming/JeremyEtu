@@ -16,7 +16,8 @@ import type { RaceState } from './race-phase.ts';
 import type { RobotRunner } from './robots.ts';
 import type { Records } from './records.ts';
 import type { Quality } from './storage.ts';
-import { createResources } from './resources.ts';
+import { createRenderQuality } from '../shared/render-quality.ts';
+import type { RenderQuality } from '../shared/render-quality.ts';
 import { DEFAULT_CUBE_COLOR } from './config.ts';
 
 export type { Quality };
@@ -36,9 +37,11 @@ export interface DotNetRef {
     invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;
 }
 
-export interface ImmersiveState {
-    bridge: { dotNet: DotNetRef | null; lifecycleVersion: number };
-    runtime: ReturnType<typeof createResources>;
+interface ImmersiveState {
+    /** `sent`: the last message to the page. */
+    bridge: { dotNet: DotNetRef | null; lifecycleVersion: number; sent: string };
+    /** Aborted when the page is left: the listeners go with it. */
+    leaving: AbortController;
     view: {
         container: HTMLElement | null;
         scene: Scene | null;
@@ -52,6 +55,11 @@ export interface ImmersiveState {
         look: { x: number; y: number } | null;
         player: PlayerRig | null;
         particles: ReturnType<typeof createParticles> | null;
+        /** What the machine can draw, as its images have shown it. */
+        rendering: RenderQuality;
+        /** The time of the last image, and the density of the display that it was drawn for. */
+        drawnAt: number;
+        density: number;
     };
     level: {
         current: LevelData | null;
@@ -114,8 +122,9 @@ export function createImmersiveState(): ImmersiveState {
         bridge: {
             dotNet: null,
             lifecycleVersion: 0,
+            sent: '',
         },
-        runtime: createResources(window),
+        leaving: new AbortController(),
         view: {
             container: null,
             scene: null,
@@ -128,6 +137,9 @@ export function createImmersiveState(): ImmersiveState {
             look: null,
             player: null,
             particles: null,
+            rendering: createRenderQuality(),
+            drawnAt: 0,
+            density: 1,
         },
         level: {
             current: null,

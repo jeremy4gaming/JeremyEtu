@@ -6,9 +6,11 @@ import {
     launchVelocity,
     airGravity,
     FACE_LOOKBACK,
+    RIDER_FOOT,
+    STEP,
+    WIND_HEAD_MAX,
 } from '../world-sequence.ts';
 import type { TravelProfile } from '../world-sequence.ts';
-import { HOLD_WIND, RIDER_FOOT, SIM_DT } from './constants.ts';
 import { slopeOf } from './heights.ts';
 import type { HeightFn, HolderRun, Launch } from './types.ts';
 
@@ -21,10 +23,10 @@ export function holderRun(heightAt: HeightFn, x0: number, xRelease: number, prof
         v = profile.floor,
         held = 0;
     for (let guard = 0; x < xRelease && guard < 20000; guard++) {
-        v = nextTravelSpeed(v, slopeOf(heightAt, x), true, SIM_DT, true, profile);
-        v = Math.max(Math.min(v, profile.floor), v - HOLD_WIND * SIM_DT);
-        x += v * SIM_DT;
-        held += SIM_DT;
+        v = nextTravelSpeed(v, slopeOf(heightAt, x), true, STEP, true, profile);
+        v = Math.max(Math.min(v, profile.floor), v - WIND_HEAD_MAX * STEP);
+        x += v * STEP;
+        held += STEP;
     }
     return { x, v, charge: Math.min(1, held * 1.8) };
 }
@@ -50,10 +52,10 @@ export function flyArc(launch: Launch, profile: TravelProfile, visit: (x: number
         vy = launch.vy,
         v = launch.vx;
     for (let guard = 0; guard < 1200; guard++) {
-        v = nextTravelSpeed(v, 0, false, SIM_DT, false, profile);
-        x += v * SIM_DT;
-        vy -= airGravity(v) * SIM_DT;
-        y += vy * SIM_DT;
+        v = nextTravelSpeed(v, 0, false, STEP, false, profile);
+        x += v * STEP;
+        vy -= airGravity(v) * STEP;
+        y += vy * STEP;
         if (visit(x, y, vy)) break;
     }
     return { x, y, vy };

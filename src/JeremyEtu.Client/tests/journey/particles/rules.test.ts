@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { required } from '../../../Scripts/shared/required.ts';
+
+const rules = await import('../../../Scripts/journey/vfx-rules.ts');
+
+/** The layers that could cover a rider who is still ahead of the storm, and those that are not drawn back to front. */
+function badLayers(layers: readonly (typeof rules.STORM_LAYERS)[number][]) {
+    const covering = layers.filter((layer) => layer.z >= rules.RIDER_Z && rules.stormLayerExtent(layer) > -0.5);
+    const unsorted = layers.filter((layer, i) => layer.z < (layers[i - 1]?.z ?? -Infinity));
+    return [...covering, ...unsorted].map(({ name }) => name);
+}
 
 void test('Rules: tiers only degrade, the storm never covers the rider, engulf and pulse timing', async () => {
-    const rules = await import('../../../Scripts/journey/vfx-rules.ts');
-    const { EFFECT_TIERS } = await import('../../../Scripts/journey/render-quality.ts');
+    const { EFFECT_TIERS } = await import('../../../Scripts/journey/effects-tier.ts');
     const { full, reduced } = rules.VFX_TIERS;
     assert.equal(rules.vfxTier(EFFECT_TIERS.full), full);
     assert.equal(rules.vfxTier(EFFECT_TIERS.reduced), reduced);
-    assert.equal(rules.vfxTier(undefined), full);
     for (const key of [
         'burst',
         'ribbon',
@@ -27,7 +33,7 @@ void test('Rules: tiers only degrade, the storm never covers the rider, engulf a
         assert.ok(full[key] <= rules.VFX_CAPACITY[key], `capacity ≥ ${key}`);
     assert.ok(full.flowStreaks <= rules.VFX_CAPACITY.speedStreaks);
     // Depth ordering: front layers end behind the front; the layers are sorted back to front.
-    assert.deepEqual(rules.stormLayerViolations(), []);
+    assert.deepEqual(badLayers(rules.STORM_LAYERS), []);
     assert.ok(
         rules.STORM_LAYERS.some((layer) => layer.z > rules.RIDER_Z),
         'a veil passes in front of the dunes'
@@ -36,8 +42,6 @@ void test('Rules: tiers only degrade, the storm never covers the rider, engulf a
         rules.STORM_LAYERS.some((layer) => layer.z < rules.RIDER_Z && rules.stormLayerExtent(layer) > 0),
         'layers behind the rider may lean past the front (depth test keeps the rider)'
     );
-    const bad = [{ ...required(rules.STORM_LAYERS[3], 'STORM_LAYERS[3]'), name: 'bad', front: 0 }];
-    assert.deepEqual(rules.stormLayerViolations(bad), ['bad'], 'a front layer reaching the front is flagged');
     assert.ok(rules.STORM_STREAK_Z.max < rules.RIDER_Z, 'storm streaks stay behind the rider');
     // Vignette: nothing before the first warning, monotonic, capped.
     assert.equal(rules.stormVignette(0.3), 0);
@@ -64,7 +68,6 @@ void test('Rules: tiers only degrade, the storm never covers the rider, engulf a
 });
 
 void test('Rules: speed streaks (legacy numbers, Flow boost, reduced motion), Flow levels, trick poses', async () => {
-    const rules = await import('../../../Scripts/journey/vfx-rules.ts');
     // Without boost / reduced motion: the formula of the first 12 clones.
     for (const speed of [8, 10, 11, 14, 19, 23, 28, 40]) {
         const rush = Math.max(0, (speed - 10) / 18);
@@ -117,7 +120,6 @@ void test('Rules: speed streaks (legacy numbers, Flow boost, reduced motion), Fl
 });
 
 void test('Rules: the plume reaches in with danger and never covers the rider', async () => {
-    const rules = await import('../../../Scripts/journey/vfx-rules.ts');
     const P = rules.STORM_PLUME;
     // Nothing at or below the run-start danger; monotonic in danger; layout-scaled.
     assert.equal(rules.stormPlume(0.5, 'portrait', 11, 4).strength, 0);

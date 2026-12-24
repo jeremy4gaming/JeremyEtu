@@ -1,53 +1,32 @@
-// Photo-mode grades. Original grades, built only from cheap uniforms: exposure
-// (renderer toneMappingExposure, multiplied) and, when render.ts exposes them
-// (`state.grade = { saturation, tint }`, GameDirector), a saturation factor on
-// top of the pipeline's own and a linear tint before tone mapping. Without those
-// uniforms the ambiance group is not offered (exposure alone is not a grade).
-import { required } from '../../../shared/required.ts';
+// The lights that a photo can take: an exposure, a saturation and a tint before tone mapping, applied to the whole picture.
+import { Vector3 } from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import type { JourneyState } from '../state.ts';
-import { photoOf } from './session.ts';
-import type { PhotoGrade } from './session.ts';
+import type { PhotoSession } from './session.ts';
 
-export const PHOTO_GRADES: readonly [Readonly<PhotoGrade>, ...Readonly<PhotoGrade>[]] = Object.freeze([
-    Object.freeze({ id: 'naturelle', label: 'Naturelle', exposure: 1, saturation: 1, tint: Object.freeze([1, 1, 1]) }),
-    Object.freeze({
-        id: 'aube',
-        label: 'Aube dorée',
-        exposure: 1.06,
-        saturation: 1.12,
-        tint: Object.freeze([1.07, 0.99, 0.87]),
-    }),
-    Object.freeze({ id: 'encre', label: 'Encre', exposure: 1.1, saturation: 0, tint: Object.freeze([1.04, 1, 0.93]) }),
-    Object.freeze({
-        id: 'nuit',
-        label: 'Nuit claire',
-        exposure: 0.82,
-        saturation: 0.7,
-        tint: Object.freeze([0.86, 0.95, 1.1]),
-    }),
-]);
-
-export function gradeById(id: unknown) {
-    return PHOTO_GRADES.find((grade) => grade.id === id) ?? PHOTO_GRADES[0];
+export interface PhotoGrade {
+    readonly id: string;
+    readonly label: string;
+    readonly exposure: number;
+    readonly saturation: number;
+    readonly tint: readonly [number, number, number];
 }
+/** The one of the game. */
+export const NATURAL: PhotoGrade = { id: 'naturelle', label: 'Naturelle', exposure: 1, saturation: 1, tint: [1, 1, 1] };
+export const PHOTO_GRADES: readonly PhotoGrade[] = [
+    NATURAL,
+    { id: 'aube', label: 'Aube dorée', exposure: 1.06, saturation: 1.12, tint: [1.07, 0.99, 0.87] },
+    { id: 'encre', label: 'Encre', exposure: 1.1, saturation: 0, tint: [1.04, 1, 0.93] },
+    { id: 'nuit', label: 'Nuit claire', exposure: 0.82, saturation: 0.7, tint: [0.86, 0.95, 1.1] },
+];
 
-export function gradesAvailable(state: JourneyState) {
-    const { grade } = state;
-    return !!(grade?.saturation && grade.tint);
-}
+/** What the pipeline of render.ts multiplies the picture by: neutral out of the photo mode. */
+export const createGrade = () => ({ saturation: uniform(1), tint: uniform(new Vector3(1, 1, 1)) });
+export type GradeUniforms = ReturnType<typeof createGrade>;
 
-export function applyGrade(state: JourneyState, grade: Readonly<PhotoGrade>) {
-    const photo = photoOf(state);
-    if (state.renderer && photo && Number.isFinite(photo.entry.exposure))
-        state.renderer.toneMappingExposure = photo.entry.exposure * grade.exposure;
-    const uniforms = state.grade;
-    if (!gradesAvailable(state) || !uniforms) return;
-    uniforms.saturation.value = grade.saturation;
-    const tint = uniforms.tint.value;
-    if (tint.set)
-        tint.set(
-            required(grade.tint[0], 'grade.tint[0]'),
-            required(grade.tint[1], 'grade.tint[1]'),
-            required(grade.tint[2], 'grade.tint[2]')
-        );
+export function applyGrade({ renderer, grade }: JourneyState, { entry }: PhotoSession, chosen: PhotoGrade) {
+    if (!renderer || !grade) return;
+    renderer.toneMappingExposure = entry.exposure * chosen.exposure;
+    grade.saturation.value = chosen.saturation;
+    grade.tint.value.set(...chosen.tint);
 }

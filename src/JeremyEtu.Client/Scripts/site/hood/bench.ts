@@ -40,7 +40,7 @@ export const writeRequest = ({ levelId, jumps, ...others }: Request) =>
     ].join('');
 
 /** The jumps of a request for this course, or null when it holds none. */
-export function readJumps(text: string, courseId: string): number[] | null {
+function readJumps(text: string, courseId: string): number[] | null {
     try {
         const { levelId, jumps } = JSON.parse(text) as { levelId?: unknown; jumps?: unknown };
         return levelId === courseId && Array.isArray(jumps) && jumps.every(Number.isInteger) ? jumps : null;
@@ -49,7 +49,7 @@ export function readJumps(text: string, courseId: string): number[] | null {
     }
 }
 
-export function judge(answer: Answer, here: { x: number } | null) {
+function judge(answer: Answer, here: { x: number } | null) {
     const end = answer.finished
         ? 'Course terminée. Le serveur vient de la rejouer : il enregistrerait 100 %.'
         : `Le cube s’écrase à ${percent(answer.percentage)}. C’est ce que le serveur enregistrerait, quoi qu’annonce le navigateur.`;

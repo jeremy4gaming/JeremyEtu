@@ -1,7 +1,7 @@
 import type { Chapter } from '../meta/catalog.ts';
 import { ACT_LENGTH } from '../world-sequence.ts';
 import { MEMORIES_PER_CHAPTER } from './constants.ts';
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../shared/freeze.ts';
 import { placeMemories } from './memories.ts';
 import type { BeatPosition, PlacedMemory, Story, StoryChapter, StoryWorld, VoyageEntry } from './types.ts';
 

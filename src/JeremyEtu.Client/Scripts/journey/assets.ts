@@ -42,7 +42,7 @@ function isTexture(value: unknown): value is THREE.Texture {
     return typeof value === 'object' && value !== null && 'isTexture' in value && Boolean(value.isTexture);
 }
 
-export function disposeJourneyAssets(assets: JourneyAssets | null | undefined) {
+export function disposeJourneyAssets(assets: JourneyAssets | null) {
     if (!assets) return;
     const textures = new Set<THREE.Texture>();
     for (const model of Object.values(assets)) {

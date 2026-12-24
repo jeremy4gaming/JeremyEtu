@@ -7,19 +7,8 @@ import type { Hud } from './hud-view/types.ts';
 import type { Settings } from './settings/stored.ts';
 
 export type { Hud } from './hud-view/types.ts';
-export type { Story, StoryItem } from './hud-view/story.ts';
 export { renderHud } from './hud-view/render.ts';
-export {
-    STAY,
-    clearStory,
-    createStory,
-    renderStory,
-    storyBeat,
-    storyChapterEnd,
-    storyEnterChapter,
-    storyMemory,
-    storyTick,
-} from './hud-view/story.ts';
+export { clearStory, renderStory, storyEnterChapter } from './hud-view/story.ts';
 
 const JUMP_LABELS = {
     hold: 'Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner',

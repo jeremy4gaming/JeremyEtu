@@ -2,7 +2,7 @@
 // calls.
 import * as THREE from 'three/webgpu';
 
-export function roundedRect(width: number, height: number, radius: number) {
+function roundedRect(width: number, height: number, radius: number) {
     const x = width / 2;
     const y = height / 2;
     const r = Math.min(radius, x, y);

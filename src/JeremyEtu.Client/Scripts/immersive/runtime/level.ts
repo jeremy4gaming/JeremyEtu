@@ -1,4 +1,5 @@
 import type { Object3D } from 'three/webgpu';
+import { restartMeasurement } from '../../shared/render-quality.ts';
 import { createBackdrop } from '../backdrop.ts';
 import type { LevelData, VisualProfile } from '../course.ts';
 import { createFinishGate, createRunway } from '../finish.ts';
@@ -22,7 +23,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 /** The last course asked wins, whatever the order of the answers. */
-export async function loadLevel(levelId: string | null | undefined, resetAttempts: boolean = true) {
+export async function loadLevel(levelId: string | undefined, resetAttempts: boolean = true) {
     if (!levelId) {
         return;
     }
@@ -90,6 +91,8 @@ export function rebuildLevel() {
         return;
     }
 
+    // Another course does not cost the same.
+    restartMeasurement(view.rendering);
     for (const mesh of level.meshes) {
         scene.remove(mesh);
         disposeMesh(mesh);

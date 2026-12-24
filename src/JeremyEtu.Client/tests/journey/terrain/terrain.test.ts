@@ -2,7 +2,6 @@
 // chasm queries, and a benchmark of the hot path.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TerrainPoint } from '../../../Scripts/journey/terrain.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import type { Surface } from './helpers.ts';
 import {
@@ -20,9 +19,8 @@ import {
     terrainHeight,
     ACT_LENGTH,
     gapAt,
-    hazardAt,
-    phraseAt,
 } from './helpers.ts';
+import type { TerrainPoint } from '../../../Scripts/journey/terrain/types.ts';
 
 void test('seeded terrain: deterministic, order-independent, re-seedable; act 0 stays the authored intro', () => {
     for (const id of IDS) {
@@ -159,23 +157,19 @@ void test('seeded terrain: heights stay bounded (shadows / parallax) and biomes 
     assert.ok(stats['les-falaises-roses'].steps > stats['aube-des-dunes'].steps, JSON.stringify(stats));
 });
 
-void test('hazard / phrase queries (storm, HUD) and a benchmark of the hot path', (t) => {
+void test('a chasm is found between its lips, and a benchmark of the hot path', (t) => {
     const level = seededLevel(rawLevel('les-falaises-roses'), 5);
     let seen = 0;
     for (let act = 2; act < 30; act++) {
         const layout = actLayout(level, act);
         for (const gap of layout.gaps) {
-            assert.equal(hazardAt(level, (gap.x0 + gap.x1) / 2), gap);
+            assert.equal(gapAt(level, (gap.x0 + gap.x1) / 2), gap);
             assert.equal(gapAt(level, gap.x0), null, 'the lip itself is ground');
             seen++;
         }
-        for (const rock of layout.rocks) assert.equal(hazardAt(level, rock.x), rock);
-        for (const phrase of layout.phrases)
-            assert.equal(phraseAt(level, (phrase.x0 + phrase.x1) / 2)?.type, phrase.type);
     }
     assert.ok(seen > 0);
-    assert.equal(hazardAt(rawLevel('les-falaises-roses'), 500), null);
-    assert.equal(phraseAt(level, 100), null, 'the authored intro has no phrases');
+    assert.equal(gapAt(rawLevel('les-falaises-roses'), 500), null);
     // Benchmark: height queries on warm plans, and cold act builds.
     const warm = seededLevel(rawLevel('aube-des-dunes'), 1);
     for (let x = 0; x < 10 * ACT_LENGTH; x += 1) terrainHeight(warm, x);

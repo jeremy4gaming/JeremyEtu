@@ -61,7 +61,7 @@ function createVfx(state: JourneyState) {
         ribbon,
         storm,
         streaks,
-        tier: vfxTier(state.performance.tier),
+        tier: vfxTier(state.effects.tier),
         motion: false,
         // Plain meshes whose pipelines createPipelineKeepers of world.ts holds warm.
         keeperMeshes: [pool.mesh, ribbon.mesh, storm.body, storm.overlay],

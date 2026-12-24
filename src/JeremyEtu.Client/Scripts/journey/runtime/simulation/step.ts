@@ -1,5 +1,5 @@
-import { travelProfile } from '../../world-sequence.ts';
-import { RIDER_FOOT, wingSpeed } from '../../features.ts';
+import { travelProfile, RIDER_FOOT } from '../../world-sequence.ts';
+import { wingSpeed } from '../../features.ts';
 import { clearGap, obstacleContact, telegraphHazards } from '../hazards.ts';
 import { onboardFlowScan, onboardScan } from '../onboarding.ts';
 import { updateRider } from '../rider-pose.ts';

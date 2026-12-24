@@ -20,7 +20,7 @@ export function updateWildlife(state: JourneyState, delta: number) {
     if (!wildlife || wildlife.disposed || !camera || !level) return;
     const dt = state.paused ? 0 : Math.max(0, Math.min(Number(delta) || 0, 0.05));
     wildlife.time += dt;
-    wildlife.density = state.performance.tier.wildlife;
+    wildlife.density = state.effects.tier.wildlife;
     const x = Number.isFinite(state.x) ? state.x : 0;
     if (x < wildlife.lastX - 20) resetTransient(wildlife);
     wildlife.lastX = x;

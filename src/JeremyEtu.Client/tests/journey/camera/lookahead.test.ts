@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CourseSource } from '../../../Scripts/journey/runtime/camera.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { Cam, SCREENS, bots, botRun, rideBot, rideScripted, scriptedState, syntheticLevel, view } from './rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './helpers.ts';
@@ -8,12 +7,15 @@ import { hazardView } from '../../../Scripts/journey/runtime/hud/hazard.ts';
 import type { BotState } from '../bots/runtime.ts';
 import { only } from '../events.ts';
 import { levelIds, readLevel } from '../level-files.ts';
+import type { CourseSource } from '../../../Scripts/journey/runtime/camera/types.ts';
+import { forkLook } from '../../../Scripts/journey/runtime/camera/framing.ts';
+import { FRAME_PROFILES, LOOK_AHEAD_SECONDS } from '../../../Scripts/journey/runtime/camera/tuning.ts';
 
 void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 s ahead at 5..52 u/s', () => {
     for (const [name, w, h] of SCREENS) {
         const layout = Cam.layoutClass(w, h),
             bounds = boundsOf(w, h);
-        const band = Cam.FRAME_PROFILES[layout].band;
+        const band = FRAME_PROFILES[layout].band;
         const reach = (1 - (required(band[0], 'band[0]') + 0.005)) * bounds.max * (w / h); // best case: rider at the band's left edge
         for (const speed of [5, 8, 12, 20, 28, 34, 40, 46, 52]) {
             const rock = { x0: 2 + speed * 7 + 40, x1: 3 + speed * 7 + 40, kind: 'rock' };
@@ -27,13 +29,13 @@ void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 
                 if (view(s).right >= rock.x0) seen ||= lead;
                 if (hazardView(s)?.kind === 'rock') told ||= lead;
             });
-            const expected = Math.min(Cam.LOOK_AHEAD_SECONDS, (0.97 * reach) / speed);
+            const expected = Math.min(LOOK_AHEAD_SECONDS, (0.97 * reach) / speed);
             assert.ok(
                 seen >= expected - FRAME,
                 `${name} @${speed}: in frame ${seen.toFixed(2)} s ahead, expected ≥ ${expected.toFixed(2)}`
             );
             const known = Math.max(seen, told);
-            assert.ok(known >= Cam.LOOK_AHEAD_SECONDS, `${name} @${speed}: known ${known.toFixed(2)} s ahead`);
+            assert.ok(known >= LOOK_AHEAD_SECONDS, `${name} @${speed}: known ${known.toFixed(2)} s ahead`);
         }
     }
     // Desktop 16:9 shows the full 1.2 s in frame up to ~28 u/s; portrait
@@ -41,7 +43,7 @@ void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 
     const desktop = scriptedState(syntheticLevel(), ...DESKTOP);
     Cam.snapCameraToSpawn(desktop);
     rideScripted(desktop, 8, 28);
-    assert.ok((view(desktop).right - desktop.x) / 28 >= Cam.LOOK_AHEAD_SECONDS);
+    assert.ok((view(desktop).right - desktop.x) / 28 >= LOOK_AHEAD_SECONDS);
     const portrait = scriptedState(syntheticLevel(), ...PORTRAIT);
     Cam.snapCameraToSpawn(portrait);
     rideScripted(portrait, 8, 30);
@@ -113,13 +115,13 @@ void test('fork look-ahead still leans the portrait frame toward the ramp (forkL
     state.x = 20;
     Cam.snapCameraToSpawn(state);
     rideScripted(state, (50 - 20) / 10, 10);
-    assert.ok(Cam.forkLook(state.x, raw) > 0.99);
+    assert.ok(forkLook(state.x, raw) > 0.99);
     assert.ok(
-        Math.abs(view(state).fx(state.x) - Cam.FRAME_PROFILES.portrait.forkX) < 0.02,
+        Math.abs(view(state).fx(state.x) - FRAME_PROFILES.portrait.forkX) < 0.02,
         `fx ${view(state).fx(state.x)}`
     );
     // The skyway ramp (fork start, x 62) is on screen ≥ 8 u before it (a faint edge line at 1.7 u of lead).
     rideScripted(state, (62 - 8 - state.x) / 10, 10);
     assert.ok(view(state).right >= 62, `right edge ${view(state).right} at x ${state.x}`);
-    assert.equal(Cam.forkLook(100, syntheticLevel() as unknown as CourseSource), 0, 'no fork in the act: no lean');
+    assert.equal(forkLook(100, syntheticLevel() as unknown as CourseSource), 0, 'no fork in the act: no lean');
 });

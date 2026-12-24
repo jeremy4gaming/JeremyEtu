@@ -3669,7 +3669,7 @@
     color: var(--hz-ink);
     box-shadow: inset 0 -3px 0 var(--hz-ink);
 }
-.hz-photo [data-act^='zoom'] {
+.hz-photo [data-command^='zoom'] {
     font-size: calc(18px * var(--hz-ts-lg));
     padding: 0;
 }

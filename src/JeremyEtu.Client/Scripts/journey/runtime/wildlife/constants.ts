@@ -1,7 +1,6 @@
 import { required } from '../../../shared/required.ts';
 // Constants shared by the wildlife modules (runtime/wildlife/): depths, the palette,
 // the per-slot jitter and the rare-event table.
-import { RARE_EVENTS } from '../../wildlife.ts';
 import { hash } from '../../world-sequence.ts';
 
 export const TAU = Math.PI * 2;
@@ -52,5 +51,3 @@ export const PALETTE_HEX = Object.freeze({
 });
 export type PaletteKey = keyof typeof PALETTE_HEX;
 export const FALLBACK_FOG = { r: 0.6, g: 0.62, b: 0.66 };
-
-export const RARE: Readonly<Record<string, { readonly seconds: number; readonly name: string }>> = RARE_EVENTS;

@@ -8,7 +8,7 @@ import type { EnvironmentView, EnvLevel } from './types.ts';
 import type { WeatherUniforms } from './uniforms.ts';
 import { required } from '../../shared/required.ts';
 
-export interface WeatherDeps {
+interface WeatherDeps {
     level: EnvLevel;
     bottom: THREE.Color;
     fogColor: THREE.Color;
@@ -47,7 +47,7 @@ export function createWeather(deps: WeatherDeps) {
 
     // `state.weather` and the renderer strengths (createWeatherFx of weather.ts),
     // once per frame before update(). null / never called = clear weather.
-    function setWeather(state: WeatherState | null | undefined, fx: WeatherFx | null | undefined) {
+    function setWeather(state: WeatherState | null, fx: WeatherFx | null) {
         weatherInput.state = state ?? null;
         weatherInput.fx = fx ?? null;
     }

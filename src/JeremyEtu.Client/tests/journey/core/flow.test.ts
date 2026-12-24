@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     FLOW,
-    VOYAGE_FLOW,
     ZEN_FLOW,
     travelProfile,
     speedCap,
@@ -10,20 +9,25 @@ import {
     airGravity,
     isCrestRelease,
     GRAVITY,
-    FLOAT_SPEED,
-    FLOAT_GRAVITY,
     SPEED_CAP,
-    SPEED_FLOOR as FLOW_FLOOR,
-    LAUNCH_VY_MAX,
-    PERFECT_LIFT,
-    LAUNCH_CARRY,
-    JUMP_MIN_LIFT,
     launchVelocity,
     launchSpeed,
     nextTravelSpeed,
 } from '../../../Scripts/journey/world-sequence.ts';
 import { lowerLineRun } from './helpers.ts';
 import { levelIds, readLevel } from '../level-files.ts';
+import {
+    VOYAGE_FLOW,
+    FLOAT_SPEED,
+    FLOAT_GRAVITY,
+    SPEED_FLOOR as FLOW_FLOOR,
+} from '../../../Scripts/journey/world-sequence/travel.ts';
+import {
+    LAUNCH_VY_MAX,
+    PERFECT_LIFT,
+    LAUNCH_CARRY,
+    JUMP_MIN_LIFT,
+} from '../../../Scripts/journey/world-sequence/launch.ts';
 
 // ---------------------------------------------------------------------------
 // Pump / momentum / launch (pure rules; the runtime

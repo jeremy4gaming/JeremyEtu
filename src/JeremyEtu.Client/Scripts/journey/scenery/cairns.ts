@@ -9,7 +9,7 @@ import type { SceneryBuild } from './types.ts';
 const STEP_EDGES: number[] = [14, 68, 88, 152, 174];
 
 // origin/limit: the ruins segment's [start, end) in a Voyage (laps are segment-local).
-export interface CairnSpan {
+interface CairnSpan {
     start: number;
     end: number;
     origin: number;

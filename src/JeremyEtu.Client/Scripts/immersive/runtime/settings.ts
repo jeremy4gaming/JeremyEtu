@@ -1,4 +1,3 @@
-import { applyRendererQuality } from '../scene.ts';
 import { SETTINGS_STORAGE_KEY } from '../config.ts';
 import { isRaceRunning } from '../race-phase.ts';
 import { applyAudioMix } from '../sound.ts';
@@ -9,6 +8,7 @@ import { startMusicForLevel, stopMusic } from './audio.ts';
 import { state } from './context.ts';
 import { rebuildLevel } from './level.ts';
 import { resetRun } from './run.ts';
+import { fitPicture } from './view.ts';
 
 export function restoreGameSettings() {
     try {
@@ -86,9 +86,7 @@ export function setSfxVolume(volume: unknown) {
 export function setQuality(quality: string) {
     const qualities: Quality[] = ['performance', 'balanced', 'high'];
     state.settings.quality = qualities.find((candidate) => candidate === quality) ?? 'balanced';
-    if (state.view.renderer) {
-        applyRendererQuality(state.view.renderer, state.settings.quality);
-    }
+    fitPicture();
     saveGameSettings();
     if (state.level.current) {
         rebuildLevel();

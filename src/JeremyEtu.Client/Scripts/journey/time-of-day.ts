@@ -21,12 +21,12 @@ export interface RgbLike {
     g: number;
     b: number;
 }
-export interface TimePreset {
+interface TimePreset {
     sunset: number;
     night: number;
     dawn: number;
 }
-export interface TimeOverride {
+interface TimeOverride {
     target: TimePreset | null;
     progress: number;
     mix: number;

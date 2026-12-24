@@ -1,11 +1,11 @@
 // Chapters of the Voyage. The page has the words of its story (Islands/Journey/Models/JourneyStory.cs); the ones of the
 // chapters are here, and it receives them with the progression.
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { LEVEL_IDS } from './biomes.ts';
 import { required } from '../../../shared/required.ts';
 
 export interface Chapter {
-    id: string;
+    id: 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5';
     numeral: string;
     title: string;
     levelId: string;

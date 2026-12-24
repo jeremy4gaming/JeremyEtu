@@ -3,12 +3,18 @@ import { test } from 'node:test';
 import { required } from '../../Scripts/shared/required.ts';
 import type { RunMode, TrackRoute } from '../../Scripts/journey/run-mode.ts';
 import type { JourneyLevel, JourneyState } from '../../Scripts/journey/runtime/state.ts';
-import type { Memory } from '../../Scripts/journey/story.ts';
 import type { Object3D } from 'three/webgpu';
 import type { WeatherState } from '../../Scripts/journey/weather.ts';
 import { eventsOf, only } from './events.ts';
 import { presented, stubPresentation } from './stub-modules.ts';
 import { levelIds, readLevel } from './level-files.ts';
+import type { Memory } from '../../Scripts/journey/story/types.ts';
+import { CREST_TAP_MARGIN, chargedReach, tapCeiling } from '../../Scripts/journey/story/crest.ts';
+import { MEMORY_REACH_X, MEMORY_REACH_Y } from '../../Scripts/journey/story/constants.ts';
+import { placeMemories } from '../../Scripts/journey/story/memories.ts';
+import { beatPositions } from '../../Scripts/journey/story/voyage.ts';
+import { cadenceArc, rollOffArc, wingLine } from '../../Scripts/journey/story/lines.ts';
+import { VOYAGE_FLOW } from '../../Scripts/journey/world-sequence/travel.ts';
 
 // Voyage story (story.ts): deterministic memory placement on risky lines,
 // reachability of the canonical lines, beat / chapter lookup, and the Voyage
@@ -19,15 +25,25 @@ presented.noticeBusy = true;
 
 const S = await import('../../Scripts/journey/story.ts');
 const { CHAPTERS, chapterById } = await import('../../Scripts/journey/meta/catalog.ts');
-const { ACT_LENGTH, skywayHeight, launchVelocity, launchSpeed } =
-    await import('../../Scripts/journey/world-sequence.ts');
+const {
+    ACT_LENGTH,
+    FLOW,
+    RIDER_FOOT,
+    STEP,
+    WIND_HEAD_MAX,
+    forkOfAct,
+    launchSpeed,
+    launchVelocity,
+    nextTravelSpeed,
+    skywayHeight,
+} = await import('../../Scripts/journey/world-sequence.ts');
 const { terrainHeight } = await import('../../Scripts/journey/terrain.ts');
-const { actFeatures, RIDER_FOOT } = await import('../../Scripts/journey/features.ts');
+const { actFeatures } = await import('../../Scripts/journey/features.ts');
 const { createState } = await import('../../Scripts/journey/runtime/state.ts');
-const { resetPlayer, step, windAcceleration, windSpeed, noticePoints, trickLabel, WIND_HEAD_MAX, WIND_TAIL_MAX } =
-    await import('../../Scripts/journey/runtime/simulation.ts');
-const { nextTravelSpeed, FLOW, VOYAGE_FLOW } = await import('../../Scripts/journey/world-sequence.ts');
+const { resetPlayer, step, noticePoints } = await import('../../Scripts/journey/runtime/simulation.ts');
 const { createSequence } = await import('../../Scripts/journey/sequence.ts');
+const { WIND_TAIL_MAX, windAcceleration, windSpeed } = await import('../../Scripts/journey/runtime/simulation/wind.ts');
+const { trickLabel } = await import('../../Scripts/journey/runtime/simulation/scoring.ts');
 
 const levels = new Map(await Promise.all(levelIds.map(async (id) => [id, await readLevel(id)] as const)));
 const levelOf = (id: string) => required(levels.get(id), id);
@@ -35,6 +51,7 @@ const worldOf = (level: JourneyLevel) => ({
     ground: (x: number) => terrainHeight(level, x),
     deck: (x: number) => skywayHeight(level, x, terrainHeight(level, x)),
     features: (act: number) => actFeatures(level, act),
+    fork: (act: number) => forkOfAct(level, act),
 });
 
 // Ballistic jump from `x0` on `surface` at speed v: does it pass through the memory window?
@@ -53,7 +70,7 @@ function jumpReaches(
     const vy = launchVelocity(speed, slope, charge),
         v = launchSpeed(speed, charge);
     const y0 = surface(x0) + RIDER_FOOT;
-    for (let x = memory.x - S.MEMORY_REACH_X; x <= memory.x + S.MEMORY_REACH_X; x += 0.05) {
+    for (let x = memory.x - MEMORY_REACH_X; x <= memory.x + MEMORY_REACH_X; x += 0.05) {
         const t = (x - x0) / v;
         if (t > 0 && S.memoryReach(memory, x, y0 + vy * t - 10 * t * t, route)) return true;
     }
@@ -69,8 +86,8 @@ void test('placement is deterministic: 3 memories per chapter, off act 0, clear 
     for (const chapter of CHAPTERS) {
         for (const start of [0, 5 * ACT_LENGTH]) {
             const world = worldOf(levelOf(chapter.levelId));
-            const a = S.placeMemories(chapter, start, world),
-                b = S.placeMemories(chapter, start, worldOf(levelOf(chapter.levelId)));
+            const a = placeMemories(chapter, start, world),
+                b = placeMemories(chapter, start, worldOf(levelOf(chapter.levelId)));
             assert.deepEqual(a, b);
             assert.equal(a.length, 3, chapter.id);
             assert.deepEqual(
@@ -92,7 +109,7 @@ void test('placement is deterministic: 3 memories per chapter, off act 0, clear 
     }
     // The chapter themes come through on the real levels (not only fallbacks).
     const kinds = new Set(
-        CHAPTERS.flatMap((chapter) => S.placeMemories(chapter, 0, worldOf(levelOf(chapter.levelId))).map((m) => m.kind))
+        CHAPTERS.flatMap((chapter) => placeMemories(chapter, 0, worldOf(levelOf(chapter.levelId))).map((m) => m.kind))
     );
     for (const kind of ['skyway', 'crest', 'cadence', 'thermal'] as const) assert.ok(kinds.has(kind), kind);
 });
@@ -102,7 +119,7 @@ void test('every memory is reachable on its risky line and missed by plain ridin
         for (const start of [0, 5 * ACT_LENGTH]) {
             const level = levelOf(chapter.levelId),
                 world = worldOf(level);
-            for (const memory of S.placeMemories(chapter, start, world)) {
+            for (const memory of placeMemories(chapter, start, world)) {
                 const ground = world.ground(memory.x);
                 assert.equal(
                     S.memoryReach(memory, memory.x, ground + RIDER_FOOT, 'ground'),
@@ -130,18 +147,18 @@ void test('every memory is reachable on its risky line and missed by plain ridin
                     const rail = actFeatures(level, memory.act).rails.find((r) => r.id === memory.railId);
                     assert.ok(rail, memory.id);
                     assert.ok(
-                        S.memoryReach(memory, memory.x, S.cadenceArc(rail, memory.x), rail.route),
+                        S.memoryReach(memory, memory.x, cadenceArc(rail, memory.x), rail.route),
                         `${memory.id} hop`
                     );
                     assert.equal(
-                        S.memoryReach(memory, memory.x, S.rollOffArc(rail, memory.x), rail.route),
+                        S.memoryReach(memory, memory.x, rollOffArc(rail, memory.x), rail.route),
                         false,
                         memory.id
                     );
                 } else if (memory.kind === 'thermal') {
                     const thermal = actFeatures(level, memory.act).thermals.find((t) => t.id === memory.thermalId);
                     assert.ok(thermal, memory.id);
-                    const line = S.wingLine(world, thermal, memory.x);
+                    const line = wingLine(world, thermal, memory.x);
                     assert.ok(
                         line !== null && S.memoryReach(memory, memory.x, line, 'ground'),
                         `${memory.id} wing line`
@@ -158,7 +175,7 @@ void test('every memory is reachable on its risky line and missed by plain ridin
 });
 
 void test('voyage chapters and beat positions', () => {
-    const beats = S.beatPositions(chapterById('ch2'), 1440);
+    const beats = beatPositions(chapterById('ch2'), 1440);
     assert.deepEqual(
         beats.map((b) => b.x),
         [1440 + 20, 1440 + 3 * 240 + 60, 1440 + 5 * 240 + 200]
@@ -168,7 +185,7 @@ void test('voyage chapters and beat positions', () => {
         ['B0', 'B1', 'B2']
     );
 
-    const flat = { ground: () => 0, deck: () => null, features: () => ({ rails: [], thermals: [] }) };
+    const flat = { ground: () => 0, deck: () => null, features: () => ({ rails: [], thermals: [] }), fork: () => null };
     const story = S.buildStory(createSequence(CHAPTERS.slice(1), levels).segments, flat);
     assert.deepEqual(
         story.chapters.map(({ id, start }) => [id, start]),
@@ -223,26 +240,26 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
         route: memory.route ?? 'ground',
     });
     presented.sounds = [];
-    step(state, 1 / 120);
+    step(state, STEP);
     const [found] = only(events, 'memory:found');
     assert.deepEqual([found?.chapterId, found?.index, found?.memoryId], ['ch1', memory.index, memory.id]);
     assert.ok(presented.sounds.some(([name]) => name === 'milestone'));
     assert.ok(only(events, 'chapter:beat').some(({ beat }) => beat === 'B0')); // x passed 20
-    step(state, 1 / 120);
+    step(state, STEP);
     assert.equal(only(events, 'memory:found').length, 1, 'found once');
 
     // Across the end of the first chapter the run goes on; the second one is the arrival.
     const rideTo = (x: number) => {
         const y = required(state.sequence, 'sequence').terrainHeight(x) + RIDER_FOOT;
         Object.assign(state, { x: x - 0.01, y, vy: 0, grounded: true, route: 'ground' });
-        step(state, 1 / 120);
+        step(state, STEP);
     };
     const ends = () => only(events, 'chapter:end').map(({ chapterId }) => chapterId);
     rideTo(240);
     assert.deepEqual([ends(), state.voyageArrived], [['ch1'], false]);
     rideTo(480);
     assert.deepEqual([ends(), state.voyageArrived], [['ch1', 'ch2'], true]);
-    step(state, 1 / 120);
+    step(state, STEP);
     assert.equal(ends().length, 2, 'chapter:end once each');
 });
 
@@ -266,9 +283,9 @@ void test('weather wind: ground-only, bounded, floor/cap kept, never in the air,
         for (const profile of [FLOW, VOYAGE_FLOW]) {
             for (const v of [profile.floor, profile.floor + 0.001, 12, profile.cap - 0.001, profile.cap]) {
                 const next = windSpeed(
-                    nextTravelSpeed(v, 0, true, 1 / 120, true, profile),
+                    nextTravelSpeed(v, 0, true, STEP, true, profile),
                     a,
-                    1 / 120,
+                    STEP,
                     profile.floor,
                     profile.cap
                 );
@@ -289,7 +306,7 @@ void test('weather wind: ground-only, bounded, floor/cap kept, never in the air,
         state.playing = true;
         state.weather = weather;
         setup(state);
-        for (let i = 0; i < 60; i++) step(state, 1 / 120);
+        for (let i = 0; i < 60; i++) step(state, STEP);
         return state;
     };
     const air = (s: JourneyState) =>
@@ -329,7 +346,7 @@ void test('weather wind: ground-only, bounded, floor/cap kept, never in the air,
             s.speed = floor;
         });
         for (let i = 0; i < 600; i++) {
-            step(slow, 1 / 120);
+            step(slow, STEP);
             assert.ok(slow.speed >= floor, `${mode}: ${slow.speed}`);
         }
     }
@@ -371,7 +388,7 @@ void test('notices: Libre keeps points, Voyage and Zen use words only', () => {
             { id: 'level:t', x: x + 0.05, y, route: null, points: 100, mesh: { visible: true } as Object3D },
         ];
         presented.notices = [];
-        step(state, 1 / 120); // relic + 500 m milestone on the same step
+        step(state, STEP); // relic + 500 m milestone on the same step
         return presented.notices;
     };
     // (500 m is also an act seam: « NOUVEL HORIZON · … » follows.)
@@ -391,25 +408,25 @@ void test('crest memories: full charge reaches them at 8.5–20 m/s, tap jumps m
     for (const chapter of CHAPTERS) {
         for (const start of [0, 5 * ACT_LENGTH]) {
             const world = worldOf(levelOf(chapter.levelId));
-            for (const memory of S.placeMemories(chapter, start, world)) {
+            for (const memory of placeMemories(chapter, start, world)) {
                 if (memory.kind !== 'crest') continue;
                 crests++;
                 for (const speed of [8.5, 11, 14, 17, 20]) {
-                    assert.ok(S.chargedReach(world.ground, memory, speed), `${memory.id}@${start} charged ${speed}`);
+                    assert.ok(chargedReach(world.ground, memory, speed), `${memory.id}@${start} charged ${speed}`);
                     // Tap arcs stop at the ground (a steep terrace launches a fast tap high).
                     assert.equal(
-                        S.chargedReach(world.ground, memory, speed, 0),
+                        chargedReach(world.ground, memory, speed, 0),
                         false,
                         `${memory.id}@${start} tap ${speed}`
                     );
                     if (speed <= 14) assert.equal(someTakeoff(memory, world.ground, speed, 0, 'ground'), false);
                 }
-                assert.ok(memory.y - world.ground(memory.x) >= RIDER_FOOT + S.MEMORY_REACH_Y + S.CREST_TAP_MARGIN);
+                assert.ok(memory.y - world.ground(memory.x) >= RIDER_FOOT + MEMORY_REACH_Y + CREST_TAP_MARGIN);
             }
         }
     }
     assert.ok(crests >= 3, `crests placed: ${crests}`);
-    // Flat ground: the arc rule matches the old 4.4 lift within a few centimetres.
-    const flat = S.tapCeiling(() => 0, 500) + S.MEMORY_REACH_Y + S.CREST_TAP_MARGIN - RIDER_FOOT;
-    assert.ok(Math.abs(flat - S.CREST_MEMORY_LIFT) < 0.1, `flat lift ${flat}`);
+    // Flat ground: just above the top of a tap jump (3.03), with the reach of a memory (1.3) and the margin.
+    const flat = tapCeiling(() => 0, 500) + MEMORY_REACH_Y + CREST_TAP_MARGIN - RIDER_FOOT;
+    assert.ok(Math.abs(flat - 4.4) < 0.1, `flat lift ${flat}`);
 });

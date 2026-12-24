@@ -5,7 +5,7 @@
 // simulated pose back so the next step is untouched (the simulation stays deterministic).
 
 // `rotation` is optional: bodies without one are interpolated on x and y only.
-export interface RiderPose {
+interface RiderPose {
     x: number;
     y: number;
     rotation?: number;

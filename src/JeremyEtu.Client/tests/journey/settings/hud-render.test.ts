@@ -4,15 +4,10 @@ import { test } from 'node:test';
 import { createCombo } from '../../../Scripts/journey/combo.ts';
 import { hudModel } from '../../../Scripts/journey/runtime/hud/model.ts';
 import { STORM_RISE_LABEL } from '../../../Scripts/journey/runtime/hud/views.ts';
-import {
-    clearStory,
-    createStory,
-    renderHud,
-    renderStory,
-    storyMemory,
-} from '../../../Scripts/journey/runtime/hud-view.ts';
+import { clearStory, renderHud, renderStory } from '../../../Scripts/journey/runtime/hud-view.ts';
 import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { createState, type JourneyState } from '../../../Scripts/journey/runtime/state.ts';
+import { createStory, storyMemory } from '../../../Scripts/journey/runtime/hud-view/story.ts';
 
 /** What the HUD uses of an element. */
 function fakeNode() {

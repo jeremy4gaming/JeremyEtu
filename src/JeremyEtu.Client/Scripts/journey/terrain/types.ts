@@ -70,7 +70,7 @@ export interface RockSpot {
     kind: 'rock' | 'pillar';
     x: number;
 }
-export type RelicSpot =
+type RelicSpot =
     | { kind: 'crest' | 'ground'; x: number }
     | { kind: 'arc'; from: number; lip: number }
     | { kind: 'gap'; gap: ChasmGap; launch: Launch };

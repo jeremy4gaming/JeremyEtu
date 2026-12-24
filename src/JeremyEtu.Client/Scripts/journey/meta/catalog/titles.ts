@@ -1,5 +1,5 @@
 // Titles of the logbook (by level, then by stars), and the rewards of the stars.
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { COSMETICS } from './cosmetics.ts';
 import { required } from '../../../shared/required.ts';
 

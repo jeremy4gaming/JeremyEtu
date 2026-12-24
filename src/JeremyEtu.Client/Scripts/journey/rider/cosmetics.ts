@@ -3,7 +3,7 @@ import { OUTFIT_MATERIAL, SCARF_GLOW } from './rig.ts';
 import { isMesh, type OwnedMesh } from './shared.ts';
 
 /** Null keeps the look of the game: the colours of the model, and for the scarf the accent of the landscape. */
-export interface WornColors {
+interface WornColors {
     outfit: THREE.Color | null;
     board: THREE.Color | null;
     scarf: THREE.Color | null;

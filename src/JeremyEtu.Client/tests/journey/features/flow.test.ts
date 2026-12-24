@@ -21,8 +21,10 @@ import {
     terrainHeight,
     terrainSlope,
 } from './helpers.ts';
+import { LAUNCH_VY_MAX, PERFECT_LIFT } from '../../../Scripts/journey/world-sequence/launch.ts';
 const W = await import('../../../Scripts/journey/world-sequence.ts');
-const { crestWindow, AIR_SPIN_RATE, AIR_SPIN_DELAY } = await import('../../../Scripts/journey/runtime/simulation.ts');
+const { AIR_SPIN_DELAY, AIR_SPIN_RATE } = await import('../../../Scripts/journey/runtime/simulation/constants.ts');
+const { crestWindow } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 const release = (state: JourneyState) => {
     releaseKey(state, 'Space');
 };
@@ -132,7 +134,7 @@ void test('flow: a release in the crest window is perfect and carries the up-fac
             assert.equal(state.lastLaunch.perfect, true);
             assert.equal(state.lastLaunch.x, x);
             assert.ok(
-                state.vy >= plain + W.PERFECT_LIFT - 1e-9 || state.vy >= W.LAUNCH_VY_MAX - 1e-9,
+                state.vy >= plain + PERFECT_LIFT - 1e-9 || state.vy >= LAUNCH_VY_MAX - 1e-9,
                 `perfect lift ${state.vy} vs ${plain}`
             );
             assert.ok(state.speed > W.launchSpeed(speed, charge) || state.speed === W.SPEED_CAP);

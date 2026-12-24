@@ -1,7 +1,7 @@
 // Ambience: the shared noise buffer, the weather layers on the ambient bus, the wind (which follows the speed), and
 // the weather, storm and heat beds on each frame.
 import { required } from '../../../shared/required.ts';
-import { BIOME_ROOTS } from '../../sfx.ts';
+import { rootOf } from '../../sfx.ts';
 import { musicAccent } from './cues.ts';
 import { createStormAudio, STORM_AUDIO, stormAudio } from './storm.ts';
 import { createWeatherMix, weatherMix } from './weather.ts';
@@ -160,8 +160,6 @@ function ramp(channel: Channel, value: number, now: number, rise: number, fall: 
     channel.param.setTargetAtTime(value, now, value > last || last !== last ? rise : fall);
 }
 
-const DEFAULT_ROOT = required(BIOME_ROOTS['aube-des-dunes'], "BIOME_ROOTS['aube-des-dunes']");
-
 // Level analysis (K-weighted, from the code):
 // at the default ambient volume (35 %) the wind at full speed sat about 33 dB
 // under the score and every weather layer under 25 dB, i.e. masked. One trim
@@ -284,9 +282,7 @@ function sandBed(layers: WeatherLayers, mix: WeatherMix, drift: number, now: num
 function airBed(state: JourneyState, layers: WeatherLayers, mix: WeatherMix, flutter: number, now: number) {
     const { mist, heat } = mix;
     ramp(layers.mist, mist * 0.004 * AMBIENT_TRIM, now, 0.8);
-    const biome = state.scoreMusic?.getBiome() ?? state.level?.id;
-    const known = biome !== undefined && Object.hasOwn(BIOME_ROOTS, biome) ? BIOME_ROOTS[biome] : undefined;
-    const root = known ?? DEFAULT_ROOT;
+    const root = rootOf(state.scoreMusic?.getBiome() ?? state.level?.id);
     ramp(layers.heatTone, 440 * 2 ** ((root + 24 - 69) / 12), now, heat > 0 ? 0.5 : 0.01);
     ramp(layers.heat, heat * 0.02 * (0.75 + flutter * 0.25) * AMBIENT_TRIM, now, 0.5);
 }

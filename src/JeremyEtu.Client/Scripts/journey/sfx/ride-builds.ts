@@ -1,17 +1,25 @@
-import type { BuildFn, SfxSynth } from './types.ts';
-import { PICKUP_LADDER } from './tables.ts';
-import { clamp, finite, hz } from './math.ts';
+import type { SfxBuilds, SfxSynth } from './types.ts';
+import { PICKUP_CHAIN_WINDOW, PICKUP_LADDER } from './tables.ts';
+import { clamp, hz, pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
 
 // Timbres: soft sines/triangles for pitched cues, filtered sand hiss for
 // contact. Airy, restrained, short tails; everything is in the score's key.
-export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<string, BuildFn> {
-    const { context, rand, spread, cents } = synth;
+export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives) {
+    const { context, random, spread, cents } = synth;
     const { tone, hiss, rockLayers } = p;
+    const lastPickup = { index: -1, at: -Infinity };
+
+    function pickupIndex(chainIndex: number | null, at: number) {
+        const restart = at - lastPickup.at > PICKUP_CHAIN_WINDOW;
+        lastPickup.index = chainIndex ?? (restart ? 0 : lastPickup.index + 1);
+        lastPickup.at = at;
+        return lastPickup.index;
+    }
+
     return {
-        jump(voice, at, params) {
-            const charge = clamp(finite(params.charge, 0), 0, 1);
+        jump(voice, at, { charge }) {
             hiss(voice, {
                 at,
                 attack: 0.03 + charge * 0.03,
@@ -35,7 +43,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             hiss(voice, {
                 at,
                 attack: 0.004,
-                decay: 0.11 + rand() * 0.04,
+                decay: 0.11 + random() * 0.04,
                 peak: 0.14,
                 type: 'lowpass',
                 freq: 900 * (1 + spread(0.15)),
@@ -44,14 +52,13 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             });
             tone(voice, { freq: 120 * (1 + spread(0.06)), to: 70, at, attack: 0.004, decay: 0.1, peak: 0.12 });
         },
-        landClean(voice, at, params) {
-            const turns = clamp(Math.floor(finite(params.turns, 1)), 1, 4);
+        landClean(voice, at, { turns }) {
             hiss(voice, { at, attack: 0.004, decay: 0.12, peak: 0.14, type: 'lowpass', freq: 1100, to: 350, q: 0.7 });
-            const strum = 0.05 + rand() * 0.015;
-            for (const [index, interval] of [7, 12, 16, 19, 24].slice(0, turns + 1).entries()) {
+            const strum = 0.05 + random() * 0.015;
+            for (const [index, interval] of [7, 12, 16, 19, 24].slice(0, clamp(turns, 1, 4) + 1).entries()) {
                 const freq = hz(synth.root + interval) * cents(6);
                 const when = at + index * strum;
-                tone(voice, { freq, at: when, attack: 0.006, decay: 0.5 + rand() * 0.1, peak: 0.12 });
+                tone(voice, { freq, at: when, attack: 0.006, decay: 0.5 + random() * 0.1, peak: 0.12 });
                 tone(voice, { freq: freq * 2.01, at: when, attack: 0.004, decay: 0.22, peak: 0.03 });
             }
         },
@@ -60,7 +67,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 at,
                 attack: 0.006,
                 hold: 0.04,
-                decay: 0.26 + rand() * 0.05,
+                decay: 0.26 + random() * 0.05,
                 peak: 0.16,
                 type: 'lowpass',
                 freq: 700 * (1 + spread(0.12)),
@@ -78,11 +85,10 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 peak: 0.14,
             });
         },
-        wipeout(voice, at, params) {
+        wipeout(voice, at, { cause }) {
             // Hazards have their own impact. A rock / pillar hits
             // stone (thud + debris) before a shorter tumble; a chasm fall drops
             // away (falling air, far thud). The generic sand tumble is unchanged.
-            const cause = params.cause;
             if (cause === 'rock' || cause === 'pillar') {
                 rockLayers(voice, at, cause);
                 hiss(voice, {
@@ -128,7 +134,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                     decay: 0.85,
                     peak: 0.07,
                 });
-                const far = at + 0.55 + rand() * 0.05;
+                const far = at + 0.55 + random() * 0.05;
                 tone(voice, {
                     type: 'triangle',
                     freq: 70 * (1 + spread(0.06)),
@@ -174,7 +180,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                     decay: 0.12,
                     peak: 0.13 * (1 - index * 0.25),
                 });
-                bump += 0.16 + rand() * 0.05;
+                bump += 0.16 + random() * 0.05;
             }
             tone(voice, {
                 freq: hz(synth.root - 5) * cents(8),
@@ -186,17 +192,16 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 peak: 0.07,
             });
         },
-        pickup(voice, at, params) {
-            const step = params.step;
+        pickup(voice, at, { chainIndex }) {
+            const step = pickupStep(pickupIndex(chainIndex, at));
             const freq = hz(synth.root + 12 + required(PICKUP_LADDER[step], 'PICKUP_LADDER[step]')) * cents(5);
             // Higher notes are perceived louder: trim them so the ladder stays even.
             const peak = 0.2 * (1 - step * 0.035);
-            tone(voice, { freq, at, attack: 0.006, decay: 0.32 + rand() * 0.08, peak });
+            tone(voice, { freq, at, attack: 0.006, decay: 0.32 + random() * 0.08, peak });
             tone(voice, { freq: freq * 3, at, attack: 0.003, decay: 0.12, peak: 0.025 });
             hiss(voice, { at, attack: 0.002, decay: 0.03, peak: 0.03, type: 'highpass', freq: 5000, q: 0.7 });
         },
-        comboBank(voice, at, params) {
-            const multiplier = clamp(finite(params.multiplier, 2), 1, 16);
+        comboBank(voice, at, { multiplier }) {
             const filter = context.createBiquadFilter();
             filter.type = 'lowpass';
             filter.frequency.value = 900 + Math.min(multiplier, 8) * 250;
@@ -205,14 +210,14 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             const intervals = [0, 7, 12];
             if (multiplier >= 3) intervals.push(16);
             if (multiplier >= 5) intervals.push(14);
-            const strum = 0.025 + rand() * 0.015;
+            const strum = 0.025 + random() * 0.015;
             for (const [index, interval] of intervals.entries()) {
                 tone(voice, {
                     type: 'triangle',
                     freq: hz(synth.root + interval) * cents(7),
                     at: at + index * strum,
                     attack: 0.05 + index * 0.02,
-                    decay: 1 + rand() * 0.15,
+                    decay: 1 + random() * 0.15,
                     peak: 0.08,
                     into: filter,
                 });
@@ -222,7 +227,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         comboLost(voice, at) {
             const first = hz(synth.root + 7) * cents(6);
             const second = hz(synth.root + 2) * cents(6);
-            const gap = 0.1 + rand() * 0.03;
+            const gap = 0.1 + random() * 0.03;
             tone(voice, { freq: first, at, attack: 0.01, decay: 0.26, peak: 0.1 });
             tone(voice, { freq: second, to: second * 0.97, at: at + gap, attack: 0.01, decay: 0.34, peak: 0.09 });
             hiss(voice, { at, attack: 0.02, decay: 0.25, peak: 0.07, type: 'lowpass', freq: 600, q: 0.6 });
@@ -256,7 +261,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         milestone(voice, at) {
             const first = hz(synth.root + 12) * cents(5);
             const second = hz(synth.root + 19) * cents(5);
-            const later = at + 0.13 + rand() * 0.03;
+            const later = at + 0.13 + random() * 0.03;
             tone(voice, { freq: first, at, attack: 0.006, decay: 0.9, peak: 0.14 });
             tone(voice, { freq: first * 2.76, at, attack: 0.004, decay: 0.3, peak: 0.02 });
             tone(voice, { freq: second, at: later, attack: 0.006, decay: 1, peak: 0.12 });
@@ -266,7 +271,7 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             for (const interval of [0, 7, 16]) {
                 tone(voice, {
                     freq: hz(synth.root + interval) * cents(6),
-                    at: at + rand() * 0.05,
+                    at: at + random() * 0.05,
                     attack: 0.45,
                     hold: 0.2,
                     decay: 1.6,
@@ -274,16 +279,6 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 });
             }
             hiss(voice, { at, attack: 0.6, decay: 1.2, peak: 0.08, type: 'lowpass', freq: 500, to: 1200, q: 0.5 });
-        },
-        uiClick(voice, at) {
-            tone(voice, {
-                type: 'triangle',
-                freq: hz(synth.root + 24) * cents(20),
-                at,
-                attack: 0.002,
-                decay: 0.045,
-                peak: 0.12,
-            });
         },
         pause(voice, at) {
             tone(voice, {
@@ -307,5 +302,5 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 peak: 0.12,
             });
         },
-    };
+    } satisfies Partial<SfxBuilds>;
 }

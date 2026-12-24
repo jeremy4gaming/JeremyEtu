@@ -4,10 +4,8 @@ import { state } from './context.ts';
 import { getAudioProfile } from './theme.ts';
 
 export function stopMusic() {
-    if (state.audio.musicTimer) {
-        state.runtime.clearTimer(state.audio.musicTimer);
-        state.audio.musicTimer = 0;
-    }
+    clearInterval(state.audio.musicTimer);
+    state.audio.musicTimer = 0;
 }
 
 export function startMusicForLevel(force: boolean = false) {
@@ -27,7 +25,7 @@ export function startMusicForLevel(force: boolean = false) {
     state.audio.beat = 0;
     state.audio.nextBeatTime = context.currentTime + 0.06;
     scheduleMusicBeat(profile);
-    state.audio.musicTimer = state.runtime.interval(
+    state.audio.musicTimer = window.setInterval(
         () => {
             if (isRaceRunning(state.race)) {
                 while (state.audio.nextBeatTime < context.currentTime + 0.18) {

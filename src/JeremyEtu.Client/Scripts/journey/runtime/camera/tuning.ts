@@ -1,8 +1,8 @@
+import { RIDER_Z } from '../../vfx-rules.ts';
 import type { FrameProfile, LayoutClass, MenuProfile, ViewBounds } from './types.ts';
 
-// Camera sits at z 32 looking at (x, y - 1.4, -8); the rider is drawn at z 1.
+// Camera sits at z 32 looking at (x, y - 1.4, -8).
 const CAMERA_Z = 32;
-const RIDER_Z = 1;
 const PITCH = Math.atan2(1.4, CAMERA_Z + 8);
 export const PITCH_COS = Math.cos(PITCH);
 // Screen-space offset (world units, up positive) produced by the pitch for z = RIDER_Z.
@@ -92,16 +92,10 @@ export const AIR_TOP_HARD = 0.3;
 export const AIR_GROUND = 0.9;
 export const AIR_GROUND_HARD = 0.97;
 export const LANDING_GUARD = 1.5;
-// Ballistic prediction: the runtime's fixed step (render.ts FIXED_STEP), ≤ 7 s of
-// air (at Flow speed, airs off the skyway reach 5.6 s).
-export const LAND_DT = 1 / 120;
+// Ballistic prediction: ≤ 7 s of air (at Flow speed, airs off the skyway reach 5.6 s).
 export const LAND_STEPS = 840;
 export const LAND_PROBE = 4;
 export const LAND_NEAR = 0.2;
-// « plongée » (simulation/constants.ts DIVE_GRAVITY, pinned equal by tests/journey/camera):
-// an air press held past a grab tap within DIVE_WINDOW s of touchdown falls faster.
-export const DIVE_GRAVITY = 1.5;
-export const RIDER_FOOT = 0.45;
 export const GROUND_SAMPLES = 8;
 // Flow mode: a slight FOV-like pull-back (× view height), eased.
 export const FLOW_ZOOM = 0.06;

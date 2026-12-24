@@ -12,8 +12,8 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
 - **Simulation** (`Scripts/journey/runtime/simulation/`) : 120 pas par seconde, sans Three.js ni page. Les tests la font jouer par des robots.
 - **Terrain** (`Scripts/journey/terrain/`) : généré à partir d’une graine, par tronçons de 48 mètres libérés après le passage du joueur. Chaque gouffre et
   chaque rocher est vérifié : il existe toujours un saut qui passe.
-- **Rendu** (`Scripts/journey/runtime/render.ts`) : WebGPU, ou WebGL 2 quand le navigateur ne l’a pas. Le jeu suit la fréquence de l’écran et baisse sa
-  résolution quand l’appareil peine.
+- **Rendu** (`Scripts/journey/runtime/render.ts`) : WebGPU, ou WebGL 2 quand le navigateur ne l’a pas. Le jeu suit la fréquence de l’écran. Quand
+  l’appareil peine, il baisse la résolution, puis les effets (`effects-tier.ts`). La mesure (`Scripts/shared/render-quality.ts`) sert aux deux jeux.
 - **Décor** (`Scripts/journey/runtime/scene.ts`) : construit par morceaux, entre lesquels la page répond. Rien n’est dessiné tant qu’il n’est pas complet.
 - **Musique** (`Scripts/journey/music/`) : une partition jouée note par note, qui suit la vitesse, le paysage et la tempête.
 - **Modèles et sons** : dans `Scripts/journey/models/` et `Scripts/journey/samples/`, avec leurs crédits. Les modèles sont écrits par
@@ -41,6 +41,7 @@ enchaîne les sauts.
   vers 38 %, Nox vers 70 %, Vega part derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
 - **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course.
 - **Décor** (`backdrop/`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image.
+- **Rendu** (`runtime/view.ts`) : le réglage du joueur donne l’image la plus fine. L’appareil qui peine en dessine une plus simple, puis sans ombres.
 - **Record** : le meilleur pourcentage de chaque course reste dans le navigateur, et se voit sur la piste.
 
 **Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run races:write`. Les deux langages rejouent

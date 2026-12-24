@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCombo } from '../../../Scripts/journey/combo.ts';
-import { THEMES, inSampleRange, scoreAt } from '../../../Scripts/journey/music.ts';
-import type { SwitchHook } from '../../../Scripts/journey/music.ts';
 import { audioRig, musicResolve, stub, updateMusic } from './rig.ts';
 import { assertPitchesIn, lastOf, pitchClasses, run, sampleRanges, themeOf, voiceList, near } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { inSampleRange } from '../../../Scripts/journey/music/instruments.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
+import type { SwitchHook } from '../../../Scripts/journey/music/types.ts';
 
 const FINALE = themeOf('aube-retrouvee');
 

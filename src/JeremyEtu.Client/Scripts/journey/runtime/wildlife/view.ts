@@ -4,12 +4,12 @@ import type { WildlifeFrame, WildlifeSystem } from './types.ts';
 
 export function readFrame(camera: OrthographicCamera, wildlife: WildlifeSystem): WildlifeFrame {
     const frame = wildlife.frame,
-        zoom = camera.zoom || 1;
+        zoom = camera.zoom;
     frame.camX = camera.position.x;
     frame.camY = camera.position.y;
     frame.camZ = camera.position.z;
-    frame.halfW = Math.abs(camera.right - camera.left) / 2 / zoom || 16;
-    frame.halfH = Math.abs(camera.top - camera.bottom) / 2 / zoom || 9;
+    frame.halfW = Math.abs(camera.right - camera.left) / 2 / zoom;
+    frame.halfH = Math.abs(camera.top - camera.bottom) / 2 / zoom;
     // Its second column: what is up on the screen.
     const matrix = camera.matrixWorld.elements;
     frame.upX = matrix[4];

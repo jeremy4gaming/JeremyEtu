@@ -1,20 +1,23 @@
 import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Landing } from '../../../Scripts/journey/runtime/camera.ts';
-import { Cam, bots, botRun, rideBot, rideScripted, scriptedState, syntheticLevel, view } from './rig.ts';
+import { Cam, bots, botRun, fractionIn, rideBot, rideScripted, scriptedState, syntheticLevel, view } from './rig.ts';
 import { DESKTOP, FRAME, PORTRAIT } from './helpers.ts';
 import type { ReducedMotion } from './rig.ts';
 import type { BotState } from '../bots/bots.ts';
 import { only } from '../events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-
-// Pitch constants mirrored from camera.ts (screenFractionY for a past pose).
-const PITCH = Math.atan2(1.4, 40),
-    PITCH_COS = Math.cos(PITCH),
-    PITCH_SHIFT = 31 * Math.sin(PITCH);
-const fractionIn = (pose: { camY: number; height: number }, y: number) =>
-    0.5 - ((y - pose.camY) * PITCH_COS + PITCH_SHIFT) / pose.height;
+import type { Landing } from '../../../Scripts/journey/runtime/camera/types.ts';
+import {
+    AIR_TOP,
+    AIR_TOP_HARD,
+    FLOW_ZOOM,
+    FRAME_PROFILES,
+    RESPAWN_SECONDS,
+} from '../../../Scripts/journey/runtime/camera/tuning.ts';
+import { kickSeverity } from '../../../Scripts/journey/runtime/camera/framing.ts';
+import { predictLanding } from '../../../Scripts/journey/runtime/camera/landing.ts';
+const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
 // Desktop / portrait: the final second; a 390 px tall landscape phone is capped
 // by the readability floor (25 u in the air), so its largest airs (≈ 20 u of
@@ -41,13 +44,13 @@ void test('big airs on seeded terrain: rider always in frame, landing zone in fr
                 } | null = null;
                 rideBot(state, 'tricks', 75, (s) => {
                     const v = view(s);
-                    const band = Cam.FRAME_PROFILES[s.cameraFrame!.layout].band;
+                    const band = FRAME_PROFILES[s.cameraFrame!.layout].band;
                     if (!s.grounded && !s.rail) {
                         air ??= { poses: [], falls: s.chasmFalls };
                         const rider = v.fy(s.y);
                         riderTop = Math.min(riderTop, rider);
                         assert.ok(
-                            rider >= Cam.AIR_TOP_HARD - 0.01 && rider <= required(band[3], 'band[3]') + 1e-4,
+                            rider >= AIR_TOP_HARD - 0.01 && rider <= required(band[3], 'band[3]') + 1e-4,
                             `${name} ${id}: rider y fraction ${rider}`
                         );
                         const fx = v.fx(s.x);
@@ -88,7 +91,7 @@ void test('big airs on seeded terrain: rider always in frame, landing zone in fr
         assert.ok(airs >= 60 && big >= 20, `${name}: exercised ${airs} airs, ${big} ≥ 3 s`);
         assert.ok(checked > 1000, `${name}: ${checked} landing frames checked`);
         assert.ok(worst <= 1, `${name}: landing surface at ${worst.toFixed(3)} of the height (${worstAt})`);
-        assert.ok(riderTop < Cam.AIR_TOP, `${name}: big airs use the air headroom (${riderTop})`);
+        assert.ok(riderTop < AIR_TOP, `${name}: big airs use the air headroom (${riderTop})`);
     }
 });
 
@@ -99,7 +102,7 @@ void test('ballistic landing prediction matches the runtime touchdown', () => {
         let prediction: (Landing & { falls: number | undefined; from: number }) | null = null;
         rideBot(state, 'crest', 60, (s) => {
             if (!s.grounded && !s.rail && !s.wing && s.airTime > 0.05 && s.airTime < 0.1 && !prediction) {
-                prediction = { ...Cam.predictLanding(s), falls: s.chasmFalls, from: s.x };
+                prediction = { ...predictLanding(s), falls: s.chasmFalls, from: s.x };
             }
             if (s.grounded && prediction) {
                 if (s.chasmFalls === prediction.falls && !s.rail) {
@@ -137,14 +140,14 @@ function groundPolicy(state: BotState) {
     if (slope < -0.05 && !state.pressed && state.wipeout === 0) {
         setPressed(state, true);
     } else if (slope >= 0 && state.pressed) {
-        bots.Sim.jump(state);
+        jump(state);
         setPressed(state, false);
     }
 }
 
 // A late air press (well under DIVE_WINDOW from touchdown): a dive, held to the ground.
 function airDivePress(state: BotState) {
-    const landing = Cam.predictLanding(state);
+    const landing = predictLanding(state);
     if (landing.valid && landing.t > 0.3 && landing.t < 0.6) {
         setPressed(state, true);
         return true;
@@ -166,8 +169,7 @@ function settleDive(state: BotState, prediction: DivePrediction, tally: { dives:
     setPressed(state, false);
 }
 
-void test('ballistic prediction: held plongée dives land where predicted; mirrored dive constants match the runtime', () => {
-    assert.equal(Cam.DIVE_GRAVITY, bots.Sim.DIVE_GRAVITY);
+void test('ballistic prediction: held plongée dives land where predicted', () => {
     const tally = { dives: 0, worst: 0 };
     for (const id of bots.IDS) {
         const state = botRun(id, 2, ...DESKTOP);
@@ -182,7 +184,7 @@ void test('ballistic prediction: held plongée dives land where predicted; mirro
             }
             if (dived && !prediction && startsPrediction(state)) {
                 prediction = {
-                    ...Cam.predictLanding(state),
+                    ...predictLanding(state),
                     falls: state.chasmFalls,
                     from: state.x,
                     hits: hits(state),
@@ -264,7 +266,7 @@ void test('chasm respawn: a fast ease instead of a cut (reduced motion: a cut); 
             } else {
                 assert.ok(biggest < 1.2, `${w}×${h}: largest per-frame move ${biggest.toFixed(2)} u`);
                 assert.ok(
-                    settledAt >= Cam.RESPAWN_SECONDS / FRAME - 2 && settledAt <= Cam.RESPAWN_SECONDS / FRAME + 2,
+                    settledAt >= RESPAWN_SECONDS / FRAME - 2 && settledAt <= RESPAWN_SECONDS / FRAME + 2,
                     `${settledAt}`
                 );
             }
@@ -299,12 +301,12 @@ void test('landing kick on big airs only, bounded; Flow pulls the frame back sli
         for (let i = 0; i < 60; i++) Cam.followRider(state, FRAME, FRAME);
         assert.ok(Math.abs(state.cameraFrame!.kick) < 1e-3, 'the kick settles');
     }
-    assert.ok(Cam.kickSeverity(-30, 3) === 1 && Cam.kickSeverity(-3, 0.3) === 0);
+    assert.ok(kickSeverity(-30, 3) === 1 && kickSeverity(-3, 0.3) === 0);
     state.flow = { active: true } as unknown as JourneyState['flow'];
     rideScripted(state, 12, 20);
     const flowing = state.cameraFrame!.viewHeight;
     assert.ok(
-        flowing / settled > 1 + Cam.FLOW_ZOOM * 0.8 && flowing / settled < 1 + Cam.FLOW_ZOOM * 1.2,
+        flowing / settled > 1 + FLOW_ZOOM * 0.8 && flowing / settled < 1 + FLOW_ZOOM * 1.2,
         `${flowing / settled}`
     );
 });

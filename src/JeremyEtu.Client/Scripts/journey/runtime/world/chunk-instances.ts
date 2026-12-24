@@ -59,14 +59,9 @@ const INSTANCE_MARGIN = 3;
 export function cullChunkInstances(state: JourneyState) {
     const pools = state.chunkInstances,
         camera = state.camera;
-    if (!pools) return;
-    let first = -Infinity,
-        last = Infinity;
-    if (camera?.isOrthographicCamera) {
-        const zoom = camera.zoom || 1;
-        first = Math.floor((camera.position.x + camera.left / zoom - INSTANCE_MARGIN) / CHUNK_SIZE);
-        last = Math.floor((camera.position.x + camera.right / zoom + INSTANCE_MARGIN) / CHUNK_SIZE);
-    }
+    if (!pools || !camera) return;
+    const first = Math.floor((camera.position.x + camera.left / camera.zoom - INSTANCE_MARGIN) / CHUNK_SIZE);
+    const last = Math.floor((camera.position.x + camera.right / camera.zoom + INSTANCE_MARGIN) / CHUNK_SIZE);
     if (!pools.dirty && first === pools.first && last === pools.last) return;
     pools.dirty = false;
     pools.first = first;

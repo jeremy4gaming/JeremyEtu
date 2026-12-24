@@ -1,6 +1,6 @@
 // The rider of the drawing: a hooded tunic, a scarf and a board, placed from a few numbers. Units are pixels,
 // y points down, and the origin is where the board touches the sand.
-export interface Pose {
+interface Pose {
     /** 0 standing, 1 as low as possible (a full charge). */
     crouch: number;
     /** 0 on the sand, 1 in the air: the arms open. */
@@ -9,7 +9,7 @@ export interface Pose {
     scarf: readonly number[];
 }
 
-export interface Figure {
+interface Figure {
     legs: string;
     tunic: string;
     arms: string;

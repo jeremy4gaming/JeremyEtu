@@ -390,74 +390,8 @@ void test('surface maps: single-channel DataTexture with mipmapped linear sampli
     assert.deepEqual([rock.repeat.x, rock.repeat.y], [2, 2]);
 });
 
-void test('effects tier: graphics setting, narrow / coarse / low-FPS auto rules, surface sizes', async () => {
-    const { effectsTier, surfaceTextureSize, EFFECT_TIERS } = await import('../../Scripts/journey/render-quality.ts');
-    const desktop = { width: 1280, coarsePointer: false, lowFps: false };
-    assert.equal(effectsTier('auto', desktop).tier, EFFECT_TIERS.full);
-    assert.equal(effectsTier('auto', { ...desktop, width: 390 }).reason, 'narrow');
-    assert.equal(effectsTier('auto', { ...desktop, coarsePointer: true }).reason, 'coarse-pointer');
-    assert.equal(effectsTier('auto', { ...desktop, lowFps: true }).reason, 'low-fps');
-    assert.equal(effectsTier('full', { width: 390, coarsePointer: true, lowFps: true }).tier, EFFECT_TIERS.full);
-    assert.equal(effectsTier('reduced', desktop).tier, EFFECT_TIERS.reduced);
-    const { full, reduced } = EFFECT_TIERS;
-    assert.ok(reduced.reducedEffects && !full.reducedEffects);
-    assert.ok(reduced.streaks < full.streaks && reduced.banks < full.banks && reduced.wildlife < full.wildlife);
-    assert.equal(reduced.visibilityFloor, 0.5);
-    assert.equal(surfaceTextureSize(full, 1280), 2048);
-    assert.equal(surfaceTextureSize(full, 1100), 1024);
-    assert.equal(surfaceTextureSize(reduced, 1920), 1024);
-});
-
-void test('effects tier: low FPS latches only at the pixel-ratio floor; resolve is cached until an input changes', async (t) => {
-    const { createRenderQuality, measureRenderQuality, resolveEffectsTier, LOW_FPS_MEASUREMENTS, EFFECT_TIERS } =
-        await import('../../Scripts/journey/render-quality.ts');
-    const quality = createRenderQuality();
-    let timestamp = 0;
-    const measure = (fps: number, seconds: number) => {
-        for (let elapsed = 0; elapsed < seconds; elapsed += 1 / fps) {
-            timestamp += 1000 / fps;
-            measureRenderQuality(quality, 1 / fps, timestamp, 2);
-        }
-    };
-    quality.pixelRatio = 1.5;
-    measure(60, 3);
-    // Slow at a high ratio: the ratio steps down first, no latch.
-    measure(30, 2.6 * LOW_FPS_MEASUREMENTS);
-    assert.equal(quality.lowFps, false);
-    // Walk down to the floor, then stay slow.
-    for (let i = 0; i < 10 && quality.pixelRatio > 0.801; i++) {
-        timestamp += 7100;
-        measure(30, 2.6);
-    }
-    assert.ok(quality.pixelRatio <= 0.801, `ratio ${quality.pixelRatio}`);
-    quality.slowMeasurements = 0;
-    measure(30, 2.6 * (LOW_FPS_MEASUREMENTS - 1));
-    assert.equal(quality.lowFps, false, 'needs consecutive slow measurements');
-    measure(30, 2.6 * 2);
-    assert.equal(quality.lowFps, true);
-    // Latched for the session.
-    measure(60, 10);
-    assert.equal(quality.lowFps, true);
-
-    Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
-    t.after(() => Reflect.deleteProperty(globalThis, 'matchMedia'));
-    const fresh = createRenderQuality();
-    assert.equal(resolveEffectsTier(fresh, 'auto', 1280), EFFECT_TIERS.full);
-    assert.equal(fresh.tierReason, 'auto');
-    assert.equal(resolveEffectsTier(fresh, 'reduced', 1280), EFFECT_TIERS.reduced);
-    assert.equal(fresh.tierReason, 'setting');
-    assert.equal(resolveEffectsTier(fresh, 'auto', 390), EFFECT_TIERS.reduced);
-    assert.equal(fresh.tierReason, 'narrow');
-    fresh.tierReason = 'unchanged';
-    resolveEffectsTier(fresh, 'auto', 391);
-    assert.equal(fresh.tierReason, 'unchanged', 'no re-resolve without a changed input');
-    fresh.lowFps = true;
-    resolveEffectsTier(fresh, 'auto', 1280);
-    assert.equal(fresh.tierReason, 'low-fps');
-});
-
 void test('Meshes with an empty draw range are detected (warm-up never forces them visible)', async () => {
-    const { hasDrawRange } = await import('../../Scripts/journey/render-quality.ts');
+    const { hasDrawRange } = await import('../../Scripts/journey/draw-range.ts');
     const geometry = (indexCount: number | null, positions: number, start = 0, count = Infinity) =>
         ({
             index: indexCount === null ? null : { count: indexCount },

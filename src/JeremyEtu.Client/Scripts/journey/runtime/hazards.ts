@@ -1,9 +1,8 @@
 // Chasms and obstacles: hazard rules, telegraphs and the clear / fall / hit outcomes.
 // Split out of simulation.ts (which re-exports HAZARD and calls these from step()).
-import { ACT_LENGTH, actLayout, gapAt, travelProfile } from '../world-sequence.ts';
+import { ACT_LENGTH, actLayout, gapAt, travelProfile, RIDER_FOOT } from '../world-sequence.ts';
 import { loseCombo, STYLE } from '../combo.ts';
 import { flowBreak } from '../flow-mode.ts';
-import { RIDER_FOOT } from '../features.ts';
 import { CHUNK_SIZE } from './state.ts';
 import { course, terrainHeight } from './track.ts';
 import { resetInput } from './input.ts';
@@ -160,7 +159,7 @@ function hitObstacle(state: JourneyState, rock: Obstacle) {
         announce(state, lost?.links ? 'TRÉBUCHÉ · COMBO PERDU' : 'TRÉBUCHÉ · ON REPART', 2);
         flowBreak(state.flow, 'difficult');
         if (soft) surge(state, 'difficult');
-        playSfx(state, 'rockHit', { kind: rock.kind }); // Audio
+        playSfx(state, 'rockHit', { kind: rock.kind });
         if (lost?.links) emit(state, { type: 'combo:lost', ...lost, cause: 'obstacle' });
     } else {
         startWipeout(state, terrainHeight(state, state.x) + RIDER_FOOT, HAZARD.rockKeep, rock.kind);

@@ -7,9 +7,9 @@ import { settle } from './progression/feats.ts';
 import { drawMissions } from './progression/missions.ts';
 import type { Model } from './progression/model.ts';
 
-export type { Effect, Model } from './progression/model.ts';
+export type { Effect } from './progression/model.ts';
 export type { RunResult } from './progression/libre.ts';
-export { applyEvent, beginRun, finishRun, type RunReport } from './progression/run.ts';
+export { applyEvent, beginRun, finishRun } from './progression/run.ts';
 export { equip } from './progression/cosmetics.ts';
 export { swapMission } from './progression/missions.ts';
 export { collectionView, progressView } from './progression/views.ts';

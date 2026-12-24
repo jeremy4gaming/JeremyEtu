@@ -6,7 +6,6 @@ import type { ChasmGap } from '../../../Scripts/journey/terrain.ts';
 import { only } from '../events.ts';
 import type { SeededLevel, Surface } from './helpers.ts';
 import {
-    T,
     IDS,
     ORIGINAL,
     actLayout,
@@ -27,6 +26,14 @@ import {
     ACT_LENGTH,
     FLOW,
 } from './helpers.ts';
+import {
+    GAP_CLEAR_MARGIN,
+    GAP_LAND_MARGIN,
+    GAP_MAX,
+    GAP_MIN,
+    GAP_SAFETY,
+    RELEASE_EARLY,
+} from '../../../Scripts/journey/terrain/constants.ts';
 
 void test('chasms: every generated gap is cleared by a rider holding from the floor through the approach', () => {
     let gaps = 0,
@@ -41,8 +48,8 @@ void test('chasms: every generated gap is cleared by a rider holding from the fl
                     gaps++;
                     widest = Math.max(widest, gap.width);
                     const label = `${id} seed ${seed} act ${act} gap ${gap.x0}–${gap.x1}`;
-                    assert.ok(gap.width >= T.GAP_MIN && gap.width <= T.GAP_MAX + 1e-9, label);
-                    assert.ok(gap.width <= T.GAP_SAFETY * gap.reach + 1e-9, `${label}: margin`);
+                    assert.ok(gap.width >= GAP_MIN && gap.width <= GAP_MAX + 1e-9, label);
+                    assert.ok(gap.width <= GAP_SAFETY * gap.reach + 1e-9, `${label}: margin`);
                     assert.ok(
                         act >= 2 && gap.x0 - act * ACT_LENGTH >= 24 && gap.x1 - act * ACT_LENGTH <= 216,
                         `${label}: calm start, seams`
@@ -58,7 +65,7 @@ void test('chasms: every generated gap is cleared by a rider holding from the fl
                     // Edges are readable: the pit is deep, the far lip is a crest.
                     assert.ok(ground((gap.x0 + gap.x1) / 2) < gap.lipY0 - 5, `${label}: visible pit`);
                     assert.ok(Math.abs(slopeOf(ground, gap.x1 + 0.3)) < 0.6, `${label}: far lip`);
-                    const launch = guaranteedLine(level, gap.start, gap.x0 - T.RELEASE_EARLY);
+                    const launch = guaranteedLine(level, gap.start, gap.x0 - RELEASE_EARLY);
                     let cleared = false;
                     for (const point of arc(launch)) {
                         if (point.x > gap.x0 && point.x < gap.x1) {
@@ -67,10 +74,10 @@ void test('chasms: every generated gap is cleared by a rider holding from the fl
                                 `${label}: the line touches the pit at ${point.x.toFixed(2)}`
                             );
                         }
-                        if (point.x >= gap.x1 + T.GAP_LAND_MARGIN) {
+                        if (point.x >= gap.x1 + GAP_LAND_MARGIN) {
                             assert.ok(
-                                point.y - FOOT >= gap.lipY1 + T.GAP_CLEAR_MARGIN - 1e-6,
-                                `${label}: short by ${(gap.lipY1 + T.GAP_CLEAR_MARGIN - point.y + FOOT).toFixed(2)}`
+                                point.y - FOOT >= gap.lipY1 + GAP_CLEAR_MARGIN - 1e-6,
+                                `${label}: short by ${(gap.lipY1 + GAP_CLEAR_MARGIN - point.y + FOOT).toFixed(2)}`
                             );
                             cleared = true;
                             break;
@@ -93,7 +100,7 @@ function holderClears(id: string, level: SeededLevel, gap: ChasmGap) {
     holder.pressed = true;
     let released = false;
     for (let i = 0; i < 4000 && holder.x < gap.x1 + 12; i++) {
-        if (!released && holder.x >= gap.x0 - T.RELEASE_EARLY) {
+        if (!released && holder.x >= gap.x0 - RELEASE_EARLY) {
             holder.pressed = false;
             jump(holder);
             released = true;

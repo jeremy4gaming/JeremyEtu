@@ -19,15 +19,16 @@ export interface TouchInput {
     cancel: (event: PointerEvent) => void;
     menu: (event: Event) => void;
 }
-export interface InputActions {
+interface InputActions {
     release: (owner: InputOwner) => void;
     togglePause: () => void;
-    enterPhoto: () => void;
+    /** Returns whether the photo mode has opened. */
+    enterPhoto: () => boolean;
 }
 
 // Jump keys: ignored on any control (Space would also activate a focused
 // button); the touch button is exempted at the call sites.
-export function isTyping(element: EventTarget | null | undefined) {
+export function isTyping(element: EventTarget | null) {
     return (
         element instanceof HTMLElement &&
         (element.isContentEditable ||
@@ -43,7 +44,7 @@ function isTouchButton(target: EventTarget | null) {
 const NON_TEXT_INPUTS = ['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image'];
 
 // Escape / Backquote: ignored only where the key can be typed or consumed by the control.
-export function isTextEntry(element: EventTarget | null | undefined) {
+export function isTextEntry(element: EventTarget | null) {
     if (!(element instanceof HTMLElement)) return false;
     if (element.isContentEditable || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return true;
     return element.tagName === 'INPUT' && !NON_TEXT_INPUTS.includes((element as HTMLInputElement).type);
@@ -215,31 +216,22 @@ function detachTouchButton(state: JourneyState) {
     state.touchInput = null;
 }
 
-// P while paused opens photo mode; no modifier, not in text entry.
-function isPhotoKey(state: JourneyState, event: KeyboardEvent) {
-    return (
-        event.code === 'KeyP' &&
-        !event.repeat &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !isTextEntry(event.target) &&
-        state.playing &&
-        state.userPaused &&
-        !state.finished &&
-        !state.photo?.active
-    );
-}
+const isPhotoKey = (event: KeyboardEvent) =>
+    event.code === 'KeyP' &&
+    !event.repeat &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !isTextEntry(event.target);
 
 const JUMP_CODES = ['Space', 'ArrowUp', 'KeyW'];
 
 // While photo mode is active, photo-mode.ts owns the keyboard and the stage
 // pointers (its own listeners): every handler here stands aside.
 function onKeyDown(state: JourneyState, actions: InputActions, event: KeyboardEvent) {
-    if (state.photo?.active) return;
-    if (isPhotoKey(state, event)) {
+    if (state.photo) return;
+    if (isPhotoKey(event) && actions.enterPhoto()) {
         event.preventDefault();
-        actions.enterPhoto();
         return;
     }
     // Pause and debug stay available while a button (e.g. the touch jump
@@ -277,7 +269,7 @@ function onJumpKeyDown(state: JourneyState, actions: InputActions, event: Keyboa
 }
 
 function onKeyUp(state: JourneyState, actions: InputActions, event: KeyboardEvent) {
-    if (state.photo?.active || !JUMP_CODES.includes(event.code)) return;
+    if (state.photo || !JUMP_CODES.includes(event.code)) return;
     cancelTitleHold(state, event.code);
     if (state.inputOwner === TOGGLE_OWNER) {
         event.preventDefault();
@@ -299,7 +291,7 @@ export function attachInput(state: JourneyState, stage: HTMLElement, actions: In
     window.addEventListener('keyup', state.keyUp);
     window.addEventListener('blur', state.blur);
     state.pointerDown = (event) => {
-        if (event.button !== 0 || state.photo?.active) return;
+        if (event.button !== 0 || state.photo) return;
         if (!state.playing) {
             if (!event.isPrimary || !beginTitleHold(state, event.pointerId, event.clientX, event.clientY)) return;
             event.preventDefault();

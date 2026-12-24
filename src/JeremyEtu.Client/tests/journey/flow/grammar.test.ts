@@ -9,6 +9,7 @@ import { presented } from '../stub-modules.ts';
 
 const F = await import('../../../Scripts/journey/flow-mode.ts');
 const { comboActive, STYLE } = await import('../../../Scripts/journey/combo.ts');
+const { GRAB_POSE_STRETCH } = await import('../../../Scripts/journey/runtime/simulation/constants.ts');
 const { FLOW_GAIN } = F;
 
 const notices = () => presented.notices;
@@ -55,7 +56,7 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
     unpress(apex);
     assert.equal(apex.grabs, 1);
     assert.equal(apex.stretchGrabs, 1);
-    assert.equal(apex.grabPose, Sim.GRAB_POSE_STRETCH);
+    assert.equal(apex.grabPose, GRAB_POSE_STRETCH);
     assert.equal(apex.spinDir, 0, 'a grab tap does not lock the spin');
     land(apex);
     const grab = required(tricksOf(apex)[0], 'tricks[0]');

@@ -21,13 +21,13 @@ export interface PlayerPresence {
 export type LocalPresence = Omit<PlayerPresence, 'connectionId'>;
 
 /** `LevelPresenceDto`. */
-export interface LevelPresence {
+interface LevelPresence {
     levelId: string;
     playerCount: number;
 }
 
 /** `IImmersiveGameClient`. */
-export interface PresenceMessages {
+interface PresenceMessages {
     ReceivePlayers(players: readonly PlayerPresence[]): void;
     ReceivePlayerJoined(player: PlayerPresence): void;
     ReceivePlayerUpdated(player: PlayerPresence): void;

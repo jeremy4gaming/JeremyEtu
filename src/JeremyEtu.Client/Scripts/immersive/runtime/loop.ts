@@ -12,6 +12,8 @@ import { updateGameplay } from './gameplay.ts';
 import { updateRemotePlayers } from './players.ts';
 import { updateRobots } from './robots.ts';
 import { syncPlayerTransform } from './run.ts';
+import { syncRace } from './sync.ts';
+import { adaptPicture } from './view.ts';
 
 const pacer = createFramePacer();
 
@@ -21,6 +23,7 @@ export function animate(timestamp: number) {
         return;
     }
 
+    adaptPicture(timestamp);
     view.timer?.update(timestamp);
     race.clock.shownAt = timestamp;
     const delta = Math.min(paceFrame(pacer, view.timer?.getDelta() ?? 0), LONGEST_FRAME);
@@ -32,6 +35,7 @@ export function animate(timestamp: number) {
     updateRobots(delta);
     updateCamera(updateDemo(delta) ?? race.physics, delta);
     updateRemotePlayers(delta);
+    syncRace();
     animateDecorations(
         { finishGate: state.level.finishGate, objects: state.level.objects, center: view.look?.x ?? 0 },
         delta

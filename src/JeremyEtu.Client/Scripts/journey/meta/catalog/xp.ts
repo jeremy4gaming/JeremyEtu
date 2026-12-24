@@ -1,12 +1,12 @@
 // XP curve, medals, records, and XP of the run challenges.
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import type { Tier } from './missions.ts';
 
 // ---------------------------------------------------------------- XP curve
-export const LEVEL_CAP = 20;
+const LEVEL_CAP = 20;
 const XP_BASE = 200; // level 1 -> 2
 const XP_STEP = 50; // + per level
-export const STAR_XP = 1000; // beyond the cap: one « étoile » per 1000 XP
+const STAR_XP = 1000; // beyond the cap: one « étoile » per 1000 XP
 export const XP_MAX = 1e9;
 export const DISTANCE_XP_METERS = 25;
 export const DISTANCE_XP_CAP = 80; // per run (= 2000 m), anti-AFK

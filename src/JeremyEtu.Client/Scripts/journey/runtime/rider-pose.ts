@@ -10,7 +10,7 @@
 import * as THREE from 'three/webgpu';
 import { WIPEOUT_DURATION } from '../combo.ts';
 import { grabAmount, GRAB_POSE } from '../features.ts';
-import { trickPoseTargets, easeToward } from '../vfx-rules.ts';
+import { RIDER_Z, easeToward, trickPoseTargets } from '../vfx-rules.ts';
 import { pathHeight } from './track.ts';
 import type { JourneyState } from './state.ts';
 
@@ -21,7 +21,7 @@ const GUST_LEAN_HEAD = 0.085; // rad forward at a full headwind gust
 const GUST_LEAN_TAIL = 0.045; // rad back at a full tailwind gust
 const GUST_LEAN_EASE = 4; // 1/s
 
-export interface TrickPose {
+interface TrickPose {
     tuck: number;
     layout: number;
     stretch: number;
@@ -33,7 +33,7 @@ interface RiderWeather {
 }
 
 // Target lean (rad, rotation.z) for the current weather; 0 in the air, on rails, in Zen.
-function gustLean(weather: RiderWeather | null | undefined, mode: string | undefined, onSand: boolean): number {
+function gustLean(weather: RiderWeather | null, mode: string | undefined, onSand: boolean): number {
     if (!onSand || mode === 'zen' || !weather) return 0;
     const gust = weather.gust,
         headwind = weather.headwind;
@@ -151,7 +151,7 @@ export function updateRider(state: JourneyState, delta: number) {
     pose.setGrab(grab);
     const { tuck, layout, stretch } = updateTrickPose(state, delta, grab);
     pose.setTrick(tuck, layout, stretch);
-    rider.position.set(state.x, state.y + (RIDER_SCALE - 1) * 0.43, 1);
+    rider.position.set(state.x, state.y + (RIDER_SCALE - 1) * 0.43, RIDER_Z);
     if (state.wipeout > 0) {
         wipeoutPose(state, rider);
         pose.animate(riderTime(state), state.speed, false, 0, 0, delta);

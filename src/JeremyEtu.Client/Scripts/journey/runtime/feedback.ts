@@ -35,7 +35,7 @@ import { spawnSparks } from './feedback/cues.ts';
 import { updateFlowFx, updateSpeedStreaks } from './feedback/flow.ts';
 import { updateMemoryRelics } from './feedback/memories.ts';
 
-export type { LaunchInfo, FeedbackVfx, MemoryRelicPool } from './feedback/types.ts';
+export type { FeedbackVfx, MemoryRelicPool } from './feedback/types.ts';
 export { createFeedback, resetVfx } from './feedback/setup.ts';
 export {
     grindFeedback,
@@ -68,7 +68,7 @@ function gustSuppressed(state: JourneyState) {
         !state.playing ||
         state.finished ||
         state.userPaused ||
-        !!state.photo?.active ||
+        !!state.photo ||
         !state.grounded ||
         !!state.rail ||
         state.wipeout > 0
@@ -86,7 +86,7 @@ export function updateFeedback(state: JourneyState, delta: number, timestamp: nu
 }
 
 function updateVfx(state: JourneyState, vfx: FeedbackVfx, delta: number, dt: number, timestamp: number) {
-    vfx.tier = vfxTier(state.performance.tier);
+    vfx.tier = vfxTier(state.effects.tier);
     vfx.motion = prefersReducedMotion(state.settings);
     vfx.pool.setLimit(vfx.tier.burst);
     if (gustCueEdge(state)) spawnSparks(state, 5, 2.4, 1.1, state.weather && state.weather.headwind < 0 ? 1 : -1);

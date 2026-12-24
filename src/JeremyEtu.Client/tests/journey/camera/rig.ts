@@ -5,6 +5,7 @@ import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
 import type { Settings } from '../../../Scripts/journey/runtime/settings/stored.ts';
 import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import type { BotState, Policy, RideSummary } from '../bots/bots.ts';
+import { PITCH_COS, PITCH_SHIFT } from '../../../Scripts/journey/runtime/camera/tuning.ts';
 
 export type ReducedMotion = Settings['reducedMotion'];
 export type ScreenSpec = readonly [name: string, width: number, height: number];
@@ -74,17 +75,21 @@ export function attach<S extends JourneyState>(
     return state;
 }
 
-// Visible world rectangle of the current pose (x range, and the vertical
-// fraction helper from camera.ts).
+/** Where the world height `y` is on screen, from 0 at the top to 1 at the bottom: the inverse of cameraYFor. */
+export const fractionIn = (pose: { camY: number; height: number }, y: number) =>
+    0.5 - ((y - pose.camY) * PITCH_COS + PITCH_SHIFT) / pose.height;
+
+/** The part of the world that the camera shows. */
 export function view(state: JourneyState): ViewRect {
-    const camera = state.camera!,
-        zoom = camera.zoom || 1;
+    const camera = state.camera!;
+    const { zoom } = camera;
+    const height = (camera.top - camera.bottom) / zoom;
     return {
         left: camera.position.x + camera.left / zoom,
         right: camera.position.x + camera.right / zoom,
-        height: (camera.top - camera.bottom) / zoom,
+        height,
         width: (camera.right - camera.left) / zoom,
-        fy: (y: number) => Cam.screenFractionY(state, y),
+        fy: (y: number) => fractionIn({ camY: camera.position.y, height }, y),
         fx: (x: number) => (x - camera.position.x - camera.left / zoom) / ((camera.right - camera.left) / zoom),
     };
 }

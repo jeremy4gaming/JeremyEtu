@@ -1,6 +1,6 @@
 // Cosmetics to unlock: outfits, boards, scarves and trails.
 import type { Feat } from './feats.ts';
-import { deepFreeze } from './freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import { required } from '../../../shared/required.ts';
 
 export const COSMETIC_SLOTS = ['outfit', 'board', 'scarf', 'trail'] as const;
@@ -12,7 +12,7 @@ export type CosmeticFeat = Extract<
     { kind: 'level' | 'stars' | 'medal' | 'mission' | 'achievement' | 'chapter' | 'memories' }
 >;
 
-export interface Cosmetic {
+interface Cosmetic {
     id: string;
     slot: CosmeticSlot;
     name: string;
@@ -126,7 +126,7 @@ export const COSMETICS: readonly Cosmetic[] = deepFreeze<Cosmetic[]>([
     { id: 'S12', slot: 'scarf', name: 'Nuit claire', color: '#8fa0d8', feat: { kind: 'stars', stars: 45 } },
 ]);
 
-export type Outfit = Record<CosmeticSlot, string>;
+type Outfit = Record<CosmeticSlot, string>;
 
 export const DEFAULT_EQUIPPED: Readonly<Outfit> = Object.freeze({
     outfit: 'O0',

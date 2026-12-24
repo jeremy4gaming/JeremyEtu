@@ -21,7 +21,7 @@ export interface GhostView {
     passed: boolean;
 }
 
-export const GHOST_OPACITY = 0.34;
+const GHOST_OPACITY = 0.34;
 /** Just behind the rider, who is at 1. */
 const GHOST_Z = 0.82;
 const FLAG_Z = 0.35;

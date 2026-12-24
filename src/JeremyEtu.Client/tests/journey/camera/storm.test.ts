@@ -5,6 +5,8 @@ import { required } from '../../../Scripts/shared/required.ts';
 import { Cam, botRun, rideBot, rideScripted, scriptedState, syntheticLevel, view } from './rig.ts';
 import type { ReducedMotion, ScreenSpec } from './rig.ts';
 import { DESKTOP, FRAME } from './helpers.ts';
+import { FRAME_PROFILES, STORM_HOLD } from '../../../Scripts/journey/runtime/camera/tuning.ts';
+import { shakeOffset } from '../../../Scripts/journey/runtime/camera/framing.ts';
 
 function stormRun(w: number, h: number, reducedMotion: ReducedMotion) {
     const state = botRun('aube-des-dunes', 3, w, h, { storm: true, reducedMotion });
@@ -38,7 +40,7 @@ void test('storm framing: danger backs off to show the wall, last chance punches
     // Shake helper is bounded by its amplitude.
     const out = { x: 0, y: 0 };
     for (let t = 0; t < 3; t += 0.01) {
-        Cam.shakeOffset(t, 0.1, out);
+        shakeOffset(t, 0.1, out);
         assert.ok(Math.abs(out.x) <= 0.1 + 1e-9 && Math.abs(out.y) <= 0.1 + 1e-9);
     }
 });
@@ -58,7 +60,7 @@ void test('storm catch: the camera holds for the engulf, then eases (slowly) to 
             if (Math.abs(state.camera!.position.x - baseX) < 1e-9 && Math.abs(state.camera!.position.y - baseY) < 1e-9)
                 held++;
         }
-        assert.ok(held >= Math.floor(Cam.STORM_HOLD / FRAME) - 1, `${reducedMotion}: held ${held} frames`);
+        assert.ok(held >= Math.floor(STORM_HOLD / FRAME) - 1, `${reducedMotion}: held ${held} frames`);
         assert.ok(held < 150, 'then the results blend starts');
     }
 });
@@ -127,7 +129,7 @@ void test('Storm in portrait: danger shifts the rider right (more than desktop),
                 rows.push(
                     `${name} @${speed} d${danger}: rider x ${base.toFixed(3)}→${p.fx.toFixed(3)}, wall ${p.wall.toFixed(0)} px, plume ${p.plume.toFixed(0)} px, ahead ${p.ahead.toFixed(1)} u`
                 );
-                const band = Cam.FRAME_PROFILES[layout].band;
+                const band = FRAME_PROFILES[layout].band;
                 assert.ok(
                     p.fx <= required(band[1], 'band[1]') - 0.03 + 1e-6,
                     `${name}: rider stays in its band (${p.fx})`

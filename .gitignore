@@ -26,6 +26,7 @@ src/JeremyEtu/App_Data/*.db*
 # Editors, tools and system
 .idea/
 .vs/
+.cursor/
 .playwright-cli/
 .DS_Store
 __pycache__/

@@ -35,7 +35,7 @@ function addKeeper(set: KeeperSet, mesh: KeeperSource, receiveShadow = mesh.rece
 function addFakeKeeper(
     set: KeeperSet,
     template: MeshLike | undefined,
-    material: Material | null | undefined,
+    material: Material | undefined,
     receiveShadow: boolean
 ) {
     if (template?.geometry && material)
@@ -110,7 +110,7 @@ function keeperGeometry(source: BufferGeometry) {
     return geometry;
 }
 
-export function disposePipelineKeepers(warmup: PipelineWarmup | null | undefined) {
+export function disposePipelineKeepers(warmup: PipelineWarmup | null) {
     if (!warmup) return;
     warmup.keepers?.parent?.remove(warmup.keepers);
     for (const keeper of warmup.keeperMeshes ?? []) {

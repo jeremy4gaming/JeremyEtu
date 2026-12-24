@@ -4,13 +4,9 @@ import * as THREE from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
 import { createWeatherFx, createWeatherSchedule, createWeatherState } from '../../weather.ts';
 import type { WeatherFx } from '../../weather.ts';
-import { applyVisibilityFloor } from '../../render-quality.ts';
+import { applyVisibilityFloor } from '../../effects-tier.ts';
 import type { JourneyState } from '../state.ts';
 import { course, terrainHeight } from '../track.ts';
-
-function effects(state: JourneyState) {
-    return state.performance.tier;
-}
 
 // Weather schedule per state, rebuilt when the run seed or the course changes.
 const weatherRuns = new WeakMap<
@@ -40,7 +36,7 @@ export function updateWeather(state: JourneyState) {
     // Reduced effects: visibility >= 0.5 (0.5 on a phone). Only
     // renderer / ambience read it (fog, haze, wildlife, audio), never gameplay;
     // `thin` follows so dense visuals lighten like at the fork floor.
-    applyVisibilityFloor(state.weather, run.fx, effects(state).visibilityFloor);
+    applyVisibilityFloor(state.weather, run.fx, state.effects.tier.visibilityFloor);
     return run.fx;
 }
 
@@ -91,17 +87,17 @@ export function updateWeatherParticles(state: JourneyState, delta: number, fx: W
         camera = state.camera;
     if (!particles || !camera) return;
     const frame = weatherFrame;
-    const zoom = camera.zoom || 1;
+    const zoom = camera.zoom;
     frame.camX = camera.position.x;
     frame.camY = camera.position.y;
-    frame.viewW = camera.isOrthographicCamera ? (camera.right - camera.left) / zoom : 32;
-    frame.viewH = camera.isOrthographicCamera ? (camera.top - camera.bottom) / zoom : 18;
+    frame.viewW = (camera.right - camera.left) / zoom;
+    frame.viewH = (camera.top - camera.bottom) / zoom;
     frame.delta = delta;
     frame.ground = state.level ? terrainHeight(state, frame.camX) : frame.camY - 4;
     frame.weather = state.weather;
     frame.fx = fx;
     frame.colors = required(state.environment, 'environment').weatherColors;
-    const tier = effects(state);
+    const { tier } = state.effects;
     particles.setLimits(tier.streaks, tier.banks);
     particles.update(frame);
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LIMITER, LIMITER_MAKEUP_DB, MUSIC_DUCKS } from '../../../Scripts/journey/runtime/audio.ts';
+import { LIMITER, LIMITER_MAKEUP_DB } from '../../../Scripts/journey/runtime/audio.ts';
 import { compressorCurve, makeupDb } from '../audio-levels/audio-levels.ts';
 import type { ParamEvent } from '../audio-levels/audio-levels.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { PARAMS } from '../sfx/helpers.ts';
 import {
     initAudio,
     disposeAudio,
@@ -18,6 +19,7 @@ import {
     audioRig,
 } from './rig.ts';
 import { run } from './score.ts';
+import { MUSIC_DUCKS } from '../../../Scripts/journey/runtime/audio/cues.ts';
 
 const eventValue = (events: readonly ParamEvent[], index: number, field: 1 | 2) =>
     required(required(events[index], `events[${index}]`)[field], `events[${index}][${field}]`);
@@ -156,11 +158,11 @@ void test('playSfx ducks the score only for wipeout, act, rareEvent and the stor
             'rockHit',
             'flowStart',
             'stormWarn',
-        ])
-            playSfx(state, name);
+        ] as const)
+            playSfx(state, name, ...PARAMS[name]);
         assert.equal(ducks.length, 0, 'frequent and ordinary cues never duck');
-        playSfx(state, 'wipeout');
-        playSfx(state, 'wipeout'); // rate-limited: the cue does not play, so no second duck
+        playSfx(state, 'wipeout', { cause: null });
+        playSfx(state, 'wipeout', { cause: null }); // rate-limited: the cue does not play, so no second duck
         assert.deepEqual(ducks, [[-3, 0.45]]);
         rig.context.currentTime += 3;
         playSfx(state, 'act');
@@ -171,15 +173,15 @@ void test('playSfx ducks the score only for wipeout, act, rareEvent and the stor
         ]);
         rig.context.currentTime += 5;
         state.volumes.music = 0;
-        playSfx(state, 'wipeout');
+        playSfx(state, 'wipeout', { cause: null });
         state.volumes.music = 1;
         state.volumes.sfx = 0;
         rig.context.currentTime += 5;
-        playSfx(state, 'wipeout');
+        playSfx(state, 'wipeout', { cause: null });
         state.volumes.sfx = 1;
         state.sound = false;
         rig.context.currentTime += 5;
-        playSfx(state, 'wipeout');
+        playSfx(state, 'wipeout', { cause: null });
         assert.equal(ducks.length, 3, 'no duck without music, without SFX or with sound off');
         await disposeAudio(state);
     });
@@ -218,9 +220,6 @@ void test('title and menus: after a run nothing plays but the intended tails; th
         assert.equal(state.scoreMusic.duck(-3, 1), false);
         state.scoreMusic.update(20, false, false);
         assert.equal(rig.nodes.length, before, 'no score voice on the menu');
-        // UI clicks (intended) still play.
-        playSfx(state, 'uiClick');
-        assert.ok(rig.nodes.length > before);
         await disposeAudio(state);
     });
 });

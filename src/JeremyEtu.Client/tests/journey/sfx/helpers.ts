@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { createSfx } from '../../../Scripts/journey/sfx.ts';
-import type { SfxInput, SfxOptions } from '../../../Scripts/journey/sfx.ts';
+import { EVENTS, type SfxName } from '../../../Scripts/journey/sfx/tables.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import type { SfxArgs } from '../../../Scripts/journey/sfx/types.ts';
 
 // A minimal audio rig (it records nodes, parameters and sources), shared by the sound effect tests.
+
+export const SFX_EVENTS = Object.keys(EVENTS) as SfxName[];
 
 export type ParamEvent = [kind: string, ...values: number[]];
 export interface RigParam {
@@ -45,7 +48,7 @@ interface RigContext {
     createOscillator(): RigNode;
     createBufferSource(): RigNode;
     createBuffer(channels: number, length: number, rate: number): { duration: number; getChannelData(): Float32Array };
-    createStereoPanner?: () => RigNode;
+    createStereoPanner(): RigNode;
 }
 export interface AudioRig {
     context: RigContext;
@@ -69,10 +72,15 @@ export function defined<T>(value: T | null | undefined): T {
 export function sfxOn(
     rig: AudioRig,
     random?: () => number,
-    options?: SfxOptions,
+    maxVoices?: number,
     destination: RigNode = rig.context.destination
 ) {
-    return createSfx(rig.context as unknown as BaseAudioContext, destination as unknown as AudioNode, random, options);
+    return createSfx(
+        rig.context as unknown as BaseAudioContext,
+        destination as unknown as AudioNode,
+        random,
+        maxVoices
+    );
 }
 
 export function seeded(seed: number) {
@@ -85,7 +93,7 @@ export function seeded(seed: number) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-export function audioRig({ state = 'running', stereo = true } = {}): AudioRig {
+export function audioRig(state = 'running'): AudioRig {
     const nodes: RigNode[] = [];
     const sources: StartedNode[] = [];
     const param = (initial: number): RigParam => ({
@@ -154,6 +162,7 @@ export function audioRig({ state = 'running', stereo = true } = {}): AudioRig {
         destination: node('destination'),
         createGain: () => node('gain'),
         createBiquadFilter: () => node('filter'),
+        createStereoPanner: () => node('panner'),
         createOscillator: () => source('oscillator'),
         createBufferSource: () => source('buffer'),
         createBuffer: (_channels: number, length: number, rate: number) => {
@@ -162,7 +171,6 @@ export function audioRig({ state = 'running', stereo = true } = {}): AudioRig {
             return { duration: length / rate, getChannelData: () => data };
         },
     };
-    if (stereo) context.createStereoPanner = () => node('panner');
     const rig: AudioRig = {
         context,
         nodes,
@@ -181,33 +189,53 @@ export function audioRig({ state = 'running', stereo = true } = {}): AudioRig {
     };
     return rig;
 }
-export const PARAMS: Record<string, SfxInput> = {
-    jump: { charge: 0.7 },
-    landClean: { turns: 2 },
-    pickup: { chainIndex: 3 },
-    comboBank: { multiplier: 5 },
-    grindJoint: { index: 2, noteIndex: 4 },
-    glideLoop: { lift: 0.7 },
-    // Flow, storm and chasms.
-    carve: { speed: 30, pump: true },
-    boost: { amount: 3 },
-    spin: { turn: 2 },
-    chain: { count: 6, special: true },
-    gapClear: { width: 8, close: true },
-    rockHit: { kind: 'pillar' },
-    flowStart: { level: 2 },
-    stormWarn: { level: 3 },
+/** An ordinary call of each sound. */
+export const PARAMS: { [K in SfxName]: SfxArgs<K> } = {
+    jump: [{ charge: 0.7 }],
+    landOrdinary: [],
+    landClean: [{ turns: 2 }],
+    landDifficult: [],
+    wipeout: [{ cause: null }],
+    pickup: [{ chainIndex: 3 }],
+    comboBank: [{ multiplier: 5 }],
+    comboLost: [],
+    skyway: [],
+    milestone: [],
+    act: [],
+    pause: [],
+    resume: [],
+    grindStart: [],
+    grindJoint: [{ index: 2, noteIndex: 4 }],
+    cadence: [],
+    grab: [{ stretch: false }],
+    glideOpen: [],
+    glideLoop: [{ lift: 0.7 }],
+    glideClose: [],
+    thermalNear: [],
+    rareEvent: [{ kind: 'fogbow' }],
+    carve: [{ speed: 30, pump: true }],
+    perfect: [],
+    boost: [{ amount: 3 }],
+    spin: [{ turn: 2, back: false }],
+    chain: [{ count: 6, special: true }],
+    closeCall: [],
+    gapClear: [{ width: 8, close: true }],
+    rockHit: [{ kind: 'pillar' }],
+    flowStart: [],
+    flowEnd: [],
+    stormWarn: [{ level: 3 }],
+    stormCaught: [],
 };
 export function pickupPitches(
     rig: AudioRig,
     sfx: Sfx,
     times: number[],
-    params: (index: number) => SfxInput = () => undefined
+    chainIndex: (index: number) => number | null = () => null
 ) {
     return times.map((time, index) => {
         rig.tick(time);
         const before = rig.nodes.length;
-        assert.equal(sfx.play('pickup', params(index)), true);
+        assert.equal(sfx.play('pickup', { chainIndex: chainIndex(index) }), true);
         return firstValue(defined(rig.nodes.slice(before).find((item) => item.kind === 'oscillator')).frequency);
     });
 }
@@ -246,8 +274,8 @@ export function itemAt<T>(items: readonly T[], index: number): T {
     return required(items[index], `items[${index}] of ${items.length}`);
 }
 export const midiPitch = (frequency: number) => 69 + 12 * Math.log2(frequency / 440);
-export const built = (rig: AudioRig, sfx: Sfx, name: string, params?: SfxInput): Built => {
+export function built<K extends SfxName>(rig: AudioRig, sfx: Sfx, name: K, ...params: SfxArgs<K>): Built {
     const before = rig.nodes.length;
-    const played = sfx.play(name, params);
+    const played = sfx.play(name, ...params);
     return { played, created: rig.nodes.slice(before) };
-};
+}

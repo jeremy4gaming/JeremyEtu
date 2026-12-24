@@ -14,11 +14,8 @@ import { createAmbientBuffer, createWeatherLayers, loopSource } from './audio/am
 import type { VolumeChannel } from './audio/types.ts';
 
 export type * from './audio/types.ts';
-export { createWeatherMix, weatherMix } from './audio/weather.ts';
-export { STORM_AUDIO, stormAudio } from './audio/storm.ts';
-export { WIND_SPEED, windIntensity, updateAmbient } from './audio/ambience.ts';
-export { MUSIC_DUCKS, playSfx, musicSting, musicAccent, setAudioBiome, musicResolve } from './audio/cues.ts';
-export { SPIN_LEAD } from './audio/ride.ts';
+export { updateAmbient } from './audio/ambience.ts';
+export { playSfx, musicSting, musicAccent, setAudioBiome, musicResolve } from './audio/cues.ts';
 export { updateMusic } from './audio/music.ts';
 import type { JourneyState } from './state.ts';
 

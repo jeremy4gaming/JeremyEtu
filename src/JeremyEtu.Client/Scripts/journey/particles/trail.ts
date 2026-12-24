@@ -25,7 +25,7 @@ export const TRAIL = Object.freeze({
  */
 export function createTrailPool(
     three: ThreeLib,
-    scene: Object3D | null | undefined,
+    scene: Object3D,
     geometry: BufferGeometry,
     material: Material,
     capacity: number = TRAIL.capacity
@@ -53,7 +53,7 @@ export function createTrailPool(
     let head = 0,
         live = 0,
         disposed = false;
-    scene?.add(mesh);
+    scene.add(mesh);
 
     function write() {
         if (live === 0) {

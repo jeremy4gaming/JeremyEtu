@@ -13,29 +13,24 @@ export type {
     TerrainPhrase,
     TravelProfile,
 } from './world-sequence/types.ts';
-export { ACT_LENGTH, SKYWAY_END, SKYWAY_RAMP, SKYWAY_START } from './world-sequence/constants.ts';
+export {
+    ACT_LENGTH,
+    RIDER_FOOT,
+    SKYWAY_END,
+    SKYWAY_RAMP,
+    SKYWAY_START,
+    STEP,
+    WIND_HEAD_MAX,
+} from './world-sequence/constants.ts';
 export { hash, seedFromString } from './world-sequence/noise.ts';
 export { biomeKind, journeyRelief, rewardOffset, worldAct } from './world-sequence/biome.ts';
-export {
-    DIFFICULTY_TIERS,
-    actLayout,
-    difficultyTier,
-    forkAt,
-    forkOfAct,
-    gapAt,
-    hazardAt,
-    legacyLayout,
-    phraseAt,
-} from './world-sequence/layout.ts';
+export { actLayout, forkAt, forkOfAct, gapAt, legacyLayout } from './world-sequence/layout.ts';
 export { skywayHeight, skywayProfileHeight } from './world-sequence/deck.ts';
-export { landingRoute, routeDecision, skywayEntrance } from './world-sequence/route.ts';
+export { landingRoute, routeDecision } from './world-sequence/route.ts';
 export {
-    FLOAT_GRAVITY,
-    FLOAT_SPEED,
     FLOW,
     GRAVITY,
     SPEED_CAP,
-    SPEED_FLOOR,
     VOYAGE_FLOW,
     ZEN_FLOW,
     airGravity,
@@ -49,10 +44,6 @@ export {
     CREST_LATE,
     FACE_LOOKBACK,
     JUMP_LOOKAHEAD,
-    JUMP_MIN_LIFT,
-    LAUNCH_CARRY,
-    LAUNCH_VY_MAX,
-    PERFECT_LIFT,
     PERFECT_SPEED,
     isCrestRelease,
     launchAheadSlope,

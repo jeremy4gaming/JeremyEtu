@@ -20,7 +20,7 @@
 //   the speed and feel only (no score effect); Zen has no Flow at all.
 import type { RunMode } from './run-mode.ts';
 
-export interface FlowRule {
+interface FlowRule {
     enabled: boolean;
     score: number;
     capBonus: number;

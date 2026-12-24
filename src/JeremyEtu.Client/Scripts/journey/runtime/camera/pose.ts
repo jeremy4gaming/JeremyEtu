@@ -15,15 +15,8 @@ export function createCamera() {
 // Camera y that puts a rider at world height `y` at `fraction` of the viewport
 // height from the top (accounts for the pitch and the orthographic zoom).
 export function cameraYFor(state: JourneyState, y: number, fraction: number) {
-    const height = (cameraOf(state).top - cameraOf(state).bottom) / (cameraOf(state).zoom || 1);
+    const height = (cameraOf(state).top - cameraOf(state).bottom) / cameraOf(state).zoom;
     return y + (PITCH_SHIFT - (0.5 - fraction) * height) / PITCH_COS;
-}
-
-// Viewport fraction from the top of world height `y` for the current pose
-// (inverse of cameraYFor; > 1 is under the bottom edge). Pure.
-export function screenFractionY(state: JourneyState, y: number) {
-    const height = (cameraOf(state).top - cameraOf(state).bottom) / (cameraOf(state).zoom || 1);
-    return 0.5 - ((y - cameraOf(state).position.y) * PITCH_COS + PITCH_SHIFT) / height;
 }
 
 // Keeps the classic [1, 14] clamp, relaxed only as far as needed to keep the

@@ -50,7 +50,7 @@ export interface WeatherLayers {
 }
 export type RideState = {
     carving: boolean;
-    carve: { speed: number; pump: number };
+    carve: { speed: number; pump: boolean };
     turns: number;
     spin: { turn: number; back: boolean };
 };

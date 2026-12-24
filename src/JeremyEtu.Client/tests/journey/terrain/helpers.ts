@@ -6,13 +6,16 @@ import type {
     Relic as WorldRelic,
     TerrainPhrase,
 } from '../../../Scripts/journey/world-sequence.ts';
-import type { ChasmGap, TerrainPlan } from '../../../Scripts/journey/terrain.ts';
+import type { ChasmGap } from '../../../Scripts/journey/terrain.ts';
 import { RUN_MODES, type RunMode } from '../../../Scripts/journey/run-mode.ts';
 import type { JourneyLevel, JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { eventsOf } from '../events.ts';
 import { stubPresentation } from '../stub-modules.ts';
 import { readLevel } from '../level-files.ts';
+import type { TerrainPlan } from '../../../Scripts/journey/terrain/types.ts';
+export { VOYAGE_FLOW } from '../../../Scripts/journey/world-sequence/travel.ts';
+export { skywayEntrance } from '../../../Scripts/journey/world-sequence/route.ts';
 
 stubPresentation();
 
@@ -23,7 +26,9 @@ export const S = await import('../../../Scripts/journey/story.ts');
 export const { createSequence, TRANSITION_HALF } = await import('../../../Scripts/journey/sequence.ts');
 export const { CHAPTERS, LEVEL_IDS } = await import('../../../Scripts/journey/meta/catalog.ts');
 export const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
-export const { resetPlayer, step, jump, HAZARD } = await import('../../../Scripts/journey/runtime/simulation.ts');
+export const { resetPlayer, step } = await import('../../../Scripts/journey/runtime/simulation.ts');
+export const { HAZARD } = await import('../../../Scripts/journey/runtime/hazards.ts');
+export const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
 export const { terrainHeight, terrainSlope } = T;
 export const {
@@ -31,12 +36,9 @@ export const {
     forkOfAct,
     forkAt,
     gapAt,
-    hazardAt,
-    phraseAt,
     skywayHeight,
     skywayProfileHeight,
     landingRoute,
-    skywayEntrance,
     nextTravelSpeed,
     launchVelocity,
     launchSpeed,
@@ -44,9 +46,6 @@ export const {
     airGravity,
     FACE_LOOKBACK,
     FLOW,
-    VOYAGE_FLOW,
-    difficultyTier,
-    DIFFICULTY_TIERS,
 } = W;
 
 export const IDS = Object.values(LEVEL_IDS);
@@ -69,6 +68,8 @@ export const actLayout = (source: LayoutSource, act: number) => {
     assert.ok(layout);
     return layout as TerrainLayout;
 };
+/** From 0, calm, to 4, for experts. */
+export const tierAt = (source: LayoutSource, x: number) => actLayout(source, Math.floor(x / ACT_LENGTH)).tier;
 export const seededLevel = (level: JourneyLevel, seed: number, mode?: RunMode) => {
     const seeded = T.seededLevel(level, seed, mode);
     assert.ok(seeded?.plan);
@@ -81,8 +82,8 @@ export const rawLevel = (id: string): JourneyLevel => required(raw[id], `raw[${i
 export const MODES = RUN_MODES;
 export const SEEDS = [1, 4242, 0xdeadbeef];
 export const ACTS = 84; // 20.16 km
-export const DT = 1 / 120;
-export const FOOT = F.RIDER_FOOT;
+export const DT = W.STEP;
+export const FOOT = W.RIDER_FOOT;
 export const slopeOf = (h: (x: number) => number, x: number) => (h(x + 0.25) - h(x - 0.25)) * 2;
 // launchSlope of simulation.ts: a chasm's void reads level (no far-wall "cliff ahead").
 export const solidSlope = (level: JourneyLevel, x: number) =>

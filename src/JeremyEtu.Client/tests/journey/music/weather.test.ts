@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createWeatherMix, weatherMix } from '../../../Scripts/journey/runtime/audio.ts';
 import { audioRig, disposeAudio, stub, updateAmbient, withAudio } from './rig.ts';
 import type { AudioRig, FakeParam } from './rig.ts';
 import { downbeats, lastOf, near, run, voiceList } from './score.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { createWeatherMix, weatherMix } from '../../../Scripts/journey/runtime/audio/weather.ts';
 
 void test('setMood: neutral is untouched; a storm darkens and softens the lead; rain lets the harp in; pads never move', () => {
     const neutral = audioRig();

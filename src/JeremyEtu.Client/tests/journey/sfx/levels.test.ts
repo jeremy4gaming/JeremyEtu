@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SFX_EVENTS, RARE_EVENT_KINDS, rareEventKind } from '../../../Scripts/journey/sfx.ts';
-import { PARAMS, audioRig, defined, envelopeAt, fundamentals, sfxOn, stopOf } from './helpers.ts';
+import { PARAMS, SFX_EVENTS, audioRig, defined, envelopeAt, fundamentals, sfxOn, stopOf } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { RARE_EVENT_IDS } from '../../../Scripts/journey/wildlife.ts';
 
-void test('event levels are balanced: gentle peaks, UI quieter than rewards', () => {
+void test('event levels are balanced: gentle peaks, the harder the landing the louder', () => {
     const peaks: Record<string, number> = {};
     for (const name of SFX_EVENTS) {
         const rig = audioRig();
         const sfx = sfxOn(rig, () => 0.5);
         const before = rig.nodes.length;
-        sfx.play(name, PARAMS[name]);
+        sfx.play(name, ...PARAMS[name]);
         const created = rig.nodes.slice(before);
         const out = required(created[0], 'first node of a play').gain.value;
         const partials = created.filter((item) => item.kind === 'gain' && item.gain.events.length);
@@ -29,24 +29,16 @@ void test('event levels are balanced: gentle peaks, UI quieter than rewards', ()
     for (const [name, peak] of Object.entries(peaks))
         assert.ok(peak > 0.02 && peak < 0.26, `${name} peak ${peak.toFixed(3)}`);
     const peakOf = (name: string) => required(peaks[name], `peak of ${name}`);
-    assert.ok(peakOf('uiClick') < peakOf('pickup') && peakOf('uiClick') < peakOf('milestone'));
     assert.ok(peakOf('landOrdinary') < peakOf('landDifficult') && peakOf('landDifficult') < peakOf('wipeout'));
 });
 
-void test('rareEvent: one soft in-key cue per kind, generic shimmer for unknown kinds, rotated voicings, cleaned up', () => {
-    assert.equal(rareEventKind('Leviathan'), 'leviathan');
-    assert.equal(rareEventKind('sand_whales'), 'leviathan');
-    assert.equal(rareEventKind('moon-veil'), 'moonVeil');
-    assert.equal(rareEventKind('Migration des grues'), 'cranes');
-    for (const kind of ['fogbow', 'bloom', 'eclipse', '', 42, null, undefined, 'x'.repeat(99)]) {
-        assert.equal(rareEventKind(kind), 'shimmer', String(kind));
-    }
+void test('rareEvent: one soft in-key cue per kind, the same shimmer for the quiet ones, rotated voicings, cleaned up', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, () => 0.5, { maxVoices: 32 });
+    const sfx = sfxOn(rig, () => 0.5, 32);
     const baseline = rig.nodes.length;
-    const graphs = new Map();
+    const notes = new Map<string, string>();
     let time = 10;
-    for (const kind of [...RARE_EVENT_KINDS, 'unknown-thing']) {
+    for (const kind of RARE_EVENT_IDS) {
         time += 8;
         rig.tick(time);
         const before = rig.nodes.length;
@@ -68,17 +60,11 @@ void test('rareEvent: one soft in-key cue per kind, generic shimmer for unknown 
             created.filter((item) => item.started !== undefined).every((item) => stopOf(item) < time + 7),
             kind
         );
-        graphs.set(
-            kind,
-            fundamentals(created)
-                .map(Math.round)
-                .sort((a, b) => a - b)
-                .join(',')
-        );
+        const pitches = fundamentals(created).map(Math.round);
+        notes.set(kind, pitches.sort((a, b) => a - b).join(','));
     }
-    assert.equal(graphs.get('unknown-thing'), graphs.get('shimmer'), 'unknown kinds play the generic shimmer');
-    graphs.delete('unknown-thing');
-    assert.equal(new Set(graphs.values()).size, RARE_EVENT_KINDS.length, 'each kind is its own gesture');
+    assert.equal(notes.get('fogbow'), notes.get('bloom'), 'the quiet ones share a shimmer');
+    assert.equal(new Set(notes.values()).size, RARE_EVENT_IDS.length - 1, 'each other kind is its own gesture');
     // Rate-limited: an immediate repeat is dropped; a later repeat rotates its voicing.
     assert.equal(sfx.play('rareEvent', { kind: 'constellation' }), false);
     time += 8;

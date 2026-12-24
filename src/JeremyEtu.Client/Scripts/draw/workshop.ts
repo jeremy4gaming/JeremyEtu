@@ -25,7 +25,7 @@ import type { Point, Sketch } from './model.ts';
 import { fitView, gridMarkup, sketchMarkup, zoomView } from './markup.ts';
 import type { View } from './markup.ts';
 
-export const STEPS = [0, 1, 5, 10] as const;
+const STEPS = [0, 1, 5, 10] as const;
 const STORAGE_KEY = 'jl-draw';
 /** Beyond this distance in pixels, a press is a drag and no longer a click. */
 const DRAG_START = 5;

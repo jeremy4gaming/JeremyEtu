@@ -1,6 +1,6 @@
-import type { BuildFn, SfxSynth } from './types.ts';
+import type { SfxBuilds, SfxSynth } from './types.ts';
 import { SPIN_STEPS, PICKUP_LADDER } from './tables.ts';
-import { clamp, finite, hz, pickupStep } from './math.ts';
+import { clamp, hz, pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
 
@@ -10,10 +10,10 @@ const PERFECT_CHIMES = Object.freeze([
     { first: 28, second: 31 },
     { first: 24, second: 28 },
 ]);
-const FLOW_SHIMMER = Object.freeze([12, 19, 24, 28, 31]);
+const FLOW_SHIMMER = Object.freeze([12, 19, 24]);
 
-export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<string, BuildFn> {
-    const { rand, spread, cents } = synth;
+export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives) {
+    const { random, spread, cents } = synth;
     const { tone, hiss, whooshBy, rockLayers } = p;
     let perfectTurn = 0;
     return {
@@ -33,13 +33,13 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 rate: 1.05,
             });
             hiss(voice, { at, attack: 0.05, decay: 0.22, peak: 0.04, type: 'highpass', freq: 2500, to: 6000, q: 0.7 });
-            const chime = at + 0.11 + rand() * 0.02;
+            const chime = at + 0.11 + random() * 0.02;
             const first = hz(synth.root + figure.first) * cents(5);
             tone(voice, { freq: first, at: chime, attack: 0.004, decay: 0.45, peak: 0.08 });
             tone(voice, { freq: first * 3, at: chime, attack: 0.002, decay: 0.1, peak: 0.012 });
             tone(voice, {
                 freq: hz(synth.root + figure.second) * cents(5),
-                at: chime + 0.055 + rand() * 0.01,
+                at: chime + 0.055 + random() * 0.01,
                 attack: 0.004,
                 decay: 0.4,
                 peak: 0.055,
@@ -47,7 +47,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         },
         // Landing boost down the face: a forward swish that brightens with the gain.
         boost(voice, at, params) {
-            const amount = clamp(finite(params.amount, 1) / 6, 0, 1);
+            const amount = clamp(params.amount / 6, 0, 1);
             hiss(voice, {
                 at,
                 attack: 0.02,
@@ -64,10 +64,8 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // .. quad+). Front: an airy whoosh that swells and blooms upward with a
         // sine note. Back: a hollow, reversed-sounding swell (slow in, cut
         // short) with a triangle an octave lower.
-        spin(voice, at, params) {
-            const turn = Math.max(1, Math.floor(finite(params.turn, 1)));
+        spin(voice, at, { turn, back }) {
             const rank = Math.min(turn, SPIN_STEPS.length) - 1;
-            const back = params.back === true || params.direction === 'back';
             const band = (back ? 520 : 760) * 2 ** ((rank * 3) / 12) * (1 + spread(0.06));
             const note = hz(synth.root + required(SPIN_STEPS[rank], 'SPIN_STEPS[rank]')) * cents(5);
             if (back) {
@@ -82,12 +80,10 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // « Enchaînement ×N »: a climbing plucked arpeggio after the landing
         // strum. Each chain callout starts one ladder step higher; named chains
         // end on a held chord bloom.
-        chain(voice, at, params) {
-            const count = Math.max(4, Math.floor(finite(params.count, 4)));
-            const special = !!params.special;
+        chain(voice, at, { count, special }) {
             const start = Math.min(count - 4, 4);
             const notes = Math.min(3 + (count - 4), 5);
-            const spacing = 0.055 + rand() * 0.01;
+            const spacing = 0.055 + random() * 0.01;
             const first = at + 0.15;
             for (let index = 0; index < notes; index++) {
                 const freq =
@@ -109,7 +105,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 for (const interval of [12, 19, 28]) {
                     tone(voice, {
                         freq: hz(synth.root + interval) * cents(6),
-                        at: bloom + rand() * 0.02,
+                        at: bloom + random() * 0.02,
                         attack: 0.05,
                         hold: 0.1,
                         decay: 0.9,
@@ -123,7 +119,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // (fifth to octave).
         closeCall(voice, at) {
             whooshBy(voice, at, 0.11);
-            const lift = at + 0.2 + rand() * 0.02;
+            const lift = at + 0.2 + random() * 0.02;
             tone(voice, { freq: hz(synth.root + 19) * cents(5), at: lift, attack: 0.004, decay: 0.12, peak: 0.045 });
             tone(voice, {
                 freq: hz(synth.root + 24) * cents(5),
@@ -135,9 +131,8 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         },
         // Chasm cleared: the ravine resonates (low tonic and fifth below, a
         // narrow humming band) and the far wall echoes a bell twice.
-        gapClear(voice, at, params) {
-            const width = clamp(finite(params.width, 6), 2, 16);
-            const deep = (width - 2) / 14;
+        gapClear(voice, at, { width, close }) {
+            const deep = (clamp(width, 2, 16) - 2) / 14;
             const low = hz(synth.root - 12) * cents(4);
             tone(voice, { freq: low, at, attack: 0.03, hold: 0.05, decay: 1 + deep * 0.6, peak: 0.08 });
             tone(voice, {
@@ -152,22 +147,21 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
             for (let index = 0; index < 3; index++) {
                 tone(voice, {
                     freq: bell,
-                    at: at + 0.05 + index * (0.21 + rand() * 0.02),
+                    at: at + 0.05 + index * (0.21 + random() * 0.02),
                     attack: 0.004,
                     decay: 0.35,
                     peak: 0.06 * 0.55 ** index,
                 });
             }
-            if (params.close === true) whooshBy(voice, at, 0.08);
+            if (close) whooshBy(voice, at, 0.08);
         },
         // Voyage stumble on a rock (Libre hits are wipeouts with cause).
-        rockHit(voice, at, params) {
-            rockLayers(voice, at, params.kind);
+        rockHit(voice, at, { kind }) {
+            rockLayers(voice, at, kind);
         },
-        // Flow starts: a sand-air riser into a low whomp and an in-key shimmer
-        // (a deeper level adds a higher note). The score adds its own sting on the grid.
-        flowStart(voice, at, params) {
-            const level = clamp(Math.floor(finite(params.level, 1)), 1, 3);
+        // Flow starts: a sand-air riser into a low whomp and an in-key shimmer.
+        // The score adds its own sting on the grid.
+        flowStart(voice, at) {
             hiss(voice, { at, attack: 0.42, decay: 0.2, peak: 0.1, freq: 300, to: 4200, q: 1.3 });
             hiss(voice, {
                 at: at + 0.2,
@@ -189,9 +183,9 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 decay: 0.35,
                 peak: 0.1,
             });
-            for (let index = 0; index < 3 + level - 1; index++) {
+            for (const [index, interval] of FLOW_SHIMMER.entries()) {
                 tone(voice, {
-                    freq: hz(synth.root + required(FLOW_SHIMMER[index], 'FLOW_SHIMMER[index]')) * cents(6),
+                    freq: hz(synth.root + interval) * cents(6),
                     at: hit + index * 0.04,
                     attack: 0.02,
                     decay: 0.8,
@@ -208,8 +202,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
         // Storm telegraph. 1: a distant roll of sand thunder; 2: closer and
         // brighter, with a gust; 3 (« dernière chance »): a sand blast and a
         // lub-dub (the score keeps the heartbeat going while it lasts).
-        stormWarn(voice, at, params) {
-            const level = clamp(Math.floor(finite(params.level, 1)), 1, 3);
+        stormWarn(voice, at, { level }) {
             const top = level === 1 ? 520 : 700;
             let when = at;
             for (let index = 0; index < 3; index++) {
@@ -224,7 +217,7 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                     q: 0.9,
                     rate: 0.7,
                 });
-                when += 0.22 + rand() * 0.16;
+                when += 0.22 + random() * 0.16;
             }
             if (level >= 2)
                 hiss(voice, { at: at + 0.1, attack: 0.25, decay: 0.5, peak: 0.07, freq: 600, to: 1500, q: 1.1 });
@@ -315,5 +308,5 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives): Record<stri
                 peak: 0.035,
             });
         },
-    };
+    } satisfies Partial<SfxBuilds>;
 }

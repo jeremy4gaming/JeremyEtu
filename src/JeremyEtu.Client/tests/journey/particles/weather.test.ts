@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { WeatherFrame, WeatherFx } from '../../../Scripts/journey/particles.ts';
 import './stubs.ts';
 import { weatherThree } from './mocks.ts';
+import type { WeatherFrame, WeatherFx } from '../../../Scripts/journey/particles/types.ts';
+import { scrollPhase, weatherCount } from '../../../Scripts/journey/particles/weather.ts';
 
-void test('weather particles: wrapped scroll phases and live counts', async () => {
-    const { scrollPhase, weatherCount } = await import('../../../Scripts/journey/particles.ts');
+void test('weather particles: wrapped scroll phases and live counts', () => {
     const cases: [number, number, number, number, number][] = [
         [-13, 1e5, 123456.7, 1.3, 38],
         [4, 0, -50, 0.75, 22],
@@ -27,7 +27,8 @@ void test('weather particles: wrapped scroll phases and live counts', async () =
 
 void test('weather particles: the effects tier limits live counts without rebuilding; idle meshes are never drawable', async () => {
     const { createWeatherParticles } = await import('../../../Scripts/journey/particles.ts');
-    const { hasDrawRange, EFFECT_TIERS } = await import('../../../Scripts/journey/render-quality.ts');
+    const { hasDrawRange } = await import('../../../Scripts/journey/draw-range.ts');
+    const { EFFECT_TIERS } = await import('../../../Scripts/journey/effects-tier.ts');
     const { threeMock, created, Color } = weatherThree();
     const { full, reduced } = EFFECT_TIERS;
     const particles = createWeatherParticles(threeMock, { streaks: full.streaks, banks: full.banks });

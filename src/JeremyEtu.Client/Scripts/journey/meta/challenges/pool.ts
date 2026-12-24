@@ -1,5 +1,5 @@
 // The challenges that a run can draw.
-import { deepFreeze } from '../catalog/freeze.ts';
+import { deepFreeze } from '../../../shared/freeze.ts';
 import type { ChallengeDef } from './types.ts';
 
 /** Drawn for each run. */

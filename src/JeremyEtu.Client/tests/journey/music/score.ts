@@ -1,9 +1,11 @@
 // The schedule of the music: step times, synthesised voices and transitions, shared by the tests.
 import assert from 'node:assert/strict';
-import { THEMES, scoreAt, stingLift } from '../../../Scripts/journey/music.ts';
-import type { SwitchHook, Theme } from '../../../Scripts/journey/music.ts';
 import type { AudioRig, FakeNode } from './rig.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { scoreAt } from '../../../Scripts/journey/music/score.ts';
+import { stingLift } from '../../../Scripts/journey/music/instruments.ts';
+import type { SwitchHook, Theme, Timbre } from '../../../Scripts/journey/music/types.ts';
 
 export const themeOf = (id: string) => required(THEMES[id], `theme ${id}`);
 export const transitionOf = (music: AudioRig['music']) => {
@@ -192,8 +194,8 @@ export function assertPitchesIn(event: ScoreEvent, scale: ReadonlySet<number>) {
         assert.ok(pitch === null || scale.has(pitch % 12));
 }
 // Every [instrument, MIDI note] pair that a theme can ask of the sample banks.
-export function sampleRanges(theme: Theme): [string, number | null][] {
-    const ranges: [string, number | null][] = [];
+export function sampleRanges(theme: Theme): [Timbre, number | null][] {
+    const ranges: [Timbre, number | null][] = [];
     for (let step = 0; step < 64; step++) {
         const event = scoreAt(theme, step, 11);
         const { chord, beat, note } = event;
