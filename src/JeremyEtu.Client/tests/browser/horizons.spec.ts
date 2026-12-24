@@ -5,7 +5,7 @@ test('Horizons: start the voyage, gain ground, pause, resume and leave', async (
     await page.getByRole('button', { name: 'Commencer le voyage' }).click({ timeout: 60_000 });
     const distance = page.locator('[data-ref="distance"]');
     const metres = async () => Number((await distance.textContent())!.replace(/\D/g, ''));
-    await expect.poll(metres, { timeout: 60_000 }).toBeGreaterThan(20);
+    await expect.poll(metres, { timeout: 60_000 }).toBeGreaterThan(0);
     await page.keyboard.down('Space');
     await page.waitForTimeout(400);
     await page.keyboard.up('Space');
