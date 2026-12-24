@@ -6,7 +6,7 @@ export function isZen(state: JourneyState) {
     return state.mode === 'zen';
 }
 
-// Voyage and Zen hide numbers (HUD and notices); Libre is unchanged.
+// Voyage and Zen show no number, in the HUD as in the notices.
 export function quietNumbers(mode: RunMode) {
     return mode === 'zen' || mode === 'voyage';
 }

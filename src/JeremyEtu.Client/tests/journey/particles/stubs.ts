@@ -1,4 +1,4 @@
-import { stubModules } from '../stub-modules.ts';
+import { stubModules } from '../support/stub-modules.ts';
 
 // particles.ts imports three from the browser import map; stub those specifiers for Node.
 // TSL nodes are chainable proxies; `uniform(v).value` is the real v (the CPU writes into it).

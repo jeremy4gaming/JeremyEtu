@@ -15,9 +15,9 @@ import { readSettings } from '../../../Scripts/journey/runtime/settings/stored.t
 import { freshRun } from '../../../Scripts/journey/runtime/simulation/run.ts';
 import { createState } from '../../../Scripts/journey/runtime/state.ts';
 import { createSequence } from '../../../Scripts/journey/sequence.ts';
-import { happened } from '../events.ts';
-import { levelIds, readLevel } from '../level-files.ts';
-import { memoryStorage } from '../memory-storage.ts';
+import { happened } from '../support/events.ts';
+import { levelIds, readLevel } from '../support/level-files.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
 import { challengesOf } from './challenge-helpers.ts';
 import { DUNES, giveMissions } from './helpers.ts';
 

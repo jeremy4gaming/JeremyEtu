@@ -121,7 +121,7 @@ void test('Flow ribbon: spaced points, age-out, aura quad, tier limit, hidden wh
     slow.dispose();
 });
 
-void test('Rider dust writes the same matrices as the legacy Object3D path, anchored at the rider', async () => {
+void test('the dust trails behind the rider, and its mesh is anchored at them', async () => {
     const { createParticles: createDust } = await import('../../../Scripts/journey/particles.ts');
     const { THREE: three } = v4Three();
     const dust = createDust({ accentColor: '#ffe1a0' }, three);

@@ -1,4 +1,4 @@
-using JeremyEtu.Contracts;
+using JeremyEtu.Features;
 using JeremyEtu.Features.Presence;
 
 namespace JeremyEtu.Tests;

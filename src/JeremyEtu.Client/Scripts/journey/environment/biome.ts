@@ -2,14 +2,14 @@
 // materials.
 import * as THREE from 'three/webgpu';
 import type { JourneyAssets } from '../assets.ts';
-import { clamp01, lerp } from './math.ts';
 import { NIGHT_BEACON, RUINS_LIGHT, WEATHER_LOOK } from './tuning.ts';
 import type { Look } from './types.ts';
+import { clamp01, lerp } from '../../shared/math.ts';
 
 export function createBiomeMaterials(
     lookA: Look,
     sandHighlight: { readonly value: THREE.Color },
-    assets?: JourneyAssets
+    assets: JourneyAssets
 ) {
     // Biome material overrides on shared GLB materials. The pristine values are
     // stored once on the material itself, so overlapping environments or a
@@ -18,15 +18,13 @@ export function createBiomeMaterials(
     // the ground layer during a transition. Weight 0 never touches the material.
     const brassEmissive = lookA.brassColor.clone();
     const litMaterials = new Set<THREE.MeshStandardMaterial>();
-    let brassAssets: JourneyAssets | null = null;
-    let brassWeight = 0;
+    let brassWeight = lookA.brass;
     // Weather beacon (0..1, quantized): brass toward accent x beaconGlow in storms.
     let beaconWeight = 0;
     const beaconEmissive = lookA.accent.clone().multiplyScalar(WEATHER_LOOK.beaconGlow);
 
     function collectBrass() {
-        if (!brassAssets) return;
-        for (const model of Object.values(brassAssets))
+        for (const model of Object.values(assets))
             model.traverse((child) => {
                 if (!('isMesh' in child) || !child.isMesh) return;
                 const mesh = child as THREE.Mesh;
@@ -64,13 +62,6 @@ export function createBiomeMaterials(
         }
     }
 
-    function applyBiomeMaterials(loadedAssets: JourneyAssets | undefined) {
-        if (!loadedAssets) return;
-        brassAssets = loadedAssets;
-        brassWeight = lookA.brass;
-        if (brassWeight > 0) writeBrass();
-    }
-
     function resetBiomeMaterials() {
         for (const material of litMaterials) {
             const base: { color: THREE.Color; intensity: number } | undefined =
@@ -84,7 +75,7 @@ export function createBiomeMaterials(
 
     // Weight of the brass in the look that dominates during a transition (see applyPalette).
     function setBrass(brass: number) {
-        if (brassAssets && (brass !== brassWeight || brass > 0)) {
+        if (brass !== brassWeight || brass > 0) {
             brassWeight = brass;
             writeBrass();
         }
@@ -96,32 +87,12 @@ export function createBiomeMaterials(
         if (weight === beaconWeight) return;
         beaconWeight = weight;
         beaconEmissive.copy(sandHighlight.value).multiplyScalar(WEATHER_LOOK.beaconGlow);
-        if (brassAssets) writeBrass();
+        writeBrass();
     }
 
-    function clearBeacon() {
-        if (beaconWeight !== 0) {
-            beaconWeight = 0;
-            writeBrass();
-        }
-    }
+    if (brassWeight > 0) writeBrass();
 
-    applyBiomeMaterials(assets);
-
-    return {
-        brassEmissive,
-        applyBiomeMaterials,
-        resetBiomeMaterials,
-        setBrass,
-        setBeaconWeight,
-        clearBeacon,
-        get brass() {
-            return brassWeight;
-        },
-        get beacon() {
-            return beaconWeight;
-        },
-    };
+    return { brassEmissive, resetBiomeMaterials, setBrass, setBeaconWeight };
 }
 
 export type BiomeMaterials = ReturnType<typeof createBiomeMaterials>;

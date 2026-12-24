@@ -12,8 +12,7 @@ Les versions ne sont écrites qu’à trois endroits :
 | `Directory.Packages.props` | les paquets NuGet, et la version d’ASP.NET Core sans laquelle le site ne démarre pas |
 | `package.json` du projet Client | les paquets npm, en versions exactes |
 
-Dependabot propose les mises à jour chaque semaine, et `npm run check:updates` donne la liste. Il ignore les versions majeures des paquets
-`Microsoft.AspNetCore.*` : elles se montent à la main.
+Dependabot propose les mises à jour chaque semaine. Il ignore les versions majeures des paquets `Microsoft.AspNetCore.*` : elles se montent à la main.
 
 **.NET**
 
@@ -33,10 +32,11 @@ Ceux de la CI (`.github/workflows/ci.yml`), à lancer depuis la racine :
 
 ```sh
 CLIENT=src/JeremyEtu.Client
+git diff --check "$(git hash-object -t tree /dev/null)"
+
 npm --prefix $CLIENT ci --ignore-scripts
 npm --prefix $CLIENT run lint
 npm --prefix $CLIENT run lint:css
-npm --prefix $CLIENT run lint:razor
 npm --prefix $CLIENT run format:check
 npm --prefix $CLIENT run typecheck
 npm --prefix $CLIENT run test:coverage
@@ -50,7 +50,9 @@ dotnet format JeremyEtu.slnx --verify-no-changes --no-restore
 npm --prefix $CLIENT run test:browser
 ```
 
-`test:coverage` lance tous les tests des scripts. Une partie seulement : `test:journey`, `test:immersive`, `test:draw`, `test:site`, `test:stack`.
+`git diff --check` cherche les espaces en trop, dans les pages Razor surtout : aucun outil ne les met en forme.
+
+`test:coverage` lance tous les tests des scripts. Une partie seulement, depuis le projet Client : `npm test -- "tests/journey/**/*.test.ts"`.
 
 `test:browser` publie le site, puis l’ouvre dans Chrome, Firefox et le moteur de Safari : chaque page à 320 et 1 440 pixels, en clair et en sombre, avec les
 règles d’accessibilité d’axe ; une partie de chaque jeu, seul puis à deux ; un dessin dans l’Atelier ; une course sans réseau. Une erreur dans la console

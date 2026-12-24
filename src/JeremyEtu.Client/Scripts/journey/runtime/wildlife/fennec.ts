@@ -1,6 +1,5 @@
 // Fennec: watches from a crest behind the lane, trots ahead of the rider for
 // 2.4 s (never closer than 2.5 u on screen), then dives behind a dune.
-import { smooth } from '../../wildlife.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
 import { TAU, Z } from './constants.ts';
@@ -8,6 +7,7 @@ import { shade } from './ink.ts';
 import { put, putPart } from './pool.ts';
 import { onScreen } from './view.ts';
 import type { Ink, WildlifeFrame, WildlifePool, WildlifeSystem } from './types.ts';
+import { smoothstep } from '../../../shared/math.ts';
 
 const FENNEC_SIZE = 1.15;
 
@@ -36,7 +36,7 @@ export function drawFennec(
         c.sunset * 0.5 + c.night * 0.8 + c.dawn * 0.3,
         0.1 + wildlife.haze
     );
-    const dive = fennec.phase === 3 ? smooth(t - fennec.start, 0, 0.7) : 0;
+    const dive = fennec.phase === 3 ? smoothstep(t - fennec.start, 0, 0.7) : 0;
     const z = Z.fennec - dive * 4;
     const ground = terrainHeight(state, fennec.x) - dive * 1.4;
     if (fennec.phase === 1) {

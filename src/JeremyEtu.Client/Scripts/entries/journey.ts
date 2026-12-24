@@ -15,7 +15,6 @@ import {
 } from '../journey/runtime/audio.ts';
 import { snapCameraToSpawn } from '../journey/runtime/camera.ts';
 import { applyCosmetics } from '../journey/runtime/cosmetics.ts';
-import { installDiagnostics, removeDiagnostics } from '../journey/runtime/diagnostics.ts';
 import { setupGhost } from '../journey/runtime/ghost.ts';
 import { mountHud, unmountHud, updateHud } from '../journey/runtime/hud.ts';
 import { sendSummary } from '../journey/runtime/hud/summary.ts';
@@ -30,7 +29,6 @@ import { applySettings as applyAll, changeSettings } from '../journey/runtime/se
 import { loadSettings, type SettingsPatch } from '../journey/runtime/settings/stored.ts';
 import { bankLiveCombo, release, resetPlayer } from '../journey/runtime/simulation.ts';
 import { createState, type DotNetRef, type JourneyLevel } from '../journey/runtime/state.ts';
-import * as world from '../journey/runtime/world.ts';
 import { createSequence } from '../journey/sequence.ts';
 import { seededLevel } from '../journey/terrain.ts';
 import { seedFromString } from '../journey/world-sequence.ts';
@@ -91,7 +89,6 @@ async function buildStage(stage: HTMLElement) {
     if (state.renderer) disposeRenderer(state);
     await createRenderer(state, stage);
     if (left()) return;
-    installDiagnostics(state);
     stage.appendChild((state.renderer as THREE.WebGPURenderer).domElement);
     state.clock = new THREE.Timer();
     state.lastFrameTime = 0;
@@ -162,7 +159,6 @@ export async function dispose() {
     state.stage = null;
     state.playing = false;
     state.levelReady = false;
-    removeDiagnostics();
 }
 
 // ------------------------------------------------------------------ landscape
@@ -215,10 +211,6 @@ async function prepareScene(level: JourneyLevel, wanted: () => boolean) {
     await buildScene(state, level, wanted);
     if (wanted()) state.levelReady = true;
     updateHud(state);
-}
-
-export function setArtSetting(name: string, value: number) {
-    world.setArtSetting(state, name, value);
 }
 
 // ------------------------------------------------------------------ run

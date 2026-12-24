@@ -61,7 +61,7 @@ void test('sky plane, parallax strips and sun shadow cover the view at every zoo
                 }
         }
     }
-    assert.equal(shadowHalfWidth(32), 18, 'rest: the historical ±18');
+    assert.equal(shadowHalfWidth(32), 18, 'at rest');
 });
 
 const Scenery = await import('../../../Scripts/journey/scenery.ts');
@@ -125,9 +125,7 @@ void test('Dunes balloon: smaller, lower, and its envelope never leaves the top 
     const chunks = new Map<number, Object3D>();
     const chunkAt = (act: number): Object3D => {
         if (!chunks.has(act)) {
-            const group = Scenery.createSceneryChunk(level, act * 240, act * 240 + 48, heightAt, assets, {
-                parallaxMeshes: true,
-            });
+            const group = Scenery.createSceneryChunk(level, act * 240, act * 240 + 48, heightAt, assets);
             chunks.set(act, { userData: { scenery: group } } as unknown as Object3D);
         }
         return chunks.get(act)!;
@@ -136,7 +134,7 @@ void test('Dunes balloon: smaller, lower, and its envelope never leaves the top 
     assert.ok(first, 'act hero balloon');
     assert.equal(first.userData['float'], true);
     assert.ok(Math.abs(first.userData['top'] - BALLOON.top * BALLOON.scale) < 1e-9);
-    // Envelope top over its own ground, before any sky-band lift: ≤ 11 u (was 13.6).
+    // Envelope top over its own ground, before any sky-band lift: ≤ 11 u.
     assert.ok(first.userData['baseY'] + first.userData['top'] + BALLOON.bob - heightAt(first.position.x) <= 11);
     // Synthetic sweep: every layout's zoom range (rest → max × overshoot, plus a
     // photo-style zoom-in), camera heights ±16 u around the balloon, bob phases.

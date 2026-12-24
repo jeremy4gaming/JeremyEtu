@@ -1,6 +1,6 @@
 // The ride, plus what a picture of it needs: the camera, the pose and the trail. The opening is the same for
 // everybody: the page holds it already drawn (tools/draw.ts), and the script goes on from this very step.
-import aube from '../../../../JeremyEtu/App_Data/journey-levels/aube-des-dunes.json' with { type: 'json' };
+import aube from '../../../../JeremyEtu/App_Data/levels/journey/aube-des-dunes.json' with { type: 'json' };
 import { TAU } from '../../journey/runtime/simulation/constants.ts';
 import { seededLevel, terrainHeight, terrainSlope } from '../../journey/terrain.ts';
 import type { Level } from '../../journey/terrain.ts';

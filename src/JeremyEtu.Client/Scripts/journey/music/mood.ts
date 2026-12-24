@@ -1,6 +1,7 @@
 import type { Engine } from './engine.ts';
-import { FLOW_LEVELS, clamp01, flowShape, moodShape, stormShape, TONE_OPEN } from './shapes.ts';
+import { FLOW_LEVELS, flowShape, moodShape, stormShape, TONE_OPEN } from './shapes.ts';
 import type { MoodOptions } from './types.ts';
+import { clamp01 } from '../../shared/math.ts';
 
 // The tone low-pass follows the darker of the weather mood and the storm.
 export function applyTone(e: Engine, now: number, tau: number) {
@@ -9,7 +10,7 @@ export function applyTone(e: Engine, now: number, tau: number) {
 }
 
 // Weather-linked mood. Values are clamped to 0-1;
-// 0.5/0.5 is neutral (the arrangement is unchanged). Cheap and idempotent:
+// 0.5/0.5 is neutral (the arrangement stays as it is). Cheap and idempotent:
 // safe every frame. See moodShape for what each axis does. Note volumes
 // follow from the next scheduled step; the tone low-pass and the room
 // glide slowly (about a second), never while paused or stopped.

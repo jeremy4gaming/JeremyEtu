@@ -40,7 +40,7 @@ export function createFeedback(state: JourneyState, level: JourneyLevel) {
     state.pickupConfirmation.visible = false;
     scene.add(state.pickupConfirmation);
     createVfx(state);
-    // Voyage only, created lazily on the first frame with a story (Libre/Zen scenes unchanged).
+    // Voyage only: made on the first frame that has a story.
     state.memoryRelics = null;
 }
 
@@ -87,7 +87,7 @@ function createSpeedStreaks(state: JourneyState): SpeedStreaks | null {
     });
     const [source] = meshes;
     if (!asset || !source) return null;
-    // The mesh transform relative to the asset node (the old clones kept it).
+    // Where the mesh is in its asset.
     asset.updateMatrixWorld(true);
     const relative = new THREE.Matrix4().copy(asset.matrixWorld).invert().multiply(source.matrixWorld);
     const mesh = new THREE.InstancedMesh(source.geometry, source.material, VFX_CAPACITY.speedStreaks);

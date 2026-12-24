@@ -61,16 +61,9 @@ export const VIEW_HEIGHTS: Readonly<Record<LayoutClass, ViewBounds>> = Object.fr
 // Flow / storm / punch, and the ground of a big air (transient, ≤ a few s), may
 // push the view this far past max (desktop 29.9 u, portrait 26.5 u).
 export const VIEW_OVERSHOOT = 1.15;
-// The big-air need alone may go further, to max × AIR_OVERSHOOT,
-// down to a transient floor of AIR_MIN_PX_PER_UNIT (only while airborne, only
-// what the air needs). Airs at Flow speed need more than the base caps: a 4.5 s air at
-// 37 u/s is 21.9 u above its landing 1 s before touchdown, and 17.6 u 0.75 s
-// before. With the rider kept ≥ AIR_TOP_HARD under the top HUD row and the
-// ground ≤ AIR_GROUND_HARD, that needs 21.9 / 0.67 ≈ 32.7 u of view on desktop
-// (the cap was 26 × 1.15 = 29.9 u) and 26.2 u on a 390 px tall phone (the cap
-// was 24.9 u). New caps: desktop 33.8 u (21 px/u), 844×390 26.9 u (14.5 px/u:
-// the rider is still 6.3 % of the screen height, more than desktop's 5 % at its
-// widest), portrait unchanged (29.9 u is already max × AIR_OVERSHOOT).
+// The view may go further for a big air alone, by what it needs and while it lasts, down to AIR_MIN_PX_PER_UNIT. An air of
+// 4.5 s at the speed of Flow is still 22 u above its landing one second before the touchdown: 33 u of view hold both on a
+// desktop, and on a phone in landscape the rider keeps 6 % of the height of the screen.
 export const AIR_OVERSHOOT = 1.3;
 export const AIR_MIN_PX_PER_UNIT = 14.5;
 // Route visible ahead of the rider (seconds at the look speed) + a margin (u).
@@ -133,15 +126,13 @@ export const TELEPORT_MIN = 4;
 //             simulation does not step, so nothing scores) is composed in the
 //             area the menu sheet leaves free, with a slow cinematic drift.
 //   results : after a run: same composition, lifted toward the sky, no drift.
-// x/y are rider fractions of the viewport; lift = extra sky (world units);
-// cover = fraction of the width hidden by the menu sheet on the left (journey.css
-// `.journey-sheet`): the rider always stands clear of it. The ground left of the
-// start (x < 0) is one bare chunk (world/chunks.ts), wider than any menu frame.
+// x/y are rider fractions of the viewport, clear of the menu sheet on the left (`.journey-sheet`); lift = extra sky
+// (world units). The ground left of the start (x < 0) is one bare chunk (world/chunks.ts), wider than any menu frame.
 export const MENU_PROFILES: Readonly<Record<LayoutClass, MenuProfile>> = Object.freeze({
-    desktop: Object.freeze({ x: 0.64, y: 0.6, lift: 0.5, cover: 0.4 }),
-    compact: Object.freeze({ x: 0.7, y: 0.58, lift: 0.4, cover: 0.5 }),
+    desktop: Object.freeze({ x: 0.64, y: 0.6, lift: 0.5 }),
+    compact: Object.freeze({ x: 0.7, y: 0.58, lift: 0.4 }),
     // Portrait menus are a bottom sheet (≤ 62 % of the height): rider in the top part.
-    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: 0.3, cover: 0 }),
+    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: 0.3 }),
 });
 // Drift: two slow, incommensurate sines (≥ 10 s periods),
 // amplitudes in world units. Off with reduced motion (static pose).

@@ -17,3 +17,7 @@
 
 package-lock.json linguist-generated=true -diff
 packages.lock.json linguist-generated=true -diff
+
+# `git diff --check` reads the pages for stray spaces: no formatter knows Razor.
+*.razor whitespace=tab-in-indent
+*-OFL.txt -whitespace

@@ -26,9 +26,8 @@ export function createMixGraph(context: AudioContext, destination: AudioNode): M
     compressor.attack.value = 0.015;
     compressor.release.value = 0.25;
     bus.connect(compressor).connect(destination);
-    // Weather mood tone (setMood brightness): a gentle Butterworth low-pass at
-    // the end of the chain. Created (open) the first time a darker mood asks
-    // for it, so the neutral graph stays exactly as it was.
+    // The tone of the weather (brightness of setMood): a gentle low-pass at the end of the chain, made the first time that a
+    // darker mood asks for it.
     let toneFilter: BiquadFilterNode | null = null;
     const tone = () => {
         if (toneFilter) return toneFilter;

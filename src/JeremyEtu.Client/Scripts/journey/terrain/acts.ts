@@ -5,11 +5,12 @@ import { required } from '../../shared/required.ts';
 import { CALM_DISTANCE, FORK_APPROACH, LAUNCH_LENGTH, NO_FORK, RAMP_DISTANCE } from './constants.ts';
 import { chasm } from './chasm.ts';
 import { evalKnots } from './heights.ts';
-import { clamp, freezeList, rng, round2 } from './math.ts';
+import { freezeList, rng, round2 } from './math.ts';
 import { descent, kicker, pushKnot, recover, roll, step, table } from './phrases.ts';
 import { placeRelics } from './relics.ts';
 import { placeRocks } from './rocks.ts';
 import type { ActRecord, ActState, PlanContext } from './types.ts';
+import { clamp } from '../../shared/math.ts';
 
 export function difficultyOf(ctx: PlanContext, act: number) {
     if (ctx.zen) return 0.1;

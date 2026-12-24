@@ -19,7 +19,7 @@ const SPRITE = `<svg class="journey-icon-sprite" aria-hidden="true" focusable="f
   <symbol id="hz-i-flow" viewBox="0 0 24 24"><path d="M3 15c3-6 6-6 9 0s6 6 9 0" /><path d="M3 10c3-6 6-6 9 0" /></symbol>
 </svg>`;
 
-// DOM. Stable hooks (tests, QA, other agents):
+// The hooks of the DOM, which the tests also read:
 //   #hz-score (big score, Libre)             #hz-combo[data-live=on|off] (×M, pending, grace line)
 //   #hz-flow[data-active=on|off][data-level=0..3][data-ready] › .hz-flow-bar i (--hz-v = bar 0..1),
 //       .hz-flow-label « Flow II », .hz-flow-time « 6 s » (Libre only)

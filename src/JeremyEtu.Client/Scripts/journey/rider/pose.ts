@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { requiredNode } from '../../shared/meshes.ts';
-import { clamp01, mix, smooth, wrap } from './shared.ts';
+import { wrap } from './shared.ts';
 import {
     GRAB_CROUCH,
     GRAB_EDGE_X,
@@ -33,6 +33,7 @@ import {
     WING_RAISE,
     WING_SPAN,
 } from './rig.ts';
+import { lerp, smooth } from '../../shared/math.ts';
 
 type RigParts = ReturnType<typeof findRigParts>;
 
@@ -73,7 +74,7 @@ export function createRigPose(parts: RigParts) {
 
     const applyPose = () => {
         const w = smooth(pose.wing);
-        const wa = smooth(clamp01(pose.wing / 0.6)); // arms rise first
+        const wa = smooth(pose.wing / 0.6); // arms rise first
         const g = smooth(pose.grab) * (1 - w);
         const side = pose.grabSide; // +1 right hand / nose, -1 left hand / tail
         // Trick overlays (0 on remote riders and on the ground): tuck, layout (not
@@ -83,16 +84,16 @@ export function createRigPose(parts: RigParts) {
         const st = smooth(pose.stretch) * g;
         const pull = GRAB_TUCK * g * (1 - st) + TUCK_PULL * tk - STRETCH_DROP * st;
 
-        let torsoRot = mix(mix(base.torsoRot, side > 0 ? GRAB_LEAN_NOSE : GRAB_LEAN_TAIL, g), 0.04, w);
-        torsoRot = mix(torsoRot + TUCK_LEAN * tk + LAYOUT_LEAN * lo, -side * STRETCH_LEAN, st);
+        let torsoRot = lerp(lerp(base.torsoRot, side > 0 ? GRAB_LEAN_NOSE : GRAB_LEAN_TAIL, g), 0.04, w);
+        torsoRot = lerp(torsoRot + TUCK_LEAN * tk + LAYOUT_LEAN * lo, -side * STRETCH_LEAN, st);
         const torsoY =
             base.torsoY - GRAB_CROUCH * g * (1 - st) + 0.03 * w - TUCK_CROUCH * tk + LAYOUT_RISE * lo + 0.03 * st;
         torso.rotation.z = torsoRot;
         torso.position.y = torsoY;
-        legs.rotation.z = mix(mix(base.legsRot, side * 0.16 * (1 + st), g), -0.22, w) * (1 - 0.6 * lo);
+        legs.rotation.z = lerp(lerp(base.legsRot, side * 0.16 * (1 + st), g), -0.22, w) * (1 - 0.6 * lo);
         legs.position.y = base.legsY + pull;
         const boardRot =
-            mix(base.boardRot + side * GRAB_TILT * g * (1 + STRETCH_TILT * st), -0.14, w) + LAYOUT_BOARD * lo;
+            lerp(base.boardRot + side * GRAB_TILT * g * (1 + STRETCH_TILT * st), -0.14, w) + LAYOUT_BOARD * lo;
         const boardY = base.boardY + pull;
         board.rotation.z = boardRot;
         board.position.y = boardY;
@@ -113,9 +114,9 @@ export function createRigPose(parts: RigParts) {
             leftScale = 1,
             rightScale = 1;
         // Tuck: hands in toward the knees; layout: arms spread level.
-        leftRot = mix(mix(leftRot, TUCK_ARM, tk), -LAYOUT_ARM, lo);
-        rightRot = mix(mix(rightRot, -TUCK_ARM, tk), LAYOUT_ARM, lo);
-        const freeArm = mix(GRAB_FREE_ARM, STRETCH_FREE_ARM, st);
+        leftRot = lerp(lerp(leftRot, TUCK_ARM, tk), -LAYOUT_ARM, lo);
+        rightRot = lerp(lerp(rightRot, -TUCK_ARM, tk), LAYOUT_ARM, lo);
+        const freeArm = lerp(GRAB_FREE_ARM, STRETCH_FREE_ARM, st);
         if (g > 0) {
             // Grabbing glove reaches the board edge on its side (analytic, per frame).
             const ex = side * GRAB_EDGE_X,
@@ -126,17 +127,17 @@ export function createRigPose(parts: RigParts) {
             if (side > 0) {
                 const reach = Math.hypot(tx - rx, ty - ry);
                 rightRot += wrap(Math.atan2(ty - ry, tx - rx) - GRIP_ANGLE_RIGHT - rightRot) * g;
-                rightScale = mix(1, THREE.MathUtils.clamp(reach / GRIP_LENGTH, 0.8, 1.2), g);
-                leftRot = mix(leftRot, -freeArm, g);
+                rightScale = lerp(1, THREE.MathUtils.clamp(reach / GRIP_LENGTH, 0.8, 1.2), g);
+                leftRot = lerp(leftRot, -freeArm, g);
             } else {
                 const reach = Math.hypot(tx - lx, ty - ly);
                 leftRot += wrap(Math.atan2(ty - ly, tx - lx) - GRIP_ANGLE_LEFT - leftRot) * g;
-                leftScale = mix(1, THREE.MathUtils.clamp(reach / GRIP_LENGTH, 0.8, 1.2), g);
-                rightRot = mix(rightRot, freeArm, g);
+                leftScale = lerp(1, THREE.MathUtils.clamp(reach / GRIP_LENGTH, 0.8, 1.2), g);
+                rightRot = lerp(rightRot, freeArm, g);
             }
         }
-        leftRot = mix(leftRot, -WING_RAISE, wa);
-        rightRot = mix(rightRot, WING_RAISE, wa);
+        leftRot = lerp(leftRot, -WING_RAISE, wa);
+        rightRot = lerp(rightRot, WING_RAISE, wa);
         leftArm.rotation.z = leftRot;
         rightArm.rotation.z = rightRot;
         leftArm.scale.y = leftScale;
@@ -153,12 +154,12 @@ export function createRigPose(parts: RigParts) {
             hly = ly + (-GRIP_X * ls + GRIP_Y * lc) * leftScale;
         const hrx = rx + (GRIP_X * rc - GRIP_Y * rs) * rightScale,
             hry = ry + (GRIP_X * rs + GRIP_Y * rc) * rightScale;
-        const u = smooth(clamp01((pose.wing - 0.15) / 0.85));
+        const u = smooth((pose.wing - 0.15) / 0.85);
         const span = Math.hypot(hlx - hrx, hly - hry) / WING_SPAN;
         const openAngle = wrap(Math.atan2(hly - hry, hlx - hrx) - Math.PI);
         const flutter = Math.sin(base.elapsed * 3.1) * 0.03 * u;
-        wing.rotation.z = mix(WING_FOLD_TILT, openAngle, u) + flutter - rightRot;
-        wing.scale.set(mix(folded.x, span, u), mix(folded.y, 1, u), mix(folded.z, 1, u));
+        wing.rotation.z = lerp(WING_FOLD_TILT, openAngle, u) + flutter - rightRot;
+        wing.scale.set(lerp(folded.x, span, u), lerp(folded.y, 1, u), lerp(folded.z, 1, u));
     };
 
     const animate = (

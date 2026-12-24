@@ -1,46 +1,21 @@
+// Where the rails and the thermals are, and the rules of contact with them. Pure: the simulation reads the rules, the world
+// draws the same objects. All derives from (level, act), so an act is the same whatever the loading order.
+//
+// - Rails (« chant de pierre »): straight edges of stone. Landing on one from above latches; each joint, every 4 u, rings
+//   a note; a hop inside the window of the last joint is a cadence.
+// - Grab (« saisie »): a short tap in the air, near upright.
+// - Thermals (« souffles »): a new press inside one opens the wing.
+//
+// An act may ask for one thing at each of four places: before the fork, under the deck, on the parapet of the deck, after
+// the fork. They are at least 40 u apart, and never on a seam of the act nor where the way is chosen. Act 0 has none: it
+// teaches the dive. In a generated act the places follow its layout, a chasm comes first for a thermal (jump off the lip,
+// open the wing), and a rail never crosses an obstacle nor a void.
+//
+// `level` may also be a Sequence (Voyage): an act then has the level and the number of its own segment, so a chapter is
+// the same from wherever the Voyage starts. Ids and x stay those of the whole run.
+//
+// The parts are in ./features/: `plain` places them in a level drawn by hand, `flow` in a generated act.
 import { required } from '../shared/required.ts';
-// Feature placement and contact rules (pure, deterministic).
-// No DOM, audio or Three.js: Simulation reads the rules, World renders the same
-// objects. Everything derives from (level, act index), so distant acts are
-// identical whatever the loading order, and results are cached per level.
-//
-// Mechanics (vision.md):
-// - Chant de pierre: straight stone rails on architecture (lintels, beams, canal
-//   lips, aqueduct parapets). Land on one from above to latch; every 4 u joint
-//   rings a note; hop off inside the last-joint window for a cadence.
-// - Saisie: a short tap in the air near upright is a grab (isGrabTap).
-// - Souffles: visible thermal columns; a new press inside one opens the wing.
-//
-// Placement per act (act-local x, act length 240; act 0 stays verb-free):
-//   zone A [12, 36]    ruins lintel (act >= 1), other biomes a beam at act >= 4
-//                      (30 %), else a second thermal at act >= 6 (30 %)
-//   lower  [94, 144]   one rail under the passage deck (act >= 1); at act >= 5,
-//                      30 %, a two-rail "phrase" with a 5–7 u gap
-//   deck   [100, 146]  a parapet above the skyway deck (act >= 2; ruins 85 %,
-//                      others 45 %); ruins parapets run up to 44 u
-//   zone B [184, 228]  a thermal (act >= 3; always at difficulty >= 3, else 60 %),
-//                      otherwise a rail (ruins, or 40 % at act >= 3)
-// Forbidden: act seams [0, 8] / [232, 240], the fork [56, 90], under the deck
-// for thermals. Demands are >= 40 u apart and rail ends leave >= 8 u clear.
-//
-// Voyage: every `level` argument may also be a Sequence (sequence.ts).
-// An act then uses its own segment's level (salt, surface, difficulty, arch),
-// its segment-local act index for rolls and gates (a chapter's act 0 stays
-// verb-free, and a chapter is identical whatever the start chapter), and the
-// sequence's blended terrain; ids and x stay global. Cached per source object.
-//
-// (seeded levels, seededLevel of terrain.ts): the same kinds of demand follow
-// the generated act (actLayout of world-sequence.ts) instead of fixed windows:
-//   zone A   before the fork approach (fork start − 44), flat-ish ground
-//   lower    under the deck [fork start + ramp + 8, fork end − ramp − 2]
-//   deck     parapet over [fork start + 38, fork end − 28] (never across a deck gap)
-//   zone B   after the fork (+10) to 228 (or 130–228 when the act has no fork)
-//   thermals over each chasm first (jump the lip, open the wing: the combo),
-//            else a zone-B column; top = the higher lip + THERMAL_HEIGHT
-// Rails never cross an obstacle (± 3 u) or a void; demands stay >= 40 u apart.
-//
-// The placement itself lives in FeatureParts, FeaturePlain and FeatureFlow; the
-// numbers in FeatureTuning and the line fitting in FeatureFit.
 import { ACT_LENGTH, RIDER_FOOT } from './world-sequence.ts';
 import { EMPTY, createActContext } from './features/parts.ts';
 import { buildFlowAct } from './features/flow.ts';
@@ -115,7 +90,6 @@ export function actFeatures(level: FeatureSource | null, actIndex: number): ActF
 }
 
 function buildAct(source: FeatureSource, globalAct: number): ActFeatures {
-    // A plain level keeps the historical path: local act = act, terrain = level's.
     const level = isSequenceSource(source) ? source.levelOfAct(globalAct) : source;
     const act = isSequenceSource(source) ? source.localAct(globalAct) : globalAct;
     if (!(act >= 1)) return EMPTY;

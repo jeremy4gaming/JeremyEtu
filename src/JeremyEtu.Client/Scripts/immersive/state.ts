@@ -15,12 +15,12 @@ import type { Backdrop } from './backdrop.ts';
 import type { RaceState } from './race-phase.ts';
 import type { RobotRunner } from './robots.ts';
 import type { Records } from './records.ts';
-import type { Quality } from './storage.ts';
+import type { MusicCursor } from './sound.ts';
+import { parseGameSettings } from './storage.ts';
+import type { GameSettings } from './storage.ts';
 import { createRenderQuality } from '../shared/render-quality.ts';
 import type { RenderQuality } from '../shared/render-quality.ts';
 import { DEFAULT_CUBE_COLOR } from './config.ts';
-
-export type { Quality };
 
 /** An object of the course and its mesh. */
 export interface LevelObject extends RaceObject {
@@ -104,16 +104,9 @@ interface ImmersiveState {
     records: Records;
     /** Empty until the player chooses one. */
     playerName: string;
-    audio: {
-        enabled: boolean;
-        musicVolume: number;
-        sfxVolume: number;
-        musicTimer: number;
-        nextBeatTime: number;
-        beat: number;
-        currentLevelId: string | null;
-    };
-    settings: { quality: Quality; reducedEffects: boolean };
+    /** `levelId`: the course that it plays for. */
+    music: MusicCursor & { timer: number; levelId: string | null };
+    settings: GameSettings;
     economy: Economy;
 }
 
@@ -181,19 +174,8 @@ export function createImmersiveState(): ImmersiveState {
         robots: { runners: [], clock: 0, entered: false },
         records: {},
         playerName: '',
-        audio: {
-            enabled: true,
-            musicVolume: 0.62,
-            sfxVolume: 0.82,
-            musicTimer: 0,
-            nextBeatTime: 0,
-            beat: 0,
-            currentLevelId: null,
-        },
-        settings: {
-            quality: 'balanced',
-            reducedEffects: false,
-        },
+        music: { timer: 0, levelId: null, beat: 0, nextBeatTime: 0 },
+        settings: parseGameSettings(null),
         economy: {
             bigCoinsByLevel: {},
             ownedColors: new Set([DEFAULT_CUBE_COLOR]),

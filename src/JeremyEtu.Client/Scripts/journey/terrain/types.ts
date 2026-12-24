@@ -8,13 +8,8 @@ export interface TerrainPoint {
 }
 // [x, y, slope] triples committed by a phrase.
 export type Knots = number[][];
-export type ChasmGap = Chasm & { width: number; reach: number; release: number; clearSpeed: number; start: number };
+export type ChasmGap = Chasm & { width: number; reach: number; release: number; start: number };
 export type Rock = Obstacle;
-export interface Crest {
-    x: number;
-    y: number;
-    a: number;
-}
 export interface ActRecord {
     act: number;
     layout: Layout;
@@ -22,13 +17,8 @@ export interface ActRecord {
     count: number;
 }
 export interface TerrainPlan {
-    seed: number;
-    mode: RunMode;
-    kind: string;
     actPlan: (act: number) => Layout;
     height: (x: number) => number;
-    difficulty: (act: number) => number;
-    knots: (act: number) => Float64Array | null;
 }
 export interface Level {
     id: string;

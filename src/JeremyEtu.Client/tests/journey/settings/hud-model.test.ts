@@ -25,7 +25,7 @@ import { createSequence } from '../../../Scripts/journey/sequence.ts';
 import { createStorm, type Storm } from '../../../Scripts/journey/storm.ts';
 import type { Layout, LayoutSource } from '../../../Scripts/journey/world-sequence.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { levelIds, readLevel } from '../level-files.ts';
+import { levelIds, readLevel } from '../support/level-files.ts';
 import { challengesOf } from '../meta/challenge-helpers.ts';
 
 const levels = new Map(await Promise.all(levelIds.map(async (id) => [id, await readLevel(id)] as const)));

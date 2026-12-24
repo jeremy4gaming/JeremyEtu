@@ -12,13 +12,6 @@ import { createChunkInstances } from './chunk-instances.ts';
 import { createFeatureMeshes } from './features.ts';
 import { isMesh } from '../../../shared/meshes.ts';
 
-function settingUniform(
-    environment: NonNullable<JourneyState['environment']>,
-    name: string
-): { value: number } | undefined {
-    return (environment.settings as Record<string, { value: number } | undefined>)[name];
-}
-
 export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     // Surface maps are sized per level scene (the only tier input that is not live).
     const assets = required(state.assets, 'assets');
@@ -26,13 +19,9 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
         scene = required(state.scene, 'scene');
     const { width, height } = state.size;
     const tier = chooseEffects(state);
-    const environment = createEnvironment(level, surfaceTextureSize(tier, width), assets.sky, assets);
+    const environment = createEnvironment(level, surfaceTextureSize(tier, width), assets);
     state.environment = environment;
     environment.resize(width, height);
-    for (const [name, value] of Object.entries(state.art)) {
-        const uniformNode = settingUniform(environment, name);
-        if (uniformNode) uniformNode.value = value;
-    }
     camera.add(environment.skyMesh);
     scene.add(camera);
     buildWorld(state, level);
@@ -58,10 +47,9 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
 function buildWorld(state: JourneyState, level: JourneyLevel) {
     const scene = required(state.scene, 'scene'),
         environment = required(state.environment, 'environment');
-    scene.fog = new THREE.FogExp2(level.skyBottom, state.art.fogDensity);
+    scene.fog = environment.fog;
     scene.add(environment.hemisphere, environment.sunlight, environment.sunlight.target);
-    // Parallax far layers replace the per-chunk distant ridges (environment.ts).
-    if (environment.parallaxMeshes) scene.add(...environment.parallaxMeshes);
+    scene.add(...environment.parallaxMeshes);
     createChunkInstances(state, level);
     createFeatureMeshes(state, level);
     const rider = createRider(level.accentColor, required(state.assets, 'assets').rider);
@@ -70,17 +58,4 @@ function buildWorld(state: JourneyState, level: JourneyLevel) {
         if (isMesh(child)) child.castShadow = true;
     });
     scene.add(rider);
-}
-
-export function setArtSetting(state: JourneyState, name: string, value: number) {
-    if (!Object.hasOwn(state.art, name) || !Number.isFinite(value)) return;
-    state.art[name as keyof JourneyState['art']] = value;
-    const environment = state.environment;
-    if (environment) {
-        const uniformNode = settingUniform(environment, name);
-        if (uniformNode) uniformNode.value = value;
-        if (name === 'sunIntensity') environment.shared.sunIntensity.value = value;
-        const fog = required(state.scene, 'scene').fog;
-        if (name === 'fogDensity' && fog && 'density' in fog) fog.density = value * environment.fogScale;
-    }
 }

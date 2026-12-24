@@ -13,13 +13,4 @@ internal sealed class GameStorageOptions
     /// <summary>Writable data (SQLite database). Point it outside the deployment folder in production.</summary>
     [Required]
     public string DataPath { get; set; } = "App_Data";
-
-    [Required]
-    public string DatabaseFileName { get; set; } = "game.db";
-
-    [Required]
-    public string LevelsFolder { get; set; } = "levels";
-
-    [Required]
-    public string JourneyLevelsFolder { get; set; } = "journey-levels";
 }

@@ -112,7 +112,6 @@ function rockInPlay(state: JourneyState, rock: Obstacle) {
 function passObstacle(state: JourneyState, rock: Obstacle) {
     state.obstacleCursor = rock.id;
     if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
-        state.obstacleClears++;
         const close = state.obstacleMargin < CLOSE_ROCK;
         const margin = Math.round(state.obstacleMargin * 100) / 100;
         emit(state, { type: 'obstacle:clear', kind: rock.kind, method: state.wing ? 'glide' : 'jump', close, margin });
@@ -135,7 +134,6 @@ function contactRock(state: JourneyState, rock: Obstacle) {
 
 function hitObstacle(state: JourneyState, rock: Obstacle) {
     state.obstacleHit = rock.id;
-    state.obstacleHits++;
     state.rotation = 0;
     state.airRotation = 0;
     clearAirTricks(state);

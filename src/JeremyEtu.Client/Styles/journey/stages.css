@@ -1,0 +1,74 @@
+/* The lines of a screen that appear one after the other (--stage). `visibility` is part of the
+   keyframes, so a stage that has not appeared yet cannot be clicked or focused;
+   .is-skipped (any input) shows everything at once. */
+
+.hz-stage {
+    animation: hz-rise var(--hz-d3) var(--hz-ease) both;
+    animation-delay: calc(var(--stage, 0) * var(--stage-step, 60ms));
+}
+.journey-premise {
+    --stage-step: 1.4s;
+}
+.journey-ending {
+    --stage-step: 0.9s;
+}
+.journey-results .hz-stage {
+    animation-name: hz-stage;
+    animation-duration: 0.45s;
+}
+.journey-premise .hz-stage {
+    animation-name: hz-stage;
+    animation-duration: 0.9s;
+}
+.journey-ending .hz-stage {
+    animation-name: hz-stage;
+    animation-duration: 0.8s;
+}
+/* Buttons appear in place: one that slides under the pointer loses the click. */
+.journey-story-end .hz-stage,
+.journey-results-actions.hz-stage {
+    animation-name: hz-appear;
+}
+.journey-story-end {
+    display: grid;
+    align-items: center;
+}
+.journey-story-end > * {
+    grid-area: 1 / 1;
+}
+.journey-skip-tip {
+    margin: 0;
+    visibility: hidden;
+    animation: hz-leave 0.2s linear calc(var(--stage, 0) * var(--stage-step)) both;
+}
+.journey-results.is-skipped .hz-stage,
+.journey-results.is-skipped .journey-horizon.is-drawn {
+    animation: none;
+}
+@keyframes hz-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+@keyframes hz-stage {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+        visibility: hidden;
+    }
+}
+@keyframes hz-appear {
+    from {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+@keyframes hz-leave {
+    from {
+        visibility: visible;
+    }
+    to {
+        opacity: 0;
+    }
+}

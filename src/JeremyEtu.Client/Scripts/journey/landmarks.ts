@@ -16,10 +16,9 @@ const layouts: Record<string, { slots: number; skip: number }> = {
 };
 const DEFAULT_LAYOUT = required(layouts['desert'], 'layouts.desert');
 
-// Stone tint per biome (multiplies the authored base colour; strata textures
-// stay). Warm is reserved for interactives: the orange sandstone was the most
-// saturated warm mass in the teal oasis and under the ruins moon, louder than
-// the relics. Desert and canyon keep their authored sandstone (their identity).
+// Tint of the stone, over the colour of the model. Warm colours are for what can be touched: orange sandstone would be
+// louder than the relics in the teal oasis, or under the moon of the ruins. It is the identity of the desert and of the
+// canyon, which keep it.
 type StoneTint = readonly [number, number, number];
 const LANDMARK_TINTS: Readonly<Record<string, StoneTint>> = Object.freeze({
     oasis: Object.freeze<StoneTint>([0.5, 0.74, 0.95]), // weathered blue-grey limestone
@@ -99,9 +98,7 @@ function tintSilhouette(model: THREE.Object3D, style: string) {
     });
 }
 
-// `sequence` (optional, Voyage): the chunk's slot layout and each silhouette's
-// style follow a deterministic dither across a transition; without it the
-// historical single-biome path is unchanged.
+// With a `sequence` (Voyage), the slots of a chunk and the style of each silhouette mix across a transition.
 type LandmarkLevel = { id: string };
 type LandmarkSequence = LayoutSource & {
     pickAt: (x: number, key: number, lead?: number) => { level: { id: string } };
@@ -123,8 +120,7 @@ export function createLandmarks(
     // Geometry and baked material maps are shared with the GLB. Only transforms
     // are copied, so streaming five chunks does not duplicate their textures.
     for (let index = 0; index < slots; index++) {
-        // The central slot crowds the biome scenery (and the act's hero silhouette
-        // in its first chunk). Leave the other slots exactly where they were.
+        // The middle one would crowd the scenery, and the hero of the act in its first chunk.
         if (index === skip) continue;
         const landmark = chunk * 12 + index;
         const x = start + ((index + 0.2 + Math.abs(Math.sin(landmark * 17.17)) * 0.5) * (end - start)) / slots;

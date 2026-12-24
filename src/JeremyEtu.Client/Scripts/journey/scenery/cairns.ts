@@ -1,4 +1,5 @@
 import type * as THREE from 'three/webgpu';
+import { requiredNode } from '../../shared/meshes.ts';
 import { ACT_LENGTH, actLayout, hash } from '../world-sequence.ts';
 import type { LayoutSource } from '../world-sequence.ts';
 import type { JourneyLevel } from '../runtime/state.ts';
@@ -62,9 +63,7 @@ function addPhraseCairns(place: CairnPlacer, source: LayoutSource, span: CairnSp
 // generated acts mark each 'step' phrase edge instead (layout in world x).
 export function addStepCairns(build: SceneryBuild, span: CairnSpan, level: JourneyLevel, source: LayoutSource) {
     const { group, assets, heightAt } = build;
-    const template = assets.scenery.getObjectByName('DesertCairn');
-    if (!template) return;
-    const place = cairnPlacer(group, template, heightAt);
+    const place = cairnPlacer(group, requiredNode(assets.scenery, 'DesertCairn'), heightAt);
     const introEnd = level.plan ? span.origin + ACT_LENGTH : Infinity;
     addLapCairns(place, level, span, introEnd);
     if (level.plan) addPhraseCairns(place, source, span, introEnd);

@@ -1,8 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using JeremyEtu.Contracts;
-using JeremyEtu.Features.Races;
+using JeremyEtu.Features.Immersive;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace JeremyEtu.Tests;
@@ -49,7 +48,7 @@ public sealed class RaceTests(GameApiFixture fixture) : IClassFixture<GameApiFix
         var twice = await ReplayAsync("storm-rush", [race.Jumps[0], race.Jumps[0] + 1, .. race.Jumps.Skip(1)]);
         Assert.Equal(honest with { Milliseconds = 0 }, twice with { Milliseconds = 0 });
 
-        var scores = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores/level/storm-rush", TestContext.Current.CancellationToken);
+        var scores = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/storm-rush", TestContext.Current.CancellationToken);
         Assert.Empty(scores!);
     }
 
@@ -62,13 +61,13 @@ public sealed class RaceTests(GameApiFixture fixture) : IClassFixture<GameApiFix
     public async Task ARunThatMakesNoSenseIsRefused(string body)
     {
         using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
-        using var response = await fixture.Client.PostAsync(new Uri("/api/game/replays", UriKind.Relative), content, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.PostAsync(new Uri("/api/immersive/replays", UriKind.Relative), content, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     private async Task<ReplayDto> ReplayAsync(string course, IReadOnlyList<int> jumps)
     {
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/replays", new ReplayRequestDto(course, jumps), TestContext.Current.CancellationToken).ConfigureAwait(true);
+        using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/replays", new ReplayRequestDto(course, jumps), TestContext.Current.CancellationToken).ConfigureAwait(true);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ReplayDto>(TestContext.Current.CancellationToken).ConfigureAwait(true))!;
     }

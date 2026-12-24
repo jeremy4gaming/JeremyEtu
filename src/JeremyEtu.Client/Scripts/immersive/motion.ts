@@ -1,5 +1,6 @@
 // Framing and movement: what the camera shows, where it looks, how the cube turns. Pure functions.
 import { WORLD } from './config.ts';
+import { lerp } from '../shared/math.ts';
 
 /** What the camera shows, in world units. */
 export interface ViewSize {
@@ -16,8 +17,6 @@ const LEAD = 0.3;
 const LIFT = 0.22;
 // The view follows only a part of a jump, so that the ground does not swing.
 const VERTICAL_FOLLOW = 0.55;
-
-export const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 /** Same course seen on every screen, whatever its number of pixels. */
 export function viewSize(pixelWidth: number, pixelHeight: number): ViewSize {
@@ -38,7 +37,7 @@ export function lookTarget(body: { x: number; y: number; gravityDirection: numbe
 }
 
 export const smoothCameraAxis = (current: number, target: number, delta: number) =>
-    mix(current, target, 1 - Math.pow(0.001, delta));
+    lerp(current, target, 1 - Math.pow(0.001, delta));
 
 const FULL_TURN = Math.PI * 2;
 
@@ -46,6 +45,6 @@ const FULL_TURN = Math.PI * 2;
 export function nextPlayerRotation(rotation: number, grounded: boolean, delta: number) {
     if (!grounded) return rotation - delta * 7.2;
     const upright = Math.round(rotation / FULL_TURN) * FULL_TURN;
-    const eased = mix(rotation, upright, Math.min(1, delta * 18));
+    const eased = lerp(rotation, upright, Math.min(1, delta * 18));
     return Math.abs(eased - upright) < 0.01 ? upright : eased;
 }

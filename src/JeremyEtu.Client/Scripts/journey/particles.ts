@@ -1,5 +1,4 @@
-// Journey particles, split by effect under particles/ (dust, trail, weather, bursts, Flow ribbon).
-// This file keeps the historical entry point: callers import from here.
+// The particles of Horizons. The parts are in ./particles/.
 export { createParticles } from './particles/dust.ts';
 export { createTrailPool } from './particles/trail.ts';
 export { createWeatherParticles } from './particles/weather.ts';

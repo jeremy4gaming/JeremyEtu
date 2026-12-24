@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { describe, test } from 'node:test';
 import * as Catalog from '../../../Scripts/journey/meta/catalog.ts';
-import { levelFolder } from '../level-files.ts';
+import { levelFolder } from '../support/level-files.ts';
 import { CANYON, DUNES, OASIS, RUINS } from './helpers.ts';
 
 const { ACHIEVEMENTS, BIOMES, CHAPTERS, COSMETICS, MISSIONS } = Catalog;

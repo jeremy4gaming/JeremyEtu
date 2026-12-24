@@ -81,12 +81,6 @@ export function updateEnvironment(state: JourneyState, delta: number) {
     const environment = state.environment;
     environment.setWeather(state.weather, fx);
     environment.update(delta, state.x, required(state.camera, 'camera'));
-    // The fog has the colour of the sky at the horizon, and thickens as the weather closes in.
-    const fog = state.scene?.fog;
-    if (fog && 'density' in fog) {
-        fog.color.copy(environment.fogColor);
-        fog.density = state.art.fogDensity * environment.fogScale;
-    }
     state.particles?.update(
         state.x,
         state.y,

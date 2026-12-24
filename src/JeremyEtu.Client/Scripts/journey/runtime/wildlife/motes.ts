@@ -1,6 +1,5 @@
 // Fireflies (oasis, dusk/night or mist) and glass moths (ruins, near lanterns):
 // world-locked cells across the view, so a scrolling cell always shows the same mote.
-import { smooth } from '../../wildlife.ts';
 import type { Conditions } from '../../wildlife.ts';
 import { required } from '../../../shared/required.ts';
 import { hash } from '../../world-sequence.ts';
@@ -10,6 +9,7 @@ import { TAU, Z } from './constants.ts';
 import { scaled } from './conditions.ts';
 import { put } from './pool.ts';
 import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
+import { smoothstep } from '../../../shared/math.ts';
 
 export function drawMotes(state: JourneyState, wildlife: WildlifeSystem, frame: WildlifeFrame, x: number) {
     const plan = wildlife.plan,
@@ -42,10 +42,10 @@ export function drawMotes(state: JourneyState, wildlife: WildlifeSystem, frame: 
 // How strongly the motes show: fireflies follow the night and mist, moths the night and lanterns.
 function moteGate(wildlife: WildlifeSystem, c: Conditions, fireflies: boolean): number {
     return fireflies
-        ? Math.max(smooth(c.night, 0.2, 0.5), wildlife.mistW * 0.8) *
+        ? Math.max(smoothstep(c.night, 0.2, 0.5), wildlife.mistW * 0.8) *
               (1 - wildlife.stormW) *
               (1 - 0.6 * wildlife.drizzleW)
-        : Math.max(smooth(c.night, 0.08, 0.3), c.mood === 'Cour des lanternes' ? 0.35 : 0) * (1 - wildlife.stormW);
+        : Math.max(smoothstep(c.night, 0.08, 0.3), c.mood === 'Cour des lanternes' ? 0.35 : 0) * (1 - wildlife.stormW);
 }
 
 function drawMote(

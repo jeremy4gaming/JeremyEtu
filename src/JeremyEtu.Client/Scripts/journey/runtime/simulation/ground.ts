@@ -11,8 +11,7 @@ import type { RouteEntry } from './types.ts';
 
 // Grounded rider on the path: the skyway ramp, deck and lip edges, pumping hints.
 export function stepGround(state: JourneyState, slope: number): RouteEntry {
-    // Holding is a dive now, so only an actual jump before the
-    // ramp (skipSkywayRamp, set by jump()) keeps the lower line.
+    // Holding dives, so only a jump before the ramp (skipSkywayRamp, set by jump()) keeps the lower route.
     const enteredVia = takeSkywayRamp(state);
     const ground = terrainHeight(state, state.x);
     if (state.route === 'skyway' && skywayHeight(course(state), state.x, ground) === null) {

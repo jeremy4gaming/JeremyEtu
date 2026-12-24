@@ -1,18 +1,18 @@
 import type { Object3D } from 'three/webgpu';
 import { restartMeasurement } from '../../shared/render-quality.ts';
 import { createBackdrop } from '../backdrop.ts';
-import type { LevelData, VisualProfile } from '../course.ts';
+import type { LevelData } from '../course.ts';
 import { createFinishGate, createRunway } from '../finish.ts';
 import { API_BASE } from '../config.ts';
 import { buildMeshForObject, disposeMesh } from '../meshes.ts';
+import type { Theme } from '../themes.ts';
 import { computeBounds, hashText, reportIgnoredError } from '../util.ts';
-import { courseLength, state } from './context.ts';
+import { courseLength, courseTheme, state } from './context.ts';
 import { joinRealtimeLevel } from './realtime.ts';
 import { placeRecordFlag } from './records.ts';
 import { prepareRobots } from './robots.ts';
 import { resetRun } from './run.ts';
 import { sendState } from './sync.ts';
-import { getAudioProfile, getVisualProfile } from './theme.ts';
 
 async function getJson<T>(path: string): Promise<T> {
     const response = await fetch(`${API_BASE}/${path}`);
@@ -106,29 +106,29 @@ export function rebuildLevel() {
         return;
     }
 
-    const visual = getVisualProfile();
+    const theme = courseTheme();
     for (const data of level.current.objects) {
-        const mesh = buildMeshForObject(data, visual);
+        const mesh = buildMeshForObject(data, theme);
         if (!mesh) continue;
         addLevelMesh(mesh);
         level.objects.push({ data, mesh, bounds: computeBounds(data) });
     }
-    const runway = createRunway(level.current.objects, visual);
+    const runway = createRunway(level.current.objects, theme);
     if (runway) addLevelMesh(runway);
-    level.finishGate = createFinishGate(courseLength(), getAudioProfile().accent);
+    level.finishGate = createFinishGate(courseLength(), theme.accent);
     addLevelMesh(level.finishGate);
-    replaceBackdrop(visual);
+    replaceBackdrop(theme);
     prepareRobots();
     placeRecordFlag();
 }
 
-function replaceBackdrop(visual: VisualProfile) {
+function replaceBackdrop(theme: Theme) {
     const { view, level } = state;
     if (view.backdrop) {
         view.camera?.remove(view.backdrop.group);
         disposeMesh(view.backdrop.group);
     }
-    view.backdrop = createBackdrop(visual, hashText(level.id ?? ''));
+    view.backdrop = createBackdrop(theme, hashText(level.id ?? ''));
     view.camera?.add(view.backdrop.group);
     view.look = null;
 }

@@ -1,0 +1,86 @@
+/* Hold-to-start (runtime/input.ts sets data-hold on .journey): the line fills in
+   0.6 s while held and snaps back on release. Functional feedback, so it is kept
+   with reduced motion. */
+.journey-hold {
+    display: grid;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: calc(13px * var(--hz-ts));
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #fff8eae0;
+}
+.journey-hold kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--hz-line);
+    border-radius: 4px;
+    font:
+        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+}
+.journey-hold-line {
+    position: relative;
+    display: block;
+    height: 3px;
+    border-radius: 3px;
+    background: rgb(255 248 234 / 0.18);
+    overflow: hidden;
+}
+.journey[data-hold='on'] .journey-hold-line i {
+    transform: scaleX(1);
+    transition: transform 0.6s linear;
+}
+.journey[data-hold='done'] .journey-hold-line i {
+    transform: scaleX(1);
+}
+.journey-hold-touch {
+    display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+    .journey-hold-key {
+        display: none;
+    }
+    .journey-hold-touch {
+        display: inline;
+    }
+}
+
+/* Profile: level + XP line. */
+.journey-profile {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--hz-line);
+    border-radius: 10px;
+    background: rgb(15 26 46 / 0.45);
+}
+.journey-profile.is-compact {
+    padding: 8px 10px;
+}
+.journey-profile-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: calc(14px * var(--hz-ts));
+}
+.journey-profile-head strong {
+    font-size: calc(13px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.journey-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+.journey-bar {
+    position: relative;
+    display: block;
+    height: 4px;
+    border-radius: 4px;
+    background: rgb(255 248 234 / 0.18);
+    overflow: hidden;
+}

@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { MEDALS, medalForScore } from '../../../Scripts/journey/meta/catalog.ts';
 import { beginRun, collectionView, progressView } from '../../../Scripts/journey/meta/progression.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { allDone } from './challenge-helpers.ts';
 import { CANYON, DUNES, OASIS, end, newPlayer, ride } from './helpers.ts';
 import type { Model } from '../../../Scripts/journey/meta/progression/model.ts';

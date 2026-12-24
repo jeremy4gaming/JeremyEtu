@@ -57,14 +57,10 @@ export interface TrickParams {
     links?: number;
 }
 export interface TrickResult {
-    kind: ComboKind;
     trick: boolean;
     points: number;
     links: number;
     variety: boolean;
-    repeat: number;
-    factor: number;
-    opened: boolean;
     multiplier: number;
 }
 export interface ComboBank {

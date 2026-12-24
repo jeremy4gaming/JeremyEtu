@@ -19,7 +19,7 @@ import type { SharedUniforms, SkyLookUniforms } from './uniforms.ts';
 
 interface FrameDeps {
     bottom: THREE.Color;
-    fogColor: THREE.Color;
+    fog: THREE.FogExp2;
     lookA: Look;
     lookB: Look;
     shared: SharedUniforms;
@@ -35,15 +35,13 @@ interface FrameDeps {
 }
 
 export function createFrame(deps: FrameDeps) {
-    const { bottom, fogColor, lookA, lookB, shared, skyLook, skyMesh, aspect, sunlight, hemisphere } = deps;
+    const { bottom, fog, lookA, lookB, shared, skyLook, skyMesh, aspect, sunlight, hemisphere } = deps;
     const { transition, weather, landscape, ground } = deps;
     const { mixed } = transition;
     // Allocation-free per-frame state: the clock factors, the fog colour (a CPU
     // copy of the sky at the horizon) and the blended horizon base colour.
     const clock = { t: 0, cycle: 0, sunset: 0, night: 0, dawn: 0 };
     const horizonBase = bottom.clone();
-    // `?debug` only: clock offset in world units (QA: force night, dawn, cycle 2).
-    const debugClock = { offset: 0 };
     const timeOverride = createTimeOverride();
     let updates = 0;
 
@@ -77,10 +75,10 @@ export function createFrame(deps: FrameDeps) {
         updates++;
         shared.time.value += deltaTime;
         transition.advance(deltaTime);
-        // Caps are 1 outside the ruins, i.e. the historical cycle unchanged.
+        // The caps are 1 outside the ruins.
         const sunsetCap = mixed.sunsetCap,
             nightCap = mixed.nightCap;
-        dayCycle(distance + debugClock.offset, sunsetCap, nightCap, clock);
+        dayCycle(distance, sunsetCap, nightCap, clock);
         if (timeOverride.progress < 1 || timeOverride.mix > 0) {
             advanceTimeOverride(timeOverride, deltaTime);
             applyTimeOverride(timeOverride, clock, sunsetCap, nightCap);
@@ -91,12 +89,11 @@ export function createFrame(deps: FrameDeps) {
         shared.sunsetFactor.value = sunsetLevel;
         shared.nightFactor.value = nightFactor;
         shared.dawnFactor.value = dawnLevel;
-        // The shadow box follows the view centre (the camera leads the
-        // rider) and widens with the zoom; the light direction is unchanged.
+        // The shadow box follows the centre of the view, as the camera leads the rider, and widens with the zoom.
         fitView(camera);
         sunlight.position.x = camera.position.x - 12;
         sunlight.target.position.x = camera.position.x;
-        // Dawn lights like a sunset (a low, dimmer sun); it is 0 before 3255 u.
+        // Dawn lights like a sunset: a low, dimmer sun.
         sunlight.position.y = 18 - sunsetLevel * 10 - nightFactor * 6 - dawnLevel * 10;
         sunlight.intensity =
             shared.sunIntensity.value *
@@ -104,10 +101,9 @@ export function createFrame(deps: FrameDeps) {
             mixed.directionalScale;
         hemisphere.intensity = mixed.hemisphereBase - nightFactor * 0.7;
         shared.sunDirection.value.copy(sunlight.position).sub(sunlight.target.position).normalize();
-        // Fog fades distant layers toward the current horizon (day: exactly
-        // level.skyBottom as before; night: the night sky), not the day colour.
+        // The fog fades the far layers toward the horizon of the moment, not toward the colour of the day.
         horizonBase.copy(lookA.bottom).lerp(lookB.bottom, skyLook.blend.value);
-        horizonColor(fogColor, horizonBase, sunsetLevel, dawnLevel, nightFactor);
+        horizonColor(fog.color, horizonBase, sunsetLevel, dawnLevel, nightFactor);
         weather.applyWeather(nightFactor);
         landscape.updateParallax(camera);
         ground.rebasePattern(distance);
@@ -122,5 +118,5 @@ export function createFrame(deps: FrameDeps) {
         skyFit.zoom = 0;
     }
 
-    return { clock, fogColor, debugClock, timeOverride, setTimeOverride, update, resize };
+    return { clock, setTimeOverride, update, resize };
 }

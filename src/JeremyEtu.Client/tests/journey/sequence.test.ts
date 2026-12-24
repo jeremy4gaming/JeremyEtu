@@ -20,7 +20,7 @@ import { CHAPTERS, LEVEL_IDS, chapterById } from '../../Scripts/journey/meta/cat
 import type { Rail } from '../../Scripts/journey/features.ts';
 import type { TravelProfile } from '../../Scripts/journey/world-sequence.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { levelIds, readLevel } from './level-files.ts';
+import { levelIds, readLevel } from './support/level-files.ts';
 import { VOYAGE_FLOW } from '../../Scripts/journey/world-sequence/travel.ts';
 
 const levels = new Map(await Promise.all(levelIds.map(async (id) => [id, await readLevel(id)] as const)));
@@ -108,8 +108,7 @@ void test('sequence: terrain stays continuous and moderate through every transit
         for (const act of [B / ACT_LENGTH - 1, B / ACT_LENGTH]) {
             const fork = forkOfAct(voyage, act);
             assert.ok(fork, `Voyage acts always offer a fork (act ${act})`);
-            assert.equal(voyage.blendAt(fork.start), 0);
-            assert.equal(voyage.blendAt(fork.end), 0);
+            for (const x of [fork.start, fork.end]) assert.equal(voyage.segmentAt(x).blend, 0);
         }
     }
     let maxSlope = 0;
@@ -119,9 +118,8 @@ void test('sequence: terrain stays continuous and moderate through every transit
         maxSlope = Math.max(maxSlope, Math.abs(voyage.terrainSlope(x)));
     }
     assert.ok(maxSlope <= 1.05, `max slope ${maxSlope.toFixed(3)}`);
-    // Unjumped lower-line ride across the whole Voyage: per-act time at the speed floor,
-    // with the historical passive physics (ZEN_FLOW, a terrain budget) and,
-    // with the Voyage profile for a rider who keeps diving (holds, never jumps).
+    // The time that an act spends at the floor speed, on the lower route and without a jump: for a passive rider of Zen,
+    // and for one of Voyage who always holds.
     const floorBudget = (profile: Readonly<TravelProfile>, pumping: boolean) => {
         const dt = 1 / 120,
             floor = new Float64Array(voyage.length / ACT_LENGTH);

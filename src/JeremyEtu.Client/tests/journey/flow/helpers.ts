@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DT, Sim, T } from '../bots/bots.ts';
 import type { BotState } from '../bots/bots.ts';
 import { flowGain } from '../../../Scripts/journey/flow-mode.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 
 export const TAU = Math.PI * 2;
 export const FOOT = 0.45;

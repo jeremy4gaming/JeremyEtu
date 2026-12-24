@@ -3,16 +3,12 @@ import type { JourneyLevel, JourneySequence } from '../runtime/state.ts';
 import type { JourneyAssets } from '../assets.ts';
 import type { HeightFn } from '../terrain.ts';
 
-export interface SceneryEnvironment {
-    parallaxMeshes?: unknown;
-    ridgeMaterials?: ArrayLike<THREE.Material>;
-}
 export interface ChunkInstancePool {
     mesh: THREE.InstancedMesh;
     key: string;
     capacity: number;
+    /** The chunks that it shows. */
     order: number[];
-    overflow: number;
 }
 export type BrassMaterial = THREE.MeshStandardMaterial;
 export type DecorNode = THREE.Object3D & { isMesh?: boolean; material?: BrassMaterial | BrassMaterial[] };

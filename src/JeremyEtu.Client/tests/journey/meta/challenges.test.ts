@@ -17,7 +17,7 @@ import {
 } from '../../../Scripts/journey/meta/challenges.ts';
 import type { RunEvent } from '../../../Scripts/journey/meta/events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { allDone, challengesOf } from './challenge-helpers.ts';
 import { newPlayer, ride } from './helpers.ts';
 

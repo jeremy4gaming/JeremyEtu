@@ -10,8 +10,8 @@
 //     Pipelines are created asynchronously (no GPU stall). three shares the
 //     shaders built by compileAsync() with the scene pass of the render pipeline
 //     (RenderContext.stateKey), so the renderer's own target is left untouched:
-//     forcing the pass target here made the pass read and write the "output"
-//     texture in the same render pass (WebGPU validation errors every frame).
+//     with the target of the pass, it would read and write the "output" texture
+//     in the same render pass, which WebGPU refuses on every frame.
 //  2. frames: WARMUP_BATCH items per frame join the real frame (keepers in the
 //     scene, transients shown at their parked off-screen spots, zero opacity or
 //     zero instances): their node state is built in the frame's own render

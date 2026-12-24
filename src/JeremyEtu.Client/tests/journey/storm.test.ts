@@ -13,8 +13,8 @@ import { runSummary } from '../../Scripts/journey/runtime/hud/summary.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { makeRun, ride, Sim, IDS, DT } from './bots/bots.ts';
 import type { BotState, Policy, RideSummary } from './bots/bots.ts';
-import { only } from './events.ts';
-import { presented } from './stub-modules.ts';
+import { only } from './support/events.ts';
+import { presented } from './support/stub-modules.ts';
 
 const S = await import('../../Scripts/journey/storm.ts');
 const { STORM, STORM_EVENT, createStorm, updateStorm, pushStorm, surgeStorm, stormSpeed, stormMaxGap, dangerOf } = S;

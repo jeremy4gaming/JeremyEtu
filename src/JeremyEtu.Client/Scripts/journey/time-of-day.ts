@@ -1,13 +1,7 @@
-// Pure time-of-day clock (no three.js, no DOM): a function of the distance
-// travelled only, so it is deterministic, order-independent and Node-testable.
-// environment.ts turns these factors into sky, light and fog; tests live in
-// tests/journey/environment.test.ts.
-//
-// History: the cycle used to be `night = smoothstep(.62, .85, t)` with
-// `t = (x / 3500) % 1`, so full night cut straight back to day every 3500 u.
-// Night now fades out over t in [.93, 1) and a rose dawn glow bridges the wrap.
-// For t < .93 (the first 3255 u of every run) every factor is bit-identical
-// to the historical curve.
+// The clock of the day: a pure function of the distance, so that any place can be asked for in any order. environment.ts
+// turns it into sky, light and fog. Night fades out at the end of the cycle while a rose dawn rises across the wrap.
+
+import { smoothstep } from '../shared/math.ts';
 
 export interface DayClock {
     t: number;
@@ -55,29 +49,18 @@ export const NIGHT_HUE = Object.freeze<Rgb>([0.025, 0.065, 0.16]);
 export const HORIZON_TINT = 0.42;
 export const NIGHT_TINT = 0.84;
 
-// Same formula as THREE.MathUtils.smoothstep(x, min, max), so the historical
-// values stay bit-identical.
-function smoothstep(x: number, min: number, max: number) {
-    if (x <= min) return 0;
-    if (x >= max) return 1;
-    const k = (x - min) / (max - min);
-    return k * k * (3 - 2 * k);
-}
-
-// Cyclic clock t in [0, 1). Identical to the historical `(x / 3500) % 1` for x >= 0.
+// The time in the cycle, in [0, 1).
 export function timeOfDay(distance: number) {
     const t = (distance / DAY_LENGTH) % 1;
     return t < 0 ? t + 1 : t;
 }
 
-// Writes { t, cycle, sunset, night, dawn } into `out` (no allocation when an
-// object is passed). Caps are per biome (1 = historical; ruins: night .35,
-// sunset .15, and dawn shares the sunset cap).
+// Written into `out`, so that a frame allocates nothing. The caps are those of the biome: the ruins have less sunset and
+// less night, and the dawn follows the cap of the sunset.
 export function dayCycle(distance: number, sunsetCap = 1, nightCap = 1, out = {} as DayClock): DayClock {
     const t = timeOfDay(distance);
     const cycle = Math.floor(distance / DAY_LENGTH);
     const sunset = smoothstep(t, 0.32, 0.56) * (1 - smoothstep(t, 0.67, 0.82));
-    // `1 - smoothstep(t, .93, 1)` is exactly 1 below .93: historical values kept.
     const night = smoothstep(t, 0.62, 0.85) * (1 - smoothstep(t, 0.93, 1));
     // Signed distance to the wrap, in cycles: s in [-.5, .5).
     const s = t >= 0.5 ? t - 1 : t;
@@ -278,16 +261,8 @@ export function parallaxLayout(
     return out;
 }
 
-// ---------------------------------------------------------------------------
-// Dynamic orthographic zoom. camera.ts
-// zooms out to ~1.45× the resting frustum (speed look-ahead, big airs, Flow),
-// so the camera-attached sky plane is refitted to the *zoomed* frustum every
-// frame (half extents: the Sky_gradient template is 2 × 2) instead of the
-// resting size: its gradient, sun and stars stay screen-fixed and no zoom (nor
-// photo zoom-in) ever shows its edge. At rest this is exactly the historical
-// the size that `resize` of environment.ts gives. The parallax strips already follow the zoomed range
-// (parallaxLayout gets camera.left / zoom): PARALLAX_TILES × PARALLAX_TILE =
-// 288 u covers any view up to 240 u wide (a 32:9 screen at 26 u is 92 u).
+// The sky is a plane tied to the camera (`Sky_gradient`, 2 × 2). It is fitted to the zoomed view on every frame: its
+// gradient, its sun and its stars stay at the same place on the screen, and no zoom shows its edge.
 export function skyPlaneScale(
     left: number,
     right: number,
@@ -302,8 +277,7 @@ export function skyPlaneScale(
     return out;
 }
 
-// Sun shadow frustum half-width (u) for a visible width: the historical ±18
-// at rest, widened with the zoom (bounded: shadow-map texel density).
+// Half the width of the shadow box for a visible width: it widens with the zoom, as far as the shadow map stays sharp.
 export const SHADOW_HALF_WIDTH = Object.freeze<readonly [number, number]>([18, 26]);
 export function shadowHalfWidth(viewWidth: number) {
     const half = viewWidth / 2 + 1;

@@ -15,6 +15,7 @@
 // rider is on the skyway deck (62–174), the elevated vista.
 import { ACT_LENGTH, hash } from './world-sequence.ts';
 import { required } from '../shared/required.ts';
+import { smoothstep } from '../shared/math.ts';
 
 export const WILDLIFE_CAPACITY = Object.freeze({ birds: 48, motes: 64, figures: 64 });
 const EVENT_PERIOD = 3;
@@ -97,16 +98,9 @@ function roll(seed: number, act: number, channel: number) {
     return hash(act | 0, salt(seed, channel));
 }
 
-export function smooth(x: number, min: number, max: number) {
-    if (x <= min) return 0;
-    if (x >= max) return 1;
-    const k = (x - min) / (max - min);
-    return k * k * (3 - 2 * k);
-}
-
 // Daylight weight for birds/skinks (1 by day, 0 at deep night).
 export function dayFactor(night: number) {
-    return 1 - smooth(night, 0.35, 0.7);
+    return 1 - smoothstep(night, 0.35, 0.7);
 }
 
 function eventPhase(seed: number) {
@@ -308,5 +302,5 @@ export function eventVariant(seed: number, act: number) {
 // Visibility envelope of an event: smooth fade in, hold, smooth fade out.
 export function eventEnvelope(age: number, seconds: number, fadeIn = 2.5, fadeOut = 3) {
     if (!(seconds > 0) || age < 0 || age >= seconds) return 0;
-    return smooth(age, 0, fadeIn) * (1 - smooth(age, seconds - fadeOut, seconds));
+    return smoothstep(age, 0, fadeIn) * (1 - smoothstep(age, seconds - fadeOut, seconds));
 }

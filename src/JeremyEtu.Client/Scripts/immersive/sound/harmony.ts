@@ -1,64 +1,72 @@
-import { getChordProgression, noteFrequency } from '../util.ts';
 import { required } from '../../shared/required.ts';
-import { playLayeredTone, playTone } from './tones.ts';
-import type { BarFrame, Groove } from './types.ts';
+import { noteFrequency, playTone, playWideTone } from './tones.ts';
+import type { BeatFrame } from './types.ts';
 
-export function scheduleBassLine({ profile, groove, barBeat, phrase, sectionBeat, start, step }: BarFrame) {
+/** The chord of a beat, in semitones above the bass of the theme. */
+export function chordOf({ phrase, barBeat }: BeatFrame) {
+    const progression = phrase % 2 === 0 ? [0, -5, -8, -3] : [0, -3, -7, -5];
+    return required(progression[Math.floor(barBeat / 4)], 'progression[bar]');
+}
+
+export function scheduleBassLine(frame: BeatFrame) {
+    const { bus, profile, groove, barBeat, phrase, sectionBeat, start, step } = frame;
     const isDrop = sectionBeat >= 32;
-    const progression = getChordProgression(phrase);
-    const transpose = required(progression[Math.floor(barBeat / 4) % progression.length], 'progression[bar]');
+    const transpose = chordOf(frame);
     const pattern = isDrop
         ? [0, 0, 12, 7, 0, 5, 7, 12, 0, 0, 12, 7, 5, 0, 7, phrase % 2 === 0 ? 12 : 10]
         : [0, 0, 7, 0, 5, 0, 7, 10, 0, 12, 7, 5, 0, 5, 7, phrase % 2 === 0 ? 10 : 12];
     const note = required(pattern[barBeat % pattern.length], 'bass pattern[barBeat]');
     const octave = barBeat % 4 === 0 ? -12 : -5;
     const gain = groove.bassGain * (isDrop ? groove.dropLift : 1);
-    playTone(noteFrequency(profile.bass, note + transpose + octave), step * (isDrop ? 1.9 : 2.4), 'sine', gain, start, {
-        attack: 0.006,
-        filterFrequency: isDrop ? 540 : 420,
-        filterType: 'lowpass',
-    });
+    playTone(
+        bus,
+        noteFrequency(profile.bass, note + transpose + octave),
+        step * (isDrop ? 1.9 : 2.4),
+        'sine',
+        gain,
+        start,
+        {
+            attack: 0.006,
+            filterFrequency: isDrop ? 540 : 420,
+        }
+    );
     if (isDrop && barBeat % 2 === 0) {
         playTone(
+            bus,
             noteFrequency(profile.bass, note + transpose),
             step * 0.9,
             'sawtooth',
             gain * 0.34,
             start + step * 1.75,
-            { attack: 0.004, filterFrequency: 760, filterEndFrequency: 360, filterType: 'lowpass' }
+            { attack: 0.004, filterFrequency: 760, filterEndFrequency: 360 }
         );
     }
     if (barBeat % 4 === 3 && groove.density > 0.7) {
         const passingNote = required(pattern[(barBeat + 1) % pattern.length], 'bass pattern[barBeat + 1]');
         playTone(
+            bus,
             noteFrequency(profile.bass, passingNote + transpose - 5),
             step * 0.9,
             'triangle',
             groove.bassGain * 0.52,
             start + step * 2.85,
-            { attack: 0.006, filterFrequency: 720, filterType: 'lowpass' }
+            { attack: 0.006, filterFrequency: 720 }
         );
     }
 }
 
-export function scheduleHarmony({ profile, groove, barBeat, phrase, sectionBeat, start, step }: BarFrame) {
+export function scheduleHarmony(frame: BeatFrame) {
+    const { bus, profile, groove, barBeat, phrase, sectionBeat, start, step } = frame;
     if (barBeat % 4 !== 0) {
-        if (sectionBeat >= 32 && barBeat % 4 === 2) {
-            const progression = getChordProgression(phrase);
-            const transpose =
-                required(progression[Math.floor(barBeat / 4) % progression.length], 'progression[bar]') + 12;
-            playSidechainChord(profile.bass, profile.chord, transpose, start, step, groove, profile.waveform);
-        }
+        if (sectionBeat >= 32 && barBeat % 4 === 2) playSidechainChord(frame);
         return;
     }
 
-    const progression = getChordProgression(phrase);
-    const inversion =
-        required(progression[Math.floor(barBeat / 4) % progression.length], 'progression[bar]') +
-        (phrase % 2 === 0 ? 12 : 7);
+    const inversion = chordOf(frame) + (phrase % 2 === 0 ? 12 : 7);
     profile.chord.forEach((note, index) => {
         const pan = index === 0 ? -0.18 : index === 1 ? 0.12 : 0.22;
-        playLayeredTone(
+        playWideTone(
+            bus,
             noteFrequency(profile.bass, note + inversion),
             step * 3.4,
             'triangle',
@@ -75,22 +83,17 @@ export function scheduleHarmony({ profile, groove, barBeat, phrase, sectionBeat,
     });
 }
 
-function playSidechainChord(
-    root: number,
-    chord: number[],
-    transpose: number,
-    start: number,
-    step: number,
-    groove: Groove,
-    waveform = 'sawtooth'
-) {
-    chord.forEach((note, index) => {
+function playSidechainChord(frame: BeatFrame) {
+    const { bus, profile, groove, start, step } = frame;
+    const transpose = chordOf(frame) + 12;
+    profile.chord.forEach((note, index) => {
         const pan = required([-0.24, 0.08, 0.28][index % 3], 'sidechain pan[index]');
         const duck = index === 0 ? 0.18 : 0.12;
-        playLayeredTone(
-            noteFrequency(root, note + transpose),
+        playWideTone(
+            bus,
+            noteFrequency(profile.bass, note + transpose),
             step * 1.15,
-            waveform,
+            profile.waveform,
             groove.chordGain * 1.35,
             start + step * 0.72 + index * 0.01,
             {
@@ -102,8 +105,9 @@ function playSidechainChord(
                 pan,
             }
         );
-        playLayeredTone(
-            noteFrequency(root, note + transpose),
+        playWideTone(
+            bus,
+            noteFrequency(profile.bass, note + transpose),
             step * 0.9,
             'triangle',
             groove.chordGain * 0.62,

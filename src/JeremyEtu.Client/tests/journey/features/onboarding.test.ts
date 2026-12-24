@@ -33,9 +33,9 @@ import {
     tap,
     terrainHeight,
 } from './helpers.ts';
-import { assertStepOrder, only } from '../events.ts';
-import { memoryStorage } from '../memory-storage.ts';
-import { presented } from '../stub-modules.ts';
+import { assertStepOrder, only } from '../support/events.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
+import { presented } from '../support/stub-modules.ts';
 
 /** The save of a player who has ridden `runs` times, and knows these tricks. */
 function savedAfter(runs: number, ...trickKinds: TrickKind[]) {

@@ -16,8 +16,8 @@ import { createState } from '../../Scripts/journey/runtime/state.ts';
 import { terrainHeight } from '../../Scripts/journey/runtime/track.ts';
 import { isMesh } from '../../Scripts/shared/meshes.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { readLevel } from './level-files.ts';
-import { readModel } from './models.ts';
+import { readLevel } from './support/level-files.ts';
+import { readModel } from './support/models.ts';
 
 type PlainMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 

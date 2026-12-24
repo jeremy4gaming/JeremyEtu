@@ -8,10 +8,8 @@ import { createWeatherMix, weatherMix } from './weather.ts';
 import type { Channel, WeatherLayers, WeatherMix } from './types.ts';
 import type { JourneyState } from '../state.ts';
 
-// One shared ambience buffer, built once inside the Start gesture:
-// [0, 2 s) white noise (the wind loop, as before, and the weather air bed),
-// [2, 4 s) rain patter: sparse droplets (a noise tick plus a damped high
-// "plip"), looped on its own region. No other ambience buffer exists.
+// One buffer for every bed, built inside the gesture of Start: two seconds of white noise (the wind, the air of the
+// weather), then two seconds of rain, sparse droplets looped on their own region.
 const WHITE_SECONDS = 2;
 const PATTER_SECONDS = 2;
 
@@ -160,27 +158,19 @@ function ramp(channel: Channel, value: number, now: number, rise: number, fall: 
     channel.param.setTargetAtTime(value, now, value > last || last !== last ? rise : fall);
 }
 
-// Level analysis (K-weighted, from the code):
-// at the default ambient volume (35 %) the wind at full speed sat about 33 dB
-// under the score and every weather layer under 25 dB, i.e. masked. One trim
-// (+12 dB) on every ambient layer brings the wind bed to about -24 dB and the
-// weather to -18...-30 dB under the score (a full sandstorm with gusts, the
-// loudest, about -10 dB). The ambient volume slider still scales all of it.
+// Without it, the ambience would be masked by the score at its default volume (35 %). With these 12 dB, the wind at full
+// speed sits about 24 dB under the score, the weather between 18 and 30, and a sandstorm with gusts about 10 (K-weighted).
 const AMBIENT_TRIM = 4;
 
-// Wind vs speed over the speed range (Libre floor 5, cap 40,
-// Flow up to ~52 u/s). It must not saturate at 28 u/s: the level and
-// brightness rise linearly from 5 to 52, so 28 sits about where it was (-1.6
-// dB, a little darker) and Flow speeds are audibly faster (+3 dB, 1.25 kHz).
+// The wind follows the speed up to the fastest of Flow, above the cap of a run, so that Flow is heard.
 export const WIND_SPEED = Object.freeze({ min: 5, max: 52, level: 0.006, levelSpan: 0.03, tone: 350, toneSpan: 900 });
 export function windIntensity(speed: number) {
     const value = (speed - WIND_SPEED.min) / (WIND_SPEED.max - WIND_SPEED.min);
     return value > 0 ? (value < 1 ? value : 1) : 0;
 }
 
-// Throttled (about 5 Hz from the render loop, plus pause/end/visibility
-// calls). Silent when not playing or paused; mute and volume act on the
-// master/ambient buses as before.
+// About five times per second, and at a pause, an end or a change of visibility. Silent when nothing is played; mute and
+// volumes act on the buses.
 export function updateAmbient(state: JourneyState) {
     const audio = state.audio;
     if (!audio) return;
@@ -235,8 +225,7 @@ function weatherBeds(
     skyOpens(state, layers, mix);
 }
 
-// Wind: speed as before; breeze and storm lift it, mist hushes it,
-// gusts swell and brighten it (400 -> ~1400 Hz sweep).
+// Breeze and storm lift the wind, mist hushes it, gusts swell and brighten it (400 to about 1400 Hz).
 function windBed(layers: WeatherLayers, mix: WeatherMix, windTone: number, windBase: number, now: number) {
     const { breeze, mist, sandstorm, gust } = mix;
     ramp(
@@ -246,9 +235,7 @@ function windBed(layers: WeatherLayers, mix: WeatherMix, windTone: number, windB
         0.15,
         0.4
     );
-    // (The share of the sandstorm is 4 dB lower: it was the one weather
-    // more than 6 dB above the others at equal intensity, and 3 dB was not
-    // enough margin: it still sat at +5.98 dB against the 6 dB tolerance.)
+    // The sandstorm stays within 6 dB of the other weathers at the same intensity.
     ramp(
         layers.windLevel,
         (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107 + gust * (0.012 + sandstorm * 0.01)) *

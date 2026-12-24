@@ -3,7 +3,6 @@ import { createClock } from '../clock.ts';
 import { createPhysics } from '../gameplay.ts';
 import { WORLD } from '../config.ts';
 import { createJumpInput } from '../input.ts';
-import { mix } from '../motion.ts';
 import { resetRace } from '../race-transitions.ts';
 import { getBigCoinIndex, isBigCoin } from '../util.ts';
 import { playSound, startMusicForLevel, stopMusic } from './audio.ts';
@@ -12,6 +11,7 @@ import { getCollectedBigCoinSet } from './economy-store.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { placeRecordFlag } from './records.ts';
 import { resetRobots } from './robots.ts';
+import { lerp } from '../../shared/math.ts';
 
 export function resetRun(resetAttempts = true, startImmediately = false) {
     const { race, level, view } = state;
@@ -67,8 +67,8 @@ export function syncPlayerTransform(share = 1) {
     }
 
     const { physics, before, rotationZ } = state.race;
-    player.position.set(mix(before.x, physics.x, share), mix(before.y, physics.y, share), 0);
-    player.rotation.set(0, 0, mix(before.rotation, rotationZ, share));
+    player.position.set(lerp(before.x, physics.x, share), lerp(before.y, physics.y, share), 0);
+    player.rotation.set(0, 0, lerp(before.rotation, rotationZ, share));
     const scale = physics.size / WORLD.playerSize;
     player.scale.set(scale, scale * physics.gravityDirection, scale);
 }

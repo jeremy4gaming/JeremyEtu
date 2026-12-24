@@ -2,18 +2,14 @@ import { ACT_LENGTH, SKYWAY_END, SKYWAY_RAMP, SKYWAY_START } from './constants.t
 import { biomeKind } from './biome.ts';
 import type { Chasm, Fork, Layout, LayoutSource } from './types.ts';
 
-// --- Layout of each act --------
-// Every act has one frozen layout in world coordinates (cached, order-free):
-//   { act, start, procedural, difficulty, tier, fork, gaps, rocks, relics, phrases }
-//   fork   { act, start, end, ramp, arch, skew, gaps: [{ x0, x1 }] } or null (no fork)
-//   gaps   chasms { id, x0, x1, lipY0, lipY1, depth } — the void is (x0, x1)
-//   rocks  obstacles { id, kind: 'rock' | 'pillar', x, x0, x1, height, top }
-//   relics { id, kind, x, y, route, points } or null (authored lap pickups)
-//   phrases the terrain segments { type, x0, x1, ... } (terrain.ts library)
-// Plain authored levels: the historical fork at act-local 62–174 (bit-identical
-// deck), nothing else. Seeded levels (seededLevel of terrain.ts) carry `plan`, whose
-// actPlan(localAct) is the generated layout. A Sequence resolves the act's
-// segment and shifts that level's layout by the segment start.
+// The layout of an act, in world coordinates. It is frozen and cached, and does not depend on the order of the questions.
+//   fork     the upper route, or null when the act has none
+//   gaps     chasms: the void is (x0, x1)
+//   rocks    obstacles of the lower route
+//   relics   those of a generated act, or null: a level drawn by hand has its own
+//   phrases  the pieces of the terrain (terrain.ts)
+// An act drawn by hand has its fork at the usual place, and nothing else. A seeded level (seededLevel of terrain.ts)
+// carries a `plan`, which gives the generated layout. A Sequence shifts the layout of the segment that holds the act.
 const EMPTY_LIST: readonly never[] = Object.freeze([]);
 const LAYOUT_CACHE = 64;
 const layoutCaches: WeakMap<LayoutSource, (Layout | undefined)[]> = new WeakMap();
@@ -40,11 +36,11 @@ function buildLayout(source: LayoutSource, act: number): Layout {
         return shiftLayout(actLayout(segment.level, act - segment.startAct) as Layout, segment.start, act);
     }
     if (source.plan) return source.plan.actPlan(act);
-    return legacyLayout(source, act);
+    return authoredLayout(source, act);
 }
 
-// Also terrain.ts's act 0 of a seeded level (the authored intro keeps its fork).
-export function legacyLayout(level: LayoutSource, act: number, difficulty: number = 0): Layout {
+// Act 0 of a seeded level is drawn by hand too.
+export function authoredLayout(level: LayoutSource, act: number, difficulty: number = 0): Layout {
     const start = act * ACT_LENGTH;
     return Object.freeze({
         act,

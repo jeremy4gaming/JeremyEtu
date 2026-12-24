@@ -32,9 +32,8 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives) {
 
     // `turn` changes the voicing: two sightings of the same event never sound the same.
     const RARE: Record<RareEventId, (voice: Voice, at: number, turn: number) => void> = {
-        // Sand leviathans: a slow sub swell on the low tonic, the fifth below,
-        // a blowhole exhale, then sand pouring off their backs. (the sub
-        // was 10 dB above the other rare cues; -7 dB.)
+        // Sand leviathans: a slow sub swell on the low tonic, the fifth below, a blowhole exhale, then sand pouring off
+        // their backs.
         leviathan(voice, at) {
             tone(voice, { freq: hz(synth.root - 24) * cents(4), at, attack: 1.2, hold: 1.4, decay: 2.4, peak: 0.07 });
             tone(voice, {
@@ -68,7 +67,6 @@ export function createRareBuilds(synth: SfxSynth, p: SfxPrimitives) {
             hiss(voice, { at: breath + 0.6, attack: 0.8, decay: 1.8, peak: 0.03, freq: 1800, to: 700, q: 0.9 });
         },
         // Cranes crossing far away: a few faint, slightly falling two-note calls.
-        // (+6 dB, they were 9 dB under the other rare cues.)
         cranes(voice, at, turn) {
             let when = at;
             for (let index = 0; index < 4; index++) {

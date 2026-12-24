@@ -1,12 +1,5 @@
-// Web Audio graph (single gesture-created context: master → limiter →
-// destination, with music/sfx/ambient buses into the master), synthetic wind +
-// weather ambience (state.weather), event SFX and score reactions
-// (including the weather mood and short ducks on a few big moments).
-// Wind scaled to the 5..52 u/s range, a storm roar /
-// rumble bed driven by state.storm (Libre), the Flow music layer and storm
-// pressure on the score, the board carve loop, spin whirrs, and event-bus cues
-// (flow, storm, chasms, near misses) subscribed here rather than in Simulation.
-// The parts are in ./audio/; this file holds the context, the master bus and the volumes.
+// The sound of a run. One context, made by the first gesture: music, effects and ambience each have a bus into the master,
+// then a limiter. The parts are in ./audio/; this file holds the context, the master and the volumes.
 import { createSfx } from '../sfx.ts';
 import { createMusic } from '../music.ts';
 import { followRun } from './audio/events.ts';
@@ -19,15 +12,10 @@ export { playSfx, musicSting, musicAccent, setAudioBiome, musicResolve } from '.
 export { updateMusic } from './audio/music.ts';
 import type { JourneyState } from './state.ts';
 
-// Master level at volume 1 and the safety limiter. The
-// limiter is a hard-knee DynamicsCompressor: -12 dBFS, 6:1, 3 ms / 250 ms.
-// Web Audio adds a fixed makeup gain of (1 / curve(1))^0.6 (spec § 1.19), which
-// is exactly +6 dB here (0.6 * 12 * (1 - 1/6)), so the master feeds it 6 dB
-// lower: below the threshold the output is bit-for-bit the old level, and it
-// only acts above about -6 dBFS of the old output (normal play peaks near
-// -17 dBFS). Anything louder is held under
-// about -3 dBFS, so stacked weather + music + SFX cannot clip. A hard knee
-// keeps that makeup exact in every browser (the knee shape is UA-defined).
+// Level of the master at volume 1, and the limiter: a run usually peaks around -17 dBFS, and what goes above -6 is held
+// under -3, so that weather, music and effects never clip together. Web Audio adds a makeup gain of (1 / curve(1))^0.6
+// (spec § 1.19), exactly +6 dB here, so the master feeds it 6 dB less. A hard knee gives the same gain in every browser,
+// the shape of a soft one is left to them.
 const MASTER_LEVEL = 0.24;
 export const LIMITER = Object.freeze({ threshold: -12, knee: 0, ratio: 6, attack: 0.003, release: 0.25 });
 export const LIMITER_MAKEUP_DB = 0.6 * -LIMITER.threshold * (1 - 1 / LIMITER.ratio);

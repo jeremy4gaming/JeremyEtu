@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using JeremyEtu.Contracts;
 
 namespace JeremyEtu.Features.Presence;
 

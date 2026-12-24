@@ -1,0 +1,258 @@
+/* Photo mode (runtime/photo-mode.ts).
+   `.journey[data-photo]` is set by JS ('on' | 'drag'): HUD, header and vignette
+   leave on the same frame. Captures read the canvas only, so nothing here is
+   ever in a photo; « Masquer » only clears the view while framing. */
+.journey-photo-root {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+}
+.journey[data-photo] :is(.journey-hud-root, .journey-header, .journey-vignette) {
+    visibility: hidden;
+}
+.journey[data-photo] .journey-stage {
+    cursor: grab;
+}
+.journey[data-photo='drag'] .journey-stage {
+    cursor: grabbing;
+}
+.hz-photo {
+    position: absolute;
+    inset: 0;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+.hz-photo-guides {
+    position: absolute;
+    inset: 0;
+    display: none;
+}
+.hz-photo[data-guides='on'] .hz-photo-guides {
+    display: block;
+}
+.hz-photo-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff8ea;
+    opacity: 0;
+}
+.hz-photo-flash.is-on {
+    animation: hz-photo-flash 0.45s ease-out;
+}
+@keyframes hz-photo-flash {
+    from {
+        opacity: 0.5;
+    }
+    to {
+        opacity: 0;
+    }
+}
+/* Docked bar: top-right panel (desktop, landscape, tablets) or a top
+   sheet (portrait), away from the rider's play-frame band (left third, lower
+   half). « Options » folds the help / ambiance / zoom rows (open by default on
+   desktop only). The bar fades out while a drag or pinch is in progress. */
+.hz-photo-bar {
+    pointer-events: auto;
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top) + 8px);
+    right: max(12px, env(safe-area-inset-right) + 8px);
+    width: min(calc(300px * var(--hz-ts-lg)), 46vw);
+    max-height: calc(100% - 24px);
+    box-sizing: border-box;
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    border: 1px solid var(--hz-line);
+    border-top: 1px solid var(--journey-accent);
+    border-radius: 4px 4px 14px 14px;
+    background: var(--hz-panel-strong);
+    box-shadow: 0 12px 32px #15243b66;
+    color: var(--hz-paper);
+    font-size: calc(12px * var(--hz-ts));
+    transition: opacity 0.16s ease-out;
+}
+.hz-photo-bar[hidden],
+.hz-photo-show[hidden],
+.hz-photo-more[hidden] {
+    display: none;
+}
+.journey[data-photo='drag'] :is(.hz-photo-bar, .hz-photo-show) {
+    opacity: 0;
+    pointer-events: none;
+}
+.hz-photo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.hz-photo-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--journey-accent);
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+.hz-photo-more {
+    display: grid;
+    gap: 8px;
+}
+.hz-photo-help,
+.hz-photo-status {
+    margin: 0;
+    line-height: 1.45;
+    color: #fff8eae6;
+}
+.hz-photo-status {
+    min-height: 1.45em;
+    overflow-wrap: anywhere;
+}
+.hz-photo-status:empty {
+    display: none;
+}
+.hz-photo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.hz-photo-label {
+    flex-basis: 100%;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+.hz-photo button:hover:not(:disabled) {
+    border-color: var(--journey-accent);
+}
+.hz-photo button[aria-pressed='true'] {
+    background: var(--journey-accent);
+    border-color: var(--journey-accent);
+    color: var(--hz-ink);
+    box-shadow: inset 0 -3px 0 var(--hz-ink);
+}
+.hz-photo [data-command^='zoom'] {
+    font-size: calc(18px * var(--hz-ts-lg));
+    padding: 0;
+}
+.hz-photo-more-toggle[aria-expanded='true'] {
+    border-color: var(--journey-accent);
+}
+.hz-photo-main {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.hz-photo-main .is-primary {
+    background: var(--journey-accent);
+    border-color: var(--journey-accent);
+    color: #24374a;
+    font-weight: 800;
+}
+.hz-photo kbd {
+    padding: 0 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font: inherit;
+    font-size: calc(11px * var(--hz-ts));
+    letter-spacing: 0;
+    opacity: 0.75;
+    display: none;
+}
+.hz-photo button.hz-photo-show {
+    pointer-events: auto;
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top) + 8px);
+    right: max(12px, env(safe-area-inset-right) + 8px);
+    border-radius: 44px;
+    background: var(--hz-panel);
+    opacity: 0.82;
+    transition: opacity 0.16s ease-out;
+}
+.hz-photo button.hz-photo-show:is(:hover, :focus-visible) {
+    opacity: 1;
+}
+/* Key hints only where a keyboard is likely (desktop layout, fine pointer). */
+@media (min-width: 1024px) and (min-height: 600px) and (pointer: fine) {
+    .hz-photo kbd {
+        display: inline;
+    }
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+    .hz-photo-bar {
+        top: max(24px, env(safe-area-inset-top) + 16px);
+        right: var(--hz-margin);
+        width: calc(330px * var(--hz-ts-lg));
+        gap: 10px;
+        padding: 14px 16px 12px;
+    }
+    .hz-photo-main {
+        grid-template-columns: 1fr 1fr;
+    }
+    .hz-photo-main .is-primary {
+        grid-column: 1 / -1;
+        min-height: 48px;
+    }
+    .hz-photo button.hz-photo-show {
+        top: max(24px, env(safe-area-inset-top) + 16px);
+        right: var(--hz-margin);
+    }
+}
+/* Portrait: a sheet across the top (sky), the ambiances scroll sideways. */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .hz-photo-bar {
+        top: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 46%;
+        padding: max(10px, env(safe-area-inset-top) + 6px) 12px 10px;
+        border-width: 0 0 1px;
+        border-bottom-color: var(--journey-accent);
+        border-radius: 0 0 14px 14px;
+    }
+    .hz-photo-help {
+        display: none;
+    }
+    .hz-photo-grades {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        touch-action: pan-x;
+    }
+    .hz-photo-grades .hz-photo-label {
+        display: none;
+    }
+    .hz-photo-grades button {
+        flex: none;
+    }
+}
+@media (max-height: 480px) {
+    .hz-photo-help {
+        display: none;
+    }
+    .hz-photo-bar {
+        gap: 6px;
+        padding: 8px 10px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .journey:not([data-motion='off']) .hz-photo-flash.is-on {
+        animation: none;
+    }
+    .journey:not([data-motion='off']) :is(.hz-photo-bar, .hz-photo-show) {
+        transition: none;
+    }
+}
+.journey[data-motion='on'] .hz-photo-flash.is-on {
+    animation: none;
+}
+.journey[data-motion='on'] :is(.hz-photo-bar, .hz-photo-show) {
+    transition: none;
+}

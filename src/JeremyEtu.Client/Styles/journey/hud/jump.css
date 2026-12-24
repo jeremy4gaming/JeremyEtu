@@ -1,0 +1,116 @@
+/* Touch jump button: JS pointer events with capture (runtime/input.ts). The word
+   follows the gesture: « Sauter » at rest, « Plonger » while held on the ground
+   (release = jump), « Figure » in the air (data-air from HudView). */
+.journey-touch {
+    position: absolute;
+    bottom: max(20px, env(safe-area-inset-bottom) + 12px);
+    right: max(20px, env(safe-area-inset-right) + 12px);
+    width: 76px;
+    height: 76px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 1.5px solid rgb(255 245 223 / 0.75);
+    border-radius: 50%;
+    background: rgb(15 26 46 / 0.42);
+    color: #fff;
+    font:
+        800 12px 'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    box-shadow: 0 5px 26px #2e395875;
+    transition:
+        transform 0.12s var(--hz-ease),
+        background-color 0.12s;
+}
+.journey-touch .hz-icon {
+    width: 30px;
+    height: 30px;
+    stroke-width: 1.8;
+    transition: transform 0.12s var(--hz-ease);
+}
+.hz-touch-word > .hz-touch-idle {
+    display: inline;
+}
+.journey-touch[data-pressed] .hz-touch-idle,
+.journey-touch[data-air='on'] .hz-touch-idle {
+    display: none;
+}
+.journey-touch[data-pressed]:not([data-air='on']) .hz-touch-hold {
+    display: inline;
+}
+.journey-touch[data-air='on'] .hz-touch-air {
+    display: inline;
+}
+.hz-memory .hz-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--journey-accent);
+}
+.journey-mode > .hz-icon {
+    grid-area: icon;
+    width: 26px;
+    height: 26px;
+    color: var(--journey-accent);
+}
+.journey-swatch .hz-icon {
+    width: 13px;
+    height: 13px;
+}
+.journey-chapter-state .hz-icon {
+    width: 16px;
+    height: 16px;
+}
+.journey-medal .hz-icon {
+    width: 1.1em;
+    height: 1.1em;
+}
+.journey-results-challenges .hz-icon {
+    width: 16px;
+    height: 16px;
+}
+.journey-mission strong .hz-icon {
+    color: var(--hz-ok);
+}
+.journey-hud-root[data-touch='left'] .journey-touch {
+    right: auto;
+    left: max(20px, env(safe-area-inset-left) + 12px);
+}
+.journey[data-contrast='high'] .journey-touch {
+    background: var(--hz-panel-strong);
+    border: 2px solid var(--hz-paper);
+}
+.journey-hud-root[data-phase='playing']:not([data-touch='hidden']) .journey-touch {
+    display: flex;
+}
+.journey-touch[data-pressed] {
+    transform: scale(0.93);
+    background: rgb(255 245 223 / 0.38);
+    border-width: 3px;
+}
+
+/* Hold / toggle charge hint: HudView.setJumpHint sets `hidden` on the inactive
+   span (works even before this sheet loads); these rules mirror it. */
+.hz-controls > [hidden] {
+    display: none;
+}
+.hz-hint-toggle {
+    display: none;
+}
+.journey[data-jump='toggle'] .hz-hint-hold {
+    display: none;
+}
+.journey[data-jump='toggle'] .hz-hint-toggle {
+    display: inline;
+}

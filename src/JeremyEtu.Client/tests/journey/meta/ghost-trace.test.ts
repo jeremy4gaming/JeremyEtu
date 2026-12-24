@@ -13,7 +13,7 @@ import {
     type GhostTrace,
 } from '../../../Scripts/journey/meta/ghost-trace.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { memoryStorage } from '../memory-storage.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
 import { CANYON, DUNES } from './helpers.ts';
 
 const TURN = Math.PI * 2;

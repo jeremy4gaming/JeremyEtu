@@ -1,0 +1,126 @@
+.journey-start {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: min(310px, 100%);
+    min-height: 52px;
+    border: 0;
+    border-radius: 50px;
+    background: var(--journey-accent);
+    color: #24374a;
+    font:
+        800 calc(13px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 9px 30px #27354d66;
+    transition:
+        transform 0.2s var(--hz-ease),
+        filter 0.2s;
+}
+.journey-pause-actions .journey-start {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+.journey-start:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+.journey-menu-actions .journey-start {
+    width: 100%;
+}
+.journey-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--hz-line);
+    border-radius: 50px;
+    background: var(--hz-panel);
+    color: var(--hz-paper);
+    font:
+        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+}
+.journey-secondary:hover {
+    border-color: var(--journey-accent);
+    color: var(--journey-accent);
+}
+.journey-link-button {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin: -6px 0 -8px -10px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hz-paper);
+    font:
+        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.journey-link-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.journey-link-button:hover:not(:disabled) {
+    color: var(--journey-accent);
+}
+.journey-tip {
+    display: block;
+    margin-top: 4px;
+    font-size: calc(12px * var(--hz-ts));
+    letter-spacing: 0.08em;
+    line-height: 1.45;
+    color: #fff9eed0;
+}
+.journey-count {
+    padding: 1px 7px;
+    border: 1px solid var(--hz-line);
+    border-radius: 10px;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+/* « Nouveau » (unlock, record): a label, never colour alone. */
+.journey-new {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--hz-new);
+    color: var(--hz-ink);
+    font-size: calc(11px * var(--hz-ts));
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.journey-error {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #ffd3c8;
+    border-radius: 8px;
+    background: #783c4ccf;
+    color: #fff5e5;
+    line-height: 1.45;
+}

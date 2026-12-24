@@ -7,6 +7,7 @@ import type { WeatherFx } from '../../weather.ts';
 import { applyVisibilityFloor } from '../../effects-tier.ts';
 import type { JourneyState } from '../state.ts';
 import { course, terrainHeight } from '../track.ts';
+import { smoothstep } from '../../../shared/math.ts';
 
 // Weather schedule per state, rebuilt when the run seed or the course changes.
 const weatherRuns = new WeakMap<
@@ -40,19 +41,15 @@ export function updateWeather(state: JourneyState) {
     return run.fx;
 }
 
-// (Libre storm): the sand thickens as the front closes in.
-// Renderer strengths only (fx); state.weather (headwind, gameplay) is untouched.
-// Ramps in from danger 0.55 only (eased), so the whole-screen weather sand
-// does not compete with the storm's own edge vignette and forward streaks at the
-// first warning (was linear from danger 0: ~0.3 sand 60 u away); same 0.65 peak.
+// In Libre, the sand in the air thickens as the storm closes in. It is for the eyes only: the wind of state.weather stays
+// the same. It starts late, so as not to compete with the vignette and the streaks of the storm at its first warning.
 const STORM_SAND = 0.65,
     STORM_SAND_FROM = 0.55;
 
 export function stormWeather(state: JourneyState, fx: WeatherFx) {
     const storm = state.storm;
     if (!storm.enabled || !state.playing) return;
-    const t = Math.max(0, Math.min(1, (storm.danger - STORM_SAND_FROM) / (1 - STORM_SAND_FROM)));
-    const sand = t * t * (3 - 2 * t) * STORM_SAND;
+    const sand = smoothstep(storm.danger, STORM_SAND_FROM, 1) * STORM_SAND;
     if (!(sand > fx.sandstorm)) return;
     fx.sandstorm = sand;
     fx.dusty = Math.max(fx.dusty, storm.danger);

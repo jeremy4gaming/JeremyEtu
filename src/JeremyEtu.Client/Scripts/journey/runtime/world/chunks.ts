@@ -30,7 +30,6 @@ type ChunkContext = {
     group: Group;
     level: JourneyLevel;
     assets: NonNullable<JourneyState['assets']>;
-    environment: NonNullable<JourneyState['environment']>;
     track: NonNullable<JourneyState['track']>;
     sequence: NonNullable<JourneyState['sequence']> | null;
     start: number;
@@ -62,8 +61,7 @@ function attachTo(group: Group, object: Object3D) {
 function buildChunk(state: JourneyState, index: number) {
     const level = required(state.level, 'level'),
         assets = required(state.assets, 'assets');
-    const environment = required(state.environment, 'environment'),
-        track = required(state.track, 'track');
+    const track = required(state.track, 'track');
     const start = index * CHUNK_SIZE,
         end = start + CHUNK_SIZE;
     const group = new THREE.Group();
@@ -74,7 +72,6 @@ function buildChunk(state: JourneyState, index: number) {
         group,
         level,
         assets,
-        environment,
         track,
         sequence: state.sequence ?? null,
         start,
@@ -96,9 +93,9 @@ function addChunkTerrain({ state, group, track, start }: ChunkContext) {
 // Skyway decks, scenery and landmarks; the chunk keeps only its pebble and pier
 // matrices (the shared instances live in state.chunkInstances).
 function addChunkScenery(chunk: ChunkContext) {
-    const { state, group, level, assets, environment, track, sequence, start, end } = chunk;
+    const { state, group, level, assets, track, sequence, start, end } = chunk;
     addSkyways(state, group, start, end);
-    const scenery = createSceneryChunk(level, start, end, track.terrainHeight, assets, environment, sequence);
+    const scenery = createSceneryChunk(level, start, end, track.terrainHeight, assets, sequence);
     group.userData['scenery'] = scenery;
     attachTo(group, scenery);
     attachTo(group, createLandmarks(level, start, end, track.terrainHeight, assets.sandstone, sequence));
@@ -169,7 +166,7 @@ function addForkPickups(
     // Voyage: the act's own level and chapter-local act (introductory line in each act 0).
     const actLevel = sequence ? sequence.levelOfAct(act) : level;
     const rewardAct = sequence ? sequence.localAct(act) : act;
-    // The historical rows (act-local 92…156 on the 62–174 fork) scale onto this fork.
+    // The offsets are those of a fork of the usual length, scaled to this one.
     const scale = (fork.end - fork.start) / (SKYWAY_END - SKYWAY_START);
     const along = (offset: number) =>
         fork.start +
@@ -213,9 +210,7 @@ function addRewardPickups(
     }
 }
 
-// Voyage: each segment's authored relics with segment-local laps, only inside
-// the segment (the last one continues), placed on the blended terrain with the
-// same offsets as Libre, so ground reach is unchanged across a transition.
+// Voyage: the relics of each segment, with laps of its own, inside it only (the last one goes on), on the blended terrain.
 function addSequencePickups(
     state: JourneyState,
     sequence: NonNullable<JourneyState['sequence']>,

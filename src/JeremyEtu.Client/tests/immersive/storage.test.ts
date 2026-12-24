@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseEconomy, parseGameSettings, serializeGameSettings } from '../../Scripts/immersive/storage.ts';
+import { parseEconomy, parseGameSettings } from '../../Scripts/immersive/storage.ts';
 import type { GameSettings } from '../../Scripts/immersive/storage.ts';
 
 void test('missing settings fall back to the defaults', () => {
     assert.deepEqual(parseGameSettings(null), {
-        enabled: true,
+        soundEnabled: true,
         musicVolume: 0.62,
         sfxVolume: 0.82,
         quality: 'balanced',
@@ -20,19 +20,19 @@ void test('invalid quality and out-of-range volumes are corrected', () => {
     assert.equal(parsed.quality, 'balanced');
     assert.equal(parsed.musicVolume, 1);
     assert.equal(parsed.sfxVolume, 0);
-    assert.equal(parsed.enabled, false);
+    assert.equal(parsed.soundEnabled, false);
     assert.equal(parsed.reducedEffects, true);
 });
 
-void test('settings round-trip through the storage format', () => {
+void test('settings come back as they were saved', () => {
     const settings: GameSettings = {
-        enabled: false,
+        soundEnabled: false,
         musicVolume: 0.3,
         sfxVolume: 0.7,
         quality: 'high',
         reducedEffects: true,
     };
-    assert.deepEqual(parseGameSettings(serializeGameSettings(settings)), settings);
+    assert.deepEqual(parseGameSettings(JSON.stringify(settings)), settings);
 });
 
 void test('economy always owns the default colour and ignores unknown colours', () => {

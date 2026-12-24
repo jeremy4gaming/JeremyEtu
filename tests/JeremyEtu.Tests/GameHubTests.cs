@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features.Presence;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -75,7 +75,7 @@ public sealed class GameHubTests(GameApiFixture fixture) : IClassFixture<GameApi
     private async Task<HubPlayer> PlayerAsync(string name, string levelId)
     {
         var player = new HubPlayer(new HubConnectionBuilder()
-            .WithUrl(new Uri(fixture.Factory.Server.BaseAddress, "hubs/immersive"), options =>
+            .WithUrl(new Uri(fixture.Factory.Server.BaseAddress, "hubs/presence"), options =>
             {
                 options.Transports = HttpTransportType.LongPolling;
                 options.HttpMessageHandlerFactory = _ => fixture.Factory.Server.CreateHandler();

@@ -554,14 +554,6 @@ public sealed class JourneyIslandTests : BunitContext
         Assert.Equal(["start(\"libre\",\"Nova\",null)"], _engine.CallsTo("start"));
     }
 
-    [Fact]
-    public async Task TheArtPanelForwardsItsSliders()
-    {
-        var cut = RenderPage();
-        await cut.FindAll("#journey-art-panel input")[3].InputAsync("0.02");
-        Assert.Equal(["setArtSetting(\"fogDensity\",0.02)"], _engine.CallsTo("setArtSetting"));
-    }
-
     // ------------------------------------------------------------------ disposal
     [Fact]
     public async Task LeavingThePageReleasesTheEngineAndIgnoresLateCalls()

@@ -67,14 +67,11 @@ void test('Rules: tiers only degrade, the storm never covers the rider, engulf a
     assert.equal(rules.stormStreakCount(reduced.stormStreaks, 1), 12);
 });
 
-void test('Rules: speed streaks (legacy numbers, Flow boost, reduced motion), Flow levels, trick poses', async () => {
-    // Without boost / reduced motion: the formula of the first 12 clones.
-    for (const speed of [8, 10, 11, 14, 19, 23, 28, 40]) {
-        const rush = Math.max(0, (speed - 10) / 18);
-        let legacy = 0;
-        for (let i = 0; i < 12; i++) if (rush > 0.05 && i < Math.ceil(rush * 12)) legacy++;
-        assert.equal(rules.speedStreakCount(speed, 12), Math.min(12, legacy), `speed ${speed}`);
-    }
+void test('Rules: speed streaks (speed, Flow, reduced motion), Flow levels, trick poses', async () => {
+    assert.deepEqual(
+        [8, 10, 11, 14, 19, 23, 28, 40].map((speed) => rules.speedStreakCount(speed, 12)),
+        [0, 0, 1, 3, 6, 9, 12, 12]
+    );
     assert.ok(rules.speedStreakCount(14, 18, 0.4) > rules.speedStreakCount(14, 12), 'Flow: denser');
     assert.ok(rules.speedStreakCount(30, 12, 0, true) <= 6, 'reduced motion halves the streaks');
     const v1 = rules.flowVisual(1, 1),

@@ -3,7 +3,7 @@
 import { BURST } from '../../particles.ts';
 import type { JourneyState } from '../state.ts';
 
-// Grind sparks / stone dust, now from the shared burst pool.
+// Sparks and dust off the stone of a rail.
 export function spawnSparks(state: JourneyState, count: number, spread: number, lift: number, direction: number = -1) {
     const pool = state.vfx?.pool;
     if (!pool) return;

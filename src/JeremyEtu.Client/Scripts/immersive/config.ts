@@ -1,6 +1,6 @@
 import { required } from '../shared/required.ts';
 
-export const API_BASE = '/api/game';
+export const API_BASE = '/api/immersive';
 export const WORLD = {
     gravity: -34,
     baseJump: 15.25,
@@ -8,8 +8,6 @@ export const WORLD = {
     startX: 0,
     playerSize: 1.2,
     groundTop: 1,
-    cameraHeight: 5.8,
-    cameraDistance: 11,
 };
 
 export const BIG_COIN_COUNT_PER_LEVEL = 3;

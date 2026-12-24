@@ -3,7 +3,6 @@ import { PICKUP_LADDER } from './tables.ts';
 export const SILENT = 0.0001;
 
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** Climbs the ladder, then goes back and forth between its two last notes rather than repeat a single one. */
 export function pickupStep(chainIndex: number) {

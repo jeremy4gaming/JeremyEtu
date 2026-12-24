@@ -16,6 +16,7 @@ import type { JourneyLevel } from './runtime/state.ts';
 import { ACT_LENGTH, hash, worldAct, seedFromString } from './world-sequence.ts';
 import { terrainHeight as levelTerrainHeight, seededLevel } from './terrain.ts';
 import { required } from '../shared/required.ts';
+import { smooth } from '../shared/math.ts';
 
 const TRANSITION_LENGTH = 96;
 export const TRANSITION_HALF = TRANSITION_LENGTH / 2;
@@ -29,12 +30,6 @@ type SequenceSegment = Readonly<{
     start: number;
     end: number;
 }>;
-
-function smooth(t: number) {
-    if (t <= 0) return 0;
-    if (t >= 1) return 1;
-    return t * t * (3 - 2 * t);
-}
 
 /** The seed of a terrain comes from its chapter: the land of the story never changes. */
 export function createSequence(chapters: readonly Chapter[], levels: ReadonlyMap<string, JourneyLevel>) {
@@ -88,19 +83,6 @@ export function createSequence(chapters: readonly Chapter[], levels: ReadonlyMap
 
     function terrainSlope(x: number) {
         return (terrainHeight(x + 0.25) - terrainHeight(x - 0.25)) * 2;
-    }
-
-    // Transition blend of the boundary nearest x, probed at x + lead (lead > 0:
-    // the change arrives earlier, e.g. far layers). 0 outside every zone.
-    function blendAt(x: number, lead = 0) {
-        const probe = x + lead,
-            i = indexAt(probe),
-            segment = at(i);
-        if (i + 1 < count && probe > segment.end - TRANSITION_HALF)
-            return smooth((probe - (segment.end - TRANSITION_HALF)) / TRANSITION_LENGTH);
-        if (i > 0 && probe < segment.start + TRANSITION_HALF)
-            return smooth((probe - (segment.start - TRANSITION_HALF)) / TRANSITION_LENGTH);
-        return 0;
     }
 
     const current = { ...at(0), next: null as JourneyLevel | null, blend: 0 };
@@ -180,7 +162,6 @@ export function createSequence(chapters: readonly Chapter[], levels: ReadonlyMap
         const act = worldAct(segment.level.id, local);
         return {
             index: act.index + segment.startAct,
-            localIndex: act.index,
             kind: act.kind,
             variant: act.variant,
             name: act.name,
@@ -197,10 +178,7 @@ export function createSequence(chapters: readonly Chapter[], levels: ReadonlyMap
         levelAt,
         terrainHeight,
         terrainSlope,
-        blendAt,
         timeAt,
-        indexAt,
-        segmentOfX,
         segmentOfAct,
         levelOfAct,
         localAct,

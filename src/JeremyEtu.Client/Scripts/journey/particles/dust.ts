@@ -4,10 +4,8 @@ import { uniform, uv, length, vec2, smoothstep } from 'three/tsl';
 import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 
-// Rider dust: 72 soft discs trailing the board, one draw call.
-// The matrices are written straight into the instance array
-// (scale diagonal + translation, same numbers as the old Object3D.updateMatrix path),
-// and the mesh is anchored at the rider for float32 precision far down the track.
+// The dust of the rider: soft discs behind the board, in one draw call. The matrices are written straight into the
+// instances, and the mesh is anchored at the rider for float32 precision far down the track.
 export const DUST_COUNT = 72;
 const DUST_SWAY = Float64Array.from({ length: DUST_COUNT }, (_, index) => Math.sin(index * 12.1));
 

@@ -3,19 +3,14 @@ import { attribute, length, smoothstep, mix, step } from 'three/tsl';
 import type { BurstPreset, RgbColor, ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 
-// ---------------------------------------------------------------------------
-// Pooled event bursts. One plain Mesh of merged
-// quads, i.e. one draw call while anything is alive and 0 draws when idle
-// (visible false and an empty draw range). The CPU writes the live
-// quads compacted at the front each frame. The layout is: position (anchored at
-// the caller's anchor for float32 precision), fxColor rgba (colours may exceed 1
-// so sparks reach the bloom), fxShape (0 soft disc, 1 thin ring, 2 hard chip) and
-// a static fxCorner. Spawning never allocates: presets are frozen tables, and
-// colour overrides are reused {r,g,b}. When the pool is full, the oldest slot of
-// the tier limit is overwritten.
-//   life (s), size0 → size1 (u, ease-out), stretch (length / width), gravity
-//   (u/s², negative rises), drag (1/s), alpha, shape, colour, align (1 = the long
-//   axis follows the velocity).
+// Bursts of an event: one mesh of merged quads, so one draw call while something is alive and none otherwise. The CPU
+// writes the live quads at the front of the buffers on each frame. Spawning never allocates; when the pool is full, the
+// oldest slot is taken.
+//   position   anchored at the caller's anchor, for float32 precision far down the track
+//   fxColor    rgba, over 1 when a spark must reach the bloom
+//   fxShape    0 soft disc, 1 thin ring, 2 hard chip
+// A preset: life (s), size0 to size1 (u, ease-out), stretch (length / width), gravity (u/s², negative rises), drag (1/s),
+// alpha, shape, colour, align (1: the long axis follows the velocity).
 const preset = (
     values: Omit<BurstPreset, 'stretch' | 'gravity' | 'drag' | 'shape' | 'align'> & Partial<BurstPreset>
 ): Readonly<BurstPreset> => Object.freeze({ stretch: 1, gravity: 0, drag: 0, shape: 0, align: 0, ...values });
@@ -31,7 +26,7 @@ export const BURST = Object.freeze({
         g: 0.8,
         b: 0.62,
     }),
-    // Grind chips (formerly Feedback's 24-slot InstancedMesh), pale stone gold.
+    // Chips off the stone of a rail, pale gold.
     grindSpark: preset({
         life: 0.3,
         size0: 0.15,

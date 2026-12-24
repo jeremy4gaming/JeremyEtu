@@ -34,7 +34,6 @@ export function createSkyDome(
     const coordinates = uv();
     const aspect = uniform(1);
     const height = coordinates.y;
-    // mix(A, B, 0) is exactly A: blend 0 keeps today's pixels.
     const skyTop = mix(skyLook.topA, skyLook.topB, skyLook.blend);
     const skyBottom = mix(skyLook.bottomA, skyLook.bottomB, skyLook.blend);
     const sky = mix(skyBottom, skyTop, smoothstep(0.12, 0.88, height));

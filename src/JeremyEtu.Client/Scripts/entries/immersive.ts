@@ -17,7 +17,7 @@ import { restorePlayerName } from '../immersive/runtime/player-name.ts';
 import { initializeRealtime, stopRealtime } from '../immersive/runtime/realtime.ts';
 import { restoreRecords } from '../immersive/runtime/records.ts';
 import { clearRobots } from '../immersive/runtime/robots.ts';
-import { getSettingsSnapshot, restoreGameSettings } from '../immersive/runtime/settings.ts';
+import { restoreGameSettings } from '../immersive/runtime/settings.ts';
 import { initializeScene } from '../immersive/runtime/view.ts';
 
 export { loadLevel } from '../immersive/runtime/level.ts';
@@ -43,9 +43,7 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: Lev
     state.level.catalog = courses;
     const container = document.getElementById('threejs-container');
     state.view.container = container;
-    if (!container) {
-        return getSettingsSnapshot();
-    }
+    if (!container) return;
 
     restoreGameSettings();
     restoreRecords();
@@ -54,9 +52,7 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: Lev
     initializeScene(container);
     // WebGPURenderer must be initialised (device request) before its first render.
     await state.view.renderer?.init();
-    if (lifecycleVersion !== state.bridge.lifecycleVersion) {
-        return getSettingsSnapshot();
-    }
+    if (lifecycleVersion !== state.bridge.lifecycleVersion) return;
     registerEvents(container);
     releaseTouchGuard = guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container);
     // The menu first, then the course behind it; the other players join when they can.
@@ -66,7 +62,6 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: Lev
     void course
         .then(() => (lifecycleVersion === state.bridge.lifecycleVersion ? initializeRealtime() : undefined))
         .catch((error) => reportIgnoredError('course.open', error));
-    return getSettingsSnapshot();
 }
 
 export async function disposeImmersiveGame() {

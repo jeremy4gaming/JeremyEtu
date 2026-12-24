@@ -5,7 +5,7 @@ import { CHAPTERS, COSMETICS, MEMORY_XP } from '../../../Scripts/journey/meta/ca
 import { beginRun, createModel, equip, progressView } from '../../../Scripts/journey/meta/progression.ts';
 import { chapterOf, createSave, recordOf } from '../../../Scripts/journey/meta/save.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import {
     CANYON,
     DUNES,

@@ -1,18 +1,38 @@
-import type { AudioSettings } from '../audio-engine.ts';
+export interface AudioSettings {
+    soundEnabled: boolean;
+    musicVolume: number;
+    sfxVolume: number;
+}
 
-export type AudioMix = AudioSettings & { beat: number; nextBeatTime?: number };
-export type AudioProfile = {
+/** Where a sound plays: on the bus of the music, or on the one of the effects. */
+export interface Bus {
+    context: AudioContext;
+    output: AudioNode;
+}
+
+/** The next beat to write, and its time on the clock of the context. */
+export interface MusicCursor {
+    beat: number;
+    nextBeatTime: number;
+}
+
+export type Percussion = 'kick' | 'deepKick' | 'snare' | 'clap' | 'hat' | 'openHat' | 'impact';
+export type Beat = 'soft' | 'sparkle' | 'warm' | 'rolling' | 'drive' | 'neon';
+
+export interface AudioProfile {
     tempo: number;
-    waveform: string;
+    waveform: OscillatorType;
+    /** Hz; the notes are in semitones above it. */
     bass: number;
-    scale: number[];
-    melody: number[];
-    chord: number[];
-    beat: string;
-};
-export type Groove = {
-    kick: string;
-    snare: string;
+    scale: readonly number[];
+    melody: readonly number[];
+    chord: readonly number[];
+    beat: Beat;
+}
+
+export interface Groove {
+    kick: Percussion;
+    snare: Percussion;
     density: number;
     bassGain: number;
     leadGain: number;
@@ -22,20 +42,21 @@ export type Groove = {
     filter: number;
     spread: number;
     dropLift: number;
-};
-export type ToneOptions = {
+}
+
+export interface ToneOptions {
     detune?: number;
     attack?: number;
     filterFrequency?: number;
-    filterType?: string;
     filterEndFrequency?: number;
     q?: number;
     pan?: number;
     spread?: number;
-};
+}
 
-// A planned bar: everything that the parts of the music need for a beat.
-export interface BarFrame {
+/** Everything that the parts of the music need for a beat. */
+export interface BeatFrame {
+    bus: Bus;
     profile: AudioProfile;
     groove: Groove;
     barBeat: number;

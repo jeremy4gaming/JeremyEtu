@@ -1,14 +1,11 @@
 import { FLOAT_SPEED, SPEED_CAP } from './travel.ts';
 
-// A jump always leaves the slope under the board: the launch keeps the charged
-// impulse, but on a climb (now or a short look-ahead further on) it is raised
-// to the ground's own climb rate plus JUMP_MIN_LIFT. Gentle slopes are
-// unchanged; a steep terrace can no longer outrun a tap jump and swallow it.
+// A jump always leaves the slope under the board. The launch keeps the charged impulse; on a climb, here or a short
+// look-ahead further on, it is raised to the climb rate of the ground plus JUMP_MIN_LIFT, so that a steep terrace never
+// outruns a tap jump and swallows it.
 export const JUMP_MIN_LIFT = 6;
 export const JUMP_LOOKAHEAD = 0.1;
-// Above FLOAT_SPEED a second look-ahead sample (0.2 s) also counts, so
-// a 40 u/s jump at the foot of a steep climb still reads as a hop. At 7.2–20 m/s
-// launches are unchanged (story.ts places crest memories with one sample).
+// Above FLOAT_SPEED a second sample counts too, so that a 40 u/s jump at the foot of a steep climb still reads as a hop.
 const JUMP_LOOKAHEAD_FAST = 0.2;
 
 // Climb ahead of a launch: slope at +JUMP_LOOKAHEAD s and, when fast, at
@@ -43,9 +40,8 @@ export function launchSpeed(speed: number, charge: number, cap: number = SPEED_C
     return Math.max(speed, Math.min(cap, speed + charge * 1.1));
 }
 
-// Four-argument calls are the historical launch (bit for bit below the old
-// 28 cap; story.ts and the reachability tests use them for 7.2–20 m/s
-// placements). The flow terms only add lift, bounded by LAUNCH_VY_MAX.
+// `faceSlope` and `perfect` only add lift, up to LAUNCH_VY_MAX: story.ts places its memories without them, so what it
+// reaches stays within reach.
 export function launchVelocity(
     speed: number,
     slope: number,

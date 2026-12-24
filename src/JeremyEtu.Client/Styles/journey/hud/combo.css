@@ -1,0 +1,269 @@
+/* Combo row (inside zone A): ×M, points at stake, grounded grace line. */
+.hz-combo {
+    grid-area: combo;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 4px 9px 6px;
+    border-radius: 8px;
+    background: rgb(255 248 234 / 0.09);
+}
+.hz-combo[data-live='off'] {
+    display: none;
+}
+.hz-combo strong {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--journey-accent);
+    font-size: calc(19px * var(--hz-ts-lg));
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+}
+.hz-combo-points {
+    font-size: calc(13px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.hz-grace {
+    grid-column: 1 / -1;
+    height: 3px;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: rgb(255 245 226 / 0.2);
+    overflow: hidden;
+}
+.hz-grace i {
+    display: block;
+    height: 100%;
+    background: var(--journey-accent);
+    transform-origin: left center;
+    transition: transform 0.22s linear;
+}
+.hz-grace i.snap {
+    transition: none;
+}
+/* About to bank: thinner, dashed line in the risk colour (not colour alone). */
+.hz-combo.closing .hz-grace {
+    height: 2px;
+}
+.hz-flow-bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--journey-accent);
+    transform-origin: left center;
+    transform: scaleX(var(--hz-v, 0));
+    transition: transform 0.22s linear;
+}
+.hz-storm-bar i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, var(--hz-danger), var(--hz-risk));
+    transform-origin: center bottom;
+    transform: scaleY(var(--hz-v, 0));
+    transition: transform 0.22s linear;
+}
+.hz-storm-pips i {
+    width: 6px;
+    height: 9px;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    opacity: 0.25;
+}
+.hz-memories i {
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--hz-paper);
+    opacity: 0.7;
+    transform: rotate(45deg);
+}
+.hz-card-line i {
+    position: absolute;
+    top: -4px;
+    left: calc(50% - 4.5px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--journey-accent);
+}
+.journey-horizon i {
+    position: absolute;
+    top: -4px;
+    left: 18%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--journey-accent);
+    animation: hz-sun-drift 16s ease-in-out infinite alternate;
+}
+.journey-hold-line i {
+    position: absolute;
+    inset: 0;
+    background: var(--journey-accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+.journey-bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--journey-accent);
+    transform-origin: left center;
+}
+.journey-dots i {
+    width: 6px;
+    height: 6px;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+.journey-memdots i {
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    transform: rotate(45deg);
+}
+.hz-photo-guides i {
+    position: absolute;
+    background: rgb(255 248 234 / 0.6);
+    box-shadow: 0 0 0 1px rgb(15 26 46 / 0.22);
+}
+.journey-odo-reel i {
+    display: block;
+    height: 1.1em;
+    line-height: 1.1em;
+    font-style: normal;
+    text-align: center;
+}
+.journey-horizon.is-loading i {
+    left: 0;
+    width: 100%;
+    height: 9px;
+    background: none;
+    border-radius: 0;
+    animation: hz-load 2.4s ease-in-out infinite alternate;
+}
+.journey-horizon.is-drawn i {
+    left: auto;
+    right: -4px;
+    top: -3.5px;
+    animation: none;
+}
+.hz-photo-guides i:nth-child(-n + 2) {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    left: 33.333%;
+}
+.hz-photo-guides i:nth-child(2) {
+    left: 66.667%;
+}
+.hz-photo-guides i:nth-child(n + 3) {
+    left: 0;
+    right: 0;
+    height: 1px;
+    top: 33.333%;
+}
+.hz-photo-guides i:nth-child(4) {
+    top: 66.667%;
+}
+.hz-combo.closing .hz-grace i {
+    background: repeating-linear-gradient(90deg, var(--hz-risk) 0 6px, transparent 6px 10px);
+}
+.hz-combo[data-live='on'] {
+    animation: hz-in-a 0.22s var(--hz-ease);
+}
+.hz-combo strong.step-a {
+    animation: hz-step-a 0.28s ease-out;
+}
+.hz-combo strong.step-b {
+    animation: hz-step-b 0.28s ease-out;
+}
+
+/* Flow gauge (zone A row): bar = gauge (--hz-v), time left while active; level I–III.
+   Nearly full = outlined bar; active = accent label, sheen sweeping the bar, zone A
+   border in the accent (data-flow on the root). */
+.hz-flow {
+    grid-area: flow;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: calc(11px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.hz-flow[hidden] {
+    display: none;
+}
+.hz-flow-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.hz-flow-label .hz-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--journey-accent);
+}
+.hz-flow-bar {
+    position: relative;
+    flex: 1;
+    min-width: 56px;
+    height: 6px;
+    border-radius: 6px;
+    background: rgb(255 245 226 / 0.2);
+    overflow: hidden;
+}
+.hz-flow-bar i.snap {
+    transition: none;
+}
+.hz-flow-time {
+    min-width: 2.4em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.hz-flow-time:empty {
+    display: none;
+}
+.hz-flow[data-ready='on'] .hz-flow-bar {
+    outline: 1px dashed var(--journey-accent);
+    outline-offset: 1px;
+}
+.hz-flow[data-active='on'] .hz-flow-label {
+    color: var(--journey-accent);
+}
+.hz-flow[data-active='on'] .hz-flow-bar {
+    height: 8px;
+}
+.hz-flow[data-active='on'] .hz-flow-bar i {
+    background: linear-gradient(90deg, var(--journey-accent), #fff6dc);
+}
+.hz-flow[data-active='on'] .hz-flow-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+    transform: translateX(-100%);
+    animation: hz-sheen 1.3s linear infinite;
+}
+.hz-flow[data-level='2'] .hz-flow-bar::after {
+    animation-duration: 0.95s;
+}
+.hz-flow[data-level='3'] .hz-flow-bar::after {
+    animation-duration: 0.7s;
+}
+.journey-hud-root[data-flow='on'] .hz-zone-a {
+    border-color: var(--journey-accent);
+}
+@keyframes hz-sheen {
+    to {
+        transform: translateX(100%);
+    }
+}

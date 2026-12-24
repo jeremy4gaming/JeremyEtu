@@ -1,9 +1,9 @@
 import type { Rail } from '../../../Scripts/journey/features.ts';
 import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
 import type { JourneyState, JourneyLevel } from '../../../Scripts/journey/runtime/state.ts';
-import { eventsOf } from '../events.ts';
-import { presented, stubPresentation } from '../stub-modules.ts';
-import { readLevel } from '../level-files.ts';
+import { eventsOf } from '../support/events.ts';
+import { presented, stubPresentation } from '../support/stub-modules.ts';
+import { readLevel } from '../support/level-files.ts';
 
 // Shared by the tests of the mechanics. Import it first in each test file: the stubs must be registered before
 // simulation.ts is loaded.

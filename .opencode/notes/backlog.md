@@ -1,9 +1,9 @@
-# Horizons: what is left to do
+# Horizons : ce qui reste à faire
 
-The finished work is in the history of Git. Add a line here only for what nobody is doing yet.
+Seulement ce que personne ne fait encore. L’historique de Git garde ce qui est fini.
 
-| What | Why it is still open |
+| Quoi | Pourquoi |
 | --- | --- |
-| Frame rate, memory and heat over a long session on a real phone | only measured on a computer |
-| Balance of music, effects and ambience on a phone and with headphones | the tests compute the levels, nobody has listened to them there |
-| Stars above the oasis at night | the stars do not follow the night yet (`Scripts/journey/environment/sky.ts`) |
+| Fluidité, mémoire et chaleur pendant une longue partie, sur un vrai téléphone | mesurées sur un ordinateur seulement |
+| Équilibre de la musique, des effets et de l’ambiance, sur un téléphone et au casque | les tests calculent les niveaux, personne ne les y a écoutés |
+| Les étoiles au-dessus de l’oasis, la nuit | elles ne suivent pas encore la nuit (`Scripts/journey/environment/sky.ts`) |

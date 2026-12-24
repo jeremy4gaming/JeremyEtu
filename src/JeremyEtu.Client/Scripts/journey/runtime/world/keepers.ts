@@ -1,7 +1,7 @@
 // Pipeline keepers for render.ts's warm-up: one zero-area 3-vertex mesh per
 // distinct (material, vertex layout, receiveShadow, castShadow) that chunks can
 // contain, i.e. the live chunks, every GLB scenery/landmark prop and the
-// environment's terrain, skyway and ridge materials. While a keeper's
+// environment's terrain and skyway materials. While a keeper's
 // RenderObject lives, three keeps the pipeline, programs and node state that
 // every chunk mesh with that key reuses (chunk disposal would release them).
 import * as THREE from 'three/webgpu';
@@ -42,8 +42,7 @@ function addFakeKeeper(
         addKeeper(set, { isMesh: true, geometry: template.geometry, material, castShadow: false }, receiveShadow);
 }
 
-// Terrain tiles and skyway decks use the sand / skyway materials, ridges (only
-// without the parallax layers, which are always in the scene) their own.
+// Terrain tiles and skyway decks use the materials of the sand and of the skyway.
 function addTerrainKeepers(set: KeeperSet, state: JourneyState, landscape: Object3D) {
     const environment = state.environment;
     const terrain = (name: string) => landscape.getObjectByName(name);
@@ -51,11 +50,6 @@ function addTerrainKeepers(set: KeeperSet, state: JourneyState, landscape: Objec
     addFakeKeeper(set, terrain('Foreground'), environment?.sandMaterial, true);
     addFakeKeeper(set, terrain('Cliff_fill'), environment?.sandWallMaterial, false);
     addFakeKeeper(set, terrain('Track'), environment?.skywayMaterial, true);
-    if (!environment?.parallaxMeshes) {
-        environment?.ridgeMaterials.forEach((material: Material, layer: number) =>
-            addFakeKeeper(set, terrain(`Distant_ridge_${layer}`), material, false)
-        );
-    }
 }
 
 export function createPipelineKeepers(state: JourneyState) {

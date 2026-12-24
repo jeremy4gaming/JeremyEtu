@@ -13,13 +13,13 @@ const FORK_MARKERS: [number, string, number][] = [
     [16, 'DesertBanner_09', 0.55],
 ];
 
-// Act hero at local x = 20: [node, scale, fallback node, fallback scale].
+// Act hero at local x = 20: [node, scale].
 // The desert balloon uses BALLOON.scale (below).
-const landmarks: Record<BiomeKind, [string, number] | [string, number, string, number]> = {
+const landmarks: Record<BiomeKind, [string, number]> = {
     desert: ['DesertBalloon', 1.4],
     canyon: ['CanyonGate', 1.75],
     oasis: ['OasisSanctuary', 1.75],
-    ruins: ['RuinsMoonGate', 1.4, 'CanyonArch_11', 2.4],
+    ruins: ['RuinsMoonGate', 1.4],
 };
 
 function actKindAt(build: SceneryBuild, x: number): BiomeKind {
@@ -55,20 +55,6 @@ export function addForkMarkers(build: SceneryBuild) {
     }
 }
 
-function landmarkTemplate(
-    scenery: THREE.Object3D,
-    name: string,
-    scale: number,
-    fallback: string | undefined,
-    fallbackScale: number | undefined
-) {
-    const template = scenery.getObjectByName(name);
-    if (template) return { node: template, scale };
-    if (fallback === undefined || fallbackScale === undefined)
-        throw new Error(`Journey scenery asset ${name} is missing`);
-    return { node: requiredNode(scenery, fallback), scale: fallbackScale };
-}
-
 function floatBalloon(landmark: THREE.Object3D, scale: number, animated: THREE.Object3D[]) {
     animated.push(landmark);
     landmark.position.y += BALLOON.altitude;
@@ -86,15 +72,14 @@ export function addLandmarks(build: SceneryBuild) {
         const x = index * ACT_LENGTH + 20;
         if (x < start || x >= end) continue;
         const heroKind = actKindAt(build, x);
-        const [name, scale, fallback, fallbackScale] = landmarks[heroKind];
-        const template = landmarkTemplate(assets.scenery, name, scale, fallback, fallbackScale);
-        const landmark = template.node.clone(true);
+        const [name, scale] = landmarks[heroKind];
+        const landmark = requiredNode(assets.scenery, name).clone(true);
         let ground = heightAt(x);
         // The moon gate is ~6.5 u wide: seat both plinths on the terraces.
         if (heroKind === 'ruins') ground = Math.min(ground, heightAt(x - 3), heightAt(x + 4));
         landmark.position.set(x, ground - 0.35, -10);
-        landmark.scale.setScalar(template.scale);
+        landmark.scale.setScalar(scale);
         group.add(landmark);
-        if (landmark.name === 'DesertBalloon') floatBalloon(landmark, template.scale, animated);
+        if (landmark.name === 'DesertBalloon') floatBalloon(landmark, scale, animated);
     }
 }

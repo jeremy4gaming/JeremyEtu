@@ -37,7 +37,7 @@ function resetVisuals(state: JourneyState) {
         ring.visible = false;
     }
     state.rider?.scale.setScalar(1.35);
-    state.trailPool?.clear(false);
+    state.trailPool?.clear();
     resetVfx(state);
     for (const chunk of state.chunks.values()) disposeObject(state, chunk);
     state.chunks.clear();

@@ -5,9 +5,9 @@ import type { RunMode, TrackRoute } from '../../Scripts/journey/run-mode.ts';
 import type { JourneyLevel, JourneyState } from '../../Scripts/journey/runtime/state.ts';
 import type { Object3D } from 'three/webgpu';
 import type { WeatherState } from '../../Scripts/journey/weather.ts';
-import { eventsOf, only } from './events.ts';
-import { presented, stubPresentation } from './stub-modules.ts';
-import { levelIds, readLevel } from './level-files.ts';
+import { eventsOf, only } from './support/events.ts';
+import { presented, stubPresentation } from './support/stub-modules.ts';
+import { levelIds, readLevel } from './support/level-files.ts';
 import type { Memory } from '../../Scripts/journey/story/types.ts';
 import { CREST_TAP_MARGIN, chargedReach, tapCeiling } from '../../Scripts/journey/story/crest.ts';
 import { MEMORY_REACH_X, MEMORY_REACH_Y } from '../../Scripts/journey/story/constants.ts';
@@ -352,7 +352,6 @@ void test('weather wind: ground-only, bounded, floor/cap kept, never in the air,
     }
 });
 
-// Voyage and Zen notices never show numbers; Libre is unchanged.
 void test('notices: Libre keeps points, Voyage and Zen use words only', () => {
     assert.equal(noticePoints('libre', 100, 2), ' · +100 ×2');
     assert.equal(noticePoints('libre', 100), ' · +100');

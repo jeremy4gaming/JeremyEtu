@@ -13,8 +13,8 @@ import {
     writeSave,
     type Save,
 } from '../../../Scripts/journey/meta/save.ts';
-import { happened } from '../events.ts';
-import { memoryStorage } from '../memory-storage.ts';
+import { happened } from '../support/events.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
 import { CANYON, DUNES, RUINS, playerAt, ride } from './helpers.ts';
 
 const kept = (save: object) => memoryStorage({ [SAVE_KEY]: JSON.stringify({ v: SAVE_VERSION, ...save }) });

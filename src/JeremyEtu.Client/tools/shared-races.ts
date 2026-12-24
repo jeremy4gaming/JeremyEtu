@@ -6,7 +6,7 @@ import { toCourse } from '../Scripts/immersive/course.ts';
 import { playRun } from '../Scripts/immersive/gameplay.ts';
 import { progressPercent } from '../Scripts/immersive/progress.ts';
 import { findJumps } from '../Scripts/immersive/search.ts';
-import { levels } from '../tests/immersive/courses.ts';
+import { levels } from './courses.ts';
 
 const races = levels.flatMap((level) => {
     const course = toCourse(level);

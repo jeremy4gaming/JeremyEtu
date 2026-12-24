@@ -12,7 +12,6 @@
      data-text="@_settings.TextSize" data-contrast="@_settings.HudContrast.Wire" data-palette="@_settings.Palette.Wire" data-subs="@_settings.SubtitleSize.Wire" data-jump="@_settings.JumpMode.Wire">
     <div class="journey-stage" @ref="_stage" role="img" tabindex="-1" aria-label="Paysage du niveau @_levelName"></div>
     <div class="journey-vignette" aria-hidden="true"></div>
-    <ArtPanel OnChange="SetArtSettingAsync" />
 
     @* Filled by the engine (runtime/hud-view.ts and runtime/photo-mode.ts). Always rendered and always
        empty here, so Blazor never removes the nodes the engine creates. *@

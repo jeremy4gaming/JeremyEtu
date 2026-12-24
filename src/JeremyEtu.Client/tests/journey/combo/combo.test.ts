@@ -38,7 +38,7 @@ const PASSIVE_LIMIT = COMBO_GRACE + COMBO_SUPPORT_LINKS * COMBO_SUPPORT_TOPUP;
 
 // Runs the fixed-step grounded clock from a flip at t = 0 and applies support
 // events ({ at, kind: 'relic' | 'skyway', points }) in order. Stops at the bank.
-// `open` starts the chain (default: the legacy clean flip used by the runtime).
+// `open` starts the chain (by default a clean turn).
 function ridePassively(
     events: SupportEvent[],
     horizon = 20,
@@ -63,8 +63,8 @@ function ridePassively(
     return { banked: null, at: horizon, peak, collectedInChain };
 }
 
-// QA cycle 5 desert line after a 1-turn flip at local x≈41: guide
-// relics 44/50/56 (50), rolling skyway entry ≈62, skyway relics 92..156 (150).
+// The relics of a desert act after a turn at x = 41: three on the way to the ramp (50 points),
+// the way up to the deck, then five on the deck (150).
 function desertLine(speed: number): SupportEvent[] {
     const flipX = 41;
     const at = (x: number) => (x - flipX) / speed;
@@ -114,14 +114,13 @@ void test('only tricks fully refresh the grace; supports top up by a capped amou
     assert.equal(combo.links, linksAfterCap + FLIP_LINKS + PICKUP_LINKS);
 });
 
-void test('Exploit: one flip then a passive relic line banks early at x2 at most', () => {
+void test('one flip then a passive relic line banks early at x2 at most', () => {
     for (const speed of [8, 10, 12, 14, 17, 20, 24]) {
         const { banked, at, peak } = ridePassively(desertLine(speed));
         assert.ok(banked, `speed ${speed}: chain must bank`);
         assert.ok(at <= PASSIVE_LIMIT + STEP, `speed ${speed}: banked after ${at.toFixed(2)} s`);
         assert.ok(peak <= 2 && banked.multiplier <= 2, `speed ${speed}: reached x${peak}`);
         assert.ok(banked.links <= FLIP_LINKS + COMBO_SUPPORT_LINKS);
-        // Former exploit banked +4700 / +13000; the passive tail is now bounded.
         assert.ok(banked.points <= (FLIP_POINTS + 3 * 50 + 150) * 2, `speed ${speed}: +${banked.points}`);
     }
     // Worst case: a relic every 50 ms cannot stretch the chain past the limit.

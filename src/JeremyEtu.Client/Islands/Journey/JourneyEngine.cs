@@ -19,8 +19,6 @@ internal sealed class JourneyEngine(IJSRuntime js) : IAsyncDisposable
 
     public Task<ScriptResult<IJSVoidResult>> SelectLevelAsync(string levelId) => _module.RunAsync("selectLevel", levelId);
 
-    public Task SetArtSettingAsync(string name, double value) => _module.SendAsync("setArtSetting", name, value);
-
     // ------------------------------------------------------------------ settings
     public async Task<JourneySettings?> GetSettingsAsync() => (await _module.CallAsync<JourneySettings>("getSettings").ConfigureAwait(false)).Value;
 

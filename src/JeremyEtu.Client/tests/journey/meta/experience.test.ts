@@ -5,7 +5,7 @@ import * as Catalog from '../../../Scripts/journey/meta/catalog.ts';
 import type { EventOf } from '../../../Scripts/journey/meta/events.ts';
 import { beginRun, collectionView, createModel, progressView } from '../../../Scripts/journey/meta/progression.ts';
 import { createSave, recordOf } from '../../../Scripts/journey/meta/save.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { allDone } from './challenge-helpers.ts';
 import { DUNES, end, newPlayer, playerAt, ride, tell } from './helpers.ts';
 

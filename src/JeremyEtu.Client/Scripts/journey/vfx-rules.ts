@@ -11,6 +11,8 @@
 //   (gap > 0) until caught, so a front layer never covers the rider before the catch.
 //   At the catch, the screen overlay engulfs everything anyway.
 
+import { clamp01, smooth, smoothstep } from '../shared/math.ts';
+
 export const RIDER_Z = 1;
 
 // Per effects tier (EFFECT_TIERS of effects-tier.ts: `reducedEffects`). Capacities
@@ -138,12 +140,6 @@ export function stormLayerExtent(layer: StormLayerShape) {
 // Storm dust streaks, the flying instances, stay behind the rider.
 export const STORM_STREAK_Z = Object.freeze({ min: -1.4, max: 0.5 });
 
-const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
-const smoothstep = (a: number, b: number, value: number) => {
-    const t = clamp01((value - a) / (b - a));
-    return t * t * (3 - 2 * t);
-};
-
 // Edge-of-screen darkening (0..1) as the front closes in. It starts past the first
 // warning (danger 0.5, gap 60 u, which is also the run-start gap, so there is no
 // overlay draw at the start), long before the wall is on screen, and is
@@ -151,7 +147,7 @@ const smoothstep = (a: number, b: number, value: number) => {
 const VIGNETTE_FROM = 0.5;
 export function stormVignette(danger: number, lastChance = false) {
     if (!(danger > VIGNETTE_FROM)) return 0;
-    return Math.min(0.72, smoothstep(VIGNETTE_FROM, 1, danger) * 0.55 + (lastChance ? 0.14 : 0));
+    return Math.min(0.72, smoothstep(danger, VIGNETTE_FROM, 1) * 0.55 + (lastChance ? 0.14 : 0));
 }
 
 // Last-chance pulse (0..1) at 1.2 Hz, under the 3 Hz flash rule
@@ -165,7 +161,7 @@ export function stormPulse(time: number, lastChance: boolean, reducedMotion = fa
 
 // Live storm streaks for a tier capacity (none at or below the run-start danger 0.5).
 export function stormStreakCount(capacity: number, danger: number) {
-    return Math.round(capacity * smoothstep(VIGNETTE_FROM, 0.95, danger));
+    return Math.round(capacity * smoothstep(danger, VIGNETTE_FROM, 0.95));
 }
 
 // --- Storm presence in narrow frames ------------------------------
@@ -254,13 +250,13 @@ export function stormPlume(
     out.lean = w * p.lean * ease;
     out.edge = Math.min(reach, riderOffset - p.backClear);
     out.extent = out.edge + out.lean + out.wobble + out.soft;
-    out.strength = danger > p.from && out.edge > -out.soft ? smoothstep(p.from, p.from + p.fade, danger) : 0;
+    out.strength = danger > p.from && out.edge > -out.soft ? smoothstep(danger, p.from, p.from + p.fade) : 0;
     const front = out.front;
     front.wobble = p.frontWobble;
     front.soft = p.frontSoft;
     front.edge = Math.min(reach * p.frontReach, riderOffset - p.frontClear - front.wobble - front.soft);
     front.extent = front.edge + front.wobble + front.soft;
-    front.strength = front.edge > -front.soft ? smoothstep(p.frontFrom, p.frontTo, danger) : 0;
+    front.strength = front.edge > -front.soft ? smoothstep(danger, p.frontFrom, p.frontTo) : 0;
     return out;
 }
 
@@ -276,7 +272,7 @@ export function stormVignetteReach(riderFraction: number, viewWidth: number) {
 export const STORM_OVERTAKE = Object.freeze({ from: 0.6, to: 0.85, share: 0.4, ahead: 0.35 });
 export function stormOvertakeCount(streakCount: number, danger: number, reducedMotion = false) {
     if (reducedMotion) return 0;
-    return Math.round(streakCount * STORM_OVERTAKE.share * smoothstep(STORM_OVERTAKE.from, STORM_OVERTAKE.to, danger));
+    return Math.round(streakCount * STORM_OVERTAKE.share * smoothstep(danger, STORM_OVERTAKE.from, STORM_OVERTAKE.to));
 }
 
 // Catch: the screen fills with sand over ENGULF_TIME s before the results.
@@ -284,8 +280,7 @@ export function stormOvertakeCount(streakCount: number, danger: number, reducedM
 export const ENGULF_TIME = 0.8;
 export const ENGULF_REST = 0.55; // veil kept behind the results card
 export function engulfAmount(t: number) {
-    const k = clamp01(t / ENGULF_TIME);
-    return k * k * (3 - 2 * k);
+    return smooth(t / ENGULF_TIME);
 }
 
 // --- Speed streaks and Flow ---------------------------------------------------

@@ -13,7 +13,7 @@ import { required } from '../../shared/required.ts';
 // sends sit after the bus, so tails dip with it and nothing is cut. An
 // overlapping duck keeps the deeper depth and the later end. A no-op
 // (false) when stopped, paused, muted or resolved; pause/resume/stop reset
-// the bus as before, so a duck can never stick.
+// the bus, so a duck can never stick.
 const DUCK_LIMITS = Object.freeze({ min: -4, hold: 2, attack: 0.035, release: 0.25 });
 
 export function accent(e: Engine) {

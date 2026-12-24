@@ -17,8 +17,8 @@ import {
 import type { Conditions, RareEventId } from '../../Scripts/journey/wildlife.ts';
 import type { EffectsTier } from '../../Scripts/journey/effects-tier.ts';
 import { createState, type JourneyState } from '../../Scripts/journey/runtime/state.ts';
-import { stubModules } from './stub-modules.ts';
-import { readLevel } from './level-files.ts';
+import { stubModules } from './support/stub-modules.ts';
+import { readLevel } from './support/level-files.ts';
 
 const BIOMES = ['desert', 'canyon', 'oasis', 'ruins'];
 const WEATHERS = ['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat'];
@@ -222,7 +222,7 @@ void test('runtime wildlife pools once, idles for warm-up, stays behind the lane
         playing: true,
         sfx: { play: (name: string, { kind }: { kind: RareEventId }) => cues.push([name, kind]) },
         weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0.5, visibility: 1 },
-        environment: { clock: { night: 0.6, sunset: 0.3, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
+        environment: { clock: { night: 0.6, sunset: 0.3, dawn: 0 }, fog: { color: { r: 0.5, g: 0.5, b: 0.6 } } },
         camera: {
             position: { x: 7, y: 7, z: 32 },
             left: -16,
@@ -307,7 +307,7 @@ void test('reduced effects tier halves fauna density (motes, flock, perch) witho
             runSeed: 7,
             effects: { tier },
             weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0, visibility: 1 },
-            environment: { clock: { night, sunset: 0, dawn: 0 }, fogColor: { r: 0.5, g: 0.5, b: 0.6 } },
+            environment: { clock: { night, sunset: 0, dawn: 0 }, fog: { color: { r: 0.5, g: 0.5, b: 0.6 } } },
             camera: {
                 position: { x: 7, y: 7, z: 32 },
                 left: -16,

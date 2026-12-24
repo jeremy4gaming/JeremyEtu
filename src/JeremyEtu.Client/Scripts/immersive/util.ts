@@ -96,14 +96,6 @@ export function computeBounds(object: { x: number; y: number; width: number; hei
     return bounds;
 }
 
-export function getChordProgression(phrase: number): number[] {
-    return phrase % 2 === 0 ? [0, -5, -8, -3] : [0, -3, -7, -5];
-}
-
-export function noteFrequency(root: number, semitone: number): number {
-    return root * Math.pow(2, semitone / 12);
-}
-
 export function reportIgnoredError(scope: string, error: unknown): void {
     console.debug(`[immersive] ${scope} ignoré :`, error);
 }

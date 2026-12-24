@@ -67,7 +67,7 @@ function createPhoto(state: JourneyState, entry: PhotoSession['entry'], toolbar:
 }
 
 /** Back to the pause. */
-export function exitPhoto(state: JourneyState) {
+function exitPhoto(state: JourneyState) {
     closePhoto(state);
     tellPage(state, false);
 }

@@ -1,8 +1,6 @@
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
-using JeremyEtu.Contracts;
-using JeremyEtu.Features.Levels;
-using JeremyEtu.Features.Races;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Infrastructure.Http;
 
 namespace JeremyEtu.Benchmarks;
@@ -20,7 +18,7 @@ public class RaceBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        var level = JsonSerializer.Deserialize(Read($"src/JeremyEtu/App_Data/levels/{LongestCourse}.json"), GameJsonContext.Default.LevelDto)!;
+        var level = JsonSerializer.Deserialize(Read($"src/JeremyEtu/App_Data/levels/immersive/{LongestCourse}.json"), GameJsonContext.Default.LevelDto)!;
         _course = new Course(
             level.Metadata.Name,
             level.Metadata.Difficulty,

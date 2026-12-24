@@ -25,6 +25,7 @@ import type { BiomeKind } from './world-sequence.ts';
 import { dayCycle, timePreset } from './time-of-day.ts';
 import type { DayClock } from './time-of-day.ts';
 import { required } from '../shared/required.ts';
+import { smooth } from '../shared/math.ts';
 
 type WeatherKind = 'clear' | 'breeze' | 'mist' | 'drizzle' | 'sandstorm' | 'heat';
 export type WeatherState = {
@@ -122,12 +123,6 @@ function weatherHash(seed: number, index: number, salt: number): number {
 }
 
 const dusty = (biome: BiomeKind): number => (biome === 'desert' || biome === 'canyon' ? 1 : 0);
-
-function smooth(t: number) {
-    if (t <= 0) return 0;
-    if (t >= 1) return 1;
-    return t * t * (3 - 2 * t);
-}
 
 // Biome kind of an act for a level or a Sequence (Voyage).
 function biomeOfAct(source: WeatherSource | null, act: number): BiomeKind {

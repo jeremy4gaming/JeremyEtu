@@ -5,8 +5,9 @@ import { createSurfaceTextures } from '../surface-textures.ts';
 import { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } from '../time-of-day.ts';
 import type { JourneyAssets } from '../assets.ts';
 import type { GroundSurfaces } from './ground.ts';
-import type { Look, ParallaxMesh } from './types.ts';
+import type { Look } from './types.ts';
 import type { SharedUniforms, WeatherUniforms } from './uniforms.ts';
+import { requiredNode } from '../../shared/meshes.ts';
 import { required } from '../../shared/required.ts';
 
 export function createLandscape(
@@ -15,7 +16,7 @@ export function createLandscape(
     shared: SharedUniforms,
     weatherLook: WeatherUniforms,
     ground: Pick<GroundSurfaces, 'waveX'>,
-    assets: JourneyAssets | undefined
+    assets: JourneyAssets
 ) {
     const { waveX } = ground;
     const rockBump = createSurfaceTextures('rock', textureSize);
@@ -38,14 +39,13 @@ export function createLandscape(
         .mul(mix(vec3(1), vec3(0.47, 0.59, 0.84), shared.nightFactor.mul(0.6)))
         .mul(rockTint);
 
-    // The three existing GLB ridges share a material with Cliff_fill. Never tint
-    // that template: one material per depth is owned here and reused by all chunks.
+    // The ridges of the model share a material with Cliff_fill: each depth has its own here instead.
     // Far is closest to the horizon; the near silhouette is the darkest.
     const ridgeDays = lookA.ridgeDays.map((color) => uniform(color.clone()));
     const ridgeNights = lookA.ridgeNights.map((color) => uniform(color.clone()));
     const ridgeMaterials = ridgeDays.map((day, index) => {
         const material = new THREE.MeshBasicNodeMaterial({ fog: true, toneMapped: true });
-        // Weather: haze / storm-front veil (0 = the historical colour).
+        // The veil of the haze and of the front of a storm.
         material.colorNode = mix(
             mix(day, required(ridgeNights[index], 'ridgeNights[index]'), shared.nightFactor),
             weatherLook.ridgeVeilColor,
@@ -68,32 +68,20 @@ export function createLandscape(
         return material;
     });
 
-    // Parallax far layers (see PARALLAX_FACTORS): created once per environment
-    // when the landscape GLB is given; World adds them to the scene and stops
-    // streaming per-chunk ridges. Instance matrices are fixed tile offsets; only
-    // mesh.position.x and count change per frame (no upload).
-    const parallaxMeshes = assets?.landscape
-        ? ridgeMaterials.map((material, layer) => {
-              const template = assets.landscape.getObjectByName(`Distant_ridge_${layer}`) as THREE.Mesh | undefined;
-              if (!template?.geometry) return null;
-              const mesh = new THREE.InstancedMesh(template.geometry, material, PARALLAX_TILES);
-              const tile = new THREE.Matrix4();
-              for (let i = 0; i < PARALLAX_TILES; i++)
-                  mesh.setMatrixAt(i, tile.makeTranslation(i * PARALLAX_TILE, 0, 0));
-              mesh.instanceMatrix.needsUpdate = true;
-              mesh.name = `Journey_parallax_${layer}`;
-              mesh.count = 2;
-              mesh.frustumCulled = false;
-              mesh.userData['parallaxFactor'] = PARALLAX_FACTORS[layer];
-              return mesh;
-          })
-        : null;
-    const parallax =
-        parallaxMeshes && parallaxMeshes.every((mesh): mesh is ParallaxMesh => !!mesh) ? parallaxMeshes : null;
+    // The far layers, as long as the landscape lives. The matrices are fixed tile offsets: only the position and the count
+    // change from one image to the next (no upload).
+    const tile = new THREE.Matrix4();
+    const parallax = ridgeMaterials.map((material, layer) => {
+        const { geometry } = requiredNode(assets.landscape, `Distant_ridge_${layer}`) as THREE.Mesh;
+        const mesh = new THREE.InstancedMesh(geometry, material, PARALLAX_TILES);
+        for (let i = 0; i < PARALLAX_TILES; i++) mesh.setMatrixAt(i, tile.makeTranslation(i * PARALLAX_TILE, 0, 0));
+        mesh.count = 2;
+        mesh.frustumCulled = false;
+        return mesh;
+    });
     const parallaxScratch = { offset: 0, count: 0 };
 
     function updateParallax(camera: THREE.OrthographicCamera) {
-        if (!parallax) return;
         for (const [layer, mesh] of parallax.entries()) {
             parallaxLayout(
                 camera.position.x,

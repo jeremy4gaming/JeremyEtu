@@ -1,9 +1,7 @@
 using JeremyEtu.Components;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Features.Journey;
-using JeremyEtu.Features.Levels;
 using JeremyEtu.Features.Presence;
-using JeremyEtu.Features.Races;
-using JeremyEtu.Features.Scores;
 using JeremyEtu.Infrastructure.Http;
 using JeremyEtu.Infrastructure.Persistence;
 using Scalar.AspNetCore;
@@ -74,6 +72,6 @@ app.MapScoreEndpoints();
 app.MapRaceEndpoints();
 app.MapLevelEndpoints();
 app.MapJourneyEndpoints();
-app.MapHub<ImmersiveGameHub>("/hubs/immersive", options => options.AllowStatefulReconnects = true);
+app.MapHub<PresenceHub>("/hubs/presence", options => options.AllowStatefulReconnects = true);
 
 app.Run();

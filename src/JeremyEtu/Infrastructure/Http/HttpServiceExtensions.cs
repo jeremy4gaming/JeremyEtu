@@ -39,7 +39,7 @@ internal static class HttpServiceExtensions
             });
             services.AddSignalR()
                 // Public hub only: a global limit would also shrink the messages of Blazor's own circuits.
-                .AddHubOptions<ImmersiveGameHub>(options => options.MaximumReceiveMessageSize = 16 * 1024)
+                .AddHubOptions<PresenceHub>(options => options.MaximumReceiveMessageSize = 16 * 1024)
                 .AddJsonProtocol(options => options.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, GameJsonContext.Default));
             // Without locking: the visitors who ask for the same level together would share one answer, and its cancellation
             // as soon as the first of them leaves.

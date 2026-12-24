@@ -1,28 +1,12 @@
-// The Libre sandstorm front.
-//  - body: one merged mesh of layered billboards (STORM_LAYERS of vfx-rules.ts, drawn back
-//    to front). Its TSL material uses two octaves of 2D Perlin noise that roll inside
-//    the wall: a far shelf that leans forward behind the dunes, the main body just in
-//    front of the crest, a low band of lifted sand running ahead of the front, and a
-//    veil in front of the dunes. The veil ends ≥ 1.7 u behind the front, so it never
-//    covers the rider before the catch (see the depth contract in VfxRules).
-//  - streaks: one InstancedMesh of dust streaks. They blow forward from
-//    inside the wall, always behind the rider (z ≤ 0.5), and they reach the left
-//    screen edge from the first warning, before the wall itself shows.
-//  - overlay: one screen quad in front of the camera (depthTest off). It darkens the
-//    left edge as the danger rises and pulses in the last-chance window. On the catch
-//    it fills the screen with sand over ENGULF_TIME, then rests as a veil behind the
-//    results card.
-//  - plume: two screen-anchored quads of the same body mesh (same
-//    material and draw call) that reach in from the left screen edge as the danger
-//    rises: tendrils behind the rider and a low band of sand in front of the dunes
-//    that always ends left of the rider (stormPlume of vfx-rules.ts). Narrow portrait
-//    frames read the threat long before the true front can be on screen.
-// Draw calls: body 1 (wall and / or plume) + streaks 1 while the storm shows,
-// overlay 1 while the danger is ≥ ~0.5 or during the catch. That is ≤ 3, and 0
-// when the danger is ≤ 0.5 (run start, grace period), off (Voyage / Zen) or reset.
-// Per frame: uniform writes, ≤ 24 streak matrices, 4 transforms, 8 plume vertices
-// (3 small attribute uploads). Nothing is allocated.
-// The parts are in ./storm/: geometry, materials, plume, streaks and overlay.
+// The sandstorm on screen, in three draw calls at most, and none while it is far:
+//   - body: layered billboards in one mesh (STORM_LAYERS of vfx-rules.ts), drawn back to front, whose noise rolls inside
+//     the wall. The layer in front of the dunes ends behind the front, so that it never covers the rider before the catch;
+//   - plume: two quads of the same mesh, tied to the left edge of the screen: a narrow screen reads the threat long before
+//     the front itself can show;
+//   - streaks: dust blown forward from inside the wall, always behind the rider;
+//   - overlay: a quad in front of the camera. It darkens the left edge with the danger, pulses at the last chance, and
+//     fills the screen with sand at the catch.
+// The parts are in ./storm-fx/.
 import * as THREE from 'three/webgpu';
 import { required } from '../../shared/required.ts';
 import { stormPulse, stormPlume, engulfAmount, ENGULF_TIME, ENGULF_REST } from '../vfx-rules.ts';
@@ -35,7 +19,8 @@ import { bodyMaterial, createUniforms, overlayMaterial } from './storm-fx/materi
 import { writePlume } from './storm-fx/plume.ts';
 import { updateStreaks } from './storm-fx/streaks.ts';
 import { updateOverlay } from './storm-fx/overlay.ts';
-import { rand, smooth01 } from './storm-fx/math.ts';
+import { rand } from './storm-fx/math.ts';
+import { smooth } from '../../shared/math.ts';
 
 export type Camera = THREE.OrthographicCamera;
 type BurstPool = ReturnType<typeof createBurstPool>;
@@ -326,7 +311,7 @@ function advanceEngulf(state: JourneyState, fx: StormFx, f: StormFrame) {
     if (state.stormHold > 0) state.stormHold = Math.max(0, state.stormHold - f.dt);
     if (fx.engulfT < 0) return 0;
     // Behind the results card: the sand settles into a veil.
-    const settle = smooth01((fx.engulfT - ENGULF_TIME - 0.5) / 1.2);
+    const settle = smooth((fx.engulfT - ENGULF_TIME - 0.5) / 1.2);
     return engulfAmount(fx.engulfT) - (1 - ENGULF_REST) * settle;
 }
 

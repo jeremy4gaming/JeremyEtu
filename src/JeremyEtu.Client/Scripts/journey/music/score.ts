@@ -1,12 +1,10 @@
 import { required } from '../../shared/required.ts';
 import type { Theme } from './types.ts';
 
-// Adaptive intensity. Level 0 is the original arrangement; level 1
-// adds a rolling harp arpeggio and a light even-eighth shaker; level 2 adds a
-// high violin descant and counter-instrument fills in the melody's rests. All
-// layer notes are chord tones of the current bar, so they follow each biome's
-// key. Changes are committed on beats (rising) or bars (falling) and then
-// crescendo/decrescendo note by note: nothing restarts and nothing is cut.
+// The intensity of the score. Level 1 adds a rolling harp arpeggio and a light shaker; level 2 adds a high violin descant,
+// and a counter-melody in the rests of the melody. Their notes are chord tones of the current bar, so they follow the key
+// of each biome. A change comes on a beat (rising) or on a bar (falling), then fades note by note: nothing starts again
+// and nothing is cut.
 
 // [chord tone, octave shift] on beats 0/2/4/6; with the existing offbeat harp
 // this forms one continuous eighth-note line (e.g. A D A F# D' A D F# in D).
@@ -22,13 +20,8 @@ export const LAYER_FALL = 0.125; // one-bar decrescendo
 export const MIN_DWELL_STEPS = 8; // one bar between reversals
 export const FALL_GRACE_STEPS = 8; // a lower request must hold for a bar
 
-// Recommended mapping from runtime state to a level, with speed hysteresis.
-// `previous` is the value this function returned last time.
-// Tuned for the speed range (Libre floor 5, cap 40,
-// Flow up to ~52; passive riders average ~9 u/s, holding ~20, a crest rhythm
-// ~26). The flowing layer enters at 21 u/s (about half the cap, like 14.5 was
-// for the old 28 cap) and leaves under 17.5, so a steady dive holds it and a
-// passive ride never does.
+// The level that a run asks for, `previous` being the last answer. The flowing layer comes in at 21 u/s, about half the
+// cap, and leaves under 17.5: a steady dive keeps it, and a passive ride, around 9 u/s, never has it.
 export const INTENSITY_SPEED = Object.freeze({ enter: 21, exit: 17.5 });
 export function intensityLevel(speed: number, comboMultiplier = 1, previous = 0) {
     if (comboMultiplier >= 2) return 2;

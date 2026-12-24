@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BenchmarkDotNet.Attributes;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Infrastructure.Http;
 
 namespace JeremyEtu.Benchmarks;
@@ -41,8 +41,8 @@ public class JsonBenchmarks
     public string SerializeSourceGen() => JsonSerializer.Serialize(_level, GameJsonContext.Default.LevelDto);
 
     [Benchmark]
-    public LevelDto? Deserialize() => JsonSerializer.Deserialize<LevelDto>(_json, Reflection);
+    public object? Deserialize() => JsonSerializer.Deserialize<LevelDto>(_json, Reflection);
 
     [Benchmark]
-    public LevelDto? DeserializeSourceGen() => JsonSerializer.Deserialize(_json, GameJsonContext.Default.LevelDto);
+    public object? DeserializeSourceGen() => JsonSerializer.Deserialize(_json, GameJsonContext.Default.LevelDto);
 }

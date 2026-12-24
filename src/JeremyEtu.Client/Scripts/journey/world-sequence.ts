@@ -24,7 +24,7 @@ export {
 } from './world-sequence/constants.ts';
 export { hash, seedFromString } from './world-sequence/noise.ts';
 export { biomeKind, journeyRelief, rewardOffset, worldAct } from './world-sequence/biome.ts';
-export { actLayout, forkAt, forkOfAct, gapAt, legacyLayout } from './world-sequence/layout.ts';
+export { actLayout, authoredLayout, forkAt, forkOfAct, gapAt } from './world-sequence/layout.ts';
 export { skywayHeight, skywayProfileHeight } from './world-sequence/deck.ts';
 export { landingRoute, routeDecision } from './world-sequence/route.ts';
 export {

@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
+import type { Theme } from '../themes.ts';
 import { isBigCoin } from '../util.ts';
 import { extruded, faceted, glowing, gradient, halo, painted, plain, roundedBox, solid } from './shapes.ts';
 import type { MeshObjectData } from './types.ts';
 
-type ObjectProfile = { accent: string; horizon: string; kind: string };
-type ObjectBuilder = (object: MeshObjectData, color: THREE.Color, profile: ObjectProfile) => THREE.Object3D;
+type Colours = Pick<Theme, 'accent' | 'horizon'>;
+type ObjectBuilder = (object: MeshObjectData, color: THREE.Color, theme: Colours) => THREE.Object3D;
 
 const WHITE = new THREE.Color('#ffffff');
 const INK = new THREE.Color('#080b16');
@@ -21,13 +22,13 @@ const OBJECT_BUILDERS = new Map<string, ObjectBuilder>([
     ['Decoration', buildDecoration],
 ]);
 
-export function buildMeshForObject(object: MeshObjectData, profile: ObjectProfile): THREE.Object3D | null {
+export function buildMeshForObject(object: MeshObjectData, theme: Colours): THREE.Object3D | null {
     const build = OBJECT_BUILDERS.get(object.type);
     if (!build) {
         return null;
     }
 
-    const mesh = build(object, new THREE.Color(object.color || '#38bdf8'), profile);
+    const mesh = build(object, new THREE.Color(object.color || '#38bdf8'), theme);
     mesh.position.x += object.x + object.width / 2;
     mesh.position.y += object.y + object.height / 2;
     if (object.type !== 'Decoration') {
@@ -54,13 +55,13 @@ function isGround(object: MeshObjectData) {
     return object.y <= -0.9 && object.height >= 1.9;
 }
 
-function buildBlock(object: MeshObjectData, color: THREE.Color, profile: ObjectProfile) {
-    return isGround(object) ? buildGround(object, color, profile) : buildPlatform(object, color, profile);
+function buildBlock(object: MeshObjectData, color: THREE.Color, theme: Colours) {
+    return isGround(object) ? buildGround(object, color, theme) : buildPlatform(object, color, theme);
 }
 
-function buildGround({ width, height }: MeshObjectData, authored: THREE.Color, profile: ObjectProfile) {
+function buildGround({ width, height }: MeshObjectData, authored: THREE.Color, theme: Colours) {
     // Neighbouring pieces keep a hint of their own colour, without a visible cut.
-    const color = new THREE.Color(profile.horizon).lerp(authored, 0.18);
+    const color = new THREE.Color(theme.horizon).lerp(authored, 0.18);
     const top = height / 2;
     const low = shade(color, 0.12);
     const mixed = new THREE.Color();
@@ -70,14 +71,14 @@ function buildGround({ width, height }: MeshObjectData, authored: THREE.Color, p
     const layers = [0.75, 1.7, 3].map((depth, index) =>
         plain(new THREE.BoxGeometry(width, 0.09, 2.44), shade(color, 0.55 - index * 0.13)).translate(0, top - depth, 0)
     );
-    const edge = new THREE.Color(profile.accent).lerp(color, 0.25);
+    const edge = new THREE.Color(theme.accent).lerp(color, 0.25);
     const cap = plain(new THREE.BoxGeometry(width, CAP, 2.46), edge).translate(0, top - CAP / 2, 0);
     return solid([body, ...layers, cap], { roughness: 0.85 });
 }
 
-function buildPlatform({ y, width, height }: MeshObjectData, color: THREE.Color, profile: ObjectProfile) {
+function buildPlatform({ y, width, height }: MeshObjectData, color: THREE.Color, theme: Colours) {
     const mesh = solid([gradient(roundedBox(width, height, 1.5, 0.2), shade(color, 0.4), color)]);
-    const edge = new THREE.Color(profile.accent).lerp(color, 0.2);
+    const edge = new THREE.Color(theme.accent).lerp(color, 0.2);
     // A high platform is also run on upside down, once gravity has turned.
     const sides = y >= 5 ? [1, -1] : [1];
     const strips = sides.map((side) =>

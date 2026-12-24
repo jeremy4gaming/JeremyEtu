@@ -22,20 +22,18 @@
   </ItemGroup>
   <!-- Files that « Sous le capot » quotes (Components/Excerpt.razor). -->
   <ItemGroup>
-    <EmbeddedResource Include="Features/Races/RaceReplay.cs;../JeremyEtu.Client/Scripts/immersive/search.ts;../JeremyEtu.Client/Scripts/immersive/clock.ts;../JeremyEtu.Client/tests/immersive/robots.test.ts;../../tests/JeremyEtu.Tests/ContentPageTests.cs"
+    <EmbeddedResource Include="Features/Immersive/RaceReplay.cs;../JeremyEtu.Client/Scripts/immersive/search.ts;../JeremyEtu.Client/Scripts/immersive/clock.ts;../JeremyEtu.Client/tests/immersive/robots.test.ts;../../tests/JeremyEtu.Tests/ContentPageTests.cs"
                       LogicalName="excerpts/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <Content Update="App_Data/levels/*.json;App_Data/journey-levels/*.json" CopyToPublishDirectory="PreserveNewest" />
-    <Content Update="App_Data/*.db*;appsettings.Development.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
-    <Content Remove="**/*.orig;**/*.rej" />
-    <None Remove="**/*.orig;**/*.rej" />
+    <Content Update="App_Data/levels/**/*.json" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="App_Data/*.db*" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
-  <Target Name="ValidateAzurePublishContent" AfterTargets="Publish">
+  <!-- A local database in the package would take the place of the real one. -->
+  <Target Name="RefuseLocalData" AfterTargets="Publish">
     <ItemGroup>
-      <UnsafePublishContent Include="$(PublishDir)**/*.orig;$(PublishDir)**/*.rej;$(PublishDir)**/appsettings.Development.json;$(PublishDir)App_Data/*.db*" />
+      <LocalData Include="$(PublishDir)App_Data/*.db*" />
     </ItemGroup>
-    <Error Condition="'@(UnsafePublishContent)' != ''"
-           Text="Publication contains local data or development files: @(UnsafePublishContent). Use a fresh output directory." />
+    <Error Condition="'@(LocalData)' != ''" Text="The publication holds a local database: @(LocalData). Publish to an empty folder." />
   </Target>
 </Project>

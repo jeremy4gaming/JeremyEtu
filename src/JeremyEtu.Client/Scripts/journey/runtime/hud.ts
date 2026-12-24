@@ -13,7 +13,6 @@ import {
     unmountHudView,
     type Hud,
 } from './hud-view.ts';
-import { installHudDiagnostics } from './hud/diagnostics.ts';
 import { hudModel } from './hud/model.ts';
 import { followStory, savedMemories, voyageChapter } from './hud/voyage.ts';
 import type { JourneyState } from './state.ts';
@@ -25,7 +24,6 @@ export function mountHud(state: JourneyState, root: HTMLElement | null) {
     const hud = mountHudView(root, state.settings);
     state.hud = hud;
     hud.off.push(followStory(state, hud));
-    installHudDiagnostics(state);
 }
 
 export function unmountHud(state: JourneyState) {

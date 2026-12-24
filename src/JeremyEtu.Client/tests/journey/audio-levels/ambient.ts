@@ -10,7 +10,7 @@ import type { FilterRegion } from './noise.ts';
 import { DEFAULT_VOLUMES, MASTER, db } from './measure.ts';
 import type { LevelRow, Volumes } from './measure.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { fakeAudioContext } from '../fake-audio.ts';
+import { fakeAudioContext } from '../support/fake-audio.ts';
 
 interface AmbientWeather {
     kind: string;

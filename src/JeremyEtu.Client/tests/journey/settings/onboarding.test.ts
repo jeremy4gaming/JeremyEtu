@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSave } from '../../../Scripts/journey/meta/save.ts';
-import { presented } from '../stub-modules.ts';
+import { presented } from '../support/stub-modules.ts';
 
 /** The save of a player who has ridden this many times. */
 function savedAfter(runs: number) {

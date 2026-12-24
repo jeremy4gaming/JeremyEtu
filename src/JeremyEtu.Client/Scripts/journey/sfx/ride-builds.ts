@@ -1,8 +1,9 @@
 import type { SfxBuilds, SfxSynth } from './types.ts';
 import { PICKUP_CHAIN_WINDOW, PICKUP_LADDER } from './tables.ts';
-import { clamp, hz, pickupStep } from './math.ts';
+import { hz, pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
+import { clamp } from '../../shared/math.ts';
 
 // Timbres: soft sines/triangles for pitched cues, filtered sand hiss for
 // contact. Airy, restrained, short tails; everything is in the score's key.
@@ -86,9 +87,8 @@ export function createRideBuilds(synth: SfxSynth, p: SfxPrimitives) {
             });
         },
         wipeout(voice, at, { cause }) {
-            // Hazards have their own impact. A rock / pillar hits
-            // stone (thud + debris) before a shorter tumble; a chasm fall drops
-            // away (falling air, far thud). The generic sand tumble is unchanged.
+            // A rock or a pillar hits stone (thud, debris) before a shorter tumble; a chasm drops away (falling air, far
+            // thud); anything else is a tumble in the sand.
             if (cause === 'rock' || cause === 'pillar') {
                 rockLayers(voice, at, cause);
                 hiss(voice, {

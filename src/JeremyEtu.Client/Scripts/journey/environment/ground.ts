@@ -18,7 +18,7 @@ import {
 } from 'three/tsl';
 import { createSurfaceTextures } from '../surface-textures.ts';
 import { patternOrigin, patternPhase } from '../time-of-day.ts';
-import { RUINS_LIGHT, WEATHER_LOOK } from './tuning.ts';
+import { RUINS_LIGHT, SAND, WEATHER_LOOK } from './tuning.ts';
 import type { Look } from './types.ts';
 import type { SharedUniforms, WeatherUniforms } from './uniforms.ts';
 
@@ -41,16 +41,9 @@ export function createGroundSurfaces(
     const sandBase = uniform(lookA.sandBase.clone());
     const sandLight = uniform(lookA.sandLight.clone());
     const sandHighlight = uniform(lookA.accent.clone());
-    const noiseStrength = uniform(0.22),
-        detailStrength = uniform(0.026),
-        slopeInfluence = uniform(0.13);
-    // Float32 precision at large x (long and endless runs): `sin(x * 33)` loses
-    // argument precision far from the origin and the grain shimmers as the
-    // camera scrolls. World x is re-based on a CPU origin (a multiple of
-    // PATTERN_WRAP) in the vertex stage, and every x frequency gets its own
-    // float64 phase, so sin(f * x) == sin(f * (x - origin) + phase) with small
-    // arguments at any distance and no seam when the origin steps. Origin 0
-    // (the first 2048 u) evaluates exactly the historical expressions.
+    // Far from the start, `sin(x * 33)` loses its precision in float32, and the grain shimmers as the camera moves. World x
+    // is therefore counted from an origin kept on the CPU (a multiple of PATTERN_WRAP), and each frequency has a phase of its
+    // own in float64: the arguments stay small at any distance, and nothing shows when the origin moves.
     const patternBase = uniform(0);
     const patternX = positionWorld.x.sub(patternBase).toVarying('v_journeyPatternX');
     const patternPhases: Array<{ frequency: number; phase: ReturnType<typeof uniform> }> = [];
@@ -73,33 +66,30 @@ export function createGroundSurfaces(
         .mul(cos(waveX(0.47).sub(positionWorld.z.mul(0.31))))
         .mul(0.5)
         .add(0.5);
-    const palette = clamp(float(0.22).add(variation.mul(noiseStrength).mul(2.8)).add(ripple.mul(0.23)), 0, 1);
+    const palette = clamp(float(0.22).add(variation.mul(SAND.noise).mul(2.8)).add(ripple.mul(0.23)), 0, 1);
     const slope = normalWorld.y.abs();
     const litSand = mix(
         mix(sandDark, sandBase, palette),
         sandLight,
-        clamp(slope.mul(slopeInfluence).mul(2).add(variation.mul(0.13)), 0, 0.42)
+        clamp(slope.mul(SAND.slope).mul(2).add(variation.mul(0.13)), 0, 0.42)
     );
     const layeredStrata = sin(positionWorld.y.mul(11).add(waveX(0.8))).mul(
         sin(positionWorld.y.mul(5.7).sub(positionWorld.z.mul(1.9)))
     );
     sandMaterial.colorNode = litSand
-        .add(ripple.mul(detailStrength).mul(1.8))
-        .add(grain.mul(detailStrength).mul(0.95).mul(detailFade))
-        .add(layeredStrata.mul(detailStrength).mul(0.8).mul(detailFade))
+        .add(ripple.mul(SAND.detail).mul(1.8))
+        .add(grain.mul(SAND.detail).mul(0.95).mul(detailFade))
+        .add(layeredStrata.mul(SAND.detail).mul(0.8).mul(detailFade))
         .add(sandHighlight.mul(pow(max(normalWorld.dot(shared.sunDirection), 0), 5)).mul(0.025))
         .mul(mix(vec3(1), vec3(0.42, 0.55, 0.82), shared.nightFactor.mul(0.65)));
     const sandWallMaterial = sandMaterial.clone();
     // A shared, restrained route tint distinguishes the upper surface in all
     // three palettes without adding a new texture or geometry per chunk.
     const skywayMaterial = sandMaterial.clone();
-    // Ruins aqueduct deck as a weight (deckAmount: 1 in ruins, 0 elsewhere).
-    // The deck is the playable upper route: a darkened sand tint vanished
-    // against the night sky. Front to back (= top to bottom on screen): warm
-    // lantern lip (warm = interactive), pale moonlit tread, darker stone face.
-    // Colours share the sand's night tint; the emissive peaks ~0.5 linear,
-    // under the 1.15 bloom threshold. mix(x, y, 0) is exactly x, so deckAmount
-    // 0 is the historical route tint (and a zero emissive), 1 the historical deck.
+    // The deck of the ruins, as a weight (deckAmount: 1 there, 0 elsewhere). It is the upper route, and a darkened sand
+    // would vanish against the night sky. From front to back, so from top to bottom on the screen: a warm lip (what is warm
+    // can be touched), a pale moonlit tread, a darker face of stone. The colours have the night tint of the sand, and the
+    // emissive peaks around 0.5, under the threshold of the bloom.
     const deckAmount = uniform(lookA.deckAmount);
     const routeTint = sandMaterial.colorNode.mul(0.78).add(sandHighlight.mul(0.18));
     const deckNight = mix(vec3(1), vec3(0.42, 0.55, 0.82), shared.nightFactor.mul(0.65));
@@ -148,10 +138,6 @@ export function createGroundSurfaces(
         sandLight,
         sandHighlight,
         deckAmount,
-        noiseStrength,
-        detailStrength,
-        slopeInfluence,
-        patternBase,
         waveX,
         rebasePattern,
     };

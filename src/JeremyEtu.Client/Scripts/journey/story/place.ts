@@ -12,9 +12,8 @@ import { placeCrest } from './crest.ts';
 import { cadenceArc, rollOffArc, wingLine } from './lines.ts';
 import type { Memory, MemoryKind, StoryWorld } from './types.ts';
 
-// --- Placement per kind (base = world x of the act start) ---
-// The deck memory keeps its place relative to the fork's end (22 u
-// before it, i.e. act-local 152 on the historical fork); no fork, no memory.
+// Where each kind of memory goes, in the act that starts at `base`. That of the deck keeps its distance to the end of the
+// fork: no fork, no memory.
 function placeSkyway(world: StoryWorld, globalAct: number): Memory | null {
     const fork = world.fork(globalAct);
     if (fork === null) return null;

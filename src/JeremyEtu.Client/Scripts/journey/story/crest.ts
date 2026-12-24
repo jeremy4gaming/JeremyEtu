@@ -7,18 +7,14 @@ import type { GroundFn, Memory, StoryWorld } from './types.ts';
 export const CREST_TAP_MARGIN = 0.12; // u between the memory window and the highest tap-jump arc
 const CREST_MEMORY_LOCAL = 182; // after the passage, before zone B demands
 const CREST_RUN_UP = 34; // u of take-offs checked (a 28 m/s tap jump reaches 31 u)
-// Tap speeds checked: the climb rule applies up to 20 m/s (the design range);
-// 24–28 m/s count their impulse only (nobody holds 28 m/s up a terrace), which
-// keeps the old flat-ground guarantee (a 28 m/s tap apex is 3.03 u).
+// Speeds of a tap that are checked. The climb of the ground counts up to CREST_CLIMB_SPEED; above, only the impulse does,
+// as nobody holds 28 u/s up a terrace.
 const CREST_SPEEDS = Object.freeze([7.2, 8.5, 10, 11.5, 13, 15, 17, 18.5, 20, 24, 28]);
 const CREST_CLIMB_SPEED = 20;
 
-// Just above every tap jump (charge 0, 7.2–20 m/s) taken from the run-up, so a
-// tap jump misses it and a charged jump takes it. The height follows the
-// tap arcs themselves (take-off slope, look-ahead climb and distance included)
-// instead of "4.4 above the highest ground of the last 30 u", which put a crest
-// behind a far rise out of reach of full charges below ~10 m/s (ch1's first
-// memory, 6.9 u above its ground). On flat ground both rules agree (4.45 vs 4.4).
+// Just above every tap jump taken from the run-up: a tap misses the memory, a charged jump takes it. The height follows
+// the arcs of the taps themselves (slope of the take-off, climb ahead, distance), so that the memory of a crest behind a
+// far rise stays within reach of a full charge, even at low speed.
 export function tapCeiling(ground: GroundFn, x: number) {
     let high = -Infinity;
     const near = x - MEMORY_REACH_X,

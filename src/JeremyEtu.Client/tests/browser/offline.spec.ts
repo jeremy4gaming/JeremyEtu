@@ -19,7 +19,7 @@ test('a game opened once is played again without the server, on a course never o
                 (await caches.keys()).map(async (name) => (await caches.open(name)).keys())
             );
             const kept = new Set(copies.flat().map(({ url }) => new URL(url).pathname));
-            const levels = [...kept].filter((path) => path.startsWith('/api/game/levels/')).length;
+            const levels = [...kept].filter((path) => path.startsWith('/api/immersive/levels/')).length;
             return { files: files.filter((file) => !kept.has(file)), levels: 18 - levels };
         }, needed);
     await expect.poll(missing).toEqual({ files: [], levels: 0 });

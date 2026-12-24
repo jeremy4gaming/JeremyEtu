@@ -1,4 +1,3 @@
-import { requiredNode } from '../shared/meshes.ts';
 import * as THREE from 'three/webgpu';
 import { biomeKind } from './world-sequence.ts';
 import type { JourneyLevel, JourneySequence } from './runtime/state.ts';
@@ -9,24 +8,12 @@ import { addStepCairns } from './scenery/cairns.ts';
 import { addForkMarkers, addLandmarks } from './scenery/heroes.ts';
 import { pierMatrices } from './scenery/ground.ts';
 import { addProps } from './scenery/props.ts';
-import type { SceneryBuild, SceneryEnvironment } from './scenery/types.ts';
+import type { SceneryBuild } from './scenery/types.ts';
 
 export { DECK_CLEARANCE, deckFloor } from './scenery/deck.ts';
 export { animateScenery } from './scenery/animate.ts';
 export { PEBBLES_PER_CHUNK, pebbleMatrices } from './scenery/ground.ts';
 export { createChunkInstancePool, fillChunkInstancePool } from './scenery/pool.ts';
-
-// The caller passes the environment; keep the GLB material fallback
-// for callers still using the original five-argument API.
-function addRidges(build: SceneryBuild, environment: SceneryEnvironment | null) {
-    const { group, assets, start } = build;
-    for (const [layer, name] of ['Distant_ridge_0', 'Distant_ridge_1', 'Distant_ridge_2'].entries()) {
-        const template = requiredNode(assets.landscape, name) as THREE.Mesh;
-        const ridge = new THREE.Mesh(template.geometry, environment?.ridgeMaterials?.[layer] ?? template.material);
-        ridge.position.x = start;
-        group.add(ridge);
-    }
-}
 
 function addRuinsDetail(build: SceneryBuild) {
     const { group, level, sequence, start, end, heightAt } = build;
@@ -44,24 +31,19 @@ function addRuinsDetail(build: SceneryBuild) {
     }
 }
 
-// `sequence` (optional, Voyage): acts follow their own segment's level, props
-// mix across a transition by a deterministic dither, the act hero after a
-// boundary is the new biome's gate. Without it the historical path is unchanged.
+// With a `sequence` (Voyage), each act follows the level of its own segment, the props mix across a transition, and the
+// first act after a boundary has the gate of the new biome as its hero.
 export function createSceneryChunk(
     level: JourneyLevel,
     start: number,
     end: number,
     heightAt: HeightFn,
     assets: JourneyAssets,
-    environment: SceneryEnvironment | null,
     sequence: JourneySequence | null = null
 ) {
     const group = new THREE.Group();
     const build: SceneryBuild = { group, animated: [], level, sequence, start, end, heightAt, assets };
     prepareDecorBrass(assets.scenery);
-    // With the environment's camera-scrolled parallax layers the per-chunk ridge
-    // copies would only be stripped again (stripDistantRidges of world.ts): skip them.
-    if (!environment?.parallaxMeshes) addRidges(build, environment);
     addProps(build);
     addForkMarkers(build);
     addLandmarks(build);

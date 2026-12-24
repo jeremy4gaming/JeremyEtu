@@ -26,7 +26,7 @@ interface LevelPresence {
     playerCount: number;
 }
 
-/** `IImmersiveGameClient`. */
+/** `IPresenceClient`. */
 interface PresenceMessages {
     ReceivePlayers(players: readonly PlayerPresence[]): void;
     ReceivePlayerJoined(player: PlayerPresence): void;
@@ -38,7 +38,7 @@ interface PresenceMessages {
 /** A connection to the hub, not started yet. */
 export function presenceHub(messages: PresenceMessages) {
     const connection = new HubConnectionBuilder()
-        .withUrl('/hubs/immersive')
+        .withUrl('/hubs/presence')
         .withStatefulReconnect()
         .withAutomaticReconnect()
         .build();

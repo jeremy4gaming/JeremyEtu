@@ -99,9 +99,6 @@ export interface JourneyState extends Run {
     pointerCancel: ((event: PointerEvent) => void) | null;
     blur: (() => void) | null;
     lastFrameTime: number;
-    lastRenderCalls: number;
-    lastRenderTriangles: number;
-    lastDrawCalls: number;
     collectibles: ChunkPickup[];
     rider: Rider | null;
     chunks: Map<number, Object3D>;
@@ -142,14 +139,6 @@ export interface JourneyState extends Run {
     /** What the machine can do, as its images have shown it, and the effects that go with it. */
     performance: ReturnType<typeof createRenderQuality>;
     effects: ReturnType<typeof createEffects>;
-    art: {
-        noiseStrength: number;
-        detailStrength: number;
-        slopeInfluence: number;
-        sunIntensity: number;
-        fogDensity: number;
-    };
-    debugVisible: boolean;
     track: BoundTrack | null;
     mode: RunMode;
     /** What happens in the runs: the progression, the sound, the effects and the HUD listen. */
@@ -207,9 +196,6 @@ export function createState(): JourneyState {
         pointerCancel: null,
         blur: null,
         lastFrameTime: 0,
-        lastRenderCalls: 0,
-        lastRenderTriangles: 0,
-        lastDrawCalls: 0,
         collectibles: [],
         rider: null,
         chunks: new Map(),
@@ -248,8 +234,6 @@ export function createState(): JourneyState {
         assets: null,
         performance: createRenderQuality(),
         effects: createEffects(),
-        art: { noiseStrength: 0.18, detailStrength: 0.017, slopeInfluence: 0.09, sunIntensity: 2, fogDensity: 0.012 },
-        debugVisible: false,
         track: null,
         mode: 'libre',
         events: createEventBus(),

@@ -192,8 +192,6 @@ public sealed partial class JourneyIsland(IJSRuntime js)
         return _engine.ApplySettingsAsync(patch);
     }
 
-    private Task SetArtSettingAsync((string Name, double Value) setting) => _engine.SetArtSettingAsync(setting.Name, setting.Value);
-
     // ------------------------------------------------------------------ progression
     // Without an answer, what was there stays.
     private async Task LoadCollectionAsync() => _collection = await _engine.GetCollectionAsync() ?? _collection;

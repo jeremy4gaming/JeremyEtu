@@ -7,7 +7,7 @@ import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { applySettings, changeSettings, prefersReducedMotion } from '../../../Scripts/journey/runtime/settings.ts';
 import { SETTINGS_KEY, loadSettings, readSettings } from '../../../Scripts/journey/runtime/settings/stored.ts';
 import { createState } from '../../../Scripts/journey/runtime/state.ts';
-import { memoryStorage } from '../memory-storage.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
 
 const FIRST = readSettings(null);
 const REFUSED = {

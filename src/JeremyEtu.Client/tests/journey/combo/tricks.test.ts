@@ -59,12 +59,6 @@ void test('comboTrick: first kind in a chain earns a variety link; repeats decay
         flips.map((result) => result.variety),
         [true, false, false, false, false, false]
     );
-    assert.deepEqual(
-        flips.map((result) => result.factor),
-        [1, 0.85, 0.7, 0.55, 0.4, 0.4]
-    );
-    assert.equal(required(flips[0], 'flips[0]').opened, true);
-    assert.equal(required(flips[1], 'flips[1]').opened, false);
     assert.equal(combo.tricks, 6);
     assert.equal(combo.kinds['flip'], 6);
     assert.equal(combo.variety, 1);
@@ -120,7 +114,7 @@ void test('grind anti-farm: only the first landing on each rail is a trick; cade
     const combo = createCombo();
     const first = comboTrick(combo, 'grind', { railId: 7 });
     assert.ok(first);
-    assert.equal(first.opened, true, 'an air-entered grind is a trick and opens a chain');
+    assert.ok(comboActive(combo), 'an air-entered grind is a trick and opens a chain');
     assert.equal(first.links, 1 + COMBO_VARIETY_LINKS);
     for (let index = 0; index < 120; index++) railAccrue(combo, STEP);
     resumeGrace(combo); // mid-rail hop (not a cadence)
@@ -270,10 +264,10 @@ void test('strategy balance: mixed > flip > grab spam > passive over a 30 s chai
     assert.equal(idle.pending, 0);
 });
 
-void test('comboTrick contract: legacy calls ignore variety; invalid input is rejected without side effects', () => {
+void test('comboTrick rejects an invalid trick without side effects; extendCombo leaves the variety alone', () => {
     const combo = createCombo();
     extendCombo(combo, FLIP_LINKS, FLIP_POINTS);
-    assert.equal(combo.kinds['flip'], 0, 'extendCombo (legacy flip) does not feed variety');
+    assert.equal(combo.kinds['flip'], 0, 'extendCombo does not feed the variety');
     assert.equal(combo.variety, 0);
     assert.equal(present(comboTrick(combo, 'flip', { turns: 1 })).variety, true);
     const snapshot = JSON.stringify(combo);

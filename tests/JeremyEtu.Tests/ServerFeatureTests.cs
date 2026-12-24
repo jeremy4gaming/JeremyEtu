@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using JeremyEtu.Contracts;
-using JeremyEtu.Features.Levels;
+using JeremyEtu.Features;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Features.Presence;
 using JeremyEtu.Infrastructure.Http;
 using JeremyEtu.Infrastructure.Persistence;
@@ -55,16 +55,16 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         await AddLevelAsync("alpha", "Alpha", 1);
         await AddLevelAsync("hard", "Hard", 99);
 
-        var summaries = await fixture.Client.GetFromJsonAsync<LevelSummaryDto[]>("/api/game/levels", TestContext.Current.CancellationToken);
+        var summaries = await fixture.Client.GetFromJsonAsync<LevelSummaryDto[]>("/api/immersive/levels", TestContext.Current.CancellationToken);
         Assert.NotNull(summaries);
         Assert.Equal(["alpha", "zeta", "hard"], summaries.Select(level => level.Id).Where(id => id is "alpha" or "zeta" or "hard"));
 
-        var level = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/game/levels/alpha", TestContext.Current.CancellationToken);
+        var level = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/immersive/levels/alpha", TestContext.Current.CancellationToken);
         Assert.Equal("Alpha", level.GetProperty("metadata").GetProperty("name").GetString());
         Assert.Equal(1, level.GetProperty("objects").GetArrayLength());
         Assert.Equal("Block", level.GetProperty("objects")[0].GetProperty("type").GetString());
 
-        using var missing = await fixture.Client.GetAsync(new Uri("/api/game/levels/does-not-exist", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var missing = await fixture.Client.GetAsync(new Uri("/api/immersive/levels/does-not-exist", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
@@ -83,7 +83,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         await seeder.SeedAsync(db, TestContext.Current.CancellationToken);
         Assert.True(await db.Levels.AnyAsync(level => level.Id == "added-by-hand", TestContext.Current.CancellationToken));
 
-        var file = Path.Combine(fixture.StorageRoot, "levels", "nebula-run.json");
+        var file = Path.Combine(fixture.StorageRoot, "levels", "immersive", "nebula-run.json");
         var course = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(file, course.Replace("\"Nebula Run\"", "\"Nebula Run II\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var objects = await db.LevelObjects.CountAsync(item => item.LevelId == "nebula-run", TestContext.Current.CancellationToken);
@@ -101,14 +101,14 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         await AddLevelAsync("paging-level", "Paging", 3, spikes: 9);
         for (var index = 0; index < 5; index++)
         {
-            using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores",
+            using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores",
                 new SubmitScoreRequestDto($"Pager {index}", "paging-level", index + 1, Jumps(index)), ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        var page = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores/level/paging-level?take=2&skip=1", ct);
+        var page = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/paging-level?take=2&skip=1", ct);
         Assert.Equal([40, 30], page!.Select(score => score.Percentage));
-        var all = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores/level/paging-level?take=100000&skip=-3", ct);
+        var all = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/paging-level?take=100000&skip=-3", ct);
         Assert.Equal(5, all!.Length);
     }
 
@@ -120,14 +120,14 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         await AddLevelAsync(levelId, "Ranking", 2, spikes: 9);
         foreach (var (name, attempts, spikes) in new[] { ("Ranker", 5, 4), ("Ranker", 2, 8), ("Ranker", 2, 8), ("Autre", 1, 8), ("Dernier", 5, 4) })
         {
-            using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores",
+            using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores",
                 new SubmitScoreRequestDto(name, levelId, attempts, Jumps(spikes)), ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        var ranking = await fixture.Client.GetFromJsonAsync<ScoreDto[]>($"/api/game/scores/level/{levelId}", ct);
+        var ranking = await fixture.Client.GetFromJsonAsync<ScoreDto[]>($"/api/immersive/scores/level/{levelId}", ct);
         Assert.Equal([new("Autre", 1, 90), new("Ranker", 2, 90), new("Dernier", 5, 50)], ranking!);
-        var nobody = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/game/scores/level/empty-level", ct);
+        var nobody = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/empty-level", ct);
         Assert.Empty(nobody!);
     }
 
@@ -152,7 +152,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         var handler = new ApiExceptionHandler(services.GetRequiredService<Microsoft.AspNetCore.Http.IProblemDetailsService>(), NullLogger<ApiExceptionHandler>.Instance);
 
         var api = new DefaultHttpContext { RequestServices = services };
-        api.Request.Path = "/api/game/scores";
+        api.Request.Path = "/api/immersive/scores";
         api.Response.Body = new MemoryStream();
         Assert.True(await handler.TryHandleAsync(api, new InvalidOperationException("boom"), TestContext.Current.CancellationToken));
         Assert.Equal(StatusCodes.Status500InternalServerError, api.Response.StatusCode);

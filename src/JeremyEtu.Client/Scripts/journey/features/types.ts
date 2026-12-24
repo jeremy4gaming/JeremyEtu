@@ -23,7 +23,6 @@ export type Rail = Readonly<{
     joints: number;
     phase: number;
     plinth: number;
-    telegraph: number;
 }>;
 export type Thermal = Readonly<{
     id: number;
@@ -35,7 +34,6 @@ export type Thermal = Readonly<{
     width: number;
     base: number;
     top: number;
-    telegraph: number;
     gap?: boolean;
 }>;
 export type ActFeatures = Readonly<{ rails: readonly Rail[]; thermals: readonly Thermal[] }>;

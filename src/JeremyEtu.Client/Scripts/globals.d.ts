@@ -1,7 +1,5 @@
 // What the browsers offer and the types of TypeScript do not know yet.
 interface Window {
-    __JOURNEY_DIAGNOSTICS__?: unknown;
-    __JOURNEY_QUALITY__?: unknown;
     /** The .NET runtime of the page, once WebAssembly runs the island. */
     getDotnetRuntime?: (index: number) => unknown;
     trustedTypes?: {

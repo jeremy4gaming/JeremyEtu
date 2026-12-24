@@ -2,6 +2,7 @@
 // last like a dune. Every excerpt is its own file, so replacing one leaves the others alone.
 import { required } from '../shared/required.ts';
 import { find } from './find.ts';
+import { smooth } from '../shared/math.ts';
 
 /** How long a dune takes to rise, in seconds. */
 const SWEEP = 1.1;
@@ -10,7 +11,7 @@ const MOMENTS = 14;
 
 /** What is under a dune line, `progress` going from 0 (below the picture) to 1 (above it). */
 function duneShape(progress: number, lift = 0) {
-    const risen = progress * progress * (3 - 2 * progress);
+    const risen = smooth(progress);
     // The dune is highest half-way, and glides sideways while it rises.
     const swell = 15 * Math.sin(Math.PI * progress);
     const points = Array.from({ length: POINTS + 1 }, (_, index) => {

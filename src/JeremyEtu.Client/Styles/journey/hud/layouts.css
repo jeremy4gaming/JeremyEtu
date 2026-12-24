@@ -1,0 +1,309 @@
+/* Desktop: zone A = score cluster top-left, narrow enough to stay left of the
+   rider box (rider fx ≥ .29 − 1.5 u of a 15 u view: 25vw − 10vh − 12 px); zone B
+   column to its right (y ≈ 12–30 %); the storm meter lower on the left edge. */
+@media (min-width: 1024px) and (min-height: 600px) {
+    .journey-hud-root {
+        --hz-za-w: calc(clamp(220px, 25vw - 10vh - 12px, 340px) * var(--hz-ts-lg));
+    }
+    .hz-zone-a {
+        top: max(22px, env(safe-area-inset-top));
+        left: var(--hz-margin);
+        width: var(--hz-za-w);
+        max-width: none;
+        grid-template-columns: 1fr auto;
+        grid-template-areas: 'biome extra' 'score score' 'status status' 'combo combo' 'flow flow' 'progress progress' 'challenges challenges';
+        row-gap: 7px;
+        padding: 11px 15px 13px;
+    }
+    .hz-biome {
+        display: block;
+        overflow: hidden;
+        font-size: calc(12px * var(--hz-ts));
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        opacity: 0.85;
+    }
+    .hz-extra {
+        grid-area: extra;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: calc(12px * var(--hz-ts));
+        font-weight: 700;
+    }
+    .hz-online {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .hz-score b {
+        font-size: calc(36px * var(--hz-ts-lg));
+    }
+    .hz-score small {
+        display: inline;
+    }
+    .hz-status {
+        gap: 14px;
+    }
+    .hz-distance b {
+        font-size: calc(17px * var(--hz-ts-lg));
+    }
+    .hz-stat {
+        font-size: calc(15px * var(--hz-ts));
+    }
+    .hz-stat small {
+        display: inline;
+    }
+    .hz-speed {
+        font-size: calc(14px * var(--hz-ts));
+    }
+    .hz-progress {
+        grid-area: progress;
+        position: static;
+        height: 3px;
+    }
+    .hz-meta {
+        display: none;
+    }
+    .hz-challenges {
+        display: grid;
+        animation: hz-fade-away 1.2s ease 10s forwards;
+    }
+    .hz-combo strong {
+        font-size: calc(22px * var(--hz-ts-lg));
+    }
+    .hz-combo-points {
+        font-size: calc(15px * var(--hz-ts));
+    }
+    .hz-storm {
+        top: 42%;
+        height: 26%;
+    }
+    .hz-zone-b {
+        top: max(86px, env(safe-area-inset-top) + 62px);
+        left: calc(var(--hz-margin) + var(--hz-za-w) + 24px);
+        right: var(--hz-margin);
+        width: auto;
+        align-items: flex-end;
+    }
+    .hz-notice,
+    .hz-route {
+        max-width: min(560px, 100%);
+    }
+    .hz-notice {
+        font-size: calc(16px * var(--hz-ts));
+        padding: 9px 16px;
+    }
+    .journey-hud-root[data-slot] .hz-notice:not([hidden]) {
+        display: block;
+    }
+    .journey-hud-root[data-slot] .hz-route:not([hidden]) {
+        display: flex;
+    }
+    .hz-trick-name {
+        font-size: calc(36px * var(--hz-ts-lg));
+    }
+    .hz-trick-points {
+        font-size: calc(19px * var(--hz-ts-lg));
+    }
+    .hz-hazard {
+        font-size: calc(12px * var(--hz-ts));
+        padding: 7px 8px 7px 11px;
+    }
+    .journey-touch {
+        width: 88px;
+        height: 88px;
+        right: clamp(20px, 6vw, 88px);
+        bottom: max(32px, env(safe-area-inset-bottom) + 20px);
+    }
+    .journey-hud-root[data-touch='left'] .journey-touch {
+        left: clamp(20px, 6vw, 88px);
+    }
+    .hz-controls {
+        left: var(--hz-margin);
+        bottom: max(32px, env(safe-area-inset-bottom) + 25px);
+        max-width: none;
+    }
+    .journey-hud-root[data-touch='left'] .hz-controls {
+        right: var(--hz-margin);
+    }
+}
+
+/* Desktop callout: under zone B right of the look-ahead; on squarer desktops the
+   bottom band, clear of the larger touch button. */
+@media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 4/3) {
+    .hz-trick,
+    .journey-hud-root[data-touch] .hz-trick {
+        top: 31%;
+    }
+}
+@media (min-width: 1024px) and (min-height: 600px) and (max-aspect-ratio: 1333/1000) {
+    .hz-trick {
+        right: calc(clamp(20px, 6vw, 88px) + 100px);
+    }
+    .journey-hud-root[data-touch='left'] .hz-trick {
+        left: calc(clamp(20px, 6vw, 88px) + 100px);
+        right: var(--hz-margin);
+    }
+    .journey-hud-root[data-touch='hidden'] .hz-trick {
+        left: var(--hz-margin);
+        right: var(--hz-margin);
+    }
+}
+
+/* Portrait: the top 24 % is the only band clear of the rider and its look-ahead.
+   Zone A in the header row (left of the icon buttons): score + combo chip, metres ·
+   shards · m/s + dots, Flow; the storm strip under it; zone B under the strip.
+   The callout lives in the bottom band beside the touch button (base rules). */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    /* Zone A height budget (rows below at 100 %), scaled by --hz-ts-lg. */
+    .journey-hud-root {
+        --hz-za-h: 84px;
+        --hz-strip: 30px;
+    }
+    .journey-hud-root:not([data-mode='libre']),
+    .journey-hud-root[data-storm='off'] {
+        --hz-strip: 0px;
+    }
+    .journey-hud-root[data-mode='zen'] {
+        --hz-za-h: 50px;
+    }
+    .journey-hud-root[data-mode='voyage'] {
+        --hz-za-h: 100px;
+    }
+    .hz-zone-a {
+        top: max(15px, env(safe-area-inset-top));
+        left: 16px;
+        right: 120px;
+        max-width: none;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: 'score combo' 'status meta' 'flow flow';
+        column-gap: 10px;
+        row-gap: 3px;
+        padding: 6px 12px 8px;
+    }
+    .hz-score b {
+        font-size: calc(21px * var(--hz-ts-lg));
+    }
+    .hz-status {
+        gap: 9px;
+    }
+    .hz-distance b {
+        font-size: calc(15px * var(--hz-ts-lg));
+    }
+    .hz-stat {
+        font-size: calc(13px * var(--hz-ts-lg));
+    }
+    .hz-speed {
+        font-size: calc(12px * var(--hz-ts-lg));
+    }
+    .hz-meta {
+        justify-self: end;
+    }
+    .hz-combo {
+        justify-self: end;
+        grid-template-columns: auto auto;
+        padding: 1px 6px 3px;
+    }
+    .hz-combo strong {
+        font-size: calc(17px * var(--hz-ts-lg));
+    }
+    .hz-combo-points {
+        font-size: calc(12px * var(--hz-ts));
+    }
+    .hz-grace {
+        margin-top: 2px;
+    }
+    .hz-flow-bar {
+        min-width: 40px;
+    }
+    .hz-storm {
+        top: calc(max(15px, env(safe-area-inset-top)) + var(--hz-za-h) * var(--hz-ts-lg));
+        left: 16px;
+        right: 16px;
+        height: 24px;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+    .hz-storm-bar {
+        order: 2;
+        flex: 1;
+        width: auto;
+        height: 8px;
+    }
+    .hz-storm-bar i {
+        transform-origin: left center;
+        transform: scaleX(var(--hz-v, 0));
+        background: linear-gradient(90deg, var(--hz-danger), var(--hz-risk));
+    }
+    .hz-storm-read {
+        order: 1;
+        grid-template-columns: auto auto auto auto;
+        grid-template-areas: 'icon label pips text';
+        padding: 2px 8px;
+    }
+    .hz-storm-edge {
+        width: 10vw;
+    }
+    .hz-zone-b {
+        top: calc(max(15px, env(safe-area-inset-top)) + var(--hz-za-h) * var(--hz-ts-lg) + var(--hz-strip) + 4px);
+        left: 16px;
+        right: 16px;
+        width: auto;
+        align-items: center;
+    }
+    .hz-notice {
+        font-size: calc(13px * var(--hz-ts));
+        padding: 7px 12px;
+    }
+    /* One event slot like compact (HudView data-slot: the route hint beats pickup
+       notices, landing results and milestones beat the hint) and the short one-line
+       route wording (hud.ts ROUTE_HINTS.short), so zone B stays one row above the
+       rider's look-ahead box at jump apex. */
+    .hz-route {
+        padding: 6px 10px;
+        letter-spacing: 0.04em;
+    }
+    .hz-trick-name {
+        font-size: calc(24px * var(--hz-ts-lg));
+    }
+    .journey-touch {
+        width: 84px;
+        height: 84px;
+    }
+    .hz-controls {
+        max-width: 52vw;
+        line-height: 1.45;
+    }
+}
+/* Very short landscape phones: smaller button so it stays below the route corridor. */
+@media (max-height: 450px) {
+    .journey-touch {
+        width: 68px;
+        height: 68px;
+        bottom: max(14px, env(safe-area-inset-bottom) + 8px);
+    }
+    .journey-touch span {
+        font-size: 11px;
+    }
+    .journey-touch .hz-icon {
+        width: 24px;
+        height: 24px;
+    }
+    .hz-controls {
+        bottom: max(12px, env(safe-area-inset-bottom) + 6px);
+    }
+    .hz-trick-name {
+        font-size: calc(21px * var(--hz-ts-lg));
+    }
+}
+@media (max-height: 450px) and (min-aspect-ratio: 4/3) {
+    .hz-trick,
+    .journey-hud-root[data-touch] .hz-trick {
+        top: 36%;
+    }
+}

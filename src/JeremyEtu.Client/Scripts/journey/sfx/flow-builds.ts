@@ -1,8 +1,9 @@
 import type { SfxBuilds, SfxSynth } from './types.ts';
 import { SPIN_STEPS, PICKUP_LADDER } from './tables.ts';
-import { clamp, hz, pickupStep } from './math.ts';
+import { hz, pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
+import { clamp } from '../../shared/math.ts';
 
 // Perfect-launch chime pairs, rotated so a pumping rhythm never repeats one figure.
 const PERFECT_CHIMES = Object.freeze([

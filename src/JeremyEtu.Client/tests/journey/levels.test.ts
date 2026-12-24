@@ -1,10 +1,10 @@
 // Journey level seed files: schema validation (levels live in the server database at runtime).
-// The schema mirrors `JourneyLevelSchema.Validate` in the server `Contracts/JourneyLevel.cs`; keep both in sync.
+// The schema mirrors `JourneyLevelSchema.Validate` in the server `Features/Journey/JourneyLevel.cs`; keep both in sync.
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { required } from '../../Scripts/shared/required.ts';
-import { levelFolder } from './level-files.ts';
+import { levelFolder } from './support/level-files.ts';
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;

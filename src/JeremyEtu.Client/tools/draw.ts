@@ -11,7 +11,7 @@ import { search } from '../Scripts/site/hood/trials.ts';
 import { sceneMarkup } from '../Scripts/site/relief/markup.ts';
 import { openScene } from '../Scripts/site/relief/scene.ts';
 import { required } from '../Scripts/shared/required.ts';
-import { levels } from '../tests/immersive/courses.ts';
+import { levels } from './courses.ts';
 
 /** Neither the easiest nor the hardest: enough tries to see the robot think, and a different end on each screen. */
 const FIRST_COURSE = 'metro-pulse';

@@ -7,7 +7,7 @@ import { createState } from '../../../Scripts/journey/runtime/state.ts';
 import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { terrainHeight } from '../../../Scripts/journey/runtime/track.ts';
 import { addSkyways, terrainTiles } from '../../../Scripts/journey/runtime/world/terrain.ts';
-import { readLevel } from '../level-files.ts';
+import { readLevel } from '../support/level-files.ts';
 
 interface Model {
     accessors: { bufferView: number; byteOffset?: number; count: number }[];

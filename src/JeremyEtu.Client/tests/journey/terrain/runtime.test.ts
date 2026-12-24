@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { JourneyLevel, JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 import type { Surface } from './helpers.ts';
 import {
     W,

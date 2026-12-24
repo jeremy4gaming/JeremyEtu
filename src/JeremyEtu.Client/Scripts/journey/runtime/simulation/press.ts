@@ -31,7 +31,7 @@ function beginPress(state: JourneyState, allowWing: boolean) {
     state.pressAirTime = state.airTime;
     state.pressRotation = state.rotation;
     state.pressAngle = Math.atan2(Math.sin(state.rotation), Math.cos(state.rotation));
-    // A new press cancels a grab pose (and its rewind) and spins as before.
+    // A new press ends the pose of a grab, and its rewind.
     state.grabPose = 0;
     state.grabRewind = 0;
     if (state.wing) return;

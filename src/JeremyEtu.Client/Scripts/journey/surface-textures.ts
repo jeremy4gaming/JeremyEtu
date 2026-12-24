@@ -1,23 +1,14 @@
 import * as THREE from 'three/webgpu';
 import { required } from '../shared/required.ts';
 
-// A deterministic, seamless bump (height) map per surface kind. World UVs repeat
-// these maps; they are generated once per level and shared by every streamed chunk.
+// The bump map of a kind of surface: deterministic, seamless, made once per level and shared by every chunk.
 //
-// Single-channel R8 DataTextures (1 B/texel instead of a 4 B RGBA
-// canvas, no retained canvas / ImageData), 2048² on wide stages instead of 4096²,
-// 1024² otherwise and on the reduced-effects tier. Equivalent look: the sand tile
-// spans 1 world unit (u = x / 5, repeat 5), i.e. ~40 px at 1280×720 and <= ~180 px
-// at photo zoom 2.2 on DPR 2, so even 1024² is always minified and only mip
-// levels coarser than 2048² are ever sampled. The strata are functions of the
-// UV (resolution-independent); the per-texel grain is scaled by size / 4096 so a
-// box-filtered footprint keeps the 4096² reference's grain variance (offline
-// check in tests/journey/environment.test.ts). Rows are stored bottom-up, as the
-// flipped canvas upload placed them, so the pattern keeps its orientation.
+// One channel, so one byte per texel, and 2048² at most: a tile of sand covers one unit of the world, which never takes
+// more than about 180 pixels on the screen. The strata depend on the UV, whatever the size. The grain is scaled by
+// size / 4096, so that it keeps the same variance once the mip levels have averaged it.
 export const SURFACE_REFERENCE_SIZE = 4096;
 
-// Pure generator (Node-testable): heights 0..255 in `out` (Uint8Array size²),
-// row 0 = v 0 (the bottom row of the historical canvas).
+// Heights from 0 to 255, in `out` (size²). Row 0 is v = 0.
 export function surfaceHeights(
     kind: string,
     size: number,

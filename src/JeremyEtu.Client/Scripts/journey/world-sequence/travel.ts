@@ -1,43 +1,29 @@
 import type { RunMode } from '../run-mode.ts';
 import type { TravelProfile } from './types.ts';
 
-// --- Momentum -----------------
-// One button, Tiny Wings / Alto feel. Grounded, holding = « plonger / pomper »:
-// pressing into a descent adds a strong acceleration, holding on a climb costs a
-// little (skilled play: hold in the dips, release at the crest). Holding never
-// brakes any more. A passive rider slowly bleeds speed; the floor is low enough
-// that a bad rhythm genuinely feels slow, the cap high enough to feel earned.
-// Speed is world units per second; slope is rise per horizontal unit.
-// Profiles are frozen constants (no per-step allocation). Zen keeps today's
-// gentleness: floor 7.2, friction 0.22, no climb cost, no landing loss.
-// Release = jump, so the intended rhythm (hold
-// down the dip *and up the next face*, release at the crest) always holds on
-// the climb. A climb cost (pumpUp 5) would therefore be a tax on exactly that
-// technique: a rider pumping symmetric hills gained 9·|s| on the way down and
-// paid 5·s on the (slower, longer) way up, so the pump roughly broke even and
-// average players sat at the 5 u/s floor for the first minute. The climb cost
-// is now token (« en perd un peu »), the dive a bit stronger and the up-face
-// landing loss softer; the skill ceiling stays in crest timing (perfect
-// launch), down-face landings, tricks and Flow.
+// The momentum. On the ground, holding dives: it adds a strong acceleration in a descent and costs a little on a climb.
+// Letting go is the jump, so a rider who aims for the crest still holds up the next face. That is why the climb costs so
+// little: a real cost would tax the very gesture that the game teaches, and an average player would crawl.
+// A passive rider slowly loses speed, down to a floor that feels slow. Speeds are in world units per second, slopes in
+// rise per horizontal unit. Zen is gentler: less friction, no cost on a climb nor at a landing.
 export const SPEED_FLOOR = 5;
 export const SPEED_CAP = 40;
 export const FLOW: Readonly<TravelProfile> = Object.freeze({
     floor: SPEED_FLOOR,
     cap: SPEED_CAP,
-    slopeGravity: 11, // u/s² per unit of slope, both ways (unchanged)
-    friction: 0.3, // u/s² grounded rolling loss (was 0.22)
-    airDrag: 0.055, // u/s² airborne (unchanged)
-    pumpDown: 11, // extra u/s² per unit of downslope while holding (9)
-    pumpUp: 1, // extra loss per unit of upslope while holding (5)
-    capEase: 6, // u/s² decay toward the cap when above it (a bonus ended)
+    slopeGravity: 11, // u/s² per unit of slope, both ways
+    friction: 0.3, // u/s² lost on the ground
+    airDrag: 0.055, // u/s² lost in the air
+    pumpDown: 11, // extra u/s² per unit of downslope while holding
+    pumpUp: 1, // extra loss per unit of upslope while holding
+    capEase: 6, // u/s² back to the cap when above it (a bonus ended)
     landGain: 0.5,
-    landGainMax: 6, // landing onto a down-face converts the fall
+    landGainMax: 6, // landing on a down-face turns the fall into speed
     landLoss: 0.2,
-    landLossMax: 2, // landing into an up-face costs speed (0.45 / 5)
+    landLossMax: 2, // landing into an up-face costs speed
 });
-// Voyage: the same controls and losses, but the historical 7.2 floor, so every
-// reachability guarantee (memories, rails, thermals: proven from 7.2 m/s up)
-// holds even for a rider with a poor rhythm.
+// Voyage has a higher floor: its memories, rails and thermals are proven to be within reach from 7.2 u/s up, and a rider
+// with a poor rhythm must reach them too.
 export const VOYAGE_FLOW: Readonly<TravelProfile> = Object.freeze({ ...FLOW, floor: 7.2 });
 export const ZEN_FLOW: Readonly<TravelProfile> = Object.freeze({
     floor: 7.2,
@@ -58,7 +44,7 @@ const PROFILES = { libre: FLOW, voyage: VOYAGE_FLOW, zen: ZEN_FLOW };
 
 export const travelProfile = (mode: RunMode) => PROFILES[mode];
 
-// The live cap. `bonus` is the later « Flow mode » hook (state.speedCapBonus).
+// The cap of the moment: Flow raises it by `bonus`.
 export function speedCap(profile: Readonly<TravelProfile> = FLOW, bonus: number = 0) {
     return profile.cap + (bonus > 0 ? bonus : 0);
 }
@@ -110,11 +96,9 @@ export function landingSpeed(
     return loss > 0 ? Math.max(Math.min(speed, profile.floor), speed - loss) : speed;
 }
 
-// Airborne gravity. Up to FLOAT_SPEED it is the historical 20 u/s² (every
-// reachability guarantee measured at 7.2–20 m/s — Story memories, rails,
-// relics — is untouched). Faster riders float: gravity eases to FLOAT_GRAVITY
-// at the cap, so a pumped launch hangs long enough for doubles and triples
-// without leaving the frame as high as a 20 u/s² arc would.
+// Gravity in the air. Above FLOAT_SPEED a rider floats: it eases down to FLOAT_GRAVITY at the cap, so that a pumped
+// launch hangs long enough for two or three turns without leaving the frame. Under it, it is constant: this is where the
+// reach of memories, rails and relics is proven.
 export const GRAVITY = 20;
 export const FLOAT_SPEED = 20;
 export const FLOAT_GRAVITY = 10;

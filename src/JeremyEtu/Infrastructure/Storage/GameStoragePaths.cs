@@ -6,11 +6,12 @@ internal sealed class GameStoragePaths(IHostEnvironment environment, IOptions<Ga
 {
     private readonly GameStorageOptions _options = options.Value;
 
-    public string ContentDirectory => Resolve(_options.ContentPath);
     public string DataDirectory => Resolve(_options.DataPath);
-    public string LevelsDirectory => Path.Combine(ContentDirectory, _options.LevelsFolder);
-    public string JourneyLevelsDirectory => Path.Combine(ContentDirectory, _options.JourneyLevelsFolder);
-    public string DatabasePath => Path.Combine(DataDirectory, _options.DatabaseFileName);
+    public string DatabasePath => Path.Combine(DataDirectory, "game.db");
+    public string ImmersiveLevels => LevelsOf("immersive");
+    public string JourneyLevels => LevelsOf("journey");
+
+    private string LevelsOf(string game) => Path.Combine(Resolve(_options.ContentPath), "levels", game);
 
     private string Resolve(string path) => Path.GetFullPath(Path.Combine(environment.ContentRootPath, path));
 }

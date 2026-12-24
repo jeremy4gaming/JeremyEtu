@@ -1,0 +1,272 @@
+/* The HUD, written by runtime/hud-view.ts. In Libre: zone A = score cluster top-left (big score, metres · shards ·
+   m/s, combo row, Flow gauge, challenges); storm meter at the left edge (a strip
+   under zone A in portrait); zone B = notices / route hint; one trick callout
+   right of the rider's look-ahead (landscape) or in the bottom band (tall
+   screens); hazard telegraph at the right edge. Base rules = compact layout.
+   Safe zones follow the Camera play frame (rider fx .29–.35, fy .47–.78, look-
+   ahead 7 u to the right): nothing but the hazard marker enters that band. */
+.journey-hud-root {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    --hz-danger: #ff6a3d;
+}
+.hz-hud {
+    display: none;
+}
+.journey-hud-root[data-phase='playing'] .hz-hud {
+    display: block;
+}
+
+/* Zone A: compact = two short rows (score · status · dots / Flow), combo under them. */
+.hz-zone-a {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    max-width: calc(54vw - 24px);
+    display: grid;
+    grid-template-columns: auto auto auto;
+    grid-template-areas: 'score status meta' 'flow flow flow' 'combo combo combo';
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 6px 12px 8px;
+    overflow: hidden;
+    /* No plate: the numbers float over the landscape, lit by a soft shadow (high contrast restores a plate). */
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-shadow:
+        0 1px 2px rgb(15 26 46 / 0.55),
+        0 0 16px rgb(15 26 46 / 0.4);
+    transition: border-color 0.3s;
+}
+.hz-biome {
+    grid-area: biome;
+    display: none;
+}
+.hz-extra {
+    grid-area: extra;
+    display: none;
+}
+.hz-score {
+    grid-area: score;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.hz-score b {
+    font-size: calc(22px * var(--hz-ts-lg));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.01em;
+}
+.hz-score small {
+    display: none;
+    font-size: calc(11px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.82;
+}
+.hz-status {
+    grid-area: status;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.hz-status b {
+    font-weight: 700;
+}
+.hz-status small {
+    margin-left: 3px;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    opacity: 0.82;
+}
+.hz-distance b {
+    font-size: calc(15px * var(--hz-ts-lg));
+}
+.hz-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: calc(14px * var(--hz-ts));
+}
+.hz-stat .hz-icon {
+    width: 15px;
+    height: 15px;
+    align-self: center;
+    color: var(--journey-accent);
+}
+.hz-stat small {
+    display: none;
+}
+.hz-speed {
+    font-size: calc(13px * var(--hz-ts));
+}
+.hz-speed b {
+    color: var(--journey-accent);
+}
+.hz-progress {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 3px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgb(255 245 226 / 0.25);
+    overflow: hidden;
+}
+.hz-progress i {
+    display: block;
+    height: 100%;
+    background: var(--journey-accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+}
+.hz-meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+.hz-mastery {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.hz-challenges span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.hz-trick-tags span {
+    padding: 2px 8px;
+    border: 1px solid var(--journey-accent);
+    border-radius: 6px;
+    background: var(--hz-panel-strong);
+    font-size: calc(11px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.hz-hazard > span {
+    display: grid;
+    line-height: 1.15;
+}
+.hz-touch-word > span {
+    display: none;
+}
+.journey-mode > span {
+    grid-area: text;
+    font-size: calc(13px * var(--hz-ts));
+    line-height: 1.4;
+    opacity: 0.92;
+}
+.hz-mastery > span:last-child {
+    display: none;
+}
+/* Challenges done: filled disc = done, ring = to do (shape, not colour, carries the state). */
+.hz-dots {
+    display: inline-flex;
+    gap: 5px;
+}
+.hz-dots i {
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--hz-paper);
+    border-radius: 50%;
+    opacity: 0.75;
+}
+.hz-dots i.done {
+    background: var(--hz-ok);
+    border-color: var(--hz-ok);
+    opacity: 1;
+}
+/* Challenge checklist (desktop): ring → ticked disc, the tick pops once. */
+.hz-challenges {
+    grid-area: challenges;
+    display: none;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--hz-line);
+    list-style: none;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+.hz-challenges li {
+    display: grid;
+    grid-template-columns: 13px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+}
+.hz-challenges li[hidden] {
+    display: none;
+}
+.hz-challenges b {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.88;
+}
+.hz-check {
+    position: relative;
+    width: 13px;
+    height: 13px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--hz-paper);
+    border-radius: 50%;
+    opacity: 0.75;
+}
+.hz-challenges li[data-done='on'] .hz-check {
+    background: var(--hz-ok);
+    border-color: var(--hz-ok);
+    opacity: 1;
+}
+.hz-challenges li[data-done='on'] .hz-check::after {
+    content: '';
+    position: absolute;
+    left: 3.5px;
+    top: 1px;
+    width: 3px;
+    height: 6px;
+    border: solid var(--hz-ink);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+}
+.hz-challenges li[data-done='on'] span {
+    opacity: 0.78;
+}
+.hz-challenges li.tick .hz-check {
+    animation: hz-tick 0.55s var(--hz-ease);
+}
+.hz-challenges li.tick span {
+    animation: hz-tick-text 0.9s ease-out;
+}
+@keyframes hz-tick {
+    0% {
+        transform: scale(0.4);
+    }
+    55% {
+        transform: scale(1.45);
+    }
+}
+@keyframes hz-tick-text {
+    0% {
+        opacity: 0.35;
+    }
+}

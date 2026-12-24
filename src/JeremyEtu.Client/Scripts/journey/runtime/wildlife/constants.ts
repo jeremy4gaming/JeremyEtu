@@ -50,4 +50,3 @@ export const PALETTE_HEX = Object.freeze({
     spray: 0xe6dac3,
 });
 export type PaletteKey = keyof typeof PALETTE_HEX;
-export const FALLBACK_FOG = { r: 0.6, g: 0.62, b: 0.66 };

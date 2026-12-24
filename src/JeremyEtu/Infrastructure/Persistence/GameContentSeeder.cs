@@ -2,9 +2,9 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Features.Journey;
-using JeremyEtu.Features.Levels;
 using JeremyEtu.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +30,7 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
 
     public async Task SeedAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        string[] files = [.. EnumerateJson(paths.LevelsDirectory), .. EnumerateJson(paths.JourneyLevelsDirectory)];
+        string[] files = [.. EnumerateJson(paths.ImmersiveLevels), .. EnumerateJson(paths.JourneyLevels)];
         var digest = await DigestAsync(files, cancellationToken).ConfigureAwait(false);
         var imported = await db.Database.SqlQuery<int>($"SELECT user_version AS Value FROM pragma_user_version").SingleAsync(cancellationToken).ConfigureAwait(false);
         // Without any file, the folder is missing or misnamed: what is already in the database is better than nothing.
@@ -60,7 +60,7 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
 
     private async Task SeedLevelsAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        foreach (var path in EnumerateJson(paths.LevelsDirectory))
+        foreach (var path in EnumerateJson(paths.ImmersiveLevels))
         {
             var fileId = Path.GetFileNameWithoutExtension(path);
             if (await ReadAsync<LevelDto>(path, LevelJson, cancellationToken).ConfigureAwait(false) is not { } dto)
@@ -116,7 +116,7 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
 
     private async Task SeedJourneyLevelsAsync(GameDbContext db, CancellationToken cancellationToken)
     {
-        foreach (var path in EnumerateJson(paths.JourneyLevelsDirectory))
+        foreach (var path in EnumerateJson(paths.JourneyLevels))
         {
             var fileId = Path.GetFileNameWithoutExtension(path);
             if (await ReadAsync<JourneyLevel>(path, JourneyJson, cancellationToken).ConfigureAwait(false) is not { } dto)

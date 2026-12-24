@@ -22,10 +22,8 @@ import {
 import type { CameraFrame, CourseSource, FrameProfile, Vec2 } from './types.ts';
 import type { JourneyState } from '../state.ts';
 
-// 0 away from forks, 1 while the upper-route ramp is the next decision
-// (from 30 u before the fork until the ramp has been committed to).
-// With a course (level / sequence) the act's own fork is used — forks
-// move per act and some acts have none (0); without one, the historical 62.
+// 1 while the ramp of the upper route is the next decision (from 30 u before the fork until it is taken), 0 elsewhere.
+// Without a course, the fork is at its usual place.
 export function forkLook(x: number, source: CourseSource = null) {
     let relative;
     if (source) {

@@ -1,0 +1,179 @@
+@media (max-width: 700px) {
+    .journey {
+        --hz-margin: 16px;
+        --hz-top: max(15px, env(safe-area-inset-top));
+    }
+    .journey-back > span:not(.visually-hidden) {
+        display: none;
+    }
+    .journey-overlay {
+        padding-top: max(76px, env(safe-area-inset-top) + 68px);
+        align-items: flex-start;
+    }
+}
+/* During a run on small screens the header keeps icon-only 44 px buttons (zone A takes the row). */
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .journey-header.is-running {
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .journey-header.is-running .journey-icon-button {
+        width: 44px;
+        padding: 0;
+    }
+    .journey-header.is-running .journey-icon-button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    /* The sheet leaves the right half to the rider. */
+    .journey-sheet {
+        width: min(calc(420px * var(--hz-ts-lg)), 48vw);
+        top: calc(var(--hz-top) + 52px);
+        bottom: max(12px, env(safe-area-inset-bottom) + 8px);
+        gap: 10px;
+        padding: 16px 16px 14px;
+    }
+    .journey-menu-scrim {
+        background: linear-gradient(90deg, rgb(15 26 46 / 0.55) 0%, rgb(15 26 46 / 0.3) 40%, transparent 60%);
+    }
+    .journey-score dd {
+        font-size: calc(17px * var(--hz-ts));
+    }
+}
+@media (max-height: 520px) {
+    .journey-hero {
+        font-size: calc(36px * var(--hz-ts-lg));
+    }
+    .journey-lede {
+        display: none;
+    }
+    .journey-sheet-title {
+        font-size: calc(26px * var(--hz-ts-lg));
+    }
+}
+/* Portrait: bottom sheet (≤ 62 %), the scene and the rider above it. */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .journey-header.is-running {
+        padding-top: max(15px, env(safe-area-inset-top));
+    }
+    .journey-menu-scrim {
+        background: linear-gradient(0deg, rgb(15 26 46 / 0.55) 0%, rgb(15 26 46 / 0.25) 48%, transparent 66%);
+    }
+    .journey-sheet,
+    .journey-title-screen,
+    .journey-state,
+    .journey-premise,
+    .journey-ending {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        height: auto;
+        max-height: 62%;
+        margin: 0;
+        padding: 18px 16px max(16px, env(safe-area-inset-bottom) + 12px);
+        border-width: 1px 0 0;
+        border-radius: 16px 16px 0 0;
+    }
+    .journey-hero {
+        font-size: calc(44px * var(--hz-ts-lg));
+    }
+    .journey-lede {
+        display: none;
+    }
+    .journey-score {
+        grid-template-columns: 1fr 1fr;
+    }
+    .journey-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .journey-biomes {
+        grid-template-columns: 1fr;
+    }
+    .journey-level small:not(.journey-lock-hint) {
+        display: none;
+    }
+}
+
+/* Short landscape phones (844×390): the three modes fit on one row, so the
+   chapter / biome list starts above the fold; the descriptions stay in the
+   accessible name (visually hidden) and the selected one is shown below. */
+@media (max-height: 520px) {
+    .journey-modes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .journey-mode {
+        grid-template-columns: 1fr;
+        grid-template-areas: 'icon' 'name';
+        justify-items: center;
+        row-gap: 4px;
+        min-height: 60px;
+        padding: 8px 6px;
+        text-align: center;
+    }
+    .journey-mode > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .journey-mode small,
+    .journey-mode .journey-level-selected {
+        display: none;
+    }
+    .journey-mode.active::before {
+        left: calc(50% - 4.5px);
+    }
+    .journey-mode-desc {
+        display: block;
+    }
+    .journey-sheet-head .journey-icon-button {
+        min-height: 40px;
+    }
+    .journey-chapter {
+        min-height: 52px;
+        padding: 7px 10px;
+    }
+    .journey-premise-text p {
+        font-size: calc(16px * var(--hz-ts));
+        line-height: 1.45;
+    }
+}
+/* Portrait: premise / ending read inside the 62 % sheet, actions side by side. */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .journey-premise,
+    .journey-ending {
+        gap: 12px;
+    }
+    .journey-premise-text {
+        gap: 10px;
+    }
+    .journey-premise-text p {
+        font-size: calc(16px * var(--hz-ts-lg));
+        line-height: 1.45;
+    }
+    .journey-premise .journey-menu-actions {
+        grid-template-columns: 1fr auto;
+    }
+    .journey-premise .journey-menu-actions .journey-secondary {
+        width: auto;
+        padding: 0 18px;
+    }
+    .journey-ending-line {
+        font-size: calc(26px * var(--hz-ts-lg));
+    }
+    .journey-credits {
+        height: 110px;
+    }
+    /* Zone B story layer: a caption never grows past two thirds of the width's lines. */
+    .hz-caption {
+        padding: 8px 12px 9px;
+    }
+}

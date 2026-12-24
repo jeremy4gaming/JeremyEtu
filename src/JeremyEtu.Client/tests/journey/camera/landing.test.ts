@@ -5,7 +5,7 @@ import { Cam, bots, botRun, fractionIn, rideBot, rideScripted, scriptedState, sy
 import { DESKTOP, FRAME, PORTRAIT } from './helpers.ts';
 import type { ReducedMotion } from './rig.ts';
 import type { BotState } from '../bots/bots.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import type { Landing } from '../../../Scripts/journey/runtime/camera/types.ts';
 import {
@@ -114,8 +114,7 @@ void test('ballistic landing prediction matches the runtime touchdown', () => {
     }
     errors.sort((a, b) => a - b);
     assert.ok(errors.length >= 20, `${errors.length} airs`);
-    // The prediction mirrors the runtime air step (was an approximation:
-    // p90 < 8 %, median < 3 %). Measured p90 0.4 %, median 0: tightened to 1 % / 0.2 %.
+    // The prediction plays the same steps as the simulation: measured 0.4 % off at the 90th percentile, 0 at the median.
     const p90 = required(errors[Math.floor(errors.length * 0.9)], 'errors p90');
     assert.ok(p90 < 0.01, `90th percentile ${p90}`);
     const median = required(errors[Math.floor(errors.length / 2)], 'errors median');

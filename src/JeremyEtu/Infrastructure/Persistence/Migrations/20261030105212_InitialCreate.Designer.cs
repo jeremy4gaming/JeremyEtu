@@ -183,7 +183,7 @@ namespace JeremyEtu.Infrastructure.Persistence.Migrations
                     b.ToTable("Profiles");
                 });
 
-            modelBuilder.Entity("JeremyEtu.Features.Scores.Score", b =>
+            modelBuilder.Entity("JeremyEtu.Features.Immersive.Score", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(64)

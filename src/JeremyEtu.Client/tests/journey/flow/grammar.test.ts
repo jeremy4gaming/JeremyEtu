@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { DT, makeRun, Sim, T } from '../bots/bots.ts';
 import { air, land, press, TAU, tricksOf, unpress, X0 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { presented } from '../stub-modules.ts';
+import { presented } from '../support/stub-modules.ts';
 
 const F = await import('../../../Scripts/journey/flow-mode.ts');
 const { comboActive, STYLE } = await import('../../../Scripts/journey/combo.ts');

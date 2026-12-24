@@ -1,0 +1,107 @@
+/* Zen (HudView data-mode): no numbers at all — no distance, shards, score, speed,
+   combo, Flow, storm or challenges. The biome name and the horizon progress line remain. */
+.journey-hud-root[data-mode='zen']
+    :is(
+        .hz-score,
+        .hz-status,
+        .hz-meta,
+        .hz-extra,
+        .hz-combo,
+        .hz-flow,
+        .hz-storm,
+        .hz-storm-edge,
+        .hz-hazard,
+        .hz-challenges
+    ) {
+    display: none !important;
+}
+.journey-hud-root[data-mode='zen'] .hz-zone-a {
+    grid-template-columns: auto;
+    grid-template-areas: 'biome' 'progress';
+    row-gap: 7px;
+    width: auto;
+    min-width: 170px;
+    padding: 9px 14px 11px;
+}
+.journey-hud-root[data-mode='zen'] .hz-biome {
+    display: block;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+.journey-hud-root[data-mode='zen'] .hz-progress {
+    grid-area: progress;
+    position: static;
+    height: 2px;
+}
+
+/* Voyage (HudView data-mode): chapter label + destination thread, light gathered
+   (éclats), the chapter's three memory dots and a quiet Flow line (no numbers);
+   no metres, score, speed, storm or run challenges. */
+.hz-memories {
+    grid-area: memories;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 0 2px;
+}
+.hz-memories i.done {
+    background: var(--hz-ok);
+    border-color: var(--hz-ok);
+    opacity: 1;
+}
+.journey-hud-root[data-mode='voyage']
+    :is(
+        .hz-meta,
+        .hz-extra,
+        .hz-distance,
+        .hz-speed,
+        .hz-score,
+        .hz-challenges,
+        .hz-storm,
+        .hz-storm-edge,
+        .hz-flow-time
+    ) {
+    display: none !important;
+}
+.journey-hud-root[data-mode='voyage'] .hz-zone-a {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'biome memories' 'status memories' 'combo combo' 'flow flow' 'progress progress';
+    column-gap: 16px;
+    row-gap: 5px;
+    width: auto;
+    min-width: 200px;
+    padding: 8px 14px 10px;
+}
+.journey-hud-root[data-mode='voyage'] .hz-biome {
+    display: block;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+.journey-hud-root[data-mode='voyage'] .hz-memories {
+    display: inline-flex;
+}
+.journey-tile.is-locked small {
+    color: var(--hz-paper);
+}
+.journey-achievements .is-locked small {
+    color: var(--hz-paper);
+}
+.journey-hud-root[data-mode='voyage'] .hz-stat small {
+    display: inline;
+}
+.journey-hud-root[data-mode='voyage'] .hz-progress {
+    grid-area: progress;
+    position: static;
+    height: 2px;
+}
+.journey-hud-root[data-mode='voyage'] .hz-flow {
+    opacity: 0.8;
+    font-size: calc(10px * var(--hz-ts));
+}
+.journey-hud-root[data-mode='voyage'] .hz-flow-bar {
+    height: 4px;
+}

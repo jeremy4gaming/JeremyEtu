@@ -1,6 +1,5 @@
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Features.Journey;
-using JeremyEtu.Features.Levels;
-using JeremyEtu.Features.Scores;
 using Microsoft.EntityFrameworkCore;
 
 namespace JeremyEtu.Infrastructure.Persistence;

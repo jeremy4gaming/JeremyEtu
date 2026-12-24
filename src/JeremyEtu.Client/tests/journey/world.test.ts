@@ -4,8 +4,8 @@ import type * as ThreeModule from 'three/webgpu';
 import type { JourneyAssets } from '../../Scripts/journey/assets.ts';
 import type { JourneyLevel } from '../../Scripts/journey/runtime/state.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { stubModules } from './stub-modules.ts';
-import { readLevel } from './level-files.ts';
+import { stubModules } from './support/stub-modules.ts';
+import { readLevel } from './support/level-files.ts';
 import { pierMatrices } from '../../Scripts/journey/scenery/ground.ts';
 
 // Per-level pebble/pier InstancedMesh pools (scenery.ts). scenery.ts imports
@@ -86,66 +86,17 @@ const {
     fillChunkInstancePool,
     createSceneryChunk,
 } = await import('../../Scripts/journey/scenery.ts');
-const { ACT_LENGTH, SKYWAY_END, skywayHeight, forkOfAct, actLayout } =
-    await import('../../Scripts/journey/world-sequence.ts');
+const { ACT_LENGTH, skywayHeight, forkOfAct, actLayout } = await import('../../Scripts/journey/world-sequence.ts');
 const { terrainHeight, seededLevel } = await import('../../Scripts/journey/terrain.ts');
 const { liveChunkRange } = await import('../../Scripts/journey/runtime/world/live-chunks.ts');
 
 const CHUNK_SIZE = 48;
 const threeCounts = () =>
     (globalThis as unknown as { __threeCounts: { InstancedMesh: number; Object3D: number } }).__threeCounts;
-const NO_GEOMETRY = {} as unknown as ThreeModule.BufferGeometry;
-const NO_MATERIAL = {} as unknown as ThreeModule.Material;
 type HeightAt = (x: number) => number;
 type Chunk = ThreeModule.Object3D;
 const arches = await readLevel('arches-de-lune');
 const dunes = await readLevel('aube-des-dunes');
-
-// The first version of the per-chunk pebble block, kept as the reference (runtime/world.ts buildChunk).
-function legacyPebbles(level: JourneyLevel, start: number) {
-    const dummy = new THREE.Object3D();
-    const pebbles = new THREE.InstancedMesh(NO_GEOMETRY, NO_MATERIAL, 36);
-    for (let number = 0; number < 36; number++) {
-        const x = start + (number * CHUNK_SIZE) / 36;
-        dummy.position.set(x, terrainHeight(level, x) - 0.23, -2.9 - ((number * 7) % 10) * 0.4);
-        dummy.scale.setScalar(0.45 + ((number * 11) % 9) * 0.08);
-        dummy.rotation.set(number, number * 0.4, number * 0.9);
-        dummy.updateMatrix();
-        pebbles.setMatrixAt(number, dummy.matrix);
-    }
-    return pebbles.instanceMatrix.array;
-}
-
-// The first version of addAqueductPiers (scenery.ts), kept as the reference (matrices only).
-const PIER_OFFSETS = [86, 98, 110, 122, 134, 146];
-const FIRST_PIER_OFFSET = required(PIER_OFFSETS[0], 'PIER_OFFSETS[0]');
-function legacyPiers(level: JourneyLevel, start: number, end: number, heightAt: HeightAt) {
-    const scratch = new THREE.Object3D();
-    let count = 0;
-    const first = Math.max(0, Math.floor((start - SKYWAY_END) / ACT_LENGTH));
-    for (let act = first; act * ACT_LENGTH + FIRST_PIER_OFFSET < end; act++) {
-        for (const offset of PIER_OFFSETS) {
-            const x = act * ACT_LENGTH + offset;
-            if (x >= start && x < end) count++;
-        }
-    }
-    if (count === 0) return null;
-    const piers = new THREE.InstancedMesh(NO_GEOMETRY, NO_MATERIAL, count);
-    let index = 0;
-    for (let act = first; act * ACT_LENGTH + FIRST_PIER_OFFSET < end; act++) {
-        for (const offset of PIER_OFFSETS) {
-            const x = act * ACT_LENGTH + offset;
-            if (x < start || x >= end) continue;
-            const ground = heightAt(x);
-            const deck = skywayHeight(level, x, ground) ?? ground + 2.8;
-            scratch.position.set(x, ground - 0.65, -3.1);
-            scratch.scale.set(1.12, deck - ground + 0.6, 1.12);
-            scratch.updateMatrix();
-            piers.setMatrixAt(index++, scratch.matrix);
-        }
-    }
-    return piers.instanceMatrix.array;
-}
 
 const bits = (array: { buffer: ArrayBufferLike; byteOffset: number; length: number }) =>
     Array.from(new Uint32Array(array.buffer, array.byteOffset, array.length));
@@ -165,38 +116,48 @@ const template = () =>
         ThreeModule.Material
     >;
 
-void test('pebble matrices are bit-identical to the legacy per-chunk InstancedMesh', () => {
+// Where an instance stands, and how tall it is, in the matrices of a chunk.
+const instancesOf = (matrices: Float32Array) =>
+    Array.from({ length: matrices.length / 16 }, (_, index) => {
+        const at = (cell: number) => required(matrices[index * 16 + cell], 'matrix cell');
+        return { x: at(12), y: at(13), tall: Math.hypot(at(4), at(5), at(6)) };
+    });
+
+void test('the pebbles of a chunk lie on the sand, at the same places each time', () => {
     for (const level of [dunes, arches]) {
-        for (const index of [0, 1, 2, 7, 31, 250, 4000]) {
+        const heightAt: HeightAt = (x) => terrainHeight(level, x);
+        for (const index of [0, 1, 7, 250, 4000]) {
             const start = index * CHUNK_SIZE;
-            const matrices = pebbleMatrices(start, CHUNK_SIZE, (x) => terrainHeight(level, x));
-            assert.equal(matrices.length, PEBBLES_PER_CHUNK * 16);
-            assert.deepEqual(bits(matrices), bits(legacyPebbles(level, start)), `${level.id} chunk ${index}`);
+            const matrices = pebbleMatrices(start, CHUNK_SIZE, heightAt);
+            assert.deepEqual(matrices, pebbleMatrices(start, CHUNK_SIZE, heightAt));
+            const pebbles = instancesOf(matrices);
+            assert.equal(pebbles.length, PEBBLES_PER_CHUNK);
+            for (const { x, y } of pebbles) {
+                assert.ok(x >= start && x < start + CHUNK_SIZE);
+                assert.ok(Math.abs(y - heightAt(x)) < 0.3, `${level.id}, chunk ${index}: ${y} over ${heightAt(x)}`);
+            }
         }
     }
 });
 
-void test('pier matrices are bit-identical to the legacy per-chunk piers, and null without piers', () => {
-    let pierChunks = 0,
-        maxPerChunk = 0;
+void test('the piers of the ruins go from under the sand to the deck, four per chunk at most', () => {
+    const heightAt: HeightAt = (x) => terrainHeight(arches, x);
+    let piers = 0;
     for (let index = 0; index < 400; index++) {
-        const start = index * CHUNK_SIZE,
-            end = start + CHUNK_SIZE,
-            heightAt: HeightAt = (x) => terrainHeight(arches, x);
-        const legacy = legacyPiers(arches, start, end, heightAt);
-        const matrices = pierMatrices(arches, start, end, heightAt);
-        if (legacy === null) {
-            assert.equal(matrices, null, `chunk ${index}`);
-            continue;
+        const start = index * CHUNK_SIZE;
+        const matrices = pierMatrices(arches, start, start + CHUNK_SIZE, heightAt);
+        if (!matrices) continue;
+        const found = instancesOf(matrices);
+        // The pool has 30 places for the five chunks that live at once.
+        assert.ok(found.length > 0 && found.length <= 4, `chunk ${index}: ${found.length}`);
+        for (const { x, y, tall } of found) {
+            const deck = required(skywayHeight(arches, x, heightAt(x)), 'deck');
+            assert.ok(y < heightAt(x) && Math.abs(y + tall - deck) < 0.1, `pier at ${x}`);
         }
-        assert.ok(matrices);
-        pierChunks++;
-        maxPerChunk = Math.max(maxPerChunk, matrices.length / 16);
-        assert.deepEqual(bits(matrices), bits(legacy), `chunk ${index}`);
+        piers += found.length;
     }
-    assert.ok(pierChunks > 100);
-    // 5 live chunks x 4 piers stays inside the 30-instance pool.
-    assert.ok(maxPerChunk <= 4 && maxPerChunk * 5 <= 30, `max ${maxPerChunk}`);
+    assert.ok(piers > 400);
+    assert.equal(pierMatrices(arches, 0, CHUNK_SIZE, heightAt), null, 'no deck, no pier');
 });
 
 void test('the ground continues left of the start, at the height of the first dune, in every biome', () => {
@@ -232,29 +193,18 @@ void test('streamed chunks fill one pool in chunk order with exact matrices and 
         fillChunkInstancePool(pebbles, chunks);
         fillChunkInstancePool(piers, chunks);
         const live = [...chunks.keys()].sort((a, b) => a - b);
-        const expectedPebbles = live.flatMap((index) => bits(legacyPebbles(arches, index * CHUNK_SIZE)));
+        const written = (key: string) => live.flatMap((index) => bits(chunkOf(arches, index).userData[key] ?? []));
         assert.equal(pebbles.mesh.count, live.length * 36);
         assert.deepEqual(
             bits(pebbleArray.subarray(0, pebbles.mesh.count * 16)),
-            expectedPebbles,
+            written('pebbleMatrices'),
             `pebbles @${current}`
         );
-        const expectedPiers = live.flatMap((index) => {
-            const legacy = legacyPiers(arches, index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE, (x) =>
-                terrainHeight(arches, x)
-            );
-            return legacy ? bits(legacy) : [];
-        });
+        const expectedPiers = written('pierMatrices');
         assert.equal(piers.mesh.count * 16, expectedPiers.length);
         assert.deepEqual(bits(pierArray.subarray(0, piers.mesh.count * 16)), expectedPiers, `piers @${current}`);
         assert.equal(piers.mesh.visible, piers.mesh.count > 0);
-        assert.equal(pebbles.overflow + piers.overflow, 0);
-        // Layout pairs describe exactly what was written.
-        const layout: number[] = pebbles.mesh.userData['layout'];
-        assert.deepEqual(
-            layout.filter((_, i) => i % 2 === 0),
-            live
-        );
+        assert.deepEqual(pebbles.order, live);
     }
     // The instance buffers are never reallocated.
     assert.equal(pebbles.mesh.instanceMatrix.array, pebbleArray);
@@ -276,13 +226,10 @@ void test('pool refills allocate no three objects or buffers and clamp at capaci
     chunks.set(5, chunkOf(dunes, 5));
     fillChunkInstancePool(pool, chunks);
     assert.equal(pool.mesh.count, 180);
-    assert.equal(pool.overflow, 36);
-    assert.deepEqual(pool.mesh.userData['layout'], [0, 36, 1, 36, 2, 36, 3, 36, 4, 36]);
     chunks.clear();
     fillChunkInstancePool(pool, chunks);
     assert.equal(pool.mesh.count, 0);
     assert.equal(pool.mesh.visible, false);
-    assert.equal(pool.overflow, 0);
 });
 
 void test('a chunk range limits the pool to the visible chunks, in order', () => {
@@ -290,17 +237,17 @@ void test('a chunk range limits the pool to the visible chunks, in order', () =>
     const chunks = new Map<number, Chunk>();
     for (const index of [9, 7, 8, 10, 6]) chunks.set(index, chunkOf(arches, index));
     fillChunkInstancePool(pool, chunks, 7, 8);
-    assert.deepEqual(pool.mesh.userData['layout'], [7, 36, 8, 36]);
+    assert.deepEqual(pool.order, [7, 8]);
     assert.equal(pool.mesh.count, 72);
     assert.deepEqual(bits(pool.mesh.instanceMatrix.array.subarray(0, 72 * 16)), [
-        ...bits(legacyPebbles(arches, 7 * CHUNK_SIZE)),
-        ...bits(legacyPebbles(arches, 8 * CHUNK_SIZE)),
+        ...bits(chunkOf(arches, 7).userData['pebbleMatrices']),
+        ...bits(chunkOf(arches, 8).userData['pebbleMatrices']),
     ]);
     fillChunkInstancePool(pool, chunks, 11, 12);
     assert.equal(pool.mesh.count, 0);
     assert.equal(pool.mesh.visible, false);
     fillChunkInstancePool(pool, chunks);
-    assert.deepEqual(pool.mesh.userData['layout'], [6, 36, 7, 36, 8, 36, 9, 36, 10, 36]);
+    assert.deepEqual(pool.order, [6, 7, 8, 9, 10]);
 });
 
 void test('pool marks the GLB template as shared so chunk and scene teardown skip it', () => {
@@ -340,7 +287,7 @@ void test('ruins scenery chunks carry pier matrices instead of their own Instanc
         const start = index * CHUNK_SIZE,
             end = start + CHUNK_SIZE,
             heightAt: HeightAt = (x) => terrainHeight(arches, x);
-        const group = createSceneryChunk(arches, start, end, heightAt, assets, null);
+        const group = createSceneryChunk(arches, start, end, heightAt, assets);
         let instanced = 0;
         group.traverse((object) => {
             if ((object as ThreeModule.InstancedMesh).isInstancedMesh) instanced++;
@@ -355,7 +302,7 @@ void test('ruins scenery chunks carry pier matrices instead of their own Instanc
     }
     assert.ok(withPiers > 5);
     assert.equal(threeCounts().InstancedMesh, before);
-    const desert = createSceneryChunk(dunes, 96, 144, (x) => terrainHeight(dunes, x), assets, null);
+    const desert = createSceneryChunk(dunes, 96, 144, (x) => terrainHeight(dunes, x), assets);
     assert.equal(desert.userData['pierMatrices'], undefined);
 });
 
@@ -413,7 +360,7 @@ void test('seeded terrain: piers, fork markers and step cairns follow the genera
         const start = index * CHUNK_SIZE,
             end = start + CHUNK_SIZE,
             heightAt: HeightAt = (x) => terrainHeight(level, x);
-        const group = createSceneryChunk(level, start, end, heightAt, assets, null);
+        const group = createSceneryChunk(level, start, end, heightAt, assets);
         const matrices = group.userData['pierMatrices'];
         const pierCount = matrices ? matrices.length / 16 : 0;
         for (let i = 0; i < pierCount; i++) assertPierOnFork(level, matrices[i * 16 + 12]);

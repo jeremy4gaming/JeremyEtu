@@ -126,7 +126,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("JourneyTerrainPoints");
             });
 
-        modelBuilder.Entity("JeremyEtu.Features.Levels.Level", b =>
+        modelBuilder.Entity("JeremyEtu.Features.Immersive.Level", b =>
             {
                 b.Property<string>("Id")
                     .HasMaxLength(64)
@@ -171,7 +171,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Levels");
             });
 
-        modelBuilder.Entity("JeremyEtu.Features.Levels.LevelObject", b =>
+        modelBuilder.Entity("JeremyEtu.Features.Immersive.LevelObject", b =>
             {
                 b.Property<string>("LevelId")
                     .HasMaxLength(64)
@@ -224,7 +224,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("LevelObjects");
             });
 
-        modelBuilder.Entity("JeremyEtu.Features.Scores.Score", b =>
+        modelBuilder.Entity("JeremyEtu.Features.Immersive.Score", b =>
             {
                 b.Property<string>("Id")
                     .HasMaxLength(64)
@@ -274,9 +274,9 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("JeremyEtu.Features.Levels.LevelObject", b =>
+        modelBuilder.Entity("JeremyEtu.Features.Immersive.LevelObject", b =>
             {
-                b.HasOne("JeremyEtu.Features.Levels.Level", null)
+                b.HasOne("JeremyEtu.Features.Immersive.Level", null)
                     .WithMany("Objects")
                     .HasForeignKey("LevelId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -290,7 +290,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Terrain");
             });
 
-        modelBuilder.Entity("JeremyEtu.Features.Levels.Level", b =>
+        modelBuilder.Entity("JeremyEtu.Features.Immersive.Level", b =>
             {
                 b.Navigation("Objects");
             });

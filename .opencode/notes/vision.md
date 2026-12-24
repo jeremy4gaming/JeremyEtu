@@ -1,46 +1,34 @@
-# Horizons 2.0 — vision (GameDirector, 2026-09-25)
+# Horizons : la vision
 
-**Pitch.** Une descente contemplative en vue latérale 2.5D où Ysé porte la cloche de sa grand-mère et réveille les Veilleurs de pierre d'une civilisation oubliée. Un seul bouton : on charge, on s'envole, on chante sur la pierre, on plane dans les souffles. Le monde vit autour de soi (météo, faune, lumière) et se transforme sans coupure de l'aube à la nuit puis à une aube retrouvée.
+Une descente contemplative en vue de côté. Ysé porte la cloche de sa grand-mère et réveille les Veilleurs de pierre d’une civilisation oubliée. Un seul
+bouton : on plonge, on s’envole, on chante sur la pierre, on plane dans les souffles.
 
-**Piliers.** 1) Lisible et juste (aucun échec injuste, tout se télégraphie). 2) Expressif (figures, grind musical, plané ; maîtrise = style). 3) Vivant (monde continu, événements rares). 4) Contemplatif (Zen, aucune pression prédatrice). 5) Soigné (présentation, accessibilité, performance mesurée).
+## Les piliers
 
-Sources : `research/mechanics.md`, `research/progression-story.md`, `research/living-world.md`, `research/presentation.md`.
+1. **Lisible et juste.** Aucun échec injuste : tout danger s’annonce, et un saut passe toujours.
+2. **Expressif.** La maîtrise se voit au style : figures, pierre qui chante, plané.
+3. **Vivant.** Un monde continu, sa météo, sa faune, quelques événements rares.
+4. **Contemplatif.** Rien ne presse le joueur, sauf en Libre.
+5. **Soigné.** Présentation, accessibilité, performance mesurée.
 
-## Décisions de direction (questions ouvertes des designs)
+## Un jeu par mode
 
-| Sujet | Décision |
+| Mode | Ce qu’il est |
 | --- | --- |
-| Définition d'une figure | Élargie : flip propre, grab, grind entré en l'air, cadence de grind. La glisse passive n'ouvre jamais de chaîne. |
-| MVP mécaniques | Chant de pierre (grind), Saisie + variété, Souffles + aile (plané). Rejetés : wall-ride, rebonds, lianes (identité d'Alto). |
-| Deuxième input « Style » | Plus tard, verrouillé jusqu'à déblocage, jamais requis. |
-| Finale du Voyage | Dunes réutilisées avec palette « L'aube retrouvée » (coût faible). |
-| Durée du Voyage | 5 chapitres, ~12–15 min ; ajustable par nombre d'actes. |
-| Graine météo | Voyage : fixe. Libre : par partie. Pas de quotidien (aucune pression temporelle). |
-| Ciel | Shader unique paramétré par uniforms (nécessaire au fondu entre biomes) ; revient sur la décision « branche ruins à la création ». |
-| Zen | Pas de score/objectifs/XP, pas d'effet du vent sur la vitesse ; visuels météo conservés ; chutes sans perte. |
-| Lucioles et bloom | Léger bloom autorisé, validé par capture. |
-| Rendu Blazor | On reste InteractiveServer. Le HUD haute fréquence passe en DOM piloté par JS ; Razor garde les menus. |
-| Monnaie, quotidien, expiration | Interdits. Déblocages cosmétiques uniquement. |
+| Voyage | Des chapitres et un récit. Des dangers doux, jamais de fin de course, pas de tempête. |
+| Libre | Une tempête de sable poursuit le joueur ; figures, belles réceptions et vitesse la repoussent. La course finit quand elle le rattrape. Score, records, médailles, défis, et le fantôme du meilleur passage. |
+| Zen | Ni score, ni objectif, ni perte. La météo ne change que l’image. |
 
-## Horizons 3.0 — refonte gameplay « Flow » (décidée 2026-09-26, prime sur les décisions ci-dessus)
+## Ce qui est décidé
 
-Constat joueur : « je m'ennuie ». Causes : aucun enjeu, vitesse passive, terrain en boucle, plafond de figures bas, aucun danger, objectifs répétitifs, score jamais persisté.
+- **Un seul bouton.** Au sol, maintenir plonge et charge, relâcher fait sauter ; plus haut au sommet d’une bosse. En l’air, maintenir tourne, un appui bref
+  saisit la planche, un souffle ouvre l’aile. Un appui interrompu (fenêtre quittée, doigt annulé) ne fait jamais sauter.
+- **Une figure est un geste.** Salto propre, saisie, pierre abordée en l’air. Glisser sans rien faire n’ouvre jamais d’enchaînement.
+- **Une chute se rattrape.** Elle coûte de l’élan et l’enchaînement, jamais la course.
+- **Ni monnaie, ni défi du jour, ni offre qui expire.** Les récompenses ne changent que l’apparence.
+- **Une identité à soi.** Pas de mur à grimper, de ballon à rebond ni de liane, qui sont ceux d’Alto. Pas de neige : elle rapprocherait trop le jeu de ses
+  modèles.
+- **Un seul système par sujet.** Une partition dont l’intensité suit la course, un moteur de bruitages, une simulation à pas fixe. On prolonge ce qui existe.
+- **L’image se juge à l’œil.** Un ajout au décor se vérifie sur des captures, dans chaque paysage : passer les tests ne suffit pas.
 
-Direction **hybride par mode** :
-- **Libre = arcade flow.** Une menace (tempête de sable) poursuit le joueur ; figures, atterrissages propres et vitesse la repoussent ; la course se termine quand elle rattrape Ysé. Courses cibles 3–10 min, « encore une ». Score persisté, records, médailles, défis tirés par course, fantôme du meilleur passage.
-- **Voyage = contemplatif enrichi.** Même nouveaux contrôles (pompage), terrain plus varié, dangers doux (jamais de fin de course), pas de tempête.
-- **Zen = inchangé** (pas de score, pas de pertes).
-
-Un seul bouton, sémantique révisée : **au sol, maintenir = plonger/pomper** (gagne de la vitesse en descente, en perd un peu en montée), **relâcher = saut** (plus haut si relâché au sommet d'une bosse avec de la vitesse). En l'air, inchangé (maintien = rotation, tap = grab, souffle = aile).
-
-Chantiers : 1) Pompage/momentum ; 2) Menace/fin de course (Libre) ; 3) Mode Flow (gros combo → boost, musique, VFX) ; 4) Terrain procédural par graine + dangers (tremplins, ravins, obstacles, difficulté croissante) ; 5) Figures étendues (doubles/triples, rotation avant/arrière, enchaînements nommés) ; 6) Records & défis.
-
-Ce qui change vs. 2.0 : une fin de course existe en Libre (juste et télégraphiée) ; le pilier « aucune pression » ne s'applique plus qu'à Zen et Voyage. Toujours interdits : monnaie, quotidien, expiration.
-
-## Plan des vagues (fichiers disjoints par vague ; GameDirector intègre et possède `package.json`, `Journey.razor.js`)
-
-- **R0** fait : découpage runtime (H2-000) + 4 designs.
-- **R1 fondations** : physique pente (Simulation/WorldSequence), perf instancing + préchauffage (World/Scenery/Render), HUD DOM + zones sûres + settings (UiAgent : Journey.razor, CSS, Hud, Input, Camera), modules purs progression/événements/sauvegarde (ProgressionAgent), score de variété (Combo), musique à changement de biome sans coupure (Music), continuité jour/nuit + brouillard (Environment).
-- **R2 cœur 2.0** : mécaniques MVP (Simulation + World + Feedback), bus d'événements + Zen + menus modes, séquences de biomes + transitions, écran titre vivant.
-- **R3 contenu** : chapitres du Voyage + narration, missions/collection/succès, météo + faune + événements rares, parallaxe, résultats mis en scène, mode photo.
-- **R4 polish** : QA longues sessions, mobile, accessibilité, performance, équilibrage.
+Écrire ici un choix qui dure, à la place de celui qu’il remplace. L’historique de Git garde le reste.

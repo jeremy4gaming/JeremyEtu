@@ -1,32 +1,14 @@
-// The sandstorm front that chases the
-// rider in Libre. Pure and deterministic: no DOM, audio or Three.js, nothing
-// allocated per tick. runtime/simulation.ts ticks it once per fixed
-// step, pushes it back on good play and ends the run when it catches the rider
-// (reason 'storm'); Voyage and Zen never have one (vision.md: no run end there).
+// The sandstorm that chases the rider in Libre. Pure: the simulation ticks it on every step, pushes it back on good play,
+// and ends the run when it catches the rider.
 //
-// Model (world x, u = m):
-// - storm.x advances at storm.speed. During the first STORM.grace s the front
-//   only forms (graceSpeed); then, with τ = t − grace, it ramps
-//   baseSpeed + ramp·τ + rampAccel·τ², capped at maxSpeed, plus tierSpeed per
-//   difficulty tier above tierFrom (WorldSequence tiers 0..4: +0.8 vertige,
-//   +1.6 expert). Flow mode slows it (× flowFactor): the strong push.
-// - The lead a rider can build is capped: maxGap − gapShrink·τ, never under
-//   minGap (stormMaxGap), so the tension keeps rising even for experts.
-// - Riders are fast since holding a descent pumps speed (average
-//   human ≈ 20 u/s, crest rhythm ≈ 34, tricksters 41–45), so the front ramps
-//   harder (≈ 11 u/s at 1 min of chase, 14 at 2, 18 at 3, 31 at 5, 48 from
-//   ≈ 7.3 min), may exceed the 40 u/s cap late (only Flow's raised cap
-//   outruns it; Flow slows it × 0.85 instead of × 0.55) and the lead cap
-//   shrinks to 90 u.
-// - gap = rider x − storm x; danger = 1 − gap / dangerRange (clamped 0..1).
-// - Good play pushes it back (pushStorm, STORM.push per source); wipeouts and
-//   difficult landings let it surge (surgeStorm, STORM.surge), slow riding lets
-//   it close in by itself.
-// - Fair and telegraphed: warn levels at STORM.warn danger thresholds (with
-//   hysteresis), then a « last chance » window: inside lastChanceGap the front
-//   closes at most lastChanceClose u/s faster than the rider, so there are
-//   always ≥ lastChanceGap / lastChanceClose s to answer, and a surge never
-//   crosses into that window (it stops at its edge).
+// - For STORM.grace seconds the front only forms. Then it speeds up with time and with the difficulty tier; Flow slows it.
+// - The lead that a rider can build is capped, and the cap shrinks with time (stormMaxGap): the tension rises even for an
+//   expert. Late in a run the front goes faster than the cap of the rider, and only Flow outruns it.
+// - danger = 1 − gap / dangerRange, between 0 and 1.
+// - Good play pushes it back (STORM.push), a fall or a difficult landing lets it surge (STORM.surge), a slow rider lets it
+//   come.
+// - It is fair: two warnings, then a « last chance » window, inside which the front gains lastChanceClose u/s at most.
+//   There are always three seconds to answer, and a surge stops at the edge of the window.
 export const STORM = Object.freeze({
     startGap: 60, // u behind the spawn
     grace: 35, // s of free riding while the front forms

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createEventBus } from '../../../Scripts/journey/meta/events.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 
 void describe('Events of a run', () => {

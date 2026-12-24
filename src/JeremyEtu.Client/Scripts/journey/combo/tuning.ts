@@ -16,55 +16,25 @@ export const RAIL_ACCRUAL_RATE = 40; // points per second held on a rail, chain 
 export const RAIL_ACCRUAL_CAP = 120; // points per rail id
 export const COMBO_POINT_ROUNDING = 5;
 
-// Widened tricks (comboTrick). A trick is a clean flip, a grab, an
-// air-entered grind or a grind cadence; passive riding still never opens a chain.
-// - Variety: the first occurrence of each kind in a chain adds COMBO_VARIETY_LINKS.
-// - Repeats of a kind in the same chain score down a ladder (x1, x0.85,
-//   x0.7, x0.55, then x0.4 floor, indexed by the kind's fatigue, see below),
-//   rounded to 5 points. Links are never decayed (the multiplier still rewards
-//   activity; points reward variety).
-// - Grace per kind: flip/grab/reverse refresh fully; grind refreshes fully and
-//   holds the grace (rail hold: grounded time on a rail does not drain it);
-//   cadence refreshes fully and releases the hold (the hop leaves the rail).
-// - Rails: only the first grind on each rail id per chain is a trick; landing
-//   again on the same rail is a support action (capped link, 0 points, still
-//   holds). A cadence counts once per rail id per chain.
-// - Rail accrual (railAccrue): 40 pts/s into the stake while held, 120 per rail.
-// - Grabs decay one step further (x0.1, 10 points) past the shared
-//   ladder. A grab is the cheapest trick (1–2 per tap jump, no alignment risk);
-//   at the x0.25 floor grab spam out-earned flip spam per second of play
-//   (63 vs 46 base pts/s), now 21 vs 46, and mixed lines stay best (gameplay.md).
-// The legacy functions (extendCombo, supportCombo, collectComboRelic, tickCombo,
-// bankCombo, loseCombo, classifyLanding with two arguments) behave exactly as before.
+// The tricks (comboTrick): a clean turn, a grab, a rail taken from the air, a cadence.
+// - The first of each kind in a chain adds COMBO_VARIETY_LINKS.
+// - A kind that comes back scores less and less (COMBO_REPEAT_FACTORS, the last one being the floor), but its links stay
+//   whole: the multiplier rewards activity, the points reward variety. A kind tires by 1 each time that it scores, and
+//   rests by VARIETY_RECOVERY at each trick of another kind.
+// - The grab is the cheapest trick, one or two per tap jump and no risk at the landing. Its own ladder goes lower, or
+//   tapping would pay more per second than turning.
+// - A rail counts once per chain, and so does its cadence. Riding it holds the grace, and earns RAIL_ACCRUAL_RATE points
+//   per second up to RAIL_ACCRUAL_CAP. Landing on it again is support.
+// - Turns escalate: turn i weighs 1 + ROTATION_ESCALATION × (i − 1), and brings ROTATION_BONUS_LINKS more from the second.
+// - `reverse` is the back flip, `stretch` a grab at the apex. `flipGrab`, a turn and a grab in the same air, is a bonus: it
+//   rests no other kind and sends no event.
+// - Style (styleCombo: perfect launch, landing on a down-face, hazard cleared) feeds a living chain, up to
+//   COMBO_STYLE_LINKS per trick. It never opens one.
+// - « Enchaînement ×N » is told from COMBO_CHAIN_CALLOUT tricks, a named sequence (CHAIN_NAMES) once per chain.
 export const COMBO_VARIETY_LINKS = 1;
-// Gentler shared ladder (was 1 / .75 / .5 / .25) so long varied chains
-// stay worth riding; grabs keep their own steep ladder (cheapest trick).
-export const COMBO_REPEAT_FACTORS = Object.freeze([1, 0.85, 0.7, 0.55, 0.4]); // last value is the floor
-export const GRAB_REPEAT_FACTORS = Object.freeze([1, 0.75, 0.5, 0.25, 0.1]); // grab's own ladder (floor 10 pts)
+export const COMBO_REPEAT_FACTORS = Object.freeze([1, 0.85, 0.7, 0.55, 0.4]);
+export const GRAB_REPEAT_FACTORS = Object.freeze([1, 0.75, 0.5, 0.25, 0.1]);
 export const LATE_GRAB_TOLERANCE = 0.06; // s of grab pose left at touchdown before it is "difficult"
-
-// --- Extended trick grammar ----------
-// - Rotations escalate: turn i (1-based) weighs 1 + ROTATION_ESCALATION·(i − 1),
-//   so a flip is 250 / 650 / 1200 / 1900 for 1–4 turns (rotationWeight), and
-//   every turn past the first adds ROTATION_BONUS_LINKS on top of its links
-//   (flip links 2 / 5 / 8 / 11).
-// - `reverse` is now wired: the back flip (« salto arrière ») of the one-button
-//   grammar (a spin whose first press starts after the apex, simulation.ts).
-// - `stretch` (« saisie tendue »): a grab tapped at the apex, longer pose.
-// - `flipGrab` (« … saisi »): bonus when a flip and a grab share one air. Bonus
-//   kinds never forgive fatigue and never emit their own `trick` event.
-// - Fatigue instead of a raw count: a kind's ladder index is floor(fatigue);
-//   each scored trick adds 1 to its own kind and forgives VARIETY_RECOVERY on
-//   every other kind, so a chain cycling 3+ kinds decays slowly while spamming
-//   one kind decays exactly as the old ladder (grab spam unchanged).
-// - Style links (styleCombo): a perfect launch, a down-face landing boost and
-//   hazards cleared (« au ras ! » when close) feed a live chain with a small,
-//   separately capped allowance (COMBO_STYLE_LINKS per trick). They never open
-//   a chain. One trick then passive riding + every support/style source banks
-//   within COMBO_GRACE + (COMBO_SUPPORT_LINKS + COMBO_STYLE_LINKS)·TOPUP = 3.6 s.
-// - params.scale multiplies the points added (Flow mode ×2 in Libre).
-// - Named chains (chainCallout): « Enchaînement ×N » from COMBO_CHAIN_CALLOUT
-//   tricks, plus named sequences (CHAIN_NAMES) once per chain with a bonus.
 export const ROTATION_ESCALATION = 0.6;
 export const ROTATION_BONUS_LINKS = 1;
 export const VARIETY_RECOVERY = 0.45; // 2 kinds alternating: +0.55 per cycle, 3 kinds: +0.1, 4+: none

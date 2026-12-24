@@ -1,7 +1,7 @@
 import { STORM_OVERTAKE, STORM_STREAK_Z, stormOvertakeCount, stormStreakCount } from '../../vfx-rules.ts';
 import type { JourneyState } from '../state.ts';
 import type { Camera, StormFrame, StormFx, VfxTier } from '../storm-fx.ts';
-import { smooth01 } from './math.ts';
+import { smooth } from '../../../shared/math.ts';
 
 // Streaks: forward-blowing dust from inside the wall toward the rider, behind it.
 // From danger 0.6 a share of them overtake the rider (still behind it in
@@ -10,7 +10,7 @@ export function updateStreaks(state: JourneyState, fx: StormFx, camera: Camera, 
     const danger = f.danger;
     const streakCount = Math.min(fx.capacity, stormStreakCount(tier.stormStreaks, danger));
     const overtake = f.caught ? 0 : stormOvertakeCount(streakCount, danger, f.motion);
-    const reach = smooth01((danger - 0.45) / 0.55);
+    const reach = smooth((danger - 0.45) / 0.55);
     const from = Math.max(f.frontX - 14, f.left - 3);
     const to = Math.min(
         state.x - 1.5 + f.roll,

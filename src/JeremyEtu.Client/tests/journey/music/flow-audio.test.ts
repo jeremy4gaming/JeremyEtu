@@ -5,7 +5,7 @@ import type { EventType } from '../../../Scripts/journey/meta/events.ts';
 import type { StormInput } from '../../../Scripts/journey/runtime/audio.ts';
 import { disposeAudio, stub, updateAmbient, updateMusic, withAudio } from './rig.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { SPIN_LEAD } from '../../../Scripts/journey/runtime/audio/ride.ts';
 import { STORM_AUDIO, stormAudio } from '../../../Scripts/journey/runtime/audio/storm.ts';
 import { WIND_SPEED, windIntensity } from '../../../Scripts/journey/runtime/audio/ambience.ts';
@@ -50,7 +50,7 @@ void test('Audio mapping: storm bed monotonic in danger, silent in Zen and Voyag
     );
     const out = stormAudio(null, 'libre');
     assert.equal(stormAudio({ enabled: true, danger: 0.5 }, 'libre', out), out, 'reuses its output');
-    // Wind: linear 5..52 (the Flow maximum), monotonic, no longer saturating at the old 28 cap.
+    // Wind: linear 5..52 (the Flow maximum), without saturating on the way.
     assert.equal(windIntensity(WIND_SPEED.min), 0);
     assert.equal(windIntensity(52), 1);
     assert.equal(windIntensity(80), 1);

@@ -2,9 +2,10 @@
 // current state, and only commits them when they stay within the cone of the act. A rejected candidate draws the same
 // random numbers as an accepted one, so what follows does not change.
 import { ROLL_UP_SHARE, RECOVER_GRADE } from './constants.ts';
-import { clamp, lerp, round2 } from './math.ts';
+import { round2 } from './math.ts';
 import { required } from '../../shared/required.ts';
-import type { ActState, Crest, Knots } from './types.ts';
+import type { ActState, Knots } from './types.ts';
+import { clamp, lerp } from '../../shared/math.ts';
 
 export function pushKnot(s: ActState, x: number, y: number, m: number) {
     s.knots.push(x, y, m);
@@ -62,17 +63,16 @@ export function roll(s: ActState, room: number, gentle?: boolean) {
         0.5 * amp
     );
     const list: Knots = [];
-    const crests: Crest[] = [];
+    const crests: { x: number; a: number }[] = [];
     let trough = y;
     for (let i = 0; i < n; i++) {
         const crestX = x + lambda * (i + up + (random() - 0.5) * 0.06);
         list.push([crestX, trough + a, 0]);
-        crests.push(Object.freeze({ x: round2(crestX), y: trough + a, a }));
+        crests.push({ x: round2(crestX), a });
         trough += drift;
         list.push([x + lambda * (i + 1), trough, 0]);
     }
-    const phrase = { type: gentle ? 'rhythm' : 'roll', crests: Object.freeze(crests) };
-    return commit(s, list, phrase, () => {
+    return commit(s, list, { type: gentle ? 'rhythm' : 'roll' }, () => {
         for (const crest of crests) {
             if (crest.a >= 0.9 * ctx.style.amp) s.rockSpots.push({ x: crest.x + 2.2 + random(), kind: 'rock' });
         }

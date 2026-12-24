@@ -18,14 +18,6 @@ export function fakeResource<T>() {
     };
     return resource as unknown as T & Disposable;
 }
-export interface Fleck {
-    x: number;
-    y: number;
-    z: number;
-    life: number;
-    scale: number;
-}
-export const blankFleck = (): Fleck => ({ x: 0, y: 0, z: 0, life: 0, scale: 0 });
 export const floatAt = (values: ArrayLike<number>, index: number) => required(values[index], `values[${index}]`);
 
 // Minimal THREE mock with constructor counters.
@@ -182,21 +174,13 @@ export function assertMatches(
     label: string
 ) {
     const trail = reference.state.trail;
-    assert.equal(pool.count, trail.length, `${label}: live count`);
     assert.equal(pool.mesh.count, trail.length, `${label}: instance count`);
     assert.equal(pool.mesh.visible, trail.length > 0, `${label}: visibility`);
     const m = pool.mesh.instanceMatrix.array;
     const gpu = (index: number) => required(m[index], `instance matrix[${index}]`);
-    const fleck = blankFleck();
     for (let index = 0; index < trail.length; index++) {
         const live = required(trail[index], 'trail[index]');
         const expected = live.mesh;
-        pool.fleckAt(index, fleck);
-        assert.equal(fleck.x, expected.position.x, `${label}: x[${index}]`);
-        assert.equal(fleck.y, expected.position.y, `${label}: y[${index}]`);
-        assert.equal(fleck.z, expected.position.z, `${label}: z[${index}]`);
-        assert.equal(fleck.life, live.life, `${label}: life[${index}]`);
-        assert.equal(fleck.scale, expected.scale.x, `${label}: scale[${index}]`);
         // What the GPU sees: object position + float32 instance translation/scale.
         const o = index * 16;
         assert.ok(

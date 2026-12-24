@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features.Immersive;
+using JeremyEtu.Features.Presence;
 using JeremyEtu.Infrastructure.Http;
 
 namespace JeremyEtu.Tests;

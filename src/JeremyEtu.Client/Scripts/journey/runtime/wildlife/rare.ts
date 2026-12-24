@@ -2,7 +2,7 @@
 // ended by their own schedule. This file holds the trigger, the dispatch and the
 // ground events (bloom, caravan); the sky and sea events are in rare-sky.ts.
 import { required } from '../../../shared/required.ts';
-import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, RARE_EVENTS, smooth } from '../../wildlife.ts';
+import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, RARE_EVENTS } from '../../wildlife.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
 import { playSfx } from '../audio.ts';
@@ -12,6 +12,7 @@ import { put } from './pool.ts';
 import { drawConstellation, drawCranes, drawFogbow, drawLeviathans, drawMoonVeil } from './rare-sky.ts';
 import { onScreen } from './view.ts';
 import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
+import { smoothstep } from '../../../shared/math.ts';
 
 const WALKERS = 7;
 
@@ -146,7 +147,7 @@ function drawBloom(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, x: 
         const fx = required(wildlife.flowerX[index], 'flowerX[index]');
         if (fx > frame.camX - frame.halfW - 2) passed = false;
         if (!onScreen(frame, fx, 1)) continue;
-        const open = smooth(x, fx - 20, fx - 12);
+        const open = smoothstep(x, fx - 20, fx - 12);
         if (open <= 0) continue;
         const fy = required(wildlife.flowerY[index], 'flowerY[index]'),
             fz = required(wildlife.flowerZ[index], 'flowerZ[index]');

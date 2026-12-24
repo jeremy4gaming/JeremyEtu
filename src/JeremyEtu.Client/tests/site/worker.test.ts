@@ -28,10 +28,10 @@ function browser(context: TestContext, revision = 'a1', copies = new Map<string,
         '/dist/site.2.js': () => new Response('js', { headers: LASTING }),
         '/echo': () => page('Echo'),
         '/favicon.svg': () => new Response('svg', { headers: { 'Cache-Control': 'no-cache' } }),
-        '/api/game/levels': () => Response.json([{ id: 'metro-pulse' }, { id: 'orbit-flip' }]),
-        '/api/game/levels/metro-pulse': () => Response.json('metro'),
-        '/api/game/levels/orbit-flip': () => Response.json('orbit'),
-        '/api/game/scores': () => Response.json([], { headers: LASTING }),
+        '/api/immersive/levels': () => Response.json([{ id: 'metro-pulse' }, { id: 'orbit-flip' }]),
+        '/api/immersive/levels/metro-pulse': () => Response.json('metro'),
+        '/api/immersive/levels/orbit-flip': () => Response.json('orbit'),
+        '/api/immersive/scores': () => Response.json([], { headers: LASTING }),
     };
     const network = { online: true, asked: [] as string[], cuts: [] as string[] };
     const read = (copy: Response | undefined) => copy?.clone();
@@ -129,7 +129,7 @@ void test('files are left to the browser until a page cannot be reached', async 
 
 void test('only the files that never change are copied, once', async (context) => {
     const { send, copies, network } = browser(context);
-    const files = ['/dist/site.1.css', '/favicon.svg', '/api/game/scores', 'https://other.test/a.js'];
+    const files = ['/dist/site.1.css', '/favicon.svg', '/api/immersive/scores', 'https://other.test/a.js'];
     await send('message', { data: files.map((file) => new URL(file, ORIGIN).href) });
     await send('message', { data: files });
     assert.deepEqual([...required(copies.get('jeremy-lab-a1'), 'copies').keys()], ['/dist/site.1.css']);
@@ -154,25 +154,25 @@ void test('a worker that misses a file of the offline page is not installed: the
 
 void test('a game finds its levels again without a network, and nothing else of the API is copied', async (context) => {
     const { ask, network } = browser(context);
-    await ask('/api/game/levels');
+    await ask('/api/immersive/levels');
     network.online = false;
-    assert.match(await textOf(ask('/api/game/levels')), /metro-pulse/);
+    assert.match(await textOf(ask('/api/immersive/levels')), /metro-pulse/);
     // Never the offline page in place of data.
-    await assert.rejects(ask('/api/game/levels/orbit-flip'), TypeError);
-    assert.equal(await ask('/api/game/scores'), null);
-    assert.equal(await ask('/api/game/levels', 'cors', 'POST'), null);
+    await assert.rejects(ask('/api/immersive/levels/orbit-flip'), TypeError);
+    assert.equal(await ask('/api/immersive/scores'), null);
+    assert.equal(await ask('/api/immersive/levels', 'cors', 'POST'), null);
 });
 
 void test('a single visit is enough: the page opened before the worker is copied, with every level of its game', async (context) => {
     const { send, open, ask, network } = browser(context);
-    const data = [`${ORIGIN}/api/game/levels`, `${ORIGIN}/api/game/levels/metro-pulse`, '/dist/site.2.js'];
+    const data = [`${ORIGIN}/api/immersive/levels`, `${ORIGIN}/api/immersive/levels/metro-pulse`, '/dist/site.2.js'];
     const message = { data, source: { url: `${ORIGIN}/echo` } };
     await send('message', message);
     await send('message', message);
     assert.equal(new Set(network.asked).size, network.asked.length, 'nothing is asked for twice');
     network.online = false;
     assert.equal(await textOf(open('/echo')), 'Echo');
-    assert.equal(await textOf(ask('/api/game/levels/orbit-flip')), '"orbit"');
+    assert.equal(await textOf(ask('/api/immersive/levels/orbit-flip')), '"orbit"');
     assert.equal(await textOf(ask('/dist/site.2.js')), 'js');
 });
 

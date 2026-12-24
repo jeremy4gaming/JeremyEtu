@@ -6,7 +6,7 @@
 
 **Le site de Jérémy Boulet, développeur .NET : deux jeux et un outil qui s’essaient dans le navigateur, et Echo, un jeu Unity en développement.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/jeremy4gaming/JeremyEtu/ci.yml?branch=develop&style=flat-square&label=CI)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
+[![CI](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![Blazor](https://img.shields.io/badge/Blazor-SSR%20et%20%C3%AElots-512BD4?style=flat-square&logo=blazor&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -63,7 +63,7 @@ Les tests :
 
 ```sh
 dotnet test --solution JeremyEtu.slnx
-npm --prefix src/JeremyEtu.Client run test:coverage
+npm --prefix src/JeremyEtu.Client test
 npm --prefix src/JeremyEtu.Client run test:browser
 ```
 
@@ -75,16 +75,15 @@ Tous les contrôles de la CI sont dans [Maintenance](docs/maintenance.md#contrô
 src/
 ├── JeremyEtu/              Le serveur
 │   ├── Components/         Les pages (Pages/), leur cadre (Layout/), et les dessins écrits d’avance (Drawings/)
-│   ├── Contracts/          Ce que le serveur et le navigateur s’échangent
-│   ├── Features/           Journey, Levels, Presence, Races (rejeu des courses), Scores
+│   ├── Features/           Ce que fait le serveur : Immersive/, Journey/, Presence/ (qui joue en ce moment)
 │   ├── Infrastructure/     HTTP (en-têtes, caches, service worker), EF Core et SQLite
-│   └── App_Data/           Les courses et les paysages, en JSON
+│   └── App_Data/levels/    Les courses et les paysages, en JSON
 └── JeremyEtu.Client/       Ce qui tourne dans le navigateur
     ├── Islands/            Les trois îlots Blazor : Draw/, Immersive/, Journey/
     ├── Scripts/            Le TypeScript : journey/, immersive/, draw/, site/, et une entrée par page dans entries/
-    ├── Styles/             Une feuille par page, et les polices
+    ├── Styles/             Une feuille par page, celle d’Horizons par écran dans journey/, et les polices
     ├── tests/              Les tests des scripts (node --test), et du site dans trois navigateurs (Playwright)
-    └── tools/              Construction, dessins des pages et contrôles
+    └── tools/              Construction, dessins des pages et modèles 3D
 tests/                      Les tests du serveur et des îlots (xUnit, bUnit)
 benchmarks/                 Les mesures du serveur (BenchmarkDotNet)
 docs/                       Jeux, déploiement, maintenance

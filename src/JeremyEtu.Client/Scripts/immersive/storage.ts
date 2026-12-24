@@ -1,11 +1,11 @@
-// Settings and economy, to and from the local storage. Pure functions: the game reads and writes localStorage.
+// Settings and economy, as the local storage gives them back. Pure functions: the game reads and writes localStorage.
 
 import { DEFAULT_CUBE_COLOR } from './config.ts';
 import { clampUnit, isShopColor } from './util.ts';
 
 export type Quality = 'performance' | 'balanced' | 'high';
 export interface GameSettings {
-    enabled: boolean;
+    soundEnabled: boolean;
     musicVolume: number;
     sfxVolume: number;
     quality: Quality;
@@ -17,22 +17,12 @@ const QUALITIES: Quality[] = ['performance', 'balanced', 'high'];
 export function parseGameSettings(raw: string | null): GameSettings {
     const saved = JSON.parse(raw || '{}');
     return {
-        enabled: saved.soundEnabled !== false,
+        soundEnabled: saved.soundEnabled !== false,
         musicVolume: clampUnit(saved.musicVolume, 0.62),
         sfxVolume: clampUnit(saved.sfxVolume, 0.82),
         quality: QUALITIES.includes(saved.quality) ? saved.quality : 'balanced',
         reducedEffects: saved.reducedEffects === true,
     };
-}
-
-export function serializeGameSettings(settings: GameSettings): string {
-    return JSON.stringify({
-        soundEnabled: settings.enabled,
-        musicVolume: settings.musicVolume,
-        sfxVolume: settings.sfxVolume,
-        quality: settings.quality,
-        reducedEffects: settings.reducedEffects,
-    });
 }
 
 export function parseEconomy(raw: string | null): {

@@ -15,7 +15,6 @@ import { required } from '../../../Scripts/shared/required.ts';
 import {
     AIR_FRAME_CLEARANCE,
     FRAME_PROFILES,
-    MENU_PROFILES,
     PHOTO_PAN,
     PHOTO_ZOOM_MAX,
     SPEED_LEAN_MAX,
@@ -52,9 +51,9 @@ void test('flow camera: air framing eases toward the band top with clearance, st
 });
 
 // The speed lean is a rider x-fraction shift
-// inside the band; the resting view (photo / sky base) is unchanged per layout
-// and only the play follow zooms out from it (camera/zoom.test.ts).
-void test('Camera: the lean stays in the band, resting view heights unchanged', () => {
+// inside the band; only the play follow zooms out from the resting view
+// (camera/zoom.test.ts).
+void test('Camera: the lean stays in the band, and each layout has its resting view', () => {
     for (const profile of Object.values(FRAME_PROFILES)) {
         assert.equal(speedFraction(profile, 0), profile.x);
         for (let speed = 0; speed <= 60; speed += 4) {
@@ -101,8 +100,6 @@ void test('Camera: title drift is slow and bounded; mode follows the run and dat
     assert.equal(cameraMode(state), 'results');
     state.playing = true;
     assert.equal(cameraMode(state), 'follow');
-    for (const profile of Object.values(MENU_PROFILES))
-        assert.ok(profile.x > profile.cover, 'rider composed outside the sheet');
 });
 
 void test('Camera: premise frames like the title, the Voyage ending like the results', () => {

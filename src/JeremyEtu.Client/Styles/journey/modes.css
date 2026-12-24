@@ -1,0 +1,175 @@
+/* Mode select: radio cards; the sun dot rises above the selected card. */
+.journey-modes {
+    display: grid;
+    gap: 10px;
+}
+.journey-mode {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'icon name' 'icon text' 'icon extra';
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: center;
+    min-height: 64px;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid var(--hz-line);
+    border-radius: 10px;
+    background: rgb(27 52 92 / 0.6);
+    color: var(--hz-paper);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.journey-mode strong {
+    grid-area: name;
+    font-size: calc(16px * var(--hz-ts));
+}
+.journey-mode.active {
+    border-color: var(--journey-accent);
+    box-shadow: inset 0 0 0 1px var(--journey-accent);
+}
+.journey-mode.active::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 22px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--journey-accent);
+}
+.journey-mode.is-locked {
+    border-style: dashed;
+    background: rgb(15 26 46 / 0.4);
+    color: var(--hz-locked);
+    cursor: default;
+}
+.journey-mode.is-locked > .hz-icon {
+    color: var(--hz-locked);
+}
+.journey-achievements .is-done .hz-icon {
+    color: var(--hz-ok);
+}
+.journey-medal.is-hero .hz-icon {
+    width: 1.35em;
+    height: 1.35em;
+    fill: currentColor;
+}
+.journey-results-challenges .complete .hz-icon {
+    color: var(--hz-ok);
+}
+.journey-touch[data-pressed]:not([data-air='on']) .hz-icon {
+    transform: rotate(180deg) scale(0.85);
+}
+
+/* Biome select (Libre / Zen): lock icon + hint text, difficulty dots + words. */
+.journey-biomes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 8px;
+}
+.journey-level {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid #fff8e76b;
+    border-radius: 8px;
+    background: rgb(27 52 92 / 0.72);
+    color: var(--hz-paper);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition:
+        transform 0.2s var(--hz-ease),
+        background-color 0.2s;
+}
+.journey-level:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+.journey-level:hover:not([aria-disabled='true']):not(:disabled) {
+    transform: translateY(-2px);
+    background: #294b72e8;
+}
+.journey-level.active {
+    border-color: var(--level-accent);
+    box-shadow: inset 0 0 0 2px var(--level-accent);
+}
+.journey-level-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.journey-level strong {
+    font-size: calc(15px * var(--hz-ts));
+    line-height: 1.15;
+}
+.journey-level.is-locked {
+    border-style: dashed;
+    background: rgb(15 26 46 / 0.45);
+    color: var(--hz-locked);
+    cursor: not-allowed;
+}
+.journey-level .journey-lock-hint {
+    color: var(--hz-paper);
+    opacity: 0.9;
+}
+.journey-difficulty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--level-accent);
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+}
+.journey-level.is-locked .journey-difficulty {
+    color: inherit;
+}
+.journey-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+.journey-dots i.on {
+    background: currentColor;
+}
+.journey-level-selected {
+    margin-top: 2px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--level-accent, var(--journey-accent));
+    color: var(--hz-ink);
+    font-size: calc(11px * var(--hz-ts));
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.journey-mode .journey-level-selected {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    margin: 0;
+    background: var(--journey-accent);
+}
+
+/* On short screens only (layouts.css). */
+.journey-mode-desc {
+    display: none;
+    margin: 0;
+    font-size: calc(13px * var(--hz-ts));
+    line-height: 1.4;
+    color: #fff8eae6;
+}
+.journey-level-record {
+    display: block;
+}
+.journey-level .journey-medal {
+    margin-top: 4px;
+}

@@ -1,7 +1,5 @@
 import type { FlowShape, MoodShape, StormShapeValues } from './types.ts';
 
-export const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
-
 // Flow mode layer. Levels I/II/III add, in the key of the running
 // theme and on its grid: I a driving kit (sixteenth hats, syncopated low
 // thumps), II a sixteenth pluck arpeggio of chord tones, III a high string
@@ -60,8 +58,7 @@ export function stormShape(
     return out;
 }
 
-// Weather mood. 0.5/0.5 is neutral and leaves the arrangement exactly as
-// it was. Darker brightness closes a low-pass on the score (about 3.2 kHz at
+// Weather mood. 0.5/0.5 is neutral. Darker brightness closes a low-pass on the score (about 3.2 kHz at
 // 0.12, the sandstorm) and softens the lead (-6 dB at 0.12); sparser density
 // softens the optional voices (counter, shaker, fills) and opens the room
 // (0.18 -> 0.28 at 0); fuller density lets a soft harp arpeggio in even at

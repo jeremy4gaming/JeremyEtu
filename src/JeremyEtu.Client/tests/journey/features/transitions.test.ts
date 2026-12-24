@@ -18,8 +18,8 @@ import {
     terrainHeight,
 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { assertStepOrder, only } from '../events.ts';
-import { presented } from '../stub-modules.ts';
+import { assertStepOrder, only } from '../support/events.ts';
+import { presented } from '../support/stub-modules.ts';
 import { WING_RISE_MAX, WING_SINK_MAX } from '../../../Scripts/journey/features/tuning.ts';
 
 void test('grind: latch from above, joints sing, grace held, cadence hop in the last-joint window', () => {

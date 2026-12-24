@@ -9,8 +9,8 @@ import { createMetaBridge } from '../../Scripts/journey/runtime/meta-bridge.ts';
 import { createState } from '../../Scripts/journey/runtime/state.ts';
 import type { JourneyState } from '../../Scripts/journey/runtime/state.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { readLevel } from './level-files.ts';
-import { readModel } from './models.ts';
+import { readLevel } from './support/level-files.ts';
+import { readModel } from './support/models.ts';
 
 const luminance = ({ r, g, b }: THREE.Color) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const chosen = (id: string) => new THREE.Color(required(cosmeticById(id).color, id));

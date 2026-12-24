@@ -1,14 +1,14 @@
 import { forkAt } from './layout.ts';
 import type { Fork, LayoutSource } from './types.ts';
+import { smooth } from '../../shared/math.ts';
 
 function inDeckGap(fork: Fork, x: number) {
     for (const gap of fork.gaps) if (x > gap.x0 && x < gap.x1) return true;
     return false;
 }
 
-// Deck over [fork.start, fork.end): ramps, arch (skew < 1 moves the crest early,
-// so the longer second half runs downhill = the fast line) and undulation.
-// For the historical fork (62–174, skew 1) this gives the same numbers, bit for bit, as the first formula.
+// The deck over [fork.start, fork.end): ramps, arch and undulation. A skew under 1 moves the crest early, so that the
+// longer second half runs downhill: the fast line.
 function deckHeight(fork: Fork, x: number, groundHeight: number) {
     const local = x - fork.start;
     const t = local / (fork.end - fork.start);
@@ -17,8 +17,7 @@ function deckHeight(fork: Fork, x: number, groundHeight: number) {
     const rampIn = Math.min(1, local / fork.ramp);
     const rampOut = Math.min(1, (fork.end - x) / fork.ramp);
     const rise = Math.max(0, Math.min(rampIn, rampOut));
-    const easing = rise * rise * (3 - 2 * rise);
-    return groundHeight + easing * (2.8 + arch * fork.arch + undulation);
+    return groundHeight + smooth(rise) * (2.8 + arch * fork.arch + undulation);
 }
 
 // A second traversable route appears in (most) acts. Its height is evaluated from

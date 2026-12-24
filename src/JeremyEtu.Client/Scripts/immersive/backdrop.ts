@@ -15,7 +15,7 @@ import {
 } from './backdrop/landscapes.ts';
 import type { LayerPainter } from './backdrop/landscapes.ts';
 import { Painter, PERIOD, randomFrom } from './backdrop/painter.ts';
-import type { VisualProfile } from './course.ts';
+import type { Theme, ThemeKind } from './themes.ts';
 
 interface Landscape {
     /** Far, middle and near layers. */
@@ -26,7 +26,7 @@ interface Landscape {
 }
 
 const NIGHT = { x: 5.5, y: 4.6, radius: 0.85 };
-const LANDSCAPES: Record<string, Landscape> = {
+const LANDSCAPES: Readonly<Record<ThemeKind, Landscape>> = {
     neon: { layers: [paintCity, paintCity, paintCity], stars: true, light: NIGHT },
     metro: { layers: [paintCity, paintCity, paintCity], stars: true, light: NIGHT },
     circuit: { layers: [paintCity, paintCity, paintHills], stars: true, light: NIGHT },
@@ -72,15 +72,15 @@ function layerMesh(geometry: THREE.BufferGeometry, z: number, blending: THREE.Bl
     return mesh;
 }
 
-function skyColors(profile: VisualProfile) {
-    const sky = new THREE.Color(profile.sky);
-    const accent = new THREE.Color(profile.accent);
-    const haze = profile.haze ? new THREE.Color(profile.haze) : new THREE.Color(profile.horizon).lerp(accent, 0.3);
+function skyColors(theme: Theme) {
+    const sky = new THREE.Color(theme.sky);
+    const accent = new THREE.Color(theme.accent);
+    const haze = theme.haze ? new THREE.Color(theme.haze) : new THREE.Color(theme.horizon).lerp(accent, 0.3);
     return { top: sky.clone().multiplyScalar(0.4), middle: sky, haze, accent };
 }
 
-function createSky(profile: VisualProfile, stars: boolean, random: () => number) {
-    const { top, middle, haze } = skyColors(profile);
+function createSky(theme: Theme, stars: boolean, random: () => number) {
+    const { top, middle, haze } = skyColors(theme);
     const paint = new Painter();
     paint.quad(-45, -20, 45, -1, haze);
     paint.quad(-45, -1, 45, 4.5, haze, middle);
@@ -97,8 +97,8 @@ function createSky(profile: VisualProfile, stars: boolean, random: () => number)
     return layerMesh(paint.geometry(), FAR_Z);
 }
 
-function createLight(profile: VisualProfile, { x, y, radius }: Landscape['light']) {
-    const accent = new THREE.Color(profile.secondary);
+function createLight(theme: Theme, { x, y, radius }: Landscape['light']) {
+    const accent = new THREE.Color(theme.secondary);
     const core = accent.clone().lerp(new THREE.Color('#ffffff'), 0.72);
     const black = new THREE.Color(0, 0, 0);
     const paint = new Painter();
@@ -108,11 +108,11 @@ function createLight(profile: VisualProfile, { x, y, radius }: Landscape['light'
     return layerMesh(paint.geometry(), FAR_Z + 1, THREE.AdditiveBlending);
 }
 
-export function createBackdrop(profile: VisualProfile, seed: number): Backdrop {
-    const landscape = LANDSCAPES[profile.kind] ?? (LANDSCAPES['neon'] as Landscape);
+export function createBackdrop(theme: Theme, seed: number): Backdrop {
+    const landscape = LANDSCAPES[theme.kind];
     const random = randomFrom(seed);
-    const { haze } = skyColors(profile);
-    const shadow = new THREE.Color(profile.sky).multiplyScalar(0.35);
+    const { haze } = skyColors(theme);
+    const shadow = new THREE.Color(theme.sky).multiplyScalar(0.35);
     const layers = landscape.layers.map((paintLayer, depth) => {
         const paint = new Painter();
         // The further, the closer to the haze.
@@ -122,8 +122,8 @@ export function createBackdrop(profile: VisualProfile, seed: number): Backdrop {
             colors: {
                 low: haze.clone().lerp(shadow, 0.16 + depth * 0.26),
                 high,
-                accent: new THREE.Color(profile.accent),
-                secondary: new THREE.Color(profile.secondary),
+                accent: new THREE.Color(theme.accent),
+                secondary: new THREE.Color(theme.secondary),
             },
             random,
             depth,
@@ -132,7 +132,7 @@ export function createBackdrop(profile: VisualProfile, seed: number): Backdrop {
     });
 
     const group = new THREE.Group();
-    group.add(createSky(profile, landscape.stars, random), createLight(profile, landscape.light), ...layers);
+    group.add(createSky(theme, landscape.stars, random), createLight(theme, landscape.light), ...layers);
     group.userData = { type: 'Backdrop' };
     scrollBackdrop({ group, layers }, 0, 0);
     return { group, layers };

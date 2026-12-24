@@ -11,7 +11,7 @@ export interface SfxSpec {
 }
 
 /** What a sound must know of the moment. Those that are not here are always the same. */
-export interface SfxParams {
+interface SfxParams {
     /** From 0 to 1. */
     jump: { charge: number };
     landClean: { turns: number };

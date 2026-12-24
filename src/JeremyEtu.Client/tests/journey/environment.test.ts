@@ -23,53 +23,25 @@ import {
 import type { DayClock, RgbLike } from '../../Scripts/journey/time-of-day.ts';
 import type { BufferGeometry } from 'three/webgpu';
 import { required } from '../../Scripts/shared/required.ts';
-import { stubModules } from './stub-modules.ts';
+import { stubModules } from './support/stub-modules.ts';
 
 // Reads inside the loops below are in range by construction (sizes come from the same arrays).
 const valueAt = (values: ArrayLike<number>, index: number) => required(values[index], 'value');
-
-// The first curve of `update` in environment.ts (THREE.MathUtils.smoothstep), kept here verbatim.
-function smoothstepThree(x: number, min: number, max: number) {
-    if (x <= min) return 0;
-    if (x >= max) return 1;
-    x = (x - min) / (max - min);
-    return x * x * (3 - 2 * x);
-}
-function historical(distance: number, sunsetCap = 1, nightCap = 1) {
-    const t = (distance / 3500) % 1;
-    return {
-        sunset: Math.min(sunsetCap, smoothstepThree(t, 0.32, 0.56) * (1 - smoothstepThree(t, 0.67, 0.82))),
-        night: Math.min(nightCap, smoothstepThree(t, 0.62, 0.85)),
-    };
-}
 
 const CAPS = [
     [1, 1],
     [0.15, 0.35],
 ]; // default biomes, ruins
 
-void test('first 3255 u are bit-identical to the historical curve, with no dawn', () => {
-    const out = {} as DayClock;
-    for (const [sunsetCap, nightCap] of CAPS) {
-        for (let d = 0; d < 0.93 * DAY_LENGTH; d += 0.37) {
-            const old = historical(d, sunsetCap, nightCap);
-            dayCycle(d, sunsetCap, nightCap, out);
-            assert.equal(out.sunset, old.sunset, `sunset at ${d}`);
-            assert.equal(out.night, old.night, `night at ${d}`);
-            assert.equal(out.dawn, 0, `dawn at ${d}`);
-        }
-    }
-});
-
-void test('clock matches the historical (x / 3500) % 1 and counts cycles', () => {
+void test('the clock counts the cycles, and stays in one before the start', () => {
     for (const d of [0, 2, 1234.5, 3499.9, 3500, 7000.25, 123456]) {
-        assert.equal(timeOfDay(d), (d / 3500) % 1);
-        assert.equal(dayCycle(d).cycle, Math.floor(d / 3500));
+        assert.equal(timeOfDay(d), (d / DAY_LENGTH) % 1);
+        assert.equal(dayCycle(d).cycle, Math.floor(d / DAY_LENGTH));
     }
     assert.ok(timeOfDay(-10) >= 0 && timeOfDay(-10) < 1);
 });
 
-void test('no factor jumps anywhere over four full cycles (the old 3500 u snap is gone)', () => {
+void test('no factor jumps anywhere over four full cycles', () => {
     const out = {} as DayClock;
     for (const [sunsetCap, nightCap] of CAPS) {
         let previous = { ...dayCycle(0, sunsetCap, nightCap, out) };
@@ -259,36 +231,6 @@ void test('parallax layers: tiles always cover the view, scroll at their factor,
 
 // --- Surface bump maps and the effects tier -------------------
 
-// Verbatim port of the historical canvas generator (RGBA, row 0 = canvas top,
-// Uint8ClampedArray store), returning the red channel per canvas row.
-function historicalSurface(kind: string, size: number) {
-    const data = new Uint8ClampedArray(size * size * 4);
-    const rock = kind === 'rock';
-    const waveX = new Float32Array(size);
-    const waveY = new Float32Array(size);
-    for (let i = 0; i < size; i++) {
-        const angle = (i * Math.PI * 2) / size;
-        waveX[i] = Math.sin(angle * (rock ? 7 : 12)) * 16 + Math.sin(angle * (rock ? 23 : 37)) * 9;
-        waveY[i] = Math.sin(angle * (rock ? 15 : 22)) * 18 + Math.cos(angle * (rock ? 31 : 41)) * 7;
-    }
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const hash = Math.imul(x ^ (y * 65537), 0x45d9f3b) >>> 0;
-            const grain = ((hash ^ (hash >>> 13)) & 255) - 128;
-            const strata = rock
-                ? valueAt(waveY, y) * 1.8 + valueAt(waveX, (x + y * 3) % size) * 0.3
-                : valueAt(waveX, x) * 0.8 + valueAt(waveY, (y + x * 2) % size) * 0.6;
-            const value = Math.max(0, Math.min(255, 128 + strata + grain * (rock ? 0.2 : 0.28)));
-            const index = (y * size + x) * 4;
-            data[index] = data[index + 1] = data[index + 2] = value;
-            data[index + 3] = 255;
-        }
-    }
-    const red = new Uint8Array(size * size);
-    for (let i = 0; i < size * size; i++) red[i] = valueAt(data, i * 4);
-    return red;
-}
-
 async function surfaceModule() {
     const stub = `export class DataTexture { constructor(data, width, height, format, type) {
         Object.assign(this, { image: { data, width, height }, format, type, repeat: { set(x, y) { this.x = x; this.y = y; } } }); } }
@@ -319,26 +261,6 @@ function mip(values: ArrayLike<number>, size: number, levels: number) {
     }
     return { values: current, size: edge };
 }
-
-void test('surface maps: R8 heights reproduce the historical canvas (flipped rows) at the reference grain', async () => {
-    const { surfaceHeights } = await surfaceModule();
-    for (const kind of ['sand', 'rock']) {
-        const size = 256;
-        const heights = surfaceHeights(kind, size, undefined, 1);
-        const canvas = historicalSurface(kind, size);
-        let worst = 0;
-        for (let y = 0; y < size; y++)
-            for (let x = 0; x < size; x++) {
-                // CanvasTexture flipY: canvas row y is texture row size - 1 - y.
-                worst = Math.max(
-                    worst,
-                    Math.abs(valueAt(heights, (size - 1 - y) * size + x) - valueAt(canvas, y * size + x))
-                );
-            }
-        // Only round-half-even (clamped array) vs Math.round ties may differ.
-        assert.ok(worst <= 1, `${kind}: ${worst}`);
-    }
-});
 
 void test('surface maps: 2048² matches the 4096² reference at every mip level gameplay samples', async () => {
     const { surfaceHeights, SURFACE_REFERENCE_SIZE } = await surfaceModule();

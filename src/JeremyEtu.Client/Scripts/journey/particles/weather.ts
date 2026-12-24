@@ -2,6 +2,7 @@ import type { BufferGeometry, Mesh } from 'three/webgpu';
 import { uniform, attribute, vec2, vec3, fract, mix, step, abs, float, clamp } from 'three/tsl';
 import type { ThreeLib, WeatherFrame, WeatherFx } from './types.ts';
 import { required } from '../../shared/required.ts';
+import { lerp } from '../../shared/math.ts';
 
 // ---------------------------------------------------------------------------
 // Weather visuals: rain / sand streaks and mist / dust banks.
@@ -77,8 +78,6 @@ export function weatherCount(capacity: number, amount: number) {
     if (!(amount > 0)) return 0;
     return Math.min(capacity, Math.round(capacity * Math.min(1, amount)));
 }
-
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
  * createWeatherParticles(THREE, { streaks, banks }) -> { streaks, banks, meshes, update(frame), setLimits(streaks, banks), dispose }

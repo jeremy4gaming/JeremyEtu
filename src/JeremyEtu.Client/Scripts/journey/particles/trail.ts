@@ -62,8 +62,8 @@ export function createTrailPool(
             mesh.visible = false;
             return;
         }
-        // Anchor the object at the newest fleck: keeps transparent depth-sorting next to the rider (as the
-        // individual meshes were) and keeps instance offsets small for float32 precision far down the track.
+        // Anchor the object at the newest fleck: it is sorted next to the rider, and the offsets
+        // stay small for float32 precision far down the track.
         const newest = (head + live - 1) % capacity;
         const anchorX = required(fleckX[newest], 'fleckX[newest]'),
             anchorY = required(fleckY[newest], 'fleckY[newest]');
@@ -110,10 +110,10 @@ export function createTrailPool(
         write();
     }
 
-    function clear(resetTimer = true) {
+    /** The timer goes on: a new run does not start with a fleck. */
+    function clear() {
         head = 0;
         live = 0;
-        if (resetTimer) clock[0] = 0;
         if (!disposed) write();
     }
 
@@ -130,22 +130,5 @@ export function createTrailPool(
         update,
         clear,
         dispose,
-        get count() {
-            return live;
-        },
-        get timer() {
-            return required(clock[0], 'clock[0]');
-        },
-        // Test/diagnostic helper: world-space fleck i (0 = oldest), written into out.
-        fleckAt(index: number, out: { x: number; y: number; z: number; life: number; scale: number }) {
-            const slot = (head + index) % capacity;
-            const remaining = required(fleckLife[slot], 'fleckLife[slot]');
-            out.x = required(fleckX[slot], 'fleckX[slot]');
-            out.y = required(fleckY[slot], 'fleckY[slot]');
-            out.z = z;
-            out.life = remaining;
-            out.scale = Math.max(minScale, remaining * scalePerLife);
-            return out;
-        },
     };
 }

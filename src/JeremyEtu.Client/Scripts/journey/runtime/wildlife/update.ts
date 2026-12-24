@@ -1,8 +1,8 @@
 // Per-frame wildlife update: time and density, the act plan, the camera frame, the
 // rare-event schedule, then every pool drawn in the fixed order below.
+import { required } from '../../../shared/required.ts';
 import { ACT_LENGTH } from '../../world-sequence.ts';
 import type { JourneyState } from '../state.ts';
-import { FALLBACK_FOG } from './constants.ts';
 import { planAct, readConditions, recordWeather } from './conditions.ts';
 import { drawFennec } from './fennec.ts';
 import { drawFlock, drawPerch } from './fauna.ts';
@@ -51,7 +51,7 @@ function drawFrame(state: JourneyState, wildlife: WildlifeSystem, frame: Wildlif
     beginPool(wildlife.birds, anchor);
     beginPool(wildlife.motes, anchor);
     beginPool(wildlife.figures, anchor);
-    const fog = state.environment?.fogColor ?? state.scene?.fog?.color ?? FALLBACK_FOG;
+    const { color: fog } = required(state.environment, 'environment').fog;
     drawFlock(wildlife, frame, fog, dt);
     drawPerch(state, wildlife, frame, fog, x);
     drawFennec(state, wildlife, frame, fog, x, dt);

@@ -1,5 +1,4 @@
-// Run onboarding: the first-run hints that name each mechanic.
-// Split out of simulation.ts; Simulation re-exports the public names and calls the scan/teach hooks.
+// The hints of the first runs: one short line names the gesture of a mechanic, the first time that it shows up.
 import type { TrickKind } from '../meta/catalog.ts';
 import type { Save } from '../meta/save.ts';
 import type { RunMode, TrackRoute } from '../run-mode.ts';
@@ -13,18 +12,11 @@ import type { JourneyState } from './state.ts';
 const PUMP_HINT_SLOPE = -0.12,
     CREST_HINT_SLOPE = 0.1;
 
-// --- Onboarding ---
-// The first time a mechanic shows up in a run, one short hint names the gesture:
-// rails and thermals are telegraphed ahead of the feature (route-aware), the grab
-// on a take-off from act ONBOARD_GRAB_ACT, the cadence and the wing hold follow
-// the first latch / wing. Priority 1 (above pickups, under landing results) and
-// only when the notice line is free, so a result, a milestone or a memory is
-// never cut or displaced (the hint simply waits). At most one new verb per act;
-// each hint at most once per run, never when the save already knows the trick
-// (stats.trickKinds), in Zen only on the very first run, and none after
-// ONBOARD_RUN_LIMIT finished runs. Words only (Zen/Voyage rule).
-// Act 0 (verb-free until now) teaches the pump on its first descent,
-// then the crest release on the next climb held (it follows, like the cadence).
+// A rail and a thermal are announced ahead, a grab on a take-off from act ONBOARD_GRAB_ACT, a cadence and the wing just
+// after the first latch and the first wing. Act 0 teaches the dive on its first descent, then the release at the crest.
+// A hint waits for a free line, above the pickups and under the landings: it never cuts a result, a milestone nor a
+// memory. One new gesture per act at most, each once per run, never one that the save already knows (stats.trickKinds),
+// in Zen on the very first run only, and none after ONBOARD_RUN_LIMIT finished runs. Words only, no number.
 export const ONBOARD = Object.freeze({ rail: 1, cadence: 2, grab: 4, thermal: 8, wing: 16, pump: 32, crest: 64 });
 export const ONBOARD_ALL = 127;
 export const ONBOARD_TEXT = Object.freeze({
@@ -51,12 +43,8 @@ const RAIL_TELEGRAPH_TIME = 2,
 export const GRAB_HINT_VY = 9; // a real jump (≥ 0.9 s of air), not a drop
 const CADENCE_HINT_LEAD = 0.8; // s left before the window to read it
 
-// UI: first-run hints for the arcade verbs, in their own mask
-// (state.onboardFlow) so ONBOARD_ALL and every caller of state.onboard stay as
-// they were. Back flip: on a real take-off once a flip has been landed; Flow:
-// when the gauge is half full; storm (Libre): just before the chase starts.
-// Same rules as above: priority 1, only on a free notice line, once per run,
-// silenced after ONBOARD_RUN_LIMIT runs (and in Zen after the first).
+// The hints of the other gestures, with a mask of their own (state.onboardFlow) and the same rules. The back flip: on a
+// real take-off, once a forward one has been landed. Flow: when its gauge is half full. The storm: just before it chases.
 export const ONBOARD_FLOW = Object.freeze({ back: 1, flow: 2, storm: 4 });
 export const ONBOARD_FLOW_ALL = 7;
 export const ONBOARD_FLOW_TEXT = Object.freeze({

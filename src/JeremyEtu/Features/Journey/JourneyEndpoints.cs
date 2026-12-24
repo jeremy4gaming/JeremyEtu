@@ -1,4 +1,3 @@
-using JeremyEtu.Contracts;
 using JeremyEtu.Infrastructure.Http;
 using JeremyEtu.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;

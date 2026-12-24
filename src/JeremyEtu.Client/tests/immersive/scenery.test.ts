@@ -4,23 +4,11 @@ import type { Mesh, Object3D } from 'three/webgpu';
 import { createBackdrop, scrollBackdrop } from '../../Scripts/immersive/backdrop.ts';
 import { buildMeshForObject } from '../../Scripts/immersive/meshes/object.ts';
 import { improveRecord, parseRecords } from '../../Scripts/immersive/records.ts';
-import { themeKeyFor, visualProfileFor } from '../../Scripts/immersive/themes.ts';
+import { themeOf } from '../../Scripts/immersive/themes.ts';
 import { isMesh } from '../../Scripts/shared/meshes.ts';
+import { levels } from '../../tools/courses.ts';
 
-const KINDS = [
-    'neon',
-    'coast',
-    'garden',
-    'circuit',
-    'crystal',
-    'sunrise',
-    'forest',
-    'frost',
-    'metro',
-    'orbit',
-    'storm',
-    'volcanic',
-];
+const themes = [...new Set(levels.map(({ metadata }) => metadata.theme))];
 
 function meshesOf(root: Object3D) {
     const meshes: Mesh[] = [];
@@ -39,16 +27,15 @@ function assertDrawable(mesh: Mesh, name: string) {
     }
 }
 
-void test('theme names map to a fixed palette key, with neon as the fallback', () => {
-    assert.equal(themeKeyFor('Volcanic Finale'), 'volcanic');
-    assert.equal(themeKeyFor('Sunrise'), 'sunrise');
-    assert.equal(themeKeyFor(undefined), 'neon');
-    assert.equal(themeKeyFor('Unknown'), 'neon');
+void test('every course names a theme of the game', () => {
+    for (const name of themes) assert.equal(themeOf(name).kind, name.toLowerCase());
+    assert.equal(themeOf('Unknown').kind, 'neon');
+    assert.equal(themeOf(undefined).kind, 'neon');
 });
 
 void test('each theme has a landscape that always covers the widest screen', () => {
-    for (const kind of KINDS) {
-        const backdrop = createBackdrop(visualProfileFor(kind), 42);
+    for (const kind of themes) {
+        const backdrop = createBackdrop(themeOf(kind), 42);
         const meshes = meshesOf(backdrop.group);
         assert.equal(meshes.length, 5, kind);
         let triangles = 0;
@@ -70,10 +57,10 @@ void test('each theme has a landscape that always covers the widest screen', () 
 });
 
 void test('objects are drawn where they collide, with few draw calls', () => {
-    const profile = { accent: '#22d3ee', horizon: '#0f766e', kind: 'neon' };
+    const theme = themeOf('Neon');
     for (const type of ['Block', 'Spike', 'Saw', 'Pad', 'Ring', 'Portal', 'Coin', 'Decoration']) {
         const object = { type, x: 4, y: 2, width: 1.5, height: 1.5, payload: null };
-        const built = buildMeshForObject(object, profile);
+        const built = buildMeshForObject(object, theme);
         assert.ok(built, type);
         assert.equal(built.position.x, 4.75, type);
         assert.equal(built.position.y, 2.75, type);
@@ -81,7 +68,7 @@ void test('objects are drawn where they collide, with few draw calls', () => {
         assert.ok(meshes.length <= 3, type);
         for (const mesh of meshes) assertDrawable(mesh, type);
     }
-    assert.equal(buildMeshForObject({ type: 'Inconnu', x: 0, y: 0, width: 1, height: 1 }, profile), null);
+    assert.equal(buildMeshForObject({ type: 'Inconnu', x: 0, y: 0, width: 1, height: 1 }, theme), null);
 });
 
 void test('a record only goes up, and stored values are checked', () => {

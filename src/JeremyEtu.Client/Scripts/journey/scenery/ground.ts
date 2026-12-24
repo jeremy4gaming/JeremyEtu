@@ -4,9 +4,8 @@ import type { JourneyLevel, JourneySequence } from '../runtime/state.ts';
 import type { HeightFn } from '../terrain.ts';
 import type { LayoutSource } from '../world-sequence.ts';
 
-// Aqueduct (ruins only): piers every 12 u under the full-height deck, from the
-// end of the entry ramp (act-local 86, 98 … 146 on the historical fork).
-// Forks move per act, so piers follow the act's fork and skip deck gaps.
+// The aqueduct of the ruins: piers under the deck, from the end of its entry ramp. They follow the fork of the act and
+// skip the gaps of the deck.
 const PIER_SPACING = 12;
 const PIER_Z = -3.1;
 // The capital tucks 0.05 under the deck's front lip (z -2.57..-3.03), so the
@@ -63,8 +62,7 @@ export function pierMatrices(
     return matrices;
 }
 
-// Ground pebbles of one chunk: PEBBLES_PER_CHUNK deterministic instances
-// (placement formerly built per chunk).
+// The pebbles of a chunk, always at the same places.
 export const PEBBLES_PER_CHUNK = 36;
 export function pebbleMatrices(start: number, chunkSize: number, heightAt: HeightFn) {
     const matrices = new Float32Array(PEBBLES_PER_CHUNK * 16);

@@ -22,11 +22,8 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
   écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
 - **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer. Rien ne passe de l’un à l’autre pendant
   qu’on joue.
-- **Paysages** : un fichier par paysage dans `App_Data/journey-levels/`. Les points `terrain` donnent le profil du sol ; il se répète au-delà de `length`, son
+- **Paysages** : un fichier par paysage dans `App_Data/levels/journey/`. Les points `terrain` donnent le profil du sol ; il se répète au-delà de `length`, son
   début et sa fin doivent donc se rejoindre.
-
-En développement, `/journey?debug` donne `window.__JOURNEY_DIAGNOSTICS__.snapshot()` (images par seconde, tronçons, appels de dessin) et la touche `` ` ``
-ouvre les réglages de lumière.
 
 ## Immersive (`/immersive`)
 
@@ -35,7 +32,7 @@ enchaîne les sauts.
 
 - **Règles** (`Scripts/immersive/gameplay.ts`) : des fonctions pures, à 120 pas par seconde. `clock.ts` découpe le temps de chaque image en pas, et `input.ts`
   place chaque appui au pas où il a eu lieu.
-- **Rejeu par le serveur** (`Features/Races/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas des sauts et
+- **Rejeu par le serveur** (`Features/Immersive/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas des sauts et
   le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
 - **Adversaires** : les joueurs de la même course apparaissent en direct. Quand personne d’autre ne court, trois robots prennent le départ : Pixo tombe
   vers 38 %, Nox vers 70 %, Vega part derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
@@ -47,12 +44,12 @@ enchaîne les sauts.
 **Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run races:write`. Les deux langages rejouent
 `tests/shared/races.json`, et un écart fait échouer les tests.
 
-**Ajouter une course** : poser son fichier dans `App_Data/levels/`, puis lancer `npm run races:write`. `robots.test.ts` échoue si elle ne peut pas être finie.
+**Ajouter une course** : poser son fichier dans `App_Data/levels/immersive/`, puis lancer `npm run races:write`. `robots.test.ts` échoue si elle ne peut pas être finie.
 
 ## Echo
 
-La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu. Ses images (`wwwroot/img/echo/` du projet Client) sont des rendus de concept faits dans
-Blender, et annoncés comme tels partout où elles paraissent.
+La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu. Ses images (`wwwroot/img/echo/`) sont des rendus de concept faits dans Blender, et annoncés comme
+tels partout où elles paraissent.
 
 - Dès que le jeu a ses propres images : les remplacer là, retirer « image de concept » (accueil, Echo, Projets), et mettre une vidéo dans le film de
   l’accueil (`Home.razor`).

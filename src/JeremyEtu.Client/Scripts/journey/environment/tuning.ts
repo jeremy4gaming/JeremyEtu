@@ -1,7 +1,11 @@
 // Tuning of the biomes and the weather: weights of the looks, light, weather terms.
 
-// Biome-specific lighting. Only 'ruins' (arches-de-lune) differs; every other
-// biome uses the historical values.
+/** In clear weather. */
+export const FOG_DENSITY = 0.012;
+/** How much the patches, the grain and the slopes change the colour of the sand. */
+export const SAND = Object.freeze({ noise: 0.18, detail: 0.017, slope: 0.09 });
+
+// The light of the ruins. The other biomes have DEFAULT_LIGHT.
 export const RUINS_LIGHT = Object.freeze({
     nightCap: 0.35,
     sunsetCap: 0.15,
@@ -31,25 +35,19 @@ export const RUINS_LIGHT = Object.freeze({
     starBand: [0.5, 0.58],
 });
 
-// "Look" of a biome: every palette colour and feature weight the environment
-// needs, derived from the level JSON. Slot A is the current level, slot B the
-// target of a seamless transition. Both are preallocated and rewritten in
-// place, only when the level changes. Ruins features (clouds x.5, stars,
-// permanent moon, caps, cool lights, aqueduct deck, brass glow, deck fascia)
-// are weights, so a run can blend into and out of them; with a single level
-// every value equals the historical creation-time constant.
+// The look of a biome is every colour and weight that the environment needs, read from the JSON of its level. There are
+// two: that of the current level, and that of the target of a transition. Both are written in place, only when the level
+// changes. What the ruins have of their own (clouds, stars, moon, lights, deck, brass) is a weight, so that a run can
+// blend into them and out of them.
 export const DEFAULT_LIGHT = Object.freeze({ directional: '#fff2d4', hemisphereIntensity: 1.35 });
-// Deck thickness outside the ruins: the upper route reads
-// as a surface in every biome, not a 1-2 px hairline. Same vertices, no cost.
+// Thickness of the deck outside the ruins: the upper route must read as a surface, not as a hairline.
 export const SKYWAY_FASCIA = 0.3;
 // Relic / fork-marker night beacon: up to .4 at full night, quantized
 // like the weather beacon (50 steps) so writeBrass runs at most ~20 times a night.
 export const NIGHT_BEACON = 0.4;
 
-// Look of the weather. All weather terms are uniform-weighted and
-// exactly neutral at 0 (mix(x, y, 0) = x, + 0), so clear weather keeps today's
-// pixels. Colours are derived from the current fog/palette each frame (no new
-// texture); dust/rain tints darken with the night like the fog does.
+// The look of the weather: weights, which leave the picture as it is at 0. The colours derive from the fog and the palette
+// on each frame, and dust and rain darken with the night as the fog does.
 export const WEATHER_LOOK = Object.freeze({
     mistTint: [0.92, 0.93, 0.95],
     rainTint: [0.5, 0.56, 0.64],
@@ -62,7 +60,7 @@ export const WEATHER_LOOK = Object.freeze({
     // Far layers go hazy first: ridge veil per layer (far, mid, near) for haze and front.
     ridgeHaze: Object.freeze([0.55, 0.4, 0.25]),
     ridgeFront: Object.freeze([0.6, 0.35, 0.1]),
-    // Fog density = art density x (1 + fogBoost x (1 - visibility)).
+    // Fog density = FOG_DENSITY x (1 + fogBoost x (1 - visibility)).
     fogBoost: 1.2,
     // Relic beacon: brass emissive toward accent x beaconGlow as visibility drops.
     beaconGlow: 0.55,

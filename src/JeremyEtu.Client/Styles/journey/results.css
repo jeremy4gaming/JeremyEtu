@@ -1,0 +1,344 @@
+.journey-results-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: calc(11.5px * var(--hz-ts));
+    letter-spacing: 0.04em;
+    color: #fff9eed0;
+}
+.journey-medal-next[data-medal='2'] .journey-bar i {
+    background: var(--hz-medal-2);
+}
+.journey-medal-next[data-medal='3'] .journey-bar i {
+    background: var(--hz-medal-3);
+}
+.journey-medal-next[data-medal='4'] .journey-bar i {
+    background: var(--hz-medal-4);
+}
+.journey-results-catch {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+}
+
+.journey-results-stats dd {
+    margin: 0;
+    text-align: right;
+    font-size: calc(15px * var(--hz-ts));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Above the fold at 1280×720 and 390×844: eyebrow, end reason (title), score +
+   medal, record pill, « Encore une » and the secondary row, key hints. Then
+   compact stats (two columns of label · value rows), next medal bar, challenges,
+   rewards, folded XP (<details>). Reward: the score rolls in (odometer), the
+   medal pops after it, a new record pill follows; skip / reduced motion = final. */
+.journey-results-title {
+    font-size: calc(clamp(22px, 2.2vw, 30px) * var(--hz-ts-lg));
+    line-height: 1.15;
+}
+.journey-results-hero {
+    display: grid;
+    gap: 8px;
+}
+.journey-results-hero .journey-horizon {
+    margin-bottom: 4px;
+}
+.journey-results-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+.journey-results-badges:empty {
+    display: none;
+}
+.journey-results-score {
+    justify-self: start;
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.22em;
+    font-family: var(--hz-display);
+    font-weight: 400;
+    font-size: calc(clamp(40px, 4.4vw, 56px) * var(--hz-ts-lg));
+    line-height: 1;
+}
+.journey-results-held {
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+.journey-results-hero .journey-record {
+    background: var(--hz-medal-3);
+    font-size: calc(12px * var(--hz-ts));
+    padding: 2px 9px;
+}
+/* Odometer: each digit is a 1.1 em window on a 0–9 0–9 reel. */
+.journey-odo {
+    display: inline-flex;
+    align-items: flex-end;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+.journey-odo-col {
+    display: inline-block;
+    height: 1.1em;
+    overflow: hidden;
+}
+.journey-odo-reel {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc((10 + var(--d, 0)) * -1.1em));
+    animation: journey-odo calc(0.75s + var(--c, 0) * 0.09s) cubic-bezier(0.16, 0.8, 0.24, 1) 0.2s both;
+}
+.journey-odo-sep {
+    display: inline-block;
+    width: 0.22em;
+}
+@keyframes journey-odo {
+    from {
+        transform: translateY(0);
+    }
+}
+/* Medal: bigger plate in the hero, pops after the score, one sheen; a new medal keeps a soft ring. */
+.journey-medal.is-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 4px 12px 4px 8px;
+    border-radius: 14px;
+    font-size: calc(13px * var(--hz-ts));
+}
+.journey-medal.is-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    animation: journey-sheen 0.9s ease-out 1.6s both;
+    pointer-events: none;
+}
+.journey-medal.is-hero.is-new {
+    box-shadow:
+        0 0 0 2px rgb(255 233 194 / 0.3),
+        0 0 18px rgb(255 207 107 / 0.35);
+}
+.journey-results .is-reveal {
+    animation: journey-reveal 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 1.1s both;
+}
+.journey-results .journey-record.is-reveal {
+    animation-delay: 1.3s;
+}
+@keyframes journey-reveal {
+    from {
+        opacity: 0;
+        transform: scale(0.35) rotate(-10deg);
+    }
+}
+@keyframes journey-sheen {
+    to {
+        transform: translateX(120%);
+    }
+}
+/* Actions: primary full width, replay full width, then Menu | Changer de mode. */
+.journey-results-actions {
+    display: grid;
+    gap: 8px;
+}
+.journey-results-actions .journey-start {
+    width: 100%;
+}
+.journey-start:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+.journey-results-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.journey-results-row .journey-secondary {
+    min-height: 44px;
+    padding: 4px 12px;
+    line-height: 1.3;
+}
+.journey-results-row .journey-replay {
+    grid-column: 1 / -1;
+}
+.journey-results-keys kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-right: 4px;
+    padding: 0 5px;
+    border: 1px solid var(--hz-line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    font:
+        700 calc(10.5px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+    text-align: center;
+}
+@media (hover: none) and (pointer: coarse) {
+    .journey-results-keys {
+        display: none;
+    }
+}
+/* Stats: two columns of « label … value » rows; records beaten in the new colour + « record +Δ ». */
+.journey-results-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    margin: 0;
+}
+.journey-results-stats > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--hz-line);
+}
+.journey-results-stats dt {
+    font-size: calc(11px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+.journey-results-stats .is-record :is(dd, small) {
+    color: var(--hz-new);
+    opacity: 1;
+}
+.journey-results-stats .is-wide {
+    grid-column: 1 / -1;
+}
+.journey-medal-next {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+    align-items: baseline;
+    margin: 0;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.journey-medal-next .journey-bar {
+    grid-column: 1 / -1;
+}
+.journey-results-challenges {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+.journey-results-challenges li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+.journey-results-challenges .remaining {
+    opacity: 0.88;
+}
+.journey-results-challenges .journey-mastery-state {
+    white-space: nowrap;
+}
+.journey-results-challenges .journey-mastery-state::before {
+    content: none;
+}
+/* Folded XP details. */
+.journey-details {
+    border-top: 1px solid var(--hz-line);
+}
+.journey-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+.journey-details > summary::-webkit-details-marker {
+    display: none;
+}
+.journey-details > summary:focus-visible {
+    outline: 2px solid var(--journey-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+.journey-details-chevron {
+    margin-left: auto;
+    transition: transform 0.2s var(--hz-ease);
+}
+.journey-details[open] .journey-details-chevron {
+    transform: rotate(180deg);
+}
+.journey-details .journey-xp {
+    padding-bottom: 4px;
+}
+.journey-results .journey-rewards li {
+    padding: 6px 10px;
+    font-size: calc(13px * var(--hz-ts));
+}
+.journey-results.is-skipped :is(.journey-odo-reel, .is-reveal),
+.journey-results.is-skipped .journey-medal.is-hero::before {
+    animation: none;
+}
+/* Short screens: slightly tighter hero. */
+@media (max-height: 520px) {
+    .journey-results {
+        gap: 8px;
+    }
+    .journey-results-score {
+        font-size: calc(34px * var(--hz-ts-lg));
+    }
+    .journey-results-title {
+        font-size: calc(20px * var(--hz-ts-lg));
+    }
+}
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .journey-results {
+        gap: 10px;
+    }
+    .journey-results-score {
+        font-size: calc(42px * var(--hz-ts-lg));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .journey:not([data-motion='off']) :is(.journey-odo-reel, .journey-results .is-reveal, .journey-details-chevron),
+    .journey:not([data-motion='off']) .journey-medal.is-hero::before {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+.journey[data-motion='on'] :is(.journey-odo-reel, .journey-results .is-reveal, .journey-details-chevron),
+.journey[data-motion='on'] .journey-medal.is-hero::before {
+    animation: none !important;
+    transition: none !important;
+}
+.journey[data-contrast='high']
+    :is(
+        .journey-results-stats dt,
+        .journey-results-keys,
+        .journey-results-held,
+        .journey-medal-next small,
+        .journey-results-challenges .remaining
+    ) {
+    opacity: 1;
+    color: var(--hz-paper);
+}
+.journey[data-contrast='high'] .journey-results-stats > div {
+    border-bottom-color: var(--hz-paper);
+}

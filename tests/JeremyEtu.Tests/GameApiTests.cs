@@ -3,7 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using JeremyEtu.Components;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features;
+using JeremyEtu.Features.Immersive;
 using JeremyEtu.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -26,25 +27,15 @@ public sealed class GameApiFixture : IDisposable
     public GameApiFixture()
     {
         var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../src/JeremyEtu"));
-        var levelsRoot = Path.Combine(StorageRoot, "journey-levels");
-        Directory.CreateDirectory(levelsRoot);
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(projectRoot, "App_Data", "journey-levels"), "*.json"))
-        {
-            File.Copy(file, Path.Combine(levelsRoot, Path.GetFileName(file)));
-        }
-        File.WriteAllText(Path.Combine(levelsRoot, "broken-level.json"), "not JSON");
-        var gameLevelsRoot = Path.Combine(StorageRoot, "levels");
-        Directory.CreateDirectory(gameLevelsRoot);
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(projectRoot, "App_Data", "levels"), "*.json"))
-        {
-            File.Copy(file, Path.Combine(gameLevelsRoot, Path.GetFileName(file)));
-        }
+        var landscapes = CopyLevels(projectRoot, "journey");
+        File.WriteAllText(Path.Combine(landscapes, "broken-level.json"), "not JSON");
+        var courses = CopyLevels(projectRoot, "immersive");
         // Files that would stop the site from starting if they reached the database.
         const string BrokenMetadata = """{"id":"broken-name","name":null,"author":"T","version":"1","difficulty":1,"length":1,"theme":"T","isPublished":true,"updatedAtUtc":"2026-01-01T00:00:00Z"}""";
-        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-name.json"), $$"""{"metadata":{{BrokenMetadata}},"objects":[]}""");
-        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-object.json"),
+        File.WriteAllText(Path.Combine(courses, "broken-name.json"), $$"""{"metadata":{{BrokenMetadata}},"objects":[]}""");
+        File.WriteAllText(Path.Combine(courses, "broken-object.json"),
             $$"""{"metadata":{{BrokenMetadata.Replace("broken-name", "broken-object", StringComparison.Ordinal).Replace("null", "\"N\"", StringComparison.Ordinal)}},"objects":[null]}""");
-        File.WriteAllText(Path.Combine(gameLevelsRoot, "broken-missing.json"), """{"metadata":{"id":"broken-missing"}}""");
+        File.WriteAllText(Path.Combine(courses, "broken-missing.json"), """{"metadata":{"id":"broken-missing"}}""");
 
         _baseFactory = new WebApplicationFactory<App>();
         Factory = _baseFactory.WithWebHostBuilder(builder =>
@@ -61,6 +52,17 @@ public sealed class GameApiFixture : IDisposable
         Client = Factory.CreateClient();
     }
 
+    private string CopyLevels(string projectRoot, string game)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(StorageRoot, "levels", game)).FullName;
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(projectRoot, "App_Data", "levels", game), "*.json"))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+
+        return folder;
+    }
+
     public void Dispose()
     {
         Client.Dispose();
@@ -74,7 +76,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
 {
     public static TheoryData<Uri> InvalidIds =>
     [
-        new Uri("/api/game/levels/..%5Cnebula-run", UriKind.Relative),
+        new Uri("/api/immersive/levels/..%5Cnebula-run", UriKind.Relative),
         new Uri("/api/journey/levels/--invalid--", UriKind.Relative),
         new Uri("/api/journey/levels/name.json", UriKind.Relative)
     ];
@@ -108,7 +110,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
         using var factory = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<GameDbContext>(options => options.AddInterceptors(reads))));
         using var client = factory.CreateClient();
-        var level = new Uri("/api/game/levels/nebula-run", UriKind.Relative);
+        var level = new Uri("/api/immersive/levels/nebula-run", UriKind.Relative);
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         reads.Hold();
@@ -127,11 +129,11 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     public async Task TheServerPlaysARunAgainToFindItsScore()
     {
         var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", 1, SharedRace.ToTheEnd("nebula-run").Jumps);
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores", request, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var score = await response.Content.ReadFromJsonAsync<ScoreDto>(TestContext.Current.CancellationToken);
         Assert.Equal(new ScoreDto("Voyageur", 1, 100), score);
-        using var invalid = await fixture.Client.PostAsJsonAsync("/api/game/scores", request with { LevelId = "unknown-level" }, TestContext.Current.CancellationToken);
+        using var invalid = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", request with { LevelId = "unknown-level" }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
@@ -140,7 +142,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     {
         // What a forger would add to the request is ignored, and the invisible characters of the name are removed.
         var forged = new { playerName = "Vo\u200Bya\u0007geur", levelId = "nebula-run", attempts = 3, jumps = Array.Empty<int>(), percentage = 100, finished = true };
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores", forged, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", forged, TestContext.Current.CancellationToken);
         var score = await response.Content.ReadFromJsonAsync<ScoreDto>(TestContext.Current.CancellationToken);
         Assert.Equal(("Voyageur", 3), (score!.PlayerName, score.Attempts));
         Assert.InRange(score.Percentage, 1, 99);
@@ -164,7 +166,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     public async Task ScoresOutOfRangeAreRejected(int attempts, int jumps)
     {
         var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", attempts, [.. Enumerable.Range(0, jumps)]);
-        using var response = await fixture.Client.PostAsJsonAsync("/api/game/scores", request, TestContext.Current.CancellationToken);
+        using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -182,7 +184,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
         TimeSpan? retryAfter = null;
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var response = await client.PostAsJsonAsync("/api/game/replays", new ReplayRequestDto("nebula-run", []), TestContext.Current.CancellationToken);
+            using var response = await client.PostAsJsonAsync("/api/immersive/replays", new ReplayRequestDto("nebula-run", []), TestContext.Current.CancellationToken);
             statuses.Add(response.StatusCode);
             retryAfter = response.Headers.RetryAfter?.Delta;
         }

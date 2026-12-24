@@ -26,8 +26,7 @@ import type {
 import type { Level as JourneyLevel } from '../terrain.ts';
 import { required } from '../../shared/required.ts';
 
-// Demands of a generated act (see the header of features.ts). Rolls use
-// the same salts and slots as the historical path, so the variety stays per biome.
+// The features of a generated act: their places follow its layout (see features.ts).
 export function buildFlowAct(source: FeatureSource, globalAct: number, level: JourneyLevel, act: number): ActFeatures {
     const layout = actLayout(source, globalAct);
     if (!layout) return EMPTY;

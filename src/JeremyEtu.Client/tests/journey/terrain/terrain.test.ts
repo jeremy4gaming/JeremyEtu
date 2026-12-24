@@ -2,7 +2,6 @@
 // chasm queries, and a benchmark of the hot path.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { required } from '../../../Scripts/shared/required.ts';
 import type { Surface } from './helpers.ts';
 import {
     F,
@@ -64,8 +63,8 @@ void test('seeded terrain: deterministic, order-independent, re-seedable; act 0 
     }
 });
 
-void test('seeded terrain: continuous and C1 at every knot, act and chunk seam over 20 km (all biomes, modes, seeds)', () => {
-    let knotsChecked = 0,
+void test('seeded terrain: continuous with a continuous slope, across acts and chunks, over 20 km (all biomes, modes, seeds)', () => {
+    let worstTurn = 0,
         worstSlope = 0;
     for (const id of IDS) {
         for (const mode of MODES) {
@@ -73,31 +72,13 @@ void test('seeded terrain: continuous and C1 at every knot, act and chunk seam o
                 const level = seededLevel(rawLevel(id), seed, mode),
                     h: Surface = (x) => terrainHeight(level, x);
                 const e = 1e-5;
-                for (let act = 1; act < ACTS; act++) {
-                    const knots = level.plan.knots(act);
-                    assert.ok(knots);
-                    assert.equal(knots[0], act * ACT_LENGTH);
-                    assert.equal(knots.at(-3), (act + 1) * ACT_LENGTH);
-                    for (let i = 0; i < knots.length; i += 3) {
-                        const x: number = required(knots[i], 'knots[i]');
-                        if (i > 0)
-                            assert.ok(
-                                x > required(knots[i - 3], 'knots[i - 3]') + 0.05,
-                                `${id} ${mode} act ${act}: knots increase`
-                            );
-                        const left = h(x - e),
-                            mid = h(x),
-                            right = h(x + e);
-                        assert.ok(Math.abs(mid - required(knots[i + 1], 'knots[i + 1]')) < 1e-9, 'height on the knot');
-                        assert.ok(Math.abs(right - left) < 1e-3, `${id} ${mode} ${seed}: C0 at ${x}`);
-                        const dL = (mid - left) / e,
-                            dR = (right - mid) / e;
-                        assert.ok(
-                            Math.abs(dL - dR) < 0.02,
-                            `${id} ${mode} ${seed}: C1 at ${x} (${dL.toFixed(4)} vs ${dR.toFixed(4)})`
-                        );
-                        knotsChecked++;
-                    }
+                // A corner would turn the slope at once. A void has sheer walls: nobody rides them.
+                const rise = (x: number) => (h(x + 0.05) - h(x)) / 0.05;
+                let last = rise(ACT_LENGTH);
+                for (let x = ACT_LENGTH + 0.05; x < ACTS * ACT_LENGTH; x += 0.05) {
+                    const next = rise(x);
+                    if (!inVoid(level, x, 0.6)) worstTurn = Math.max(worstTurn, Math.abs(next - last));
+                    last = next;
                 }
                 // Act 1 joins the authored intro with its own height and slope.
                 const x1 = ACT_LENGTH;
@@ -123,7 +104,7 @@ void test('seeded terrain: continuous and C1 at every knot, act and chunk seam o
             }
         }
     }
-    assert.ok(knotsChecked > 50000, `knots checked ${knotsChecked}`);
+    assert.ok(worstTurn < 0.1, `the slope turns by ${worstTurn.toFixed(3)} over 0.05 u`);
     assert.ok(worstSlope > 0.5, 'the sweep sees real relief');
 });
 

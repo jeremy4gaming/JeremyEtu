@@ -5,8 +5,8 @@ import { Cam, SCREENS, bots, botRun, rideBot, rideScripted, scriptedState, synth
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './helpers.ts';
 import { hazardView } from '../../../Scripts/journey/runtime/hud/hazard.ts';
 import type { BotState } from '../bots/runtime.ts';
-import { only } from '../events.ts';
-import { levelIds, readLevel } from '../level-files.ts';
+import { only } from '../support/events.ts';
+import { levelIds, readLevel } from '../support/level-files.ts';
 import type { CourseSource } from '../../../Scripts/journey/runtime/camera/types.ts';
 import { forkLook } from '../../../Scripts/journey/runtime/camera/framing.ts';
 import { FRAME_PROFILES, LOOK_AHEAD_SECONDS } from '../../../Scripts/journey/runtime/camera/tuning.ts';
@@ -39,7 +39,7 @@ void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 
         }
     }
     // Desktop 16:9 shows the full 1.2 s in frame up to ~28 u/s; portrait
-    // now shows ≥ 8 u of route ahead at speed (was ≈ 5 u at 17.25 u / fixed lead).
+    // shows at least 8 u of route ahead at speed.
     const desktop = scriptedState(syntheticLevel(), ...DESKTOP);
     Cam.snapCameraToSpawn(desktop);
     rideScripted(desktop, 8, 28);
@@ -103,12 +103,12 @@ void test('on real terrain, on a phone, what the rider runs into was in sight or
     assert.ok(markers > 1000 && hits > 20, `${markers} images with a marker, ${hits} falls`);
 });
 
-void test('fork look-ahead still leans the portrait frame toward the ramp (forkLook(x, course))', async () => {
+void test('the portrait frame leans toward the ramp of a fork (forkLook)', async () => {
     const raw = await readLevel('aube-des-dunes');
     const state = scriptedState(
         {
             ...raw,
-            plan: { height: (x) => bots.T.terrainHeight(raw, x), actPlan: (act) => bots.W.legacyLayout(raw, act) },
+            plan: { height: (x) => bots.T.terrainHeight(raw, x), actPlan: (act) => bots.W.authoredLayout(raw, act) },
         },
         ...PORTRAIT
     );

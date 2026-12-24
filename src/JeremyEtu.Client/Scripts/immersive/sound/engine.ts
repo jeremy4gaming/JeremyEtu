@@ -1,42 +1,58 @@
-import { AudioEngine } from '../audio-engine.ts';
-import type { AudioMix } from './types.ts';
+// One audio context, a bus for the music, one for the effects, and a compressor behind them.
+import { reportIgnoredError } from '../util.ts';
+import type { AudioSettings, Bus } from './types.ts';
 
-export const audioEngine = new AudioEngine();
-let mix: AudioMix | null = null;
+interface Graph {
+    context: AudioContext;
+    music: GainNode;
+    sfx: GainNode;
+}
 
-export function requireMix(): AudioMix {
-    if (!mix) {
-        throw new Error('Audio mix is not bound.');
+let graph: Graph | null = null;
+
+function createGraph(): Graph {
+    const context = new AudioContext();
+    const compressor = context.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 5;
+    compressor.attack.value = 0.006;
+    compressor.release.value = 0.2;
+    compressor.connect(context.destination);
+    const master = context.createGain();
+    master.gain.value = 0.82;
+    master.connect(compressor);
+    const music = context.createGain();
+    const sfx = context.createGain();
+    music.connect(master);
+    sfx.connect(master);
+    return { context, music, sfx };
+}
+
+/** Null when the player has turned the sound off. The browser may have put the context to sleep: this wakes it up. */
+export function openBus(settings: AudioSettings, name: 'music' | 'sfx'): Bus | null {
+    if (!settings.soundEnabled) return null;
+    graph ??= createGraph();
+    const { context } = graph;
+    if (context.state === 'suspended') {
+        void context.resume().catch((error) => reportIgnoredError('audio.resume', error));
     }
-    return mix;
+    applyVolumes(settings);
+    return { context, output: graph[name] };
 }
 
-// Seconds on the audio clock; NaN while no context exists (playTone then falls back to its own clock).
-export function contextTime() {
-    return audioEngine.context?.currentTime ?? NaN;
-}
-
-export function bindAudioMix(audio: AudioMix) {
-    mix = audio;
-}
-
-export function prepareAudio(route: 'music' | 'sfx') {
-    audioEngine.routingBus = route;
-    return ensureAudio();
-}
-
-export function applyAudioMix() {
-    audioEngine.applyMix(requireMix());
+export function applyVolumes({ soundEnabled, musicVolume, sfxVolume }: AudioSettings) {
+    if (!graph) return;
+    graph.music.gain.value = soundEnabled ? musicVolume : 0;
+    graph.sfx.gain.value = soundEnabled ? sfxVolume : 0;
 }
 
 export async function closeAudio() {
-    await audioEngine.close();
-}
-
-export function ensureAudio() {
-    return audioEngine.ensure(requireMix());
-}
-
-export function getAudioDestination() {
-    return audioEngine.destination();
+    const context = graph?.context;
+    graph = null;
+    try {
+        await context?.close();
+    } catch (error) {
+        reportIgnoredError('audio.close', error);
+    }
 }

@@ -1,13 +1,14 @@
 // Both ends of a course: the ground before the start line, and the finish arch.
 import * as THREE from 'three/webgpu';
-import type { LevelObjectData, VisualProfile } from './course.ts';
+import type { LevelObjectData } from './course.ts';
 import { buildMeshForObject } from './meshes/object.ts';
 import { glowing, gradient, halo, plain, roundedBox, solid } from './meshes/shapes.ts';
+import type { Theme } from './themes.ts';
 
 // Ground behind the start line: seen in the first seconds, never reached.
 const RUNWAY = 40;
 
-export function createRunway(objects: readonly LevelObjectData[], visual: VisualProfile) {
+export function createRunway(objects: readonly LevelObjectData[], theme: Theme) {
     const first = objects.find((object) => object.type === 'Block' && object.x <= 0 && object.y <= -0.9);
     return buildMeshForObject(
         {
@@ -16,9 +17,9 @@ export function createRunway(objects: readonly LevelObjectData[], visual: Visual
             y: -1,
             width: RUNWAY,
             height: 2,
-            color: first?.color ?? visual.horizon,
+            color: first?.color ?? theme.horizon,
         },
-        visual
+        theme
     );
 }
 

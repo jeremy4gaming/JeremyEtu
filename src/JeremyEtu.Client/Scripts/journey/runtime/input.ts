@@ -43,7 +43,7 @@ function isTouchButton(target: EventTarget | null) {
 
 const NON_TEXT_INPUTS = ['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image'];
 
-// Escape / Backquote: ignored only where the key can be typed or consumed by the control.
+// Escape: ignored only where the key can be typed or consumed by the control.
 export function isTextEntry(element: EventTarget | null) {
     if (!(element instanceof HTMLElement)) return false;
     if (element.isContentEditable || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return true;
@@ -234,20 +234,13 @@ function onKeyDown(state: JourneyState, actions: InputActions, event: KeyboardEv
         event.preventDefault();
         return;
     }
-    // Pause and debug stay available while a button (e.g. the touch jump
-    // button) has focus; only real text entry swallows them.
+    // The pause stays available while a button (e.g. the touch jump button) has focus: only real text entry swallows it.
     if (event.code === 'Escape' && !isTextEntry(event.target)) {
         cancelTitleHold(state);
         // Menus (not playing): Escape belongs to Razor (close settings, back).
         if (!state.playing) return;
         event.preventDefault();
         if (!event.repeat) actions.togglePause();
-        return;
-    }
-    if (event.code === 'Backquote' && !isTextEntry(event.target)) {
-        state.debugVisible = !state.debugVisible;
-        const panel = document.getElementById('journey-art-panel');
-        if (panel) panel.hidden = !state.debugVisible;
         return;
     }
     onJumpKeyDown(state, actions, event);

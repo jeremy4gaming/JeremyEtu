@@ -3,11 +3,11 @@
 import * as THREE from 'three/webgpu';
 import type { BiomeMaterials } from './biome.ts';
 import { computeWeights, copyLook, createWeights, mixLooks, ridgeAt, writeLook } from './look.ts';
-import { lerp } from './math.ts';
 import type { GroundSurfaces } from './ground.ts';
 import type { Landscape } from './landscape.ts';
-import type { EnvironmentView, EnvLevel, Look } from './types.ts';
+import type { EnvLevel, Look } from './types.ts';
 import type { SkyLookUniforms } from './uniforms.ts';
+import { lerp } from '../../shared/math.ts';
 
 interface TransitionDeps {
     lookA: Look;
@@ -19,11 +19,10 @@ interface TransitionDeps {
     hemisphere: THREE.HemisphereLight;
     sunlight: THREE.DirectionalLight;
     biome: BiomeMaterials;
-    view: EnvironmentView;
 }
 
 export function createTransition(deps: TransitionDeps) {
-    const { lookA, lookB, baseStone, skyLook, ground, landscape, hemisphere, sunlight, biome, view } = deps;
+    const { lookA, lookB, baseStone, skyLook, ground, landscape, hemisphere, sunlight, biome } = deps;
     // Blended scalars read every frame (A while no transition runs).
     const mixed = {
         sunsetCap: lookA.sunsetCap,
@@ -69,10 +68,6 @@ export function createTransition(deps: TransitionDeps) {
         ground.sandHighlight.value.copy(lookA.accent).lerp(lookB.accent, g);
         landscape.rockTint.value.copy(lookA.rockTint).lerp(lookB.rockTint, g);
         ground.deckAmount.value = lerp(lookA.deckAmount, lookB.deckAmount, g);
-        // Geometry/label fields follow the dominant look (read at chunk build).
-        const dominant = g >= 0.5 ? lookB : lookA;
-        view.biome = dominant.ruins ? 'ruins' : 'default';
-        view.levelId = dominant.id;
         const brass = lerp(lookA.brass, lookB.brass, g);
         const brassSource =
             lookB.brass > 0 && !(lookA.brass > 0)
@@ -180,28 +175,11 @@ export function createTransition(deps: TransitionDeps) {
         if (transition.dirty) applyPalette();
     }
 
-    // Debug API: thin wrappers over the transitions.
-    function setSkyLookB(nextLevel: EnvLevel | null) {
-        setTransition(nextLevel, transition.live ? transition.blend : 0);
-    }
-
-    function setSkyBlend(weight: number) {
-        if (transition.live && !transition.settling) setTransition(lookB.level, weight);
-    }
-
-    function swapSkyLooks() {
-        if (transition.live) adoptLevel(lookB.level);
-    }
-
     return {
-        transition,
         mixed,
         advance,
         setTransition,
         adoptLevel,
-        setSkyLookB,
-        setSkyBlend,
-        swapSkyLooks,
     };
 }
 

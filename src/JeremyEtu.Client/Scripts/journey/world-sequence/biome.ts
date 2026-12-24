@@ -3,8 +3,7 @@ import { hash } from './noise.ts';
 import { required } from '../../shared/required.ts';
 import type { BiomeKind } from './types.ts';
 
-// Authored level id -> biome kind. Exact ids only: an unknown id keeps the
-// historical 'desert' fallback instead of guessing from fragments of its name.
+// Exact ids only: an unknown level is a desert, nothing is guessed from its name.
 const BIOME_KINDS: Readonly<Record<string, BiomeKind>> = Object.freeze({
     'aube-des-dunes': 'desert',
     'les-falaises-roses': 'canyon',
@@ -13,7 +12,7 @@ const BIOME_KINDS: Readonly<Record<string, BiomeKind>> = Object.freeze({
     // Voyage finale (story-exclusive): a dunes-rhythm desert under its own dawn palette.
     'aube-retrouvee': 'desert',
 });
-// Per-biome seeds and relief; the first three values predate 'ruins' and must not change.
+// Another seed changes the course of a whole biome.
 const BIOME_SALTS: Readonly<Record<BiomeKind, number>> = Object.freeze({
     desert: 43,
     canyon: 71,

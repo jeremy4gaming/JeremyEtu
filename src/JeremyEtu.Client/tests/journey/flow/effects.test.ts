@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { DT, makeRun, ride, Sim, T, W } from '../bots/bots.ts';
 import type { BotState } from '../bots/bots.ts';
 import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
-import { assertStepOrder, only } from '../events.ts';
+import { assertStepOrder, only } from '../support/events.ts';
 import { air, FOOT, land, startFlow, tricksOf, X0 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 

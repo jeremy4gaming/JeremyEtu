@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using JeremyEtu.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -10,12 +10,8 @@ const CLEAN_ALIGNMENT = 1.05; // rad from upright
 const WIPEOUT_ALIGNMENT = 2.2;
 const WIPEOUT_SPEED_FACTOR = 0.55;
 
-// alignment: absolute angle from upright in [0, π].
-// Widened (optional): grabs = grabs completed in the jump (a grab-only
-// jump can land clean); grabRemaining = seconds of grab pose left at touchdown.
-// A late grab (> LATE_GRAB_TOLERANCE) is 'difficult', never a wipeout by
-// itself (over-rotation beyond WIPEOUT_ALIGNMENT still is). Two-argument calls
-// are unchanged.
+// `alignment`: angle from upright, from 0 to π. `grabs`: grabs completed in the jump, which can land clean without a turn.
+// `grabRemaining`: seconds of the pose left at the touchdown. A late grab is difficult, never a fall by itself.
 export function classifyLanding(turns: number, alignment: number, grabs = 0, grabRemaining = 0): LandingKind {
     if (grabRemaining > LATE_GRAB_TOLERANCE && alignment <= WIPEOUT_ALIGNMENT) return 'difficult';
     if (turns + grabs > 0 && alignment < CLEAN_ALIGNMENT) return 'clean';

@@ -1,13 +1,13 @@
 import type { Engine } from './engine.ts';
-import { clamp01 } from './shapes.ts';
 import { biomeOf, THEMES } from './themes.ts';
 import type { Theme, Transition, TransitionOptions } from './types.ts';
 import { required } from '../../shared/required.ts';
+import { clamp01 } from '../../shared/math.ts';
 
 // Seamless biome transitions. `transitionTo` thins the score to its
 // pads, harp offbeats and bass over `bars` bars, switches theme, key and
 // phrase on a bar downbeat, then brings the new theme back over the same span
-// while the tempo glides from the old to the new value. Nothing is cut: the
+// while the tempo glides from one to the other. Nothing is cut: the
 // thinning is baked into each note's volume, like the intensity layers.
 export const TRANSITION_BARS = 2;
 const MAX_TRANSITION_BARS = 8;

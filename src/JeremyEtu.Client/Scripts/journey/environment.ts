@@ -3,7 +3,6 @@
 // matters.
 import * as THREE from 'three/webgpu';
 import type { JourneyAssets } from './assets.ts';
-import { biomeKind } from './world-sequence.ts';
 import { createBiomeMaterials } from './environment/biome.ts';
 import { createFrame } from './environment/frame.ts';
 import { createGroundSurfaces } from './environment/ground.ts';
@@ -12,7 +11,8 @@ import { createLook, stoneBase, writeLook } from './environment/look.ts';
 import { createSkyDome } from './environment/sky.ts';
 import { createTransition } from './environment/transition.ts';
 import { createWeather } from './environment/weather.ts';
-import type { EnvironmentView, EnvLevel, Look } from './environment/types.ts';
+import { FOG_DENSITY } from './environment/tuning.ts';
+import type { EnvLevel, Look } from './environment/types.ts';
 import { createSharedUniforms, createSkyLookUniforms, createWeatherUniforms } from './environment/uniforms.ts';
 
 // Light colours and bases come from the look (ruins: cool, see writeLook).
@@ -33,16 +33,8 @@ function createLights(lookA: Look) {
     return { hemisphere, sunlight };
 }
 
-// `assets` (optional) is the loaded GLB set; when given, biome material
-// overrides are applied at once. Otherwise call applyBiomeMaterials(assets).
-export function createEnvironment(
-    level: EnvLevel,
-    textureSize: number | undefined = 1024,
-    skyAsset: THREE.Object3D,
-    assets?: JourneyAssets
-) {
+export function createEnvironment(level: EnvLevel, textureSize: number, assets: JourneyAssets) {
     const bottom = new THREE.Color(level.skyBottom);
-    const ruins = biomeKind(level.id) === 'ruins';
     // Creation level: its stone is the reference of the rock tint (see writeLook).
     const baseStone = stoneBase(new THREE.Color(), level);
     const shared = createSharedUniforms();
@@ -50,19 +42,13 @@ export function createEnvironment(
     const lookA = writeLook(createLook(), level, baseStone);
     const lookB = writeLook(createLook(), level, baseStone);
     const skyLook = createSkyLookUniforms(lookA, lookB);
-    const { skyMaterial, skyMesh, aspect } = createSkyDome(skyAsset, shared, weatherLook, skyLook);
+    const { skyMaterial, skyMesh, aspect } = createSkyDome(assets.sky, shared, weatherLook, skyLook);
     const ground = createGroundSurfaces(textureSize, lookA, shared, weatherLook);
     const landscape = createLandscape(textureSize, lookA, shared, weatherLook, ground, assets);
     const { hemisphere, sunlight } = createLights(lookA);
     const biome = createBiomeMaterials(lookA, ground.sandHighlight, assets);
-    // Fields that the transitions write again.
-    const view: EnvironmentView = {
-        fogScale: 1,
-        biome: ruins ? 'ruins' : 'default',
-        levelId: level.id,
-    };
-    // Colour of the fog (linear space): a copy on the CPU of the sky at the horizon.
-    const fogColor = bottom.clone();
+    // The colour is a copy on the CPU of the sky at the horizon (linear space).
+    const fog = new THREE.FogExp2(level.skyBottom, FOG_DENSITY);
     const transition = createTransition({
         lookA,
         lookB,
@@ -73,22 +59,20 @@ export function createEnvironment(
         hemisphere,
         sunlight,
         biome,
-        view,
     });
     const weather = createWeather({
         level,
         bottom,
-        fogColor,
+        fog,
         weatherLook,
         sandLight: ground.sandLight,
         sunlight,
         hemisphere,
         biome,
-        view,
     });
     const frame = createFrame({
         bottom,
-        fogColor,
+        fog,
         lookA,
         lookB,
         shared,
@@ -103,49 +87,6 @@ export function createEnvironment(
         ground,
     });
 
-    // Only with `?debug`: what the checks read on window.__JOURNEY_ENVIRONMENT__.
-    const debugApi =
-        typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug')
-            ? {
-                  setClockOffset: (value: unknown) => {
-                      frame.debugClock.offset = Number(value) || 0;
-                  },
-                  setSkyLookB: transition.setSkyLookB,
-                  setSkyBlend: transition.setSkyBlend,
-                  swapSkyLooks: transition.swapSkyLooks,
-                  setTransition: transition.setTransition,
-                  adoptLevel: transition.adoptLevel,
-                  setTimeOverride: frame.setTimeOverride,
-                  snapshot: () => ({
-                      ...frame.clock,
-                      clockOffset: frame.debugClock.offset,
-                      blend: transition.transition.blend,
-                      skyBlend: skyLook.blend.value,
-                      levelA: lookA.id,
-                      levelB: transition.transition.live ? lookB.id : null,
-                      settling: transition.transition.settling,
-                      timeOverride: frame.timeOverride.target,
-                      timeMix: frame.timeOverride.mix,
-                      fog: `#${fogColor.getHexString()}`,
-                      patternOrigin: ground.patternBase.value,
-                      starAmount: skyLook.starAmount.value,
-                      moonAmount: skyLook.moonAmount.value,
-                      deckAmount: ground.deckAmount.value,
-                      brass: biome.brass,
-                      weather: weather.weatherInput.state ? { ...weather.weatherInput.state } : null,
-                      fogScale: view.fogScale,
-                      haze: weatherLook.haze.value,
-                      front: weatherLook.front.value,
-                      beacon: biome.beacon,
-                      parallax: landscape.parallax
-                          ? landscape.parallax.map((mesh) => ({ x: mesh.position.x, count: mesh.count }))
-                          : null,
-                  }),
-              }
-            : null;
-    const debugWindow = window as Window & { __JOURNEY_ENVIRONMENT__?: unknown };
-    if (debugApi) debugWindow.__JOURNEY_ENVIRONMENT__ = debugApi;
-
     function dispose() {
         // Shared GLB materials outlive the environment: restore before leaving.
         biome.resetBiomeMaterials();
@@ -155,7 +96,7 @@ export function createEnvironment(
         ground.sandWallMaterial.dispose();
         ground.skywayMaterial.dispose();
         landscape.rockMaterial.dispose();
-        for (const mesh of landscape.parallax ?? []) {
+        for (const mesh of landscape.parallax) {
             mesh.parent?.remove(mesh);
             // Frees the instance buffers; geometry (GLB) and material (below) are owned elsewhere.
             mesh.dispose();
@@ -164,50 +105,32 @@ export function createEnvironment(
         ground.sandBump.dispose();
         landscape.rockBump.dispose();
         sunlight.shadow.dispose();
-        if (debugApi && debugWindow.__JOURNEY_ENVIRONMENT__ === debugApi) delete debugWindow.__JOURNEY_ENVIRONMENT__;
     }
 
-    const environment = Object.assign(view, {
+    return {
         shared,
         skyMesh,
         sandMaterial: ground.sandMaterial,
         sandWallMaterial: ground.sandWallMaterial,
         skywayMaterial: ground.skywayMaterial,
         rockMaterial: landscape.rockMaterial,
-        ridgeMaterials: landscape.ridgeMaterials,
-        rockBump: landscape.rockBump,
+        /** The far layers follow the camera: the scene holds them, not the chunks. */
+        parallaxMeshes: landscape.parallax,
         hemisphere,
         sunlight,
+        fog,
+        /** Time of day, written again on each update. */
+        clock: frame.clock,
+        /** Read by the weather particles. */
+        weatherColors: weather.weatherColors,
+        // On each image: the weather, then the update.
+        setWeather: weather.setWeather,
         update: frame.update,
         resize: frame.resize,
-        dispose,
-        applyBiomeMaterials: biome.applyBiomeMaterials,
-        resetBiomeMaterials: biome.resetBiomeMaterials,
-        // Time of day (read-only, rewritten each update) and the fog colour
-        // (linear working space) for callers that own a fog of their own.
-        clock: frame.clock,
-        fogColor,
-        setSkyLookB: transition.setSkyLookB,
-        setSkyBlend: transition.setSkyBlend,
-        swapSkyLooks: transition.swapSkyLooks,
-        // Continuous biome sequences and Voyage chapter times.
+        // Voyage: from one landscape to the next, and the time of the chapters.
         setTransition: transition.setTransition,
         adoptLevel: transition.adoptLevel,
         setTimeOverride: frame.setTimeOverride,
-        // Weather: setWeather(state.weather, fx) per frame; fogScale multiplies the
-        // art fog density (1 in clear weather); weatherColors feed the particles.
-        setWeather: weather.setWeather,
-        weatherColors: weather.weatherColors,
-        // Parallax far layers (null without the landscape GLB): World adds them to
-        // the scene and drops the per-chunk ridges.
-        parallaxMeshes: landscape.parallax,
-        // Edge of the two single-channel surface bump maps (diagnostics).
-        surfaceSize: textureSize,
-        settings: {
-            noiseStrength: ground.noiseStrength,
-            detailStrength: ground.detailStrength,
-            slopeInfluence: ground.slopeInfluence,
-        },
-    });
-    return environment;
+        dispose,
+    };
 }

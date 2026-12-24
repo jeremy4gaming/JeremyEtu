@@ -1,6 +1,6 @@
 // The rules of a run. It is played by steps of the same length, so it only depends on the steps at which the cube
 // jumps: same course and same jumps, same end on every screen. The server plays it again before it keeps a score
-// (Features/Races/RaceReplay.cs), with the same operations in the same order: change both together.
+// (Features/Immersive/RaceReplay.cs), with the same operations in the same order: change both together.
 import { WORLD } from './config.ts';
 import { intersects, parsePayload, readPayloadNumber, type Bounds } from './util.ts';
 

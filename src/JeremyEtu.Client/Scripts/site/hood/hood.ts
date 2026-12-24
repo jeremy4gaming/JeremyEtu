@@ -22,7 +22,7 @@ const count = new Intl.NumberFormat('fr-FR');
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
 async function load(id: string) {
-    const response = await fetch(`/api/game/levels/${encodeURIComponent(id)}`);
+    const response = await fetch(`/api/immersive/levels/${encodeURIComponent(id)}`);
     if (!response.ok) throw new Error(`${id}: ${response.status}`);
     return (await response.json()) as LevelData;
 }

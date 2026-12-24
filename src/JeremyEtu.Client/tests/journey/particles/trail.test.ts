@@ -6,9 +6,7 @@ import {
     TRAIL,
     asMock,
     assertMatches,
-    blankFleck,
     constructed,
-    createParticles,
     createReference,
     fakeResource,
     geometry,
@@ -29,7 +27,7 @@ void test('trail pool reproduces the original per-mesh trail exactly at the fixe
         pool.update(1 / 120, x, ground);
         reference.step(1 / 120, x, ground);
         assertMatches(pool, reference, `step ${stepIndex}`);
-        maxLive = Math.max(maxLive, pool.count);
+        maxLive = Math.max(maxLive, pool.mesh.count);
     }
     assert.equal(maxLive, 9, 'at 120 Hz: spawn every 7 steps, 60-step life → at most 9 live flecks');
 });
@@ -51,25 +49,29 @@ void test('spawn cadence, life, rise and scale follow the original constants', (
     );
     const pool = trailPool(new Scene(), geometry, material);
     const spawnSteps: number[] = [];
-    for (let stepIndex = 1; stepIndex <= 120; stepIndex++) {
-        pool.update(1 / 120, 10, 3);
-        if (pool.timer === 0) spawnSteps.push(stepIndex); // the timer resets only on a spawn
-    }
+    // The ground is asked for only on a spawn.
+    for (let stepIndex = 1; stepIndex <= 120; stepIndex++)
+        pool.update(1 / 120, 10, () => spawnSteps.push(stepIndex) && 3);
     assert.deepEqual(
         spawnSteps,
         [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112, 119],
         'first spawn after 0.055 s, then every 7 fixed steps (≈17.1 spawns/s)'
     );
-    const fleck = pool.fleckAt(pool.count - 1, blankFleck());
-    assert.equal(fleck.x, 10 - 0.8);
-    assert.equal(fleck.z, -0.5);
+    const oldest = (trail: ReturnType<typeof trailPool>) => {
+        const { position, instanceMatrix } = trail.mesh;
+        const at = (index: number) => required(instanceMatrix.array[index], `instance matrix[${index}]`);
+        return { x: position.x + at(12), y: position.y + at(13), z: position.z, scale: at(0) };
+    };
+    const near = (value: number, expected: number, label: string) =>
+        assert.ok(Math.abs(value - expected) < 1e-6, `${label}: ${value}`);
     const fresh = trailPool(new Scene(), geometry, material);
     for (let i = 0; i < 7; i++) fresh.update(1 / 120, 10, 3);
-    const first = fresh.fleckAt(0, blankFleck());
-    assert.ok(Math.abs(first.y - (3 + 0.18 + 0.8 / 120)) < 1e-12, 'rises 0.8 u/s from ground + 0.18');
-    assert.ok(Math.abs(first.scale - (0.5 - 1 / 120) * 1.2) < 1e-12, 'scale = life × 1.2');
+    const first = oldest(fresh);
+    assert.deepEqual([first.x, first.z], [10 - 0.8, -0.5]);
+    near(first.y, 3 + 0.18 + 0.8 / 120, 'rises 0.8 u/s from ground + 0.18');
+    near(first.scale, (0.5 - 1 / 120) * 1.2, 'scale = life × 1.2');
     for (let i = 0; i < 52; i++) fresh.update(1 / 120, 10, 3);
-    assert.equal(fresh.fleckAt(0, blankFleck()).scale, 0.12, 'scale floors at 0.12');
+    near(oldest(fresh).scale, 0.12, 'scale floors at 0.12');
 });
 
 void test('ground callback runs only on spawn steps', () => {
@@ -97,7 +99,7 @@ void test('variable deltas, inactive spans and resets match the original', () =>
         assertMatches(pool, reference, `variable ${stepIndex}`);
         if (stepIndex === 1234) {
             // resetPlayer(): removes flecks but keeps trailTimer.
-            pool.clear(false);
+            pool.clear();
             for (const fleck of reference.state.trail) fleck.mesh.removeFromParent();
             reference.state.trail = [];
             assert.equal(pool.mesh.count, 0);
@@ -116,7 +118,7 @@ void test('capacity is respected and the full-pool timer behaves like the origin
     for (let stepIndex = 0; stepIndex < 400; stepIndex++) {
         pool.update(stepIndex % 50 < 25 ? 0.001 + delta : 0.004, stepIndex, ground);
         reference.step(stepIndex % 50 < 25 ? 0.001 + delta : 0.004, stepIndex, ground);
-        assert.ok(pool.count <= capacity);
+        assert.ok(pool.mesh.count <= capacity);
         assertMatches(pool, reference, `cap ${stepIndex}`);
     }
     const tiny = trailPool(new Scene(), geometry, material, capacity);
@@ -124,8 +126,8 @@ void test('capacity is respected and the full-pool timer behaves like the origin
     for (let i = 0; i < 20; i++) {
         // lives: 0.5 / 0.056 ≈ 9 spawns > capacity
         tiny.update(0.056, 0, 0);
-        assert.ok(tiny.count <= capacity && tiny.mesh.count === tiny.count);
-        peak = Math.max(peak, tiny.count);
+        assert.ok(tiny.mesh.count <= capacity);
+        peak = Math.max(peak, tiny.mesh.count);
     }
     assert.equal(peak, capacity);
 });
@@ -163,35 +165,26 @@ void test('clear and dispose', () => {
     const localMaterial = fakeResource<Material>();
     const pool = trailPool(scene, localGeometry, localMaterial);
     for (let i = 0; i < 30; i++) pool.update(1 / 120, i, 0);
-    assert.ok(pool.count > 0 && pool.timer > 0);
+    assert.ok(pool.mesh.count > 0);
     const version = pool.mesh.instanceMatrix.version;
     pool.clear();
-    assert.equal(pool.count, 0);
-    assert.equal(pool.timer, 0);
     assert.equal(pool.mesh.count, 0);
     assert.equal(pool.mesh.visible, false);
     assert.ok(pool.mesh.instanceMatrix.version > version);
-    for (let i = 0; i < 3; i++) pool.update(1 / 120, i, 0);
-    pool.clear(false);
-    assert.ok(pool.timer > 0, 'clear(false) keeps the spawn timer like resetPlayer()');
     for (let i = 0; i < 30; i++) pool.update(1 / 120, i, 0);
     pool.dispose();
     assert.equal(scene.children.length, 0);
     assert.equal(pool.mesh.parent, null);
     assert.equal(asMock(pool.mesh).disposeCalls, 1);
-    assert.equal(pool.count, 0);
+    assert.equal(pool.mesh.count, 0);
     assert.ok(!localGeometry.disposed && !localMaterial.disposed, 'caller keeps ownership of geometry/material');
     pool.dispose();
     pool.update(1 / 120, 0, 0);
     assert.equal(asMock(pool.mesh).disposeCalls, 1, 'dispose is idempotent');
-    assert.equal(pool.count, 0, 'update after dispose is a no-op');
+    assert.equal(pool.mesh.count, 0, 'update after dispose is a no-op');
     // Already removed by clearScene's children loop: dispose still safe.
     const other = trailPool(scene, localGeometry, localMaterial);
     scene.remove(asMock(other.mesh));
     other.dispose();
     assert.equal(asMock(other.mesh).disposeCalls, 1);
-});
-
-void test('existing createParticles export still loads', () => {
-    assert.equal(typeof createParticles, 'function');
 });

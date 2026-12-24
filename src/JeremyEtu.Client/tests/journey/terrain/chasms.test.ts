@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChasmGap } from '../../../Scripts/journey/terrain.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 import type { SeededLevel, Surface } from './helpers.ts';
 import {
     IDS,

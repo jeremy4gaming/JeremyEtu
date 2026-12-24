@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT, IDS as LEVELS, makeRun, rideHuman, Sim, T, W } from '../bots/bots.ts';
 import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 import { air, FOOT, press, X0 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 const { CALM_ELAN, DIVE_WINDOW, LIBRE_START_SPEED } =
@@ -84,8 +84,7 @@ void test('« plongée »: an air press too close to the ground to finish a turn
         return t;
     };
     assert.ok(fall(true) < fall(false), 'dive gravity');
-    // Without the dive, the same press spun ≈ 2.4 rad and landed « difficile ».
-    // A press with more air than a turn needs still spins (trick grammar unchanged).
+    // A press with more air than a turn needs spins.
     const high = makeRun('aube-des-dunes', 11);
     air(high, X0, 9, 4, { airTime: 1 });
     press(high);

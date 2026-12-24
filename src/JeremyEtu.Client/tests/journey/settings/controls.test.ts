@@ -18,7 +18,7 @@ import { showControls, storyEnterChapter } from '../../../Scripts/journey/runtim
 import { CHAPTERS } from '../../../Scripts/journey/meta/catalog.ts';
 import { followStory } from '../../../Scripts/journey/runtime/hud/voyage.ts';
 import { createState, type JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { happened } from '../events.ts';
+import { happened } from '../support/events.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import {
     createStory,

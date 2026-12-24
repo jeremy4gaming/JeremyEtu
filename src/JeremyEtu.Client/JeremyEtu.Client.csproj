@@ -19,11 +19,9 @@
     <InternalsVisibleTo Include="JeremyEtu.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Content Remove="**/*.orig;**/*.rej" />
     <Content Remove="wwwroot/dist/**" />
     <!-- The settings of the tools, not of the site. -->
     <Content Update="*.json" CopyToPublishDirectory="Never" />
-    <None Remove="**/*.orig;**/*.rej" />
   </ItemGroup>
   <ItemGroup>
     <ScriptInputs Include="Scripts/**;Styles/**;tools/build.ts;package.json;package-lock.json" />

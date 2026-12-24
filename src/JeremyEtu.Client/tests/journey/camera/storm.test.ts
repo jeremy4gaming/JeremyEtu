@@ -170,7 +170,7 @@ void test('Storm in portrait: danger shifts the rider right (more than desktop),
     const dp = view(portrait).fx(portrait.x) - view(portraitCalm).fx(portraitCalm.x);
     const dd = view(desk).fx(desk.x) - view(deskCalm).fx(deskCalm.x);
     assert.ok(dp > dd + 0.03, `portrait shift ${dp.toFixed(3)} vs desktop ${dd.toFixed(3)}`);
-    // Desktop last chance is unchanged: the real wall is on screen.
+    // On a desktop, the wall itself is on the screen at the last chance.
     assert.ok(presence(desk).wall > 0, 'desktop: the wall itself shows at last chance');
     console.log(`V6 storm presence:\n  ${rows.join('\n  ')}`);
 });

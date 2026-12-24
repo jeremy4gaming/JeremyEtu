@@ -1,29 +1,12 @@
-// Player-facing feedback: notices (announce priority queue), landing ring,
-// pickup confirmation ring, speed streaks, the cues of the mechanics (grind
-// sparks, cadence ring, grab and wing cues) and the Voyage memory relics. Visual
-// objects are created once per level and reused; per-frame updates allocate nothing.
-// Gust cue: a weather gust rising on sand kicks a small puff from the burst
-// pool, blown back (headwind) or forward (tailwind); off in Zen.
-// All of it is under state.vfx:
-//  - burst pool (createBurstPool of particles.ts, 1 draw while alive): grind sparks
-//    (formerly their own InstancedMesh), gust puffs, perfect-launch spark + dust
-//    at the crest, down-face landing speed lines, « AU RAS ! » edge flash (white
-//    core + chromatic fringes, full tier and normal motion only), wipeout / rock
-//    debris, Flow burst ring, chasm dust falling from both lips, storm sand lifts;
-//  - Flow ribbon + aura (createFlowRibbon of particles.ts, 1 draw while Flow shows):
-//    warm colour, longer and brighter per Flow level; trail flecks warm up;
-//    speed streaks denser; eased out on flow:end;
-//  - speed streaks: one InstancedMesh of the WindStreak asset (was 12 clones,
-//    up to 12 draws) — 1 draw, up to 12 (18 in Flow) instances by tier;
-//  - storm front (storm-fx.ts): layered wall behind the rider, forward dust,
-//    edge vignette, last-chance pulse, catch engulf (the run ends after
-//    state.stormHold).
-// Events come from the gameplay bus (state.events), subscribed once per level
-// scene; polled edges (perfect launch, landing boost) are read after step().
-// Effects tier (RenderQuality → vfxTier of vfx-rules.ts) lowers live counts; reduced
-// motion halves streaks, drops chromatic flashes and swaps the engulf sweep and
-// storm pulse for plain fades.
-// The parts are in ./feedback/.
+// What the player sees of what just happened: notices, rings, sparks, streaks, and the memories of Voyage. The objects
+// are made once per level and reused, a frame allocates nothing. Under state.vfx:
+//   - one pool for all the bursts (sparks, dust, landing lines, flash of a near miss), so one draw call;
+//   - the ribbon and the aura of Flow, warmer and longer at each level;
+//   - the speed streaks, one InstancedMesh;
+//   - the front of the storm (storm-fx.ts).
+// Events come from state.events, subscribed once per level. What a step only holds for a moment (perfect launch, landing
+// boost) is read after step(). A lower effects tier draws fewer of them; reduced motion drops the flashes, and turns the
+// sweeps into fades. The parts are in ./feedback/.
 import { updateStormFx } from './storm-fx.ts';
 import { prefersReducedMotion } from './settings.ts';
 import { BURST } from '../particles.ts';

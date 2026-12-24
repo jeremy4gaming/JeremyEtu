@@ -76,34 +76,26 @@ function trickLinks(spec: Readonly<TrickSpec>, turns: number, variety: boolean, 
 }
 
 // Again on a known rail: a support action (grind), or nothing (cadence).
-function repeatSupport(combo: Combo, kind: ComboKind, railId: RailId, repeat: number): TrickResult | null {
+function repeatSupport(combo: Combo, kind: ComboKind, railId: RailId): TrickResult | null {
     if (kind === 'grind' && comboActive(combo) && combo.rails.includes(railId)) {
         // Landing again on the same rail: support only, but still on the rail.
         const before = combo.links;
         supportCombo(combo, 1);
         pauseGrace(combo);
         return trickResult(combo, {
-            kind,
             trick: false,
             points: 0,
             links: combo.links - before,
             variety: false,
-            repeat,
-            factor: 0,
-            opened: false,
         });
     }
     if (kind === 'cadence' && comboActive(combo) && combo.cadences.includes(railId)) {
         resumeGrace(combo);
         return trickResult(combo, {
-            kind,
             trick: false,
             points: 0,
             links: 0,
             variety: false,
-            repeat,
-            factor: 0,
-            opened: false,
         });
     }
     return null;
@@ -148,17 +140,14 @@ function applyGrace(combo: Combo, spec: Readonly<TrickSpec>) {
     else if (spec.grace === 'release') resumeGrace(combo);
 }
 
-// Widened trick. kind: 'flip' | 'grab' | 'grind' | 'cadence'
-// | 'reverse' | 'stretch' | 'flipGrab'.
+// Adds a trick to the chain, and opens it if needed.
 // params:
 //   turns   (flip/reverse, required >= 1) clean turns of the landing (escalating)
 //   scale   (optional) multiplies the points added (Flow mode)
 //   railId  (grind/cadence, required) stable rail id from features.ts
 //   skyway  (optional) the trick landing enters the skyway: +SKYWAY_LINKS, uncapped
 //   points / links (optional) override the table's base values (tuning hooks)
-// Opens the chain if needed. Returns
-//   { kind, trick, points, links, variety, repeat, factor, opened, multiplier }
-// where points/links are what was added, trick=false marks a demoted repeat
+// Returns { trick, points, links, variety, multiplier }, where points/links are what was added, trick=false marks a demoted repeat
 // (grind on a known rail = support; cadence on a known rail = no-op), and
 // multiplier is 0 when no chain is live. Returns null for a flip/reverse with
 // turns < 1, and for a bonus kind (flipGrab) without a live chain. Throws on a rail kind without railId.
@@ -168,7 +157,7 @@ export function comboTrick(combo: Combo, kind: ComboKind, params?: TrickParams):
     const turns = trickTurns(spec, params);
     if (turns === null) return null;
     const repeat = combo.kinds[kind];
-    const support = repeatSupport(combo, kind, railId, repeat);
+    const support = repeatSupport(combo, kind, railId);
     if (support) return support;
     const kindFatigue = combo.fatigue[kind];
     const opened = !comboActive(combo);
@@ -183,5 +172,5 @@ export function comboTrick(combo: Combo, kind: ComboKind, params?: TrickParams):
     if (!spec.bonus) recordFatigue(combo, kind);
     recordRail(combo, kind, railId);
     applyGrace(combo, spec);
-    return trickResult(combo, { kind, trick: true, points, links, variety, repeat, factor, opened });
+    return trickResult(combo, { trick: true, points, links, variety });
 }

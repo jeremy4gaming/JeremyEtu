@@ -2,8 +2,9 @@
 // instead of starting a sound again: the loop fades by itself when the calls stop.
 import type { SfxName } from './tables.ts';
 import type { CarveTargets, SfxArgs, SfxBuilds, SfxSynth, Voice } from './types.ts';
-import { SILENT, clamp } from './math.ts';
+import { SILENT } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
+import { clamp } from '../../shared/math.ts';
 
 // Without a renewal, the glide starts to fade GLIDE_LEASE s after the last one, and stops about GLIDE_FADE * 5 s later.
 // One renewal per GLIDE_UPDATE s is enough, unless the lift moves by more than GLIDE_LIFT_STEP.

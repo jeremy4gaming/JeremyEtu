@@ -1,5 +1,5 @@
 using BenchmarkDotNet.Attributes;
-using JeremyEtu.Contracts;
+using JeremyEtu.Features;
 using JeremyEtu.Features.Presence;
 
 namespace JeremyEtu.Benchmarks;

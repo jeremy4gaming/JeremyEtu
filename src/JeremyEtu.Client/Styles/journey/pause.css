@@ -1,0 +1,54 @@
+.journey-overlay {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(100px, env(safe-area-inset-top) + 76px) 20px max(30px, env(safe-area-inset-bottom));
+    touch-action: pan-y;
+}
+/* Solid scrim: the canvas keeps rendering while paused, so no backdrop blur. */
+.journey-pause-overlay {
+    background: rgb(21 32 56 / 0.78);
+}
+.journey-card {
+    width: min(490px, 100%);
+    text-align: center;
+    margin: auto;
+}
+.journey-card p {
+    margin: 0 auto 22px;
+    max-width: 560px;
+    line-height: 1.5;
+    font-size: calc(clamp(14px, 1.7vw, 17px) * var(--hz-ts));
+    color: #fff8eae0;
+}
+.journey-pause-actions {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    width: min(340px, 100%);
+    margin: 0 auto;
+}
+.journey-eyebrow {
+    color: var(--journey-accent);
+    letter-spacing: 0.32em;
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Pause tip: key hints on keyboards, a touch sentence on coarse pointers. */
+.journey-tip-touch {
+    display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+    .journey-tip-keys {
+        display: none;
+    }
+    .journey-tip-touch {
+        display: inline;
+    }
+}

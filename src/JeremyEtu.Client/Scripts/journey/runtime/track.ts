@@ -1,10 +1,5 @@
-// Route geometry queries (lower dune line and upper skyway) for the current run.
-// Pure helpers over the shared runtime state; no three.js, DOM or audio.
-// Voyage: when `state.sequence` is set (sequence.ts), terrain and path
-// queries go through it; otherwise (Libre / Zen) they use `state.level` exactly as before.
-// `state.level` is the run's seeded level once a run starts (the
-// orchestrator's start(): seededLevel of terrain.ts), so the same queries read the
-// generated terrain; the skyway follows the course (forks move per act).
+// The ground and the deck under the rider. In Voyage the questions go to the sequence, otherwise to the level, which is a
+// seeded one as soon as a run starts. Pure: no three.js, DOM nor audio.
 import type { TrackRoute } from '../run-mode.ts';
 import type { BoundTrack, JourneyState } from './state.ts';
 import { terrainHeight as getTerrainHeight, terrainSlope as getTerrainSlope } from '../terrain.ts';

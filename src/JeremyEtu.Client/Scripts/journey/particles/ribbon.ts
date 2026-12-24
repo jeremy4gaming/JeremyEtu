@@ -69,8 +69,7 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
     const hx = new Float64Array(cap),
         hy = new Float64Array(cap),
         hage = new Float32Array(cap);
-    // Live rider position staged in a typed array: mixing the tagged arguments with
-    // the typed-array history reads made V8 box one double per frame (~10 B).
+    // The position of the rider goes through a typed array: V8 would otherwise box a double per frame.
     const live = new Float64Array(2);
     const state = new Int32Array(3); // [head (newest slot), count, limit]
     state[2] = cap;

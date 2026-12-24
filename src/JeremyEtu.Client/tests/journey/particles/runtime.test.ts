@@ -4,8 +4,8 @@ import type { JourneyLevel, JourneyState } from '../../../Scripts/journey/runtim
 import { bag } from './stubs.ts';
 import { floatAt } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
-import { readLevel } from '../level-files.ts';
+import { happened } from '../support/events.ts';
+import { readLevel } from '../support/level-files.ts';
 
 const { createFeedback, resetVfx, updateFeedback } = await import('../../../Scripts/journey/runtime/feedback.ts');
 const { createEventBus } = await import('../../../Scripts/journey/meta/events.ts');

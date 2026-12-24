@@ -17,7 +17,7 @@ import {
     setVolume as setVolumeOn,
 } from '../../../Scripts/journey/runtime/audio.ts';
 import type { ParamEvent, Volumes } from '../audio-levels/audio-levels.ts';
-import { fakeAudioContext } from '../fake-audio.ts';
+import { fakeAudioContext } from '../support/fake-audio.ts';
 
 export interface FakeParam {
     value: number;

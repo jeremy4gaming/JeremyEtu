@@ -2,10 +2,10 @@
 import * as THREE from 'three/webgpu';
 import { biomeKind } from '../world-sequence.ts';
 import { DEFAULT_LIGHT, RUINS_LIGHT, SKYWAY_FASCIA } from './tuning.ts';
-import { lerp } from './math.ts';
 import type { EnvLevel, Look, LookColorKey, LookScalarKey, LookWeights } from './types.ts';
 import { LAYER_LEADS, layerBlend } from '../time-of-day.ts';
 import { required } from '../../shared/required.ts';
+import { lerp } from '../../shared/math.ts';
 
 /** How far the back edge of the deck drops, for its face to show. */
 export const skywayFasciaFor = (level: EnvLevel) =>
@@ -44,7 +44,6 @@ export function createLook(): Look {
         brass: 0,
         brassColor: c(),
         rockTint: new THREE.Color(1, 1, 1),
-        ruins: false,
     };
 }
 
@@ -59,7 +58,6 @@ export function writeLook(look: Look, level: EnvLevel, baseStone: THREE.Color) {
     const ruins = biomeKind(level.id) === 'ruins';
     look.id = level.id;
     look.level = level;
-    look.ruins = ruins;
     look.top.set(level.skyTop);
     look.bottom.set(level.skyBottom);
     look.accent.set(level.accentColor);
@@ -144,7 +142,6 @@ export function mixLooks(target: Look, a: Look, b: Look, weights: LookWeights) {
     lerpS('deckAmount', ground);
     lerpS('brass', ground);
     const dominant = ground >= 0.5 ? b : a;
-    target.ruins = dominant.ruins;
     target.id = dominant.id;
     target.level = dominant.level;
     return target;

@@ -8,10 +8,11 @@ Object.assign(globalThis, {
 });
 const answers = new Map<string, () => Promise<Response>>();
 globalThis.fetch = (input) => {
-    const path = (input as string).replace('/api/game/', '');
+    const path = (input as string).replace('/api/immersive/', '');
     return answers.get(path)?.() ?? Promise.resolve(Response.json([]));
 };
-const course = (id: string) => Response.json({ metadata: { id, name: id, difficulty: 1, length: 300 }, objects: [] });
+const course = (id: string) =>
+    Response.json({ metadata: { id, name: id, difficulty: 1, length: 300, theme: 'Neon' }, objects: [] });
 
 const { state } = await import('../../Scripts/immersive/runtime/context.ts');
 const { loadLevel } = await import('../../Scripts/immersive/runtime/level.ts');
@@ -19,7 +20,7 @@ const { performPrimaryAction, restartLevel, returnToLobby } =
     await import('../../Scripts/immersive/runtime/controls.ts');
 
 // Node has no sound.
-state.audio.enabled = false;
+state.settings.soundEnabled = false;
 const sent: { notice: string | null }[] = [];
 state.bridge.dotNet = {
     invokeMethodAsync: (_: string, payload?: string) => {

@@ -10,10 +10,11 @@ import {
     PIT_DEPTH,
     RELEASE_EARLY,
 } from './constants.ts';
-import { clamp, round2 } from './math.ts';
+import { round2 } from './math.ts';
 import { commit } from './phrases.ts';
 import type { ActState, Knots } from './types.ts';
 import { RIDER_FOOT } from '../world-sequence.ts';
+import { clamp } from '../../shared/math.ts';
 
 // Width = min(target(difficulty), GAP_SAFETY × what the guaranteed line crosses). False when the phrase does not fit,
 // or when the chasm would be too narrow.
@@ -69,7 +70,6 @@ export function chasm(s: ActState, room: number) {
         width,
         reach,
         release: run.x,
-        clearSpeed: run.v,
         start: x,
     });
     const phrase = { type: 'chasm', lip: round2(g0), land: round2(g1 + L3 + 8) };

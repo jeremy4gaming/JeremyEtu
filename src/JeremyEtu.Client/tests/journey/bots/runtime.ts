@@ -3,9 +3,9 @@
 import type { RunEvent } from '../../../Scripts/journey/meta/events.ts';
 import type { RunMode } from '../../../Scripts/journey/run-mode.ts';
 import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { eventsOf, only } from '../events.ts';
-import { levelIds, readLevel } from '../level-files.ts';
-import { stubPresentation } from '../stub-modules.ts';
+import { eventsOf, only } from '../support/events.ts';
+import { levelIds, readLevel } from '../support/level-files.ts';
+import { stubPresentation } from '../support/stub-modules.ts';
 
 export type Policy = 'passive' | 'hold' | 'crest' | 'tricks' | 'singles' | 'human';
 export type BotState = JourneyState & { recorded: RunEvent[] };

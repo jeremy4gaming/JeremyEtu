@@ -9,7 +9,7 @@ import { planRobot, robotPose } from '../../Scripts/immersive/robots.ts';
 import { findJumps } from '../../Scripts/immersive/search.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { toCourse } from '../../Scripts/immersive/course.ts';
-import { levels } from './courses.ts';
+import { levels } from '../../tools/courses.ts';
 
 const pose = () => ({ x: 0, y: 0, rotation: 0, gravityDirection: 1 });
 const first = () => toCourse(required(levels[0], 'level'));
@@ -71,7 +71,7 @@ void test('the search tells every try, each one starting where a choice was left
     );
 });
 
-// The server plays the runs again in C# (Features/Races/RaceReplay.cs). Both sides are compared with this file,
+// The server plays the runs again in C# (Features/Immersive/RaceReplay.cs). Both sides are compared with this file,
 // which holds the end of a run of each course to the last digit: npm run races:write after a change of the rules.
 void test('the runs shared with the server are up to date', async () => {
     const shared = new URL('../../../../tests/shared/races.json', import.meta.url);

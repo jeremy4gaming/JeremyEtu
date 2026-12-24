@@ -95,8 +95,6 @@ const obstacles = () => ({
     rockCue: -1,
     rockCues: 0,
     chasmFalls: 0,
-    obstacleHits: 0,
-    obstacleClears: 0,
     forkAct: -1,
     difficulty: 0,
     difficultyTier: 0,

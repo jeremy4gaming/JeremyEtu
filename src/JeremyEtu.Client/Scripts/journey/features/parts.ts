@@ -3,15 +3,7 @@ import { ACT_LENGTH, biomeKind, hash, skywayHeight } from '../world-sequence.ts'
 import { terrainHeight } from '../terrain.ts';
 import type { Level as JourneyLevel } from '../terrain.ts';
 import { fitRail } from './fit.ts';
-import {
-    FEATURE_SALT,
-    NOTE_CONTOUR,
-    RAIL_JOINT,
-    RAIL_PLINTH_LEAD,
-    SURFACES,
-    THERMAL_HEIGHT,
-    THERMAL_TELEGRAPH_MIN,
-} from './tuning.ts';
+import { FEATURE_SALT, NOTE_CONTOUR, RAIL_JOINT, RAIL_PLINTH_LEAD, SURFACES, THERMAL_HEIGHT } from './tuning.ts';
 import type { ActFeatures, FeatureGap, FeatureSource, Rail, RailFit, Thermal } from './types.ts';
 import { required } from '../../shared/required.ts';
 
@@ -101,7 +93,6 @@ function makeRail(act: number, fit: RailFit, meta: RailMeta): Rail {
         joints: Math.max(1, Math.floor((length - 0.5) / RAIL_JOINT)),
         phase: Math.floor(meta.phase * NOTE_CONTOUR.length),
         plinth: x0 - RAIL_PLINTH_LEAD,
-        telegraph: RAIL_PLINTH_LEAD,
     });
 }
 
@@ -122,7 +113,6 @@ export function makeThermal(ctx: ActContext, slot: number, center: number, width
         width,
         base: low,
         top: middle + THERMAL_HEIGHT,
-        telegraph: THERMAL_TELEGRAPH_MIN,
     });
 }
 
@@ -148,7 +138,6 @@ export function makeGapThermal(ctx: ActContext, slot: number, gap: FeatureGap, w
         width,
         base: low,
         top: Math.max(gap.lipY0, gap.lipY1) + THERMAL_HEIGHT,
-        telegraph: THERMAL_TELEGRAPH_MIN,
         gap: true,
     });
 }

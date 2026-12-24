@@ -1,0 +1,47 @@
+/* Hazard telegraph (#hz-hazard): the next chasm / rock beyond the visible look-
+   ahead, at the right edge and at rider height (translateY from JS); the arrow
+   points off-screen toward it. Libre adds the distance. */
+.hz-hazard {
+    position: absolute;
+    top: 0;
+    right: max(6px, env(safe-area-inset-right));
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px 5px 9px;
+    border: 1.5px solid var(--hz-risk);
+    border-radius: 10px 4px 4px 10px;
+    background: var(--hz-panel-strong);
+    color: var(--hz-paper);
+    font-size: calc(11px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: transform 0.22s linear;
+}
+.hz-hazard[hidden] {
+    display: none;
+}
+.hz-hazard:not([hidden]) {
+    animation: hz-fade-in 0.25s ease-out;
+}
+.hz-hazard .hz-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--hz-risk);
+}
+.hz-hazard small:empty {
+    display: none;
+}
+.hz-hazard-arrow {
+    width: 0;
+    height: 0;
+    border: 6px solid transparent;
+    border-right: 0;
+    border-left: 8px solid var(--hz-risk);
+}
+@keyframes hz-fade-in {
+    from {
+        opacity: 0;
+    }
+}

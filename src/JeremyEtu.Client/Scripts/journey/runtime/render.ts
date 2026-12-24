@@ -24,15 +24,6 @@ import type { JourneyState } from './state.ts';
 import { beginWarmupFrame, endWarmupFrame, isWarmFrame, startPipelineWarmup, warmupDue } from './render/warmup.ts';
 import { STEP } from '../world-sequence.ts';
 
-// Frames that ran 0, 1, 2 and 3+ simulation steps while playing (exposed by the ?debug snapshot).
-const stepsPerFrame = [0, 0, 0, 0];
-
-// `?debug` only: per-frame [time, camera x, camera y, rider x, rider y] of the last 1200 frames, to measure
-// how evenly the picture moves (window.__JOURNEY_QUALITY__.motion()).
-const MOTION_FRAMES = 1200;
-const motionLog = new Float64Array(MOTION_FRAMES * 5);
-let motionCount = 0;
-
 export async function createRenderer(state: JourneyState, stage: HTMLElement) {
     state.scene = new THREE.Scene();
     state.camera = createCamera();
@@ -53,7 +44,6 @@ export async function createRenderer(state: JourneyState, stage: HTMLElement) {
     state.renderer.setPixelRatio(quality.pixelRatio);
     state.effects = createEffects();
     compose(state, chooseEffects(state).finish);
-    installQualityDebug(state);
 }
 
 /** What the pipeline draws: the scene, the glow of its lights, then the grade of the photo mode, neutral out of it. */
@@ -83,60 +73,6 @@ function readSize(state: JourneyState, stage: HTMLElement) {
 
 const finestPixelRatio = ({ size: { width, height } }: JourneyState) =>
     maximumPixelRatio(width, height, window.devicePixelRatio, width < 700 ? 1.5 : 2);
-
-// `/journey?nointerp` turns the between-steps rider interpolation off, to compare how the game feels.
-function interpolationDisabled() {
-    return typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('nointerp');
-}
-
-// `/journey?debug` only: effects tier and three's own memory accounting
-// (window.__JOURNEY_QUALITY__.snapshot(); QA / performance scripts).
-function installQualityDebug(state: JourneyState) {
-    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('debug')) return;
-    window.__JOURNEY_QUALITY__ = {
-        motion: () => {
-            const count = Math.min(motionCount, MOTION_FRAMES),
-                first = motionCount > MOTION_FRAMES ? motionCount % MOTION_FRAMES : 0;
-            const frames: number[][] = [];
-            for (let index = 0; index < count; index++) {
-                const at = ((first + index) % MOTION_FRAMES) * 5;
-                frames.push(Array.from(motionLog.subarray(at, at + 5)));
-            }
-            return frames;
-        },
-        snapshot: () => {
-            const { performance: quality, effects } = state;
-            return {
-                stepsPerFrame: [...stepsPerFrame],
-                mode: effects.chosenFor?.mode ?? null,
-                tier: effects.tier.name,
-                strain: quality.strain,
-                fps: quality.fps,
-                pixelRatio: quality.pixelRatio,
-                limits: { ...effects.tier },
-                surfaceSize: state.environment?.surfaceSize ?? null,
-                weatherLimits: state.weatherParticles?.limits ?? null,
-                wildlifeDensity: state.wildlife?.density ?? null,
-                visibility: state.weather?.visibility ?? null,
-                memory: memoryStats(state.renderer?.info.memory),
-            };
-        },
-    };
-}
-
-type RendererMemory = THREE.WebGPURenderer['info']['memory'] | undefined;
-
-function memoryStats(memory: RendererMemory) {
-    return {
-        total: memory?.total,
-        texturesSize: memory?.texturesSize,
-        textures: memory?.textures,
-        geometries: memory?.geometries,
-        programs: memory?.programs,
-        uniformBuffers: memory?.uniformBuffers,
-        attributesSize: memory?.attributesSize,
-    };
-}
 
 export function resize(state: JourneyState) {
     if (!state.stage || !state.renderer || !state.camera) return;
@@ -181,9 +117,7 @@ export async function compileScene(state: JourneyState) {
 
 // Starts the animation loop (one closure per initialize; nothing allocated per frame).
 export async function startRenderLoop(state: JourneyState) {
-    const noInterpolation = interpolationDisabled();
     const pacer = createFramePacer();
-    const motionEnabled = typeof window !== 'undefined' && window.__JOURNEY_QUALITY__ !== undefined;
     const render = (timestamp: number) => {
         if (state.disposed || !state.renderer || state.building) return;
         // Recovers the simulated pose if the previous frame threw between blend and restore.
@@ -200,15 +134,15 @@ export async function startRenderLoop(state: JourneyState) {
         const simulationTime = advanceSimulation(state);
         reportRunEnds(state);
         // Show the rider between the last two fixed steps; the simulated pose is restored right after the draw.
-        if (!noInterpolation) blendPose(state.interpolation, state, state.accumulator / STEP);
+        blendPose(state.interpolation, state, state.accumulator / STEP);
         if (state.level) updateLevelFrame(state, delta, simulationTime, timestamp);
-        if (motionEnabled) recordMotion(state, timestamp);
         updateEnvironment(state, delta);
         updateWildlife(state, delta);
         const warmup = state.pipelineWarmup;
         const warmFrame = isWarmFrame(state, warmup);
         if (warmFrame) beginWarmupFrame(state, warmup);
-        drawFrame(state);
+        required(state.pipeline, 'pipeline').render();
+        restorePose(state.interpolation, state);
         state.frame++;
         if (warmFrame) endWarmupFrame(state, warmup);
         if (warmupDue(state, warmup)) startPipelineWarmup(state);
@@ -218,18 +152,12 @@ export async function startRenderLoop(state: JourneyState) {
 
 // Runs the fixed steps owed this frame; returns the simulated time advanced.
 function advanceSimulation(state: JourneyState): number {
-    let simulationTime = 0,
-        steps = 0;
+    let simulationTime = 0;
     while (state.accumulator >= STEP) {
         captureBeforeStep(state.interpolation, state);
         step(state, STEP);
         simulationTime += STEP;
         state.accumulator -= STEP;
-        steps++;
-    }
-    if (state.playing && !state.paused) {
-        const bucket = Math.min(steps, 3);
-        stepsPerFrame[bucket] = required(stepsPerFrame[bucket], 'stepsPerFrame[bucket]') + 1;
     }
     return simulationTime;
 }
@@ -261,35 +189,7 @@ function updateLevelFrame(state: JourneyState, delta: number, simulationTime: nu
     }
 }
 
-function recordMotion(state: JourneyState, timestamp: number) {
-    const camera = state.camera,
-        rider = state.rider;
-    if (!rider || !camera) return;
-    const at = (motionCount++ % MOTION_FRAMES) * 5;
-    motionLog[at] = timestamp;
-    motionLog[at + 1] = camera.position.x;
-    motionLog[at + 2] = camera.position.y;
-    motionLog[at + 3] = rider.position.x;
-    motionLog[at + 4] = rider.position.y;
-}
-
-// The scene pass, then the frame's render counters as deltas (see below).
-function drawFrame(state: JourneyState) {
-    const renderer = required(state.renderer, 'renderer');
-    const beforeCalls = renderer.info.render.calls;
-    const beforeDraws = renderer.info.render.drawCalls;
-    const beforeTriangles = renderer.info.render.triangles;
-    required(state.pipeline, 'pipeline').render();
-    restorePose(state.interpolation, state);
-    // RenderPipeline may leave renderer.info cumulative across frames. Publish
-    // frame deltas so diagnostics remain meaningful even after a long session.
-    state.lastRenderCalls = Math.max(0, renderer.info.render.calls - beforeCalls);
-    state.lastRenderTriangles = Math.max(0, renderer.info.render.triangles - beforeTriangles);
-    state.lastDrawCalls = Math.max(0, renderer.info.render.drawCalls - beforeDraws);
-}
-
 export function disposeRenderer(state: JourneyState) {
-    if (typeof window !== 'undefined') delete window.__JOURNEY_QUALITY__;
     state.composition?.dispose();
     state.composition = null;
     state.pipeline?.dispose();

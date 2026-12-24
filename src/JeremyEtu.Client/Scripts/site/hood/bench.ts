@@ -1,5 +1,5 @@
 // The check of a score, open to everyone: the request can be changed by hand, and the answer is the one of the real
-// server (Features/Races/RaceEndpoints.cs).
+// server (Features/Immersive/RaceEndpoints.cs).
 import type { LevelData } from '../../immersive/course.ts';
 import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
@@ -133,7 +133,7 @@ export class Bench {
         const request = this.#request.value;
         this.#send.disabled = true;
         try {
-            const response = await fetch('/api/game/replays', {
+            const response = await fetch('/api/immersive/replays', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: request,

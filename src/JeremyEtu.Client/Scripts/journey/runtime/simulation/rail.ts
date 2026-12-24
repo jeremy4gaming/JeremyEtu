@@ -64,7 +64,7 @@ function enterRail(state: JourneyState, rail: Rail, alignment: number) {
     state.rollOff = false;
     const glide = winged ? closeWing(state) : null;
     attachRail(state, rail, passive);
-    // A late grab loses the old chain first; the grind then opens a fresh one.
+    // A late grab loses the chain first; the grind then opens a new one.
     const lost = kind === 'difficult' && !zen ? loseCombo(state.combo) : null;
     const summary = kind === 'clean' ? cleanRailArrival(state, turns, grabs) : null;
     let grind = null;

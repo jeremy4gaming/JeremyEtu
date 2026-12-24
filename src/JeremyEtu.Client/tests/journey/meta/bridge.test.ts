@@ -8,8 +8,8 @@ import { createMetaBridge } from '../../../Scripts/journey/runtime/meta-bridge.t
 import { NOTICE_INTERVAL, noticeFor } from '../../../Scripts/journey/runtime/meta-bridge/notices.ts';
 import { createState, type JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { required } from '../../../Scripts/shared/required.ts';
-import { happened } from '../events.ts';
-import { memoryStorage } from '../memory-storage.ts';
+import { happened } from '../support/events.ts';
+import { memoryStorage } from '../support/memory-storage.ts';
 import { CANYON, DUNES, giveMissions } from './helpers.ts';
 
 /** A page, open on what the browser kept. */

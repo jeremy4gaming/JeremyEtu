@@ -2,22 +2,21 @@
 import * as THREE from 'three/webgpu';
 import type { WeatherFx, WeatherState } from '../weather.ts';
 import type { BiomeMaterials } from './biome.ts';
-import { clamp01 } from './math.ts';
-import { WEATHER_LOOK } from './tuning.ts';
-import type { EnvironmentView, EnvLevel } from './types.ts';
+import { FOG_DENSITY, WEATHER_LOOK } from './tuning.ts';
+import type { EnvLevel } from './types.ts';
 import type { WeatherUniforms } from './uniforms.ts';
 import { required } from '../../shared/required.ts';
+import { clamp01 } from '../../shared/math.ts';
 
 interface WeatherDeps {
     level: EnvLevel;
     bottom: THREE.Color;
-    fogColor: THREE.Color;
+    fog: THREE.FogExp2;
     weatherLook: WeatherUniforms;
     sandLight: { readonly value: THREE.Color };
     sunlight: THREE.DirectionalLight;
     hemisphere: THREE.HemisphereLight;
     biome: BiomeMaterials;
-    view: EnvironmentView;
 }
 
 // Sets `color` from an RGB triple of the tuning table (three components by construction).
@@ -26,7 +25,8 @@ function setTint(color: THREE.Color, rgb: readonly number[]) {
 }
 
 export function createWeather(deps: WeatherDeps) {
-    const { level, bottom, fogColor, weatherLook, sandLight, sunlight, hemisphere, biome, view } = deps;
+    const { level, bottom, fog, weatherLook, sandLight, sunlight, hemisphere, biome } = deps;
+    const fogColor = fog.color;
     // What `setWeather` receives (updateEnvironment of world.ts), and the colours of each frame.
     const weatherInput: { state: WeatherState | null; fx: WeatherFx | null; active: boolean } = {
         state: null,
@@ -60,8 +60,7 @@ export function createWeather(deps: WeatherDeps) {
         weatherLook.heat.value = 0;
         weatherLook.beacon.value = 0;
         for (const veil of weatherLook.ridgeVeil) veil.value = 0;
-        view.fogScale = 1;
-        biome.clearBeacon();
+        fog.density = FOG_DENSITY;
     }
 
     // Weather over the clear-sky result of this frame (fog colour, lights): every
@@ -141,8 +140,8 @@ export function createWeather(deps: WeatherDeps) {
             );
         }
         weatherLook.heat.value = heat;
-        const visibility = Number.isFinite(state.visibility) ? state.visibility : 1;
-        view.fogScale = 1 + tint.fogBoost * (1 - visibility);
+        const { visibility } = state;
+        fog.density = FOG_DENSITY * (1 + tint.fogBoost * (1 - visibility));
         // Relics (shared 'Relic brass') and the route lip glow through the haze.
         const beacon = Math.round(clamp01((1 - visibility) * 2.5 - 0.1) * 50) / 50;
         weatherLook.beacon.value = beacon;
@@ -154,7 +153,7 @@ export function createWeather(deps: WeatherDeps) {
         weatherColors.haze.copy(hazeColor);
     }
 
-    return { setWeather, resetWeather, applyWeather, weatherColors, weatherInput };
+    return { setWeather, applyWeather, weatherColors };
 }
 
 export type Weather = ReturnType<typeof createWeather>;

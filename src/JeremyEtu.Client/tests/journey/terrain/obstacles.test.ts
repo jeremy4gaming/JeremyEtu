@@ -4,8 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { required } from '../../../Scripts/shared/required.ts';
-import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { only } from '../events.ts';
+import { only } from '../support/events.ts';
 import type { Phrase, SeededLevel, TerrainLayout, Surface } from './helpers.ts';
 import {
     IDS,
@@ -144,12 +143,12 @@ void test('obstacles: readable ground, never on landing zones, near chasms or th
 });
 
 // Moves the rider to the end of the rock; returns the speed before and after the first hit.
-function rideThroughRock(run: JourneyState, rock: Rock) {
+function rideThroughRock(run: ReturnType<typeof makeRun>, rock: Rock) {
     let hit: { before: number; after: number } | null = null;
     for (let i = 0; i < 120 && run.x < rock.x1 + 2; i++) {
         const before = run.speed;
         step(run, DT);
-        if (hit === null && run.obstacleHits) hit = { before, after: run.speed };
+        if (hit === null && only(run.recorded, 'obstacle:hit').length) hit = { before, after: run.speed };
     }
     return hit;
 }
@@ -168,7 +167,7 @@ function riddenIntoRock(libre: SeededLevel, rock: Rock) {
         hitSpeed && hitSpeed.after <= Math.max(FLOW.floor, hitSpeed.before * HAZARD.rockKeep) + 0.05 && hit.wipeout > 0,
         JSON.stringify(hitSpeed)
     );
-    assert.equal(hit.obstacleClears, 0);
+    assert.equal(only(hit.recorded, 'obstacle:clear').length, 0);
 }
 
 // In the air above the rock: a jump over it, obstacle:clear.
@@ -180,7 +179,7 @@ function jumpedOverRock(libre: SeededLevel, rock: Rock) {
     for (let i = 0; i < 240 && over.x < rock.x1 + 2; i++) step(over, DT);
     const [clear] = only(over.recorded, 'obstacle:clear');
     assert.deepEqual([clear?.kind, clear?.method], [rock.kind, 'jump']);
-    assert.equal(over.obstacleHits, 0);
+    assert.equal(only(over.recorded, 'obstacle:hit').length, 0);
 }
 
 // Voyage: a stumble keeps the chain and sends no wipeout.
