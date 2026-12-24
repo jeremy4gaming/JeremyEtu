@@ -1,0 +1,19 @@
+<header class="top">
+    <a class="brand" href="/">
+        <svg viewBox="0 0 40 26" aria-hidden="true"><path class="is-sun" d="M9 20a11 11 0 0 1 22 0z" /><path d="M2 20h36" /></svg>
+        Jeremy Lab
+    </a>
+    <nav class="top-nav site-links" aria-label="Pages du site">
+        <SiteLinks />
+    </nav>
+    <button type="button" class="round theme-button" data-theme-button aria-label="Changer de thème" title="Changer de thème">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" /></svg>
+    </button>
+    @* The browser opens and closes the menu, moves the focus and listens to Escape: no script. *@
+    <button type="button" class="round menu-button" popovertarget="menu" aria-label="Menu">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+    </button>
+    <nav id="menu" class="menu site-links" popover aria-label="Menu">
+        <SiteLinks />
+    </nav>
+</header>

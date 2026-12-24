@@ -1,0 +1,29 @@
+@page "/immersive"
+@layout GameLayout
+@attribute [Island("dist/immersive.js", GameStyle = "dist/styles/immersive.css", Fonts = ["archivo-black", "space-grotesk"], Levels = "/api/game/levels")]
+@using JeremyEtu.Client.Islands.Immersive
+@using JeremyEtu.Client.Islands.Immersive.Models
+@using JeremyEtu.Features.Levels
+@inject LevelCatalog Catalog
+
+<PageHead Title="Immersive, course multijoueur" Image="immersive"
+          Description="Une course à un seul bouton, contre les autres joueurs en direct ou contre trois robots. Gratuit, dans le navigateur." />
+
+@if (_levels is not null)
+{
+    <ImmersiveIsland Levels="_levels" @rendermode="InteractiveAuto" />
+}
+
+@code {
+    /// <summary>An array: Blazor sends it to the browser under its exact type, which the island must know as well.</summary>
+    private GameLevel[]? _levels;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync() => _levels =
+    [
+        .. from level in await Catalog.GetAllAsync(HttpContext.RequestAborted)
+           select new GameLevel { Id = level.Id, Name = level.Name, Difficulty = level.Difficulty }
+    ];
+}

@@ -1,0 +1,36 @@
+/* Page of a game: one full screen, always dark. */
+@import './shared.css';
+
+@font-face {
+    font-family: 'Space Grotesk';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('./fonts/space-grotesk.woff2') format('woff2');
+}
+
+@layer site {
+    :root {
+        color-scheme: dark;
+        background: #07080a;
+    }
+
+    body {
+        font-family: 'Space Grotesk', system-ui, sans-serif;
+        line-height: 1.5;
+        letter-spacing: -0.006em;
+    }
+
+    h1[tabindex='-1']:focus {
+        outline: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

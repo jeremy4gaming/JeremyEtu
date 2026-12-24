@@ -1,0 +1,41 @@
+@inherits StoryScreen
+<section class="journey-sheet journey-premise @(Skipped ? "is-skipped" : "")" aria-labelledby="journey-premise-title"
+         @onpointerdown="Skip" @onkeydown="OnKeyDown" @onkeyup="OnKeyUpAsync">
+    <div class="journey-sheet-head">
+        <span class="journey-eyebrow">Voyage · prologue</span>
+        <button type="button" class="journey-icon-button" disabled="@(!Ready)" @onclick="OnStart" aria-label="Passer le prologue et partir au chapitre I">
+            <span>Passer</span>
+        </button>
+    </div>
+    <h1 id="journey-premise-title" class="journey-sheet-title hz-stage" style="--stage:0" tabindex="-1" @ref="Opening">@JourneyStory.Heroine</h1>
+    <span class="journey-horizon hz-stage" style="--stage:0" aria-hidden="true"><i></i></span>
+    <div class="journey-premise-text">
+        @foreach (var (index, line) in JourneyStory.Premise.Index())
+        {
+            <p class="hz-stage" style="--stage:@(index + 1)">@line</p>
+        }
+    </div>
+    <StoryActions Stage="JourneyStory.Premise.Count + 1">
+        <button type="button" class="journey-start" @ref="PrimaryAction" disabled="@(!Ready)" @onclick="OnStart">
+            @if (Ready)
+            {
+                <text>Commencer le voyage<span aria-hidden="true"> →</span></text>
+            }
+            else
+            {
+                <text>Le voyage se prépare…</text>
+            }
+        </button>
+        <button type="button" class="journey-secondary" @onclick="OnMenu">Menu</button>
+    </StoryActions>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public LaunchState Launch { get; set; }
+
+    [Parameter] public EventCallback OnStart { get; set; }
+
+    [Parameter] public EventCallback OnMenu { get; set; }
+
+    private bool Ready => Launch == LaunchState.Ready;
+}

@@ -1,0 +1,49 @@
+@inherits StoryScreen
+@* After the last chapter: its closing line, the epilogue once every memory is found, then the credits. *@
+<div class="journey-results-catch" aria-hidden="true" @onpointerdown="Skip"></div>
+<section class="journey-sheet journey-ending @(Skipped ? "is-skipped" : "")" tabindex="-1" @ref="Opening"
+         aria-labelledby="journey-ending-title" @onpointerdown="Skip" @onkeydown="OnKeyDown" @onkeyup="OnKeyUpAsync">
+    <span class="journey-eyebrow hz-stage" style="--stage:0">Chapitre @Story.Last.Numeral · @Story.Last.Title</span>
+    <h1 id="journey-ending-title" class="journey-ending-line hz-stage" style="--stage:1">@JourneyStory.Ending</h1>
+    <p class="visually-hidden" role="status">Voyage accompli. @JourneyStory.Ending @Story.Epilogue</p>
+    @if (Story.Epilogue is not null)
+    {
+        <p class="journey-epilogue hz-stage" style="--stage:2">@Story.Epilogue</p>
+    }
+    <dl class="journey-score hz-stage" style="--stage:3" aria-hidden="true">
+        <div><dt>Souvenirs</dt><dd>@Story.Memories/@Story.MemoryTotal</dd></div>
+        <div><dt>Lumière</dt><dd>@Format(Coins)</dd></div>
+        <div><dt>Expérience</dt><dd>+@Format(Report.Xp.Total)</dd></div>
+    </dl>
+    @if (Report.LevelUp is not null)
+    {
+        <p class="journey-levelup hz-stage" style="--stage:3"><em class="journey-new">Nouveau</em> Niveau @Report.LevelUp atteint</p>
+    }
+    <RewardsList Report="Report" Stage="3" />
+    <div class="journey-credits hz-stage" style="--stage:4">
+        <ul class="journey-credits-roll" aria-label="Crédits">
+            <li><strong>Horizons</strong>une aventure en mouvement</li>
+            <li><strong>Conception, code et paysages</strong>Jeremy Lab</li>
+            <li><strong>Musique et sons</strong>compositions originales, jouées par le navigateur</li>
+            <li><strong>Échantillons instrumentaux</strong><span><a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener noreferrer">Nicholaus P. Brosowsky</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></span></li>
+            <li><strong>Avec</strong>Ysé, sa planche, sa clochette</li>
+            <li><strong>Et toi</strong>merci d’avoir fait la route</li>
+        </ul>
+    </div>
+    <StoryActions Stage="5">
+        <button type="button" class="journey-start" @ref="PrimaryAction" @onclick="OnContinue">Continuer<span aria-hidden="true"> →</span></button>
+        <button type="button" class="journey-secondary" @onclick="OnChapters">Revoir les chapitres</button>
+    </StoryActions>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public JourneyStory Story { get; set; } = default!;
+
+    [Parameter, EditorRequired] public RunReport Report { get; set; } = default!;
+
+    [Parameter, EditorRequired] public int Coins { get; set; }
+
+    [Parameter] public EventCallback OnContinue { get; set; }
+
+    [Parameter] public EventCallback OnChapters { get; set; }
+}

@@ -3,6 +3,4 @@ description: Inventories and curates reusable Journey models, materials and audi
 mode: subagent
 ---
 
-First update `.opencode/notes/asset-inventory.md`. Inspect the five GLBs, their generator `tools/build_journey_assets.py`, sample licenses and actual usage. Preserve attribution. Prefer purposeful variants, instancing and shared materials over bulk assets. Coordinate changes to the generator and `Assets.js` with EnvironmentAgent and PerformanceAgent; verify footprint and loading. Benchmark major visual changes. Record the standard task report in `.opencode/notes/agents/assets.md`.
-
-Testing budget (user rule): spend your time building, not testing. Verification = `npm run test:journey` + `dotnet build -c Release` + `node tools/journey-versions.mjs`, plus a few focused unit tests for new pure logic. Do NOT run browser sessions, publishes, screenshots, mutation testing, benchmarks, A/B comparisons or large random/equivalence sweeps unless GameDirector or the user explicitly asks. Keep reports short.
+Paths without a folder are in `src/JeremyEtu.Client/Scripts/journey/`. Own the models and the sounds. `tools/build_journey_assets.py` writes the five models of `Scripts/journey/models/`, always the same bytes for the same code, and `npm run optimize:models` compresses them. The instruments of `Scripts/journey/samples/` are under CC BY 3.0: keep `ATTRIBUTION.md` with them. Prefer a variant, an instance or a shared material to a new file, and say what each addition weighs.

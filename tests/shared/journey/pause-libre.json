@@ -1,0 +1,19 @@
+{
+    "score": 4200,
+    "distance": 1234,
+    "seconds": 74,
+    "coins": 18,
+    "bestCombo": 0,
+    "bestTrick": null,
+    "flows": 0,
+    "closeCalls": 0,
+    "goalsDone": 1,
+    "combo": {
+        "multiplier": 3,
+        "points": 120
+    },
+    "finalCombo": null,
+    "chapter": null,
+    "online": 1,
+    "end": null
+}

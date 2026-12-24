@@ -1,0 +1,101 @@
+@page "/"
+
+<PageHead Title="Jérémy Boulet, développeur .NET et jeux"
+          Description="Jérémy Boulet, développeur .NET : applications web, jeux dans le navigateur et Echo, un jeu de plateforme 3D en développement avec Unity.">
+    <link rel="stylesheet" href="@Assets.Url("dist/styles/home.css")" />
+    <script type="module" src="@Assets.Url("dist/home.js")"></script>
+</PageHead>
+
+<section class="opening">
+    <div class="opening-text">
+        <h1>Je crée des applications web et des jeux.</h1>
+        <p class="lead">Jérémy Boulet, développeur .NET. Deux jeux et un outil s’essaient ici, dans le navigateur. Le prochain, Echo, se prépare avec Unity.</p>
+        <p class="actions">
+            <a class="button" href="/projets">Voir mes projets</a>
+            <a class="link" href="/echo">Découvrir Echo</a>
+        </p>
+    </div>
+    <figure class="reel" data-reel aria-label="Un extrait de chaque jeu">
+        <div class="reel-screen">
+            <video class="is-shown" data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/horizons.avif")"
+                   aria-label="Horizons : le glisseur prend de la vitesse, saute au-dessus d’une vallée et fait un tour en l’air">
+                <source src="@Assets.Url("video/horizons-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
+                <source src="@Assets.Url("video/horizons.mp4")" type="video/mp4" />
+            </video>
+            <video data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/immersive.avif")"
+                   aria-label="Immersive : un cube et trois robots sautent par-dessus des pièges, dans une forêt la nuit">
+                <source src="@Assets.Url("video/immersive-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
+                <source src="@Assets.Url("video/immersive.mp4")" type="video/mp4" />
+            </video>
+            <span class="reel-crest" data-reel-crest></span>
+            @* The day the game has pictures of its own, a video takes the place of this one. *@
+            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/arrivee-1280.avif")" width="1280" height="720" fetchpriority="low"
+                 alt="Echo, image de concept : un village à toits rouges au pied d’un grand moulin" />
+        </div>
+        <figcaption class="reel-scale">
+            <a class="is-current" data-reel-name href="/journey">Horizons</a>
+            <a data-reel-name href="/immersive">Immersive</a>
+            <a data-reel-name href="/echo">Echo <small>image de concept</small></a>
+            <button type="button" class="round play-pause" data-reel-pause aria-pressed="false" aria-label="Mettre le film en pause"></button>
+        </figcaption>
+    </figure>
+</section>
+
+<section class="sheet" data-relief aria-labelledby="dessin">
+    <div class="sheet-text">
+        <h2 id="dessin">Ce dessin se joue</h2>
+        <p>Une coupe des dunes d’Horizons, avec la vraie physique du jeu. <a class="link" href="/journey">Jouer au jeu complet</a></p>
+    </div>
+    <Relief />
+    <div class="relief-bar">
+        <button type="button" class="relief-jump" data-relief-jump>
+            <kbd>Espace</kbd>
+            <span class="is-keys">Maintiens, puis relâche au sommet</span>
+            <span class="is-touch">Appuie, puis relâche au sommet</span>
+        </button>
+        <button type="button" class="round play-pause" data-relief-pause aria-pressed="false" aria-label="Mettre le dessin en pause"></button>
+    </div>
+</section>
+
+<section class="project is-first" aria-labelledby="echo">
+    <Picture Name="echo/arrivee" Height="1080" Alt="Un pont de bois mène à un village à toits rouges, au pied d’un grand moulin" Sizes="(width < 62rem) 92vw, 54vw" />
+    <div>
+        <h2 id="echo">Echo, mon prochain jeu</h2>
+        <p>Un monde lumineux est devenu muet. Brin, un petit écho, lui rend sa musique. Un jeu de plateforme 3D fait avec Unity, en développement, pour PC et Mac.</p>
+        <p class="actions"><a class="button" href="/echo">Découvrir Echo</a></p>
+        <p class="caption">Image de concept, faite dans Blender.</p>
+    </div>
+</section>
+
+<section class="section is-ruled" aria-labelledby="essayer">
+    <header class="section-head">
+        <h2 id="essayer">À essayer maintenant</h2>
+        <a class="link" href="/projets">Tous mes projets</a>
+    </header>
+    <div class="works">
+        <Work Href="/journey" Title="Horizons" Image="horizons" ImageAlt="Un glisseur descend une dune rose, devant deux colonnes de pierre" Stack="Three.js, WebGPU">Prends de la vitesse dans les descentes, saute au sommet et enchaîne les figures.</Work>
+        <Work Href="/immersive" Title="Immersive" Image="immersive" ImageAlt="Un cube et trois robots en course devant une ville, la nuit" Stack="SignalR, Three.js">Saute par-dessus les pièges et arrive au bout avant les autres. Tout seul ? Trois robots prennent le départ.</Work>
+        <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles" Stack="TypeScript, SVG">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
+    </div>
+</section>
+
+<section class="section is-ruled" aria-labelledby="savoir-faire">
+    <header class="section-head">
+        <h2 id="savoir-faire">Ce que je sais faire</h2>
+        <a class="link" href="/a-propos">À propos de moi</a>
+    </header>
+    <SkillsTable />
+</section>
+
+<section class="section is-ruled closing" aria-labelledby="suite">
+    <div>
+        <h2 id="suite">Regarde sous le capot</h2>
+        <p class="lead">Un robot qui cherche son chemin, une même partie sur six écrans, un faux score que le serveur corrige : tout s’essaie sur une page.</p>
+        <p class="actions"><a class="button" href="/sous-le-capot">Ouvrir le capot</a></p>
+    </div>
+    <div>
+        <h2>Un projet, un poste, une question ?</h2>
+        <p class="lead">Le plus direct est de m’écrire sur LinkedIn.</p>
+        <p class="actions"><a class="button is-line" href="/a-propos#contact">Me contacter</a></p>
+    </div>
+</section>

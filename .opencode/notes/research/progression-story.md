@@ -1,7 +1,7 @@
 # H2-002 — Progression, méta, Voyage (histoire) et Zen — design doc
 
 Author: ProgressionAgent · 2026-09-25 · Status: **proposal, awaiting GameDirector validation** (docs only, no code changed).
-Scope: `/journey` (Horizons). Paths are relative to `src/MudBlazorWebAppJeremyEtu.Client/`.
+Scope: `/journey` (Horizons). Paths are relative to `src/JeremyEtu.Client/`.
 Companion docs being written concurrently: `.opencode/notes/research/mechanics.md` (grind, glide, varied tricks, obstacles), `living-world.md`, `presentation.md`. Anything here that depends on them is marked **[H2-mech]** or **[H2-pres]** and is feature-flagged.
 
 Loop to protect: **Play → Master → Take risks → Be rewarded → Unlock → Replay**. Nothing here adds a currency, a shop, a timer, a daily, a streak, or any gameplay power.

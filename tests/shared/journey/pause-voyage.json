@@ -1,0 +1,19 @@
+{
+    "score": 3000,
+    "distance": 1900,
+    "seconds": 190.5,
+    "coins": 40,
+    "bestCombo": 0,
+    "bestTrick": null,
+    "flows": 0,
+    "closeCalls": 0,
+    "goalsDone": 0,
+    "combo": null,
+    "finalCombo": null,
+    "chapter": {
+        "id": "ch2",
+        "memoriesFound": 1
+    },
+    "online": 1,
+    "end": null
+}

@@ -1,0 +1,6 @@
+<svg class="@(Shape.Solid ? "icon is-solid" : "icon")" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@Shape.Path" /></svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public IconShape Shape { get; set; } = default!;
+}

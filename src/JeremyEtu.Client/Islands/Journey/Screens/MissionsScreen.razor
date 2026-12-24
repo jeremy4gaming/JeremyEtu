@@ -1,0 +1,44 @@
+<section class="journey-sheet journey-missions-screen" aria-labelledby="journey-missions-title">
+    <SheetHead Id="journey-missions-title" Title="Missions" OnBack="OnBack" />
+    <ProfileStrip Profile="Progress.Profile" />
+    <h2 class="journey-subhead">En cours</h2>
+    <ol class="journey-missions">
+        @foreach (var mission in Progress.Missions)
+        {
+            <li @key="mission.Id" class="journey-mission">
+                <span class="journey-mission-scope">@mission.ScopeLabel@(mission.BiomeName is not null ? $" · {mission.BiomeName}" : "")@(mission.Echo ? " · écho" : "")</span>
+                <strong>@mission.Text</strong>
+                <JourneyBar Ratio="(double)mission.Progress / mission.Target" />
+                <span class="journey-mission-meta">
+                    <span>@Format(mission.Progress) / @Format(mission.Target)</span>
+                    <span>+@mission.Xp XP@(mission.RewardName is not null ? $" · {mission.RewardName}" : "")</span>
+                </span>
+                @if (mission.Hint is not null)
+                {
+                    <small class="journey-mission-hint">Indice · @mission.Hint</small>
+                }
+                <button type="button" class="journey-link-button" disabled="@Busy" @onclick="() => OnSwap.InvokeAsync(mission.Id)" aria-label="Changer la mission « @mission.Text »">
+                    <HzIcon Name="swap" />Changer
+                </button>
+            </li>
+        }
+    </ol>
+    <p class="journey-tip">Changer une mission est gratuit, entre deux courses. Rien n’expire.</p>
+    <h2 class="journey-subhead">Défis de course</h2>
+    <p class="journey-note">En Libre, chaque course tire trois défis nouveaux (saltos, Flow, ravins, « au ras », tempête…), selon ton niveau et le paysage. Chacun rapporte des points dans la course et de l’expérience ; les trois ensemble, un bonus.</p>
+    <button type="button" class="journey-secondary" @onclick="OnOpenAchievements">
+        <HzIcon Name="star" />Succès @Progress.Achievements.Unlocked / @Progress.Achievements.Total
+    </button>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public JourneyProgress Progress { get; set; } = default!;
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<string> OnSwap { get; set; }
+
+    [Parameter] public EventCallback OnOpenAchievements { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+}

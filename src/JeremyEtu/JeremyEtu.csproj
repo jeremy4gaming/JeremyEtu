@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- 11 MB that only a debugger uses. -->
+    <BlazorWebAssemblyOmitDebugProxyOutput Condition="'$(Configuration)' == 'Release'">true</BlazorWebAssemblyOmitDebugProxyOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JeremyEtu.Client\JeremyEtu.Client.csproj"
+                      GlobalPropertiesToRemove="PublishProfile;PublishProfileFullPath" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JeremyEtu.Tests" />
+    <InternalsVisibleTo Include="JeremyEtu.Benchmarks" />
+  </ItemGroup>
+  <!-- Files that « Sous le capot » quotes (Components/Excerpt.razor). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Features/Races/RaceReplay.cs;../JeremyEtu.Client/Scripts/immersive/search.ts;../JeremyEtu.Client/Scripts/immersive/clock.ts;../JeremyEtu.Client/tests/immersive/robots.test.ts;../../tests/JeremyEtu.Tests/ContentPageTests.cs"
+                      LogicalName="excerpts/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Update="App_Data/levels/*.json;App_Data/journey-levels/*.json" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="App_Data/*.db*;appsettings.Development.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Content Remove="**/*.orig;**/*.rej" />
+    <None Remove="**/*.orig;**/*.rej" />
+  </ItemGroup>
+  <Target Name="ValidateAzurePublishContent" AfterTargets="Publish">
+    <ItemGroup>
+      <UnsafePublishContent Include="$(PublishDir)**/*.orig;$(PublishDir)**/*.rej;$(PublishDir)**/appsettings.Development.json;$(PublishDir)App_Data/*.db*" />
+    </ItemGroup>
+    <Error Condition="'@(UnsafePublishContent)' != ''"
+           Text="Publication contains local data or development files: @(UnsafePublishContent). Use a fresh output directory." />
+  </Target>
+</Project>

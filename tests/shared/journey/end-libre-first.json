@@ -1,0 +1,244 @@
+{
+    "score": 1450,
+    "distance": 900,
+    "seconds": 58,
+    "coins": 6,
+    "bestCombo": 0,
+    "bestTrick": null,
+    "flows": 0,
+    "closeCalls": 0,
+    "goalsDone": 0,
+    "combo": null,
+    "finalCombo": null,
+    "chapter": null,
+    "online": 1,
+    "end": {
+        "reason": "quit",
+        "report": {
+            "xp": {
+                "distance": 36,
+                "challenges": 0,
+                "combo": 0,
+                "medals": 0,
+                "records": 0,
+                "missions": 0,
+                "chapter": 0,
+                "memories": 0,
+                "achievements": 0
+            },
+            "levelUp": null,
+            "missions": [],
+            "achievements": [],
+            "cosmetics": [],
+            "biomes": [],
+            "libre": {
+                "seed": 77,
+                "previous": null,
+                "challenges": [
+                    {
+                        "label": "Réussis 10 figures",
+                        "done": false,
+                        "progress": "0/10",
+                        "xp": 15
+                    },
+                    {
+                        "label": "Réussis un double salto",
+                        "done": false,
+                        "progress": null,
+                        "xp": 25
+                    },
+                    {
+                        "label": "Survis 5 min",
+                        "done": false,
+                        "progress": "0:00/5:00",
+                        "xp": 25
+                    }
+                ]
+            },
+            "voyage": null
+        },
+        "progress": {
+            "profile": {
+                "level": 1,
+                "into": 36,
+                "needed": 200,
+                "stars": 0,
+                "title": "Voyageur"
+            },
+            "missions": [
+                {
+                    "id": "M01",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Réussir 3 figures propres",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 3,
+                    "echo": false,
+                    "xp": 60,
+                    "rewardName": null,
+                    "hint": null
+                },
+                {
+                    "id": "M02",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Prendre le passage haut 2 fois",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 2,
+                    "echo": false,
+                    "xp": 60,
+                    "rewardName": null,
+                    "hint": null
+                },
+                {
+                    "id": "M03",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Ramasser 20 éclats",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 20,
+                    "echo": false,
+                    "xp": 60,
+                    "rewardName": null,
+                    "hint": null
+                }
+            ],
+            "biomes": [
+                {
+                    "levelId": "aube-des-dunes",
+                    "unlocked": true,
+                    "hint": "Toujours ouvert.",
+                    "record": {
+                        "score": 1450,
+                        "distance": 900,
+                        "seconds": 58,
+                        "combo": 0,
+                        "trick": null,
+                        "medal": null,
+                        "seed": 77,
+                        "ghost": false
+                    }
+                },
+                {
+                    "levelId": "les-falaises-roses",
+                    "unlocked": false,
+                    "hint": "Chapitre I, ou 1 200 m d’une traite dans L’aube des dunes.",
+                    "record": null
+                },
+                {
+                    "levelId": "jardins-du-ciel",
+                    "unlocked": false,
+                    "hint": "Chapitre II, ou 1 200 m d’une traite dans Les falaises roses.",
+                    "record": null
+                },
+                {
+                    "levelId": "arches-de-lune",
+                    "unlocked": false,
+                    "hint": "Chapitre III, ou 1 200 m d’une traite dans Les jardins du ciel.",
+                    "record": null
+                },
+                {
+                    "levelId": "aube-retrouvee",
+                    "unlocked": false,
+                    "hint": "Au bout du Voyage.",
+                    "record": null
+                }
+            ],
+            "chapters": [
+                {
+                    "id": "ch1",
+                    "numeral": "I",
+                    "title": "Le départ",
+                    "levelId": "aube-des-dunes",
+                    "time": "aube",
+                    "arrival": "Le premier feu répond.",
+                    "unlocked": true,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch2",
+                    "numeral": "II",
+                    "title": "Le vent",
+                    "levelId": "les-falaises-roses",
+                    "time": "jour",
+                    "arrival": "Le vent se souvient de la route.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch3",
+                    "numeral": "III",
+                    "title": "Les sources",
+                    "levelId": "jardins-du-ciel",
+                    "time": "crépuscule",
+                    "arrival": "L’eau garde les reflets.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch4",
+                    "numeral": "IV",
+                    "title": "La veille",
+                    "levelId": "arches-de-lune",
+                    "time": "nuit",
+                    "arrival": "La nuit laisse passer.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch5",
+                    "numeral": "V",
+                    "title": "Le retour",
+                    "levelId": "aube-retrouvee",
+                    "time": "aube retrouvée",
+                    "arrival": null,
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                }
+            ],
+            "medals": [
+                {
+                    "tier": 1,
+                    "name": "Bronze",
+                    "score": 2000
+                },
+                {
+                    "tier": 2,
+                    "name": "Argent",
+                    "score": 8000
+                },
+                {
+                    "tier": 3,
+                    "name": "Or",
+                    "score": 50000
+                },
+                {
+                    "tier": 4,
+                    "name": "Horizon",
+                    "score": 180000
+                }
+            ],
+            "unseen": 0,
+            "achievements": {
+                "unlocked": 0,
+                "total": 29
+            },
+            "firstLaunch": true
+        }
+    }
+}

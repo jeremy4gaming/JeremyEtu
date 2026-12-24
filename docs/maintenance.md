@@ -1,138 +1,103 @@
-# Configuration et maintien à jour
+# Maintenance
 
 Retour au [README](../README.md).
 
-## Versions
+## Mettre à jour les dépendances
 
-- .NET / ASP.NET Core 11.0.1, SDK 11.0.101
-- C# 15, nullable et analyseurs .NET 11 activés
-- Blazor Web App en Interactive Auto (serveur au premier chargement, WebAssembly après mise en cache)
-- Blazor WebAssembly
-- MudBlazor 9.17.0
-- Three.js 0.188.0 (WebGL, WebGPU et TSL sur la même version). `WebGPURenderer` (repli WebGL2
-  automatique) pour toutes les pages 3D : Horizons, Immersive et Draw ; il n'y a plus de GLSL ni de `onBeforeCompile`
-  dans le code
-- SignalR JavaScript 11.0.0
-- TypeScript 7.1.2, Vite 8.4.5, Oxlint 1.99.0 (+ oxlint-tsgolint 7.1.2000), Prettier 3.10.3, Stylelint 18.2.0
-  (+ stylelint-config-recommended 19.1.0), Node.js 26+
-- Scalar.AspNetCore 3.6.0, bUnit 2.15.2, xunit.v3.mtp-v2 4.0.4, Microsoft.Testing.Extensions.CodeCoverage 18.12.0
+Les versions ne sont écrites qu’à trois endroits :
 
-Versions lues dans `Directory.Packages.props` et `package.json` le **22 décembre 2026**.
-Migration vers .NET 11 (C# 15) effectuée le 11 novembre 2026.
+| Fichier | Ce qu’il fixe |
+| --- | --- |
+| `global.json` | le SDK .NET |
+| `Directory.Packages.props` | les paquets NuGet, et la version d’ASP.NET Core sans laquelle le site ne démarre pas |
+| `package.json` du projet Client | les paquets npm, en versions exactes |
 
-## Détails
+Dependabot propose les mises à jour chaque semaine, et `npm run check:updates` donne la liste. Il ignore les versions majeures des paquets
+`Microsoft.AspNetCore.*` : elles se montent à la main.
 
-- `global.json` sélectionne le SDK 11.0.101 ou un correctif ultérieur de sa bande 11.0.1xx,
-  sans autoriser les préversions, et active le runner Microsoft.Testing.Platform.
-- `Directory.Build.props` partage `net11.0`, C# 15, nullable, les analyseurs et les avertissements
-  traités comme erreurs entre les trois projets. `Directory.Build.targets` exige un runtime
-  .NET / ASP.NET Core **11.0.1 minimum**, au lieu de démarrer silencieusement sur un ancien correctif.
-- `Directory.Packages.props` centralise les versions NuGet. Les `packages.lock.json` et
-  `package-lock.json` verrouillent les résolutions ; la CI restaure NuGet en mode verrouillé.
-- Le TypeScript des jeux vit dans `Client/Scripts/` (fichiers `.ts`) et est empaqueté par **Vite** (`npm run build`) vers
-  `wwwroot/dist/` : un bundle par page (`journey`, `immersive`, `draw`) et cinq petits points d'entrée hôte (`blazor-host`, `app`, `theme`, `motion`, `intro`) et des
-  chunks à empreinte pour le code partagé. Three.js et SignalR (versions exactes du `package.json`) sont
-  embarqués dans les bundles : plus de CDN, plus d'import map de dépendances, plus d'outil de versions maison.
-  Le build .NET du Client lance `npm run build` automatiquement (`npm ci` si `node_modules` manque ;
-  `-p:SkipScriptBuild=true` pour l'ignorer). `wwwroot/dist/` est généré et ignoré par Git.
-- `npm run typecheck` exécute TypeScript en mode `strict` sur tous les scripts (`tsconfig.json`) puis sur les tests,
-  `tools/` et `vite.config.ts` (un seul `tsconfig.json`, types DOM et Node). Les scripts hôte (`Scripts/host/`) sont bundlés par Vite
-  dans `wwwroot/dist/` comme les autres entrées. Aucune erreur n'est masquée :
-  `tests/tooling/typecheck.test.ts` refuse `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` et tout `.js` sous `Scripts/`.
-  `tsconfig.json` active notamment `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedParameters`,
-  `noPropertyAccessFromIndexSignature` et `noUncheckedSideEffectImports`. La syntaxe est limitée au TypeScript « effaçable » (`erasableSyntaxOnly` : pas d'`enum` ni de `namespace`) car les
-  tests Node exécutent directement les `.ts` par suppression de types. Les imports de types utilisent `import type`.
-- Le serveur utilise `MapStaticAssets`, `@Assets` et le composant `ImportMap` de Blazor :
-  empreintes de contenu, ETags, préchargement du framework et compression statique Brotli/Gzip.
-  Les anciens middlewares qui contournaient ces optimisations ont été retirés.
-- Le client utilise le trimming **partiel recommandé par Blazor**, avec analyse activée. En Release il désactive aussi
-  la mise à jour de métadonnées et utilise les clés de ressources système.
-  Le contrat JSON Immersive possède des métadonnées générées à la compilation. Le trimming complet
-  n'est pas pris en charge par Blazor ; l'AOT n'est pas activé arbitrairement, car les calculs du jeu
-  sont en JavaScript et son surcoût de téléchargement doit être mesuré avant adoption.
-- `Microsoft.AspNetCore.Components.WebAssembly.DevServer` est conservé pour lancer le client seul. Son successeur
-  `Components.Gateway` exige `StaticWebAssetSpaFallbackEnabled`, dont la route de repli remonte dans le serveur et masque ses 404.
-- `BL0016` (appel JS non protégé) reste actif : la première visite tourne sur un circuit serveur, qui peut se couper.
-  Tous les appels passent par `Client/Interop` : `ScriptModule` pour le bundle d'une page (un échec est une valeur
-  `ScriptResult`, jamais une exception), `TryReadAsync` / `TryRunAsync` pour les aides facultatives de `dist/app.js`.
-- Horizons et Immersive suivent la même organisation : `Pages/Journey` et `Pages/Immersive` gardent l'état et les échanges
-  avec le moteur, `Pages/JourneyScreens` et `Pages/ImmersiveScreens` contiennent un composant par écran, et leurs dossiers
-  `Models` les données. Un nom partagé avec le TypeScript (mode, réglage, écran) est un `enum` lu et écrit par `WireEnumConverter`.
-- Les messages du hub multijoueur sont des tableaux déclarés dans `GameJsonContext` : un autre type de collection
-  compilerait mais couperait la connexion. `GameHubTests` le vérifie avec de vrais clients SignalR.
-- `MainLayout` garde `PersistentComponentState` et non `[PersistentState]` : il sert aussi aux pages d'erreur statiques,
-  où aucun mode de rendu ne peut être déduit.
-- L'authentification utilise le jeton porteur intégré à ASP.NET Core (`AddBearerToken`, Data Protection), sans package JWT.
-- Les routes de niveaux (`/api/journey/levels*`, `/api/game/levels*`) sont mises en cache côté serveur (`OutputCache`,
-  10 minutes) et côté navigateur (`Cache-Control: public, max-age=60`) : leur contenu ne change qu'au démarrage (import initial).
-  Le serveur utilise `AddDbContextPool`.
-- Les pages serveur d'erreur restent en SSR ; les 404 utilisent `Router.NotFoundPage` et la
-  réexécution avec une portée dédiée, sans transformer les réponses API en HTML.
-- `.github/workflows/ci.yml` (job `validate`, sur chaque push et pull request) exécute : restauration NuGet verrouillée,
-  compilation Release, contrôle des migrations EF (`has-pending-model-changes`), tests .NET avec couverture (seuil 85 % du code applicatif),
-  `dotnet format`, publication de contrôle, puis côté client `lint`, `lint:css`, `lint:razor`, `format:check`, `typecheck`,
-  tous les `test:*`, `test:coverage` (seuil 83 % des lignes) et `npm audit`. Le job `latest-stable` (lundi 08:00 et à la demande)
-  lance `npm run check:updates` et `dotnet list package --outdated`.
-  Dependabot (nuget, npm, github-actions, dotnet-sdk, hebdomadaire, groupé) propose des mises à jour, à valider avant fusion.
-  Les majeures de `Microsoft.AspNetCore.*` sont ignorées par Dependabot : à monter à la main.
-- `npm run lint` utilise **uniquement Oxlint**, avec les règles portées et ses contrôles de
-  correction. ESLint et ses dépendances ont été retirés. Les règles `no-undef` et
-  `no-useless-assignment`, encore classées *nursery* par Oxlint, sont activées individuellement
-  et vérifiées par des tests de régression sur de vrais fichiers fautifs. Aucun plugin JavaScript
-  alpha ni ensemble expérimental complet n'est activé. Le parseur ES modules impose déjà le
-  mode strict pour les arguments dupliqués et l'octal ancien.
+**.NET**
 
-Après une mise à jour npm, relancer `npm run build`, `npm run typecheck` et les tests.
-Après une mise à jour NuGet, régénérer les verrous avec
-`dotnet restore MudBlazorWebAppJeremyEtu.slnx --force-evaluate`, puis exécuter les validations ci-dessous.
+1. Changer `global.json`, puis `AspNetCoreVersion` et `EntityFrameworkCoreVersion` dans `Directory.Packages.props`.
+2. Réécrire les verrous : `dotnet restore JeremyEtu.slnx --force-evaluate`.
+3. Lancer les [contrôles](#contrôles), et vérifier qu’Azure a déjà cette version avant de [publier](deploiement.md#avant-de-publier).
 
-## Validation complète
+**npm**
+
+1. `npm --prefix src/JeremyEtu.Client install --save-exact <paquet>@<version>`
+2. Lancer les contrôles.
+3. Après une mise à jour de Three.js, jouer aux deux jeux avec la console ouverte : elle doit rester vide.
+
+## Contrôles
+
+Ceux de la CI (`.github/workflows/ci.yml`), à lancer depuis la racine :
 
 ```sh
-dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
-dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
-dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
-# couverture (Cobertura) : ajouter --coverage --coverage-output-format cobertura
-dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint:css
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint:razor
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run format:check
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run typecheck
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:draw
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:immersive
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:coverage
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client audit
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
+CLIENT=src/JeremyEtu.Client
+npm --prefix $CLIENT ci --ignore-scripts
+npm --prefix $CLIENT run lint
+npm --prefix $CLIENT run lint:css
+npm --prefix $CLIENT run lint:razor
+npm --prefix $CLIENT run format:check
+npm --prefix $CLIENT run typecheck
+npm --prefix $CLIENT run test:coverage
+npm --prefix $CLIENT audit
+
+dotnet restore JeremyEtu.slnx --locked-mode
+dotnet build JeremyEtu.slnx -c Release --no-restore
+dotnet test --solution JeremyEtu.slnx -c Release --no-build
+dotnet format JeremyEtu.slnx --verify-no-changes --no-restore
+
+npm --prefix $CLIENT run test:browser
 ```
 
-## Notes de version
+`test:coverage` lance tous les tests des scripts. Une partie seulement : `test:journey`, `test:immersive`, `test:draw`, `test:site`, `test:stack`.
 
-- **three.js 0.188.0** est adopté. `HemisphereLight` et `AmbientLight` ajoutent désormais un reflet spéculaire aux matériaux
-  standard : comparé à la 0.187 sur Horizons et Immersive, l'écart est à peine visible, aucune intensité n'a été retouchée.
-- **three.js 0.187.0** : les erreurs de validation WebGPU (texture `output` lue et écrite
-  dans la même passe) venaient du préchauffage de Horizons, qui forçait la cible de rendu de la
-  passe de scène pendant `compileAsync()`. Depuis la r187, `compileAsync()` partage ses shaders avec
-  la passe de scène : `Render.ts` ne touche plus à la cible du renderer. Après chaque montée de
-  version, retester Horizons avec la console ouverte (aucun avertissement attendu).
+`test:browser` publie le site, puis l’ouvre dans Chrome, Firefox et le moteur de Safari : chaque page à 320 et 1 440 pixels, en clair et en sombre, avec les
+règles d’accessibilité d’axe ; une partie de chaque jeu, seul puis à deux ; un dessin dans l’Atelier ; une course sans réseau. Une erreur dans la console
+suffit à le faire échouer. La première fois, installer les deux autres navigateurs : `npx playwright install firefox webkit`, dans le projet Client. La CI n’a
+pas de carte graphique : seul Chrome y joue aux jeux.
 
-## Performances (Lighthouse mobile simulé, version Release, mesuré le 11 novembre 2026)
+La CI refuse aussi une couverture sous 88 % pour les scripts et 90 % pour le serveur, et un modèle EF Core sans sa migration.
 
-Mesures sur un build Release local (`dotnet publish`, sans AOT) servi en HTTP, Chrome headless sans GPU :
+## Ce qui se modifie ensemble
 
-| Page | Performance | FCP | LCP | TBT | Poids |
+Presque tous ces oublis font échouer un test ; mieux vaut les connaître avant.
+
+| Ce qui change | Ce qu’il faut faire avec |
+| --- | --- |
+| Une règle d’Immersive | `gameplay.ts` et `RaceReplay.cs`, dans le même ordre d’opérations, puis `npm run races:write` et `npm run draw` |
+| Une course d’Immersive | `npm run races:write`, puis `npm run draw` |
+| Un dessin de l’accueil ou de « Sous le capot » | `npm run draw` : il écrit `Components/Drawings/`, que les pages montrent avant tout script |
+| Une page en plus | `sitemap.xml`, `SiteLinks.razor` et la liste de `ContentPageTests` |
+| Un code cité par « Sous le capot » | le début de l’extrait dans `Hood.razor`, et le fichier dans le projet serveur s’il change de place |
+| Un message entre Horizons et sa page | les types de `Islands/Journey/Models/`, puis `npm run messages:write` : `tests/shared/journey/` a un exemple de chacun |
+| Un message du multijoueur | `Features/Presence/` et `Scripts/shared/presence-hub.ts`, nom pour nom, et `GameJsonContext`, qui n’accepte que les types déclarés |
+| Une page qui a besoin de Blazor | l’attribut `[Island(...)]` : sans lui, ni Blazor ni la CSP qui l’autorise |
+| Les images de partage, `wwwroot/share/` | 1 200 × 630 pixels, un nom par page (`Image` de `PageHead`) |
+| Les modèles 3D | `tools/build_journey_assets.py`, puis `npm run optimize:models` |
+
+Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main : le remesurer sur une version publiée après un gros changement.
+
+## Ce qui peut surprendre
+
+- **Les styles et les scripts en ligne sont refusés**, comme toute ressource d’un autre site. Les règles sont dans `Infrastructure/Http/SecurityHeaders.cs` ;
+  la console du navigateur dit ce qui a été bloqué.
+- **Le client n’a pas de culture française en Release.** Les données de langue pèsent 150 Ko : les nombres s’écrivent avec `FrenchNumbers`.
+- **Le TypeScript n’a ni `enum` ni `namespace`.** Les tests exécutent les fichiers `.ts` tels quels, avec Node, qui ne sait que retirer les types.
+- **Une page peut tourner à deux endroits.** À la première visite, les jeux et l’Atelier s’exécutent sur le serveur. Un appel au navigateur peut donc échouer si
+  la connexion se coupe : tous passent par `Interop/`, qui rend une valeur au lieu d’une exception.
+- **Le service worker ne sert ses copies que sans réseau.** Chaque révision du site a les siennes. En développement, il ne garde aucun fichier.
+- **`wwwroot/dist/` est généré** par `tools/build.ts` pendant la construction de .NET, et ignoré par Git. `-p:SkipScriptBuild=true` saute cette étape.
+
+## Mesures
+
+Toujours sur une version publiée, avec `ASPNETCORE_ENVIRONMENT=Production` : en développement, rien n’est compressé ni gardé en cache.
+
+Poids d’une première visite, mesuré le 24 décembre 2026, fichiers compressés :
+
+| Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| Accueil | 96 | 1,4 s | 2,7 s | 0 ms | 344 Kio |
-| Draw | 98 | 1,8 s | 1,8 s | 40 ms | 1,1 Mio |
-| Horizons (`/journey`) | 77 | 2,2 s | 2,2 s | 800 ms | 1,1 Mio |
-| Immersive | 68 | 2,0 s | 8,3 s | 270 ms | 1,0 Mio |
+| 839 Ko | 299 Ko | 162 Ko | 1 321 Ko | 1 576 Ko | 3 472 Ko |
 
-CLS à 0 partout. Le rendu logiciel (sans carte graphique) pénalise surtout Immersive et Horizons ;
-il reste à mesurer sur un vrai téléphone. Le framework WebAssembly pèse environ 4,1 Mo en Brotli
-(runtime natif 0,9 Mo, CoreLib 0,6 Mo, MudBlazor 0,3 Mo) et les bundles JavaScript environ 0,6 Mo.
-
-Mesures utiles : `npx lighthouse <url> --only-categories=performance` sur une version publiée, avec
-`ASPNETCORE_ENVIRONMENT=Production`.
+En quittant un jeu ou l’Atelier pour la première fois, le navigateur prend encore 560 Ko : le moteur .NET, que Blazor laisse sinon pour la deuxième visite
+(`NextVisit` dans `AssetUrls.cs`). La deuxième visite ne télécharge alors plus rien.

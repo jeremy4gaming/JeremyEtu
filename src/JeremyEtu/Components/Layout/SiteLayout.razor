@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+
+<a class="skip" href="@($"{HttpContext.Request.Path}#contenu")">Aller au contenu</a>
+<SiteHeader />
+<main id="contenu">
+    @Body
+</main>
+<SiteFooter />
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+}

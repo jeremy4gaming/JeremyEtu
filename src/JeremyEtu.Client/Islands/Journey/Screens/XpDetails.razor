@@ -1,0 +1,36 @@
+@* Folded: the total and a new level are already in the summary line. *@
+<details class="journey-details hz-stage" style="--stage:5">
+    <summary>
+        <span>Expérience · +@Format(Report.Xp.Total) XP</span>
+        @if (Report.LevelUp is not null) { <em class="journey-new">Niveau @Report.LevelUp</em> }
+        <HzIcon Name="chevron" Class="journey-details-chevron" />
+    </summary>
+    <div class="journey-xp">
+        <dl class="journey-score is-xp">
+            @foreach (var (label, xp) in Rows)
+            {
+                <div><dt>@label</dt><dd>+@Format(xp)</dd></div>
+            }
+            <div class="is-total"><dt>Total</dt><dd>+@Format(Report.Xp.Total) XP</dd></div>
+        </dl>
+        <ProfileStrip Profile="Profile" />
+        @if (Report.LevelUp is not null)
+        {
+            <p class="journey-levelup"><em class="journey-new">Nouveau</em> Niveau @Report.LevelUp atteint</p>
+        }
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public RunReport Report { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlayerProfile Profile { get; set; } = default!;
+
+    /// <summary>Without the sources that gave nothing.</summary>
+    private IEnumerable<(string Label, int Xp)> Rows => new (string Label, int Xp)[]
+    {
+        ("Distance", Report.Xp.Distance), ("Défis de course", Report.Xp.Challenges), ("Meilleur combo", Report.Xp.Combo),
+        ("Médailles", Report.Xp.Medals), ("Record battu", Report.Xp.Records), ("Missions", Report.Xp.Missions),
+        ("Chapitre", Report.Xp.Chapter), ("Souvenirs", Report.Xp.Memories), ("Succès", Report.Xp.Achievements)
+    }.Where(row => row.Xp > 0);
+}

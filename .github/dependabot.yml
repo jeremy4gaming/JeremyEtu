@@ -8,26 +8,19 @@ updates:
       aspnet-core:
         patterns:
           - Microsoft.AspNetCore.*
-      identity-model:
-        patterns:
-          - Microsoft.IdentityModel.*
-      mudblazor:
-        patterns:
-          - MudBlazor*
       xunit:
         patterns:
           - xunit*
       entity-framework:
         patterns:
           - Microsoft.EntityFrameworkCore.*
-          - Microsoft.AspNetCore.Identity.EntityFrameworkCore
           - Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore
     ignore:
       - dependency-name: Microsoft.AspNetCore.*
         update-types:
           - version-update:semver-major
   - package-ecosystem: npm
-    directory: /src/MudBlazorWebAppJeremyEtu.Client
+    directory: /src/JeremyEtu.Client
     schedule:
       interval: weekly
     groups:

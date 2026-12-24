@@ -1,0 +1,21 @@
+@* The title block of a technical drawing: who made it, and what it is made of. *@
+<footer class="foot">
+    <svg class="foot-sand" viewBox="0 0 1600 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M-10 62C150 20 290 8 430 40S700 96 880 70s300-66 450-52 210 46 290 40V120H-10z" /></svg>
+    <div class="foot-ground">
+        <div class="foot-block">
+            <dl>
+                <div><dt>Dessiné et développé par</dt><dd>Jérémy Boulet</dd></div>
+                <div><dt>Poids de cette page</dt><dd data-weight>—</dd></div>
+                <div><dt>Servie par</dt><dd>.NET @Environment.Version.Major</dd></div>
+                @if (BuildInfo.Revision is { } revision)
+                {
+                    <div><dt>Révision</dt><dd>@revision</dd></div>
+                }
+            </dl>
+            <nav aria-label="Pied de page">
+                <SiteLinks />
+                <a href="/mentions-legales">Mentions légales</a>
+            </nav>
+        </div>
+    </div>
+</footer>

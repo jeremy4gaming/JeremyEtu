@@ -1,0 +1,318 @@
+/* Atelier dessin. The sheet itself is drawn by Scripts/draw/ and stays pale in both themes, like the paper it prints on. */
+@layer page {
+    .page-head.is-tool {
+        gap: 0.75rem;
+        padding-block: clamp(1.25rem, 3vw, 2.5rem) 0;
+    }
+
+    .draw {
+        --sheet-paper: #fbfcfd;
+        --sheet-ink: #17233c;
+        --sheet-line: #cfd8e4;
+
+        display: grid;
+        gap: 0.9rem;
+        padding: 1.5rem var(--margin) var(--section);
+    }
+
+    .draw .button {
+        min-height: 2.75rem;
+        padding-inline: 1rem;
+    }
+
+    .draw-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .draw-toolbar-gap {
+        flex: 1;
+    }
+
+    .draw-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 19rem;
+        align-items: start;
+        gap: 1rem;
+    }
+
+    /* The whole sheet is in the window from the start, and stays there beside a longer list of dimensions. */
+    .draw-sheet-shell {
+        position: sticky;
+        top: 1rem;
+        height: clamp(26rem, 100svh - 23rem, 56rem);
+        overflow: hidden;
+        background: var(--sheet-paper);
+        box-shadow: 0 0 0 1px var(--line);
+        color: var(--sheet-ink);
+    }
+
+    .draw-sheet {
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+
+        &:focus-visible {
+            outline-offset: -3px;
+        }
+
+        &[data-over='point'] {
+            cursor: grab;
+        }
+
+        &:active {
+            cursor: grabbing;
+        }
+    }
+
+    .draw-empty {
+        position: absolute;
+        inset: auto 1rem 50%;
+        color: #50607d;
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .draw-zoom {
+        position: absolute;
+        right: 0.75rem;
+        bottom: 0.75rem;
+        display: flex;
+        gap: 1px;
+        border: 1px solid var(--sheet-line);
+        background: var(--sheet-line);
+
+        & button {
+            width: 2.75rem;
+            height: 2.75rem;
+            background: #fff;
+
+            &:hover {
+                background: #eef2f7;
+            }
+
+            &:focus-visible {
+                outline-color: var(--sheet-ink);
+                outline-offset: -3px;
+            }
+        }
+    }
+
+    .draw-loading-panel {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 0.65rem;
+        padding: 2rem;
+        background: var(--sheet-paper);
+        text-align: center;
+
+        & .button {
+            background: var(--sheet-ink);
+            color: #fff;
+        }
+    }
+
+    .spinner {
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 3px solid var(--sheet-line);
+        border-top-color: var(--sun);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            rotate: 1turn;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .spinner {
+            animation-duration: 6s;
+        }
+    }
+
+    /* ------------------------------------------------------------ measures and settings */
+    .draw-panel {
+        display: grid;
+        gap: 1.25rem;
+        padding: 1.1rem;
+        background: var(--sheet);
+        box-shadow: 0 0 0 1px var(--line);
+        font-size: 0.9375rem;
+    }
+
+    .draw-totals {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+
+        & dd {
+            font-size: 1.125rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .draw-totals dt,
+    .draw-group legend {
+        color: var(--ink-soft);
+        font-family: var(--lettering);
+        letter-spacing: 0.02em;
+    }
+
+    .draw-group {
+        min-width: 0;
+
+        & legend {
+            margin-bottom: 0.45rem;
+        }
+    }
+
+    .draw-steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.35rem;
+
+        & button {
+            min-height: 2.6rem;
+            padding-inline: 0.25rem;
+            border-radius: 4px;
+            box-shadow: inset 0 0 0 1px var(--line);
+
+            &[aria-pressed='true'] {
+                background: var(--ink);
+                color: var(--paper);
+                font-weight: 600;
+            }
+        }
+    }
+
+    .draw-check {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 2.75rem;
+        margin-top: 0.5rem;
+        line-height: 1.4;
+        cursor: pointer;
+
+        & input {
+            flex: none;
+            width: 1.2rem;
+            height: 1.2rem;
+            accent-color: var(--accent);
+        }
+    }
+
+    .draw-fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+        gap: 0.4rem 0.6rem;
+
+        & label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        & label > span {
+            min-width: 1.7rem;
+            color: var(--ink-soft);
+        }
+
+        & input {
+            width: 100%;
+            min-width: 0;
+            min-height: 2.6rem;
+            padding-inline: 0.5rem;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: var(--paper);
+            font-size: max(1rem, 16px);
+            font-variant-numeric: tabular-nums;
+            appearance: textfield;
+
+            &::-webkit-inner-spin-button {
+                appearance: none;
+            }
+
+            &:disabled {
+                border-style: dashed;
+                background: none;
+                color: var(--ink-soft);
+            }
+        }
+    }
+
+    .draw-note {
+        color: var(--ink-soft);
+        line-height: 1.45;
+    }
+
+    .draw-export {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+
+        & .draw-note {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .draw-help {
+        color: var(--ink-soft);
+
+        & summary {
+            width: fit-content;
+            padding-block: 0.6rem;
+            color: var(--ink);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        & ul {
+            margin-bottom: 0.75rem;
+            padding-left: 1.2rem;
+        }
+    }
+
+    @media (width < 62rem) {
+        .draw-workspace {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .draw-sheet-shell {
+            position: relative;
+            top: 0;
+            height: clamp(21rem, 58svh, 35rem);
+        }
+
+        .draw-toolbar-gap {
+            display: none;
+        }
+    }
+
+    @media (width < 40rem) {
+        .draw-toolbar {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            & .button {
+                padding-inline: 0.3rem;
+                font-size: 0.9375rem;
+            }
+
+            & .icon {
+                display: none;
+            }
+        }
+    }
+}

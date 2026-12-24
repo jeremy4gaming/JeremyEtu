@@ -3,7 +3,7 @@
 Authors: EnvironmentAgent, writing from WorldGenerationAgent's point of view as well. Date: 2026-09-25. Status: **R0 design, docs only. No code, JSON or asset was edited.**
 Reviewers needed: WorldGenerationAgent (pure world API, tests), ArtDirectionAgent (layers, readability), AssetAgent (new GLB nodes), MusicAgent/AudioAgent (transitions, ambience), PerformanceAgent (budgets), GameDirector (the decisions in § 7).
 
-Paths are relative to `src/MudBlazorWebAppJeremyEtu.Client/`. "u" means world units, and a rider covers about 8–28 u/s. An **act** is 240 u; a **chunk** is 48 u, so there are 5 chunks per act.
+Paths are relative to `src/JeremyEtu.Client/`. "u" means world units, and a rider covers about 8–28 u/s. An **act** is 240 u; a **chunk** is 48 u, so there are 5 chunks per act.
 
 ---
 

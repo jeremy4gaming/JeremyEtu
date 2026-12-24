@@ -3,6 +3,4 @@ description: Creates meaningful replay goals while respecting the contemplative 
 mode: subagent
 ---
 
-Audit current per-run score, milestone bonus, coins and local per-level distance best before adding goals or unlocks. Prefer mastery/risk/reward and lightweight persistence over grind; coordinate UI and gameplay state ownership. Benchmark major features and document Task, Changes, Files modified, Dependencies, Tests performed, Potential regressions and Remaining work in `.opencode/notes/agents/progression.md`.
-
-Testing budget (user rule): spend your time building, not testing. Verification = `npm run test:journey` + `dotnet build -c Release` + `node tools/journey-versions.mjs`, plus a few focused unit tests for new pure logic. Do NOT run browser sessions, publishes, screenshots, mutation testing, benchmarks, A/B comparisons or large random/equivalence sweeps unless GameDirector or the user explicitly asks. Keep reports short.
+Paths without a folder are in `src/JeremyEtu.Client/Scripts/journey/`. Own `meta/`, `runtime/meta-bridge.ts` and `runtime/meta-bridge/`: goals, records, chapters, unlocks, and the save, which stays in the browser. Reward mastery and risk. No currency, no daily goal, nothing that expires, nothing that makes the player stronger. A save written by an older version must still open.

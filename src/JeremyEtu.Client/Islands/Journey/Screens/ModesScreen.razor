@@ -1,0 +1,111 @@
+<section class="journey-sheet journey-modes-screen" aria-labelledby="journey-modes-title">
+    <SheetHead Id="journey-modes-title" Title="Choisir un mode" OnBack="OnBack" />
+    <div class="journey-modes" role="radiogroup" aria-label="Mode de voyage" @onkeydown="OnKeyDownAsync">
+        @foreach (var mode in Order)
+        {
+            var selected = mode == Mode;
+            <button type="button" class="journey-mode @(selected ? "active" : "")" role="radio" aria-checked="@Aria(selected)" tabindex="@(selected ? 0 : -1)"
+                    data-mode="@mode.Wire" @ref="_cards[mode]" @onclick="() => ModeChanged.InvokeAsync(mode)">
+                <HzIcon Name="@mode.Icon" />
+                <strong>@mode.Label</strong>
+                <span>@mode.Pitch</span>
+                @if (Detail(mode) is { } detail) { <small>@detail</small> }
+                @if (selected) { <em class="journey-level-selected">Sélectionné</em> }
+            </button>
+        }
+    </div>
+    @* Short landscape screens show the cards as one compact row (CSS); the
+       selected mode's line is repeated here, visible there only. *@
+    <p class="journey-mode-desc" aria-hidden="true">@Mode.Pitch</p>
+    @if (Mode == JourneyMode.Zen)
+    {
+        <p class="journey-note" role="note"><strong>Zen</strong> · aucun chiffre à l’écran, pas de combo ni de défi, une chute ne coûte rien et le vent ne te freine plus. Missions et niveau ne progressent pas : on regarde le paysage.</p>
+    }
+    @if (Mode == JourneyMode.Voyage)
+    {
+        <ChapterList Story="Progress.Story" Levels="Levels" SelectedId="@ChapterId" Note="@VoyageNote" Loading="Loading" OnSelect="OnSelectChapter" />
+        <div class="journey-menu-actions">
+            <button type="button" class="journey-start" disabled="@(!Ready)" aria-busy="@Aria(Launch == LaunchState.Starting)" @onclick="() => OnStartChapter.InvokeAsync(ChapterId)">
+                @(Launch switch { LaunchState.Starting => "Le voyage se prépare…", LaunchState.Loading => "Préparation du paysage…", _ => $"Partir · chapitre {Progress.Story.Find(ChapterId).Numeral}" })<span aria-hidden="true"> →</span>
+            </button>
+        </div>
+    }
+    else
+    {
+        <LevelList Levels="Levels" SelectedId="@LevelId" Mode="Mode" Progress="Progress" Loading="Loading" OnSelect="OnSelectLevel" />
+        <div class="journey-menu-actions">
+            <button type="button" class="journey-start" disabled="@(!Ready)" @onclick="OnStart">
+                @(Loading ? "Préparation du paysage…" : $"Partir en {Mode.Label}")<span aria-hidden="true"> →</span>
+            </button>
+            @if (Mode == JourneyMode.Libre && Record is { } record)
+            {
+                @* The seed of the record gives the same terrain, with its ghost and flag. *@
+                <button type="button" class="journey-secondary journey-challenge-record" disabled="@(!Ready)" @onclick="() => OnReplay.InvokeAsync(record.Seed)">
+                    <HzIcon Name="flag" />Défier mon record · @Format(record.Score) pts@(record.Ghost ? " · fantôme" : "")
+                </button>
+            }
+        </div>
+        @if (Mode == JourneyMode.Libre)
+        {
+            <p class="journey-tip journey-medal-scale">Médailles · @string.Join(" · ", Progress.Medals.Select(medal => $"{medal.Name} {Format(medal.Score)}"))</p>
+        }
+    }
+</section>
+
+@code {
+    private static readonly JourneyMode[] Order = [JourneyMode.Voyage, JourneyMode.Libre, JourneyMode.Zen];
+
+    private readonly Dictionary<JourneyMode, ElementReference> _cards = [];
+
+    [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
+
+    [Parameter] public EventCallback<JourneyMode> ModeChanged { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<JourneyLevel> Levels { get; set; } = [];
+
+    /// <summary>The landscape chosen for Libre and Zen.</summary>
+    [Parameter, EditorRequired] public string LevelId { get; set; } = "";
+
+    [Parameter, EditorRequired] public string ChapterId { get; set; } = "";
+
+    [Parameter, EditorRequired] public JourneyProgress Progress { get; set; } = default!;
+
+    [Parameter, EditorRequired] public LaunchState Launch { get; set; }
+
+    [Parameter] public string? VoyageNote { get; set; }
+
+    [Parameter] public EventCallback<string> OnSelectLevel { get; set; }
+
+    [Parameter] public EventCallback<Chapter> OnSelectChapter { get; set; }
+
+    [Parameter] public EventCallback OnStart { get; set; }
+
+    [Parameter] public EventCallback<uint> OnReplay { get; set; }
+
+    [Parameter] public EventCallback<string> OnStartChapter { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private bool Ready => Launch == LaunchState.Ready;
+
+    private bool Loading => Launch == LaunchState.Loading;
+
+    private LevelRecord? Record => Progress.Biome(LevelId).Record;
+
+    private string? Detail(JourneyMode mode) => mode switch
+    {
+        JourneyMode.Voyage => Progress.Story.Progress,
+        JourneyMode.Libre when Record is { } record => Describe(record),
+        _ => null
+    };
+
+    // Radio group: the arrows move the selection and the focus together.
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        var step = args.Key switch { "ArrowRight" or "ArrowDown" => 1, "ArrowLeft" or "ArrowUp" => -1, _ => 0 };
+        if (step == 0) return;
+        var next = Order[(Array.IndexOf(Order, Mode) + step + Order.Length) % Order.Length];
+        await ModeChanged.InvokeAsync(next);
+        await _cards[next].TryFocusAsync();
+    }
+}

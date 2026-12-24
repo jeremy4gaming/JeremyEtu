@@ -1,0 +1,49 @@
+@* What a page says about itself to the browser, to the search engines and to the apps that show a shared link. *@
+<PageTitle>@Title — Jeremy Lab</PageTitle>
+<HeadContent>
+    @if (Description is null)
+    {
+        <meta name="robots" content="noindex" />
+    }
+    else
+    {
+        <meta name="description" content="@Description" />
+        <link rel="canonical" href="@Address" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Jeremy Lab" />
+        <meta property="og:locale" content="fr_FR" />
+        <meta property="og:title" content="@Title" />
+        <meta property="og:description" content="@Description" />
+        <meta property="og:url" content="@Address" />
+        <meta property="og:image" content="@($"{Site}/share/{Image}.jpg")" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="@Title" />
+        <meta name="twitter:card" content="summary_large_image" />
+    }
+    @ChildContent
+</HeadContent>
+
+@code {
+    private const string Site = "https://jeremyetu.azurewebsites.net";
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>One or two sentences. Without it, the page stays out of the search engines.</summary>
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>Picture of a shared link, among those of <c>wwwroot/share</c>.</summary>
+    [Parameter]
+    public string Image { get; set; } = "accueil";
+
+    /// <summary>Style sheet and script of the page.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private string Address => Site + (HttpContext.Request.Path.Value?.TrimEnd('/') is { Length: > 0 } page ? page : "/");
+}

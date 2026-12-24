@@ -16,7 +16,7 @@ concurrency:
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-  CLIENT: src/MudBlazorWebAppJeremyEtu.Client
+  CLIENT: src/JeremyEtu.Client
 
 jobs:
   validate:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: src/MudBlazorWebAppJeremyEtu.Client/package-lock.json
+          cache-dependency-path: src/JeremyEtu.Client/package-lock.json
       - run: npm --prefix "$CLIENT" ci --ignore-scripts
       - run: npm --prefix "$CLIENT" run lint
       - run: npm --prefix "$CLIENT" run lint:css
@@ -43,17 +43,27 @@ jobs:
       - run: npm --prefix "$CLIENT" run test:journey
       - run: npm --prefix "$CLIENT" run test:draw
       - run: npm --prefix "$CLIENT" run test:immersive
+      - run: npm --prefix "$CLIENT" run test:site
       - run: npm --prefix "$CLIENT" run test:coverage
       - run: npm --prefix "$CLIENT" audit
-      - run: dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
+      - run: dotnet restore JeremyEtu.slnx --locked-mode
       - run: dotnet tool restore
-      - run: dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
-      - run: dotnet ef migrations has-pending-model-changes --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --no-build --configuration Release
-      - run: dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
+      - run: dotnet build JeremyEtu.slnx -c Release --no-restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/JeremyEtu/JeremyEtu.csproj --no-build --configuration Release
+      - run: dotnet test --solution JeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
       - name: Coverage floor
-        run: python3 .github/scripts/coverage-floor.py artifacts/coverage 85
-      - run: dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
-      - run: dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
+        run: dotnet run .github/scripts/coverage-floor.cs -- artifacts/coverage 90
+      - run: dotnet format JeremyEtu.slnx --verify-no-changes --no-restore
+      - run: dotnet publish src/JeremyEtu/JeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
+      - run: npx playwright install --with-deps firefox webkit
+        working-directory: ${{ env.CLIENT }}
+      - run: npm --prefix "$CLIENT" run test:browser
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-traces
+          path: artifacts/browser
+          if-no-files-found: ignore
 
   latest-stable:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -67,4 +77,4 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: dotnet list MudBlazorWebAppJeremyEtu.slnx package --outdated
+      - run: dotnet list JeremyEtu.slnx package --outdated

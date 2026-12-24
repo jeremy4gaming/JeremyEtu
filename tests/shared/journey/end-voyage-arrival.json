@@ -1,0 +1,286 @@
+{
+    "score": 9000,
+    "distance": 6959,
+    "seconds": 620,
+    "coins": 88,
+    "bestCombo": 0,
+    "bestTrick": null,
+    "flows": 0,
+    "closeCalls": 0,
+    "goalsDone": 0,
+    "combo": null,
+    "finalCombo": null,
+    "chapter": {
+        "id": "ch5",
+        "memoriesFound": 3
+    },
+    "online": 1,
+    "end": {
+        "reason": "arrival",
+        "report": {
+            "xp": {
+                "distance": 80,
+                "challenges": 0,
+                "combo": 0,
+                "medals": 0,
+                "records": 0,
+                "missions": 0,
+                "chapter": 1150,
+                "memories": 360,
+                "achievements": 200
+            },
+            "levelUp": 8,
+            "missions": [],
+            "achievements": [
+                "Mémoire entière",
+                "Voyage accompli"
+            ],
+            "cosmetics": [
+                "Caravanière",
+                "Grès",
+                "Indigo",
+                "Lucioles",
+                "Pétales",
+                "Veilleuse",
+                "Souvenirs",
+                "Aurore",
+                "Ysé — la clochette"
+            ],
+            "biomes": [
+                "Les jardins du ciel",
+                "Les arches de lune",
+                "L’aube retrouvée"
+            ],
+            "libre": null,
+            "voyage": {
+                "chapters": [
+                    {
+                        "id": "ch1",
+                        "seconds": 120,
+                        "newBest": true,
+                        "memoriesFound": 3,
+                        "memoriesTotal": 3
+                    },
+                    {
+                        "id": "ch2",
+                        "seconds": 0,
+                        "newBest": false,
+                        "memoriesFound": 3,
+                        "memoriesTotal": 3
+                    },
+                    {
+                        "id": "ch3",
+                        "seconds": 0,
+                        "newBest": false,
+                        "memoriesFound": 3,
+                        "memoriesTotal": 3
+                    },
+                    {
+                        "id": "ch4",
+                        "seconds": 0,
+                        "newBest": false,
+                        "memoriesFound": 3,
+                        "memoriesTotal": 3
+                    },
+                    {
+                        "id": "ch5",
+                        "seconds": 0,
+                        "newBest": false,
+                        "memoriesFound": 3,
+                        "memoriesTotal": 3
+                    }
+                ],
+                "memories": 15
+            }
+        },
+        "progress": {
+            "profile": {
+                "level": 8,
+                "into": 357,
+                "needed": 550,
+                "stars": 0,
+                "title": "Guetteur"
+            },
+            "missions": [
+                {
+                    "id": "M30",
+                    "scopeLabel": "AU FIL DES VOYAGES",
+                    "text": "Encaisser ×3 dans chaque horizon",
+                    "biomeName": null,
+                    "progress": 2,
+                    "target": 4,
+                    "echo": false,
+                    "xp": 250,
+                    "rewardName": "Poussière d’étoiles",
+                    "hint": null
+                },
+                {
+                    "id": "M09",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Réussir un double tour propre",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 1,
+                    "echo": false,
+                    "xp": 100,
+                    "rewardName": null,
+                    "hint": "Charge à fond depuis le passage haut, puis tourne tôt."
+                },
+                {
+                    "id": "M14",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Les arches de lune : 1 500 m sans chute",
+                    "biomeName": "Les arches de lune",
+                    "progress": 0,
+                    "target": 1500,
+                    "echo": true,
+                    "xp": 50,
+                    "rewardName": null,
+                    "hint": null
+                }
+            ],
+            "biomes": [
+                {
+                    "levelId": "aube-des-dunes",
+                    "unlocked": true,
+                    "hint": "Toujours ouvert.",
+                    "record": {
+                        "score": 8640,
+                        "distance": 2100,
+                        "seconds": 131.2,
+                        "combo": 4,
+                        "trick": {
+                            "name": "Double salto arrière",
+                            "points": 900
+                        },
+                        "medal": {
+                            "tier": 2,
+                            "name": "Argent"
+                        },
+                        "seed": 991,
+                        "ghost": true
+                    }
+                },
+                {
+                    "levelId": "les-falaises-roses",
+                    "unlocked": true,
+                    "hint": "Chapitre I, ou 1 200 m d’une traite dans L’aube des dunes.",
+                    "record": null
+                },
+                {
+                    "levelId": "jardins-du-ciel",
+                    "unlocked": true,
+                    "hint": "Chapitre II, ou 1 200 m d’une traite dans Les falaises roses.",
+                    "record": null
+                },
+                {
+                    "levelId": "arches-de-lune",
+                    "unlocked": true,
+                    "hint": "Chapitre III, ou 1 200 m d’une traite dans Les jardins du ciel.",
+                    "record": null
+                },
+                {
+                    "levelId": "aube-retrouvee",
+                    "unlocked": true,
+                    "hint": "Au bout du Voyage.",
+                    "record": null
+                }
+            ],
+            "chapters": [
+                {
+                    "id": "ch1",
+                    "numeral": "I",
+                    "title": "Le départ",
+                    "levelId": "aube-des-dunes",
+                    "time": "aube",
+                    "arrival": "Le premier feu répond.",
+                    "unlocked": true,
+                    "completed": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 120
+                },
+                {
+                    "id": "ch2",
+                    "numeral": "II",
+                    "title": "Le vent",
+                    "levelId": "les-falaises-roses",
+                    "time": "jour",
+                    "arrival": "Le vent se souvient de la route.",
+                    "unlocked": true,
+                    "completed": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch3",
+                    "numeral": "III",
+                    "title": "Les sources",
+                    "levelId": "jardins-du-ciel",
+                    "time": "crépuscule",
+                    "arrival": "L’eau garde les reflets.",
+                    "unlocked": true,
+                    "completed": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch4",
+                    "numeral": "IV",
+                    "title": "La veille",
+                    "levelId": "arches-de-lune",
+                    "time": "nuit",
+                    "arrival": "La nuit laisse passer.",
+                    "unlocked": true,
+                    "completed": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch5",
+                    "numeral": "V",
+                    "title": "Le retour",
+                    "levelId": "aube-retrouvee",
+                    "time": "aube retrouvée",
+                    "arrival": null,
+                    "unlocked": true,
+                    "completed": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                }
+            ],
+            "medals": [
+                {
+                    "tier": 1,
+                    "name": "Bronze",
+                    "score": 2000
+                },
+                {
+                    "tier": 2,
+                    "name": "Argent",
+                    "score": 8000
+                },
+                {
+                    "tier": 3,
+                    "name": "Or",
+                    "score": 50000
+                },
+                {
+                    "tier": 4,
+                    "name": "Horizon",
+                    "score": 180000
+                }
+            ],
+            "unseen": 13,
+            "achievements": {
+                "unlocked": 8,
+                "total": 29
+            },
+            "firstLaunch": true
+        }
+    }
+}

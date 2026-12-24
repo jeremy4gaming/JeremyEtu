@@ -1,0 +1,15 @@
+@* A piece of the source of this site: the file is in the assembly, so what is shown is what runs. *@
+<figure class="excerpt">
+    <figcaption>@Path</figcaption>
+    <pre tabindex="0"><code>@SourceCode.Excerpt(Path[(Path.LastIndexOf('/') + 1)..], Start)</code></pre>
+</figure>
+
+@code {
+    /// <summary>Path of the file, as the reader sees it. The file itself is declared as an excerpt in the project.</summary>
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = "";
+
+    /// <summary>Text of the first line. The excerpt goes on until the block that starts there is closed.</summary>
+    [Parameter, EditorRequired]
+    public string Start { get; set; } = "";
+}

@@ -1,0 +1,558 @@
+@layer page {
+    /* ------------------------------------------------------------ opening: who, and the film */
+    .opening {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 5rem);
+        padding: clamp(0.75rem, 4svh, 3.5rem) var(--margin) clamp(2rem, 7svh, 5rem);
+    }
+
+    .opening-text {
+        display: grid;
+        gap: 1.4rem;
+
+        & h1 {
+            font-size: clamp(2.4rem, 4.4vw, 5rem);
+        }
+    }
+
+    .reel {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .reel-screen {
+        display: grid;
+        aspect-ratio: 16 / 10;
+        overflow: clip;
+        background: var(--ground);
+        box-shadow: 0 0 0 1px var(--line);
+
+        & > * {
+            grid-area: 1 / 1;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        & > :not(.is-shown) {
+            visibility: hidden;
+        }
+
+        & > .is-rising {
+            z-index: 2;
+        }
+
+        /* A concept picture stands still: the camera moves closer to the mill. */
+        & > img.is-shown {
+            animation: approach 7s linear both;
+            transform-origin: 62% 42%;
+        }
+    }
+
+    .reel:not(.is-playing) img {
+        animation-play-state: paused;
+    }
+
+    /* The lit crest of the dune that rises. */
+    .reel-screen > .reel-crest {
+        visibility: visible;
+        z-index: 1;
+        background: var(--sun);
+        clip-path: inset(100% 0 0);
+    }
+
+    @keyframes approach {
+        to {
+            scale: 1.09;
+        }
+    }
+
+    /* A chain of dimensions, one for each excerpt: it fills while the excerpt plays. */
+    .reel-scale {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr) auto;
+
+        & a {
+            --at: 0;
+
+            position: relative;
+            display: block;
+            min-height: 2.75rem;
+            padding: 0.7rem 0.75rem 0 0;
+            color: var(--ink-soft);
+            line-height: 1.3;
+            text-decoration: underline 1px transparent;
+            text-underline-offset: 0.3em;
+
+            &:hover {
+                text-decoration-color: currentColor;
+            }
+
+            &::before {
+                content: '';
+                position: absolute;
+                inset: 0 0 auto;
+                height: 0.5rem;
+                background:
+                    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 0 / 1px 100%,
+                    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 50% / 100% 1px;
+                background-repeat: no-repeat;
+            }
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: calc(0.25rem - 1px);
+                left: 0;
+                width: 100%;
+                height: 3px;
+                background: var(--sun);
+                scale: 0 1;
+                transform-origin: 0 50%;
+            }
+
+            &.is-current {
+                color: var(--ink);
+                font-weight: 600;
+
+                &::after {
+                    scale: var(--at) 1;
+                }
+            }
+        }
+
+        & small {
+            color: var(--ink-soft);
+            font-family: var(--lettering);
+            font-size: 0.9375rem;
+            font-weight: 400;
+            white-space: nowrap;
+        }
+
+        & button {
+            margin-left: 0.5rem;
+        }
+
+        /* On a small phone, each name takes the width that it needs. */
+        @media (width < 25rem) {
+            grid-template-columns: auto auto minmax(0, 1fr) auto;
+
+            & a {
+                padding-right: 0.6rem;
+            }
+
+            & small {
+                display: block;
+                line-height: 1.15;
+                white-space: normal;
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------ the playable drawing
+       Its shapes come from Scripts/site/relief/. Everything about their size, place and colour is here, so the
+       first paint is already right at any width. */
+    .sheet {
+        /* Scale of the drawing; the labels keep their size. */
+        --k: 1;
+        --rider-x: 50%;
+        --rider-y: 70%;
+        --sun-size: 112;
+        --sun-x: 80%;
+        --sky: 7.5rem;
+        --table-head: calc(var(--margin) + 7rem);
+
+        position: relative;
+        height: clamp(34rem, 86svh, 60rem);
+        overflow: clip;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .sheet-text {
+        position: absolute;
+        z-index: 1;
+        inset: 1.5rem auto auto var(--margin);
+        display: grid;
+        gap: 0.75rem;
+        max-width: 26rem;
+        pointer-events: none;
+
+        /* The dimensions of the drawing stop before the text. */
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            inset: -1.5rem -6rem -2rem calc(-1 * var(--margin));
+            background: linear-gradient(90deg, var(--paper) 78%, transparent);
+            mask: linear-gradient(#000 calc(100% - 2rem), transparent);
+        }
+
+        & a {
+            pointer-events: auto;
+        }
+    }
+
+    .relief {
+        width: 100%;
+        height: 100%;
+
+        & path,
+        & circle {
+            vector-effect: non-scaling-stroke;
+        }
+
+        & text {
+            fill: var(--ink-soft);
+            font-family: var(--lettering);
+            font-size: 15px;
+            letter-spacing: 0.02em;
+        }
+    }
+
+    /* ------------------------------------------------------------ places */
+    .r-sky,
+    .r-sun,
+    .r-back,
+    .r-origin,
+    .r-table,
+    .r-table-origin {
+        transform-box: view-box;
+    }
+
+    .r-sky {
+        transform: translate(0, calc(var(--rider-y) - var(--sky)));
+    }
+
+    .r-sun {
+        transform: translate(var(--sun-x), 0) scale(var(--sun-size));
+    }
+
+    .r-back {
+        transform: translate(0, calc(var(--rider-y) + 1.5rem)) scaleY(var(--k));
+    }
+
+    .r-origin {
+        transform: translate(var(--rider-x), var(--rider-y)) scale(var(--k));
+    }
+
+    .r-figure {
+        scale: 1.3;
+    }
+
+    .r-table {
+        transform: translate(0, calc(100% - 75px));
+    }
+
+    .r-table-origin {
+        transform: translate(var(--rider-x), 0) scaleX(var(--k));
+
+        & text {
+            text-anchor: middle;
+            transform: scaleX(calc(1 / var(--k)));
+        }
+    }
+
+    .r-table-ground {
+        fill: var(--sheet);
+    }
+
+    .r-rule {
+        fill: none;
+        stroke: var(--line);
+    }
+
+    .r-table-head {
+        & .r-table-ground {
+            width: var(--table-head);
+        }
+
+        & .r-rule {
+            transform: translateX(var(--table-head));
+        }
+
+        & text {
+            transform: translateX(var(--margin));
+        }
+    }
+
+    /* ------------------------------------------------------------ inks */
+    .r-disc {
+        fill: var(--sun);
+    }
+
+    .r-axis {
+        fill: none;
+        stroke: var(--accent);
+        stroke-dasharray: 14 4 2 4;
+    }
+
+    .r-horizon {
+        fill: none;
+        stroke: var(--ink-soft);
+        stroke-dasharray: 22 5 3 5;
+        opacity: 0.55;
+    }
+
+    .r-ridge {
+        fill: var(--ridge);
+        stroke: var(--line);
+        stroke-width: 1.3;
+
+        &[data-part='ridge-1'] {
+            fill: color-mix(in oklab, var(--ridge), var(--ground));
+        }
+    }
+
+    .r-mass {
+        fill: var(--ground);
+    }
+
+    .r-loose {
+        fill: url('#r-dots');
+    }
+
+    .r-dot {
+        stroke: var(--ink-soft);
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        opacity: 0.7;
+    }
+
+    .r-post {
+        fill: none;
+        stroke: var(--line-soft);
+    }
+
+    .r-sand {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .r-arc {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 1.4;
+        stroke-dasharray: 7 5;
+    }
+
+    .r-trail {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .r-dim {
+        fill: none;
+        stroke: var(--ink-soft);
+    }
+
+    .r-arrow {
+        fill: var(--ink-soft);
+    }
+
+    .r-body {
+        fill: var(--ink);
+        stroke: var(--ink);
+        stroke-width: 2;
+        stroke-linejoin: round;
+    }
+
+    .r-limb,
+    .r-board,
+    .r-scarf {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 3.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .r-scarf {
+        stroke: var(--sun);
+        stroke-width: 4.4;
+    }
+
+    .r-length {
+        text-anchor: middle;
+        transform: translateY(calc(-9px / var(--k)));
+    }
+
+    .r-height,
+    .r-value {
+        transform: translate(calc(9px / var(--k)), calc(5px / var(--k)));
+    }
+
+    .relief .r-length,
+    .relief .r-height,
+    .relief .r-value {
+        fill: var(--ink);
+        stroke: var(--paper);
+        stroke-width: 7px;
+        stroke-linejoin: round;
+        paint-order: stroke;
+        font-size: calc(18px / var(--k));
+    }
+
+    .r-tick {
+        stroke: var(--ink-soft);
+        stroke-width: 1.2;
+    }
+
+    [data-part='trail'],
+    [data-part='jumps'] {
+        transition: opacity 0.15s;
+
+        &.is-over {
+            opacity: 0;
+            transition: opacity 1.1s 0.5s;
+        }
+    }
+
+    /* ------------------------------------------------------------ commands */
+    .relief-bar {
+        position: absolute;
+        inset: auto var(--margin) 5.6rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .relief-jump {
+        gap: 0.75rem;
+        min-height: 2.75rem;
+        color: var(--ink-soft);
+        text-align: left;
+
+        & kbd {
+            padding: 0.25rem 0.8rem;
+            border: 1.5px solid var(--ink);
+            border-bottom-width: 4px;
+            border-radius: 6px;
+            background: var(--sheet);
+            color: var(--ink);
+            font: inherit;
+            font-size: 0.9375rem;
+            font-weight: 600;
+        }
+
+        /* In a long descent, the line of the sand passes behind the text. */
+        & span {
+            -webkit-text-stroke: 6px var(--ground);
+            paint-order: stroke;
+        }
+
+        .is-held & kbd {
+            border-bottom-width: 1.5px;
+            background: var(--accent);
+            color: var(--paper);
+            translate: 0 2.5px;
+        }
+    }
+
+    .is-touch {
+        display: none;
+    }
+
+    @media (pointer: coarse) {
+        .is-touch {
+            display: inline;
+        }
+
+        .is-keys,
+        .relief-jump kbd {
+            display: none;
+        }
+    }
+
+    @media (scripting: none) {
+        .relief-bar,
+        .play-pause {
+            display: none;
+        }
+    }
+
+    /* ------------------------------------------------------------ sizes */
+    @media (width > 137rem) {
+        .sheet {
+            --k: 1.35;
+            --sun-size: 150;
+        }
+    }
+
+    @media (width < 62rem) {
+        .sheet {
+            --k: 0.8;
+            --sun-size: 80;
+            --rider-x: 44%;
+        }
+    }
+
+    @media (width < 48rem) {
+        .opening {
+            grid-template-columns: minmax(0, 1fr);
+            padding-top: 0.5rem;
+        }
+    }
+
+    @media (width < 40rem) {
+        .sheet {
+            --k: 0.62;
+            --rider-x: 34%;
+            --sun-size: 46;
+            --sun-x: 82%;
+            --sky: 5.4rem;
+            --table-head: calc(var(--margin) + 6.6rem);
+
+            height: clamp(32rem, 80svh, 44rem);
+        }
+
+        .sheet-text {
+            right: var(--margin);
+
+            &::before {
+                right: calc(-1 * var(--margin));
+                background: var(--paper);
+            }
+        }
+    }
+
+    /* A phone on its side. */
+    @media (height < 34rem) and (width >= 40rem) {
+        .opening-text {
+            gap: 0.8rem;
+
+            & h1 {
+                font-size: 1.9rem;
+            }
+
+            & .lead {
+                font-size: 1rem;
+            }
+        }
+
+        .sheet {
+            --k: 0.62;
+            --rider-x: 60%;
+            --rider-y: 58%;
+            --sun-size: 46;
+            --sun-x: 88%;
+            --sky: 4.4rem;
+
+            height: max(20rem, 100svh);
+        }
+
+        .sheet-text {
+            max-width: 40%;
+        }
+    }
+}

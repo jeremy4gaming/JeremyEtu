@@ -1,0 +1,22 @@
+<div class="journey-profile @(Compact ? "is-compact" : "")">
+    <div class="journey-profile-head">
+        <strong>Niveau @Profile.Level</strong>
+        <span>@Profile.Title</span>
+        @if (Profile.Stars > 0)
+        {
+            <span class="journey-stars"><HzIcon Name="star" />@Profile.Stars<span class="visually-hidden"> étoiles</span></span>
+        }
+    </div>
+    <JourneyBar Ratio="@(Profile.Capped ? 1 : (double)Profile.Into / Profile.Needed)"
+                Label="@(Profile.Capped ? "Niveau maximal atteint" : $"{Format(Profile.Into)} sur {Format(Profile.Needed)} points d’expérience vers le niveau {Profile.Level + 1}")" />
+    @if (!Compact)
+    {
+        <small>@(Profile.Capped ? "Niveau maximal · chaque 1 000 XP devient une étoile" : $"{Format(Profile.Into)} / {Format(Profile.Needed)} XP vers le niveau {Profile.Level + 1}")</small>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlayerProfile Profile { get; set; } = default!;
+
+    [Parameter] public bool Compact { get; set; }
+}

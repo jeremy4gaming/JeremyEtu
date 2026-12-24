@@ -1,0 +1,5 @@
+<span class="im-diff" data-level="@Level.Dots" role="img" aria-label="Difficulté @Level.Difficulty sur 10"><i></i><i></i><i></i><i></i><i></i></span>
+
+@code {
+    [Parameter, EditorRequired] public GameLevel Level { get; set; } = default!;
+}

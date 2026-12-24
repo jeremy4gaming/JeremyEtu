@@ -1,0 +1,277 @@
+{
+    "score": 8640,
+    "distance": 2100,
+    "seconds": 131.2,
+    "coins": 31,
+    "bestCombo": 4,
+    "bestTrick": {
+        "name": "Double salto arrière",
+        "points": 900
+    },
+    "flows": 2,
+    "closeCalls": 4,
+    "goalsDone": 2,
+    "combo": null,
+    "finalCombo": {
+        "multiplier": 3,
+        "points": 360
+    },
+    "chapter": null,
+    "online": 1,
+    "end": {
+        "reason": "storm",
+        "report": {
+            "xp": {
+                "distance": 80,
+                "challenges": 40,
+                "combo": 35,
+                "medals": 80,
+                "records": 20,
+                "missions": 60,
+                "chapter": 0,
+                "memories": 0,
+                "achievements": 200
+            },
+            "levelUp": 3,
+            "missions": [
+                "Réussir 3 figures propres"
+            ],
+            "achievements": [
+                "Premier envol",
+                "Dans le flow",
+                "Deux fois le ciel",
+                "Contre-salto"
+            ],
+            "cosmetics": [
+                "Rose des falaises",
+                "Cèdre clair"
+            ],
+            "biomes": [
+                "Les falaises roses"
+            ],
+            "libre": {
+                "seed": 991,
+                "previous": {
+                    "score": 1450,
+                    "distance": 900,
+                    "seconds": 58,
+                    "combo": 0,
+                    "trick": null,
+                    "medal": null,
+                    "seed": 77,
+                    "ghost": false
+                },
+                "challenges": [
+                    {
+                        "label": "Réussis 3 saltos",
+                        "done": true,
+                        "progress": null,
+                        "xp": 15
+                    },
+                    {
+                        "label": "Entre 2 fois en Flow",
+                        "done": true,
+                        "progress": null,
+                        "xp": 25
+                    },
+                    {
+                        "label": "Franchis 3 ravins",
+                        "done": false,
+                        "progress": "1/3",
+                        "xp": 15
+                    }
+                ]
+            },
+            "voyage": null
+        },
+        "progress": {
+            "profile": {
+                "level": 3,
+                "into": 101,
+                "needed": 300,
+                "stars": 0,
+                "title": "Voyageur"
+            },
+            "missions": [
+                {
+                    "id": "M33",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Entrer 2 fois en Flow",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 2,
+                    "echo": false,
+                    "xp": 100,
+                    "rewardName": null,
+                    "hint": null
+                },
+                {
+                    "id": "M02",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Prendre le passage haut 2 fois",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 2,
+                    "echo": false,
+                    "xp": 60,
+                    "rewardName": null,
+                    "hint": null
+                },
+                {
+                    "id": "M03",
+                    "scopeLabel": "EN UNE DESCENTE",
+                    "text": "Ramasser 20 éclats",
+                    "biomeName": null,
+                    "progress": 0,
+                    "target": 20,
+                    "echo": false,
+                    "xp": 60,
+                    "rewardName": null,
+                    "hint": null
+                }
+            ],
+            "biomes": [
+                {
+                    "levelId": "aube-des-dunes",
+                    "unlocked": true,
+                    "hint": "Toujours ouvert.",
+                    "record": {
+                        "score": 8640,
+                        "distance": 2100,
+                        "seconds": 131.2,
+                        "combo": 4,
+                        "trick": {
+                            "name": "Double salto arrière",
+                            "points": 900
+                        },
+                        "medal": {
+                            "tier": 2,
+                            "name": "Argent"
+                        },
+                        "seed": 991,
+                        "ghost": true
+                    }
+                },
+                {
+                    "levelId": "les-falaises-roses",
+                    "unlocked": true,
+                    "hint": "Chapitre I, ou 1 200 m d’une traite dans L’aube des dunes.",
+                    "record": null
+                },
+                {
+                    "levelId": "jardins-du-ciel",
+                    "unlocked": false,
+                    "hint": "Chapitre II, ou 1 200 m d’une traite dans Les falaises roses.",
+                    "record": null
+                },
+                {
+                    "levelId": "arches-de-lune",
+                    "unlocked": false,
+                    "hint": "Chapitre III, ou 1 200 m d’une traite dans Les jardins du ciel.",
+                    "record": null
+                },
+                {
+                    "levelId": "aube-retrouvee",
+                    "unlocked": false,
+                    "hint": "Au bout du Voyage.",
+                    "record": null
+                }
+            ],
+            "chapters": [
+                {
+                    "id": "ch1",
+                    "numeral": "I",
+                    "title": "Le départ",
+                    "levelId": "aube-des-dunes",
+                    "time": "aube",
+                    "arrival": "Le premier feu répond.",
+                    "unlocked": true,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch2",
+                    "numeral": "II",
+                    "title": "Le vent",
+                    "levelId": "les-falaises-roses",
+                    "time": "jour",
+                    "arrival": "Le vent se souvient de la route.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch3",
+                    "numeral": "III",
+                    "title": "Les sources",
+                    "levelId": "jardins-du-ciel",
+                    "time": "crépuscule",
+                    "arrival": "L’eau garde les reflets.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch4",
+                    "numeral": "IV",
+                    "title": "La veille",
+                    "levelId": "arches-de-lune",
+                    "time": "nuit",
+                    "arrival": "La nuit laisse passer.",
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                },
+                {
+                    "id": "ch5",
+                    "numeral": "V",
+                    "title": "Le retour",
+                    "levelId": "aube-retrouvee",
+                    "time": "aube retrouvée",
+                    "arrival": null,
+                    "unlocked": false,
+                    "completed": false,
+                    "memoriesFound": 0,
+                    "memoriesTotal": 3,
+                    "bestSeconds": 0
+                }
+            ],
+            "medals": [
+                {
+                    "tier": 1,
+                    "name": "Bronze",
+                    "score": 2000
+                },
+                {
+                    "tier": 2,
+                    "name": "Argent",
+                    "score": 8000
+                },
+                {
+                    "tier": 3,
+                    "name": "Or",
+                    "score": 50000
+                },
+                {
+                    "tier": 4,
+                    "name": "Horizon",
+                    "score": 180000
+                }
+            ],
+            "unseen": 2,
+            "achievements": {
+                "unlocked": 4,
+                "total": 29
+            },
+            "firstLaunch": true
+        }
+    }
+}

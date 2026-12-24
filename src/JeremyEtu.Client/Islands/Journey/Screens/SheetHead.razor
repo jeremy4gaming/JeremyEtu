@@ -1,0 +1,19 @@
+<div class="journey-sheet-head">
+    <h1 id="@Id" class="journey-sheet-title" tabindex="-1" @ref="_heading">@Title</h1>
+    <button type="button" class="journey-icon-button" @onclick="OnBack" aria-label="Retour à l’écran titre (Échap)">
+        <HzIcon Name="back" /><span>Retour</span>
+    </button>
+</div>
+
+@code {
+    private ElementReference _heading;
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    // The heading rather than the first button: a key pressed too early activates nothing.
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _heading.TryFocusAsync() : Task.CompletedTask;
+}

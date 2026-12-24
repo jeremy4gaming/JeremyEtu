@@ -1,0 +1,340 @@
+// Horizons, seen from its page (JourneyIsland.razor): the shared state, what the page can ask for, and the order of a
+// visit (initialize → selectLevel → start / pause / endRun → dispose). The systems are in ../journey/runtime/.
+import * as THREE from 'three/webgpu';
+import { disposeJourneyAssets, loadJourneyAssets } from '../journey/assets.ts';
+import { CHAPTERS } from '../journey/meta/catalog.ts';
+import { resetRefreshEstimate } from '../journey/render-quality.ts';
+import type { RunMode } from '../journey/run-mode.ts';
+import {
+    disposeAudio,
+    initAudio,
+    musicResolve,
+    playSfx,
+    setAudioBiome,
+    updateAmbient,
+} from '../journey/runtime/audio.ts';
+import { snapCameraToSpawn } from '../journey/runtime/camera.ts';
+import { applyCosmetics } from '../journey/runtime/cosmetics.ts';
+import { installDiagnostics, removeDiagnostics } from '../journey/runtime/diagnostics.ts';
+import { setupGhost } from '../journey/runtime/ghost.ts';
+import { mountHud, unmountHud, updateHud } from '../journey/runtime/hud.ts';
+import { sendSummary } from '../journey/runtime/hud/summary.ts';
+import { attachInput, detachInput, resetInput } from '../journey/runtime/input.ts';
+import { loadLevel, loadLevels, loadLevelsById } from '../journey/runtime/levels.ts';
+import { createMetaBridge } from '../journey/runtime/meta-bridge.ts';
+import { broadcast, connect, disconnect } from '../journey/runtime/network.ts';
+import { disposePhoto, enterPhoto as enterPhotoMode, exitPhoto } from '../journey/runtime/photo-mode.ts';
+import { createRenderer, disposeRenderer, resize, startRenderLoop } from '../journey/runtime/render.ts';
+import { buildScene, leaveScene } from '../journey/runtime/scene.ts';
+import { applySettings as applyAll, changeSettings } from '../journey/runtime/settings.ts';
+import { loadSettings, type SettingsPatch } from '../journey/runtime/settings/stored.ts';
+import { bankLiveCombo, release, resetPlayer } from '../journey/runtime/simulation.ts';
+import { createState, type DotNetRef, type JourneyLevel } from '../journey/runtime/state.ts';
+import * as world from '../journey/runtime/world.ts';
+import { createSequence } from '../journey/sequence.ts';
+import { seededLevel } from '../journey/terrain.ts';
+import { seedFromString } from '../journey/world-sequence.ts';
+import { stopAnimationLoop } from '../shared/gpu-loss.ts';
+import { nextFrame } from '../shared/next-frame.ts';
+import { randomSeed } from '../shared/random-seed.ts';
+import { guardTouch } from '../shared/touch-guards.ts';
+
+const state = createState();
+
+let releaseTouchGuard: (() => void) | null = null;
+let stageOpening: Promise<void> | null = null;
+let hudElement: HTMLElement | null = null;
+
+// ------------------------------------------------------------------ visit
+
+/**
+ * Returns what the menus need to open. The models, much heavier, download behind the prologue, and the first scene waits
+ * for them. The HUD fills `hudRoot`, an element that the page leaves empty.
+ */
+export async function initialize(stage: HTMLElement, dotnet: DotNetRef, hudRoot: HTMLElement) {
+    await dispose();
+    state.disposed = false;
+    state.stage = stage;
+    state.dotnet = dotnet;
+    hudElement = hudRoot;
+    state.onRunOver = endRun;
+    const metaBridge = createMetaBridge(state);
+    state.metaBridge = metaBridge;
+    applyAll(state, loadSettings());
+    // A failure is not lost: the first scene asks again, and reports it.
+    openStage(stage).catch(() => {});
+    return { levels: await loadLevels(), progress: metaBridge.progress() };
+}
+
+/** Models, renderer and controls: once per visit. A failed download starts again at the next request. */
+function openStage(stage: HTMLElement) {
+    if (stageOpening) return stageOpening;
+    const opening = buildStage(stage).catch((error: unknown) => {
+        if (stageOpening === opening) stageOpening = null;
+        console.warn('[horizons] stage:', error);
+        throw new Error('le décor n’a pas pu être préparé. Vérifie ta connexion.', { cause: error });
+    });
+    stageOpening = opening;
+    return opening;
+}
+
+async function buildStage(stage: HTMLElement) {
+    const visit = state.dotnet;
+    /** The page was left, or opened again. */
+    const left = () => state.disposed || state.dotnet !== visit;
+    const assets = state.assets ?? (await loadJourneyAssets());
+    if (left()) {
+        disposeJourneyAssets(assets);
+        return;
+    }
+    state.assets = assets;
+    if (state.renderer) disposeRenderer(state);
+    await createRenderer(state, stage);
+    if (left()) return;
+    installDiagnostics(state);
+    stage.appendChild((state.renderer as THREE.WebGPURenderer).domElement);
+    state.clock = new THREE.Timer();
+    state.lastFrameTime = 0;
+    state.resize = () => {
+        resetRefreshEstimate(state.performance);
+        resize(state);
+    };
+    window.addEventListener('resize', state.resize);
+    // The HUD first: it has the touch button that the controls listen to.
+    mountHud(state, hudElement);
+    releaseTouchGuard = guardTouch(stage.closest<HTMLElement>('.journey') ?? stage);
+    attachInput(state, stage, { release: (owner) => release(state, owner), togglePause, enterPhoto });
+    state.visibility = onVisibilityChange;
+    document.addEventListener('visibilitychange', state.visibility);
+    resize(state);
+    await startRenderLoop(state);
+    // The first image, still empty, builds the shaders of the glow.
+    await nextFrame();
+}
+
+/** The last event that a page is sure to see before it goes: the save is written there. */
+function onVisibilityChange() {
+    state.paused = state.userPaused || document.hidden;
+    if (document.hidden) state.metaBridge?.flush();
+    if (state.paused) {
+        resetInput(state);
+        if (state.playing) state.scoreMusic?.pause();
+    } else {
+        resetRefreshEstimate(state.performance);
+        if (state.playing) state.scoreMusic?.resume();
+    }
+    updateAmbient(state);
+    state.clock?.update();
+    if (!state.paused && state.playing) state.audio?.context.resume().catch(() => {});
+}
+
+export async function dispose() {
+    releaseTouchGuard?.();
+    releaseTouchGuard = null;
+    state.metaBridge?.dispose();
+    state.metaBridge = null;
+    state.disposed = true;
+    state.building = null;
+    stageOpening = null;
+    disposePhoto(state);
+    resetInput(state);
+    state.loading++;
+    if (state.renderer) stopAnimationLoop(state.renderer);
+    if (state.resize) window.removeEventListener('resize', state.resize);
+    detachInput(state);
+    unmountHud(state);
+    if (state.visibility) document.removeEventListener('visibilitychange', state.visibility);
+    await disconnect(state);
+    leaveScene(state);
+    disposeRenderer(state);
+    disposeJourneyAssets(state.assets);
+    state.assets = null;
+    await disposeAudio(state);
+    state.renderer = null;
+    state.scene = null;
+    state.camera = null;
+    state.level = null;
+    state.dotnet = null;
+    state.stage = null;
+    state.playing = false;
+    state.levelReady = false;
+    removeDiagnostics();
+}
+
+// ------------------------------------------------------------------ landscape
+
+/** For Libre and Zen, and behind the menus. */
+export async function selectLevel(id: string) {
+    const wanted = leaveForAnother();
+    const level = await orStay(loadLevel(id), wanted);
+    if (!wanted()) return;
+    state.sequence = null;
+    await prepareScene(level, wanted);
+}
+
+/** What it returns tells whether the next landscape is still the one to show. */
+function leaveForAnother() {
+    const version = ++state.loading;
+    state.levelReady = false;
+    state.playing = false;
+    state.finished = false;
+    state.userPaused = false;
+    state.paused = document.hidden;
+    updateAmbient(state);
+    state.scoreMusic?.stop();
+    resetInput(state);
+    return () => !state.disposed && version === state.loading;
+}
+
+/** Without the data of the next landscape, the one that is there can still be ridden. */
+async function orStay<T>(download: Promise<T>, wanted: () => boolean) {
+    try {
+        return await download;
+    } catch (error) {
+        if (wanted()) state.levelReady = !!state.level;
+        throw error;
+    }
+}
+
+/** The chunks, the scenery and the story read state.sequence: it has to be the right one already. */
+async function prepareScene(level: JourneyLevel, wanted: () => boolean) {
+    if (!state.stage) return;
+    state.stage.style.background = `linear-gradient(180deg, ${level.skyTop} 2%, ${level.skyBottom} 78%, ${level.midColor} 100%)`;
+    await openStage(state.stage);
+    // Two scenes never build at once.
+    await state.building;
+    if (!wanted()) return;
+    leaveScene(state);
+    state.level = level;
+    setAudioBiome(state, level.id);
+    void connect(state);
+    await buildScene(state, level, wanted);
+    if (wanted()) state.levelReady = true;
+    updateHud(state);
+}
+
+export function setArtSetting(name: string, value: number) {
+    world.setArtSetting(state, name, value);
+}
+
+// ------------------------------------------------------------------ run
+
+/**
+ * Libre or Zen, in the landscape shown behind the menus: on new terrain each time, or on that of a seed, to ride a run
+ * again. Returns whether it has started.
+ */
+export function start(mode: Exclude<RunMode, 'voyage'>, name: string, seed: number | null) {
+    if (!state.level || !state.levelReady) return false;
+    state.mode = mode;
+    state.runSeed = seed ?? randomSeed();
+    begin(seededLevel(state.level, state.runSeed, mode), name);
+    return true;
+}
+
+/** Voyage: one descent, from this chapter to the last. Returns whether it has started. */
+export async function startVoyage(chapterId: string, name: string) {
+    const wanted = leaveForAnother();
+    const chapters = CHAPTERS.slice(CHAPTERS.findIndex(({ id }) => id === chapterId));
+    const levels = await orStay(loadLevelsById(chapters.map(({ levelId }) => levelId)), wanted);
+    if (!wanted()) return false;
+    state.mode = 'voyage';
+    state.sequence = createSequence(chapters, levels);
+    // The land of a chapter never changes, nor does its weather.
+    state.runSeed = seedFromString(chapterId);
+    const { chapter, level } = state.sequence.segmentAt(0);
+    await prepareScene(level, wanted);
+    if (!wanted()) return false;
+    // At once in the light of the chapter, instead of coming from that of the day.
+    state.environment?.setTimeOverride(chapter.time, { immediate: true });
+    begin(level, name);
+    return true;
+}
+
+function begin(level: JourneyLevel, name: string) {
+    const { metaBridge } = state;
+    if (!metaBridge) return;
+    state.level = level;
+    state.playerName = name;
+    resetPlayer(state);
+    snapCameraToSpawn(state);
+    state.playing = true;
+    state.finished = false;
+    state.userPaused = false;
+    state.paused = document.hidden;
+    metaBridge.startRun(level.id);
+    setupGhost(state, state.mode === 'libre' ? metaBridge.ghostPlan(level.id, state.runSeed) : null);
+    initAudio(state);
+    state.scoreMusic?.start();
+    if (state.paused) state.scoreMusic?.pause();
+    updateAmbient(state);
+    broadcast(state);
+    updateHud(state);
+}
+
+export function togglePause() {
+    const { playing, storm, photo } = state;
+    // Not under the sand of the storm: the results are about to open. Photo mode has its own way out.
+    if (!playing || storm.caught || photo?.active) return;
+    state.userPaused = !state.userPaused;
+    state.paused = state.userPaused || document.hidden;
+    resetInput(state);
+    state.accumulator = 0;
+    state.clock?.update();
+    if (state.paused) state.scoreMusic?.pause();
+    else state.scoreMusic?.resume();
+    if (!document.hidden) playSfx(state, state.userPaused ? 'pause' : 'resume');
+    updateAmbient(state);
+    updateHud(state);
+    // The dialog opens with the summary: it goes first.
+    if (state.userPaused) sendSummary(state, null);
+    state.dotnet?.invokeMethodAsync('SetPaused', state.userPaused).catch(() => {});
+}
+
+/** The page hears of it through OnPhotoMode. The run stays paused. */
+export function enterPhoto() {
+    enterPhotoMode(state);
+}
+
+/** Asked for by the player, or by the loop at the end of the Voyage and once the sand has covered the rider. */
+export function endRun() {
+    const { metaBridge } = state;
+    if (!state.playing || !metaBridge) return;
+    const reason = state.storm.caught ? 'storm' : state.voyageArrived ? 'arrival' : 'quit';
+    exitPhoto(state, { notify: false });
+    if (reason === 'arrival') musicResolve(state);
+    state.playing = false;
+    state.finished = true;
+    state.userPaused = false;
+    state.paused = false;
+    state.scoreMusic?.stop();
+    updateAmbient(state);
+    resetInput(state);
+    bankLiveCombo(state);
+    state.wipeout = 0;
+    const report = metaBridge.endRun();
+    sendSummary(state, { reason, report, progress: metaBridge.progress() });
+    broadcast(state);
+    updateHud(state);
+}
+
+// ------------------------------------------------------------------ progression and settings
+
+export const getProgress = () => state.metaBridge?.progress() ?? null;
+
+export const getCollection = () => state.metaBridge?.collection() ?? null;
+
+export function swapMission(id: string) {
+    state.metaBridge?.swapMission(id);
+}
+
+export function equipCosmetic(id: string) {
+    state.metaBridge?.equip(id);
+    applyCosmetics(state);
+}
+
+/** Before `initialize` too: the size of the text and the contrast are those of the player from the first screen on. */
+export const getSettings = () => loadSettings();
+
+export function applySettings(patch: SettingsPatch) {
+    changeSettings(state, patch);
+}

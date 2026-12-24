@@ -1,0 +1,9 @@
+@page "/journey"
+@layout GameLayout
+@attribute [Island("dist/journey.js", GameStyle = "dist/styles/journey.css", Fonts = ["space-grotesk"], Levels = "/api/journey/levels")]
+@using JeremyEtu.Client.Islands.Journey
+
+<PageHead Title="Horizons, jeu de glisse en 3D" Image="horizons"
+          Description="Prends de la vitesse dans les descentes, saute au sommet, enchaîne les figures. Un jeu de glisse à travers cinq paysages, gratuit, dans le navigateur." />
+
+<JourneyIsland @rendermode="InteractiveAuto" />

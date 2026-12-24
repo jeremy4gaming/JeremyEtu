@@ -1,49 +1,58 @@
 # Jeux
 
-Retour au [README](../README.md). Deux jeux sont jouables dans le navigateur : Horizons (`/journey`) et
-Immersive (`/immersive`). Echo, jeu de plateforme 3D, est développé en Unity dans son propre dépôt et se
-télécharge sur [itch.io](https://jeremy4gaming.itch.io/echo) ; le site n'en affiche que la carte.
+Retour au [README](../README.md). Deux jeux se jouent dans le navigateur, Horizons et Immersive. Echo est en développement avec Unity, dans son propre
+dépôt ; le site ne fait que le présenter.
 
-## Horizons — jeu de glisse
+## Horizons (`/journey`)
 
-La page `/journey` propose un jeu indépendant d'Immersive : cinq paysages à biomes distincts,
-relief en 3D généré et recyclé au fil de la course, figures aériennes, éclats et présence des autres voyageurs en temps réel.
-La V1 reste accessible sur `/immersive`.
+Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au sommet, enchaîner les figures à travers cinq paysages.
 
-- Sur ordinateur : maintenez `Espace` (ou cliquez sur le paysage) pour préparer le saut,
-  relâchez pour décoller, puis maintenez en l'air pour effectuer une rotation.
-- Sur téléphone : mêmes gestes avec le bouton **Sauter** ou en touchant le paysage.
-- Le record de distance par biome est conservé dans le navigateur, sans compte.
-- Les niveaux sont stockés en base SQLite et servis par `/api/journey/levels` : le serveur est
-  requis (le mode Client seul sans API a été supprimé). Les fichiers de `App_Data/journey-levels/`
-  ne sont que la source de l'import initial de la base.
-- Le pipeline graphique est organisé sous `Scripts/journey/` : matériaux procéduraux TSL pour le sable,
-  le ciel et la poussière, avec paramètres partagés pour la lumière et le cycle jour/nuit. La touche <code>`</code> ouvre le panneau local de réglage artistique.
-- Les chunks du terrain sont générés autour du joueur puis libérés après son passage, afin de
-  conserver une utilisation mémoire bornée pendant les longues sessions.
-- Le rendu suit la fréquence de l'écran via `requestAnimationFrame` (60, 90, 120 Hz selon l'appareil),
-  avec une physique indépendante à pas fixe de 120 Hz. La résolution interne s'adapte à la
-  fréquence mesurée et à la puissance disponible, sans limiter artificiellement les images à 60 i/s.
-- Le profil des dunes (`Terrain.ts`) et l'adaptation de résolution (`RenderQuality.ts`) sont
-  indépendants de Three.js et vérifiés avec `npm run test:journey` depuis le projet Client.
-  En développement, `/journey?debug` expose `window.__JOURNEY_DIAGNOSTICS__.snapshot()`
-  (distance, FPS observés, chunks, draw calls, triangles, géométries et textures).
+- **Commandes** : maintenir `Espace`, le paysage ou le bouton **Sauter** pour plonger et charger le saut, relâcher pour décoller, maintenir en l’air pour
+  tourner.
+- **Simulation** (`Scripts/journey/runtime/simulation/`) : 120 pas par seconde, sans Three.js ni page. Les tests la font jouer par des robots.
+- **Terrain** (`Scripts/journey/terrain/`) : généré à partir d’une graine, par tronçons de 48 mètres libérés après le passage du joueur. Chaque gouffre et
+  chaque rocher est vérifié : il existe toujours un saut qui passe.
+- **Rendu** (`Scripts/journey/runtime/render.ts`) : WebGPU, ou WebGL 2 quand le navigateur ne l’a pas. Le jeu suit la fréquence de l’écran et baisse sa
+  résolution quand l’appareil peine.
+- **Décor** (`Scripts/journey/runtime/scene.ts`) : construit par morceaux, entre lesquels la page répond. Rien n’est dessiné tant qu’il n’est pas complet.
+- **Musique** (`Scripts/journey/music/`) : une partition jouée note par note, qui suit la vitesse, le paysage et la tempête.
+- **Modèles et sons** : dans `Scripts/journey/models/` et `Scripts/journey/samples/`, avec leurs crédits. Les modèles sont écrits par
+  `tools/build_journey_assets.py`.
+- **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
+  écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
+- **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer. Rien ne passe de l’un à l’autre pendant
+  qu’on joue.
+- **Paysages** : un fichier par paysage dans `App_Data/journey-levels/`. Les points `terrain` donnent le profil du sol ; il se répète au-delà de `length`, son
+  début et sa fin doivent donc se rejoindre.
 
-Ces contrôles reprennent les principes de séparation des systèmes, simulation déterministe et
-QA navigateur de [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills),
-adaptés à l'hébergement Blazor existant. Le compteur de FPS du navigateur est une mesure sur
-l'appareil testé, pas une garantie de performances sur tous les smartphones.
-- Chaque niveau V2 est une ligne de la table `JourneyLevels` (import initial depuis `src/MudBlazorWebAppJeremyEtu/App_Data/journey-levels/*.json`).
-  Les points `terrain` (`x`, `y`) définissent le profil continu du sol ; les positions de
-  `pickups` sont relatives au sol. Le relief et les éclats se répètent de manière continue
-  au-delà de `length` : le début et la fin du terrain doivent se rejoindre sans cassure.
-  Leurs couleurs et le biome sont définis dans le même fichier.
-  Ajoutez un fichier avec un `id` unique composé de lettres minuscules, chiffres et tirets ;
-  il sera disponible à la prochaine publication. Aucun éditeur de niveaux n'est exposé.
+En développement, `/journey?debug` donne `window.__JOURNEY_DIAGNOSTICS__.snapshot()` (images par seconde, tronçons, appels de dessin) et la touche `` ` ``
+ouvre les réglages de lumière.
 
-## Echo — jeu de plateforme 3D (Unity)
+## Immersive (`/immersive`)
 
-Echo est développé en Unity (dépôt séparé) et distribué sur [itch.io](https://jeremy4gaming.itch.io/echo)
-pour Windows et macOS. Les deux versions web (Echo, galerie 2D, et Echo v2, 3D en WebGPU) ont été retirées du
-site le 22 novembre 2026 ; leur code, leur conception et leurs ressources sources ont été repris dans le dépôt
-Unity (`Reference/`, `docs/heritage-web/`, `SourceAssets/`). Ils restent aussi dans l'historique Git de ce dépôt.
+Une course à un bouton, en 18 niveaux et trois difficultés. Le cube court tout seul ; `Espace`, un clic ou un doigt le fait sauter, et l’appui maintenu
+enchaîne les sauts.
+
+- **Règles** (`Scripts/immersive/gameplay.ts`) : des fonctions pures, à 120 pas par seconde. `clock.ts` découpe le temps de chaque image en pas, et `input.ts`
+  place chaque appui au pas où il a eu lieu.
+- **Rejeu par le serveur** (`Features/Races/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas des sauts et
+  le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
+- **Adversaires** : les joueurs de la même course apparaissent en direct. Quand personne d’autre ne court, trois robots prennent le départ : Pixo tombe
+  vers 38 %, Nox vers 70 %, Vega part derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
+- **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course.
+- **Décor** (`backdrop/`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image.
+- **Record** : le meilleur pourcentage de chaque course reste dans le navigateur, et se voit sur la piste.
+
+**Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run races:write`. Les deux langages rejouent
+`tests/shared/races.json`, et un écart fait échouer les tests.
+
+**Ajouter une course** : poser son fichier dans `App_Data/levels/`, puis lancer `npm run races:write`. `robots.test.ts` échoue si elle ne peut pas être finie.
+
+## Echo
+
+La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu. Ses images (`wwwroot/img/echo/` du projet Client) sont des rendus de concept faits dans
+Blender, et annoncés comme tels partout où elles paraissent.
+
+- Dès que le jeu a ses propres images : les remplacer là, retirer « image de concept » (accueil, Echo, Projets), et mettre une vidéo dans le film de
+  l’accueil (`Home.razor`).
+- Le jour de la sortie sur itch.io : le bouton « Suivre sur itch.io » devient le lien de téléchargement, et « En développement » disparaît des mêmes pages.

@@ -1,0 +1,28 @@
+@if (Report.Missions.Count + Report.Achievements.Count + Report.Cosmetics.Count + Report.Biomes.Count > 0)
+{
+    <ul class="journey-rewards hz-stage" style="--stage:@Stage">
+        @foreach (var mission in Report.Missions)
+        {
+            <li><HzIcon Name="check" />Mission réussie · « @mission »</li>
+        }
+        @foreach (var achievement in Report.Achievements)
+        {
+            <li><HzIcon Name="star" />Succès · @achievement</li>
+        }
+        @foreach (var cosmetic in Report.Cosmetics)
+        {
+            <li class="is-new"><em class="journey-new">Nouveau</em>Débloqué · @cosmetic</li>
+        }
+        @foreach (var biome in Report.Biomes)
+        {
+            <li class="is-new"><em class="journey-new">Nouveau</em>Paysage ouvert · @biome</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public RunReport Report { get; set; } = default!;
+
+    /// <summary>Step of the staged reveal.</summary>
+    [Parameter] public int Stage { get; set; }
+}

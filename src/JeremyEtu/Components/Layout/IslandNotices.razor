@@ -1,0 +1,12 @@
+@* Blazor finds both by their names. It shows the first one when a component stops on an error. On a first visit, where the
+   server runs the island, it gives the second one a class at each step of a lost connection; Scripts/site/island.ts does the
+   same for a connection that never came. *@
+<div id="blazor-error-ui" class="notice" role="alert">
+    Une erreur est survenue.
+    <button type="button" class="reload">Recharger la page</button>
+</div>
+<div id="components-reconnect-modal" class="notice" role="status" data-nosnippet>
+    <span class="is-trying">Connexion perdue. Les boutons répondront à son retour.</span>
+    <span class="is-lost">Le serveur ne répond pas.</span>
+    <button type="button" class="is-lost">Recharger la page</button>
+</div>

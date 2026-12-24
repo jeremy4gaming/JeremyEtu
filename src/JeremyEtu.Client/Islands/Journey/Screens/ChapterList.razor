@@ -1,0 +1,55 @@
+<h2 class="journey-subhead" id="journey-chapters-title">Chapitres
+    <span class="journey-count">@Story.Memories/@Story.MemoryTotal<span class="visually-hidden"> souvenirs</span></span>
+</h2>
+@if (Note is not null)
+{
+    <p class="journey-note" role="alert">@Note</p>
+}
+<ol class="journey-chapters" aria-labelledby="journey-chapters-title">
+    @foreach (var (index, chapter) in Story.Chapters.Index())
+    {
+        var selected = chapter.Id == SelectedId;
+        <li @key="chapter.Id">
+            <button type="button" class="journey-chapter @(selected ? "active" : "") @(chapter.Unlocked ? "" : "is-locked") @(chapter.Completed ? "is-done" : "")"
+                    style="--chapter-accent:@Levels.Single(level => level.Id == chapter.LevelId).AccentColor" disabled="@(Loading && !selected)"
+                    aria-pressed="@Aria(selected)" aria-disabled="@Aria(!chapter.Unlocked)" @onclick="() => OnSelect.InvokeAsync(chapter)">
+                <span class="journey-chapter-numeral"><span class="visually-hidden">Chapitre </span>@chapter.Numeral</span>
+                <strong>@chapter.Title</strong>
+                <span class="journey-chapter-meta">
+                    @if (chapter.Unlocked)
+                    {
+                        <span>@chapter.Time</span>
+                        <span class="journey-memdots">@for (var memory = 0; memory < chapter.MemoriesTotal; memory++) { <i class="@(memory < chapter.MemoriesFound ? "on" : "")"></i> }</span>
+                        <span>souvenirs @chapter.MemoriesFound/@chapter.MemoriesTotal</span>
+                        @if (chapter.BestSeconds > 0) { <span>meilleur temps @FormatTime(chapter.BestSeconds)</span> }
+                    }
+                    else
+                    {
+                        <span>Termine le chapitre @Story.Chapters[index - 1].Numeral pour ouvrir ce chemin.</span>
+                    }
+                </span>
+                <span class="journey-chapter-state">
+                    @if (!chapter.Unlocked) { <HzIcon Name="lock" /><span class="visually-hidden">Verrouillé</span> }
+                    else if (chapter.Completed) { <HzIcon Name="check" /><span>Achevé</span> }
+                    else if (selected) { <span>Choisi</span> }
+                </span>
+            </button>
+        </li>
+    }
+</ol>
+<p class="journey-tip">@(Story.Next is null ? "Voyage accompli · chaque chapitre se rejoue, ses souvenirs aussi." : "Le voyage est une seule descente : il continue de chapitre en chapitre. Fais halte quand tu veux, tu reprendras là.")</p>
+
+@code {
+    [Parameter, EditorRequired] public JourneyStory Story { get; set; } = default!;
+
+    /// <summary>Gives each chapter the color of its landscape.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<JourneyLevel> Levels { get; set; } = [];
+
+    [Parameter, EditorRequired] public string SelectedId { get; set; } = "";
+
+    [Parameter] public string? Note { get; set; }
+
+    [Parameter] public bool Loading { get; set; }
+
+    [Parameter] public EventCallback<Chapter> OnSelect { get; set; }
+}

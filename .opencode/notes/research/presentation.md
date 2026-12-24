@@ -10,7 +10,7 @@ Inputs read:
 - `Components/App.razor` (render mode, fonts)
 - `wwwroot/journey-levels/*.json` (palettes)
 
-Paths below are relative to `src/MudBlazorWebAppJeremyEtu.Client/` unless stated otherwise.
+Paths below are relative to `src/JeremyEtu.Client/` unless stated otherwise.
 
 Dependencies on the other R0 docs, which are being written in parallel and which I have **not** read:
 - `mechanics.md`: new controls affect remapping and the HUD.

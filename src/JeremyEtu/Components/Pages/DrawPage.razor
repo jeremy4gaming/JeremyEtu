@@ -1,0 +1,14 @@
+@page "/draw"
+@attribute [Island("dist/draw.js")]
+@using JeremyEtu.Client.Islands.Draw
+
+<PageHead Title="Atelier dessin" Image="atelier"
+          Description="Trace une pièce cotée à la souris, au doigt ou au clavier, règle ses longueurs et ses angles, puis exporte-la en SVG ou en PNG. Gratuit, dans le navigateur.">
+    <link rel="stylesheet" href="@Assets.Url("dist/styles/draw.css")" />
+</PageHead>
+
+<header class="page-head is-tool">
+    <h1>Atelier dessin</h1>
+    <p class="lead">Trace le contour d’une pièce, règle ses longueurs et ses angles au millimètre près, puis exporte-la à l’échelle réelle.</p>
+</header>
+<DrawIsland @rendermode="InteractiveAuto" />

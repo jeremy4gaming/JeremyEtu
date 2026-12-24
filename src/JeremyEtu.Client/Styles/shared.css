@@ -1,0 +1,129 @@
+/* What every page needs, the games included. */
+@layer reset, site;
+
+@layer reset {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border: 0 solid;
+    }
+
+    body {
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        overflow-wrap: break-word;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    label {
+        display: inline-block;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer site {
+    /* Read aloud, never seen: it wins over the layout of the part it is in. */
+    .visually-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip-path: inset(50%) !important;
+        white-space: nowrap !important;
+    }
+
+    .icon {
+        flex: none;
+        width: 1.35em;
+        height: 1.35em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .icon.is-solid {
+        fill: currentColor;
+        stroke: none;
+    }
+
+    /* What Blazor has to say, on the pages of the three islands. A run goes on behind it: it never covers the screen. */
+    .notice {
+        position: fixed;
+        z-index: 100;
+        inset: auto 0 0;
+        display: none;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem 1rem;
+        padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+        background: #16233f;
+        color: #fff;
+        font-size: 1rem;
+        text-align: center;
+        text-wrap: balance;
+
+        & button {
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        & .is-lost {
+            display: none;
+        }
+
+        /* A short cut comes back before anyone sees it. */
+        &.components-reconnect-show {
+            display: flex;
+            animation: notice 0.3s 1.5s both;
+        }
+
+        &:is(.components-reconnect-failed, .components-reconnect-paused, .components-reconnect-resume-failed) {
+            display: flex;
+
+            & .is-trying {
+                display: none;
+            }
+
+            & .is-lost {
+                display: revert;
+            }
+        }
+    }
+
+    @keyframes notice {
+        from {
+            visibility: hidden;
+            translate: 0 100%;
+        }
+    }
+}

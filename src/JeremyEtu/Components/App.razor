@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="@Theme">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>@((MarkupString)PageTransition.Css)</style>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="@SiteTheme.PaperColor(Theme ?? "light")" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="@SiteTheme.PaperColor(Theme ?? "dark")" />
+    <meta name="application-name" content="Jeremy Lab" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Jeremy Lab" />
+    <link rel="icon" href="@Assets.Url("favicon.svg")" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="@Assets.Url("favicon-32x32.png")" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="@Assets.Url("apple-touch-icon.png")" />
+    <link rel="manifest" href="@Assets.Url("site.webmanifest")" />
+    @foreach (var font in Assets.Fonts(Island?.Fonts ?? ["archivo", "archivo-titre"]))
+    {
+        <link rel="preload" href="@font" as="font" type="font/woff2" crossorigin />
+    }
+    <link rel="stylesheet" href="@Assets.Url(Island?.GameStyle ?? "dist/styles/site.css")" />
+    @if (Island is not null)
+    {
+        <BasePath />
+        @* Before any script: one that is already in the cache would look for the code it shares under its bare name. *@
+        <ImportMap nonce="@HttpContext.GetCspNonce()" />
+        @* The component only asks for its script once Blazor is ready: on a slow network, that is seconds later. *@
+        @foreach (var (script, integrity) in Assets.Scripts(Island))
+        {
+            <link rel="modulepreload" href="@script" integrity="@integrity" fetchpriority="low" />
+        }
+    }
+    <script type="module" src="@Assets.Url("dist/site.js")"></script>
+    <HeadOutlet />
+</head>
+
+<body data-enhance-nav="@(Island is null ? null : "false")" data-next-visit="@NextVisit">
+    <Routes />
+    @if (Island is not null)
+    {
+        <IslandNotices />
+        <script src="@Assets.Url("_framework/blazor.web.js")"></script>
+    }
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [Inject]
+    private EndpointDataSource Endpoints { get; set; } = default!;
+
+    private IslandAttribute? Island => HttpContext.GetEndpoint()?.Metadata.GetMetadata<IslandAttribute>();
+
+    private string? NextVisit => Island is null ? null : string.Join(' ', Assets.NextVisit(Island, Endpoints));
+
+    /// <summary>The games are always dark; elsewhere, null lets the system decide.</summary>
+    private string? Theme => Island?.GameStyle is null ? SiteTheme.ChosenIn(HttpContext) : "dark";
+}

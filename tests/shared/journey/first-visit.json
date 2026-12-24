@@ -1,0 +1,213 @@
+{
+    "levels": [
+        {
+            "id": "aube-des-dunes",
+            "name": "L’aube des dunes",
+            "subtitle": "Le voyage commence là où le soleil touche le sable.",
+            "difficulty": 1,
+            "accentColor": "#ffe1a0"
+        },
+        {
+            "id": "les-falaises-roses",
+            "name": "Les falaises roses",
+            "subtitle": "Les vents dessinent des chemins entre les roches.",
+            "difficulty": 2,
+            "accentColor": "#ffd4ba"
+        },
+        {
+            "id": "jardins-du-ciel",
+            "name": "Les jardins du ciel",
+            "subtitle": "Une traversée au crépuscule, sous les étoiles naissantes.",
+            "difficulty": 3,
+            "accentColor": "#bfe8d8"
+        },
+        {
+            "id": "arches-de-lune",
+            "name": "Les arches de lune",
+            "subtitle": "Un vieil aqueduc descend en terrasses vers la nuit claire.",
+            "difficulty": 4,
+            "accentColor": "#ffc47e"
+        },
+        {
+            "id": "aube-retrouvee",
+            "name": "L’aube retrouvée",
+            "subtitle": "Le vent revient, et la lumière des premiers matins avec lui.",
+            "difficulty": 5,
+            "accentColor": "#fff0c4"
+        }
+    ],
+    "progress": {
+        "profile": {
+            "level": 1,
+            "into": 0,
+            "needed": 200,
+            "stars": 0,
+            "title": "Voyageur"
+        },
+        "missions": [
+            {
+                "id": "M02",
+                "scopeLabel": "EN UNE DESCENTE",
+                "text": "Prendre le passage haut 2 fois",
+                "biomeName": null,
+                "progress": 0,
+                "target": 2,
+                "echo": false,
+                "xp": 60,
+                "rewardName": null,
+                "hint": null
+            },
+            {
+                "id": "M04",
+                "scopeLabel": "EN UNE DESCENTE",
+                "text": "Encaisser un combo ×2",
+                "biomeName": null,
+                "progress": 0,
+                "target": 1,
+                "echo": false,
+                "xp": 60,
+                "rewardName": null,
+                "hint": null
+            },
+            {
+                "id": "M05",
+                "scopeLabel": "EN UNE DESCENTE",
+                "text": "Filer 2 fois par le passage bas",
+                "biomeName": null,
+                "progress": 0,
+                "target": 2,
+                "echo": false,
+                "xp": 60,
+                "rewardName": null,
+                "hint": null
+            }
+        ],
+        "biomes": [
+            {
+                "levelId": "aube-des-dunes",
+                "unlocked": true,
+                "hint": "Toujours ouvert.",
+                "record": null
+            },
+            {
+                "levelId": "les-falaises-roses",
+                "unlocked": false,
+                "hint": "Chapitre I, ou 1 200 m d’une traite dans L’aube des dunes.",
+                "record": null
+            },
+            {
+                "levelId": "jardins-du-ciel",
+                "unlocked": false,
+                "hint": "Chapitre II, ou 1 200 m d’une traite dans Les falaises roses.",
+                "record": null
+            },
+            {
+                "levelId": "arches-de-lune",
+                "unlocked": false,
+                "hint": "Chapitre III, ou 1 200 m d’une traite dans Les jardins du ciel.",
+                "record": null
+            },
+            {
+                "levelId": "aube-retrouvee",
+                "unlocked": false,
+                "hint": "Au bout du Voyage.",
+                "record": null
+            }
+        ],
+        "chapters": [
+            {
+                "id": "ch1",
+                "numeral": "I",
+                "title": "Le départ",
+                "levelId": "aube-des-dunes",
+                "time": "aube",
+                "arrival": "Le premier feu répond.",
+                "unlocked": true,
+                "completed": false,
+                "memoriesFound": 0,
+                "memoriesTotal": 3,
+                "bestSeconds": 0
+            },
+            {
+                "id": "ch2",
+                "numeral": "II",
+                "title": "Le vent",
+                "levelId": "les-falaises-roses",
+                "time": "jour",
+                "arrival": "Le vent se souvient de la route.",
+                "unlocked": false,
+                "completed": false,
+                "memoriesFound": 0,
+                "memoriesTotal": 3,
+                "bestSeconds": 0
+            },
+            {
+                "id": "ch3",
+                "numeral": "III",
+                "title": "Les sources",
+                "levelId": "jardins-du-ciel",
+                "time": "crépuscule",
+                "arrival": "L’eau garde les reflets.",
+                "unlocked": false,
+                "completed": false,
+                "memoriesFound": 0,
+                "memoriesTotal": 3,
+                "bestSeconds": 0
+            },
+            {
+                "id": "ch4",
+                "numeral": "IV",
+                "title": "La veille",
+                "levelId": "arches-de-lune",
+                "time": "nuit",
+                "arrival": "La nuit laisse passer.",
+                "unlocked": false,
+                "completed": false,
+                "memoriesFound": 0,
+                "memoriesTotal": 3,
+                "bestSeconds": 0
+            },
+            {
+                "id": "ch5",
+                "numeral": "V",
+                "title": "Le retour",
+                "levelId": "aube-retrouvee",
+                "time": "aube retrouvée",
+                "arrival": null,
+                "unlocked": false,
+                "completed": false,
+                "memoriesFound": 0,
+                "memoriesTotal": 3,
+                "bestSeconds": 0
+            }
+        ],
+        "medals": [
+            {
+                "tier": 1,
+                "name": "Bronze",
+                "score": 2000
+            },
+            {
+                "tier": 2,
+                "name": "Argent",
+                "score": 8000
+            },
+            {
+                "tier": 3,
+                "name": "Or",
+                "score": 50000
+            },
+            {
+                "tier": 4,
+                "name": "Horizon",
+                "score": 180000
+            }
+        ],
+        "unseen": 0,
+        "achievements": {
+            "unlocked": 0,
+            "total": 29
+        },
+        "firstLaunch": true
+    }
+}

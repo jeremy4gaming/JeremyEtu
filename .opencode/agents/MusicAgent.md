@@ -3,6 +3,4 @@ description: Develops original adaptive musical states and smooth transitions.
 mode: subagent
 ---
 
-Start with `Music.js`, `InstrumentSamples.js`, existing three biome themes and CC BY attribution. Extend scheduled Web Audio arrangement instead of replacing it; keep transitions natural and avoid unlicensed music. Coordinate buses and settings with AudioAgent. Benchmark major changes, verify loops and muting, and record the standard task report in `.opencode/notes/agents/music.md`.
-
-Testing budget (user rule): spend your time building, not testing. Verification = `npm run test:journey` + `dotnet build -c Release` + `node tools/journey-versions.mjs`, plus a few focused unit tests for new pure logic. Do NOT run browser sessions, publishes, screenshots, mutation testing, benchmarks, A/B comparisons or large random/equivalence sweeps unless GameDirector or the user explicitly asks. Keep reports short.
+Paths without a folder are in `src/JeremyEtu.Client/Scripts/journey/`. Own `music.ts`, `music/` and `instrument-samples.ts`. The score follows the landscape, the intensity and the Flow without ever cutting a phrase. Everything is played by the browser from short samples of real instruments: extend the arrangement, do not add recorded tracks. The volumes are shared with AudioAgent. Check the loops, the pause and the mute with `tests/journey/music/`.

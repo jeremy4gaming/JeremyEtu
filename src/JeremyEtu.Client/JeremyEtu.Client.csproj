@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+    <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    <BlazorWebAssemblyEnableCompression>true</BlazorWebAssemblyEnableCompression>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
+    <UseSystemResourceKeys Condition="'$(Configuration)' == 'Release'">true</UseSystemResourceKeys>
+    <MetadataUpdaterSupport Condition="'$(Configuration)' == 'Release'">false</MetadataUpdaterSupport>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <!-- No language data to download: Components/FrenchNumbers.cs writes the numbers. In Release only, because it also builds
+         the .NET runtime again, half as heavy, where the wasm-tools workload is installed. -->
+    <InvariantGlobalization Condition="'$(Configuration)' == 'Release'">true</InvariantGlobalization>
+    <!-- Traces and metrics that nothing would collect from a visitor: 150 KB less to download. -->
+    <BlazorWebAssemblyDiagnosticsEnabled Condition="'$(Configuration)' == 'Release'">false</BlazorWebAssemblyDiagnosticsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <InternalsVisibleTo Include="JeremyEtu" />
+    <InternalsVisibleTo Include="JeremyEtu.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="**/*.orig;**/*.rej" />
+    <Content Remove="wwwroot/dist/**" />
+    <!-- The settings of the tools, not of the site. -->
+    <Content Update="*.json" CopyToPublishDirectory="Never" />
+    <None Remove="**/*.orig;**/*.rej" />
+  </ItemGroup>
+  <ItemGroup>
+    <ScriptInputs Include="Scripts/**;Styles/**;tools/build.ts;package.json;package-lock.json" />
+  </ItemGroup>
+  <!-- Bundles Scripts/ and Styles/ into wwwroot/dist (tools/build.ts). Skipped when up to date or when SkipScriptBuild=true. -->
+  <Target Name="BuildScripts" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets" Inputs="@(ScriptInputs)" Outputs="wwwroot/dist/draw.js"
+          Condition="'$(SkipScriptBuild)' != 'true'">
+    <Exec Command="npm ci --ignore-scripts" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)/node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+  <Target Name="IncludeScriptBundles" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" DependsOnTargets="BuildScripts">
+    <ItemGroup>
+      <Content Include="wwwroot/dist/**" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+</Project>

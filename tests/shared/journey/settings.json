@@ -1,0 +1,21 @@
+{
+    "sound": false,
+    "volumes": {
+        "master": 80,
+        "music": 60,
+        "sfx": 40,
+        "ambient": 20
+    },
+    "touchButton": "left",
+    "reducedMotion": "on",
+    "lastMode": "zen",
+    "lastLevel": "aube-des-dunes",
+    "lastChapter": "ch2",
+    "premiseSeen": true,
+    "textSize": 125,
+    "hudContrast": "high",
+    "palette": "colorblind",
+    "subtitleSize": "l",
+    "jumpMode": "toggle",
+    "graphics": "reduced"
+}

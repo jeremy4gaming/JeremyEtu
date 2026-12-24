@@ -1,0 +1,720 @@
+{
+    "cosmetics": [
+        {
+            "id": "S0",
+            "slotLabel": "Écharpes",
+            "name": "Couleur du biome",
+            "color": null,
+            "owned": true,
+            "equipped": true,
+            "unseen": false,
+            "hint": null
+        },
+        {
+            "id": "S1",
+            "slotLabel": "Écharpes",
+            "name": "Fil d’aube",
+            "color": "#f7c9a0",
+            "owned": true,
+            "equipped": false,
+            "unseen": true,
+            "hint": null
+        },
+        {
+            "id": "S2",
+            "slotLabel": "Écharpes",
+            "name": "Rose des falaises",
+            "color": "#e58a93",
+            "owned": true,
+            "equipped": false,
+            "unseen": true,
+            "hint": null
+        },
+        {
+            "id": "S3",
+            "slotLabel": "Écharpes",
+            "name": "Vert des sources",
+            "color": "#7fc0a2",
+            "owned": true,
+            "equipped": false,
+            "unseen": true,
+            "hint": null
+        },
+        {
+            "id": "S4",
+            "slotLabel": "Écharpes",
+            "name": "Indigo",
+            "color": "#4b4f9e",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 6."
+        },
+        {
+            "id": "S5",
+            "slotLabel": "Écharpes",
+            "name": "Lanterne",
+            "color": "#ffb54d",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Les 3 défis de course en une descente »"
+        },
+        {
+            "id": "S6",
+            "slotLabel": "Écharpes",
+            "name": "Ivoire",
+            "color": "#f3ecd9",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 9."
+        },
+        {
+            "id": "S7",
+            "slotLabel": "Écharpes",
+            "name": "Aurore",
+            "color": "#ff9d7a",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Terminer le chapitre V — Le retour."
+        },
+        {
+            "id": "S8",
+            "slotLabel": "Écharpes",
+            "name": "Encre de nuit",
+            "color": "#1d2340",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Poser un double tour en repliant l’aile en vol »"
+        },
+        {
+            "id": "S9",
+            "slotLabel": "Écharpes",
+            "name": "Cuivre",
+            "color": "#b8683d",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 13."
+        },
+        {
+            "id": "S10",
+            "slotLabel": "Écharpes",
+            "name": "Soie de lune",
+            "color": "#c9c6ee",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 17."
+        },
+        {
+            "id": "B0",
+            "slotLabel": "Planches",
+            "name": "Planche du village",
+            "color": null,
+            "owned": true,
+            "equipped": true,
+            "unseen": false,
+            "hint": null
+        },
+        {
+            "id": "B1",
+            "slotLabel": "Planches",
+            "name": "Grès",
+            "color": "#c98a64",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Terminer le chapitre II — Le vent."
+        },
+        {
+            "id": "B2",
+            "slotLabel": "Planches",
+            "name": "Cèdre clair",
+            "color": "#d9b48a",
+            "owned": true,
+            "equipped": false,
+            "unseen": true,
+            "hint": null
+        },
+        {
+            "id": "B3",
+            "slotLabel": "Planches",
+            "name": "Laiton",
+            "color": "#c9a24a",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Les arches de lune : 1 500 m sans chute »"
+        },
+        {
+            "id": "B4",
+            "slotLabel": "Planches",
+            "name": "Obsidienne",
+            "color": "#2a2530",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 11."
+        },
+        {
+            "id": "B5",
+            "slotLabel": "Planches",
+            "name": "Nacre",
+            "color": "#e8e4f0",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Encaisser un combo ×5 »"
+        },
+        {
+            "id": "B6",
+            "slotLabel": "Planches",
+            "name": "Sablier",
+            "color": "#e0c28f",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 19."
+        },
+        {
+            "id": "T0",
+            "slotLabel": "Traînées",
+            "name": "Sable",
+            "color": null,
+            "owned": true,
+            "equipped": true,
+            "unseen": false,
+            "hint": null
+        },
+        {
+            "id": "T1",
+            "slotLabel": "Traînées",
+            "name": "Lucioles",
+            "color": "#e8f59a",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Terminer le chapitre III — Les sources."
+        },
+        {
+            "id": "T2",
+            "slotLabel": "Traînées",
+            "name": "Pétales",
+            "color": "#f4b6c8",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 7."
+        },
+        {
+            "id": "T3",
+            "slotLabel": "Traînées",
+            "name": "Braises",
+            "color": "#ff7a3d",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Encaisser un combo ×4 »"
+        },
+        {
+            "id": "T4",
+            "slotLabel": "Traînées",
+            "name": "Poussière d’étoiles",
+            "color": "#dfe6ff",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Encaisser ×3 dans chaque horizon »"
+        },
+        {
+            "id": "T5",
+            "slotLabel": "Traînées",
+            "name": "Souvenirs",
+            "color": "#f2d9b0",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Retrouver tous les souvenirs du Voyage."
+        },
+        {
+            "id": "T6",
+            "slotLabel": "Traînées",
+            "name": "Aube nouvelle",
+            "color": "#ffd9a8",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Succès « Voyageur accompli »."
+        },
+        {
+            "id": "O0",
+            "slotLabel": "Tenues",
+            "name": "Manteau de route",
+            "color": null,
+            "owned": true,
+            "equipped": true,
+            "unseen": false,
+            "hint": null
+        },
+        {
+            "id": "O1",
+            "slotLabel": "Tenues",
+            "name": "Veilleuse",
+            "color": "#5a6a9c",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Terminer le chapitre IV — La veille."
+        },
+        {
+            "id": "O2",
+            "slotLabel": "Tenues",
+            "name": "Caravanière",
+            "color": "#b5774e",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 5."
+        },
+        {
+            "id": "O3",
+            "slotLabel": "Tenues",
+            "name": "Cartographe",
+            "color": "#6f8a6a",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Mission : « Enchaîner glisse, figure et réception propre »"
+        },
+        {
+            "id": "O4",
+            "slotLabel": "Tenues",
+            "name": "Ysé — la clochette",
+            "color": "#d8a95b",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Terminer le chapitre V — Le retour."
+        },
+        {
+            "id": "O5",
+            "slotLabel": "Tenues",
+            "name": "Enfant du vent",
+            "color": "#9fc3d6",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Atteindre le niveau 15."
+        },
+        {
+            "id": "O6",
+            "slotLabel": "Tenues",
+            "name": "Répertoire",
+            "color": "#8d6fb0",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Succès « Répertoire »."
+        },
+        {
+            "id": "T7",
+            "slotLabel": "Traînées",
+            "name": "Or du couchant",
+            "color": "#ffc861",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Une médaille Or (ou mieux) en Libre."
+        },
+        {
+            "id": "B8",
+            "slotLabel": "Planches",
+            "name": "Argent des crêtes",
+            "color": "#cfd6e0",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Médaille Argent (ou mieux) sur 3 horizons, en Libre."
+        },
+        {
+            "id": "S13",
+            "slotLabel": "Écharpes",
+            "name": "Quatre vents",
+            "color": "#e9b04f",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Médaille Or (ou mieux) sur 4 horizons, en Libre."
+        },
+        {
+            "id": "O8",
+            "slotLabel": "Tenues",
+            "name": "Tempêtière",
+            "color": "#a36a4a",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Une médaille Horizon en Libre."
+        },
+        {
+            "id": "S11",
+            "slotLabel": "Écharpes",
+            "name": "Voie lactée",
+            "color": "#d8def7",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Gagner 5 étoiles (au-delà du niveau 20)."
+        },
+        {
+            "id": "B7",
+            "slotLabel": "Planches",
+            "name": "Météore",
+            "color": "#6d6f8c",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Gagner 15 étoiles (au-delà du niveau 20)."
+        },
+        {
+            "id": "O7",
+            "slotLabel": "Tenues",
+            "name": "Manteau d’étoiles",
+            "color": "#2e3563",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Gagner 25 étoiles (au-delà du niveau 20)."
+        },
+        {
+            "id": "T8",
+            "slotLabel": "Traînées",
+            "name": "Queue de comète",
+            "color": "#bfe3ff",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Gagner 35 étoiles (au-delà du niveau 20)."
+        },
+        {
+            "id": "S12",
+            "slotLabel": "Écharpes",
+            "name": "Nuit claire",
+            "color": "#8fa0d8",
+            "owned": false,
+            "equipped": false,
+            "unseen": false,
+            "hint": "Gagner 45 étoiles (au-delà du niveau 20)."
+        }
+    ],
+    "achievements": [
+        {
+            "id": "A01",
+            "name": "Premier envol",
+            "text": "Réussir un premier salto propre.",
+            "xp": 50,
+            "unlocked": true
+        },
+        {
+            "id": "A02",
+            "name": "Deux fois le ciel",
+            "text": "Réussir un double tour propre.",
+            "xp": 50,
+            "unlocked": true
+        },
+        {
+            "id": "A03",
+            "name": "Vertige tranquille",
+            "text": "Saisir, puis poser un double tour sur le même saut.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A04",
+            "name": "Fil tendu",
+            "text": "Encaisser un combo ×3.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A05",
+            "name": "Constellation",
+            "text": "Encaisser un combo ×5.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A06",
+            "name": "Sans une chute",
+            "text": "1 500 m sans réception difficile ni chute.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A07",
+            "name": "Chemin des crêtes",
+            "text": "Prendre le passage haut 5 actes de suite.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A08",
+            "name": "Chemin des creux",
+            "text": "Passage bas 5 actes de suite, tous ses éclats cueillis.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A09",
+            "name": "Quatre horizons",
+            "text": "2 000 m dans chacun des quatre horizons.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A10",
+            "name": "Maîtrise des mondes",
+            "text": "Les trois défis de course en une descente, dans chaque horizon.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A11",
+            "name": "Relevé",
+            "text": "Réussir une figure moins de 5 s après une chute.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A12",
+            "name": "Pas de côté",
+            "text": "Réussir une figure sous le passage haut, par le bas.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A13",
+            "name": "Le vent se lève",
+            "text": "Achever le chapitre I.",
+            "xp": 50,
+            "unlocked": true
+        },
+        {
+            "id": "A14",
+            "name": "Voyage accompli",
+            "text": "Voir la fin du Voyage.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A15",
+            "name": "Mémoire entière",
+            "text": "Retrouver les quinze souvenirs.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A16",
+            "name": "Silence",
+            "text": "10 minutes en Zen, au total.",
+            "xp": 0,
+            "unlocked": true
+        },
+        {
+            "id": "A17",
+            "name": "Fil d’argent",
+            "text": "Glisser 20 m sans quitter la pierre.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A18",
+            "name": "Porté par le vent",
+            "text": "Planer 8 s d’un seul souffle.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A19",
+            "name": "Répertoire",
+            "text": "Réussir chaque type de figure : salto, salto arrière, saisie, glisse, cadence.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A20",
+            "name": "Voyageur accompli",
+            "text": "Atteindre le niveau 20.",
+            "xp": 0,
+            "unlocked": false
+        },
+        {
+            "id": "A21",
+            "name": "Trois fois le ciel",
+            "text": "Réussir un triple salto.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A22",
+            "name": "Toupie des sables",
+            "text": "Réussir un quadruple salto.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A23",
+            "name": "Contre-salto",
+            "text": "Réussir un salto arrière.",
+            "xp": 50,
+            "unlocked": true
+        },
+        {
+            "id": "A24",
+            "name": "Dans le flow",
+            "text": "Entrer en Flow pour la première fois.",
+            "xp": 50,
+            "unlocked": true
+        },
+        {
+            "id": "A25",
+            "name": "L’œil du cyclone",
+            "text": "Libre : tenir 10 minutes face à la tempête.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A26",
+            "name": "Au ras du monde",
+            "text": "Trois passages « au ras » en une course.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A27",
+            "name": "Sauteur de ravins",
+            "text": "Franchir 12 ravins en une course.",
+            "xp": 50,
+            "unlocked": false
+        },
+        {
+            "id": "A28",
+            "name": "Tempête apprivoisée",
+            "text": "Obtenir une médaille Horizon.",
+            "xp": 100,
+            "unlocked": false
+        },
+        {
+            "id": "A29",
+            "name": "Coureur de défis",
+            "text": "Réussir les trois défis d’une course, cinq fois.",
+            "xp": 50,
+            "unlocked": false
+        }
+    ],
+    "records": [
+        {
+            "name": "L’aube des dunes",
+            "record": {
+                "score": 8640,
+                "distance": 2100,
+                "seconds": 131.2,
+                "combo": 4,
+                "trick": {
+                    "name": "Double salto arrière",
+                    "points": 900
+                },
+                "medal": {
+                    "tier": 2,
+                    "name": "Argent"
+                },
+                "seed": 991,
+                "ghost": true
+            }
+        }
+    ],
+    "lifetime": {
+        "libreRuns": 2,
+        "bestScore": 8640,
+        "longestStorm": 131.2,
+        "stormSeconds": 189.2,
+        "tricks": 4,
+        "backFlips": 1,
+        "maxTurns": 2,
+        "flows": 2,
+        "flowSeconds": 0,
+        "chasms": 1,
+        "hazards": 0,
+        "closeCalls": 0,
+        "perfects": 5,
+        "challenges": 2,
+        "challengeSets": 0
+    },
+    "stars": 0,
+    "starRewards": [
+        {
+            "stars": 5,
+            "isTitle": false,
+            "name": "Voie lactée",
+            "reached": false
+        },
+        {
+            "stars": 10,
+            "isTitle": true,
+            "name": "Astre errant",
+            "reached": false
+        },
+        {
+            "stars": 15,
+            "isTitle": false,
+            "name": "Météore",
+            "reached": false
+        },
+        {
+            "stars": 20,
+            "isTitle": true,
+            "name": "Gardien des étoiles",
+            "reached": false
+        },
+        {
+            "stars": 25,
+            "isTitle": false,
+            "name": "Manteau d’étoiles",
+            "reached": false
+        },
+        {
+            "stars": 30,
+            "isTitle": true,
+            "name": "Horizon sans fin",
+            "reached": false
+        },
+        {
+            "stars": 35,
+            "isTitle": false,
+            "name": "Queue de comète",
+            "reached": false
+        },
+        {
+            "stars": 40,
+            "isTitle": true,
+            "name": "Porteur d’aube",
+            "reached": false
+        },
+        {
+            "stars": 45,
+            "isTitle": false,
+            "name": "Nuit claire",
+            "reached": false
+        },
+        {
+            "stars": 50,
+            "isTitle": true,
+            "name": "Légende des sables",
+            "reached": false
+        }
+    ]
+}

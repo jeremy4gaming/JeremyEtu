@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- BenchmarkDotNet needs public classes and instance methods. -->
+    <NoWarn>$(NoWarn);CA1822;CA1812;CA1515;CA1707;CA5394;CA1852</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/JeremyEtu/JeremyEtu.csproj" />
+  </ItemGroup>
+</Project>

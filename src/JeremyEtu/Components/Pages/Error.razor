@@ -1,0 +1,16 @@
+@page "/Error"
+@using System.Diagnostics
+
+<PageHead Title="Erreur" />
+
+<header class="page-head">
+    <h1>Une erreur est survenue</h1>
+    <p class="lead">La page n’a pas pu s’afficher. Réessaie dans un instant.</p>
+    <p class="actions"><a class="button" href="/">Retour à l’accueil</a></p>
+    <p class="caption">Référence : <code>@(Activity.Current?.Id ?? HttpContext.TraceIdentifier)</code></p>
+</header>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+}

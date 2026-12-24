@@ -1,0 +1,28 @@
+@* Kept on the device by the service worker, for the pages that have never been opened. *@
+@page "/hors-ligne"
+
+<PageHead Title="Pas de connexion" />
+
+<header class="page-head">
+    <h1>Pas de connexion</h1>
+    <p class="lead">Cette page n’a pas encore été gardée sur ton appareil. Elle reviendra avec le réseau.</p>
+    <p class="actions"><a class="button" href="">Réessayer</a></p>
+</header>
+
+<section class="section is-ruled" aria-labelledby="gardees" data-kept hidden>
+    <h2 id="gardees">Ce qui s’ouvre sans réseau</h2>
+    <p class="actions">
+        @foreach (var (href, name) in Pages)
+        {
+            <a class="link" href="@href" hidden>@name</a>
+        }
+    </p>
+</section>
+
+@code {
+    private static readonly (string Href, string Name)[] Pages =
+    [
+        ("/", "Accueil"), ("/echo", "Echo"), ("/projets", "Projets"), ("/sous-le-capot", "Sous le capot"), ("/a-propos", "À propos"),
+        ("/journey", "Horizons"), ("/immersive", "Immersive"), ("/draw", "Atelier dessin")
+    ];
+}

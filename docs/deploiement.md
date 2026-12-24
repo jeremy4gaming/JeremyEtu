@@ -2,150 +2,77 @@
 
 Retour au [README](../README.md).
 
-## Publication Azure
+Le site tourne sur un App Service Windows d’Azure. Envoyer du code lance la CI, jamais une mise en ligne : publier est un geste à part, décrit ici.
+Remplacer `<groupe>` et `<app>` par les noms du portail Azure, et ne jamais les écrire dans le dépôt.
 
-L'application est publiée sur un App Service Windows, avec .NET 11 et WebSockets activés.
-Dans les commandes ci-dessous, remplacer `<groupe-de-ressources>` et `<nom-app>` par les valeurs de ton abonnement
-(ne pas les versionner, ainsi que l'identifiant d'abonnement ou les profils de publication Visual Studio).
-L'App Service est configuré en **.NET 11 et 64 bits**. Le profil `AzureWindows` produit un package
-Windows x64 **dépendant du framework** (`SelfContained=false`) : le runtime est fourni et mis à jour par Azure
-(11.0.1 constaté sur App Service Windows le 20 décembre 2026). Le projet exige au moins la version `AspNetCoreVersion` de
-`Directory.Packages.props` : après une montée de version, vérifier qu'Azure l'a déjà (console Kudu : `dotnet --list-runtimes`),
-sinon le site répond 500.31. Le serveur utilise le GC workstation non concurrent (`ServerGarbageCollection=false`), adapté à un petit plan.
+## Avant de publier
 
-À vérifier dans le portail Azure : lors du dernier contrôle (2 octobre 2026), Azure n'était pas relié à GitHub.
-Un commit/push déclenche la CI de validation, **pas un déploiement**. La publication décrite ici est un Zip Deploy explicite.
-
-### Vérifications avant publication
+1. Passer tous les [contrôles](maintenance.md#contrôles).
+2. Vérifier qu’Azure a la version de .NET demandée par `Directory.Packages.props`, avec `dotnet --list-runtimes` dans la console Kudu. Sinon le site répond 500.31.
+3. Enregistrer le travail dans un commit : sa révision signe les copies que les navigateurs gardent pour s’ouvrir sans réseau.
+4. Installer une fois `wasm-tools` sur la machine qui publie : `sudo dotnet workload install wasm-tools`. Le moteur .NET envoyé aux navigateurs passe de 1 004 à
+   473 Ko. Sans lui, la publication marche aussi, en plus lourd ; c’est le cas de la CI.
+5. Sauvegarder les données : `game.db`, et avec lui `game.db-wal` et `game.db-shm`, qui n’existent que si le site est éveillé.
 
 ```sh
-dotnet restore MudBlazorWebAppJeremyEtu.slnx --locked-mode
-dotnet build MudBlazorWebAppJeremyEtu.slnx -c Release --no-restore
-dotnet test --solution MudBlazorWebAppJeremyEtu.slnx -c Release --no-build
-dotnet format MudBlazorWebAppJeremyEtu.slnx --verify-no-changes --no-restore
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client ci --ignore-scripts
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run lint
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:stack
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:journey
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run test:draw
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client audit
-npm --prefix src/MudBlazorWebAppJeremyEtu.Client run check:updates
+TOKEN=$(az account get-access-token --resource https://management.azure.com/ --query accessToken --output tsv)
+KUDU=https://<app>.scm.azurewebsites.net/api/vfs
+curl --fail --header "Authorization: Bearer $TOKEN" "$KUDU/data/game.db" --output game.db
 ```
 
-Les bundles JavaScript (`wwwroot/dist/`) sont générés par Vite pendant `dotnet build` / `dotnet publish` ; Node 26
-est requis sur la machine qui publie. Les noms de fichiers sont empreints par la publication, aucune étape manuelle de cache.
+## Publier
 
-### Configuration et données
-
-- Aucune clé secrète à configurer : les jetons (4 heures) sont protégés par **ASP.NET Core Data Protection**, dont App Service
-  conserve les clés dans `%HOME%\ASP.NET\DataProtection-Keys`. Supprimer ce dossier impose une reconnexion.
-  L'ancien paramètre `GameToken__SigningKey` n'est plus lu et peut être supprimé.
-- Les comptes sont gérés par **ASP.NET Core Identity** (PBKDF2 avec sel, verrouillage après échecs répétés).
-- Les comptes, profils et scores sont dans une base **SQLite** (`game.db`). Au démarrage, l'application
-  applique les migrations EF Core.
-- **Définir `GameStorage__DataPath`** sur un dossier hors du package, par exemple `D:\home\data`
-  (la base y sera créée). `GameStorage__ContentPath` reste `App_Data` : il contient les niveaux publiés.
-  Pour reprendre les anciennes données, copier `auth/`, `profiles/` et `scores/` dans le dossier de données
-  avant le premier démarrage.
-- **Sauvegarder `game.db` (et `game.db-wal`) avant toute publication.** Elle ne doit jamais provenir du poste de développement.
-- Santé de l'application : `GET /health` (à configurer comme chemin de contrôle d'intégrité dans Azure).
-- Ne pas utiliser `--clean true` sur ce site : il peut effacer les données runtime.
-  `--clean false` n'est pas une sauvegarde : Zip Deploy peut aussi retirer des fichiers
-  présents dans un ancien manifeste de déploiement. Pour un stockage durable à plus
-  grande échelle, utiliser un service de données extérieur au dossier de publication.
-
-### Package et déploiement
-
-Authentification Azure CLI si nécessaire :
+Toujours dans un dossier neuf : la publication échoue si elle y trouve une base ou un réglage de développement.
 
 ```sh
-az login --use-device-code
+rm -rf artifacts/azure-publish artifacts/azure-publish.zip
+dotnet publish src/JeremyEtu/JeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
+(cd artifacts/azure-publish && zip -qr ../azure-publish.zip .)
 ```
 
-Publication Release du serveur depuis la racine du dépôt, dans un **dossier de sortie neuf** :
+Windows garde les DLL du site ouvertes tant qu’il tourne. Un fichier `app_offline.htm` l’arrête proprement le temps de la copie :
 
 ```sh
-dotnet publish src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
+echo '<!DOCTYPE html><meta charset="utf-8"><title>Jeremy Lab</title><p>Le site revient dans une minute.</p>' > artifacts/app_offline.htm
+curl --fail --request PUT --header "Authorization: Bearer $TOKEN" --header 'If-Match: *' --upload-file artifacts/app_offline.htm "$KUDU/site/wwwroot/app_offline.htm"
+sleep 10
+az webapp deploy --resource-group <groupe> --name <app> --src-path artifacts/azure-publish.zip --type zip --clean false
+curl --fail --request DELETE --header "Authorization: Bearer $TOKEN" --header 'If-Match: *' "$KUDU/site/wwwroot/app_offline.htm"
 ```
 
-Le profil produit un exécutable Windows et un `web.config` IIS pointant vers cet exécutable,
-même depuis macOS.
-**Après un changement d'architecture ou de mode (x86 → x64, autonome ↔ dépendant), supprimer les anciennes DLL du
-runtime dans `site/wwwroot`** (API VFS de Kudu, `DELETE` avec `If-Match: *`) : `--clean false` les conserve, et un ancien
-`hostfxr.dll` x86 provoque l'erreur 500.32 « bitness mismatch ».
-Les niveaux Immersive et Journey sont inclus automatiquement. Vérifier que le package ne
-contient ni `App_Data/auth`, ni `App_Data/profiles`, ni `App_Data/scores`, ni configuration
-de développement. Ne pas réutiliser un ancien dossier qui contiendrait ces fichiers.
-Le projet serveur fait échouer la publication si ces fichiers ou des sauvegardes
-`*.orig` / `*.rej` sont encore présents dans le dossier de sortie.
+Le retirer même si la publication échoue : tant qu’il est là, le site répond 503. Ne jamais passer `--clean true`, qui peut effacer les données.
 
-Création de l'archive ZIP sous PowerShell :
+## Vérifier
 
-```powershell
-Compress-Archive -Path "artifacts/azure-publish/*" -DestinationPath "artifacts/azure-publish.zip" -Force
-```
+- `/health` répond `Healthy`.
+- Les pages `/`, `/echo`, `/projets`, `/sous-le-capot`, `/a-propos`, `/journey`, `/immersive` et `/draw` s’ouvrent, avec une console vide.
+- Dans `/sous-le-capot`, « Envoyer au serveur » donne 100 % : la base, les courses et le rejeu marchent.
 
-Sous macOS/Linux, depuis `artifacts/azure-publish`, utiliser `zip -r ../azure-publish.zip .`.
-Le contenu publié doit être à la racine du ZIP, sans dossier parent.
+## Réglages d’Azure
 
-Déploiement, après sauvegarde des données :
+- **.NET 11, 64 bits, WebSockets activés.** Azure fournit .NET : le paquet ne contient que le site.
+- **`GameStorage__DataPath`** : un dossier hors du site, par exemple `D:\home\data`. La base y est créée au premier démarrage.
+- **Contrôle d’intégrité** : `/health`.
+- **Aucun secret** : le site n’a ni compte, ni clé, ni mot de passe.
 
-Sur Windows/IIS, une DLL chargée peut rester verrouillée même après `az webapp stop`.
-Si cela bloque la copie, placer temporairement un `app_offline.htm` dans le dossier
-Azure `site/wwwroot` pour arrêter proprement ASP.NET Core, puis attendre la libération
-du verrou avant de publier. Retirer impérativement ce fichier après la tentative,
-même en cas d'échec, pour remettre le site en ligne. Ne jamais supprimer un fichier
-de maintenance préexistant sans en vérifier l'origine.
+## Données
+
+- Tout est dans la base SQLite `game.db` : scores, courses et paysages. Au démarrage, le site applique les migrations EF Core.
+- Les courses et les paysages viennent des fichiers de `App_Data/`. Le site les importe de nouveau dès que l’un d’eux change.
+- Après un changement du modèle :
 
 ```sh
-az webapp deploy --resource-group <groupe-de-ressources> --name <nom-app> --src-path artifacts/azure-publish.zip --type zip --clean false
+dotnet tool restore
+dotnet ef migrations add <Nom> --project src/JeremyEtu/JeremyEtu.csproj --output-dir Infrastructure/Persistence/Migrations
 ```
 
-Vérification rapide :
+## Pannes déjà rencontrées
 
-```sh
-az webapp show --resource-group <groupe-de-ressources> --name <nom-app> --query "{state:state, defaultHostName:defaultHostName, httpsOnly:httpsOnly}"
-```
-
-Tester aussi `/`, `/journey`, `/immersive`, `/draw` et `/api/journey/levels` ; vérifier le
-chargement des modèles, des sons et des modules JavaScript, ainsi que l'absence d'erreurs
-dans la console du navigateur.
-
-## Données runtime
-
-- Les comptes, profils et scores sont dans la base SQLite `game.db`, dans `GameStorage:DataPath`.
-- Les niveaux sont dans la base SQLite. Les fichiers `App_Data/levels` et `App_Data/journey-levels` (publiés, `GameStorage:ContentPath`) ne servent qu'à l'import initial : un niveau déjà en base n'est jamais réimporté.
-- La base `App_Data/*.db*` et les anciens dossiers `App_Data/auth`, `profiles`, `scores` sont exclus de Git **et de la publication**.
-- Après un changement de modèle EF Core : `dotnet tool restore` puis
-  `dotnet ef migrations add <Nom> --project src/MudBlazorWebAppJeremyEtu/MudBlazorWebAppJeremyEtu.csproj --output-dir Infrastructure/Persistence/Migrations`.
-  La CI échoue si le modèle et les migrations divergent.
-- Les captures `.playwright-cli/` et sauvegardes `*.orig` restent locales ; elles ne sont pas supprimées par le nettoyage.
-
-## Retours d'expérience (acquis sur l'ancienne offre F1)
-
-- **Quota de bande passante** : l'offre F1 limite le trafic sortant à environ 165 Mo par jour. Ne pas
-  télécharger de sauvegarde complète du site ni lancer de tests navigateur lourds sur le site en ligne ;
-  tester sur un serveur local.
-- **Sauvegarde minimale** : seul le dossier de données compte (la base `game.db`, quelques centaines de Ko).
-  `GET https://<nom-app>.scm.azurewebsites.net/api/zip/data/` ne contient **pas** les fichiers à la racine de
-  `D:\home\data` (dont `game.db`). Télécharger chaque fichier via l'API VFS, avec `game.db-wal` et `game.db-shm` :
-  `GET https://<nom-app>.scm.azurewebsites.net/api/vfs/data/game.db`, avec un jeton
-  `az account get-access-token --resource https://management.azure.com/`.
-- **Verrou des DLL** : sur Windows, un déploiement échoue en moins d'une seconde si le site tourne.
-  Déposer un `app_offline.htm` (`PUT .../api/vfs/site/wwwroot/app_offline.htm`), attendre quelques
-  secondes, déployer, puis le supprimer : le `DELETE` VFS exige l'en-tête `If-Match: *`, sans lui il répond `412`
-  et le site reste en 503.
-- **Disque local saturé avec le package autonome (~207 Mo)** : Kudu stocke le zip, l'extrait, puis recopie dans le miroir
-  local de `wwwroot` (`D:\local\VirtualDirectory0`) ; avec les fichiers obsolètes d'anciens déploiements, cela dépasse le quota
-  local. Remèdes appliqués le 11 novembre 2026 : supprimer les anciens fichiers de `wwwroot` absents du nouveau package (API VFS),
-  vider `D:\local\Temp\zipdeploy` (API `/api/command`), puis déployer en **deux zips** (`wwwroot/` seul, puis le reste sans
-  `BlazorDebugProxy`) avec `app_offline.htm` en place pendant l'opération.
-- **Disque plein** : une erreur « There is not enough space on the disk » vient du dossier temporaire
-  `D:\local\Temp\zipdeploy`, qui conserve les paquets des tentatives précédentes (plusieurs centaines
-  de Mo). Le vider avant de relancer.
-- **Paquet** : `dotnet publish ... -p:PublishProfile=AzureWindows`, zip du contenu à la racine, puis
-  `az webapp deploy --type zip --clean false --restart false --async true`. Le statut `4` de
-  `/api/deployments/latest` signale un succès.
-- **Vérification** : tester `/`, `/jeux`, `/projets`, `/contact`, `/mentions-legales`, `/journey`,
-  `/immersive`, `/draw`, `/api/journey/levels`, `robots.txt` et `sitemap.xml`, puis comparer le
-  contenu de `App_Data` avec la sauvegarde.
+| Ce qui se passe | Pourquoi | Que faire |
+| --- | --- | --- |
+| 500.31 | Azure n’a pas encore la version de .NET demandée | attendre qu’Azure l’ait, ou revenir à la précédente |
+| 500.32, « bitness mismatch » | d’anciennes DLL de .NET, en 32 bits, sont restées dans `site/wwwroot` | les effacer : `--clean false` garde tout |
+| La publication échoue en moins d’une seconde | le site tourne et garde ses DLL ouvertes | `app_offline.htm`, comme plus haut |
+| « There is not enough space on the disk » | les paquets des essais précédents restent dans `D:\local\Temp\zipdeploy` | vider ce dossier avec la console Kudu |
+| 412 en effaçant un fichier par l’API | l’en-tête `If-Match: *` manque | l’ajouter |
+| La sauvegarde par `/api/zip/data/` n’a pas la base | elle oublie les fichiers posés à la racine de `data` | les prendre un par un, comme plus haut |

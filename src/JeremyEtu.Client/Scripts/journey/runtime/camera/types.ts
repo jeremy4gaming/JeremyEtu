@@ -1,0 +1,66 @@
+import type { forkAt } from '../../world-sequence.ts';
+
+export type LayoutClass = 'desktop' | 'compact' | 'portrait';
+export type Vec2 = { x: number; y: number };
+export type FrameProfile = { x: number; y: number; band: readonly number[]; viewHeight: number; forkX: number };
+export type ViewBounds = { base: number; max: number; scale?: number };
+export type MenuProfile = { x: number; y: number; lift: number; cover: number };
+export type StormFrame = { from: number; to: number; shift: number; zoom: number; margin: number; rate: number };
+export type Landing = { valid: boolean; x: number; y: number; t: number; ground: number };
+export type AirSim = {
+    x: number;
+    y: number;
+    vy: number;
+    speed: number;
+    hold: number;
+    t: number;
+    g: number;
+    prevX: number;
+    prevY: number;
+};
+export type CourseSource = Parameters<typeof forkAt>[0];
+export type PhotoView = { x: number; y: number; zoom: number };
+export type PhotoLimits = {
+    minZoom: number;
+    maxZoom: number;
+    left: number;
+    right: number;
+    bottom: number;
+    top: number;
+};
+export type Frustum = { width: number; height: number };
+export interface CameraFrame {
+    layout: LayoutClass;
+    zoom: number;
+    look: number;
+    mode: string;
+    menuTime: number;
+    drift: Vec2;
+    riderScreen: { x: number; y: number; pxPerUnit: number };
+    viewHeight: number;
+    targetHeight: number;
+    speed: number;
+    speedHold: number;
+    flow: number;
+    storm: number;
+    shake: number;
+    punch: number;
+    lastChance: boolean;
+    kick: number;
+    kickV: number;
+    offX: number;
+    offY: number;
+    time: number;
+    shakeOut: Vec2;
+    wasGrounded: boolean;
+    airVy: number;
+    airTime: number;
+    lastX: number;
+    falls: number;
+    respawnT: number;
+    respawnFromX: number;
+    respawnFromY: number;
+    caughtTime: number;
+    bounds: ViewBounds;
+    landing: Landing;
+}

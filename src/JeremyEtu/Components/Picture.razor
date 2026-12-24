@@ -1,0 +1,26 @@
+@* A picture of wwwroot/img, which holds it in three widths: the browser takes the one it needs. *@
+<img class="is-@Name.Replace('/', '-')" src="@Source(1280)" srcset="@($"{Source(640)} 640w, {Source(1280)} 1280w, {Source(1920)} 1920w")" sizes="@Sizes"
+     width="1920" height="@Height" alt="@Alt" loading="@(Eager ? null : "lazy")" fetchpriority="@(Eager ? "high" : null)" />
+
+@code {
+    /// <summary>Path under <c>img/</c>, without the width nor the extension.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Alt { get; set; } = "";
+
+    /// <summary>Width of the picture on the page, for each width of the window.</summary>
+    [Parameter, EditorRequired]
+    public string Sizes { get; set; } = "";
+
+    /// <summary>Height of the widest file.</summary>
+    [Parameter]
+    public int Height { get; set; } = 1200;
+
+    /// <summary>For the picture seen first: it does not wait for the layout of the page.</summary>
+    [Parameter]
+    public bool Eager { get; set; }
+
+    private string Source(int width) => Assets.Url($"img/{Name}-{width}.avif");
+}
