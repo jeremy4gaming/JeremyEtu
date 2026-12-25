@@ -3,18 +3,26 @@ import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fanfareLift } from '../../../Scripts/journey/music/cues.ts';
 import type { Timbre } from '../../../Scripts/journey/music/instruments.ts';
-import { nearestSample, SAMPLE_NOTES } from '../../../Scripts/journey/music/samples.ts';
+import { isRecorded, nearestSample, SAMPLE_NOTES } from '../../../Scripts/journey/music/samples.ts';
 import { chordAt, driveOf, notesAt, pulseOf } from '../../../Scripts/journey/music/score.ts';
 import { themeOf, THEMES } from '../../../Scripts/journey/music/themes.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { pitch } from './rig.ts';
 
-void test('every landscape has a score of its own, whose harp and answers stay in the chord of the bar', () => {
+void test('every landscape has a score of its own: a melody in its key, a harp and answers in the chord of the bar', () => {
     const phrases = new Set<string>();
     for (const theme of THEMES) {
         assert.deepEqual([theme.chords.length, theme.melody.length, theme.answer.length], [8, 32, 32], theme.id);
+        const key = new Set(theme.chords.flat().map(pitch));
         for (let step = 0; step < 64; step++) {
             const { chord, lead, offbeat, arpeggio, descant, fill } = notesAt(theme, step);
+            if (lead !== null) {
+                assert.ok(key.has(pitch(lead)), `${theme.id}, step ${step}: ${lead} is out of key`);
+                assert.ok(
+                    isRecorded(theme.lead, lead),
+                    `${theme.id}, step ${step}: the timbre would change on ${lead}`
+                );
+            }
             const tones = new Set(chord.map(pitch));
             for (const note of [offbeat, arpeggio, descant, fill])
                 assert.ok(note === null || tones.has(pitch(note)), `${theme.id}, step ${step}: ${note}`);

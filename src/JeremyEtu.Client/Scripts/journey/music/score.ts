@@ -34,12 +34,6 @@ const at = <T>(list: readonly T[], index: number) => required(list[index], 'scor
 
 export const chordAt = (theme: Theme, bar: number) => at(theme.chords, bar % theme.chords.length);
 
-/** The scores are written in major: over a minor chord, the tenth of the melody comes down with the third. */
-function melodyNote(chord: Chord, offset: number) {
-    const minor = chord[3] - chord[2] === 3;
-    return chord[0] + offset - (minor && offset === 16 ? 1 : 0);
-}
-
 export function notesAt(theme: Theme, step: number): StepNotes {
     const bar = Math.floor(step / STEPS_PER_BAR);
     const beat = step % STEPS_PER_BAR;
@@ -52,7 +46,7 @@ export function notesAt(theme: Theme, step: number): StepNotes {
         chord,
         bar,
         beat,
-        lead: offset === null ? null : melodyNote(chord, offset),
+        lead: offset === null ? null : chord[0] + offset,
         bass: chord[0] - 12 + at(theme.bass, beat),
         offbeat: at(chord, at(theme.offbeat, beat >> 1)),
         arpeggio: beat % 2 === 0 ? chord[tone] + above : null,
