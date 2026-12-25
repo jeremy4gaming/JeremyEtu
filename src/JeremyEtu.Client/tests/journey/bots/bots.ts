@@ -18,8 +18,8 @@
 // - 'singles': 'tricks' capped at one forward turn per air (a casual trickster).
 //
 // runtime.ts holds the environment, the types and the report, policy.ts the policies, human.ts the average human.
-// This file exports all of them.
-export type { BotState, HumanOptions, Policy, RideOptions, RideSummary, StepObserver } from './runtime.ts';
-export { DT, IDS, Input, makeRun, RAW, Sim, T, W } from './runtime.ts';
+// This file exports what the tests need of them.
+export type { BotState, Policy, RideSummary } from './runtime.ts';
+export { DT, IDS, makeRun, RAW, Sim, T, W } from './runtime.ts';
 export { ride } from './policy.ts';
-export { HUMAN, rideHuman } from './human.ts';
+export { rideHuman } from './human.ts';

@@ -9,7 +9,7 @@ import { stubPresentation } from '../support/stub-modules.ts';
 
 export type Policy = 'passive' | 'hold' | 'crest' | 'tricks' | 'singles' | 'human';
 export type BotState = JourneyState & { recorded: RunEvent[] };
-export type StepObserver = ((state: BotState) => void) | null;
+type StepObserver = ((state: BotState) => void) | null;
 export interface RideOptions {
     stopOnCatch?: boolean;
     onStep?: StepObserver;

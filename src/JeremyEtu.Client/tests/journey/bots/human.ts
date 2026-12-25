@@ -4,7 +4,6 @@ import type { BotState, HumanOptions, RideSummary } from './runtime.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { rng } from '../../../Scripts/shared/random.ts';
 
-// The « average human » through the real input API.
 // Unlike the policies (which write state.pressed directly before every
 // fixed step), this driver goes through exactly what the browser does:
 // - press(state, 'Space') of input.ts on key down (refused during a wipeout /
@@ -19,7 +18,7 @@ import { rng } from '../../../Scripts/shared/random.ts';
 // with noise: early or late); jump the telegraphed rocks and chasm lips (with
 // noise, so some are missed); in the air, press again when falling close to a
 // descending slope (the natural « dive »). No tricks at all.
-export const HUMAN = Object.freeze({
+const HUMAN = Object.freeze({
     latency: 0.18, // s from what is seen to the key
     jitter: 0.06, // ± s added to each decision's latency
     look: 0.12, // s of ground read ahead of the board
