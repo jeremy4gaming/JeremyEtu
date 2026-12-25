@@ -77,7 +77,7 @@
                         {
                             <label @key="side.Name">
                                 <span>@side.Name</span>
-                                <input type="number" inputmode="decimal" min="0.1" step="any" disabled="@(!side.Editable)"
+                                <input type="number" name="@side.Name" inputmode="decimal" min="0.1" step="any" disabled="@(!side.Editable)"
                                        @bind:get="side.Length" @bind:set="@(length => Send("setSideLength", side.Index, length))" />
                             </label>
                         }
@@ -93,7 +93,7 @@
                         {
                             <label @key="corner.Name">
                                 <span>@corner.Name</span>
-                                <input type="number" inputmode="decimal" min="1" max="180" step="any" disabled="@(!corner.Editable)"
+                                <input type="number" name="@corner.Name" inputmode="decimal" min="1" max="180" step="any" disabled="@(!corner.Editable)"
                                        @bind:get="corner.Degrees" @bind:set="@(degrees => Send("setCornerAngle", corner.Index, degrees))" />
                             </label>
                         }

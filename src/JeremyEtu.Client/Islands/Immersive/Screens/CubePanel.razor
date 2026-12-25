@@ -1,7 +1,7 @@
 @* The name of the player, and the colour of their cube. *@
 <label class="im-name">
     <span>Pseudo</span>
-    <input type="text" value="@PlayerName" @oninput="@(args => PlayerNameChanged.InvokeAsync(args.Value?.ToString() ?? ""))" placeholder="Invité" maxlength="24" autocomplete="off" />
+    <input type="text" name="nickname" value="@PlayerName" @oninput="@(args => PlayerNameChanged.InvokeAsync(args.Value?.ToString() ?? ""))" placeholder="Invité" maxlength="24" />
 </label>
 <p class="im-purse"><i class="im-coin"></i><b>@Economy.Balance</b> Chaque course en cache trois.</p>
 <div class="im-colors" role="group" aria-label="Couleur du cube">

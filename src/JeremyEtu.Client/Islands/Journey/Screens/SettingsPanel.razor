@@ -39,7 +39,7 @@
 </section>
 @if (!Running)
 {
-    <label class="journey-name"><span>Ton nom, pour les autres voyageurs</span><input type="text" maxlength="24" value="@PlayerName" @onchange="args => PlayerNameChanged.InvokeAsync(args.Value?.ToString())" placeholder="Voyageur" autocomplete="nickname" /></label>
+    <label class="journey-name"><span>Ton nom, pour les autres voyageurs</span><input type="text" name="nickname" maxlength="24" value="@PlayerName" @onchange="args => PlayerNameChanged.InvokeAsync(args.Value?.ToString())" placeholder="Voyageur" /></label>
 }
 
 @code {
