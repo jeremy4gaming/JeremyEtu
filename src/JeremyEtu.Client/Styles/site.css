@@ -429,10 +429,6 @@
         text-underline-offset: 0.25em;
     }
 
-    .soft {
-        color: var(--ink-soft);
-    }
-
     .caption {
         color: var(--ink-soft);
         font-size: 0.9375rem;

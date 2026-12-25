@@ -66,7 +66,7 @@
         else
         {
             <ol class="im-list is-ranked">
-                @foreach (var score in Leaderboard.Take(6))
+                @foreach (var score in Leaderboard)
                 {
                     <li><strong>@score.PlayerName</strong><span>@Tries.Count(score.Attempts)</span><b>@score.Percentage %</b></li>
                 }

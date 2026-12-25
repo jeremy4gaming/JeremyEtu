@@ -97,7 +97,7 @@ function checkStormApproach(rt: RunSetup) {
     // screen), forward streaks and the edge vignette, all clear of the rider.
     Object.assign(state.storm, { active: true, x: state.x - 30, gap: 30, danger: 0.75 });
     frame(2);
-    assert.equal(storm.body.visible, true, 'V6: the plume shows through the body mesh');
+    assert.equal(storm.body.visible, true, 'the plume shows through the body mesh');
     assert.ok(state.storm.x + 7 < camera.position.x + camera.left, 'the wall itself is off screen');
     assert.ok(storm.plume.strength > 0.9 && storm.plume.edge > 1, `plume ${JSON.stringify(storm.plume)}`);
     assert.equal(storm.overlay.visible, true);

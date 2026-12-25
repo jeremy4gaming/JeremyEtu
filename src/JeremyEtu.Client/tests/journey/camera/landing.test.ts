@@ -196,7 +196,6 @@ void test('ballistic prediction: held plongée dives land where predicted', () =
             }
         }
     }
-    console.log(`V6 plongée: ${tally.dives} held dives, worst landing error ${tally.worst.toFixed(3)} u`);
     assert.ok(tally.dives >= 20, `${tally.dives} held dives`);
     // One runtime step at ≤ 52 u/s is 0.43 u: the dive landing is predicted to the step.
     assert.ok(tally.worst <= 0.45, `dive landing error ${tally.worst.toFixed(3)} u`);

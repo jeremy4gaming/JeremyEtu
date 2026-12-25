@@ -7,8 +7,7 @@ namespace JeremyEtu.Features.Immersive;
 
 internal static class ScoreEndpoints
 {
-    private const int DefaultPageSize = 50;
-    private const int MaxPageSize = 200;
+    private const int RankingLength = 6;
 
     extension(IEndpointRouteBuilder endpoints)
     {
@@ -21,9 +20,8 @@ internal static class ScoreEndpoints
         }
     }
 
-    /// <summary>One line per player: their best run on the course, as it is now. What was run before a change stays in the database.</summary>
-    private static async Task<Ok<List<ScoreDto>>> GetForLevel(
-        string levelId, GameDbContext db, CourseStore courses, CancellationToken cancellationToken, int? take = null, int? skip = null)
+    /// <summary>The first players, with their best run on the course as it is now. What was run before a change stays in the database.</summary>
+    private static async Task<Ok<List<ScoreDto>>> GetForLevel(string levelId, GameDbContext db, CourseStore courses, CancellationToken cancellationToken)
     {
         var version = (await courses.FindAsync(levelId, cancellationToken).ConfigureAwait(false))?.Version;
         var scores = db.Scores.AsNoTracking().Where(score => score.LevelId == levelId && score.CourseVersion == version);
@@ -38,8 +36,7 @@ internal static class ScoreEndpoints
             .OrderByDescending(score => score.Percentage)
             .ThenBy(score => score.Attempts)
             .ThenBy(score => score.Id)
-            .Skip(Math.Max(skip ?? 0, 0))
-            .Take(Math.Clamp(take ?? DefaultPageSize, 1, MaxPageSize))
+            .Take(RankingLength)
             .Select(score => new ScoreDto(score.PlayerName, score.Attempts, score.Percentage))
             .ToListAsync(cancellationToken).ConfigureAwait(false));
     }

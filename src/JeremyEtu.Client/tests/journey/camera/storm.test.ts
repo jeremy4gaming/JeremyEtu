@@ -101,17 +101,14 @@ function presence(state: JourneyState) {
     const plume = Rules.stormPlume(state.storm.danger, state.cameraFrame!.layout, v.width, state.x - v.left);
     return {
         wall,
-        plume: plume.strength > 0.5 ? Math.max(0, plume.edge) * px : 0,
+        plume,
         total: Math.max(wall, plume.strength > 0.5 ? plume.edge * px : 0),
         fx: v.fx(state.x),
         ahead: v.right - state.x,
-        plumeData: plume,
-        px,
     };
 }
 
 void test('Storm in portrait: danger shifts the rider right (more than desktop), the storm reads ≥ N px, look-ahead kept', () => {
-    const rows = [];
     const screens: ScreenSpec[] = [
         ['portrait 390×844', 390, 844],
         ['portrait 360×800', 360, 800],
@@ -126,9 +123,6 @@ void test('Storm in portrait: danger shifts the rider right (more than desktop),
             for (const danger of [0.6, 0.9]) {
                 const state = stormHeld(w, h, danger, speed);
                 const p = presence(state);
-                rows.push(
-                    `${name} @${speed} d${danger}: rider x ${base.toFixed(3)}→${p.fx.toFixed(3)}, wall ${p.wall.toFixed(0)} px, plume ${p.plume.toFixed(0)} px, ahead ${p.ahead.toFixed(1)} u`
-                );
                 const band = FRAME_PROFILES[layout].band;
                 assert.ok(
                     p.fx <= required(band[1], 'band[1]') - 0.03 + 1e-6,
@@ -150,8 +144,8 @@ void test('Storm in portrait: danger shifts the rider right (more than desktop),
                     );
                     // The plume's front quad (in front of the rider) ends ≥ frontClear left of it.
                     assert.ok(
-                        p.plumeData.front.strength === 0 ||
-                            p.plumeData.front.extent <= state.x - view(state).left - Rules.STORM_PLUME.frontClear + 1e-9
+                        p.plume.front.strength === 0 ||
+                            p.plume.front.extent <= state.x - view(state).left - Rules.STORM_PLUME.frontClear + 1e-9
                     );
                 } else {
                     assert.ok(
@@ -172,5 +166,4 @@ void test('Storm in portrait: danger shifts the rider right (more than desktop),
     assert.ok(dp > dd + 0.03, `portrait shift ${dp.toFixed(3)} vs desktop ${dd.toFixed(3)}`);
     // On a desktop, the wall itself is on the screen at the last chance.
     assert.ok(presence(desk).wall > 0, 'desktop: the wall itself shows at last chance');
-    console.log(`V6 storm presence:\n  ${rows.join('\n  ')}`);
 });

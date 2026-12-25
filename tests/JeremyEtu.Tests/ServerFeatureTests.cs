@@ -95,21 +95,19 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
     }
 
     [Fact]
-    public async Task ScoresAreRankedAndPagedByTheDatabase()
+    public async Task ARankingStopsAtTheSixthPlayer()
     {
         var ct = TestContext.Current.CancellationToken;
-        await AddLevelAsync("paging-level", "Paging", 3, spikes: 9);
-        for (var index = 0; index < 5; index++)
+        await AddLevelAsync("busy-level", "Busy", 3, spikes: 9);
+        for (var index = 0; index < 7; index++)
         {
             using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores",
-                new SubmitScoreRequestDto($"Pager {index}", "paging-level", index + 1, Presses(index)), ct);
+                new SubmitScoreRequestDto($"Runner {index}", "busy-level", index + 1, Presses(index)), ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        var page = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/paging-level?take=2&skip=1", ct);
-        Assert.Equal([40, 30], page!.Select(score => score.Percentage));
-        var all = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/paging-level?take=100000&skip=-3", ct);
-        Assert.Equal(5, all!.Length);
+        var ranking = await fixture.Client.GetFromJsonAsync<ScoreDto[]>("/api/immersive/scores/level/busy-level", ct);
+        Assert.Equal([70, 60, 50, 40, 30, 20], ranking!.Select(score => score.Percentage));
     }
 
     [Fact]
