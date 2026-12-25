@@ -1,11 +1,13 @@
-// « Aube des dunes »: a caravan under way. D mixolydian, in groups of three, three and two; hand drums and an oboe.
+// « Aube des dunes »: a caravan under way. D mixolydian, in groups of three, three and two; hand drums, a guitar and an
+// oboe, then a whole dance floor.
+import { DANCE_IN_FOUR } from '../dance.ts';
 import { FOUR_FOUR } from '../notation.ts';
 import { bass, beat, counter, figure, melody, pad, stabs } from '../parts.ts';
 import { compose } from '../theme.ts';
 
 export const DUNES = compose({
     id: 'aube-des-dunes',
-    tempo: [138, 156],
+    tempo: [122, 138],
     meter: FOUR_FOUR,
     scale: 'D E F# G A B C',
     sections: [
@@ -43,6 +45,7 @@ export const DUNES = compose({
         melody('violins', -3, 12, { from: 4, in: 'A' }),
         melody('flute', -3, 12, { from: 4, in: 'C' }),
         melody('trombones', -5, -12, { from: 4 }),
+        melody('lead', 0, 0, { from: 4 }),
 
         counter('violins', -7, 0, { from: 2, in: 'A' }),
         counter('cellos', -5, -12, { in: 'BC' }),
@@ -51,7 +54,11 @@ export const DUNES = compose({
         pad('violins', -11, [76, 88], { from: 3, in: 'C', voices: 1 }),
         pad('trombones', -14, [46, 62], { from: 4 }),
 
-        figure('harp', -5, [50, 81], 'x.x.x.x.x.x.x.x.', '02132313', { to: 2, follow: 'all' }),
+        figure('guitar', -4, [50, 76], 'X.x.x.X.x.x.X.x.', '02132313', { to: 2, follow: 'all' }),
+        stabs('guitar', -9, [50, 69], 'X.ox.oX.X.ox.oX.', { from: 3, voices: 4 }),
+        stabs('piano', -7, [57, 76], 'X.....X.....X...', { from: 2, to: 2 }),
+        stabs('piano', -5, [60, 79], 'X..X..X.X..X..X.', { from: 3 }),
+        figure('pluck', -10, [69, 93], 'XxxXxxXxXxxXxxXx', '0213', { from: 4, follow: 'accents' }),
         figure('harp', -4, [62, 89], 'x.x.x.x.x.x.x.x.', '02132313', { from: 3, on: 'air', follow: 'all' }),
         figure('violas.short', -9, [55, 76], 'XooXooXoXooXooXo', '2102102021021020', { to: 1, follow: 'accents' }),
         figure('violas.short', -5, [55, 76], 'XooXooXoXooXooXo', '2102102021021020', { from: 2, follow: 'accents' }),
@@ -61,19 +68,17 @@ export const DUNES = compose({
         bass('cellos.pizz', -4, 36, 'X.....X.....X...', '115', { to: 1 }),
         bass('basses.pizz', -2, 28, 'X.....X.....X...', '1', { to: 1, on: 'ground' }),
         bass('cellos.short', -2, 36, 'X.o.o.X.o.o.X.o.', '11111585', { from: 2 }),
-        bass('basses.short', 1, 28, 'X.....X.....X...', '1', { from: 2, on: 'ground' }),
+        bass('basses.short', 1, 28, 'X.....X.....X...', '1', { from: 2, to: 2, on: 'ground' }),
         stabs('horns.short', -8, [50, 66], 'X.....X.....X...', { from: 3, in: 'BC' }),
         stabs('trombones.short', -7, [48, 64], 'X.....X.....X...', { from: 4 }),
 
-        beat('giant', 0, 'X.....x.X.......|X.....x.X...x.x.', { from: 2, on: 'ground' }),
+        ...DANCE_IN_FOUR,
+        beat('giant', 0, 'X.....x.X.......|X.....x.X...x.x.', { from: 2, to: 2, on: 'ground' }),
         beat('tumba', -5, 'X.......X..x....'),
         beat('conga', -5, '..X...X...o.X..o'),
         beat('quinto', -8, '...xo..xo.x..xox', { from: 2 }),
         beat('shaker', -9, 'xoXoxoXoxoXoxoXo'),
         beat('tambourine', -9, '....X.......X.x.', { from: 2 }),
-        beat('sticks', -8, 'X..x..x.X..x..xx', { from: 3 }),
-        bass('timpani', -4, 43, 'X.....x.....x.x.', '1151', { from: 3, on: 'ground' }),
         beat('snare', -12, 'xooxooxoxooxooxx', { from: 4 }),
-        beat('bass-drum', -4, 'X.......x.......', { from: 4, on: 'ground' }),
     ],
 });

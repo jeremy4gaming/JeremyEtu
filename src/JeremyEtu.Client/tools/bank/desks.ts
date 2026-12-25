@@ -1,27 +1,45 @@
-// The desks of the orchestra, and which recordings of VSCO 2 Community Edition each of them keeps.
+// The desks of the orchestra: which recordings of VSCO 2 Community Edition each of them keeps, or which instrument of
+// Immersive it plays.
+import type { PATCHES } from '../../Scripts/immersive/music/patches.ts';
+import type { Drum } from '../../Scripts/immersive/music/synth/kit.ts';
 import type { Bell } from './signal.ts';
 
-export interface DeskSource {
-    /** A folder of the library, and which of its files. */
-    readonly from: string;
-    readonly takes: RegExp;
+interface Kept {
     /** Kept of each recording. */
     readonly seconds: number;
     /** Bowed or blown for as long as the note lasts. */
     readonly held?: true;
+    readonly stereo?: true;
+}
+
+/** An instrument of Immersive, on these MIDI notes. */
+export interface SynthSource extends Kept {
+    readonly patch: keyof typeof PATCHES;
+    readonly notes: readonly number[];
+}
+
+export interface KitSource extends Kept {
+    readonly hit: Drum;
+}
+
+export interface RecordedSource extends Kept {
+    /** A folder of the library, and which of its files. */
+    readonly from: string;
+    readonly takes: RegExp;
     /** Without a pitch. */
     readonly drum?: true;
-    readonly stereo?: true;
     /** In hertz: under it, a microphone only heard the room. */
     readonly cut: number;
     readonly bells?: readonly Bell[];
     /** In seconds. A bow is heard a little after its attack, a drum at once: the note starts that much earlier. */
     readonly early?: number;
-    /** The harp is named an octave too high. */
+    /** The harp and the piano are named an octave too high. */
     readonly octave?: number;
     /** The drums that have a pitch, and no note in their name. */
     readonly tuned?: Readonly<Record<string, number>>;
 }
+
+export type DeskSource = RecordedSource | SynthSource | KitSource;
 
 const VSCO1 = 'VSCO 1 Percussion';
 const GIANT = `${VSCO1}/drums/other/ethnic/giant`;
@@ -173,6 +191,15 @@ export const DESKS: Readonly<Record<string, DeskSource>> = {
         early: 0.008,
         octave: -1,
     },
+    piano: {
+        from: 'Keys/Upright Nr1',
+        takes: /_(C[2-7]|G[2-6])_f_RR1/,
+        seconds: 1.5,
+        cut: 55,
+        bells: [[2800, 2, 0.8]],
+        octave: -1,
+    },
+    guitar: { patch: 'guitar', notes: [45, 50, 55, 60, 65, 70, 76], seconds: 1.5, stereo: true },
     marimba: { from: 'Percussion/Marimba', takes: /./, seconds: 1, cut: 60 },
     glock: { from: 'Percussion/Glock', takes: /./, seconds: 1.8, cut: 500 },
     timpani: {
@@ -220,13 +247,6 @@ export const DESKS: Readonly<Record<string, DeskSource>> = {
     conga: { from: 'Percussion', takes: /^Conga-HitN_v[23]/, seconds: 0.45, drum: true, cut: 90 },
     quinto: { from: 'Percussion', takes: /^Quinto-HitN_v[23]/, seconds: 0.4, drum: true, cut: 120 },
     snare: { from: `${VSCO1}/drums/snare/drum3_marching`, takes: /_(p|mp)_/, seconds: 0.32, drum: true, cut: 160 },
-    'snare.hit': {
-        from: `${VSCO1}/drums/snare/drum3_marching`,
-        takes: /_(f|fff)_[12]$/,
-        seconds: 0.5,
-        drum: true,
-        cut: 140,
-    },
     tambourine: { from: 'Percussion', takes: /^Tamb1-Hit_v2/, seconds: 0.45, drum: true, cut: 800 },
     shaker: { from: `${VSCO1}/varWood/Camo's Shaker`, takes: /[1-57]$/, seconds: 0.2, drum: true, cut: 1200 },
     triangle: { from: 'Percussion', takes: /^Triangle6-Hit_v2/, seconds: 1.1, drum: true, cut: 900 },
@@ -240,4 +260,10 @@ export const DESKS: Readonly<Record<string, DeskSource>> = {
     },
     /** The only one that is heard at its end: it rises to the beat. */
     swell: { from: 'Percussion', takes: /^susCymb1-cresc-Short/, seconds: 2.2, drum: true, stereo: true, cut: 250 },
+    lead: { patch: 'anthem', notes: [58, 63, 68, 73, 78, 83, 88], seconds: 2.2, held: true, stereo: true },
+    pluck: { patch: 'pluck', notes: [60, 66, 72, 78, 84, 90], seconds: 0.6, stereo: true },
+    sub: { patch: 'roundBass', notes: [28, 33, 38], seconds: 2.4, held: true },
+    kick: { hit: 'kick', seconds: 0.4 },
+    clap: { hit: 'clap', seconds: 0.4, stereo: true },
+    hat: { hit: 'openHat', seconds: 0.3, stereo: true },
 };

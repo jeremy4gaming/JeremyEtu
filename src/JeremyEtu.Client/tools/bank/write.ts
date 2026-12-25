@@ -1,19 +1,21 @@
-// Writes the recordings of the score of Horizons (npm run bank:write -- <folder>). The folder keeps the originals, 700 MB
+// Writes the recordings of the score of Horizons (npm run bank:write -- <folder>). The folder keeps the originals, 300 MB
 // that are downloaded once. Needs ffmpeg. For each desk, the takes are cut at their attack, brought to the same loudness,
 // put one after the other in a file, and bank.json says where each of them is.
 import { execFileSync } from 'node:child_process';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DESKS, type DeskSource } from './desks.ts';
+import { DESKS, type DeskSource, type RecordedSource } from './desks.ts';
 import { fetchFile, filesOf, listFiles, nameOf, noteOf, readRecording, type Recording } from './library.ts';
 import { bell, detune, envelope, highPass, loudness } from './signal.ts';
+import { hitDrum, playNote } from './synths.ts';
 
 function usage(): never {
     throw new Error('npm run bank:write -- <a folder for the originals>');
 }
 const folder = process.argv[2] ?? usage();
 const OUTPUT = fileURLToPath(new URL('../../Scripts/journey/music/bank/', import.meta.url));
+const files = await listFiles();
 
 /** In dB: every take is as loud as the others, and the score alone decides who stands out. */
 const LOUDNESS = -23;
@@ -56,13 +58,43 @@ function attackOf(sound: Float32Array, rate: number, desk: DeskSource) {
     return { start: Math.max(0, after(0.1) - 0.006, beat - LONGEST_ATTACK), beat };
 }
 
-function cutTake(name: string, { channels, rate }: Recording, desk: DeskSource) {
-    const { held, seconds, cut, bells = [], early = 0 } = desk;
+/** What a desk plays: a recording for each take, with its note when it is known. */
+interface Played {
+    readonly recording: Recording;
+    readonly note?: number;
+}
+
+async function* playedBy(desk: DeskSource): AsyncGenerator<Played> {
+    if ('patch' in desk) {
+        for (const note of desk.notes) yield { recording: playNote(desk.patch, note, desk.seconds), note };
+    } else if ('hit' in desk) {
+        yield { recording: hitDrum(desk.hit) };
+    } else {
+        for (const file of filesOf(desk, files)) {
+            const recording = await readRecording(await fetchFile(folder, file));
+            yield { recording, ...tuningOf(nameOf(file.path), recording, desk) };
+        }
+    }
+}
+
+/** The note that is heard, a little higher or lower than the one of the name. */
+function tuningOf(name: string, { channels, rate }: Recording, desk: RecordedSource) {
+    if (desk.drum) return {};
+    const named = noteOf(name, desk);
+    if (desk.tuned) return { note: named };
+    const best = nearest(channels);
+    return { note: named + detune(best, rate, named, attackOf(best, rate, desk).beat + 0.08) };
+}
+
+function cutTake({ recording: { channels, rate }, note }: Played, desk: DeskSource) {
+    const { held, seconds } = desk;
+    const { cut = 0, bells = [], early = 0 } = 'from' in desk ? desk : {};
     const best = nearest(channels);
     const { start, beat } = attackOf(best, rate, desk);
     const from = Math.round(start * rate);
     const sound = (desk.stereo ? channels : [best]).map((channel) => {
-        const cleaned = highPass(channel.subarray(from, from + Math.round((seconds + 0.1) * rate)), rate, cut);
+        const kept = channel.subarray(from, from + Math.round((seconds + 0.1) * rate));
+        const cleaned = cut > 0 ? highPass(kept, rate, cut) : kept;
         return bells.reduce((input, one) => bell(input, rate, one), cleaned).subarray(0, Math.round(seconds * rate));
     });
     const lead = beat - start;
@@ -76,25 +108,18 @@ function cutTake(name: string, { channels, rate }: Recording, desk: DeskSource) 
             (value, index) => value * gain * Math.min(1, index / rise) * Math.min(1, (length - index) / fall) ** 1.5
         )
     );
-    const named = desk.drum ? null : noteOf(name, desk);
-    const note =
-        named === null ? {} : { note: rounded(named + (desk.tuned ? 0 : detune(best, rate, named, beat + 0.08))) };
-    return { shaped, rate, ...note, lead: rounded(lead + early), seconds: rounded(length / rate) };
+    const tuned = note === undefined ? {} : { note: rounded(note) };
+    return { shaped, ...tuned, lead: rounded(lead + early), seconds: rounded(length / rate) };
 }
 
-async function writeDesk(name: string, desk: DeskSource, files: Awaited<ReturnType<typeof listFiles>>) {
+async function writeDesk(name: string, desk: DeskSource) {
     const takes: Take[] = [];
     const strips: Float32Array[][] = [];
     let [cursor, rate] = [0, 0];
-    for (const file of filesOf(desk, files)) {
-        const { shaped, ...take } = cutTake(
-            nameOf(file.path),
-            await readRecording(await fetchFile(folder, file)),
-            desk
-        );
-        ({ rate } = take);
-        const { rate: _rate, ...known } = take;
-        takes.push({ ...known, at: rounded(cursor / rate) });
+    for await (const played of playedBy(desk)) {
+        const { shaped, ...take } = cutTake(played, desk);
+        ({ rate } = played.recording);
+        takes.push({ ...take, at: rounded(cursor / rate) });
         const gap = new Float32Array(Math.round(SILENCE * rate));
         for (const [channel, sound] of shaped.entries()) (strips[channel] ??= []).push(sound, gap);
         cursor += (shaped[0]?.length ?? 0) + gap.length;
@@ -127,13 +152,12 @@ function encode(input: Uint8Array, rate: number, channels: number, target: strin
     execFileSync('ffmpeg', ['-v', 'error', '-y', ...raw, ...opus, ...exact, target], { input });
 }
 
-const files = await listFiles();
 await rm(OUTPUT, { recursive: true, force: true });
 await mkdir(OUTPUT, { recursive: true });
 const bank: Record<string, { boost: number; takes: Take[] }> = {};
 let [bytes, seconds] = [0, 0];
 for (const [name, desk] of Object.entries(DESKS)) {
-    const written = await writeDesk(name, desk, files);
+    const written = await writeDesk(name, desk);
     bank[name] = written.sheet;
     bytes += written.size;
     seconds += written.seconds;

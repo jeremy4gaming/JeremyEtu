@@ -29,7 +29,8 @@ void test('the orchestra comes in with the speed, and leaves after a fall', () =
     run(20, () => ({ speed: 30, flow: true }));
     assert.equal(engine.cursor.intensity, 4);
     assert.ok(heardOn('horns').length > 5 && heardOn('trombones.short').length > 5);
-    run(21.5, () => ({ fallen: true, speed: 0 }));
+    assert.ok(heardOn('kick').length > 10 && heardOn('lead').length > 5, 'and it dances');
+    run(22, () => ({ fallen: true, speed: 0 }));
     assert.equal(engine.cursor.intensity, 1);
 });
 

@@ -1,12 +1,13 @@
-// « Les falaises roses »: a ride along the edge. B flat major at a gallop, for the brass; it borrows two chords from the
-// minor on its way back.
+// « Les falaises roses »: a ride along the edge. B flat major at a gallop, for the brass and a guitar; it borrows two
+// chords from the minor on its way back.
+import { DANCE_IN_FOUR } from '../dance.ts';
 import { FOUR_FOUR } from '../notation.ts';
 import { bass, beat, counter, figure, melody, pad, stabs } from '../parts.ts';
 import { compose } from '../theme.ts';
 
 export const CLIFFS = compose({
     id: 'les-falaises-roses',
-    tempo: [142, 160],
+    tempo: [126, 142],
     meter: FOUR_FOUR,
     scale: 'Bb C D Eb F G A',
     sections: [
@@ -43,6 +44,8 @@ export const CLIFFS = compose({
         melody('trumpets', 0, 0, { from: 4, in: 'A', players: 2 }),
         melody('violins', -2, 12, { from: 4, in: 'A' }),
         melody('flute', -3, 12, { from: 4, in: 'BC' }),
+        melody('lead', 0, 12, { from: 4, in: 'A' }),
+        melody('lead', 0, 0, { from: 4, in: 'BC' }),
 
         counter('trumpets.short', -4, 0, { from: 2, in: 'A', players: 2 }),
         counter('cellos', -5, -12, { in: 'BC' }),
@@ -51,7 +54,11 @@ export const CLIFFS = compose({
         pad('violins', -7, [76, 88], { from: 3, in: 'AC', voices: 1 }),
         pad('trombones', -12, [46, 62], { from: 4 }),
 
-        figure('harp', -5, [50, 81], 'x.x.x.x.x.x.x.x.', '01232343', { to: 2, follow: 'all' }),
+        figure('guitar', -4, [50, 76], 'X.xxX.xxX.xxX.xx', '021302130213', { to: 2, follow: 'accents' }),
+        stabs('guitar', -9, [50, 69], 'X.xoX.xoX.xoX.xo', { from: 3, voices: 4 }),
+        stabs('piano', -7, [58, 77], 'X.....X.....X...', { from: 2, to: 2 }),
+        stabs('piano', -5, [60, 79], 'X..X..X...X.X...', { from: 3 }),
+        figure('pluck', -10, [69, 93], 'X.xxX.xxX.xxX.xx', '021302130213', { from: 4, follow: 'accents' }),
         figure('harp', -4, [62, 89], 'x.x.x.x.x.x.x.x.', '01232343', { from: 3, on: 'air', follow: 'all' }),
         figure('violas.short', -9, [55, 77], 'X.ooX.ooX.ooX.oo', '201', { to: 1, follow: 'accents' }),
         figure('violas.short', -5, [55, 77], 'X.xxX.xxX.xxX.xx', '201', { from: 2, follow: 'accents' }),
@@ -61,20 +68,17 @@ export const CLIFFS = compose({
         bass('cellos.pizz', -4, 36, 'X...X...X...X.x.', '11515', { to: 1 }),
         bass('basses.pizz', -2, 28, 'X.......X.......', '1', { to: 1, on: 'ground' }),
         bass('cellos.short', -2, 36, 'X.xxX.xxX.xxX.xx', '111111111585', { from: 2 }),
-        bass('basses.short', 1, 28, 'X...x...X...x.x.', '1', { from: 2, on: 'ground' }),
+        bass('basses.short', 1, 28, 'X...x...X...x.x.', '1', { from: 2, to: 2, on: 'ground' }),
         stabs('horns.short', -8, [50, 66], 'X.....X.....X...', { from: 3, in: 'BC' }),
         stabs('trombones.short', -6, [48, 64], 'X.....X.....X...', { from: 4 }),
-        bass('tuba.short', -5, 34, 'X.....X.....X...', '1', { from: 4, on: 'ground' }),
 
-        beat('giant', 0, 'X.....xxX.....x.|X.....xxX..x..xx', { from: 2, on: 'ground' }),
+        ...DANCE_IN_FOUR,
+        beat('giant', 0, 'X.....xxX.....x.|X.....xxX..x..xx', { from: 2, to: 2, on: 'ground' }),
         beat('tenor', -9, '....X.......X..x', { from: 3 }),
         beat('snare', -13, 'X.ooX.ooX.ooX.oo', { to: 2 }),
         beat('snare', -9, 'X.xxX.xxX.xxX.xx|X.xxX.xxX.xxXxxx', { from: 3 }),
-        beat('sticks', -9, 'x..xx..xx..xx.xx', { from: 3 }),
         beat('tambourine', -10, '..x...x...x...x.', { from: 2 }),
         beat('shaker', -10, 'X.xoX.xoX.xoX.xo'),
-        bass('timpani', -3, 43, 'X.......X...x.x.', '1151', { from: 2, on: 'ground' }),
-        beat('bass-drum', -4, 'X.......x.......', { from: 4, on: 'ground' }),
-        beat('snare.hit', -5, '....X.......X...', { from: 4 }),
+        bass('timpani', -3, 43, 'X.......X...x.x.', '1151', { from: 2, to: 2, on: 'ground' }),
     ],
 });

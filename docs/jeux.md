@@ -18,10 +18,13 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
 - **Musique** (`Scripts/journey/music/`) : un orchestre joué note par note, un thème par paysage. La partition regarde la route devant la planche (`road.ts`) :
   elle s’allège pendant un saut, retombe sur un temps quand la planche touche le sable, monte avec les dunes et change de partie à chaque horizon. La
   vitesse et les enchaînements font entrer les instruments, la tempête ajoute les siens.
+- **À pleine vitesse, l’orchestre danse** (`music/dance.ts`) : une grosse caisse sur chaque temps, des claps, une basse, et les notes tenues qui
+  s’effacent à chaque coup (`breathe` dans `mix-bus.ts`). Un saut coupe la grosse caisse, la réception la ramène.
 - **Thèmes** (`music/themes/`) : une partition écrite en texte, les accords, la mélodie et son contrechant, puis qui joue quoi et à partir de quand. Un test
   refuse une note hors de la gamme, ou trop loin d’un enregistrement.
-- **Instruments** (`music/bank/`) : 40 pupitres tirés de VSCO 2 Community Edition, dans le domaine public. Leurs auteurs demandent un crédit : il est dans les
-  mentions légales et à la fin du Voyage. La page ne les charge que si le son est activé, derrière ses menus.
+- **Instruments** (`music/bank/`) : 47 pupitres. 40 viennent de VSCO 2 Community Edition, dans le domaine public ; leurs auteurs demandent un crédit, il
+  est dans les mentions légales et à la fin du Voyage. Les 7 autres, guitare, synthés et percussions de danse, sont ceux d’Immersive, enregistrés par
+  l’outil. La page ne les charge que si le son est activé, derrière ses menus.
 - **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`.
 - **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
   écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.

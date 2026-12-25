@@ -1,12 +1,13 @@
-// « Jardins du ciel »: a dance above the clouds. E major in 12/8, for the flute, the marimba and the plucked strings; its
-// third section counts in three where the others count in four.
+// « Jardins du ciel »: a dance above the clouds. E major in 12/8, for the flute, the marimba, the piano and the plucked
+// strings; its third section counts in three where the others count in four.
+import { DANCE_IN_THREES } from '../dance.ts';
 import { TWELVE_EIGHT } from '../notation.ts';
 import { bass, beat, counter, figure, melody, pad, stabs } from '../parts.ts';
 import { compose } from '../theme.ts';
 
 export const GARDENS = compose({
     id: 'jardins-du-ciel',
-    tempo: [118, 136],
+    tempo: [112, 126],
     meter: TWELVE_EIGHT,
     scale: 'E F# G# A B C# D#',
     sections: [
@@ -48,6 +49,7 @@ export const GARDENS = compose({
         melody('trumpets', -1, 0, { from: 4, in: 'B', players: 2 }),
         melody('violins', -3, 12, { from: 4, in: 'A' }),
         melody('trombones', -4, -12, { from: 4 }),
+        melody('lead', 0, 0, { from: 4 }),
 
         counter('cellos', -6, -12),
         counter('horns', -5, -12, { from: 2, to: 2 }),
@@ -60,6 +62,10 @@ export const GARDENS = compose({
         figure('marimba', -5, [57, 84], 'XooXooXoXoXo', '201302203120', { in: 'C', follow: 'accents' }),
         figure('harp', -6, [52, 83], 'x.xx.xx.xx.x', '01232343', { to: 2, follow: 'all' }),
         figure('harp', -4, [64, 89], 'xxxxxxxxxxxx', '012321012321', { from: 3, on: 'air', follow: 'all' }),
+        stabs('piano', -7, [56, 75], 'X..x.xX..x.x', { from: 2, to: 2 }),
+        stabs('piano', -5, [59, 78], 'X.xX.xX.X.X.', { from: 3 }),
+        stabs('guitar', -9, [49, 68], 'X.xX.xX.xX.x', { from: 3, voices: 4 }),
+        figure('pluck', -10, [68, 92], 'XxxXxxXxxXxx', '012321', { from: 4, follow: 'accents' }),
         stabs('violins.pizz', -9, [64, 80], '..x..x..x..x', { to: 3, in: 'AB' }),
         stabs('violas.pizz', -8, [54, 70], '..x..x..x..x', { to: 3, in: 'AB' }),
         stabs('violas.pizz', -7, [54, 70], 'X..X..X.X.X.', { to: 3, in: 'C' }),
@@ -69,20 +75,16 @@ export const GARDENS = compose({
         bass('cellos.pizz', -3, 36, 'X..x..X..x..', '1515', { to: 2 }),
         bass('basses.pizz', -1, 28, 'X.....X.....', '1', { to: 2, on: 'ground' }),
         bass('cellos.short', -2, 36, 'X.xX.xX.xX.x', '11511581', { from: 2 }),
-        bass('basses.short', 1, 28, 'X.....X..x..', '115', { from: 3, on: 'ground' }),
         stabs('horns.short', -9, [50, 66], 'X.....X.....', { from: 4 }),
         stabs('trombones.short', -7, [48, 64], 'X..X..X.X.X.', { from: 4, in: 'C' }),
 
-        beat('giant', 0, 'X....xX.....|X....xX..x.x', { from: 2, on: 'ground' }),
+        ...DANCE_IN_THREES,
+        beat('giant', 0, 'X....xX.....|X....xX..x.x', { from: 2, to: 2, on: 'ground' }),
         beat('conga', -7, '..x..X..x..X'),
         beat('tumba', -7, 'X.....X.....'),
         beat('tambourine', -9, 'x.oX.ox.oX.x', { from: 2 }),
         beat('shaker', -10, 'XoxXoxXoxXox'),
-        beat('sticks', -9, 'x.xX.xx.xX.x', { from: 3 }),
         beat('triangle', -17, '...x.....x..', { to: 2 }),
-        bass('timpani', -4, 43, 'X.....X..x.x', '1155', { from: 3, on: 'ground' }),
         beat('snare', -12, 'x.oX.ox.oXoo', { from: 4 }),
-        beat('snare.hit', -8, '...X.....X..', { from: 4 }),
-        beat('bass-drum', -4, 'X...........', { from: 4, on: 'ground' }),
     ],
 });

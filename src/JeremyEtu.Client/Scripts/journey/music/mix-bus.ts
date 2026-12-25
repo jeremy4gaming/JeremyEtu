@@ -1,5 +1,5 @@
 // What the voices play into: a channel for each desk, with its seat and its share of the hall, then a compressor that
-// holds them together, then a low-pass that the weather and the storm close.
+// holds them together, then a low-pass that the weather and the storm close. The held notes breathe with the kick.
 import { TURN } from '../../shared/math.ts';
 import { DESKS, type Desk } from './desks.ts';
 
@@ -27,6 +27,9 @@ const HALL = {
 const DIP = 0.035;
 const RETURN = 0.25;
 
+/** What a kick takes from the held notes, and in how many seconds they give it, then have it back. */
+const BREATH = { share: 0.6, out: 0.006, hold: 0.05, back: 0.1 };
+
 export type MixBus = ReturnType<typeof createMixBus>;
 
 export function createMixBus(context: BaseAudioContext, destination: AudioNode) {
@@ -43,6 +46,8 @@ export function createMixBus(context: BaseAudioContext, destination: AudioNode) 
     air.frequency.value = AIR.frequency;
     air.gain.value = AIR.gain;
     input.connect(air).connect(compressor).connect(destination);
+    const breath = context.createGain();
+    breath.connect(input);
 
     const send = filter('highpass', HALL.cut);
     const hall = context.createConvolver();
@@ -68,13 +73,13 @@ export function createMixBus(context: BaseAudioContext, destination: AudioNode) 
     function channelOf(desk: Desk) {
         const known = channels.get(desk);
         if (known) return known;
-        const { pan, hall: share } = DESKS[desk];
+        const { pan, hall: share, manner } = DESKS[desk];
         const seat = context.createStereoPanner();
         seat.pan.value = pan;
         const aux = context.createGain();
         aux.gain.value = share;
         const veil = filter('lowpass', VEIL);
-        veil.connect(seat).connect(input);
+        veil.connect(seat).connect(manner === 'held' ? breath : input);
         seat.connect(aux).connect(send);
         const channel = { full: seat, soft: veil, nodes: [seat, aux, veil] };
         channels.set(desk, channel);
@@ -83,6 +88,12 @@ export function createMixBus(context: BaseAudioContext, destination: AudioNode) 
 
     return {
         inputOf: (desk: Desk, soft: boolean) => channelOf(desk)[soft ? 'soft' : 'full'],
+
+        /** A kick is heard at `at`: the louder it is, up to 1, the more room it is given. */
+        breathe(at: number, force: number) {
+            breath.gain.setTargetAtTime(1 - BREATH.share * Math.min(1, force), at, BREATH.out);
+            breath.gain.setTargetAtTime(1, at + BREATH.hold, BREATH.back);
+        },
 
         /** The whole score dips by `db` for `hold` seconds, so that a rare sound stands out. The deepest dip wins. */
         duck(db: number, hold: number) {
@@ -113,7 +124,8 @@ export function createMixBus(context: BaseAudioContext, destination: AudioNode) 
 
         dispose() {
             const nodes = [...channels.values()].flatMap((channel) => channel.nodes);
-            for (const node of [input, air, compressor, send, hall, room, toneFilter, ...nodes]) node?.disconnect();
+            for (const node of [input, breath, air, compressor, send, hall, room, toneFilter, ...nodes])
+                node?.disconnect();
         },
     };
 }

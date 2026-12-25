@@ -89,6 +89,7 @@ export function createVoices(context: BaseAudioContext, bus: MixBus, bank: () =>
         const { desk, players = 1 } = note;
         const buffer = bank()?.get(desk);
         if (!buffer) return;
+        if (desk === 'kick') bus.breathe(note.at, decibels(note.gain));
         for (let player = 0; player < players; player++) {
             const take = next(desk, takesFor(desk, note.note, player));
             if (take) begin(voiceOf(note, take, player, context.currentTime), buffer, 0, 0);

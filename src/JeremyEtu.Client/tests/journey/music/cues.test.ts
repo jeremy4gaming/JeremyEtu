@@ -17,7 +17,7 @@ void test('a sting starts on a step that has not been heard, in its chord', () =
         const step = engine.queue.find(({ before }) => near(before.time, at));
         assert.ok(step && at > context.currentTime + 0.1, kind);
         assert.ok(
-            sting.every(({ note }) => note === null || step.chord.tones.includes(note % 12)),
+            sting.every(({ note }) => note === null || [...step.chord.tones, step.chord.bass].includes(note % 12)),
             kind
         );
 

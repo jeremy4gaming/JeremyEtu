@@ -2,7 +2,7 @@
 // (CC0), and asks for a credit: the legal page and the end of the Voyage give it.
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { DeskSource } from './desks.ts';
+import type { RecordedSource } from './desks.ts';
 
 const REPOSITORY = 'sgossner/VSCO-2-CE';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -27,7 +27,7 @@ export async function listFiles(): Promise<readonly RemoteFile[]> {
 export const nameOf = (path: string) => (path.split('/').at(-1) ?? path).replace(/(_Sum)?\.wav$/i, '');
 
 /** The recordings of a desk, from the lowest name to the highest. */
-export const filesOf = ({ from, takes }: DeskSource, files: readonly RemoteFile[]) =>
+export const filesOf = ({ from, takes }: RecordedSource, files: readonly RemoteFile[]) =>
     files
         .filter(({ path }) => dirname(path) === from && takes.test(nameOf(path)))
         .sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -46,7 +46,7 @@ export async function fetchFile(folder: string, { path, size }: RemoteFile) {
 }
 
 /** As a MIDI number. The library calls the middle C « C3 ». */
-export function noteOf(name: string, { octave = 0, tuned = {} }: DeskSource) {
+export function noteOf(name: string, { octave = 0, tuned = {} }: RecordedSource) {
     const drum = Object.entries(tuned).find(([start]) => name.startsWith(start));
     if (drum) return drum[1];
     const [, letter, height] = /_([A-G]#?)(-?\d)(?=_|$)/.exec(name) ?? [];

@@ -31,6 +31,20 @@ void test('the score dips for a rare sound, and comes back; the deepest dip wins
     assert.ok(near(still![1]!, LEVEL * 10 ** (-3 / 20)) && near(later![2]!, 12.2));
 });
 
+void test('the held notes make room for each kick, the others do not', () => {
+    const rig = musicRig();
+    const { music, run, nodes, heardOn } = rig;
+    music.start(false);
+    run(14, () => ({ speed: 30 }));
+    const kicks = heardOn('kick').map(({ at }) => at);
+    assert.ok(kicks.length > 4);
+    const breaths = nodes.filter(({ gain }) =>
+        kicks.every((kick) => gain.events.some(([kind, level, at]) => kind === 'target' && level! < 0.9 && at === kick))
+    );
+    assert.equal(breaths.length, 1);
+    assert.deepEqual(breaths[0]!.outputs, [busOf(rig)]);
+});
+
 void test('dark weather and a storm close the sound of the score; the darker of the two wins', () => {
     const rig = musicRig();
     const { music, run } = rig;
