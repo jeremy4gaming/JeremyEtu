@@ -89,7 +89,8 @@ try
     // The site ends the requests under way, then lets go of its files.
     await Task.Delay(TimeSpan.FromSeconds(10));
     await CopyDatabase();
-    _ = await Send(HttpMethod.Post, "publish?type=zip&clean=false", () => new ByteArrayContent(package.ToArray()))
+    // The site starts again when app_offline.htm goes. Azure would restart it once more a moment later, under the first visitors.
+    _ = await Send(HttpMethod.Post, "publish?type=zip&clean=false&restart=false", () => new ByteArrayContent(package.ToArray()))
         ?? throw new InvalidOperationException($"{app} does not take packages.");
     await Parallel.ForEachAsync(old, async (file, _) => await Send(HttpMethod.Delete, Site + file));
 }
