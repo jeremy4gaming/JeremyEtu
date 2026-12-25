@@ -1,8 +1,9 @@
 // The parts where the cube jumps: first the run and the ground under it, then the obstacles in the room that is left.
 import { WORLD } from '../../Scripts/immersive/config.ts';
 import { STEPS_PER_BEAT } from '../../Scripts/immersive/gameplay.ts';
+import type { ObjectData } from '../../Scripts/immersive/gameplay.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { turnOver } from './portals.ts';
+import { receive, turnOver } from './portals.ts';
 import { STEPS_PER_SIGN, TAP_STEPS } from './rhythm.ts';
 import { figuresOf } from './score.ts';
 import type { Figure, Part } from './score.ts';
@@ -10,10 +11,23 @@ import type { Space, Span } from './space.ts';
 import type { Stage } from './stage.ts';
 import { clearanceOf, opposite, standOn } from './terrain.ts';
 import type { Surface } from './terrain.ts';
-import { GAP, HOLD, addSaws, dig, pile, rowsOf } from './traps.ts';
+import { GAP, HOLD, addSaws, dig, hang, pile, raise, rowsOf } from './traps.ts';
 
-/** Speed of a pad: the cube is back a beat and a half later. */
-const PAD_SPEED = 13.6;
+/** A cube is back one beat after it took the first pad, a beat and a half after the second one, two beats for the third. */
+const PADS: Readonly<Record<string, ObjectData>> = {
+    q: { type: 'Pad', value: WORLD.jump },
+    p: { type: 'Pad', value: 13.6 },
+    P: { type: 'Pad', value: 18.1 },
+    u: { type: 'GravityPad', value: -4 },
+};
+const RINGS: Readonly<Record<string, ObjectData>> = {
+    r: { type: 'Ring', value: WORLD.jump },
+    i: { type: 'Ring', value: 6.5 },
+    v: { type: 'GravityRing', value: -4 },
+    w: { type: 'GravityRing', value: 6.5 },
+};
+/** Sizes of the cube between its middle, when it takes a pad, and what can stand after this pad. */
+const PAD_END = 1.8;
 const RING_SIZE = 1.3;
 /** A roof hangs this far above the highest run. */
 const ROOF = 1;
@@ -24,24 +38,34 @@ interface Flight extends Span {
 }
 
 export function layCube(stage: Stage, part: Part) {
-    const { physics, step: start } = stage;
+    const { physics, terrain, step: start } = stage;
     const { size, x: from } = physics;
+    const { on } = part;
     leaveOtherSide(stage);
-    let base = stage.terrain.surface(stage.side);
+    const level = terrain.surface(stage.side);
+    let base = level;
     const flights = figuresOf(part).flatMap((figure) => {
         const flight = layFigure(stage, figure, start, base);
-        if (stage.side !== base.side) base = stage.terrain.surface(stage.side);
+        if (stage.side !== base.side) base = terrain.surface(stage.side);
         return flight ?? [];
     });
     const whole = { from, to: physics.x };
+    const stands = on === 'columns' || on === 'slabs';
+    if (stands && base !== level) throw new Error('Gravity never turns over among columns or slabs');
+    // The next part goes on from the last column.
+    if (stands) terrain.split(level.side, whole.to);
     return (space: Space) => {
+        if (part.tunnel) addRoof(stage, whole, base, space);
         for (const flight of flights) {
-            const trapped = part.islands
-                ? dig(stage, flight, flight.surface, space)
-                : addTrap(stage, flight, space, size);
+            const { sign, surface } = flight;
+            const overVoid = on === 'islands' || (stands && surface.height !== level.height);
+            const trapped =
+                overVoid && sign !== 'n' && sign !== 'u'
+                    ? dig(stage, flight, surface, space, stands)
+                    : addTrap(stage, flight, space, size);
             if (!trapped) throw new Error(`Nothing fits under the jump at ${flight.from}`);
         }
-        if (part.tunnel) addRoof(stage, whole, base, space);
+        if (stands) raise(stage, whole, level, on === 'slabs', size);
     };
 }
 
@@ -53,9 +77,13 @@ function addTrap(stage: Stage, flight: Flight, space: Space, size: number) {
             return dig(stage, flight, surface, space);
         case 's':
             return addSaws(stage, flight, surface, space);
+        case 'n':
+            return hang(stage, flight, surface, space, size);
         case 'b':
         case '^':
-        case 'p': {
+        case 'q':
+        case 'p':
+        case 'P': {
             // Half the size where a whole one does not fit.
             const spikes = sign !== 'b';
             return [size, size / 2].some((side) => pile(stage, flight, surface, space, { size: side, spikes }));
@@ -73,20 +101,35 @@ function leaveOtherSide({ terrain, side, physics }: Stage) {
 /** Plays a figure, and lays the ground that it needs. */
 function layFigure(stage: Stage, { sign, at, length, rings }: Figure, start: number, base: Surface): Flight | null {
     const { terrain, physics, step } = stage;
-    const from = physics.x;
+    const { size } = physics;
+    const from = sign in PADS ? physics.x + PAD_END * size : physics.x;
     const surface = terrain.surface(base.side);
     const end = start + (at + length) * STEPS_PER_SIGN;
+    if (sign === 'n') {
+        stage.advance(end);
+        return { sign, surface, from, to: physics.x };
+    }
     if (walk(stage, sign, end, base)) return null;
     takeOff(stage, sign, surface);
     for (const ring of rings) {
-        stage.advance(start + ring * STEPS_PER_SIGN);
+        stage.advance(start + ring.at * STEPS_PER_SIGN);
         const box = { x: physics.x - RING_SIZE / 2, y: physics.y - RING_SIZE / 2, width: RING_SIZE, height: RING_SIZE };
-        terrain.add({ type: 'Ring', value: WORLD.jump }, box);
+        terrain.add(required(RINGS[ring.sign], 'ring'), box);
         stage.tap();
+        // The press is played with the next step.
+        stage.advance(stage.step + 1);
+    }
+    if (stage.side !== surface.side) {
+        // Nothing holds the cube any more on the side that it leaves.
+        const to = physics.x;
+        receive(stage, surface, end);
+        leaveOtherSide(stage);
+        stage.advance(end);
+        return { sign, surface, from, to };
     }
     const landing = catchCube(stage, surface, end);
     stage.advance(end);
-    if (sign === 'p') stage.addCoins(step, landing, STEPS_PER_SIGN / 2);
+    if (sign in PADS) stage.addCoins(step, landing, STEPS_PER_SIGN / 2);
     return { sign, surface, from, to: physics.x };
 }
 
@@ -107,7 +150,7 @@ function walk(stage: Stage, sign: string, end: number, base: Surface) {
             stage.advance(end);
             return true;
         case 'g':
-            turnOver(stage);
+            turnOver(stage, end);
             leaveOtherSide(stage);
             stage.advance(end);
             return true;
@@ -129,10 +172,12 @@ function walk(stage: Stage, sign: string, end: number, base: Surface) {
 function takeOff(stage: Stage, sign: string, surface: Surface) {
     const { terrain, physics } = stage;
     const { x, size, speed } = physics;
+    const pad = PADS[sign];
+    if (pad) {
+        stage.meet([pad], { width: size, ...standOn(surface, size / 4) });
+        return;
+    }
     switch (sign) {
-        case 'p':
-            stage.meet([{ type: 'Pad', value: PAD_SPEED }], { width: size, ...standOn(surface, size / 4) });
-            break;
         case '1':
         case '2': {
             // The wall is in the middle of the time that the jump spends above it.
@@ -186,7 +231,7 @@ function catchCube(stage: Stage, surface: Surface, end: number) {
     return end;
 }
 
-/** One height for each beat. */
+/** One height for each beat, instead of what comes from the parts around. */
 function addRoof({ terrain }: Stage, { from, to }: Span, base: Surface, space: Space) {
     const beats = Math.max(1, Math.round((to - from) / WORLD.speed));
     const width = (to - from) / beats;
@@ -194,8 +239,9 @@ function addRoof({ terrain }: Stage, { from, to }: Span, base: Surface, space: S
         const x = from + beat * width;
         return Math.ceil((space.reach({ from: x - 1, to: x + width + 1 }, base) + ROOF + GAP) * 2) / 2;
     });
+    const side = opposite(base.side);
+    terrain.dig(side, from, to);
     for (const { first, length, value } of rowsOf(heights)) {
-        const roof = { side: opposite(base.side), height: base.height + base.side * value };
-        terrain.build(roof, from + first * width, length * width);
+        terrain.build({ side, height: base.height + base.side * value }, from + first * width, length * width);
     }
 }

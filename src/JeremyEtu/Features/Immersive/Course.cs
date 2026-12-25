@@ -96,6 +96,8 @@ internal sealed record CourseObject(int Index, GameObjectType Type, Bounds Bound
             case GameObjectType.ShipPortal:
             case GameObjectType.BallPortal:
             case GameObjectType.DartPortal:
+            case GameObjectType.SaucerPortal:
+            case GameObjectType.BoltPortal:
                 // Nobody goes over a portal, or under it: past its middle, a run is what the course says.
                 var middle = item.X + (item.Width / 2);
                 return new(middle, middle, double.NegativeInfinity, double.PositiveInfinity);

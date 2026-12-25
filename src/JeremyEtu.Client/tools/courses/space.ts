@@ -11,7 +11,7 @@ export interface Span {
 export const widthOf = ({ from, to }: Span) => to - from;
 
 /** Parts of a span that none of these covers. */
-function uncovered({ from, to }: Span, covers: readonly Span[]): Span[] {
+export function uncovered({ from, to }: Span, covers: readonly Span[]): Span[] {
     const free: Span[] = [];
     let start = from;
     for (const cover of covers.toSorted((a, b) => a.from - b.from)) {
@@ -53,6 +53,15 @@ export class Space {
         return uncovered(
             span,
             low.map(({ left, right }) => ({ from: left, to: right }))
+        );
+    }
+
+    /** Where the runs never go higher than this. */
+    below(span: Span, surface: Surface, height: number): Span[] {
+        const high = this.#within(span).filter((body) => clearanceOf(body, surface) + body.top - body.bottom > height);
+        return uncovered(
+            span,
+            high.map(({ left, right }) => ({ from: left, to: right }))
         );
     }
 

@@ -66,7 +66,7 @@ function isStopped({ x, y, size, speed, gravityDirection }: Physics, objects: re
     return !supported;
 }
 
-/** The middle of the opening ahead that is the closest to a ship or a dart. */
+/** The middle of the opening ahead that is the closest to what flies. */
 function openingAhead({ x, y, speed }: Physics, objects: readonly RaceObject[], reach: number) {
     const walls = objects
         .filter(({ data }) => SOLID.includes(data.type) || HURTS.includes(data.type))
@@ -91,12 +91,15 @@ const isOnRing = ({ x, y, size, used }: Physics, objects: readonly RaceObject[])
     objects.some((object) => {
         const { left, right, bottom, top } = object.bounds;
         const [away, above] = [(left + right) / 2 - x, (bottom + top) / 2 - y];
-        return object.data.type === 'Ring' && !used.has(object) && Math.hypot(away, above) < size;
+        const { type } = object.data;
+        return (type === 'Ring' || type === 'GravityRing') && !used.has(object) && Math.hypot(away, above) < size;
     });
 
 /** What the robot would do with the button; null where it changes nothing. */
 function wish(physics: Physics, objects: readonly RaceObject[], reach: number) {
-    if (flies(physics)) return physics.y + physics.velocityY * 0.15 < openingAhead(physics, objects, reach);
+    if (flies(physics) || physics.mode === 'Saucer') {
+        return physics.y + physics.velocityY * 0.15 < openingAhead(physics, objects, reach);
+    }
     if (physics.grounded) return isStopped(physics, objects, reach);
     return isOnRing(physics, objects) ? true : null;
 }

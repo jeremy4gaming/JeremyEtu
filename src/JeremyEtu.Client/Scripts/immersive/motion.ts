@@ -29,7 +29,9 @@ export const between = (from: Pose, to: Pose, share: number): Pose => ({
 
 /** Share of the way to its new angle that a vehicle covers in a beat, at the start. */
 const LANDING = 9;
-const STEERING = { Ship: 12, Dart: 30 };
+const STEERING = { Ship: 12, Dart: 30, Saucer: 14 };
+/** Share of its slope that a saucer takes. */
+const SWAY = 0.3;
 
 function ease(from: number, to: number, share: number) {
     const eased = lerp(from, to, Math.min(1, share));
@@ -50,8 +52,12 @@ export function nextRotation(rotation: number, physics: Physics, beats: number) 
             return grounded
                 ? ease(rotation, upright, beats * LANDING)
                 : rotation - ((TURN * beats) / size) * gravityDirection;
-        default:
-            return ease(rotation, upright + Math.atan2(velocityY, speed), beats * STEERING[mode]);
+        case 'Bolt':
+            return upright;
+        default: {
+            const slope = Math.atan2(velocityY, speed) * (mode === 'Saucer' ? SWAY : 1);
+            return ease(rotation, upright + slope, beats * STEERING[mode]);
+        }
     }
 }
 

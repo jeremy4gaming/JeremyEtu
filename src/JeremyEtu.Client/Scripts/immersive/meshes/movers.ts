@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { TURN } from '../../shared/math.ts';
 import type { LevelObjectData } from '../course.ts';
 import type { ObjectType } from '../gameplay.ts';
-import { GOLD, SPRING, colorOf } from './devices.ts';
+import { GOLD, colorOf } from './devices.ts';
 import { DANGER } from './walls.ts';
 import { INK, WHITE, ellipse, extruded, glow, halo, painted, plain, polygon, shade, shining, tint } from './shapes.ts';
 
@@ -33,16 +33,17 @@ function buildSaw({ width }: LevelObjectData) {
     return shining([steel, hub]);
 }
 
-function buildRing({ width }: LevelObjectData) {
-    const radius = width / 2 - 0.08;
+function buildRing(ring: LevelObjectData) {
+    const radius = ring.width / 2 - 0.08;
+    const color = colorOf(ring);
     const beads = [0, 1, 2].map((index) => {
         const angle = (index / 3) * TURN;
         const bead = plain(new THREE.SphereGeometry(0.13, 12, 8), WHITE);
         return bead.translate(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
     });
     return shining([
-        plain(new THREE.TorusGeometry(radius, 0.09, 10, 40), SPRING),
-        plain(new THREE.CircleGeometry(radius * 0.5, 24), tint(SPRING, 0.5)),
+        plain(new THREE.TorusGeometry(radius, 0.09, 10, 40), color),
+        plain(new THREE.CircleGeometry(radius * 0.5, 24), tint(color, 0.5)),
         ...beads,
     ]);
 }
@@ -75,18 +76,21 @@ function buildBigCoin({ width }: LevelObjectData) {
 }
 
 /** It closes in on the middle of its portal at each beat. */
-const buildRipple = ({ type, width, height }: LevelObjectData) =>
-    shining([plain(ellipse(width, height, 0.1), shade(colorOf(type), 0.7))]);
+const buildRipple = (portal: LevelObjectData) =>
+    shining([plain(ellipse(portal.width, portal.height, 0.1), shade(colorOf(portal), 0.7))]);
 
 const BUILDERS: Partial<Record<ObjectType, (object: LevelObjectData) => THREE.Mesh>> = {
     Saw: buildSaw,
     Ring: buildRing,
+    GravityRing: buildRing,
     Coin: buildCoin,
     BigCoin: buildBigCoin,
     CubePortal: buildRipple,
     ShipPortal: buildRipple,
     BallPortal: buildRipple,
     DartPortal: buildRipple,
+    SaucerPortal: buildRipple,
+    BoltPortal: buildRipple,
     GravityPortal: buildRipple,
     SizePortal: buildRipple,
 };
@@ -96,7 +100,7 @@ export function moverBuilder() {
     const models = new Map<string, THREE.Mesh>();
     return (object: LevelObjectData) => {
         const { type, x, y, width, height } = object;
-        const name = `${type} ${width}`;
+        const name = `${type} ${width} ${type.endsWith('Ring') && 'value' in object ? object.value : ''}`;
         const model = models.get(name) ?? BUILDERS[type]?.(object);
         if (!model) return null;
         models.set(name, model);
@@ -113,6 +117,7 @@ export function moveMesh(type: ObjectType, mesh: THREE.Object3D, beat: number, f
             mesh.rotation.z = -beat * 2.6;
             break;
         case 'Ring':
+        case 'GravityRing':
             mesh.rotation.z = beat * 1.2;
             mesh.scale.setScalar(1 + flash * 0.15);
             break;

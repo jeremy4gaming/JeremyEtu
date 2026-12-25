@@ -1,4 +1,4 @@
-// A runner, whatever it rides. The four vehicles are there from the start, and only one of them shows: going through a
+// A runner, whatever it rides. All the vehicles are there from the start, and only one of them shows: going through a
 // portal builds nothing.
 import * as THREE from 'three/webgpu';
 import type { Mode } from '../gameplay.ts';
@@ -90,6 +90,21 @@ const PARTS: Readonly<Record<Mode, (face: Face) => [painted: THREE.BufferGeometr
                 .translate(0.04, 0, 0.26),
         ],
     ],
+    Saucer: (face) => {
+        const seat = (part: THREE.BufferGeometry) => part.scale(0.5, 0.5, 0.5).translate(0, 0.16, 0);
+        const hull = new THREE.SphereGeometry(0.62, 28, 14).scale(1, 0.34, 0.8).translate(0, -0.12, 0);
+        const lamps = [-0.36, 0, 0.36].map((x) =>
+            plain(new THREE.SphereGeometry(0.07, 10, 8), VISOR).translate(x, -0.16, 0.42 - Math.abs(x) * 0.25)
+        );
+        return [
+            [gradient(hull, shade(DUSK, 0.5), WHITE), seat(gradient(roundedBox(1, 1, 1, 0.24), DUSK, WHITE))],
+            [...face(0.5).map(seat), ...lamps],
+        ];
+    },
+    Bolt: (face) => [
+        [gradient(extruded(polygon(...OUTLINES.Bolt), 0.6, 0.06), DUSK, WHITE)],
+        face(0.3).map((part) => part.scale(0.5, 0.5, 1).translate(-0.04, 0.12, 0)),
+    ],
 };
 
 /** The figure of a player or of a robot. */
@@ -105,7 +120,14 @@ export function createFigure(color: THREE.ColorRepresentation, { robot = false, 
         vehicle.add(shining(own, details));
         return vehicle;
     };
-    const vehicles = { Cube: build('Cube'), Ship: build('Ship'), Ball: build('Ball'), Dart: build('Dart') };
+    const vehicles = {
+        Cube: build('Cube'),
+        Ship: build('Ship'),
+        Ball: build('Ball'),
+        Dart: build('Dart'),
+        Saucer: build('Saucer'),
+        Bolt: build('Bolt'),
+    };
     const body = new THREE.Group();
     body.add(...Object.values(vehicles));
     const group = new THREE.Group();

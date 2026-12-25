@@ -1,6 +1,6 @@
 // What an image is made of: the run first, then its song, and what both of them change on screen.
 import { Color } from 'three/webgpu';
-import { lightBackdrop, scrollBackdrop } from '../backdrop.ts';
+import { scrollBackdrop } from '../backdrop.ts';
 import { createStopwatch, timeOf } from '../clock.ts';
 import { CALM_LIGHT, lightAt } from '../light.ts';
 import type { Light } from '../light.ts';
@@ -61,7 +61,7 @@ const beatOf = ({ song }: OpenLevel, seconds: number) => (seconds * song.tempo) 
 function lightOf(open: OpenLevel, seconds: number) {
     const { race, settings } = state;
     if (settings.reducedEffects) return CALM_LIGHT;
-    const light = lightAt(open.song, beatOf(open, seconds));
+    const light = lightAt(open.song, open.theme, beatOf(open, seconds));
     return race.phase === 'running' ? light : { ...light, flash: 0 };
 }
 
@@ -89,8 +89,8 @@ function showRun(picture: Picture, open: OpenLevel, { seconds, light, delta }: M
     view.look = look;
     aimCamera(picture, lobby ? { ...look, y: look.y - size.height * menuShift(size) } : look);
     scrollBackdrop(open.backdrop, look.x, look.y);
-    lightBackdrop(open.backdrop, light);
-    animateStage(open.stage, pose.x, beatOf(open, seconds), light);
+    open.backdrop.paint.show(light);
+    animateStage(open.stage, { x: look.x, width: size.width, still: isStill() }, beatOf(open, seconds), light);
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

@@ -44,6 +44,8 @@ export function computeBounds({ type, x, y, width, height }: Placed): Bounds {
         case 'ShipPortal':
         case 'BallPortal':
         case 'DartPortal':
+        case 'SaucerPortal':
+        case 'BoltPortal':
             // Nobody goes over a portal, or under it: past its middle, a run is what the course says.
             bounds.left = bounds.right = x + width / 2;
             bounds.bottom = Number.NEGATIVE_INFINITY;

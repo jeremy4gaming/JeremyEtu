@@ -11,6 +11,9 @@ export const WORLD = {
     /** Share of its weight that a ship climbs with, and sinks with. */
     wings: 0.5,
     shipSpeed: 4.5,
+    /** Share of its weight that a saucer falls with. One hop per beat keeps it at the same height. */
+    float: 2 / 3,
+    hop: 6.1,
 };
 
 export const BIG_COIN_COUNT_PER_LEVEL = 3;

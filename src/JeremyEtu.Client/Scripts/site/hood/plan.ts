@@ -24,7 +24,16 @@ const BELOW = 1.4;
 const ABOVE = 1.8;
 
 /** What a runner lands on, or crashes on. */
-const SOLID: readonly ObjectType[] = ['Ground', 'Ceiling', 'Block', 'Spike', 'Stalactite', 'Saw', 'Ring'];
+const SOLID: readonly ObjectType[] = [
+    'Ground',
+    'Ceiling',
+    'Block',
+    'Spike',
+    'Stalactite',
+    'Saw',
+    'Ring',
+    'GravityRing',
+];
 
 /** Lowest and highest surfaces of a part of the course. */
 function heightsOf(objects: readonly LevelObjectData[], from: number, to: number) {
@@ -129,11 +138,11 @@ const INKS: readonly [kind: string, types: readonly ObjectType[], draw: typeof p
     ['block', ['Block'], box],
     ['spike', ['Spike', 'Stalactite'], spikes],
     ['saw', ['Saw'], saw],
-    ['pad', ['Pad'], pad],
-    ['ring', ['Ring'], ring],
+    ['pad', ['Pad', 'GravityPad'], pad],
+    ['ring', ['Ring', 'GravityRing'], ring],
     [
         'portal',
-        ['SpeedPortal', 'SizePortal', 'GravityPortal', 'CubePortal', 'ShipPortal', 'BallPortal', 'DartPortal'],
+        ['SpeedPortal', 'SizePortal', 'GravityPortal', ...(Object.keys(MODES) as (keyof typeof MODES)[])],
         portal,
     ],
 ];

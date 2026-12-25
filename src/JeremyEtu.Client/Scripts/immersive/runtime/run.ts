@@ -79,10 +79,14 @@ function playStep({ course }: OpenLevel, step: number) {
 
 const SOUNDS: Partial<Record<ObjectType, SfxKind>> = {
     Pad: 'pad',
+    GravityPad: 'pad',
     Ring: 'ring',
+    GravityRing: 'ring',
     Coin: 'coin',
     BigCoin: 'bigCoin',
 };
+
+const THROWS: readonly ObjectType[] = ['Pad', 'Ring', 'GravityPad', 'GravityRing'];
 
 /** The rules have already moved the runner: this only shows it. */
 function touched({ data, mesh }: StageObject) {
@@ -90,13 +94,13 @@ function touched({ data, mesh }: StageObject) {
     const taken = data.type === 'Coin' || data.type === 'BigCoin';
     if (taken && mesh) mesh.visible = false;
     if (data.type === 'BigCoin') collectBigCoin(String(data.value));
-    if (data.type === 'Pad' || data.type === 'Ring') race.thrown = true;
+    if (THROWS.includes(data.type)) race.thrown = true;
     playSound(SOUNDS[data.type] ?? 'portal');
 
     const { effects } = view.picture ?? {};
     if (!effects || settings.reducedEffects) return;
     const place = { x: data.x + data.width / 2, y: data.y + data.height / 2 };
-    const color = colorOf(data.type);
+    const color = colorOf(data);
     if (data.type === 'Coin') {
         effects.burst(place, color, 4, 5);
     } else {

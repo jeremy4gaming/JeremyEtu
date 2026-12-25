@@ -2,14 +2,19 @@
 import * as THREE from 'three/webgpu';
 import type { LevelObjectData } from '../course.ts';
 import { MODES } from '../gameplay.ts';
-import type { Mode, ObjectType } from '../gameplay.ts';
+import type { Mode, ObjectData, ObjectType } from '../gameplay.ts';
 import { OUTLINES } from '../outlines.ts';
 import { DANGER } from './walls.ts';
 import { beam, ellipse, extruded, halo, plain, polygon, shade, tint } from './shapes.ts';
 import type { Parts } from './shapes.ts';
 
-/** What throws a runner into the air. */
-export const SPRING = new THREE.Color('#ffd83d');
+/** What throws a runner into the air: a little, as usual, or very high. */
+const HOP = new THREE.Color('#ff8ae2');
+const SPRING = new THREE.Color('#ffd83d');
+const LEAP = new THREE.Color('#ff8a2b');
+/** What turns the world over: at once, or after a jump. */
+const FALL = new THREE.Color('#4cc3ff');
+const SWING = new THREE.Color('#5ef2a0');
 export const GOLD = new THREE.Color('#ffc233');
 
 /** One colour for each kind of portal, the same on every course. */
@@ -19,14 +24,29 @@ const PORTALS: Partial<Record<ObjectType, THREE.Color>> = {
     ShipPortal: VEHICLE,
     BallPortal: VEHICLE,
     DartPortal: VEHICLE,
+    SaucerPortal: VEHICLE,
+    BoltPortal: VEHICLE,
     SpeedPortal: new THREE.Color('#eef4ff'),
     GravityPortal: new THREE.Color('#b18cff'),
     SizePortal: new THREE.Color('#ff8ae2'),
 };
 
 /** The colour of what a runner takes or goes through. */
-export const colorOf = (type: ObjectType) =>
-    PORTALS[type] ?? (type === 'Pad' || type === 'Ring' ? SPRING : type === 'Saw' ? DANGER : GOLD);
+export function colorOf(data: ObjectData) {
+    switch (data.type) {
+        case 'Pad':
+            return data.value < 10 ? HOP : data.value > 15 ? LEAP : SPRING;
+        case 'Ring':
+            return data.value < 8 ? HOP : SPRING;
+        case 'GravityPad':
+        case 'GravityRing':
+            return data.value < 0 ? FALL : SWING;
+        case 'Saw':
+            return DANGER;
+        default:
+            return PORTALS[data.type] ?? GOLD;
+    }
+}
 
 /** Points upwards. */
 const chevron = (size: number) =>
@@ -37,7 +57,9 @@ const chevron = (size: number) =>
     );
 
 /** A pad throws up, or down when it hangs from a ceiling. */
-export function drawPad({ x, y, width, height }: LevelObjectData, hangs: boolean): Parts {
+export function drawPad(pad: LevelObjectData, hangs: boolean): Parts {
+    const { x, y, width, height } = pad;
+    const color = colorOf(pad);
     const half = width / 2;
     const plate = extruded(polygon([-half, 0], [half, 0], [half * 0.7, height], [-half * 0.7, height]), 1.1, 0.03);
     const put = (part: THREE.BufferGeometry) =>
@@ -45,19 +67,25 @@ export function drawPad({ x, y, width, height }: LevelObjectData, hangs: boolean
     return {
         solid: [],
         light: [
-            plain(plate, SPRING),
-            plain(chevron(0.26), shade(SPRING, 0.75)).translate(0, height + 0.3, 0),
-            plain(chevron(0.26), shade(SPRING, 0.45)).translate(0, height + 0.62, 0),
+            plain(plate, color),
+            plain(chevron(0.26), shade(color, 0.75)).translate(0, height + 0.3, 0),
+            plain(chevron(0.26), shade(color, 0.45)).translate(0, height + 0.62, 0),
         ].map(put),
-        glow: [beam(width * 1.5, 2.4, SPRING, 0.4)].map(put),
+        glow: [beam(width * 1.5, 2.4, color, 0.4)].map(put),
     };
 }
 
 /** The light around what turns: a ring or a saw. */
-export const drawHalo = ({ type, x, y, width, height }: LevelObjectData): Parts => ({
+export const drawHalo = (object: LevelObjectData): Parts => ({
     solid: [],
     light: [],
-    glow: [halo(width * 1.1, colorOf(type), 0.4).translate(x + width / 2, y + height / 2, 0)],
+    glow: [
+        halo(object.width * 1.1, colorOf(object), 0.4).translate(
+            object.x + object.width / 2,
+            object.y + object.height / 2,
+            0
+        ),
+    ],
 });
 
 /** Chevrons for each speed: the faster, the more there are. */
@@ -97,7 +125,7 @@ function drawSign(object: LevelObjectData, color: THREE.Color) {
 }
 
 export function drawPortal(object: LevelObjectData): Parts {
-    const color = colorOf(object.type);
+    const color = colorOf(object);
     const put = (part: THREE.BufferGeometry) =>
         part.translate(object.x + object.width / 2, object.y + object.height / 2, 0);
     const around = halo(object.width * 0.95, color, 0.5).scale(1, object.height / object.width / 1.4, 1);

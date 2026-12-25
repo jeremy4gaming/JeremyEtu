@@ -27,9 +27,14 @@ export interface Song {
     key: (typeof KEYS)[number];
     scale: keyof typeof SCALES;
     band: BandName;
-    /** One chord per bar, by the degree that carries it. They come back when the song goes on. */
+    /**
+     * One chord per bar, by the degree that carries it, a space between two bars: `5/7` is the fifth one over the seventh
+     * note, in the bass. They come back when the song goes on.
+     */
     chords: string;
+    /** What is sung before the drops. */
     verse: string;
+    /** What nobody forgets: the drops play it, and the rest of the song announces it. */
     hook: string;
     /** Notes of the chord, from its lowest: 4 is the octave of 1. */
     arpeggio: string;
@@ -58,6 +63,19 @@ export function readPattern(pattern: string): Sign[][] {
 }
 
 export const degreeOf = (sign: string) => Number.parseInt(sign, 16);
+
+export interface Chord {
+    /** Degree that carries it, then the one under it. */
+    root: number;
+    bass: number;
+}
+
+/** The chord of each bar. */
+export const chordsOf = ({ chords }: Pick<Song, 'chords'>): Chord[] =>
+    chords.split(' ').map((written) => {
+        const [root = '', bass = root] = written.split('/');
+        return { root: degreeOf(root), bass: degreeOf(bass) };
+    });
 
 /** Semitones from the first degree of the scale to this one, whatever its octave. */
 export function semitones({ scale }: Song, degree: number) {

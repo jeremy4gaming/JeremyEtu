@@ -17,14 +17,19 @@ export interface Score {
  * The signs of a cube:
  * - `^`, `b`, `s`, `o`: jumps over spikes, blocks, a saw or a hole, as large as the difficulty allows;
  * - `1`, `2`: jumps onto a step, one or two cubes higher;
- * - `p`: runs onto a pad, which throws it;
- * - `r`: takes a ring in the air;
+ * - `q`, `p`, `P`: runs onto a pad, which throws it for one beat, one and a half, or two;
+ * - `u`: runs onto a pad that turns gravity over;
+ * - `r`, `i`: takes a ring in the air, which throws it for a whole jump, or a hop;
+ * - `v`, `w`: takes a ring that turns gravity over: it falls to the other side at once, or takes a jump to get there;
  * - `l`, `d`: the ground falls by one cube, or down to where the part started;
- * - `g`: gravity turns over;
+ * - `g`: gravity turns over in a portal;
+ * - `n`: runs under spikes that hang, and stop whoever jumps there;
  * - `c`: a big coin, for those who jump there although nothing asks for it;
  * - `.`: goes on. A platform catches the cube when the next sign comes before the end of its flight.
  *
- * A ball turns gravity over at each `x` (spikes on the side that it leaves) and `o` (a hole there).
+ * A ball turns gravity over at each `x` (spikes on the side that it leaves) and `o` (a hole there); a figure does the same,
+ * and says how far the other side is. A bolt has the same signs, and is there at once.
+ * A saucer hops on `x`, and on `X` through a gate.
  * A dart climbs on `x`, and dives on `.`.
  * A ship flies through a gate at the height that each figure gives; `A` to `I` are big coins at heights 1 to 9.
  */
@@ -36,10 +41,12 @@ export interface Part {
     size?: number;
     /** On the ceiling. */
     flipped?: boolean;
-    /** A cube only finds ground where it lands. */
-    islands?: boolean;
-    /** A roof follows a cube; walls follow a ship, instead of a floor and a ceiling. */
+    /** What a cube lands on, when it is not solid ground: over a pit, or over spikes, on columns or on slabs that float. */
+    on?: 'islands' | 'columns' | 'slabs';
+    /** A roof follows a cube; walls follow what flies, instead of a floor and a ceiling. */
     tunnel?: boolean;
+    /** Spikes cover the floor and the ceiling that a ship or a saucer flies between. */
+    spiked?: boolean;
     bars: string;
 }
 
@@ -51,8 +58,8 @@ export interface Figure {
     /** Half beats since the start of the part. */
     at: number;
     length: number;
-    /** Half beats since the start of the part at which a ring is taken. */
-    rings: readonly number[];
+    /** The rings taken on the way, and when: half beats since the start of the part as well. */
+    rings: readonly { sign: string; at: number }[];
 }
 
 export function signsOf({ bars }: Part) {
@@ -65,11 +72,11 @@ export function signsOf({ bars }: Part) {
 
 /** What a cube or a ball does, one thing after the other. */
 export const figuresOf = (part: Part): Figure[] =>
-    Array.from(signsOf(part).matchAll(/^\.+|[^r.][r.]*/g), ({ 0: signs, index }) => ({
+    Array.from(signsOf(part).matchAll(/^\.+|[^rivw.][rivw.]*/g), ({ 0: signs, index }) => ({
         sign: signs.charAt(0),
         at: index,
         length: signs.length,
-        rings: Array.from(signs.matchAll(/r/g), (ring) => index + ring.index),
+        rings: Array.from(signs.matchAll(/[rivw]/g), (ring) => ({ sign: ring[0], at: index + ring.index })),
     }));
 
 /** The section of the song that each part plays. The last bar is the last chord: the finish line is on its first beat. */

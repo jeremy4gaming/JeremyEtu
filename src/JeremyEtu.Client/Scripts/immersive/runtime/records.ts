@@ -5,8 +5,8 @@ import { improveRecord, parseRecords } from '../records.ts';
 import { reportIgnoredError } from '../report.ts';
 import { courseId, state } from './context.ts';
 
-/** The second version: the first one was about other courses, under the same names. */
-const STORAGE_KEY = 'immersive-records-v2';
+/** The third version: the first two were about other courses, under the same names. */
+const STORAGE_KEY = 'immersive-records-v3';
 /** Under this, a flag would only mark the start line. */
 const WORTH_A_FLAG = 3;
 

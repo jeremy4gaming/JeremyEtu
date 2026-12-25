@@ -30,7 +30,7 @@ export interface Moment {
     step: number;
 }
 
-interface Point {
+export interface Point {
     x: number;
     y: number;
 }
@@ -67,9 +67,11 @@ export class Stage {
     step = 0;
     readonly #leeway: number;
     /** Where the vehicle is before each step. */
-    readonly #way: Point[] = [];
+    readonly way: Point[] = [];
     readonly #moments: Moment[] = [];
     readonly #detours: Detour[] = [];
+    /** The front of the vehicle when this step began: what it meets then may change its size. */
+    #front = { step: -1, x: 0 };
     /** Steps at which a cube or a ball is tapped, and the end of the part where they are. */
     readonly #taps: { step: number; leeway: number; until: number }[] = [];
 
@@ -96,18 +98,22 @@ export class Stage {
 
     /** The vehicle has just reached this, by the middle for a portal: it works from this very step. */
     meet(things: readonly ObjectData[], { y, width, height }: Omit<Box, 'x'>) {
-        const front = boundsOf(this.physics).right - this.stride / 2;
+        const { step } = this;
+        if (this.#front.step !== step) this.#front = { step, x: boundsOf(this.physics).right - this.stride / 2 };
+        const front = this.#front.x;
         const placed = things.map((data) => {
             const x = data.type.endsWith('Portal') ? front - width / 2 : front;
             return this.terrain.add(data, { x, y, width, height });
         });
         touch(this.physics, placed);
+        const missed = placed.find((object) => !this.physics.used.has(object));
+        if (missed) throw new Error(`The run is too far from this ${missed.data.type}`);
     }
 
     placeAt(step: number) {
         return step === this.step
             ? { x: this.physics.x, y: this.physics.y }
-            : required(this.#way[step], 'step of a run');
+            : required(this.way[step], 'step of a run');
     }
 
     /** The run as it was at this step. */
@@ -132,7 +138,7 @@ export class Stage {
     advance(until: number) {
         this.#moments.push(this.moment());
         const alive = play(this, this.#objectsBefore(until), this.button, until, {
-            before: ({ x, y }) => this.#way.push({ x, y }),
+            before: ({ x, y }) => this.way.push({ x, y }),
         });
         if (!alive) throw new Error(`The run crashes at ${this.physics.x.toFixed(1)}, ${this.physics.y.toFixed(1)}`);
     }

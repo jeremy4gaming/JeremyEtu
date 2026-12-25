@@ -45,6 +45,11 @@ doigt fait le reste, et l’appui change de sens avec le véhicule :
 | Vaisseau | monte tant qu’on le maintient |
 | Balle | passe du sol au plafond, et retour |
 | Flèche | monte en diagonale ; elle redescend dès qu’on relâche |
+| Soucoupe | rebondit en l’air, autant de fois qu’on veut |
+| Éclair | passe d’un coup sur la surface d’en face |
+
+La route aussi change la partie : un tremplin lance qui roule dessus, un anneau lance qui appuie en passant, et les bleus retournent la gravité avant de
+lancer. Un portail donne un véhicule, une vitesse, une taille ou un sens de gravité.
 
 - **Règles** (`Scripts/immersive/gameplay.ts`) : des fonctions pures, qui comptent en temps de la chanson et jamais en secondes. Un temps vaut 60 pas, un
   saut dure un temps : chaque atterrissage tombe donc sur la musique. `clock.ts` découpe le temps de chaque image en pas, et place chaque appui au pas où
@@ -53,8 +58,9 @@ doigt fait le reste, et l’appui change de sens avec le véhicule :
   instruments (`patches.ts`, `synth/`). Un worker la calcule, mesure par mesure, pendant que le joueur choisit sa course ; `player.ts` la garde calée sur
   ce que l’écran montre.
 - **Courses** (`tools/courses/`) : elles s’écrivent comme leur chanson, un signe par demi-temps, et suivent sa forme mesure pour mesure (`scores.ts`).
-  L’outil joue d’abord la partie en rythme, puis pose les pièges autour. Chacun laisse à l’appui la marge de sa difficulté, de 210 ms pour la plus facile à
-  85 ms pour la plus dure.
+  Chacune amène sa nouveauté. L’outil joue d’abord la partie en rythme, puis pose autour les pièges, les tours, les plateformes et les tunnels. Chacun
+  laisse à l’appui la marge de sa difficulté, de 210 ms pour la plus facile à 85 ms pour la plus dure. Il rejoue ensuite la course finie : au moindre
+  écart avec la partie de départ, il la refuse.
 - **Rejeu par le serveur** (`Features/Immersive/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas où
   le bouton a bougé et le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
 - **Classement** (`ScoreEndpoints.cs`) : le meilleur passage de chaque joueur, sur la course telle qu’elle est. Un score garde la version de sa course
@@ -68,8 +74,11 @@ doigt fait le reste, et l’appui change de sens avec le véhicule :
   n’entend parler de rien. Après un raté, l’essai suivant part seul ; si le joueur n’a touché à rien, le jeu l’attend.
 - **Décor** (`backdrop/`, `light.ts`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image. La chanson les éclaire ; l’éclat des temps
   reste sous trois par seconde, et disparaît avec les effets réduits.
-- **Rendu** (`meshes/stage.ts`, `runtime/view.ts`) : tout ce qui ne bouge pas est fusionné par tronçons de 32 unités. Le réglage du joueur donne l’image la
-  plus fine ; l’appareil qui peine en dessine une plus simple, puis sans ombres.
+- **Couleurs** (`themes.ts`, `meshes/paint.ts`) : la teinte tourne à chaque partie de la chanson, d’un coup quand elle éclate. Le paysage, les murs et les
+  lampes la suivent ; les dangers, les tremplins, les anneaux et les portails gardent la leur, pour se lire d’un coup d’œil.
+- **Rendu** (`meshes/stage.ts`, `runtime/view.ts`) : tout ce qui ne bouge pas est fusionné par tronçons de 32 unités, en trois matières au plus. Ce qui
+  arrive monte à sa place au bord droit de l’écran et la quitte au bord gauche, sauf pour qui demande moins de mouvement. Le réglage du joueur donne
+  l’image la plus fine ; l’appareil qui peine en dessine une plus simple, puis sans ombres.
 - **Record** : le meilleur pourcentage de chaque course reste dans le navigateur. Il remplit la case de la course dans le menu, et un drapeau le marque
   sur la piste.
 

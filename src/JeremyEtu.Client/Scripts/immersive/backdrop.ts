@@ -15,10 +15,9 @@ import {
 } from './backdrop/landscapes.ts';
 import type { LayerPainter } from './backdrop/landscapes.ts';
 import { Painter, PERIOD } from './backdrop/painter.ts';
-import { clamp } from '../shared/math.ts';
 import { rand } from '../shared/random.ts';
-import type { Light } from './light.ts';
-import { WHITE, glow } from './meshes/shapes.ts';
+import { createLandscapePaint } from './meshes/paint.ts';
+import { WHITE } from './meshes/shapes.ts';
 import type { Theme, ThemeKind } from './themes.ts';
 
 interface Landscape {
@@ -60,11 +59,8 @@ const FAR_Z = -90;
 export interface Backdrop {
     group: THREE.Group;
     layers: THREE.Object3D[];
-    /** What the sky and the layers are painted with, and what the sun or the moon is. */
-    paint: THREE.MeshBasicMaterial;
-    glare: THREE.MeshBasicMaterial;
-    /** What gives the landscape the second colour of its theme. */
-    turned: THREE.Color;
+    /** The sky and the layers are painted with it; the sun or the moon is its glare. */
+    paint: ReturnType<typeof createLandscapePaint>;
 }
 
 function layerMesh(geometry: THREE.BufferGeometry, material: THREE.Material, z: number) {
@@ -72,13 +68,6 @@ function layerMesh(geometry: THREE.BufferGeometry, material: THREE.Material, z: 
     mesh.position.z = z;
     mesh.frustumCulled = false;
     return mesh;
-}
-
-/** From the accent of a theme to its second colour. */
-function turnOf({ accent, secondary }: Theme) {
-    const [from, to] = [new THREE.Color(accent), new THREE.Color(secondary)];
-    const share = (before: number, after: number) => clamp((after + 0.1) / (before + 0.1), 0.45, 2.2);
-    return new THREE.Color(share(from.r, to.r), share(from.g, to.g), share(from.b, to.b));
 }
 
 function skyColors(theme: Theme) {
@@ -124,7 +113,7 @@ export function createBackdrop(theme: Theme, seed: number): Backdrop {
     const random = () => rand(source);
     const { haze } = skyColors(theme);
     const shadow = new THREE.Color(theme.sky).multiplyScalar(0.35);
-    const paint = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const paint = createLandscapePaint();
     const layers = landscape.layers.map((paintLayer, depth) => {
         const painter = new Painter();
         // The further, the closer to the haze.
@@ -140,15 +129,14 @@ export function createBackdrop(theme: Theme, seed: number): Backdrop {
             random,
             depth,
         });
-        return layerMesh(painter.repeated(), paint, FAR_Z + 10 + depth * 10);
+        return layerMesh(painter.repeated(), paint.solid, FAR_Z + 10 + depth * 10);
     });
 
-    const glare = glow();
-    const sky = layerMesh(paintSky(theme, landscape.stars, random), paint, FAR_Z);
-    const light = layerMesh(paintLight(theme, landscape.light), glare, FAR_Z + 1);
+    const sky = layerMesh(paintSky(theme, landscape.stars, random), paint.solid, FAR_Z);
+    const light = layerMesh(paintLight(theme, landscape.light), paint.glow, FAR_Z + 1);
     const group = new THREE.Group();
     group.add(sky, light, ...layers);
-    const backdrop = { group, layers, paint, glare, turned: turnOf(theme) };
+    const backdrop = { group, layers, paint };
     scrollBackdrop(backdrop, 0, 0);
     return backdrop;
 }
@@ -160,9 +148,4 @@ export function scrollBackdrop({ layers }: Backdrop, x: number, y: number) {
         layer.position.x = VIEW_LEFT - (((travelled % PERIOD) + PERIOD) % PERIOD);
         layer.position.y = (FEET[index] ?? 0) - y * (RISES[index] ?? 0);
     });
-}
-
-export function lightBackdrop({ paint, glare, turned }: Backdrop, { landscape, turn }: Light) {
-    paint.color.lerpColors(WHITE, turned, turn).multiplyScalar(landscape);
-    glare.color.copy(paint.color);
 }

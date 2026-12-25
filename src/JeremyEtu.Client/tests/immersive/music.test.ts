@@ -86,7 +86,7 @@ void test('a rendered song has neither a hole, nor a click between two bars, nor
             );
         }
         const next = bars[index + 1];
-        if (next) assert.ok(Math.abs(next.left[0]! - left.at(-1)!) < 0.5, `bar ${index}`);
+        if (next) assert.ok(Math.abs(next.left[0]! - left.at(-1)!) < 0.3, `bar ${index}`);
     }
 });
 

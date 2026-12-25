@@ -12,6 +12,8 @@ const RIBBONS: Readonly<Record<Mode, { light: number; width: number; length: num
     Ship: { light: 0.45, width: 0.35, length: 5 },
     Ball: { light: 0, width: 0, length: 1 },
     Dart: { light: 0.9, width: 0.42, length: 11 },
+    Saucer: { light: 0.4, width: 0.5, length: 4 },
+    Bolt: { light: 0.8, width: 0.45, length: 7 },
 };
 
 interface Point {

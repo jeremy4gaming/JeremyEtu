@@ -2,6 +2,7 @@
 // calls.
 import * as THREE from 'three/webgpu';
 import { TURN } from '../../shared/math.ts';
+import { required } from '../../shared/required.ts';
 
 export const WHITE = new THREE.Color('#ffffff');
 export const INK = new THREE.Color('#080b16');
@@ -139,10 +140,14 @@ export interface Parts {
     glow: THREE.BufferGeometry[];
 }
 
+/** What a vertex knows; only those of a course know the last two (paint.ts). */
+const ATTRIBUTES = ['position', 'normal', 'color', 'place', 'jump'];
+
 /** Joins painted geometries in one and frees them. */
 function merged(parts: readonly THREE.BufferGeometry[]) {
+    const first = required(parts[0], 'geometry to join');
     const geometry = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal', 'color']) {
+    for (const name of ATTRIBUTES.filter((known) => first.hasAttribute(known))) {
         const arrays = parts.map((part) => part.getAttribute(name).array);
         const values = new Float32Array(arrays.reduce((total, array) => total + array.length, 0));
         let offset = 0;
@@ -150,7 +155,7 @@ function merged(parts: readonly THREE.BufferGeometry[]) {
             values.set(array, offset);
             offset += array.length;
         }
-        geometry.setAttribute(name, new THREE.BufferAttribute(values, 3));
+        geometry.setAttribute(name, new THREE.BufferAttribute(values, first.getAttribute(name).itemSize));
     }
     for (const part of parts) {
         part.dispose();
@@ -174,12 +179,12 @@ export const glow = () =>
         blending: THREE.AdditiveBlending,
     });
 
-export function solid(parts: readonly THREE.BufferGeometry[], material = matter()) {
+export function solid(parts: readonly THREE.BufferGeometry[], material: THREE.Material = matter()) {
     const mesh = new THREE.Mesh(merged(parts), material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
 }
 
-export const shining = (parts: readonly THREE.BufferGeometry[], material = light()) =>
+export const shining = (parts: readonly THREE.BufferGeometry[], material: THREE.Material = light()) =>
     new THREE.Mesh(merged(parts), material);

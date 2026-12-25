@@ -2,8 +2,9 @@
 import { hz, TURN } from '../../../shared/math.ts';
 import { rand } from '../../../shared/random.ts';
 import { Filter } from './filter.ts';
+import { stereo } from './oscillators.ts';
 import type { Stereo } from './oscillators.ts';
-import { soften, stereo } from './voice.ts';
+import { soften } from './voice.ts';
 
 export interface KickShape {
     /** MIDI note on which the kick ends. */
@@ -15,7 +16,8 @@ export interface KickShape {
     drive: number;
 }
 
-export type Drum = 'kick' | 'snare' | 'clap' | 'hat' | 'openHat' | 'crash' | 'tom' | 'impact' | 'swell';
+export type Drum =
+    'kick' | 'snare' | 'clap' | 'hat' | 'openHat' | 'shaker' | 'stomp' | 'crash' | 'tom' | 'impact' | 'swell';
 
 export type Kit = Readonly<Record<Drum, Stereo>>;
 
@@ -134,6 +136,37 @@ function makeHat(shop: Workshop, fall: number) {
     );
 }
 
+/** Seeds that roll forward, then back: it has no start. */
+function makeShaker(shop: Workshop) {
+    return shop.make(
+        0.16,
+        () => {
+            const seeds = shop.filter(6400, 0.5);
+            const air = shop.filter(4200);
+            return (seconds, noise) =>
+                (0.8 * seeds.band(noise) + 0.5 * air.high(noise)) * Math.min(1, seconds / 0.018) * fade(seconds, 0.034);
+        },
+        true
+    );
+}
+
+/** A few feet on a wooden floor, not quite together. */
+function makeStomp(shop: Workshop) {
+    const feet = [0, 0.009, 0.021];
+    return shop.make(
+        0.5,
+        () => {
+            const floor = shop.fallingSine(74, 70, 0.03, 120);
+            const wood = shop.filter(330, 0.6);
+            return (seconds, noise) => {
+                const steps = feet.reduce((sum, at) => sum + (seconds < at ? 0 : fade(seconds - at, 0.02)), 0);
+                return soften(1.5 * floor(seconds) * fade(seconds, 0.09) + 1.7 * wood.band(noise) * steps);
+            };
+        },
+        true
+    );
+}
+
 function makeCrash(shop: Workshop) {
     return shop.make(
         3.2,
@@ -176,6 +209,8 @@ export function makeKit(sampleRate: number, kick: KickShape): Kit {
         clap: makeClap(shop),
         hat: makeHat(shop, 0.022),
         openHat: makeHat(shop, 0.1),
+        shaker: makeShaker(shop),
+        stomp: makeStomp(shop),
         crash,
         tom: makeTom(shop),
         impact: makeImpact(shop, kick.note),

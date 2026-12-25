@@ -4,7 +4,7 @@ import type { Mesh, Object3D } from 'three/webgpu';
 import { createBackdrop, scrollBackdrop } from '../../Scripts/immersive/backdrop.ts';
 import { CALM_LIGHT, lightAt } from '../../Scripts/immersive/light.ts';
 import { animateStage, buildStage } from '../../Scripts/immersive/meshes/stage.ts';
-import { BEATS_PER_BAR, barsOf } from '../../Scripts/immersive/music/song.ts';
+import { BEATS_PER_BAR, barsOf, placeOf } from '../../Scripts/immersive/music/song.ts';
 import { SONGS } from '../../Scripts/immersive/music/songs.ts';
 import { improveRecord, parseRecords } from '../../Scripts/immersive/records.ts';
 import { themeOf } from '../../Scripts/immersive/themes.ts';
@@ -64,8 +64,10 @@ void test('a course is drawn with a few meshes for each screen, and what is take
         const { group, objects } = buildStage(level, themeOf(level.theme));
         const moving = new Set(objects.flatMap(({ mesh }) => mesh ?? []));
         const still = meshesOf(group).filter((mesh) => !moving.has(mesh) && !moving.has(mesh.parent as Object3D));
-        // Three materials for each stretch of 32 units, and the arch of the finish.
-        assert.ok(still.length <= 3 * Math.ceil(level.length / 32 + 3) + 3, `${level.id}: ${still.length} meshes`);
+        // Three materials for each stretch of 32 units, from 40 units before the start to 40 after the finish, and the
+        // arch.
+        const stretches = Math.ceil((level.length + 80) / 32) + 1;
+        assert.ok(still.length <= 3 * stretches + 3, `${level.id}: ${still.length} meshes`);
         for (const mesh of still) assertDrawable(mesh, level.id);
         for (const { data, mesh } of objects) {
             if (data.type === 'Coin' || data.type === 'BigCoin') assert.ok(mesh, `${level.id}: a coin cannot go away`);
@@ -82,24 +84,41 @@ void test('the objects move with the song, and only those that are on screen', (
     const [level] = levels.filter(({ objects }) => objects.filter(({ type }) => type === 'Coin').length > 8);
     assert.ok(level);
     const stage = buildStage(level, themeOf(level.theme));
-    const coins = stage.objects.flatMap(({ data, mesh }) => (data.type === 'Coin' && mesh ? [mesh] : []));
-    const [first, last] = [coins[0]!, coins.at(-1)!];
-    animateStage(stage, first.position.x, 3.2, CALM_LIGHT);
-    assert.notEqual(first.rotation.y, 0);
-    assert.equal(last.rotation.y, 0);
+    const coins = stage.objects.flatMap(({ data, mesh }) => (data.type === 'Coin' && mesh ? [{ data, mesh }] : []));
+    const [{ data, mesh }, last] = [coins[0]!, coins.at(-1)!];
+    const { x } = mesh.position;
+    const place = data.y + data.height / 2;
+    const showAt = (middle: number, still = false) => {
+        animateStage(stage, { x: middle, width: 26, still }, 3.2, CALM_LIGHT);
+        return mesh.position.y;
+    };
+    assert.equal(showAt(x), place);
+    assert.notEqual(mesh.rotation.y, 0);
+    assert.equal(last.mesh.rotation.y, 0);
+    // It rises when it comes on screen, and goes back down before it leaves.
+    for (const middle of [x - 12.5, x + 12.5]) {
+        assert.ok(showAt(middle) < place - 1);
+        assert.equal(showAt(middle, true), place);
+    }
 });
 
 void test('the light beats with the song, never more than three times a second', () => {
     for (const [id, song] of Object.entries(SONGS)) {
+        const theme = themeOf(levels.find((level) => level.id === id)!.theme);
         assert.ok(song.tempo <= 180, `${id}: some people cannot stand faster flashes`);
         const beats = barsOf(song) * BEATS_PER_BAR;
         for (let beat = 0; beat < beats; beat += 1) {
-            const [on, off] = [lightAt(song, beat), lightAt(song, beat + 0.95)];
+            const [on, off] = [lightAt(song, theme, beat), lightAt(song, theme, beat + 0.95)];
             assert.ok(on.flash > off.flash && on.flash <= 1.8, `${id}, beat ${beat}`);
             assert.ok(on.landscape >= 0.5 && on.landscape <= 1.4, `${id}, beat ${beat}`);
         }
-        assert.equal(lightAt(song, -1), CALM_LIGHT);
-        assert.equal(lightAt(song, beats), CALM_LIGHT);
+        assert.equal(lightAt(song, theme, -1), CALM_LIGHT);
+        assert.equal(lightAt(song, theme, beats), CALM_LIGHT);
+        // A drop does not look like what comes before it.
+        const drop = Array.from({ length: beats }, (_, beat) => beat).find(
+            (beat) => placeOf(song, Math.floor(beat / BEATS_PER_BAR)).kind === 'drop'
+        )!;
+        assert.notEqual(lightAt(song, theme, drop).turn, lightAt(song, theme, drop - 1).turn, id);
     }
 });
 

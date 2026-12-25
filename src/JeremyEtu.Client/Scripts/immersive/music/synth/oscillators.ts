@@ -8,10 +8,16 @@ export interface Stereo {
     right: Float32Array<ArrayBuffer>;
 }
 
+export const stereo = (length: number): Stereo => ({
+    left: new Float32Array(length),
+    right: new Float32Array(length),
+});
+
 export interface Wave {
-    /** Periods per sample, and what multiplies them at each one: 1 = the pitch stays. */
+    /** Periods per sample, and what multiplies them during the first `glide` samples. */
     step: number;
     growth: number;
+    glide: number;
     /** Where the wave starts, from 0 to 1. */
     phase: number;
     left: number;
@@ -32,7 +38,7 @@ function rounded(phase: number, step: number) {
 }
 
 export function addSaw({ left, right }: Stereo, wave: Wave) {
-    const { growth, left: toLeft, right: toRight } = wave;
+    const { growth, glide, left: toLeft, right: toRight } = wave;
     let { phase, step } = wave;
     for (let index = 0; index < left.length; index += 1) {
         const value = 2 * phase - 1 - rounded(phase, step);
@@ -40,7 +46,7 @@ export function addSaw({ left, right }: Stereo, wave: Wave) {
         right[index] = (right[index] ?? 0) + value * toRight;
         phase += step;
         if (phase >= 1) phase -= 1;
-        step *= growth;
+        if (index < glide) step *= growth;
     }
 }
 
@@ -49,7 +55,7 @@ export function addSaw({ left, right }: Stereo, wave: Wave) {
  * voice of the old consoles.
  */
 export function addPulse({ left, right }: Stereo, wave: Wave, duty: number) {
-    const { growth, left: toLeft, right: toRight } = wave;
+    const { growth, glide, left: toLeft, right: toRight } = wave;
     let { phase, step } = wave;
     for (let index = 0; index < left.length; index += 1) {
         const other = phase + duty >= 1 ? phase + duty - 1 : phase + duty;
@@ -58,12 +64,12 @@ export function addPulse({ left, right }: Stereo, wave: Wave, duty: number) {
         right[index] = (right[index] ?? 0) + value * toRight;
         phase += step;
         if (phase >= 1) phase -= 1;
-        step *= growth;
+        if (index < glide) step *= growth;
     }
 }
 
 export function addTriangle({ left, right }: Stereo, wave: Wave) {
-    const { growth, left: toLeft, right: toRight } = wave;
+    const { growth, glide, left: toLeft, right: toRight } = wave;
     let { phase, step } = wave;
     for (let index = 0; index < left.length; index += 1) {
         const value = 4 * Math.abs(phase - 0.5) - 1;
@@ -71,7 +77,7 @@ export function addTriangle({ left, right }: Stereo, wave: Wave) {
         right[index] = (right[index] ?? 0) + value * toRight;
         phase += step;
         if (phase >= 1) phase -= 1;
-        step *= growth;
+        if (index < glide) step *= growth;
     }
 }
 
@@ -85,7 +91,7 @@ export interface Ring {
 }
 
 export function addSine({ left, right }: Stereo, wave: Wave, ring?: Ring) {
-    const { growth, left: toLeft, right: toRight } = wave;
+    const { growth, glide, left: toLeft, right: toRight } = wave;
     const { ratio, depth, fall } = ring ?? { ratio: 1, depth: 0, fall: 1 };
     const less = Math.exp(-1 / fall);
     let turn = wave.step * TURN;
@@ -97,7 +103,7 @@ export function addSine({ left, right }: Stereo, wave: Wave, ring?: Ring) {
         right[index] = (right[index] ?? 0) + value * toRight;
         strength *= less;
         angle += turn;
-        turn *= growth;
+        if (index < glide) turn *= growth;
     }
 }
 

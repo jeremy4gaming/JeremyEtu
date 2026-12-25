@@ -12,10 +12,14 @@ internal enum GameObjectType
     Saw,
     Pad,
     Ring,
+    GravityPad,
+    GravityRing,
     CubePortal,
     ShipPortal,
     BallPortal,
     DartPortal,
+    SaucerPortal,
+    BoltPortal,
     SpeedPortal,
     SizePortal,
     GravityPortal,
@@ -41,7 +45,8 @@ internal sealed record LevelObjectDto(
     /// <summary>False when the object says too little, or too much: it could not be played.</summary>
     [JsonIgnore]
     public bool IsComplete => Value is not null == Type is
-        GameObjectType.Pad or GameObjectType.Ring or GameObjectType.SpeedPortal or GameObjectType.SizePortal or GameObjectType.GravityPortal or GameObjectType.BigCoin;
+        GameObjectType.Pad or GameObjectType.Ring or GameObjectType.GravityPad or GameObjectType.GravityRing
+        or GameObjectType.SpeedPortal or GameObjectType.SizePortal or GameObjectType.GravityPortal or GameObjectType.BigCoin;
 }
 
 /// <summary>A course, as its file has it and as the API sends it.</summary>

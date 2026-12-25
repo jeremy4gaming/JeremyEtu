@@ -1,13 +1,14 @@
-// What the song does to the picture: a flash on each beat, a dark landscape in the quiet parts, all its colours in the
-// drops.
-import { lerp, smooth } from '../shared/math.ts';
+// What the song does to the picture: a flash on each beat, other colours for each part, a dark landscape in the quiet
+// ones and a bright one in the drops.
+import { TURN, lerp, smooth } from '../shared/math.ts';
 import { BEATS_PER_BAR, barsOf, placeOf } from './music/song.ts';
-import type { SectionKind, Song } from './music/song.ts';
+import type { Place, SectionKind, Song } from './music/song.ts';
+import type { Theme } from './themes.ts';
 
 export interface Light {
     /** Brightness of the landscape: 1 is how it is painted. */
     landscape: number;
-    /** From 0 to 1: how much the second colour of the theme takes over. */
+    /** Radians by which all the colours turn. */
     turn: number;
     /** 1 right on the beat, more on the first one of a drop, then down to 0. */
     flash: number;
@@ -30,25 +31,42 @@ const IMPACT = 1.8;
 const IMPACT_BEATS = 2;
 /** Beats in which the light of a part follows the one before. */
 const PASSAGE = 2;
+/** A part that lasts longer than this many bars changes on its way. */
+const PHRASE = 8;
 
 /** From 1 to 0, fast then slowly. */
 const fade = (share: number) => Math.max(0, 1 - share) ** 2;
 
-/** The landscape of the part where this bar is. */
-function landscapeOf(song: Song, bar: number) {
-    const { kind, again } = placeOf(song, Math.max(0, bar));
-    return { landscape: SECTIONS[kind].landscape, turn: kind === 'drop' ? again % 2 : 0 };
+/** Degrees by which the colours of a theme have turned in this part of the song. */
+function degreesOf({ turns: { verse, build, drops } }: Theme, { kind, again, bar }: Place) {
+    switch (kind) {
+        case 'verse':
+        case 'break':
+            return verse;
+        case 'build':
+            return build;
+        case 'drop':
+            return drops[(again + Math.floor(bar / PHRASE)) % drops.length] ?? 0;
+        default:
+            return 0;
+    }
+}
+
+/** The landscape around this bar. */
+function landscapeOf(song: Song, theme: Theme, bar: number) {
+    const place = placeOf(song, Math.max(0, bar));
+    return { landscape: SECTIONS[place.kind].landscape, turn: (degreesOf(theme, place) * TURN) / 360 };
 }
 
 /** `beat`: since the start of the song. */
-export function lightAt(song: Song, beat: number): Light {
+export function lightAt(song: Song, theme: Theme, beat: number): Light {
     const bar = Math.floor(beat / BEATS_PER_BAR);
     if (bar < 0 || bar >= barsOf(song)) return CALM_LIGHT;
     const place = placeOf(song, bar);
-    const first = bar - place.bar;
+    const first = bar - (place.bar % PHRASE);
     const into = beat - first * BEATS_PER_BAR;
-    const before = landscapeOf(song, first - 1);
-    const now = landscapeOf(song, first);
+    const before = landscapeOf(song, theme, first - 1);
+    const now = landscapeOf(song, theme, first);
     const falls = place.kind === 'drop';
     const share = falls ? 1 : smooth(into / PASSAGE);
     return {

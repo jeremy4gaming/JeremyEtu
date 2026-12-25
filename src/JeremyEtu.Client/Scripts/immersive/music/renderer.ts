@@ -7,9 +7,10 @@ import type { Song } from './song.ts';
 import { makeKit } from './synth/kit.ts';
 import type { Drum, Kit } from './synth/kit.ts';
 import { Master } from './synth/master.ts';
+import { stereo } from './synth/oscillators.ts';
 import type { Stereo } from './synth/oscillators.ts';
 import { Echo, Room } from './synth/space.ts';
-import { LONGEST_NOTE, Synth, addTo, stereo } from './synth/voice.ts';
+import { LONGEST_NOTE, Synth, addTo } from './synth/voice.ts';
 import type { Desk } from './synth/voice.ts';
 
 /** Seconds that the last chord rings after the last bar. */
@@ -22,11 +23,13 @@ const RECOVERY_BEATS = 0.85;
 
 /** Level of each drum in the mix, and what it sends to the room. */
 const DRUMS: Readonly<Record<Drum, { gain: number; room: number }>> = {
-    kick: { gain: 0.46, room: 0 },
-    snare: { gain: 0.3, room: 0.14 },
-    clap: { gain: 0.22, room: 0.2 },
-    hat: { gain: 0.25, room: 0 },
-    openHat: { gain: 0.26, room: 0.05 },
+    kick: { gain: 0.5, room: 0 },
+    snare: { gain: 0.32, room: 0.14 },
+    clap: { gain: 0.34, room: 0.2 },
+    hat: { gain: 0.36, room: 0 },
+    openHat: { gain: 0.34, room: 0.05 },
+    shaker: { gain: 0.5, room: 0.06 },
+    stomp: { gain: 0.62, room: 0.22 },
     crash: { gain: 0.24, room: 0.15 },
     tom: { gain: 0.3, room: 0.15 },
     impact: { gain: 0.4, room: 0.3 },
@@ -86,10 +89,11 @@ class Studio {
         if (room > 0) addTo(this.#desk.room, sound, start, gain * velocity * room);
     }
 
-    #play({ bus, patch, midi, at, beats, velocity, brightness, wobble }: Tone) {
+    #play({ bus, patch, midi, from, at, beats, velocity, brightness, wobble }: Tone) {
         const beat = 60 / this.#song.tempo;
         this.#synth.play(this.#desk, bus, patch, {
             midi,
+            from,
             start: this.samplesIn(at),
             seconds: beats * beat,
             velocity,

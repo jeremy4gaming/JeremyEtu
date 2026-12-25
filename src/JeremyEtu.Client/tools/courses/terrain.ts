@@ -61,8 +61,8 @@ export class Terrain {
 
     /** The surface that goes on, if there is one. */
     find(side: Side): Surface | undefined {
-        const surface = this.#open.get(side)?.data;
-        return surface && { side, height: tidy(side === 1 ? surface.y + surface.height : surface.y) };
+        const surface = this.#open.get(side);
+        return surface && { side, height: heightOf(surface) };
     }
 
     surface(side: Side): Surface {
@@ -71,11 +71,42 @@ export class Terrain {
         return surface;
     }
 
-    /** From here, the surface goes on at this height. */
+    /** From here, or from the end of the one before, the surface goes on at this height. */
     lay(side: Side, x: number, height: number) {
         if (this.find(side)?.height === tidy(height)) return;
         this.close(side, x);
-        this.#open.set(side, this.build({ side, height }, x, 1e6));
+        const from = Math.max(x, ...this.pieces(side, x, x + 1).map(({ bounds }) => bounds.right));
+        this.#open.set(side, this.build({ side, height }, from, 1e6));
+    }
+
+    /** The parts of a span where this surface is still at the same height. */
+    level(surface: Surface, { from, to }: { from: number; to: number }) {
+        return this.pieces(surface.side, from, to)
+            .filter((piece) => heightOf(piece) === tidy(surface.height))
+            .map(({ bounds: { left, right } }) => ({ from: Math.max(from, left), to: Math.min(to, right) }));
+    }
+
+    /** The pieces of the surfaces of a side that this span meets; those that only touch it do not. */
+    pieces(side: Side, from: number, to: number) {
+        const type = side === 1 ? 'Ground' : 'Ceiling';
+        const [first, last] = [tidy(from), tidy(to)];
+        return this.placed.filter(
+            ({ data, bounds }) => data.type === type && bounds.left < last && bounds.right > first
+        );
+    }
+
+    /** What is under a surface stops at this depth: it was ground, it is a block. */
+    thin(piece: Placed, depth: number) {
+        const { type, x, y, width, height } = piece.data;
+        this.placed.splice(this.placed.indexOf(piece), 1);
+        this.add({ type: 'Block' }, { x, y: type === 'Ground' ? y + height - depth : y, width, height: depth });
+    }
+
+    /** From here, what goes on at the same height is another piece. */
+    split(side: Side, x: number) {
+        const { height } = this.surface(side);
+        this.close(side, x);
+        this.lay(side, x, height);
     }
 
     /** A piece of ground, whatever goes on. */
@@ -93,20 +124,21 @@ export class Terrain {
 
     /** Opens a hole in the surface, whatever its steps; nothing thin is left at its edges. */
     dig(side: Side, from: number, to: number) {
-        const type = side === 1 ? 'Ground' : 'Ceiling';
-        const pieces = this.placed.filter(
-            ({ data, bounds }) => data.type === type && bounds.left < to && bounds.right > from
-        );
-        for (const piece of pieces) {
+        for (const piece of this.pieces(side, from, to)) {
             const { x, y, width, height } = piece.data;
             const right = x + width;
             cut(piece, from - x < THINNEST ? x : from);
             if (right - to < THINNEST) continue;
+            const type = side === 1 ? 'Ground' : 'Ceiling';
             const rest = this.add({ type }, { x: to, y, width: right - to, height });
             if (this.#open.get(side) === piece) this.#open.set(side, rest);
         }
     }
 }
+
+/** The height of a piece of ground, or of ceiling. */
+export const heightOf = ({ data: { type, y, height } }: Pick<Placed, 'data'>) =>
+    tidy(type === 'Ground' ? y + height : y);
 
 function cut({ data, bounds }: Placed, right: number) {
     data.width = tidy(right - data.x);

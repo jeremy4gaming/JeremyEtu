@@ -20,6 +20,9 @@ internal sealed class RaceReplay
     /// <summary>Share of its weight that a ship climbs with, and sinks with.</summary>
     private const double Wings = 0.5;
     private const double ShipSpeed = 4.5;
+    /// <summary>Share of its weight that a saucer falls with. One hop per beat keeps it at the same height.</summary>
+    private const double Float = 2.0 / 3;
+    private const double HopSpeed = 6.1;
     /// <summary>A press a little too early still counts: a quarter of a beat.</summary>
     private const int Patience = 15;
     // A vehicle that clips the edge of a block by less than this slides over it.
@@ -53,7 +56,9 @@ internal sealed class RaceReplay
         Cube,
         Ship,
         Ball,
-        Dart
+        Dart,
+        Saucer,
+        Bolt
     }
 
     /// <summary>Plays a whole run, from the start of the course to its end or to the first obstacle hit.</summary>
@@ -99,30 +104,56 @@ internal sealed class RaceReplay
     private void Steer(ImmutableArray<CourseObject> objects)
     {
         var weight = Gravity / _size * Step;
+        if (_vehicle is Vehicle.Ship or Vehicle.Dart or Vehicle.Saucer)
+        {
+            Fly(weight);
+            _asked = 0;
+            return;
+        }
+
+        if (_grounded) Leave(objects);
+        else if (_asked > 0) TakeRing(objects);
+        _velocityY -= weight * _gravityDirection;
+    }
+
+    /// <summary>What flies answers wherever it is.</summary>
+    private void Fly(double weight)
+    {
         switch (_vehicle)
         {
             case Vehicle.Ship:
                 var push = (_held ? weight : -weight) * Wings;
-                var speed = _velocityY + (push * _gravityDirection);
-                _velocityY = Math.Min(ShipSpeed, Math.Max(-ShipSpeed, speed));
-                _asked = 0;
-                return;
+                var climb = _velocityY + (push * _gravityDirection);
+                _velocityY = Math.Min(ShipSpeed, Math.Max(-ShipSpeed, climb));
+                break;
             case Vehicle.Dart:
                 _velocityY = (_held ? _speed : -_speed) * _gravityDirection;
-                _asked = 0;
-                return;
-            case Vehicle.Ball when _grounded && _asked > 0:
-                _gravityDirection *= -1;
-                _asked = 0;
                 break;
-            case Vehicle.Cube when _grounded && (_held || _asked > 0):
+            default:
+                if (_asked > 0) _velocityY = HopSpeed * _gravityDirection;
+                _velocityY -= weight * Float * _gravityDirection;
+                break;
+        }
+    }
+
+    /// <summary>A press on a surface leaves it. A cube jumps again as long as the button is held; the others wait for a new press.</summary>
+    private void Leave(ImmutableArray<CourseObject> objects)
+    {
+        if (_asked == 0 && !(_held && _vehicle is Vehicle.Cube)) return;
+        switch (_vehicle)
+        {
+            case Vehicle.Cube:
                 _velocityY = JumpSpeed * _gravityDirection;
-                _asked = 0;
+                break;
+            case Vehicle.Ball:
+                _gravityDirection *= -1;
+                break;
+            default:
+                Strike(objects);
                 break;
         }
 
-        if (!_grounded && _asked > 0) TakeRing(objects);
-        _velocityY -= weight * _gravityDirection;
+        _asked = 0;
     }
 
     /// <summary>What can be hit of the vehicle.</summary>
@@ -130,10 +161,31 @@ internal sealed class RaceReplay
     {
         get
         {
-            var share = _vehicle switch { Vehicle.Ship => 0.8, Vehicle.Dart => 0.4, _ => 1 };
+            var share = _vehicle switch { Vehicle.Ship or Vehicle.Saucer => 0.8, Vehicle.Dart => 0.4, _ => 1 };
             var half = _size * share / 2;
             return new(_x - half, _x + half, _y - half, _y + half);
         }
+    }
+
+    /// <summary>Up at once to the closest surface over the head: its spikes hurt as usual. Nothing happens under the open sky.</summary>
+    private void Strike(ImmutableArray<CourseObject> objects)
+    {
+        var body = Body;
+        var upright = _gravityDirection > 0;
+        var half = (body.Top - body.Bottom) / 2;
+        var nearest = double.PositiveInfinity;
+        foreach (var item in objects)
+        {
+            var solid = item.Type is GameObjectType.Ground or GameObjectType.Ceiling or GameObjectType.Block;
+            if (!solid || item.Bounds.Left >= body.Right || item.Bounds.Right <= body.Left) continue;
+            var above = upright ? item.Bounds.Bottom - body.Top : body.Bottom - item.Bounds.Top;
+            if (above >= 0 && above < nearest) nearest = above;
+        }
+
+        if (double.IsPositiveInfinity(nearest)) return;
+        _y = upright ? body.Top + nearest - half : body.Bottom - nearest + half;
+        _velocityY = 0;
+        _gravityDirection *= -1;
     }
 
     /// <summary>A press in the air throws the vehicle off the ring that it is on.</summary>
@@ -142,7 +194,8 @@ internal sealed class RaceReplay
         var body = Body;
         foreach (var item in objects)
         {
-            if (item.Type is not GameObjectType.Ring || _used[item.Index] || !body.Meets(item.Bounds)) continue;
+            if (item.Type is not (GameObjectType.Ring or GameObjectType.GravityRing) || _used[item.Index] || !body.Meets(item.Bounds)) continue;
+            if (item.Type is GameObjectType.GravityRing) _gravityDirection *= -1;
             _velocityY = item.Value * _gravityDirection;
             _asked = 0;
             _used[item.Index] = true;
@@ -190,7 +243,7 @@ internal sealed class RaceReplay
             return true;
         }
 
-        if ((!falling && headDepth < overlap) || (flies && headDepth <= CornerForgiveness))
+        if (headDepth <= CornerForgiveness || (!falling && headDepth < overlap))
         {
             // The head touches the underside: the climb stops there, the run goes on below.
             _y = upright ? block.Bottom - half : block.Top + half;
@@ -215,7 +268,8 @@ internal sealed class RaceReplay
     {
         switch (item.Type)
         {
-            case GameObjectType.Pad:
+            case GameObjectType.Pad or GameObjectType.GravityPad:
+                if (item.Type is GameObjectType.GravityPad) _gravityDirection *= -1;
                 _velocityY = item.Value * _gravityDirection;
                 _grounded = false;
                 return true;
@@ -240,6 +294,10 @@ internal sealed class RaceReplay
                 return Ride(Vehicle.Ball);
             case GameObjectType.DartPortal:
                 return Ride(Vehicle.Dart);
+            case GameObjectType.SaucerPortal:
+                return Ride(Vehicle.Saucer);
+            case GameObjectType.BoltPortal:
+                return Ride(Vehicle.Bolt);
             default:
                 return item.Type is GameObjectType.GravityPortal;
         }

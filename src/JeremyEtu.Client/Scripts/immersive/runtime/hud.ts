@@ -127,6 +127,8 @@ const TIPS: Readonly<Record<Mode, typeof HELD & { effect: string }>> = {
     Ship: { ...HELD, effect: 'pour monter' },
     Ball: { ...PRESSED, effect: 'pour changer de côté' },
     Dart: { ...HELD, effect: 'pour monter' },
+    Saucer: { ...PRESSED, effect: 'pour rebondir en l’air' },
+    Bolt: { ...PRESSED, effect: 'pour passer en face d’un coup' },
 };
 
 function explain(hud: Hud, mode: Mode) {

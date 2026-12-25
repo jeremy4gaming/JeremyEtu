@@ -2,8 +2,10 @@
 import { hz, TURN } from '../../../shared/math.ts';
 import { rand } from '../../../shared/random.ts';
 import { Filter } from './filter.ts';
-import { addNoise, addPulse, addSaw, addSine, addTriangle } from './oscillators.ts';
+import { addNoise, addPulse, addSaw, addSine, addTriangle, stereo } from './oscillators.ts';
 import type { Ring, Stereo, Wave } from './oscillators.ts';
+import { Strings } from './strings.ts';
+import type { StringKind } from './strings.ts';
 
 interface Layer {
     shape: 'saw' | 'pulse' | 'triangle' | 'sine' | 'noise';
@@ -25,7 +27,8 @@ interface Layer {
 
 /** Times in seconds: a level falls to a third in `decay`, `release` or `sweepFall`. */
 export interface Patch {
-    layers: readonly Layer[];
+    /** What sounds: a string, or waves on top of each other. */
+    source: StringKind | readonly Layer[];
     attack: number;
     decay: number;
     sustain: number;
@@ -38,6 +41,8 @@ export interface Patch {
     resonance: number;
     drive: number;
     gain: number;
+    /** Seconds that it takes to slide from the note before, when both touch. 0 = it never does. */
+    glide: number;
     /** Shares sent to the echo and to the room. */
     echo: number;
     room: number;
@@ -45,6 +50,8 @@ export interface Patch {
 
 interface Note {
     midi: number;
+    /** The note that it slides from. */
+    from: number;
     /** Sample of the bus. */
     start: number;
     seconds: number;
@@ -69,12 +76,9 @@ export const LONGEST_NOTE = 9;
 const TUNING = 16;
 /** Once the key is up, a sound is lost after this many times its release. */
 const TAIL = 7;
+/** The same chord comes back many times: the last notes of each instrument are laid down again as they are. */
+const KEPT_NOTES = 40;
 const WOBBLE_OCTAVES = 3.4;
-
-export const stereo = (length: number): Stereo => ({
-    left: new Float32Array(length),
-    right: new Float32Array(length),
-});
 
 /** Close to a hyperbolic tangent, and much quicker. */
 export function soften(value: number) {
@@ -88,7 +92,8 @@ export function addTo(target: Stereo, sound: Stereo, start: number, gain: number
     for (const side of ['left', 'right'] as const) {
         const to = target[side];
         const from = sound[side];
-        for (let index = 0; index < from.length; index += 1) {
+        const length = Math.min(from.length, to.length - start);
+        for (let index = 0; index < length; index += 1) {
             to[start + index] = (to[start + index] ?? 0) + (from[index] ?? 0) * gain;
         }
     }
@@ -96,44 +101,63 @@ export function addTo(target: Stereo, sound: Stereo, start: number, gain: number
 
 export class Synth {
     readonly #rate: number;
-    readonly #left: Float32Array<ArrayBuffer>;
-    readonly #right: Float32Array<ArrayBuffer>;
     readonly #random = { seed: 1 };
+    readonly #strings: Strings;
+    readonly #kept = new Map<Patch, Map<string, Stereo>>();
 
     constructor(sampleRate: number) {
         this.#rate = sampleRate;
-        this.#left = new Float32Array(LONGEST_NOTE * sampleRate);
-        this.#right = new Float32Array(LONGEST_NOTE * sampleRate);
+        this.#strings = new Strings(sampleRate);
     }
 
     play(desk: Desk, bus: 'bass' | 'synths', patch: Patch, note: Note) {
-        const target = desk[bus];
-        const tail = Math.ceil(patch.release * TAIL * this.#rate);
-        const held = Math.round(note.seconds * this.#rate);
-        const length = Math.min(held + tail, this.#left.length, target.left.length - note.start);
-        const sound = {
-            left: this.#left.subarray(0, length).fill(0),
-            right: this.#right.subarray(0, length).fill(0),
-        };
-        for (const layer of patch.layers) this.#addLayer(sound, layer, note.midi, held);
-        this.#shape(sound, patch, note, held);
+        const sound = this.#soundOf(patch, note);
         const gain = patch.gain * note.velocity;
-        addTo(target, sound, note.start, gain);
+        addTo(desk[bus], sound, note.start, gain);
         if (patch.echo > 0) addTo(desk.echo, sound, note.start, gain * patch.echo);
         if (patch.room > 0) addTo(desk.room, sound, note.start, gain * patch.room);
     }
 
-    #addLayer(sound: Stereo, layer: Layer, midi: number, held: number) {
+    #soundOf(patch: Patch, note: Note) {
+        const kept = this.#kept.get(patch) ?? new Map<string, Stereo>();
+        this.#kept.set(patch, kept);
+        const held = Math.round(note.seconds * this.#rate);
+        const name = [note.midi, note.from, held, note.brightness, note.wobble].join(' ');
+        const sound = kept.get(name) ?? this.#make(patch, note, held);
+        // The one that comes back is the last to be forgotten.
+        kept.delete(name);
+        kept.set(name, sound);
+        for (const oldest of kept.keys()) {
+            if (kept.size <= KEPT_NOTES) break;
+            kept.delete(oldest);
+        }
+        return sound;
+    }
+
+    #make(patch: Patch, note: Note, held: number) {
+        const tail = Math.ceil(patch.release * TAIL * this.#rate);
+        const sound = stereo(Math.min(held + tail, LONGEST_NOTE * this.#rate));
+        if (typeof patch.source === 'string') addTo(sound, this.#strings.note(patch.source, note.midi), 0, 1);
+        else for (const layer of patch.source) this.#addLayer(sound, layer, note, held, patch.glide);
+        this.#shape(sound, patch, note, held);
+        return sound;
+    }
+
+    #addLayer(sound: Stereo, layer: Layer, { midi, from }: Note, held: number, slide: number) {
         const { shift = 0, climb = 0, voices = 1, detune = 0, width = 0 } = layer;
         const gain = layer.gain / Math.sqrt(voices);
-        const growth = 2 ** (climb / 12 / held);
+        // A slide ends on the note; a climb leaves from it.
+        const glide = climb ? held : slide * this.#rate;
+        const growth = glide ? 2 ** ((climb || midi - from) / 12 / glide) : 1;
+        const start = climb ? midi : from;
         for (let index = 0; index < voices; index += 1) {
             const place = voices === 1 ? 0 : (index / (voices - 1)) * 2 - 1;
             // One copy out of two on each side: the sharp ones are not all on the right.
             const pan = place * width * (index % 2 === 0 ? 1 : -1);
             this.#addWave(sound, layer, {
-                step: hz(midi + shift + (place * detune) / 200) / this.#rate,
+                step: hz((glide ? start : midi) + shift + (place * detune) / 200) / this.#rate,
                 growth,
+                glide,
                 phase: voices === 1 ? 0 : rand(this.#random),
                 left: gain * Math.min(1, 1 - pan),
                 right: gain * Math.min(1, 1 + pan),

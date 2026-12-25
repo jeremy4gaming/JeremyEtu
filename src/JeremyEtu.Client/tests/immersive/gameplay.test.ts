@@ -97,11 +97,17 @@ void test('the head stops a jump under a platform, and the run goes on at the sa
     assert.ok(cube.physics.grounded);
 });
 
-void test('clipping the edge of a block lands on it, hitting its side is fatal', () => {
+void test('clipping the edge of a block lands on it or goes under it, hitting its side is fatal', () => {
     const clipped = runner(object({ type: 'Block' }, [3, 0, 5, 0.25]));
     assert.ok(clipped.run(60));
     assert.ok(Math.abs(clipped.physics.y - 0.75) < 1e-9);
     assert.equal(runner(object({ type: 'Block' }, [3, 0, 5, 1])).run(60), false);
+
+    // It falls, and its head is still a little higher than the underside.
+    const falls = runner(object({ type: 'Block' }, [0.55, 2.3, 5, 1]));
+    Object.assign(falls.physics, { y: 2.05, velocityY: -1, grounded: false });
+    assert.ok(falls.run(1));
+    assert.ok(Math.abs(falls.physics.y - 1.8) < 1e-9);
 });
 
 void test('a pad throws at once, a ring waits for a press in the air', () => {
@@ -123,6 +129,21 @@ void test('a pad throws at once, a ring waits for a press in the air', () => {
     takes.tap();
     assert.deepEqual(takes.touched, ['Ring']);
     assert.ok(takes.physics.velocityY > velocityY);
+});
+
+void test('a gravity pad and a gravity ring turn the world over: the runner falls to the other side', () => {
+    const pad = runner(ceiling, object({ type: 'GravityPad', value: -4 }, [2, 0, 1, 0.25]));
+    pad.run(80);
+    assert.deepEqual([pad.touched, pad.physics.gravityDirection, pad.physics.y], [['GravityPad'], -1, 4.5]);
+
+    const ring = object({ type: 'GravityRing', value: 6.5 }, [1.5, 1.5, 1.2, 1.2]);
+    const jumps = runner(ceiling, ring);
+    jumps.tap(28);
+    jumps.tap();
+    assert.equal(jumps.physics.gravityDirection, -1);
+    assert.ok(jumps.physics.velocityY < -6, 'a jump away from the ceiling, first');
+    jumps.run(80);
+    assert.equal(jumps.physics.y, 4.5);
 });
 
 void test('portals change the speed, the size, gravity and the vehicle, and each object works once', () => {
@@ -170,6 +191,29 @@ void test('a ship climbs as long as the button is held, a dart goes up or down, 
     ball.tap();
     ball.run(60);
     assert.equal(ball.physics.y, 4.5);
+});
+
+void test('a saucer hops as often as it is asked, a bolt is at once on the closest surface over its head', () => {
+    const saucer = runner(ceiling);
+    Object.assign(saucer.physics, { mode: 'Saucer' satisfies Mode, y: 2, grounded: false });
+    saucer.tap();
+    assert.ok(saucer.physics.velocityY > 5.5);
+    saucer.run(STEPS_PER_BEAT - 1);
+    assert.ok(Math.abs(saucer.physics.y - 2) < 0.1, 'one hop per beat keeps it at the same height');
+    saucer.tap();
+    assert.ok(saucer.physics.velocityY > 5.5);
+
+    const slab = object({ type: 'Block' }, [-10, 3, 400, 1]);
+    const bolt = runner(ceiling, slab);
+    bolt.physics.mode = 'Bolt';
+    bolt.tap();
+    assert.deepEqual([bolt.physics.y, bolt.physics.gravityDirection], [2.5, -1]);
+    bolt.tap();
+    assert.deepEqual([bolt.physics.y, bolt.physics.gravityDirection], [0.5, 1]);
+    const outside = runner();
+    outside.physics.mode = 'Bolt';
+    outside.tap();
+    assert.equal(outside.physics.y, 0.5, 'nothing happens under the open sky');
 });
 
 void test('what hurts is smaller than it looks, but it hurts', () => {
