@@ -66,6 +66,20 @@ public sealed class RaceTests(GameApiFixture fixture) : IClassFixture<GameApiFix
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public void TheVersionOfACourseChangesWithWhatARunMeetsAndWithNothingElse()
+    {
+        LevelObjectDto ground = new(GameObjectType.Ground, -10, -2, 200, 2), spike = new(GameObjectType.Spike, 20, 0, 1, 1), coin = new(GameObjectType.Coin, 5, 1, 1, 1);
+        var level = new LevelDto("course", "Course", 1, 100, "Coast", [ground, spike]);
+        var version = Course.From(level).Version;
+
+        Assert.Equal(version, Course.From(level with { Name = "Autre", Difficulty = 3, Theme = "Ice", Objects = [ground, coin, spike] }).Version);
+        foreach (var other in (LevelDto[])[level with { Length = 101 }, level with { Objects = [ground] }, level with { Objects = [ground, spike with { X = 21 }] }])
+        {
+            Assert.NotEqual(version, Course.From(other).Version);
+        }
+    }
+
     private async Task<ReplayDto> ReplayAsync(string course, IReadOnlyList<int> button)
     {
         using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/replays", new ReplayRequestDto(course, button), TestContext.Current.CancellationToken).ConfigureAwait(true);

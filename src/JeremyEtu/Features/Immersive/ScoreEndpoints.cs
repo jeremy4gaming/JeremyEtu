@@ -21,10 +21,12 @@ internal static class ScoreEndpoints
         }
     }
 
-    /// <summary>One line per player: their best run on the course.</summary>
-    private static async Task<Ok<List<ScoreDto>>> GetForLevel(string levelId, GameDbContext db, CancellationToken cancellationToken, int? take = null, int? skip = null)
+    /// <summary>One line per player: their best run on the course, as it is now. What was run before a change stays in the database.</summary>
+    private static async Task<Ok<List<ScoreDto>>> GetForLevel(
+        string levelId, GameDbContext db, CourseStore courses, CancellationToken cancellationToken, int? take = null, int? skip = null)
     {
-        var scores = db.Scores.AsNoTracking().Where(score => score.LevelId == levelId);
+        var version = (await courses.FindAsync(levelId, cancellationToken).ConfigureAwait(false))?.Version;
+        var scores = db.Scores.AsNoTracking().Where(score => score.LevelId == levelId && score.CourseVersion == version);
 #pragma warning disable CA1309 // Translated to SQL, where an ordinal overload does not exist.
         var bests = scores.Where(score => !scores.Any(other =>
             other.PlayerName == score.PlayerName
@@ -56,6 +58,7 @@ internal static class ScoreEndpoints
             Id = Guid.CreateVersion7(now).ToString("N"),
             PlayerName = PlayerName.Normalize(request.PlayerName),
             LevelId = request.LevelId,
+            CourseVersion = course.Version,
             Attempts = request.Attempts,
             Percentage = RaceReplay.Play(course, request.Button).Percentage,
             CompletedAtUtc = now

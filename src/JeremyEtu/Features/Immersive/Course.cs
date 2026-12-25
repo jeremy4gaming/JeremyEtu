@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace JeremyEtu.Features.Immersive;
@@ -16,7 +18,7 @@ internal sealed class Course
 
     private Course(double length, ImmutableArray<CourseObject> objects)
     {
-        (Length, ObjectCount) = (length, objects.Length);
+        (Length, ObjectCount, Version) = (length, objects.Length, VersionOf(length, objects));
         _stretches = [.. Enumerable.Range(0, (int)Math.Ceiling(length / Stretch) + 1).Select(index =>
         {
             var left = (index * Stretch) - Margin;
@@ -29,6 +31,9 @@ internal sealed class Course
 
     public int ObjectCount { get; }
 
+    /// <summary>Another number as soon as a run can end differently: a score is only worth something on the course where it was made.</summary>
+    public int Version { get; }
+
     public static Course From(LevelDto level) => new(level.Length,
         [.. level.Objects.Where(item => item.Type is not (GameObjectType.Coin or GameObjectType.BigCoin)).Select(CourseObject.From)]);
 
@@ -37,6 +42,24 @@ internal sealed class Course
     {
         var index = (int)Math.Floor(x / Stretch);
         return index >= 0 && index < _stretches.Length ? _stretches[index] : [];
+    }
+
+    private static int VersionOf(double length, ImmutableArray<CourseObject> objects)
+    {
+        using var content = new MemoryStream();
+        using var writer = new BinaryWriter(content);
+        writer.Write(length);
+        foreach (var (_, type, bounds, value) in objects)
+        {
+            writer.Write(type.ToString());
+            foreach (var number in (ReadOnlySpan<double>)[bounds.Left, bounds.Right, bounds.Bottom, bounds.Top, value])
+            {
+                writer.Write(number);
+            }
+        }
+
+        writer.Flush();
+        return BinaryPrimitives.ReadInt32LittleEndian(SHA256.HashData(content.ToArray()));
     }
 }
 

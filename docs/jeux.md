@@ -48,6 +48,8 @@ doigt fait le reste, et l’appui change de sens avec le véhicule :
   85 ms pour la plus dure.
 - **Rejeu par le serveur** (`Features/Immersive/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas où
   le bouton a bougé et le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
+- **Classement** (`ScoreEndpoints.cs`) : le meilleur passage de chaque joueur, sur la course telle qu’elle est. Un score garde la version de sa course
+  (`Course.Version`) : dès qu’un obstacle bouge, le classement repart tout seul, et les scores d’avant restent dans la base.
 - **Adversaires** : les joueurs de la même course apparaissent en direct. Quand personne d’autre ne court, trois robots prennent le départ : Pixo tombe
   vers 38 %, Nox vers 70 %, Vega part un temps derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
 - **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course. Dans le menu, l’un

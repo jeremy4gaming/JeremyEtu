@@ -132,6 +132,25 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
     }
 
     [Fact]
+    public async Task ACourseThatHasChangedStartsItsRankingAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string levelId = "changed-level";
+        await AddLevelAsync(levelId, "Changed", 2);
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        db.Scores.Add(new Score { Id = "before-the-change", PlayerName = "Avant", LevelId = levelId, CourseVersion = 1, Attempts = 1, Percentage = 100 });
+        await db.SaveChangesAsync(ct);
+
+        using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", new SubmitScoreRequestDto("Après", levelId, 3, []), ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var ranking = await fixture.Client.GetFromJsonAsync<ScoreDto[]>($"/api/immersive/scores/level/{levelId}", ct);
+        Assert.Equal([new("Après", 3, 100)], ranking!);
+        Assert.Equal(2, await db.Scores.CountAsync(score => score.LevelId == levelId, ct));
+    }
+
+    [Fact]
     public async Task JourneyLevelsExposeSummariesAndRejectUnknownIds()
     {
         var ct = TestContext.Current.CancellationToken;

@@ -15,7 +15,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225024815_CoursesWithoutColors";
+    public override string LastMigrationId => "20261225052212_ScoresOfOneCourseVersion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -97,6 +97,9 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CompletedAtUtc")
                     .HasColumnType("TEXT");
 
+                b.Property<int>("CourseVersion")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("LevelId")
                     .IsRequired()
                     .HasMaxLength(64)
@@ -112,7 +115,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("LevelId", "Percentage", "Attempts");
+                b.HasIndex("LevelId", "CourseVersion", "Percentage", "Attempts");
 
                 b.ToTable("Scores");
             });
