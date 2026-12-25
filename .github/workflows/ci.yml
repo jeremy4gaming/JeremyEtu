@@ -44,10 +44,11 @@ jobs:
       - run: dotnet restore JeremyEtu.slnx --locked-mode
       - run: dotnet tool restore
       - run: dotnet build JeremyEtu.slnx -c Release --no-restore
+      - run: dotnet build tools/deploy.cs
       - run: dotnet ef migrations has-pending-model-changes --project src/JeremyEtu/JeremyEtu.csproj --no-build --configuration Release
       - run: dotnet test --solution JeremyEtu.slnx -c Release --no-build --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
       - name: Coverage floor
-        run: dotnet run .github/scripts/coverage-floor.cs -- artifacts/coverage 90
+        run: dotnet run tools/coverage-floor.cs -- artifacts/coverage 90
       - run: dotnet format JeremyEtu.slnx --verify-no-changes --no-restore
       - run: dotnet publish src/JeremyEtu/JeremyEtu.csproj -c Release --no-restore -p:PublishProfile=AzureWindows -o artifacts/ci-publish
       - run: npx playwright install --with-deps firefox webkit

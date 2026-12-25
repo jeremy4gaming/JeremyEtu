@@ -3,55 +3,42 @@
 Retour au [README](../README.md).
 
 Le site tourne sur un App Service Windows d’Azure. Envoyer du code lance la CI, jamais une mise en ligne : publier est un geste à part, décrit ici.
-Remplacer `<groupe>` et `<app>` par les noms du portail Azure, et ne jamais les écrire dans le dépôt.
-
-## Avant de publier
-
-1. Passer tous les [contrôles](maintenance.md#contrôles).
-2. Vérifier qu’Azure a la version de .NET demandée par `Directory.Packages.props`, avec `dotnet --list-runtimes` dans la console Kudu. Sinon le site répond 500.31.
-3. Enregistrer le travail dans un commit : sa révision signe les copies que les navigateurs gardent pour s’ouvrir sans réseau.
-4. Installer une fois `wasm-tools` sur la machine qui publie : `sudo dotnet workload install wasm-tools`. Le moteur .NET envoyé aux navigateurs passe de 1 004 à
-   473 Ko. Sans lui, la publication marche aussi, en plus lourd ; c’est le cas de la CI.
-5. Sauvegarder les données : `game.db`, et avec lui `game.db-wal` et `game.db-shm`, qui n’existent que si le site est éveillé.
-
-```sh
-TOKEN=$(az account get-access-token --resource https://management.azure.com/ --query accessToken --output tsv)
-KUDU=https://<app>.scm.azurewebsites.net/api/vfs
-curl --fail --header "Authorization: Bearer $TOKEN" "$KUDU/data/game.db" --output game.db
-```
+Remplacer `<app>` par son nom dans le portail Azure, et ne jamais l’écrire dans le dépôt.
 
 ## Publier
 
-Toujours dans un dossier neuf : la publication échoue si elle y trouve une base ou un réglage de développement.
+Une seule fois, sur la machine qui publie :
+
+- `sudo dotnet workload install wasm-tools` : le moteur .NET envoyé aux navigateurs passe de 1 004 à 473 Ko. Sans lui, la publication marche aussi, en plus
+  lourd ; c’est le cas de la CI.
+- `az login` : le compte doit avoir accès au site.
+
+Ensuite, passer tous les [contrôles](maintenance.md#contrôles), enregistrer le travail dans un commit, et lancer, depuis la racine :
 
 ```sh
-rm -rf artifacts/azure-publish artifacts/azure-publish.zip
-dotnet publish src/JeremyEtu/JeremyEtu.csproj -c Release -p:PublishProfile=AzureWindows -o artifacts/azure-publish
-(cd artifacts/azure-publish && zip -qr ../azure-publish.zip .)
+dotnet run tools/deploy.cs -- <app> <dossier neuf pour la copie de la base>
 ```
 
-Windows garde les DLL du site ouvertes tant qu’il tourne. Un fichier `app_offline.htm` l’arrête proprement le temps de la copie :
+Le script fait tout, dans cet ordre :
 
-```sh
-echo '<!DOCTYPE html><meta charset="utf-8"><title>Jeremy Lab</title><p>Le site revient dans une minute.</p>' > artifacts/app_offline.htm
-curl --fail --request PUT --header "Authorization: Bearer $TOKEN" --header 'If-Match: *' --upload-file artifacts/app_offline.htm "$KUDU/site/wwwroot/app_offline.htm"
-sleep 10
-az webapp deploy --resource-group <groupe> --name <app> --src-path artifacts/azure-publish.zip --type zip --clean false
-curl --fail --request DELETE --header "Authorization: Bearer $TOKEN" --header 'If-Match: *' "$KUDU/site/wwwroot/app_offline.htm"
-```
+1. Il publie le commit en cours, et vérifie qu’Azure a la version de .NET demandée.
+2. Il dit ce qui va changer, puis attend `y`. Jusque-là, rien n’a bougé en ligne : toute autre réponse arrête tout.
+3. Il pose `app_offline.htm`, qui arrête le site : Windows garde les DLL ouvertes tant qu’il tourne. Les visiteurs lisent qu’il revient dans une minute.
+4. Il copie la base dans le dossier donné, envoie le paquet et retire les fichiers de la version d’avant. Il ne touche jamais aux données.
+5. Il retire `app_offline.htm`, même après un échec, et attend que `/health` réponde `Healthy`. Le site est resté fermé 40 secondes environ.
 
-Le retirer même si la publication échoue : tant qu’il est là, le site répond 503. Ne jamais passer `--clean true`, qui peut effacer les données.
+**Revenir en arrière** : `git switch --detach <commit>`, puis la même commande. Si une migration sépare les deux versions, remettre aussi la base copiée, avec la
+console Kudu, pendant que le site est arrêté.
 
 ## Vérifier
 
-- `/health` répond `Healthy`.
 - Les pages `/`, `/echo`, `/projets`, `/sous-le-capot`, `/a-propos`, `/journey`, `/immersive` et `/draw` s’ouvrent, avec une console vide.
 - Dans `/sous-le-capot`, « Envoyer au serveur » donne 100 % : la base, les courses et le rejeu marchent.
 
 ## Réglages d’Azure
 
 - **.NET 11, 64 bits, WebSockets activés.** Azure fournit .NET : le paquet ne contient que le site.
-- **`GameStorage__DataPath`** : un dossier hors du site, par exemple `D:\home\data`. La base y est créée au premier démarrage.
+- **`GameStorage__DataPath`** : `D:\home\data`, hors du site. La base y est créée au premier démarrage, et `tools/deploy.cs` l’y prend.
 - **Contrôle d’intégrité** : `/health`.
 - **Aucun secret** : le site n’a ni compte, ni clé, ni mot de passe.
 
@@ -70,9 +57,6 @@ dotnet ef migrations add <Nom> --project src/JeremyEtu/JeremyEtu.csproj --output
 
 | Ce qui se passe | Pourquoi | Que faire |
 | --- | --- | --- |
-| 500.31 | Azure n’a pas encore la version de .NET demandée | attendre qu’Azure l’ait, ou revenir à la précédente |
-| 500.32, « bitness mismatch » | d’anciennes DLL de .NET, en 32 bits, sont restées dans `site/wwwroot` | les effacer : `--clean false` garde tout |
-| La publication échoue en moins d’une seconde | le site tourne et garde ses DLL ouvertes | `app_offline.htm`, comme plus haut |
+| « Azure does not have … yet », ou 500.31 | Azure n’a pas encore la version de .NET demandée | attendre qu’Azure l’ait, ou revenir à la précédente |
 | « There is not enough space on the disk » | les paquets des essais précédents restent dans `D:\local\Temp\zipdeploy` | vider ce dossier avec la console Kudu |
-| 412 en effaçant un fichier par l’API | l’en-tête `If-Match: *` manque | l’ajouter |
-| La sauvegarde par `/api/zip/data/` n’a pas la base | elle oublie les fichiers posés à la racine de `data` | les prendre un par un, comme plus haut |
+| 503 qui dure | `app_offline.htm` est resté : la connexion s’est coupée pendant la mise en ligne | relancer la commande, ou effacer ce fichier de `site\wwwroot` avec la console Kudu |

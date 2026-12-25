@@ -88,6 +88,7 @@ src/
     └── tools/              Construction, partitions des courses, dessins des pages et modèles 3D
 tests/                      Les tests du serveur et des îlots (xUnit, bUnit)
 benchmarks/                 Les mesures du serveur (BenchmarkDotNet)
+tools/                      La mise en ligne, et la couverture que la CI exige
 docs/                       Jeux, déploiement, maintenance
 AGENTS.md                   Les règles du dépôt, pour les assistants de code
 ```

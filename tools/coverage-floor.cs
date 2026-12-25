@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 // Fails when the tests run too few lines of the server and of the islands:
-//   dotnet run .github/scripts/coverage-floor.cs -- <folder of the Cobertura reports> <minimum, in %>
+//   dotnet run tools/coverage-floor.cs -- <folder of the Cobertura reports> <minimum, in %>
 // What .NET generates (migrations, JSON, OpenAPI, validation, regular expressions) would only inflate the figure: it is left out.
 #:property RestorePackagesWithLockFile=false
 #:property RestoreLockedMode=false

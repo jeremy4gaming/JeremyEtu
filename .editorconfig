@@ -39,6 +39,11 @@ generated_code = true
 dotnet_diagnostic.MA0002.severity = none
 dotnet_diagnostic.MA0009.severity = none
 
+# A console program has no context to leave either, and speaks to one person.
+[tools/*.cs]
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.CA1303.severity = none
+
 [*.{json,csproj,props,targets,yml,yaml}]
 indent_size = 2
 

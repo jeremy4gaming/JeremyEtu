@@ -18,7 +18,7 @@ Dependabot propose les mises à jour chaque semaine. Il ignore les versions maje
 
 1. Changer `global.json`, puis `AspNetCoreVersion` et `EntityFrameworkCoreVersion` dans `Directory.Packages.props`.
 2. Réécrire les verrous : `dotnet restore JeremyEtu.slnx --force-evaluate`.
-3. Lancer les [contrôles](#contrôles), et vérifier qu’Azure a déjà cette version avant de [publier](deploiement.md#avant-de-publier).
+3. Lancer les [contrôles](#contrôles). La [mise en ligne](deploiement.md#publier) attendra qu’Azure ait cette version : le script le vérifie.
 
 **npm**
 
@@ -59,7 +59,8 @@ règles d’accessibilité d’axe ; une partie de chaque jeu, seul puis à deux
 suffit à le faire échouer. La première fois, installer les deux autres navigateurs : `npx playwright install firefox webkit`, dans le projet Client. La CI n’a
 pas de carte graphique : seul Chrome y joue aux jeux.
 
-La CI refuse aussi une couverture sous 88 % pour les scripts et 90 % pour le serveur, et un modèle EF Core sans sa migration.
+La CI refuse aussi une couverture sous 88 % pour les scripts et 90 % pour le serveur (`tools/coverage-floor.cs`), un modèle EF Core sans sa migration, et un
+script de mise en ligne qui ne compile plus.
 
 ## Ce qui se modifie ensemble
 
