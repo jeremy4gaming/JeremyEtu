@@ -56,14 +56,18 @@ doigt fait le reste, et l’appui change de sens avec le véhicule :
 - **Classement** (`ScoreEndpoints.cs`) : le meilleur passage de chaque joueur, sur la course telle qu’elle est. Un score garde la version de sa course
   (`Course.Version`) : dès qu’un obstacle bouge, le classement repart tout seul, et les scores d’avant restent dans la base.
 - **Adversaires** : les joueurs de la même course apparaissent en direct. Quand personne d’autre ne court, trois robots prennent le départ : Pixo tombe
-  vers 38 %, Nox vers 70 %, Vega part un temps derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
-- **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course. Dans le menu, l’un
-  d’eux la montre.
+  vers 38 %, Nox vers 70 %, Vega part un temps derrière et va au bout. Le menu les annonce comme des robots, et ils ne comptent jamais comme joueurs.
+- **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course.
+- **Menu** (`Islands/Immersive/`) : une course à la fois, que le dernier robot joue derrière, sur sa chanson. La page ne garde rien : elle montre l’état
+  que le moteur lui envoie (`runtime/sync.ts`) à chaque départ, arrêt et fin.
+- **En course** (`runtime/hud.ts`) : la piste du haut porte le joueur, ses adversaires et son record. Le script l’écrit lui-même, image par image, et .NET
+  n’entend parler de rien. Après un raté, l’essai suivant part seul ; si le joueur n’a touché à rien, le jeu l’attend.
 - **Décor** (`backdrop/`, `light.ts`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image. La chanson les éclaire ; l’éclat des temps
   reste sous trois par seconde, et disparaît avec les effets réduits.
 - **Rendu** (`meshes/stage.ts`, `runtime/view.ts`) : tout ce qui ne bouge pas est fusionné par tronçons de 32 unités. Le réglage du joueur donne l’image la
   plus fine ; l’appareil qui peine en dessine une plus simple, puis sans ombres.
-- **Record** : le meilleur pourcentage de chaque course reste dans le navigateur, et se voit sur la piste.
+- **Record** : le meilleur pourcentage de chaque course reste dans le navigateur. Il remplit la case de la course dans le menu, et un drapeau le marque
+  sur la piste.
 
 **Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run courses:write` et `npm run races:write`. Les deux langages
 rejouent `tests/shared/races.json`, et un écart fait échouer les tests.

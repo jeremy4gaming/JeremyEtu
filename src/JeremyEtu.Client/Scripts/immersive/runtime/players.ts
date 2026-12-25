@@ -11,7 +11,7 @@ export function localPresence(): LocalPresence {
         x,
         y,
         rotation,
-        isAlive: race.phase !== 'crashed',
+        isAlive: race.phase !== 'crashed' && race.phase !== 'stopped',
         isPaused: race.phase !== 'running',
         isLevelComplete: race.phase === 'finished',
         progress: race.progress,
@@ -22,14 +22,12 @@ export function localPresence(): LocalPresence {
 
 export const getPlayerName = () => state.playerName || 'Invité';
 
-/** The player, then the others: the page ranks them. */
-export const getOnlinePlayers = () => [
-    { ...localPresence(), isLocal: true },
-    ...Array.from(state.presence.remotePlayers.values(), ({ presence }) => presence),
-];
-
-export const upsertRemotePlayer = (player: PlayerPresence) =>
-    upsertRemote(state.presence.remotePlayers, state.view.picture?.scene, player);
+export function upsertRemotePlayer(player: PlayerPresence) {
+    const { presence, race, view } = state;
+    const before = presence.remotePlayers.get(player.connectionId)?.presence;
+    if (race.phase === 'running' && player.isLevelComplete && before?.isLevelComplete === false) race.beatenBy += 1;
+    upsertRemote(presence.remotePlayers, view.picture?.scene, player);
+}
 
 export function updateRemotePlayers(delta: number) {
     const { open } = state.level;

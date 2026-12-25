@@ -1,0 +1,17 @@
+@* A screen over the race. It takes the focus itself, so that it is read, and leaves Space to the game (runtime/controls.ts). *@
+<section class="im-screen @Class" role="dialog" aria-modal="true" aria-labelledby="im-overlay-title" tabindex="-1" @ref="_screen">
+    <h2 id="im-overlay-title">@Title</h2>
+    @ChildContent
+</section>
+
+@code {
+    private ElementReference _screen;
+
+    [Parameter, EditorRequired] public string Class { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _screen.TryFocusAsync() : Task.CompletedTask;
+}

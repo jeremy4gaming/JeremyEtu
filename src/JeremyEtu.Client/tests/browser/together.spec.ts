@@ -6,32 +6,26 @@ import { expect } from './site.ts';
 test('Immersive: two players race each other', async ({ page: ada, browser, site }) => {
     const visitor = await browser.newContext();
     const zoe = await visitor.newPage();
-    const choose = async (page: Page, name: string) => {
+    for (const page of [ada, zoe]) {
         await page.goto(`${site.url}/immersive`);
-        await page.locator('.im-level', { hasText: 'Sunrise Hop' }).click();
+        await page.getByRole('button', { name: 'Sunrise Hop' }).click();
         await expect(page.locator('.im-course h2')).toHaveText('Sunrise Hop');
-        await page.getByRole('textbox').fill(name);
-        await page.getByRole('textbox').press('Tab');
-    };
-    await choose(ada, 'Ada');
-    await choose(zoe, 'Zoé');
-    await expect(ada.locator('.im-course')).toContainText('Un autre joueur est sur cette course');
+    }
+    await expect(ada.locator('.im-facts')).toContainText('Un autre joueur est là');
 
     for (const page of [zoe, ada]) {
         await page.getByRole('button', { name: 'Jouer' }).click();
-        await expect(page.locator('.im-attempt')).toHaveText('Essai 1');
-        // Nobody jumps, so a run soon ends: started again, it is paused at once, however slow the machine.
-        await page.keyboard.press('r');
+        // Nobody jumps, so a run soon ends: it is paused once it has left the start line.
+        await expect(page.locator('.im-run strong')).toHaveText(/[1-9]/);
         await page.keyboard.press('p');
-        await expect(page.locator('.im-pause')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Pause' })).toBeVisible();
     }
-    const racers = ada.locator('.im-race li');
-    await expect(racers.filter({ hasText: 'Zoé' })).toBeVisible();
-    await expect(racers.filter({ hasText: 'Ada (toi)' })).toBeVisible();
+    // On the track of Ada: herself, Zoé, and the robots, who start when nobody else is running.
+    const runners = ada.locator('.im-runner');
+    await expect(runners).toHaveCount(5);
 
     await visitor.close();
-    await expect(racers.filter({ hasText: 'Zoé' })).toHaveCount(0);
-    await expect(racers.filter({ hasText: 'Ada (toi)' })).toBeVisible();
+    await expect(runners).toHaveCount(4);
 });
 
 test('Horizons: two travelers know that they are both on their way', async ({ page: ada, browser, site }) => {

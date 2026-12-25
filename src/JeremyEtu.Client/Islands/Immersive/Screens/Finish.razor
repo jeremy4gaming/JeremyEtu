@@ -1,0 +1,35 @@
+@* The end of a course: it lets the confetti fall before it comes (immersive.css). *@
+<Overlay Class="im-finish" Title="@(State.Run.Place == 1 ? "Gagné !" : $"{State.Run.Place}e à l’arrivée")">
+    <p>@State.Level?.Name · @Tries.Count(State.Run.Attempts) <Coins Found="State.Level?.Coins ?? 0" /></p>
+    <Ranking Scores="State.Leaderboard" PlayerName="@State.PlayerName" />
+    <button type="button" class="im-play" @onclick="OnNext" disabled="@State.Run.IsStarting" title="Espace">
+        @if (State.NextLevel is { } next)
+        {
+            <Icon Shape="Icons.Play" />
+            <b>Course suivante<small>@next.Name</small></b>
+        }
+        else
+        {
+            <Icon Shape="Icons.Restart" />
+            <b>Rejouer</b>
+        }
+    </button>
+    <div class="im-choices">
+        @if (State.NextLevel is not null)
+        {
+            <button type="button" @onclick="OnRestart" title="Rejouer (R)"><span class="im-round"><Icon Shape="Icons.Restart" /></span>Rejouer</button>
+        }
+        <button type="button" command="show-modal" commandfor="im-cube"><span class="im-round"><i class="im-cube" style="--cube:@State.Economy.Color"></i></span>Ton cube</button>
+        <button type="button" @onclick="OnLeave"><span class="im-round"><Icon Shape="Icons.Courses" /></span>Courses</button>
+    </div>
+</Overlay>
+
+@code {
+    [Parameter, EditorRequired] public GameState State { get; set; } = default!;
+
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    [Parameter] public EventCallback OnRestart { get; set; }
+
+    [Parameter] public EventCallback OnLeave { get; set; }
+}

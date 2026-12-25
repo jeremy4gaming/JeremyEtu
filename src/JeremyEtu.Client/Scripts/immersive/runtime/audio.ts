@@ -1,5 +1,4 @@
 // The sound of a run: its song, which follows it second for second, and a note for each thing that happens.
-import { timeOf } from '../clock.ts';
 import { SongPlayer } from '../music/player.ts';
 import { openBus, wakeAudio } from '../sound/engine.ts';
 import { playSfx } from '../sound/sfx.ts';
@@ -21,11 +20,10 @@ export function closeSong() {
 /** To be called from a gesture of the player. */
 export const wakeSound = () => wakeAudio(state.settings);
 
-/** Asked at every image of a run. */
-export function followSong() {
-    const { clock } = state.race;
+/** Asked at every image, with the seconds since the first beat. */
+export function followSong(seconds: number, volume = 1) {
     const bus = openBus(state.settings, 'music');
-    if (bus) state.song?.follow(bus, timeOf(clock), clock.shownAt);
+    if (bus) state.song?.follow(bus, { seconds, shownAt: state.race.clock.shownAt, volume });
 }
 
 export const stopSong = () => state.song?.stop();

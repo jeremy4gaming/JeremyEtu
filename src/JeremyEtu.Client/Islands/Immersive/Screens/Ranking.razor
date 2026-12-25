@@ -1,0 +1,20 @@
+@if (Scores.Count == 0)
+{
+    <p class="im-empty">Aucun score pour l’instant : à toi l’honneur.</p>
+}
+else
+{
+    <ol class="im-ranking">
+        @foreach (var score in Scores)
+        {
+            <li aria-current="@(score.PlayerName == PlayerName ? "true" : null)"><strong>@score.PlayerName</strong><span>@Tries.Count(score.Attempts)</span><b>@score.Percentage %</b></li>
+        }
+    </ol>
+}
+
+@code {
+    /// <summary>The best runs of the course, the first one first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ScoreEntry> Scores { get; set; } = [];
+
+    [Parameter] public string PlayerName { get; set; } = "";
+}

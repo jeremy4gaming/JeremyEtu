@@ -20,7 +20,9 @@ export function restoreRecords() {
 }
 
 export function saveRecord() {
-    if (!improveRecord(state.records, courseId(), state.race.progress)) return;
+    const { race, records } = state;
+    race.isRecord = improveRecord(records, courseId(), race.progress);
+    if (!race.isRecord) return;
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
     } catch (error) {

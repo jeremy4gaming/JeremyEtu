@@ -11,6 +11,7 @@ import type { FakeContext } from './fake-audio.ts';
 
 const settings = { soundEnabled: true, musicVolume: 0.4, sfxVolume: 0.7 };
 const song: Song = SONGS['nebula-run'];
+const onScreen = { shownAt: 1000, volume: 1 };
 
 beforeEach(installAudio);
 afterEach(closeAudio);
@@ -51,7 +52,7 @@ void test('the bars follow each other without a gap, on the first beat of the ru
     assert.equal(FakeWorker.last.asked, song);
     FakeWorker.last.give(3);
     // The first beat comes in half a second. What leaves the context now is heard in a tenth of a second.
-    player.follow(bus, -0.5, 1000);
+    player.follow(bus, { seconds: -0.5, ...onScreen });
     assert.deepEqual(
         played.map(({ from, skipped, to }) => [from, skipped, to].map((time) => Number(time.toFixed(6)))),
         [
@@ -60,7 +61,7 @@ void test('the bars follow each other without a gap, on the first beat of the ru
             [5.4, 0, 6.4],
         ]
     );
-    player.follow(bus, -0.5, 1000);
+    player.follow(bus, { seconds: -0.5, ...onScreen });
     assert.equal(played.length, 3, 'a bar is laid once');
 });
 
@@ -68,12 +69,12 @@ void test('the song only catches up with the run when the gap can be heard', () 
     const { bus, clock } = openMusic();
     const player = new SongPlayer(song);
     FakeWorker.last.give(6);
-    player.follow(bus, 0, 1000);
+    player.follow(bus, { seconds: 0, ...onScreen });
     const laid = played.length;
     clock.currentTime += 0.5;
-    player.follow(bus, 0.47, 1000);
+    player.follow(bus, { seconds: 0.47, ...onScreen });
     assert.equal(played.length, laid, 'three hundredths of a second');
-    player.follow(bus, 0.3, 1000);
+    player.follow(bus, { seconds: 0.3, ...onScreen });
     const [caught] = played.slice(laid);
     assert.ok(caught && Math.abs(caught.skipped - 0.41) < 0.001, `it starts again at ${caught?.skipped} s`);
     assert.ok(
@@ -86,11 +87,11 @@ void test('a pause stops the song, a crash lets it die away', () => {
     const { bus } = openMusic();
     const player = new SongPlayer(song);
     FakeWorker.last.give(3);
-    player.follow(bus, 0.5, 1000);
+    player.follow(bus, { seconds: 0.5, ...onScreen });
     player.stop();
     assert.ok(played.every(({ to }) => to < 3.1));
     played.length = 0;
-    player.follow(bus, 0.5, 1000);
+    player.follow(bus, { seconds: 0.5, ...onScreen });
     player.crash();
     const ends = played.map(({ to }) => to);
     assert.deepEqual(

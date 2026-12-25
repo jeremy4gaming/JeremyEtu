@@ -3,7 +3,7 @@ import { DEFAULT_CUBE_COLOR } from '../config.ts';
 import { parseEconomy } from '../storage.ts';
 import { reportIgnoredError } from '../report.ts';
 import { applyPlayerColor } from './color.ts';
-import { courseId, state } from './context.ts';
+import { state } from './context.ts';
 
 export function restoreEconomy() {
     try {
@@ -45,5 +45,5 @@ export function getEconomyBalance() {
 }
 
 export function getEconomyState() {
-    return economyView(state.economy, courseId(), state.presence.color);
+    return economyView(state.economy, state.presence.color);
 }

@@ -33,11 +33,9 @@ export function canUseColor(item: { color: string; price: number }, ownedColors:
     return ownedColors.has(item.color) || balance >= item.price;
 }
 
-export function economyView(economy: Economy, levelId: string | null, selectedColor: string) {
+export function economyView(economy: Economy, selectedColor: string) {
     const balance = economyBalance(economy);
     return {
-        currentLevelBigCoins: collectedCoinSet(economy.bigCoinsByLevel, levelId).size,
-        maxBigCoinsPerLevel: BIG_COIN_COUNT_PER_LEVEL,
         balance,
         shop: COLOR_SHOP.map((item) => ({
             ...item,

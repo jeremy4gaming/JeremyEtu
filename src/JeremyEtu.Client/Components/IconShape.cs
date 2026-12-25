@@ -6,12 +6,15 @@ public sealed record IconShape(string Path, bool Solid = false);
 internal static class Icons
 {
     public static IconShape Back { get; } = new("M15 5l-7 7 7 7");
+    public static IconShape Next { get; } = new("M9 5l7 7-7 7");
     public static IconShape Close { get; } = new("M6 6l12 12M18 6L6 18");
     public static IconShape Settings { get; } = new("M4 8h8M18 8h2M15 5v6M4 16h2M12 16h8M9 13v6");
     public static IconShape Play { get; } = new("M8 5.5v13l11-6.5z", Solid: true);
-    public static IconShape Pause { get; } = new("M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z", Solid: true);
     public static IconShape Restart { get; } = new("M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5");
-    public static IconShape Players { get; } = new("M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 5.3a3 3 0 0 1 0 5.4M17.5 14.3c1.6.8 2.6 2.4 3 4.7");
+    public static IconShape Courses { get; } = new("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", Solid: true);
+    public static IconShape Ranking { get; } = new("M4 20v-7h5v7zM9.5 20V6h5v14zM15 20v-9h5v9z", Solid: true);
+    public static IconShape Sound { get; } = new("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11");
+    public static IconShape Muted { get; } = new("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5");
     public static IconShape FullScreen { get; } = new("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
     public static IconShape LeaveFullScreen { get; } = new("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5");
     public static IconShape Undo { get; } = new("M9 5l-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3");

@@ -30,12 +30,7 @@ void test('big coins count at most three per level and the balance is what remai
 });
 
 void test('the economy view marks the selected, owned and affordable shop entries', () => {
-    const view = economyView(
-        { totalBigCoins: 3, bigCoinsByLevel: { x: ['1'] }, ownedColors: new Set(['#22d3ee']) },
-        'x',
-        '#22d3ee'
-    );
-    assert.equal(view.currentLevelBigCoins, 1);
+    const view = economyView({ totalBigCoins: 3, bigCoinsByLevel: {}, ownedColors: new Set(['#22d3ee']) }, '#22d3ee');
     assert.equal(view.balance, 3);
     const cyan = view.shop.find((item) => item.color === '#22d3ee');
     assert.ok(cyan);

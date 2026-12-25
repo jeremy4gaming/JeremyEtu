@@ -16,27 +16,27 @@ const { state } = await import('../../Scripts/immersive/runtime/context.ts');
 const { getPlayerName } = await import('../../Scripts/immersive/runtime/players.ts');
 const { restorePlayerName, setPlayerName } = await import('../../Scripts/immersive/runtime/player-name.ts');
 
-void test('a name is kept for the next visit', async () => {
+void test('a name is kept for the next visit', () => {
     useStorage(storage);
-    await setPlayerName('  Zoé  ');
+    setPlayerName('  Zoé  ');
     state.playerName = '';
     restorePlayerName();
     assert.deepEqual([state.playerName, getPlayerName()], ['Zoé', 'Zoé']);
 });
 
-void test('without a name, the others see « Invité » and the field stays empty', async () => {
+void test('without a name, the others see « Invité » and the field stays empty', () => {
     useStorage(storage);
-    await setPlayerName('   ');
+    setPlayerName('   ');
     restorePlayerName();
     assert.deepEqual([state.playerName, getPlayerName()], ['', 'Invité']);
 });
 
-void test('a browser that keeps nothing still lets the player choose a name', async () => {
+void test('a browser that keeps nothing still lets the player choose a name', () => {
     const refuse = () => {
         throw new Error('denied');
     };
     useStorage({ getItem: refuse, setItem: refuse });
-    await setPlayerName('Ada');
+    setPlayerName('Ada');
     restorePlayerName();
     assert.equal(getPlayerName(), 'Ada');
 });

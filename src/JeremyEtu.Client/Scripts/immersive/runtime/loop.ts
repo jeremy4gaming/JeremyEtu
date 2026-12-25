@@ -7,21 +7,25 @@ import type { Light } from '../light.ts';
 import { poseFigure } from '../meshes/figure.ts';
 import { animateStage } from '../meshes/stage.ts';
 import { follow } from '../motion.ts';
-import type { Pose } from '../motion.ts';
+import type { Pose, ViewSize } from '../motion.ts';
 import { isOver, robotPose } from '../robots.ts';
 import type { RobotPath } from '../robots.ts';
 import { aimCamera, drawPicture } from '../scene.ts';
 import type { Picture } from '../scene.ts';
 import type { OpenLevel } from '../state.ts';
+import { followSong } from './audio.ts';
 import { state } from './context.ts';
+import { retryAfterCrash } from './controls.ts';
+import { drawHud } from './hud.ts';
 import { updateRemotePlayers } from './players.ts';
 import { updateRobots } from './robots.ts';
 import { playImage, playerPose } from './run.ts';
-import { syncRace } from './sync.ts';
 import { adaptPicture } from './view.ts';
 
-/** Share of the screen by which the course goes up behind the menu: the list of courses covers what is below. */
-const MENU_SHIFT = 0.26;
+/** Share of the screen by which the course goes up behind the menu, whose buttons are below: three rows on a phone. */
+const menuShift = ({ width, height }: ViewSize) => (width < height ? 0.17 : 0.1);
+/** The song of the course is heard from the menu, a little further away. */
+const MENU_VOLUME = 0.6;
 
 const lengthOf = createStopwatch();
 
@@ -38,12 +42,13 @@ export function animate(timestamp: number) {
     if (!picture) return;
     let light = CALM_LIGHT;
     if (open) {
+        retryAfterCrash();
         if (race.phase === 'running') playImage(open, delta);
         updateRobots(delta);
         updateRemotePlayers(delta);
-        syncRace();
-        light = lightOf(open);
-        showRun(picture, open, light, delta);
+        const seconds = race.phase === 'lobby' ? advanceDemo(delta) : timeOf(race.clock);
+        light = lightOf(open, seconds);
+        showRun(picture, open, { seconds, light, delta });
     }
     picture.effects.update(delta);
     drawPicture(picture, light.flash);
@@ -52,22 +57,29 @@ export function animate(timestamp: number) {
 /** Beats since the start of the song. */
 const beatOf = ({ song }: OpenLevel, seconds: number) => (seconds * song.tempo) / 60;
 
-/** The menu has no song, and nothing flashes for those who ask for fewer effects. */
-function lightOf(open: OpenLevel) {
+/** Nothing flashes without the song, nor for those who ask for fewer effects. */
+function lightOf(open: OpenLevel, seconds: number) {
     const { race, settings } = state;
-    if (race.phase === 'lobby' || settings.reducedEffects) return CALM_LIGHT;
-    const light = lightAt(open.song, beatOf(open, timeOf(race.clock)));
+    if (settings.reducedEffects) return CALM_LIGHT;
+    const light = lightAt(open.song, beatOf(open, seconds));
     return race.phase === 'running' ? light : { ...light, flash: 0 };
 }
 
-function showRun(picture: Picture, open: OpenLevel, light: Light, delta: number) {
+interface Moment {
+    /** Since the first beat of the song. */
+    seconds: number;
+    light: Light;
+    delta: number;
+}
+
+function showRun(picture: Picture, open: OpenLevel, { seconds, light, delta }: Moment) {
     const { view, race, settings, presence } = state;
     const { player, trail, effects, size } = picture;
     const lobby = race.phase === 'lobby';
-    const seconds = lobby ? advanceDemo(delta) : timeOf(race.clock);
     const pose = (lobby && demoPose()) || playerPose();
+    drawHud(open, pose.x);
     poseFigure(player, pose);
-    player.group.visible = race.phase !== 'crashed';
+    player.group.visible = race.phase !== 'crashed' && race.phase !== 'stopped';
     if ((lobby || race.phase === 'running') && !settings.reducedEffects) {
         trail.follow(pose, race.thrown);
         effects.run(pose, new Color(presence.color), delta);
@@ -75,22 +87,23 @@ function showRun(picture: Picture, open: OpenLevel, light: Light, delta: number)
 
     const look = follow(view.look, pose, size, delta);
     view.look = look;
-    aimCamera(picture, lobby ? { ...look, y: look.y - size.height * MENU_SHIFT } : look);
+    aimCamera(picture, lobby ? { ...look, y: look.y - size.height * menuShift(size) } : look);
     scrollBackdrop(open.backdrop, look.x, look.y);
     lightBackdrop(open.backdrop, light);
     animateStage(open.stage, pose.x, beatOf(open, seconds), light);
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-/** Behind the menu, the last robot shows the chosen course, on the vehicle of the player. */
+const isStill = () => state.settings.reducedEffects || reducedMotion.matches;
+/** Behind the menu, the last robot shows the chosen course, on the vehicle of the player, and its song plays. */
 const demo: { path: RobotPath | undefined; seconds: number } = { path: undefined, seconds: 0 };
 
 const demoStep = () => demo.seconds / state.race.clock.stepLength;
-const demoPose = (): Pose | undefined => demo.path && robotPose(demo.path, demoStep());
+const demoPose = (): Pose | undefined => (demo.path && !isStill() ? robotPose(demo.path, demoStep()) : undefined);
 
 function advanceDemo(delta: number) {
-    const { robots, settings, view } = state;
-    const path = settings.reducedEffects || reducedMotion.matches ? undefined : robots.runners.at(-1)?.path;
+    const { robots, view } = state;
+    const path = robots.runners.at(-1)?.path;
     if (demo.path !== path || (path && isOver(path, demoStep()))) {
         demo.path = path;
         demo.seconds = 0;
@@ -98,5 +111,6 @@ function advanceDemo(delta: number) {
         view.picture?.trail.clear();
     }
     demo.seconds += delta;
+    followSong(demo.seconds, MENU_VOLUME);
     return demo.seconds;
 }

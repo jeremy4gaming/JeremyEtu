@@ -11,7 +11,10 @@ Object.assign(globalThis, {
     window: Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }) }),
     location: { protocol: 'http:', host: 'localhost' },
     localStorage: { getItem: () => null, setItem: () => undefined },
+    document: { fullscreenElement: null },
 });
+let time = 0;
+performance.now = () => time;
 const answers = new Map<string, () => Promise<Response>>();
 const posted: unknown[] = [];
 globalThis.fetch = (input, init) => {
@@ -21,20 +24,23 @@ globalThis.fetch = (input, init) => {
 };
 
 const { state } = await import('../../Scripts/immersive/runtime/context.ts');
-const { loadLevel } = await import('../../Scripts/immersive/runtime/level.ts');
-const { press, release, restartLevel, returnToLobby } = await import('../../Scripts/immersive/runtime/controls.ts');
+const { loadLevel, stepCourse } = await import('../../Scripts/immersive/runtime/level.ts');
+const { press, release, restartLevel, retryAfterCrash, returnToLobby, togglePause } =
+    await import('../../Scripts/immersive/runtime/controls.ts');
 const { playImage } = await import('../../Scripts/immersive/runtime/run.ts');
 const { wakeSound } = await import('../../Scripts/immersive/runtime/audio.ts');
 
 // Node has no sound.
 state.settings.soundEnabled = false;
-const sent: { notice: string | null }[] = [];
+interface Message {
+    notice: string | null;
+    run: { levelId: string; phase: string; isStarting: boolean; place: number };
+}
+const sent: Message[] = [];
 state.bridge.dotNet = {
-    invokeMethodAsync: (_, payload) => {
-        if (payload) sent.push(JSON.parse(payload as string) as { notice: string | null });
-        return Promise.resolve();
-    },
+    invokeMethodAsync: (_, message) => Promise.resolve(sent.push(JSON.parse(message as string) as Message)),
 };
+state.level.catalog = ['nebula-run', 'sunrise-hop', 'sky-garden'].map((id) => ({ id, name: id, difficulty: 1 }));
 
 /** Twenty units of ground, then nothing. */
 const short = (id: string): LevelData => ({
@@ -97,15 +103,84 @@ void test('a course that cannot be downloaded, or has no song, is announced and 
     lost.fail();
     await load;
     assert.deepEqual([...shown(), sent.at(-1)?.notice], ['comet-coast', 'lobby', 'course']);
-    restartLevel();
-    assert.equal(state.notice, null, 'the message goes away with the next start');
+
+    const found = slow('storm-line');
+    press(0);
+    assert.equal(sent.at(-1)?.run.isStarting, true, 'Play asks for it again');
+    found.finish();
+    await state.level.opening;
+    assert.deepEqual([...shown(), state.notice], ['storm-line', 'running', null]);
     returnToLobby();
 
     const silent = slow('without-song');
     const silentLoad = loadLevel('without-song');
     silent.finish();
     await silentLoad;
-    assert.deepEqual([...shown(), sent.at(-1)?.notice], ['comet-coast', 'lobby', 'course']);
+    assert.deepEqual([...shown(), sent.at(-1)?.notice], ['storm-line', 'lobby', 'course']);
+});
+
+void test('the arrows go round the courses of the menu, and only there', async () => {
+    slow('nebula-run').finish();
+    slow('sky-garden').finish();
+    await loadLevel('nebula-run');
+    stepCourse(-1);
+    assert.equal(sent.at(-1)?.run.levelId, 'sky-garden', 'the page hears of it before the download');
+    await state.level.opening;
+    slow('nebula-run').finish();
+    stepCourse(1);
+    await state.level.opening;
+    assert.deepEqual(shown(), ['nebula-run', 'lobby']);
+    restartLevel();
+    stepCourse(1);
+    assert.equal(state.level.chosen, 'nebula-run');
+    returnToLobby();
+});
+
+/** Images until the run is over. Nobody jumps: the cube falls after the ground. */
+function fall() {
+    const open = required(state.level.open, 'course');
+    while (state.race.phase === 'running') playImage(open, 0.02);
+}
+
+void test('after a crash, the next try starts by itself, or with a press that was not meant for the obstacle', () => {
+    const { race } = state;
+    race.attempts = 0;
+    restartLevel();
+    press(10);
+    release(20);
+    fall();
+    assert.equal(race.phase, 'crashed');
+    time += 400;
+    press(time);
+    retryAfterCrash();
+    assert.equal(race.phase, 'crashed', 'too early');
+    time += 800;
+    retryAfterCrash();
+    assert.deepEqual([race.phase, race.attempts], ['running', 2]);
+
+    press(10);
+    fall();
+    time += 500;
+    press(time);
+    assert.deepEqual([race.phase, race.attempts, race.button], ['running', 3, []]);
+});
+
+void test('the game waits for a player who has not touched anything, or who has asked for a pause', () => {
+    const { race } = state;
+    fall();
+    assert.deepEqual([race.phase, sent.at(-1)?.run.phase], ['stopped', 'stopped']);
+    time += 5000;
+    retryAfterCrash();
+    assert.equal(race.phase, 'stopped');
+    // The first press starts the run, the second one jumps.
+    press(time);
+    press(time);
+    fall();
+    togglePause();
+    time += 5000;
+    retryAfterCrash();
+    assert.equal(race.phase, 'stopped');
+    returnToLobby();
 });
 
 void test('a missing leaderboard does not prevent the course', async () => {
@@ -145,6 +220,7 @@ void test('the presses of a player, whatever the images, give the run that the s
         race.clock.shownAt = now;
     }
     assert.equal(race.phase, 'finished', `${race.progress} %`);
+    assert.equal(sent.at(-1)?.run.place, 1);
     assert.deepEqual(race.button, button);
     await new Promise(setImmediate);
     assert.deepEqual(posted.at(-1), {
@@ -153,6 +229,23 @@ void test('the presses of a player, whatever the images, give the run that the s
         attempts: race.attempts,
         button,
     });
+});
+
+void test('at the finish, a press goes to the next course; after the last one, it is played again', async () => {
+    const { race, level } = state;
+    level.catalog = ['mellow-circuit', 'sky-garden'].map((id) => ({ id, name: id, difficulty: 1 }));
+    slow('sky-garden').finish();
+    press(time);
+    assert.equal(race.phase, 'finished', 'the last presses of the run do nothing');
+    time += 1000;
+    press(time);
+    press(time);
+    await level.opening;
+    assert.deepEqual([...shown(), race.attempts], ['sky-garden', 'running', 1]);
+
+    race.phase = 'finished';
+    press(time);
+    assert.deepEqual([...shown(), race.attempts], ['sky-garden', 'running', 2]);
 });
 
 void test('the song dies away with a crash, and does not start again', async () => {
@@ -166,6 +259,7 @@ void test('the song dies away with a crash, and does not start again', async () 
     const { race } = state;
     race.clock.shownAt = 1000;
     restartLevel();
+    press(1000);
     // After the ground, the cube falls out of the course.
     while (race.phase === 'running') {
         race.clock.shownAt += 20;

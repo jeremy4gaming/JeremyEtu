@@ -19,6 +19,7 @@ import type { RemotePlayers } from './presence.ts';
 import type { Records } from './records.ts';
 import type { RobotRunner } from './robots.ts';
 import type { Picture } from './scene.ts';
+import type { Hud } from './runtime/hud.ts';
 import { parseGameSettings } from './storage.ts';
 import type { GameSettings } from './storage.ts';
 import type { Theme } from './themes.ts';
@@ -40,14 +41,21 @@ export interface DotNetRef {
     invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;
 }
 
+/**
+ * - `lobby`: the player chooses a course.
+ * - `crashed`: the next try starts by itself in a moment.
+ * - `stopped`: after a crash as well, but the player decides.
+ */
+export type Phase = 'lobby' | 'running' | 'paused' | 'crashed' | 'stopped' | 'finished';
+
 interface ImmersiveState {
-    /** `sent`: the last message to the page. */
-    bridge: { dotNet: DotNetRef | null; lifecycleVersion: number; sent: string };
+    bridge: { dotNet: DotNetRef | null; lifecycleVersion: number };
     /** Aborted when the page is left: the listeners go with it. */
     leaving: AbortController;
     view: {
         container: HTMLElement | null;
         picture: Picture | null;
+        hud: Hud | null;
         /** Null: the camera goes to the runner at once. */
         look: Look | null;
         recordFlag: Object3D | null;
@@ -59,6 +67,8 @@ interface ImmersiveState {
     };
     level: {
         open: OpenLevel | null;
+        /** The last course asked, on screen or not yet. */
+        chosen: string | null;
         /** Course being downloaded; true once it is on screen. */
         opening: Promise<boolean> | null;
         /** The player pressed Play before the end of the download. */
@@ -68,11 +78,15 @@ interface ImmersiveState {
         presence: Record<string, number>;
     };
     race: {
-        phase: 'lobby' | 'running' | 'paused' | 'crashed' | 'finished';
+        phase: Phase;
         attempts: number;
         progress: number;
-        /** performance.now() of the last crash: a button still held must not retry by itself. */
-        crashedAt: number;
+        /** This try went further than all the others. */
+        isRecord: boolean;
+        /** Players who have finished since the start of this try. The robots never do before the player. */
+        beatenBy: number;
+        /** performance.now() of the last crash, or of the last finish. */
+        endedAt: number;
         clock: RunClock;
         physics: Physics;
         /** The steps at which the button goes down, then up, in turn: all it takes, with the course, to play it again. */
@@ -86,7 +100,6 @@ interface ImmersiveState {
         thrown: boolean;
         /** The finger that holds the button. */
         pointerId: number | null;
-        sync: { lastProgress: number; lastSyncAt: number };
     };
     /** Why something of the game is missing; the page writes the sentence. */
     notice: 'course' | 'multiplayer' | null;
@@ -112,16 +125,17 @@ interface ImmersiveState {
 export function createRun() {
     const physics = createPhysics();
     const start = poseOf(physics, 0);
-    return { physics, button: [], moved: 0, before: start, now: start, thrown: false };
+    return { physics, button: [], moved: 0, before: start, now: start, thrown: false, isRecord: false, beatenBy: 0 };
 }
 
 export function createImmersiveState(): ImmersiveState {
     return {
-        bridge: { dotNet: null, lifecycleVersion: 0, sent: '' },
+        bridge: { dotNet: null, lifecycleVersion: 0 },
         leaving: new AbortController(),
         view: {
             container: null,
             picture: null,
+            hud: null,
             look: null,
             recordFlag: null,
             rendering: createRenderQuality(),
@@ -130,6 +144,7 @@ export function createImmersiveState(): ImmersiveState {
         },
         level: {
             open: null,
+            chosen: null,
             opening: null,
             startWhenOpen: false,
             catalog: [],
@@ -140,11 +155,10 @@ export function createImmersiveState(): ImmersiveState {
             phase: 'lobby',
             attempts: 0,
             progress: 0,
-            crashedAt: 0,
+            endedAt: 0,
             clock: createClock(120),
             ...createRun(),
             pointerId: null,
-            sync: { lastProgress: -1, lastSyncAt: 0 },
         },
         notice: null,
         presence: {

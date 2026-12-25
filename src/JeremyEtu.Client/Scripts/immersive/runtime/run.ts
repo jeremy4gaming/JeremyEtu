@@ -1,6 +1,6 @@
 // A run of the player: its start, its steps, and what each of them changes on screen.
 import { Color } from 'three/webgpu';
-import { advance, createClock } from '../clock.ts';
+import { advance, createClock, timeOf } from '../clock.ts';
 import { STEPS_PER_BEAT, moveButton, stepRun } from '../gameplay.ts';
 import type { ObjectType } from '../gameplay.ts';
 import { colorOf } from '../meshes/devices.ts';
@@ -13,11 +13,12 @@ import type { OpenLevel } from '../state.ts';
 import { crashSong, followSong, playSound, stopSong } from './audio.ts';
 import { courseId, state } from './context.ts';
 import { getCollectedBigCoinSet, saveEconomy } from './economy-store.ts';
+import { resetHud, showCoins, showCrash } from './hud.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { placeRecordFlag, saveRecord } from './records.ts';
 import { resetRobots } from './robots.ts';
 import { submitScore } from './scores.ts';
-import { holdSync, pushState } from './sync.ts';
+import { pushState } from './sync.ts';
 
 /** Seconds between the press on Play and the first beat: the cube comes from behind the line, and the song gets ready. */
 const RUN_UP = 0.25;
@@ -30,7 +31,6 @@ export function resetRun(starts: boolean) {
     race.progress = 0;
     Object.assign(race, createRun());
     if (level.open) race.clock = createClock(level.open.song.tempo, race.clock.shownAt, starts ? RUN_UP : 0);
-    race.sync = { lastProgress: -1, lastSyncAt: 0 };
     presence.lastBroadcastAt = 0;
 
     const collected = getCollectedBigCoinSet(courseId());
@@ -38,6 +38,7 @@ export function resetRun(starts: boolean) {
         if (mesh) mesh.visible = data.type !== 'BigCoin' || !collected.has(String(data.value));
     }
     resetRobots();
+    resetHud();
     placeRecordFlag();
     view.look = null;
     view.picture?.trail.clear();
@@ -50,7 +51,7 @@ export function resetRun(starts: boolean) {
 export function playImage(open: OpenLevel, delta: number) {
     advance(state.race.clock, delta, (step) => playStep(open, step));
     // On the image of a crash, the song is already dying away.
-    if (state.race.phase === 'running') followSong();
+    if (state.race.phase === 'running') followSong(timeOf(state.race.clock));
     broadcastLocalPresence();
 }
 
@@ -112,13 +113,14 @@ function collectBigCoin(index: string) {
     collected.add(index);
     economy.bigCoinsByLevel[id] = [...collected].toSorted();
     saveEconomy();
-    pushState();
+    showCoins();
 }
 
 function finish() {
     const { race, settings, view } = state;
     race.progress = 100;
     race.phase = 'finished';
+    race.endedAt = performance.now();
     saveRecord();
     playSound('win');
     if (!settings.reducedEffects) view.picture?.effects.celebrate({ x: race.now.x, y: race.now.y + 2 });
@@ -129,12 +131,14 @@ function finish() {
 
 function crash() {
     const { race, settings, view, presence } = state;
-    race.phase = 'crashed';
-    race.crashedAt = performance.now();
+    // Without a single press, nobody plays any more: the game does not start again on its own.
+    race.phase = race.button.length > 0 ? 'crashed' : 'stopped';
+    race.endedAt = performance.now();
     saveRecord();
+    showCrash();
     playSound('crash');
     crashSong();
     if (!settings.reducedEffects) view.picture?.effects.crash(race.now, new Color(presence.color));
     broadcastLocalPresence(true);
-    holdSync();
+    if (race.phase === 'stopped') pushState();
 }

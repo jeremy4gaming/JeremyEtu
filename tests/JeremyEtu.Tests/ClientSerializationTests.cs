@@ -10,39 +10,25 @@ public sealed class ClientSerializationTests
     {
         const string payload = """
             {
-              "hud": { "levelId": "nebula-run", "levelName": "Nebula Run", "progress": 42, "isPaused": true },
-              "levels": [{ "id": "nebula-run", "name": "Nebula Run", "difficulty": 3 }],
+              "run": { "levelId": "storm-line", "phase": "stopped", "isStarting": true, "progress": 42, "attempts": 3, "isRecord": true, "place": 2 },
+              "levels": [{ "id": "nebula-run", "name": "Nebula Run", "difficulty": 3 }, { "id": "storm-line", "best": 42, "coins": 1 }],
               "leaderboard": [{ "playerName": "Ada", "attempts": 3, "percentage": 95 }],
-              "onlinePlayers": [{ "playerName": "Ada", "isLocal": true, "color": "#22d3ee" }],
               "levelPresence": { "nebula-run": 2 },
+              "notice": null,
               "playerName": "Ada",
-              "economy": { "balance": 7, "shop": [{ "name": "Cyan", "owned": true, "selected": true }] }
+              "economy": { "balance": 7, "shop": [{ "color": "#f472b6", "name": "Rose", "owned": true, "selected": true }] },
+              "settings": { "soundEnabled": false, "musicVolume": 25, "quality": "high" }
             }
             """;
         var state = JsonSerializer.Deserialize(payload, ImmersiveJsonContext.Default.GameState);
         Assert.NotNull(state);
-        Assert.Equal(42, state.Hud.Progress);
-        Assert.True(state.Hud.IsPaused);
-        Assert.Equal("nebula-run", Assert.Single(state.Levels).Id);
+        Assert.Equal(new() { LevelId = "storm-line", Phase = Phase.Stopped, IsStarting = true, Progress = 42, Attempts = 3, IsRecord = true, Place = 2 }, state.Run);
+        Assert.Equal((42, 1), (state.Level?.Best, state.Level?.Coins));
+        Assert.Null(state.NextLevel);
         Assert.Equal((3, 95), (Assert.Single(state.Leaderboard).Attempts, state.Leaderboard[0].Percentage));
-        Assert.Equal("Ada (toi)", Assert.Single(state.OnlinePlayers).DisplayName);
         Assert.Equal(2, state.LevelPresence["nebula-run"]);
         Assert.Equal("Ada", state.PlayerName);
-        Assert.Equal(7, state.Economy?.Balance);
-        Assert.NotNull(state.Economy);
-        Assert.True(Assert.Single(state.Economy.Shop).Selected);
-    }
-
-    [Fact]
-    public void GeneratedSettingsMetadataKeepsDefaultsAndCaseInsensitiveInput()
-    {
-        var settings = JsonSerializer.Deserialize("""{"MUSICVOLUME":25,"reducedEffects":true}""",
-            ImmersiveJsonContext.Default.GameSettings);
-        Assert.NotNull(settings);
-        Assert.Equal(25, settings.MusicVolume);
-        Assert.True(settings.ReducedEffects);
-        Assert.True(settings.SoundEnabled);
-        Assert.Equal(82, settings.SfxVolume);
-        Assert.Equal(RenderQuality.Balanced, settings.Quality);
+        Assert.Equal((7, "#f472b6"), (state.Economy.Balance, state.Economy.Color));
+        Assert.Equal(new() { SoundEnabled = false, MusicVolume = 25, SfxVolume = 82, Quality = RenderQuality.High }, state.Settings);
     }
 }

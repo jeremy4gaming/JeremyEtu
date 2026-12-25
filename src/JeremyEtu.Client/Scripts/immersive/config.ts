@@ -23,7 +23,7 @@ export const COLOR_SHOP = [
     { color: '#c084fc', name: 'Violet', price: 6 },
     { color: '#ffffff', name: 'Chrome', price: 8 },
     { color: '#38bdf8', name: 'Azur', price: 10 },
-    { color: '#ef4444', name: 'Rouge neon', price: 12 },
+    { color: '#ef4444', name: 'Rouge néon', price: 12 },
 ];
 export const DEFAULT_CUBE_COLOR = required(COLOR_SHOP[0], 'COLOR_SHOP[0]').color;
 export const SETTINGS_STORAGE_KEY = 'immersive-settings-v1';

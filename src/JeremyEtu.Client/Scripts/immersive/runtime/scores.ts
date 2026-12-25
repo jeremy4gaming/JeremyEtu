@@ -3,13 +3,16 @@ import { reportIgnoredError } from '../report.ts';
 import { getJson, postJson } from './api.ts';
 import { courseId, state } from './context.ts';
 import { getPlayerName } from './players.ts';
+import { pushState } from './sync.ts';
 
 export async function loadLeaderboard() {
     const id = courseId();
     if (!id) return;
     try {
         const scores = await getJson<unknown[]>(`scores/level/${id}`);
-        if (courseId() === id) state.level.leaderboard = scores;
+        if (courseId() !== id) return;
+        state.level.leaderboard = scores;
+        pushState();
     } catch (error) {
         reportIgnoredError('scores.load', error);
     }

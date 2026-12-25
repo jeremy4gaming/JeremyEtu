@@ -75,5 +75,4 @@ export async function toggleFullscreen() {
     } catch (error) {
         reportIgnoredError('fullscreen.toggle', error);
     }
-    return Boolean(document.fullscreenElement);
 }

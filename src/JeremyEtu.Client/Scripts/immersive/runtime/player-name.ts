@@ -2,7 +2,7 @@
 import { reportIgnoredError } from '../report.ts';
 import { state } from './context.ts';
 import { broadcastLocalPresence } from './realtime.ts';
-import { sendState } from './sync.ts';
+import { pushState } from './sync.ts';
 
 const STORAGE_KEY = 'immersive-name';
 /** The server cuts there too (Features/PlayerName.cs). */
@@ -18,7 +18,7 @@ export function restorePlayerName() {
     }
 }
 
-export async function setPlayerName(name: string) {
+export function setPlayerName(name: string) {
     state.playerName = tidy(name);
     try {
         localStorage.setItem(STORAGE_KEY, state.playerName);
@@ -26,5 +26,5 @@ export async function setPlayerName(name: string) {
         reportIgnoredError('name.save', error);
     }
     broadcastLocalPresence(true);
-    await sendState();
+    pushState();
 }

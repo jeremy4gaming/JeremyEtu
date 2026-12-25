@@ -6,7 +6,6 @@ import { disposeMesh } from '../meshes/dispose.ts';
 import { createFigure, poseFigure } from '../meshes/figure.ts';
 import { createNameLabel } from '../meshes/label.ts';
 import { hasActiveRival } from '../presence.ts';
-import { progressPercent } from '../progress.ts';
 import { isOver, planRobot, robotPose } from '../robots.ts';
 import type { RobotRunner } from '../robots.ts';
 import { state } from './context.ts';
@@ -55,7 +54,7 @@ export function resetRobots() {
     for (const robot of state.robots.runners) robot.step = stepOf(robot);
 }
 
-const robotsRace = () => state.robots.entered && state.race.phase !== 'lobby';
+export const robotsRace = () => state.robots.entered && state.race.phase !== 'lobby';
 
 const stepOf = ({ ahead }: RobotRunner) => state.robots.time / state.race.clock.stepLength + ahead;
 
@@ -79,18 +78,4 @@ export function updateRobots(delta: number) {
             view.picture?.effects.burst(pose, new Color(color), 20, 8);
         }
     }
-}
-
-/** The robots as the race board shows them. */
-export function robotStandings() {
-    const { open } = state.level;
-    if (!open || !robotsRace()) return [];
-    return state.robots.runners.map(({ name, color, path, step }) => ({
-        playerName: name,
-        color,
-        progress: progressPercent(Math.max(0, robotPose(path, step).x), open.course.length),
-        isAlive: !isOver(path, step) || path.finished,
-        isLevelComplete: isOver(path, step) && path.finished,
-        isRobot: true,
-    }));
 }

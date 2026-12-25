@@ -22,10 +22,21 @@ interface Bar {
     start: number;
 }
 
+/** Where the run is on this image. */
+interface Moment {
+    /** Since the first beat. */
+    seconds: number;
+    /** Time of the image, on the clock of the page. */
+    shownAt: number;
+    /** From 0 to 1. */
+    volume: number;
+}
+
 /** The song from the moment that it started, or caught up. */
 interface Take {
     /** Time of the context for the first beat. */
     origin: number;
+    volume: number;
     gain: GainNode;
     sources: Map<Bar, AudioBufferSourceNode>;
 }
@@ -60,15 +71,15 @@ export class SongPlayer {
         this.#bars.push({ sound, start: last ? last.start + last.sound.duration : 0 });
     }
 
-    /** The run is `second` seconds after the first beat, at this moment of the page: so is the song. */
-    follow(bus: Bus, second: number, moment: number) {
+    /** The song goes to where the run is. */
+    follow(bus: Bus, { seconds, shownAt, volume }: Moment) {
         const { context } = bus;
-        const origin = heardAt(context, moment) - second;
+        const origin = heardAt(context, shownAt) - seconds;
         if (!this.#take || Math.abs(origin - this.#take.origin) > TOLERANCE) {
             this.stop();
-            const gain = new GainNode(context);
+            const gain = new GainNode(context, { gain: volume });
             gain.connect(bus.output);
-            this.#take = { origin: onSample(origin), gain, sources: new Map() };
+            this.#take = { origin: onSample(origin), volume, gain, sources: new Map() };
         }
         for (const bar of this.#bars) this.#lay(bar, this.#take);
     }
@@ -109,10 +120,10 @@ export class SongPlayer {
 
     #end(seconds: number) {
         if (!this.#take) return;
-        const { gain, sources } = this.#take;
+        const { gain, volume, sources } = this.#take;
         this.#take = null;
         const end = gain.context.currentTime + seconds;
-        gain.gain.setValueAtTime(1, gain.context.currentTime);
+        gain.gain.setValueAtTime(volume, gain.context.currentTime);
         gain.gain.linearRampToValueAtTime(0, end);
         for (const source of sources.values()) source.stop(end);
     }

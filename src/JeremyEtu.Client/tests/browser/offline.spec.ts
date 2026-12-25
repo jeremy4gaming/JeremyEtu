@@ -7,7 +7,7 @@ test('a game opened once is played again without the server, on a course never o
     complaints,
 }) => {
     await page.goto(`${site.url}/immersive`);
-    await page.locator('.im-level', { hasText: 'Sunrise Hop' }).click();
+    await page.getByRole('button', { name: 'Sunrise Hop' }).click();
     await expect(page.locator('.im-course h2')).toHaveText('Sunrise Hop');
     // The time to play a little: .NET arrives in the background, and the worker takes the rest once the visitor has left.
     await page.waitForFunction(() => localStorage.getItem('blazor-resource-hash'));
@@ -28,10 +28,9 @@ test('a game opened once is played again without the server, on a course never o
     complaints.length = 0;
     await site.stop();
     await page.goto(`${site.url}/immersive`);
-    await page.locator('.im-world').last().click();
-    await page.locator('.im-level').last().click();
+    await page.getByRole('button', { name: 'Volcanic Finale' }).click();
     await page.getByRole('button', { name: 'Jouer' }).click();
-    await expect(page.locator('.im-percent')).not.toHaveText('0 %');
+    await expect(page.locator('.im-run strong')).toHaveText(/[1-9]/);
     await page.goto(`${site.url}/jamais-vue`);
     await expect(page.getByRole('main')).toContainText('réseau');
     const network = /network|fetch|load|connect|socket/i;

@@ -1,0 +1,26 @@
+@* The name of the player, and the colour of their cube. *@
+<label class="im-name">
+    <span>Pseudo</span>
+    <input type="text" value="@PlayerName" @oninput="@(args => PlayerNameChanged.InvokeAsync(args.Value?.ToString() ?? ""))" placeholder="Invité" maxlength="24" autocomplete="off" />
+</label>
+<p class="im-purse"><i class="im-coin"></i><b>@Economy.Balance</b> Chaque course en cache trois.</p>
+<div class="im-colors" role="group" aria-label="Couleur du cube">
+    @foreach (var item in Economy.Shop)
+    {
+        <button type="button" @key="item.Color" class="im-color" aria-pressed="@Aria(item.Selected)" disabled="@(item is { Owned: false, Affordable: false })" @onclick="() => OnColor.InvokeAsync(item.Color)">
+            <i class="im-cube" style="--cube:@item.Color"></i>
+            <b>@item.Name</b>
+            <small>@(item.Selected ? "Choisie" : item.Owned ? "Utiliser" : $"{item.Price} pièces")</small>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Economy Economy { get; set; } = default!;
+
+    [Parameter] public string? PlayerName { get; set; }
+
+    [Parameter] public EventCallback<string> PlayerNameChanged { get; set; }
+
+    [Parameter] public EventCallback<string> OnColor { get; set; }
+}

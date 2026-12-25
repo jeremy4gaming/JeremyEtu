@@ -1,6 +1,5 @@
-/* Immersive: a one-button runner. Menu = a course picker, HUD = a thin progress bar and three round buttons,
-   a crash = a one-tap retry. Every size is a multiple of --u (a fraction of the window height), so the interface
-   keeps its proportions from a phone to a 4K screen. */
+/* Immersive: a one-button runner. The course fills the screen, and what is written on it stays out of its way. Every size
+   is a multiple of --u (a fraction of the window), so the interface keeps its proportions from a phone to a 4K screen. */
 @import './game.css';
 
 @font-face {
@@ -9,36 +8,31 @@
     src: url('./fonts/archivo-black.woff2') format('woff2');
 }
 
-:root {
-    --immersive-bg:
-        radial-gradient(circle at 78% 12%, rgb(255 184 77 / 0.2), transparent 23%),
-        radial-gradient(circle at top left, rgb(255 79 163 / 0.2), transparent 30%),
-        linear-gradient(145deg, #090611 0%, #1b0c2b 45%, #091321 100%);
-}
-
 .immersive-root {
     --u: clamp(12px, min(2.55vh, 4.2vw), 56px);
     --ink: #080b16;
-    --panel: rgb(10 14 28 / 0.86);
-    --edge: rgb(255 255 255 / 0.16);
+    --night: 4 6 18;
+    --panel: rgb(10 14 28 / 0.82);
+    --edge: rgb(255 255 255 / 0.18);
     --text: #f4f7ff;
-    --muted: rgb(244 247 255 / 0.62);
+    --muted: rgb(244 247 255 / 0.72);
     --pink: #ff5fa8;
     --amber: #ffbf69;
-    --cyan: #67e8f9;
     --good: #5be39a;
+    --neon: linear-gradient(100deg, var(--pink), var(--amber));
     --display: 'Archivo Black', 'Space Grotesk', system-ui, sans-serif;
-    --ui: 'Space Grotesk', system-ui, sans-serif;
+    /* Clear of the notch and of the home bar. */
+    --top: max(calc(var(--u) * 1), env(safe-area-inset-top));
+    --right: max(calc(var(--u) * 1.3), env(safe-area-inset-right));
+    --bottom: max(calc(var(--u) * 1.3), env(safe-area-inset-bottom));
+    --left: max(calc(var(--u) * 1.3), env(safe-area-inset-left));
     position: relative;
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    max-height: 100dvh;
-    /* Not `hidden`: the focus of a button in the drawer, still off screen, would scroll the whole game sideways. */
     overflow: clip;
-    background: var(--immersive-bg);
+    background: linear-gradient(145deg, #090611, #1b0c2b 45%, #091321);
     color: var(--text);
-    font-family: var(--ui);
     font-weight: 600;
     font-size: var(--u);
     line-height: 1.25;
@@ -48,887 +42,740 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    -webkit-tap-highlight-color: transparent;
+
+    & :focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 3px;
+    }
 }
-.immersive-root *,
-.immersive-root *::before,
-.immersive-root *::after {
-    box-sizing: border-box;
-}
-.immersive-root ::selection {
-    background: transparent;
-}
-.immersive-root h1,
-.immersive-root h2,
-.immersive-root h3,
-.immersive-root p,
-.immersive-root ul,
-.immersive-root ol {
-    margin: 0;
-    padding: 0;
-}
-.immersive-root ul,
-.immersive-root ol {
-    list-style: none;
-}
-.immersive-root [hidden] {
-    display: none !important;
-}
-.immersive-root button,
-.immersive-root input {
-    font: inherit;
-    color: inherit;
-}
-.immersive-root input,
-.immersive-root textarea {
-    -webkit-user-select: text;
-    user-select: text;
-}
-.immersive-root :focus-visible {
-    outline: 3px solid var(--amber);
-    outline-offset: 2px;
+/* Three columns side by side: on an upright tablet, the width sets the scale before the height does. */
+@media (min-width: 701px) {
+    .immersive-root {
+        --u: clamp(12px, min(2.55vh, 2.5vw), 56px);
+    }
 }
 
 .immersive-canvas {
-    touch-action: none;
-    -webkit-user-drag: none;
     position: absolute;
     inset: 0;
-}
-.immersive-root.showing-overlay .immersive-canvas {
-    pointer-events: none;
+    touch-action: none;
+    -webkit-user-drag: none;
 }
 
 /* ---------------------------------------------------------------- shared pieces */
-.immersive-root .im-round {
+.im-round {
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: calc(var(--u) * 2.7);
-    height: calc(var(--u) * 2.7);
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    cursor: pointer;
-    color: var(--text);
-    text-decoration: none;
+    width: max(44px, calc(var(--u) * 2.6));
+    height: max(44px, calc(var(--u) * 2.6));
     background: var(--panel);
-    border: calc(var(--u) * 0.14) solid var(--edge);
+    border: calc(var(--u) * 0.12) solid var(--edge);
     border-radius: 50%;
-    box-shadow: 0 calc(var(--u) * 0.16) 0 var(--ink);
     transition:
         transform 0.12s,
         background 0.12s,
         color 0.12s;
 }
-.immersive-root .im-round:hover,
-.immersive-root .im-round:focus-visible {
+:is(a, button).im-round:hover,
+button:hover > .im-round {
     color: var(--ink);
     background: var(--amber);
-    transform: translateY(-2px);
 }
-.immersive-root .im-round:disabled {
+button.im-round:active {
+    transform: scale(0.92);
+}
+.immersive-root :disabled {
+    cursor: progress;
+    opacity: 0.55;
     pointer-events: none;
-    opacity: 0.4;
 }
-.immersive-root .im-round:active {
-    transform: translateY(1px);
-}
-.immersive-root .im-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.4);
-    height: calc(var(--u) * 2.2);
-    padding: 0 calc(var(--u) * 0.9);
-    background: var(--panel);
-    border: calc(var(--u) * 0.12) solid var(--edge);
-    border-radius: 999px;
-}
-.immersive-root .im-chip b {
-    font: 400 calc(var(--u) * 1.05) / 1 var(--display);
-    font-variant-numeric: tabular-nums;
-}
-.immersive-root .im-chip .icon {
-    width: 1.2em;
-    height: 1.2em;
-    color: var(--cyan);
-}
-.immersive-root .im-coin {
-    display: inline-block;
-    width: calc(var(--u) * 1.15);
-    height: calc(var(--u) * 1.15);
-    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--amber) 55%, #c9791c);
-    border: calc(var(--u) * 0.12) solid #6a3a07;
-    border-radius: 50%;
-}
-.immersive-root .im-swatch {
-    flex: none;
-    width: calc(var(--u) * 1.2);
-    height: calc(var(--u) * 1.2);
-    border: calc(var(--u) * 0.12) solid rgb(255 255 255 / 0.85);
-    border-radius: calc(var(--u) * 0.3);
-}
-.immersive-root kbd {
-    display: inline-grid;
-    place-items: center;
-    min-width: calc(var(--u) * 1.9);
-    height: calc(var(--u) * 1.9);
-    padding: 0 calc(var(--u) * 0.6);
+
+/** The one button that matters on each screen. */
+.im-play {
+    gap: calc(var(--u) * 0.7);
+    /* As wide while it says « Chargement »: nothing moves when the engine is ready. */
+    min-width: calc(var(--u) * 16);
+    min-height: max(52px, calc(var(--u) * 3.6));
+    padding: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
     color: var(--ink);
-    font: 400 calc(var(--u) * 0.85) / 1 var(--display);
-    background: linear-gradient(180deg, #fffaf0, #e4d6b0);
-    border: calc(var(--u) * 0.12) solid var(--ink);
-    border-bottom-width: calc(var(--u) * 0.28);
-    border-radius: calc(var(--u) * 0.45);
-}
-.immersive-root .im-play {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: calc(var(--u) * 0.8);
-    min-height: max(48px, calc(var(--u) * 3.6));
-    padding: calc(var(--u) * 0.4) calc(var(--u) * 2.2);
-    cursor: pointer;
-    color: var(--ink);
-    background: linear-gradient(135deg, var(--pink), var(--amber));
+    background: var(--neon);
     border: calc(var(--u) * 0.18) solid var(--ink);
     border-radius: calc(var(--u) * 1.2);
     box-shadow:
         0 calc(var(--u) * 0.28) 0 var(--ink),
-        0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgb(255 95 168 / 0.35);
+        0 calc(var(--u) * 0.6) calc(var(--u) * 2.2) rgb(255 95 168 / 0.4);
     transition:
         transform 0.12s,
         filter 0.12s;
-}
-.immersive-root .im-play:hover,
-.immersive-root .im-play:focus-visible {
-    filter: brightness(1.08);
-    transform: translateY(-2px);
-}
-.immersive-root .im-play:active {
-    box-shadow: 0 0 0 var(--ink);
-    transform: translateY(calc(var(--u) * 0.2));
-}
-.immersive-root .im-play:disabled {
-    cursor: progress;
-    filter: grayscale(0.6) brightness(0.8);
-}
-.immersive-root .im-play .icon {
-    width: calc(var(--u) * 2);
-    height: calc(var(--u) * 2);
-}
-.immersive-root .im-play span {
-    display: grid;
-    gap: calc(var(--u) * 0.25);
-    text-align: left;
-}
-.immersive-root .im-play b {
-    font: 400 calc(var(--u) * 1.5) / 1.15 var(--display);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-.immersive-root .im-play small {
-    max-width: 16em;
-    overflow: hidden;
-    font-size: calc(var(--u) * 0.85);
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    opacity: 0.75;
+
+    & b {
+        display: grid;
+        font: 400 calc(var(--u) * 1.4) / 1.1 var(--display);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+    & small {
+        font:
+            700 calc(var(--u) * 0.85) / 1.2 'Space Grotesk',
+            system-ui,
+            sans-serif;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    & .icon {
+        width: calc(var(--u) * 1.8);
+        height: calc(var(--u) * 1.8);
+    }
+    &:hover {
+        filter: brightness(1.08);
+        transform: translateY(-2px);
+    }
+    &:active {
+        box-shadow: none;
+        transform: translateY(calc(var(--u) * 0.2));
+    }
 }
 
-/* ---------------------------------------------------------------- course picker (menu) */
-.immersive-root .im-menu {
+/** What else can be done, one icon and one word each. */
+.im-choices {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 1.1);
+
+    & button {
+        flex-direction: column;
+        gap: calc(var(--u) * 0.35);
+        min-width: calc(var(--u) * 5.4);
+        font-size: calc(var(--u) * 0.85);
+    }
+}
+
+.im-cube {
+    flex: none;
+    width: calc(var(--u) * 1.2);
+    height: calc(var(--u) * 1.2);
+    background: var(--cube);
+    border: calc(var(--u) * 0.12) solid rgb(255 255 255 / 0.85);
+    border-radius: calc(var(--u) * 0.32);
+}
+.im-coin,
+.im-coins i {
+    flex: none;
+    width: calc(var(--u) * 1.1);
+    height: calc(var(--u) * 1.1);
+    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--amber) 55%, #c9791c);
+    border: calc(var(--u) * 0.12) solid #6a3a07;
+    border-radius: 50%;
+}
+.im-coins {
+    display: inline-flex;
+    gap: calc(var(--u) * 0.25);
+}
+/* The ones that are still hidden. */
+.im-coins[data-found='0'] i,
+.im-coins[data-found='1'] i:nth-child(n + 2),
+.im-coins[data-found='2'] i:nth-child(n + 3) {
+    background: rgb(var(--night) / 0.6);
+    border-color: rgb(255 255 255 / 0.4);
+}
+
+.immersive-root kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: calc(var(--u) * 1.8);
+    height: calc(var(--u) * 1.7);
+    padding: 0 calc(var(--u) * 0.5);
+    color: var(--ink);
+    font: 400 calc(var(--u) * 0.8) / 1 var(--display);
+    background: linear-gradient(180deg, #fffaf0, #e4d6b0);
+    border: calc(var(--u) * 0.1) solid var(--ink);
+    border-bottom-width: calc(var(--u) * 0.24);
+    border-radius: calc(var(--u) * 0.4);
+}
+
+/* ---------------------------------------------------------------- screens */
+.im-screen {
     position: absolute;
     inset: 0;
     z-index: 30;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 1);
-    padding: max(calc(var(--u) * 1.1), env(safe-area-inset-top)) max(calc(var(--u) * 1.4), env(safe-area-inset-right))
-        max(calc(var(--u) * 1.2), env(safe-area-inset-bottom)) max(calc(var(--u) * 1.4), env(safe-area-inset-left));
-    /* The selected course runs behind the menu: only the edges are darkened, as far as the text goes. */
-    background:
-        linear-gradient(180deg, rgb(4 6 18 / 0.78), rgb(4 6 18 / 0.62) 27%, transparent 42%),
-        linear-gradient(0deg, rgb(4 6 18 / 0.9) 30%, transparent 52%);
+    padding: var(--top) var(--right) var(--bottom) var(--left);
 }
-.immersive-root .im-menu-top {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: var(--u);
+/* They take the focus to be read, not to be pressed. */
+.immersive-root [tabindex='-1']:focus-visible {
+    outline: none;
 }
-.immersive-root .im-wordmark {
-    font: 400 calc(var(--u) * 2.4) / 1 var(--display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    background: linear-gradient(90deg, var(--pink), var(--amber));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-.immersive-root .im-menu-tools {
-    display: flex;
-    gap: calc(var(--u) * 0.6);
-    justify-content: flex-end;
-    align-items: center;
-}
-.immersive-root .im-stage {
-    /* Never smaller than its text: on a short screen the list of courses scrolls instead. */
-    flex: 1 0 auto;
-    display: grid;
-    align-content: start;
-    width: min(100%, calc(var(--u) * 52));
-    margin: 0 auto;
-}
-.immersive-root .im-course {
-    display: grid;
-    gap: calc(var(--u) * 0.45);
-    text-shadow: 0 1px calc(var(--u) * 0.5) rgb(4 6 18 / 0.9);
-}
-.immersive-root .im-course h2 {
-    font: 400 calc(var(--u) * 2.8) / 1 var(--display);
-}
-.immersive-root .im-course p {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: calc(var(--u) * 0.3) calc(var(--u) * 1.1);
-    font-size: calc(var(--u) * 0.95);
-}
-/* Only the browser knows them: nothing false while the engine starts. */
-.immersive-root.is-starting :is(.im-record, .im-course-coins, .im-coins) {
-    visibility: hidden;
-}
-.immersive-root .im-course-coins {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.35);
-}
-.immersive-root .im-banner {
-    display: grid;
-    gap: calc(var(--u) * 0.15);
-    justify-items: center;
-    text-align: center;
-}
-.immersive-root .im-banner.is-error {
-    --banner: var(--amber);
-}
-.immersive-root .im-banner strong {
-    font: 400 calc(var(--u) * 2.4) / 1 var(--display);
-    color: var(--banner, var(--good));
-    text-shadow: 0 calc(var(--u) * 0.2) 0 var(--ink);
-}
-.immersive-root .im-banner span {
-    font-size: calc(var(--u) * 1);
-    color: var(--muted);
-}
-.immersive-root .im-choices {
-    display: contents;
-}
-.immersive-root .im-worlds {
-    display: flex;
-    gap: calc(var(--u) * 0.6);
-    width: min(100%, calc(var(--u) * 52));
-    margin: 0 auto;
-}
-.immersive-root .im-world {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.6);
-    min-height: max(44px, calc(var(--u) * 2.7));
-    padding: 0 calc(var(--u) * 1.6);
-    cursor: pointer;
-    font: 400 calc(var(--u) * 1) / 1 var(--display);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text);
-    background: var(--panel);
-    border: calc(var(--u) * 0.14) solid var(--edge);
-    border-radius: 999px;
-    transition:
-        background 0.12s,
-        color 0.12s;
-}
-.immersive-root .im-world small {
-    display: grid;
-    place-items: center;
-    min-width: calc(var(--u) * 1.5);
-    height: calc(var(--u) * 1.5);
-    padding: 0 calc(var(--u) * 0.3);
-    font: 700 calc(var(--u) * 0.8) / 1 var(--ui);
-    color: var(--ink);
-    background: rgb(255 255 255 / 0.5);
-    border-radius: 999px;
-}
-.immersive-root .im-world[aria-selected='true'] {
-    color: var(--ink);
-    background: linear-gradient(135deg, var(--pink), var(--amber));
-    border-color: var(--ink);
-}
-.immersive-root .im-levels {
-    display: grid;
-    flex: 0 1 auto;
-    /* Six courses by difficulty: two full rows. */
-    grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: calc(var(--u) * 4.6);
-    gap: calc(var(--u) * 0.7);
-    width: min(100%, calc(var(--u) * 52));
-    min-height: calc(var(--u) * 7);
-    max-height: 42vh;
-    margin: 0 auto;
-    /* Room for a card that lifts under the pointer. */
-    padding-top: 4px;
-    overflow: auto;
-}
-.immersive-root .im-level {
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: space-between;
-    gap: calc(var(--u) * 0.4);
-    padding: calc(var(--u) * 0.8) calc(var(--u) * 1);
-    text-align: left;
-    cursor: pointer;
-    background: var(--panel);
-    border: calc(var(--u) * 0.16) solid var(--edge);
-    border-radius: calc(var(--u) * 1);
-    transition:
-        transform 0.12s,
-        border-color 0.12s,
-        background 0.12s;
-}
-.immersive-root .im-level:hover,
-.immersive-root .im-level:focus-visible {
-    transform: translateY(-3px);
-    border-color: rgb(255 255 255 / 0.5);
-}
-.immersive-root .im-level.selected {
-    background: linear-gradient(135deg, rgb(255 95 168 / 0.3), rgb(255 191 105 / 0.26));
-    border-color: var(--amber);
-    box-shadow: 0 0 calc(var(--u) * 1.4) rgb(255 191 105 / 0.3);
-}
-.immersive-root .im-level:disabled,
-.immersive-root .im-world:disabled {
-    cursor: progress;
-    opacity: 0.6;
-    transform: none;
-}
-.immersive-root .im-level-name {
-    display: -webkit-box;
-    overflow: hidden;
-    font: 400 calc(var(--u) * 1.2) / 1.1 var(--display);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow-wrap: anywhere;
-}
-.immersive-root .im-level-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--u) * 0.5);
-}
-.immersive-root .im-diff {
-    display: inline-flex;
-    gap: calc(var(--u) * 0.2);
-}
-.immersive-root .im-diff i {
-    width: calc(var(--u) * 0.7);
-    height: calc(var(--u) * 0.7);
-    background: rgb(255 255 255 / 0.2);
-    border-radius: 50%;
-}
-.immersive-root .im-best {
-    font-size: calc(var(--u) * 0.85);
-    color: var(--muted);
-}
-.immersive-root .im-level-best {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: calc(var(--u) * 0.22);
-    background: linear-gradient(90deg, var(--pink), var(--amber));
-}
-.immersive-root .im-live {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.35);
-    font-size: calc(var(--u) * 0.85);
-    color: var(--good);
-}
-.immersive-root .im-live i {
-    width: calc(var(--u) * 0.6);
-    height: calc(var(--u) * 0.6);
-    background: currentcolor;
-    border-radius: 50%;
-}
-.immersive-root .im-menu-bottom {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: var(--u);
-    width: min(100%, calc(var(--u) * 52));
-    margin: 0 auto;
-}
-/* As wide while it says « Chargement »: nothing moves when the engine is ready. */
-.immersive-root .im-menu-bottom .im-play {
-    min-width: calc(var(--u) * 20.1);
-}
-.immersive-root .im-player {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.6);
-    justify-self: start;
-    height: calc(var(--u) * 2.6);
-    min-height: 44px;
-    max-width: calc(var(--u) * 14);
-    padding: 0 calc(var(--u) * 1);
-    background: var(--panel);
-    border: calc(var(--u) * 0.14) solid var(--edge);
-    border-radius: 999px;
-}
-.immersive-root .im-player input {
-    width: 100%;
-    min-width: 0;
-    font-size: calc(var(--u) * 0.95);
-    background: transparent;
-    border: 0;
-    outline: 0;
-}
-.immersive-root .im-player input::placeholder {
-    color: var(--muted);
-}
-.immersive-root .im-player:focus-within {
-    border-color: var(--amber);
-}
-.immersive-root .im-hint {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.6);
-    justify-self: end;
-    font-size: calc(var(--u) * 0.9);
-    color: var(--muted);
-}
-
-/* ---------------------------------------------------------------- HUD */
-.immersive-root .im-hud {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    /* Above the pause and crash veils: its buttons stay usable. */
-    z-index: 26;
-    padding: max(0px, env(safe-area-inset-top)) max(calc(var(--u) * 1.2), env(safe-area-inset-right)) 0
-        max(calc(var(--u) * 1.2), env(safe-area-inset-left));
-    pointer-events: none;
-}
-.immersive-root.showing-overlay .im-hud {
-    opacity: 0;
-}
-.immersive-root .im-progress {
-    margin: 0 calc(var(--u) * -1.2);
-    height: calc(var(--u) * 0.5);
-    background: rgb(0 0 0 / 0.45);
-}
-.immersive-root .im-progress i {
-    display: block;
-    min-width: 2px;
-    height: 100%;
-    background: linear-gradient(90deg, var(--pink), var(--amber));
-    box-shadow: 0 0 calc(var(--u) * 0.9) rgb(255 95 168 / 0.7);
-    transition: width 0.16s linear;
-}
-.immersive-root .im-hud-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--u);
-    margin-top: calc(var(--u) * 0.8);
-}
-.immersive-root .im-hud-left {
-    display: grid;
-    gap: calc(var(--u) * 0.1);
-    padding-top: calc(var(--u) * 0.2);
-    filter: drop-shadow(0 calc(var(--u) * 0.12) 0 rgb(0 0 0 / 0.6));
-}
-.immersive-root .im-percent {
-    font: 400 calc(var(--u) * 2.3) / 1 var(--display);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    -webkit-text-stroke: calc(var(--u) * 0.18) var(--ink);
-    paint-order: stroke fill;
-}
-.immersive-root .im-attempt {
-    font-size: calc(var(--u) * 0.95);
-    font-weight: 700;
-    color: var(--muted);
-}
-.immersive-root .im-hud-right {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.6);
-}
-.immersive-root .im-hud-right > * {
-    pointer-events: auto;
-}
-.immersive-root .im-tip {
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--u) * 3);
-    z-index: 19;
-    padding: calc(var(--u) * 0.45) calc(var(--u) * 1.4);
-    font-size: calc(var(--u) * 1.05);
-    white-space: nowrap;
-    background: var(--panel);
-    border: calc(var(--u) * 0.14) solid var(--edge);
-    border-radius: 999px;
-    transform: translateX(-50%);
-    pointer-events: none;
-    animation: im-fade 6s ease forwards;
-}
-
-.immersive-root .im-tip .is-touch {
+/* The script knows the phase before the page does: a screen goes away with the first image of the run. */
+.immersive-root[data-phase='running'] .im-screen {
     display: none;
 }
 
-/* pause and crash */
-.immersive-root .im-pause,
-.immersive-root .im-crash {
+/* The menu. The chosen course runs behind it: only the edges are darkened, as far as the text goes. */
+.im-menu {
+    display: grid;
+    grid-template: auto 1fr auto auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: calc(var(--u) * 1.1);
+    background:
+        linear-gradient(180deg, rgb(var(--night) / 0.78), rgb(var(--night) / 0.5) 24%, transparent 44%),
+        linear-gradient(0deg, rgb(var(--night) / 0.86) 12%, transparent 42%);
+}
+.im-top {
+    display: grid;
+    grid-template-columns: auto 1fr repeat(4, auto);
+    align-items: center;
+    gap: calc(var(--u) * 0.6);
+    width: 100%;
+}
+.im-wordmark {
+    padding-left: calc(var(--u) * 0.4);
+    font: 400 calc(var(--u) * 1.7) / 1 var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--neon);
+    background-clip: text;
+    color: transparent;
+    justify-self: start;
+}
+.im-owner {
+    gap: calc(var(--u) * 0.5);
+    height: max(44px, calc(var(--u) * 2.6));
+    padding: 0 calc(var(--u) * 0.9);
+    background: var(--panel);
+    border: calc(var(--u) * 0.12) solid var(--edge);
+    border-radius: 999px;
+
+    & b {
+        font: 400 calc(var(--u) * 1) / 1 var(--display);
+        font-variant-numeric: tabular-nums;
+    }
+    &:hover {
+        border-color: var(--amber);
+    }
+}
+.im-owner-name {
+    max-width: calc(var(--u) * 10);
+    margin-right: calc(var(--u) * 0.3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.im-course {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: calc(var(--u) * 0.5);
+    max-width: 100%;
+    text-align: center;
+    text-shadow: 0 1px calc(var(--u) * 0.6) rgb(var(--night) / 0.9);
+
+    & h2 {
+        font: 400 min(calc(var(--u) * 4.2), 8.6vw) / 1.02 var(--display);
+        text-wrap: balance;
+    }
+}
+.im-overline {
+    font-size: calc(var(--u) * 0.95);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+}
+.im-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
+}
+.im-controls {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1);
+}
+.im-pads {
+    --side: max(44px, calc(var(--u) * 2.1));
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 0.45) calc(var(--u) * 1.4);
+    width: 100%;
+
+    & > div {
+        display: flex;
+        flex: 0 1 calc(var(--side) * 6 + var(--u) * 2.25);
+        gap: calc(var(--u) * 0.45);
+    }
+}
+/* It fills with the record of the player. */
+.im-pad {
+    position: relative;
+    flex: 1;
+    height: var(--side);
+    font: 400 calc(var(--u) * 0.95) / 1 var(--display);
+    background:
+        linear-gradient(rgb(255 95 168 / 0.6), rgb(255 95 168 / 0.6)) bottom / 100% var(--best) no-repeat,
+        var(--panel);
+    border: calc(var(--u) * 0.12) solid var(--edge);
+    border-radius: calc(var(--u) * 0.6);
+    transition: transform 0.12s;
+
+    &:hover {
+        border-color: var(--text);
+        transform: translateY(-2px);
+    }
+    &.is-done {
+        color: var(--ink);
+        background: var(--neon);
+        border-color: var(--ink);
+    }
+    &[aria-current] {
+        outline: calc(var(--u) * 0.18) solid var(--text);
+        outline-offset: calc(var(--u) * 0.12);
+    }
+    &:focus-visible {
+        outline-color: var(--amber);
+    }
+}
+/* Somebody is on this course right now. */
+.im-live {
+    position: absolute;
+    top: calc(var(--u) * -0.3);
+    right: calc(var(--u) * -0.3);
+    width: calc(var(--u) * 0.85);
+    height: calc(var(--u) * 0.85);
+    background: var(--good);
+    border: calc(var(--u) * 0.16) solid var(--ink);
+    border-radius: 50%;
+}
+
+/* A run that waits, and the end of a course. */
+.im-halt,
+.im-finish {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: calc(var(--u) * 0.9);
+    text-align: center;
+    background: radial-gradient(circle at 50% 50%, rgb(var(--night) / 0.62), rgb(var(--night) / 0.84));
+    animation: im-appear 0.2s ease-out backwards;
+
+    & h2 {
+        font: 400 calc(var(--u) * 3.4) / 1 var(--display);
+        text-transform: uppercase;
+        text-shadow: 0 calc(var(--u) * 0.24) 0 var(--ink);
+    }
+    & .im-play {
+        margin: calc(var(--u) * 0.7) 0;
+    }
+}
+.im-finish {
+    /* First the confetti, and the last presses of the run: no button answers before it is there. */
+    animation-delay: 0.9s;
+
+    & h2 {
+        background: var(--neon);
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+    }
+    & p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--u) * 0.8);
+    }
+}
+
+/* ---------------------------------------------------------------- HUD of a run (runtime/hud.ts) */
+.im-hud {
     position: absolute;
     inset: 0;
-    z-index: 25;
+    z-index: 20;
+    display: none;
+    grid-template-columns: auto 1fr auto auto;
+    align-content: start;
+    align-items: center;
+    gap: calc(var(--u) * 1.1);
+    padding: var(--top) var(--right) var(--bottom) var(--left);
+    pointer-events: none;
+
+    & button {
+        pointer-events: auto;
+    }
+}
+.immersive-root:is([data-phase='running'], [data-phase='crashed'], [data-phase='paused'], [data-phase='stopped'])
+    .im-hud {
     display: grid;
+}
+/* The screen that covers it has buttons of its own. */
+.immersive-root:is([data-phase='paused'], [data-phase='stopped']) .im-hud button {
+    visibility: hidden;
+}
+.im-run {
+    display: grid;
+    min-width: calc(var(--u) * 5.2);
+    font-size: calc(var(--u) * 0.85);
+    text-shadow: 0 1px calc(var(--u) * 0.3) rgb(var(--night) / 0.9);
+
+    & strong {
+        font: 400 calc(var(--u) * 1.9) / 1 var(--display);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        -webkit-text-stroke: calc(var(--u) * 0.18) var(--ink);
+        paint-order: stroke fill;
+    }
+}
+.im-track {
+    position: relative;
+    height: calc(var(--u) * 0.6);
+}
+.im-track-bar {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: rgb(var(--night) / 0.6);
+    border-radius: 999px;
+    outline: calc(var(--u) * 0.1) solid var(--edge);
+}
+.im-fill {
+    display: block;
+    height: 100%;
+    background: var(--neon);
+    transform: translateX(-100%);
+}
+/* As wide as the track: a share of its own width is a share of the course. */
+.im-runner,
+.im-record {
+    position: absolute;
+    inset: 0;
+
+    &::before {
+        position: absolute;
+        content: '';
+    }
+}
+.im-runner::before {
+    --side: calc(var(--u) * 0.95);
+    top: calc(50% - var(--side) / 2);
+    left: calc(var(--side) / -2);
+    width: var(--side);
+    height: var(--side);
+    background: var(--runner);
+    border: calc(var(--u) * 0.14) solid var(--ink);
+    border-radius: calc(var(--u) * 0.26);
+}
+.im-runner.is-you::before {
+    --side: calc(var(--u) * 1.25);
+    border-color: var(--text);
+}
+.im-record::before {
+    top: calc(var(--u) * -0.25);
+    left: calc(var(--u) * -0.1);
+    width: calc(var(--u) * 0.2);
+    height: calc(var(--u) * 1.1);
+    background: var(--text);
+    border-radius: 999px;
+}
+
+/* How far the try went: the next one follows. */
+.im-crash {
+    position: absolute;
+    inset: 0;
+    display: none;
     align-content: center;
     justify-items: center;
     gap: calc(var(--u) * 0.6);
-    background: radial-gradient(circle at 50% 50%, rgb(4 6 18 / 0.35), rgb(4 6 18 / 0.7));
-    animation: im-in 0.2s ease-out;
-}
-.immersive-root .im-pause strong,
-.immersive-root .im-crash strong {
-    font: 400 calc(var(--u) * 3) / 1 var(--display);
-    letter-spacing: 0.04em;
+    font: 400 calc(var(--u) * 1.5) / 1 var(--display);
     text-transform: uppercase;
-    text-shadow: 0 calc(var(--u) * 0.25) 0 var(--ink);
+    color: var(--amber);
+    text-shadow: 0 calc(var(--u) * 0.16) 0 var(--ink);
+    animation: im-pop 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.immersive-root .im-crash {
-    background: radial-gradient(circle at 50% 50%, rgb(28 5 16 / 0.62), rgb(20 4 12 / 0.82));
+.immersive-root[data-phase='crashed'] .im-crash {
+    display: grid;
 }
-.immersive-root .im-crash-percent {
-    font: 400 calc(var(--u) * 6.4) / 0.9 var(--display);
+.im-crash strong,
+.im-out h2 {
+    font: 400 calc(var(--u) * 6) / 0.9 var(--display);
     font-variant-numeric: tabular-nums;
     color: var(--pink);
     -webkit-text-stroke: calc(var(--u) * 0.3) var(--ink);
     paint-order: stroke fill;
     text-shadow: 0 calc(var(--u) * 0.4) 0 var(--ink);
 }
-.immersive-root .im-crash .im-play {
-    margin-top: calc(var(--u) * 0.8);
-}
-.immersive-root .im-link {
-    min-height: 44px;
-    padding: 0 calc(var(--u) * 1.2);
-    cursor: pointer;
-    font-size: calc(var(--u) * 0.95);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-    color: var(--muted);
-    background: none;
-    border: 0;
-}
-.immersive-root .im-link:hover {
-    color: var(--text);
-}
-
-/* live race */
-/* On the ground, in the corner where the course has already passed: never on the runner, which can be at the top. */
-.immersive-root .im-race {
+.im-tip {
     position: absolute;
-    bottom: max(calc(var(--u) * 1.2), env(safe-area-inset-bottom));
-    left: max(calc(var(--u) * 1.2), env(safe-area-inset-left));
-    z-index: 18;
-    width: calc(var(--u) * 12);
-    pointer-events: none;
-    filter: drop-shadow(0 calc(var(--u) * 0.12) 0 rgb(0 0 0 / 0.6));
-}
-.immersive-root .im-race header {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: calc(var(--u) * 0.3);
-    font-size: calc(var(--u) * 0.8);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-.immersive-root .im-race header b {
-    font: 400 calc(var(--u) * 0.95) / 1 var(--display);
-    color: var(--text);
-}
-.immersive-root .im-race ol {
-    display: grid;
-    gap: calc(var(--u) * 0.3);
-}
-.immersive-root .im-race li {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 0.4);
-    padding: calc(var(--u) * 0.2) calc(var(--u) * 0.5) calc(var(--u) * 0.45);
-    font-size: calc(var(--u) * 0.85);
-    background: rgb(10 14 28 / 0.6);
-    border-radius: calc(var(--u) * 0.5);
-}
-.immersive-root .im-race li.is-local {
-    outline: calc(var(--u) * 0.1) solid var(--amber);
-}
-.immersive-root .im-race li strong {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    left: 50%;
+    bottom: calc(var(--u) * 3);
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 1.4);
+    font-size: calc(var(--u) * 1.15);
     white-space: nowrap;
-}
-.immersive-root .im-race li small {
-    font-size: 0.85em;
-    color: var(--muted);
-}
-.immersive-root .im-race li i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: calc(var(--u) * 0.2);
+    background: var(--panel);
+    border: calc(var(--u) * 0.12) solid var(--edge);
     border-radius: 999px;
+    transform: translateX(-50%);
+    animation: im-read 6s ease forwards;
+
+    & .is-touch {
+        display: none;
+    }
+}
+.immersive-root:not([data-phase='running']) .im-tip {
+    display: none;
 }
 
-/* ---------------------------------------------------------------- options drawer */
-.immersive-root .im-drawer {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * 0.9);
-    width: min(100%, calc(var(--u) * 24));
-    padding: max(calc(var(--u) * 1), env(safe-area-inset-top)) calc(var(--u) * 1.2) calc(var(--u) * 1.2);
+/* ---------------------------------------------------------------- drawers */
+.im-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(100%, calc(var(--u) * 23));
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: var(--top) var(--right) var(--bottom) calc(var(--u) * 1.3);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    background: linear-gradient(180deg, #151a33, #0c1022);
-    border-left: calc(var(--u) * 0.18) solid var(--amber);
-    box-shadow: calc(var(--u) * -1) 0 calc(var(--u) * 3) rgb(0 0 0 / 0.5);
-    visibility: hidden;
-    transform: translateX(105%);
-    transition:
-        transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1),
-        visibility 0s 0.25s;
+    color: var(--text);
+    background: linear-gradient(180deg, #171c38, #0c1022);
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.4);
+        animation: im-slide 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    &::backdrop {
+        background: rgb(4 6 18 / 0.5);
+    }
+    & header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    & h2 {
+        font: 400 calc(var(--u) * 1.9) / 1 var(--display);
+    }
+    & h3 {
+        font: 400 calc(var(--u) * 1) / 1 var(--display);
+        color: var(--amber);
+    }
+    & section {
+        display: grid;
+        gap: calc(var(--u) * 0.7);
+    }
 }
-.immersive-root .im-drawer.is-open {
-    visibility: visible;
-    transform: none;
-    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.immersive-root .im-drawer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-.immersive-root .im-drawer-head h2 {
-    font: 400 calc(var(--u) * 2) / 1 var(--display);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-.immersive-root .im-section {
+
+/* The cube, and the name over it. */
+.im-name {
     display: grid;
-    gap: calc(var(--u) * 0.6);
-    padding: calc(var(--u) * 0.9) calc(var(--u) * 1);
-    background: rgb(255 255 255 / 0.05);
-    border-radius: calc(var(--u) * 0.9);
+    gap: calc(var(--u) * 0.35);
+
+    & input {
+        min-height: 48px;
+        padding: 0 calc(var(--u) * 0.9);
+        font-size: max(16px, calc(var(--u) * 1.05));
+        background: rgb(0 0 0 / 0.3);
+        border: calc(var(--u) * 0.12) solid var(--edge);
+        border-radius: calc(var(--u) * 0.7);
+        -webkit-user-select: text;
+        user-select: text;
+    }
+    & input::placeholder {
+        color: var(--muted);
+    }
 }
-.immersive-root .im-section h3 {
+.im-purse {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--u);
-    font: 400 calc(var(--u) * 1) / 1 var(--display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--amber);
-}
-.immersive-root .im-section h3 small {
-    display: inline-flex;
     align-items: center;
+    gap: calc(var(--u) * 0.5);
+    color: var(--muted);
+
+    & b {
+        margin-right: calc(var(--u) * 0.3);
+        font: 400 calc(var(--u) * 1.2) / 1 var(--display);
+        color: var(--text);
+    }
+}
+.im-colors {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(var(--u) * 0.6);
+}
+.im-color {
+    flex-direction: column;
+    gap: calc(var(--u) * 0.25);
+    padding: calc(var(--u) * 0.8) calc(var(--u) * 0.3);
+    font-size: calc(var(--u) * 0.9);
+    background: rgb(255 255 255 / 0.06);
+    border: calc(var(--u) * 0.14) solid transparent;
+    border-radius: calc(var(--u) * 0.8);
+
+    & .im-cube {
+        width: calc(var(--u) * 2);
+        height: calc(var(--u) * 2);
+        border-radius: calc(var(--u) * 0.5);
+    }
+    & small {
+        font-size: calc(var(--u) * 0.8);
+        color: var(--muted);
+    }
+    &:hover {
+        background: rgb(255 255 255 / 0.12);
+    }
+    &[aria-pressed='true'] {
+        border-color: var(--amber);
+    }
+}
+.im-drawer .im-color:disabled {
+    cursor: not-allowed;
+}
+
+.im-ranking {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: calc(var(--u) * 0.3);
-    font: 600 calc(var(--u) * 0.8) / 1 var(--ui);
-    letter-spacing: 0;
-    text-transform: none;
+    width: min(100%, calc(var(--u) * 21));
+    list-style: none;
+    counter-reset: rank;
+
+    & li {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 0.3) calc(var(--u) * 0.6);
+        text-align: left;
+        background: rgb(255 255 255 / 0.07);
+        border-radius: calc(var(--u) * 0.5);
+
+        &::before {
+            counter-increment: rank;
+            content: counter(rank);
+            flex: none;
+            width: 1.2em;
+            font: 400 calc(var(--u) * 0.95) / 1 var(--display);
+            color: var(--amber);
+        }
+        &[aria-current] {
+            outline: calc(var(--u) * 0.1) solid var(--amber);
+        }
+    }
+    & strong {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    & span {
+        font-size: calc(var(--u) * 0.85);
+        color: var(--muted);
+    }
+    & b {
+        font: 400 calc(var(--u) * 0.95) / 1 var(--display);
+    }
+}
+.im-empty {
     color: var(--muted);
 }
-.immersive-root .im-switch {
+
+.im-switch {
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 0.7);
     min-height: 44px;
     cursor: pointer;
+
+    & input {
+        width: calc(var(--u) * 1.4);
+        height: calc(var(--u) * 1.4);
+        accent-color: var(--amber);
+    }
 }
-.immersive-root .im-switch input {
-    width: calc(var(--u) * 1.5);
-    height: calc(var(--u) * 1.5);
-    accent-color: var(--amber);
-}
-.immersive-root .im-slider {
+.im-slider {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: calc(var(--u) * 0.15) var(--u);
+
+    & output {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+    & input {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 36px;
+        touch-action: pan-x;
+        accent-color: var(--amber);
+    }
 }
-.immersive-root .im-slider output {
-    font: 400 calc(var(--u) * 0.9) / 1 var(--display);
-    color: var(--amber);
-}
-.immersive-root .im-slider input {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-height: 32px;
-    touch-action: pan-x;
-    accent-color: var(--amber);
-}
-.immersive-root .im-segment {
+.im-segment {
     display: flex;
-    gap: calc(var(--u) * 0.3);
     padding: calc(var(--u) * 0.25);
     background: rgb(0 0 0 / 0.3);
     border-radius: 999px;
+
+    & label {
+        flex: 1;
+        cursor: pointer;
+        text-align: center;
+    }
+    & input {
+        position: absolute;
+        opacity: 0;
+    }
+    & span {
+        display: grid;
+        place-items: center;
+        min-height: 40px;
+        font-size: calc(var(--u) * 0.95);
+        border-radius: 999px;
+    }
+    & :checked + span {
+        color: var(--ink);
+        background: var(--neon);
+    }
+    & :focus-visible + span {
+        outline: 3px solid var(--text);
+    }
 }
-.immersive-root .im-segment label {
-    display: grid;
-    flex: 1;
-    place-items: center;
-    min-height: 40px;
-    cursor: pointer;
-    font-size: calc(var(--u) * 0.9);
-    border-radius: 999px;
-}
-.immersive-root .im-segment input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-.immersive-root .im-segment .is-on {
-    color: var(--ink);
-    background: linear-gradient(135deg, var(--pink), var(--amber));
-}
-.immersive-root .im-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.im-button {
     gap: calc(var(--u) * 0.6);
     min-height: 44px;
-    padding: 0 var(--u);
-    cursor: pointer;
-    font-size: calc(var(--u) * 0.95);
-    background: rgb(255 255 255 / 0.08);
-    border: calc(var(--u) * 0.12) solid var(--edge);
-    border-radius: calc(var(--u) * 0.8);
+    background: rgb(255 255 255 / 0.1);
+    border-radius: calc(var(--u) * 0.7);
+
+    &:hover {
+        background: rgb(255 255 255 / 0.18);
+    }
 }
-.immersive-root .im-button:hover {
-    background: rgb(255 255 255 / 0.16);
-}
-.immersive-root .im-colors {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 6), 1fr));
-    gap: calc(var(--u) * 0.5);
-}
-.immersive-root .im-color {
-    display: grid;
-    justify-items: center;
-    gap: calc(var(--u) * 0.2);
-    padding: calc(var(--u) * 0.6) calc(var(--u) * 0.3);
-    cursor: pointer;
-    background: rgb(0 0 0 / 0.28);
-    border: calc(var(--u) * 0.14) solid transparent;
-    border-radius: calc(var(--u) * 0.8);
-}
-.immersive-root .im-color-dot {
-    width: calc(var(--u) * 1.8);
-    height: calc(var(--u) * 1.8);
-    background: var(--shop-color);
-    border: calc(var(--u) * 0.14) solid rgb(255 255 255 / 0.85);
-    border-radius: calc(var(--u) * 0.5);
-}
-.immersive-root .im-color-name {
-    font-size: calc(var(--u) * 0.8);
-}
-.immersive-root .im-color-price {
-    font-size: calc(var(--u) * 0.72);
-    color: var(--muted);
-}
-.immersive-root .im-color.selected {
-    border-color: var(--amber);
-    background: rgb(255 191 105 / 0.16);
-}
-.immersive-root .im-color.locked {
-    opacity: 0.55;
-}
-.immersive-root .im-empty {
-    font-size: calc(var(--u) * 0.9);
-    color: var(--muted);
-}
-.immersive-root .im-list {
-    display: grid;
-    gap: calc(var(--u) * 0.4);
-}
-.immersive-root .im-list li {
+.im-keys p {
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 0.5);
-    font-size: calc(var(--u) * 0.9);
-}
-.immersive-root .im-list li strong {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.immersive-root .im-list li span:not(.im-swatch) {
-    max-width: 7em;
-    overflow: hidden;
-    font-size: 0.85em;
-    color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.immersive-root .im-list li b {
-    font: 400 calc(var(--u) * 0.9) / 1 var(--display);
-}
-.immersive-root .im-list.is-ranked {
-    counter-reset: rank;
-}
-.immersive-root .im-list.is-ranked li::before {
-    counter-increment: rank;
-    content: counter(rank);
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: calc(var(--u) * 1.5);
-    height: calc(var(--u) * 1.5);
-    font: 400 calc(var(--u) * 0.8) / 1 var(--display);
-    color: var(--ink);
-    background: var(--amber);
-    border-radius: 50%;
 }
 
 /* ---------------------------------------------------------------- animations */
-@keyframes im-in {
+@keyframes im-appear {
     from {
         opacity: 0;
+        pointer-events: none;
     }
 }
-@keyframes im-fade {
+@keyframes im-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+}
+@keyframes im-slide {
+    from {
+        transform: translateX(100%);
+    }
+}
+@keyframes im-read {
     0%,
     70% {
         opacity: 1;
@@ -939,95 +786,79 @@
 }
 
 /* ---------------------------------------------------------------- small and touch screens */
-/* Three columns side by side: on an upright tablet, the width sets the scale before the height does. */
-@media (min-width: 701px) {
-    .immersive-root {
-        --u: clamp(12px, min(2.55vh, 2.5vw), 56px);
+@media (max-width: 700px) {
+    /* The name of the game goes under the buttons, and the sound is in the options. */
+    .im-top {
+        grid-template-columns: auto 1fr auto auto;
+    }
+    .im-wordmark {
+        grid-area: 2 / 1 / auto / -1;
+        padding: calc(var(--u) * 0.6) 0 0;
+        font-size: calc(var(--u) * 1.25);
+        justify-self: center;
+    }
+    .im-owner {
+        justify-self: end;
+    }
+    .im-owner-name,
+    .im-sound {
+        display: none;
+    }
+    .im-play {
+        min-width: calc(var(--u) * 13.5);
     }
 }
-@media (max-width: 700px) {
-    .immersive-root .im-worlds {
-        gap: calc(var(--u) * 0.4);
+@media (orientation: portrait) {
+    .im-pads {
+        flex-direction: column;
+        align-items: center;
+
+        & > div {
+            flex: none;
+            width: min(100%, calc(var(--side) * 6 + var(--u) * 2.25));
+        }
     }
-    .immersive-root .im-world {
-        flex: 1;
-        justify-content: center;
-        min-width: 0;
-        padding: 0 calc(var(--u) * 0.5);
-        font-size: calc(var(--u) * 0.85);
-        letter-spacing: 0;
+    /* The track gets the whole width. */
+    .im-hud {
+        grid-template-columns: 1fr auto auto;
+        gap: calc(var(--u) * 0.8);
     }
-    .immersive-root .im-world small {
-        display: none;
-    }
-    .immersive-root .im-menu-top {
-        grid-template-columns: auto 1fr auto;
-        gap: calc(var(--u) * 0.5);
-    }
-    .immersive-root .im-wordmark {
-        font-size: calc(var(--u) * 1.25);
-        letter-spacing: 0.04em;
-        text-align: center;
-    }
-    .immersive-root .im-menu-bottom {
-        grid-template-columns: 1fr;
-        justify-items: center;
-    }
-    .immersive-root .im-player {
-        justify-self: stretch;
-        max-width: none;
-    }
-    .immersive-root .im-hint {
-        display: none;
-    }
-    .immersive-root .im-levels {
-        grid-template-columns: repeat(2, 1fr);
-        grid-auto-rows: calc(var(--u) * 5);
-    }
-    .immersive-root .im-hud-right .im-chip:not(.im-coins) {
-        display: none;
+    .im-track {
+        grid-area: 1 / 1 / auto / -1;
+        margin: calc(var(--u) * 0.2) calc(var(--u) * 0.4);
     }
     /* In the sky: below, it would hide what the player has to jump over. */
-    .immersive-root .im-tip {
-        top: calc(var(--u) * 7);
+    .im-tip {
+        top: calc(var(--u) * 8);
         bottom: auto;
     }
 }
-/* The smallest phones have no room for the coins next to the progress; the menu shows them. */
-@media (max-width: 360px) {
-    .immersive-root .im-hud .im-coins {
+@media (max-height: 480px) {
+    .im-menu,
+    .im-halt,
+    .im-finish {
+        gap: calc(var(--u) * 0.7);
+    }
+    .im-course h2 {
+        font-size: calc(var(--u) * 3);
+    }
+    .im-finish :is(.im-ranking, .im-empty) {
+        display: none;
+    }
+}
+/* No room for the eighteen of them: the arrows go through them all. */
+@media (max-height: 480px) and (max-width: 780px) {
+    .im-pads > div:not(:has([aria-current])) {
         display: none;
     }
 }
 @media (pointer: coarse) {
-    .immersive-root .im-hint,
-    .immersive-root .im-crash .im-play small,
-    .immersive-root .im-tip .is-keys {
+    .im-drawer .im-keys,
+    .im-tip .is-keys {
         display: none;
     }
-    .immersive-root .im-tip .is-touch {
+    .im-tip .is-touch {
         display: inline;
-    }
-}
-@media (max-height: 480px) {
-    .immersive-root .im-banner:not(.is-error),
-    .immersive-root .im-wordmark {
-        display: none;
-    }
-    .immersive-root .im-menu-top {
-        grid-template-columns: auto 1fr;
-    }
-    .immersive-root .im-course p:last-child {
-        display: none;
-    }
-    .immersive-root .im-levels {
-        grid-auto-rows: calc(var(--u) * 4);
-    }
-    .immersive-root .im-crash-percent {
-        font-size: calc(var(--u) * 4.4);
-    }
-    .immersive-root .im-race {
-        display: none;
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1037,13 +868,4 @@
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
-}
-
-/* Lit dots of the difficulty meter (last: the highest specificity of the file). */
-.immersive-root .im-diff[data-level='1'] i:nth-child(-n + 1),
-.immersive-root .im-diff[data-level='2'] i:nth-child(-n + 2),
-.immersive-root .im-diff[data-level='3'] i:nth-child(-n + 3),
-.immersive-root .im-diff[data-level='4'] i:nth-child(-n + 4),
-.immersive-root .im-diff[data-level='5'] i:nth-child(-n + 5) {
-    background: var(--amber);
 }

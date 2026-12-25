@@ -11,20 +11,33 @@ import { themeOf } from '../themes.ts';
 import { getJson } from './api.ts';
 import { openSong } from './audio.ts';
 import { state } from './context.ts';
+import { keepCourse } from './last-course.ts';
 import { joinRealtimeLevel } from './realtime.ts';
 import { prepareRobots } from './robots.ts';
 import { resetRun } from './run.ts';
 import { loadLeaderboard } from './scores.ts';
-import { sendState } from './sync.ts';
+import { pushState } from './sync.ts';
 
-/** The last course asked wins, whatever the order of the answers. */
-export async function loadLevel(id: string) {
-    const opening = openLevel(id, () => state.level.opening === opening);
-    state.level.opening = opening;
-    if (!(await opening)) return;
-    await Promise.all([joinRealtimeLevel(), loadLeaderboard()]);
-    await sendState();
+/** The last course asked wins, whatever the order of the answers. With `starts`, its run follows at once. */
+export async function loadLevel(id: string, starts = false) {
+    const { level } = state;
+    const opening = openLevel(id, () => level.opening === opening);
+    Object.assign(level, { chosen: id, opening, startWhenOpen: starts, leaderboard: [] });
+    pushState();
+    if (await opening) await Promise.all([joinRealtimeLevel(), loadLeaderboard()]);
 }
+
+const placeOfChosen = () => state.level.catalog.findIndex(({ id }) => id === state.level.chosen);
+
+/** The next course of the menu, or the one before. After the last one comes the first. */
+export function stepCourse(step: 1 | -1) {
+    const { catalog } = state.level;
+    const course = catalog.at((placeOfChosen() + step) % catalog.length);
+    if (course && state.race.phase === 'lobby') void loadLevel(course.id);
+}
+
+/** Undefined after the last one. */
+export const courseAfterChosen = () => state.level.catalog[placeOfChosen() + 1];
 
 /** False when the course could not be opened, or when another one was asked in the meantime. */
 async function openLevel(id: string, isLatest: () => boolean) {
@@ -34,15 +47,17 @@ async function openLevel(id: string, isLatest: () => boolean) {
         const data = await getJson<LevelData>(`levels/${id}`);
         if (!isLatest()) return false;
         showLevel(data);
+        keepCourse(id);
         opened = true;
     } catch (error) {
         if (!isLatest()) return false;
         reportIgnoredError('level.load', error);
-        level.startWhenOpen = false;
         state.notice = 'course';
     }
+    resetRun(opened && level.startWhenOpen);
+    level.startWhenOpen = false;
     level.opening = null;
-    await sendState();
+    pushState();
     return opened;
 }
 
@@ -58,7 +73,6 @@ function showLevel(data: LevelData) {
     const stage = buildStage(data, theme);
     const backdrop = createBackdrop(theme, seedFromString(id));
     level.open = { id, name, theme, song, stage, backdrop, course: openCourse(stage.objects, length) };
-    level.leaderboard = [];
     race.attempts = 0;
     if (state.notice === 'course') state.notice = null;
 
@@ -68,7 +82,6 @@ function showLevel(data: LevelData) {
     restartMeasurement(view.rendering);
     prepareRobots();
     openSong();
-    resetRun(false);
 }
 
 /** What was on screen makes room for what comes. */
