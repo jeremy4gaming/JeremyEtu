@@ -77,6 +77,7 @@ Presque tous ces oublis font échouer un test ; mieux vaut les connaître avant.
 | Un message du multijoueur | `Features/Presence/` et `Scripts/shared/presence-hub.ts`, nom pour nom, et `GameJsonContext`, qui n’accepte que les types déclarés |
 | Une page qui a besoin de Blazor | l’attribut `[Island(...)]` : sans lui, ni Blazor ni la CSP qui l’autorise |
 | Les images de partage, `wwwroot/share/` | 1 200 × 630 pixels, un nom par page (`Image` de `PageHead`) |
+| L’allure d’un jeu | son extrait dans le film de l’accueil (`wwwroot/video/`), ses images (`wwwroot/img/`), celle du partage et celle du README |
 | Les modèles 3D | `tools/build_journey_assets.py`, puis `npm run optimize:models` |
 | Un instrument d’Horizons | `music/desks.ts` et `tools/bank/desks.ts`, puis `npm run bank:write -- <dossier>` : il télécharge les originaux dans ce dossier (300 Mo) et réécrit `music/bank/`, avec ffmpeg |
 
@@ -101,9 +102,9 @@ Poids d’une première visite, mesuré le 25 décembre 2026, fichiers compress�
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 892 Ko | 299 Ko | 172 Ko | 1 291 Ko | 1 504 Ko | 6 641 Ko |
+| 1 069 Ko | 299 Ko | 169 Ko | 1 291 Ko | 1 507 Ko | 7 278 Ko |
 
-La moitié d’Horizons, 3 270 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
+Plus de la moitié d’Horizons, 3 900 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
 
 En quittant un jeu ou l’Atelier pour la première fois, le navigateur prend encore 560 Ko : le moteur .NET, que Blazor laisse sinon pour la deuxième visite
 (`NextVisit` dans `AssetUrls.cs`). La deuxième visite ne télécharge alors plus rien.
