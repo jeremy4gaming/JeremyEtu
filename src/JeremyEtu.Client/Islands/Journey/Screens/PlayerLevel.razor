@@ -1,0 +1,15 @@
+<div class="journey-level">
+    <p>
+        <b>Niveau @Profile.Level</b> @Profile.Title
+        @if (Profile.Stars > 0)
+        {
+            <span class="journey-stars"><Icon Shape="Icons.Star" />@Profile.Stars<span class="visually-hidden"> étoile@(Plural(Profile.Stars))</span></span>
+        }
+    </p>
+    <Gauge Share="@(Profile.Capped ? 1 : (double)Profile.Into / Profile.Needed)" />
+    <small>@(Profile.Capped ? "Niveau maximal : chaque 1 000 XP devient une étoile" : $"{Format(Profile.Into)} / {Format(Profile.Needed)} XP vers le niveau {Profile.Level + 1}")</small>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlayerProfile Profile { get; set; } = default!;
+}

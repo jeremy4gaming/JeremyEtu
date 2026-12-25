@@ -1,4 +1,4 @@
-// Names of the tricks on screen, in sentence case; the runtime writes them in capitals.
+// Names of the tricks on screen, in sentence case.
 import { required } from '../../shared/required.ts';
 import type { ComboKind } from './types.ts';
 

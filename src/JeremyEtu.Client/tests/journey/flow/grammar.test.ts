@@ -43,8 +43,8 @@ void test('one-button spin direction: a spin started rising turns forward, one s
     assert.equal(flip.direction, 'back');
     assert.equal(flip.name, 'Salto arrière');
     assert.equal(flip.points, 275);
-    assert.match(notices().at(-1) ?? '', /SALTO ARRIÈRE/);
-    assert.equal(falling.trickCallout.text!.startsWith('SALTO ARRIÈRE'), true);
+    assert.match(notices().at(-1) ?? '', /^Salto arrière/);
+    assert.equal(falling.trickCallout.text!.startsWith('Salto arrière'), true);
     // In Libre the three mastery bits belong to the run challenges (meta/challenges.ts).
     assert.equal(falling.challenges?.length, 3, 'Libre draws three run challenges');
 });
@@ -98,7 +98,7 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
         mixed.combo.pending,
         275 + 120 + 200 + mixed.combo.style * required(STYLE.boost, 'STYLE.boost').points
     );
-    assert.match(mixed.trickCallout.text!, /^SALTO ARRIÈRE SAISI/);
+    assert.match(mixed.trickCallout.text!, /^Salto arrière saisi/);
 });
 
 void test('style links: a down-face landing boost supports a live chain; a clean landing feeds the gauge and pushes the storm', () => {

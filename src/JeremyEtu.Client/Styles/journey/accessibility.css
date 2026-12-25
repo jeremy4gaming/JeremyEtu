@@ -1,4 +1,5 @@
-/* The settings of the player: the page writes them on .journey (data-text, data-contrast, data-palette, data-subs). */
+/* The settings of the player, which the page writes on .journey. They only change variables, but for the plates of the
+   higher contrast. */
 .journey[data-text='125'] {
     --hz-text: 1.25;
     --hz-text-lg: 1.12;
@@ -14,131 +15,49 @@
     --hz-subs: 1.28;
 }
 
-/* Colour-blind-safe semantic accents (Okabe–Ito-derived, ≥ 6:1 on the panel);
-   each state keeps its word or shape (✓ / ring, dashed closing bar, « Nouveau »). */
+/* Colours that a colour-blind player tells apart (Okabe and Ito). */
 .journey[data-palette='colorblind'] {
     --hz-ok: #56b4e9;
     --hz-risk: #e69f00;
     --hz-new: #f0e442;
-}
-/* The storm's last chance in vermillion (Okabe–Ito); every storm state
-   also carries its word and pip count, the hazard marker its icon and word. */
-.journey[data-palette='colorblind'] .journey-hud-root {
     --hz-danger: #d55e00;
 }
 
-/* High contrast: every HUD zone and menu plate on the strong panel with a paper
-   border, secondary text at full paper, HUD opacity locked to 100 %, a 4 px
-   combo line (still dashed when closing). */
 .journey[data-contrast='high'] {
-    --hz-panel: var(--hz-panel-strong);
+    --hz-soft: var(--hz-paper);
     --hz-line: rgb(255 248 234 / 0.8);
-    --hz-locked: rgb(255 248 234 / 0.86);
-}
-.journey[data-contrast='high']
-    :is(.hz-zone-a, .hz-combo, .hz-notice, .hz-route, .hz-card, .hz-caption, .hz-memory, .hz-controls) {
-    background: var(--hz-panel-strong);
-    border: 1px solid var(--hz-paper);
-}
-.journey[data-contrast='high'] .hz-route {
-    border-left: 4px solid var(--hz-paper);
-}
-.journey[data-contrast='high'] :is(.hz-grace, .hz-combo.closing .hz-grace) {
-    height: 4px;
-}
-.journey[data-contrast='high'] .hz-progress {
-    height: 3px;
-    background: rgb(255 248 234 / 0.45);
-}
-.journey[data-contrast='high'] .journey-hud-root[data-story='card'] .hz-zone-a {
-    opacity: 1;
-}
-.journey[data-contrast='high'] :is(.hz-status small, .hz-biome, .hz-card small, .hz-dots i, .hz-memories i) {
-    opacity: 1;
-}
-/* HUD blocks on strong plates; the callout name gets its own plate too. */
-.journey[data-contrast='high'] :is(.hz-storm-read, .hz-hazard, .hz-trick-points, .hz-trick-tags span) {
-    border: 1px solid var(--hz-paper);
-}
-.journey[data-contrast='high'] .hz-storm[data-warn='0'] .hz-storm-read {
-    background: var(--hz-panel-strong);
-}
-.journey[data-contrast='high'] .hz-trick-name {
-    padding: 2px 12px 4px;
-    border-radius: 10px;
-    background: var(--hz-panel-strong);
-    text-shadow: none;
-}
-.journey[data-contrast='high'] :is(.hz-flow-bar, .hz-storm-bar) {
-    background: rgb(255 248 234 / 0.35);
-}
-.journey[data-contrast='high'] .hz-combo {
-    background: rgb(255 248 234 / 0.16);
-}
-.journey[data-contrast='high'] .journey-sheet {
-    background: var(--hz-panel-strong);
-    border-color: var(--hz-paper);
-}
-.journey[data-contrast='high'] .journey-menu-scrim {
-    background: rgb(15 26 46 / 0.45);
-}
-.journey[data-contrast='high'] .journey-pause-overlay {
-    background: rgb(15 26 46 / 0.92);
-}
-.journey[data-contrast='high']
-    :is(
-        .journey-lede,
-        .journey-tip,
-        .journey-card p,
-        .journey-hold,
-        .journey-premise-text p,
-        .journey-mode-desc,
-        .journey-choice-note,
-        .hz-photo-help,
-        .hz-photo-status
-    ) {
-    color: var(--hz-paper);
-}
-.journey[data-contrast='high']
-    :is(
-        .journey-mode,
-        .journey-level,
-        .journey-chapter,
-        .journey-mission,
-        .journey-tile > button,
-        .journey-tile-body,
-        .journey-achievements li,
-        .journey-score > div,
-        .journey-secondary,
-        .journey-icon-button,
-        .journey-choice button,
-        .hz-photo button
-    ) {
-    border-color: var(--hz-paper);
-}
-.journey[data-contrast='high'] .journey-header .journey-back {
-    text-shadow: none;
-    padding-inline: 10px;
-    border-radius: 44px;
-    background: var(--hz-panel-strong);
+    --hz-panel: rgb(var(--hz-night) / 0.94);
+
+    & :is(.journey-screen, .hz-run, .hz-way, .hz-message, .hz-trick[data-on='on'], .round, .journey-bar .journey-link) {
+        background: var(--hz-panel);
+    }
+    & :is(.hz-run, .hz-way, .hz-message, .hz-trick) {
+        padding: 6px 14px;
+        border-radius: 10px;
+    }
+    & .hz-flow {
+        opacity: 1;
+    }
+    /* A plate has an edge, and needs no room to fade away. */
+    & .journey-screen:not(.journey-pause) {
+        width: min(100%, calc(520px * var(--hz-ts-lg) + var(--hz-side)));
+        padding-right: 40px;
+        mask-image: none;
+    }
+    @media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+        & .journey-screen:not(.journey-pause) {
+            width: auto;
+            padding: 20px var(--hz-side) var(--hz-bottom);
+        }
+    }
 }
 
-.journey[data-contrast='high']
-    :is(
-        .journey-mode > span,
-        .journey-mode small,
-        .journey-level small,
-        .journey-chapter-meta,
-        .journey-profile small,
-        .journey-score dt,
-        .journey-achievements small,
-        .journey-mission-hint,
-        .journey-tile small,
-        .journey-value,
-        .journey-tabs [role='tab']
-    ) {
-    opacity: 1;
+/* Less movement: asked for by the system, unless the player has chosen otherwise here. */
+.journey[data-motion='on'] {
+    --hz-motion: 0;
 }
-.journey[data-contrast='high'] :is(.journey-records li small, .journey-medal-scale, .journey-title-record) {
-    opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+    .journey:not([data-motion='off']) {
+        --hz-motion: 0;
+    }
 }

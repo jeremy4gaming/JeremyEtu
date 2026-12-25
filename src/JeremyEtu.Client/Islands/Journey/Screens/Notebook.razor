@@ -1,0 +1,80 @@
+@* What the player has earned over the runs, and what is still to be earned. One part is open at a time: they share a name. *@
+<PlayerLevel Profile="Progress.Profile" />
+<div class="journey-notebook">
+    <details name="journey-notebook" open>
+        <summary>Missions</summary>
+        <p>Elles avancent de course en course, et rien n’expire. En changer une est gratuit.</p>
+        <ul class="journey-missions">
+            @foreach (var mission in Progress.Missions)
+            {
+                <li @key="mission.Id">
+                    <small>@mission.ScopeLabel@(mission.Echo ? " · écho" : "")</small>
+                    <b>@mission.Text</b>
+                    <Gauge Share="(double)mission.Progress / mission.Target" />
+                    <small>@Format(mission.Progress) sur @Format(mission.Target) · +@mission.Xp XP@(mission.RewardName is null ? "" : $" · {mission.RewardName}")</small>
+                    @if (mission.Hint is not null)
+                    {
+                        <small>Indice : @mission.Hint</small>
+                    }
+                    <button type="button" class="round" disabled="@Busy" @onclick="() => OnSwap.InvokeAsync(mission.Id)" aria-label="Changer la mission « @mission.Text »" title="Changer"><Icon Shape="Icons.Swap" /></button>
+                </li>
+            }
+        </ul>
+    </details>
+    @if (Collection is not null)
+    {
+        <details name="journey-notebook">
+            <summary>Objets <small>@Collection.Cosmetics.Count(item => item.Owned)/@Collection.Cosmetics.Count</small></summary>
+            @foreach (var slot in Collection.Cosmetics.GroupBy(item => item.SlotLabel))
+            {
+                <h3>@slot.Key</h3>
+                <ul class="journey-items">
+                    @foreach (var item in slot)
+                    {
+                        <li @key="item.Id" style="--item:@(item.Color ?? "var(--journey-accent)")">
+                            <button type="button" aria-pressed="@Aria(item.Equipped)" disabled="@(Busy || !item.Owned)" @onclick="() => OnEquip.InvokeAsync(item)">
+                                <i></i>
+                                <span>
+                                    <b>@item.Name</b>
+                                    <small>@(item.Owned ? item.Equipped ? "Équipé" : "Équiper" : item.Hint)</small>
+                                </span>
+                                @if (item.Unseen) { <b class="journey-new">Nouveau</b> }
+                                @if (!item.Owned) { <Icon Shape="Icons.Lock" /> }
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </details>
+        <details name="journey-notebook">
+            <summary>Succès <small>@Progress.Achievements.Unlocked/@Progress.Achievements.Total</small></summary>
+            <ul class="journey-achievements">
+                @foreach (var achievement in Collection.Achievements.OrderByDescending(achievement => achievement.Unlocked))
+                {
+                    <li @key="achievement.Id" class="@(achievement.Unlocked ? "is-done" : null)">
+                        <Icon Shape="@(achievement.Unlocked ? Icons.Check : Icons.Ring)" />
+                        <span><b>@achievement.Name</b><small>@achievement.Text</small></span>
+                        <small>@(achievement.Unlocked ? "obtenu" : achievement.Xp > 0 ? $"{achievement.Xp} XP" : "")</small>
+                    </li>
+                }
+            </ul>
+        </details>
+        <details name="journey-notebook">
+            <summary>Records</summary>
+            <Records Collection="Collection" Medals="Progress.Medals" />
+        </details>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public JourneyProgress Progress { get; set; } = default!;
+
+    /// <summary>Null until the notebook is opened.</summary>
+    [Parameter, EditorRequired] public CollectionView? Collection { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<string> OnSwap { get; set; }
+
+    [Parameter] public EventCallback<Cosmetic> OnEquip { get; set; }
+}

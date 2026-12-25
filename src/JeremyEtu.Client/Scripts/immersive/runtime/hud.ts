@@ -17,7 +17,7 @@ const TEMPLATE = `
   <i class="im-runner is-you" data-ref="you"></i>
 </div>
 <p class="im-coins" data-ref="coins" role="img"><i></i><i></i><i></i></p>
-<button type="button" class="im-round" data-ref="pause" aria-label="Pause" title="Pause (Échap)"><svg class="icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z" /></svg></button>
+<button type="button" class="round" data-ref="pause" aria-label="Pause" title="Pause (Échap)"><svg class="icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z" /></svg></button>
 <p class="im-crash" role="status"><strong data-ref="crashed"></strong><span data-ref="beaten"></span></p>`;
 
 const REFS = ['track', 'fill', 'record', 'you', 'percent', 'attempt', 'coins', 'pause', 'crashed', 'beaten'] as const;

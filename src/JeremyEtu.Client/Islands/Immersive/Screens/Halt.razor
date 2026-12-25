@@ -5,7 +5,7 @@
         <p>@State.Level?.Name · @State.Run.Progress %</p>
         <button type="button" class="im-play" @onclick="OnResume" title="Reprendre (Espace)"><Icon Shape="Icons.Play" /><b>Reprendre</b></button>
         <div class="im-choices">
-            <button type="button" @onclick="OnRestart" title="Recommencer (R)"><span class="im-round"><Icon Shape="Icons.Restart" /></span>Recommencer</button>
+            <button type="button" @onclick="OnRestart" title="Recommencer (R)"><span class="round"><Icon Shape="Icons.Restart" /></span>Recommencer</button>
             @Elsewhere
         </div>
     </Overlay>
@@ -29,7 +29,7 @@ else
     [Parameter] public EventCallback OnLeave { get; set; }
 
     private RenderFragment Elsewhere => @<text>
-        <button type="button" command="show-modal" commandfor="im-options"><span class="im-round"><Icon Shape="Icons.Settings" /></span>Options</button>
-        <button type="button" @onclick="OnLeave" title="Changer de course"><span class="im-round"><Icon Shape="Icons.Courses" /></span>Courses</button>
+        <button type="button" command="show-modal" commandfor="im-options"><span class="round"><Icon Shape="Icons.Settings" /></span>Options</button>
+        <button type="button" @onclick="OnLeave" title="Changer de course"><span class="round"><Icon Shape="Icons.Courses" /></span>Courses</button>
     </text>;
 }

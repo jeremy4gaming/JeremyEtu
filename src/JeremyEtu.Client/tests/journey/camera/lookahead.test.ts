@@ -27,7 +27,7 @@ void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 
                 if (s.x >= rock.x0) return;
                 const lead = (rock.x0 - s.x) / speed;
                 if (view(s).right >= rock.x0) seen ||= lead;
-                if (hazardView(s)?.kind === 'rock') told ||= lead;
+                if (hazardView(s)?.label === 'Rocher') told ||= lead;
             });
             const expected = Math.min(LOOK_AHEAD_SECONDS, (0.97 * reach) / speed);
             assert.ok(
@@ -54,8 +54,11 @@ void test('hazards: in the frame as early as the zoom allows, and known ≥ 1.2 
 function hazardsMet(id: string, policy: 'crest' | 'human' | 'hold') {
     const state = botRun(id, 7, ...PORTRAIT);
     const obstacles = Array.from({ length: 30 }, (_, act) => bots.W.actLayout(state.level, act))
-        .flatMap((layout) => [...(layout?.gaps ?? []), ...(layout?.rocks ?? [])])
-        .map(({ x0 }) => ({ x0, since: Infinity }))
+        .flatMap((layout) => [
+            ...(layout?.gaps ?? []).map(({ x0 }) => ({ x0, label: 'Ravin' })),
+            ...(layout?.rocks ?? []).map(({ x0, kind }) => ({ x0, label: kind === 'rock' ? 'Rocher' : 'Colonne' })),
+        ])
+        .map((obstacle) => ({ ...obstacle, since: Infinity }))
         .toSorted((a, b) => a.x0 - b.x0);
     const met: { x0: number; lead: number }[] = [];
     let markers = 0,
@@ -66,10 +69,14 @@ function hazardsMet(id: string, policy: 'crest' | 'human' | 'hold') {
             edge = view(s).right;
         if (marker) markers++;
         if (s.route === 'skyway') above = s.runSeconds;
+        // On the upper way, it is about what comes after the deck: that one does not count yet.
+        const told =
+            marker &&
+            s.route === 'ground' &&
+            obstacles.find(({ x0, label }) => x0 > edge - 1.5 && label === marker.label);
         for (const obstacle of obstacles) {
             if (obstacle.x0 <= s.x || obstacle.since < Infinity) continue;
-            const told = marker?.distance === `${Math.round(obstacle.x0 - s.x)} m`;
-            if (told || obstacle.x0 <= edge) obstacle.since = s.runSeconds;
+            if (obstacle === told || obstacle.x0 <= edge) obstacle.since = s.runSeconds;
         }
         for (const { x, t } of fallsOnObstacles(s.recorded.slice(read))) {
             // Who falls through a hole of the upper way can land right in front of a rock.

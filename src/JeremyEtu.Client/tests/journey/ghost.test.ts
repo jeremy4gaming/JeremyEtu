@@ -143,7 +143,7 @@ void test('the flag stands on the ground at its distance, turned to the camera; 
     assert.equal(state.notice, null);
     state.x = 301;
     updateGhost(state);
-    assert.equal(state.notice, 'MEILLEURE DISTANCE DÉPASSÉE');
+    assert.equal(state.notice, 'Meilleure distance dépassée');
     state.notice = null;
     updateGhost(state);
     assert.equal(state.notice, null);

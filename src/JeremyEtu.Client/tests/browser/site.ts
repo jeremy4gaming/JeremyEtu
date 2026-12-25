@@ -7,11 +7,12 @@ import type { AxeResults } from 'axe-core';
 export { expect };
 
 /**
- * What Firefox writes by itself about a page that is left: its socket closes, the .NET files that it was fetching for the
- * next visit stop there, and a transition is not shown. A file that does not exist is still seen, by its answer.
+ * What Firefox writes by itself about a page that is left: its socket closes, on which Blazor was about to answer, the
+ * .NET files that it was fetching for the next visit stop there, and a transition is not shown. A file that does not exist
+ * is still seen, by its answer.
  */
 const NOISE =
-    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|\.wasm failed 0 TypeError: NetworkError|Skipped ViewTransition/;
+    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|Cannot send data if the connection is not|\.wasm failed 0 TypeError: NetworkError|Skipped ViewTransition/;
 
 export const test = base.extend<{ complaints: string[] }>({
     complaints: [

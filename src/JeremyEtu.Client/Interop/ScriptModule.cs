@@ -26,10 +26,11 @@ internal readonly record struct ScriptResult<T>(ScriptStatus Status, T? Value = 
 /// circuit (InteractiveAuto), which can drop or time out during any call: every failure is caught here.
 /// </summary>
 /// <param name="js">Runtime of the page.</param>
+/// <param name="logger">Of the page: what fails goes to the console, or to the log of the server on a circuit.</param>
 /// <param name="path">Bundle to import.</param>
 /// <param name="startFunction">Export that starts the bundle.</param>
 /// <param name="stopFunction">Export called when the page goes, if it had started the bundle.</param>
-internal sealed class ScriptModule(IJSRuntime js, string path, string startFunction, string stopFunction) : IAsyncDisposable
+internal sealed partial class ScriptModule(IJSRuntime js, ILogger logger, string path, string startFunction, string stopFunction) : IAsyncDisposable
 {
     private IJSObjectReference? _module;
     private bool _started;
@@ -46,7 +47,8 @@ internal sealed class ScriptModule(IJSRuntime js, string path, string startFunct
         }
         catch (Exception exception) when (ScriptCalls.IsFailure(exception))
         {
-            return await FailAsync<bool>("import", exception).ConfigureAwait(false);
+            // The browser only names the file that it could not have.
+            return Fail<bool>("import", exception) with { Error = "vérifie ta connexion." };
         }
         if (!_closed) return new(ScriptStatus.Ok, true);
         // The page was left during the download.
@@ -70,7 +72,7 @@ internal sealed class ScriptModule(IJSRuntime js, string path, string startFunct
         }
         catch (Exception exception) when (ScriptCalls.IsFailure(exception))
         {
-            return await FailAsync<T>(function, exception).ConfigureAwait(false);
+            return Fail<T>(function, exception);
         }
     }
 
@@ -95,11 +97,17 @@ internal sealed class ScriptModule(IJSRuntime js, string path, string startFunct
         }
     }
 
-    private async Task<ScriptResult<T>> FailAsync<T>(string function, Exception exception)
+    private ScriptResult<T> Fail<T>(string function, Exception exception)
     {
         if (_closed || exception is JSDisconnectedException) return new(ScriptStatus.Closed);
-        var error = exception is OperationCanceledException ? "le moteur ne répond pas." : ErrorText.FirstLine(exception.Message);
-        await Console.Error.WriteLineAsync($"{path}: {function} failed ({error})").ConfigureAwait(false);
+        // The first line is the message of the script, the others are its stack.
+        var error = exception is OperationCanceledException ? "le moteur ne répond pas." : exception.Message.Split('\n', 2)[0];
+        LogFailure(path, function, error);
         return new(ScriptStatus.Failed, Error: error);
     }
+
+    // The page says what it can do without: it is not an error. What goes to the standard error output would show the
+    // banner that asks to reload the page.
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Path}: {Function} failed ({Error})")]
+    private partial void LogFailure(string path, string function, string error);
 }

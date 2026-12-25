@@ -10,12 +10,24 @@
     },
     "flows": 2,
     "closeCalls": 4,
-    "goalsDone": 2,
+    "goals": [
+        {
+            "label": "Réussis 3 saltos",
+            "count": "3/3",
+            "done": true
+        },
+        {
+            "label": "Entre 2 fois en Flow",
+            "count": "2/2",
+            "done": true
+        },
+        {
+            "label": "Franchis 3 ravins",
+            "count": "1/3",
+            "done": false
+        }
+    ],
     "combo": null,
-    "finalCombo": {
-        "multiplier": 3,
-        "points": 360
-    },
     "chapter": null,
     "online": 1,
     "end": {
@@ -49,6 +61,7 @@
             "biomes": [
                 "Les falaises roses"
             ],
+            "chapters": [],
             "libre": {
                 "seed": 991,
                 "previous": {
@@ -60,29 +73,8 @@
                     "medal": null,
                     "seed": 77,
                     "ghost": false
-                },
-                "challenges": [
-                    {
-                        "label": "Réussis 3 saltos",
-                        "done": true,
-                        "progress": null,
-                        "xp": 15
-                    },
-                    {
-                        "label": "Entre 2 fois en Flow",
-                        "done": true,
-                        "progress": null,
-                        "xp": 25
-                    },
-                    {
-                        "label": "Franchis 3 ravins",
-                        "done": false,
-                        "progress": "1/3",
-                        "xp": 15
-                    }
-                ]
-            },
-            "voyage": null
+                }
+            }
         },
         "progress": {
             "profile": {
@@ -95,9 +87,8 @@
             "missions": [
                 {
                     "id": "M33",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Entrer 2 fois en Flow",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -107,9 +98,8 @@
                 },
                 {
                     "id": "M02",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Prendre le passage haut 2 fois",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -119,9 +109,8 @@
                 },
                 {
                     "id": "M03",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Ramasser 20 éclats",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 20,
                     "echo": false,

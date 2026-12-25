@@ -179,9 +179,8 @@ void describe('Missions during a run', () => {
         }
         assert.deepEqual(card(model, 0), {
             id: 'M30',
-            scopeLabel: 'AU FIL DES VOYAGES',
+            scopeLabel: 'Au fil des voyages',
             text: 'Encaisser ×3 dans chaque horizon',
-            biomeName: null,
             progress: 3,
             target: 4,
             echo: false,

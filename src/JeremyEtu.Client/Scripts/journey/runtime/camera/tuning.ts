@@ -119,28 +119,21 @@ export const KICK_SPEED = 11;
 export const RESPAWN_SECONDS = 0.5;
 export const TELEPORT_MIN = 4;
 
-// Menu camera modes. The mode is derived, never
-// pushed through interop: during a run the camera always follows; otherwise
-// Razor's `data-screen` on `.journey` (the stage's parent) selects the pose.
-//   title   : title / mode select / missions / collection. The rider (idle: the
-//             simulation does not step, so nothing scores) is composed in the
-//             area the menu sheet leaves free, with a slow cinematic drift.
-//   results : after a run: same composition, lifted toward the sky, no drift.
-// x/y are rider fractions of the viewport, clear of the menu sheet on the left (`.journey-sheet`); lift = extra sky
-// (world units). The ground left of the start (x < 0) is one bare chunk (world/chunks.ts), wider than any menu frame.
+// The camera of the menus. The page says which screen it shows (`data-screen` on `.journey`): « title » is the title and the
+// prologue, with a slow drift; « results » the end of a run and the one of the Voyage, without. The rider is in the part of
+// the window that the words leave free (Styles/journey/screen.css): x and y are fractions of it, lift some more sky, in
+// world units. The ground left of the start (x < 0) is one bare chunk (world/chunks.ts), wider than any of these views.
 export const MENU_PROFILES: Readonly<Record<LayoutClass, MenuProfile>> = Object.freeze({
-    desktop: Object.freeze({ x: 0.64, y: 0.6, lift: 0.5 }),
-    compact: Object.freeze({ x: 0.7, y: 0.58, lift: 0.4 }),
-    // Portrait menus are a bottom sheet (≤ 62 % of the height): rider in the top part.
-    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: 0.3 }),
+    desktop: Object.freeze({ x: 0.64, y: 0.6, lift: { title: 0.5, results: 1.9 } }),
+    compact: Object.freeze({ x: 0.7, y: 0.58, lift: { title: 0.4, results: 1.8 } }),
+    // The words come up from the bottom, higher after a run: the rider goes up as well.
+    portrait: Object.freeze({ x: 0.5, y: 0.34, lift: { title: 0.3, results: -2.4 } }),
 });
 // Drift: two slow, incommensurate sines (≥ 10 s periods),
 // amplitudes in world units. Off with reduced motion (static pose).
 export const TITLE_DRIFT = Object.freeze({ ax: 0.85, periodX: 29, ay: 0.16, periodY: 13 });
-export const RESULTS_LIFT = 1.4;
 export const MENU_RATE = 1.4; // slower blend than the follow (≈ 1.6 s to settle)
-export const MENU_SCREENS = new Set(['title', 'modes', 'missions', 'collection', 'premise']);
-// Voyage ending (after chapter V): the results composition, lifted to the sky.
+export const MENU_SCREENS = new Set(['title', 'premise']);
 export const RESULT_SCREENS = new Set(['results', 'ending']);
 
 // ---------------------------------------------------------------- photo mode

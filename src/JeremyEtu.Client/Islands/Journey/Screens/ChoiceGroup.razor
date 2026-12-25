@@ -1,11 +1,13 @@
 @typeparam TValue
 <fieldset class="journey-choice">
     <legend>@Legend</legend>
-    @foreach (var (value, label) in Options)
-    {
-        <button type="button" aria-pressed="@Aria(EqualityComparer<TValue>.Default.Equals(Current, value))" @onclick="() => OnApply.InvokeAsync(value)">@label</button>
-    }
-    @if (Note is not null) { <small class="journey-choice-note">@Note</small> }
+    <div>
+        @foreach (var (value, label) in Options)
+        {
+            <label><input type="radio" name="@Legend" checked="@(EqualityComparer<TValue>.Default.Equals(Current, value))" @onchange="() => OnApply.InvokeAsync(value)" /><span>@label</span></label>
+        }
+    </div>
+    @if (Note is not null) { <small>@Note</small> }
 </fieldset>
 
 @code {

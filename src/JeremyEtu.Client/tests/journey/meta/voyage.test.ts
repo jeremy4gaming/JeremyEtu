@@ -47,13 +47,12 @@ void describe('Landscapes', () => {
 });
 
 void describe('Cosmetics', () => {
-    void test('the player wears what they have, and it is no longer new', () => {
+    void test('the player only wears what they have', () => {
         const { save } = playerAt(4);
         assert.deepEqual(save.cosmetics.unseen, ['S2', 'S3', 'B2']);
         equip(save, 'S3');
         equip(save, 'S4');
         assert.deepEqual(save.cosmetics.equipped, { outfit: 'O0', board: 'B0', scarf: 'S3', trail: 'T0' });
-        assert.deepEqual(save.cosmetics.unseen, ['S2', 'B2']);
     });
 });
 
@@ -80,16 +79,16 @@ void describe('Voyage', () => {
 
         const report = required(end(model, { distance: x }), 'report');
         const seconds = [100, 101, 102, 103, 104];
-        assert.deepEqual(report.voyage, {
-            chapters: CHAPTERS.map(({ id }, index) => ({
+        assert.deepEqual(
+            report.chapters,
+            CHAPTERS.map(({ id }, index) => ({
                 id,
                 seconds: seconds[index],
                 newBest: false,
                 memoriesFound: 3,
                 memoriesTotal: 3,
-            })),
-            memories: 15,
-        });
+            }))
+        );
         assert.deepEqual([report.xp.chapter, report.xp.memories], [250 * 4 + 400, 15 * MEMORY_XP]);
         assert.deepEqual(report.biomes, [
             'Les falaises roses',
@@ -107,11 +106,11 @@ void describe('Voyage', () => {
 
     void test('what is reached stays, even when the rider stops on the way', () => {
         const model = newPlayer();
-        const { voyage } = ride(model, {
+        const report = ride(model, {
             mode: 'voyage',
             events: [arrival('ch1', 80, 1200), memory('ch2', 1, 90)],
         });
-        assert.deepEqual([voyage?.chapters.map(({ id }) => id), voyage?.memories], [['ch1'], 1]);
+        assert.deepEqual([report.chapters.map(({ id }) => id), report.xp.memories], [['ch1'], MEMORY_XP]);
         assert.deepEqual(
             chapters(model).map(({ unlocked, completed, memoriesFound }) => [unlocked, completed, memoriesFound]),
             [
@@ -132,7 +131,7 @@ void describe('Voyage', () => {
                 mode: 'voyage',
                 events: [memory('ch1', 0), memory('ch1', 0), arrival('ch1', seconds)],
             });
-            return [report.xp.chapter, report.xp.memories, required(report.voyage, 'voyage').chapters[0]?.newBest];
+            return [report.xp.chapter, report.xp.memories, report.chapters[0]?.newBest];
         };
         assert.deepEqual(cross(110), [250, MEMORY_XP, false]);
         assert.deepEqual(cross(120), [0, 0, false]);

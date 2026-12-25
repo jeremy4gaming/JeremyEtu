@@ -33,12 +33,24 @@ test('Horizons: two travelers know that they are both on their way', async ({ pa
     const zoe = await visitor.newPage();
     const leave = async (page: Page) => {
         await page.goto(`${site.url}/journey`);
-        await page.getByRole('button', { name: 'Commencer le voyage' }).click({ timeout: 60_000 });
+        const button = page.getByRole('button', { name: 'Partir' });
+        await button.click({ timeout: 60_000 });
+        await expect(page.getByRole('heading', { name: 'Ysé' })).toBeVisible();
+        await button.click();
+        await expect(page.locator('.journey')).toHaveAttribute('data-screen', 'play', { timeout: 60_000 });
     };
     await Promise.all([leave(ada), leave(zoe)]);
-    const online = ada.locator('[data-ref="online"]');
-    await expect(online).toHaveText('2', { timeout: 60_000 });
+    // The pause tells it, as it was when it opened.
+    const pause = ada.getByRole('dialog', { name: 'Pause' });
+    const told = async () => {
+        await ada.keyboard.press('Escape');
+        const words = await pause.textContent();
+        await ada.keyboard.press('Escape');
+        await expect(pause).toBeHidden();
+        return words;
+    };
+    await expect.poll(told, { timeout: 60_000 }).toContain('2 voyageurs en route');
 
     await visitor.close();
-    await expect(online).toHaveText('1');
+    await expect.poll(told).not.toContain('en route');
 });

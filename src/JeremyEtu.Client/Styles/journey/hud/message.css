@@ -1,0 +1,149 @@
+/* What the game says, one line at a time: the story, or what has just been earned. Under it, the last trick. */
+.hz-message {
+    grid-area: 2 / 1 / auto / -1;
+    align-self: center;
+    justify-self: center;
+    max-width: min(34em, var(--hz-between));
+    font-size: calc(16px * var(--hz-ts));
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+
+    & small {
+        display: block;
+        color: var(--hz-soft);
+        font:
+            600 calc(14px * var(--hz-ts)) / 1.4 'Space Grotesk',
+            sans-serif;
+    }
+    & small:empty {
+        display: none;
+    }
+    &:is([data-kind='chapter'], [data-kind='line']) {
+        font-family: var(--hz-display);
+        font-weight: 400;
+    }
+    &[data-kind='chapter'] {
+        font-size: calc(30px * var(--hz-ts-lg) * var(--hz-subs));
+    }
+    &[data-kind='line'] {
+        font-size: calc(21px * var(--hz-ts-lg) * var(--hz-subs));
+        font-style: italic;
+    }
+    &[data-turn='a'] {
+        animation: hz-come-a var(--hz-appear) var(--hz-ease);
+    }
+    &[data-turn='b'] {
+        animation: hz-come-b var(--hz-appear) var(--hz-ease);
+    }
+}
+
+.hz-trick {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: center;
+    max-width: var(--hz-between);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 12px;
+    opacity: 0;
+    transition: opacity calc(0.3s * var(--hz-motion));
+
+    & b {
+        font: 400 calc(27px * var(--hz-ts-lg)) / 1.1 var(--hz-display);
+    }
+    & span {
+        color: var(--journey-accent);
+        font-size: calc(16px * var(--hz-ts));
+        font-weight: 700;
+    }
+    &[data-on='on'] {
+        opacity: 1;
+        transition: none;
+    }
+    &[data-turn='a'] {
+        animation: hz-come-a var(--hz-appear) var(--hz-ease);
+    }
+    &[data-turn='b'] {
+        animation: hz-come-b var(--hz-appear) var(--hz-ease);
+    }
+}
+/* The same one under two names: going from one to the other plays it again. */
+@keyframes hz-come-a {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+@keyframes hz-come-b {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+/* The challenges of a run of Libre, at its start. They stay out of the way of the thumb that jumps. */
+.hz-goals {
+    position: absolute;
+    bottom: var(--hz-bottom);
+    left: var(--hz-side);
+    display: grid;
+    gap: 5px;
+    padding: 12px 18px 12px 14px;
+    border-radius: 12px;
+    background: var(--hz-panel);
+    font-weight: 600;
+    list-style: none;
+    opacity: 0;
+    text-shadow: none;
+    transition: opacity calc(0.5s * var(--hz-motion));
+
+    &[data-on='on'] {
+        opacity: 1;
+    }
+    & li {
+        display: flex;
+        gap: 10px;
+        line-height: 1.4;
+    }
+    & li::before {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        margin-top: calc(0.7em - 4.5px);
+        border: 1.5px solid var(--journey-accent);
+        border-radius: 50%;
+        content: '';
+    }
+}
+.journey-hud-root[data-touch='left'] .hz-goals {
+    right: var(--hz-side);
+    left: auto;
+}
+
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .hz-message[data-kind='chapter'] {
+        font-size: calc(24px * var(--hz-ts-lg) * var(--hz-subs));
+    }
+    .hz-message[data-kind='line'] {
+        font-size: calc(18px * var(--hz-ts-lg) * var(--hz-subs));
+    }
+    .hz-trick b {
+        font-size: calc(23px * var(--hz-ts-lg));
+    }
+}
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .hz-message {
+        grid-area: 3 / 1;
+    }
+    .hz-trick {
+        grid-area: 4 / 1;
+    }
+    /* Beside the button, not under it. */
+    .hz-goals {
+        max-width: calc(100% - 2 * var(--hz-side) - 100px * var(--hz-ts-lg));
+        font-size: calc(14px * var(--hz-ts));
+    }
+}

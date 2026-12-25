@@ -1,6 +1,6 @@
 // What the player does in the photo mode: buttons, keys, pointers and wheel. input.ts stands aside in the meantime.
 import { required } from '../../../shared/required.ts';
-import { isTextEntry, isTyping } from '../input.ts';
+import { isButton } from '../../../shared/touch-guards.ts';
 import type { JourneyState } from '../state.ts';
 import { capturePhoto } from './capture.ts';
 import { applyGrade, PHOTO_GRADES } from './grade.ts';
@@ -94,10 +94,10 @@ function onClick(controls: Controls, { target }: MouseEvent) {
 }
 
 function onKeyDown(controls: Controls, event: KeyboardEvent) {
-    if (event.ctrlKey || event.metaKey || event.altKey || isTextEntry(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     // On a button, Enter is for that button.
-    if (key === 'enter' && isTyping(event.target)) return;
+    if (key === 'enter' && isButton(event.target)) return;
     const { photo } = controls,
         arrow = ARROWS.get(key),
         command = KEYS.get(key);

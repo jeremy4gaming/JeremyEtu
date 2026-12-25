@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JeremyEtu.Features.Journey;
 
-internal sealed record JourneyLevelSummary(string Id, string Name, string Subtitle, int Difficulty, string AccentColor);
+internal sealed record JourneyLevelSummary(string Id, string Name, string Subtitle, string AccentColor);
 
 internal static class JourneyEndpoints
 {
@@ -19,7 +19,7 @@ internal static class JourneyEndpoints
                 TypedResults.Ok(await db.JourneyLevels.AsNoTracking()
                     .OrderBy(level => level.Difficulty)
                     .ThenBy(level => level.Id)
-                    .Select(level => new JourneyLevelSummary(level.Id, level.Name, level.Subtitle, level.Difficulty, level.AccentColor))
+                    .Select(level => new JourneyLevelSummary(level.Id, level.Name, level.Subtitle, level.AccentColor))
                     .ToListAsync(cancellationToken).ConfigureAwait(false)));
 
             group.MapGet("/levels/{id}", async Task<Results<Ok<JourneyLevel>, NotFound, BadRequest>> (string id, GameDbContext db, CancellationToken cancellationToken) =>

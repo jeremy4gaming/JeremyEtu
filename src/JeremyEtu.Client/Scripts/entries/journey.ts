@@ -36,35 +36,48 @@ import { seedFromString } from '../shared/random.ts';
 import { stopAnimationLoop } from '../shared/gpu-loss.ts';
 import { nextFrame } from '../shared/next-frame.ts';
 import { randomSeed } from '../shared/random.ts';
+import { openPanels } from '../shared/panels.ts';
+import { required } from '../shared/required.ts';
 import { guardTouch } from '../shared/touch-guards.ts';
+
+export { toggleFullscreen } from '../shared/fullscreen.ts';
 
 const state = createState();
 
 let stageOpening: Promise<void> | null = null;
-let hudElement: HTMLElement | null = null;
 
 // ------------------------------------------------------------------ visit
 
 /**
- * Returns what the menus need to open. The models, much heavier, download behind the prologue, and the first scene waits
- * for them. The HUD fills `hudRoot`, an element that the page leaves empty.
+ * Returns what the menus need to open. The models, much heavier, download behind them, and the first scene waits for them.
+ * The HUD fills `hudRoot`, an element that the page leaves empty.
  */
 export async function initialize(stage: HTMLElement, dotnet: DotNetRef, hudRoot: HTMLElement) {
     await dispose();
     state.disposed = false;
     state.stage = stage;
     state.dotnet = dotnet;
-    hudElement = hudRoot;
     state.onRunOver = endRun;
     const metaBridge = createMetaBridge(state);
     state.metaBridge = metaBridge;
     applyAll(state, loadSettings());
+    listenToPlayer(stage, hudRoot);
     // A failure is not lost: the first scene asks again, and reports it.
     openStage(stage).catch(() => {});
     return { levels: await loadLevels(), progress: metaBridge.progress() };
 }
 
-/** Models, renderer and controls: once per visit. A failed download starts again at the next request. */
+function listenToPlayer(stage: HTMLElement, hudRoot: HTMLElement) {
+    const { signal } = state.leaving;
+    const page = required(stage.parentElement, '.journey');
+    // The HUD first: it has the buttons that the controls listen to.
+    mountHud(state, hudRoot);
+    attachInput(state, stage, { release: (owner) => release(state, owner), togglePause });
+    guardTouch(page, signal);
+    openPanels(page, signal);
+}
+
+/** Models and renderer: once per visit. A failed download starts again at the next request. */
 function openStage(stage: HTMLElement) {
     if (stageOpening) return stageOpening;
     const opening = buildStage(stage).catch((error: unknown) => {
@@ -99,14 +112,6 @@ async function buildStage(stage: HTMLElement) {
     };
     window.addEventListener('resize', onResize, { signal });
     document.addEventListener('visibilitychange', onVisibilityChange, { signal });
-    // The HUD first: it has the touch button that the controls listen to.
-    mountHud(state, hudElement);
-    guardTouch(stage.closest<HTMLElement>('.journey') ?? stage, signal);
-    attachInput(state, stage, {
-        release: (owner) => release(state, owner),
-        togglePause,
-        enterPhoto: () => enterPhotoMode(state),
-    });
     resize(state);
     // After the models, that the first scene waits for.
     loadOrchestra(state);
@@ -285,6 +290,17 @@ export function togglePause() {
     // The dialog opens with the summary: it goes first.
     if (state.userPaused) sendSummary(state, null);
     state.dotnet?.invokeMethodAsync('SetPaused', state.userPaused).catch(() => {});
+}
+
+/** From the pause of a run of Libre, which counts as if the player had ended it: another one starts, on new terrain. */
+export function restart() {
+    const { level, metaBridge, mode } = state;
+    if (!level || !metaBridge || !state.userPaused || mode !== 'libre') return;
+    bankLiveCombo(state);
+    metaBridge.endRun();
+    state.runSeed = randomSeed();
+    begin(seededLevel(level, state.runSeed, mode), state.playerName);
+    state.dotnet?.invokeMethodAsync('SetPaused', false).catch(() => {});
 }
 
 /** The page hears of it through OnPhotoMode. The run stays paused. */

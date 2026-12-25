@@ -12,21 +12,32 @@ import type { JourneyState } from './state.ts';
 const PUMP_HINT_SLOPE = -0.12,
     CREST_HINT_SLOPE = 0.1;
 
-// A rail and a thermal are announced ahead, a grab on a take-off from act ONBOARD_GRAB_ACT, a cadence and the wing just
-// after the first latch and the first wing. Act 0 teaches the dive on its first descent, then the release at the crest.
+// Act 0 teaches the dive on its first descent, then the release at the crest. After it, the two ways of a fork, a rail and
+// a thermal are announced ahead, a grab on a take-off from act ONBOARD_GRAB_ACT, a cadence and the wing just after the
+// first latch and the first wing.
 // A hint waits for a free line, above the pickups and under the landings: it never cuts a result, a milestone nor a
 // memory. One new gesture per act at most, each once per run, never one that the save already knows (stats.trickKinds),
 // in Zen on the very first run only, and none after ONBOARD_RUN_LIMIT finished runs. Words only, no number.
-export const ONBOARD = Object.freeze({ rail: 1, cadence: 2, grab: 4, thermal: 8, wing: 16, pump: 32, crest: 64 });
-export const ONBOARD_ALL = 127;
+export const ONBOARD = Object.freeze({
+    rail: 1,
+    cadence: 2,
+    grab: 4,
+    thermal: 8,
+    wing: 16,
+    pump: 32,
+    crest: 64,
+    fork: 128,
+});
+export const ONBOARD_ALL = 255;
 export const ONBOARD_TEXT = Object.freeze({
-    rail: 'RAIL · SAUTE, POSE-TOI DESSUS',
-    cadence: 'SAUTE SUR LA DERNIÈRE NOTE · CADENCE',
-    grab: 'TAPOTE EN L\u2019AIR · SAISIE',
-    thermal: 'SOUFFLE · SAUTE, PUIS APPUIE DEDANS',
-    wing: 'GARDE L\u2019APPUI · L\u2019AILE PLANE',
-    pump: 'DESCENTE · MAINTIENS POUR PLONGER', // UI: same verbs as the touch button
-    crest: 'RELÂCHE AU SOMMET · SAUT PARFAIT',
+    rail: 'Rail · saute, pose-toi dessus',
+    cadence: 'Saute sur la dernière note · cadence',
+    grab: 'Tapote en l’air · saisie',
+    thermal: 'Souffle · saute, puis appuie dedans',
+    wing: 'Garde l’appui · l’aile plane',
+    pump: 'Descente · maintiens pour plonger',
+    crest: 'Relâche au sommet · saut parfait',
+    fork: 'Deux voies · la rampe, ou saute avant',
 });
 export const ONBOARD_RUN_LIMIT = 6;
 export const ONBOARD_GRAB_ACT = 2;
@@ -40,6 +51,7 @@ const ONBOARD_HOLD = 1300,
     ONBOARD_SHOW = 2600; // ms (a pickup cannot wipe it before it is read)
 const RAIL_TELEGRAPH_TIME = 2,
     RAIL_TELEGRAPH_MIN = 20; // s / u ahead of a rail start
+const FORK_TELEGRAPH = 32; // u ahead of the ramp
 export const GRAB_HINT_VY = 9; // a real jump (≥ 0.9 s of air), not a drop
 const CADENCE_HINT_LEAD = 0.8; // s left before the window to read it
 
@@ -48,9 +60,9 @@ const CADENCE_HINT_LEAD = 0.8; // s left before the window to read it
 export const ONBOARD_FLOW = Object.freeze({ back: 1, flow: 2, storm: 4 });
 export const ONBOARD_FLOW_ALL = 7;
 export const ONBOARD_FLOW_TEXT = Object.freeze({
-    back: 'APPUI APRÈS LE SOMMET · SALTO ARRIÈRE',
-    flow: 'ENCHAÎNE LES FIGURES · JAUGE FLOW',
-    storm: 'FIGURES ET VITESSE REPOUSSENT LA TEMPÊTE',
+    back: 'Appui après le sommet · salto arrière',
+    flow: 'Enchaîne les figures · jauge Flow',
+    storm: 'Figures et vitesse repoussent la tempête',
 });
 const FLOW_HINT_GAUGE = 0.45,
     STORM_HINT_LEAD = 6; // gauge share / s before the chase
@@ -110,16 +122,17 @@ export function teach(state: JourneyState, bit: number, text: string) {
     return true;
 }
 
-// Telegraphs, once per step until shown: the next rail start on the rider's
-// route, or the next thermal column, within about 2 s / 1.5 s ahead.
+// Telegraphs, once per step until shown: the fork just ahead, the next rail start on the rider's route, or the next
+// thermal column, within about 2 s / 1.5 s ahead.
 export function onboardScan(state: JourneyState) {
-    const pending = ~state.onboard & (ONBOARD.rail | ONBOARD.thermal);
+    const pending = ~state.onboard & (ONBOARD.rail | ONBOARD.thermal | ONBOARD.fork);
     if (!pending || state.rail || state.wipeout > 0) return;
     const act = Math.floor(state.x / ACT_LENGTH);
-    if (act === state.onboardAct) return;
-    const route = state.grounded ? state.route : state.lastLandingRoute;
     const source = course(state);
     const fork = forkAt(source, state.x);
+    if (act > 0 && telegraphFork(state, fork)) return;
+    if (act === state.onboardAct) return;
+    const route = state.grounded ? state.route : state.lastLandingRoute;
     const railReach = Math.max(RAIL_TELEGRAPH_MIN, RAIL_TELEGRAPH_TIME * state.speed);
     const thermalReach = thermalTelegraph(state.speed);
     for (let a = act; a <= act + 1; a++) {
@@ -127,6 +140,12 @@ export function onboardScan(state: JourneyState) {
         if (pending & ONBOARD.rail && telegraphRails(state, features.rails, a === act, fork, route, railReach)) return;
         if (pending & ONBOARD.thermal && telegraphThermals(state, features.thermals, thermalReach)) return;
     }
+}
+
+// True when the fork telegraph was shown.
+function telegraphFork(state: JourneyState, fork: ReturnType<typeof forkAt>) {
+    const ahead = fork ? fork.start - state.x : 0;
+    return ahead > 0 && ahead <= FORK_TELEGRAPH && teach(state, ONBOARD.fork, ONBOARD_TEXT.fork);
 }
 
 // True when a rail telegraph was shown. A lower rail under the deck waits until

@@ -7,9 +7,9 @@ using Microsoft.JSInterop.Infrastructure;
 namespace JeremyEtu.Client.Islands.Journey;
 
 /// <summary>Typed access to <c>dist/journey.js</c>, the only place that knows the names of its functions.</summary>
-internal sealed class JourneyEngine(IJSRuntime js) : IAsyncDisposable
+internal sealed class JourneyEngine(IJSRuntime js, ILogger logger) : IAsyncDisposable
 {
-    private readonly ScriptModule _module = new(js, "./dist/journey.js", "initialize", "dispose");
+    private readonly ScriptModule _module = new(js, logger, "./dist/journey.js", "initialize", "dispose");
 
     public Task<ScriptResult<bool>> LoadAsync() => _module.LoadAsync();
 
@@ -24,6 +24,8 @@ internal sealed class JourneyEngine(IJSRuntime js) : IAsyncDisposable
 
     public Task ApplySettingsAsync(JourneySettingsPatch patch) => _module.SendAsync("applySettings", patch);
 
+    public Task ToggleFullscreenAsync() => _module.SendAsync("toggleFullscreen");
+
     // ------------------------------------------------------------------ run
     /// <summary>Libre or Zen, in the selected landscape. Returns whether the run has started.</summary>
     /// <param name="mode">Any but the Voyage.</param>
@@ -36,8 +38,11 @@ internal sealed class JourneyEngine(IJSRuntime js) : IAsyncDisposable
     public Task<ScriptResult<bool>> StartVoyageAsync(string chapterId, string playerName) =>
         _module.CallAsync<bool>("startVoyage", chapterId, playerName);
 
-    // These three only ask: the engine answers with SetPaused, OnPhotoMode and OnRunSummary, as it does for the keyboard.
+    // These four only ask: the engine answers with SetPaused, OnPhotoMode and OnRunSummary, as it does for the keyboard.
     public Task TogglePauseAsync() => _module.SendAsync("togglePause");
+
+    /// <summary>From the pause of a run of Libre.</summary>
+    public Task RestartAsync() => _module.SendAsync("restart");
 
     public Task EnterPhotoAsync() => _module.SendAsync("enterPhoto");
 

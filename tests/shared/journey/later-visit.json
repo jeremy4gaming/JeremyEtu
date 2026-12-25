@@ -4,35 +4,30 @@
             "id": "aube-des-dunes",
             "name": "L’aube des dunes",
             "subtitle": "Le voyage commence là où le soleil touche le sable.",
-            "difficulty": 1,
             "accentColor": "#ffe1a0"
         },
         {
             "id": "les-falaises-roses",
             "name": "Les falaises roses",
             "subtitle": "Les vents dessinent des chemins entre les roches.",
-            "difficulty": 2,
             "accentColor": "#ffd4ba"
         },
         {
             "id": "jardins-du-ciel",
             "name": "Les jardins du ciel",
             "subtitle": "Une traversée au crépuscule, sous les étoiles naissantes.",
-            "difficulty": 3,
             "accentColor": "#bfe8d8"
         },
         {
             "id": "arches-de-lune",
             "name": "Les arches de lune",
             "subtitle": "Un vieil aqueduc descend en terrasses vers la nuit claire.",
-            "difficulty": 4,
             "accentColor": "#ffc47e"
         },
         {
             "id": "aube-retrouvee",
             "name": "L’aube retrouvée",
             "subtitle": "Le vent revient, et la lumière des premiers matins avec lui.",
-            "difficulty": 5,
             "accentColor": "#fff0c4"
         }
     ],
@@ -47,9 +42,8 @@
         "missions": [
             {
                 "id": "M30",
-                "scopeLabel": "AU FIL DES VOYAGES",
+                "scopeLabel": "Au fil des voyages",
                 "text": "Encaisser ×3 dans chaque horizon",
-                "biomeName": null,
                 "progress": 2,
                 "target": 4,
                 "echo": false,
@@ -59,9 +53,8 @@
             },
             {
                 "id": "M09",
-                "scopeLabel": "EN UNE DESCENTE",
+                "scopeLabel": "En une descente",
                 "text": "Réussir un double tour propre",
-                "biomeName": null,
                 "progress": 0,
                 "target": 1,
                 "echo": false,
@@ -71,9 +64,8 @@
             },
             {
                 "id": "M14",
-                "scopeLabel": "EN UNE DESCENTE",
+                "scopeLabel": "En une descente",
                 "text": "Les arches de lune : 1 500 m sans chute",
-                "biomeName": "Les arches de lune",
                 "progress": 0,
                 "target": 1500,
                 "echo": true,

@@ -101,7 +101,7 @@ Poids d’une première visite, mesuré le 25 décembre 2026, fichiers compress�
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 892 Ko | 299 Ko | 172 Ko | 1 313 Ko | 1 525 Ko | 6 672 Ko |
+| 892 Ko | 299 Ko | 172 Ko | 1 291 Ko | 1 504 Ko | 6 641 Ko |
 
 La moitié d’Horizons, 3 270 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
 

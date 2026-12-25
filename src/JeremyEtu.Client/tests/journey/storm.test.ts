@@ -163,7 +163,7 @@ void test('runtime: the storm warns, gives a last chance, catches a passive ride
     const lastChance = caught.t - required(warns.at(-1), 'last warning').t;
     assert.ok(lastChance >= 2.9, `last chance ${lastChance.toFixed(2)} s`);
     assert.equal(caught.x, state.x);
-    assert.ok(presented.notices.some((text) => /TEMPÊTE T.A RATTRAPÉE/.test(text)));
+    assert.ok(presented.notices.includes('La tempête te rattrape'));
     // Frozen until the orchestrator ends the run.
     const x = state.x,
         seconds = state.runSeconds;

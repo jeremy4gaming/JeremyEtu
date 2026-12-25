@@ -1,0 +1,151 @@
+/* What the screens out of a run share: a column of words, at the left, or at the bottom of a phone held upright. The scene
+   is free beside it, where the camera puts the rider (MENU_PROFILES, runtime/camera/tuning.ts). */
+.journey-screen {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 4;
+    display: grid;
+    align-content: safe center;
+    justify-items: start;
+    gap: calc(16px * var(--hz-ts-lg));
+    width: min(100%, calc(780px * var(--hz-ts-lg) + var(--hz-side)));
+    padding: calc(var(--hz-top) + 60px) calc(300px * var(--hz-ts-lg)) var(--hz-bottom) var(--hz-side);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Eased, for no edge to show on a plain sky. */
+    background: linear-gradient(
+        90deg,
+        rgb(var(--hz-night) / 0.84) 35%,
+        rgb(var(--hz-night) / 0.74) 50%,
+        rgb(var(--hz-night) / 0.48) 65%,
+        rgb(var(--hz-night) / 0.18) 82%,
+        transparent
+    );
+    line-height: 1.45;
+    touch-action: pan-y;
+    animation: journey-appear var(--hz-appear);
+
+    & h1 {
+        font: 400 calc(clamp(34px, 3.2vw, 48px) * var(--hz-ts-lg)) / 1.1 var(--hz-display);
+        text-wrap: balance;
+    }
+}
+@keyframes journey-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The buttons that no key held from the run may press: they are there, then they answer (runtime/input/shortcuts.ts). */
+.is-late {
+    animation: journey-late 0.6s step-end;
+}
+@keyframes journey-late {
+    from {
+        visibility: hidden;
+    }
+}
+
+/* Along the top of the window: the way out, then the panels. */
+.journey-bar {
+    position: fixed;
+    inset: calc(var(--hz-top) - 6px) var(--hz-side) auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    & > :first-child {
+        margin-right: auto;
+    }
+    & .journey-link {
+        padding: 0 16px;
+        border-radius: 999px;
+        background: rgb(var(--hz-night) / 0.38);
+    }
+}
+
+.journey-overline {
+    color: var(--journey-accent);
+    font-weight: 600;
+}
+.journey-error {
+    max-width: 100%;
+    padding-left: 12px;
+    overflow-wrap: anywhere;
+    border-left: 3px solid var(--hz-risk);
+}
+.journey-go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+/* What to do in one run. */
+.journey-goals {
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    text-align: left;
+
+    & li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    & .icon {
+        width: 18px;
+        height: 18px;
+    }
+    & .is-done .icon {
+        color: var(--hz-ok);
+        stroke-width: 2.6;
+    }
+    & small {
+        color: var(--hz-soft);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .journey-screen {
+        gap: calc(10px * var(--hz-ts-lg));
+        width: min(62%, calc(560px * var(--hz-ts-lg)));
+        padding: calc(var(--hz-top) + 46px) calc(80px * var(--hz-ts-lg)) max(14px, env(safe-area-inset-bottom))
+            var(--hz-side);
+
+        & h1 {
+            font-size: calc(28px * var(--hz-ts-lg));
+        }
+    }
+}
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    /* As high as its words, up to there. */
+    .journey-screen {
+        inset: auto 0 0;
+        gap: calc(12px * var(--hz-ts-lg));
+        width: auto;
+        max-height: 72%;
+        padding: 72px var(--hz-side) var(--hz-bottom);
+        background: linear-gradient(transparent, rgb(var(--hz-night) / 0.86) 96px);
+    }
+    /* Four buttons in 320 px, even in large text. */
+    .journey-bar {
+        gap: 6px;
+
+        & .round {
+            width: 44px;
+            height: 44px;
+        }
+        & .journey-link {
+            position: relative;
+            gap: 8px;
+            padding: 0 12px;
+        }
+        & .journey-new {
+            position: absolute;
+            top: -6px;
+            right: -4px;
+        }
+    }
+}

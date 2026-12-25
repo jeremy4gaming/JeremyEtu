@@ -64,7 +64,13 @@ export function createMetaBridge(state: JourneyState, browser = browserStorage()
         startRun: (levelId: string) => beginRun(model, state.mode, levelId),
         ghostPlan: (levelId: string, seed: number) => ghostPlan(save, storage, levelId, seed),
         progress: () => ({ ...progressView(save), firstLaunch: firstVisit }),
-        collection: () => collectionView(save),
+        /** What is new in it is only new once. */
+        collection() {
+            const view = collectionView(save);
+            save.cosmetics.unseen = [];
+            flush();
+            return view;
+        },
         /** Not during a run, which follows the missions that it started with. */
         swapMission(id: string) {
             if (model.run) return;

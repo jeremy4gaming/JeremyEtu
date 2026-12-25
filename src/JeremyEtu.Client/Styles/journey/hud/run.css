@@ -1,0 +1,198 @@
+/* The HUD of a run, which runtime/hud-view.ts writes. No frame: the words sit on the sky, darker at the top. In the first
+   row, what the run is worth, what comes next and the pause; under them a line of message, then the last trick. The rest of
+   the screen is for the rider: the camera keeps them clear of these rows (AIR_TOP, runtime/camera/tuning.ts). */
+.journey-hud-root {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+.hz-hud {
+    /* As wide as a line can be in the middle: the score is on its left. */
+    --hz-between: calc(100% - 460px * var(--hz-ts-lg));
+    position: absolute;
+    inset: 0;
+    display: none;
+    /* The row of the message keeps its height without one: the trick does not move. */
+    grid-template:
+        auto minmax(calc(30px * var(--hz-ts)), auto) auto minmax(0, 1fr)
+        / minmax(0, 1fr) minmax(0, clamp(240px, 36vw, 520px)) minmax(0, 1fr);
+    gap: 8px 24px;
+    padding: var(--hz-top) var(--hz-side) var(--hz-bottom);
+    background: linear-gradient(180deg, rgb(var(--hz-night) / 0.55), transparent 160px);
+    text-shadow:
+        0 1px 3px rgb(var(--hz-night) / 0.65),
+        0 0 18px rgb(var(--hz-night) / 0.55);
+}
+.journey-hud-root[data-phase='playing'] .hz-hud {
+    display: grid;
+}
+
+/* The score and the distance of Libre, or the light of the Voyage. */
+.hz-run {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: start;
+    justify-self: start;
+}
+.hz-run,
+.hz-score {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.hz-tally {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    & b {
+        font-size: calc(32px * var(--hz-ts-lg));
+        line-height: 1;
+    }
+    & span {
+        color: var(--hz-soft);
+        font-weight: 600;
+    }
+}
+
+/* A line that --at fills, from 0 to 1. */
+.hz-gauge {
+    position: relative;
+    display: block;
+    width: calc(128px * var(--hz-ts-lg));
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgb(255 248 234 / 0.28);
+
+    & i {
+        position: absolute;
+        inset: 0;
+        background: var(--journey-accent);
+        transform: scaleX(var(--at, 0));
+        transform-origin: left;
+        transition: transform var(--hz-tick) linear;
+    }
+    & .is-snap,
+    .is-snap > & i {
+        transition: none;
+    }
+}
+
+/* It comes with the first good play. */
+.hz-flow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: calc(18px * var(--hz-ts));
+    font-size: calc(14px * var(--hz-ts));
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: calc(var(--at, 0) * 16);
+}
+/* Flow is on: the line is thicker and shines, and its word comes beside it. */
+.hz-flow:not([data-level='0']) .hz-gauge {
+    height: 6px;
+
+    & i {
+        background: linear-gradient(90deg, var(--journey-accent), #fff);
+    }
+}
+
+/* The chain under way, and the time that is left to go on with it. */
+.hz-combo {
+    display: grid;
+    gap: 5px;
+    justify-items: start;
+    color: var(--journey-accent);
+    font-size: calc(20px * var(--hz-ts-lg));
+    line-height: 1.1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &[data-turn='a'] b {
+        animation: hz-step-a calc(0.28s * var(--hz-motion)) ease-out;
+    }
+    &[data-turn='b'] b {
+        animation: hz-step-b calc(0.28s * var(--hz-motion)) ease-out;
+    }
+    &[data-closing='on'] .hz-gauge i {
+        background: repeating-linear-gradient(90deg, var(--hz-risk) 0 6px, transparent 6px 10px);
+    }
+}
+/* The same one under two names: going from one to the other plays it again. */
+@keyframes hz-step-a {
+    from {
+        opacity: 0.4;
+        transform: scale(1.2);
+    }
+}
+@keyframes hz-step-b {
+    from {
+        opacity: 0.4;
+        transform: scale(1.2);
+    }
+}
+
+.journey .hz-pause {
+    position: absolute;
+    top: calc(var(--hz-top) - 8px);
+    right: calc(var(--hz-side) - 10px);
+    display: none;
+    background: none;
+    pointer-events: auto;
+    filter: drop-shadow(0 1px 3px rgb(var(--hz-night) / 0.7));
+
+    & .icon {
+        width: 26px;
+        height: 26px;
+        stroke-width: 2.8;
+    }
+}
+.journey-hud-root[data-phase='playing'] .hz-pause {
+    display: grid;
+}
+
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .hz-hud {
+        grid-template-columns: minmax(0, 1fr) minmax(0, clamp(200px, 34vw, 420px)) minmax(0, 1fr);
+        gap: 4px 16px;
+        padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .hz-run,
+    .hz-score {
+        gap: 4px;
+    }
+    .hz-tally b {
+        font-size: calc(26px * var(--hz-ts-lg));
+    }
+    .hz-combo {
+        font-size: calc(18px * var(--hz-ts-lg));
+    }
+    .journey .hz-pause {
+        top: max(4px, env(safe-area-inset-top) - 8px);
+    }
+}
+/* Upright: the chain is beside the score, and the line of the way has a row of its own. */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .hz-hud {
+        --hz-between: 100%;
+        grid-template:
+            auto auto minmax(calc(30px * var(--hz-ts)), auto) auto minmax(0, 1fr)
+            / minmax(0, 1fr);
+    }
+    .hz-run {
+        grid-area: 1 / 1;
+        flex-flow: row wrap;
+        align-items: end;
+        column-gap: 18px;
+        /* The pause is on the right. */
+        margin-right: calc(44px * var(--hz-ts-lg));
+    }
+    /* Its line is level with the one of Flow. */
+    .hz-combo {
+        margin-bottom: 7px;
+    }
+}

@@ -1,5 +1,9 @@
 // The jump has one owner at a time: a key, a finger on the landscape or on the button of the screen, or, for a player who
 // toggles the charge, whatever pressed first. What a release does to the run is given by the page, through `actions`.
+// Out of a run, the keys press the buttons of the page (./input/shortcuts.ts).
+import { isPanelOpen } from '../../shared/panels.ts';
+import { isButton, isField } from '../../shared/touch-guards.ts';
+import { pressShortcut } from './input/shortcuts.ts';
 import { beginTitleHold, endTitleHold, moveTitleHold } from './input/title-hold.ts';
 import type { JourneyState } from './state.ts';
 
@@ -9,38 +13,11 @@ export type InputOwner = number | string;
 interface InputActions {
     release: (owner: InputOwner) => void;
     togglePause: () => void;
-    /** Returns whether the photo mode has opened. */
-    enterPhoto: () => boolean;
 }
 
 /** « Appui pour basculer » : the first press arms, the next one releases, from any source. Letting go does nothing. */
 export const TOGGLE_OWNER = 'toggle';
 const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'];
-
-/** On a control, the keys are for that control: Space would press the button too. */
-export function isTyping(element: EventTarget | null) {
-    return (
-        element instanceof HTMLElement &&
-        (element.isContentEditable ||
-            ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(element.tagName) ||
-            element.closest('[role="button"]') !== null)
-    );
-}
-
-const NON_TEXT_INPUTS = ['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image'];
-
-/** Where letters are typed, and where Escape has a meaning of its own. */
-export function isTextEntry(element: EventTarget | null) {
-    if (element instanceof HTMLInputElement) return !NON_TEXT_INPUTS.includes(element.type);
-    return (
-        element instanceof HTMLElement &&
-        (element.isContentEditable || ['TEXTAREA', 'SELECT'].includes(element.tagName))
-    );
-}
-
-/** The button that jumps is no reason to refuse a key that jumps. */
-const isBusyElsewhere = (state: JourneyState, { target }: KeyboardEvent) =>
-    isTyping(target) && target !== touchButton(state);
 
 const touchButton = (state: JourneyState) => state.hud?.refs['touch'];
 
@@ -75,28 +52,21 @@ export function resetInput(state: JourneyState) {
     delete button?.dataset['pressed'];
 }
 
-const isPhotoKey = (event: KeyboardEvent) =>
-    event.code === 'KeyP' &&
-    !event.repeat &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey &&
-    !isTextEntry(event.target);
+/** Keys that are not for the game: those of a field, of an open panel, and with a modifier those of the browser. */
+const isElsewhere = ({ target, ctrlKey, metaKey, altKey }: KeyboardEvent) =>
+    isField(target) || ctrlKey || metaKey || altKey || isPanelOpen();
+
+/** Space and Enter press the button that Tab has reached, unless it is the one that jumps. */
+const pressesButton = (state: JourneyState, { target, code }: KeyboardEvent) =>
+    ['Space', 'Enter'].includes(code) && isButton(target) && target !== touchButton(state);
 
 function onKeyDown(state: JourneyState, actions: InputActions, event: KeyboardEvent) {
-    if (isPhotoKey(event) && actions.enterPhoto()) {
-        event.preventDefault();
-        return;
-    }
-    if (event.code === 'Escape' && !isTextEntry(event.target)) {
-        endTitleHold(state);
-        // In the menus, it is the page that goes back.
-        if (!state.playing) return;
-        event.preventDefault();
-        if (!event.repeat) actions.togglePause();
-        return;
-    }
-    if (JUMP_KEYS.includes(event.code) && !isBusyElsewhere(state, event)) onJumpKeyDown(state, actions, event);
+    if (isElsewhere(event) || pressesButton(state, event)) return;
+    const { playing, userPaused } = state;
+    const page = state.stage?.parentElement;
+    if ((!playing || userPaused) && !event.repeat && page && pressShortcut(page, event)) event.preventDefault();
+    else if (JUMP_KEYS.includes(event.code)) onJumpKeyDown(state, actions, event);
+    else if (event.code === 'Escape' && !event.repeat) actions.togglePause();
 }
 
 function onJumpKeyDown(state: JourneyState, actions: InputActions, event: KeyboardEvent) {
@@ -107,10 +77,11 @@ function onJumpKeyDown(state: JourneyState, actions: InputActions, event: Keyboa
     else press(state, event.code);
 }
 
+/** The key that jumps always lets go, wherever the focus went in the meantime. */
 function onKeyUp(state: JourneyState, actions: InputActions, event: KeyboardEvent) {
     if (!JUMP_KEYS.includes(event.code)) return;
     endTitleHold(state, event.code);
-    if (isBusyElsewhere(state, event) && state.inputOwner !== event.code) return;
+    if (state.inputOwner !== event.code && (isElsewhere(event) || pressesButton(state, event))) return;
     // On the button of the jump, letting go of Space would press it.
     event.preventDefault();
     actions.release(event.code);
@@ -162,6 +133,7 @@ export function attachInput(state: JourneyState, stage: HTMLElement, actions: In
         };
         target.addEventListener(type, unlessPhoto, { signal });
     };
+    state.hud?.refs['pause']?.addEventListener('click', actions.togglePause, { signal });
     listen(window, 'keydown', (event) => onKeyDown(state, actions, event));
     listen(window, 'keyup', (event) => onKeyUp(state, actions, event));
     listen(window, 'blur', () => {

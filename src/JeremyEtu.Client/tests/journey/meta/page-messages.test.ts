@@ -35,13 +35,7 @@ function examples() {
 
     const menus = (progress = bridge.progress()) =>
         ({
-            levels: landscapes.map(({ id, name, subtitle, difficulty, accentColor }) => ({
-                id,
-                name,
-                subtitle,
-                difficulty,
-                accentColor,
-            })),
+            levels: landscapes.map(({ id, name, subtitle, accentColor }) => ({ id, name, subtitle, accentColor })),
             progress,
         }) satisfies Awaited<ReturnType<typeof initialize>>;
 
@@ -84,7 +78,6 @@ function examples() {
         runSeconds: 131.2,
         coins: 31,
         bestCombo: 4,
-        finalCombo: { multiplier: 3, points: 360, links: 6, tricks: 2 },
         runStats: { bestTrick: { name: 'Double salto arrière', turns: 2, points: 900 }, closeCalls: 4, perfects: 5 },
         ghostTrace: createTrace(2),
     });

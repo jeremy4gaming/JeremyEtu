@@ -1,33 +1,14 @@
 namespace JeremyEtu.Client.Islands.Journey.Models;
 
-/// <summary>Menu screens. Loading, error and play are derived from the state of the page.</summary>
+/// <summary>What is on screen out of a run. The camera of the menus follows it (<c>runtime/camera/menu.ts</c>).</summary>
 public enum JourneyScreen
 {
     Title,
-    Modes,
-    Missions,
-    Collection,
-    Results,
+
+    /// <summary>The prologue, before the first chapter.</summary>
     Premise,
+    Results,
+
+    /// <summary>The end of the Voyage.</summary>
     Ending
-}
-
-/// <summary>What stands between the player and the next run.</summary>
-public enum LaunchState
-{
-    /// <summary>The landscape is loading.</summary>
-    Loading,
-
-    /// <summary>A run can start.</summary>
-    Ready,
-
-    /// <summary>A run was asked for and the engine is preparing it.</summary>
-    Starting
-}
-
-public enum CollectionTab
-{
-    Items,
-    Achievements,
-    Records
 }

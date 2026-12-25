@@ -3,7 +3,7 @@ import { runResult } from '../meta-bridge/result.ts';
 import type { MetaBridge } from '../meta-bridge.ts';
 import { ridersOnTheWay } from '../network.ts';
 import type { JourneyState } from '../state.ts';
-import { comboView, goalsDone } from './model.ts';
+import { comboView, goalRows } from './views.ts';
 import { savedMemories, voyageChapter } from './voyage.ts';
 
 export type RunEndReason = 'storm' | 'arrival' | 'quit';
@@ -19,8 +19,7 @@ interface RunEnd {
 /** Read as it is by the page: its types are in Islands/Journey/Models/JourneyRun.cs. */
 export function runSummary(state: JourneyState, end: RunEnd | null) {
     const { score, distance, seconds, bestCombo, bestTrick } = runResult(state);
-    const { multiplier, points } = comboView(state);
-    const { finalCombo } = state;
+    const chain = comboView(state);
     const chapter = voyageChapter(state)?.chapter;
     return {
         score,
@@ -31,11 +30,10 @@ export function runSummary(state: JourneyState, end: RunEnd | null) {
         bestTrick,
         flows: state.flow.count,
         closeCalls: state.runStats.closeCalls,
-        goalsDone: goalsDone(state),
+        /** The three challenges of Libre, or the three goals of the Voyage. Zen has none. */
+        goals: state.mode === 'zen' ? [] : goalRows(state),
         /** The chain under way, still at stake. */
-        combo: multiplier > 0 ? { multiplier, points } : null,
-        /** The one that the end of the run put in the bank. */
-        finalCombo: finalCombo && { multiplier: finalCombo.multiplier, points: finalCombo.points },
+        combo: chain && { multiplier: chain.multiplier, points: chain.points },
         /** Voyage: the chapter under the rider. */
         chapter: chapter
             ? { id: chapter.id, memoriesFound: savedMemories(state, chapter.id).filter(Boolean).length }

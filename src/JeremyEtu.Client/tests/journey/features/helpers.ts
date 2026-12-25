@@ -11,7 +11,7 @@ stubPresentation();
 
 export const F = await import('../../../Scripts/journey/features.ts');
 const W = await import('../../../Scripts/journey/world-sequence.ts');
-export const { ACT_LENGTH, SKYWAY_START, SKYWAY_END, skywayHeight, launchVelocity, launchSpeed } = W;
+export const { ACT_LENGTH, SKYWAY_START, SKYWAY_END, forkOfAct, skywayHeight, launchVelocity, launchSpeed } = W;
 export const { terrainHeight, terrainSlope } = await import('../../../Scripts/journey/terrain.ts');
 export const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
 export const { resetPlayer, step, release } = await import('../../../Scripts/journey/runtime/simulation.ts');

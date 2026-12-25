@@ -1,10 +1,10 @@
 // The one button of the game, a few keys, and what the page can ask of a run.
-import { isField } from '../../shared/touch-guards.ts';
+import { isPanelOpen, openPanels } from '../../shared/panels.ts';
+import { isButton, isField } from '../../shared/touch-guards.ts';
 import { stepAt } from '../clock.ts';
 import { stopSong, wakeSound } from './audio.ts';
 import { state } from './context.ts';
 import { courseAfterChosen, loadLevel, stepCourse } from './level.ts';
-import { openPanels } from './panels.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { resetRun } from './run.ts';
 import { setSoundEnabled } from './settings.ts';
@@ -20,7 +20,6 @@ export function registerEvents(root: HTMLElement, canvas: HTMLElement) {
     window.addEventListener('pointerup', onPointerUp, { signal });
     window.addEventListener('pointercancel', onPointerUp, { signal });
     canvas.addEventListener('pointerdown', onPointerDown, { signal, passive: false });
-    root.addEventListener('mousedown', keepFocus, { signal });
     openPanels(root, signal);
     document.addEventListener('fullscreenchange', pushState, { signal });
     document.addEventListener('visibilitychange', onVisibilityChange, { signal });
@@ -44,13 +43,6 @@ function onPointerUp(event: PointerEvent) {
     race.pointerId = null;
     release(event.timeStamp);
 }
-
-/** A button clicked with the mouse does not keep the focus: Space stays the button of the game. */
-function keepFocus(event: MouseEvent) {
-    if (isButton(event.target)) event.preventDefault();
-}
-
-const isButton = (target: EventTarget | null) => target instanceof Element && target.closest('button, a') !== null;
 
 // ------------------------------------------------------------------ keyboard
 const BUTTON_CODES = ['Space', 'ArrowUp', 'KeyW'];
@@ -90,7 +82,7 @@ const isElsewhere = ({ target, code, ctrlKey, metaKey, altKey }: KeyboardEvent) 
     metaKey ||
     altKey ||
     // An open panel has keys of its own.
-    document.querySelector('dialog[open]') !== null ||
+    isPanelOpen() ||
     // Out of a run, they press what Tab has reached.
     (state.race.phase !== 'running' && ['Space', 'Enter'].includes(code) && isButton(target));
 

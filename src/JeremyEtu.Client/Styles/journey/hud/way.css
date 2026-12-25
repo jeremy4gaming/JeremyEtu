@@ -1,0 +1,121 @@
+/* The line of what comes (runtime/hud/way.ts): the storm that runs after the rider in Libre, the chapter and its three
+   memories in the Voyage. --at goes from 0 to 1 along it; what moves is as wide as the line. */
+.hz-way {
+    --tone: var(--journey-accent);
+    grid-area: 1 / 2;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 10px;
+    padding-top: 14px;
+    font-size: calc(14px * var(--hz-ts));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.hz-way-line {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: rgb(255 248 234 / 0.35);
+
+    & i {
+        position: absolute;
+        inset: 0;
+        transition: transform var(--hz-tick) linear;
+    }
+}
+.hz-way-fill {
+    border-radius: inherit;
+    background: var(--tone);
+    transform: scaleX(var(--at, 0));
+    transform-origin: left;
+}
+.hz-way-head,
+.hz-way-mark {
+    transform: translateX(calc(var(--at, 0) * 100%));
+
+    &::before {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        translate: -50% -50%;
+        content: '';
+    }
+}
+/* The rider in the Voyage. */
+.hz-way-head::before {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--hz-paper);
+    box-shadow: 0 0 0 3px rgb(var(--hz-night) / 0.55);
+}
+/* A memory: hollow, then full once it is found. */
+.hz-way-mark::before {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--hz-paper);
+    background: var(--hz-ink);
+    rotate: 45deg;
+}
+.hz-way-mark[data-found='on']::before {
+    background: var(--hz-paper);
+}
+
+/* In Libre, the rider waits at the end of the line and the storm comes from its beginning. */
+.hz-way[data-kind='storm'] {
+    --tone: var(--hz-risk);
+
+    & .hz-way-line::after {
+        position: absolute;
+        top: 50%;
+        left: 100%;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--hz-paper);
+        box-shadow: 0 0 0 3px rgb(var(--hz-night) / 0.55);
+        translate: -50% -50%;
+        content: '';
+    }
+    & .hz-way-head::before {
+        width: 5px;
+        height: 17px;
+        border-radius: 5px;
+        background: var(--tone);
+    }
+    &:is([data-warn='1'], [data-warn='2']) > span {
+        color: var(--hz-risk);
+    }
+    &[data-warn='3'] {
+        --tone: var(--hz-danger);
+
+        & > span {
+            padding: 1px 12px;
+            border-radius: 999px;
+            background: var(--hz-danger);
+            color: var(--hz-ink);
+            text-shadow: none;
+            animation: hz-alarm calc(0.55s * var(--hz-motion)) ease-in-out infinite alternate;
+        }
+    }
+}
+@keyframes hz-alarm {
+    to {
+        transform: scale(1.08);
+    }
+}
+
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .hz-way {
+        gap: 7px;
+        padding-top: 12px;
+    }
+}
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .hz-way {
+        grid-area: 2 / 1;
+        padding: 8px 8px 0;
+    }
+}

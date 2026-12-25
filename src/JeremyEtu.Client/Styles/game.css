@@ -24,13 +24,41 @@
         outline: none;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
+    /* A button with an icon and no word. */
+    .round {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        border-radius: 50%;
+    }
+
+    /* A panel at the right edge (Components/Drawer.razor). */
+    .drawer {
+        position: fixed;
+        inset: 0 0 0 auto;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+
+        &[open] {
+            display: flex;
+            flex-direction: column;
+            animation: drawer 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+        }
+
+        & > header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+    }
+
+    @keyframes drawer {
+        from {
+            transform: translateX(100%);
         }
     }
 }

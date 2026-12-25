@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { prefersReducedMotion } from '../settings.ts';
-import { MENU_PROFILES, MENU_RATE, MENU_SCREENS, RESULT_SCREENS, RESULTS_LIFT, STORM_HOLD } from './tuning.ts';
+import { MENU_PROFILES, MENU_RATE, MENU_SCREENS, RESULT_SCREENS, STORM_HOLD } from './tuning.ts';
 import { cameraOf } from './frame.ts';
 import { applyViewHeight, cameraYFor, setPose, updateRiderScreen } from './pose.ts';
 import { titleDrift } from './framing.ts';
@@ -37,8 +37,7 @@ export function frameMenu(
     const drift = mode === 'title' && !still ? titleDrift(frame.menuTime, frame.drift) : null;
     const width = (cameraOf(state).right - cameraOf(state).left) / cameraOf(state).zoom;
     const targetX = state.x + (0.5 - menu.x) * width + (drift ? drift.x : 0);
-    const lift = menu.lift + (mode === 'results' ? RESULTS_LIFT : 0);
-    const targetY = cameraYFor(state, state.y, menu.y) + lift + (drift ? drift.y : 0);
+    const targetY = cameraYFor(state, state.y, menu.y) + menu.lift[mode] + (drift ? drift.y : 0);
     // Reduced motion: camera changes are cuts, not blends.
     const x = THREE.MathUtils.lerp(cameraOf(state).position.x - frame.offX, targetX, damping);
     const y = THREE.MathUtils.lerp(cameraOf(state).position.y - frame.offY, targetY, damping);

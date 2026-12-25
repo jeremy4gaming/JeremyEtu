@@ -115,7 +115,7 @@ function grindTrick(state: JourneyState, rail: Rail, zen: boolean, hasSummary: b
     const grind = zen ? null : comboTrick(state.combo, 'grind', { railId: rail.id, scale: flowScale(state) });
     if (zen || grind?.trick) {
         creditTrick(state, 'grind', 0, trickName('grind'), grind);
-        if (!hasSummary) setCallout(state, 'CHANT DE PIERRE', grind?.points ?? 0);
+        if (!hasSummary) setCallout(state, 'Chant de pierre', grind?.points ?? 0);
     }
     return grind;
 }
@@ -132,11 +132,11 @@ function announceRailEntry(
         const points = summary.points + (grind?.trick ? grind.points : 0);
         announce(
             state,
-            `${summary.label} · CHANT DE PIERRE${zen ? '' : noticePoints(state.mode, points, comboMultiplier(state.combo))}`,
+            `${summary.label} · chant de pierre${zen ? '' : noticePoints(state.mode, points, comboMultiplier(state.combo))}`,
             2
         );
     } else if (kind === 'difficult') {
-        announce(state, lost?.links ? 'SAISIE TROP TARD · COMBO PERDU' : 'SAISIE TROP TARD', 2);
+        announce(state, lost?.links ? 'Saisie trop tard · combo perdu' : 'Saisie trop tard', 2);
     }
 }
 
@@ -213,10 +213,10 @@ function scoreCadence(state: JourneyState, rail: Rail, zen: boolean) {
 
 function announceCadence(state: JourneyState, zen: boolean, result: ReturnType<typeof comboTrick>) {
     creditTrick(state, 'cadence', 0, trickName('cadence'), result);
-    setCallout(state, 'CADENCE', result?.points ?? 0);
+    setCallout(state, 'Cadence', result?.points ?? 0);
     announce(
         state,
-        zen ? 'CADENCE' : `CADENCE${noticePoints(state.mode, result?.points ?? 0, result?.multiplier ?? 0)}`,
+        zen ? 'Cadence' : `Cadence${noticePoints(state.mode, result?.points ?? 0, result?.multiplier ?? 0)}`,
         2
     );
 }

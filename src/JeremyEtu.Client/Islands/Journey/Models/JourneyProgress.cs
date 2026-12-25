@@ -33,7 +33,7 @@ public sealed record PlayerProfile(int Level, int Into, int Needed, int Stars, s
 /// <param name="Echo">Completed once already: it comes back for half of its experience.</param>
 /// <param name="Hint">Shown after a few runs without any progress.</param>
 public sealed record Mission(
-    string Id, string ScopeLabel, string Text, string? BiomeName, int Progress, int Target, bool Echo, int Xp, string? RewardName, string? Hint);
+    string Id, string ScopeLabel, string Text, int Progress, int Target, bool Echo, int Xp, string? RewardName, string? Hint);
 
 /// <summary>A landscape of Libre and Zen.</summary>
 /// <param name="Hint">What opens it.</param>

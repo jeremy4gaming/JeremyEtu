@@ -63,26 +63,22 @@
 }
 
 /* ---------------------------------------------------------------- shared pieces */
-.im-round {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
+.round {
     width: max(44px, calc(var(--u) * 2.6));
     height: max(44px, calc(var(--u) * 2.6));
     background: var(--panel);
     border: calc(var(--u) * 0.12) solid var(--edge);
-    border-radius: 50%;
     transition:
         transform 0.12s,
         background 0.12s,
         color 0.12s;
 }
-:is(a, button).im-round:hover,
-button:hover > .im-round {
+:is(a, button).round:hover,
+button:hover > .round {
     color: var(--ink);
     background: var(--amber);
 }
-button.im-round:active {
+button.round:active {
     transform: scale(0.92);
 }
 .immersive-root :disabled {
@@ -528,33 +524,15 @@ button.im-round:active {
 }
 
 /* ---------------------------------------------------------------- drawers */
-.im-drawer {
-    position: fixed;
-    inset: 0 0 0 auto;
+.drawer {
+    gap: calc(var(--u) * 1.4);
     width: min(100%, calc(var(--u) * 23));
-    max-width: none;
-    height: 100%;
-    max-height: none;
     padding: var(--top) var(--right) var(--bottom) calc(var(--u) * 1.3);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
     color: var(--text);
     background: linear-gradient(180deg, #171c38, #0c1022);
 
-    &[open] {
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--u) * 1.4);
-        animation: im-slide 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-    }
     &::backdrop {
-        background: rgb(4 6 18 / 0.5);
-    }
-    & header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+        background: rgb(var(--night) / 0.5);
     }
     & h2 {
         font: 400 calc(var(--u) * 1.9) / 1 var(--display);
@@ -630,7 +608,7 @@ button.im-round:active {
         border-color: var(--amber);
     }
 }
-.im-drawer .im-color:disabled {
+.drawer .im-color:disabled {
     cursor: not-allowed;
 }
 
@@ -770,11 +748,6 @@ button.im-round:active {
         transform: scale(0.7);
     }
 }
-@keyframes im-slide {
-    from {
-        transform: translateX(100%);
-    }
-}
 @keyframes im-read {
     0%,
     70% {
@@ -853,7 +826,7 @@ button.im-round:active {
     }
 }
 @media (pointer: coarse) {
-    .im-drawer .im-keys,
+    .drawer .im-keys,
     .im-tip .is-keys {
         display: none;
     }

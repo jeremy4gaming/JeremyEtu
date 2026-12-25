@@ -32,8 +32,8 @@ export {
     setReducedEffects,
     setSfxVolume,
     setSoundEnabled,
-    toggleFullscreen,
 } from '../immersive/runtime/settings.ts';
+export { toggleFullscreen } from '../shared/fullscreen.ts';
 
 export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: LevelCatalogEntry[]) {
     await disposeImmersiveGame();

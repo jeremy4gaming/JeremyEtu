@@ -10,8 +10,6 @@ public sealed class LibreResult(JourneyRunSummary summary, LevelRecord? previous
 
     public MedalStep? NextMedal { get; } = medals.FirstOrDefault(medal => summary.Score < medal.Score);
 
-    public bool IsMedalNew => Medal is { } medal && medal.Tier > (previous?.Medal?.Tier ?? 0);
-
     public bool IsFirstRecord => previous is null;
 
     /// <summary>The score that stays the one to beat.</summary>

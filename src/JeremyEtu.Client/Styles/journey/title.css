@@ -1,103 +1,158 @@
-/* Profile: level + XP line. */
-.journey-profile {
-    display: grid;
-    gap: 6px;
-    padding: 10px 12px;
-    border: 1px solid var(--hz-line);
-    border-radius: 10px;
-    background: rgb(15 26 46 / 0.45);
+.journey-title h1 {
+    margin-left: -0.05em;
+    font-size: calc(clamp(64px, 7.4vw, 124px) * var(--hz-ts-lg));
+    line-height: 0.95;
+    letter-spacing: -0.03em;
 }
-.journey-profile.is-compact {
-    padding: 8px 10px;
-}
-.journey-profile-head {
+.journey-modes {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
-    font-size: calc(14px * var(--hz-ts));
+    gap: calc(24px * var(--hz-ts-lg));
+
+    & button {
+        min-height: 44px;
+        border-bottom: 2px solid transparent;
+        color: var(--hz-soft);
+        font-size: calc(19px * var(--hz-ts));
+        font-weight: 600;
+
+        &:hover {
+            color: var(--hz-paper);
+        }
+        &[aria-pressed='true'] {
+            border-color: var(--journey-accent);
+            color: var(--hz-paper);
+        }
+    }
 }
-.journey-profile-head strong {
-    font-size: calc(13px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-.journey-profile small {
-    font-size: calc(12px * var(--hz-ts));
-    opacity: 0.88;
-    font-variant-numeric: tabular-nums;
-}
-.journey-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
-}
-.journey-bar {
-    position: relative;
-    display: block;
-    height: 4px;
-    border-radius: 4px;
-    background: rgb(255 248 234 / 0.18);
-    overflow: hidden;
-}
-.journey-bar i {
-    position: absolute;
-    inset: 0;
-    background: var(--journey-accent);
-    transform-origin: left center;
-}
-/* Hold-to-start (runtime/input/title-hold.ts sets data-hold on .journey): the line fills in
-   0.6 s while held and snaps back on release. Functional feedback, so it is kept
-   with reduced motion. */
-.journey-hold {
+/* As tall for a chapter as for a landscape, open or not: the button to leave does not move from one to the next. */
+.journey-place {
     display: grid;
+    align-content: start;
+    gap: 2px;
+    min-height: calc(112px * var(--hz-ts));
+
+    & h2 {
+        font: 400 calc(32px * var(--hz-ts-lg)) / 1.2 var(--hz-display);
+    }
+}
+.journey-lock {
+    display: flex;
     gap: 8px;
-    margin-top: 2px;
-    font-size: calc(13px * var(--hz-ts));
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: #fff8eae0;
+    color: var(--hz-soft);
 }
-.journey-hold kbd {
-    padding: 1px 6px;
-    border: 1px solid var(--hz-line);
-    border-radius: 4px;
-    font:
-        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
-        sans-serif;
+
+/* It fills while Space, or the landscape, is held (runtime/input/title-hold.ts): the time that it takes is not a movement. */
+.journey-title .journey-start {
+    & span {
+        position: relative;
+    }
+    &::before {
+        position: absolute;
+        inset: 0;
+        background: rgb(255 255 255 / 0.62);
+        transform: scaleX(0);
+        transform-origin: left;
+        content: '';
+    }
 }
-.journey-hold-line {
-    position: relative;
-    display: block;
-    height: 3px;
-    border-radius: 3px;
-    background: rgb(255 248 234 / 0.18);
-    overflow: hidden;
-}
-.journey-hold-line i {
-    position: absolute;
-    inset: 0;
-    background: var(--journey-accent);
-    transform: scaleX(0);
-    transform-origin: left center;
-}
-.journey[data-hold='on'] .journey-hold-line i {
-    transform: scaleX(1);
+.journey[data-hold='on'] .journey-title .journey-start::before {
+    transform: none;
     transition: transform 0.6s linear;
 }
-.journey[data-hold='done'] .journey-hold-line i {
-    transform: scaleX(1);
+.journey[data-hold='done'] .journey-title .journey-start::before {
+    transform: none;
 }
-.journey-hold-touch {
-    display: none;
-}
-@media (hover: none) and (pointer: coarse) {
-    .journey-hold-key {
-        display: none;
+/* As tall without a record to ride against. */
+.journey-more {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 44px;
+
+    & .is-keys {
+        color: var(--hz-soft);
     }
-    .journey-hold-touch {
-        display: inline;
+}
+
+/* The prologue: its lines come one after the other. */
+.journey-premise {
+    & h1 {
+        font-size: calc(clamp(48px, 5vw, 84px) * var(--hz-ts-lg));
+    }
+    & p {
+        font-size: calc(18px * var(--hz-ts));
+        animation: journey-appear calc(0.9s * var(--hz-motion)) backwards;
+    }
+    & p:nth-of-type(2) {
+        animation-delay: calc(0.7s * var(--hz-motion));
+    }
+    & p:nth-of-type(3) {
+        animation-delay: calc(1.4s * var(--hz-motion));
+    }
+}
+
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+    .journey-title h1 {
+        font-size: calc(clamp(40px, 6.4vw, 76px) * var(--hz-ts-lg));
+    }
+    .journey-place {
+        min-height: calc(92px * var(--hz-ts));
+
+        & h2 {
+            font-size: calc(24px * var(--hz-ts-lg));
+        }
+    }
+    .journey-premise {
+        gap: 8px;
+
+        & h1 {
+            font-size: calc(32px * var(--hz-ts-lg));
+        }
+        & p {
+            font-size: calc(15px * var(--hz-ts));
+        }
+    }
+}
+/* Upright: the name of the game stays at the top, over the sky. */
+@media (max-width: 699.98px) and (max-aspect-ratio: 85/100) {
+    .journey-title h1 {
+        position: fixed;
+        inset: calc(var(--hz-top) + 52px) var(--hz-side) auto;
+        font-size: calc(clamp(52px, 17vw, 84px) * var(--hz-ts-lg));
+        text-align: center;
+        text-shadow: 0 2px 24px rgb(var(--hz-night) / 0.5);
+    }
+    .journey-place h2 {
+        font-size: calc(28px * var(--hz-ts-lg));
+    }
+    .journey-title .journey-go {
+        flex-wrap: nowrap;
+        justify-self: stretch;
+        gap: 12px;
+
+        & .journey-start {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+    .journey-premise {
+        inset: 0;
+        align-content: safe end;
+        max-height: none;
+        background: rgb(var(--hz-night) / 0.72);
+    }
+}
+/* A phone on its side: the name of the game is beside the way out. */
+@media (max-height: 480px) {
+    .journey-title {
+        gap: calc(6px * var(--hz-ts-lg));
+
+        & h1 {
+            position: fixed;
+            top: calc(var(--hz-top) - 6px);
+            left: calc(var(--hz-side) + 60px);
+            font-size: calc(34px * var(--hz-ts-lg));
+            line-height: 44px;
+        }
     }
 }

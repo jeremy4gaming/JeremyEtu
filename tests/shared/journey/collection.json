@@ -3,7 +3,7 @@
         {
             "id": "S0",
             "slotLabel": "Écharpes",
-            "name": "Couleur du biome",
+            "name": "Couleur du paysage",
             "color": null,
             "owned": true,
             "equipped": true,
@@ -78,7 +78,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Terminer le chapitre V — Le retour."
+            "hint": "Terminer le chapitre V, Le retour."
         },
         {
             "id": "S8",
@@ -128,7 +128,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Terminer le chapitre II — Le vent."
+            "hint": "Terminer le chapitre II, Le vent."
         },
         {
             "id": "B2",
@@ -198,7 +198,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Terminer le chapitre III — Les sources."
+            "hint": "Terminer le chapitre III, Les sources."
         },
         {
             "id": "T2",
@@ -268,7 +268,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Terminer le chapitre IV — La veille."
+            "hint": "Terminer le chapitre IV, La veille."
         },
         {
             "id": "O2",
@@ -298,7 +298,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Terminer le chapitre V — Le retour."
+            "hint": "Terminer le chapitre V, Le retour."
         },
         {
             "id": "O5",

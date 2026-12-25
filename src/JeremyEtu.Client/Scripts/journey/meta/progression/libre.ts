@@ -1,6 +1,6 @@
 // The end of a run of Libre: its challenges, its medal, and the records of its landscape.
 import { CHALLENGE_SET_XP, CHALLENGE_XP, MEDALS, RECORD_XP, medalForScore, medalOf } from '../catalog.ts';
-import { CHALLENGE_COUNT, formatProgress, type Challenge } from '../challenges.ts';
+import { CHALLENGE_COUNT, type Challenge } from '../challenges.ts';
 import { recordOf, type LevelRecord } from '../save/shape.ts';
 import { earn, type Model, type Run } from './model.ts';
 
@@ -30,17 +30,8 @@ export function finishLibre(model: Model, run: Run, result: RunResult) {
     updateRecord(model, record, result);
     record.mastered ||= mastered;
     updateLogbook(model, result, done.length, mastered);
-    return {
-        seed,
-        /** The record as it was before this run. */
-        previous,
-        challenges: challenges.map((challenge) => ({
-            label: challenge.def.label,
-            done: challenge.done,
-            progress: challenge.done || challenge.def.goal.target === 1 ? null : formatProgress(challenge),
-            xp: CHALLENGE_XP[challenge.def.tier],
-        })),
-    };
+    /** The record as it was before this run. */
+    return { seed, previous };
 }
 
 function updateRecord(model: Model, record: LevelRecord, result: RunResult) {

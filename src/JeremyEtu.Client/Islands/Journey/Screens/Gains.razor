@@ -1,0 +1,45 @@
+@* What a run has earned for the next ones. *@
+@if (Rewards.Any())
+{
+    <ul class="journey-gains">
+        @foreach (var (shape, label, names) in Rewards)
+        {
+            <li><Icon Shape="shape" /><span>@label : <b>@string.Join(" · ", names)</b></span></li>
+        }
+    </ul>
+}
+<PlayerLevel Profile="Profile" />
+@if (Report.Xp.Total > 0)
+{
+    <details class="journey-xp">
+        <summary>+@Format(Report.Xp.Total) XP @if (Report.LevelUp is { } level) { <b class="journey-new">Niveau @level atteint</b> }</summary>
+        <dl>
+            @foreach (var (label, xp) in Sources)
+            {
+                <div><dt>@label</dt><dd>+@Format(xp)</dd></div>
+            }
+        </dl>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public RunReport Report { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlayerProfile Profile { get; set; } = default!;
+
+    private IEnumerable<(IconShape Shape, string Label, IReadOnlyList<string> Names)> Rewards => new[]
+    {
+        (Icons.Check, Report.Missions.Count > 1 ? "Missions réussies" : "Mission réussie", Report.Missions),
+        (Icons.Star, "Succès", Report.Achievements),
+        (Icons.Notebook, Report.Cosmetics.Count > 1 ? "Nouveaux objets" : "Nouvel objet", Report.Cosmetics),
+        (Icons.Flag, Report.Biomes.Count > 1 ? "Paysages ouverts" : "Paysage ouvert", Report.Biomes)
+    }.Where(reward => reward.Item3.Count > 0);
+
+    /// <summary>Without those that gave nothing.</summary>
+    private IEnumerable<(string Label, int Xp)> Sources => new[]
+    {
+        ("Distance", Report.Xp.Distance), ("Défis", Report.Xp.Challenges), ("Combo", Report.Xp.Combo), ("Médailles", Report.Xp.Medals),
+        ("Record battu", Report.Xp.Records), ("Missions", Report.Xp.Missions), ("Chapitres", Report.Xp.Chapter),
+        ("Souvenirs", Report.Xp.Memories), ("Succès", Report.Xp.Achievements)
+    }.Where(source => source.Item2 > 0);
+}

@@ -1,36 +1,26 @@
-<div class="journey-overlay journey-pause-overlay">
-    <div class="journey-card" role="dialog" aria-modal="true" aria-labelledby="journey-pause-title" aria-describedby="journey-pause-summary">
-        <span class="journey-eyebrow">Un moment de calme</span>
-        <h1 id="journey-pause-title">Pause</h1>
-        <p id="journey-pause-summary">@Situation · @Summary.Online&nbsp;voyageur@(Plural(Summary.Online)) en&nbsp;route.</p>
-        <div class="journey-pause-actions">
-            <button type="button" class="journey-start" @ref="_resume" @onclick="OnResume">
-                <HzIcon Name="play" />Reprendre le voyage
-            </button>
-            <button type="button" class="journey-secondary" @ref="_photo" @onclick="OnPhoto" aria-keyshortcuts="P">
-                <HzIcon Name="photo" />Mode photo
-            </button>
-            <button type="button" class="journey-secondary" @onclick="OnToggleSettings" aria-expanded="@Aria(SettingsOpen)" aria-controls="journey-pause-settings">
-                <HzIcon Name="settings" />Réglages
-            </button>
-            @if (SettingsOpen)
-            {
-                <div class="journey-settings-panel is-inline" id="journey-pause-settings" role="group" aria-label="Réglages">
-                    @ChildContent
-                </div>
-            }
-            <button type="button" class="journey-secondary" @onclick="OnEnd">
-                <HzIcon Name="flag" />@(Voyage ? "Faire halte" : "Terminer la course")
-            </button>
-            <a href="/" class="journey-secondary"><HzIcon Name="back" />Retour à l’accueil</a>
-        </div>
-        <span class="journey-tip"><span class="journey-tip-keys">Échap pour reprendre · P pour le mode photo</span><span class="journey-tip-touch">Touche « Reprendre le voyage » pour continuer</span>@(Voyage ? " · les chapitres achevés restent acquis" : "")</span>
+@* It takes the focus itself, so that it is read, and leaves the keys to its buttons (runtime/input/shortcuts.ts). *@
+<section class="journey-screen journey-pause" role="dialog" aria-modal="true" aria-labelledby="journey-pause-title" tabindex="-1" @ref="_dialog">
+    <h1 id="journey-pause-title">Pause</h1>
+    <p>@Situation</p>
+    <button type="button" class="journey-start" @onclick="OnResume" title="Reprendre (Espace)" aria-keyshortcuts="Space Enter Escape"><Icon Shape="Icons.Play" />Reprendre</button>
+    <div class="journey-links">
+        @if (Mode == JourneyMode.Libre)
+        {
+            <button type="button" class="journey-link" @onclick="OnRestart" title="Recommencer (R)" aria-keyshortcuts="R"><Icon Shape="Icons.Restart" />Recommencer</button>
+        }
+        <button type="button" class="journey-link" @onclick="OnPhoto" title="Mode photo (P)" aria-keyshortcuts="P"><Icon Shape="Icons.Photo" />Mode photo</button>
+        <button type="button" class="journey-link" command="show-modal" commandfor="journey-settings"><Icon Shape="Icons.Settings" />Réglages</button>
+        <button type="button" class="journey-link" @onclick="OnEnd"><Icon Shape="Icons.Flag" />@(Mode == JourneyMode.Voyage ? "Faire halte" : "Terminer")</button>
     </div>
-</div>
+    <GoalList Goals="Summary.Goals" />
+    @if (Summary.Online > 1)
+    {
+        <p class="journey-online">@Summary.Online voyageurs en route</p>
+    }
+</section>
 
 @code {
-    private ElementReference _resume;
-    private ElementReference _photo;
+    private ElementReference _dialog;
 
     [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
 
@@ -38,36 +28,25 @@
 
     [Parameter, EditorRequired] public JourneyStory Story { get; set; } = default!;
 
-    [Parameter] public bool SettingsOpen { get; set; }
-
-    /// <summary>The dialog comes back after photo mode: the focus returns to its button.</summary>
-    [Parameter] public bool FromPhoto { get; set; }
-
-    /// <summary>Settings, shown inside the dialog.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-
     [Parameter] public EventCallback OnResume { get; set; }
+
+    [Parameter] public EventCallback OnRestart { get; set; }
 
     [Parameter] public EventCallback OnPhoto { get; set; }
 
-    [Parameter] public EventCallback OnToggleSettings { get; set; }
-
     [Parameter] public EventCallback OnEnd { get; set; }
-
-    private bool Voyage => Mode == JourneyMode.Voyage;
 
     private string Situation => Summary switch
     {
-        { Chapter: { } place } => VoyageSituation(Story.Find(place.Id), place.MemoriesFound),
-        _ when Mode == JourneyMode.Zen => "Le vent attend. Rien ne presse",
-        _ => $"{Format(Summary.Distance)} m parcourus · {Format(Summary.Score)} points{ComboAtStake} · défis {Summary.GoalsDone}/3"
+        { Chapter: { } place } => Where(Story.Find(place.Id), place.MemoriesFound),
+        _ when Mode == JourneyMode.Zen => $"{Format(Summary.Distance)} m, sans se presser",
+        _ => $"{Format(Summary.Score)} points · {Format(Summary.Distance)} m{Stake}"
     };
 
-    private string ComboAtStake => Summary.Combo is { Points: > 0 } combo ? $" (+{Format(combo.Points)} en jeu ×{combo.Multiplier})" : "";
+    private string Stake => Summary.Combo is { Points: > 0 } combo ? $" · +{Format(combo.Points)} ×{combo.Multiplier} en jeu" : "";
 
-    protected override Task OnAfterRenderAsync(bool firstRender) =>
-        firstRender ? (FromPhoto ? _photo : _resume).TryFocusAsync() : Task.CompletedTask;
+    private static string Where(Chapter chapter, int memories) =>
+        $"Chapitre {chapter.Numeral}, {chapter.Title} · souvenirs {memories}/{chapter.MemoriesTotal}";
 
-    private string VoyageSituation(Chapter chapter, int memories) =>
-        $"Chapitre {chapter.Numeral} · {chapter.Title} · souvenirs {memories}/{chapter.MemoriesTotal} · {Format(Summary.Coins)} éclat{Plural(Summary.Coins)} de lumière";
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _dialog.TryFocusAsync() : Task.CompletedTask;
 }

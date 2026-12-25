@@ -25,11 +25,6 @@ export interface PlacedMemory extends Memory {
     index: number;
     slot: number;
 }
-export interface BeatPosition {
-    chapterId: string;
-    beat: string;
-    x: number;
-}
 /** A chapter where the Voyage has it, in world x. */
 export interface VoyageEntry {
     chapter: Chapter;
@@ -43,6 +38,5 @@ export interface StoryChapter {
 }
 export interface Story {
     chapters: StoryChapter[];
-    beats: BeatPosition[];
     slots: number;
 }

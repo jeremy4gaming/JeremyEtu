@@ -410,7 +410,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
     },
 ]);
 
-export const SCOPE_LABELS = deepFreeze({ run: 'EN UNE DESCENTE', cumul: 'AU FIL DES VOYAGES' });
+export const SCOPE_LABELS = deepFreeze({ run: 'En une descente', cumul: 'Au fil des voyages' });
 
 export const missionById = (id: string) =>
     required(

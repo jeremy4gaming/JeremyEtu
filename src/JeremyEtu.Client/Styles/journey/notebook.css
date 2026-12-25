@@ -1,0 +1,145 @@
+/* The four parts are always in sight: the one that is open scrolls when there is no room for all of it. */
+.journey-notebook {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: calc(480px * var(--hz-ts));
+}
+.journey-notebook details {
+    flex: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--hz-line);
+
+    &[open] {
+        flex-shrink: 1;
+    }
+
+    & small {
+        color: var(--hz-soft);
+        font-size: calc(14px * var(--hz-ts));
+    }
+    & > summary {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 6px 0;
+        background: var(--hz-ink);
+        font-size: calc(19px * var(--hz-ts));
+    }
+    & > :last-child {
+        margin-bottom: 20px;
+    }
+    & h3 {
+        margin: 18px 0 8px;
+    }
+    & ul {
+        list-style: none;
+    }
+    & dl div {
+        display: flex;
+        justify-content: space-between;
+        padding: 3px 0;
+    }
+}
+
+.journey-missions {
+    display: grid;
+    gap: 18px;
+    margin-top: 14px;
+
+    & li {
+        position: relative;
+        display: grid;
+        gap: 5px;
+        padding-right: 60px;
+    }
+    & .round {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: rgb(255 248 234 / 0.1);
+    }
+}
+
+.journey-items button {
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 10px;
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    text-align: left;
+
+    & > i {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border: 2px solid rgb(255 248 234 / 0.7);
+        border-radius: 50%;
+        background: var(--item);
+    }
+    & span {
+        display: grid;
+        flex: 1;
+    }
+    &:hover:not(:disabled) {
+        background: rgb(255 248 234 / 0.08);
+    }
+    &[aria-pressed='true'] {
+        border-color: var(--journey-accent);
+    }
+    &:disabled {
+        cursor: default;
+
+        & > i {
+            opacity: 0.45;
+        }
+    }
+}
+
+.journey-achievements {
+    display: grid;
+    gap: 12px;
+
+    & li {
+        display: flex;
+        align-items: start;
+        gap: 10px;
+    }
+    & li > :last-child {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+    & li > span {
+        display: grid;
+    }
+    & .icon {
+        width: 20px;
+        height: 20px;
+        color: var(--hz-soft);
+    }
+    & .is-done .icon {
+        color: var(--hz-ok);
+        stroke-width: 2.6;
+    }
+}
+
+.journey-records {
+    display: grid;
+    gap: 12px;
+
+    & li {
+        display: grid;
+        grid-template-columns: 1fr auto;
+    }
+    & li > :last-child {
+        grid-column: 1 / -1;
+    }
+}
+.journey-medals li {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    font-variant-numeric: tabular-nums;
+}

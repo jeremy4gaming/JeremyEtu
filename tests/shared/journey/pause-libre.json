@@ -7,12 +7,27 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 1,
+    "goals": [
+        {
+            "label": "Réussis 3 saltos",
+            "count": "3/3",
+            "done": true
+        },
+        {
+            "label": "Entre 2 fois en Flow",
+            "count": "1/2",
+            "done": false
+        },
+        {
+            "label": "Franchis 3 ravins",
+            "count": "1/3",
+            "done": false
+        }
+    ],
     "combo": {
         "multiplier": 3,
         "points": 120
     },
-    "finalCombo": null,
     "chapter": null,
     "online": 1,
     "end": null

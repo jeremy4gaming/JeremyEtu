@@ -16,8 +16,6 @@ export interface Chapter {
     arrival: string | null;
     firstXp: number;
     memories: number;
-    /** Where the story speaks: an act, and metres from its start. */
-    beats: readonly { id: string; act: number; local: number; kind: string }[];
 }
 
 export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
@@ -31,11 +29,6 @@ export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
         arrival: 'Le premier feu répond.',
         firstXp: 250,
         memories: 3,
-        beats: [
-            { id: 'B0', act: 0, local: 20, kind: 'departure' },
-            { id: 'B1', act: 2, local: 120, kind: 'firstBell' },
-            { id: 'B2', act: 4, local: 200, kind: 'arrival' },
-        ],
     },
     {
         id: 'ch2',
@@ -47,11 +40,6 @@ export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
         arrival: 'Le vent se souvient de la route.',
         firstXp: 250,
         memories: 3,
-        beats: [
-            { id: 'B0', act: 0, local: 20, kind: 'beacons' },
-            { id: 'B1', act: 3, local: 60, kind: 'gusts' },
-            { id: 'B2', act: 5, local: 200, kind: 'arrival' },
-        ],
     },
     {
         id: 'ch3',
@@ -63,11 +51,6 @@ export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
         arrival: 'L’eau garde les reflets.',
         firstXp: 250,
         memories: 3,
-        beats: [
-            { id: 'B0', act: 0, local: 20, kind: 'beacons' },
-            { id: 'B1', act: 3, local: 60, kind: 'fireflies' },
-            { id: 'B2', act: 5, local: 200, kind: 'arrival' },
-        ],
     },
     {
         id: 'ch4',
@@ -79,11 +62,6 @@ export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
         arrival: 'La nuit laisse passer.',
         firstXp: 250,
         memories: 3,
-        beats: [
-            { id: 'B0', act: 0, local: 20, kind: 'beacons' },
-            { id: 'B1', act: 4, local: 60, kind: 'lanterns' },
-            { id: 'B2', act: 7, local: 200, kind: 'arrival' },
-        ],
     },
     {
         id: 'ch5',
@@ -95,11 +73,6 @@ export const CHAPTERS: readonly Chapter[] = deepFreeze<Chapter[]>([
         arrival: null,
         firstXp: 400,
         memories: 3,
-        beats: [
-            { id: 'B0', act: 0, local: 20, kind: 'beacons' },
-            { id: 'B1', act: 2, local: 60, kind: 'windRises' },
-            { id: 'B2', act: 3, local: 200, kind: 'arrival' },
-        ],
     },
 ]);
 

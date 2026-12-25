@@ -64,15 +64,3 @@ export function setQuality(quality: Quality) {
 export function setReducedEffects(reducedEffects: boolean) {
     change({ reducedEffects });
 }
-
-export async function toggleFullscreen() {
-    try {
-        if (document.fullscreenElement) {
-            await document.exitFullscreen();
-        } else {
-            await document.documentElement.requestFullscreen();
-        }
-    } catch (error) {
-        reportIgnoredError('fullscreen.toggle', error);
-    }
-}

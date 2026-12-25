@@ -21,7 +21,7 @@ export function settleCombo(state: JourneyState, delta: number) {
     const banked = tickCombo(state.combo, delta, state.grounded);
     if (!banked || banked.points === 0 || tricks === 0) return;
     const { multiplier, points } = banked;
-    announce(state, quietNumbers(state.mode) ? 'COMBO RÉUSSI' : `COMBO ×${multiplier} · +${points}`, 2, true);
+    announce(state, quietNumbers(state.mode) ? 'Combo réussi' : `Combo ×${multiplier} · +${points}`, 2, true);
     if (multiplier >= 2) state.scoreMusic?.sting('comboBank');
     bank(state, banked, tricks);
 }
@@ -32,7 +32,6 @@ export function bankLiveCombo(state: JourneyState) {
     const { tricks } = state.combo;
     const banked = endCombo(state.combo);
     if (banked.points === 0) return;
-    state.finalCombo = banked;
     bank(state, banked, tricks);
 }
 
@@ -69,7 +68,7 @@ export function distanceEvents(state: JourneyState) {
         const bonus = zen ? 0 : 300;
         state.score += bonus;
         keepDistance(state);
-        announce(state, quietNumbers(state.mode) ? 'LE CHEMIN CONTINUE' : `${milestone * 500} MÈTRES · +300`, 1);
+        announce(state, quietNumbers(state.mode) ? 'Le chemin continue' : `${milestone * 500} mètres · +300`, 1);
         playSfx(state, 'milestone');
         emit(state, { type: 'milestone', meters: milestone * 500, bonus });
     }
@@ -95,7 +94,7 @@ export function actEvents(state: JourneyState, level: JourneyLevel) {
         state.lastAct = act.index;
         updateDifficulty(state);
         if (state.highPickupAct !== act.index) state.highPickups = 0;
-        announce(state, `NOUVEL HORIZON · ${act.name.toUpperCase()}`);
+        announce(state, `Nouvel horizon · ${act.name}`);
         playSfx(state, 'act');
         emit(state, { type: 'act:enter', index: act.index, name: act.name });
     }

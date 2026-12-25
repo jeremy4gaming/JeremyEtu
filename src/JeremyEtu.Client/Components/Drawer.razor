@@ -1,0 +1,17 @@
+@* A panel of a game, which a button opens by itself (`commandfor`), without the page: see Scripts/shared/panels.ts. Its
+   title takes the focus. *@
+<dialog id="@Id" class="drawer" closedby="any" aria-labelledby="@(Id)-title">
+    <header>
+        <h2 id="@(Id)-title" tabindex="-1" autofocus>@Title</h2>
+        <button type="button" class="round" command="close" commandfor="@Id" aria-label="Fermer" title="Fermer (Échap)"><Icon Shape="Icons.Close" /></button>
+    </header>
+    @ChildContent
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

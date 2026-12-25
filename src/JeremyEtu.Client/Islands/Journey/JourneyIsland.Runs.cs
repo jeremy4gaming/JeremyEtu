@@ -10,90 +10,78 @@ public sealed partial class JourneyIsland
     private bool _starting;
     private bool _paused;
 
-    // Photo mode hides the pause dialog; the run stays paused.
+    /// <summary>The photo mode hides the pause, where the run stays.</summary>
     private bool _photo;
-    private bool _leftPhoto;
 
     private bool Running => _run is { Finished: false };
 
     [MemberNotNullWhen(true, nameof(_progress))]
-    private bool CanStart => _progress is not null && _failure is null && Launch == LaunchState.Ready && !Running;
+    private bool CanStart => _progress is not null && !_starting && !Running && Place?.Lock is null;
+
+    private Task StartAsync() => StartAsync(null);
+
+    private Task ReplayAsync(uint seed) => StartAsync(seed);
+
+    private async Task StartAsync(uint? seed)
+    {
+        if (!CanStart) return;
+        if (_mode == JourneyMode.Voyage && _chapterId == _progress.Story.First.Id && !_settings.PremiseSeen)
+        {
+            _screen = JourneyScreen.Premise;
+            return;
+        }
+
+        _starting = true;
+        _error = null;
+        var start = _mode == JourneyMode.Voyage ? await StartVoyageAsync() : await StartRunAsync(seed);
+        _starting = false;
+        if (start.Value)
+        {
+            await BeginRunAsync();
+        }
+        else if (start.Status != ScriptStatus.Closed)
+        {
+            _error ??= $"Impossible de partir : {(start.Failed ? start.Error : "le paysage n’est pas prêt.")}";
+            // The prologue has no room for it.
+            if (_screen == JourneyScreen.Premise) _screen = JourneyScreen.Title;
+        }
+    }
+
+    /// <summary>Libre or Zen.</summary>
+    private async Task<ScriptResult<bool>> StartRunAsync(uint? seed)
+    {
+        // It can still be on its way, or there can be another one after a Voyage.
+        await ShowPlaceAsync();
+        return _error is null ? await _engine.StartAsync(_mode, PlayerName, seed) : default;
+    }
+
+    private Task<ScriptResult<bool>> StartVoyageAsync()
+    {
+        // The Voyage goes through the landscapes by itself: nobody knows which one it leaves behind it.
+        _sceneLevelId = null;
+        return _engine.StartVoyageAsync(_chapterId, PlayerName);
+    }
 
     private string PlayerName => _playerName?.Trim() ?? "";
-
-    // ------------------------------------------------------------------ start
-    private Task StartAsync() => StartRunAsync(null);
-
-    private Task ReplayAsync(uint seed) => StartRunAsync(seed);
-
-    private Task StartFromTitleAsync() => _mode == JourneyMode.Voyage ? StartVoyageAsync(_progress?.Story.Next?.Id ?? _chapterId) : StartAsync();
-
-    /// <summary>Libre or Zen, in the chosen landscape.</summary>
-    private async Task StartRunAsync(uint? seed)
-    {
-        if (!CanStart) return;
-        // After a Voyage, or the preview of a chapter, the scene holds another landscape.
-        await SelectLevelAsync(_levelId);
-        if (_sceneLevelId != _levelId || !CanStart) return;
-
-        _starting = true;
-        var start = await _engine.StartAsync(_mode, PlayerName, seed);
-        _starting = false;
-        if (start.Failed) _failure = new($"Démarrage impossible : {start.Error}", InitializeAsync);
-        if (!start.Value) return;
-
-        await BeginRunAsync(_mode);
-        if (_settings.LastMode != _mode || _settings.LastLevel != _levelId)
-            await ApplySettingsAsync(new() { LastMode = _mode, LastLevel = _levelId });
-    }
-
-    /// <summary>A Voyage that cannot start leaves a note in the menus: Libre and Zen keep working.</summary>
-    private async Task StartVoyageAsync(string chapterId)
-    {
-        if (!CanStart) return;
-        _mode = JourneyMode.Voyage;
-        _chapterId = chapterId;
-        if (chapterId == _progress.Story.First.Id && !_settings.PremiseSeen)
-        {
-            Show(JourneyScreen.Premise);
-            return;
-        }
-
-        _starting = true;
-        _voyageNote = null;
-        // Even when it cannot start, the engine has left the landscape that was there.
-        _sceneLevelId = null;
-        var start = await _engine.StartVoyageAsync(chapterId, PlayerName);
-        _starting = false;
-        if (!start.Value)
-        {
-            _voyageNote = start.Failed ? $"Le voyage n’a pas pu partir : {start.Error}" : "Le voyage n’a pas pu partir. Réessaie dans un instant.";
-            // The prologue has no room for the note: the list of chapters shows it.
-            if (_screen == JourneyScreen.Premise) ShowModes();
-            return;
-        }
-
-        await BeginRunAsync(JourneyMode.Voyage);
-        if (_settings.LastMode != JourneyMode.Voyage || _settings.LastChapter != chapterId)
-            await ApplySettingsAsync(new() { LastMode = JourneyMode.Voyage, LastChapter = chapterId });
-    }
 
     private async Task StartFromPremiseAsync()
     {
         if (!CanStart) return;
-        if (!_settings.PremiseSeen) await ApplySettingsAsync(new() { PremiseSeen = true });
-        await StartVoyageAsync(_progress.Story.First.Id);
+        await ApplySettingsAsync(new() { PremiseSeen = true });
+        await StartAsync();
     }
 
-    private Task BeginRunAsync(JourneyMode mode)
+    private async Task BeginRunAsync()
     {
-        _run = new(mode);
-        _settingsOpen = false;
-        // Off the start button, about to be removed: Space must reach the scene to jump.
-        return _stage.TryFocusAsync();
+        _run = new(_mode);
+        // Off the button that is about to go: Space has to reach the scene to jump.
+        await _stage.TryFocusAsync();
+        JourneySettingsPatch choice = _mode == JourneyMode.Voyage
+            ? new() { LastMode = _mode, LastChapter = _chapterId }
+            : new() { LastMode = _mode, LastLevel = _levelId };
+        if (_settings.With(choice) != _settings) await ApplySettingsAsync(choice);
     }
 
-    // ------------------------------------------------------------------ end
     private void CloseRun(JourneyRunSummary summary, RunEnd end)
     {
         _paused = false;
@@ -101,6 +89,12 @@ public sealed partial class JourneyIsland
         var arrived = end.Reason == RunEndReason.Arrival;
         // The Voyage goes on where it stopped, or from its beginning once it is over.
         if (summary.Chapter is { } chapter) _chapterId = arrived ? end.Progress.Story.First.Id : chapter.Id;
-        Show(arrived ? JourneyScreen.Ending : JourneyScreen.Results);
+        _screen = arrived ? JourneyScreen.Ending : JourneyScreen.Results;
+    }
+
+    private Task ShowTitleAsync()
+    {
+        _screen = JourneyScreen.Title;
+        return ShowPlaceAsync();
     }
 }

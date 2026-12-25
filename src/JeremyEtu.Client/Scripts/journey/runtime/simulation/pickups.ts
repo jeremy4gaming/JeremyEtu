@@ -4,7 +4,6 @@ import { flowRules } from '../../flow-mode.ts';
 import { announce, pickupFeedback } from '../feedback.ts';
 import { playSfx } from '../audio.ts';
 import type { ChunkPickup } from '../world.ts';
-import { noticePoints } from './common.ts';
 import { emit } from './events.ts';
 import { completeMastery } from './mastery.ts';
 import type { JourneyState } from '../state.ts';
@@ -40,24 +39,13 @@ function takePickup(state: JourneyState, pickup: ChunkPickup, zen: boolean) {
     // A relic taken during a live chain is at stake and supports it (capped
     // link + partial grace top-up); outside a chain it scores directly.
     const relic = zen ? null : collectComboRelic(state.combo, pickup.points);
-    scorePickup(state, pickup, relic, zen);
+    if (!zen && !relic) state.score += pickup.points;
     const kind = LINES.find((line) => pickup.id.startsWith(`${line}:`)) ?? 'level';
     if (kind === 'high') state.actStats.highTaken++;
     else if (kind === 'low') state.actStats.lowTaken++;
     if (pickup.route === 'skyway' && state.route === 'skyway') trackHighPickup(state, pickup);
     playSfx(state, 'pickup', { chainIndex: relic?.chainIndex ?? null });
     emit(state, { type: 'pickup', kind, route: state.route, points: zen ? 0 : pickup.points });
-}
-
-function scorePickup(state: JourneyState, pickup: ChunkPickup, relic: { multiplier: number } | null, zen: boolean) {
-    if (zen) {
-        announce(state, 'ÉCLAT TROUVÉ');
-    } else if (relic) {
-        announce(state, `ÉCLAT TROUVÉ${noticePoints(state.mode, pickup.points, relic.multiplier)}`);
-    } else {
-        state.score += pickup.points;
-        announce(state, `ÉCLAT TROUVÉ${noticePoints(state.mode, pickup.points)}`);
-    }
 }
 
 /** Voyage: two of them in the same act are one of its goals. */
@@ -68,5 +56,5 @@ function trackHighPickup(state: JourneyState, pickup: ChunkPickup) {
         state.highPickups = 0;
     }
     state.highPickups++;
-    if (state.highPickups >= 2 && completeMastery(state, 4)) announce(state, 'VOIE HAUTE MAÎTRISÉE', 2, true);
+    if (state.highPickups >= 2 && completeMastery(state, 4)) announce(state, 'Voie haute maîtrisée', 2, true);
 }

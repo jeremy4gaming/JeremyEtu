@@ -3,36 +3,23 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCombo } from '../../../Scripts/journey/combo.ts';
 import { hudModel } from '../../../Scripts/journey/runtime/hud/model.ts';
-import { STORM_RISE_LABEL } from '../../../Scripts/journey/runtime/hud/views.ts';
-import { clearStory, renderHud, renderStory } from '../../../Scripts/journey/runtime/hud-view.ts';
-import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
+import { createStory } from '../../../Scripts/journey/runtime/hud/story.ts';
+import { renderHud, type Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { createState, type JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { createStory, storyMemory } from '../../../Scripts/journey/runtime/hud-view/story.ts';
 
 /** What the HUD uses of an element. */
 function fakeNode() {
     const classes = new Set<string>(),
-        style: Record<string, string> = {};
+        properties: Record<string, string> = {};
     return {
         textContent: '',
         hidden: false,
         dataset: {} as Record<string, string | undefined>,
-        attributes: {} as Record<string, string>,
-        style: { ...style, setProperty: (name: string, value: string) => (style[name] = value) },
-        properties: style,
-        get className() {
-            return [...classes].join(' ');
-        },
-        set className(names: string) {
-            classes.clear();
-            for (const name of names.split(' ')) classes.add(name);
-        },
+        properties,
+        style: { transform: '', setProperty: (name: string, value: string) => (properties[name] = value) },
         classList: {
             toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)),
             contains: (name: string) => classes.has(name),
-        },
-        setAttribute(name: string, value: string) {
-            this.attributes[name] = value;
         },
     };
 }
@@ -46,27 +33,21 @@ function fakeHud() {
         format: new Intl.NumberFormat('fr-FR'),
         values: Object.create(null),
         phase: 'playing',
-        layout: '',
-        mode: 'libre',
-        noticeUntil: 0,
-        pulse: { notice: false, combo: false, badge: false, trick: false },
-        live: { pending: null, priority: 0, last: -1e9, route: null, combo: false, flow: false, storm: false },
+        live: { pending: null, priority: 0, last: -1e9 },
         story: createStory(),
-        storyShown: undefined,
         off: [],
     } as unknown as Hud;
-    return { hud, ref };
+    const texts = (...names: string[]) => names.map((name) => ref(name).textContent);
+    return { hud, ref, texts };
 }
 
-const text = 'SALTO ARRIÈRE · ENCHAÎNEMENT ×4';
+const text = 'Salto arrière · enchaînement ×4';
 const notice = `${text} · +550 ×2`;
 
 function chain(): JourneyState {
     const state = Object.assign(createState(), {
         x: 1234.5,
         score: 45678,
-        speed: 21,
-        mastery: 0b001,
         grounded: false,
         runSeconds: 60,
         combo: { ...createCombo(), links: 4, tricks: 2, pending: 1250, grace: 0.3 },
@@ -75,85 +56,72 @@ function chain(): JourneyState {
         noticeUntil: 9000,
         noticePriority: 2,
     });
-    Object.assign(state.lastLaunch, { perfect: true, t: 59.5 });
     Object.assign(state.flow, { enabled: true, active: true, gauge: 0.75, timeLeft: 6, level: 2 });
     Object.assign(state.storm, { enabled: true, active: true, gap: 9, danger: 0.93, warn: 2, lastChance: true });
     return state;
 }
 
 void test('HUD: a chain in the air, under Flow, with the storm on its heels', () => {
-    const { hud, ref } = fakeHud();
-    renderHud(hud, hudModel(chain(), 0), 0);
-    const texts = (...names: string[]) => names.map((name) => ref(name).textContent);
-    assert.deepEqual(texts('score', 'speed', 'coins'), [hud.format.format(45678), '21', '0']);
-    assert.equal(ref('combo').dataset['live'], 'on');
-    assert.equal(ref('comboPoints').textContent, `+${hud.format.format(1250)} en jeu`);
-    assert.deepEqual(texts('trickName', 'trickPoints', 'tag0'), ['Salto arrière', '+550 ×2', 'ENCHAÎNEMENT ×4']);
-    assert.equal(ref('tag1').hidden, true);
-    assert.deepEqual([ref('badge').hidden, ref('badgeText').textContent], [false, 'Parfait']);
-    assert.equal(ref('notice').hidden, true, 'the trick already shows it');
+    const { hud, ref, texts } = fakeHud();
+    renderHud(hud, hudModel(chain(), null, 0), 0);
+    assert.deepEqual(texts('count', 'beside'), [hud.format.format(45678), '1234 m']);
+    assert.deepEqual([ref('combo').hidden, ref('combo').dataset['closing']], [false, 'on'], 'the time runs out');
+    assert.match(ref('chain').textContent, /^\+1.250 ×\d$/u);
+    assert.deepEqual(texts('trickName', 'trickDetail'), ['Salto arrière', 'enchaînement ×4 · +550 ×2']);
+    assert.equal(ref('message').hidden, true, 'the trick already shows it');
     assert.equal(ref('live').textContent, notice, 'but it is read aloud');
-    assert.deepEqual(texts('flowLabel', 'flowTime'), ['Flow II', '6 s']);
-    assert.equal(ref('flowFill').properties['--hz-v'], '0.75');
-    assert.deepEqual(texts('stormLabel', 'stormText'), ['Dernière chance', '9 m']);
-    assert.deepEqual([ref('storm').dataset['warn'], ref('stormEdge').dataset['warn']], ['3', '3']);
-    assert.equal(ref('stormFill').properties['--hz-v'], '0.93');
-    assert.equal(ref('hazard').hidden, true);
-    assert.equal(ref('touch').dataset['air'], 'on');
-    assert.deepEqual([hud.root.dataset['flow'], hud.root.dataset['storm']], ['on', 'on']);
-    assert.deepEqual([ref('c0').dataset['done'], ref('c1').dataset['done']], ['on', 'off']);
+    assert.deepEqual([ref('flowLabel').textContent, ref('flow').dataset['level']], ['Flow II · 6 s', '2']);
+    assert.deepEqual([ref('flow').properties['--at'], ref('way').properties['--at']], ['0.75', '0.93']);
+    assert.deepEqual([ref('way').dataset['warn'], ref('wayLabel').textContent], ['3', 'Dernière chance · 9 m']);
+    assert.deepEqual(
+        [ref('hazard').hidden, ref('goals').dataset['on'], ref('touch').dataset['air']],
+        [true, 'off', 'on']
+    );
 });
 
-void test('HUD: nothing is written twice, and a challenge ticks only when it is completed in front of the player', () => {
+void test('HUD: nothing is written twice; the entrance of a trick plays again for the next one only', () => {
     const { hud, ref } = fakeHud();
     const state = chain();
-    renderHud(hud, hudModel(state, 0), 0);
-    for (const name of ['score', 'trickName', 'notice', 'stormLabel']) ref(name).textContent = 'untouched';
-    renderHud(hud, hudModel(state, 1), 1);
-    for (const name of ['score', 'trickName', 'notice', 'stormLabel'])
-        assert.equal(ref(name).textContent, 'untouched', name);
+    renderHud(hud, hudModel(state, null, 0), 0);
+    const turn = ref('trick').dataset['turn'];
+    const names = ['count', 'trickName', 'wayLabel', 'chain'];
+    for (const name of names) ref(name).textContent = 'untouched';
+    renderHud(hud, hudModel(state, null, 1), 1);
+    for (const name of names) assert.equal(ref(name).textContent, 'untouched', name);
+    assert.equal(ref('trick').dataset['turn'], turn);
 
-    state.mastery = 0b011;
-    renderHud(hud, hudModel(state, 2), 2);
-    assert.equal(ref('c1').dataset['done'], 'on');
-    assert.equal(ref('c1').classList.contains('tick'), true);
-    assert.equal(ref('c0').classList.contains('tick'), false, 'it was done before');
+    state.trickCallout = { text, t: 60, points: 550 };
+    renderHud(hud, hudModel(state, null, 2), 2);
+    assert.notEqual(ref('trick').dataset['turn'], turn);
 });
 
-void test('HUD: the storm comes in with its name, read aloud once', () => {
+void test('HUD: a line fills at once, and empties slowly', () => {
+    const { hud, ref } = fakeHud();
+    const state = chain();
+    const isSnap = (gauge: number) => {
+        state.flow.gauge = gauge;
+        renderHud(hud, hudModel(state, null, 0), 0);
+        return ref('flow').classList.contains('is-snap');
+    };
+    assert.deepEqual([isSnap(0.5), isSnap(0.4), isSnap(0.9)], [true, false, true]);
+});
+
+void test('HUD: a message is said once, never faster than a voice can say it', () => {
     const { hud, ref } = fakeHud();
     const state = createState();
-    Object.assign(state.storm, { enabled: true, gap: 70 });
-    state.runSeconds = 5;
-    renderHud(hud, hudModel(state, 0), 0);
-    assert.deepEqual([ref('storm').hidden, hud.root.dataset['storm']], [true, 'off'], 'still forming');
+    const say = (words: string, now: number) => {
+        Object.assign(state, { notice: words, noticeUntil: now + 2000, noticePriority: 1 });
+        renderHud(hud, hudModel(state, null, now), now);
+        return ref('live').textContent;
+    };
+    assert.equal(say('Mission accomplie', 0), 'Mission accomplie');
+    assert.deepEqual([ref('message').hidden, ref('messageText').textContent], [false, 'Mission accomplie']);
+    assert.equal(say('Succès · Brise', 500), 'Mission accomplie', 'too early');
+    renderHud(hud, hudModel(state, null, 1600), 1600);
+    assert.equal(ref('live').textContent, 'Succès · Brise');
 
-    Object.assign(state.storm, { active: true, gap: 64, danger: 0.2 });
-    state.runSeconds = state.storm.params.grace;
-    renderHud(hud, hudModel(state, 2000), 2000);
-    assert.deepEqual([ref('storm').hidden, ref('storm').dataset['rise']], [false, 'on']);
-    assert.deepEqual([ref('stormLabel').textContent, ref('live').textContent], [STORM_RISE_LABEL, STORM_RISE_LABEL]);
-
-    ref('live').textContent = '';
-    state.runSeconds += 1;
-    renderHud(hud, hudModel(state, 4000), 4000);
-    assert.equal(ref('live').textContent, '');
-    state.runSeconds += 4;
-    renderHud(hud, hudModel(state, 6000), 6000);
-    assert.deepEqual([ref('storm').dataset['rise'], ref('stormLabel').textContent], ['off', 'Tempête']);
-});
-
-void test('HUD: a memory of Voyage is counted with those of earlier runs, then its line goes', () => {
-    const { hud, ref } = fakeHud();
-    const lights = () => ['s0', 's1', 's2'].map((name) => ref(name).classList.contains('done'));
-    clearStory(hud);
-    assert.deepEqual([ref('memory').hidden, lights()], [true, [false, false, false]]);
-    storyMemory(hud.story, 12);
-    renderStory(hud, 12.1, [true, false, true]);
-    assert.deepEqual([ref('memory').hidden, ref('memoryText').textContent], [false, 'Souvenir 2/3']);
-    assert.deepEqual(lights(), [true, false, true]);
-    renderStory(hud, 20, [true, false, true]);
-    assert.deepEqual([ref('memory').hidden, lights()], [true, [true, false, true]]);
-    clearStory(hud);
-    assert.deepEqual(lights(), [false, false, false], 'a new run starts without them');
+    const told = { kind: 'chapter', lead: 'Chapitre II · jour', text: 'Le vent' } as const;
+    renderHud(hud, hudModel(state, told, 3200), 3200);
+    assert.deepEqual([ref('message').dataset['kind'], ref('messageLead').textContent], ['chapter', told.lead]);
+    assert.equal(ref('live').textContent, 'Chapitre II · jour · Le vent');
 });

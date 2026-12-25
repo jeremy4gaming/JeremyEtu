@@ -1,0 +1,82 @@
+@using System.Globalization
+@* Every change is applied at once, and kept by the engine. *@
+<section>
+    <h3>Son</h3>
+    <label class="journey-switch"><input type="checkbox" checked="@Settings.Sound" @onchange="args => ApplyAsync(new() { Sound = args.Value is true })" /><span>Musique et effets</span></label>
+    @foreach (var (label, read, patch) in Volumes)
+    {
+        <label class="journey-slider"><span>@label</span><output>@read(Settings.Volumes) %</output><input type="range" min="0" max="100" step="5" value="@read(Settings.Volumes)" @oninput="args => SetVolumeAsync(args, patch)" disabled="@(!Settings.Sound)" /></label>
+    }
+</section>
+<section>
+    <h3>Commandes</h3>
+    <ChoiceGroup Legend="Saut" Options="JumpModes" Current="Settings.JumpMode" OnApply="(JumpMode value) => ApplyAsync(new() { JumpMode = value })"
+                 Note='@(Settings.JumpMode == JumpMode.Toggle ? "Un appui pour plonger, un autre pour sauter ; en l’air, un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s’envoler.")' />
+    <div class="is-touch">
+        <ChoiceGroup Legend="Bouton Sauter" Options="TouchSides" Current="Settings.TouchButton" OnApply="(TouchButtonSide value) => ApplyAsync(new() { TouchButton = value })" />
+    </div>
+    <ul class="journey-keys is-keys">
+        <li><kbd>Espace</kbd> sauter, maintenir pour plonger</li>
+        <li><kbd>Échap</kbd> pause</li>
+        <li><kbd>R</kbd> recommencer, depuis la pause</li>
+        <li><kbd>P</kbd> photo, depuis la pause</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> changer de lieu</li>
+    </ul>
+</section>
+<section>
+    <h3>Lisibilité</h3>
+    <ChoiceGroup Legend="Taille du texte" Options="TextSizes" Current="Settings.TextSize" OnApply="(int value) => ApplyAsync(new() { TextSize = value })" />
+    <ChoiceGroup Legend="Récit du Voyage" Options="SubtitleSizes" Current="Settings.SubtitleSize" OnApply="(SubtitleSize value) => ApplyAsync(new() { SubtitleSize = value })" />
+    <ChoiceGroup Legend="Contraste" Options="Contrasts" Current="Settings.HudContrast" OnApply="(HudContrast value) => ApplyAsync(new() { HudContrast = value })" />
+    <ChoiceGroup Legend="Couleurs" Options="Palettes" Current="Settings.Palette" OnApply="(StatePalette value) => ApplyAsync(new() { Palette = value })" />
+</section>
+<section>
+    <h3>Image</h3>
+    <ChoiceGroup Legend="Mouvements" Options="Motions" Current="Settings.ReducedMotion" OnApply="(MotionPreference value) => ApplyAsync(new() { ReducedMotion = value })" />
+    <ChoiceGroup Legend="Effets" Options="Graphics" Current="Settings.Graphics" OnApply="(GraphicsQuality value) => ApplyAsync(new() { Graphics = value })"
+                 Note='@(Settings.Graphics == GraphicsQuality.Auto ? "Réduits sur un écran tactile, ou si l’image ralentit." : null)' />
+    <button type="button" class="journey-link" @onclick="OnFullscreen"><Icon Shape="Icons.FullScreen" />Plein écran</button>
+</section>
+@if (!Running)
+{
+    <label class="journey-name"><span>Ton nom, pour les autres voyageurs</span><input type="text" maxlength="24" value="@PlayerName" @onchange="args => PlayerNameChanged.InvokeAsync(args.Value?.ToString())" placeholder="Voyageur" autocomplete="nickname" /></label>
+}
+
+@code {
+    private static readonly (string Label, Func<JourneyVolumes, int> Read, Func<int, JourneyVolumesPatch> Patch)[] Volumes =
+    [
+        ("Général", volumes => volumes.Master, value => new() { Master = value }),
+        ("Musique", volumes => volumes.Music, value => new() { Music = value }),
+        ("Effets", volumes => volumes.Sfx, value => new() { Sfx = value }),
+        ("Vent", volumes => volumes.Ambient, value => new() { Ambient = value })
+    ];
+
+    private static readonly (JumpMode, string)[] JumpModes = [(JumpMode.Hold, "Maintenir"), (JumpMode.Toggle, "Deux appuis")];
+    private static readonly (TouchButtonSide, string)[] TouchSides = [(TouchButtonSide.Left, "Gauche"), (TouchButtonSide.Right, "Droite"), (TouchButtonSide.Hidden, "Masqué")];
+    private static readonly (int, string)[] TextSizes = [(100, "100 %"), (125, "125 %"), (150, "150 %")];
+    private static readonly (SubtitleSize, string)[] SubtitleSizes = [(SubtitleSize.S, "Petit"), (SubtitleSize.M, "Moyen"), (SubtitleSize.L, "Grand")];
+    private static readonly (HudContrast, string)[] Contrasts = [(HudContrast.Standard, "Normal"), (HudContrast.High, "Renforcé")];
+    private static readonly (StatePalette, string)[] Palettes = [(StatePalette.Standard, "Normales"), (StatePalette.Colorblind, "Daltonisme")];
+    private static readonly (MotionPreference, string)[] Motions = [(MotionPreference.System, "Système"), (MotionPreference.On, "Réduits"), (MotionPreference.Off, "Complets")];
+    private static readonly (GraphicsQuality, string)[] Graphics = [(GraphicsQuality.Auto, "Auto"), (GraphicsQuality.Full, "Complets"), (GraphicsQuality.Reduced, "Réduits")];
+
+    [Parameter, EditorRequired] public JourneySettings Settings { get; set; } = default!;
+
+    [Parameter] public EventCallback<JourneySettingsPatch> OnChange { get; set; }
+
+    [Parameter] public EventCallback OnFullscreen { get; set; }
+
+    /// <summary>The name cannot change during a run.</summary>
+    [Parameter] public bool Running { get; set; }
+
+    [Parameter] public string? PlayerName { get; set; }
+
+    [Parameter] public EventCallback<string?> PlayerNameChanged { get; set; }
+
+    private Task ApplyAsync(JourneySettingsPatch patch) => OnChange.InvokeAsync(patch);
+
+    private Task SetVolumeAsync(ChangeEventArgs args, Func<int, JourneyVolumesPatch> patch) =>
+        int.TryParse(args.Value?.ToString(), CultureInfo.InvariantCulture, out var value)
+            ? ApplyAsync(new() { Volumes = patch(Math.Clamp(value, 0, 100)) })
+            : Task.CompletedTask;
+}

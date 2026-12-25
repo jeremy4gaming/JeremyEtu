@@ -1,5 +1,6 @@
-// « Maintenir pour commencer » : on the title screen, the gesture of the first jump starts the run. What was held does not
+// « Maintenir pour partir » : on the title screen, the gesture of the first jump starts the run. What was held does not
 // jump, as `press` refuses until the run is on. The script has the whole gesture: its feedback does not wait for the page.
+import { isPanelOpen } from '../../../shared/panels.ts';
 import type { InputOwner } from '../input.ts';
 import type { JourneyState } from '../state.ts';
 
@@ -19,7 +20,7 @@ const pageOf = (state: JourneyState) => state.stage?.parentElement;
 
 function canStart(state: JourneyState) {
     const { screen, busy } = pageOf(state)?.dataset ?? {};
-    return screen === 'title' && busy !== 'true' && state.levelReady && !state.playing;
+    return screen === 'title' && busy !== 'true' && !state.playing && !isPanelOpen();
 }
 
 /** Returns whether it has begun: one at a time. */

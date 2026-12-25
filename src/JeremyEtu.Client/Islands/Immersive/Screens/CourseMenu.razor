@@ -1,23 +1,23 @@
 @* One course at a time, which plays behind the menu; the eighteen of them are one touch away. *@
 <section class="im-screen im-menu" aria-labelledby="im-title">
     <header class="im-top">
-        <a href="/" class="im-round" aria-label="Quitter Immersive" title="Quitter"><Icon Shape="Icons.Back" /></a>
+        <a href="/" class="round" aria-label="Quitter Immersive" title="Quitter"><Icon Shape="Icons.Back" /></a>
         <h1 id="im-title" class="im-wordmark">Immersive</h1>
         <button type="button" class="im-owner" command="show-modal" commandfor="im-cube" disabled="@(!Ready)" title="Ton cube">
             <i class="im-cube" style="--cube:@State.Economy.Color"></i>
             <span class="im-owner-name">@(PlayerName is { Length: > 0 } name ? name : "Ton cube")</span>
             <i class="im-coin"></i><b><span class="visually-hidden">Grosses pièces : </span>@State.Economy.Balance</b>
         </button>
-        <button type="button" class="im-round" command="show-modal" commandfor="im-ranking" disabled="@(!Ready)" aria-label="Classement" title="Classement"><Icon Shape="Icons.Ranking" /></button>
-        <button type="button" class="im-round im-sound" @onclick="OnSound" disabled="@(!Ready)" aria-pressed="@Aria(State.Settings.SoundEnabled)" aria-label="Son" title="Son (M)"><Icon Shape="@(State.Settings.SoundEnabled ? Icons.Sound : Icons.Muted)" /></button>
-        <button type="button" class="im-round" command="show-modal" commandfor="im-options" disabled="@(!Ready)" aria-label="Options" title="Options"><Icon Shape="Icons.Settings" /></button>
+        <button type="button" class="round" command="show-modal" commandfor="im-ranking" disabled="@(!Ready)" aria-label="Classement" title="Classement"><Icon Shape="Icons.Ranking" /></button>
+        <button type="button" class="round im-sound" @onclick="OnSound" disabled="@(!Ready)" aria-pressed="@Aria(State.Settings.SoundEnabled)" aria-label="Son" title="Son (M)"><Icon Shape="@(State.Settings.SoundEnabled ? Icons.Sound : Icons.Muted)" /></button>
+        <button type="button" class="round" command="show-modal" commandfor="im-options" disabled="@(!Ready)" aria-label="Options" title="Options"><Icon Shape="Icons.Settings" /></button>
     </header>
 
     @if (Error is not null)
     {
         <div class="im-course" role="alert">
             <h2>Le jeu n’a pas démarré</h2>
-            <p>@Error</p>
+            <p>Raison : @Error</p>
         </div>
     }
     else if (State.Level is { } level)
@@ -35,7 +35,7 @@
 
     @* The courses come with the page, before the engine: until it starts, nothing here would answer. *@
     <div class="im-controls">
-        <button type="button" class="im-round" @onclick="() => OnStep.InvokeAsync(-1)" disabled="@(!Ready)" aria-label="Course précédente" title="Course précédente (←)"><Icon Shape="Icons.Back" /></button>
+        <button type="button" class="round" @onclick="() => OnStep.InvokeAsync(-1)" disabled="@(!Ready)" aria-label="Course précédente" title="Course précédente (←)"><Icon Shape="Icons.Back" /></button>
         @if (Error is not null)
         {
             <button type="button" class="im-play" @onclick="OnRetry"><Icon Shape="Icons.Restart" /><b>Réessayer</b></button>
@@ -45,7 +45,7 @@
             var waits = !Ready || State.Run.IsStarting;
             <button type="button" class="im-play" @onclick="OnPlay" disabled="@waits" title="Jouer (Espace)"><Icon Shape="Icons.Play" /><b>@(waits ? "Chargement" : "Jouer")</b></button>
         }
-        <button type="button" class="im-round" @onclick="() => OnStep.InvokeAsync(1)" disabled="@(!Ready)" aria-label="Course suivante" title="Course suivante (→)"><Icon Shape="Icons.Next" /></button>
+        <button type="button" class="round" @onclick="() => OnStep.InvokeAsync(1)" disabled="@(!Ready)" aria-label="Course suivante" title="Course suivante (→)"><Icon Shape="Icons.Next" /></button>
     </div>
 
     <nav class="im-pads" aria-label="Courses">

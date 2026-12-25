@@ -7,9 +7,24 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 0,
+    "goals": [
+        {
+            "label": "Une figure propre",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Une figure sur la voie haute",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Deux éclats hauts",
+            "count": "0/2",
+            "done": false
+        }
+    ],
     "combo": null,
-    "finalCombo": null,
     "chapter": {
         "id": "ch2",
         "memoriesFound": 1
@@ -39,19 +54,16 @@
                 "Vert des sources"
             ],
             "biomes": [],
-            "libre": null,
-            "voyage": {
-                "chapters": [
-                    {
-                        "id": "ch1",
-                        "seconds": 130,
-                        "newBest": false,
-                        "memoriesFound": 2,
-                        "memoriesTotal": 3
-                    }
-                ],
-                "memories": 3
-            }
+            "chapters": [
+                {
+                    "id": "ch1",
+                    "seconds": 130,
+                    "newBest": false,
+                    "memoriesFound": 2,
+                    "memoriesTotal": 3
+                }
+            ],
+            "libre": null
         },
         "progress": {
             "profile": {
@@ -64,9 +76,8 @@
             "missions": [
                 {
                     "id": "M33",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Entrer 2 fois en Flow",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -76,9 +87,8 @@
                 },
                 {
                     "id": "M02",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Prendre le passage haut 2 fois",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -88,9 +98,8 @@
                 },
                 {
                     "id": "M03",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Ramasser 20 éclats",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 20,
                     "echo": false,

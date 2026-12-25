@@ -9,17 +9,17 @@ const WAITING_MAX = 3;
 export function noticeFor(effect: Effect, mode: RunMode) {
     switch (effect.kind) {
         case 'mission': {
-            const label = effect.echo ? 'ÉCHO ACCOMPLI' : 'MISSION ACCOMPLIE';
+            const label = effect.echo ? 'Écho accompli' : 'Mission accomplie';
             return mode === 'voyage' ? label : `${label} · +${effect.xp} XP`;
         }
         case 'achievement':
-            return `SUCCÈS · ${effect.name.toUpperCase()}`;
+            return `Succès · ${effect.name}`;
         case 'cosmetic':
-            return `NOUVEL OBJET · ${effect.name.toUpperCase()}`;
+            return `Nouvel objet · ${effect.name}`;
         case 'biome':
-            return `UN HORIZON S’OUVRE · ${effect.name.toUpperCase()}`;
+            return `Un horizon s’ouvre · ${effect.name}`;
         case 'epilogue':
-            return 'TOUS LES SOUVENIRS · ÉPILOGUE';
+            return 'Tous les souvenirs · épilogue';
         case 'memory':
         case 'chapter':
             return null;

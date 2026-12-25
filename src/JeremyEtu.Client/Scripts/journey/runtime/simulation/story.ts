@@ -3,7 +3,7 @@ import { skywayHeight, actLayout } from '../../world-sequence.ts';
 import { actFeatures } from '../../features.ts';
 import { buildStory, memoryReach } from '../../story.ts';
 import { course, terrainHeight } from '../track.ts';
-import { announce, pickupFeedback } from '../feedback.ts';
+import { pickupFeedback } from '../feedback.ts';
 import { playSfx } from '../audio.ts';
 import { emit } from './events.ts';
 import type { JourneyState } from '../state.ts';
@@ -34,24 +34,17 @@ export function collectMemories(state: JourneyState) {
             if (found[memory.slot] || !memoryReach(memory, state.x, state.y, state.route)) continue;
             found[memory.slot] = 1;
             pickupFeedback(state, memory);
-            // Voyage only (quiet): the HUD story layer shows the count itself.
-            announce(state, 'SOUVENIR RETROUVÉ', 1);
             playSfx(state, 'milestone');
             emit(state, { type: 'memory:found', chapterId: chapter.id, index: memory.index, memoryId: memory.id });
         }
     }
 }
 
-// The marks of the way, the ends of chapters, and the arrival.
+// The ends of chapters, and the arrival.
 export function storyEvents(state: JourneyState) {
     const { story } = state;
     if (!story) return;
-    const beats = story.beats,
-        chapters = story.chapters;
-    while (state.storyBeat < beats.length && state.x >= required(beats[state.storyBeat], 'beats[storyBeat]').x) {
-        const beat = required(beats[state.storyBeat++], 'beats[storyBeat]');
-        emit(state, { type: 'chapter:beat', chapterId: beat.chapterId, beat: beat.beat });
-    }
+    const { chapters } = story;
     while (
         !state.voyageArrived &&
         state.storyChapter < chapters.length &&

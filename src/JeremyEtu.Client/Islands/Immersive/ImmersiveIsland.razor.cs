@@ -7,9 +7,9 @@ using Microsoft.JSInterop;
 namespace JeremyEtu.Client.Islands.Immersive;
 
 /// <summary>Immersive: the engine runs the game, this page shows what it says and forwards the player's choices.</summary>
-public sealed partial class ImmersiveIsland(IJSRuntime js)
+public sealed partial class ImmersiveIsland(IJSRuntime js, ILogger<ImmersiveIsland> logger)
 {
-    private readonly ScriptModule _game = new(js, "./dist/immersive.js", "initializeImmersiveGame", "disposeImmersiveGame");
+    private readonly ScriptModule _game = new(js, logger, "./dist/immersive.js", "initializeImmersiveGame", "disposeImmersiveGame");
     private DotNetObjectReference<ImmersiveIsland>? _callbacks;
     private bool _disposed;
     private string? _loadError;

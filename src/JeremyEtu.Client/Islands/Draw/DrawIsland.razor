@@ -141,7 +141,7 @@
     private bool _hasFailed;
     private bool _exportFailed;
 
-    public DrawIsland(IJSRuntime js) => _drawing = new(js, "./dist/draw.js", "initDrawing", "disposeDrawing");
+    public DrawIsland(IJSRuntime js, ILogger<DrawIsland> logger) => _drawing = new(js, logger, "./dist/draw.js", "initDrawing", "disposeDrawing");
 
     [JSInvokable]
     public Task OnSketchChanged(string payload) =>

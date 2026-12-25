@@ -14,7 +14,7 @@ export function isChapterOpen(save: Save, id: string) {
 export function followStory(model: Model, run: Run, event: RunEvent): Effect[] {
     if (event.type !== 'memory:found' && event.type !== 'chapter:end') return [];
     const complete = isStoryComplete(model.save);
-    const effects = event.type === 'memory:found' ? findMemory(model, run, event) : endChapter(model, run, event);
+    const effects = event.type === 'memory:found' ? findMemory(model, event) : endChapter(model, run, event);
     if (!complete && isStoryComplete(model.save)) effects.push({ kind: 'epilogue' });
     return effects;
 }
@@ -23,9 +23,8 @@ export function followStory(model: Model, run: Run, event: RunEvent): Effect[] {
 const isStoryComplete = (save: Save) =>
     achieved(save, { kind: 'chapter', id: 'ch5' }) && achieved(save, { kind: 'memories' });
 
-function findMemory(model: Model, run: Run, { chapterId, index }: EventOf<'memory:found'>): Effect[] {
+function findMemory(model: Model, { chapterId, index }: EventOf<'memory:found'>): Effect[] {
     const { memories } = chapterOf(model.save, chapterId);
-    run.memories++;
     if (memories[index]) return [];
     memories[index] = true;
     earn(model, 'memories', MEMORY_XP);

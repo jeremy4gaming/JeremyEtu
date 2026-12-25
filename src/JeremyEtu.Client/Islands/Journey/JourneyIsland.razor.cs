@@ -1,60 +1,56 @@
 using JeremyEtu.Client.Interop;
 using JeremyEtu.Client.Islands.Journey.Models;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace JeremyEtu.Client.Islands.Journey;
 
 /// <summary>
-/// Horizons: owns the engine and decides which screen is shown. The screens only display what they are given;
-/// runs are in JourneyIsland.Runs.cs and the calls coming from the engine in JourneyIsland.Callbacks.cs.
+/// Horizons: owns the engine and decides which screen is there. The screens only show what they are given; the runs are in
+/// JourneyIsland.Runs.cs and the calls of the engine in JourneyIsland.Callbacks.cs.
 /// </summary>
-public sealed partial class JourneyIsland(IJSRuntime js)
+public sealed partial class JourneyIsland(IJSRuntime js, ILogger<JourneyIsland> logger)
 {
     // Engine.
-    private readonly JourneyEngine _engine = new(js);
+    private readonly JourneyEngine _engine = new(js, logger);
     private ElementReference _stage;
     private ElementReference _hudRoot;
     private DotNetObjectReference<JourneyIsland>? _callbacks;
     private bool _disposed;
 
-    // Landscapes.
-    private IReadOnlyList<JourneyLevel> _levels = [];
-    private bool _sceneReady;
-    private bool _loadingScene;
-    private Failure? _failure;
-    private string? _sceneLevelId;
-    private string _levelName = "L’aube des dunes";
-    private string _accent = "#ffe1a0";
-
-    // Menus.
+    // Menus. Without the progression, the engine has not started yet.
     private JourneyScreen _screen;
     private JourneySettings _settings = new();
-    private bool _settingsOpen;
     private string? _playerName = "Voyageur";
+    private JourneyProgress? _progress;
+    private CollectionView? _collection;
+    private bool _changing;
+
+    /// <summary>What went wrong. The button that starts a run tries again.</summary>
+    private string? _error;
+
+    // Where the next run goes.
+    private IReadOnlyList<JourneyLevel> _levels = [];
     private JourneyMode _mode;
     private string _levelId = "";
     private string _chapterId = "";
-    private string? _voyageNote;
 
-    // Progression. Null until the engine has started: the menus open with it.
-    private JourneyProgress? _progress;
-    private CollectionView? _collection;
-    private CollectionTab _collectionTab;
-    private bool _changing;
+    /// <summary>The landscape behind the menus, or on its way there: the last one asked for wins.</summary>
+    private string? _sceneLevelId;
+    private Task _scene = Task.CompletedTask;
 
-    private LaunchState Launch => _starting ? LaunchState.Starting : _loadingScene || !_sceneReady ? LaunchState.Loading : LaunchState.Ready;
+    private Place? Place => _progress is null ? null
+        : _mode == JourneyMode.Voyage ? Place.Of(_progress.Story, _chapterId)
+        : Place.Of(_levels, _progress.Biome(_levelId));
 
-    private string ScreenName => this switch
+    private JourneyLevel? Landscape => _levels.FirstOrDefault(level => level.Id == Place?.LevelId);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        { Running: true } => "play",
-        { _failure: not null } => "error",
-        { _progress: null } => "loading",
-        _ => _screen.Wire
-    };
-
-    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? InitializeAsync() : Task.CompletedTask;
+        if (!firstRender) return;
+        await InitializeAsync();
+        if (!_disposed) StateHasChanged();
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -66,133 +62,83 @@ public sealed partial class JourneyIsland(IJSRuntime js)
     // ------------------------------------------------------------------ loading
     private async Task InitializeAsync()
     {
-        _sceneReady = false;
-        _failure = null;
-        if (await LoadEngineAsync() is { } error) _failure = new(error, InitializeAsync);
-        if (!_disposed) StateHasChanged();
-    }
-
-    /// <summary>Opens the menus, or returns the message to show.</summary>
-    private async Task<string?> LoadEngineAsync()
-    {
+        _error = null;
         var engine = await _engine.LoadAsync();
-        if (engine.Failed) return $"Chargement impossible : {engine.Error}";
-        if (!engine.Ok) return null;
+        if (engine.Failed) _error = $"Le jeu n’a pas pu se charger : {engine.Error}";
+        if (!engine.Ok) return;
 
         _settings = await _engine.GetSettingsAsync() ?? new();
-        // Text size and contrast already apply to the loading screen.
+        // The size of the text and the contrast are already those of the player while the rest loads.
         StateHasChanged();
 
         _callbacks ??= DotNetObjectReference.Create(this);
         var start = await _engine.InitializeAsync(_stage, _callbacks, _hudRoot);
-        if (start.Failed) return $"Chargement impossible : {start.Error}";
-        if (start.Value is not { } menus) return null;
-        if (menus.Levels.Count == 0) return "Aucun voyage disponible pour le moment.";
-
-        OpenMenus(menus.Levels, menus.Progress);
-        await SelectLevelAsync(_levelId);
-        return null;
+        if (start.Failed) _error = $"Le jeu n’a pas pu démarrer : {start.Error}";
+        if (start.Value is not { } menus) return;
+        OpenMenus(menus);
+        await ShowPlaceAsync();
     }
 
-    /// <summary>First launch: the prologue, then chapter I, rather than a choice of modes.</summary>
-    private void OpenMenus(IReadOnlyList<JourneyLevel> levels, JourneyProgress progress)
+    private void OpenMenus(JourneyStart menus)
     {
-        var firstLaunch = progress.FirstLaunch && !_settings.PremiseSeen;
-        _mode = firstLaunch ? JourneyMode.Voyage : _settings.LastMode;
-        _screen = firstLaunch ? JourneyScreen.Premise : JourneyScreen.Title;
-        _chapterId = progress.Story.Pick(_settings.LastChapter).Id;
-        var open = levels.Where(level => progress.Biome(level.Id).Unlocked).ToList();
-        _levelId = (open.Find(level => level.Id == _settings.LastLevel) ?? open[0]).Id;
-        _levels = levels;
-        _progress = progress;
-    }
-
-    /// <summary>The landscape of Libre and Zen.</summary>
-    private async Task SelectLevelAsync(string levelId)
-    {
-        if (_loadingScene || Running || _progress?.Biome(levelId).Unlocked != true) return;
-        if (levelId == _sceneLevelId || await LoadSceneAsync(levelId, () => SelectLevelAsync(levelId))) _levelId = levelId;
-    }
-
-    /// <summary>Shows the landscape of a chapter, even if it is not open yet in Libre, whose choice does not change.</summary>
-    private async Task PreviewAsync(string levelId)
-    {
-        if (_loadingScene || Running || levelId == _sceneLevelId) return;
-        await LoadSceneAsync(levelId, () => PreviewAsync(levelId));
-    }
-
-    private async Task<bool> LoadSceneAsync(string levelId, Func<Task> retry)
-    {
-        _loadingScene = true;
-        _failure = null;
+        (_levels, _progress) = menus;
+        _mode = _progress.FirstLaunch && !_settings.PremiseSeen ? JourneyMode.Voyage : _settings.LastMode;
+        _chapterId = _progress.Story.Pick(_settings.LastChapter).Id;
+        _levelId = (_levels.FirstOrDefault(level => level.Id == _settings.LastLevel && _progress.Biome(level.Id).Unlocked) ?? _levels[0]).Id;
         StateHasChanged();
+    }
 
-        var scene = await _engine.SelectLevelAsync(levelId);
-        _loadingScene = false;
-        if (scene.Failed) _failure = new($"Voyage indisponible : {scene.Error}", retry);
-        if (!scene.Ok) return false;
+    // ------------------------------------------------------------------ choice of a place
+    private Task SelectModeAsync(JourneyMode mode)
+    {
+        _mode = mode;
+        return ShowPlaceAsync();
+    }
 
-        var level = _levels.Single(level => level.Id == levelId);
+    /// <summary>Goes from place to place, through those that are not open yet too.</summary>
+    /// <param name="step">1 for the next one, -1 for the one before.</param>
+    private Task StepAsync(int step)
+    {
+        if (_progress is null) return Task.CompletedTask;
+        if (_mode == JourneyMode.Voyage) _chapterId = Around(_progress.Chapters, chapter => chapter.Id == _chapterId, step).Id;
+        else _levelId = Around(_levels, level => level.Id == _levelId, step).Id;
+        return ShowPlaceAsync();
+    }
+
+    private static T Around<T>(IReadOnlyList<T> places, Func<T, bool> isChosen, int step)
+    {
+        var chosen = places.Index().Single(place => isChosen(place.Item)).Index;
+        return places[(chosen + step + places.Count) % places.Count];
+    }
+
+    /// <summary>Shows the landscape of the chosen place, or waits for it when it is already on its way.</summary>
+    private Task ShowPlaceAsync()
+    {
+        if (Place is not { LevelId: var levelId } || levelId == _sceneLevelId) return _scene;
         _sceneLevelId = levelId;
-        _levelName = level.Name;
-        _accent = level.AccentColor;
-        _sceneReady = true;
-        return true;
+        return _scene = LoadSceneAsync(levelId);
     }
 
-    // ------------------------------------------------------------------ navigation
-    private void Show(JourneyScreen screen)
+    private async Task LoadSceneAsync(string levelId)
     {
-        _settingsOpen = false;
-        _screen = screen;
+        _error = null;
+        var scene = await _engine.SelectLevelAsync(levelId);
+        // Another one may have been asked for in the meantime.
+        if (!scene.Failed || _sceneLevelId != levelId) return;
+        _sceneLevelId = null;
+        _error = $"Ce paysage n’a pas pu se charger : {scene.Error}";
     }
 
-    private void ShowTitle() => Show(JourneyScreen.Title);
-
-    private void ShowModes() => Show(JourneyScreen.Modes);
-
-    private void ShowMissions() => Show(JourneyScreen.Missions);
-
-    private Task ShowCollectionAsync(CollectionTab tab)
-    {
-        _collectionTab = tab;
-        Show(JourneyScreen.Collection);
-        return LoadCollectionAsync();
-    }
-
-    private void OnMenuKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key != "Escape") return;
-        if (_settingsOpen) _settingsOpen = false;
-        // The results have their own Escape, ignored while a key is still held from the run.
-        else if (_screen != JourneyScreen.Results) ShowTitle();
-    }
-
-    private void ClearVoyageNote()
-    {
-        if (_mode != JourneyMode.Voyage) _voyageNote = null;
-    }
-
-    private Task SelectChapterAsync(Chapter chapter)
-    {
-        if (_starting || !chapter.Unlocked) return Task.CompletedTask;
-        _chapterId = chapter.Id;
-        _voyageNote = null;
-        return PreviewAsync(chapter.LevelId);
-    }
-
-    // ------------------------------------------------------------------ settings
-    private void ToggleSettings() => _settingsOpen = !_settingsOpen;
-
-    private Task ToggleSoundAsync() => ApplySettingsAsync(new() { Sound = !_settings.Sound });
-
+    // ------------------------------------------------------------------ settings and progression
     private Task ApplySettingsAsync(JourneySettingsPatch patch)
     {
         _settings = _settings.With(patch);
         return _engine.ApplySettingsAsync(patch);
     }
 
-    // ------------------------------------------------------------------ progression
+    /// <summary>What is new in it has been seen.</summary>
+    private Task OpenNotebookAsync() => ChangeAsync(LoadCollectionAsync);
+
     // Without an answer, what was there stays.
     private async Task LoadCollectionAsync() => _collection = await _engine.GetCollectionAsync() ?? _collection;
 
@@ -213,7 +159,4 @@ public sealed partial class JourneyIsland(IJSRuntime js)
         _progress = await _engine.GetProgressAsync() ?? _progress;
         _changing = false;
     }
-
-    /// <summary>What went wrong, and how to try again.</summary>
-    private sealed record Failure(string Message, Func<Task> Retry);
 }

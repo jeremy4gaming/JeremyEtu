@@ -46,7 +46,6 @@ export interface EventFields {
     'obstacle:hit': { kind: 'rock' | 'pillar' };
     'gap:clear': { gapId: number; width: number; close: boolean; margin: number };
     'memory:found': { chapterId: string; index: number; memoryId: string };
-    'chapter:beat': { chapterId: string; beat: string };
     'chapter:end': { chapterId: string };
     'flow:start': Record<never, never>;
     'flow:end': { reason: 'timeout' | 'wipeout'; seconds: number };

@@ -136,7 +136,7 @@ function cleanTouchdown(state: JourneyState, touch: Touchdown, frame: StepFrame)
     const flipped = turns > 0 && completeMastery(state, 1),
         high = landing === 'skyway' && completeMastery(state, 2);
     const points = noticePoints(state.mode, summary.points, summary.multiplier);
-    announce(state, `${summary.label}${points}${flipped || high ? ' · DÉFI' : ''}`, 2);
+    announce(state, `${summary.label}${points}${flipped || high ? ' · défi' : ''}`, 2);
     playSfx(state, 'landClean', { turns });
     if (enteredSkyway) playSfx(state, 'skyway');
 }
@@ -147,8 +147,8 @@ function difficultTouchdown(state: JourneyState, touch: Touchdown, frame: StepFr
     const late = grabLeft > LATE_GRAB_TOLERANCE;
     const lost = frame.zen ? null : endCombo(state.combo);
     if (!frame.zen) state.speed = Math.max(frame.profile.floor, state.speed - 3);
-    const label = late ? 'SAISIE TROP TARD' : 'RÉCEPTION DIFFICILE';
-    announce(state, lost?.links ? `${label} · COMBO PERDU` : label, 2);
+    const label = late ? 'Saisie trop tard' : 'Réception difficile';
+    announce(state, lost?.links ? `${label} · combo perdu` : label, 2);
     // A hard landing drains the gauge (or Flow time) and lets the storm surge.
     flowBreak(state.flow, 'difficult');
     surge(state, 'difficult');

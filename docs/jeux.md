@@ -8,7 +8,7 @@ dépôt ; le site ne fait que le présenter.
 Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au sommet, enchaîner les figures à travers cinq paysages.
 
 - **Commandes** : maintenir `Espace`, le paysage ou le bouton **Sauter** pour plonger et charger le saut, relâcher pour décoller, maintenir en l’air pour
-  tourner.
+  tourner. `Échap` met en pause.
 - **Simulation** (`Scripts/journey/runtime/simulation/`) : 120 pas par seconde, sans Three.js ni page. Les tests la font jouer par des robots.
 - **Terrain** (`Scripts/journey/terrain/`) : généré à partir d’une graine, par tronçons de 48 mètres libérés après le passage du joueur. Chaque gouffre et
   chaque rocher est vérifié : il existe toujours un saut qui passe.
@@ -25,8 +25,12 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
 - **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`.
 - **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
   écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
-- **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer. Rien ne passe de l’un à l’autre pendant
-  qu’on joue.
+- **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer, à la pause et à la fin. L’écran titre
+  présente un lieu à la fois, avec son paysage derrière ; un lieu fermé dit ce qui l’ouvre.
+- **Touches** (`runtime/input/shortcuts.ts`) : la page n’en écoute aucune. Un bouton déclare la sienne (`aria-keyshortcuts`) et le script le presse : ce
+  qu’annonce un lecteur d’écran est ce qui marche.
+- **En course** (`runtime/hud.ts`) : un nombre, la route qui reste, une ligne de message et la dernière figure. Le script écrit tout lui-même, et .NET
+  n’entend parler de rien.
 - **Paysages** : un fichier par paysage dans `App_Data/levels/journey/`. Les points `terrain` donnent le profil du sol ; il se répète au-delà de `length`, son
   début et sa fin doivent donc se rejoindre.
 

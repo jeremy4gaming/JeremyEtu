@@ -1,18 +1,22 @@
 .journey {
+    --hz-night: 15 26 46;
+    --hz-ink: rgb(var(--hz-night));
     --hz-paper: #fff8ea;
-    --hz-ink: #0f1a2e;
-    --hz-panel: rgb(15 26 46 / 0.74);
-    --hz-panel-strong: rgb(15 26 46 / 0.92);
-    --hz-line: rgb(255 248 234 / 0.32);
-    --hz-risk: #ffb08a;
-    --hz-new: #fff3b0;
-    --hz-locked: rgb(255 248 234 / 0.6);
-    /* Semantic accents: goal met / about to bank / new.
-       The biome accent stays decorative; data-palette="colorblind" swaps these. */
+    /* What matters less, and still reads. */
+    --hz-soft: rgb(255 248 234 / 0.82);
+    --hz-line: rgb(255 248 234 / 0.3);
+    --hz-panel: rgb(var(--hz-night) / 0.62);
+    /* The states, each with its word or its shape too. Another palette changes them (accessibility.css). */
     --hz-ok: var(--journey-accent);
-    /* Text scale: --hz-ts for body and labels, --hz-ts-lg for ≥ 18 px type and the plates sized to it.
-       Each is the player's choice (Réglages › Taille du texte; large type takes half the step) times --hz-view,
-       which keeps the interface readable on a very large window. --hz-subs is the story layer (Sous-titres du récit). */
+    --hz-new: #fff3b0;
+    --hz-risk: #ffb08a;
+    --hz-danger: #ff6a3d;
+    --hz-medal-1: #d9a27a;
+    --hz-medal-2: #d6dbe4;
+    --hz-medal-3: #ffcf6b;
+    --hz-medal-4: #ffe9c2;
+    /* The size of the text: --hz-ts, and --hz-ts-lg for what is large already. Both are the choice of the player times
+       --hz-view, which follows a very large window. --hz-subs is the one of the story. */
     --hz-text: 1;
     --hz-text-lg: 1;
     --hz-view: 1;
@@ -20,32 +24,45 @@
     --hz-ts-lg: calc(var(--hz-text-lg) * var(--hz-view));
     --hz-subs: 1;
     --hz-display: Georgia, 'Times New Roman', serif;
-    --hz-d3: 0.48s;
-    --hz-margin: clamp(20px, 4vw, 72px);
-    --hz-top: max(22px, env(safe-area-inset-top));
+    /* Clear of the notch and of the home bar. */
+    --hz-top: max(20px, env(safe-area-inset-top));
+    --hz-bottom: max(24px, env(safe-area-inset-bottom) + 12px);
+    --hz-side: max(clamp(16px, 4vw, 72px), env(safe-area-inset-left), env(safe-area-inset-right));
+    /* Every duration is a multiple of --hz-motion: 0 for a player who wants less movement (accessibility.css). */
+    --hz-motion: 1;
+    --hz-quick: calc(0.15s * var(--hz-motion));
+    --hz-appear: calc(0.45s * var(--hz-motion));
+    /* From one writing of the HUD to the next one. */
+    --hz-tick: calc(0.21s * var(--hz-motion));
     --hz-ease: cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
     width: 100%;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
-    color: var(--hz-paper);
     background: linear-gradient(180deg, #263f69 0%, #f6b68a 78%, #dc9c82 100%);
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    color: var(--hz-paper);
+    font-size: calc(15px * var(--hz-ts));
     isolation: isolate;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
-    --hz-medal-1: #d9a27a;
-    --hz-medal-2: #d6dbe4;
-    --hz-medal-3: #ffcf6b;
-    --hz-medal-4: #ffe9c2;
-}
-.journey ::selection {
-    background: transparent;
+
+    & :focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px var(--hz-ink);
+    }
+    /* They take the focus to be read, not to be pressed. */
+    & [tabindex='-1']:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+    & .icon {
+        stroke-width: 1.6;
+    }
 }
 @media (min-width: 2000px) and (min-height: 1000px) {
     .journey {
@@ -57,46 +74,12 @@
         --hz-view: 1.7;
     }
 }
-.journey input,
-.journey textarea {
-    -webkit-user-select: text;
-    user-select: text;
-}
-.journey-icon-sprite {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-}
-.hz-icon {
-    width: 1.25em;
-    height: 1.25em;
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    vertical-align: -0.25em;
-}
-.journey :focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px var(--hz-ink);
-}
+
 .journey-stage,
 .journey-vignette {
     position: absolute;
     inset: 0;
 }
-.journey-stage:focus,
-.journey-stage:focus-visible,
-.journey h1:focus,
-.journey h1:focus-visible {
-    outline: none;
-    box-shadow: none;
-}
-/* programmatic focus targets (FocusOnNavigate, focus return), not controls */
 .journey-stage canvas {
     display: block;
     width: 100%;
@@ -104,5 +87,136 @@
 }
 .journey-vignette {
     pointer-events: none;
-    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(19, 25, 43, 0.23) 100%);
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgb(var(--hz-night) / 0.23) 100%);
+}
+
+/* ---------------------------------------------------------------- shared pieces */
+.journey .round {
+    width: max(44px, calc(44px * var(--hz-ts-lg)));
+    height: max(44px, calc(44px * var(--hz-ts-lg)));
+    background: rgb(var(--hz-night) / 0.38);
+    transition: color var(--hz-quick);
+
+    &:hover {
+        color: var(--journey-accent);
+    }
+}
+
+/* The one button that matters on each screen. */
+.journey-start {
+    position: relative;
+    gap: 8px;
+    /* As wide while it says « Un instant… »: nothing moves when the landscape is there. */
+    min-width: calc(200px * var(--hz-ts));
+    min-height: max(52px, calc(52px * var(--hz-ts)));
+    padding: 6px 28px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--journey-accent);
+    color: var(--hz-ink);
+    font-size: calc(17px * var(--hz-ts));
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 8px 28px rgb(var(--hz-night) / 0.4);
+    transition:
+        transform var(--hz-quick),
+        filter var(--hz-quick);
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.62;
+    }
+    &:hover:not(:disabled) {
+        filter: brightness(1.06);
+    }
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+}
+
+/* What else can be done: a word, with its icon. */
+.journey-link {
+    gap: 10px;
+    min-height: 44px;
+    font-size: calc(16px * var(--hz-ts));
+    font-weight: 600;
+    text-align: left;
+    transition: color var(--hz-quick);
+
+    &:hover {
+        color: var(--journey-accent);
+    }
+    &:disabled {
+        color: var(--hz-soft);
+        cursor: default;
+    }
+}
+
+/* « Nouveau »: a word or a number, never the colour alone. */
+.journey-new {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--hz-new);
+    color: var(--hz-ink);
+    font-size: calc(12px * var(--hz-ts));
+    font-weight: 700;
+}
+
+.journey-gauge {
+    position: relative;
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgb(255 248 234 / 0.2);
+
+    & i {
+        position: absolute;
+        inset: 0;
+        background: var(--journey-accent);
+        transform-origin: left;
+    }
+}
+
+/* A medal has its name and a star. */
+.journey-medal {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--hz-medal-1);
+    font-weight: 700;
+
+    & .icon {
+        align-self: center;
+        width: 1.1em;
+        height: 1.1em;
+    }
+    &[data-medal='2'] {
+        color: var(--hz-medal-2);
+    }
+    &[data-medal='3'] {
+        color: var(--hz-medal-3);
+    }
+    &[data-medal='4'] {
+        color: var(--hz-medal-4);
+    }
+}
+
+.journey kbd {
+    padding: 1px 7px;
+    border: 1px solid var(--hz-line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font: inherit;
+    font-weight: 700;
+}
+@media (pointer: coarse) {
+    .journey .is-keys {
+        display: none;
+    }
+}
+@media not (pointer: coarse) {
+    .journey .is-touch {
+        display: none;
+    }
 }

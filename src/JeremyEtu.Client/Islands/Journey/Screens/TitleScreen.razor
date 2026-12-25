@@ -1,44 +1,60 @@
-<section class="journey-sheet journey-title-screen" aria-labelledby="journey-wordmark">
-    <h1 id="journey-wordmark" class="journey-hero hz-stage" style="--stage:0" tabindex="-1" @ref="_heading">Horizons</h1>
-    <span class="journey-horizon hz-stage" style="--stage:1" aria-hidden="true"><i></i></span>
-    <p class="journey-lede hz-stage" style="--stage:1">Une descente au bord du monde. On charge, on s’envole, on se pose.</p>
-    <p class="journey-context hz-stage" style="--stage:2">
-        <HzIcon Name="@Mode.Icon" />
-        <span>@(Voyage ? Progress.Story.Context : $"{Mode.Label} · {Level.Name}")</span>
-    </p>
-    @if (Voyage && VoyageNote is not null)
-    {
-        <p class="journey-note hz-stage" style="--stage:2" role="alert">@VoyageNote</p>
-    }
-    @if (Mode == JourneyMode.Libre && Progress.Biome(Level.Id).Record is { } record)
-    {
-        <p class="journey-context journey-title-record hz-stage" style="--stage:2">@Describe(record)</p>
-    }
-    <div class="hz-stage" style="--stage:2"><ProfileStrip Profile="Progress.Profile" Compact="true" /></div>
-    <div class="journey-menu-actions hz-stage" style="--stage:3">
-        <button type="button" class="journey-start" disabled="@(!Ready)" aria-busy="@Aria(!Ready)" @onclick="OnStart">
-            @(!Ready ? "Préparation…" : Voyage ? Progress.Story.StartLabel(ChapterId) : "Partir")<span aria-hidden="true"> →</span>
+@* One place at a time, whose landscape is behind the menu. The keys are those of the buttons: ↑ ↓ for the mode, ← → for the
+   place, Enter to leave, or Space held as for the first jump (runtime/input/). *@
+<section class="journey-screen journey-title" aria-labelledby="journey-wordmark">
+    <header class="journey-bar">
+        <a href="/" class="round" aria-label="Quitter Horizons" title="Quitter"><Icon Shape="Icons.Back" /></a>
+        <button type="button" class="journey-link" command="show-modal" commandfor="journey-notebook" disabled="@(Place is null)" @onclick="OnNotebook" title="Missions, objets, succès et records">
+            <Icon Shape="Icons.Notebook" />Carnet
+            @if (Unseen > 0) { <b class="journey-new">@Unseen<span class="visually-hidden"> nouveau@(Plural(Unseen, "x"))</span></b> }
         </button>
-        <button type="button" class="journey-secondary" @onclick="OnModes">Choisir un mode</button>
-        <div class="journey-menu-row">
-            <button type="button" class="journey-secondary" @onclick="OnMissions">
-                <HzIcon Name="flag" />Missions
-            </button>
-            <button type="button" class="journey-secondary" @onclick="OnCollection">
-                <HzIcon Name="shard" />Collection
-                @if (Progress.Unseen > 0)
-                {
-                    <span class="journey-new">@Progress.Unseen nouveau@(Plural(Progress.Unseen, "x"))</span>
-                }
-            </button>
+        <button type="button" class="round" @onclick="OnSound" aria-pressed="@Aria(Sound)" aria-label="Son" title="Son (M)" aria-keyshortcuts="M"><Icon Shape="@(Sound ? Icons.Sound : Icons.Muted)" /></button>
+        <button type="button" class="round" command="show-modal" commandfor="journey-settings" aria-label="Réglages" title="Réglages"><Icon Shape="Icons.Settings" /></button>
+    </header>
+
+    <h1 id="journey-wordmark" tabindex="-1" @ref="_heading">Horizons</h1>
+    @if (Place is not null)
+    {
+        <div class="journey-modes" role="group" aria-label="Mode de jeu">
+            @foreach (var (index, mode) in JourneyModes.All.Index())
+            {
+                <button type="button" @key="mode" aria-pressed="@Aria(mode == Mode)" aria-keyshortcuts="@Arrow(index)" @onclick="() => OnMode.InvokeAsync(mode)">@mode.Label</button>
+            }
         </div>
+        <p class="journey-pitch">@Mode.Pitch</p>
+        <div class="journey-place" aria-live="polite">
+            <p class="journey-overline">@Place.Rank</p>
+            <h2>@Place.Name</h2>
+            @if (Place.Lock is null)
+            {
+                <p>@(Record is null ? Place.Detail : $"Record : {Format(Record.Score)} points{(Record.Medal is { } medal ? $" · {medal.Name}" : "")}")</p>
+            }
+            else
+            {
+                <p class="journey-lock"><Icon Shape="Icons.Lock" /><span><span class="visually-hidden">Verrouillé : </span>@Place.Lock</span></p>
+            }
+        </div>
+    }
+    @if (Error is not null)
+    {
+        <p class="journey-error" role="alert">@Error</p>
+    }
+
+    <div class="journey-go">
+        <button type="button" class="round" @onclick="() => OnStep.InvokeAsync(-1)" disabled="@(Place is null || Starting)" aria-label="Précédent" title="Précédent (←)" aria-keyshortcuts="ArrowLeft"><Icon Shape="Icons.Back" /></button>
+        <button type="button" class="journey-start" @onclick="OnStart" disabled="@(!Ready)" title="Partir (Entrée)" aria-keyshortcuts="Enter">
+            <span>@Label</span>
+        </button>
+        <button type="button" class="round" @onclick="() => OnStep.InvokeAsync(1)" disabled="@(Place is null || Starting)" aria-label="Suivant" title="Suivant (→)" aria-keyshortcuts="ArrowRight"><Icon Shape="Icons.Next" /></button>
     </div>
-    @* The hold is an alternative to [Partir] (same gesture as the first jump).
-       JS (runtime/input/title-hold.ts) sets data-hold on .journey; CSS fills the line. *@
-    <div class="journey-hold hz-stage" style="--stage:4" aria-hidden="true">
-        <span class="journey-hold-line"><i></i></span>
-        <span class="journey-hold-key">Maintiens <kbd>Espace</kbd> pour commencer</span>
-        <span class="journey-hold-touch">Maintiens le paysage pour commencer</span>
+    <div class="journey-more">
+        <span class="is-keys">Ou maintiens <kbd>Espace</kbd></span>
+        @if (Record is not null)
+        {
+            @* The seed of the record gives the same terrain back, with its flag and its ghost. *@
+            <button type="button" class="journey-link" disabled="@(!Ready)" @onclick="() => OnReplay.InvokeAsync(Record.Seed)" title="Le même terrain@(Record.Ghost ? ", contre ton fantôme" : "")">
+                <Icon Shape="Icons.Flag" />Défier mon record
+            </button>
+        }
     </div>
 </section>
 
@@ -47,30 +63,57 @@
 
     [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
 
-    /// <summary>The landscape chosen for Libre and Zen.</summary>
-    [Parameter, EditorRequired] public JourneyLevel Level { get; set; } = default!;
+    /// <summary>Null until the engine has started.</summary>
+    [Parameter, EditorRequired] public Place? Place { get; set; }
 
-    /// <summary>The chapter to replay once the Voyage is over.</summary>
-    [Parameter, EditorRequired] public string ChapterId { get; set; } = "";
+    /// <summary>The best of Libre in this landscape, if there is one.</summary>
+    [Parameter] public LevelRecord? Record { get; set; }
 
-    [Parameter, EditorRequired] public JourneyProgress Progress { get; set; } = default!;
+    /// <summary>Items of the notebook that the player has not looked at yet.</summary>
+    [Parameter] public int Unseen { get; set; }
 
-    [Parameter, EditorRequired] public LaunchState Launch { get; set; }
+    [Parameter] public bool Sound { get; set; }
 
-    [Parameter] public string? VoyageNote { get; set; }
+    [Parameter] public bool Starting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<JourneyMode> OnMode { get; set; }
+
+    /// <summary>1 for the next place, -1 for the one before.</summary>
+    [Parameter] public EventCallback<int> OnStep { get; set; }
 
     [Parameter] public EventCallback OnStart { get; set; }
 
-    [Parameter] public EventCallback OnModes { get; set; }
+    [Parameter] public EventCallback<uint> OnReplay { get; set; }
 
-    [Parameter] public EventCallback OnMissions { get; set; }
+    [Parameter] public EventCallback OnNotebook { get; set; }
 
-    [Parameter] public EventCallback OnCollection { get; set; }
+    [Parameter] public EventCallback OnSound { get; set; }
 
-    private bool Ready => Launch == LaunchState.Ready;
+    /// <summary>It leaves even while the landscape is on its way, or tries again what has failed.</summary>
+    private bool Ready => !Starting && (Place is null ? Error is not null : Place.Lock is null);
 
-    private bool Voyage => Mode == JourneyMode.Voyage;
+    private string Label => this switch
+    {
+        { Place.Lock: not null } => "Verrouillé",
+        { Starting: false, Error: not null } => "Réessayer",
+        { Ready: true } => "Partir",
+        _ => "Un instant…"
+    };
 
-    // The heading rather than the button: Space then starts the title hold.
+    /// <summary>Of the mode above the chosen one, and of the one below: the first and the last follow each other.</summary>
+    private string? Arrow(int index)
+    {
+        var chosen = JourneyModes.All.Index().Single(entry => entry.Item == Mode).Index;
+        return ((index - chosen + JourneyModes.All.Count) % JourneyModes.All.Count) switch
+        {
+            0 => null,
+            1 => "ArrowDown",
+            _ => "ArrowUp"
+        };
+    }
+
+    // The heading rather than a button: Space held then leaves.
     protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _heading.TryFocusAsync() : Task.CompletedTask;
 }

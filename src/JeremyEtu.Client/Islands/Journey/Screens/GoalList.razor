@@ -1,0 +1,14 @@
+@if (Goals.Count > 0)
+{
+    <ul class="journey-goals" aria-label="À faire dans cette course">
+        @foreach (var goal in Goals)
+        {
+            <li @key="goal.Label" class="@(goal.Done ? "is-done" : null)"><Icon Shape="@(goal.Done ? Icons.Check : Icons.Ring)" /><span>@goal.Label</span><small>@(goal.Done ? "réussi" : goal.Count)</small></li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>Of this run: the three challenges of Libre, or the three goals of the Voyage.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<Goal> Goals { get; set; } = [];
+}

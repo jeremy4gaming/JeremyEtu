@@ -29,8 +29,8 @@ export function completeChallenges(state: JourneyState, done: readonly Challenge
     const all = challenges.every((challenge) => challenge.done);
     const bonus = done.reduce((sum, challenge) => sum + challengeBonus(challenge), all ? setBonus(challenges) : 0);
     state.score += bonus;
-    const what = done.length > 1 ? `DÉFIS RÉUSSIS ×${done.length}` : `DÉFI RÉUSSI · ${first.def.label.toUpperCase()}`;
-    state.challengeNotice = `${what}${all ? ' · TOUS LES DÉFIS' : ''} · +${bonus}`;
+    const what = done.length > 1 ? `Défis réussis ×${done.length}` : `Défi réussi · ${first.def.label}`;
+    state.challengeNotice = `${what}${all ? ' · tous les défis' : ''} · +${bonus}`;
     playSfx(state, 'milestone');
     state.lastHud = 0;
     for (const { def } of done) emit(state, { type: 'challenge:complete', challengeId: def.id });

@@ -18,27 +18,19 @@ public enum JourneyMode
 
 internal static class JourneyModes
 {
+    /// <summary>As the title screen shows them.</summary>
+    public static IReadOnlyList<JourneyMode> All { get; } = [JourneyMode.Voyage, JourneyMode.Libre, JourneyMode.Zen];
+
     extension(JourneyMode mode)
     {
-        public string Label => mode switch
-        {
-            JourneyMode.Zen => "Zen",
-            JourneyMode.Voyage => "Voyage",
-            _ => "Libre"
-        };
-
-        public string Icon => mode switch
-        {
-            JourneyMode.Zen => "wind",
-            JourneyMode.Voyage => "book",
-            _ => "horizon"
-        };
+        /// <summary>Its name is the same on screen and in the code.</summary>
+        public string Label => mode.ToString();
 
         public string Pitch => mode switch
         {
             JourneyMode.Zen => "Sans score ni chute. Juste le vent.",
-            JourneyMode.Voyage => "Un récit en cinq chapitres, de l’aube à l’aube retrouvée.",
-            _ => "Course sans fin : score, combos et défis de course."
+            JourneyMode.Voyage => "L’histoire d’Ysé, de l’aube à l’aube retrouvée.",
+            _ => "Le plus loin possible, devant la tempête."
         };
     }
 }

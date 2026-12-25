@@ -108,7 +108,7 @@ function hintFor(feat: CosmeticFeat): string {
             return `Succès « ${achievementById(feat.id).name} ».`;
         case 'chapter': {
             const { numeral, title } = chapterById(feat.id);
-            return `Terminer le chapitre ${numeral} — ${title}.`;
+            return `Terminer le chapitre ${numeral}, ${title}.`;
         }
         case 'memories':
             return 'Retrouver tous les souvenirs du Voyage.';

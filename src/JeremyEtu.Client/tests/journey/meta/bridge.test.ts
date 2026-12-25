@@ -116,7 +116,7 @@ void describe('What the player is told', () => {
             happened('trick', { direction: 'back' }),
             happened('trick', { turns: 3 })
         );
-        assert.equal(said(), 'SUCCÈS · PREMIER ENVOL');
+        assert.equal(said(), 'Succès · Premier envol');
         t.mock.timers.tick(NOTICE_INTERVAL - 1);
         assert.equal(said(), null);
         t.mock.timers.tick(1);
@@ -125,10 +125,10 @@ void describe('What the player is told', () => {
             t.mock.timers.tick(NOTICE_INTERVAL);
             return said();
         });
-        assert.ok([first, ...others.slice(0, 2)].every((text) => /^(SUCCÈS|NOUVEL OBJET) · /.test(text ?? '')));
+        assert.ok([first, ...others.slice(0, 2)].every((text) => /^(Succès|Nouvel objet) · /.test(text ?? '')));
         assert.equal(others[2], null);
         tell(state, happened('gap:clear', { close: true }), happened('grind:end', { length: 30 }));
-        assert.equal(said(), 'SUCCÈS · FIL D’ARGENT', 'at once when nothing was said for a while');
+        assert.equal(said(), 'Succès · Fil d’argent', 'at once when nothing was said for a while');
     });
 
     void test('nothing more once the run is over: the report tells it', (t) => {
@@ -144,15 +144,15 @@ void describe('What the player is told', () => {
 
     void test('the Voyage shows no number, and tells its memories and its chapters itself', () => {
         const mission = { kind: 'mission', name: 'Trois saltos', xp: 100, echo: false } as const;
-        assert.equal(noticeFor(mission, 'libre'), 'MISSION ACCOMPLIE · +100 XP');
-        assert.equal(noticeFor({ ...mission, xp: 50, echo: true }, 'libre'), 'ÉCHO ACCOMPLI · +50 XP');
-        assert.equal(noticeFor(mission, 'voyage'), 'MISSION ACCOMPLIE');
-        assert.equal(noticeFor({ kind: 'cosmetic', name: 'Grès' }, 'voyage'), 'NOUVEL OBJET · GRÈS');
+        assert.equal(noticeFor(mission, 'libre'), 'Mission accomplie · +100 XP');
+        assert.equal(noticeFor({ ...mission, xp: 50, echo: true }, 'libre'), 'Écho accompli · +50 XP');
+        assert.equal(noticeFor(mission, 'voyage'), 'Mission accomplie');
+        assert.equal(noticeFor({ kind: 'cosmetic', name: 'Grès' }, 'voyage'), 'Nouvel objet · Grès');
         assert.equal(
             noticeFor({ kind: 'biome', name: 'Les arches de lune' }, 'voyage'),
-            'UN HORIZON S’OUVRE · LES ARCHES DE LUNE'
+            'Un horizon s’ouvre · Les arches de lune'
         );
-        assert.equal(noticeFor({ kind: 'epilogue' }, 'voyage'), 'TOUS LES SOUVENIRS · ÉPILOGUE');
+        assert.equal(noticeFor({ kind: 'epilogue' }, 'voyage'), 'Tous les souvenirs · épilogue');
         assert.deepEqual(
             [noticeFor({ kind: 'memory' }, 'voyage'), noticeFor({ kind: 'chapter' }, 'voyage')],
             [null, null]

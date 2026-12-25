@@ -7,9 +7,8 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 0,
+    "goals": [],
     "combo": null,
-    "finalCombo": null,
     "chapter": null,
     "online": 1,
     "end": {
@@ -26,9 +25,8 @@
             "missions": [
                 {
                     "id": "M33",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Entrer 2 fois en Flow",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -38,9 +36,8 @@
                 },
                 {
                     "id": "M02",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Prendre le passage haut 2 fois",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -50,9 +47,8 @@
                 },
                 {
                     "id": "M03",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Ramasser 20 éclats",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 20,
                     "echo": false,

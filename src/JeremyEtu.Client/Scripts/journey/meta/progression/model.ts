@@ -50,8 +50,6 @@ export interface Run {
     /** Those with a goal that are still to be earned. */
     achievements: { achievement: Extract<Achievement, { goal: unknown }>; state: GoalState }[];
     chapters: FinishedChapter[];
-    /** Found in this run, even if they already were in an earlier one. */
-    memories: number;
     effects: Effect[];
     xp: XpBySource;
     startLevel: number;

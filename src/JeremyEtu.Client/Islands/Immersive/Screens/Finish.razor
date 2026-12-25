@@ -17,10 +17,10 @@
     <div class="im-choices">
         @if (State.NextLevel is not null)
         {
-            <button type="button" @onclick="OnRestart" title="Rejouer (R)"><span class="im-round"><Icon Shape="Icons.Restart" /></span>Rejouer</button>
+            <button type="button" @onclick="OnRestart" title="Rejouer (R)"><span class="round"><Icon Shape="Icons.Restart" /></span>Rejouer</button>
         }
-        <button type="button" command="show-modal" commandfor="im-cube"><span class="im-round"><i class="im-cube" style="--cube:@State.Economy.Color"></i></span>Ton cube</button>
-        <button type="button" @onclick="OnLeave"><span class="im-round"><Icon Shape="Icons.Courses" /></span>Courses</button>
+        <button type="button" command="show-modal" commandfor="im-cube"><span class="round"><i class="im-cube" style="--cube:@State.Economy.Color"></i></span>Ton cube</button>
+        <button type="button" @onclick="OnLeave"><span class="round"><Icon Shape="Icons.Courses" /></span>Courses</button>
     </div>
 </Overlay>
 

@@ -153,9 +153,9 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
     {
         var ct = TestContext.Current.CancellationToken;
         var levels = await fixture.Client.GetFromJsonAsync<JsonElement[]>("/api/journey/levels", ct);
-        Assert.All(levels!, level => Assert.True(level.TryGetProperty("name", out _) && level.TryGetProperty("difficulty", out _)));
-        var difficulties = levels!.Select(level => level.GetProperty("difficulty").GetInt32()).ToArray();
-        Assert.Equal(difficulties.Order(), difficulties);
+        // Only what the menu shows, the easiest landscape first.
+        Assert.All(levels!, level => Assert.Equal(["id", "name", "subtitle", "accentColor"], level.EnumerateObject().Select(property => property.Name)));
+        Assert.Equal("aube-des-dunes", levels![0].GetProperty("id").GetString());
         using var missing = await fixture.Client.GetAsync(new Uri("/api/journey/levels/never-existed", UriKind.Relative), ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var broken = await fixture.Client.GetAsync(new Uri("/api/journey/levels/broken-level", UriKind.Relative), ct);

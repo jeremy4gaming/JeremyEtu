@@ -116,7 +116,7 @@ function passObstacle(state: JourneyState, rock: Obstacle) {
         const close = state.obstacleMargin < CLOSE_ROCK;
         const margin = hundredth(state.obstacleMargin);
         emit(state, { type: 'obstacle:clear', kind: rock.kind, method: state.wing ? 'glide' : 'jump', close, margin });
-        clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
+        clearedHazard(state, close, rock.kind === 'pillar' ? 'colonne' : 'rocher');
     }
     state.obstacleMargin = Infinity;
 }
@@ -155,7 +155,7 @@ function hitObstacle(state: JourneyState, rock: Obstacle) {
         state.holdTime = 0;
         state.diving = false;
         landingFeedback(state, 'difficult', terrainHeight(state, state.x) + RIDER_FOOT);
-        announce(state, lost?.links ? 'TRÉBUCHÉ · COMBO PERDU' : 'TRÉBUCHÉ · ON REPART', 2);
+        announce(state, lost?.links ? 'Trébuché · combo perdu' : 'Trébuché · on repart', 2);
         flowBreak(state.flow, 'difficult');
         if (soft) surge(state, 'difficult');
         playSfx(state, 'rockHit', { kind: rock.kind });
@@ -178,7 +178,7 @@ export function telegraphHazards(state: JourneyState) {
             const ahead = gap.x0 - state.x;
             if (ahead > 0 && ahead <= reach && gap.id > state.gapCue && noticeFree(state, 1)) {
                 state.gapCue = gap.id;
-                announce(state, 'RAVIN · SAUTE AU BORD', 1);
+                announce(state, 'Ravin · saute au bord', 1);
                 return;
             }
         }
@@ -188,7 +188,7 @@ export function telegraphHazards(state: JourneyState) {
             if (ahead > 0 && ahead <= reach && rock.id > state.rockCue && noticeFree(state, 1)) {
                 state.rockCue = rock.id;
                 state.rockCues++;
-                announce(state, rock.kind === 'pillar' ? 'COLONNE · SAUTE' : 'ROCHER · SAUTE', 1);
+                announce(state, rock.kind === 'pillar' ? 'Colonne · saute' : 'Rocher · saute', 1);
                 return;
             }
         }
@@ -212,7 +212,7 @@ export function clearGap(state: JourneyState) {
         close,
         margin: hundredth(margin),
     });
-    clearedHazard(state, close, 'RAVIN');
+    clearedHazard(state, close, 'ravin');
 }
 
 function clearedHazard(state: JourneyState, close: boolean, what: string) {
@@ -221,5 +221,5 @@ function clearedHazard(state: JourneyState, close: boolean, what: string) {
     if (!close) return;
     // Words only in Voyage / Zen (the points ride on the chain or score directly).
     const points = Math.round(STYLE.close.points * flowScale(state));
-    announce(state, `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
+    announce(state, `Au ras ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
 }

@@ -1,6 +1,5 @@
 import { gapAt, routeDecision, skywayHeight, skywayProfileHeight } from '../../world-sequence.ts';
 import { SKYWAY_LINKS, supportCombo } from '../../combo.ts';
-import { announce } from '../feedback.ts';
 import { playSfx } from '../audio.ts';
 import { ONBOARD, teachPump } from '../onboarding.ts';
 import { course, pathHeight, terrainHeight } from '../track.ts';
@@ -36,7 +35,6 @@ function takeSkywayRamp(state: JourneyState): RouteEntry {
     state.lastLandingRoute = 'skyway';
     // Rolling into the upper passage only extends a live chain (support).
     supportCombo(state.combo, SKYWAY_LINKS);
-    announce(state, 'PASSAGE HAUT · SUIS LES ÉCLATS');
     playSfx(state, 'skyway');
     return 'ramp';
 }

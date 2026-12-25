@@ -27,7 +27,6 @@ export function beginRun(model: Model, mode: RunMode, levelId: string) {
         missions: openMissions(save, mode),
         achievements: openAchievements(save, mode),
         chapters: [],
-        memories: 0,
         effects: [],
         xp: noXp(),
         startLevel: levelForXp(save.profile.xp),
@@ -119,8 +118,9 @@ export function finishRun(model: Model, run: Run, result: RunResult) {
         achievements: named(run, 'achievement'),
         cosmetics: named(run, 'cosmetic'),
         biomes: named(run, 'biome'),
+        /** Completed in this run. */
+        chapters: run.chapters,
         libre,
-        voyage: run.mode === 'voyage' ? { chapters: run.chapters, memories: run.memories } : null,
     };
 }
 

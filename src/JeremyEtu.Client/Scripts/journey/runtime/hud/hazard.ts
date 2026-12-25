@@ -45,15 +45,10 @@ export function hazardView(state: JourneyState) {
         reach = state.x + Math.max(REACH_MIN, LEAD_SECONDS * state.speed);
     const hazard = nextHazard(source, Math.max(hidden, lowerWayFrom(state, source)), reach);
     if (!hazard) return null;
-    return {
-        kind: hazard.kind,
-        label: LABELS[hazard.kind],
-        distance: state.mode === 'libre' ? `${Math.max(1, Math.round(hazard.x - state.x))} m` : '',
-        y: markerHeight(state),
-    };
+    return { label: LABELS[hazard.kind], y: markerHeight(state) };
 }
 
-// A little above the board of the rider, clear of the header and of the touch button.
+// A little above the board of the rider, clear of the pause button and of the one that jumps.
 function markerHeight({ cameraFrame, size: { height } }: JourneyState) {
     const { y, pxPerUnit } = cameraFrame?.riderScreen ?? { y: height * 0.6, pxPerUnit: 0 };
     return Math.round(Math.max(height * 0.28, Math.min(height - 170, y - 1.4 * pxPerUnit)) / 4) * 4;

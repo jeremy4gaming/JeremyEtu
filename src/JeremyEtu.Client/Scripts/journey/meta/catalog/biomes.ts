@@ -1,6 +1,5 @@
 // Landscapes of Libre and Zen, and what opens them.
 import { deepFreeze } from '../../../shared/freeze.ts';
-import { required } from '../../../shared/required.ts';
 
 export const LEVEL_IDS = deepFreeze({
     dunes: 'aube-des-dunes',
@@ -65,9 +64,3 @@ export const BIOMES: readonly [Biome, ...Biome[]] = deepFreeze<[Biome, ...Biome[
 export const ORIGINAL_LEVEL_IDS: readonly string[] = Object.freeze(
     BIOMES.filter((biome) => biome.original).map((biome) => biome.levelId)
 );
-
-export const biomeById = (levelId: string) =>
-    required(
-        BIOMES.find((biome) => biome.levelId === levelId),
-        levelId
-    );

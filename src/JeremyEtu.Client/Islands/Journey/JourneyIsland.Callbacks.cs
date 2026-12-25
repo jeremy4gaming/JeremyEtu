@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace JeremyEtu.Client.Islands.Journey;
 
-/// <summary>Called by the engine, a few times per run and never during play.</summary>
+/// <summary>What the engine says, a few times in a run and never while it is played.</summary>
 public sealed partial class JourneyIsland
 {
     /// <summary>The run pauses, just after its summary, or goes on.</summary>
@@ -13,26 +13,16 @@ public sealed partial class JourneyIsland
     {
         _paused = paused;
         _photo = false;
-        _leftPhoto = false;
-        if (paused) return Task.CompletedTask;
-        _settingsOpen = false;
-        // The scene, not the pause button: a focused button would swallow Space.
-        return _stage.TryFocusAsync();
+        // Off the button that is about to go: Space has to reach the scene to jump.
+        return paused ? Task.CompletedTask : _stage.TryFocusAsync();
     });
 
-    /// <summary>Photo mode hides the pause dialog, then gives it back. The run stays paused.</summary>
     [JSInvokable]
-    public Task OnPhotoMode(bool active) => UpdateAsync(() =>
-    {
-        _photo = active;
-        _leftPhoto = !active;
-        _settingsOpen = false;
-    });
+    public Task OnPhotoMode(bool active) => UpdateAsync(() => _photo = active);
 
     /// <summary>Space, or the landscape, was held long enough on the title screen.</summary>
     [JSInvokable]
-    public Task OnTitleHold() => UpdateAsync(() =>
-        _screen == JourneyScreen.Title && !_settingsOpen ? StartFromTitleAsync() : Task.CompletedTask);
+    public Task OnTitleHold() => UpdateAsync(() => _screen == JourneyScreen.Title ? StartAsync() : Task.CompletedTask);
 
     /// <summary>The run is about to pause, or is over.</summary>
     [JSInvokable]

@@ -1,41 +1,26 @@
-@inherits StoryScreen
-<section class="journey-sheet journey-premise @(Skipped ? "is-skipped" : "")" aria-labelledby="journey-premise-title"
-         @onpointerdown="Skip" @onkeydown="OnKeyDown" @onkeyup="OnKeyUpAsync">
-    <div class="journey-sheet-head">
-        <span class="journey-eyebrow">Voyage · prologue</span>
-        <button type="button" class="journey-icon-button" disabled="@(!Ready)" @onclick="OnStart" aria-label="Passer le prologue et partir au chapitre I">
-            <span>Passer</span>
-        </button>
-    </div>
-    <h1 id="journey-premise-title" class="journey-sheet-title hz-stage" style="--stage:0" tabindex="-1" @ref="Opening">@JourneyStory.Heroine</h1>
-    <span class="journey-horizon hz-stage" style="--stage:0" aria-hidden="true"><i></i></span>
-    <div class="journey-premise-text">
-        @foreach (var (index, line) in JourneyStory.Premise.Index())
-        {
-            <p class="hz-stage" style="--stage:@(index + 1)">@line</p>
-        }
-    </div>
-    <StoryActions Stage="JourneyStory.Premise.Count + 1">
-        <button type="button" class="journey-start" @ref="PrimaryAction" disabled="@(!Ready)" @onclick="OnStart">
-            @if (Ready)
-            {
-                <text>Commencer le voyage<span aria-hidden="true"> →</span></text>
-            }
-            else
-            {
-                <text>Le voyage se prépare…</text>
-            }
-        </button>
-        <button type="button" class="journey-secondary" @onclick="OnMenu">Menu</button>
-    </StoryActions>
+@* The prologue. Its lines come one after the other, and nobody has to wait for them: the button is there first. *@
+<section class="journey-screen journey-premise" aria-labelledby="journey-premise-title">
+    <header class="journey-bar">
+        <button type="button" class="round" @onclick="OnBack" aria-label="Retour" title="Retour (Échap)" aria-keyshortcuts="Escape"><Icon Shape="Icons.Back" /></button>
+    </header>
+    <h1 id="journey-premise-title" tabindex="-1" @ref="_heading">@JourneyStory.Heroine</h1>
+    @foreach (var line in JourneyStory.Premise)
+    {
+        <p>@line</p>
+    }
+    <button type="button" class="journey-start is-late" @onclick="OnStart" disabled="@Starting" title="Partir (Espace)" aria-keyshortcuts="Space Enter">
+        <span>@(Starting ? "Un instant…" : "Partir")</span>
+    </button>
 </section>
 
 @code {
-    [Parameter, EditorRequired] public LaunchState Launch { get; set; }
+    private ElementReference _heading;
+
+    [Parameter] public bool Starting { get; set; }
 
     [Parameter] public EventCallback OnStart { get; set; }
 
-    [Parameter] public EventCallback OnMenu { get; set; }
+    [Parameter] public EventCallback OnBack { get; set; }
 
-    private bool Ready => Launch == LaunchState.Ready;
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _heading.TryFocusAsync() : Task.CompletedTask;
 }

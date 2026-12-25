@@ -1,36 +1,22 @@
-/* Horizons (/journey), « Ligne d'horizon »: quiet type and hairlines on the colours of the landscape. Text over the live
-   scene sits on a solid plate (no blur over the WebGPU canvas); motion is opacity and transform.
+/* Horizons (/journey), « Ligne d'horizon »: quiet type on the colours of the landscape. No frame: the words sit on the
+   scene, which darkens behind them. Motion is opacity and transform.
    Three layouts, the same as `layoutClass` (runtime/camera/layout.ts):
      desktop  = (min-width: 1024px) and (min-height: 600px)
      portrait = (max-width: 699.98px) and (max-aspect-ratio: 85/100)
-     compact  = everything else (landscape phones, tablets): the rules without a media query.
-   The order counts: a screen, then the layouts, then the settings of the player. */
+     compact  = everything else (landscape phones, tablets): the rules without a media query. */
 @import './game.css';
 @import './journey/base.css';
-@import './journey/buttons.css';
-@import './journey/header.css';
-@import './journey/settings.css';
-@import './journey/hud/score.css';
-@import './journey/hud/combo.css';
-@import './journey/hud/storm.css';
-@import './journey/hud/notices.css';
-@import './journey/hud/trick.css';
+@import './journey/hud/run.css';
+@import './journey/hud/way.css';
+@import './journey/hud/message.css';
 @import './journey/hud/hazard.css';
 @import './journey/hud/jump.css';
-@import './journey/hud/layouts.css';
-@import './journey/hud/modes.css';
-@import './journey/hud/story.css';
-@import './journey/sheet.css';
+@import './journey/screen.css';
 @import './journey/title.css';
 @import './journey/pause.css';
-@import './journey/modes.css';
-@import './journey/missions.css';
-@import './journey/collection.css';
-@import './journey/figures.css';
-@import './journey/stages.css';
-@import './journey/voyage.css';
-@import './journey/layouts.css';
 @import './journey/results.css';
+@import './journey/panels.css';
+@import './journey/notebook.css';
+@import './journey/settings.css';
 @import './journey/photo.css';
-@import './journey/motion.css';
 @import './journey/accessibility.css';

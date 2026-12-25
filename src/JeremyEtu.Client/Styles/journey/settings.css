@@ -1,129 +1,94 @@
-/* The settings: over the scene, or in the pause card. */
-.journey-settings-panel {
-    position: absolute;
-    z-index: 8;
-    top: calc(var(--hz-top) + 54px);
-    right: var(--hz-margin);
-    width: min(calc(310px * var(--hz-ts-lg)), calc(100% - 32px));
-    display: grid;
-    gap: 10px;
-    padding: 16px;
-    border: 1px solid #ffe9c588;
-    border-radius: 12px;
-    /* Opaque: on a phone the panel covers the text of the screen below. */
-    background: var(--hz-ink);
-    box-shadow: 0 12px 32px #15243b66;
-    text-align: left;
-    max-height: calc(100% - var(--hz-top) - 90px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
+.journey-switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+
+    & input {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--journey-accent);
+    }
 }
-.journey-settings-panel.is-inline {
-    position: static;
-    width: 100%;
-    box-shadow: none;
-}
-.journey-settings-panel strong {
-    font-size: calc(12px * var(--hz-ts));
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-}
-.journey-settings-head {
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--hz-line);
-    color: var(--journey-accent);
-}
-.journey-settings-head:first-child {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
-.journey-settings-panel label {
+.journey-slider {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 4px 8px;
-    font-size: calc(12px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-}
-.journey-settings-panel input {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-height: 28px;
-    accent-color: var(--journey-accent);
-    touch-action: auto;
-}
-.journey-value {
-    font-variant-numeric: tabular-nums;
-    opacity: 0.85;
+
+    & output {
+        color: var(--hz-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    & input {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 36px;
+        accent-color: var(--journey-accent);
+        touch-action: pan-x;
+    }
 }
 .journey-choice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 4px 0 0;
-    padding: 0;
-    border: 0;
+    & legend {
+        margin-bottom: 6px;
+    }
+    & > div {
+        display: flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgb(255 248 234 / 0.1);
+    }
+    & label {
+        flex: 1;
+        cursor: pointer;
+    }
+    & input {
+        position: absolute;
+        opacity: 0;
+    }
+    & span {
+        display: grid;
+        place-items: center;
+        min-height: 40px;
+        padding: 0 8px;
+        border-radius: 999px;
+        text-align: center;
+    }
+    & :checked + span {
+        background: var(--journey-accent);
+        color: var(--hz-ink);
+        font-weight: 700;
+    }
+    & :focus-visible + span {
+        outline: 2px solid #fff;
+        outline-offset: 1px;
+    }
+    & small {
+        display: block;
+        margin-top: 6px;
+        color: var(--hz-soft);
+        font-size: calc(14px * var(--hz-ts));
+    }
 }
-.journey-choice legend {
-    width: 100%;
-    margin-bottom: 6px;
-    padding: 0;
-    font-size: calc(12px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-}
-.journey-choice-note {
-    flex-basis: 100%;
-    font-size: calc(12px * var(--hz-ts));
-    line-height: 1.4;
-    color: #fff8eae0;
-}
-.journey-choice button {
-    flex: 1;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid var(--hz-line);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--hz-paper);
-    font:
-        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
-        sans-serif;
-    cursor: pointer;
-}
-.journey-choice button[aria-pressed='true'] {
-    background: var(--journey-accent);
-    border-color: var(--journey-accent);
-    color: var(--hz-ink);
-    box-shadow: inset 0 -3px 0 var(--hz-ink);
-}
-
-.journey-settings-panel .journey-name {
+.journey-keys {
     display: grid;
-    grid-template-columns: 1fr;
+    gap: 8px;
+    list-style: none;
 }
-.journey-name input {
-    width: 100%;
-    min-height: 44px;
-    box-sizing: border-box;
-    padding: 10px 13px;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    background: #fff9eeed;
-    color: #27344d;
-    outline: none;
-    font:
-        600 calc(15px * var(--hz-ts)) 'Space Grotesk',
-        sans-serif;
-    text-transform: none;
-    letter-spacing: 0;
-    user-select: text;
-}
-.journey-name input:focus {
-    border-color: var(--journey-accent);
+.journey-name {
+    display: grid;
+    gap: 6px;
+
+    & input {
+        min-height: 48px;
+        padding: 0 14px;
+        border: 1.5px solid var(--hz-line);
+        border-radius: 10px;
+        background: rgb(255 248 234 / 0.1);
+        font-size: max(16px, calc(16px * var(--hz-ts)));
+        -webkit-user-select: text;
+        user-select: text;
+    }
+    & input::placeholder {
+        color: var(--hz-soft);
+    }
 }

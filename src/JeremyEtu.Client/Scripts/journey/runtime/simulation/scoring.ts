@@ -22,7 +22,7 @@ import { emit } from './events.ts';
 import type { RunMode } from '../../run-mode.ts';
 import type { JourneyState } from '../state.ts';
 
-const QUIET_GRABS = Object.freeze(['', 'SAISIE', 'DOUBLE SAISIE', 'TRIPLE SAISIE']);
+const QUIET_GRABS = Object.freeze(['', 'Saisie', 'Double saisie', 'Triple saisie']);
 
 /** How the listeners hear of each one. */
 const TOLD = {
@@ -57,23 +57,23 @@ export function creditTrick(
     emit(state, { type: 'trick', ...TOLD[trick], name, turns, points, multiplier, route, inPassage });
 }
 
-// Named label of one air (upper case). back: the spin turned backward;
+// Named label of one air. back: the spin turned backward;
 // stretches: grabs of the air that were « tendues ». Voyage / Zen: words only.
 export function trickLabel(turns: number, grabs: number, mode: RunMode, back = false, stretches = 0) {
     const quiet = quietNumbers(mode);
     if (turns > 0) {
-        let label = trickName(back ? 'reverse' : 'flip', turns, grabs > 0, quiet).toUpperCase();
-        if (grabs > 1) label += quiet ? ' · SAISIES MULTIPLES' : ` · SAISIE ×${grabs}`;
+        let label = trickName(back ? 'reverse' : 'flip', turns, grabs > 0, quiet);
+        if (grabs > 1) label += quiet ? ' · saisies multiples' : ` · saisie ×${grabs}`;
         return label;
     }
     if (grabs <= 0) return '';
-    if (grabs === 1) return stretches > 0 ? 'SAISIE TENDUE' : 'SAISIE';
+    if (grabs === 1) return stretches > 0 ? 'Saisie tendue' : 'Saisie';
     const label = quiet
         ? grabs > 3
-            ? 'SAISIES EN CASCADE'
+            ? 'Saisies en cascade'
             : required(QUIET_GRABS[grabs], 'saisie silencieuse')
-        : `SAISIE ×${grabs}`;
-    return stretches > 0 ? `${label} · TENDUE` : label;
+        : `Saisie ×${grabs}`;
+    return stretches > 0 ? `${label} · tendue` : label;
 }
 
 /** Good play: the storm falls back. */
@@ -154,7 +154,7 @@ function scoreFlipGrab(state: JourneyState, score: AirScore) {
     flowGain(state.flow, FLOW_GAIN.flipGrab);
 }
 
-// Named chain callout (or the plain chain count); « VARIÉTÉ » only when a new
+// Named chain callout (or the plain chain count); « variété » only when a new
 // kind joins a chain that was already live.
 function scoreChain(state: JourneyState, score: AirScore, label: string, live: boolean) {
     const callout = isZen(state) ? null : chainCallout(state.combo, score.scale);
@@ -165,10 +165,10 @@ function scoreChain(state: JourneyState, score: AirScore, label: string, live: b
             flowGain(state.flow, FLOW_GAIN.named);
             pushBack(state, state.storm.params.push.named);
         }
-        text += ` · ${callout.special ? callout.name.toUpperCase() : quietNumbers(state.mode) ? 'ENCHAÎNEMENT' : `ENCHAÎNEMENT ×${callout.count}`}`;
+        text += ` · ${callout.special ? callout.name : quietNumbers(state.mode) ? 'enchaînement' : `enchaînement ×${callout.count}`}`;
         playSfx(state, 'chain', { count: callout.count, special: !!callout.special });
     }
-    if (score.variety && live && !callout?.special) text += ' · VARIÉTÉ';
+    if (score.variety && live && !callout?.special) text += ' · variété';
     return text;
 }
 

@@ -16,7 +16,7 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 /** What the menus show of a landscape: the scenes load the rest. */
-type LevelSummary = Pick<JourneyLevel, 'id' | 'name' | 'accentColor' | 'difficulty'> & { subtitle: string };
+type LevelSummary = Pick<JourneyLevel, 'id' | 'name' | 'accentColor'> & { subtitle: string };
 
 export const loadLevels = async () => (await fetchJson('/api/journey/levels')) as LevelSummary[];
 

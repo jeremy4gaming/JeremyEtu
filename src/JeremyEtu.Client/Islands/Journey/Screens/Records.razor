@@ -1,0 +1,74 @@
+@if (Collection.Records.Count == 0)
+{
+    <p>Aucun record pour l’instant : une course en Libre ouvre le carnet.</p>
+}
+<ul class="journey-records">
+    @foreach (var (name, record) in Collection.Records)
+    {
+        <li @key="name">
+            <b>@name</b>
+            @if (record.Medal is { } medal)
+            {
+                <span class="journey-medal" data-medal="@medal.Tier"><Icon Shape="Icons.Star" />@medal.Name</span>
+            }
+            <small>@Format(record.Score) points · @Format(record.Distance) m · @FormatTime(record.Seconds)@(record.Combo > 1 ? $" · ×{record.Combo}" : "")@(record.Trick is { } trick ? $" · {trick.Name}" : "")</small>
+        </li>
+    }
+</ul>
+<h3>Médailles de Libre</h3>
+<ul class="journey-medals">
+    @foreach (var medal in Medals)
+    {
+        <li @key="medal.Tier"><span class="journey-medal" data-medal="@medal.Tier"><Icon Shape="Icons.Star" />@medal.Name</span> @Format(medal.Score)</li>
+    }
+</ul>
+@if (Totals.Any())
+{
+    <h3>Au fil des courses</h3>
+    <dl>
+        @foreach (var (label, value) in Totals)
+        {
+            <div><dt>@label</dt><dd>@value</dd></div>
+        }
+    </dl>
+}
+@if (Collection.Stars > 0)
+{
+    <h3>Étoiles : @Collection.Stars</h3>
+    <ul class="journey-achievements">
+        @foreach (var reward in Collection.StarRewards)
+        {
+            <li @key="reward.Stars" class="@(reward.Reached ? "is-done" : null)">
+                <Icon Shape="@(reward.Reached ? Icons.Check : Icons.Ring)" />
+                <span><b>@reward.Name</b><small>@(reward.IsTitle ? "Titre" : "Objet")</small></span>
+                <small>@(reward.Reached ? "obtenu" : $"{reward.Stars} étoiles")</small>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public CollectionView Collection { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<MedalStep> Medals { get; set; } = [];
+
+    /// <summary>Only what has begun.</summary>
+    private IEnumerable<(string Label, string Value)> Totals
+    {
+        get
+        {
+            var all = Collection.Lifetime;
+            (string Label, double Value, bool IsTime)[] totals =
+            [
+                ("Courses en Libre", all.LibreRuns, false), ("Meilleur score", all.BestScore, false), ("Plus longue course", all.LongestStorm, true),
+                ("Temps face à la tempête", all.StormSeconds, true), ("Figures", all.Tricks, false), ("Saltos arrière", all.BackFlips, false),
+                ("Rotations en un saut", all.MaxTurns, false), ("Flows", all.Flows, false), ("Temps en Flow", all.FlowSeconds, true),
+                ("Ravins franchis", all.Chasms, false), ("Obstacles franchis", all.Hazards, false), ("Passages au ras", all.CloseCalls, false),
+                ("Envols parfaits", all.Perfects, false), ("Défis réussis", all.Challenges, false), ("Courses aux trois défis", all.ChallengeSets, false)
+            ];
+            return from total in totals
+                   where total.Value > 0
+                   select (total.Label, total.IsTime ? FormatTime(total.Value) : Format((long)total.Value));
+        }
+    }
+}

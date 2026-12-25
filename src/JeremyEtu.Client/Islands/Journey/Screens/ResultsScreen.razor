@@ -1,83 +1,84 @@
-@* The outcome and the actions come first, so « Encore une » needs no scrolling; statistics, challenges,
-   rewards and experience follow. The reveal is CSS only (--stage) and any input shows everything. *@
-<div class="journey-results-catch" aria-hidden="true" @onpointerdown="Skip"></div>
-<section class="journey-sheet journey-results is-@Mode.Wire @(_skipped ? "is-skipped" : "")" tabindex="-1" @ref="_region"
-         aria-labelledby="journey-results-title" @onpointerdown="Skip" @onkeydown="OnKeyDown" @onkeyup="OnKeyUpAsync"
-         @onfocus="() => _regionFocused = true" @onblur="() => _regionFocused = false">
-    <span class="journey-eyebrow hz-stage" style="--stage:0">@Eyebrow</span>
-    <h1 id="journey-results-title" class="journey-sheet-title journey-results-title hz-stage" style="--stage:0">@Title</h1>
-    <p class="visually-hidden" role="status">@Description</p>
-    @if (Voyage is { } voyage)
-    {
-        <dl class="journey-score is-compact hz-stage" style="--stage:1" aria-hidden="true">
-            <div><dt>Lumière</dt><dd>@Format(Summary.Coins)</dd></div>
-            <div><dt>Souvenirs</dt><dd>@voyage.Memories</dd></div>
-            <div><dt>Chapitres</dt><dd>@voyage.Chapters.Count</dd></div>
-        </dl>
-    }
-    else if (Libre is not null)
-    {
-        <LibreHero Score="Summary.Score" Result="Result" />
-    }
-    <div class="journey-results-actions hz-stage" style="--stage:@ActionsStage">
-        @if (Halt is { } halt)
+@* What the run was worth, and what to do next. The buttons come a little after the rest (.is-late): a key still held from the
+   run presses nothing. *@
+<section class="journey-screen journey-results" aria-labelledby="journey-results-title" aria-describedby="journey-outcome" tabindex="-1" @ref="_screen">
+    <p class="journey-overline">@Mode.Label · @(_halt is null ? Landscape?.Name : "halte")</p>
+    <h1 id="journey-results-title">@Title</h1>
+    <p id="journey-outcome" class="journey-outcome">
+        @if (_libre is null)
         {
-            <button type="button" class="journey-start" @ref="_primary" disabled="@(!Ready)" @onclick="() => OnResume.InvokeAsync(halt.Id)">
-                @(Launch == LaunchState.Starting ? "Le voyage se prépare…" : $"Reprendre · chapitre {halt.Numeral}")<span aria-hidden="true"> →</span>
-            </button>
+            @Outcome
         }
         else
         {
-            <button type="button" class="journey-start" @ref="_primary" disabled="@(!Ready)" @onclick="OnPlayAgain" aria-keyshortcuts="Space Enter">Encore une<span aria-hidden="true"> →</span></button>
-        }
-        @if (Halt is not null && VoyageNote is not null)
-        {
-            <p class="journey-note" role="alert">@VoyageNote</p>
-        }
-        <div class="journey-results-row">
-            @if (Libre is { Seed: var seed })
+            <span><strong>@Format(Summary.Score)</strong> points</span>
+            @if (_libre.Medal is { } medal)
             {
-                <button type="button" class="journey-secondary journey-replay" disabled="@(!Ready)" @onclick="() => OnReplay.InvokeAsync(seed)" aria-keyshortcuts="R">
-                    <HzIcon Name="swap" />Rejouer la graine@(HasGhost(seed) ? " · avec ton fantôme" : "")
-                </button>
+                <span class="journey-medal" data-medal="@medal.Tier"><Icon Shape="Icons.Star" />@medal.Name</span>
             }
-            <button type="button" class="journey-secondary" aria-keyshortcuts="Escape" @onclick="OnTitle">Menu</button>
-            <button type="button" class="journey-secondary" @onclick="OnModes">@(Halt is null ? "Changer de mode" : "Chapitres")</button>
-        </div>
+            @if (Standing is { } standing)
+            {
+                <span class="@(_libre.HeldScore is null ? "journey-new" : null)">@standing</span>
+            }
+        }
+    </p>
+    @if (Error is not null)
+    {
+        <p class="journey-error" role="alert">@Error</p>
+    }
+    <div class="journey-go is-late">
+        <button type="button" class="journey-start" disabled="@Starting" @onclick="OnPlayAgain" title="Espace" aria-keyshortcuts="Space Enter"><span>@Again</span></button>
+        @if (End.Report?.Libre is { Seed: var seed })
+        {
+            <button type="button" class="journey-link" disabled="@Starting" @onclick="() => OnReplay.InvokeAsync(seed)" title="Le même terrain (R)" aria-keyshortcuts="R"><Icon Shape="Icons.Restart" />Même terrain</button>
+        }
+        <button type="button" class="journey-link" disabled="@Starting" @onclick="OnLeave" title="Menu (Échap)" aria-keyshortcuts="Escape"><Icon Shape="Icons.Back" />Menu</button>
     </div>
-    @if (Halt is null)
+
+    @if (Facts.Any())
     {
-        <p class="journey-results-keys hz-stage" style="--stage:@ActionsStage" aria-hidden="true">
-            <span><kbd>Espace</kbd> encore une</span>
-            @if (Libre is not null) { <span><kbd>R</kbd> rejouer la graine</span> }
-            <span><kbd>Échap</kbd> menu</span>
-        </p>
+        <dl class="journey-facts">
+            @foreach (var (label, value, isRecord) in Facts)
+            {
+                <div><dt>@label</dt><dd>@value</dd>@if (isRecord) { <dd class="journey-new">record</dd> }</div>
+            }
+        </dl>
     }
-    @if (Voyage is { Chapters.Count: > 0 })
+    @if (_libre?.NextMedal is { } next)
     {
-        <VoyageHalt Chapters="Voyage.Chapters" Story="End.Progress.Story" />
+        <div class="journey-next">
+            <p>Prochaine médaille : @next.Name, dans @Format(next.Score - Summary.Score) points</p>
+            <Gauge Share="(double)Summary.Score / next.Score" />
+        </div>
     }
-    else if (Libre is not null)
+    @if (End.Report?.Chapters is { Count: > 0 } chapters)
     {
-        <LibreDetails Summary="Summary" Result="Result" Challenges="Libre.Challenges" />
+        <ul class="journey-arrivals" aria-label="Chapitres terminés">
+            @foreach (var done in chapters)
+            {
+                var chapter = End.Progress.Story.Find(done.Id);
+                <li @key="done.Id">
+                    <b>Chapitre @chapter.Numeral, @chapter.Title</b>
+                    @if (chapter.Arrival is { } line) { <q>@line</q> }
+                    <small>Souvenirs @done.MemoriesFound/@done.MemoriesTotal · @FormatTime(done.Seconds)@(done.NewBest ? ", meilleur temps" : "")</small>
+                </li>
+            }
+        </ul>
     }
+    <GoalList Goals="Summary.Goals" />
     @if (End.Report is { } report)
     {
-        <RewardsList Report="report" Stage="4" />
-        <XpDetails Report="report" Profile="End.Progress.Profile" />
+        <Gains Report="report" Profile="End.Progress.Profile" />
     }
 </section>
 
 @code {
-    // A key still held from the run must not start the next one: keys count after this delay only.
-    private static readonly TimeSpan ArmingDelay = TimeSpan.FromMilliseconds(600);
+    private ElementReference _screen;
 
-    private ElementReference _region;
-    private ElementReference _primary;
-    private long _openedAt;
-    private bool _skipped;
-    private bool _armed;
-    private bool _regionFocused;
+    /// <summary>Null out of Libre.</summary>
+    private LibreResult? _libre;
+
+    /// <summary>The chapter where the Voyage stopped, and from which it goes on.</summary>
+    private Chapter? _halt;
 
     [Parameter, EditorRequired] public JourneyMode Mode { get; set; }
 
@@ -85,91 +86,70 @@
 
     [Parameter, EditorRequired] public RunEnd End { get; set; } = default!;
 
-    /// <summary>The landscape of a run of Libre.</summary>
-    [Parameter, EditorRequired] public string LevelId { get; set; } = "";
+    [Parameter] public JourneyLevel? Landscape { get; set; }
 
-    [Parameter, EditorRequired] public LaunchState Launch { get; set; }
+    [Parameter] public bool Starting { get; set; }
 
-    [Parameter] public string? VoyageNote { get; set; }
+    [Parameter] public string? Error { get; set; }
 
-    [Parameter] public TimeProvider Clock { get; set; } = TimeProvider.System;
-
+    /// <summary>On new terrain, or from the chapter where the Voyage stopped.</summary>
     [Parameter] public EventCallback OnPlayAgain { get; set; }
 
     [Parameter] public EventCallback<uint> OnReplay { get; set; }
 
-    [Parameter] public EventCallback<string> OnResume { get; set; }
-
-    [Parameter] public EventCallback OnTitle { get; set; }
-
-    [Parameter] public EventCallback OnModes { get; set; }
-
-    private LibreReport? Libre => End.Report?.Libre;
-
-    private VoyageReport? Voyage => End.Report?.Voyage;
-
-    private LibreResult Result => new(Summary, Libre?.Previous, End.Progress.Medals);
-
-    /// <summary>Voyage: the chapter where it stopped, and where it goes on.</summary>
-    private Chapter? Halt => Summary.Chapter is { } place ? End.Progress.Story.Find(place.Id) : null;
-
-    private bool Caught => End.Reason == RunEndReason.Storm;
-
-    private bool Ready => Launch == LaunchState.Ready;
-
-    private int ActionsStage => Mode == JourneyMode.Zen ? 1 : 2;
-
-    private string Eyebrow => Mode switch
-    {
-        JourneyMode.Zen => "Le vent retombe",
-        JourneyMode.Voyage => "Le voyage fait halte",
-        _ => Caught ? "Fin de course" : "Le voyage continue"
-    };
+    [Parameter] public EventCallback OnLeave { get; set; }
 
     private string Title => this switch
     {
-        { Halt: { } halt } => $"Halte · chapitre {halt.Numeral}, {halt.Title}",
-        { Mode: JourneyMode.Zen } => $"Le vent t’a porté {Format(Summary.Distance)} m.",
-        _ => Caught ? "La tempête t’a rattrapée." : "Encore un horizon."
+        { _halt: { } halt } => $"Chapitre {halt.Numeral}, {halt.Title}",
+        { Mode: JourneyMode.Zen } => "Le vent retombe",
+        { End.Reason: RunEndReason.Storm } => "La tempête te rattrape",
+        _ => "Fin de la course"
     };
 
-    private string Description => End.Report switch
+    private string Outcome => _halt is null
+        ? $"{Format(Summary.Distance)} m en {FormatTime(Summary.Seconds)}, sans se presser"
+        : $"Souvenirs {_halt.MemoriesFound}/{_halt.MemoriesTotal}. Le chemin reprend au début du chapitre.";
+
+    /// <summary>The score beside the record of the landscape.</summary>
+    private string? Standing => _libre switch
     {
-        { Voyage: { } voyage } when Halt is { } halt => RunSummaryText.Voyage(Summary, voyage, halt),
-        { Libre: not null } report => RunSummaryText.Libre(Summary, End.Reason, report, Result),
-        _ => RunSummaryText.Zen(Summary)
+        { ScoreGain: { } gain } => $"Nouveau record, +{Format(gain)}",
+        { IsFirstRecord: true } => "Premier record",
+        { HeldScore: { } held } => $"Record : {Format(held)}",
+        _ => null
     };
 
-    protected override void OnInitialized() => _openedAt = Clock.GetTimestamp();
-
-    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _region.TryFocusAsync() : Task.CompletedTask;
-
-    private bool HasGhost(uint seed) => End.Progress.Biome(LevelId).Record is { Ghost: true } record && record.Seed == seed;
-
-    private void Skip() => _skipped = true;
-
-    private void OnKeyDown(KeyboardEventArgs args)
+    private string Again => this switch
     {
-        if (IsNavigation(args)) return;
-        _armed |= !args.Repeat && Clock.GetElapsedTime(_openedAt) >= ArmingDelay;
-        Skip();
-    }
+        { Starting: true } => "Un instant…",
+        { Error: not null } => "Réessayer",
+        { _halt: not null } => "Reprendre",
+        _ => "Encore une"
+    };
 
-    // Shortcuts belong to the region itself: a focused button keeps its own keys.
-    private Task OnKeyUpAsync(KeyboardEventArgs args)
+    /// <summary>Only what has happened.</summary>
+    private IEnumerable<(string Label, string Value, bool IsRecord)> Facts
     {
-        if (IsNavigation(args)) return Task.CompletedTask;
-        var armed = _armed;
-        _armed = false;
-        if (armed && args.Key == "Escape") return OnTitle.InvokeAsync();
-        if (armed && _regionFocused && Halt is null && Launch != LaunchState.Starting)
+        get
         {
-            if (args.Code is "Space" or "Enter" or "NumpadEnter") return OnPlayAgain.InvokeAsync();
-            if (args.Code == "KeyR" && Libre is { Seed: var seed }) return OnReplay.InvokeAsync(seed);
+            if (Mode == JourneyMode.Zen) yield break;
+            yield return ("Distance", $"{Format(Summary.Distance)} m", _libre?.DistanceGain is not null);
+            yield return ("Temps", FormatTime(Summary.Seconds), _libre?.SecondsGain is not null);
+            if (Summary.Coins > 0) yield return ("Éclats", Format(Summary.Coins), false);
+            if (_libre is null) yield break;
+            if (Summary.BestCombo > 1) yield return ("Combo", $"×{Summary.BestCombo}", _libre.ComboGain is not null);
+            if (Summary.Flows > 0) yield return ("Flow", $"×{Summary.Flows}", false);
+            if (Summary.CloseCalls > 0) yield return ("Au ras", $"×{Summary.CloseCalls}", false);
+            if (Summary.BestTrick is { } trick) yield return ("Meilleure figure", $"{trick.Name}, +{Format(trick.Points)}", _libre.TrickGain is not null);
         }
-        // Space activates a button on key up: the focus moves there only now.
-        return _skipped && Halt is not null ? _primary.TryFocusAsync() : Task.CompletedTask;
     }
 
-    private static bool IsNavigation(KeyboardEventArgs args) => args.Key is "Tab" or "Shift";
+    protected override void OnParametersSet()
+    {
+        _libre = End.Report?.Libre is { } libre ? new(Summary, libre.Previous, End.Progress.Medals) : null;
+        _halt = Summary.Chapter is { } place ? End.Progress.Story.Find(place.Id) : null;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _screen.TryFocusAsync() : Task.CompletedTask;
 }

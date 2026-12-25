@@ -1,0 +1,60 @@
+/* The notebook and the settings (Components/Drawer.razor). */
+.journey .drawer {
+    gap: calc(20px * var(--hz-ts-lg));
+    width: min(100%, calc(420px * var(--hz-ts-lg)));
+    padding: var(--hz-top) max(24px, env(safe-area-inset-right)) var(--hz-bottom) 24px;
+    background: var(--hz-ink);
+    color: var(--hz-paper);
+    line-height: 1.45;
+
+    &[open] {
+        animation-duration: calc(0.25s * var(--hz-motion));
+    }
+    &::backdrop {
+        background: rgb(15 26 46 / 0.5);
+    }
+    & h2 {
+        font: 400 calc(30px * var(--hz-ts-lg)) / 1.2 var(--hz-display);
+    }
+    & h3 {
+        color: var(--journey-accent);
+        font-size: calc(15px * var(--hz-ts));
+        font-weight: 600;
+    }
+    & section {
+        display: grid;
+        gap: 14px;
+    }
+    & .journey-link {
+        justify-self: start;
+    }
+}
+/* What opens under it, with the arrow that says so. */
+.journey summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+
+    &:hover {
+        color: var(--journey-accent);
+    }
+    &::-webkit-details-marker {
+        display: none;
+    }
+    &::after {
+        width: 8px;
+        height: 8px;
+        margin: -4px 4px 0 auto;
+        border: 0 solid;
+        border-width: 0 2px 2px 0;
+        rotate: 45deg;
+        content: '';
+    }
+}
+.journey details[open] > summary::after {
+    margin-top: 4px;
+    rotate: 225deg;
+}

@@ -19,39 +19,21 @@ public sealed class JourneyModelTests
 
     // ------------------------------------------------------------------ story
     [Fact]
-    public void ANewStoryStartsAtItsFirstChapter()
+    public void TheStoryOffersTheChapterToCompleteThenAnyOfThem()
     {
-        var story = JourneyMessages.FirstVisit.Progress.Story;
-        Assert.Equal("ch1", story.Next?.Id);
-        Assert.Equal("ch1", story.Pick(null).Id);
+        var first = JourneyMessages.FirstVisit.Progress.Story;
+        Assert.Equal("ch1", first.Pick(null).Id);
         // Not open yet.
-        Assert.Equal("ch1", story.Pick("ch4").Id);
-        Assert.Equal("Commencer le voyage", story.StartLabel("ch1"));
-        Assert.Null(story.Epilogue);
-    }
+        Assert.Equal("ch1", first.Pick("ch4").Id);
 
-    [Fact]
-    public void TheStoryGoesOnAtTheFirstChapterToComplete()
-    {
-        var story = JourneyMessages.LaterVisit.Progress.Story;
-        Assert.Equal("ch2", story.Next?.Id);
-        Assert.Equal("ch2", story.Pick("ch1").Id);
-        Assert.Equal("Voyage · chapitre II — Le vent", story.Context);
-        Assert.Equal("Prochain : chapitre II · Le vent", story.Progress);
-        Assert.Equal("Continuer le voyage", story.StartLabel("ch2"));
-        Assert.Equal((3, 15), (story.Memories, story.MemoryTotal));
-    }
+        var later = JourneyMessages.LaterVisit.Progress.Story;
+        Assert.Equal("ch2", later.Pick("ch1").Id);
+        Assert.Equal((3, 15), (later.Memories, later.MemoryTotal));
 
-    [Fact]
-    public void AFinishedStoryOffersToReplayTheChosenChapter()
-    {
-        var story = JourneyMessages.VoyageOver.Story;
-        Assert.Null(story.Next);
-        Assert.Equal("Voyage accompli", story.Context);
-        Assert.Equal("Voyage accompli · souvenirs 15/15", story.Progress);
-        Assert.Equal("ch2", story.Pick("ch2").Id);
-        Assert.Equal("ch1", story.Pick(null).Id);
-        Assert.Equal("Rejouer · chapitre II", story.StartLabel("ch2"));
+        var over = JourneyMessages.VoyageOver.Story;
+        Assert.Null(over.Next);
+        Assert.Equal("ch2", over.Pick("ch2").Id);
+        Assert.Equal("ch1", over.Pick(null).Id);
     }
 
     [Fact]
@@ -60,6 +42,17 @@ public sealed class JourneyModelTests
         var chapters = JourneyMessages.VoyageOver.Chapters;
         Assert.StartsWith("La caravane traverse", new JourneyStory(chapters).Epilogue, StringComparison.Ordinal);
         Assert.Null(new JourneyStory([chapters[0] with { MemoriesFound = 2 }, .. chapters.Skip(1)]).Epilogue);
+        Assert.Null(JourneyMessages.FirstVisit.Progress.Story.Epilogue);
+    }
+
+    // ------------------------------------------------------------------ text
+    [Fact]
+    public void NumbersAndTimesAreThoseOfAFrenchReader()
+    {
+        Assert.Equal("1\u202F234", JourneyText.Format(1234));
+        Assert.Equal("9\u202F000\u202F000\u202F000", JourneyText.Format(9_000_000_000L));
+        Assert.Equal(["0:00", "1:05", "10:00"], [JourneyText.FormatTime(0), JourneyText.FormatTime(65.4), JourneyText.FormatTime(600)]);
+        Assert.Equal(["", "", "s", "x"], [JourneyText.Plural(0), JourneyText.Plural(1), JourneyText.Plural(2), JourneyText.Plural(2, "x")]);
     }
 
     // ------------------------------------------------------------------ settings
@@ -86,7 +79,6 @@ public sealed class JourneyModelTests
         var result = Result(JourneyMessages.Run("end-libre-first"));
         Assert.True(result.IsFirstRecord);
         Assert.Null(result.Medal);
-        Assert.False(result.IsMedalNew);
         Assert.Equal("Bronze", result.NextMedal?.Name);
         Assert.Null(result.HeldScore);
         Assert.Equal((null, null, null, null, null), (result.ScoreGain, result.DistanceGain, result.SecondsGain, result.ComboGain, result.TrickGain));
@@ -97,7 +89,7 @@ public sealed class JourneyModelTests
     {
         var result = Result(JourneyMessages.Run("end-libre"));
         Assert.False(result.IsFirstRecord);
-        Assert.Equal(("Argent", true, "Or"), (result.Medal?.Name, result.IsMedalNew, result.NextMedal?.Name));
+        Assert.Equal(("Argent", "Or"), (result.Medal?.Name, result.NextMedal?.Name));
         Assert.Equal((7190, 1200), (result.ScoreGain, result.DistanceGain));
         Assert.Equal(73.2, result.SecondsGain!.Value, 6);
         // The first run had neither a chain nor a figure to beat.
@@ -113,7 +105,7 @@ public sealed class JourneyModelTests
         var run = JourneyMessages.Run("end-libre") with { Score = 8200, Distance = 2100, BestCombo = 5 };
         var result = new LibreResult(run, best, JourneyMessages.LaterVisit.Progress.Medals);
         Assert.Equal(8640, result.HeldScore);
-        Assert.Equal(("Argent", false), (result.Medal?.Name, result.IsMedalNew));
+        Assert.Equal("Argent", result.Medal?.Name);
         Assert.Equal((null, null, 1), (result.ScoreGain, result.DistanceGain, result.ComboGain));
     }
 

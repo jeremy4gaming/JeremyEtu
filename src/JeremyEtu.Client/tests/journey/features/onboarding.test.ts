@@ -20,6 +20,7 @@ import {
     fly,
     firstRail,
     firstThermal,
+    forkOfAct,
     ground,
     hints,
     IDS,
@@ -57,8 +58,26 @@ void test('onboarding: hint texts are short words (no numbers) and the save/mode
     assert.equal(onboardingMask(savedAfter(ONBOARD_RUN_LIMIT), 'libre'), ONBOARD_ALL);
 });
 
+void test('onboarding: the two ways of a fork are told once, just before a ramp, and not in act 0', () => {
+    const { state } = makeRun();
+    const fork = (act: number) => required(forkOfAct(state.level, act), `fork of act ${act}`);
+    ground(state, fork(0).start - 30, 11);
+    step(state, DT);
+    assert.ok(!hints().includes(ONBOARD_TEXT.fork), 'the dive and the crest come first');
+    ground(state, fork(2).start - 36, 11);
+    step(state, DT);
+    assert.ok(!hints().includes(ONBOARD_TEXT.fork), 'too far');
+    ground(state, fork(2).start - 30, 11);
+    step(state, DT);
+    assert.equal(hints().at(-1), ONBOARD_TEXT.fork);
+    ground(state, fork(3).start - 30, 11);
+    step(state, DT);
+    assert.equal(hints().filter((text) => text === ONBOARD_TEXT.fork).length, 1, 'once');
+});
+
 void test('onboarding: a rail is telegraphed once, ahead, on its route; the cadence follows the first latch', () => {
     const { state } = makeRun();
+    state.onboard |= ONBOARD.fork;
     const rail = firstRail(state.level, (r) => r.x0 % ACT_LENGTH > SKYWAY_START + 20);
     // Still before the fork: a lower rail under the deck is not announced yet.
     ground(state, Math.floor(rail.x0 / ACT_LENGTH) * ACT_LENGTH + SKYWAY_START - 2, 20);
@@ -92,6 +111,7 @@ void test('onboarding: a rail is telegraphed once, ahead, on its route; the cade
 
 void test('onboarding: grab hint on a take-off from act 2, one new verb per act; thermal then wing hold', () => {
     const { state } = makeRun('jardins-du-ciel');
+    state.onboard |= ONBOARD.fork;
     ground(state, ACT_LENGTH + 30, 11);
     jump(state);
     assert.deepEqual(hints(), [], 'act 1: no grab hint yet');
@@ -139,6 +159,7 @@ void test('onboarding: a known trick or a later Zen run shows nothing; doing it 
         return state;
     };
     const libre = quiet('libre');
+    libre.onboard |= ONBOARD.fork;
     const rail = firstRail(libre.level, (r) => r.x0 % ACT_LENGTH > SKYWAY_START + 20);
     ground(libre, rail.x0 - 15, 10);
     step(libre, DT);
@@ -149,6 +170,7 @@ void test('onboarding: a known trick or a later Zen run shows nothing; doing it 
     assert.equal(zen.onboard, ONBOARD_ALL);
     // A grab made before its hint marks it learned.
     const { state } = makeRun();
+    state.onboard |= ONBOARD.fork;
     fly(state, 30, terrainHeight(state.level, 30) + 8, 6);
     tap(state, 10);
     assert.ok(state.onboard & ONBOARD.grab);

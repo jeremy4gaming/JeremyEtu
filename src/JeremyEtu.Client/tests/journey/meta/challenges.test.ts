@@ -7,7 +7,6 @@ import {
     CHALLENGE_FAMILIES,
     challengeBonus,
     challengeEvent,
-    challengeText,
     challengeTick,
     drawChallenges,
     formatProgress,
@@ -79,9 +78,7 @@ void describe('Challenges during a run', () => {
         assert.deepEqual(reads({ clean: 10 }), [], 'after a fall');
         assert.equal(clean?.progress, 898, 'the best so far stays');
         assert.deepEqual(reads({ clean: 1000 }), ['C44']);
-        assert.equal(challengeText(challenges), 'Défis 2/3 · 2 AU RAS ! en une course · 1/2');
         assert.deepEqual(told(happened('gap:clear', { close: true })), ['C35']);
-        assert.equal(challengeText(challenges), 'Défis 3/3 · tous réussis');
     });
 
     void test('one that wants two tricks of the same jump', () => {
@@ -107,7 +104,6 @@ void describe('Challenges during a run', () => {
         assert.equal(shown('C41', { time: 125.4 }), '2:05/5:00');
         assert.equal(shown('C20', { speed: 12.9 }), '12/30 m/s');
         assert.equal(shown('C47', { clean: 1234 }), '1\u202F234/10\u202F000');
-        assert.equal(challengeText(challengesOf('C02', 'C35')), 'Défis 0/2 · Réussis un double salto');
     });
 });
 
@@ -120,25 +116,8 @@ void describe('What the challenges give', () => {
 
     void test('experience by tier, and more for the three', () => {
         const model = newPlayer();
-        const { xp, libre } = ride(model, { challenges: allDone('C02', 'C35', 'C44') });
+        const { xp } = ride(model, { challenges: allDone('C02', 'C35', 'C44') });
         assert.equal(xp.challenges, 25 + 35 + 15 + 30);
-        assert.deepEqual(
-            libre?.challenges.map(({ done, progress }) => [done, progress]),
-            [
-                [true, null],
-                [true, null],
-                [true, null],
-            ]
-        );
         assert.deepEqual([model.save.lifetime.challenges, model.save.lifetime.challengeSets], [3, 1]);
-    });
-
-    void test('the report tells how far the others went, unless it is all or nothing', () => {
-        const challenges = challengesOf('C01', 'C02');
-        challengeEvent(challenges, happened('trick'));
-        assert.deepEqual(ride(newPlayer(), { challenges }).libre?.challenges, [
-            { label: 'Réussis 3 saltos', done: false, progress: '1/3', xp: 15 },
-            { label: 'Réussis un double salto', done: false, progress: null, xp: 25 },
-        ]);
     });
 });

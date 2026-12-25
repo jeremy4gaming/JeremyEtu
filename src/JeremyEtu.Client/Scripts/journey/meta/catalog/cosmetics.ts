@@ -23,7 +23,7 @@ interface Cosmetic {
 }
 
 export const COSMETICS: readonly Cosmetic[] = deepFreeze<Cosmetic[]>([
-    { id: 'S0', slot: 'scarf', name: 'Couleur du biome', color: null, feat: null },
+    { id: 'S0', slot: 'scarf', name: 'Couleur du paysage', color: null, feat: null },
     {
         id: 'S1',
         slot: 'scarf',

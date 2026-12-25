@@ -5,7 +5,7 @@ import { actFeatures, type Thermal } from '../../../Scripts/journey/features.ts'
 import { achievementById, missionById } from '../../../Scripts/journey/meta/catalog.ts';
 import { drawChallenges } from '../../../Scripts/journey/meta/challenges.ts';
 import { applyEvent, beginRun } from '../../../Scripts/journey/meta/progression.ts';
-import { challengeRows } from '../../../Scripts/journey/runtime/hud/views.ts';
+import { goalRows } from '../../../Scripts/journey/runtime/hud/views.ts';
 import { terrainHeight } from '../../../Scripts/journey/runtime/track.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { DT, IDS, Sim, makeRun, ride, type BotState } from '../bots/bots.ts';
@@ -37,7 +37,7 @@ void describe('The challenges of a run', () => {
             Sim.resetPlayer(state);
             const drawn = drawChallenges(seed, { level: 1, difficulty: 1 });
             assert.deepEqual(
-                challengeRows(state).map(({ label }) => label),
+                goalRows(state).map(({ label }) => label),
                 drawn.map(({ label }) => label)
             );
         }
@@ -58,7 +58,7 @@ void describe('The challenges of a run', () => {
         );
         const banked = only(state.recorded, 'combo:bank').reduce((sum, { points }) => sum + points, 0);
         assert.ok(state.score >= banked + 3 * 400 + 600);
-        assert.equal(presented.notices.filter((notice) => notice.includes('TOUS LES DÉFIS')).length, 1);
+        assert.equal(presented.notices.filter((notice) => notice.includes('tous les défis')).length, 1);
         assertStepOrder(state.recorded);
     });
 

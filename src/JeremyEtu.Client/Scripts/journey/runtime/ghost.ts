@@ -27,7 +27,7 @@ const GHOST_Z = 0.82;
 const FLAG_Z = 0.35;
 const FLAG_FROM = 20;
 const FLAG_COLORS = { record: '#ffd27a', best: '#f4efe2' };
-const PASSED = { record: 'LE DRAPEAU DU RECORD EST DERRIÈRE TOI', best: 'MEILLEURE DISTANCE DÉPASSÉE' };
+const PASSED = { record: 'Le drapeau du record est derrière toi', best: 'Meilleure distance dépassée' };
 
 /** One for each model: every geometry of a ghost reads the same arrays. */
 const bakes = new WeakMap<THREE.Object3D, GhostBake>();

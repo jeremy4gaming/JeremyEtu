@@ -1,7 +1,7 @@
 // Voyage story layout (pure, deterministic; LevelDesign).
 // No DOM, audio or Three.js. Given the chapter sequence (meta/catalog.ts
 // CHAPTERS mapped onto the Sequence segments) and a world adapter, it returns
-// frozen world-x positions for the chapter beats, the chapter ends and three
+// frozen world-x positions for the chapter ends and three
 // optional « souvenirs » per chapter placed on risky lines:
 //   skyway  — above the upper deck, one hop above its rest height (route-aware)
 //   cadence — past a rail end, on the arc of a hop taken in the last-joint window

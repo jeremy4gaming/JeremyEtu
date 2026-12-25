@@ -12,13 +12,11 @@ import type { Memory } from '../../Scripts/journey/story/types.ts';
 import { CREST_TAP_MARGIN, chargedReach, tapCeiling } from '../../Scripts/journey/story/crest.ts';
 import { CADENCE_MEMORY_AFTER, MEMORY_REACH_X, MEMORY_REACH_Y } from '../../Scripts/journey/story/constants.ts';
 import { placeMemories } from '../../Scripts/journey/story/memories.ts';
-import { beatPositions } from '../../Scripts/journey/story/voyage.ts';
 import { cadenceArc, rollOffArc, wingLine } from '../../Scripts/journey/story/lines.ts';
 import { VOYAGE_FLOW } from '../../Scripts/journey/world-sequence/travel.ts';
 
 // Voyage story (story.ts): deterministic memory placement on risky lines,
-// reachability of the canonical lines, beat / chapter lookup, and the Voyage
-// emits of the real runtime/simulation.ts step (presentation modules stubbed).
+// reachability of the canonical lines, and the Voyage emits of the real runtime/simulation.ts step (presentation modules stubbed).
 stubPresentation();
 // The hints wait for a free line: they stay out of the notices read here.
 presented.noticeBusy = true;
@@ -180,17 +178,7 @@ void test('every memory is reachable on its risky line and missed by plain ridin
     }
 });
 
-void test('voyage chapters and beat positions', () => {
-    const beats = beatPositions(chapterById('ch2'), 1440);
-    assert.deepEqual(
-        beats.map((b) => b.x),
-        [1440 + 20, 1440 + 3 * 240 + 60, 1440 + 5 * 240 + 200]
-    );
-    assert.deepEqual(
-        beats.map((b) => b.beat),
-        ['B0', 'B1', 'B2']
-    );
-
+void test('the chapters of the Voyage follow one another, each with its three memories', () => {
     const flat = { ground: () => 0, deck: () => null, features: () => ({ rails: [], thermals: [] }), fork: () => null };
     const story = S.buildStory(createSequence(CHAPTERS.slice(1), levels).segments, flat);
     assert.deepEqual(
@@ -205,11 +193,10 @@ void test('voyage chapters and beat positions', () => {
     assert.equal(story.slots, 12);
     const memories = story.chapters.flatMap((chapter) => chapter.memories);
     assert.equal(memories.length, 12); // fallbacks (crest) always place
-    assert.ok(story.beats.every((beat, i) => i === 0 || beat.x >= (story.beats[i - 1]?.x ?? -Infinity)));
     assert.ok(Object.isFrozen(memories[0]));
 });
 
-void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Libre builds no story', () => {
+void test('Simulation (voyage): memory:found, chapter:end and arrival; Libre builds no story', () => {
     // Two chapters of one act (dunes, then canyon) keep the run short.
     const chapters = ['ch1', 'ch2'].map((id) => ({ ...chapterById(id), acts: 1 }));
     const make = (mode: RunMode) => {
@@ -250,7 +237,6 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
     const [found] = only(events, 'memory:found');
     assert.deepEqual([found?.chapterId, found?.index, found?.memoryId], ['ch1', memory.index, memory.id]);
     assert.ok(presented.sounds.some(([name]) => name === 'milestone'));
-    assert.ok(only(events, 'chapter:beat').some(({ beat }) => beat === 'B0')); // x passed 20
     step(state, STEP);
     assert.equal(only(events, 'memory:found').length, 1, 'found once');
 
@@ -363,13 +349,13 @@ void test('notices: Libre keeps points, Voyage and Zen use words only', () => {
     assert.equal(noticePoints('voyage', 100, 2), '');
     assert.equal(noticePoints('zen', 100), '');
     // Named tricks (trickName of combo.ts): saltos, « arrière », « saisi », « tendue ».
-    assert.equal(trickLabel(2, 2, 'libre'), 'DOUBLE SALTO SAISI · SAISIE ×2');
-    assert.equal(trickLabel(1, 1, 'libre'), 'SALTO SAISI');
-    assert.equal(trickLabel(3, 0, 'libre', true), 'TRIPLE SALTO ARRIÈRE');
-    assert.equal(trickLabel(0, 1, 'libre', false, 1), 'SAISIE TENDUE');
-    assert.equal(trickLabel(2, 2, 'voyage'), 'DOUBLE SALTO SAISI · SAISIES MULTIPLES');
-    assert.equal(trickLabel(5, 0, 'zen'), 'SALTOS EN CASCADE');
-    assert.equal(trickLabel(6, 0, 'libre'), 'SALTO ×6');
+    assert.equal(trickLabel(2, 2, 'libre'), 'Double salto saisi · saisie ×2');
+    assert.equal(trickLabel(1, 1, 'libre'), 'Salto saisi');
+    assert.equal(trickLabel(3, 0, 'libre', true), 'Triple salto arrière');
+    assert.equal(trickLabel(0, 1, 'libre', false, 1), 'Saisie tendue');
+    assert.equal(trickLabel(2, 2, 'voyage'), 'Double salto saisi · saisies multiples');
+    assert.equal(trickLabel(5, 0, 'zen'), 'Saltos en cascade');
+    assert.equal(trickLabel(6, 0, 'libre'), 'Salto ×6');
     for (let turns = 0; turns < 7; turns++) {
         for (let grabs = 0; grabs < 5; grabs++) {
             for (const mode of ['voyage', 'zen'] as const) {
@@ -392,17 +378,12 @@ void test('notices: Libre keeps points, Voyage and Zen use words only', () => {
             { id: 'level:t', x: x + 0.05, y, route: null, points: 100, mesh: { visible: true } as Object3D },
         ];
         presented.notices = [];
-        step(state, STEP); // relic + 500 m milestone on the same step
+        step(state, STEP); // a shard, the 500 m and the seam of an act on the same step
         return presented.notices;
     };
-    // (500 m is also an act seam: « NOUVEL HORIZON · … » follows.)
-    assert.deepEqual(notices('libre').slice(0, 2), ['ÉCLAT TROUVÉ · +100', '500 MÈTRES · +300']);
-    for (const mode of ['voyage', 'zen'] as const) {
-        const shown = notices(mode);
-        assert.equal(shown.length, 3, mode);
-        assert.equal(shown[0], 'ÉCLAT TROUVÉ');
-        for (const message of shown) assert.doesNotMatch(message, /\d/, `${mode}: ${message}`);
-    }
+    assert.deepEqual(notices('libre'), ['500 mètres · +300', 'Nouvel horizon · Vestiges ensablés']);
+    for (const mode of ['voyage', 'zen'] as const)
+        assert.deepEqual(notices(mode), ['Le chemin continue', 'Nouvel horizon · Vestiges ensablés']);
 });
 
 // Balance: a crest follows the tap arcs of its run-up (not the highest ground

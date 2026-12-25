@@ -11,7 +11,7 @@
 //
 // Three modes:
 //   - Libre: score, Flow, storm, three challenges drawn from the seed. Touching an obstacle is a fall;
-//   - Voyage: beats, memories and ends of chapters (../story.ts). No storm, an obstacle only makes the rider stumble, and
+//   - Voyage: memories and ends of chapters (../story.ts). No storm, an obstacle only makes the rider stumble, and
 //     no notice carries a number;
 //   - Zen: no score, no loss, no wind.
 //

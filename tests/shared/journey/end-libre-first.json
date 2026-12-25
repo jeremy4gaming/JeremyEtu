@@ -7,9 +7,24 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 0,
+    "goals": [
+        {
+            "label": "Réussis 10 figures",
+            "count": "0/10",
+            "done": false
+        },
+        {
+            "label": "Réussis un double salto",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Survis 5 min",
+            "count": "0:00/5:00",
+            "done": false
+        }
+    ],
     "combo": null,
-    "finalCombo": null,
     "chapter": null,
     "online": 1,
     "end": {
@@ -31,31 +46,11 @@
             "achievements": [],
             "cosmetics": [],
             "biomes": [],
+            "chapters": [],
             "libre": {
                 "seed": 77,
-                "previous": null,
-                "challenges": [
-                    {
-                        "label": "Réussis 10 figures",
-                        "done": false,
-                        "progress": "0/10",
-                        "xp": 15
-                    },
-                    {
-                        "label": "Réussis un double salto",
-                        "done": false,
-                        "progress": null,
-                        "xp": 25
-                    },
-                    {
-                        "label": "Survis 5 min",
-                        "done": false,
-                        "progress": "0:00/5:00",
-                        "xp": 25
-                    }
-                ]
-            },
-            "voyage": null
+                "previous": null
+            }
         },
         "progress": {
             "profile": {
@@ -68,9 +63,8 @@
             "missions": [
                 {
                     "id": "M01",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Réussir 3 figures propres",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 3,
                     "echo": false,
@@ -80,9 +74,8 @@
                 },
                 {
                     "id": "M02",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Prendre le passage haut 2 fois",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 2,
                     "echo": false,
@@ -92,9 +85,8 @@
                 },
                 {
                     "id": "M03",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Ramasser 20 éclats",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 20,
                     "echo": false,

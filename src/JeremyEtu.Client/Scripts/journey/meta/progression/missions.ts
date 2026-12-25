@@ -6,7 +6,6 @@ import {
     MISSION_SLOTS,
     MISSION_XP,
     SCOPE_LABELS,
-    biomeById,
     cosmeticById,
     levelForXp,
     missionById,
@@ -134,12 +133,11 @@ export function countIdleRuns({ missions, crossed }: Run) {
 
 export const missionCards = ({ missions }: Save) =>
     missions.active.map((entry) => {
-        const { id, text, scope, goal, biome, reward, hint } = missionById(entry.id);
+        const { id, text, scope, goal, reward, hint } = missionById(entry.id);
         return {
             id,
             scopeLabel: SCOPE_LABELS[scope],
             text,
-            biomeName: biome === undefined ? null : biomeById(biome).name,
             progress: Math.floor(missions.cumul[id]?.progress ?? 0),
             target: goal.target,
             echo: entry.echo,

@@ -1,55 +1,28 @@
-/* Hazard telegraph (#hz-hazard): the next chasm / rock beyond the visible look-
-   ahead, at the right edge and at rider height (translateY from JS); the arrow
-   points off-screen toward it. Libre adds the distance. */
+/* The next chasm or rock, before it is in sight: at the right edge, at the height that the script gives it. */
 .hz-hazard {
     position: absolute;
     top: 0;
-    right: max(6px, env(safe-area-inset-right));
-    display: inline-flex;
+    right: 0;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 6px 5px 9px;
-    border: 1.5px solid var(--hz-risk);
-    border-radius: 10px 4px 4px 10px;
-    background: var(--hz-panel-strong);
-    color: var(--hz-paper);
-    font-size: calc(11px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    transition: transform 0.22s linear;
-}
-.hz-hazard[hidden] {
-    display: none;
-}
-.hz-hazard:not([hidden]) {
-    animation: hz-fade-in 0.25s ease-out;
-}
-.hz-hazard .hz-icon {
-    width: 18px;
-    height: 18px;
+    gap: 8px;
+    padding: 5px max(8px, env(safe-area-inset-right)) 5px 14px;
+    border-radius: 999px 0 0 999px;
+    background: rgb(var(--hz-night) / 0.78);
     color: var(--hz-risk);
+    font-size: calc(14px * var(--hz-ts));
+    text-shadow: none;
+    transition: transform var(--hz-tick) linear;
+    animation: hz-warn var(--hz-appear);
+
+    &::after {
+        border: 6px solid transparent;
+        border-right: 0;
+        border-left: 9px solid;
+        content: '';
+    }
 }
-.hz-hazard > span {
-    display: grid;
-    line-height: 1.15;
-}
-.hz-hazard small {
-    font-size: calc(12px * var(--hz-ts));
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
-}
-.hz-hazard small:empty {
-    display: none;
-}
-.hz-hazard-arrow {
-    width: 0;
-    height: 0;
-    border: 6px solid transparent;
-    border-right: 0;
-    border-left: 8px solid var(--hz-risk);
-}
-@keyframes hz-fade-in {
+@keyframes hz-warn {
     from {
         opacity: 0;
     }

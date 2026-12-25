@@ -1,6 +1,6 @@
 // What a run changes, as it is at the start. The state of the page holds these fields, and every run takes new ones
 // (resetPlayer): nothing goes from one run to the next.
-import { createCombo, type ComboBank } from '../../combo.ts';
+import { createCombo } from '../../combo.ts';
 import { createFlow } from '../../flow-mode.ts';
 import { createStorm } from '../../storm.ts';
 import { GRAB_POSE, type Rail } from '../../features.ts';
@@ -110,9 +110,8 @@ const counters = () => ({
     lastAct: 0,
     speedTier: 0,
     combo: createCombo(),
-    /** Multiplier of the best chain put in the bank, and the one that the end of the run banked. */
+    /** Multiplier of the best chain put in the bank. */
     bestCombo: 0,
-    finalCombo: null as ComboBank | null,
     flow: createFlow(false),
     storm: createStorm(false),
     achievement: { flips: 0 },
@@ -133,7 +132,6 @@ const goals = () => ({
     story: null as ReturnType<typeof buildStory> | null,
     storyFound: null as Uint8Array | null,
     storyChapter: 0,
-    storyBeat: 0,
     voyageArrived: false,
     onboard: 0,
     onboardAct: -1,

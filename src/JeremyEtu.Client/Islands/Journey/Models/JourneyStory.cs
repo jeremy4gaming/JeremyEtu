@@ -31,14 +31,6 @@ public sealed class JourneyStory(IReadOnlyList<Chapter> chapters)
     /// <summary>Told at the end of the Voyage, once every memory is found.</summary>
     public string? Epilogue => Next is null && Memories == MemoryTotal ? "La caravane traverse, au lever du jour, le même sable qu’autrefois." : null;
 
-    /// <summary>Line of the title screen.</summary>
-    public string Context => Next is { } next ? $"Voyage · chapitre {next.Numeral} — {next.Title}" : "Voyage accompli";
-
-    /// <summary>Line of the mode card.</summary>
-    public string Progress => Next is { } next
-        ? $"Prochain : chapitre {next.Numeral} · {next.Title}"
-        : $"Voyage accompli · souvenirs {Memories}/{MemoryTotal}";
-
     public Chapter Find(string id) => chapters.Single(chapter => chapter.Id == id);
 
     /// <summary>The chapter to offer: the preferred one while it is to be completed, else the next one, else a replay.</summary>
@@ -47,13 +39,4 @@ public sealed class JourneyStory(IReadOnlyList<Chapter> chapters)
         var open = chapters.FirstOrDefault(chapter => chapter.Unlocked && chapter.Id == preferred);
         return open is { Completed: false } ? open : Next ?? open ?? First;
     }
-
-    /// <summary>Label of the title button.</summary>
-    /// <param name="chapterId">The one to replay when nothing is left.</param>
-    public string StartLabel(string chapterId) => Next switch
-    {
-        null => $"Rejouer · chapitre {Find(chapterId).Numeral}",
-        { } next when next.Id == First.Id => "Commencer le voyage",
-        _ => "Continuer le voyage"
-    };
 }

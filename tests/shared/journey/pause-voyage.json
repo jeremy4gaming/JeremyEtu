@@ -7,9 +7,24 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 0,
+    "goals": [
+        {
+            "label": "Une figure propre",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Une figure sur la voie haute",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Deux éclats hauts",
+            "count": "0/2",
+            "done": false
+        }
+    ],
     "combo": null,
-    "finalCombo": null,
     "chapter": {
         "id": "ch2",
         "memoriesFound": 1

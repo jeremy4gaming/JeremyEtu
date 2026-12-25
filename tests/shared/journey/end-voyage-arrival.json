@@ -7,9 +7,24 @@
     "bestTrick": null,
     "flows": 0,
     "closeCalls": 0,
-    "goalsDone": 0,
+    "goals": [
+        {
+            "label": "Une figure propre",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Une figure sur la voie haute",
+            "count": "",
+            "done": false
+        },
+        {
+            "label": "Deux éclats hauts",
+            "count": "0/2",
+            "done": false
+        }
+    ],
     "combo": null,
-    "finalCombo": null,
     "chapter": {
         "id": "ch5",
         "memoriesFound": 3
@@ -51,47 +66,44 @@
                 "Les arches de lune",
                 "L’aube retrouvée"
             ],
-            "libre": null,
-            "voyage": {
-                "chapters": [
-                    {
-                        "id": "ch1",
-                        "seconds": 120,
-                        "newBest": true,
-                        "memoriesFound": 3,
-                        "memoriesTotal": 3
-                    },
-                    {
-                        "id": "ch2",
-                        "seconds": 0,
-                        "newBest": false,
-                        "memoriesFound": 3,
-                        "memoriesTotal": 3
-                    },
-                    {
-                        "id": "ch3",
-                        "seconds": 0,
-                        "newBest": false,
-                        "memoriesFound": 3,
-                        "memoriesTotal": 3
-                    },
-                    {
-                        "id": "ch4",
-                        "seconds": 0,
-                        "newBest": false,
-                        "memoriesFound": 3,
-                        "memoriesTotal": 3
-                    },
-                    {
-                        "id": "ch5",
-                        "seconds": 0,
-                        "newBest": false,
-                        "memoriesFound": 3,
-                        "memoriesTotal": 3
-                    }
-                ],
-                "memories": 15
-            }
+            "chapters": [
+                {
+                    "id": "ch1",
+                    "seconds": 120,
+                    "newBest": true,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3
+                },
+                {
+                    "id": "ch2",
+                    "seconds": 0,
+                    "newBest": false,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3
+                },
+                {
+                    "id": "ch3",
+                    "seconds": 0,
+                    "newBest": false,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3
+                },
+                {
+                    "id": "ch4",
+                    "seconds": 0,
+                    "newBest": false,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3
+                },
+                {
+                    "id": "ch5",
+                    "seconds": 0,
+                    "newBest": false,
+                    "memoriesFound": 3,
+                    "memoriesTotal": 3
+                }
+            ],
+            "libre": null
         },
         "progress": {
             "profile": {
@@ -104,9 +116,8 @@
             "missions": [
                 {
                     "id": "M30",
-                    "scopeLabel": "AU FIL DES VOYAGES",
+                    "scopeLabel": "Au fil des voyages",
                     "text": "Encaisser ×3 dans chaque horizon",
-                    "biomeName": null,
                     "progress": 2,
                     "target": 4,
                     "echo": false,
@@ -116,9 +127,8 @@
                 },
                 {
                     "id": "M09",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Réussir un double tour propre",
-                    "biomeName": null,
                     "progress": 0,
                     "target": 1,
                     "echo": false,
@@ -128,9 +138,8 @@
                 },
                 {
                     "id": "M14",
-                    "scopeLabel": "EN UNE DESCENTE",
+                    "scopeLabel": "En une descente",
                     "text": "Les arches de lune : 1 500 m sans chute",
-                    "biomeName": "Les arches de lune",
                     "progress": 0,
                     "target": 1500,
                     "echo": true,
@@ -275,7 +284,7 @@
                     "score": 180000
                 }
             ],
-            "unseen": 13,
+            "unseen": 9,
             "achievements": {
                 "unlocked": 8,
                 "total": 29

@@ -35,7 +35,7 @@ export const STORM = Object.freeze({
 export type StormParams = typeof STORM;
 
 // Codes returned by updateStorm (the runtime emits storm:warn / storm:caught).
-export const STORM_EVENT = Object.freeze({ none: 0, warn: 1, lastChance: 2, caught: 3, calm: 4 });
+export const STORM_EVENT = Object.freeze({ none: 0, start: 1, warn: 2, lastChance: 3, caught: 4, calm: 5 });
 
 // state.storm shape (contract for HUD / VFX / music):
 // { enabled, active, x, speed, gap, danger 0..1, warn 0|1|2, lastChance, caught,
@@ -91,8 +91,9 @@ export function updateStorm(
     const params = storm.params;
     const wasActive = storm.active;
     storm.active = seconds >= params.grace;
-    // The chase starts: closest measures from here (not the spawn gap).
-    if (storm.active && !wasActive) storm.closest = riderX - storm.x;
+    const starts = storm.active && !wasActive;
+    // Closest measures from here (not the spawn gap).
+    if (starts) storm.closest = riderX - storm.x;
     storm.speed = stormSpeed(seconds, tier, params) * (flowActive ? params.flowFactor : 1);
     let advance = storm.speed * delta;
     const gapBefore = riderX - storm.x;
@@ -100,7 +101,8 @@ export function updateStorm(
     if (gapBefore <= params.lastChanceGap)
         advance = Math.min(advance, (Math.max(0, riderSpeed) + params.lastChanceClose) * delta);
     storm.x = Math.max(storm.x + advance, riderX - stormMaxGap(seconds, params));
-    return settle(storm, riderX);
+    const event = settle(storm, riderX);
+    return starts && event === STORM_EVENT.none ? STORM_EVENT.start : event;
 }
 
 // The longest lead the rider can build shrinks as the chase goes on (tension

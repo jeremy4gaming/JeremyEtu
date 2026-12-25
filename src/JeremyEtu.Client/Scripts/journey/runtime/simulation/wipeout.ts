@@ -33,8 +33,8 @@ export function startWipeout(
     state.wipeoutSpan = tumbleSpan(angle);
     resetInput(state);
     state.holdTime = 0;
-    const label = cause === 'chasm' ? 'DANS LE RAVIN' : cause ? 'OBSTACLE' : 'CHUTE';
-    announce(state, lost.links ? `${label} · COMBO PERDU · ON SE RELÈVE` : `${label} · ON SE RELÈVE`, 2);
+    const label = cause === 'chasm' ? 'Dans le ravin' : cause ? 'Obstacle' : 'Chute';
+    announce(state, lost.links ? `${label} · combo perdu · on se relève` : `${label} · on se relève`, 2);
     // The wipeout cue already carries the loss; no separate comboLost on this step.
     playSfx(state, 'wipeout', { cause });
     state.scoreMusic?.sting('wipeout');
