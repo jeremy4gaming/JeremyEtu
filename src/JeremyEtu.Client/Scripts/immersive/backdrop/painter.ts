@@ -98,12 +98,3 @@ export function waves(base: number, ...parts: [turns: number, amplitude: number,
             base
         );
 }
-
-/** Repeatable pseudo-random numbers in [0, 1): a level always has the same landscape. */
-export function randomFrom(seed: number) {
-    let state = seed >>> 0 || 1;
-    return () => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 4294967296;
-    };
-}

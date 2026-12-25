@@ -55,8 +55,8 @@ export function createHazardMesh(material: Material, level: JourneyLevel) {
 export function fillHazards(state: JourneyState, first: number, last: number) {
     const mesh = state.featureMeshes?.hazards;
     if (!mesh || !state.level) return;
-    const from = Number.isFinite(first) ? first * CHUNK_SIZE : state.x - 2 * CHUNK_SIZE;
-    const to = Number.isFinite(last) ? (last + 1) * CHUNK_SIZE : state.x + 3 * CHUNK_SIZE;
+    const from = first * CHUNK_SIZE;
+    const to = (last + 1) * CHUNK_SIZE;
     const source = course(state),
         matrices = mesh.instanceMatrix.array,
         colors: HazardColors = mesh.userData['colors'];

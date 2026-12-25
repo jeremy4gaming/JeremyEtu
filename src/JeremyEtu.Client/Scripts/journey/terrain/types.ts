@@ -8,7 +8,6 @@ export interface TerrainPoint {
 }
 // [x, y, slope] triples committed by a phrase.
 export type Knots = number[][];
-export type ChasmGap = Chasm & { width: number; reach: number; release: number; start: number };
 export type Rock = Obstacle;
 export interface ActRecord {
     act: number;
@@ -29,8 +28,6 @@ export interface Level {
     seed?: number;
     mode?: RunMode;
     plan?: TerrainPlan;
-    segmentAt?: unknown;
-    terrainHeight?: (x: number) => number;
 }
 export interface TerrainStyle {
     amp: number;
@@ -41,8 +38,8 @@ export interface TerrainStyle {
     w: Readonly<Record<string, number>>;
 }
 export type HeightFn = (x: number) => number;
+/** A Sequence (sequence.ts), which blends the heights of its levels itself. */
 export interface HeightSequence {
-    segmentAt: unknown;
     terrainHeight: HeightFn;
 }
 export interface Launch {
@@ -63,7 +60,7 @@ export interface RockSpot {
 type RelicSpot =
     | { kind: 'crest' | 'ground'; x: number }
     | { kind: 'arc'; from: number; lip: number }
-    | { kind: 'gap'; gap: ChasmGap; launch: Launch };
+    | { kind: 'gap'; gap: Chasm; launch: Launch };
 
 // Constant inputs of a plan: original level, seed, mode, and what is derived from them.
 export interface PlanContext {
@@ -102,7 +99,7 @@ export interface ActState {
     x: number;
     y: number;
     phrases: TerrainPhrase[];
-    gaps: ChasmGap[];
+    gaps: Chasm[];
     lands: [number, number][];
     rockSpots: RockSpot[];
     relicSpots: RelicSpot[];

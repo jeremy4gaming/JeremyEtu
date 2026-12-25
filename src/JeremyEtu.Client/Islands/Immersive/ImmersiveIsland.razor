@@ -2,7 +2,7 @@
 @implements IAsyncDisposable
 @using JeremyEtu.Client.Islands.Immersive.Screens
 
-<div class="immersive-root @(_ready ? "" : "is-starting") @(_menuOpen ? "showing-overlay" : "playing") @(_optionsOpen ? "settings-open" : "") @(_crashed ? "is-crashed" : "")">
+<div class="immersive-root @(_ready ? "" : "is-starting") @(_menuOpen ? "showing-overlay" : "")">
     <div id="threejs-container" class="immersive-canvas"></div>
 
     @if (_menuOpen)

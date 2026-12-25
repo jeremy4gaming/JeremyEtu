@@ -1,7 +1,7 @@
 // The other riders of the landscape. Without them, the ride goes on alone: nothing here ever holds the game back.
 import * as THREE from 'three/webgpu';
 import type { HubConnection } from '@microsoft/signalr';
-import { isMesh } from '../../shared/meshes.ts';
+import { disposeObject } from '../dispose.ts';
 import { isClosed, isConnected, presenceHub } from '../../shared/presence-hub.ts';
 import type { LocalPresence, PlayerPresence } from '../../shared/presence-hub.ts';
 import { createRider, type Rider } from '../rider.ts';
@@ -95,10 +95,7 @@ function upsertRemote(state: JourneyState, presence: PlayerPresence) {
 function removeRemote(state: JourneyState, id: string) {
     const remote = state.remote.get(id);
     if (!remote) return;
-    remote.group.traverse((object) => {
-        if (isMesh(object) && object.userData['ownedMaterial']) (object.material as THREE.Material).dispose();
-    });
-    state.scene?.remove(remote.group);
+    disposeObject(remote.group);
     state.remote.delete(id);
 }
 

@@ -17,11 +17,11 @@ export function updateWildlife(state: JourneyState, delta: number) {
     const wildlife = state.wildlife,
         camera = state.camera,
         level = state.level;
-    if (!wildlife || wildlife.disposed || !camera || !level) return;
-    const dt = state.paused ? 0 : Math.max(0, Math.min(Number(delta) || 0, 0.05));
+    if (!wildlife || !camera || !level) return;
+    const dt = state.paused ? 0 : Math.min(delta, 0.05);
     wildlife.time += dt;
     wildlife.density = state.effects.tier.wildlife;
-    const x = Number.isFinite(state.x) ? state.x : 0;
+    const { x } = state;
     if (x < wildlife.lastX - 20) resetTransient(wildlife);
     wildlife.lastX = x;
     const act = Math.max(0, Math.floor(x / ACT_LENGTH));
@@ -61,14 +61,10 @@ function drawFrame(state: JourneyState, wildlife: WildlifeSystem, frame: Wildlif
     finishPool(wildlife.birds);
     finishPool(wildlife.motes);
     finishPool(wildlife.figures);
-    wildlife.instances = wildlife.birds.cursor + wildlife.motes.cursor + wildlife.figures.cursor;
-    wildlife.draws =
-        Number(wildlife.birds.cursor > 0) + Number(wildlife.motes.cursor > 0) + Number(wildlife.figures.cursor > 0);
 }
 
 function resetTransient(wildlife: WildlifeSystem) {
     wildlife.event = null;
-    wildlife.eventAct = -1;
     wildlife.eventAge = 0;
     wildlife.checkedAct = -1;
     wildlife.flush.active = false;

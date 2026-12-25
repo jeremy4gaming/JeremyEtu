@@ -1,7 +1,7 @@
 import { collectedCoinSet, countTotalBigCoins, economyBalance, economyView } from '../economy.ts';
 import { DEFAULT_CUBE_COLOR } from '../config.ts';
 import { parseEconomy } from '../storage.ts';
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { applyPlayerColor } from './color.ts';
 import { state } from './context.ts';
 

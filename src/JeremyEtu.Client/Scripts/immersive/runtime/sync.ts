@@ -1,5 +1,5 @@
 import { acceptsInput, isAlive, isFinished } from '../race-phase.ts';
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { getOnlinePlayers } from './players.ts';
 import { getCollectedBigCoinSet, getEconomyState } from './economy-store.ts';
 import { robotStandings } from './robots.ts';
@@ -57,8 +57,8 @@ function describe() {
     const { race, level } = state;
     return JSON.stringify({
         hud: {
-            levelId: level.current?.metadata.id || '',
-            levelName: level.current?.metadata.name || 'Aucun niveau',
+            levelId: level.current?.id ?? '',
+            levelName: level.current?.name ?? 'Aucun niveau',
             progress: race.progress,
             attempts: race.attempts,
             isPaused: !acceptsInput(race),

@@ -42,7 +42,7 @@ function assertRailPlacement(level: JourneyLevel, id: string, act: number, rail:
     assert.ok(x1 <= 56 || x0 >= 90, `${id} act ${act}: rail clear of the fork`);
     assert.ok(rail.length >= 12 && rail.length <= 44 && rail.joints >= 1);
     assert.equal(rail.plinth, rail.x0 - RAIL_PLINTH_LEAD);
-    if (rail.route === 'skyway') assert.ok(x0 >= 100 && x1 <= 146 && rail.surface === 'parapet');
+    if (rail.route === 'skyway') assert.ok(x0 >= 100 && x1 <= 146);
     for (let x = rail.x0; x <= rail.x1; x += 0.5) assertRailClearance(level, id, act, rail, x);
 }
 

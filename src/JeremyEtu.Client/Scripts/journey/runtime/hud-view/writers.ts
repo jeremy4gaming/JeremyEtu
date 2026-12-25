@@ -33,29 +33,24 @@ export function data(hud: Hud, key: string, name: string, value: string) {
     refOf(hud, key).dataset[name] = value;
 }
 
-export function scaleX(hud: Hud, key: string, value: number) {
-    const rounded = Math.round(value * 1000) / 1000;
+/** Writes how full a gauge is, from 0 to 1, when it has changed by a thousandth. */
+function fill(hud: Hud, key: string, value: number, write: (style: CSSStyleDeclaration, share: number) => void) {
+    const share = Math.round(value * 1000) / 1000;
     const previous = hud.values[key] as number | undefined;
-    if (previous === rounded) return;
-    hud.values[key] = rounded;
+    if (previous === share) return;
+    hud.values[key] = share;
     const node = refOf(hud, key);
-    // Refills jump; drains glide over the ~210 ms HUD cadence.
-    node.classList.toggle('snap', previous === undefined || rounded > previous);
-    node.style.transform = `scaleX(${rounded})`;
+    // It fills at once, and empties slowly, for the 210 ms between two writings of the HUD.
+    node.classList.toggle('snap', previous === undefined || share > previous);
+    write(node.style, share);
 }
 
-// Custom property writer (gauges: the CSS turns --hz-v into scaleX / scaleY per
-// layout, so one value serves the vertical and the horizontal storm meter).
-export function gauge(hud: Hud, key: string, value: number) {
-    const rounded = Math.round(value * 1000) / 1000;
-    const previous = hud.values[key] as number | undefined;
-    if (previous === rounded) return;
-    hud.values[key] = rounded;
-    const node = refOf(hud, key);
-    // Refills jump; drains glide over the ~210 ms HUD cadence.
-    node.classList.toggle('snap', previous === undefined || rounded > previous);
-    node.style.setProperty('--hz-v', String(rounded));
-}
+export const scaleX = (hud: Hud, key: string, value: number) =>
+    fill(hud, key, value, (style, share) => (style.transform = `scaleX(${share})`));
+
+/** The stylesheet turns --hz-v into a width or a height: the gauge of the storm stands or lies with the layout. */
+export const gauge = (hud: Hud, key: string, value: number) =>
+    fill(hud, key, value, (style, share) => style.setProperty('--hz-v', String(share)));
 
 export function flag(hud: Hud, key: string, name: string, on: boolean) {
     data(hud, key, name, on ? 'on' : 'off');

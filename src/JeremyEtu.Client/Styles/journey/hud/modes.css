@@ -35,7 +35,6 @@
     position: static;
     height: 2px;
 }
-
 /* Voyage (HudView data-mode): chapter label + destination thread, light gathered
    (éclats), the chapter's three memory dots and a quiet Flow line (no numbers);
    no metres, score, speed, storm or run challenges. */
@@ -81,14 +80,16 @@
     letter-spacing: 0.16em;
     text-transform: uppercase;
 }
+.hz-memories i {
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--hz-paper);
+    opacity: 0.7;
+    transform: rotate(45deg);
+}
 .journey-hud-root[data-mode='voyage'] .hz-memories {
     display: inline-flex;
-}
-.journey-tile.is-locked small {
-    color: var(--hz-paper);
-}
-.journey-achievements .is-locked small {
-    color: var(--hz-paper);
 }
 .journey-hud-root[data-mode='voyage'] .hz-stat small {
     display: inline;
@@ -104,4 +105,8 @@
 }
 .journey-hud-root[data-mode='voyage'] .hz-flow-bar {
     height: 4px;
+}
+.journey-hud-root[data-mode='voyage'] .hz-flow-label .hz-icon {
+    width: 12px;
+    height: 12px;
 }

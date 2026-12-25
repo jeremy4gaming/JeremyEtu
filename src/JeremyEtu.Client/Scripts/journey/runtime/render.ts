@@ -144,7 +144,7 @@ export async function startRenderLoop(state: JourneyState) {
         required(state.pipeline, 'pipeline').render();
         restorePose(state.interpolation, state);
         state.frame++;
-        if (warmFrame) endWarmupFrame(state, warmup);
+        if (warmFrame) endWarmupFrame(warmup);
         if (warmupDue(state, warmup)) startPipelineWarmup(state);
     };
     await required(state.renderer, 'renderer').setAnimationLoop(render);

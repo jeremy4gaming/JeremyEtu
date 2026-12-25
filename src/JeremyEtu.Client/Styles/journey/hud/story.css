@@ -38,6 +38,13 @@
     font-size: calc(clamp(26px, 3.2vw, 40px) * var(--hz-ts-lg) * var(--hz-subs));
     line-height: 1.05;
 }
+.hz-card small {
+    font-size: calc(12px * var(--hz-ts) * var(--hz-subs));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.88;
+}
 .hz-card-line {
     position: relative;
     display: block;
@@ -45,6 +52,15 @@
     height: 1px;
     margin: 3px 0 1px;
     background: var(--hz-line);
+}
+.hz-card-line i {
+    position: absolute;
+    top: -4px;
+    left: calc(50% - 4.5px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--journey-accent);
 }
 .hz-caption {
     box-sizing: border-box;
@@ -73,6 +89,11 @@
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+}
+.hz-memory .hz-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--journey-accent);
 }
 .hz-memory.in-a {
     animation: hz-in-a 0.3s var(--hz-ease);
@@ -114,6 +135,9 @@
 }
 .journey-hud-root[data-beat] .hz-progress {
     background: rgb(255 245 226 / 0.5);
+}
+.journey-hud-root[data-beat] .hz-progress i {
+    box-shadow: 0 0 6px var(--journey-accent);
 }
 @keyframes hz-card {
     0% {

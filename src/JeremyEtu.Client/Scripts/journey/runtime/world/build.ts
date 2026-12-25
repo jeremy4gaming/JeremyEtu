@@ -1,7 +1,6 @@
 // Level scene construction: environment, lights, rider, particles, trail and weather
 // visuals for a freshly loaded level. The first chunks come with resetPlayer of
 // simulation.ts. Scene child order is part of the render order: keep it.
-import * as THREE from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
 import { createEnvironment } from '../../environment.ts';
 import { createParticles, createTrailPool, createWeatherParticles } from '../../particles.ts';
@@ -28,20 +27,9 @@ export function createLevelScene(state: JourneyState, level: JourneyLevel) {
     const particles = createParticles(level);
     state.particles = particles;
     scene.add(particles.points);
-    const trailGeometry = new THREE.TetrahedronGeometry(0.12, 0);
-    const trailMaterial = new THREE.MeshBasicMaterial({ color: level.accentColor, transparent: true, opacity: 0.42 });
-    state.trailGeometry = trailGeometry;
-    state.trailMaterial = trailMaterial;
-    state.trailPool = createTrailPool(THREE, scene, trailGeometry, trailMaterial);
-    // Weather visuals: created once per level at full capacity, hidden (0 draws)
-    // in clear weather; the effects tier limits the live counts every frame.
-    const weatherParticles = createWeatherParticles(THREE, {
-        streaks: EFFECT_TIERS.full.streaks,
-        banks: EFFECT_TIERS.full.banks,
-    });
-    state.weatherParticles = weatherParticles;
-    weatherParticles.setLimits(tier.streaks, tier.banks);
-    scene.add(...weatherParticles.meshes);
+    state.trailPool = createTrailPool(scene, level.accentColor);
+    state.weatherParticles = createWeatherParticles(EFFECT_TIERS.full);
+    scene.add(...state.weatherParticles.meshes);
 }
 
 function buildWorld(state: JourneyState, level: JourneyLevel) {

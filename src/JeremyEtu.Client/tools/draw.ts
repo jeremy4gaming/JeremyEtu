@@ -28,7 +28,7 @@ ${sceneMarkup(openScene())}
 
 function hood() {
     const level = required(
-        levels.find(({ metadata }) => metadata.id === FIRST_COURSE),
+        levels.find(({ id }) => id === FIRST_COURSE),
         FIRST_COURSE
     );
     const found = search(toCourse(level));
@@ -38,13 +38,13 @@ function hood() {
     return {
         CourseChoices: lines(
             levels
-                .toSorted((a, b) => a.metadata.difficulty - b.metadata.difficulty)
-                .map(({ metadata: { id, name } }) => {
+                .toSorted((a, b) => a.difficulty - b.difficulty)
+                .map(({ id, name }) => {
                     const chosen = id === FIRST_COURSE ? ' selected' : '';
                     return `<option value="${id}"${chosen}>${name}</option>`;
                 })
         ),
-        CoursePlan: `<div class="plan" data-plan role="img" aria-label="Plan de la course ${level.metadata.name} : les essais ratés du robot, et le chemin qu’il a trouvé">
+        CoursePlan: `<div class="plan" data-plan role="img" aria-label="Plan de la course ${level.name} : les essais ratés du robot, et le chemin qu’il a trouvé">
 ${lines(drawPlan(level, found).map(toMarkup))}
 </div>
 <dl class="counts">

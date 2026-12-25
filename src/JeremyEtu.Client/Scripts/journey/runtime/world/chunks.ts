@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import type { Group, Object3D } from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
+import { disposeObject } from '../../dispose.ts';
 import { createLandmarks } from '../../landmarks.ts';
 import { createSceneryChunk, pebbleMatrices } from '../../scenery.ts';
 import {
@@ -17,7 +18,6 @@ import {
 import type { JourneyLevel, JourneyState } from '../state.ts';
 import { CHUNK_SIZE } from '../state.ts';
 import { course, terrainHeight } from '../track.ts';
-import { disposeObject } from './dispose.ts';
 import { refreshChunkInstances } from './chunk-instances.ts';
 import { liveChunkRange } from './live-chunks.ts';
 import { addSkyways, terrainTiles } from './terrain.ts';
@@ -46,7 +46,7 @@ export function updateChunks(state: JourneyState) {
     for (const [index, chunk] of state.chunks) {
         if (index >= first && index <= last) continue;
         for (const pickup of chunk.userData['pickups']) state.collected.delete(pickup.id);
-        disposeObject(state, chunk);
+        disposeObject(chunk);
         state.chunks.delete(index);
     }
     refreshChunkInstances(state);

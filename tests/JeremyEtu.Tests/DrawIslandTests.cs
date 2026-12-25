@@ -112,7 +112,7 @@ public sealed class DrawIslandTests : BunitContext
     private async Task<IRenderedComponent<DrawIsland>> RenderPartAsync(string state)
     {
         var cut = Render<DrawIsland>();
-        cut.WaitForAssertion(() => Assert.Contains("ready", cut.Find(".draw-sheet-shell").ClassName, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".draw-zoom")));
         await cut.InvokeAsync(() => cut.Instance.OnSketchChanged(state)).ConfigureAwait(true);
         return cut;
     }

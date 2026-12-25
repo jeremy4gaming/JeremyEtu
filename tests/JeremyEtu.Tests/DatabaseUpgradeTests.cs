@@ -12,9 +12,7 @@ public sealed class DatabaseUpgradeTests
     public async Task ADatabaseWithPlayerAccountsLosesThemAndKeepsItsScores()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var db = new GameDbContext(new DbContextOptionsBuilder<GameDbContext>().UseSqlite("Data Source=:memory:").Options);
-        await db.Database.OpenConnectionAsync(ct);
-        await db.GetService<IMigrator>().MigrateAsync("ScoreRankingIndex", ct);
+        await using var db = await OpenAtAsync("ScoreRankingIndex", ct);
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO AspNetUsers (Id, UserName, PasswordHash, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
             VALUES ('user', 'Ada', 'hash', 0, 0, 0, 0, 0);
@@ -31,5 +29,36 @@ public sealed class DatabaseUpgradeTests
         Assert.Equal(new DateTimeOffset(2026, 10, 30, 10, 5, 0, TimeSpan.Zero), score.CompletedAtUtc);
         var tables = await db.Database.SqlQuery<string>($"SELECT name AS Value FROM sqlite_master WHERE type = 'table'").ToListAsync(ct);
         Assert.DoesNotContain(tables, name => name.StartsWith("AspNet", StringComparison.Ordinal) || name is "Profiles");
+    }
+
+    [Fact]
+    public async Task ADatabaseWithTheFirstCoursesKeepsItsScoresAndAsksForTheFilesAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAtAsync("RemovePlayerAccounts", ct);
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO Levels (Id, Name, Author, Version, Difficulty, Length, Theme, IsPublished, UpdatedAtUtc)
+            VALUES ('nebula-run', 'Nebula Run', 'J', '1', 1, 300, 'Neon', 1, '2026-10-30 10:00:00+00:00');
+            INSERT INTO LevelObjects (LevelId, Position, ObjectId, Type, X, Y, Width, Height, Rotation, Solid, ZIndex)
+            VALUES ('nebula-run', 0, 'ground', 'Block', 0, -1, 26, 2, 0, 1, 0);
+            INSERT INTO Scores (Id, PlayerName, LevelId, Attempts, Percentage, CompletedAtUtc)
+            VALUES ('score', 'Ada', 'nebula-run', 2, 100, '2026-10-30 10:05:00+00:00');
+            PRAGMA user_version = 1234;
+            """, ct);
+
+        await db.Database.MigrateAsync(ct);
+
+        Assert.Equal("nebula-run", (await db.Scores.SingleAsync(ct)).LevelId);
+        Assert.Empty(await db.Levels.Include(level => level.Objects).ToListAsync(ct));
+        Assert.Equal(0, await db.Database.SqlQuery<int>($"SELECT user_version AS Value FROM pragma_user_version").SingleAsync(ct));
+    }
+
+    /// <summary>A database in memory, as the migration of an older version left it.</summary>
+    private static async Task<GameDbContext> OpenAtAsync(string migration, CancellationToken ct)
+    {
+        var db = new GameDbContext(new DbContextOptionsBuilder<GameDbContext>().UseSqlite("Data Source=:memory:").Options);
+        await db.Database.OpenConnectionAsync(ct).ConfigureAwait(true);
+        await db.GetService<IMigrator>().MigrateAsync(migration, ct).ConfigureAwait(true);
+        return db;
     }
 }

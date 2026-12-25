@@ -1,5 +1,5 @@
 // Shader/pipeline warm-up, once per level, never awaited by selectLevel
-// (Start readiness is untouched; state.pipelineWarmup records the cost).
+// (Start readiness is untouched).
 // Without it, three compiles on first use: the landing/pickup rings, speed
 // streaks and trail on their first appearance, and every chunk material again
 // after the chunks that resetPlayer of simulation.ts rebuilds at Start (a pipeline, its
@@ -18,7 +18,7 @@
 //     context and the keepers then hold pipeline, programs and node state for
 //     the level, so chunk streaming and the Start rebuild reuse them. Nothing
 //     visible is drawn: keepers are zero-area, transients are off-screen.
-// Keepers are disposed by World.clearScene.
+// The keepers leave with the scene (../scene.ts).
 import type * as THREE from 'three/webgpu';
 import { hasDrawRange } from '../../draw-range.ts';
 import type { JourneyLevel, JourneyState } from '../state.ts';
@@ -31,10 +31,6 @@ export interface PipelineWarmup {
     done: boolean;
     compiling: boolean;
     error: string | null;
-    started: number;
-    compileMs: number;
-    ms: number;
-    programs: number;
     keepers: THREE.Group | null;
     keeperMeshes: THREE.Mesh[];
     queue: THREE.Object3D[];
@@ -71,10 +67,6 @@ export function startPipelineWarmup(state: JourneyState) {
         done: false,
         compiling: false,
         error: null,
-        started: performance.now(),
-        compileMs: 0,
-        ms: 0,
-        programs: 0,
         keepers: null,
         keeperMeshes: [],
         queue: [],
@@ -83,7 +75,6 @@ export function startPipelineWarmup(state: JourneyState) {
         saved: [],
     };
     state.pipelineWarmup = warmup;
-    const programsBefore = renderer.info.memory.programs;
     const keepers = createPipelineKeepers(state);
     warmup.keepers = keepers;
     const transients = transientMeshes(state);
@@ -100,13 +91,11 @@ export function startPipelineWarmup(state: JourneyState) {
         })
         .then(() => {
             warmup.compiling = false;
-            warmup.compileMs = performance.now() - warmup.started;
-            warmup.programs = renderer.info.memory.programs - programsBefore;
             if (!current() || warmup.error) {
-                // Level switch or dispose meanwhile: clearScene already released these
+                // Level switch or dispose meanwhile: leaveScene already released these
                 // objects, but compileAsync may have re-created renderer data since.
                 releaseWarmupObjects(warmup.queue);
-                finishWarmup(state, warmup);
+                finishWarmup(warmup);
             }
         });
 }
@@ -183,7 +172,7 @@ function compileHidden(
 export function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     if (warmup.compiling) return;
     if (!sameScene(state.level, warmup.level) || state.renderer !== warmup.renderer || !warmup.keepers) {
-        finishWarmup(state, warmup);
+        finishWarmup(warmup);
         return;
     }
     if (warmup.cursor === 0 && !warmup.keepers.parent) required(state.scene, 'scene').add(warmup.keepers);
@@ -207,7 +196,7 @@ export function beginWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
     warmup.batchEnd = end;
 }
 
-export function endWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
+export function endWarmupFrame(warmup: PipelineWarmup) {
     if (warmup.compiling || warmup.done) return;
     const saved = warmup.saved;
     let cursor = 0;
@@ -218,13 +207,12 @@ export function endWarmupFrame(state: JourneyState, warmup: PipelineWarmup) {
         item.frustumCulled = required(saved[cursor++], 'saved frustumCulled');
     }
     warmup.cursor = warmup.batchEnd;
-    if (warmup.cursor >= warmup.queue.length) finishWarmup(state, warmup);
+    if (warmup.cursor >= warmup.queue.length) finishWarmup(warmup);
 }
 
-function finishWarmup(_state: JourneyState, warmup: PipelineWarmup) {
+function finishWarmup(warmup: PipelineWarmup) {
     // Keepers leave the scene but stay alive (holding their RenderObjects).
     warmup.keepers?.parent?.remove(warmup.keepers);
-    warmup.ms = performance.now() - warmup.started;
     warmup.queue = [];
     warmup.done = true;
 }

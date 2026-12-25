@@ -11,9 +11,6 @@ export function createChunkInstancePool(
     name: string,
     key: string
 ): ChunkInstancePool {
-    template.geometry.userData['sharedJourneyAsset'] = true;
-    for (const material of Array.isArray(template.material) ? template.material : [template.material])
-        material.userData['sharedJourneyAsset'] = true;
     const mesh = new THREE.InstancedMesh(template.geometry, template.material, capacity);
     mesh.name = name;
     mesh.count = 0;

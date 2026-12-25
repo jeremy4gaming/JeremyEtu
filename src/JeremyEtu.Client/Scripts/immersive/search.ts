@@ -1,6 +1,6 @@
 // How a robot learns a course: it plays it, with the physics of the player, until a run reaches the end.
 import { createPhysics, jump, stepRun } from './gameplay.ts';
-import type { Course, Physics, RaceObject } from './gameplay.ts';
+import type { Course, ObjectType, Physics, RaceObject } from './gameplay.ts';
 
 export interface RobotPlan extends Course {
     /** Distance at which the robot starts to jump over an obstacle: a careful robot jumps early. */
@@ -37,9 +37,11 @@ const copyOf = ({ physics, step, jumps, alive }: Run): Run => ({
 const placeOf = ({ physics: { x, y, gravityDirection }, step }: Run) =>
     `${step}|${Math.round(y * 20)}|${gravityDirection}|${Math.round(x * 4)}`;
 
-// Only the objects around the robot are tested; coins never change a trajectory.
+const WITHOUT_EFFECT: readonly ObjectType[] = ['Coin', 'BigCoin', 'Sign', 'Gem'];
+
+/** Only the objects around the robot are tested, and those that can change its way. */
 function nearbyObjects(objects: readonly RaceObject[]) {
-    const relevant = objects.filter(({ data }) => data.type !== 'Coin' && data.type !== 'Decoration');
+    const relevant = objects.filter(({ data }) => !WITHOUT_EFFECT.includes(data.type));
     const buckets = new Map<number, RaceObject[]>();
     return (x: number) => {
         const index = Math.floor(x / BUCKET);
@@ -54,11 +56,13 @@ function nearbyObjects(objects: readonly RaceObject[]) {
     };
 }
 
+const OBSTACLES: readonly ObjectType[] = ['Block', 'Spike', 'Saw'];
+
 function obstacleAhead({ x, y, size }: Physics, objects: readonly RaceObject[], reach: number) {
     const front = x + size / 2;
     return objects.some(
         ({ data, bounds }) =>
-            (data.type === 'Spike' || data.type === 'Saw' || (data.type === 'Block' && data.solid !== false)) &&
+            OBSTACLES.includes(data.type) &&
             bounds.left > front &&
             bounds.left < front + reach &&
             bounds.bottom < y + size / 2 - 0.1 &&

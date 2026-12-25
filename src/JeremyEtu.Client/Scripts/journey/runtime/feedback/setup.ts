@@ -40,16 +40,14 @@ export function createFeedback(state: JourneyState, level: JourneyLevel) {
     state.pickupConfirmation.visible = false;
     scene.add(state.pickupConfirmation);
     createVfx(state);
-    // Voyage only: made on the first frame that has a story.
-    state.memoryRelics = null;
 }
 
 // --- Objects -----------------------------------------------------------
 function createVfx(state: JourneyState) {
     const scene = state.scene;
     if (!scene) return;
-    const pool = createBurstPool(THREE, VFX_CAPACITY.burst);
-    const ribbon = createFlowRibbon(THREE, VFX_CAPACITY.ribbon);
+    const pool = createBurstPool(VFX_CAPACITY.burst);
+    const ribbon = createFlowRibbon(VFX_CAPACITY.ribbon);
     const storm = createStormFx(state, VFX_CAPACITY.stormStreaks);
     const streaks = createSpeedStreaks(state);
     scene.add(pool.mesh, ribbon.mesh);

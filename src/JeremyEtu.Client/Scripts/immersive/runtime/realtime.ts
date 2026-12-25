@@ -1,6 +1,6 @@
 // The other players of the course. Without them, the robots race: nothing here ever holds the game back.
 import { isClosed, isConnected, presenceHub } from '../../shared/presence-hub.ts';
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { state } from './context.ts';
 import { clearRemotePlayers, getPlayerName, localPresence, removeRemotePlayer, upsertRemotePlayer } from './players.ts';
 import { pushState } from './sync.ts';

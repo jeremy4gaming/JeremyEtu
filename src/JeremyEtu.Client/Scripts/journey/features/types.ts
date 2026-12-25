@@ -1,23 +1,20 @@
 import type { TrackRoute } from '../run-mode.ts';
-import type { Level as JourneyLevel } from '../terrain.ts';
+import type { HeightSequence, Level } from '../terrain.ts';
+import type { LayoutSequence } from '../world-sequence.ts';
 
-export interface SequenceSource {
-    segmentAt: unknown;
-    terrainHeight: (x: number) => number;
-    levelOfAct: (act: number) => JourneyLevel;
+/** A Sequence (sequence.ts): the level of each act, and the number of the act in it. */
+interface FeatureSequence extends HeightSequence, LayoutSequence {
+    levelOfAct: (act: number) => Level;
     localAct: (act: number) => number;
 }
-export type FeatureSource = JourneyLevel | SequenceSource;
+export type FeatureSource = Level | FeatureSequence;
 export type Rail = Readonly<{
     id: number;
     act: number;
-    kind: 'rail';
     route: TrackRoute;
-    surface: string;
     x0: number;
     x1: number;
     y0: number;
-    y1: number;
     slope: number;
     length: number;
     joints: number;
@@ -26,15 +23,12 @@ export type Rail = Readonly<{
 }>;
 export type Thermal = Readonly<{
     id: number;
-    act: number;
-    kind: 'thermal';
     x0: number;
     x1: number;
     center: number;
     width: number;
     base: number;
     top: number;
-    gap?: boolean;
 }>;
 export type ActFeatures = Readonly<{ rails: readonly Rail[]; thermals: readonly Thermal[] }>;
 export interface RailFit {
@@ -62,5 +56,4 @@ export interface FeatureFork {
 export interface FeatureLayout {
     rocks: readonly FeatureRock[];
     gaps: readonly FeatureGap[];
-    fork: FeatureFork | null;
 }

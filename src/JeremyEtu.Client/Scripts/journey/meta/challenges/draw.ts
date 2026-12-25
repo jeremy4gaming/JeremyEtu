@@ -1,6 +1,6 @@
 // Draws the challenges of a run: the same seed, level and difficulty give the same ones.
 import { tierForLevel, type Tier } from '../catalog.ts';
-import { hash32 } from '../hash.ts';
+import { hash32 } from '../../../shared/random.ts';
 import { CHALLENGE_COUNT, CHALLENGE_FAMILIES, CHALLENGES, FAMILY_LIMIT } from './pool.ts';
 import type { ChallengeDef } from './types.ts';
 

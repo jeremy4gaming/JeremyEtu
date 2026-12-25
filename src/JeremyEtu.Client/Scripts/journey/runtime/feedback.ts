@@ -86,7 +86,7 @@ function polledEdges(state: JourneyState, vfx: FeedbackVfx) {
     const launch = state.lastLaunch;
     if (launch.t !== vfx.lastLaunchT) {
         vfx.lastLaunchT = launch.t;
-        if (launch.perfect && launch.t >= 0 && state.playing) crestSpark(state, launch);
+        if (launch.perfect && launch.t >= 0 && state.playing) crestSpark(state);
     }
     if (vfx.landingPending) {
         vfx.landingPending = false;

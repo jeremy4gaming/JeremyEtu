@@ -183,7 +183,6 @@ void test('Named chains: « Enchaînement ×N » from 4 tricks; named sequences 
     const song = chainCallout(combo);
     assert.ok(song);
     assert.ok(song.special);
-    assert.equal(song.special.id, 'chantDuCiel');
     assert.equal(song.name, 'Chant du ciel');
     assert.equal(combo.pending, pending + song.bonus);
     assert.equal(combo.links, links + 1);
@@ -191,7 +190,7 @@ void test('Named chains: « Enchaînement ×N » from 4 tricks; named sequences 
     const back = chainCallout(combo, 2);
     assert.ok(back);
     assert.ok(back.special);
-    assert.equal(back.special.id, 'allerRetour');
+    assert.equal(back.name, 'Aller-retour');
     assert.equal(back.bonus, 300, 'scaled by Flow');
     comboTrick(combo, 'flip', { turns: 1 });
     const plain = chainCallout(combo);
@@ -201,7 +200,7 @@ void test('Named chains: « Enchaînement ×N » from 4 tricks; named sequences 
     assert.equal(plain.count, 5);
     assert.ok(plain.count >= COMBO_CHAIN_CALLOUT);
     comboTrick(combo, 'grab');
-    assert.equal(present(present(chainCallout(combo)).special).id, 'palette', 'five distinct kinds');
+    assert.equal(present(chainCallout(combo)).name, 'Palette complète', 'five distinct kinds');
     assert.equal(CHAIN_NAMES.length, 3);
     // A new chain can call the names again.
     bankCombo(combo);

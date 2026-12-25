@@ -8,7 +8,7 @@ import type { FeedbackVfx } from './types.ts';
 export function applyTrailWarmth(vfx: FeedbackVfx, state: JourneyState, warm: number) {
     if (Math.abs(warm - vfx.trailWarm) < 0.004 && !(warm === 0 && vfx.trailWarm !== 0)) return;
     vfx.trailWarm = warm;
-    state.trailMaterial?.color.copy(state.trailColor).lerp(vfx.warm, Math.min(1, warm));
+    state.trailPool?.mesh.material.color.copy(state.trailColor).lerp(vfx.warm, Math.min(1, warm));
 }
 
 // Flow on/off easing, ribbon + aura, trail warmth.

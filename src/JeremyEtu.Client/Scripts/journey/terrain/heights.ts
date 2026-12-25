@@ -1,7 +1,7 @@
 // Height profiles, original and seeded: introduction loop, Hermite knots and slopes.
 import { journeyRelief } from '../world-sequence.ts';
 import { required } from '../../shared/required.ts';
-import type { HeightFn, Level, TerrainPoint, HeightSequence } from './types.ts';
+import type { HeightFn, HeightSequence, Level, TerrainPoint } from './types.ts';
 import { lerp, smooth, smoothstep } from '../../shared/math.ts';
 
 function smoothHeight(points: TerrainPoint[], x: number): number {
@@ -18,23 +18,21 @@ function smoothHeight(points: TerrainPoint[], x: number): number {
     return required(points.at(-1), 'points.at(-1)').y;
 }
 
-// `level` may also be a Sequence (sequence.ts), whose terrain is blended. A seeded level has a generated plan, a level
-// drawn by hand loops.
+// A seeded level has a generated plan, a level drawn by hand loops.
 export function terrainHeight(source: Level | HeightSequence | null, x: number): number {
     if (!source) return 0;
-    if (source.segmentAt) return (source.terrainHeight as HeightFn)(x);
-    const level = source as Level;
-    if (level.plan) return level.plan.height(x);
-    const { terrain, length } = level;
+    if ('terrainHeight' in source) return source.terrainHeight(x);
+    if (source.plan) return source.plan.height(x);
+    const { id, terrain, length } = source;
     if (x < 0) return required(terrain[0], 'terrain[0]').y;
     const local = x % length;
     const blendStart = Math.min(required(terrain.at(-1), 'terrain.at(-1)').x - 8, length - 8);
-    if (local <= blendStart) return smoothHeight(terrain, local) + journeyRelief(level.id, x);
+    if (local <= blendStart) return smoothHeight(terrain, local) + journeyRelief(id, x);
     const eased = smoothstep(local, blendStart, length);
     return (
         smoothHeight(terrain, blendStart) * (1 - eased) +
         required(terrain[0], 'terrain[0]').y * eased +
-        journeyRelief(level.id, x)
+        journeyRelief(id, x)
     );
 }
 

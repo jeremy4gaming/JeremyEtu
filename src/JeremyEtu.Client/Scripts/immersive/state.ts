@@ -3,7 +3,7 @@ import type { DirectionalLight, Object3D, OrthographicCamera, Scene, Timer, WebG
 import type { Economy } from './economy.ts';
 import { createClock } from './clock.ts';
 import type { RunClock } from './clock.ts';
-import type { LevelData } from './course.ts';
+import type { LevelData, LevelObjectData } from './course.ts';
 import { createPhysics } from './gameplay.ts';
 import type { Physics, RaceObject } from './gameplay.ts';
 import { createJumpInput } from './input.ts';
@@ -24,14 +24,11 @@ import { DEFAULT_CUBE_COLOR } from './config.ts';
 
 /** An object of the course and its mesh. */
 export interface LevelObject extends RaceObject {
+    data: LevelObjectData;
     mesh: Object3D;
 }
 
-export interface LevelCatalogEntry {
-    id: string;
-    name: string;
-    difficulty: number;
-}
+export type LevelCatalogEntry = Pick<LevelData, 'id' | 'name' | 'difficulty'>;
 
 export interface DotNetRef {
     invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;

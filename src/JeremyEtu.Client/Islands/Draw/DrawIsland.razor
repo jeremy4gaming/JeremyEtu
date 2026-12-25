@@ -15,7 +15,7 @@
     </div>
 
     <div class="draw-workspace">
-        <div class="draw-sheet-shell @(_isReady ? "ready" : "loading")">
+        <div class="draw-sheet-shell">
             <svg @ref="_sheet" class="draw-sheet" role="application" tabindex="0" aria-label="Feuille de dessin" aria-describedby="draw-help" aria-busy="@Aria(_isInitializing)"></svg>
             @if (_isReady)
             {

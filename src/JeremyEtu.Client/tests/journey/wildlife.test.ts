@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Color, OrthographicCamera, Scene } from 'three/webgpu';
+import { createWeatherState } from '../../Scripts/journey/weather.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { ACT_LENGTH } from '../../Scripts/journey/world-sequence.ts';
 import {
@@ -15,10 +17,13 @@ import {
     EVENT_WINDOW,
 } from '../../Scripts/journey/wildlife.ts';
 import type { Conditions, RareEventId } from '../../Scripts/journey/wildlife.ts';
-import type { EffectsTier } from '../../Scripts/journey/effects-tier.ts';
-import { createState, type JourneyState } from '../../Scripts/journey/runtime/state.ts';
-import { stubModules } from './support/stub-modules.ts';
+import { EFFECT_TIERS, type EffectsTier } from '../../Scripts/journey/effects-tier.ts';
+import { createState } from '../../Scripts/journey/runtime/state.ts';
+import { createWildlife, updateWildlife } from '../../Scripts/journey/runtime/wildlife.ts';
+import { instancesOf } from './support/instances.ts';
 import { readLevel } from './support/level-files.ts';
+
+const gardens = await readLevel('jardins-du-ciel');
 
 const BIOMES = ['desert', 'canyon', 'oasis', 'ruins'];
 const WEATHERS = ['clear', 'breeze', 'mist', 'drizzle', 'sandstorm', 'heat'];
@@ -150,201 +155,103 @@ void test('weather gates fauna and events (storm clears the sky, rain brings flo
     for (let act = 0; act < 600; act++) afterRain.add(eventPlan(8, 'oasis', act, conditions({ previous: 'drizzle' })));
     assert.ok(afterRain.has('bloom') && afterRain.has('fogbow'));
     // Blend helpers.
-    assert.equal(dominantWeather(undefined), 'clear');
-    assert.equal(dominantWeather({ kind: 'clear', next: 'mist', blend: 0.6 }), 'mist');
-    assert.equal(weatherWeight({ kind: 'sandstorm', next: 'clear', blend: 0.25, intensity: 1 }, 'sandstorm'), 0.75);
+    const weather = { ...createWeatherState(), kind: 'sandstorm', next: 'mist', blend: 0.6, intensity: 1 } as const;
+    assert.equal(dominantWeather(null), 'clear');
+    assert.equal(dominantWeather(weather), 'mist');
+    assert.equal(weatherWeight(weather, 'sandstorm'), 0.4);
+    assert.equal(weatherWeight({ ...weather, next: 'sandstorm' }, 'sandstorm'), 1);
 });
 
-// Runtime smoke test: stub three (the browser import map) and run a Voyage-less
-// Libre run across two acts. Checks pooling (3 meshes, never re-created), the
-// idle warm-up contract, the lane rule (every instance behind z -4.8) and the
-// rareEvent cue.
-const threeStub = `
-class Attr { constructor(array, size) { this.array = array; this.itemSize = size; this.version = 0; }
-    set needsUpdate(v) { if (v) this.version++; } setUsage() { return this; } }
-class Obj { constructor() { this.position = { x: 0, y: 0, z: 0 }; this.visible = true; this.parent = null; this.name = ''; }
-    removeFromParent() { this.parent?.remove(this); return this; } }
-export class InstancedMesh extends Obj {
-    constructor(geometry, material, count) { super(); globalThis.__wildlifeMeshes = (globalThis.__wildlifeMeshes ?? 0) + 1;
-        this.geometry = geometry; this.material = material; this.count = count; this.isInstancedMesh = true;
-        this.instanceMatrix = new Attr(new Float32Array(count * 16), 16); this.instanceColor = null; this.disposed = 0; }
-    dispose() { this.disposed++; } }
-export class InstancedBufferAttribute extends Attr {}
-export class BufferAttribute extends Attr {}
-class Geometry { setAttribute() {} setIndex() {} dispose() { this.disposed = true; } }
-export class BufferGeometry extends Geometry {}
-export class PlaneGeometry extends Geometry {}
-export class OctahedronGeometry extends Geometry {}
-class Material { constructor(p) { Object.assign(this, p); } dispose() { this.disposed = true; } }
-export class MeshBasicMaterial extends Material {}
-export class MeshBasicNodeMaterial extends Material {}
-export class Color { constructor(hex) { this.r = (hex >> 16 & 255) / 255; this.g = (hex >> 8 & 255) / 255; this.b = (hex & 255) / 255; } }
-export const DoubleSide = 2, AdditiveBlending = 2, DynamicDrawUsage = 35048;
-`;
-const probe = globalThis as unknown as { __tslNode?: unknown; __wildlifeMeshes?: number };
-const node = (): object =>
-    new Proxy(function () {}, { get: (_target, key) => (key === 'then' ? undefined : node()), apply: () => node() });
-probe.__tslNode = node;
-const tslStub =
-    'const n = globalThis.__tslNode; export const uniform = n, uv = n, length = n, vec2 = n, smoothstep = n;';
-stubModules({ 'three/webgpu': threeStub, 'three/tsl': tslStub });
-
-interface FakeNode {
-    parent: FakeScene | null;
-}
-interface FakeScene {
-    children: FakeNode[];
-    add(o: FakeNode): void;
-    remove(o: FakeNode): void;
-}
-const fakeScene = (): FakeScene => ({
-    children: [],
-    add(o) {
-        o.parent = this;
-        this.children.push(o);
-    },
-    remove(o) {
-        this.children.splice(this.children.indexOf(o), 1);
-        o.parent = null;
-    },
-});
-
-void test('runtime wildlife pools once, idles for warm-up, stays behind the lane and cues rare events', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } =
-        await import('../../Scripts/journey/runtime/wildlife.ts');
-    const level = await readLevel('jardins-du-ciel');
-    const cues: [string, RareEventId][] = [];
-    const scene = fakeScene();
+/** A rider in the gardens, in clear weather, with what the fauna reads. */
+function ride(clock: { night: number; sunset: number }, tier: EffectsTier = EFFECT_TIERS.full) {
+    const scene = new Scene();
+    const camera = new OrthographicCamera(-16, 16, 9, -9);
+    camera.position.set(7, 7, 32);
+    camera.updateMatrixWorld();
+    const cues: unknown[][] = [];
     const state = Object.assign(createState(), {
         scene,
-        level,
+        camera,
+        level: gardens,
         speed: 14,
         playing: true,
-        sfx: { play: (name: string, { kind }: { kind: RareEventId }) => cues.push([name, kind]) },
-        weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0.5, visibility: 1 },
-        environment: { clock: { night: 0.6, sunset: 0.3, dawn: 0 }, fog: { color: { r: 0.5, g: 0.5, b: 0.6 } } },
-        camera: {
-            position: { x: 7, y: 7, z: 32 },
-            left: -16,
-            right: 16,
-            top: 9,
-            bottom: -9,
-            zoom: 1,
-            matrixWorld: { elements: [1, 0, 0, 0, 0, 0.999, -0.035, 0, 0, 0.035, 0.999, 0, 0, 0, 0, 1] },
-        },
-    } as unknown as Partial<JourneyState>);
-    // Find a seed whose first slot fires in this oasis at dusk after drizzle.
-    const c = conditions({ weather: 'clear', previous: 'drizzle', night: 0.6, sunset: 0.3 });
-    let seed = 0,
-        act = -1;
-    for (; seed < 500 && act < 0; seed++)
-        for (let a = 1; a <= 3; a++)
-            if (eventPlan(seed, 'oasis', a, c)) {
-                act = a;
-                break;
-            }
-    state.runSeed = seed - 1;
-    const wildlife = createWildlife(state);
-    const { camera, weather } = state;
-    assert.ok(wildlife && camera && weather);
-    assert.equal(wildlife.meshes.length, 3);
-    assert.equal(scene.children.length, 3);
-    for (const mesh of wildlife.meshes) {
-        assert.equal(mesh.count, 1, 'idle pools keep one zero-scale instance for the warm-up');
-        assert.equal(mesh.visible, false);
-        assert.ok(mesh.instanceColor, 'instance colours exist before the first compile');
-    }
-    const created = probe.__wildlifeMeshes;
-    let maxZ = -Infinity,
-        peak = 0;
-    // Record drizzle in act-1's middle so "previous" is drizzle for the event act.
-    for (let frame = 0; frame < 5200 && state.x < (act + 1) * ACT_LENGTH; frame++) {
+        runSeed: 7,
+        weather: createWeatherState(),
+        environment: { clock: { ...clock, dawn: 0 }, fog: { color: new Color(0.5, 0.5, 0.6) } } as never,
+        sfx: { play: (...cue: unknown[]) => cues.push(cue) } as never,
+    });
+    state.effects.tier = tier;
+    const wildlife = required(createWildlife(state), 'wildlife');
+    const step = () => {
         state.x += state.speed / 60;
         camera.position.x = state.x + 5;
-        const inPreviousAct = Math.floor(state.x / ACT_LENGTH) === act - 1;
-        weather.kind = inPreviousAct ? 'drizzle' : 'clear';
         updateWildlife(state, 1 / 60);
+    };
+    return { state, scene, wildlife, cues, step };
+}
+
+void test('the fauna has three meshes for good, stays behind the game, and announces a rare event', () => {
+    // A seed whose first slot fires in these gardens, at dusk after some drizzle.
+    const dusk = { night: 0.6, sunset: 0.3 };
+    const after = conditions({ weather: 'clear', previous: 'drizzle', ...dusk });
+    const runs = Array.from({ length: 1500 }, (_, i) => ({ seed: Math.floor(i / 3), act: (i % 3) + 1 }));
+    const { seed, act } = required(
+        runs.find((run) => eventPlan(run.seed, 'oasis', run.act, after)),
+        'seed'
+    );
+    const { state, scene, wildlife, cues, step } = ride(dusk);
+    state.runSeed = seed;
+    const meshes = [...scene.children];
+    assert.deepEqual(meshes, wildlife.meshes);
+    for (const mesh of wildlife.meshes) {
+        assert.ok(!mesh.visible && mesh.count === 1, 'at rest, one instance of no size for the warm-up');
+        assert.ok(mesh.instanceColor, 'the colours are there before the first compile');
+    }
+
+    const weather = required(state.weather, 'weather');
+    let most = 0;
+    while (state.x < (act + 1) * ACT_LENGTH) {
+        weather.kind = Math.floor(state.x / ACT_LENGTH) === act - 1 ? 'drizzle' : 'clear';
+        step();
         for (const mesh of wildlife.meshes) {
             if (!mesh.visible) continue;
-            peak = Math.max(peak, mesh.count);
-            for (let index = 0; index < mesh.count; index++) {
-                const z = required(mesh.instanceMatrix.array[index * 16 + 14], 'instance z');
-                maxZ = Math.max(maxZ, z);
-                assert.ok(Number.isFinite(required(mesh.instanceMatrix.array[index * 16 + 12], 'instance x')));
-            }
+            most = Math.max(most, mesh.count);
+            for (const { position } of instancesOf(mesh))
+                assert.ok(Number.isFinite(position.x) && position.z <= -4.8, `at ${position.toArray().join()}`);
         }
     }
-    assert.equal(probe.__wildlifeMeshes, created, 'no mesh is created after createWildlife');
-    assert.ok(maxZ <= -4.8, `instance z ${maxZ} must stay behind the playfield band`);
-    assert.ok(peak > 0, 'something was drawn');
+    assert.ok(most > 0, 'something was drawn');
+    assert.deepEqual(scene.children, meshes);
+    const [[name, params] = []] = cues;
     assert.equal(cues.length, 1);
-    const cue = required(cues[0], 'cues[0]');
-    assert.equal(cue[0], 'rareEvent');
-    assert.ok(RARE_EVENT_IDS.includes(cue[1]));
-    // Photo/pause: time freezes, nothing new triggers.
+    assert.equal(name, 'rareEvent');
+    assert.ok(RARE_EVENT_IDS.includes((params as { kind: RareEventId }).kind));
+
     state.paused = true;
-    const time = wildlife.time;
+    const { time } = wildlife;
     updateWildlife(state, 1 / 60);
-    assert.equal(wildlife.time, time);
-    disposeWildlife(state);
-    assert.equal(state.wildlife, null);
-    assert.equal(scene.children.length, 0);
-    assert.ok(wildlife.meshes.every((mesh) => (mesh as unknown as { disposed: number }).disposed === 1));
-    disposeWildlife(state);
+    assert.equal(wildlife.time, time, 'a pause freezes them');
 });
 
-void test('reduced effects tier halves fauna density (motes, flock, perch) without new meshes', async () => {
-    const { createWildlife, updateWildlife, disposeWildlife } =
-        await import('../../Scripts/journey/runtime/wildlife.ts');
-    const { EFFECT_TIERS } = await import('../../Scripts/journey/effects-tier.ts');
-    const level = await readLevel('jardins-du-ciel');
-    const run = (tier: EffectsTier, night: number) => {
-        const scene = fakeScene();
-        const state = Object.assign(createState(), {
-            scene,
-            level,
-            speed: 14,
-            runSeed: 7,
-            effects: { tier },
-            weather: { kind: 'clear', next: 'clear', blend: 0, intensity: 0, visibility: 1 },
-            environment: { clock: { night, sunset: 0, dawn: 0 }, fog: { color: { r: 0.5, g: 0.5, b: 0.6 } } },
-            camera: {
-                position: { x: 7, y: 7, z: 32 },
-                left: -16,
-                right: 16,
-                top: 9,
-                bottom: -9,
-                zoom: 1,
-                matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
-            },
-        } as unknown as Partial<JourneyState>);
-        const wildlife = createWildlife(state);
-        const { camera } = state;
-        assert.ok(wildlife && camera);
-        const created = probe.__wildlifeMeshes;
-        const peak = { birds: 0, motes: 0, total: 0 };
-        for (let frame = 0; frame < (3 * ACT_LENGTH * 60) / state.speed; frame++) {
-            state.x += state.speed / 60;
-            camera.position.x = state.x + 5;
-            updateWildlife(state, 1 / 60);
-            peak.birds = Math.max(peak.birds, wildlife.birds.cursor);
-            peak.motes = Math.max(peak.motes, wildlife.motes.cursor);
-            peak.total += wildlife.instances;
+void test('the reduced effects halve the fauna', () => {
+    const crowd = (tier: EffectsTier, night: number) => {
+        const { state, wildlife, step } = ride({ night, sunset: 0 }, tier);
+        const { birds, motes, figures } = wildlife;
+        const most = { birds: 0, motes: 0, all: 0 };
+        while (state.x < 3 * ACT_LENGTH) {
+            step();
+            most.birds = Math.max(most.birds, birds.cursor);
+            most.motes = Math.max(most.motes, motes.cursor);
+            most.all += birds.cursor + motes.cursor + figures.cursor;
         }
-        assert.equal(probe.__wildlifeMeshes, created);
-        assert.equal(wildlife.density, tier.wildlife);
-        disposeWildlife(state);
-        return peak;
+        return most;
     };
-    // Night oasis: fireflies (36 world-locked cells per view).
-    const fullNight = run(EFFECT_TIERS.full, 0.8),
-        reducedNight = run(EFFECT_TIERS.reduced, 0.8);
-    assert.ok(fullNight.motes > 0);
-    assert.equal(reducedNight.motes, Math.max(1, Math.round(fullNight.motes * EFFECT_TIERS.reduced.wildlife)));
-    // Day: flocks and perched groups.
-    const fullDay = run(EFFECT_TIERS.full, 0),
-        reducedDay = run(EFFECT_TIERS.reduced, 0);
-    assert.ok(fullDay.birds > 0);
-    assert.ok(reducedDay.birds <= Math.ceil(fullDay.birds * 0.5) + 1, `${reducedDay.birds} vs ${fullDay.birds}`);
-    assert.ok(reducedDay.total < fullDay.total * 0.75, `${reducedDay.total} vs ${fullDay.total}`);
+    const { full, reduced } = EFFECT_TIERS;
+    const [fullNight, reducedNight] = [crowd(full, 0.8), crowd(reduced, 0.8)];
+    assert.ok(fullNight.motes > 0, 'fireflies');
+    assert.equal(reducedNight.motes, Math.round(fullNight.motes * reduced.wildlife));
+    const [fullDay, reducedDay] = [crowd(full, 0), crowd(reduced, 0)];
+    assert.ok(fullDay.birds > 0, 'flocks');
+    assert.ok(reducedDay.birds <= Math.ceil(fullDay.birds * 0.5) + 1, `${reducedDay.birds} of ${fullDay.birds}`);
+    assert.ok(reducedDay.all < fullDay.all * 0.75, `${reducedDay.all} of ${fullDay.all}`);
 });

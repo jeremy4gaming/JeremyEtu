@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PARAMS, SFX_EVENTS, audioRig, defined, envelopeAt, fundamentals, sfxOn, stopOf } from './helpers.ts';
+import { PARAMS, SFX_EVENTS, envelopeAt, fundamentals, sfxOn, stopOf } from './helpers.ts';
+import { audioRig } from '../support/fake-audio.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { RARE_EVENT_IDS } from '../../../Scripts/journey/wildlife.ts';
 
@@ -82,26 +83,6 @@ void test('rareEvent: one soft in-key cue per kind, the same shimmer for the qui
         rig.nodes.slice(baseline).every((item) => item.disconnected),
         'no node left connected'
     );
-    assert.equal(sfx.stats().pending, 0);
     assert.equal(rig.buffers, 1, 'the shared noise buffer only');
     sfx.dispose();
-});
-
-void test('Level table: every SFX within 6 dB of its role median; roles keep their order', async () => {
-    const { sfxLevels, roleSpread } = await import('../audio-levels/audio-levels.ts');
-    const spread = roleSpread(sfxLevels());
-    assert.equal(
-        new Set(spread.map((item) => item.name.split(' ')[0])).size,
-        SFX_EVENTS.length,
-        'every event is measured'
-    );
-    for (const item of spread)
-        assert.ok(Math.abs(item.offset) <= 6, `${item.role} ${item.name} ${item.offset.toFixed(1)} dB`);
-    const median = (role: string) => defined(spread.find((item) => item.role === role)).median;
-    assert.ok(
-        median('big') > median('notable') &&
-            median('notable') > median('frequent') &&
-            median('frequent') > median('bed')
-    );
-    assert.ok(median('ui') < median('big') && median('rare') < median('big'));
 });

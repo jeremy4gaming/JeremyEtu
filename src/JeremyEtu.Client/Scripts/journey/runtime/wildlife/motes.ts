@@ -2,10 +2,10 @@
 // world-locked cells across the view, so a scrolling cell always shows the same mote.
 import type { Conditions } from '../../wildlife.ts';
 import { required } from '../../../shared/required.ts';
-import { hash } from '../../world-sequence.ts';
+import { hash } from '../../../shared/random.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
-import { TAU, Z } from './constants.ts';
+import { PALETTE, TAU, Z } from './constants.ts';
 import { scaled } from './conditions.ts';
 import { put } from './pool.ts';
 import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
@@ -24,10 +24,9 @@ export function drawMotes(state: JourneyState, wildlife: WildlifeSystem, frame: 
         wildlife.moteSpacing = spacing;
         wildlife.moteKey.fill(NaN);
     }
-    const tone: Ink = fireflies ? wildlife.palette.firefly : wildlife.palette.moth;
+    const tone: Ink = fireflies ? PALETTE.firefly : PALETTE.moth;
     const peak = fireflies ? 0.9 : 0.55;
     const base = Math.floor((frame.camX - frame.halfW - 2) / spacing);
-    const riderY = Number.isFinite(state.y) ? state.y : 0;
     for (let j = 0; j < count; j++) {
         const cell = base + j,
             slot = ((cell % count) + count) % count;
@@ -35,7 +34,7 @@ export function drawMotes(state: JourneyState, wildlife: WildlifeSystem, frame: 
             wildlife.moteKey[slot] = cell;
             wildlife.moteGround[slot] = terrainHeight(state, (cell + 0.5) * spacing);
         }
-        drawMote(wildlife, cell, slot, spacing, x, riderY, fireflies, tone, gate, peak);
+        drawMote(wildlife, cell, slot, spacing, x, state.y, fireflies, tone, gate, peak);
     }
 }
 

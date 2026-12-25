@@ -1,7 +1,7 @@
 // Sky and sea rare events: the sand whales, the crane migration, the fogbow, the
 // moon veil and the constellation. Drawn into the shared pools, far behind the dunes.
 import { required } from '../../../shared/required.ts';
-import { TAU, Z, jitter } from './constants.ts';
+import { jitter, PALETTE, TAU, Z } from './constants.ts';
 import { shade } from './ink.ts';
 import { put, putPart } from './pool.ts';
 import { onScreen, skyY } from './view.ts';
@@ -33,16 +33,15 @@ function starAt(index: number) {
 // Les baleines de sable: 2-3 whales breach twice each far behind the dunes,
 // sand pouring off their backs and a plume at the crest of each arc.
 export function drawLeviathans(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, env: number) {
-    const p = wildlife.palette,
-        age = wildlife.eventAge,
+    const age = wildlife.eventAge,
         motes = wildlife.motes;
     const count = wildlife.eventVariant > 0.55 ? 3 : 2;
     const shift = -(frame.camX - wildlife.eventCamX) * WHALE_PARALLAX;
     const whale = shade(
         wildlife.inks.whale,
         fog,
-        p.whale,
-        p.birdNight,
+        PALETTE.whale,
+        PALETTE.birdNight,
         wildlife.conditions.night * 0.6,
         1 - (1 - (0.42 + wildlife.haze)) * env
     );
@@ -122,9 +121,9 @@ export function drawLeviathans(wildlife: WildlifeSystem, frame: WildlifeFrame, f
                 0.7,
                 0.9,
                 1,
-                p.spray.r * k,
-                p.spray.g * k,
-                p.spray.b * k
+                PALETTE.spray.r * k,
+                PALETTE.spray.g * k,
+                PALETTE.spray.b * k
             );
         }
         if (phase > 0.35 && phase < 0.8) {
@@ -141,9 +140,9 @@ export function drawLeviathans(wildlife: WildlifeSystem, frame: WildlifeFrame, f
                 0.8 + rise * 2.2,
                 1 + rise * 2.6,
                 1,
-                p.spray.r * k,
-                p.spray.g * k,
-                p.spray.b * k
+                PALETTE.spray.r * k,
+                PALETTE.spray.g * k,
+                PALETTE.spray.b * k
             );
         }
     }
@@ -151,15 +150,14 @@ export function drawLeviathans(wildlife: WildlifeSystem, frame: WildlifeFrame, f
 
 // Migration des grues: two "<" formations crossing the far sky, right to left.
 export function drawCranes(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, env: number) {
-    const p = wildlife.palette,
-        t = wildlife.time,
+    const t = wildlife.time,
         age = wildlife.eventAge,
         seconds = wildlife.eventSeconds;
     const crane = shade(
         wildlife.inks.crane,
         fog,
-        p.crane,
-        p.birdNight,
+        PALETTE.crane,
+        PALETTE.birdNight,
         wildlife.conditions.night * 0.7,
         1 - (1 - (0.35 + wildlife.haze)) * env
     );
@@ -183,7 +181,7 @@ export function drawCranes(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: 
 // Arc de brume: a pale white bow of overlapping soft streaks, camera-anchored
 // (anti-solar, so it travels with the viewer).
 export function drawFogbow(wildlife: WildlifeSystem, frame: WildlifeFrame, env: number) {
-    const p = wildlife.palette.fogbow;
+    const tone = PALETTE.fogbow;
     const cx = frame.camX + 0.18 * frame.halfW,
         radius = 1.05 * frame.halfH;
     const cy = skyY(frame, cx, -0.62, Z.sky);
@@ -199,19 +197,18 @@ export function drawFogbow(wildlife: WildlifeSystem, frame: WildlifeFrame, env: 
             3.4,
             1.1,
             1,
-            p.r * k,
-            p.g * k,
-            p.b * k
+            tone.r * k,
+            tone.g * k,
+            tone.b * k
         );
     }
 }
 
 // Voile de lune: slow pale curtains of violet and teal light.
 export function drawMoonVeil(wildlife: WildlifeSystem, frame: WildlifeFrame, env: number) {
-    const p = wildlife.palette,
-        t = wildlife.time;
+    const t = wildlife.time;
     for (let index = 0; index < 7; index++) {
-        const tone = index % 2 ? p.veilB : p.veilA;
+        const tone = index % 2 ? PALETTE.veilB : PALETTE.veilA;
         const px = frame.camX + (-0.7 + index * 0.26) * frame.halfW + Math.sin(t * 0.13 + index) * 0.9;
         const py = skyY(frame, px, 0.5 + jitter(index + 40, 0) * 0.12, Z.sky);
         const k = env * 0.09 * (0.6 + 0.4 * Math.sin(t * 0.45 + index * 1.7));
@@ -233,7 +230,7 @@ export function drawMoonVeil(wildlife: WildlifeSystem, frame: WildlifeFrame, env
 
 // Constellation du veilleur: an arch and a small rider, one line at a time.
 export function drawConstellation(wildlife: WildlifeSystem, frame: WildlifeFrame, env: number) {
-    const p = wildlife.palette.star,
+    const tone = PALETTE.star,
         t = wildlife.time,
         age = wildlife.eventAge;
     const cx = frame.camX + 0.3 * frame.halfW,
@@ -252,9 +249,9 @@ export function drawConstellation(wildlife: WildlifeSystem, frame: WildlifeFrame
             0.32,
             0.32,
             1,
-            p.r * k,
-            p.g * k,
-            p.b * k
+            tone.r * k,
+            tone.g * k,
+            tone.b * k
         );
     }
     for (const [a, b] of LINES) {
@@ -278,9 +275,9 @@ export function drawConstellation(wildlife: WildlifeSystem, frame: WildlifeFrame
             span,
             0.08,
             1,
-            p.r * k,
-            p.g * k,
-            p.b * k
+            tone.r * k,
+            tone.g * k,
+            tone.b * k
         );
     }
 }

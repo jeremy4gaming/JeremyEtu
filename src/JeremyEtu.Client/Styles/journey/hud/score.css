@@ -18,7 +18,6 @@
 .journey-hud-root[data-phase='playing'] .hz-hud {
     display: block;
 }
-
 /* Zone A: compact = two short rows (score · status · dots / Flow), combo under them. */
 .hz-zone-a {
     position: absolute;
@@ -152,29 +151,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-.hz-trick-tags span {
-    padding: 2px 8px;
-    border: 1px solid var(--journey-accent);
-    border-radius: 6px;
-    background: var(--hz-panel-strong);
-    font-size: calc(11px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-.hz-hazard > span {
-    display: grid;
-    line-height: 1.15;
-}
-.hz-touch-word > span {
-    display: none;
-}
-.journey-mode > span {
-    grid-area: text;
-    font-size: calc(13px * var(--hz-ts));
-    line-height: 1.4;
-    opacity: 0.92;
 }
 .hz-mastery > span:last-child {
     display: none;

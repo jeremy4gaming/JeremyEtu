@@ -75,6 +75,7 @@ void test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge c
     startFlow(state);
     air(state, X0, 0.3, -2);
     state.rotation = Math.PI; // upside down: a wipeout
+    const { x } = state.storm;
     land(state);
     Sim.step(state, DT);
     assert.equal(only(state.recorded, 'wipeout').length, 1);
@@ -82,7 +83,7 @@ void test('a wipeout ends Flow: flow:end (reason wipeout) in STEP_ORDER, gauge c
     assert.equal(state.flow.active, false);
     assert.equal(state.flow.gauge, 0);
     assert.equal(state.speedCapBonus, 0);
-    assert.ok(state.storm.surged > 0, 'the storm surged');
+    assert.ok(state.storm.x - x > state.storm.params.surge.wipeout, 'the storm surged');
     assertStepOrder(state.recorded);
 });
 

@@ -3,27 +3,29 @@ import { test } from 'node:test';
 import {
     PARAMS,
     SFX_EVENTS,
-    audioRig,
     defined,
     eventValue,
     firstValue,
     itemAt,
     pickupPitches,
-    seeded,
     sfxOn,
     startOf,
+    heard,
+    replaced,
 } from './helpers.ts';
+import { audioRig } from '../support/fake-audio.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { PICKUP_LADDER, PICKUP_CHAIN_WINDOW, rootOf, type SfxName } from '../../../Scripts/journey/sfx/tables.ts';
 import { RARE_EVENT_IDS } from '../../../Scripts/journey/wildlife.ts';
 import { pickupStep } from '../../../Scripts/journey/sfx/math.ts';
 import { THEMES } from '../../../Scripts/journey/music/themes.ts';
 import type { SfxArgs } from '../../../Scripts/journey/sfx/types.ts';
+import { rng } from '../../../Scripts/shared/random.ts';
 
 void test('every sound plays, within what the ear hears', () => {
     const rig = audioRig();
     const bus = rig.context.createGain();
-    const sfx = sfxOn(rig, seeded(1), 34, bus);
+    const sfx = sfxOn(rig, rng(1), 34, bus);
     for (const name of SFX_EVENTS) assert.equal(sfx.play(name, ...PARAMS[name]), true, `${name} should schedule`);
     assert.ok(rig.sources.every((item) => Number.isFinite(item.started) && Number.isFinite(item.stopped)));
     // Audible oscillators stay in 20 Hz..8 kHz; a sub-audio LFO (the carve's
@@ -52,7 +54,7 @@ void test('every sound plays, within what the ear hears', () => {
 void test('each event routes into the supplied SFX bus and is audibly distinct', () => {
     const rig = audioRig();
     const bus = rig.context.createGain();
-    const sfx = sfxOn(rig, seeded(2), 32, bus);
+    const sfx = sfxOn(rig, rng(2), 32, bus);
     const moduleBus = rig.nodes.find((item) => item.outputs.includes(bus));
     assert.ok(moduleBus, 'module output connects to the destination it was given');
     const signatures = new Set();
@@ -72,7 +74,7 @@ void test('each event routes into the supplied SFX bus and is audibly distinct',
 
 void test('ended voices disconnect every node they created; one noise buffer is shared', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(3), 32);
+    const sfx = sfxOn(rig, rng(3), 32);
     const baseline = rig.nodes.length;
     for (let round = 0; round < 3; round++) {
         for (const name of SFX_EVENTS) sfx.play(name, ...PARAMS[name]);
@@ -85,47 +87,42 @@ void test('ended voices disconnect every node they created; one noise buffer is 
         created.every((item) => item.disconnected),
         'no per-play node left connected'
     );
-    assert.equal(sfx.stats().pending, 0);
-    assert.equal(sfx.stats().active, 0);
     assert.equal(rig.buffers, 1, 'sand hiss reuses one cached noise buffer');
     sfx.dispose();
 });
 
 void test('global voice cap is respected; low priority cannot steal a milestone', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(4), 4);
+    const sfx = sfxOn(rig, rng(4), 4);
     for (const name of ['act', 'milestone', 'wipeout', 'skyway', 'comboBank', 'landClean', 'comboLost'] as const) {
         assert.equal(sfx.play(name, ...PARAMS[name]), true);
-        assert.ok(sfx.stats().active <= 4);
+        assert.ok(heard(rig) <= 4);
     }
-    assert.ok(sfx.stats().stolen >= 3);
+    assert.deepEqual([heard(rig), replaced(rig)], [4, 3]);
     // Only priority-3 voices remain plus one priority-2; now fill with priority 3.
     rig.tick(10.6);
     sfx.play('wipeout', { cause: null });
-    const before = sfx.stats();
-    assert.ok(before.active <= 4);
+    assert.ok(heard(rig) <= 4);
     // A low-priority jump may not displace priority-3 cues once the cap is full of them.
     const full = audioRig();
-    const quiet = sfxOn(full, seeded(4), 2);
+    const quiet = sfxOn(full, rng(4), 2);
     quiet.play('act');
     quiet.play('milestone');
     assert.equal(quiet.play('jump', { charge: 1 }), false);
-    assert.equal(quiet.stats().active, 2);
-    assert.equal(quiet.stats().dropped, 1);
+    assert.equal(heard(full), 2);
     sfx.dispose();
     quiet.dispose();
 });
 
 void test('rapid pickups never stack: spaced into a short arpeggio, at most three voices, overflow dropped', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(5));
+    const sfx = sfxOn(rig, rng(5));
     const starts: number[] = [];
     for (let index = 0; index < 12; index++) {
         const before = rig.sources.length;
         if (sfx.play('pickup', { chainIndex: null }))
             starts.push(startOf(required(rig.sources[before], `rig.sources[${before}]`)));
-        const live = sfx.stats();
-        assert.ok(live.active <= 3, 'pickup voices are capped');
+        assert.ok(heard(rig) <= 3, 'pickup voices are capped');
     }
     assert.ok(starts.length >= 3 && starts.length <= 5, `deferred within queue only (${starts.length})`);
     for (let index = 1; index < starts.length; index++) {
@@ -133,12 +130,7 @@ void test('rapid pickups never stack: spaced into a short arpeggio, at most thre
         assert.ok(gap >= 0.05 - 1e-9, 'same-event starts keep the minimum gap');
     }
     assert.ok(required(starts.at(-1), 'last pickup start') - 10 <= 0.17);
-    assert.ok(sfx.stats().dropped >= 7);
-    // Same-event cap: a fourth concurrent pickup fades the oldest (gain cancel + short target).
-    const stolen = rig.nodes.filter(
-        (item) => item.kind === 'gain' && item.gain.events.some(([kind]) => kind === 'cancel')
-    );
-    assert.equal(stolen.length, sfx.stats().stolen);
+    assert.equal(replaced(rig), starts.length - 3, 'from the fourth on, each one takes the place of the oldest');
     sfx.dispose();
 });
 
@@ -150,7 +142,7 @@ void test('pickup ladder rises within the pentatonic scale, then resets after a 
     const top = PICKUP_LADDER.length - 1;
     assert.deepEqual([top + 1, top + 2, top + 3].map(pickupStep), [top - 1, top, top - 1], 'alternates at the top');
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(6));
+    const sfx = sfxOn(rig, rng(6));
     const times = PICKUP_LADDER.map((_, index) => 10 + index * 0.3);
     const rising = pickupPitches(rig, sfx, times);
     for (let index = 1; index < rising.length; index++)
@@ -197,15 +189,15 @@ void test('biome roots stay in the key of each music.ts theme', () => {
         'glideClose',
         'thermalNear',
     ] as const;
-    for (const [id, theme] of Object.entries(THEMES)) {
-        const first = itemAt(theme.chords, 0);
+    for (const { id, chords } of THEMES) {
+        const first = itemAt(chords, 0);
         const minor = itemAt(first, 3) - itemAt(first, 2) === 3;
         assert.equal(rootOf(id), itemAt(first, 0) + 12 + (minor ? 3 : 0), id);
         // The union of the theme's chord tones is its key (including the
         // harmonic-minor G# of 'arches-de-lune').
-        const key = new Set(theme.chords.flat().map((note) => note % 12));
+        const key = new Set(chords.flat().map((note) => note % 12));
         const rig = audioRig();
-        const sfx = sfxOn(rig, seeded(9));
+        const sfx = sfxOn(rig, rng(9));
         sfx.setBiome(id);
         let time = 10;
         const cue = <K extends SfxName>(name: K, ...params: SfxArgs<K>) => {
@@ -237,7 +229,7 @@ void test('biome roots stay in the key of each music.ts theme', () => {
 
 function capture(seed: number) {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(seed));
+    const sfx = sfxOn(rig, rng(seed));
     const calls = ['landOrdinary', 'landOrdinary', 'jump', 'pickup', 'landClean', 'wipeout'] as const;
     for (const [index, name] of calls.entries()) {
         rig.tick(10 + index * 0.7);
@@ -259,7 +251,7 @@ void test('variation is deterministic with an injected random and differs across
     assert.notDeepEqual(capture(42), capture(43));
     // Repeated identical events are never byte-identical.
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(7));
+    const sfx = sfxOn(rig, rng(7));
     const thumps = [];
     for (let index = 0; index < 5; index++) {
         rig.tick(10 + index);
@@ -273,7 +265,7 @@ void test('variation is deterministic with an injected random and differs across
 
 void test('dispose silences everything, disconnects the bus and makes play a no-op', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(8));
+    const sfx = sfxOn(rig, rng(8));
     sfx.play('act');
     sfx.play('pickup', { chainIndex: null });
     sfx.dispose();
@@ -286,13 +278,12 @@ void test('dispose silences everything, disconnects the bus and makes play a no-
         sfx.dispose();
         rig.tick(30);
     });
-    assert.equal(sfx.stats().active, 0);
 });
 
 void test('a context at rest plays nothing, and no burst follows on resume', () => {
     for (const state of ['suspended', 'closed', 'interrupted']) {
         const rig = audioRig(state);
-        const sfx = sfxOn(rig, seeded(9));
+        const sfx = sfxOn(rig, rng(9));
         const count = rig.nodes.length;
         for (const name of SFX_EVENTS) assert.equal(sfx.play(name, ...PARAMS[name]), false);
         assert.equal(rig.nodes.length, count);
@@ -308,7 +299,7 @@ void test('a sound that fails leaves nothing behind, reaches the console and doe
     broken.context.createOscillator = () => {
         throw new Error('InvalidStateError');
     };
-    const sfx = sfxOn(broken, seeded(10), 32);
+    const sfx = sfxOn(broken, rng(10), 32);
     const survivors: string[] = [];
     for (const name of SFX_EVENTS) {
         const before = broken.nodes.length;

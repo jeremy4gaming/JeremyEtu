@@ -1,18 +1,20 @@
 // A generated act: its fork, the phrases that fill it, the launch, then the obstacles and the relics.
-import { ACT_LENGTH, SKYWAY_RAMP, hash } from '../world-sequence.ts';
+import { ACT_LENGTH, SKYWAY_RAMP } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import type { DeckGap, Fork } from '../world-sequence.ts';
 import { required } from '../../shared/required.ts';
 import { CALM_DISTANCE, FORK_APPROACH, LAUNCH_LENGTH, NO_FORK, RAMP_DISTANCE } from './constants.ts';
 import { chasm } from './chasm.ts';
 import { evalKnots } from './heights.ts';
-import { freezeList, rng, round2 } from './math.ts';
+import { freezeList, round2 } from './math.ts';
+import { rng } from '../../shared/random.ts';
 import { descent, kicker, pushKnot, recover, roll, step, table } from './phrases.ts';
 import { placeRelics } from './relics.ts';
 import { placeRocks } from './rocks.ts';
 import type { ActRecord, ActState, PlanContext } from './types.ts';
 import { clamp } from '../../shared/math.ts';
 
-export function difficultyOf(ctx: PlanContext, act: number) {
+function difficultyOf(ctx: PlanContext, act: number) {
     if (ctx.zen) return 0.1;
     if (ctx.voyage) return Math.min(0.4, 0.12 + 0.06 * act + ctx.offset * 0.5);
     const middle = (act + 0.5) * ACT_LENGTH;
@@ -120,7 +122,6 @@ function planFork(s: ActState): Fork {
         }
     }
     return Object.freeze({
-        act: s.act,
         start,
         end,
         ramp: SKYWAY_RAMP,
@@ -196,7 +197,7 @@ function closeAct(s: ActState) {
     const rise = s.yEnd - s.y;
     const climb = clamp((1.55 * Math.abs(rise)) / (0.8 * s.maxSlope), 10, s.E - s.x - 8);
     const dip = Math.min(1.5 * s.ctx.style.amp, 0.15 * (s.E - climb - s.x));
-    s.phrases.push({ type: 'launch', x0: round2(s.x), x1: s.E, crest: s.E });
+    s.phrases.push({ type: 'launch', x0: round2(s.x) });
     pushKnot(s, s.E - climb, s.y - dip, 0);
     pushKnot(s, s.E, s.yEnd, 0);
 }
@@ -209,9 +210,7 @@ function finishAct(s: ActState): ActRecord {
     const relics = placeRelics(s, rocks, heightAt);
     const layout = Object.freeze({
         act: s.act,
-        start: s.A,
         procedural: true,
-        difficulty: s.d,
         tier: s.tier,
         fork: s.fork,
         gaps: freezeList(s.gaps),

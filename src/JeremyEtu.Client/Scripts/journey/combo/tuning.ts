@@ -69,7 +69,6 @@ export const STYLE: Readonly<Record<StyleSource, Readonly<{ points: number; link
 const ANY_FLIP = (kind: ComboKind | undefined) => kind === 'flip' || kind === 'reverse';
 export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
     Object.freeze({
-        id: 'allerRetour',
         bit: 1,
         name: 'Aller-retour',
         bonus: 150,
@@ -79,7 +78,6 @@ export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
             tail.slice(-3, -1).some((kind) => ANY_FLIP(kind) && kind !== tail[tail.length - 1]),
     }),
     Object.freeze({
-        id: 'chantDuCiel',
         bit: 2,
         name: 'Chant du ciel',
         bonus: 250,
@@ -90,7 +88,6 @@ export const CHAIN_NAMES: readonly Readonly<ChainName>[] = Object.freeze([
             ANY_FLIP(tail[tail.length - 1]),
     }),
     Object.freeze({
-        id: 'palette',
         bit: 4,
         name: 'Palette complète',
         bonus: 300,

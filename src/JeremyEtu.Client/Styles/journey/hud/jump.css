@@ -40,6 +40,9 @@
     stroke-width: 1.8;
     transition: transform 0.12s var(--hz-ease);
 }
+.hz-touch-word > span {
+    display: none;
+}
 .hz-touch-word > .hz-touch-idle {
     display: inline;
 }
@@ -52,36 +55,6 @@
 }
 .journey-touch[data-air='on'] .hz-touch-air {
     display: inline;
-}
-.hz-memory .hz-icon {
-    width: 16px;
-    height: 16px;
-    color: var(--journey-accent);
-}
-.journey-mode > .hz-icon {
-    grid-area: icon;
-    width: 26px;
-    height: 26px;
-    color: var(--journey-accent);
-}
-.journey-swatch .hz-icon {
-    width: 13px;
-    height: 13px;
-}
-.journey-chapter-state .hz-icon {
-    width: 16px;
-    height: 16px;
-}
-.journey-medal .hz-icon {
-    width: 1.1em;
-    height: 1.1em;
-}
-.journey-results-challenges .hz-icon {
-    width: 16px;
-    height: 16px;
-}
-.journey-mission strong .hz-icon {
-    color: var(--hz-ok);
 }
 .journey-hud-root[data-touch='left'] .journey-touch {
     right: auto;
@@ -99,7 +72,9 @@
     background: rgb(255 245 223 / 0.38);
     border-width: 3px;
 }
-
+.journey-touch[data-pressed]:not([data-air='on']) .hz-icon {
+    transform: rotate(180deg) scale(0.85);
+}
 /* Hold / toggle charge hint: HudView.setJumpHint sets `hidden` on the inactive
    span (works even before this sheet loads); these rules mirror it. */
 .hz-controls > [hidden] {

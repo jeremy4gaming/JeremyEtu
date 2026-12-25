@@ -24,7 +24,7 @@ import {
     type LandingKind,
 } from '../../combo.ts';
 import { announce, cadenceFeedback, grindFeedback } from '../feedback.ts';
-import { musicAccent, playSfx } from '../audio.ts';
+import { playSfx } from '../audio.ts';
 import { ONBOARD, teachCadence } from '../onboarding.ts';
 import { course } from '../track.ts';
 import type { JourneyState } from '../state.ts';
@@ -200,7 +200,7 @@ export function hopOffRail(state: JourneyState) {
     else if (!zen) resumeGrace(state.combo);
     const length = Math.max(0, state.x - state.railStartX);
     emit(state, { type: 'grind:end', railId: rail.id, length, cadence, exit: 'hop' });
-    musicAccent(state);
+    state.scoreMusic?.accent();
     playSfx(state, 'jump', { charge });
 }
 

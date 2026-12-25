@@ -16,7 +16,7 @@ void test('the effects follow the setting, or the screen, the pointer and the ma
     assert.equal(effectsTier('full', { narrow: true, coarsePointer: true, strain: 'overwhelmed' }), full);
     assert.ok(reduced.reducedEffects && !full.reducedEffects);
     assert.ok(reduced.streaks < full.streaks && reduced.banks < full.banks && reduced.wildlife < full.wildlife);
-    assert.deepEqual({ ...minimal, name: 'reduced', finish: true }, reduced);
+    assert.deepEqual({ ...minimal, finish: true }, reduced);
     assert.equal(surfaceTextureSize(full, 1280), 2048);
     assert.equal(surfaceTextureSize(full, 1100), 1024);
     assert.equal(surfaceTextureSize(reduced, 1920), 1024);

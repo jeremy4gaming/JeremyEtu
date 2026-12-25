@@ -24,7 +24,7 @@ import {
 import type { PlacedMemory } from '../../../Scripts/journey/story/types.ts';
 import { cadenceArc, wingLine } from '../../../Scripts/journey/story/lines.ts';
 import { chargedReach } from '../../../Scripts/journey/story/crest.ts';
-import { MEMORY_REACH_X } from '../../../Scripts/journey/story/constants.ts';
+import { CADENCE_MEMORY_AFTER, MEMORY_REACH_X } from '../../../Scripts/journey/story/constants.ts';
 
 void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memory reachable on its line', () => {
     const levels = new Map(IDS.map((id) => [id, rawLevel(id)]));
@@ -57,7 +57,8 @@ void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memo
         fork: (act: number) => forkOfAct(voyage, act),
     };
     const story = S.buildStory(voyage.segments, world);
-    assert.equal(story.memories.length, 15);
+    const memories = story.chapters.flatMap((chapter) => chapter.memories);
+    assert.equal(memories.length, 15);
     const hop = (memory: PlacedMemory, surface: Surface, speed: number, charge: number, route: TrackRoute) => {
         for (let x0 = memory.x - 30; x0 < memory.x - 1; x0 += 0.25) {
             const slope = slopeOf(surface, x0),
@@ -71,8 +72,9 @@ void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memo
         }
         return false;
     };
+    const featuresAt = ({ x }: PlacedMemory) => F.actFeatures(voyage, Math.floor(x / ACT_LENGTH));
     const kinds = new Set();
-    for (const memory of story.memories) {
+    for (const memory of memories) {
         kinds.add(memory.kind);
         const ground = world.ground(memory.x);
         assert.equal(S.memoryReach(memory, memory.x, ground + FOOT, 'ground'), false, `${memory.id}: riding misses`);
@@ -84,10 +86,12 @@ void test('Voyage on fixed chapter seeds: stable, continuous, gentle; every memo
             assert.ok(chargedReach(world.ground, memory, 11), `${memory.id}: charged jump`);
             assert.equal(chargedReach(world.ground, memory, 11, 0), false, `${memory.id}: tap misses`);
         } else if (memory.kind === 'cadence') {
-            const rail = F.actFeatures(voyage, memory.act).rails.find((r) => r.id === memory.railId);
+            const rail = featuresAt(memory).rails.find(
+                ({ x1, route }) => x1 + CADENCE_MEMORY_AFTER === memory.x && route === memory.route
+            );
             assert.ok(rail && S.memoryReach(memory, memory.x, cadenceArc(rail, memory.x), rail.route), memory.id);
         } else {
-            const thermal = F.actFeatures(voyage, memory.act).thermals.find((t) => t.id === memory.thermalId);
+            const thermal = featuresAt(memory).thermals.find(({ x0, x1 }) => memory.x > x0 && memory.x < x1);
             assert.ok(thermal);
             const line = wingLine(world, thermal, memory.x);
             assert.ok(line !== null && S.memoryReach(memory, memory.x, line, 'ground'), `${memory.id}: wing line`);

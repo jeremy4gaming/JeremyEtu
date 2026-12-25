@@ -1,6 +1,6 @@
 {
   "id": "aube-retrouvee", "name": "L’aube retrouvée", "subtitle": "Le vent revient, et la lumière des premiers matins avec lui.",
-  "biome": "Dunes à l’aube nacrée", "skyTop": "#4a5c9c", "skyBottom": "#fbc8bd", "distantColor": "#c3b2cc",
+  "biome": "Dunes à l’aube nacrée", "skyTop": "#4a5c9c", "skyBottom": "#fbc8bd",
   "midColor": "#eab49b", "groundColor": "#9d6a70", "accentColor": "#fff0c4", "difficulty": 5, "length": 200,
   "terrain": [{"x":0,"y":0},{"x":11,"y":-1.2},{"x":22,"y":-3.1},{"x":33,"y":-1},{"x":44,"y":1.9},{"x":55,"y":-0.6},{"x":66,"y":-3.8},{"x":77,"y":-0.9},{"x":88,"y":1.8},{"x":99,"y":-1.4},{"x":111,"y":-3.6},{"x":122,"y":0.1},{"x":133,"y":2.4},{"x":145,"y":-1.2},{"x":157,"y":-4.1},{"x":168,"y":0},{"x":180,"y":1.6},{"x":192,"y":-0.6},{"x":204,"y":-0.2}],
   "pickups": [{"x":29,"y":2.8},{"x":47,"y":2.8},{"x":74,"y":2.6},{"x":88,"y":3.5},{"x":99,"y":3.9},{"x":120,"y":3.5},{"x":133,"y":3.5},{"x":150,"y":3.9},{"x":166,"y":2.7},{"x":180,"y":3.5},{"x":186,"y":3.6}]

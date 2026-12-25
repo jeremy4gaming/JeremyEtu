@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { STEP, createPhysics, jump, playRun, stepRun } from '../../Scripts/immersive/gameplay.ts';
-import type { RaceObject } from '../../Scripts/immersive/gameplay.ts';
+import type { ObjectData, RaceObject } from '../../Scripts/immersive/gameplay.ts';
 import { createJumpInput, jumped, press, release, wantsJump } from '../../Scripts/immersive/input.ts';
-import { computeBounds } from '../../Scripts/immersive/util.ts';
+import { computeBounds } from '../../Scripts/immersive/bounds.ts';
 
-function object(type: string, x: number, y: number, width: number, height: number, payload?: object): RaceObject {
-    const data = { id: `${type}-${x}-${y}`, type, x, y, width, height, payload: JSON.stringify(payload ?? {}) };
-    return { data, bounds: computeBounds(data) };
-}
+type Box = [x: number, y: number, width: number, height: number];
 
-const ground = object('Block', -10, -1, 200, 2);
+const object = (data: ObjectData, [x, y, width, height]: Box): RaceObject => ({
+    data,
+    bounds: computeBounds({ ...data, x, y, width, height }),
+});
+const block = (...box: Box) => object({ type: 'Block' }, box);
+
+const ground = block(-10, -1, 200, 2);
 
 function runner(...objects: RaceObject[]) {
     const physics = createPhysics();
@@ -25,7 +28,7 @@ function runner(...objects: RaceObject[]) {
 }
 
 void test('the head stops a jump under a platform: no jump back or forward', () => {
-    const { physics, run } = runner(object('Block', 0, 3.2, 20, 0.7));
+    const { physics, run } = runner(block(0, 3.2, 20, 0.7));
     run(1);
     assert.ok(jump(physics));
     let previous = physics.x;
@@ -40,10 +43,10 @@ void test('the head stops a jump under a platform: no jump back or forward', () 
 
 void test('clipping the edge of a platform lands on it, hitting its side is fatal', () => {
     const top = 1.25;
-    const clipped = runner(object('Block', 3, 0, 5, top));
+    const clipped = runner(block(3, 0, 5, top));
     assert.ok(clipped.run(100));
     assert.ok(Math.abs(clipped.physics.y - top - 0.6) < 0.01);
-    assert.equal(runner(object('Block', 3, 0, 5, 2)).run(100), false);
+    assert.equal(runner(block(3, 0, 5, 2)).run(100), false);
 });
 
 void test('a jump is only possible from the ground, once', () => {
@@ -57,10 +60,10 @@ void test('a jump is only possible from the ground, once', () => {
 
 void test('portals change speed, size or gravity, and each object works once', () => {
     const { physics, run, touched } = runner(
-        object('Portal', 2, 1, 1.5, 3, { portalType: 'Speed', speed: 11.2 }),
-        object('Portal', 6, 1, 1.5, 3, { portalType: 'Size', size: 0.7 }),
-        object('Coin', 9, 1, 0.8, 0.8),
-        object('Portal', 14, 1, 1.5, 3)
+        object({ type: 'SpeedPortal', value: 11.2 }, [2, 1, 1.5, 3]),
+        object({ type: 'SizePortal', value: 0.7 }, [6, 1, 1.5, 3]),
+        object({ type: 'Coin' }, [9, 1, 0.8, 0.8]),
+        object({ type: 'GravityPortal' }, [14, 1, 1.5, 3])
     );
     run(120);
     assert.equal(physics.speed, 11.2);
@@ -68,7 +71,7 @@ void test('portals change speed, size or gravity, and each object works once', (
     assert.equal(physics.gravityDirection, 1);
     run(60);
     assert.equal(physics.gravityDirection, -1);
-    assert.deepEqual(touched, ['Portal', 'Portal', 'Coin', 'Portal']);
+    assert.deepEqual(touched, ['SpeedPortal', 'SizePortal', 'Coin', 'GravityPortal']);
 });
 
 void test('a cube that falls in a pit or flies away is out', () => {
@@ -80,7 +83,7 @@ void test('a cube that falls in a pit or flies away is out', () => {
 });
 
 void test('a run is told by its jumps alone', () => {
-    const course = { objects: [ground, object('Spike', 20, 1, 1.2, 1.2)], length: 60 };
+    const course = { objects: [ground, object({ type: 'Spike' }, [20, 1, 1.2, 1.2])], length: 60 };
     const crash = playRun(course, []);
     assert.equal(crash.finished, false);
     const seen: number[] = [];

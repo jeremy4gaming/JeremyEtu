@@ -1,40 +1,36 @@
 import * as THREE from 'three/webgpu';
 import type { Theme } from '../themes.ts';
-import { isBigCoin } from '../util.ts';
+import type { LevelObjectData } from '../course.ts';
+import type { ObjectType } from '../gameplay.ts';
 import { extruded, faceted, glowing, gradient, halo, painted, plain, roundedBox, solid } from './shapes.ts';
-import type { MeshObjectData } from './types.ts';
 
 type Colours = Pick<Theme, 'accent' | 'horizon'>;
-type ObjectBuilder = (object: MeshObjectData, color: THREE.Color, theme: Colours) => THREE.Object3D;
+type Box = Pick<LevelObjectData, 'x' | 'y' | 'width' | 'height'>;
+type ObjectBuilder = (box: Box, color: THREE.Color, theme: Colours) => THREE.Object3D;
 
 const WHITE = new THREE.Color('#ffffff');
 const INK = new THREE.Color('#080b16');
 const STEEL = new THREE.Color('#dbe4f3');
 
-const OBJECT_BUILDERS = new Map<string, ObjectBuilder>([
-    ['Block', buildBlock],
-    ['Spike', buildSpike],
-    ['Saw', buildSaw],
-    ['Pad', buildPad],
-    ['Ring', buildRing],
-    ['Portal', buildPortal],
-    ['Coin', buildCoin],
-    ['Decoration', buildDecoration],
-]);
+const BUILDERS: Record<ObjectType, ObjectBuilder> = {
+    Block: buildBlock,
+    Spike: buildSpike,
+    Saw: buildSaw,
+    Pad: buildPad,
+    Ring: buildRing,
+    SpeedPortal: buildPortal,
+    SizePortal: buildPortal,
+    GravityPortal: buildPortal,
+    Coin: buildCoin,
+    BigCoin: buildBigCoin,
+    Sign: buildSign,
+    Gem: buildGem,
+};
 
-export function buildMeshForObject(object: MeshObjectData, theme: Colours): THREE.Object3D | null {
-    const build = OBJECT_BUILDERS.get(object.type);
-    if (!build) {
-        return null;
-    }
-
-    const mesh = build(object, new THREE.Color(object.color || '#38bdf8'), theme);
-    mesh.position.x += object.x + object.width / 2;
-    mesh.position.y += object.y + object.height / 2;
-    if (object.type !== 'Decoration') {
-        mesh.rotation.z += THREE.MathUtils.degToRad(object.rotation || 0);
-    }
-    mesh.userData = { ...mesh.userData, type: object.type, id: object.id };
+export function buildMeshForObject(object: LevelObjectData, theme: Colours): THREE.Object3D {
+    const mesh = BUILDERS[object.type](object, new THREE.Color(object.color), theme);
+    mesh.position.x = object.x + object.width / 2;
+    mesh.position.y = object.y + object.height / 2;
     return mesh;
 }
 
@@ -51,15 +47,13 @@ const GROUND_DEPTH = 16;
 /** Thickness of the bright strip the cube runs on. */
 const CAP = 0.12;
 
-function isGround(object: MeshObjectData) {
-    return object.y <= -0.9 && object.height >= 1.9;
+const isGround = ({ y, height }: Box) => y <= -0.9 && height >= 1.9;
+
+function buildBlock(box: Box, color: THREE.Color, theme: Colours) {
+    return isGround(box) ? buildGround(box, color, theme) : buildPlatform(box, color, theme);
 }
 
-function buildBlock(object: MeshObjectData, color: THREE.Color, theme: Colours) {
-    return isGround(object) ? buildGround(object, color, theme) : buildPlatform(object, color, theme);
-}
-
-function buildGround({ width, height }: MeshObjectData, authored: THREE.Color, theme: Colours) {
+function buildGround({ width, height }: Box, authored: THREE.Color, theme: Colours) {
     // Neighbouring pieces keep a hint of their own colour, without a visible cut.
     const color = new THREE.Color(theme.horizon).lerp(authored, 0.18);
     const top = height / 2;
@@ -76,7 +70,7 @@ function buildGround({ width, height }: MeshObjectData, authored: THREE.Color, t
     return solid([body, ...layers, cap], { roughness: 0.85 });
 }
 
-function buildPlatform({ y, width, height }: MeshObjectData, color: THREE.Color, theme: Colours) {
+function buildPlatform({ y, width, height }: Box, color: THREE.Color, theme: Colours) {
     const mesh = solid([gradient(roundedBox(width, height, 1.5, 0.2), shade(color, 0.4), color)]);
     const edge = new THREE.Color(theme.accent).lerp(color, 0.2);
     // A high platform is also run on upside down, once gravity has turned.
@@ -92,7 +86,7 @@ function pyramid(width: number, height: number, bottom: THREE.Color, top: THREE.
     return gradient(faceted(new THREE.ConeGeometry(width / 2, height, 4, 3)), bottom, top);
 }
 
-function buildSpike({ width, height }: MeshObjectData, color: THREE.Color) {
+function buildSpike({ width, height }: Box, color: THREE.Color) {
     const base = shade(color, 0.28);
     const tip = tint(color, 0.28);
     const mesh = solid(
@@ -131,7 +125,7 @@ function sawShape(radius: number, teeth: number) {
     return shape;
 }
 
-function buildSaw({ width }: MeshObjectData, color: THREE.Color) {
+function buildSaw({ width }: Box, color: THREE.Color) {
     const radius = width * 0.52;
     const dark = shade(STEEL, 0.4);
     const mixed = new THREE.Color();
@@ -157,7 +151,7 @@ function chevron(size: number) {
     return extruded(shape, 0.12, 0.02);
 }
 
-function buildPad({ width, height }: MeshObjectData, color: THREE.Color) {
+function buildPad({ width, height }: Box, color: THREE.Color) {
     const mesh = solid([gradient(roundedBox(width, height, 1.3, 0.14), INK, shade(color, 0.6))]);
     mesh.add(
         glowing([
@@ -171,7 +165,7 @@ function buildPad({ width, height }: MeshObjectData, color: THREE.Color) {
     return mesh;
 }
 
-function buildRing({ width }: MeshObjectData, color: THREE.Color) {
+function buildRing({ width }: Box, color: THREE.Color) {
     const radius = width * 0.45;
     const beads = [0, 1, 2].map((index) => {
         const angle = (index / 3) * Math.PI * 2;
@@ -192,7 +186,7 @@ function buildRing({ width }: MeshObjectData, color: THREE.Color) {
 }
 
 // The frame stays an upright ellipse; only the arcs inside turn.
-function buildPortal({ width, height }: MeshObjectData, color: THREE.Color) {
+function buildPortal({ width, height }: Box, color: THREE.Color) {
     const radius = width * 0.4;
     const group = new THREE.Group();
     const frame = glowing([
@@ -208,16 +202,14 @@ function buildPortal({ width, height }: MeshObjectData, color: THREE.Color) {
     );
     group.add(frame, spinner, halo(radius * 1.7, color, 0.8));
     group.scale.y = height / Math.max(width, 0.01);
-    group.userData = { pulse: 1, spinner };
+    group.userData = { spinner };
     return group;
 }
 
-function buildCoin(object: MeshObjectData, color: THREE.Color) {
-    const big = isBigCoin(object);
-    const radius = object.width * 0.5;
-    const thickness = big ? 0.3 : 0.18;
+function coin({ width }: Box, color: THREE.Color, thickness: number, glow: number) {
+    const radius = width * 0.5;
     const gem = faceted(new THREE.OctahedronGeometry(radius * 0.42)).scale(0.8, 1.15, 1);
-    const mesh = solid(
+    return solid(
         [
             plain(
                 new THREE.CylinderGeometry(radius * 0.88, radius * 0.88, thickness * 0.6, 32),
@@ -226,30 +218,29 @@ function buildCoin(object: MeshObjectData, color: THREE.Color) {
             plain(new THREE.TorusGeometry(radius * 0.88, thickness * 0.5, 10, 32), color),
             plain(gem, tint(color, 0.65)),
         ],
-        { emissive: color, emissiveIntensity: big ? 0.5 : 0.32, roughness: 0.3 }
+        { emissive: color, emissiveIntensity: glow, roughness: 0.3 }
     );
-    if (!big) {
-        mesh.userData['pulse'] = 0.65;
-        return mesh;
-    }
-
-    // The coin turns, its light does not.
-    const group = new THREE.Group();
-    group.add(mesh, halo(radius * 2.1, color, 0.6));
-    group.userData = { pulse: 1.15, spinner: mesh };
-    return group;
 }
 
-// Everything decorative stands behind the run, so that it is never taken for a coin or an obstacle.
-const DECORATION_Z = -2.2;
-
-function buildDecoration(object: MeshObjectData, color: THREE.Color) {
-    const mesh = object.payload?.includes('warning') ? buildWarningSign(object) : buildFloatingGem(object, color);
-    mesh.position.z = DECORATION_Z;
+function buildCoin(box: Box, color: THREE.Color) {
+    const mesh = coin(box, color, 0.18, 0.32);
+    mesh.userData['pulse'] = 0.65;
     return mesh;
 }
 
-function buildWarningSign({ y, height }: MeshObjectData) {
+/** It turns, its light does not. */
+function buildBigCoin(box: Box, color: THREE.Color) {
+    const spinner = coin(box, color, 0.3, 0.5);
+    const group = new THREE.Group();
+    group.add(spinner, halo(box.width * 1.05, color, 0.6));
+    group.userData = { pulse: 1.15, spinner };
+    return group;
+}
+
+/** Signs and gems stand behind the run: they are never taken for an obstacle or a coin. */
+const BEHIND = -2.2;
+
+function buildSign({ y, height }: Box) {
     const amber = new THREE.Color('#fbbf24');
     const triangle = new THREE.Shape();
     triangle.moveTo(-0.56, -0.42);
@@ -263,14 +254,15 @@ function buildWarningSign({ y, height }: MeshObjectData) {
         plain(roundedBox(0.11, 0.11, 0.06, 0.05), INK).translate(0, -0.24, 0.1),
         plain(new THREE.BoxGeometry(0.1, post, 0.1), shade(STEEL, 0.4)).translate(0, -post / 2 - 0.4, -0.05),
     ]);
-    mesh.userData['still'] = true;
+    mesh.position.z = BEHIND;
     return mesh;
 }
 
-function buildFloatingGem({ width }: MeshObjectData, color: THREE.Color) {
+function buildGem({ width }: Box, color: THREE.Color) {
     const radius = Math.min(0.75, width * 0.42);
     const body = faceted(new THREE.OctahedronGeometry(radius)).scale(0.72, 1.2, 0.72);
     const mesh = solid([gradient(body, shade(color, 0.35), tint(color, 0.2))], { roughness: 0.25 });
     mesh.castShadow = false;
+    mesh.position.z = BEHIND;
     return mesh;
 }

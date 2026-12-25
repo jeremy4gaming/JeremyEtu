@@ -8,8 +8,6 @@ import { findJumps } from './search.ts';
 import type { RobotPlan } from './search.ts';
 
 export interface RobotPath {
-    /** Steps at which the robot jumps: enough to play its run again. */
-    jumps: number[];
     /** x, y, rotation and gravity direction at every step. */
     frames: Float32Array;
     finished: boolean;
@@ -45,7 +43,7 @@ export function planRobot(plan: RobotPlan): RobotPath {
         rotation = nextPlayerRotation(rotation, grounded, STEP);
         frames.push(x, y, rotation, gravityDirection);
     });
-    return { jumps, frames: Float32Array.from(frames), finished };
+    return { frames: Float32Array.from(frames), finished };
 }
 
 /** Pose `time` seconds after the robot's own start; false once its run is over. */

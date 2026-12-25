@@ -47,7 +47,7 @@ function drawBand(level: LevelData, view: View, { trials }: Search, { points, no
             shape('path', { class: 'p-way', d: trace(points, nodes, view) }),
             shape('path', cube)
         ),
-        shape('span', {}, percent(Math.max(0, progressPercent(view.from, level.metadata.length))))
+        shape('span', {}, percent(Math.max(0, progressPercent(view.from, level.length))))
     );
 }
 

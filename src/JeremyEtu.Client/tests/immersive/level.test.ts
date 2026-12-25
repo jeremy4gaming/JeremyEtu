@@ -11,8 +11,7 @@ globalThis.fetch = (input) => {
     const path = (input as string).replace('/api/immersive/', '');
     return answers.get(path)?.() ?? Promise.resolve(Response.json([]));
 };
-const course = (id: string) =>
-    Response.json({ metadata: { id, name: id, difficulty: 1, length: 300, theme: 'Neon' }, objects: [] });
+const course = (id: string) => Response.json({ id, name: id, difficulty: 1, length: 300, theme: 'Neon', objects: [] });
 
 const { state } = await import('../../Scripts/immersive/runtime/context.ts');
 const { loadLevel } = await import('../../Scripts/immersive/runtime/level.ts');
@@ -43,7 +42,7 @@ void test('the last course asked wins, whatever the order of the answers', async
     await loads[1];
     first.finish();
     await loads[0];
-    assert.deepEqual([state.level.id, state.level.current?.metadata.id], ['two', 'two']);
+    assert.deepEqual([state.level.id, state.level.current?.id], ['two', 'two']);
 });
 
 void test('Play during a download starts the chosen course, not the previous one', async () => {

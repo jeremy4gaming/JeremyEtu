@@ -1,4 +1,5 @@
 import type * as THREE from 'three/webgpu';
+import { share } from '../dispose.ts';
 import type { BrassMaterial, DecorNode } from './types.ts';
 
 // Readability rule: warm = interactive, cool = decor. The GLB shares one
@@ -57,7 +58,8 @@ function createDecorBronze(source: BrassMaterial) {
     decor.metalness = DECOR_BRONZE.metalness;
     decor.roughness = DECOR_BRONZE.roughness;
     decor.emissive.setRGB(0, 0, 0);
-    decor.userData = { sharedJourneyAsset: true };
+    decor.userData = {};
+    share(decor);
     return decor;
 }
 

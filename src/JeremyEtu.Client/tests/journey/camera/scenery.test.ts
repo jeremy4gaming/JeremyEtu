@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { JourneyAssets } from '../../../Scripts/journey/assets.ts';
 import type { JourneyLevel } from '../../../Scripts/journey/runtime/state.ts';
-import { Group, type Object3D, type OrthographicCamera } from 'three/webgpu';
+import type { Group, Object3D, OrthographicCamera } from 'three/webgpu';
 import { SCREENS, bots, botRun, cameraOf, rideBot } from './rig.ts';
 import type { ScreenSpec } from './rig.ts';
 import { DESKTOP, FRAME, PORTRAIT, boundsOf } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { readModel } from '../support/models.ts';
 import {
     skyPlaneScale,
     shadowHalfWidth,
@@ -65,12 +66,7 @@ void test('sky plane, parallax strips and sun shadow cover the view at every zoo
 });
 
 const Scenery = await import('../../../Scripts/journey/scenery.ts');
-/** Each model is an empty group with its name. */
-function fakeAssets(): JourneyAssets {
-    const model = (name: string) => Object.assign(new Group(), { name });
-    const file = () => Object.assign(new Group(), { getObjectByName: model });
-    return { scenery: file(), landscape: file() } as unknown as JourneyAssets;
-}
+const assets = { scenery: await readModel('scenery') } as JourneyAssets;
 const balloonOf = (chunk: Object3D) =>
     (chunk.userData['scenery'] as Group).children.find((child) => child.name === 'DesertBalloon');
 // Balloon envelope top as a fraction of the view height from the top (pitch
@@ -121,7 +117,6 @@ function sweepBalloonHeight(
 void test('Dunes balloon: smaller, lower, and its envelope never leaves the top of the frame at any zoom', () => {
     const level = bots.T.seededLevel(bots.RAW['aube-des-dunes'], 3, 'libre') as JourneyLevel;
     const heightAt = (x: number) => bots.T.terrainHeight(level, x);
-    const assets = fakeAssets();
     const chunks = new Map<number, Object3D>();
     const chunkAt = (act: number): Object3D => {
         if (!chunks.has(act)) {

@@ -1,4 +1,54 @@
-/* Hold-to-start (runtime/input.ts sets data-hold on .journey): the line fills in
+/* Profile: level + XP line. */
+.journey-profile {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--hz-line);
+    border-radius: 10px;
+    background: rgb(15 26 46 / 0.45);
+}
+.journey-profile.is-compact {
+    padding: 8px 10px;
+}
+.journey-profile-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: calc(14px * var(--hz-ts));
+}
+.journey-profile-head strong {
+    font-size: calc(13px * var(--hz-ts));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.journey-profile small {
+    font-size: calc(12px * var(--hz-ts));
+    opacity: 0.88;
+    font-variant-numeric: tabular-nums;
+}
+.journey-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+.journey-bar {
+    position: relative;
+    display: block;
+    height: 4px;
+    border-radius: 4px;
+    background: rgb(255 248 234 / 0.18);
+    overflow: hidden;
+}
+.journey-bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--journey-accent);
+    transform-origin: left center;
+}
+/* Hold-to-start (runtime/input/title-hold.ts sets data-hold on .journey): the line fills in
    0.6 s while held and snaps back on release. Functional feedback, so it is kept
    with reduced motion. */
 .journey-hold {
@@ -26,6 +76,13 @@
     background: rgb(255 248 234 / 0.18);
     overflow: hidden;
 }
+.journey-hold-line i {
+    position: absolute;
+    inset: 0;
+    background: var(--journey-accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
 .journey[data-hold='on'] .journey-hold-line i {
     transform: scaleX(1);
     transition: transform 0.6s linear;
@@ -43,44 +100,4 @@
     .journey-hold-touch {
         display: inline;
     }
-}
-
-/* Profile: level + XP line. */
-.journey-profile {
-    display: grid;
-    gap: 6px;
-    padding: 10px 12px;
-    border: 1px solid var(--hz-line);
-    border-radius: 10px;
-    background: rgb(15 26 46 / 0.45);
-}
-.journey-profile.is-compact {
-    padding: 8px 10px;
-}
-.journey-profile-head {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    font-size: calc(14px * var(--hz-ts));
-}
-.journey-profile-head strong {
-    font-size: calc(13px * var(--hz-ts));
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-.journey-stars {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
-}
-.journey-bar {
-    position: relative;
-    display: block;
-    height: 4px;
-    border-radius: 4px;
-    background: rgb(255 248 234 / 0.18);
-    overflow: hidden;
 }

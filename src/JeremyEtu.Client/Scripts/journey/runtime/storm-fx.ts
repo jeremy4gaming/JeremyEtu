@@ -19,7 +19,7 @@ import { bodyMaterial, createUniforms, overlayMaterial } from './storm-fx/materi
 import { writePlume } from './storm-fx/plume.ts';
 import { updateStreaks } from './storm-fx/streaks.ts';
 import { updateOverlay } from './storm-fx/overlay.ts';
-import { rand } from './storm-fx/math.ts';
+import { rand } from '../../shared/random.ts';
 import { smooth } from '../../shared/math.ts';
 
 export type Camera = THREE.OrthographicCamera;
@@ -29,7 +29,6 @@ export type VfxTier = ReturnType<typeof vfxTier>;
 type StormState = NonNullable<JourneyState['storm']>;
 
 interface WallLayer {
-    name: string;
     kind: number;
     z: number;
     x0: number;
@@ -41,11 +40,9 @@ interface WallLayer {
     soft: number;
     shade: number;
     scroll: number;
-    seed: number;
     plume?: false;
 }
 interface PlumeQuad {
-    name: string;
     plume: true;
     kind: number;
     z: number;

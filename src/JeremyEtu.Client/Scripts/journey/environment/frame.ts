@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import {
     advanceTimeOverride,
     applyTimeOverride,
+    createDayClock,
     createTimeOverride,
     dayCycle,
     horizonColor,
@@ -40,7 +41,7 @@ export function createFrame(deps: FrameDeps) {
     const { mixed } = transition;
     // Allocation-free per-frame state: the clock factors, the fog colour (a CPU
     // copy of the sky at the horizon) and the blended horizon base colour.
-    const clock = { t: 0, cycle: 0, sunset: 0, night: 0, dawn: 0 };
+    const clock = createDayClock();
     const horizonBase = bottom.clone();
     const timeOverride = createTimeOverride();
     let updates = 0;

@@ -1,7 +1,7 @@
 // Settings and economy, as the local storage gives them back. Pure functions: the game reads and writes localStorage.
 
 import { DEFAULT_CUBE_COLOR } from './config.ts';
-import { clampUnit, isShopColor } from './util.ts';
+import { shopItem } from './economy.ts';
 
 export type Quality = 'performance' | 'balanced' | 'high';
 export interface GameSettings {
@@ -14,12 +14,15 @@ export interface GameSettings {
 
 const QUALITIES: Quality[] = ['performance', 'balanced', 'high'];
 
+const volume = (value: unknown, fallback: number) =>
+    typeof value === 'number' ? Math.min(1, Math.max(0, value)) : fallback;
+
 export function parseGameSettings(raw: string | null): GameSettings {
     const saved = JSON.parse(raw || '{}');
     return {
         soundEnabled: saved.soundEnabled !== false,
-        musicVolume: clampUnit(saved.musicVolume, 0.62),
-        sfxVolume: clampUnit(saved.sfxVolume, 0.82),
+        musicVolume: volume(saved.musicVolume, 0.62),
+        sfxVolume: volume(saved.sfxVolume, 0.82),
         quality: QUALITIES.includes(saved.quality) ? saved.quality : 'balanced',
         reducedEffects: saved.reducedEffects === true,
     };
@@ -34,12 +37,9 @@ export function parseEconomy(raw: string | null): {
     const bigCoinsByLevel =
         saved.bigCoinsByLevel && typeof saved.bigCoinsByLevel === 'object' ? saved.bigCoinsByLevel : {};
     const ownedColors = new Set<string>(
-        (Array.isArray(saved.ownedColors) ? saved.ownedColors : [DEFAULT_CUBE_COLOR]).filter(isShopColor)
+        (Array.isArray(saved.ownedColors) ? saved.ownedColors : [DEFAULT_CUBE_COLOR]).filter(shopItem)
     );
     ownedColors.add(DEFAULT_CUBE_COLOR);
-    const selectedColor =
-        isShopColor(saved.selectedColor) && ownedColors.has(saved.selectedColor)
-            ? saved.selectedColor
-            : DEFAULT_CUBE_COLOR;
+    const selectedColor = ownedColors.has(saved.selectedColor) ? saved.selectedColor : DEFAULT_CUBE_COLOR;
     return { bigCoinsByLevel, ownedColors, selectedColor };
 }

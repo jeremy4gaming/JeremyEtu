@@ -1,189 +1,144 @@
-import type { Engine } from './engine.ts';
-import { BUS_LEVEL } from './mix-bus.ts';
-import { FLOW_PAD_PANS } from './shapes.ts';
-import { stingLift } from './instruments.ts';
-import { chordAt, toneAt } from './score.ts';
-import { pendingSwitchTheme } from './transition.ts';
-import type { StingKind, Theme } from './types.ts';
-import { required } from '../../shared/required.ts';
+// What the score answers to an event of the run, in the key of the moment and on its next step.
+import { PAD_PANS } from './arrangement.ts';
+import { stop, type Engine } from './engine.ts';
+import type { Timbre } from './instruments.ts';
+import { calm } from './intensity.ts';
+import { isRecorded } from './samples.ts';
+import { chordAt } from './score.ts';
+import type { Chord, Theme } from './themes.ts';
+import { stepAhead } from './transition.ts';
 
-// Short dip of the whole score so a big SFX moment reads clearly:
-// `db` is clamped to -4...0, `hold` (s) to 0...2. The bus glides down in
-// about 0.1 s, holds, then comes back over about 0.75 s. The room and echo
-// sends sit after the bus, so tails dip with it and nothing is cut. An
-// overlapping duck keeps the deeper depth and the later end. A no-op
-// (false) when stopped, paused, muted or resolved; pause/resume/stop reset
-// the bus, so a duck can never stick.
-const DUCK_LIMITS = Object.freeze({ min: -4, hold: 2, attack: 0.035, release: 0.25 });
+export type StingKind = 'comboBank' | 'wipeout' | 'flow';
 
+/** In seconds: closer than that, a note would start late. */
+const TOO_CLOSE = 0.012;
+/** Between two stings. */
+const STING_GAP = 0.3;
+
+const isHeard = ({ phase, muted }: Engine) => phase === 'playing' && !muted;
+
+/** Three horns, at once. */
 export function accent(e: Engine) {
-    if (!e.running || e.paused || e.wasMuted) return;
-    const chord = chordAt(e.theme, Math.floor((e.step - e.origin) / 8));
-    const at = e.context.currentTime + 0.015;
-    for (const [index, note] of chord.slice(2).entries()) {
-        e.voices.play(note + 12, at + index * 0.06, 0.75, 'horn', 0.035, (index - 1) * 0.3);
-    }
+    if (!isHeard(e)) return;
+    const { theme, bar } = stepAhead(e);
+    const at = e.context.currentTime + TOO_CLOSE;
+    for (const [index, note] of chordAt(theme, bar).slice(2).entries())
+        e.voices.play({
+            timbre: 'horn',
+            note: note + 12,
+            at: at + index * 0.06,
+            length: 0.75,
+            volume: 0.035,
+            pan: (index - 1) * 0.3,
+        });
 }
 
-// Short in-key reactions placed on the next scheduled eighth. No ducking:
-// they sit in the free upper register over the running score.
 export function sting(e: Engine, kind: StingKind) {
-    if (kind === 'wipeout' && (e.requested !== 0 || e.level !== 0)) {
-        // A fall calms the score at the next beat instead of after a bar's grace.
-        if (e.requested !== 0) e.requestStep = e.step;
-        e.requested = 0;
-        e.urgent = e.level !== 0;
-    }
-    if (!e.running || e.paused || e.wasMuted) return false;
+    if (kind === 'wipeout') calm(e);
     const now = e.context.currentTime;
-    if (now - e.lastSting < 0.3) return false;
-    const placed = stingPlacement(e, now);
+    if (!isHeard(e) || now - e.lastSting < STING_GAP) return;
     e.lastSting = now;
-    const { at, theme, local } = placed;
-    const chord = chordAt(theme, Math.floor(local / 8));
-    const pulse = e.lastPulse;
-    if (kind === 'flow') playFlowSting(e, at, chord, pulse);
-    else if (kind === 'comboBank') playComboSting(e, at, chord, pulse, theme);
-    else playSigh(e, at, chord, pulse);
-    return true;
+    const { at, theme, bar } = nextStep(e);
+    const chord = chordAt(theme, bar);
+    if (kind === 'flow') playRun(e, at, chord);
+    else if (kind === 'comboBank') playFanfare(e, at, chord, theme.counter);
+    else playSigh(e, at, chord);
 }
 
-// The next unscheduled step: a queued switch there already belongs to the new theme.
-function stingPlacement(e: Engine, now: number) {
-    const switchTo = pendingSwitchTheme(e);
-    let at = e.nextTime;
-    let theme = switchTo ?? e.theme;
-    let local = switchTo ? 0 : e.step - e.origin;
-    for (const entry of e.pending) {
-        if (entry.time >= now + 0.012) {
-            at = entry.time;
-            theme = entry.sounding;
-            local = entry.local;
-            break;
-        }
-    }
-    if (at < now + 0.012 || at > now + 0.3) at = now + 0.015;
-    return { at, theme, local };
+/** The next step that can still be joined, handed over already or not. */
+function nextStep(e: Engine) {
+    const soonest = e.context.currentTime + TOO_CLOSE;
+    const queued = e.queue.find(({ before }) => before.time >= soonest);
+    if (queued) return { at: queued.before.time, theme: queued.theme, bar: queued.bar };
+    return { at: Math.max(soonest, e.cursor.time), ...stepAhead(e) };
 }
 
-// A rising pluck run through the chord (sixteenths), into
-// a held high string chord on the following beat.
-function playFlowSting(e: Engine, at: number, chord: number[], pulse: number) {
-    const { play } = e.voices;
-    for (let index = 0; index < 5; index++) {
-        play(
-            toneAt(chord, index) + 12,
-            at + (index * pulse) / 2,
-            pulse * 0.45,
-            'pluck',
-            0.03 + index * 0.002,
-            -0.3 + index * 0.15
-        );
-    }
-    for (let index = 0; index < 3; index++) {
-        play(
-            toneAt(chord, index + 2) + 12,
-            at + pulse * 2.5,
-            pulse * 5,
-            'strings',
-            0.016,
-            required(FLOW_PAD_PANS[index], 'FLOW_PAD_PANS[index]')
-        );
-    }
-    play(toneAt(chord, 4), at + pulse * 2.5, pulse * 1.6, 'harp', 0.045, -0.15);
+/** Flow: plucked sixteenths up the chord, to high strings that hold it. */
+function playRun({ voices: { play }, pulse }: Engine, at: number, chord: Chord) {
+    for (const [index, note] of chord.entries())
+        play({
+            timbre: 'pluck',
+            note: note + 12,
+            at: at + (index * pulse) / 2,
+            length: pulse * 0.45,
+            volume: 0.03 + index * 0.002,
+            pan: -0.3 + index * 0.15,
+        });
+    const top = at + pulse * 2.5;
+    for (const [index, note] of chord.slice(2).entries())
+        play({
+            timbre: 'strings',
+            note: note + 12,
+            at: top,
+            length: pulse * 5,
+            volume: 0.016,
+            pan: PAD_PANS[index] ?? 0,
+        });
+    play({ timbre: 'harp', note: chord[4], at: top, length: pulse * 1.6, volume: 0.045, pan: -0.15 });
 }
 
-// Rising sixteenths through the chord, landing on a held fifth.
-function playComboSting(e: Engine, at: number, chord: number[], pulse: number, theme: Theme) {
-    const { play } = e.voices;
-    const lift = stingLift(theme.counter, chord);
-    for (let index = 1; index <= 3; index++) {
-        play(
-            toneAt(chord, index) + 12 + lift,
-            at + ((index - 1) * pulse) / 2,
-            pulse * 0.45,
-            theme.counter,
-            0.036,
-            -0.2 + index * 0.1
-        );
-    }
-    play(toneAt(chord, 4) + 12 + lift, at + pulse * 1.5, pulse * 2.4, theme.counter, 0.042, 0.25);
-    play(toneAt(chord, 4), at + pulse * 1.5, pulse * 1.6, 'harp', 0.045, -0.15);
+/** A combo in the bank: sixteenths up the chord, to a fifth that rings. */
+function playFanfare({ voices: { play }, pulse }: Engine, at: number, chord: Chord, timbre: Timbre) {
+    const lift = fanfareLift(timbre, chord);
+    for (const [index, note] of chord.slice(1, 4).entries())
+        play({
+            timbre,
+            note: note + lift,
+            at: at + (index * pulse) / 2,
+            length: pulse * 0.45,
+            volume: 0.036,
+            pan: -0.1 + index * 0.1,
+        });
+    const top = at + pulse * 1.5;
+    play({ timbre, note: chord[4] + lift, at: top, length: pulse * 2.4, volume: 0.042, pan: 0.25 });
+    play({ timbre: 'harp', note: chord[4], at: top, length: pulse * 1.6, volume: 0.045, pan: -0.15 });
 }
 
-// A soft descending sigh over the low root; the phrase keeps going.
-function playSigh(e: Engine, at: number, chord: number[], pulse: number) {
-    const { play } = e.voices;
-    play(toneAt(chord, 0), at, pulse * 5, 'cello', 0.016, -0.2);
-    for (let index = 0; index < 4; index++) {
-        play(
-            toneAt(chord, 4 - index),
-            at + index * pulse,
-            pulse * 0.9,
-            'harp',
-            0.042 - index * 0.006,
-            0.3 - index * 0.15
-        );
-    }
+/** An octave, or two when a low chord would leave some notes without a recording: one gesture has one timbre. */
+export function fanfareLift(timbre: Timbre, chord: Chord) {
+    const fits = (lift: number) => chord.slice(1).every((note) => isRecorded(timbre, note + lift));
+    return !fits(12) && fits(24) ? 24 : 12;
 }
 
-// Gentle ending cue for the Voyage arrival. On the next free eighth it
-// plays the tonic of the theme heard there: held pads and cello root, a
-// rising harp through the chord and the lead on the upper tonic. Then the
-// scheduler stops (the phrase simply ends there) and a following stop()
-// lets the coda ring out (about 3 s) instead of cutting it. start(),
-// setBiome(), mute and dispose() still cut it. Once per run; false when
-// not running, paused, muted or already resolved.
+/** A fall: the harp comes down the chord, over a low cello. */
+function playSigh({ voices: { play }, pulse }: Engine, at: number, chord: Chord) {
+    play({ timbre: 'cello', note: chord[0], at, length: pulse * 5, volume: 0.016, pan: -0.2 });
+    for (const [index, note] of chord.slice(1).reverse().entries())
+        play({
+            timbre: 'harp',
+            note,
+            at: at + index * pulse,
+            length: pulse * 0.9,
+            volume: 0.042 - index * 0.006,
+            pan: 0.3 - index * 0.15,
+        });
+}
+
+/** The end of the Voyage: the score stops on its tonic, and its last chord rings for about three seconds. */
 export function resolve(e: Engine) {
-    if (!e.running || e.paused || e.wasMuted || e.coda) return false;
-    const now = e.context.currentTime;
-    while (e.pending.length && required(e.pending[0], 'pending[0]').time < now) e.pending.shift();
-    const home = pendingSwitchTheme(e) ?? e.theme;
-    const chord = chordAt(home, 0);
-    // The first unscheduled step, at most one eighth past the look-ahead.
-    const pulse = e.lastPulse;
-    let at = e.nextTime;
-    if (at < now + 0.012 || at > now + 0.18 + pulse) at = now + 0.015;
-    e.coda = true;
-    e.voices.setMarking(true);
-    const { play } = e.voices;
-    const hold = pulse * 14;
-    for (const [index, note] of chord.slice(2).entries()) play(note, at, hold, 'strings', 0.016, (index - 1) * 0.55);
-    play(toneAt(chord, 0), at, hold, 'cello', 0.02, -0.4);
-    play(toneAt(chord, 0) - 12, at, pulse * 4, 'bass', 0.09, -0.25);
-    for (let index = 1; index <= 4; index++) {
-        play(
-            toneAt(chord, index),
-            at + (index - 1) * pulse,
-            pulse * 2.4,
-            'harp',
-            0.046 - index * 0.004,
-            -0.3 + index * 0.15
-        );
-    }
-    play(toneAt(chord, 2) + 12, at + pulse * 4, pulse * 8, home.lead, 0.05, 0.2);
-    e.voices.setMarking(false);
-    e.codaEnd = at + hold + 0.5;
-    return true;
+    const heard = isHeard(e);
+    const { at, theme } = nextStep(e);
+    stop(e);
+    if (!heard) return;
+    e.bus.open(e.mood.room);
+    playCoda(e, at, theme);
 }
 
-export function duck(e: Engine, db = -3, hold = 0.4) {
-    if (!e.running || e.paused || e.wasMuted || e.coda) return false;
-    const depth = Number.isFinite(db) ? Math.max(DUCK_LIMITS.min, Math.min(0, db)) : 0;
-    const span = Number.isFinite(hold) ? Math.max(0, Math.min(DUCK_LIMITS.hold, hold)) : 0;
-    if (depth === 0) return false;
-    const now = e.context.currentTime;
-    const active = now < e.duckEnd + DUCK_LIMITS.release * 3;
-    e.duckDepth = active ? Math.min(e.duckDepth, depth) : depth;
-    e.duckEnd = active ? Math.max(e.duckEnd, now + span) : now + span;
-    const param = e.graph.bus.gain;
-    // Hold the current value so a new automation never jumps.
-    if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
-    else {
-        param.cancelScheduledValues(now);
-        param.setValueAtTime(param.value, now);
-    }
-    param.setTargetAtTime(BUS_LEVEL * 10 ** (e.duckDepth / 20), now, DUCK_LIMITS.attack);
-    param.setTargetAtTime(BUS_LEVEL, e.duckEnd, DUCK_LIMITS.release);
-    return true;
+function playCoda({ voices: { play }, pulse }: Engine, at: number, { chords: [chord], lead }: Theme) {
+    if (!chord) return;
+    const long = pulse * 14;
+    for (const [index, note] of chord.slice(2).entries())
+        play({ timbre: 'strings', note, at, length: long, volume: 0.016, pan: (index - 1) * 0.55 });
+    play({ timbre: 'cello', note: chord[0], at, length: long, volume: 0.02, pan: -0.4 });
+    play({ timbre: 'bass', note: chord[0] - 12, at, length: pulse * 4, volume: 0.09, pan: -0.25 });
+    for (const [index, note] of chord.slice(1).entries())
+        play({
+            timbre: 'harp',
+            note,
+            at: at + index * pulse,
+            length: pulse * 2.4,
+            volume: 0.042 - index * 0.004,
+            pan: -0.15 + index * 0.15,
+        });
+    play({ timbre: lead, note: chord[2] + 12, at: at + pulse * 4, length: pulse * 8, volume: 0.05, pan: 0.2 });
 }

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three/webgpu';
 import { COSMETICS, cosmeticById } from '../../Scripts/journey/meta/catalog.ts';
+import { createTrailPool } from '../../Scripts/journey/particles/trail.ts';
 import { createRider } from '../../Scripts/journey/rider.ts';
 import { applyCosmetics, cosmeticColor } from '../../Scripts/journey/runtime/cosmetics.ts';
 import { createMetaBridge } from '../../Scripts/journey/runtime/meta-bridge.ts';
 import { createState } from '../../Scripts/journey/runtime/state.ts';
-import type { JourneyState } from '../../Scripts/journey/runtime/state.ts';
 import { required } from '../../Scripts/shared/required.ts';
 import { readLevel } from './support/level-files.ts';
 import { readModel } from './support/models.ts';
@@ -38,10 +38,10 @@ void test('the player wears what is equipped, and the trail takes its colour, or
     const state = Object.assign(createState(), {
         level,
         rider: createRider(level.accentColor, await readModel('rider')),
-        trailMaterial: new THREE.MeshBasicMaterial() as unknown as JourneyState['trailMaterial'],
+        trailPool: createTrailPool(new THREE.Scene(), '#ffffff'),
     });
     applyCosmetics(state);
-    assert.equal(state.trailMaterial?.color.getHex(), 0xffffff, 'nothing before the save is read');
+    assert.equal(state.trailPool.mesh.material.color.getHex(), 0xffffff, 'nothing before the save is read');
 
     state.metaBridge = createMetaBridge(state, null);
     const { equipped } = state.metaBridge.save.cosmetics;
@@ -58,5 +58,5 @@ void test('the player wears what is equipped, and the trail takes its colour, or
     Object.assign(equipped, { outfit: 'O3', board: 'B2', scarf: 'S5', trail: 'T2' });
     applyCosmetics(state);
     assert.deepEqual(asked.pop(), { outfit: worn('O3'), board: worn('B2'), scarf: worn('S5') });
-    assert.ok(state.trailColor.equals(worn('T2')) && state.trailMaterial?.color.equals(worn('T2')));
+    assert.ok(state.trailColor.equals(worn('T2')) && state.trailPool.mesh.material.color.equals(worn('T2')));
 });

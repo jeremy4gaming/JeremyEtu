@@ -1,6 +1,7 @@
 import type { SfxBuilds, SfxSynth } from './types.ts';
 import { SPIN_STEPS, PICKUP_LADDER } from './tables.ts';
-import { hz, pickupStep } from './math.ts';
+import { hz } from '../../shared/math.ts';
+import { pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
 import { clamp } from '../../shared/math.ts';

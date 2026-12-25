@@ -129,7 +129,7 @@ export function createTransition(deps: TransitionDeps) {
 
     // Per frame from updateEnvironment of world.ts (Voyage). `levelB` null = no
     // transition in progress. Cheap when nothing changed (two compares).
-    function setTransition(levelB: EnvLevel | null, blend?: number) {
+    function setTransition(levelB: EnvLevel | null, blend: number) {
         if (transition.settling) {
             // Finishing on our own: ignore the driver unless it names a new target.
             if (!levelB || levelB.id === lookB.id) return;
@@ -139,10 +139,9 @@ export function createTransition(deps: TransitionDeps) {
             leaveZone();
             return;
         }
-        const b = THREE.MathUtils.clamp(Number(blend) || 0, 0, 1);
         if (levelB.id !== lookB.id || !transition.live) retarget(levelB);
-        if (b !== transition.blend) {
-            transition.blend = b;
+        if (blend !== transition.blend) {
+            transition.blend = blend;
             transition.dirty = true;
         }
     }

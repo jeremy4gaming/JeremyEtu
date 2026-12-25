@@ -1,48 +1,38 @@
-// An adaptive score played by a small Web Audio ensemble. All voices are
-// scheduled on the audio clock (not the render clock) to keep the rhythm tight.
-// The score is put together from the modules of ./music/.
-import { loadInstrumentSamples } from './instrument-samples.ts';
-import { createEngine } from './music/engine.ts';
-import { getFlow, getStorm, setFlow, setMood, setStorm } from './music/mood.ts';
-import { createMixGraph } from './music/mix-bus.ts';
-import { dispose, pause, resume, start, stop } from './music/lifecycle.ts';
-import { accent, duck, resolve, sting } from './music/cues.ts';
+// The score of Horizons: written step by step, played by a small Web Audio ensemble, and driven by the run. Its parts are
+// in ./music/.
+import { accent, resolve, sting, type StingKind } from './music/cues.ts';
+import { createEngine, dispose, pause, resume, start, stop, type Engine } from './music/engine.ts';
 import { setIntensity } from './music/intensity.ts';
+import { setFlow, setMood, setStorm } from './music/mood.ts';
 import { update } from './music/scheduler.ts';
-import { getTransition, setBiome, transitionTo } from './music/transition.ts';
-import { createVoiceBank } from './music/voices.ts';
-import type { MoodOptions, StingKind, TransitionOptions } from './music/types.ts';
+import { themeOf } from './music/themes.ts';
 
-export { intensityLevel } from './music/score.ts';
-export type { StingKind } from './music/types.ts';
+export type Music = ReturnType<typeof controls>;
 
-export function createMusic(context: AudioContext, destination: AudioNode, biome = 'aube-des-dunes') {
-    const samples = loadInstrumentSamples(context);
-    const graph = createMixGraph(context, destination);
-    const voices = createVoiceBank(context, graph, samples);
-    const e = createEngine(context, samples, graph, voices, biome);
-    return {
-        start: () => start(e),
-        pause: () => pause(e),
-        resume: () => resume(e),
-        setBiome: (id: string) => setBiome(e, id),
-        transitionTo: (id: string, options?: TransitionOptions) => transitionTo(e, id, options),
-        update: (speed: number, airborne: boolean, muted: boolean) => update(e, speed, airborne, muted),
-        accent: () => accent(e),
-        setIntensity: (value: number) => setIntensity(e, value),
-        sting: (kind: StingKind) => sting(e, kind),
-        resolve: () => resolve(e),
-        duck: (db?: number, hold?: number) => duck(e, db, hold),
-        getIntensity: () => e.level,
-        getTransition: () => getTransition(e),
-        getBiome: () => e.biomeId,
-        setMood: (options?: MoodOptions) => setMood(e, options),
-        getMood: () => ({ ...e.mood }),
-        setFlow: (value: number, gentle?: boolean) => setFlow(e, value, gentle),
-        getFlow: () => getFlow(e),
-        setStorm: (danger: number, tension?: number) => setStorm(e, danger, tension),
-        getStorm: () => getStorm(e),
-        stop: () => stop(e),
-        dispose: () => dispose(e),
-    };
-}
+export const createMusic = (...params: Parameters<typeof createEngine>) => controls(createEngine(...params));
+
+export const controls = (e: Engine) => ({
+    start: () => start(e),
+    pause: () => pause(e),
+    resume: () => resume(e),
+    stop: () => stop(e),
+    dispose: () => dispose(e),
+    /** On every image of a run. */
+    update: (speed: number, airborne: boolean, muted: boolean) => update(e, speed, airborne, muted),
+    /** The landscape whose theme plays: at once for the next run, with a transition during one. */
+    setBiome: (id: string) => {
+        e.wanted = themeOf(id);
+    },
+    getBiome: () => e.cursor.theme.id,
+    setIntensity: (speed: number, multiplier: number) => setIntensity(e, speed, multiplier),
+    setFlow: (level: number, gentle: boolean) => setFlow(e, level, gentle),
+    setStorm: (danger: number, tension: number) => setStorm(e, danger, tension),
+    setMood: (brightness: number, density: number) => setMood(e, brightness, density),
+    accent: () => accent(e),
+    sting: (kind: StingKind) => sting(e, kind),
+    resolve: () => resolve(e),
+    /** So that a rare sound stands out: `db` lower for `hold` seconds. */
+    duck: (db: number, hold: number) => {
+        if (e.phase === 'playing') e.bus.duck(db, hold);
+    },
+});

@@ -5,14 +5,14 @@ import { ACT_LENGTH, actLayout } from '../../world-sequence.ts';
 import { BURST } from '../../particles.ts';
 import { course, pathHeight, terrainHeight } from '../track.ts';
 import type { JourneyState } from '../state.ts';
-import type { FeedbackVfx, LaunchInfo } from './types.ts';
+import { rand } from '../../../shared/random.ts';
 
 // Perfect launch: a small bright ring + sparks at the crest, dust kicked back.
-export function crestSpark(state: JourneyState, launch: LaunchInfo) {
-    const vfx = state.vfx;
+export function crestSpark(state: JourneyState) {
+    const { vfx, lastLaunch: launch } = state;
     if (!vfx) return;
     const pool = vfx.pool;
-    const y = pathHeight(state, launch.x, launch.route ?? state.route) + 0.04;
+    const y = pathHeight(state, launch.x, launch.route) + 0.04;
     pool.spawn(BURST.crestRing, launch.x, y + 0.05, 0.5);
     const sparks = vfx.motion ? 2 : 3;
     for (let i = 0; i < sparks; i++) {
@@ -175,9 +175,4 @@ export function chasmDust(state: JourneyState, dt: number) {
             );
         }
     }
-}
-
-function rand(vfx: FeedbackVfx) {
-    vfx.seed = (Math.imul(vfx.seed, 1664525) + 1013904223) >>> 0;
-    return vfx.seed / 4294967296;
 }

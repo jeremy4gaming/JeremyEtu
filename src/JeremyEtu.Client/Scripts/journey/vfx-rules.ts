@@ -12,6 +12,7 @@
 //   At the catch, the screen overlay engulfs everything anyway.
 
 import { clamp01, smooth, smoothstep } from '../shared/math.ts';
+import type { LayoutClass } from './runtime/camera/types.ts';
 
 export const RIDER_Z = 1;
 
@@ -58,10 +59,10 @@ export function vfxTier({ reducedEffects }: { reducedEffects: boolean }) {
 //   lean    extra forward reach of the edge at the layer's top (shelf-cloud lean)
 //   wobble  maximum noise displacement of the edge; soft = half-width of the fade
 //   kind    0 billowing wall, 1 low ground band (lifted sand hugging the dunes)
-//   shade   brightness factor; scroll = noise drift speed; seed decorrelates layers
+//   shade   brightness factor; scroll = noise drift speed
 export const STORM_LAYERS = Object.freeze([
+    // The far dust.
     Object.freeze({
-        name: 'far',
         kind: 0,
         z: -9,
         x0: -72,
@@ -73,10 +74,9 @@ export const STORM_LAYERS = Object.freeze([
         soft: 1.8,
         shade: 0.7,
         scroll: 0.35,
-        seed: 0.13,
     }),
+    // The wall.
     Object.freeze({
-        name: 'body',
         kind: 0,
         z: -2.2,
         x0: -60,
@@ -88,10 +88,9 @@ export const STORM_LAYERS = Object.freeze([
         soft: 1.2,
         shade: 0.9,
         scroll: 0.6,
-        seed: 0.51,
     }),
+    // The sand lifted in front of it.
     Object.freeze({
-        name: 'ground',
         kind: 1,
         z: -0.4,
         x0: -26,
@@ -103,10 +102,9 @@ export const STORM_LAYERS = Object.freeze([
         soft: 1.5,
         shade: 1.05,
         scroll: 1.6,
-        seed: 0.77,
     }),
+    // The veil before the rider.
     Object.freeze({
-        name: 'veil',
         kind: 0,
         z: 2.6,
         x0: -52,
@@ -118,13 +116,10 @@ export const STORM_LAYERS = Object.freeze([
         soft: 1.1,
         shade: 0.78,
         scroll: 0.9,
-        seed: 0.29,
     }),
 ]);
 
 interface StormLayerShape {
-    name: string;
-    z: number;
     front: number;
     lean: number;
     wobble: number;
@@ -200,31 +195,24 @@ export const STORM_PLUME = Object.freeze({
     frontHeight: 2.6,
 });
 
-interface StormPlumeFront {
+interface PlumeEdge {
     strength: number;
     edge: number;
+    /** Where its quad ends, on the right. */
     extent: number;
     wobble: number;
     soft: number;
 }
 
-export interface StormPlume {
-    strength: number;
-    edge: number;
-    extent: number;
-    wobble: number;
-    soft: number;
+export interface StormPlume extends PlumeEdge {
     lean: number;
-    front: StormPlumeFront;
+    front: PlumeEdge;
 }
 
-// Plume geometry for this frame, in u from the view's left edge. `riderOffset` is
-// the rider x minus the left edge. Writes { strength, edge, extent, wobble, soft,
-// lean, front: { strength, edge, extent, wobble, soft } } (extent = the quad's
-// right end). Pure and allocation-free.
+/** In units from the left edge of the view, where `riderOffset` is the rider. Written into `out`: a frame allocates nothing. */
 export function stormPlume(
     danger: number,
-    layout: string,
+    layout: LayoutClass,
     viewWidth: number,
     riderOffset: number,
     out: StormPlume = {
@@ -241,10 +229,7 @@ export function stormPlume(
         w = Math.max(1, viewWidth);
     const t = clamp01((danger - p.from) / (p.full - p.from));
     const ease = 1 - (1 - t) * (1 - t);
-    const reach =
-        w *
-        ((p.scale as Readonly<Record<string, number | undefined>>)[layout] ?? p.scale.desktop) *
-        (p.reach[0] + (p.reach[1] - p.reach[0]) * ease);
+    const reach = w * p.scale[layout] * (p.reach[0] + (p.reach[1] - p.reach[0]) * ease);
     out.wobble = Math.min(p.wobble[2], Math.max(p.wobble[1], w * p.wobble[0]));
     out.soft = Math.min(p.soft[2], Math.max(p.soft[1], w * p.soft[0]));
     out.lean = w * p.lean * ease;

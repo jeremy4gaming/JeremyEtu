@@ -18,13 +18,6 @@ interface Bend {
     slopes: Float64Array;
 }
 
-function copyOf(template: BufferGeometry) {
-    const geometry = template.clone();
-    // three shares it between a geometry and its copies, and only the copies are disposed with their chunk.
-    geometry.userData = {};
-    return geometry;
-}
-
 /** An imported tile is a grid: columns every ten centimetres along the course, whose points follow one another. */
 function rowsOf(position: Points) {
     let rows = 1;
@@ -39,7 +32,7 @@ const flatTiles = new WeakMap<BufferGeometry, BufferGeometry>();
 function flatTile(template: BufferGeometry) {
     const known = flatTiles.get(template);
     if (known) return known;
-    const tile = copyOf(template);
+    const tile = template.clone();
     const position = tile.getAttribute('position'),
         normal = tile.getAttribute('normal');
     const rows = rowsOf(position),
@@ -79,7 +72,7 @@ function bendOf(state: JourneyState, position: Points, start: number): Bend {
 }
 
 function bendTile(template: BufferGeometry, { heights, slopes }: Bend) {
-    const geometry = copyOf(flatTile(template));
+    const geometry = flatTile(template).clone();
     const position = geometry.getAttribute('position'),
         normal = geometry.getAttribute('normal');
     const rows = position.count / heights.length;
@@ -122,7 +115,7 @@ function templateOf(landscape: Object3D, name: string) {
 }
 
 function buildSkywayGeometry(state: JourneyState, template: BufferGeometry, from: number, to: number) {
-    const geometry = copyOf(template);
+    const geometry = template.clone();
     const position = geometry.getAttribute('position'),
         uvAttribute = geometry.getAttribute('uv');
     const rows = rowsOf(position),

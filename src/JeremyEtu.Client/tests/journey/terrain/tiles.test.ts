@@ -118,14 +118,11 @@ void test('two chunks meet without a step nor a change of light', () => {
     }
 });
 
-void test('the imported tiles stay flat, and stay when a chunk goes', () => {
+void test('the imported tiles stay flat', () => {
     const track = required(landscape.getObjectByName('Track'), 'Track') as THREE.Mesh;
-    track.geometry.userData['sharedJourneyAsset'] = true;
     const before = track.geometry.getAttribute('position').array.slice();
-    const [tile] = terrainTiles(world(), 48);
+    terrainTiles(world(), 48);
     assert.deepEqual(track.geometry.getAttribute('position').array, before);
-    assert.equal(track.geometry.userData['sharedJourneyAsset'], true);
-    assert.equal(tile?.geometry.userData['sharedJourneyAsset'], undefined);
 });
 
 void test('the upper path is a deck above the ground, whose ramps touch it', () => {

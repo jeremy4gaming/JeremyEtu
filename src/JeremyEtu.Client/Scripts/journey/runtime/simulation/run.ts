@@ -38,7 +38,7 @@ const movement = () => ({
     pumping: false,
     speedCapBonus: 0,
     lastLandingBoost: 0,
-    lastLaunch: { t: -1, x: 0, speed: 0, vy: 0, face: 0, charge: 0, perfect: false, route: 'ground' as TrackRoute },
+    lastLaunch: { t: -1, x: 0, speed: 0, perfect: false, route: 'ground' as TrackRoute },
     wipeout: 0,
     /** Where the last fall was. */
     fallX: 0,
@@ -69,7 +69,6 @@ const mechanics = () => ({
     grabRewind: 0,
     grabRewindRate: 0,
     grabRewindDir: -1,
-    grabHand: 0,
     stretchGrabs: 0,
     wing: false,
     wingAmount: 0,
@@ -96,7 +95,6 @@ const obstacles = () => ({
     rockCues: 0,
     chasmFalls: 0,
     forkAct: -1,
-    difficulty: 0,
     difficultyTier: 0,
 });
 
@@ -151,7 +149,6 @@ const presentation = () => ({
     pendingReward: null as string | null,
     hudFinished: false,
     trickCallout: { text: null as string | null, t: -10, points: 0 },
-    musicIntensity: 0,
     pulseGrowth: 0,
     pulseFade: 0,
     pulseEllipse: false,

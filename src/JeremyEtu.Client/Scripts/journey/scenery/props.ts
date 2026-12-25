@@ -1,5 +1,6 @@
 import { requiredNode } from '../../shared/meshes.ts';
-import { hash, worldAct } from '../world-sequence.ts';
+import { worldAct } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
 import { DECK_CLEARANCE, deckFloor } from './deck.ts';
 import { PROP_MIN_FIT, PROP_TOPS, choice, smallAssets } from './palette.ts';

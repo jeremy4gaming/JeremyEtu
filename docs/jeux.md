@@ -16,7 +16,7 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
   l’appareil peine, il baisse la résolution, puis les effets (`effects-tier.ts`). La mesure (`Scripts/shared/render-quality.ts`) sert aux deux jeux.
 - **Décor** (`Scripts/journey/runtime/scene.ts`) : construit par morceaux, entre lesquels la page répond. Rien n’est dessiné tant qu’il n’est pas complet.
 - **Musique** (`Scripts/journey/music/`) : une partition jouée note par note, qui suit la vitesse, le paysage et la tempête.
-- **Modèles et sons** : dans `Scripts/journey/models/` et `Scripts/journey/samples/`, avec leurs crédits. Les modèles sont écrits par
+- **Modèles et sons** : dans `Scripts/journey/models/` et `Scripts/journey/music/samples/`, avec leurs crédits. Les modèles sont écrits par
   `tools/build_journey_assets.py`.
 - **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
   écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
@@ -44,7 +44,9 @@ enchaîne les sauts.
 **Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run races:write`. Les deux langages rejouent
 `tests/shared/races.json`, et un écart fait échouer les tests.
 
-**Ajouter une course** : poser son fichier dans `App_Data/levels/immersive/`, puis lancer `npm run races:write`. `robots.test.ts` échoue si elle ne peut pas être finie.
+**Ajouter une course** : poser son fichier dans `App_Data/levels/immersive/`, un objet par ligne avec son type, sa place et sa couleur. `value` s’y ajoute pour un
+tremplin ou un anneau (la vitesse du rebond), un portail (la vitesse ou la taille donnée au cube) et une grande pièce (son numéro). Lancer ensuite
+`npm run races:write` : `robots.test.ts` échoue si la course ne peut pas être finie.
 
 ## Echo
 

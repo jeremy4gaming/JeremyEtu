@@ -63,8 +63,6 @@ export function createLandscape(
                 )
             );
         }
-        // Chunk teardown skips shared materials; dispose of environment.ts owns these.
-        material.userData['sharedJourneyAsset'] = true;
         return material;
     });
 
@@ -95,7 +93,7 @@ export function createLandscape(
         }
     }
 
-    return { rockBump, rockMaterial, rockTint, ridgeDays, ridgeNights, ridgeMaterials, parallax, updateParallax };
+    return { rockBump, rockMaterial, rockTint, ridgeDays, ridgeNights, parallax, updateParallax };
 }
 
 export type Landscape = ReturnType<typeof createLandscape>;

@@ -1,5 +1,5 @@
 import { ACT_LENGTH } from './constants.ts';
-import { hash } from './noise.ts';
+import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
 import type { BiomeKind } from './types.ts';
 

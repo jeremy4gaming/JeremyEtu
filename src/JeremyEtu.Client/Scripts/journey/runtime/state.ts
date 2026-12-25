@@ -9,7 +9,6 @@ import { freshRun, type Run } from './simulation/run.ts';
 import { bindTrack } from './track.ts';
 import {
     Color,
-    type BufferGeometry,
     type Mesh,
     type MeshBasicMaterial,
     type Object3D,
@@ -29,7 +28,7 @@ import type { Rider } from '../rider.ts';
 import type { createEnvironment } from '../environment.ts';
 import type { createParticles, createTrailPool } from '../particles.ts';
 import type { AudioGraph } from './audio.ts';
-import type { createMusic } from '../music.ts';
+import type { Music } from '../music.ts';
 import type { createSfx } from '../sfx.ts';
 import type { loadJourneyAssets } from '../assets.ts';
 import type { MetaBridge } from './meta-bridge.ts';
@@ -39,7 +38,8 @@ import type { Hud } from './hud-view.ts';
 import { readSettings, type Settings } from './settings/stored.ts';
 import type { createWeatherParticles } from '../particles.ts';
 import type { CameraFrame } from './camera.ts';
-import type { InputOwner, TitleHold, TouchInput } from './input.ts';
+import type { InputOwner } from './input.ts';
+import type { TitleHold } from './input/title-hold.ts';
 import type { GradeUniforms, PhotoSession } from './photo-mode.ts';
 import type { PipelineWarmup } from './render/warmup.ts';
 import type { WildlifeSystem } from './wildlife.ts';
@@ -59,7 +59,6 @@ export type JourneyLevel = Level & {
     biome: string;
     skyTop: string;
     skyBottom: string;
-    distantColor: string;
     midColor: string;
     groundColor: string;
     accentColor: string;
@@ -76,6 +75,8 @@ export interface BoundTrack {
 }
 export type JourneySequence = ReturnType<typeof createSequence>;
 export interface JourneyState extends Run {
+    /** Aborted when the page is left: the listeners go with it. */
+    leaving: AbortController;
     stage: HTMLElement | null;
     /** Of the stage, in CSS pixels, read when it changes: asked for in every image, the page would be laid out each time. */
     size: { width: number; height: number };
@@ -89,15 +90,6 @@ export interface JourneyState extends Run {
     level: JourneyLevel | null;
     clock: Timer | null;
     frame: number; // images drawn since the loop started
-    resize: (() => void) | null;
-    keyDown: ((event: KeyboardEvent) => void) | null;
-    keyUp: ((event: KeyboardEvent) => void) | null;
-    pointerDown: ((event: PointerEvent) => void) | null;
-    pointerMove: ((event: PointerEvent) => void) | null;
-    pointerUp: ((event: PointerEvent) => void) | null;
-    visibility: (() => void) | null;
-    pointerCancel: ((event: PointerEvent) => void) | null;
-    blur: (() => void) | null;
     lastFrameTime: number;
     collectibles: ChunkPickup[];
     rider: Rider | null;
@@ -110,7 +102,7 @@ export interface JourneyState extends Run {
     lastHud: number;
     sound: boolean;
     audio: AudioGraph | null;
-    scoreMusic: ReturnType<typeof createMusic> | null;
+    scoreMusic: Music | null;
     volumes: { master: number; music: number; sfx: number; ambient: number };
     disposed: boolean;
     loading: number;
@@ -118,7 +110,6 @@ export interface JourneyState extends Run {
     finished: boolean;
     pressed: boolean;
     inputOwner: InputOwner | null;
-    touchInput: TouchInput | null;
     titleHold: TitleHold | null;
     levelReady: boolean;
     userPaused: boolean;
@@ -128,8 +119,6 @@ export interface JourneyState extends Run {
     trailPool: ReturnType<typeof createTrailPool> | null;
     sfx: ReturnType<typeof createSfx> | null;
     paused: boolean;
-    trailGeometry: BufferGeometry | null;
-    trailMaterial: MeshBasicMaterial | null;
     /** Out of Flow: the one that the player wears, or the accent of the landscape. */
     trailColor: Color;
     landingPulse: Mesh<RingGeometry, MeshBasicMaterial> | null;
@@ -172,9 +161,33 @@ export interface JourneyState extends Run {
     ghostWarm: Object3D[] | null;
 }
 
+/** What a level puts on screen, before it has. */
+export const emptyScene = () =>
+    ({
+        collectibles: [],
+        rider: null,
+        chunks: new Map(),
+        environment: null,
+        particles: null,
+        trailPool: null,
+        landingPulse: null,
+        pickupConfirmation: null,
+        speedStreaks: [],
+        featureMeshes: null,
+        chunkInstances: null,
+        memoryRelics: null,
+        weatherParticles: null,
+        wildlife: null,
+        vfx: null,
+        stormWall: null,
+        ghostWarm: null,
+    }) satisfies Partial<JourneyState>;
+
 export function createState(): JourneyState {
     const state: JourneyState = {
         ...freshRun(),
+        ...emptyScene(),
+        leaving: new AbortController(),
         stage: null,
         size: { width: 1, height: 1 },
         dotnet: null,
@@ -186,21 +199,7 @@ export function createState(): JourneyState {
         level: null,
         clock: null,
         frame: 0,
-        resize: null,
-        keyDown: null,
-        keyUp: null,
-        pointerDown: null,
-        pointerMove: null,
-        pointerUp: null,
-        visibility: null,
-        pointerCancel: null,
-        blur: null,
         lastFrameTime: 0,
-        collectibles: [],
-        rider: null,
-        chunks: new Map(),
-        environment: null,
-        particles: null,
         connection: null,
         remote: new Map(),
         lastBroadcast: 0,
@@ -215,22 +214,15 @@ export function createState(): JourneyState {
         finished: false,
         pressed: false,
         inputOwner: null,
-        touchInput: null,
         titleHold: null,
         levelReady: false,
         userPaused: false,
         playerName: 'Voyageur',
         charge: 0,
         interpolation: createInterpolation(),
-        trailPool: null,
         sfx: null,
         paused: false,
-        trailGeometry: null,
-        trailMaterial: null,
         trailColor: new Color(),
-        landingPulse: null,
-        pickupConfirmation: null,
-        speedStreaks: [],
         assets: null,
         performance: createRenderQuality(),
         effects: createEffects(),
@@ -238,27 +230,19 @@ export function createState(): JourneyState {
         mode: 'libre',
         events: createEventBus(),
         metaBridge: null,
-        featureMeshes: null,
-        chunkInstances: null,
         building: null,
         pipelineWarmup: null,
         sequence: null,
-        memoryRelics: null,
         onRunOver: null,
         runSeed: 0,
         weather: null,
-        weatherParticles: null,
-        wildlife: null,
         photo: null,
-        vfx: null,
-        stormWall: null,
         cameraFrame: null,
         hud: null,
         settings: readSettings(null),
         grade: null,
         ghostView: null,
         ghostTrace: null,
-        ghostWarm: null,
     };
     state.track = bindTrack(state);
     return state;

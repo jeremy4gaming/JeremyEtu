@@ -66,6 +66,6 @@ export function createFinishGate(x: number, color: string) {
     group.add(gate, spinner, light);
     // Behind the runner, who stops in the middle of it.
     group.position.set(x, 1, -1);
-    group.userData = { type: 'FinishGate', spinner };
+    group.userData = { spinner };
     return group;
 }

@@ -5,7 +5,7 @@
 
 <IconSprite />
 
-@* data-screen and data-busy are a DOM contract read by runtime/input.ts (title hold) and runtime/camera
+@* data-screen and data-busy are a DOM contract read by runtime/input/title-hold.ts and runtime/camera
    (framing). The other attributes carry the accessibility settings to the stylesheet. The engine sets
    data-hold here itself: Blazor never renders it. *@
 <div class="journey" style="--journey-accent:@_accent" data-screen="@ScreenName" data-busy="@Aria(Launch != LaunchState.Ready || _settingsOpen)" data-motion="@_settings.ReducedMotion.Wire"

@@ -26,6 +26,23 @@
     grid-area: name;
     font-size: calc(16px * var(--hz-ts));
 }
+.journey-mode > span {
+    grid-area: text;
+    font-size: calc(13px * var(--hz-ts));
+    line-height: 1.4;
+    opacity: 0.92;
+}
+.journey-mode small {
+    grid-area: extra;
+    font-size: calc(12px * var(--hz-ts));
+    opacity: 0.85;
+}
+.journey-mode > .hz-icon {
+    grid-area: icon;
+    width: 26px;
+    height: 26px;
+    color: var(--journey-accent);
+}
 .journey-mode.active {
     border-color: var(--journey-accent);
     box-shadow: inset 0 0 0 1px var(--journey-accent);
@@ -49,21 +66,6 @@
 .journey-mode.is-locked > .hz-icon {
     color: var(--hz-locked);
 }
-.journey-achievements .is-done .hz-icon {
-    color: var(--hz-ok);
-}
-.journey-medal.is-hero .hz-icon {
-    width: 1.35em;
-    height: 1.35em;
-    fill: currentColor;
-}
-.journey-results-challenges .complete .hz-icon {
-    color: var(--hz-ok);
-}
-.journey-touch[data-pressed]:not([data-air='on']) .hz-icon {
-    transform: rotate(180deg) scale(0.85);
-}
-
 /* Biome select (Libre / Zen): lock icon + hint text, difficulty dots + words. */
 .journey-biomes {
     display: grid;
@@ -111,6 +113,11 @@
     font-size: calc(15px * var(--hz-ts));
     line-height: 1.15;
 }
+.journey-level small {
+    font-size: calc(12px * var(--hz-ts));
+    line-height: 1.35;
+    opacity: 0.85;
+}
 .journey-level.is-locked {
     border-style: dashed;
     background: rgb(15 26 46 / 0.45);
@@ -136,6 +143,13 @@
     display: inline-flex;
     gap: 3px;
 }
+.journey-dots i {
+    width: 6px;
+    height: 6px;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
 .journey-dots i.on {
     background: currentColor;
 }
@@ -158,7 +172,6 @@
     margin: 0;
     background: var(--journey-accent);
 }
-
 /* On short screens only (layouts.css). */
 .journey-mode-desc {
     display: none;

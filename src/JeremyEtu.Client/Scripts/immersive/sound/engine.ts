@@ -1,5 +1,5 @@
 // One audio context, a bus for the music, one for the effects, and a compressor behind them.
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import type { AudioSettings, Bus } from './types.ts';
 
 interface Graph {

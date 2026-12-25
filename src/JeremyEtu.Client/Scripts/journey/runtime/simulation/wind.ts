@@ -1,15 +1,15 @@
 import { FLOW, WIND_HEAD_MAX } from '../../world-sequence.ts';
 import type { RunMode } from '../../run-mode.ts';
+import { clamp } from '../../../shared/math.ts';
+import type { WeatherState } from '../../weather.ts';
 
 export const WIND_TAIL_MAX = 0.14;
 
-// Wind acceleration (u/s², negative = slowing) for a grounded rider on sand.
-// Pure and bounded: a missing/partial weather object or Zen gives 0.
-export function windAcceleration(weather: { headwind?: unknown } | null, mode: RunMode, grounded: boolean) {
+/** In u/s², negative against the rider. The wind only pushes on the sand, and never in Zen. */
+export function windAcceleration(weather: Pick<WeatherState, 'headwind'> | null, mode: RunMode, grounded: boolean) {
     if (!grounded || mode === 'zen' || !weather) return 0;
-    const headwind = weather.headwind;
-    if (!(headwind === headwind) || typeof headwind !== 'number' || headwind === 0) return 0; // NaN / absent
-    return headwind > 0 ? -WIND_HEAD_MAX * Math.min(1, headwind) : WIND_TAIL_MAX * Math.min(1, -headwind);
+    const wind = clamp(weather.headwind, -1, 1);
+    return wind > 0 ? -WIND_HEAD_MAX * wind : WIND_TAIL_MAX * Math.abs(wind);
 }
 
 // Applies the wind to a travel speed; never pushes below the floor or above the cap

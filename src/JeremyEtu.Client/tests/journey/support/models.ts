@@ -1,6 +1,7 @@
 // The models of the game, read as the browser does, but without their textures: Node cannot decode them.
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { shareModel } from '../../../Scripts/journey/dispose.ts';
 
 interface Material {
     name: string;
@@ -19,5 +20,6 @@ export async function readModel(model: string) {
         },
     }));
     const { scene } = await loader.parseAsync(new Uint8Array(bytes).buffer, '');
+    shareModel(scene);
     return scene;
 }

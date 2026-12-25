@@ -1,5 +1,5 @@
 <div class="journey-overlay journey-pause-overlay">
-    <div class="journey-card journey-pause-card" role="dialog" aria-modal="true" aria-labelledby="journey-pause-title" aria-describedby="journey-pause-summary">
+    <div class="journey-card" role="dialog" aria-modal="true" aria-labelledby="journey-pause-title" aria-describedby="journey-pause-summary">
         <span class="journey-eyebrow">Un moment de calme</span>
         <h1 id="journey-pause-title">Pause</h1>
         <p id="journey-pause-summary">@Situation · @Summary.Online&nbsp;voyageur@(Plural(Summary.Online)) en&nbsp;route.</p>
@@ -22,7 +22,7 @@
             <button type="button" class="journey-secondary" @onclick="OnEnd">
                 <HzIcon Name="flag" />@(Voyage ? "Faire halte" : "Terminer la course")
             </button>
-            <a href="/" class="journey-secondary journey-leave"><HzIcon Name="back" />Retour à l’accueil</a>
+            <a href="/" class="journey-secondary"><HzIcon Name="back" />Retour à l’accueil</a>
         </div>
         <span class="journey-tip"><span class="journey-tip-keys">Échap pour reprendre · P pour le mode photo</span><span class="journey-tip-touch">Touche « Reprendre le voyage » pour continuer</span>@(Voyage ? " · les chapitres achevés restent acquis" : "")</span>
     </div>

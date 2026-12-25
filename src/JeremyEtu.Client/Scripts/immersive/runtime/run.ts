@@ -4,7 +4,6 @@ import { createPhysics } from '../gameplay.ts';
 import { WORLD } from '../config.ts';
 import { createJumpInput } from '../input.ts';
 import { resetRace } from '../race-transitions.ts';
-import { getBigCoinIndex, isBigCoin } from '../util.ts';
 import { playSound, startMusicForLevel, stopMusic } from './audio.ts';
 import { state } from './context.ts';
 import { getCollectedBigCoinSet } from './economy-store.ts';
@@ -30,8 +29,10 @@ export function resetRun(resetAttempts = true, startImmediately = false) {
     race.sync.lastSyncAt = 0;
     state.presence.lastBroadcastAt = 0;
 
+    const collected = getCollectedBigCoinSet(level.id);
     for (const { data, mesh } of level.objects) {
-        if (data.type === 'Coin') mesh.visible = !isCollected(data);
+        if (data.type === 'Coin') mesh.visible = true;
+        else if (data.type === 'BigCoin') mesh.visible = !collected.has(String(data.value));
     }
 
     resetRobots();
@@ -47,9 +48,6 @@ export function resetRun(resetAttempts = true, startImmediately = false) {
     }
     broadcastLocalPresence(true);
 }
-
-const isCollected = (data: { type?: string; payload?: string | null }) =>
-    isBigCoin(data) && getCollectedBigCoinSet(state.level.id).has(getBigCoinIndex(data));
 
 /** Before a step: the screen shows the cube between this pose and the next one. */
 export function rememberPose() {

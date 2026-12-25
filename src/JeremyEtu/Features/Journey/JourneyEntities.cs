@@ -12,7 +12,6 @@ internal sealed class JourneyLevelEntity
     public required string Biome { get; set; }
     public required string SkyTop { get; set; }
     public required string SkyBottom { get; set; }
-    public required string DistantColor { get; set; }
     public required string MidColor { get; set; }
     public required string GroundColor { get; set; }
     public required string AccentColor { get; set; }
@@ -51,7 +50,6 @@ internal sealed class JourneyLevelConfiguration : IEntityTypeConfiguration<Journ
         builder.Property(level => level.Biome).IsRequired().HasMaxLength(64);
         builder.Property(level => level.SkyTop).IsRequired().HasMaxLength(7);
         builder.Property(level => level.SkyBottom).IsRequired().HasMaxLength(7);
-        builder.Property(level => level.DistantColor).IsRequired().HasMaxLength(7);
         builder.Property(level => level.MidColor).IsRequired().HasMaxLength(7);
         builder.Property(level => level.GroundColor).IsRequired().HasMaxLength(7);
         builder.Property(level => level.AccentColor).IsRequired().HasMaxLength(7);

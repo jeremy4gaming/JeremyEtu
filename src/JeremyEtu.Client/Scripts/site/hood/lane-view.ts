@@ -33,7 +33,7 @@ class LaneView {
         this.#mark.setAttribute('y', y);
         this.#sign.setAttribute('class', crashed ? 'p-cross' : 'p-cube');
         this.#sign.setAttribute('d', crashed ? CROSS : CUBE);
-        return progressPercent(point[0], this.#level.metadata.length);
+        return progressPercent(point[0], this.#level.length);
     }
 }
 

@@ -1,7 +1,6 @@
-import type * as THREE from 'three/webgpu';
 import type { Color } from 'three/webgpu';
+import type { WeatherFx, WeatherState } from '../weather.ts';
 
-export type ThreeLib = typeof THREE;
 export interface RgbColor {
     r: number;
     g: number;
@@ -21,18 +20,7 @@ export interface BurstPreset {
     shape: number;
     align: number;
 }
-export interface WeatherFx {
-    thin: number;
-    drizzle: number;
-    sandstorm: number;
-    breeze: number;
-    dusty: number;
-    mist: number;
-}
-interface WeatherSample {
-    gust?: number;
-    headwind?: number;
-}
+/** What the weather particles are drawn with, for one image. */
 export interface WeatherFrame {
     camX: number;
     camY: number;
@@ -40,7 +28,10 @@ export interface WeatherFrame {
     viewH: number;
     delta: number;
     ground: number;
-    weather?: WeatherSample | null;
-    fx?: WeatherFx | null;
+    weather: Pick<WeatherState, 'gust' | 'headwind'> | null;
+    /** Null hides them. */
+    fx: WeatherFx | null;
     colors: { rain: Color; dust: Color; haze: Color };
+    /** How many at most: the effects tier asks for less than what was built. */
+    limits: { streaks: number; banks: number };
 }

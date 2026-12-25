@@ -7,6 +7,7 @@ export type {
     DeckGap,
     Fork,
     Layout,
+    LayoutSequence,
     LayoutSource,
     Obstacle,
     Relic,
@@ -22,7 +23,6 @@ export {
     STEP,
     WIND_HEAD_MAX,
 } from './world-sequence/constants.ts';
-export { hash, seedFromString } from './world-sequence/noise.ts';
 export { biomeKind, journeyRelief, rewardOffset, worldAct } from './world-sequence/biome.ts';
 export { actLayout, authoredLayout, forkAt, forkOfAct, gapAt } from './world-sequence/layout.ts';
 export { skywayHeight, skywayProfileHeight } from './world-sequence/deck.ts';

@@ -6,7 +6,7 @@ import { EVENT_WINDOW, eventEnvelope, eventPlan, eventVariant, RARE_EVENTS } fro
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
 import { playSfx } from '../audio.ts';
-import { FLOWERS, Z, jitter } from './constants.ts';
+import { FLOWERS, jitter, PALETTE, Z } from './constants.ts';
 import { shade } from './ink.ts';
 import { put } from './pool.ts';
 import { drawConstellation, drawCranes, drawFogbow, drawLeviathans, drawMoonVeil } from './rare-sky.ts';
@@ -32,7 +32,6 @@ export function triggerEvent(
     if (!id) return;
     const { seconds } = RARE_EVENTS[id];
     wildlife.event = seconds > 0 ? id : null;
-    wildlife.eventAct = act;
     wildlife.eventAge = 0;
     wildlife.eventSeconds = seconds;
     wildlife.eventVariant = eventVariant(seed, act);
@@ -86,14 +85,13 @@ export function drawEvent(state: JourneyState, wildlife: WildlifeSystem, frame: 
 
 // Caravane de lanternes: walkers on the backdrop ground ahead, lanterns swinging.
 function drawCaravan(state: JourneyState, wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, env: number) {
-    const p = wildlife.palette,
-        t = wildlife.time,
+    const t = wildlife.time,
         age = wildlife.eventAge;
     const walker = shade(
         wildlife.inks.walker,
         fog,
-        p.walker,
-        p.birdNight,
+        PALETTE.walker,
+        PALETTE.birdNight,
         wildlife.conditions.night * 0.3,
         1 - (1 - (0.2 + wildlife.haze)) * env
     );
@@ -120,9 +118,9 @@ function drawCaravan(state: JourneyState, wildlife: WildlifeSystem, frame: Wildl
                 0.3,
                 0.3,
                 1,
-                p.lantern.r * k,
-                p.lantern.g * k,
-                p.lantern.b * k
+                PALETTE.lantern.r * k,
+                PALETTE.lantern.g * k,
+                PALETTE.lantern.b * k
             );
         }
     }
@@ -131,13 +129,12 @@ function drawCaravan(state: JourneyState, wildlife: WildlifeSystem, frame: Wildl
 
 // Floraison: after the rain, flowers open on the backdrop as the rider nears.
 function drawBloom(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, x: number) {
-    const p = wildlife.palette,
-        t = wildlife.time;
+    const t = wildlife.time;
     const stem = shade(
         wildlife.inks.stem,
         fog,
-        p.stem,
-        p.birdNight,
+        PALETTE.stem,
+        PALETTE.birdNight,
         wildlife.conditions.night * 0.5,
         0.1 + wildlife.haze
     );
@@ -153,8 +150,8 @@ function drawBloom(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, x: 
             fz = required(wildlife.flowerZ[index], 'flowerZ[index]');
         const sway = Math.sin(t * 1.3 + index * 1.7) * 0.12;
         put(wildlife.figures, fx, fy + 0.2 * open, fz, sway * 0.5, 0.035, 0.42 * open, 0.035, stem.r, stem.g, stem.b);
-        const tone = index % 3 === 0 ? p.petalA : index % 3 === 1 ? p.petalB : p.petalC;
-        shade(petal, fog, tone, p.birdNight, wildlife.conditions.night * 0.5, 0.08 + wildlife.haze);
+        const tone = index % 3 === 0 ? PALETTE.petalA : index % 3 === 1 ? PALETTE.petalB : PALETTE.petalC;
+        shade(petal, fog, tone, PALETTE.birdNight, wildlife.conditions.night * 0.5, 0.08 + wildlife.haze);
         put(
             wildlife.figures,
             fx + sway * 0.2,

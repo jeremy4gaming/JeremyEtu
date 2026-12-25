@@ -4,11 +4,8 @@ import type { createBurstPool, createFlowRibbon } from '../../particles.ts';
 import type { vfxTier, FlowVisual } from '../../vfx-rules.ts';
 import type { buildStory } from '../../story.ts';
 import type { createStormFx } from '../storm-fx.ts';
-import type { TrackRoute } from '../../run-mode.ts';
 
 export type SpeedStreaks = { mesh: InstancedMesh; relative: Float32Array };
-// the last launch (state.lastLaunch)
-export type LaunchInfo = { x: number; t: number; speed: number; perfect?: boolean; route?: TrackRoute };
 // state.vfx
 export type FeedbackVfx = {
     pool: ReturnType<typeof createBurstPool>;

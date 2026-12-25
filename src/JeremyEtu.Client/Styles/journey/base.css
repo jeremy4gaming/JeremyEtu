@@ -89,20 +89,14 @@
     position: absolute;
     inset: 0;
 }
-.journey-card h1 {
-    margin: 10px 0 8px;
-    font-family: var(--hz-display);
-    font-weight: 400;
-    font-size: clamp(48px, 10vw, 76px);
-    line-height: 1.02;
-}
 .journey-stage:focus,
 .journey-stage:focus-visible,
 .journey h1:focus,
 .journey h1:focus-visible {
     outline: none;
     box-shadow: none;
-} /* programmatic focus targets (FocusOnNavigate, focus return), not controls */
+}
+/* programmatic focus targets (FocusOnNavigate, focus return), not controls */
 .journey-stage canvas {
     display: block;
     width: 100%;

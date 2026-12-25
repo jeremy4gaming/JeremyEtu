@@ -1,13 +1,36 @@
-import type { Theme } from './types.ts';
+// The scores: eight bars of chords, a melody over the first four and an answer over the others.
+import type { Timbre } from './instruments.ts';
 
-// Original eight-bar themes with syncopated call-and-response. Offsets are
-// relative to each bar's root; nulls leave space for the rhythm section.
-export const THEMES: Record<string, Theme> = {
-    'aube-des-dunes': {
+/** Five notes, from the root up, as MIDI numbers. */
+export type Chord = readonly [number, number, number, number, number];
+
+export interface Theme {
+    /** Of its landscape. */
+    readonly id: string;
+    readonly lead: Timbre;
+    readonly counter: Timbre;
+    /** In beats per minute, before what the speed adds. */
+    readonly tempo: number;
+    readonly chords: readonly Chord[];
+    readonly melody: readonly (number | null)[];
+    readonly answer: readonly (number | null)[];
+    /** Above the root, an octave lower, at each step of a bar. */
+    readonly bass: readonly number[];
+    /** Which note of the chord the harp plays between two beats. */
+    readonly offbeat: readonly number[];
+}
+
+/** Four bars of eight steps, in semitones above the root of the chord. A dot is a rest. */
+const motif = (...bars: [string, string, string, string]) =>
+    bars.flatMap((bar) => bar.split(' ').map((step) => (step === '.' ? null : Number(step))));
+
+export const THEMES: readonly [Theme, ...Theme[]] = [
+    // D - G - Bm - A, then D - G - Em - A: bright, with a short rising cadence.
+    {
+        id: 'aube-des-dunes',
         lead: 'trumpet',
         counter: 'flute',
         tempo: 144,
-        // D - G - Bm - A / D - G - Em - A: bright, with a short rising cadence.
         chords: [
             [50, 57, 62, 66, 69],
             [43, 50, 55, 59, 62],
@@ -18,82 +41,27 @@ export const THEMES: Record<string, Theme> = {
             [40, 47, 52, 55, 59],
             [45, 52, 57, 61, 64],
         ],
-        melody: [
-            12,
-            null,
-            16,
-            19,
-            null,
-            24,
-            19,
-            16,
-            12,
-            16,
-            null,
-            19,
-            21,
-            null,
-            19,
-            16,
-            19,
-            24,
-            null,
-            21,
-            19,
-            null,
-            16,
-            14,
-            16,
-            null,
-            19,
-            16,
-            14,
-            12,
-            null,
-            19,
-        ],
-        answer: [
-            24,
-            null,
-            21,
-            19,
-            16,
-            19,
-            null,
-            21,
-            19,
-            21,
-            null,
-            24,
-            26,
-            null,
-            24,
-            21,
-            19,
-            null,
-            16,
-            14,
-            16,
-            19,
-            21,
-            null,
-            24,
-            21,
-            19,
-            null,
-            16,
-            14,
-            12,
-            null,
-        ],
+        melody: motif(
+            '12 . 16 19 . 24 19 16',
+            '12 16 . 19 21 . 19 16',
+            '19 24 . 21 19 . 16 14',
+            '16 . 19 16 14 12 . 19'
+        ),
+        answer: motif(
+            '24 . 21 19 16 19 . 21',
+            '19 21 . 24 26 . 24 21',
+            '19 . 16 14 16 19 21 .',
+            '24 21 19 . 16 14 12 .'
+        ),
         bass: [0, 0, 7, 12, 0, 7, 12, 7],
         offbeat: [2, 3, 4, 3],
     },
-    'les-falaises-roses': {
+    // Bb - Eb - Gm - F, then Bb - Eb - Cm - F.
+    {
+        id: 'les-falaises-roses',
         lead: 'horn',
         counter: 'trumpet',
         tempo: 140,
-        // Bb - Eb - Gm - F / Bb - Eb - Cm - F.
         chords: [
             [46, 53, 58, 62, 65],
             [39, 46, 51, 55, 58],
@@ -104,82 +72,27 @@ export const THEMES: Record<string, Theme> = {
             [36, 43, 48, 51, 55],
             [41, 48, 53, 57, 60],
         ],
-        melody: [
-            12,
-            19,
-            24,
-            21,
-            19,
-            16,
-            19,
-            null,
-            12,
-            16,
-            19,
-            24,
-            21,
-            19,
-            16,
-            null,
-            19,
-            21,
-            24,
-            21,
-            19,
-            16,
-            14,
-            12,
-            14,
-            16,
-            19,
-            21,
-            19,
-            16,
-            12,
-            null,
-        ],
-        answer: [
-            24,
-            21,
-            19,
-            16,
-            19,
-            21,
-            24,
-            null,
-            19,
-            21,
-            24,
-            26,
-            24,
-            21,
-            19,
-            null,
-            16,
-            19,
-            21,
-            24,
-            21,
-            19,
-            16,
-            14,
-            19,
-            16,
-            14,
-            12,
-            14,
-            16,
-            12,
-            null,
-        ],
+        melody: motif(
+            '12 19 24 21 19 16 19 .',
+            '12 16 19 24 21 19 16 .',
+            '19 21 24 21 19 16 14 12',
+            '14 16 19 21 19 16 12 .'
+        ),
+        answer: motif(
+            '24 21 19 16 19 21 24 .',
+            '19 21 24 26 24 21 19 .',
+            '16 19 21 24 21 19 16 14',
+            '19 16 14 12 14 16 12 .'
+        ),
         bass: [0, 0, 7, 10, 0, 7, 12, 7],
         offbeat: [2, 3, 4, 3],
     },
-    'jardins-du-ciel': {
+    // E - A - C#m - B, then E - A - F#m - B.
+    {
+        id: 'jardins-du-ciel',
         lead: 'flute',
         counter: 'trumpet',
         tempo: 136,
-        // E - A - C#m - B / E - A - F#m - B.
         chords: [
             [52, 59, 64, 68, 71],
             [45, 52, 57, 61, 64],
@@ -190,86 +103,28 @@ export const THEMES: Record<string, Theme> = {
             [42, 49, 54, 57, 61],
             [47, 54, 59, 63, 66],
         ],
-        melody: [
-            19,
-            16,
-            19,
-            24,
-            21,
-            19,
-            16,
-            null,
-            12,
-            16,
-            19,
-            21,
-            24,
-            21,
-            19,
-            null,
-            16,
-            19,
-            21,
-            24,
-            21,
-            19,
-            16,
-            14,
-            12,
-            14,
-            16,
-            19,
-            21,
-            19,
-            16,
-            null,
-        ],
-        answer: [
-            24,
-            26,
-            24,
-            21,
-            19,
-            16,
-            19,
-            null,
-            19,
-            21,
-            24,
-            21,
-            19,
-            16,
-            14,
-            null,
-            12,
-            16,
-            19,
-            21,
-            24,
-            21,
-            19,
-            16,
-            19,
-            16,
-            14,
-            12,
-            14,
-            16,
-            12,
-            null,
-        ],
+        melody: motif(
+            '19 16 19 24 21 19 16 .',
+            '12 16 19 21 24 21 19 .',
+            '16 19 21 24 21 19 16 14',
+            '12 14 16 19 21 19 16 .'
+        ),
+        answer: motif(
+            '24 26 24 21 19 16 19 .',
+            '19 21 24 21 19 16 14 .',
+            '12 16 19 21 24 21 19 16',
+            '19 16 14 12 14 16 12 .'
+        ),
         bass: [0, 0, 7, 12, 0, 7, 12, 7],
         offbeat: [2, 3, 4, 3],
     },
-    'arches-de-lune': {
+    // Am - F - C - G, then Am - F - Dm - E, whose G# leads back to A. Slower, with more space than the others. The
+    // violin sighs down from A4 and rises again, always above its lowest string; the last bar ends on G#-A-G#.
+    {
+        id: 'arches-de-lune',
         lead: 'strings',
         counter: 'flute',
         tempo: 128,
-        // Am - F - C - G / Am - F - Dm - E: A minor, with a harmonic-minor
-        // E major cadence (G# -> A). Slower, with more space than the other
-        // themes. A violin lead sighs down from A4 and rises again. Its range
-        // is A3-C5 (57-72), above the violin's G3 floor. It rests on the C bar's
-        // downbeat, and the dominant bar ends on a G#-A-G# appoggiatura.
         chords: [
             [45, 52, 57, 60, 64],
             [41, 48, 53, 57, 60],
@@ -280,89 +135,20 @@ export const THEMES: Record<string, Theme> = {
             [38, 45, 50, 53, 57],
             [40, 47, 52, 56, 59],
         ],
-        melody: [
-            24,
-            null,
-            19,
-            16,
-            null,
-            12,
-            14,
-            null,
-            16,
-            null,
-            19,
-            24,
-            null,
-            23,
-            19,
-            null,
-            null,
-            19,
-            null,
-            24,
-            23,
-            null,
-            19,
-            null,
-            19,
-            null,
-            16,
-            14,
-            16,
-            null,
-            19,
-            null,
-        ],
-        answer: [
-            12,
-            16,
-            19,
-            null,
-            24,
-            19,
-            null,
-            17,
-            24,
-            null,
-            21,
-            19,
-            null,
-            16,
-            19,
-            null,
-            24,
-            null,
-            27,
-            null,
-            26,
-            24,
-            null,
-            21,
-            19,
-            null,
-            24,
-            null,
-            28,
-            29,
-            28,
-            null,
-        ],
-        // Root held through the half-bar, then the octave and the fifth.
+        melody: motif('24 . 19 16 . 12 14 .', '16 . 19 24 . 23 19 .', '. 19 . 24 23 . 19 .', '19 . 16 14 16 . 19 .'),
+        answer: motif('12 16 19 . 24 19 . 17', '24 . 21 19 . 16 19 .', '24 . 27 . 26 24 . 21', '19 . 24 . 28 29 28 .'),
+        // The root held through half a bar, then the octave and the fifth.
         bass: [0, 0, 0, 7, 0, 7, 12, 7],
-        // Descending harp offbeats (fifth, third, root, third) instead of rising ones.
+        // The harp comes down instead of going up.
         offbeat: [4, 3, 2, 3],
     },
-    'aube-retrouvee': {
+    // The end of the Voyage. G - Bm - C - G, then Em - C - D - G: the D of the dunes, now a step on the way to G, where
+    // the phrase comes to rest. The flute opens on the rising notes of the dunes, and the answer sinks back to G.
+    {
+        id: 'aube-retrouvee',
         lead: 'flute',
         counter: 'harp',
         tempo: 132,
-        // Voyage finale. G - Bm - C - G / Em - C - D - G: the dunes'
-        // D major reached again as the dominant of G, so the phrase closes on
-        // a V-I instead of dunes' open half cadence. Slower, with more
-        // space than the dunes. The flute opens on the dunes' rising
-        // fifth-root-third, sings from D4 to G5 over a harp counter, and the
-        // answer sinks through the F# leading tone back to G.
         chords: [
             [43, 50, 55, 59, 62],
             [47, 54, 59, 62, 66],
@@ -373,79 +159,14 @@ export const THEMES: Record<string, Theme> = {
             [50, 57, 62, 66, 69],
             [43, 50, 55, 59, 62],
         ],
-        melody: [
-            19,
-            null,
-            24,
-            null,
-            28,
-            null,
-            26,
-            28,
-            27,
-            null,
-            24,
-            null,
-            19,
-            null,
-            22,
-            null,
-            19,
-            null,
-            24,
-            null,
-            28,
-            26,
-            24,
-            null,
-            28,
-            null,
-            26,
-            null,
-            24,
-            null,
-            null,
-            null,
-        ],
-        answer: [
-            31,
-            null,
-            27,
-            null,
-            36,
-            null,
-            34,
-            null,
-            24,
-            null,
-            28,
-            null,
-            31,
-            null,
-            28,
-            null,
-            28,
-            null,
-            26,
-            24,
-            null,
-            19,
-            null,
-            16,
-            28,
-            26,
-            24,
-            null,
-            null,
-            null,
-            null,
-            null,
-        ],
-        // Root through the bar, lifting to the fifth and octave, back to the root.
+        melody: motif('19 . 24 . 28 . 26 28', '27 . 24 . 19 . 22 .', '19 . 24 . 28 26 24 .', '28 . 26 . 24 . . .'),
+        answer: motif('31 . 27 . 36 . 34 .', '24 . 28 . 31 . 28 .', '28 . 26 24 . 19 . 16', '28 26 24 . . . . .'),
+        // The root, then up to the fifth and the octave, and back.
         bass: [0, 0, 0, 7, 12, 7, 7, 0],
-        // Harp offbeats hover between the third and the fifth.
+        // The harp hovers between the third and the fifth.
         offbeat: [2, 4, 3, 4],
     },
-};
+];
 
-export const biomeOf = (id: string) => (Object.hasOwn(THEMES, id) ? id : 'aube-des-dunes');
+/** A landscape without a score of its own has that of the dunes. */
+export const themeOf = (id: string) => THEMES.find((theme) => theme.id === id) ?? THEMES[0];

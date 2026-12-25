@@ -2,7 +2,7 @@
 //
 // It is read back field by field (./save/read.ts): one that is missing, or is not what it should be, takes its first value.
 // So an older save needs no conversion. One from a newer version of the game is read as well as it can be, never replaced.
-import { randomSeed } from '../../shared/random-seed.ts';
+import { randomSeed } from '../../shared/random.ts';
 import { readBestDistances, readSave } from './save/read.ts';
 import { SAVE_VERSION, type Save } from './save/shape.ts';
 

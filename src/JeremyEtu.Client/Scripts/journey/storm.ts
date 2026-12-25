@@ -39,7 +39,7 @@ export const STORM_EVENT = Object.freeze({ none: 0, warn: 1, lastChance: 2, caug
 
 // state.storm shape (contract for HUD / VFX / music):
 // { enabled, active, x, speed, gap, danger 0..1, warn 0|1|2, lastChance, caught,
-//   closest (smallest gap seen), pushed (u pushed back this run), surged,
+//   closest (smallest gap seen),
 //   params (the constants in use: STORM, or a tuning copy of the same shape) }
 // `active` is false while the front only forms (the first
 // params.grace s): danger stays 0 and no warning fires, so the HUD meter and the
@@ -59,8 +59,6 @@ export function createStorm(enabled = true, riderX = 0, params: StormParams = ST
         lastChance: false,
         caught: false,
         closest: gap,
-        pushed: 0,
-        surged: 0,
     };
 }
 export type Storm = ReturnType<typeof createStorm>;
@@ -159,10 +157,8 @@ export function pushStorm(storm: Storm, meters: number, riderX: number, seconds 
     if (!storm.enabled || storm.caught || !(meters > 0)) return 0;
     const before = storm.x;
     storm.x = Math.max(storm.x - meters, riderX - stormMaxGap(seconds, storm.params));
-    const moved = before - storm.x;
-    storm.pushed += moved;
     measure(storm, riderX);
-    return moved;
+    return before - storm.x;
 }
 
 // A mistake: the front jumps closer by `meters`, but never into the last-chance
@@ -173,7 +169,6 @@ export function surgeStorm(storm: Storm, meters: number, riderX: number) {
     if (storm.x >= edge) return 0;
     const before = storm.x;
     storm.x = Math.min(storm.x + meters, edge);
-    storm.surged += storm.x - before;
     measure(storm, riderX);
     return storm.x - before;
 }

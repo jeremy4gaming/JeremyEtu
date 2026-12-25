@@ -46,7 +46,7 @@ public sealed class ImmersiveIslandTests : BunitContext
         await cut.Find(".im-level").ClickAsync();
         await cut.Find(".im-play").ClickAsync();
 
-        Assert.Contains("playing", cut.Find(".immersive-root").ClassName, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".im-menu"));
         Assert.Equal("nova", Assert.Single(_module.Invocations["loadLevel"]).Arguments[0]);
         Assert.Single(_module.Invocations["restartLevel"]);
     }
@@ -102,7 +102,7 @@ public sealed class ImmersiveIslandTests : BunitContext
         await cut.Find(".im-play").ClickAsync();
         await cut.Find("#immersive-settings .im-button").ClickAsync();
 
-        Assert.Contains("playing", cut.Find(".immersive-root").ClassName, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".im-menu"));
         Assert.Contains("Plein écran", cut.Find("#immersive-settings .im-button").TextContent, StringComparison.Ordinal);
     }
 
@@ -131,7 +131,7 @@ public sealed class ImmersiveIslandTests : BunitContext
 
         await cut.Find(".im-play").ClickAsync();
         await cut.InvokeAsync(() => cut.Instance.OnGameStateChanged(State(notice: "multiplayer")));
-        Assert.Contains("playing", cut.Find(".immersive-root").ClassName, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".im-menu"));
     }
 
     [Fact]

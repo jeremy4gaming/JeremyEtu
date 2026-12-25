@@ -23,7 +23,7 @@ export function cosmeticColor(id: string) {
     return worn.multiplyScalar(Math.min(high, Math.max(low, luminance)) / luminance);
 }
 
-export function applyCosmetics({ metaBridge, level, rider, trailColor, trailMaterial }: JourneyState) {
+export function applyCosmetics({ metaBridge, level, rider, trailColor, trailPool }: JourneyState) {
     if (!metaBridge || !level) return;
     const { outfit, board, scarf, trail } = metaBridge.save.cosmetics.equipped;
     rider?.userData.setCosmetics({
@@ -32,5 +32,5 @@ export function applyCosmetics({ metaBridge, level, rider, trailColor, trailMate
         scarf: cosmeticColor(scarf),
     });
     trailColor.set(cosmeticColor(trail) ?? level.accentColor);
-    trailMaterial?.color.copy(trailColor);
+    trailPool?.mesh.material.color.copy(trailColor);
 }

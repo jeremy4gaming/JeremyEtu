@@ -23,7 +23,7 @@
     {
         <li class="@(challenge.Done ? "complete" : "remaining")">
             <HzIcon Name="@(challenge.Done ? "check" : "ring")" />
-            <span>@challenge.Label</span>@(" ")<span class="journey-mastery-state">@(challenge.Done ? $"réussi · +{challenge.Xp} XP" : challenge.Progress ?? "à faire")</span>
+            <span>@challenge.Label</span>@(" ")<span class="journey-challenge-state">@(challenge.Done ? $"réussi · +{challenge.Xp} XP" : challenge.Progress ?? "à faire")</span>
         </li>
     }
 </ul>

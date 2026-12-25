@@ -60,9 +60,8 @@ void test('the rider is baked into one mesh: every part that shows, without the 
     const wing = meshesOf(rider.getObjectByName('HandWing'));
     const worn = meshesOf(rider).filter((mesh) => !wing.includes(mesh));
     assert.ok(wing.length > 0 && worn.length > 10);
-    const { position, color, index, parts } = bakeGhostRider(rider);
+    const { position, color, index } = bakeGhostRider(rider);
     const vertices = position.length / 3;
-    assert.equal(parts, worn.length);
     assert.equal(
         vertices,
         worn.reduce((sum, { geometry }) => sum + geometry.getAttribute('position').count, 0)
@@ -101,8 +100,8 @@ void test('each part is baked where it is, those at the back first, brighter whe
     wing.add(part(0, 1));
     model.add(part(0.5, 1), arm, hidden, wing);
     model.position.set(5, 5, 5);
-    const { position, color, index, parts } = bakeGhostRider(model);
-    assert.equal(parts, 2);
+    const { position, color, index } = bakeGhostRider(model);
+    assert.equal(position.length, 2 * 9);
     assert.deepEqual(position.slice(0, 3), new Float32Array([0.25, 0.75, -0.5]));
     assert.deepEqual(position.slice(9, 12), new Float32Array([0, 0, 0.5]));
     assert.deepEqual([...index], [0, 1, 2, 3, 4, 5]);

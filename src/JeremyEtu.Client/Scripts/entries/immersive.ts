@@ -10,7 +10,7 @@ import { state } from '../immersive/runtime/context.ts';
 import { restoreEconomy } from '../immersive/runtime/economy-store.ts';
 import { loadLevel } from '../immersive/runtime/level.ts';
 import { sendState } from '../immersive/runtime/sync.ts';
-import { reportIgnoredError } from '../immersive/util.ts';
+import { reportIgnoredError } from '../immersive/report.ts';
 import { registerEvents } from '../immersive/runtime/controls.ts';
 import { animate } from '../immersive/runtime/loop.ts';
 import { restorePlayerName } from '../immersive/runtime/player-name.ts';
@@ -34,8 +34,6 @@ export {
     toggleFullscreen,
 } from '../immersive/runtime/settings.ts';
 
-let releaseTouchGuard: (() => void) | null = null;
-
 export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: LevelCatalogEntry[]) {
     await disposeImmersiveGame();
     const lifecycleVersion = state.bridge.lifecycleVersion;
@@ -54,7 +52,7 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: Lev
     await state.view.renderer?.init();
     if (lifecycleVersion !== state.bridge.lifecycleVersion) return;
     registerEvents(container);
-    releaseTouchGuard = guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container);
+    guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container, state.leaving.signal);
     // The menu first, then the course behind it; the other players join when they can.
     const course = loadLevel(state.level.id ?? state.level.catalog[0]?.id, false);
     await sendState();
@@ -65,8 +63,6 @@ export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: Lev
 }
 
 export async function disposeImmersiveGame() {
-    releaseTouchGuard?.();
-    releaseTouchGuard = null;
     const { bridge, view, level, race } = state;
     bridge.lifecycleVersion += 1;
     bridge.dotNet = null;

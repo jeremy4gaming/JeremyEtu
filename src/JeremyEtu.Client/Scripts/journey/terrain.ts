@@ -6,7 +6,7 @@ import type { RunMode } from './run-mode.ts';
 import { createPlan } from './terrain/plan.ts';
 import type { Level } from './terrain/types.ts';
 
-export type { ChasmGap, Level, HeightFn } from './terrain/types.ts';
+export type { HeightFn, HeightSequence, Level } from './terrain/types.ts';
 export { terrainHeight, terrainSlope } from './terrain/heights.ts';
 
 // ===========================================================================

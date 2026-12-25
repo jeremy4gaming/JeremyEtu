@@ -199,7 +199,7 @@ public sealed class JourneyIslandTests : BunitContext
         Assert.Contains("--journey-accent:#ffd4ba", cut.Find(".journey").GetAttribute("style"), StringComparison.Ordinal);
         Assert.Contains("difficulté 2 sur 5", cut.FindAll(".journey-level")[1].TextContent, StringComparison.Ordinal);
         // No record there yet.
-        Assert.Empty(cut.FindAll(".journey-challenge-record"));
+        Assert.DoesNotContain("Défier mon record", cut.Markup, StringComparison.Ordinal);
 
         await ButtonAsync(cut, "Partir en Libre");
         Assert.Equal(["start(\"libre\",\"Voyageur\",null)"], _engine.CallsTo("start"));
@@ -296,7 +296,7 @@ public sealed class JourneyIslandTests : BunitContext
         await cut.Find(".journey-pause").ClickAsync();
         Assert.Single(_engine.CallsTo("togglePause"));
         await PauseAsync(cut, JourneyMessages.Run("pause-libre"));
-        Assert.True(HasFocus(cut, ".journey-pause-card .journey-start"));
+        Assert.True(HasFocus(cut, ".journey-card .journey-start"));
         Assert.Empty(cut.FindAll(".journey-pause"));
         Assert.Equal("1\u202F234 m parcourus · 4\u202F200 points (+120 en jeu ×3) · défis 1/3 · 1\u00A0voyageur en\u00A0route.", Text(cut, "#journey-pause-summary"));
 
@@ -306,7 +306,7 @@ public sealed class JourneyIslandTests : BunitContext
         await ButtonAsync(cut, "Reprendre le voyage");
         Assert.Equal(2, _engine.CallsTo("togglePause").Length);
         await cut.InvokeAsync(() => cut.Instance.SetPaused(false));
-        Assert.Empty(cut.FindAll(".journey-pause-card"));
+        Assert.Empty(cut.FindAll(".journey-card"));
         Assert.True(HasFocus(cut, ".journey-stage"));
 
         // The settings were left open: the next pause starts on its summary.
@@ -322,18 +322,18 @@ public sealed class JourneyIslandTests : BunitContext
         await ButtonAsync(cut, "Mode photo");
         Assert.Single(_engine.CallsTo("enterPhoto"));
         await cut.InvokeAsync(() => cut.Instance.OnPhotoMode(true));
-        Assert.Empty(cut.FindAll(".journey-pause-card"));
+        Assert.Empty(cut.FindAll(".journey-card"));
 
         await cut.InvokeAsync(() => cut.Instance.OnPhotoMode(false));
         Assert.True(HasFocus(cut, "[aria-keyshortcuts=P]"));
 
         await cut.InvokeAsync(() => cut.Instance.OnPhotoMode(true));
         await cut.InvokeAsync(() => cut.Instance.SetPaused(false));
-        Assert.Empty(cut.FindAll(".journey-pause-card"));
+        Assert.Empty(cut.FindAll(".journey-card"));
         Assert.True(HasFocus(cut, ".journey-stage"));
 
         await PauseAsync(cut, JourneyMessages.Run("pause-libre"));
-        Assert.True(HasFocus(cut, ".journey-pause-card .journey-start"));
+        Assert.True(HasFocus(cut, ".journey-card .journey-start"));
     }
 
     [Theory]
@@ -589,7 +589,7 @@ public sealed class JourneyIslandTests : BunitContext
         _engine.Fail("togglePause", new JSDisconnectedException("closed"));
         _engine.Fail("dispose", new JSDisconnectedException("closed"));
         await cut.Find(".journey-pause").ClickAsync();
-        Assert.Empty(cut.FindAll(".journey-pause-card"));
+        Assert.Empty(cut.FindAll(".journey-card"));
         await cut.Instance.DisposeAsync();
     }
 

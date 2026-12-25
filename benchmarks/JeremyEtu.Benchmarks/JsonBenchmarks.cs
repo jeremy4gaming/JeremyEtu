@@ -23,14 +23,13 @@ public class JsonBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        var metadata = new LevelMetadata("arches-de-lune", "Arches de lune", "Jeremy", "1", 3, 4200, "night", true, DateTimeOffset.UnixEpoch);
         var items = new LevelObjectDto[Objects];
         for (var i = 0; i < items.Length; i++)
         {
-            items[i] = new LevelObjectDto($"o{i}", GameObjectType.Decoration, i * 3, 10, 2, 2, 0, "#ffffff", true, null, i);
+            items[i] = new LevelObjectDto(GameObjectType.Pad, i * 3, 10, 2, 2, "#ffffff", 19);
         }
 
-        _level = new LevelDto(metadata, items);
+        _level = new LevelDto("arches-de-lune", "Arches de lune", 3, 4200, "Neon", items);
         _json = JsonSerializer.Serialize(_level, Reflection);
     }
 

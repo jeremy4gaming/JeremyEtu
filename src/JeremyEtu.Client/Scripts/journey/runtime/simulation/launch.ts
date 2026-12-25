@@ -12,7 +12,7 @@ import {
     launchVelocity,
 } from '../../world-sequence.ts';
 import { course, pathHeight, terrainSlope } from '../track.ts';
-import { musicAccent, playSfx } from '../audio.ts';
+import { playSfx } from '../audio.ts';
 import {
     GRAB_HINT_VY,
     ONBOARD,
@@ -68,9 +68,9 @@ function setSkywayRamp(state: JourneyState, launchRoute: TrackRoute) {
     state.skipSkywayRamp = launchRoute === 'ground' && forkDistance >= -4 && forkDistance <= 32;
 }
 
-function recordLaunch(state: JourneyState, face: number, charge: number, perfect: boolean, route: TrackRoute) {
-    const { x, speed, vy, runSeconds: t } = state;
-    Object.assign(state.lastLaunch, { t, x, speed, vy, face, charge, perfect, route });
+function recordLaunch(state: JourneyState, perfect: boolean, route: TrackRoute) {
+    const { x, speed, runSeconds: t } = state;
+    Object.assign(state.lastLaunch, { t, x, speed, perfect, route });
 }
 
 // Grab / back-flip hints once the take-off is real (the grab hint needs its act).
@@ -117,7 +117,7 @@ export function jump(state: JourneyState) {
     state.vy = launchVelocity(speed, slope, charge, aheadSlope, face, perfect);
     state.speed = launchSpeed(speed, charge, cap);
     if (perfect) state.speed = Math.max(state.speed, Math.min(cap, state.speed + PERFECT_SPEED));
-    recordLaunch(state, face, charge, perfect, launchRoute);
+    recordLaunch(state, perfect, launchRoute);
     // The pump rhythm feeds the chain, the gauge and the storm.
     if (perfect) {
         state.runStats.perfects++;
@@ -128,7 +128,7 @@ export function jump(state: JourneyState) {
     state.rotation = 0;
     state.rollOff = false;
     clearAirTricks(state);
-    musicAccent(state);
+    state.scoreMusic?.accent();
     playSfx(state, 'jump', { charge });
     if (perfect) playSfx(state, 'perfect');
     launchHints(state);

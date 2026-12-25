@@ -30,6 +30,29 @@
 .hz-photo[data-guides='on'] .hz-photo-guides {
     display: block;
 }
+.hz-photo-guides i {
+    position: absolute;
+    background: rgb(255 248 234 / 0.6);
+    box-shadow: 0 0 0 1px rgb(15 26 46 / 0.22);
+}
+.hz-photo-guides i:nth-child(-n + 2) {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    left: 33.333%;
+}
+.hz-photo-guides i:nth-child(2) {
+    left: 66.667%;
+}
+.hz-photo-guides i:nth-child(n + 3) {
+    left: 0;
+    right: 0;
+    height: 1px;
+    top: 33.333%;
+}
+.hz-photo-guides i:nth-child(4) {
+    top: 66.667%;
+}
 .hz-photo-flash {
     position: absolute;
     inset: 0;
@@ -128,6 +151,36 @@
     font-weight: 800;
     letter-spacing: 0.11em;
     text-transform: uppercase;
+}
+.hz-photo button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--hz-line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hz-paper);
+    font:
+        700 calc(12px * var(--hz-ts)) 'Space Grotesk',
+        sans-serif;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.hz-photo-main button {
+    min-height: 44px;
+    padding: 0 6px;
+    border-radius: 50px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.hz-photo button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 .hz-photo button:hover:not(:disabled) {
     border-color: var(--journey-accent);

@@ -1,9 +1,10 @@
 // Seeded plan of a level: a cached generator of acts, whatever the order in which they are read.
 import type { RunMode } from '../run-mode.ts';
-import { ACT_LENGTH, authoredLayout, biomeKind, hash, travelProfile } from '../world-sequence.ts';
+import { ACT_LENGTH, authoredLayout, biomeKind, travelProfile } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
 import { INTRO_SLOPE_H, TERRAIN_STYLES } from './constants.ts';
-import { buildAct, difficultyOf } from './acts.ts';
+import { buildAct } from './acts.ts';
 import { evalKnots, introHeight } from './heights.ts';
 import type { ActRecord, Level, PlanContext, TerrainPlan } from './types.ts';
 import { clamp } from '../../shared/math.ts';
@@ -44,9 +45,7 @@ export function createPlan(base: Level, seed: number, mode: RunMode): TerrainPla
         const hit = records[slot];
         if (hit !== undefined && hit.act === act) return hit;
         const built: ActRecord =
-            act === 0
-                ? { act, layout: authoredLayout(base, 0, difficultyOf(ctx, 0)), knots: null, count: 0 }
-                : buildAct(ctx, act);
+            act === 0 ? { act, layout: authoredLayout(base, 0), knots: null, count: 0 } : buildAct(ctx, act);
         records[slot] = built;
         return built;
     }

@@ -6,7 +6,7 @@ export type FrameProfile = { x: number; y: number; band: readonly number[]; view
 export type ViewBounds = { base: number; max: number; scale?: number };
 export type MenuProfile = { x: number; y: number; lift: number };
 export type StormFrame = { from: number; to: number; shift: number; zoom: number; margin: number; rate: number };
-export type Landing = { valid: boolean; x: number; y: number; t: number; ground: number };
+export type Landing = { valid: boolean; x: number; t: number; ground: number };
 export type AirSim = {
     x: number;
     y: number;
@@ -31,14 +31,11 @@ export type PhotoLimits = {
 export type Frustum = { width: number; height: number };
 export interface CameraFrame {
     layout: LayoutClass;
-    zoom: number;
     look: number;
-    mode: string;
     menuTime: number;
     drift: Vec2;
     riderScreen: { x: number; y: number; pxPerUnit: number };
     viewHeight: number;
-    targetHeight: number;
     speed: number;
     speedHold: number;
     flow: number;

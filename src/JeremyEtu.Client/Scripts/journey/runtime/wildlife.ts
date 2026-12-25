@@ -6,8 +6,8 @@
 // colour, which also fades them.
 // Nothing enters the band where the game is played (z from -3.6 to 1), nothing looks like a pickup, and nothing flashes:
 // the shortest blink takes more than 2.5 s.
-// createWildlife comes after the level scene, updateWildlife after updateEnvironment on each frame, disposeWildlife before
-// clearScene. The parts are in ./wildlife/.
+// createWildlife comes after the level scene, updateWildlife after updateEnvironment on each frame.
+// The parts are in ./wildlife/.
 export type { WildlifeSystem } from './wildlife/types.ts';
-export { createWildlife, disposeWildlife } from './wildlife/create.ts';
+export { createWildlife } from './wildlife/create.ts';
 export { updateWildlife } from './wildlife/update.ts';

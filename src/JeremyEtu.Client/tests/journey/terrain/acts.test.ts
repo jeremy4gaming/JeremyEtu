@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { terrainHeight, terrainSlope } from '../../../Scripts/journey/terrain.ts';
-import { ACT_LENGTH, hash, worldAct } from '../../../Scripts/journey/world-sequence.ts';
+import { ACT_LENGTH, worldAct } from '../../../Scripts/journey/world-sequence.ts';
+import { hash } from '../../../Scripts/shared/random.ts';
 import { levelIds, readLevel } from '../support/level-files.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 

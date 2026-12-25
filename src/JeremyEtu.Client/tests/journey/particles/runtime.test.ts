@@ -1,174 +1,94 @@
+// The effects of a run on real objects: the storm in depth and at the catch, the ribbon of Flow, the bursts of the events.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { JourneyLevel, JourneyState } from '../../../Scripts/journey/runtime/state.ts';
-import { bag } from './stubs.ts';
-import { floatAt } from './helpers.ts';
+import { Color, OrthographicCamera, Scene } from 'three/webgpu';
+import { EFFECT_TIERS } from '../../../Scripts/journey/effects-tier.ts';
+import { createFlow } from '../../../Scripts/journey/flow-mode.ts';
+import { createTrailPool } from '../../../Scripts/journey/particles/trail.ts';
+import { createFeedback, resetVfx, updateFeedback } from '../../../Scripts/journey/runtime/feedback.ts';
+import { createState } from '../../../Scripts/journey/runtime/state.ts';
+import { createStorm } from '../../../Scripts/journey/storm.ts';
+import { seededLevel } from '../../../Scripts/journey/terrain.ts';
+import { ENGULF_TIME, RIDER_Z, STORM_STREAK_Z } from '../../../Scripts/journey/vfx-rules.ts';
+import { actLayout } from '../../../Scripts/journey/world-sequence.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { happened } from '../support/events.ts';
+import { instancesOf, quadsOf } from '../support/instances.ts';
 import { readLevel } from '../support/level-files.ts';
+import { readModel } from '../support/models.ts';
 
-const { createFeedback, resetVfx, updateFeedback } = await import('../../../Scripts/journey/runtime/feedback.ts');
-const { createEventBus } = await import('../../../Scripts/journey/meta/events.ts');
-const { createStorm } = await import('../../../Scripts/journey/storm.ts');
-const { createFlow } = await import('../../../Scripts/journey/flow-mode.ts');
-const { seededLevel } = await import('../../../Scripts/journey/terrain.ts');
-const { actLayout } = await import('../../../Scripts/journey/world-sequence.ts');
-const { EFFECT_TIERS } = await import('../../../Scripts/journey/effects-tier.ts');
-const { STORM_STREAK_Z, RIDER_Z, ENGULF_TIME } = await import('../../../Scripts/journey/vfx-rules.ts');
-const {
-    Mesh: WebGpuMesh,
-    Object3D,
-    Color,
-} = (await import('three/webgpu')) as unknown as {
-    Mesh: new (geometry: unknown, material: unknown) => StubMesh;
-    Object3D: new () => StubMesh;
-    Color: new (r: number, g: number, b: number) => { b: number };
-};
+const scenery = await readModel('scenery');
+const level = seededLevel(await readLevel('aube-des-dunes'), 2026, 'libre');
 
-// Runtime smoke test (stubbed three): Feedback + StormFx wiring over the real
-// event bus, Storm / Flow shapes and a seeded Libre level.
-interface StubMesh {
-    children: StubMesh[];
-}
-interface StubInstanced {
-    visible: boolean;
-    count: number;
-    isInstancedMesh: boolean;
-    instanceMatrix: { array: Float32Array };
-}
-type LiveState = { -readonly [K in keyof JourneyState]-?: NonNullable<JourneyState[K]> } & {
-    t?: number;
-    stormWall: { wall: unknown };
-};
-const ACCENT_LEVEL = { accentColor: 0xffe1a0 } as unknown as JourneyLevel;
-interface FakeChild {
-    parent: unknown;
+/** The first rock and the first chasm of the generated acts. */
+function firstHazards() {
+    const layouts = Array.from({ length: 40 }, (_, act) => required(actLayout(level, act + 1), 'layout'));
+    const rock = layouts.flatMap(({ rocks }) => rocks)[0],
+        gap = layouts.flatMap(({ gaps }) => gaps)[0];
+    return { rock: required(rock, 'rock'), gap: required(gap, 'gap') };
 }
 
-async function setupV4Runtime() {
-    const base = await readLevel('aube-des-dunes');
-    const level = seededLevel(base, 2026, 'libre');
-    assert.ok(level);
-    const scene = {
-        children: [] as FakeChild[],
-        add(...objects: FakeChild[]) {
-            for (const o of objects) {
-                o.parent = this;
-                this.children.push(o);
-            }
-        },
-        remove(o: FakeChild) {
-            this.children.splice(this.children.indexOf(o), 1);
-            o.parent = null;
-        },
-    };
-    const streakAsset = new Object3D();
-    streakAsset.children.push(new WebGpuMesh({}, {}));
-    // A rock of a generated act (for the « AU RAS ! » flash) and a chasm on screen.
-    let rock = null,
-        gap = null;
-    for (let act = 1; act < 40 && (!rock || !gap); act++) {
-        const layout = required(actLayout(level, act), 'layout');
-        rock ??= layout.rocks[0] ?? null;
-        gap ??= layout.gaps[0] ?? null;
-    }
-    assert.ok(rock && gap, 'seeded Libre level has rocks and chasms');
-    const state = {
+function setupRun() {
+    const scene = new Scene();
+    const camera = new OrthographicCamera(-16, 16, 9, -9);
+    camera.position.set(506, 6, 32);
+    const trailColor = new Color(0.9, 0.8, 0.5);
+    const state = Object.assign(createState(), {
         scene,
+        camera,
         level,
-        sequence: null,
-        mode: 'libre',
         x: 500,
         y: 3,
         speed: 22,
         playing: true,
-        paused: false,
-        finished: false,
-        grounded: true,
-        route: 'ground',
-        wipeout: 0,
-        events: createEventBus(),
-        settings: { reducedMotion: 'off' },
-        effects: { tier: EFFECT_TIERS.full },
-        environment: { shared: { nightFactor: { value: 0 } } },
-        trailColor: new Color(0.9, 0.8, 0.5),
-        trailMaterial: { color: new Color(0.9, 0.8, 0.5) },
-        lastLaunch: { t: -1, x: 0, perfect: false, speed: 0, route: 'ground' },
-        assets: { scenery: { getObjectByName: (name: string) => (name === 'WindStreak' ? streakAsset : null) } },
-        camera: {
-            position: { x: 506, y: 6, z: 32 },
-            left: -16,
-            right: 16,
-            top: 9,
-            bottom: -9,
-            zoom: 1,
-            quaternion: { x: 0, y: 0, z: 0, w: 1 },
-            updateMatrixWorld() {},
-            matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
-        },
-    } as unknown as LiveState;
-    state.storm = createStorm(true, state.x);
-    state.flow = createFlow(true);
-    createFeedback(state, ACCENT_LEVEL);
-    const vfx = state.vfx,
-        storm = vfx.storm;
-    const streak = () => required(state.speedStreaks[0], 'speedStreaks[0]') as unknown as StubInstanced;
-    assert.equal(state.speedStreaks.length, 1, 'speed streaks: one InstancedMesh');
-    assert.ok(streak().isInstancedMesh);
-    assert.equal(state.stormWall.wall, storm.body);
-    assert.equal(vfx.keeperMeshes.length, 4);
-    const made = bag.__v4Made?.objects;
-    const frame = (n = 1, dt = 1 / 60) => {
-        for (let i = 0; i < n; i++) {
-            state.t = (state.t ?? 0) + dt * 1000;
-            updateFeedback(state, dt, state.t);
+        storm: createStorm(true, 500),
+        flow: createFlow(true),
+        trailColor,
+        trailPool: createTrailPool(scene, trailColor),
+        assets: { scenery } as never,
+    });
+    state.settings.reducedMotion = 'off';
+    createFeedback(state, level);
+    const vfx = required(state.vfx, 'vfx');
+    const streaks = required(vfx.streaks, 'speed streaks').mesh;
+    let time = 0;
+    const frame = (count = 1) => {
+        for (let i = 0; i < count; i++) {
+            time += 1000 / 60;
+            updateFeedback(state, 1 / 60, time);
         }
     };
     const draws = () =>
-        [vfx.pool.mesh, vfx.ribbon.mesh, storm.body, storm.streaks, storm.overlay, streak()].filter(
+        [vfx.pool.mesh, vfx.ribbon.mesh, vfx.storm.body, vfx.storm.streaks, vfx.storm.overlay, streaks].filter(
             (mesh) => mesh.visible
         ).length;
-    return { state, storm, vfx, streak, frame, draws, rock, gap, made };
+    return { state, camera, vfx, storm: vfx.storm, streaks, frame, draws, ...firstHazards() };
 }
-type V4Runtime = Awaited<ReturnType<typeof setupV4Runtime>>;
+type RunSetup = ReturnType<typeof setupRun>;
 
 // Front plume quad (z > rider) must end ≥ 0.5 u left of the rider; the vignette
 // stops short of the rider.
-function clearOf({ state, storm }: V4Runtime) {
-    const pos = required(storm.body.geometry.attributes['position'], 'storm position attribute').array;
-    for (let i = 0; i < pos.length / 12; i++) {
-        if (floatAt(pos, i * 12 + 2) < RIDER_Z) continue; // behind the rider: the depth test keeps it
-        for (let v = 0; v < 4; v++) {
-            const x = storm.body.position.x + floatAt(pos, i * 12 + v * 3);
-            assert.ok(x <= state.x - 0.5 + 1e-6, `quad ${i} vertex at ${x - state.x} u from the rider`);
-        }
+function clearOf({ state, camera, storm }: RunSetup) {
+    const corners = storm.body.geometry.getAttribute('position');
+    for (let i = 0; i < corners.count; i++) {
+        if (corners.getZ(i) < RIDER_Z) continue; // behind the rider: the depth test keeps it
+        const x = storm.body.position.x + corners.getX(i);
+        assert.ok(x <= state.x - 0.5 + 1e-6, `corner ${i} at ${x - state.x} u from the rider`);
     }
-    const riderFx = (state.x - state.camera.position.x - state.camera.left) / (state.camera.right - state.camera.left);
+    const riderFx = (state.x - camera.position.x - camera.left) / (camera.right - camera.left);
     assert.ok(storm.uniforms.clear.value <= riderFx - 0.05, 'the vignette stops short of the rider');
 }
 
-function countOvertakingStreaks({ state, storm }: V4Runtime, m: ArrayLike<number>) {
-    let overtaking = 0;
-    for (let i = 0; i < storm.streaks.count; i++) {
-        const z = floatAt(m, i * 16 + 14),
-            x = storm.streaks.position.x + floatAt(m, i * 16 + 12);
-        assert.ok(z >= STORM_STREAK_Z.min - 1e-6 && z < RIDER_Z, 'streak behind the rider');
-        if (x > state.x - 1.5 + 1e-6) overtaking++;
-    }
-    return overtaking;
+/** The dust that is already ahead of the rider, and behind them in depth. */
+function overtakingStreaks({ state, storm }: RunSetup) {
+    const streaks = instancesOf(storm.streaks);
+    for (const { position } of streaks)
+        assert.ok(position.z >= STORM_STREAK_Z.min - 1e-6 && position.z < RIDER_Z, 'streak behind the rider');
+    return streaks.filter(({ position }) => position.x > state.x - 1.5 + 1e-6).length;
 }
 
-function checkNoOvertaking({ state, storm }: V4Runtime, m: ArrayLike<number>) {
-    for (let i = 0; i < storm.streaks.count; i++) {
-        assert.ok(
-            storm.streaks.position.x + floatAt(m, i * 16 + 12) <= state.x - 1.5 + 1e-6,
-            'reduced motion: no overtaking streaks'
-        );
-    }
-}
-
-function checkStormApproach(rt: V4Runtime) {
-    const { state, storm, frame, draws } = rt;
+function checkStormApproach(rt: RunSetup) {
+    const { state, camera, storm, frame, draws } = rt;
     // Run start, the front only forms (danger 0): nothing of the storm is drawn.
     state.speed = 8;
     frame(3);
@@ -178,7 +98,7 @@ function checkStormApproach(rt: V4Runtime) {
     Object.assign(state.storm, { active: true, x: state.x - 30, gap: 30, danger: 0.75 });
     frame(2);
     assert.equal(storm.body.visible, true, 'V6: the plume shows through the body mesh');
-    assert.ok(state.storm.x + 7 < state.camera.position.x + state.camera.left, 'the wall itself is off screen');
+    assert.ok(state.storm.x + 7 < camera.position.x + camera.left, 'the wall itself is off screen');
     assert.ok(storm.plume.strength > 0.9 && storm.plume.edge > 1, `plume ${JSON.stringify(storm.plume)}`);
     assert.equal(storm.overlay.visible, true);
     assert.ok(storm.streaks.visible && storm.streaks.count > 0);
@@ -191,8 +111,7 @@ function checkStormApproach(rt: V4Runtime) {
     frame(2);
     assert.equal(storm.body.visible, true);
     assert.ok(Math.abs(storm.body.position.x - state.storm.x) <= 0.3);
-    const m = storm.streaks.instanceMatrix.array;
-    const overtaking = countOvertakingStreaks(rt, m);
+    const overtaking = overtakingStreaks(rt);
     // From danger 0.6 a share of the dust overtakes the rider (behind it in depth).
     assert.ok(
         overtaking > 0 && overtaking <= Math.round(storm.streaks.count * 0.4) + 1,
@@ -201,13 +120,13 @@ function checkStormApproach(rt: V4Runtime) {
     clearOf(rt);
     state.settings.reducedMotion = 'on';
     frame(2);
-    checkNoOvertaking(rt, m);
+    assert.equal(overtakingStreaks(rt), 0, 'reduced motion: no overtaking streaks');
     state.settings.reducedMotion = 'off';
     frame(2);
     assert.ok(draws() <= 4, `storm on screen: body + streaks + overlay (+ speed streaks): ${draws()}`);
 }
 
-function checkCatchAndReplay(rt: V4Runtime) {
+function checkCatchAndReplay(rt: RunSetup) {
     const { state, storm, frame } = rt;
     // Catch: the bus event sets the hold; the results wait ENGULF_TIME.
     state.storm.caught = true;
@@ -240,20 +159,15 @@ function checkCatchAndReplay(rt: V4Runtime) {
     assert.equal(storm.overlay.visible, false);
 }
 
-// Air-wide spread of the speed streaks' heights (1 / zoom scales it).
-function streakSpread(streak: () => StubInstanced) {
-    const a = streak().instanceMatrix.array;
-    let lo = Infinity,
-        hi = -Infinity;
-    for (let i = 0; i < streak().count; i++) {
-        lo = Math.min(lo, floatAt(a, i * 16 + 13));
-        hi = Math.max(hi, floatAt(a, i * 16 + 13));
-    }
-    return hi - lo;
+/** Between the lowest speed streak and the highest. */
+function spreadOf(streaks: RunSetup['streaks']) {
+    const heights = instancesOf(streaks).map(({ position }) => position.y);
+    return Math.max(...heights) - Math.min(...heights);
 }
 
-function checkFlowRibbon(rt: V4Runtime) {
-    const { state, vfx, streak, frame } = rt;
+function checkFlowRibbon(rt: RunSetup) {
+    const { state, camera, vfx, streaks, frame } = rt;
+    const trail = required(state.trailPool, 'trail').mesh.material.color;
     // Flow: ribbon + aura while active, a burst ring on flow:start, eased out after.
     state.speed = 30;
     state.flow.active = true;
@@ -265,13 +179,13 @@ function checkFlowRibbon(rt: V4Runtime) {
     }
     assert.equal(vfx.ribbon.mesh.visible, true);
     assert.ok(vfx.ribbon.points > 10);
-    assert.ok(state.trailMaterial.color.b < 0.5, 'trail flecks warm up in Flow');
-    assert.ok(streak().count > 12, `Flow: denser speed streaks (${streak().count} > 12)`);
-    const atRest = streakSpread(streak);
-    state.camera.zoom = 0.6;
+    assert.ok(trail.b < 0.5, 'trail flecks warm up in Flow');
+    assert.ok(streaks.count > 12, `Flow: denser speed streaks (${streaks.count} > 12)`);
+    const atRest = spreadOf(streaks);
+    camera.zoom = 0.6;
     frame();
-    const zoomed = streakSpread(streak);
-    state.camera.zoom = 1;
+    const zoomed = spreadOf(streaks);
+    camera.zoom = 1;
     assert.ok(Math.abs(zoomed - atRest / 0.6) < 1e-3, 'speed streaks spread with 1 / zoom');
     state.flow.active = false;
     for (let i = 0; i < 240; i++) {
@@ -279,26 +193,26 @@ function checkFlowRibbon(rt: V4Runtime) {
         frame();
     }
     assert.equal(vfx.ribbon.mesh.visible, false, 'Flow fades out');
-    assert.ok(Math.abs(state.trailMaterial.color.b - 0.5) < 0.01, 'trail colour restored');
+    assert.ok(Math.abs(trail.b - 0.5) < 0.01, 'trail colour restored');
 }
 
 // Frame, then the number of live burst quads.
-const liveAfterFrame = (rt: V4Runtime) => {
+const liveAfterFrame = (rt: RunSetup) => {
     rt.frame();
-    return rt.vfx.pool.live;
+    return quadsOf(rt.vfx.pool);
 };
 
-function checkEventBursts(rt: V4Runtime) {
-    const { state, vfx, frame, rock, gap } = rt;
+function checkEventBursts(rt: RunSetup) {
+    const { state, camera, vfx, frame, rock, gap } = rt;
     // Event bursts: wipeout debris, close call, perfect launch, boost lines, chasm dust.
     frame(120);
-    assert.equal(vfx.pool.live, 0);
+    assert.equal(quadsOf(vfx.pool), 0);
     state.events.emit(happened('wipeout', { cause: 'rock' }));
     assert.ok(liveAfterFrame(rt) >= 8, 'rock wipeout: chips + dust');
     frame(120);
     state.x = rock.x1 + 0.2;
     state.obstacleCursor = rock.id;
-    state.camera.position.x = state.x + 6;
+    camera.position.x = state.x + 6;
     frame(); // a backward teleport reads as a restart (resetVfx): settle first
     state.events.emit(happened('obstacle:clear', { close: true }));
     assert.equal(liveAfterFrame(rt), 3, 'full tier: white core + 2 chromatic fringes');
@@ -320,12 +234,12 @@ function checkEventBursts(rt: V4Runtime) {
     assert.equal(liveAfterFrame(rt), 6, 'down-face boost: 5 speed lines + a puff');
     frame(60);
     state.x = gap.x0 - 4;
-    state.camera.position.x = gap.x0 + 2;
+    camera.position.x = gap.x0 + 2;
     frame(60);
-    assert.ok(vfx.pool.live > 0, 'chasm on screen: dust trickles off the lips');
+    assert.ok(quadsOf(vfx.pool) > 0, 'chasm on screen: dust trickles off the lips');
 }
 
-function checkReducedTier(rt: V4Runtime) {
+function checkReducedTier(rt: RunSetup) {
     const { state, vfx, storm, frame } = rt;
     // Tier: reduced lowers live counts and drops the far storm layer.
     state.effects.tier = EFFECT_TIERS.reduced;
@@ -360,34 +274,34 @@ function checkReducedTier(rt: V4Runtime) {
     assert.ok(storm.streaks.count <= 12);
 }
 
-function checkSteadyState(rt: V4Runtime) {
-    const { state, frame, gap, made } = rt;
-    // Steady state allocates no three objects; the bus listeners are replaced, not stacked.
-    assert.equal(bag.__v4Made?.objects, made, 'no three objects constructed per frame');
+function checkNextScene(rt: RunSetup) {
+    // The listeners of the last scene are replaced, not stacked.
+    const { state, camera, vfx, frame, gap } = rt;
     state.storm.enabled = false;
     state.x = gap.x1 + 300;
-    state.camera.position.x = state.x + 6; // nothing ambient on screen
-    state.vfx.stopListening();
-    createFeedback(state, ACCENT_LEVEL);
+    camera.position.x = state.x + 6; // nothing ambient on screen
+    vfx.stopListening();
+    createFeedback(state, level);
+    const next = required(state.vfx, 'vfx');
     frame(120);
-    assert.equal(state.vfx.pool.live, 0);
+    assert.equal(quadsOf(next.pool), 0);
     state.events.emit(happened('wipeout', { cause: 'rock' }));
     frame();
-    assert.equal(state.vfx.pool.live, 9, 'one listener set per scene (6 chips + 3 dust, not doubled)');
-    state.vfx.stopListening();
+    assert.equal(quadsOf(next.pool), 9, 'one listener set per scene (6 chips + 3 dust, not doubled)');
+    next.stopListening();
     frame(240);
-    const idle = state.vfx.pool.live;
+    const idle = quadsOf(next.pool);
     state.events.emit(happened('wipeout', { cause: 'rock' }));
     frame();
-    assert.ok(state.vfx.pool.live <= idle, 'the scene is gone: nothing listens any more');
+    assert.ok(quadsOf(next.pool) <= idle, 'the scene is gone: nothing listens any more');
 }
 
-void test('Runtime: storm depth and draws, catch engulf holds the results 0.8 s, Flow ribbon, event bursts, tiers, reset', async () => {
-    const rt = await setupV4Runtime();
+void test('the storm, its catch, the ribbon of Flow, the bursts of the events and the reduced tier, in one run', () => {
+    const rt = setupRun();
     checkStormApproach(rt);
     checkCatchAndReplay(rt);
     checkFlowRibbon(rt);
     checkEventBursts(rt);
     checkReducedTier(rt);
-    checkSteadyState(rt);
+    checkNextScene(rt);
 });

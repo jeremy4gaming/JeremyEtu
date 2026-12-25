@@ -33,7 +33,6 @@ export function frameMenu(
     const rest = cameraOf(state).top - cameraOf(state).bottom;
     const height = frame.viewHeight > 0 ? THREE.MathUtils.lerp(frame.viewHeight, rest, damping) : rest;
     applyViewHeight(state, frame, Math.abs(height - rest) < 0.01 ? rest : height);
-    frame.targetHeight = rest;
     if (mode === 'title' && !still) frame.menuTime += delta;
     const drift = mode === 'title' && !still ? titleDrift(frame.menuTime, frame.drift) : null;
     const width = (cameraOf(state).right - cameraOf(state).left) / cameraOf(state).zoom;

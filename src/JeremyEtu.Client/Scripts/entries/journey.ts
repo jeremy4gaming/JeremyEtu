@@ -5,20 +5,14 @@ import { disposeJourneyAssets, loadJourneyAssets } from '../journey/assets.ts';
 import { CHAPTERS } from '../journey/meta/catalog.ts';
 import { restartMeasurement } from '../shared/render-quality.ts';
 import type { RunMode } from '../journey/run-mode.ts';
-import {
-    disposeAudio,
-    initAudio,
-    musicResolve,
-    playSfx,
-    setAudioBiome,
-    updateAmbient,
-} from '../journey/runtime/audio.ts';
+import { disposeAudio, initAudio, playSfx, setAudioBiome, updateAmbient } from '../journey/runtime/audio.ts';
 import { snapCameraToSpawn } from '../journey/runtime/camera.ts';
 import { applyCosmetics } from '../journey/runtime/cosmetics.ts';
 import { setupGhost } from '../journey/runtime/ghost.ts';
 import { mountHud, unmountHud, updateHud } from '../journey/runtime/hud.ts';
 import { sendSummary } from '../journey/runtime/hud/summary.ts';
-import { attachInput, detachInput, resetInput } from '../journey/runtime/input.ts';
+import { attachInput, resetInput } from '../journey/runtime/input.ts';
+import { endTitleHold } from '../journey/runtime/input/title-hold.ts';
 import { loadLevel, loadLevels, loadLevelsById } from '../journey/runtime/levels.ts';
 import { createMetaBridge } from '../journey/runtime/meta-bridge.ts';
 import { broadcast, connect, disconnect } from '../journey/runtime/network.ts';
@@ -31,15 +25,14 @@ import { bankLiveCombo, release, resetPlayer } from '../journey/runtime/simulati
 import { createState, type DotNetRef, type JourneyLevel } from '../journey/runtime/state.ts';
 import { createSequence } from '../journey/sequence.ts';
 import { seededLevel } from '../journey/terrain.ts';
-import { seedFromString } from '../journey/world-sequence.ts';
+import { seedFromString } from '../shared/random.ts';
 import { stopAnimationLoop } from '../shared/gpu-loss.ts';
 import { nextFrame } from '../shared/next-frame.ts';
-import { randomSeed } from '../shared/random-seed.ts';
+import { randomSeed } from '../shared/random.ts';
 import { guardTouch } from '../shared/touch-guards.ts';
 
 const state = createState();
 
-let releaseTouchGuard: (() => void) | null = null;
 let stageOpening: Promise<void> | null = null;
 let hudElement: HTMLElement | null = null;
 
@@ -92,21 +85,21 @@ async function buildStage(stage: HTMLElement) {
     stage.appendChild((state.renderer as THREE.WebGPURenderer).domElement);
     state.clock = new THREE.Timer();
     state.lastFrameTime = 0;
-    state.resize = () => {
+    const { signal } = state.leaving;
+    const onResize = () => {
         restartMeasurement(state.performance);
         resize(state);
     };
-    window.addEventListener('resize', state.resize);
+    window.addEventListener('resize', onResize, { signal });
+    document.addEventListener('visibilitychange', onVisibilityChange, { signal });
     // The HUD first: it has the touch button that the controls listen to.
     mountHud(state, hudElement);
-    releaseTouchGuard = guardTouch(stage.closest<HTMLElement>('.journey') ?? stage);
+    guardTouch(stage.closest<HTMLElement>('.journey') ?? stage, signal);
     attachInput(state, stage, {
         release: (owner) => release(state, owner),
         togglePause,
         enterPhoto: () => enterPhotoMode(state),
     });
-    state.visibility = onVisibilityChange;
-    document.addEventListener('visibilitychange', state.visibility);
     resize(state);
     await startRenderLoop(state);
     // The first image, still empty, builds the shaders of the glow.
@@ -130,25 +123,23 @@ function onVisibilityChange() {
 }
 
 export async function dispose() {
-    releaseTouchGuard?.();
-    releaseTouchGuard = null;
+    state.leaving.abort();
+    state.leaving = new AbortController();
     state.metaBridge?.dispose();
     state.metaBridge = null;
     state.disposed = true;
     state.building = null;
     stageOpening = null;
     closePhoto(state);
+    endTitleHold(state);
     resetInput(state);
     state.loading++;
     if (state.renderer) stopAnimationLoop(state.renderer);
-    if (state.resize) window.removeEventListener('resize', state.resize);
-    detachInput(state);
     unmountHud(state);
-    if (state.visibility) document.removeEventListener('visibilitychange', state.visibility);
     await disconnect(state);
     leaveScene(state);
     disposeRenderer(state);
-    disposeJourneyAssets(state.assets);
+    if (state.assets) disposeJourneyAssets(state.assets);
     state.assets = null;
     await disposeAudio(state);
     state.renderer = null;
@@ -298,12 +289,12 @@ export function endRun() {
     if (!state.playing || !metaBridge) return;
     const reason = state.storm.caught ? 'storm' : state.voyageArrived ? 'arrival' : 'quit';
     closePhoto(state);
-    if (reason === 'arrival') musicResolve(state);
     state.playing = false;
     state.finished = true;
     state.userPaused = false;
     state.paused = false;
-    state.scoreMusic?.stop();
+    if (reason === 'arrival') state.scoreMusic?.resolve();
+    else state.scoreMusic?.stop();
     updateAmbient(state);
     resetInput(state);
     bankLiveCombo(state);

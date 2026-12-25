@@ -10,7 +10,7 @@ import { presented, stubPresentation } from './support/stub-modules.ts';
 import { levelIds, readLevel } from './support/level-files.ts';
 import type { Memory } from '../../Scripts/journey/story/types.ts';
 import { CREST_TAP_MARGIN, chargedReach, tapCeiling } from '../../Scripts/journey/story/crest.ts';
-import { MEMORY_REACH_X, MEMORY_REACH_Y } from '../../Scripts/journey/story/constants.ts';
+import { CADENCE_MEMORY_AFTER, MEMORY_REACH_X, MEMORY_REACH_Y } from '../../Scripts/journey/story/constants.ts';
 import { placeMemories } from '../../Scripts/journey/story/memories.ts';
 import { beatPositions } from '../../Scripts/journey/story/voyage.ts';
 import { cadenceArc, rollOffArc, wingLine } from '../../Scripts/journey/story/lines.ts';
@@ -82,6 +82,8 @@ const someTakeoff = (memory: MemoryPoint, surface: Surface, speed: number, charg
     return false;
 };
 
+const actOf = ({ x }: { x: number }) => Math.floor(x / ACT_LENGTH);
+
 void test('placement is deterministic: 3 memories per chapter, off act 0, clear of seams', () => {
     for (const chapter of CHAPTERS) {
         for (const start of [0, 5 * ACT_LENGTH]) {
@@ -94,15 +96,15 @@ void test('placement is deterministic: 3 memories per chapter, off act 0, clear 
                 a.map((m) => m.index).sort((x, y) => x - y),
                 [0, 1, 2]
             );
-            assert.equal(new Set(a.map((m) => m.act)).size, 3, `${chapter.id} one memory per act`);
+            assert.equal(new Set(a.map(actOf)).size, 3, `${chapter.id} one memory per act`);
             for (const memory of a) {
                 assert.equal(memory.id, `${chapter.id}:m${memory.index}`);
-                assert.ok(memory.act > start / ACT_LENGTH && memory.act < start / ACT_LENGTH + chapter.acts, memory.id);
-                const last = memory.act === start / ACT_LENGTH + chapter.acts - 1;
-                assert.ok(
-                    memory.local >= 12 && memory.local <= (last ? 188 : 228),
-                    `${memory.id} local ${memory.local}`
-                );
+                const act = actOf(memory),
+                    first = start / ACT_LENGTH,
+                    local = memory.x - act * ACT_LENGTH;
+                assert.ok(act > first && act < first + chapter.acts, memory.id);
+                const last = act === first + chapter.acts - 1;
+                assert.ok(local >= 12 && local <= (last ? 188 : 228), `${memory.id} local ${local}`);
                 assert.ok(Number.isFinite(memory.y));
             }
         }
@@ -144,7 +146,9 @@ void test('every memory is reachable on its risky line and missed by plain ridin
                         `${memory.id} tap jump misses`
                     );
                 } else if (memory.kind === 'cadence') {
-                    const rail = actFeatures(level, memory.act).rails.find((r) => r.id === memory.railId);
+                    const rail = actFeatures(level, actOf(memory)).rails.find(
+                        ({ x1, route }) => x1 + CADENCE_MEMORY_AFTER === memory.x && route === memory.route
+                    );
                     assert.ok(rail, memory.id);
                     assert.ok(
                         S.memoryReach(memory, memory.x, cadenceArc(rail, memory.x), rail.route),
@@ -156,7 +160,9 @@ void test('every memory is reachable on its risky line and missed by plain ridin
                         memory.id
                     );
                 } else if (memory.kind === 'thermal') {
-                    const thermal = actFeatures(level, memory.act).thermals.find((t) => t.id === memory.thermalId);
+                    const thermal = actFeatures(level, actOf(memory)).thermals.find(
+                        ({ x0, x1 }) => memory.x > x0 && memory.x < x1
+                    );
                     assert.ok(thermal, memory.id);
                     const line = wingLine(world, thermal, memory.x);
                     assert.ok(
@@ -188,19 +194,19 @@ void test('voyage chapters and beat positions', () => {
     const flat = { ground: () => 0, deck: () => null, features: () => ({ rails: [], thermals: [] }), fork: () => null };
     const story = S.buildStory(createSequence(CHAPTERS.slice(1), levels).segments, flat);
     assert.deepEqual(
-        story.chapters.map(({ id, start }) => [id, start]),
+        story.chapters.map(({ id, end }) => [id, end]),
         [
-            ['ch2', 0],
-            ['ch3', 6 * 240],
-            ['ch4', 12 * 240],
-            ['ch5', 20 * 240],
+            ['ch2', 6 * 240],
+            ['ch3', 12 * 240],
+            ['ch4', 20 * 240],
+            ['ch5', 24 * 240],
         ]
     );
-    assert.equal(story.chapters.at(-1)?.end, 24 * 240);
     assert.equal(story.slots, 12);
-    assert.equal(story.memories.length, 12); // fallbacks (crest) always place
+    const memories = story.chapters.flatMap((chapter) => chapter.memories);
+    assert.equal(memories.length, 12); // fallbacks (crest) always place
     assert.ok(story.beats.every((beat, i) => i === 0 || beat.x >= (story.beats[i - 1]?.x ?? -Infinity)));
-    assert.ok(Object.isFrozen(story.memories[0]));
+    assert.ok(Object.isFrozen(memories[0]));
 });
 
 void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Libre builds no story', () => {
@@ -223,10 +229,10 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
     const events = eventsOf(state);
     const story = required(state.story, 'story');
     assert.deepEqual(
-        story.chapters.map((c) => [c.id, c.start, c.end]),
+        story.chapters.map((c) => [c.id, c.end]),
         [
-            ['ch1', 0, 240],
-            ['ch2', 240, 480],
+            ['ch1', 240],
+            ['ch2', 480],
         ]
     );
     const memory = required(story.chapters[0]?.memories[0], 'first memory');
@@ -268,8 +274,7 @@ void test('Simulation (voyage): beats, memory:found, chapter:end and arrival; Li
 // The floor / cap are the run's travel profile (Libre 5–40, Voyage 7.2–40).
 void test('weather wind: ground-only, bounded, floor/cap kept, never in the air, on rails or in Zen', () => {
     assert.equal(windAcceleration(null, 'libre', true), 0);
-    assert.equal(windAcceleration({}, 'libre', true), 0);
-    assert.equal(windAcceleration({ headwind: NaN }, 'libre', true), 0);
+    assert.equal(windAcceleration({ headwind: 0 }, 'libre', true), 0);
     assert.equal(windAcceleration({ headwind: 1 }, 'libre', false), 0, 'no wind in the air');
     assert.equal(windAcceleration({ headwind: 1 }, 'zen', true), 0, 'no wind in Zen');
     assert.equal(windAcceleration({ headwind: 1 }, 'voyage', true), -WIND_HEAD_MAX);

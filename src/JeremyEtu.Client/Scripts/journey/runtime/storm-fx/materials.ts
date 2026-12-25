@@ -89,8 +89,6 @@ export function overlayMaterial(u: StormUniforms) {
     return material;
 }
 
-// Created with the feedback objects (once per level); scene children, so
-// clearScene of world.ts disposes them. Returns the meshes for the warm-up.
 export function createUniforms() {
     return {
         time: uniform(0),

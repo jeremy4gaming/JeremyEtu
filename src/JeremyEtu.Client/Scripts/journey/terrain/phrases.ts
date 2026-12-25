@@ -4,6 +4,7 @@
 import { ROLL_UP_SHARE, RECOVER_GRADE } from './constants.ts';
 import { round2 } from './math.ts';
 import { required } from '../../shared/required.ts';
+import type { TerrainPhrase } from '../world-sequence.ts';
 import type { ActState, Knots } from './types.ts';
 import { clamp, lerp } from '../../shared/math.ts';
 
@@ -20,16 +21,11 @@ function knotParts(knot: number[]): [number, number, number] {
 }
 
 // Commits a candidate phrase: its knots, its record, and the x and y of the state.
-export function commit(
-    s: ActState,
-    list: Knots,
-    phrase: { type: string; [key: string]: unknown },
-    extra?: () => unknown
-) {
+export function commit(s: ActState, list: Knots, phrase: Omit<TerrainPhrase, 'x0'>, extra?: () => unknown) {
     const [lastX, lastY] = knotParts(required(list.at(-1), 'list.at(-1)'));
     if (!cone(s, lastX, lastY)) return false;
     for (const knot of list) pushKnot(s, ...knotParts(knot));
-    s.phrases.push({ ...phrase, x0: round2(s.x), x1: round2(lastX) });
+    s.phrases.push({ ...phrase, x0: round2(s.x) });
     s.x = lastX;
     s.y = lastY;
     extra?.();
@@ -103,7 +99,7 @@ export function kicker(s: ActState, room: number) {
         [lip + 2, lipY + lipSlope, 0],
         [lip + 2 + L3, lipY + lipSlope - D2, 0],
     ];
-    const phrase = { type: 'kicker', lip: round2(lip), crest: round2(lip + 2), land: round2(lip + 2 + L3 + 6) };
+    const phrase = { type: 'kicker', lip: round2(lip), land: round2(lip + 2 + L3 + 6) };
     const from = x;
     return commit(s, list, phrase, () => {
         s.lands.push([lip, lip + 2 + L3 + 6]);
@@ -185,7 +181,7 @@ export function recover(s: ActState, room: number) {
     const grade = clamp((line(x + L) - y) / L, -0.12, -RECOVER_GRADE);
     const from = x;
     pushKnot(s, x + L, y + grade * L, 0);
-    s.phrases.push({ type: 'recover', x0: round2(x), x1: round2(x + L) });
+    s.phrases.push({ type: 'recover', x0: round2(x) });
     s.x += L;
     s.y += grade * L;
     if (L >= 14) s.rockSpots.push({ x: from + L / 2, kind: ctx.libre && s.d >= 0.3 ? 'pillar' : 'rock' });

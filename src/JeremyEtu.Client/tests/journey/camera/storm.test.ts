@@ -68,7 +68,7 @@ void test('storm catch: the camera holds for the engulf, then eases (slowly) to 
 // ---------------------------------------------------------------- Portrait
 const Rules = await import('../../../Scripts/journey/vfx-rules.ts');
 const { STORM } = await import('../../../Scripts/journey/storm.ts');
-const BODY_LAYER = Rules.STORM_LAYERS.find((layer) => layer.name === 'body');
+const [, WALL] = Rules.STORM_LAYERS;
 
 // A scripted rider with a storm held `gap` u behind it (danger = 1 − gap / 120).
 function stormHeld(w: number, h: number, danger: number, speed: number) {
@@ -97,7 +97,7 @@ function stormHeld(w: number, h: number, danger: number, speed: number) {
 function presence(state: JourneyState) {
     const v = view(state),
         px = state.size.width / v.width;
-    const wall = Math.max(0, state.storm.x + Rules.stormLayerExtent(BODY_LAYER!) - v.left) * px;
+    const wall = Math.max(0, state.storm.x + Rules.stormLayerExtent(required(WALL, 'wall')) - v.left) * px;
     const plume = Rules.stormPlume(state.storm.danger, state.cameraFrame!.layout, v.width, state.x - v.left);
     return {
         wall,

@@ -5,11 +5,11 @@
 // RenderObject lives, three keeps the pipeline, programs and node state that
 // every chunk mesh with that key reuses (chunk disposal would release them).
 import * as THREE from 'three/webgpu';
-import type { BufferGeometry, Group, Material, Mesh, Object3D } from 'three/webgpu';
-import type { TypedArrayConstructor } from 'three/webgpu';
+import type { BufferGeometry, Group, Material, Object3D, TypedArrayConstructor } from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
 import type { JourneyState } from '../state.ts';
-import type { KeeperSource, MeshLike, PipelineWarmup } from './types.ts';
+import type { PipelineWarmup } from '../render/warmup.ts';
+import type { KeeperSource } from './types.ts';
 
 interface KeeperSet {
     group: Group;
@@ -34,7 +34,7 @@ function addKeeper(set: KeeperSet, mesh: KeeperSource, receiveShadow = mesh.rece
 
 function addFakeKeeper(
     set: KeeperSet,
-    template: MeshLike | undefined,
+    template: (Object3D & { geometry?: BufferGeometry }) | undefined,
     material: Material | undefined,
     receiveShadow: boolean
 ) {
@@ -66,7 +66,7 @@ export function createPipelineKeepers(state: JourneyState) {
     for (const mesh of state.weatherParticles?.meshes ?? []) addKeeper(set, mesh, false);
     // VFX plain meshes (burst pool, Flow ribbon, storm body and overlay) idle
     // with an empty draw range or off screen: keep their pipelines too.
-    for (const mesh of (state.vfx as { keeperMeshes?: Mesh[] } | null)?.keeperMeshes ?? []) addKeeper(set, mesh, false);
+    for (const mesh of state.vfx?.keeperMeshes ?? []) addKeeper(set, mesh, false);
     return group;
 }
 
@@ -104,11 +104,12 @@ function keeperGeometry(source: BufferGeometry) {
     return geometry;
 }
 
+/** Their materials are those of the scene, which frees them. */
 export function disposePipelineKeepers(warmup: PipelineWarmup | null) {
     if (!warmup) return;
-    warmup.keepers?.parent?.remove(warmup.keepers);
-    for (const keeper of warmup.keeperMeshes ?? []) {
-        keeper.parent?.remove(keeper);
+    warmup.keepers?.removeFromParent();
+    for (const keeper of warmup.keeperMeshes) {
+        keeper.removeFromParent();
         keeper.dispatchEvent({ type: 'dispose' });
         keeper.geometry.dispose();
     }

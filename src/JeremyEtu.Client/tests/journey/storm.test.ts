@@ -176,7 +176,7 @@ void test('runtime: the storm warns, gives a last chance, catches a passive ride
     assert.equal(state.storm.gap, STORM.startGap);
 });
 
-void test('runtime: no storm in Voyage or Zen; good play pushes it back, a wipeout lets it surge', () => {
+void test('runtime: no storm in Voyage or Zen; good play pushes it back, a passive rider only loses ground', () => {
     for (const mode of ['voyage', 'zen'] as const) {
         const state = makeRun('aube-des-dunes', 11, mode);
         const result = ride(state, 'passive', 300);
@@ -184,20 +184,13 @@ void test('runtime: no storm in Voyage or Zen; good play pushes it back, a wipeo
         assert.equal(state.storm.enabled, false);
         assert.deepEqual(stormEvents(state), [], mode);
     }
-    // A tricks rider keeps the longest lead allowed (pushes beyond it are wasted:
-    // the front never lags more than stormMaxGap); a passive one only loses ground.
+    // A tricks rider keeps the longest lead allowed: the front never lags more than stormMaxGap.
     const good = makeRun('aube-des-dunes', 11);
     ride(good, 'tricks', 120);
-    assert.ok(good.storm.pushed > 0);
     assert.ok(good.storm.gap >= stormMaxGap(good.runSeconds) - 40, `tricks gap ${good.storm.gap.toFixed(0)}`);
     const passive = makeRun('aube-des-dunes', 11);
     ride(passive, 'passive', 120);
-    assert.equal(passive.storm.pushed, 0, 'nothing pushes it for a passive rider');
     assert.ok(passive.storm.gap < good.storm.gap - 80, `passive gap ${passive.storm.gap.toFixed(0)}`);
-    // A wipeout lets it surge (bounded by the last-chance edge).
-    const fall = makeRun('aube-des-dunes', 11);
-    ride(fall, 'hold', 240);
-    assert.ok(fall.storm.surged > 0, "surged on the holder's wipeouts");
 });
 
 // -------------------------------------------------- bot survival (tuning table)

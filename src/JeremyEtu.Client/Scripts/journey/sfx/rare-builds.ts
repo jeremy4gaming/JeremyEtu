@@ -1,6 +1,6 @@
 import type { RareEventId } from '../wildlife.ts';
 import type { SfxBuilds, SfxSynth, Voice } from './types.ts';
-import { hz } from './math.ts';
+import { hz } from '../../shared/math.ts';
 import type { SfxPrimitives } from './primitives.ts';
 import { required } from '../../shared/required.ts';
 

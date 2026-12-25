@@ -8,7 +8,7 @@ import { themeOf } from '../../Scripts/immersive/themes.ts';
 import { isMesh } from '../../Scripts/shared/meshes.ts';
 import { levels } from '../../tools/courses.ts';
 
-const themes = [...new Set(levels.map(({ metadata }) => metadata.theme))];
+const themes = [...new Set(levels.map(({ theme }) => theme))];
 
 function meshesOf(root: Object3D) {
     const meshes: Mesh[] = [];
@@ -58,17 +58,16 @@ void test('each theme has a landscape that always covers the widest screen', () 
 
 void test('objects are drawn where they collide, with few draw calls', () => {
     const theme = themeOf('Neon');
-    for (const type of ['Block', 'Spike', 'Saw', 'Pad', 'Ring', 'Portal', 'Coin', 'Decoration']) {
-        const object = { type, x: 4, y: 2, width: 1.5, height: 1.5, payload: null };
-        const built = buildMeshForObject(object, theme);
-        assert.ok(built, type);
+    const kinds = new Map(levels.flatMap(({ objects }) => objects).map((object) => [object.type, object]));
+    assert.equal(kinds.size, 12);
+    for (const [type, object] of kinds) {
+        const built = buildMeshForObject({ ...object, x: 4, y: 2, width: 1.5, height: 1.5 }, theme);
         assert.equal(built.position.x, 4.75, type);
         assert.equal(built.position.y, 2.75, type);
         const meshes = meshesOf(built);
         assert.ok(meshes.length <= 3, type);
         for (const mesh of meshes) assertDrawable(mesh, type);
     }
-    assert.equal(buildMeshForObject({ type: 'Inconnu', x: 0, y: 0, width: 1, height: 1 }, theme), null);
 });
 
 void test('a record only goes up, and stored values are checked', () => {

@@ -2,10 +2,11 @@
 // call it.
 
 import type { Object3D } from 'three/webgpu';
+import type { ObjectType } from './gameplay.ts';
 
 interface DecorObject {
     mesh: Object3D;
-    data: { type: string };
+    data: { type: ObjectType };
 }
 
 interface DecorScene {
@@ -32,7 +33,7 @@ export function animateDecorations({ finishGate, objects, center }: DecorScene, 
 }
 
 function animateObject({ mesh, data }: DecorObject, delta: number, seconds: number) {
-    const { pulse, spinner, still } = mesh.userData as { pulse?: number; spinner?: Object3D; still?: boolean };
+    const { pulse, spinner } = mesh.userData as { pulse?: number; spinner?: Object3D };
     switch (data.type) {
         case 'Saw':
             mesh.rotation.z -= delta * 6;
@@ -40,23 +41,22 @@ function animateObject({ mesh, data }: DecorObject, delta: number, seconds: numb
         case 'Ring':
             mesh.rotation.z += delta * 2.6;
             break;
-        case 'Portal':
-            if (spinner) {
-                spinner.rotation.z -= delta * 2.8;
-            }
+        case 'SpeedPortal':
+        case 'SizePortal':
+        case 'GravityPortal':
+            if (spinner) spinner.rotation.z -= delta * 2.8;
             break;
         case 'Coin':
+        case 'BigCoin':
             // Never seen edge-on: a coin must stay readable.
             (spinner ?? mesh).rotation.y = Math.sin(seconds * 2.6 + mesh.position.x) * 0.9;
             break;
-        case 'Decoration':
-            if (!still) {
-                mesh.rotation.y += delta * 0.9;
-            }
+        case 'Gem':
+            mesh.rotation.y += delta * 0.9;
             break;
     }
 
-    if (pulse && data.type !== 'Portal') {
+    if (pulse) {
         mesh.scale.setScalar(1 + Math.sin(seconds * 5.9 + mesh.position.x) * pulse * 0.035);
     }
 }

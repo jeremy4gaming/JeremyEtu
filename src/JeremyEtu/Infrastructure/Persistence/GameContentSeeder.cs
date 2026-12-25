@@ -68,43 +68,33 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
                 continue;
             }
 
-            if (!GameId.IsValid(dto.Metadata.Id) || dto.Metadata.Id != fileId || dto.Objects.Any(item => item is null))
+            if (!GameId.IsValid(dto.Id) || dto.Id != fileId || dto.Objects.Any(item => item is not { IsComplete: true }))
             {
-                LogSkipped(logger, path, "invalid id or empty object");
+                LogSkipped(logger, path, "invalid id or incomplete object");
                 continue;
             }
 
-            var meta = dto.Metadata;
             var level = new Level
             {
-                Id = meta.Id,
-                Name = meta.Name,
-                Author = meta.Author,
-                Version = meta.Version,
-                Difficulty = meta.Difficulty,
-                Length = meta.Length,
-                Theme = meta.Theme,
-                IsPublished = meta.IsPublished,
-                UpdatedAtUtc = meta.UpdatedAtUtc
+                Id = dto.Id,
+                Name = dto.Name,
+                Difficulty = dto.Difficulty,
+                Length = dto.Length,
+                Theme = dto.Theme
             };
-            for (var index = 0; index < dto.Objects.Count; index++)
+            foreach (var (index, item) in dto.Objects.Index())
             {
-                var item = dto.Objects[index];
                 level.Objects.Add(new LevelObject
                 {
-                    LevelId = meta.Id,
+                    LevelId = dto.Id,
                     Position = index,
-                    ObjectId = item.Id,
                     Type = item.Type,
                     X = item.X,
                     Y = item.Y,
                     Width = item.Width,
                     Height = item.Height,
-                    Rotation = item.Rotation,
                     Color = item.Color,
-                    Solid = item.Solid,
-                    Payload = item.Payload,
-                    ZIndex = item.ZIndex
+                    Value = item.Value
                 });
             }
 
@@ -139,21 +129,20 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
                 Biome = dto.Biome,
                 SkyTop = dto.SkyTop,
                 SkyBottom = dto.SkyBottom,
-                DistantColor = dto.DistantColor,
                 MidColor = dto.MidColor,
                 GroundColor = dto.GroundColor,
                 AccentColor = dto.AccentColor,
                 Difficulty = dto.Difficulty,
                 Length = dto.Length
             };
-            for (var index = 0; index < dto.Terrain.Count; index++)
+            foreach (var (index, (x, y)) in dto.Terrain.Index())
             {
-                level.Terrain.Add(new JourneyTerrainPoint { LevelId = dto.Id, Position = index, X = dto.Terrain[index].X, Y = dto.Terrain[index].Y });
+                level.Terrain.Add(new JourneyTerrainPoint { LevelId = dto.Id, Position = index, X = x, Y = y });
             }
 
-            for (var index = 0; index < dto.Pickups.Count; index++)
+            foreach (var (index, (x, y)) in dto.Pickups.Index())
             {
-                level.Pickups.Add(new JourneyPickupPoint { LevelId = dto.Id, Position = index, X = dto.Pickups[index].X, Y = dto.Pickups[index].Y });
+                level.Pickups.Add(new JourneyPickupPoint { LevelId = dto.Id, Position = index, X = x, Y = y });
             }
 
             db.JourneyLevels.Add(level);

@@ -38,12 +38,6 @@ export const WING_UPRIGHT_RATE = 8; // rad/s ease to upright once open
 
 export const NOTE_CONTOUR = Object.freeze([0, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 7]);
 export const CADENCE_NOTE = 4; // last joint asks (dominant); the cadence answers
-export const SURFACES: Readonly<Record<BiomeKind, string>> = Object.freeze({
-    desert: 'beam',
-    canyon: 'bridge',
-    oasis: 'canal',
-    ruins: 'lintel',
-});
 export const FEATURE_SALT: Readonly<Record<BiomeKind, number>> = Object.freeze({
     desert: 311,
     canyon: 353,

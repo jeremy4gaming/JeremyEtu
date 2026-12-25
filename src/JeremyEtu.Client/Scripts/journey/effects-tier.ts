@@ -7,7 +7,6 @@ export const GRAPHICS_MODES = ['auto', 'full', 'reduced'] as const;
 type GraphicsMode = (typeof GRAPHICS_MODES)[number];
 
 export interface EffectsTier {
-    readonly name: 'full' | 'reduced' | 'minimal';
     readonly reducedEffects: boolean;
     /** The glow of the lights and the smooth edges: half of the time of an image when the processor draws alone. */
     readonly finish: boolean;
@@ -24,7 +23,6 @@ export interface EffectsTier {
 }
 
 const FULL: EffectsTier = Object.freeze({
-    name: 'full',
     reducedEffects: false,
     finish: true,
     streaks: 220,
@@ -35,7 +33,6 @@ const FULL: EffectsTier = Object.freeze({
     surfaceSizeWide: 2048,
 });
 const REDUCED: EffectsTier = Object.freeze({
-    name: 'reduced',
     reducedEffects: true,
     finish: true,
     streaks: 110,
@@ -48,7 +45,7 @@ const REDUCED: EffectsTier = Object.freeze({
 export const EFFECT_TIERS = Object.freeze({
     full: FULL,
     reduced: REDUCED,
-    minimal: Object.freeze<EffectsTier>({ ...REDUCED, name: 'minimal', finish: false }),
+    minimal: Object.freeze<EffectsTier>({ ...REDUCED, finish: false }),
 });
 
 export function effectsTier(

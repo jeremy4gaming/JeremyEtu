@@ -11,6 +11,7 @@ import { createRideBuilds } from './sfx/ride-builds.ts';
 import { EVENTS, rootOf, type SfxName } from './sfx/tables.ts';
 import type { SfxArgs, SfxBuilds, SfxSpec, SfxSynth, Voice } from './sfx/types.ts';
 import { createWingBuilds } from './sfx/wing-builds.ts';
+import { rand } from '../shared/random.ts';
 
 export { rootOf, type SfxName } from './sfx/tables.ts';
 export type { SfxArgs } from './sfx/types.ts';
@@ -19,11 +20,8 @@ export type { SfxArgs } from './sfx/types.ts';
 function createNoise(context: BaseAudioContext) {
     const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 1.5), context.sampleRate);
     const data = buffer.getChannelData(0);
-    let seed = 0x2f6b1d;
-    for (let index = 0; index < data.length; index++) {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        data[index] = seed / 2147483648 - 1;
-    }
+    const source = { seed: 0x2f6b1d };
+    for (let index = 0; index < data.length; index++) data[index] = rand(source) * 2 - 1;
     return buffer;
 }
 
@@ -38,7 +36,6 @@ export function createSfx(
     bus.connect(destination);
     const voices = new Set<Voice>();
     const lastStart = new Map<SfxName, number>();
-    const counters = { played: 0, dropped: 0, stolen: 0 };
     const spread = (amount: number) => (random() * 2 - 1) * amount;
     const synth: SfxSynth = {
         context,
@@ -88,7 +85,6 @@ export function createSfx(
     function steal(voice: Voice, now: number) {
         voice.stolen = true;
         loops.forget(voice);
-        counters.stolen++;
         voice.out.gain.cancelScheduledValues(now);
         voice.out.gain.setTargetAtTime(0, now, 0.012);
         voice.end = Math.min(voice.end, now + 0.05);
@@ -134,7 +130,6 @@ export function createSfx(
         const at = startTime(name, spec, now);
         prune(now);
         if (at === null || !admit(name, spec, now)) {
-            counters.dropped++;
             loops.block(name, now);
             return false;
         }
@@ -148,7 +143,6 @@ export function createSfx(
             release(voice);
             throw error;
         }
-        counters.played++;
         return true;
     }
 
@@ -179,17 +173,6 @@ export function createSfx(
         loops.hushCarve(context.currentTime);
     }
 
-    function stats() {
-        return {
-            active: audible(context.currentTime).length,
-            pending: voices.size,
-            root: synth.root,
-            gliding: loops.gliding(),
-            carving: loops.carving(),
-            ...counters,
-        };
-    }
-
     function dispose() {
         disposed = true;
         for (const voice of voices) {
@@ -202,5 +185,5 @@ export function createSfx(
         bus.disconnect();
     }
 
-    return { play, hush, hushCarve, setBiome, stats, dispose };
+    return { play, hush, hushCarve, setBiome, dispose };
 }

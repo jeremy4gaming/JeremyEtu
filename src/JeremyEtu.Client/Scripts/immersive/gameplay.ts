@@ -2,7 +2,7 @@
 // jumps: same course and same jumps, same end on every screen. The server plays it again before it keeps a score
 // (Features/Immersive/RaceReplay.cs), with the same operations in the same order: change both together.
 import { WORLD } from './config.ts';
-import { intersects, parsePayload, readPayloadNumber, type Bounds } from './util.ts';
+import { intersects, type Bounds } from './bounds.ts';
 
 /** Seconds. A screen shows what lies between two steps (runtime/gameplay.ts). */
 export const STEP = 1 / 120;
@@ -17,16 +17,17 @@ export interface Physics {
     gravityDirection: number;
     grounded: boolean;
     /** Pads, rings, portals and coins already touched: each one works once. */
-    used: Set<string>;
+    used: Set<RaceObject>;
 }
 
-export interface ObjectData {
-    id: string;
-    type: string;
-    color?: string;
-    solid?: boolean;
-    payload?: string | null;
-}
+/**
+ * What is on a course. `value` is the speed that a pad or a ring throws at, the speed or the size that a portal gives, or
+ * the number of a big coin.
+ */
+export type ObjectData =
+    | { type: 'Block' | 'Spike' | 'Saw' | 'GravityPortal' | 'Coin' | 'Sign' | 'Gem' }
+    | { type: 'Pad' | 'Ring' | 'SpeedPortal' | 'SizePortal' | 'BigCoin'; value: number };
+export type ObjectType = ObjectData['type'];
 
 /** An object of the course, as the rules see it. */
 export interface RaceObject {
@@ -88,7 +89,7 @@ function collide(physics: Physics, objects: readonly RaceObject[], previousY: nu
     for (const { data, bounds } of objects) {
         if (!intersects(cube, bounds)) continue;
         if (data.type === 'Spike' || data.type === 'Saw') return false;
-        if (data.type === 'Block' && data.solid !== false && !meetBlock(physics, cube, bounds, previousY)) return false;
+        if (data.type === 'Block' && !meetBlock(physics, cube, bounds, previousY)) return false;
     }
     return true;
 }
@@ -122,37 +123,31 @@ function meetBlock(physics: Physics, cube: Bounds, block: Bounds, previousY: num
 function touch<T extends RaceObject>(physics: Physics, objects: readonly T[], touched?: (object: T) => void) {
     const cube = boundsOf(physics);
     for (const object of objects) {
-        const { data, bounds } = object;
-        if (physics.used.has(data.id) || !intersects(cube, bounds) || !act(physics, data)) continue;
-        physics.used.add(data.id);
+        if (physics.used.has(object) || !intersects(cube, object.bounds) || !act(physics, object.data)) continue;
+        physics.used.add(object);
         touched?.(object);
     }
 }
 
 /** False for the objects that do nothing when the cube touches them. */
-function act(physics: Physics, { type, payload }: ObjectData) {
-    switch (type) {
+function act(physics: Physics, data: ObjectData) {
+    switch (data.type) {
         case 'Pad':
-            physics.velocityY = readPayloadNumber(payload, 'boost', WORLD.baseJump + 3) * physics.gravityDirection;
-            return true;
         case 'Ring':
-            physics.velocityY = readPayloadNumber(payload, 'boost', WORLD.baseJump + 2) * physics.gravityDirection;
+            physics.velocityY = data.value * physics.gravityDirection;
             return true;
-        case 'Portal':
-            crossPortal(physics, payload);
+        case 'SpeedPortal':
+            physics.speed = data.value;
+            return true;
+        case 'SizePortal':
+            physics.size = data.value;
+            return true;
+        case 'GravityPortal':
+            physics.gravityDirection *= -1;
+            physics.velocityY = 0;
             return true;
         default:
-            return type === 'Coin';
-    }
-}
-
-function crossPortal(physics: Physics, payload: string | null | undefined) {
-    const { portalType, speed, size } = parsePayload(payload);
-    if (portalType === 'Speed') physics.speed = Number(speed) || WORLD.runSpeed * 1.35;
-    else if (portalType === 'Size') physics.size = Number(size) || 0.8;
-    else {
-        physics.gravityDirection *= -1;
-        physics.velocityY = 0;
+            return data.type === 'Coin' || data.type === 'BigCoin';
     }
 }
 

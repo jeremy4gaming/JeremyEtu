@@ -33,7 +33,6 @@ export function frameLevelPreview(state: JourneyState) {
     frame.look = 0;
     resetDynamics(state, frame);
     applyViewHeight(state, frame, cameraOf(state).top - cameraOf(state).bottom);
-    frame.targetHeight = frame.viewHeight;
     setPose(state, 9, 7);
 }
 
@@ -50,7 +49,6 @@ export function snapCameraToSpawn(state: JourneyState) {
     const fraction = leadFraction(profile, frame, lookSpeed, aspect, bounds.max);
     const height = THREE.MathUtils.clamp(lookAheadViewHeight(lookSpeed, fraction, aspect), bounds.base, bounds.max);
     applyViewHeight(state, frame, height);
-    frame.targetHeight = height;
     const width = height * aspect;
     setPose(
         state,

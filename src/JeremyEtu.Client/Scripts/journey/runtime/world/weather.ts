@@ -4,7 +4,8 @@ import * as THREE from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
 import { createWeatherFx, createWeatherSchedule, createWeatherState } from '../../weather.ts';
 import type { WeatherFx } from '../../weather.ts';
-import { applyVisibilityFloor } from '../../effects-tier.ts';
+import { applyVisibilityFloor, EFFECT_TIERS } from '../../effects-tier.ts';
+import type { WeatherFrame } from '../../particles/types.ts';
 import type { JourneyState } from '../state.ts';
 import { course, terrainHeight } from '../track.ts';
 import { smoothstep } from '../../../shared/math.ts';
@@ -53,21 +54,10 @@ export function stormWeather(state: JourneyState, fx: WeatherFx) {
     if (!(sand > fx.sandstorm)) return;
     fx.sandstorm = sand;
     fx.dusty = Math.max(fx.dusty, storm.danger);
-    fx.clear = Math.max(0, 1 - fx.breeze - fx.mist - fx.drizzle - fx.sandstorm - fx.heat);
 }
 
 // Reused frame for the weather particles (no allocation per frame).
-const weatherFrame: {
-    camX: number;
-    camY: number;
-    viewW: number;
-    viewH: number;
-    delta: number;
-    ground: number;
-    weather: JourneyState['weather'];
-    fx: WeatherFx | null;
-    colors: NonNullable<JourneyState['environment']>['weatherColors'];
-} = {
+const weatherFrame: WeatherFrame = {
     camX: 0,
     camY: 0,
     viewW: 32,
@@ -77,6 +67,7 @@ const weatherFrame: {
     weather: null,
     fx: null,
     colors: { rain: new THREE.Color(), dust: new THREE.Color(), haze: new THREE.Color() },
+    limits: EFFECT_TIERS.full,
 };
 
 export function updateWeatherParticles(state: JourneyState, delta: number, fx: WeatherFx | null) {
@@ -90,11 +81,10 @@ export function updateWeatherParticles(state: JourneyState, delta: number, fx: W
     frame.viewW = (camera.right - camera.left) / zoom;
     frame.viewH = (camera.top - camera.bottom) / zoom;
     frame.delta = delta;
-    frame.ground = state.level ? terrainHeight(state, frame.camX) : frame.camY - 4;
+    frame.ground = terrainHeight(state, frame.camX);
     frame.weather = state.weather;
     frame.fx = fx;
     frame.colors = required(state.environment, 'environment').weatherColors;
-    const { tier } = state.effects;
-    particles.setLimits(tier.streaks, tier.banks);
+    frame.limits = state.effects.tier;
     particles.update(frame);
 }

@@ -1,266 +1,233 @@
-import { nearestSample } from '../instrument-samples.ts';
-import type { MixGraph } from './mix-bus.ts';
-import { PERCUSSION, SYNTH, midi, sampledAttack, sampledRelease } from './instruments.ts';
-import type { Continuation, HeldVoice, Percussion, Sample, SampleBank, Timbre, Voice } from './types.ts';
+// The voices of the score. Each note is a recording or, without one, a few oscillators; it ends by itself, and its nodes
+// leave the graph with it.
+import { hz } from '../../shared/math.ts';
+import { PERCUSSION, SYNTH, type Percussion, type Timbre } from './instruments.ts';
+import type { MixBus } from './mix-bus.ts';
+import { nearestSample, type Sample, type SampleBank } from './samples.ts';
 
-// Members typed as function properties, so that they can be destructured.
-export interface VoiceBank {
-    live: Set<Voice>;
-    setMarking: (value: boolean) => void;
-    track: (
-        sources: (AudioBufferSourceNode | OscillatorNode)[],
-        gain: AudioParam,
-        nodes: AudioNode[],
-        at: number,
-        end?: number,
-        continuation?: Continuation
-    ) => void;
-    silence: (keepCoda?: boolean) => void;
-    play: (
-        note: number,
-        at: number,
-        length: number,
-        timbre: Timbre,
-        volume: number,
-        pan?: number,
-        resumed?: HeldVoice | null
-    ) => void;
-    percussion: (at: number, kind: Percussion, volume: number) => void;
-    thump: (at: number, volume: number, from?: number) => void;
-}
-
-interface Strike {
+/** Times are in seconds, on the audio clock. */
+export interface Note {
+    timbre: Timbre;
     note: number;
     at: number;
     length: number;
-    timbre: Timbre;
     volume: number;
     pan: number;
+}
+/** A long note cut by a pause, to be taken up again from where it was. */
+export interface HeldNote extends Note {
     elapsed: number;
-    resumed: boolean;
-    continuation: Continuation;
+    sample: Sample | null;
 }
 
-export function createVoiceBank(context: AudioContext, graph: MixGraph, samples: SampleBank): VoiceBank {
-    const { bus, noiseBuffer } = graph;
+interface Voice {
+    readonly sources: readonly AudioScheduledSourceNode[];
+    readonly gain: AudioParam;
+    readonly at: number;
+    readonly end: number;
+    /** A bowed note: the others are too short for a pause to hold them. */
+    readonly bowed?: HeldNote;
+    cut?: boolean;
+}
+
+interface Envelope {
+    attack: number;
+    peak: number;
+    /** Where the level is when the release starts. Null for a plucked string, which fades from its peak. */
+    settled: number | null;
+    length: number;
+    release: number;
+    fade: 'linear' | 'exponential';
+}
+
+/** An exponential ramp never reaches 0. */
+const SILENCE = 0.0001;
+
+const isBowed = (timbre: Timbre) => timbre === 'strings' || timbre === 'cello';
+
+/** A recording has its own attack and its own end: these ones only avoid a click. */
+function recordedEnvelope({ timbre, length, volume }: Note, duration: number): Envelope {
+    const release = timbre === 'harp' ? 0.16 : 0.13;
+    const heard = Math.min(length, Math.max(0.03, duration - release - 0.04));
+    return {
+        attack: Math.min(isBowed(timbre) ? 0.055 : 0.012, heard * 0.4),
+        peak: volume * 1.7,
+        settled: volume * 1.25,
+        length: heard,
+        release,
+        fade: 'linear',
+    };
+}
+
+function synthEnvelope({ timbre, length, volume }: Note): Envelope {
+    const { attack, release } = SYNTH[timbre];
+    return {
+        attack: Math.min(attack, length * 0.4),
+        peak: volume,
+        settled: timbre === 'harp' ? null : volume * 0.8,
+        length,
+        release,
+        fade: 'exponential',
+    };
+}
+
+function fadeOut(gain: AudioParam, { fade }: Envelope, at: number) {
+    if (fade === 'linear') gain.linearRampToValueAtTime(0, at);
+    else gain.exponentialRampToValueAtTime(SILENCE, at);
+}
+
+function attackNote(gain: AudioParam, envelope: Envelope, at: number) {
+    const { attack, peak, settled, length, release } = envelope;
+    gain.setValueAtTime(SILENCE, at);
+    gain.linearRampToValueAtTime(peak, at + attack);
+    if (settled !== null) gain.setValueAtTime(settled, at + length);
+    fadeOut(gain, envelope, at + length + release);
+}
+
+/** The note fades in at the level where it was, instead of attacking again. */
+function pickUpNote(gain: AudioParam, envelope: Envelope, at: number, elapsed: number) {
+    const { attack, peak, settled, length, release } = envelope;
+    const begun = at - elapsed;
+    const back = elapsed + Math.min(0.025, (length + release - elapsed) / 2);
+    gain.setValueAtTime(0, at);
+    gain.linearRampToValueAtTime(levelAt(envelope, back), begun + back);
+    if (back < attack) gain.linearRampToValueAtTime(peak, begun + attack);
+    if (back < length && settled !== null) gain.setValueAtTime(settled, begun + length);
+    fadeOut(gain, envelope, begun + length + release);
+}
+
+function levelAt({ attack, peak, settled, length, release, fade }: Envelope, time: number) {
+    if (time < attack) return SILENCE + ((peak - SILENCE) * time) / attack;
+    if (time < length) return peak;
+    const from = settled ?? peak;
+    const released = (time - length) / release;
+    return fade === 'linear' ? from * (1 - released) : from * (SILENCE / from) ** released;
+}
+
+export type Voices = ReturnType<typeof createVoices>;
+
+export function createVoices(context: AudioContext, bus: MixBus, samples: SampleBank) {
     const live = new Set<Voice>();
-    let marking = false;
 
-    // Silence *each* scheduled voice, not just the bus: a future attack must
-    // not wake up after a quick resume and play on top of the new phrase.
-    // `keepCoda` spares the arrival coda (used by stop() right after resolve()).
-    function silence(keepCoda = false) {
-        const now = context.currentTime;
-        for (const voice of live) {
-            if (keepCoda && voice.coda) continue;
-            voice.silenced = true;
-            const { gain, sources, at } = voice;
-            gain.cancelScheduledValues(now);
-            gain.setValueAtTime(at > now ? 0 : gain.value, now);
-            if (at <= now) gain.linearRampToValueAtTime(0, now + 0.025);
-            for (const source of sources) {
-                try {
-                    source.stop(Math.max(at + 0.001, now + 0.03));
-                } catch {
-                    /* Source already ended. */
-                }
-            }
-        }
-    }
-
-    function track(
-        sources: (AudioBufferSourceNode | OscillatorNode)[],
-        gain: AudioParam,
-        nodes: AudioNode[],
-        at: number,
-        end?: number,
-        continuation?: Continuation
-    ) {
-        const voice: Voice = { sources, gain, at, end, continuation, coda: marking };
+    /** The sources of a voice stop together: the first to end takes the others away. */
+    function follow(voice: Voice, nodes: readonly AudioNode[]) {
         live.add(voice);
-        let left = sources.length;
-        for (const source of sources) {
+        for (const source of voice.sources)
             source.onended = () => {
-                source.disconnect();
-                if (--left === 0) {
-                    live.delete(voice);
-                    for (const node of nodes) node.disconnect();
-                }
+                if (!live.delete(voice)) return;
+                for (const node of [...voice.sources, ...nodes]) node.disconnect();
             };
-        }
     }
 
-    function playSampled(
-        { note, at, length, timbre, volume, pan, elapsed, resumed, continuation }: Strike,
-        sample: Sample
-    ) {
+    function recording({ note, at }: Note, sample: Sample, elapsed: number, end: number, output: AudioNode) {
         const source = context.createBufferSource();
-        const envelope = context.createGain();
-        const stereo = context.createStereoPanner();
         source.buffer = sample.buffer;
-        source.playbackRate.value = 2 ** ((note - sample.root) / 12);
-        stereo.pan.value = pan;
-        const attack = sampledAttack(timbre);
-        const release = sampledRelease(timbre);
-        const naturalLength = sample.buffer.duration / source.playbackRate.value;
-        const sustain = Math.min(length, Math.max(0.03, naturalLength - release - 0.04));
-        const peakAt = Math.min(attack, sustain * 0.4);
-        const end = sustain + release;
-        if (resumed) {
-            const fade = Math.min(0.025, (end - elapsed) / 2);
-            const levelAt = (t: number) =>
-                t < peakAt
-                    ? 0.0001 + ((volume * 1.7 - 0.0001) * t) / peakAt
-                    : t < sustain
-                      ? volume * 1.7
-                      : volume * 1.25 * Math.max(0, 1 - (t - sustain) / release);
-            envelope.gain.setValueAtTime(0, at);
-            envelope.gain.linearRampToValueAtTime(levelAt(elapsed + fade), at + fade);
-            if (peakAt > elapsed + fade) envelope.gain.linearRampToValueAtTime(volume * 1.7, at + peakAt - elapsed);
-            if (sustain > elapsed + fade) envelope.gain.setValueAtTime(volume * 1.25, at + sustain - elapsed);
-            envelope.gain.linearRampToValueAtTime(0, at + end - elapsed);
-        } else {
-            envelope.gain.setValueAtTime(0.0001, at);
-            envelope.gain.linearRampToValueAtTime(volume * 1.7, at + peakAt);
-            envelope.gain.setValueAtTime(volume * 1.25, at + sustain);
-            envelope.gain.linearRampToValueAtTime(0, at + end);
-        }
-        source.connect(envelope).connect(stereo).connect(bus);
-        track([source], envelope.gain, [envelope, stereo], at, at + end - elapsed, continuation);
-        if (resumed) source.start(at, elapsed * source.playbackRate.value);
-        else source.start(at);
-        source.stop(at + end - elapsed + 0.01);
+        source.playbackRate.value = rateOf(note, sample);
+        source.connect(output);
+        source.start(at, elapsed * source.playbackRate.value);
+        source.stop(end + 0.01);
+        return { sources: [source], nodes: [] };
     }
 
-    function playSynth({ note, at, length, timbre, volume, pan, elapsed, resumed, continuation }: Strike) {
-        const { wave, cutoff, attack, release, harmonics } = SYNTH[timbre];
-        const envelope = context.createGain();
+    function oscillators({ timbre, note, at }: Note, end: number, output: AudioNode) {
+        const { wave, cutoff, partials } = SYNTH[timbre];
         const filter = context.createBiquadFilter();
-        const stereo = context.createStereoPanner();
         filter.type = 'lowpass';
         filter.frequency.value = cutoff;
-        stereo.pan.value = pan;
-        filter.connect(envelope).connect(stereo).connect(bus);
-        const peakAt = Math.min(attack, length * 0.4);
-        const end = length + release;
-        if (resumed) {
-            const fade = Math.min(0.025, (end - elapsed) / 2);
-            const levelAt = (t: number) =>
-                t < peakAt
-                    ? 0.0001 + ((volume - 0.0001) * t) / peakAt
-                    : t < length
-                      ? volume
-                      : volume * 0.8 * (0.0001 / (volume * 0.8)) ** ((t - length) / release);
-            envelope.gain.setValueAtTime(0, at);
-            envelope.gain.linearRampToValueAtTime(levelAt(elapsed + fade), at + fade);
-            if (peakAt > elapsed + fade) envelope.gain.linearRampToValueAtTime(volume, at + peakAt - elapsed);
-            if (length > elapsed + fade) envelope.gain.setValueAtTime(volume * 0.8, at + length - elapsed);
-            envelope.gain.exponentialRampToValueAtTime(0.0001, at + end - elapsed);
-        } else {
-            envelope.gain.setValueAtTime(0.0001, at);
-            envelope.gain.linearRampToValueAtTime(volume, at + peakAt);
-            if (timbre !== 'harp') envelope.gain.setValueAtTime(volume * 0.8, at + length);
-            envelope.gain.exponentialRampToValueAtTime(0.0001, at + end);
-        }
-        const oscillators: OscillatorNode[] = [];
-        const partials: GainNode[] = [];
-        for (const [multiple, amount] of harmonics) {
+        filter.connect(output);
+        const nodes: AudioNode[] = [filter];
+        const sources = partials.map(([multiple, amount]) => {
             const oscillator = context.createOscillator();
             const partial = context.createGain();
             oscillator.type = wave;
-            oscillator.frequency.setValueAtTime(midi(note) * multiple, at);
+            oscillator.frequency.setValueAtTime(hz(note) * multiple, at);
             partial.gain.value = amount;
             oscillator.connect(partial).connect(filter);
-            oscillators.push(oscillator);
-            partials.push(partial);
+            nodes.push(partial);
             oscillator.start(at);
-            oscillator.stop(at + end - elapsed + 0.03);
-        }
-        track(
-            oscillators,
-            envelope.gain,
-            [...partials, filter, envelope, stereo],
-            at,
-            at + end - elapsed,
-            continuation
+            oscillator.stop(end + 0.03);
+            return oscillator;
+        });
+        return { sources, nodes };
+    }
+
+    function sound(note: Note, sample: Sample | null, elapsed: number) {
+        const envelope = sample
+            ? recordedEnvelope(note, sample.buffer.duration / rateOf(note.note, sample))
+            : synthEnvelope(note);
+        const end = note.at - elapsed + envelope.length + envelope.release;
+        const gain = context.createGain();
+        const stereo = context.createStereoPanner();
+        stereo.pan.value = note.pan;
+        if (elapsed > 0) pickUpNote(gain.gain, envelope, note.at, elapsed);
+        else attackNote(gain.gain, envelope, note.at);
+        gain.connect(stereo).connect(bus.input);
+        const { sources, nodes } = sample ? recording(note, sample, elapsed, end, gain) : oscillators(note, end, gain);
+        const bowed = isBowed(note.timbre) && { bowed: { ...note, elapsed, sample } };
+        follow({ sources, gain: gain.gain, at: note.at, end, ...bowed }, [...nodes, gain, stereo]);
+    }
+
+    const play = (note: Note) => sound(note, nearestSample(note.timbre, note.note, samples), 0);
+
+    /** With the same instrument, even if its recording has come during the pause. */
+    const pickUp = ({ elapsed, sample, ...note }: HeldNote) =>
+        sound({ ...note, at: context.currentTime }, sample, elapsed);
+
+    /** The long notes that are heard now. One that starts right now is not: its step is still to be played. */
+    function sounding(): HeldNote[] {
+        const now = context.currentTime;
+        return [...live].flatMap(({ bowed, cut, at, end }) =>
+            bowed && !cut && at < now && end > now ? { ...bowed, elapsed: bowed.elapsed + now - at } : []
         );
     }
 
-    function play(
-        note: number,
-        at: number,
-        length: number,
-        timbre: Timbre,
-        volume: number,
-        pan = 0,
-        resumed: HeldVoice | null = null
-    ) {
-        // Keep the same arrangement while the recordings load, then switch
-        // voices independently to real instrumental attacks and body.
-        // A resumed sustain keeps the same instrument even if samples finish
-        // decoding during the pause. Its source starts at the elapsed offset,
-        // while its envelope fades in at the *current* level, not a new attack.
-        const sample = resumed ? resumed.sample : nearestSample(timbre, note, samples.bank);
-        const elapsed = resumed?.elapsed ?? 0;
-        const continuation: Continuation = { note, length, timbre, volume, pan, sample };
-        const strike: Strike = {
-            note,
-            at,
-            length,
-            timbre,
-            volume,
-            pan,
-            elapsed,
-            resumed: resumed !== null,
-            continuation,
-        };
-        if (sample) playSampled(strike, sample);
-        else playSynth(strike);
+    /** Cuts the voices themselves, not only their bus: a note to come would be heard after a quick resume. */
+    function silence() {
+        const now = context.currentTime;
+        for (const voice of live) {
+            const { sources, gain, at } = voice;
+            voice.cut = true;
+            gain.cancelScheduledValues(now);
+            gain.setValueAtTime(at > now ? 0 : gain.value, now);
+            if (at <= now) gain.linearRampToValueAtTime(0, now + 0.025);
+            for (const source of sources) source.stop(Math.max(at + 0.001, now + 0.03));
+        }
     }
 
-    function percussion(at: number, kind: Percussion, volume: number) {
+    function percussion(kind: Percussion, at: number, volume: number) {
         const { type, cutoff, length } = PERCUSSION[kind];
         const source = context.createBufferSource();
-        source.buffer = noiseBuffer;
+        source.buffer = bus.noise;
         const filter = context.createBiquadFilter();
         filter.type = type;
         filter.frequency.value = cutoff;
         const gain = context.createGain();
         gain.gain.setValueAtTime(volume, at);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-        source.connect(filter).connect(gain).connect(bus);
-        track([source], gain.gain, [filter, gain], at);
+        gain.gain.exponentialRampToValueAtTime(SILENCE, at + length);
+        source.connect(filter).connect(gain).connect(bus.input);
         source.start(at);
         source.stop(at + length + 0.01);
-        if (kind === 'timpani') play(33, at, 0.14, 'bass', volume * 0.8);
+        follow({ sources: [source], gain: gain.gain, at, end: at + length }, [filter, gain]);
+        if (kind === 'timpani') play({ timbre: 'bass', note: 33, at, length: 0.14, volume: volume * 0.8, pan: 0 });
     }
 
-    // A short low sine thump (kit kick / heartbeat), pitch falling
-    // from `from` Hz to about 45 Hz. Below the key register, so never out of key.
-    function thump(at: number, volume: number, from = 116) {
+    /** A low thud, whose pitch falls from `from` hertz: under the notes, so never out of key. */
+    function thump(at: number, volume: number, from: number) {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
         oscillator.type = 'sine';
         oscillator.frequency.setValueAtTime(from, at);
         oscillator.frequency.exponentialRampToValueAtTime(45, at + 0.13);
-        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.setValueAtTime(SILENCE, at);
         gain.gain.linearRampToValueAtTime(volume, at + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
-        oscillator.connect(gain).connect(bus);
-        track([oscillator], gain.gain, [gain], at);
+        gain.gain.exponentialRampToValueAtTime(SILENCE, at + 0.2);
+        oscillator.connect(gain).connect(bus.input);
         oscillator.start(at);
         oscillator.stop(at + 0.22);
+        follow({ sources: [oscillator], gain: gain.gain, at, end: at + 0.2 }, [gain]);
     }
 
-    return {
-        live,
-        setMarking(value: boolean) {
-            marking = value;
-        },
-        track,
-        silence,
-        play,
-        percussion,
-        thump,
-    };
+    return { play, pickUp, percussion, thump, sounding, silence };
 }
+
+const rateOf = (note: number, { root }: Sample) => 2 ** ((note - root) / 12);

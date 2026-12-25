@@ -2,13 +2,17 @@ import { acceptsInput, isRaceRunning } from '../race-phase.ts';
 import { stepAt } from '../clock.ts';
 import { press, release } from '../input.ts';
 import { resumeRace, startRace, togglePauseRace } from '../race-transitions.ts';
-import { isEditableTarget, reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { playSound, startMusicForLevel } from './audio.ts';
 import { state } from './context.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { resetRun } from './run.ts';
 import { pushState } from './sync.ts';
 import { handleResize } from './view.ts';
+
+const isField = (target: EventTarget | null) =>
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
 
 /** They go when the page is left (`state.leaving`). */
 export function registerEvents(container: HTMLElement) {
@@ -46,7 +50,7 @@ const JUMP_CODES = ['Space', 'ArrowUp', 'KeyW'];
 
 function onKeyDown(event: KeyboardEvent) {
     // With a modifier, the key belongs to the browser: Ctrl+R, Ctrl+P.
-    if (isEditableTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+    if (isField(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
         return;
     }
 
@@ -69,7 +73,7 @@ function onKeyDown(event: KeyboardEvent) {
 }
 
 function onKeyUp(event: KeyboardEvent) {
-    if (JUMP_CODES.includes(event.code) && !isEditableTarget(event.target)) {
+    if (JUMP_CODES.includes(event.code) && !isField(event.target)) {
         event.preventDefault();
         release(state.race.input, stepAt(state.race.clock, event.timeStamp));
     }

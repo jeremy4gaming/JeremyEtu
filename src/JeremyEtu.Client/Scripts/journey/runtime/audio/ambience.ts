@@ -1,295 +1,178 @@
-// Ambience: the shared noise buffer, the weather layers on the ambient bus, the wind (which follows the speed), and
-// the weather, storm and heat beds on each frame.
+// The ambience: the wind, which follows the speed, the weather, and the storm of a Libre run. Three loops of one buffer
+// of noise are heard through a few filters, the beds.
+import { clamp01, hz } from '../../../shared/math.ts';
 import { required } from '../../../shared/required.ts';
 import { rootOf } from '../../sfx.ts';
-import { musicAccent } from './cues.ts';
-import { createStormAudio, STORM_AUDIO, stormAudio } from './storm.ts';
-import { createWeatherMix, weatherMix } from './weather.ts';
-import type { Channel, WeatherLayers, WeatherMix } from './types.ts';
 import type { JourneyState } from '../state.ts';
+import { STORM_BED, stormBed } from './storm.ts';
+import { weatherMix } from './weather.ts';
 
-// One buffer for every bed, built inside the gesture of Start: two seconds of white noise (the wind, the air of the
-// weather), then two seconds of rain, sparse droplets looped on their own region.
+/** A parameter, with the value that it is going to. */
+interface Fader {
+    readonly param: AudioParam;
+    target: number;
+}
+interface Bed {
+    readonly tone: Fader;
+    readonly level: Fader;
+}
+export type Ambience = ReturnType<typeof createAmbience>;
+type Mix = ReturnType<typeof weatherMix>;
+
+// The buffer: white noise for the wind and the air, then rain.
 const WHITE_SECONDS = 2;
-const PATTER_SECONDS = 2;
+const RAIN_SECONDS = 2;
+const DROPS_PER_SECOND = 70;
 
-export function createAmbientBuffer(context: AudioContext) {
+function createNoise(context: AudioContext) {
     const rate = context.sampleRate;
     const white = Math.floor(rate * WHITE_SECONDS);
-    const patter = Math.floor(rate * PATTER_SECONDS);
-    const buffer = context.createBuffer(1, white + patter, rate);
+    const end = white + Math.floor(rate * RAIN_SECONDS);
+    const buffer = context.createBuffer(1, end, rate);
     const data = buffer.getChannelData(0);
-    for (let index = 0; index < white; index++) data[index] = Math.random() * 2 - 1;
-    const end = white + patter;
-    for (let index = white; index < end; index++) data[index] = (Math.random() * 2 - 1) * 0.025;
-    // About 70 droplets per second (Poisson spacing), each a few ms long.
+    for (let index = 0; index < end; index++) data[index] = (Math.random() * 2 - 1) * (index < white ? 1 : 0.025);
+    // Each drop rings for a few milliseconds, at its own pitch.
     let position = white + Math.floor(Math.random() * rate * 0.01);
     while (position < end) {
-        const size = Math.random();
-        const amplitude = 0.12 + 0.88 * size * size;
+        let level = 0.12 + 0.88 * Math.random() ** 2;
         const decay = Math.exp(-1 / (rate * (0.0012 + Math.random() * 0.004)));
-        const step = (2 * Math.PI * (1400 + Math.random() * 2800)) / rate;
-        let envelope = amplitude;
-        for (let index = position, phase = 0; index < end && envelope > 0.002; index++, phase += step) {
+        const pitch = (2 * Math.PI * (1400 + Math.random() * 2800)) / rate;
+        for (let index = position; index < end && level > 0.002; index++, level *= decay)
             data[index] =
-                required(data[index], 'ambient buffer sample') +
-                envelope * ((Math.random() * 2 - 1) * 0.55 + Math.sin(phase) * 0.45);
-            envelope *= decay;
-        }
-        position += 1 + Math.floor((-Math.log(1 - Math.random() * 0.999) * rate) / 70);
+                required(data[index], 'noise') +
+                level * ((Math.random() * 2 - 1) * 0.55 + Math.sin((index - position) * pitch) * 0.45);
+        position += 1 + Math.floor((-Math.log(1 - Math.random() * 0.999) * rate) / DROPS_PER_SECOND);
     }
     return { buffer, whiteEnd: white / rate };
 }
 
-export function loopSource(context: AudioContext, buffer: AudioBuffer, from: number, to: number, rate: number) {
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.loopStart = from;
-    source.loopEnd = to;
-    source.playbackRate.value = rate;
-    return source;
-}
+export function createAmbience(context: AudioContext, output: AudioNode) {
+    const { buffer, whiteEnd } = createNoise(context);
 
-// Weather layers on the ambient bus: two persistent sources over the shared
-// buffer (the living-world budget allows +2 loops). The air bed (white
-// region, slower rate, so it never lines up with the wind loop) feeds the
-// sandstorm hiss, the mist hush and the heat shimmer (a narrow in-key band);
-// the rain source (patter region) plus a high air hiss make the drizzle.
-// Gusts, breeze and the storm's roar reuse the existing wind loop.
-export function createWeatherLayers(
-    context: AudioContext,
-    ambient: GainNode,
-    buffer: AudioBuffer,
-    whiteEnd: number,
-    windFilter: BiquadFilterNode,
-    windLevel: GainNode
-): WeatherLayers {
-    const air = loopSource(context, buffer, 0, whiteEnd, 0.87);
-    const rain = loopSource(context, buffer, whiteEnd, whiteEnd + PATTER_SECONDS, 1);
-    const layer = (source: AudioBufferSourceNode, type: BiquadFilterType, frequency: number, q: number) => {
+    function loop(from: number, to: number, rate: number, offset: number) {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.loopStart = from;
+        source.loopEnd = to;
+        source.playbackRate.value = rate;
+        source.start(0, offset);
+        return source;
+    }
+
+    function bed(source: AudioNode, type: BiquadFilterType, tone: number, q: number, to = output): Bed {
         const filter = context.createBiquadFilter();
         filter.type = type;
-        filter.frequency.value = frequency;
+        filter.frequency.value = tone;
         filter.Q.value = q;
-        const level = context.createGain();
-        level.gain.value = 0;
-        source.connect(filter).connect(level).connect(ambient);
-        return { filter, level };
-    };
-    const patter = layer(rain, 'highpass', 1100, 0.6);
-    const drizzle = layer(air, 'highpass', 5200, 0.5);
-    const storm = layer(air, 'bandpass', 950, 0.6);
-    const mist = layer(air, 'bandpass', 1500, 0.5);
-    const heat = layer(air, 'bandpass', 1175, 16);
-    // Storm chase (Libre): a roaring wall (low-pass that opens as the
-    // front approaches, panned from behind-left toward the centre) and a low
-    // rumble, both on the air bed: no new source.
-    const roarFilter = context.createBiquadFilter();
-    roarFilter.type = 'lowpass';
-    roarFilter.frequency.value = STORM_AUDIO.toneFar;
-    roarFilter.Q.value = 0.8;
-    const roarPan = context.createStereoPanner();
-    roarPan.pan.value = STORM_AUDIO.panFar;
-    const roarLevel = context.createGain();
-    roarLevel.gain.value = 0;
-    air.connect(roarFilter).connect(roarPan).connect(roarLevel).connect(ambient);
-    const rumble = layer(air, 'lowpass', 95, 0.7);
-    air.start(0, whiteEnd * 0.37);
-    rain.start(0, whiteEnd + 0.61);
-    const channel = (param: AudioParam): Channel => ({ param, last: NaN });
-    const layers = {
-        sources: [air, rain],
-        nodes: [
-            patter.filter,
-            patter.level,
-            drizzle.filter,
-            drizzle.level,
-            storm.filter,
-            storm.level,
-            mist.filter,
-            mist.level,
-            heat.filter,
-            heat.level,
-            roarFilter,
-            roarLevel,
-            rumble.filter,
-            rumble.level,
-            roarPan,
-        ],
-        roar: channel(roarLevel.gain),
-        roarTone: channel(roarFilter.frequency),
-        roarPan: channel(roarPan.pan),
-        rumble: channel(rumble.level.gain),
-        chase: createStormAudio(),
-        patter: channel(patter.level.gain),
-        patterTone: channel(patter.filter.frequency),
-        drizzle: channel(drizzle.level.gain),
-        storm: channel(storm.level.gain),
-        stormTone: channel(storm.filter.frequency),
-        mist: channel(mist.level.gain),
-        heat: channel(heat.level.gain),
-        heatTone: channel(heat.filter.frequency),
-        windTone: channel(windFilter.frequency),
-        windLevel: channel(windLevel.gain),
-        fades: [] as Channel[],
-        mix: createWeatherMix(),
-        mood: { brightness: 0.5, density: 0.5 },
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        source.connect(filter).connect(gain).connect(to);
+        return {
+            tone: { param: filter.frequency, target: tone },
+            level: { param: gain.gain, target: 0 },
+        };
+    }
+
+    const wind = loop(0, whiteEnd, 1, 0);
+    // Slower than the wind: the two loops never line up.
+    const air = loop(0, whiteEnd, 0.87, whiteEnd * 0.37);
+    const rain = loop(whiteEnd, whiteEnd + RAIN_SECONDS, 1, whiteEnd + 0.61);
+    const { pan, tone } = STORM_BED;
+    const front = context.createStereoPanner();
+    front.pan.value = pan.far;
+    front.connect(output);
+    return {
+        beds: {
+            wind: bed(wind, 'lowpass', 480, 1),
+            patter: bed(rain, 'highpass', 1100, 0.6),
+            drizzle: bed(air, 'highpass', 5200, 0.5),
+            sand: bed(air, 'bandpass', 950, 0.6),
+            mist: bed(air, 'bandpass', 1500, 0.5),
+            heat: bed(air, 'bandpass', 1175, 16),
+            roar: bed(air, 'lowpass', tone.far, 0.8, front),
+            rumble: bed(air, 'lowpass', 95, 0.7),
+        },
+        roarPan: { param: front.pan, target: pan.far },
+        /** A sandstorm has been heard, and not yet its end. */
         stormed: false,
     };
-    layers.fades = [
-        layers.windLevel,
-        layers.patter,
-        layers.drizzle,
-        layers.storm,
-        layers.mist,
-        layers.heat,
-        layers.roar,
-        layers.rumble,
-    ];
-    return layers;
 }
 
-// Ramp only on a real change: a steady weather adds no automation events.
-function ramp(channel: Channel, value: number, now: number, rise: number, fall: number = rise) {
-    const last = channel.last;
-    if (Math.abs(value - last) <= Math.abs(value) * 0.004 + 1e-6) return;
-    channel.last = value;
-    channel.param.setTargetAtTime(value, now, value > last || last !== last ? rise : fall);
-}
+/** Four times what the beds are written for (12 dB), to be heard under a score that plays louder than the ambience. */
+const TRIM = 4;
 
-// Without it, the ambience would be masked by the score at its default volume (35 %). With these 12 dB, the wind at full
-// speed sits about 24 dB under the score, the weather between 18 and 30, and a sandstorm with gusts about 10 (K-weighted).
-const AMBIENT_TRIM = 4;
+/** Up to the fastest of Flow, above the cap of a run: Flow is heard in the wind. */
+const WIND_SPEED = { min: 5, max: 52 };
+export const windIntensity = (speed: number) => clamp01((speed - WIND_SPEED.min) / (WIND_SPEED.max - WIND_SPEED.min));
 
-// The wind follows the speed up to the fastest of Flow, above the cap of a run, so that Flow is heard.
-export const WIND_SPEED = Object.freeze({ min: 5, max: 52, level: 0.006, levelSpan: 0.03, tone: 350, toneSpan: 900 });
-export function windIntensity(speed: number) {
-    const value = (speed - WIND_SPEED.min) / (WIND_SPEED.max - WIND_SPEED.min);
-    return value > 0 ? (value < 1 ? value : 1) : 0;
-}
-
-// About five times per second, and at a pause, an end or a change of visibility. Silent when nothing is played; mute and
-// volumes act on the buses.
+/** Five times a second during a run, and when it pauses or ends. The volumes and the mute are on the buses. */
 export function updateAmbient(state: JourneyState) {
-    const audio = state.audio;
+    const { audio, playing, paused, scoreMusic } = state;
     if (!audio) return;
-    const { context, windFilter, windLevel } = audio;
-    const now = context.currentTime;
-    const live = state.playing && !state.paused;
-    const intensity = live ? windIntensity(state.speed) : 0;
-    const windTone = WIND_SPEED.tone + intensity * WIND_SPEED.toneSpan;
-    const windBase = WIND_SPEED.level + intensity * WIND_SPEED.levelSpan;
-    const layers = audio.weather;
-    if (!layers) {
-        windFilter.frequency.setTargetAtTime(windTone, now, 0.3);
-        windLevel.gain.setTargetAtTime(live ? windBase * AMBIENT_TRIM : 0, now, 0.3);
-        return;
+    const { ambience, context } = audio;
+    const mix = weatherMix(playing ? state.weather : null);
+    if (playing && !paused) {
+        playWeather(state, ambience, mix, context.currentTime);
+        skyOpens(state, ambience, mix);
+    } else {
+        for (const { level } of Object.values(ambience.beds)) fade(level, context.currentTime, 0, 0.3);
+        state.sfx?.hush();
+        if (!playing) ambience.stormed = false;
     }
-    const mix = weatherMix(state.weather ?? null, layers.mix);
-    if (live) weatherBeds(state, layers, mix, windTone, windBase, now);
-    else fadeBeds(state, layers, now);
-    if (state.scoreMusic) {
-        const mood = layers.mood;
-        mood.brightness = state.playing ? mix.brightness : 0.5;
-        mood.density = state.playing ? mix.density : 0.5;
-        state.scoreMusic.setMood(mood);
-    }
+    scoreMusic?.setMood(mix.brightness, mix.density);
 }
 
-// Pause, end, menu: every layer fades like the wind always has, and a
-// wing loop still open fades quietly (no fold cue on a menu).
-function fadeBeds(state: JourneyState, layers: WeatherLayers, now: number) {
-    state.sfx?.hush();
-    ramp(layers.windTone, 350, now, 0.3);
-    for (const fade of layers.fades) ramp(fade, 0, now, 0.3);
-    if (!state.playing) layers.stormed = false;
+/** A steady value adds nothing to the timeline of its parameter. */
+function fade(fader: Fader, now: number, value: number, rise: number, fall = rise) {
+    const { param, target } = fader;
+    if (Math.abs(value - target) <= Math.abs(value) * 0.004 + 1e-6) return;
+    fader.target = value;
+    param.setTargetAtTime(value, now, value > target ? rise : fall);
 }
 
-function weatherBeds(
-    state: JourneyState,
-    layers: WeatherLayers,
-    mix: WeatherMix,
-    windTone: number,
-    windBase: number,
-    now: number
-) {
-    // Slow incommensurate wanders so no layer ever sounds like a loop.
+function playWeather(state: JourneyState, { beds, roarPan }: Ambience, mix: Mix, now: number) {
+    const { breeze, mist, drizzle, sandstorm, heat, gust, front } = mix;
+    const speed = windIntensity(state.speed);
+    // Two slow waves that never meet: no bed ever sounds like a loop.
     const drift = Math.sin(now * 0.37) * 0.6 + Math.sin(now * 0.113 + 1.7) * 0.4;
     const flutter = Math.sin(now * 1.9) * 0.5 + Math.sin(now * 0.71 + 0.4) * 0.5;
-    windBed(layers, mix, windTone, windBase, now);
-    rainBed(layers, mix.drizzle, flutter, drift, now);
-    sandBed(layers, mix, drift, now);
-    airBed(state, layers, mix, flutter, now);
-    chaseBed(state, layers, flutter, drift, now);
-    skyOpens(state, layers, mix);
-}
 
-// Breeze and storm lift the wind, mist hushes it, gusts swell and brighten it (400 to about 1400 Hz).
-function windBed(layers: WeatherLayers, mix: WeatherMix, windTone: number, windBase: number, now: number) {
-    const { breeze, mist, sandstorm, gust } = mix;
-    ramp(
-        layers.windTone,
-        Math.min(2200, windTone + breeze * 140 + sandstorm * 260 + gust * 900 - mist * 90),
-        now,
-        0.15,
-        0.4
-    );
-    // The sandstorm stays within 6 dB of the other weathers at the same intensity.
-    ramp(
-        layers.windLevel,
-        (windBase * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107 + gust * (0.012 + sandstorm * 0.01)) *
-            AMBIENT_TRIM,
-        now,
-        0.15,
-        0.45
-    );
-}
+    // The breeze and the sandstorm lift the wind, the mist hushes it, a gust swells and brightens it.
+    const windTone = 350 + speed * 900 + breeze * 140 + sandstorm * 260 + gust * 900 - mist * 90;
+    const wind = (0.006 + speed * 0.03) * (1 - mist * 0.45) + breeze * 0.006 + sandstorm * 0.0107;
+    fade(beds.wind.tone, now, Math.min(2200, windTone), 0.15, 0.4);
+    fade(beds.wind.level, now, (wind + gust * (0.012 + sandstorm * 0.01)) * TRIM, 0.15, 0.45);
 
-function rainBed(layers: WeatherLayers, drizzle: number, flutter: number, drift: number, now: number) {
-    ramp(layers.patter, drizzle * 0.013 * (0.85 + flutter * 0.15) * AMBIENT_TRIM, now, 0.6);
-    if (drizzle > 0) ramp(layers.patterTone, 1100 * (1 + drift * 0.12), now, 0.8);
-    ramp(layers.drizzle, drizzle * 0.0018 * AMBIENT_TRIM, now, 0.6);
-}
+    if (drizzle > 0) fade(beds.patter.tone, now, 1100 * (1 + drift * 0.12), 0.8);
+    fade(beds.patter.level, now, drizzle * 0.013 * (0.85 + flutter * 0.15) * TRIM, 0.6);
+    fade(beds.drizzle.level, now, drizzle * 0.0018 * TRIM, 0.6);
 
-// Storm: sand hiss, plus a distant muffled roar while a front approaches.
-function sandBed(layers: WeatherLayers, mix: WeatherMix, drift: number, now: number) {
-    const { sandstorm, gust, front } = mix;
-    ramp(
-        layers.storm,
-        (sandstorm * (0.0107 + gust * 0.008) + front * (1 - sandstorm) * 0.007) * AMBIENT_TRIM,
-        now,
-        0.6
-    );
-    if (sandstorm > 0 || front > 0)
-        ramp(layers.stormTone, (sandstorm > front ? 950 : 520) * (1 + drift * 0.18), now, 0.8);
-}
+    // The hiss of the sand, or its distant and muffled roar as long as the front has not come.
+    const sand = sandstorm * (0.0107 + gust * 0.008) + front * (1 - sandstorm) * 0.007;
+    if (sand > 0) fade(beds.sand.tone, now, (sandstorm > front ? 950 : 520) * (1 + drift * 0.18), 0.8);
+    fade(beds.sand.level, now, sand * TRIM, 0.6);
 
-// The murmur of the mist, then the shimmer of the heat on the root of the music (a narrow band in the key).
-function airBed(state: JourneyState, layers: WeatherLayers, mix: WeatherMix, flutter: number, now: number) {
-    const { mist, heat } = mix;
-    ramp(layers.mist, mist * 0.004 * AMBIENT_TRIM, now, 0.8);
-    const root = rootOf(state.scoreMusic?.getBiome() ?? state.level?.id);
-    ramp(layers.heatTone, 440 * 2 ** ((root + 24 - 69) / 12), now, heat > 0 ? 0.5 : 0.01);
-    ramp(layers.heat, heat * 0.02 * (0.75 + flutter * 0.25) * AMBIENT_TRIM, now, 0.5);
-}
+    fade(beds.mist.level, now, mist * 0.004 * TRIM, 0.8);
 
-// The storm chase (Libre). Slow wanders keep the roar alive.
-function chaseBed(state: JourneyState, layers: WeatherLayers, flutter: number, drift: number, now: number) {
-    const chase = stormAudio(state.storm, state.mode, layers.chase);
-    ramp(layers.roar, chase.roar * (0.9 + flutter * 0.1) * AMBIENT_TRIM, now, 0.35, 0.8);
-    ramp(layers.rumble, chase.rumble * (0.9 + drift * 0.1) * AMBIENT_TRIM, now, 0.4, 0.9);
-    if (chase.danger > 0) {
-        ramp(layers.roarTone, chase.tone * (1 + drift * 0.06), now, 0.4, 0.8);
-        ramp(layers.roarPan, chase.pan, now, 0.5);
+    // A narrow band, two octaves above the root of the music: the heat shimmers in tune.
+    fade(beds.heat.tone, now, hz(rootOf(state.scoreMusic?.getBiome()) + 24), heat > 0 ? 0.5 : 0.01);
+    fade(beds.heat.level, now, heat * 0.02 * (0.75 + flutter * 0.25) * TRIM, 0.5);
+
+    const storm = stormBed(state.storm.danger);
+    if (storm.roar > 0) {
+        fade(roarPan, now, storm.pan, 0.5);
+        fade(beds.roar.tone, now, storm.tone * (1 + drift * 0.06), 0.4, 0.8);
     }
+    fade(beds.roar.level, now, storm.roar * (0.9 + flutter * 0.1) * TRIM, 0.35, 0.8);
+    fade(beds.rumble.level, now, storm.rumble * (0.9 + drift * 0.1) * TRIM, 0.4, 0.9);
 }
 
-// "The sky opens": one horn accent when a sandstorm clears.
-function skyOpens(state: JourneyState, layers: WeatherLayers, mix: WeatherMix) {
-    if (mix.sandstorm > 0.35) layers.stormed = true;
-    else if (layers.stormed && mix.sandstorm < 0.1 && mix.visibility >= 0.9) {
-        layers.stormed = false;
-        musicAccent(state);
+/** Three horns when a sandstorm clears. */
+function skyOpens({ scoreMusic }: JourneyState, ambience: Ambience, { sandstorm, visibility }: Mix) {
+    if (sandstorm > 0.35) ambience.stormed = true;
+    else if (ambience.stormed && sandstorm < 0.1 && visibility >= 0.9) {
+        ambience.stormed = false;
+        scoreMusic?.accent();
     }
 }

@@ -7,7 +7,7 @@ const rules = await import('../../../Scripts/journey/vfx-rules.ts');
 function badLayers(layers: readonly (typeof rules.STORM_LAYERS)[number][]) {
     const covering = layers.filter((layer) => layer.z >= rules.RIDER_Z && rules.stormLayerExtent(layer) > -0.5);
     const unsorted = layers.filter((layer, i) => layer.z < (layers[i - 1]?.z ?? -Infinity));
-    return [...covering, ...unsorted].map(({ name }) => name);
+    return [...covering, ...unsorted].map(({ z }) => z);
 }
 
 void test('Rules: tiers only degrade, the storm never covers the rider, engulf and pulse timing', async () => {

@@ -8,7 +8,7 @@ import { levelFolder } from './support/level-files.ts';
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-const COLOR_FIELDS = ['skyTop', 'skyBottom', 'distantColor', 'midColor', 'groundColor', 'accentColor'];
+const COLOR_FIELDS = ['skyTop', 'skyBottom', 'midColor', 'groundColor', 'accentColor'];
 
 interface LevelPoint {
     x?: unknown;

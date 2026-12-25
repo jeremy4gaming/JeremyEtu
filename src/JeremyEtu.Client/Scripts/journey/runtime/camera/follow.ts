@@ -80,7 +80,6 @@ export function followRider(state: JourneyState, delta: number, simulationTime: 
     const profile = profileFor(state);
     const frame = frameState(state);
     const mode = cameraMode(state);
-    frame.mode = mode;
     if (mode === 'photo') {
         framePhoto(state, delta);
         return;
@@ -125,7 +124,6 @@ function followPlay(state: JourneyState, frame: CameraFrame, profile: FrameProfi
     // Flow / storm / punch stop at max × VIEW_OVERSHOOT; only the big-air need may
     // go past it, up to airViewCap.
     target = Math.max(Math.min(target, bounds.max * VIEW_OVERSHOOT), airNeed.need);
-    frame.targetHeight = target;
     // Reduced motion keeps the (slow) zoom: it is what shows the route ahead.
     applyViewHeight(state, frame, stepViewHeight(frame.viewHeight, target, step, airborne));
     const width = frame.viewHeight * aspect;

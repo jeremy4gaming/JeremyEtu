@@ -22,7 +22,6 @@ export interface TrickSpec {
     bonus?: boolean;
 }
 export interface ChainName {
-    id: string;
     bit: number;
     name: string;
     bonus: number;

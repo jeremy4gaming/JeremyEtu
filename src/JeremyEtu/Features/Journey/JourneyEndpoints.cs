@@ -39,7 +39,6 @@ internal static class JourneyEndpoints
                         level.Biome,
                         level.SkyTop,
                         level.SkyBottom,
-                        level.DistantColor,
                         level.MidColor,
                         level.GroundColor,
                         level.AccentColor,
@@ -64,7 +63,7 @@ internal static class JourneyEndpoints
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
 
                 return TypedResults.Ok(new JourneyLevel(
-                    header.Id, header.Name, header.Subtitle, header.Biome, header.SkyTop, header.SkyBottom, header.DistantColor,
+                    header.Id, header.Name, header.Subtitle, header.Biome, header.SkyTop, header.SkyBottom,
                     header.MidColor, header.GroundColor, header.AccentColor, header.Difficulty, header.Length, terrain, pickups));
             });
         }

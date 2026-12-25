@@ -1,37 +1,24 @@
-// The Libre storm chase, from state.storm (storm.ts: gap u, danger
-// 0..1 = 1 - gap / 120, warn 0..2, lastChance, caught). Pure, allocation-free
-// with `out`; every value is monotonic in danger: the roar grows as danger²
-// and its low-pass opens from toneFar (distant, muffled) to toneNear (the
-// wall on top of the rider); it pans from behind-left toward the centre; the
-// rumble grows as danger^1.5. Zen and Voyage have no storm (silent).
-import { unit } from './weather.ts';
-import type { StormAudio, StormInput } from './types.ts';
+// How the storm of a Libre run is heard. In the other modes, its danger stays at 0.
+import { lerp } from '../../../shared/math.ts';
+import type { Storm } from '../../storm.ts';
 
-export const STORM_AUDIO = Object.freeze({
+/** From far behind on the left, and muffled, to the wall of sand over the rider. */
+export const STORM_BED = Object.freeze({
     roar: 0.045,
     rumble: 0.05,
-    toneFar: 180,
-    toneNear: 2600,
-    panFar: -0.75,
-    panNear: -0.15,
+    tone: { far: 180, near: 2600 },
+    pan: { far: -0.75, near: -0.15 },
 });
 
-export function createStormAudio(): StormAudio {
-    return { danger: 0, roar: 0, rumble: 0, tone: STORM_AUDIO.toneFar, pan: STORM_AUDIO.panFar, tension: 0 };
+export function stormBed(danger: number) {
+    const { roar, rumble, tone, pan } = STORM_BED;
+    return {
+        roar: roar * danger ** 2,
+        rumble: rumble * danger ** 1.5,
+        tone: tone.far * (tone.near / tone.far) ** danger,
+        pan: lerp(pan.far, pan.near, danger),
+    };
 }
 
-export function stormAudio(storm: StormInput | null, mode: string, out: StormAudio = createStormAudio()) {
-    out.danger = out.roar = out.rumble = out.tension = 0;
-    out.tone = STORM_AUDIO.toneFar;
-    out.pan = STORM_AUDIO.panFar;
-    if (!storm || typeof storm !== 'object' || storm.enabled !== true || mode === 'zen' || mode === 'voyage')
-        return out;
-    const danger = storm.caught === true ? 1 : unit(storm.danger, 0);
-    out.danger = danger;
-    out.roar = STORM_AUDIO.roar * danger * danger;
-    out.rumble = STORM_AUDIO.rumble * danger ** 1.5;
-    out.tone = STORM_AUDIO.toneFar * (STORM_AUDIO.toneNear / STORM_AUDIO.toneFar) ** danger;
-    out.pan = STORM_AUDIO.panFar + (STORM_AUDIO.panNear - STORM_AUDIO.panFar) * danger;
-    out.tension = storm.lastChance === true || storm.caught === true ? 2 : (storm.warn ?? 0) >= 2 ? 1 : 0;
-    return out;
-}
+/** What it adds to the score: 1 when the front is near, 2 from the last chance on. */
+export const stormTension = ({ warn, lastChance, caught }: Storm) => (lastChance || caught ? 2 : warn >= 2 ? 1 : 0);

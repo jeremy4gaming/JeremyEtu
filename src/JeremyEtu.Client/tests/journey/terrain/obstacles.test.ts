@@ -3,6 +3,7 @@
 // Voyage, a jump over them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { STORM } from '../../../Scripts/journey/storm.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { only } from '../support/events.ts';
 import type { Phrase, SeededLevel, TerrainLayout, Surface } from './helpers.ts';
@@ -144,11 +145,13 @@ void test('obstacles: readable ground, never on landing zones, near chasms or th
 
 // Moves the rider to the end of the rock; returns the speed before and after the first hit.
 function rideThroughRock(run: ReturnType<typeof makeRun>, rock: Rock) {
-    let hit: { before: number; after: number } | null = null;
+    let hit: { before: number; after: number; surge: number } | null = null;
     for (let i = 0; i < 120 && run.x < rock.x1 + 2; i++) {
-        const before = run.speed;
+        const before = run.speed,
+            front = run.storm.x;
         step(run, DT);
-        if (hit === null && only(run.recorded, 'obstacle:hit').length) hit = { before, after: run.speed };
+        if (hit === null && only(run.recorded, 'obstacle:hit').length)
+            hit = { before, after: run.speed, surge: run.storm.x - front };
     }
     return hit;
 }
@@ -213,8 +216,6 @@ function earlyRockStumbles(seed: number) {
     run.combo.tricks = 1;
     run.combo.pending = 500;
     run.combo.grace = 5;
-    assert.ok(run.storm);
-    const surged = run.storm.surged;
     const speeds = rideThroughRock(run, early);
     const eventTypes = run.recorded.map(({ type }) => type);
     assert.ok(
@@ -230,7 +231,7 @@ function earlyRockStumbles(seed: number) {
     assert.ok(Math.abs(speeds.after - speeds.before * HAZARD.softKeep) < 0.05, JSON.stringify(speeds));
     assert.ok(speeds.after > 15, 'a rock at the start never drops the rider to the floor');
     assert.ok(run.wipeout > 0 && run.wipeout <= HAZARD.stumble);
-    assert.ok(run.storm.surged > surged, 'the storm surges');
+    assert.ok(speeds.surge >= STORM.surge.difficult, 'the storm surges');
     return true;
 }
 

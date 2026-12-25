@@ -9,3 +9,6 @@ export function smooth(progress: number) {
 }
 /** 0 up to `from`, 1 past `to`. */
 export const smoothstep = (value: number, from: number, to: number) => smooth((value - from) / (to - from));
+
+/** The frequency of a MIDI note. */
+export const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);

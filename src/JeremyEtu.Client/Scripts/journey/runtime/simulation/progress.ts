@@ -1,6 +1,6 @@
 import { actLayout, worldAct } from '../../world-sequence.ts';
 import { bankCombo, comboActive, tickCombo, type ComboBank } from '../../combo.ts';
-import { musicAccent, musicSting, playSfx } from '../audio.ts';
+import { playSfx } from '../audio.ts';
 import { announce } from '../feedback.ts';
 import { keepDistance } from '../best.ts';
 import { course } from '../track.ts';
@@ -22,7 +22,7 @@ export function settleCombo(state: JourneyState, delta: number) {
     if (!banked || banked.points === 0 || tricks === 0) return;
     const { multiplier, points } = banked;
     announce(state, quietNumbers(state.mode) ? 'COMBO RÉUSSI' : `COMBO ×${multiplier} · +${points}`, 2, true);
-    if (multiplier >= 2) musicSting(state, 'comboBank');
+    if (multiplier >= 2) state.scoreMusic?.sting('comboBank');
     bank(state, banked, tricks);
 }
 
@@ -96,7 +96,7 @@ export function actEvents(state: JourneyState, level: JourneyLevel) {
         updateDifficulty(state);
         if (state.highPickupAct !== act.index) state.highPickups = 0;
         announce(state, `NOUVEL HORIZON · ${act.name.toUpperCase()}`);
-        musicAccent(state);
+        state.scoreMusic?.accent();
         playSfx(state, 'act');
         emit(state, { type: 'act:enter', index: act.index, name: act.name });
     }

@@ -1,11 +1,5 @@
-// Ink helpers: palette colours and the hazed silhouette shading.
-import * as THREE from 'three/webgpu';
+// The hazed shading of the silhouettes.
 import type { Ink } from './types.ts';
-
-export function colour(hex: number): Ink {
-    const value = new THREE.Color(hex);
-    return { r: value.r, g: value.g, b: value.b };
-}
 
 export function ink(): Ink {
     return { r: 0, g: 0, b: 0 };

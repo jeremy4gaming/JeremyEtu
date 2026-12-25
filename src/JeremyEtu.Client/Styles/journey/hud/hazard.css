@@ -30,6 +30,15 @@
     height: 18px;
     color: var(--hz-risk);
 }
+.hz-hazard > span {
+    display: grid;
+    line-height: 1.15;
+}
+.hz-hazard small {
+    font-size: calc(12px * var(--hz-ts));
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
 .hz-hazard small:empty {
     display: none;
 }

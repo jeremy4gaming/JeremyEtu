@@ -1,6 +1,6 @@
-import type { BufferAttribute } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { attribute, length, smoothstep, mix, step } from 'three/tsl';
-import type { BurstPreset, RgbColor, ThreeLib } from './types.ts';
+import type { BurstPreset, RgbColor } from './types.ts';
 import { required } from '../../shared/required.ts';
 
 // Bursts of an event: one mesh of merged quads, so one draw call while something is alive and none otherwise. The CPU
@@ -114,9 +114,9 @@ export const BURST = Object.freeze({
     flowGlow: preset({ life: 0.35, size0: 0.9, size1: 2.0, alpha: 0.32, r: 2.0, g: 1.4, b: 0.7 }),
 });
 
-export function createBurstPool(three: ThreeLib, capacity = 64) {
+export function createBurstPool(capacity: number) {
     const cap = Math.max(1, Math.floor(capacity));
-    const geometry = new three.BufferGeometry();
+    const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(cap * 12);
     const colors = new Float32Array(cap * 16);
     const shapes = new Float32Array(cap * 4);
@@ -138,24 +138,24 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         indices[o + 4] = b + 2;
         indices[o + 5] = b + 3;
     }
-    const dynamic = <T extends BufferAttribute>(bufferAttribute: T): T => {
-        bufferAttribute.setUsage(three.DynamicDrawUsage);
+    const dynamic = <T extends THREE.BufferAttribute>(bufferAttribute: T): T => {
+        bufferAttribute.setUsage(THREE.DynamicDrawUsage);
         return bufferAttribute;
     };
-    const positionAttribute = dynamic(new three.BufferAttribute(positions, 3));
-    const colorAttribute = dynamic(new three.BufferAttribute(colors, 4));
-    const shapeAttribute = dynamic(new three.BufferAttribute(shapes, 1));
+    const positionAttribute = dynamic(new THREE.BufferAttribute(positions, 3));
+    const colorAttribute = dynamic(new THREE.BufferAttribute(colors, 4));
+    const shapeAttribute = dynamic(new THREE.BufferAttribute(shapes, 1));
     geometry.setAttribute('position', positionAttribute);
     geometry.setAttribute('fxColor', colorAttribute);
     geometry.setAttribute('fxShape', shapeAttribute);
-    geometry.setAttribute('fxCorner', new three.BufferAttribute(corners, 2));
-    geometry.setIndex(new three.BufferAttribute(indices, 1));
+    geometry.setAttribute('fxCorner', new THREE.BufferAttribute(corners, 2));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     geometry.setDrawRange(0, 0);
-    const material = new three.MeshBasicNodeMaterial({
+    const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
         fog: false,
-        side: three.DoubleSide,
+        side: THREE.DoubleSide,
     });
     const corner = attribute('fxCorner', 'vec2'),
         color = attribute('fxColor', 'vec4'),
@@ -166,7 +166,7 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
     const hard = smoothstep(1, 0.72, radius);
     material.colorNode = color.xyz;
     material.opacityNode = color.w.mul(mix(mix(soft, ring, step(0.5, shape)), hard, step(1.5, shape)));
-    const mesh = new three.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'JourneyBursts';
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -195,7 +195,6 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         sinA = new Float32Array(cap);
     const counters = new Int32Array(3); // [next, live, limit]
     counters[2] = cap;
-    let disposed = false;
 
     function setLimit(count: number) {
         counters[2] = count >= 1 ? Math.min(cap, Math.floor(count)) : cap;
@@ -215,7 +214,6 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         tint: RgbColor | null = null,
         angle = 0
     ) {
-        if (disposed) return -1;
         const slot = required(counters[0], 'counters[0]');
         counters[0] = (slot + 1) % required(counters[2], 'counters[2]');
         px[slot] = x;
@@ -242,7 +240,6 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
     }
 
     function update(delta: number, anchorX: number, anchorY: number) {
-        if (disposed) return 0;
         const dt = delta > 0 ? delta : 0;
         let n = 0;
         for (let i = 0; i < cap; i++) {
@@ -341,31 +338,11 @@ export function createBurstPool(three: ThreeLib, capacity = 64) {
         geometry.setDrawRange(0, 0);
     }
 
-    function dispose() {
-        if (disposed) return;
-        clear();
-        disposed = true;
-        mesh.parent?.remove(mesh);
-        mesh.dispatchEvent({ type: 'dispose' });
-        geometry.dispose();
-        material.dispose();
-    }
-
     return {
         mesh,
         spawn,
         update,
         clear,
         setLimit,
-        dispose,
-        get live() {
-            return required(counters[1], 'counters[1]');
-        },
-        get limit() {
-            return required(counters[2], 'counters[2]');
-        },
-        get capacity() {
-            return cap;
-        },
     };
 }

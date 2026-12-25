@@ -1,9 +1,10 @@
 import type { TrackRoute } from '../run-mode.ts';
-import { ACT_LENGTH, biomeKind, hash, skywayHeight } from '../world-sequence.ts';
+import { ACT_LENGTH, biomeKind, skywayHeight } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import { terrainHeight } from '../terrain.ts';
-import type { Level as JourneyLevel } from '../terrain.ts';
+import type { Level } from '../terrain.ts';
 import { fitRail } from './fit.ts';
-import { FEATURE_SALT, NOTE_CONTOUR, RAIL_JOINT, RAIL_PLINTH_LEAD, SURFACES, THERMAL_HEIGHT } from './tuning.ts';
+import { FEATURE_SALT, NOTE_CONTOUR, RAIL_JOINT, RAIL_PLINTH_LEAD, THERMAL_HEIGHT } from './tuning.ts';
 import type { ActFeatures, FeatureGap, FeatureSource, Rail, RailFit, Thermal } from './types.ts';
 import { required } from '../../shared/required.ts';
 
@@ -13,12 +14,11 @@ export const EMPTY: ActFeatures = Object.freeze({ rails: Object.freeze([]), ther
 // `level` the difficulty and the act's own skyway, `ground` the unblocked profile.
 export interface ActContext {
     source: FeatureSource;
-    level: JourneyLevel;
+    level: Level;
     globalAct: number;
     act: number;
     base: number;
     ruins: boolean;
-    surface: string;
     ground: Float64Array;
     roll: (slot: number) => number;
     rails: Rail[];
@@ -28,16 +28,10 @@ export interface ActContext {
 interface RailMeta {
     slot: number;
     route: TrackRoute;
-    surface: string;
     phase: number;
 }
 
-export function createActContext(
-    source: FeatureSource,
-    level: JourneyLevel,
-    globalAct: number,
-    act: number
-): ActContext {
+export function createActContext(source: FeatureSource, level: Level, globalAct: number, act: number): ActContext {
     const kind = biomeKind(level.id);
     const salt = FEATURE_SALT[kind];
     const base = globalAct * ACT_LENGTH;
@@ -50,7 +44,6 @@ export function createActContext(
         act,
         base,
         ruins: kind === 'ruins',
-        surface: SURFACES[kind],
         ground,
         roll: (slot: number) => hash(act * 16 + slot, salt),
         rails: [],
@@ -62,14 +55,8 @@ export function freezeAct(rails: Rail[], thermals: Thermal[]): ActFeatures {
     return Object.freeze({ rails: Object.freeze(rails), thermals: Object.freeze(thermals) });
 }
 
-function pushRail(
-    ctx: ActContext,
-    fit: RailFit | null,
-    slot: number,
-    route: TrackRoute,
-    surface: string
-): RailFit | null {
-    if (fit) ctx.rails.push(makeRail(ctx.globalAct, fit, { slot, route, surface, phase: ctx.roll(9 + slot) }));
+function pushRail(ctx: ActContext, fit: RailFit | null, slot: number, route: TrackRoute): RailFit | null {
+    if (fit) ctx.rails.push(makeRail(ctx.globalAct, fit, { slot, route, phase: ctx.roll(9 + slot) }));
     return fit;
 }
 
@@ -81,13 +68,10 @@ function makeRail(act: number, fit: RailFit, meta: RailMeta): Rail {
     return Object.freeze({
         id: act * 8 + meta.slot,
         act,
-        kind: 'rail',
         route: meta.route,
-        surface: meta.surface,
         x0,
         x1,
         y0: fit.y0,
-        y1: fit.y0 + fit.slope * length,
         slope: fit.slope,
         length,
         joints: Math.max(1, Math.floor((length - 0.5) / RAIL_JOINT)),
@@ -105,8 +89,6 @@ export function makeThermal(ctx: ActContext, slot: number, center: number, width
     const middle = terrainHeight(ctx.source, ctx.base + center);
     return Object.freeze({
         id: ctx.globalAct * 8 + slot,
-        act: ctx.globalAct,
-        kind: 'thermal',
         x0: ctx.base + center - width / 2,
         x1: ctx.base + center + width / 2,
         center: ctx.base + center,
@@ -130,15 +112,12 @@ export function makeGapThermal(ctx: ActContext, slot: number, gap: FeatureGap, w
     }
     return Object.freeze({
         id: ctx.globalAct * 8 + slot,
-        act: ctx.globalAct,
-        kind: 'thermal',
         x0: center - width / 2,
         x1: center + width / 2,
         center,
         width,
         base: low,
         top: Math.max(gap.lipY0, gap.lipY1) + THERMAL_HEIGHT,
-        gap: true,
     });
 }
 
@@ -160,8 +139,7 @@ export function placeParapet(ctx: ActContext, deck: Float64Array, from: number, 
         ctx,
         fitRail(deck, { from, to, maxStart: to, lengths, clearance: 1.1, maxHeight: 2.6, maxSlope: 0.3 }),
         2,
-        'skyway',
-        'parapet'
+        'skyway'
     );
 }
 
@@ -175,7 +153,7 @@ export function placeZoneARail(ctx: ActContext, samples: ArrayLike<number>, to: 
         maxHeight: 3.2,
         maxSlope: 0.45,
     };
-    return pushRail(ctx, fitRail(samples, spec), 4, 'ground', ctx.surface);
+    return pushRail(ctx, fitRail(samples, spec), 4, 'ground');
 }
 
 // A single rail toward the act's end (zone B), from `from` to 228.
@@ -189,7 +167,7 @@ export function placeEndRail(ctx: ActContext, samples: ArrayLike<number>, from: 
         maxHeight: 3.2,
         maxSlope: 0.45,
     };
-    pushRail(ctx, fitRail(samples, spec), 3, 'ground', ctx.surface);
+    pushRail(ctx, fitRail(samples, spec), 3, 'ground');
 }
 
 // The lower route under the passage; at act >= 5 a second rail (the phrase)
@@ -203,8 +181,7 @@ export function placeLower(ctx: ActContext, samples: ArrayLike<number>, from: nu
         ctx,
         fitRail(samples, { from, to, maxStart: to, lengths, clearance, maxHeight: 2.2, maxSlope: 0.45 }),
         0,
-        'ground',
-        ctx.surface
+        'ground'
     );
     if (lower && act >= 5 && roll(2) < 0.3) {
         const next = lower.x1 + 5;
@@ -217,6 +194,6 @@ export function placeLower(ctx: ActContext, samples: ArrayLike<number>, from: nu
             maxHeight: 2.2,
             maxSlope: 0.45,
         };
-        pushRail(ctx, fitRail(samples, spec), 1, 'ground', ctx.surface);
+        pushRail(ctx, fitRail(samples, spec), 1, 'ground');
     }
 }

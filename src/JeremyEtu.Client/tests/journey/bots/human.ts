@@ -2,6 +2,7 @@
 import { DT, FOOT, Input, newTally, noteCatch, Sim, summarize, T, tallyStep, W } from './runtime.ts';
 import type { BotState, HumanOptions, RideSummary } from './runtime.ts';
 import { required } from '../../../Scripts/shared/required.ts';
+import { rng } from '../../../Scripts/shared/random.ts';
 
 // The « average human » through the real input API.
 // Unlike the policies (which write state.pressed directly before every
@@ -44,17 +45,6 @@ interface HumanMind {
 interface KeyState {
     down: boolean;
     queue: [number, boolean][]; // [due time, key down?]
-}
-
-function humanRandom(seed: number) {
-    let a = seed >>> 0 || 1;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
 }
 
 function groundSlope(state: BotState, x: number) {
@@ -178,7 +168,7 @@ export function rideHuman(
     seconds: number,
     { seed = state.level?.seed ?? 1, stopOnCatch = true, onStep = null }: HumanOptions = {}
 ): RideSummary {
-    const random = humanRandom(seed * 7919 + 17);
+    const random = rng(seed * 7919 + 17);
     const mind: HumanMind = {
         down: false,
         climbed: false,

@@ -19,11 +19,27 @@ import {
     setTimeTarget,
     advanceTimeOverride,
     applyTimeOverride,
+    PARALLAX_FACTORS,
+    PARALLAX_TILE,
+    PARALLAX_TILES,
+    parallaxLayout,
 } from '../../Scripts/journey/time-of-day.ts';
 import type { DayClock, RgbLike } from '../../Scripts/journey/time-of-day.ts';
-import type { BufferGeometry } from 'three/webgpu';
+import {
+    BufferAttribute,
+    BufferGeometry,
+    LinearFilter,
+    LinearMipmapLinearFilter,
+    RedFormat,
+    RepeatWrapping,
+} from 'three/webgpu';
+import { hasDrawRange } from '../../Scripts/journey/draw-range.ts';
+import {
+    createSurfaceTextures,
+    SURFACE_REFERENCE_SIZE,
+    surfaceHeights,
+} from '../../Scripts/journey/surface-textures.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { stubModules } from './support/stub-modules.ts';
 
 // Reads inside the loops below are in range by construction (sizes come from the same arrays).
 const valueAt = (values: ArrayLike<number>, index: number) => required(values[index], 'value');
@@ -33,11 +49,8 @@ const CAPS = [
     [0.15, 0.35],
 ]; // default biomes, ruins
 
-void test('the clock counts the cycles, and stays in one before the start', () => {
-    for (const d of [0, 2, 1234.5, 3499.9, 3500, 7000.25, 123456]) {
-        assert.equal(timeOfDay(d), (d / DAY_LENGTH) % 1);
-        assert.equal(dayCycle(d).cycle, Math.floor(d / DAY_LENGTH));
-    }
+void test('the clock goes round, before the start too', () => {
+    for (const d of [0, 2, 1234.5, 3499.9, 3500, 7000.25, 123456]) assert.equal(timeOfDay(d), (d / DAY_LENGTH) % 1);
     assert.ok(timeOfDay(-10) >= 0 && timeOfDay(-10) < 1);
 });
 
@@ -198,9 +211,7 @@ void test('time override: named presets, smooth ease in, retarget without a jump
     assert.equal(state.dawn, required(TIME_PRESETS['aube'], 'TIME_PRESETS.aube').dawn);
 });
 
-void test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', async () => {
-    const { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } =
-        await import('../../Scripts/journey/time-of-day.ts');
+void test('parallax layers: tiles always cover the view, scroll at their factor, stay within capacity', () => {
     const out = { offset: 0, count: 0 };
     const viewSpans: [number, number][] = [
         [-16, 16],
@@ -231,14 +242,6 @@ void test('parallax layers: tiles always cover the view, scroll at their factor,
 
 // --- Surface bump maps and the effects tier -------------------
 
-async function surfaceModule() {
-    const stub = `export class DataTexture { constructor(data, width, height, format, type) {
-        Object.assign(this, { image: { data, width, height }, format, type, repeat: { set(x, y) { this.x = x; this.y = y; } } }); } }
-        export const RedFormat = 1028, UnsignedByteType = 1009, RepeatWrapping = 1000, LinearFilter = 1006, LinearMipmapLinearFilter = 1008;`;
-    stubModules({ 'three/webgpu': stub });
-    return import('../../Scripts/journey/surface-textures.ts');
-}
-
 // Box-filtered mip chain level `levels` below `size` (what the GPU samples when minified).
 function mip(values: ArrayLike<number>, size: number, levels: number) {
     let current = Float32Array.from(values),
@@ -262,8 +265,7 @@ function mip(values: ArrayLike<number>, size: number, levels: number) {
     return { values: current, size: edge };
 }
 
-void test('surface maps: 2048² matches the 4096² reference at every mip level gameplay samples', async () => {
-    const { surfaceHeights, SURFACE_REFERENCE_SIZE } = await surfaceModule();
+void test('surface maps: 2048² matches the 4096² reference at every mip level gameplay samples', () => {
     // Sand tile = 1 world unit (u = x / 5, repeat 5): ~40 px/unit at 1280×720, <= ~180 px
     // at photo zoom 2.2 on DPR 2, so the sampled footprint is <= 128 texels/unit.
     for (const kind of ['sand', 'rock']) {
@@ -297,29 +299,27 @@ void test('surface maps: 2048² matches the 4096² reference at every mip level 
     }
 });
 
-void test('surface maps: single-channel DataTexture with mipmapped linear sampling', async () => {
-    const { createSurfaceTextures } = await surfaceModule();
+void test('surface maps: single-channel DataTexture with mipmapped linear sampling', () => {
     const sand = createSurfaceTextures('sand', 64);
-    assert.equal(sand.format, 1028);
-    assert.equal(sand.type, 1009);
+    assert.equal(sand.format, RedFormat);
     assert.equal(sand.image.data?.length, 64 * 64, '1 byte per texel');
-    assert.equal(sand.minFilter, 1008);
-    assert.equal(sand.magFilter, 1006);
+    assert.equal(sand.minFilter, LinearMipmapLinearFilter);
+    assert.equal(sand.magFilter, LinearFilter);
     assert.equal(sand.generateMipmaps, true);
-    assert.equal(sand.wrapS, 1000);
+    assert.equal(sand.wrapS, RepeatWrapping);
     assert.deepEqual([sand.repeat.x, sand.repeat.y], [5, 3]);
     const rock = createSurfaceTextures('rock', 64);
     assert.deepEqual([rock.repeat.x, rock.repeat.y], [2, 2]);
 });
 
-void test('Meshes with an empty draw range are detected (warm-up never forces them visible)', async () => {
-    const { hasDrawRange } = await import('../../Scripts/journey/draw-range.ts');
-    const geometry = (indexCount: number | null, positions: number, start = 0, count = Infinity) =>
-        ({
-            index: indexCount === null ? null : { count: indexCount },
-            attributes: { position: { count: positions } },
-            drawRange: { start, count },
-        }) as unknown as BufferGeometry;
+void test('Meshes with an empty draw range are detected (warm-up never forces them visible)', () => {
+    const geometry = (indexCount: number | null, positions: number, start = 0, count = Infinity) => {
+        const made = new BufferGeometry();
+        made.setAttribute('position', new BufferAttribute(new Float32Array(positions * 3), 3));
+        if (indexCount !== null) made.setIndex(new BufferAttribute(new Uint16Array(indexCount), 1));
+        made.setDrawRange(start, count);
+        return made;
+    };
     assert.equal(hasDrawRange({ geometry: geometry(6, 4) }), true);
     assert.equal(hasDrawRange({ geometry: geometry(1320, 880, 0, 0) }), false, 'idle weather streaks');
     assert.equal(hasDrawRange({ geometry: geometry(0, 4) }), false, 'zero-index geometry');

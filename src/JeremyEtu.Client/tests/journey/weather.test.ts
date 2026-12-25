@@ -14,7 +14,9 @@ import { required } from '../../Scripts/shared/required.ts';
 
 const LEVELS = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'].map((id) => ({ id }));
 const levelAt = (index: number) => required(LEVELS[index], `LEVELS[${index}]`);
-const kindAt = (state: number) => required(WEATHER_KINDS[state], `WEATHER_KINDS[${state}]`);
+type Schedule = ReturnType<typeof createWeatherSchedule>;
+/** The weather of an act: in its middle, no other one blends in. */
+const kindOfAct = (schedule: Schedule, act: number) => schedule.sample((act + 0.5) * ACT_LENGTH).kind;
 const snapshot = <T extends object>(o: T): T => ({ ...o });
 const NUMERIC_KEYS = ['blend', 'intensity', 'gust', 'front'] as const;
 const PASSIVE_KEYS = ['kind', 'next', 'blend', 'intensity', 'headwind', 'gust', 'front'] as const;
@@ -33,8 +35,7 @@ void test('weather: deterministic, order-independent, seed-dependent', () => {
         expected[123]
     );
     const other = createWeatherSchedule(100, level);
-    const kinds = (seedOf: ReturnType<typeof createWeatherSchedule>) =>
-        Array.from({ length: 40 }, (_, a) => seedOf.cell(a).state).join();
+    const kinds = (schedule: Schedule) => Array.from({ length: 40 }, (_, act) => kindOfAct(schedule, act)).join();
     assert.notEqual(kinds(other), kinds(sequential));
 });
 
@@ -44,7 +45,7 @@ void test('weather: contract shape, bounds, biome tables, gentle start, fork vis
             const schedule = createWeatherSchedule(seed * 2654435761, level);
             const out = createWeatherState(),
                 fx = createWeatherFx();
-            assert.ok(['clear', 'breeze'].includes(kindAt(schedule.cell(0).state)));
+            assert.ok(['clear', 'breeze'].includes(kindOfAct(schedule, 0)));
             for (let x = 0; x < 30 * ACT_LENGTH; x += 3.1) {
                 schedule.sample(x, out, fx);
                 assert.deepEqual(Object.keys(out).sort(), [
@@ -81,11 +82,9 @@ void test('weather: no back-to-back sandstorms, the front rises one act ahead, v
         const schedule = createWeatherSchedule(seed * 40503, levelAt(0));
         const out = createWeatherState();
         for (let act = 0; act < 60; act++) {
-            const state = WEATHER_KINDS[schedule.cell(act).state];
-            if (state !== 'sandstorm') continue;
-            assert.notEqual(WEATHER_KINDS[schedule.cell(act - 1).state], 'sandstorm');
+            if (kindOfAct(schedule, act) !== 'sandstorm') continue;
             const before = act - 1;
-            if (before < 0) continue;
+            assert.notEqual(kindOfAct(schedule, before), 'sandstorm');
             fronts++;
             // Quiet early in the previous act, clearly announced before the blend zone.
             schedule.sample(before * ACT_LENGTH + 50, out);
@@ -116,10 +115,9 @@ void test("weather: Voyage sequences follow each act's biome and chapter time", 
     };
     for (let seed = 1; seed <= 40; seed++) {
         const schedule = createWeatherSchedule(seed * 7, sequence);
-        for (let act = 0; act < 3; act++)
-            assert.notEqual(kindAt(schedule.cell(act).state), 'sandstorm', 'no storm at night');
+        for (let act = 0; act < 3; act++) assert.notEqual(kindOfAct(schedule, act), 'sandstorm', 'no storm at night');
         for (let act = 3; act < 12; act++) {
-            assert.ok(['clear', 'breeze', 'mist'].includes(kindAt(schedule.cell(act).state)), 'ruins table');
+            assert.ok(['clear', 'breeze', 'mist'].includes(kindOfAct(schedule, act)), 'ruins table');
         }
     }
 });

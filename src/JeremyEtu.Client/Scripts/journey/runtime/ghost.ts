@@ -6,7 +6,7 @@
 // of the trace, no more. A translucent copy of the rider would take thirty draw calls; this one, and its flag, take two.
 import * as THREE from 'three/webgpu';
 import { createTrace, ghostPoseAt, recordPose } from '../meta/ghost-trace.ts';
-import { isMesh } from '../../shared/meshes.ts';
+import { disposeObject } from '../dispose.ts';
 import { announce } from './feedback.ts';
 import { bakeGhostRider, type GhostBake } from './ghost/bake.ts';
 import type { GhostPlan } from './meta-bridge/ghosts.ts';
@@ -42,7 +42,6 @@ function ghostMaterial(color: string, opacity: number, vertexColors: boolean) {
         vertexColors,
     });
     material.forceSinglePass = true;
-    material.userData['sharedJourneyAsset'] = false;
     return material;
 }
 
@@ -59,11 +58,9 @@ function ghostRider(state: JourneyState): THREE.Group | null {
     geometry.setAttribute('color', new THREE.BufferAttribute(bake.color, 3));
     geometry.setIndex(new THREE.BufferAttribute(bake.index, 1));
     geometry.computeBoundingSphere();
-    geometry.userData['sharedJourneyAsset'] = false;
     const mesh = new THREE.Mesh(geometry, ghostMaterial('#ffffff', GHOST_OPACITY, true));
     mesh.name = 'GhostRider';
     mesh.renderOrder = 2;
-    mesh.userData['ownedMaterial'] = true;
     const group = new THREE.Group();
     group.name = 'Ghost';
     group.add(mesh);
@@ -103,7 +100,6 @@ function flagGeometry() {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
     geometry.setIndex(faces.flat());
     geometry.computeBoundingSphere();
-    geometry.userData['sharedJourneyAsset'] = false;
     return geometry;
 }
 
@@ -138,17 +134,9 @@ export function prepareGhostWarmup(state: JourneyState) {
 }
 
 export function disposeGhost(state: JourneyState) {
-    const view = state.ghostView;
+    const { ghostView } = state;
     state.ghostView = null;
-    for (const object of [view?.rider, view?.flag]) {
-        object?.removeFromParent();
-        object?.traverse((child) => {
-            if (!isMesh(child)) return;
-            child.dispatchEvent({ type: 'dispose' });
-            if (!Array.isArray(child.material)) child.material.dispose();
-            child.geometry.dispose();
-        });
-    }
+    for (const object of [ghostView?.rider, ghostView?.flag]) if (object) disposeObject(object);
 }
 
 /** At the start of a run. Without a plan (Voyage, Zen), nothing is shown and no trace is kept. */

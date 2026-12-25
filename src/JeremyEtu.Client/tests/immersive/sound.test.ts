@@ -72,8 +72,8 @@ beforeEach(() => {
 afterEach(closeAudio);
 
 void test('the music of every course plays one beat after the other, always ahead of the clock', () => {
-    for (const { metadata } of levels) {
-        const { music } = themeOf(metadata.theme);
+    for (const { id, theme } of levels) {
+        const { music } = themeOf(theme);
         const bus = openBus(settings, 'music');
         assert.ok(bus);
         const cursor = { beat: 0, nextBeatTime: 0 };
@@ -81,11 +81,11 @@ void test('the music of every course plays one beat after the other, always ahea
             played.length = 0;
             const due = Math.max(cursor.nextBeatTime, bus.context.currentTime + 0.04);
             scheduleMusicBeat(bus, cursor, music);
-            assert.ok(played.length > 0, `${metadata.id}: silent beat ${beat}`);
-            for (const { from, to } of played) assert.ok(from >= due && to > from, `${metadata.id}: beat ${beat}`);
+            assert.ok(played.length > 0, `${id}: silent beat ${beat}`);
+            for (const { from, to } of played) assert.ok(from >= due && to > from, `${id}: beat ${beat}`);
         }
         assert.equal(cursor.beat, 64);
-        assert.ok(Math.abs(cursor.nextBeatTime - (3.04 + (64 * 60) / music.tempo)) < 1e-9, metadata.id);
+        assert.ok(Math.abs(cursor.nextBeatTime - (3.04 + (64 * 60) / music.tempo)) < 1e-9, id);
     }
 });
 

@@ -7,7 +7,7 @@ public sealed record JourneyPickup(double X, double Y);
 
 public sealed record JourneyLevel(
     string Id, string Name, string Subtitle, string Biome,
-    string SkyTop, string SkyBottom, string DistantColor, string MidColor,
+    string SkyTop, string SkyBottom, string MidColor,
     string GroundColor, string AccentColor, int Difficulty, double Length,
     IReadOnlyList<JourneyPoint> Terrain, IReadOnlyList<JourneyPickup> Pickups);
 
@@ -52,7 +52,6 @@ internal static partial class JourneyLevelSchema
 
         CheckColor(errors, "skyTop", level.SkyTop);
         CheckColor(errors, "skyBottom", level.SkyBottom);
-        CheckColor(errors, "distantColor", level.DistantColor);
         CheckColor(errors, "midColor", level.MidColor);
         CheckColor(errors, "groundColor", level.GroundColor);
         CheckColor(errors, "accentColor", level.AccentColor);

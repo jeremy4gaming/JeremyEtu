@@ -28,7 +28,6 @@ export function clampCameraY(state: JourneyState, y: number, target: number, ban
 }
 
 export function applyZoom(state: JourneyState, zoom: number) {
-    frameState(state).zoom = zoom;
     if (Math.abs(cameraOf(state).zoom - zoom) < 1e-5) return;
     cameraOf(state).zoom = zoom;
     cameraOf(state).updateProjectionMatrix();

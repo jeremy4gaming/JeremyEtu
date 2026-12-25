@@ -23,7 +23,7 @@
         }
         else if (LevelComplete)
         {
-            <div class="im-banner is-win" role="status"><strong>Niveau terminé !</strong><span>@LevelName · @Economy.CurrentLevelBigCoins/@Economy.MaxBigCoinsPerLevel pièces · @Tries.Count(State.Hud.Attempts)</span></div>
+            <div class="im-banner" role="status"><strong>Niveau terminé !</strong><span>@LevelName · @Economy.CurrentLevelBigCoins/@Economy.MaxBigCoinsPerLevel pièces · @Tries.Count(State.Hud.Attempts)</span></div>
         }
         else if (Selected is { } level)
         {
@@ -47,7 +47,7 @@
                 var count = world.Pick(State.Levels).Count();
                 if (count > 0)
                 {
-                    <button type="button" role="tab" class="im-world world-@world.Key @(world == World ? "selected" : "")" @onclick="() => WorldChanged.InvokeAsync(world)" aria-selected="@Aria(world == World)">
+                    <button type="button" role="tab" class="im-world @(world == World ? "selected" : "")" @onclick="() => WorldChanged.InvokeAsync(world)" aria-selected="@Aria(world == World)">
                         <span>@world.Label</span><small>@count</small>
                     </button>
                 }

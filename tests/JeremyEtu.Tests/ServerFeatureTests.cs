@@ -27,18 +27,14 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         {
             Id = id,
             Name = name,
-            Author = "Test",
-            Version = "1.0.0",
             Difficulty = difficulty,
             Length = 100,
-            Theme = "Coast",
-            IsPublished = true,
-            UpdatedAtUtc = DateTimeOffset.UnixEpoch
+            Theme = "Coast"
         };
-        level.Objects.Add(new LevelObject { LevelId = id, Position = 0, ObjectId = "g1", Type = GameObjectType.Block, X = -10, Width = 200, Height = 2, Y = -1, Solid = true });
+        level.Objects.Add(new LevelObject { LevelId = id, Position = 0, Type = GameObjectType.Block, X = -10, Width = 200, Height = 2, Y = -1, Color = "#fff" });
         for (var rank = 1; rank <= spikes; rank++)
         {
-            level.Objects.Add(new LevelObject { LevelId = id, Position = rank, ObjectId = $"s{rank}", Type = GameObjectType.Spike, X = 10 * rank, Y = 1, Width = 1, Height = 1 });
+            level.Objects.Add(new LevelObject { LevelId = id, Position = rank, Type = GameObjectType.Spike, X = 10 * rank, Y = 1, Width = 1, Height = 1, Color = "#fff" });
         }
 
         db.Levels.Add(level);
@@ -60,7 +56,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.Equal(["alpha", "zeta", "hard"], summaries.Select(level => level.Id).Where(id => id is "alpha" or "zeta" or "hard"));
 
         var level = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/immersive/levels/alpha", TestContext.Current.CancellationToken);
-        Assert.Equal("Alpha", level.GetProperty("metadata").GetProperty("name").GetString());
+        Assert.Equal("Alpha", level.GetProperty("name").GetString());
         Assert.Equal(1, level.GetProperty("objects").GetArrayLength());
         Assert.Equal("Block", level.GetProperty("objects")[0].GetProperty("type").GetString());
 

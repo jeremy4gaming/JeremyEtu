@@ -42,12 +42,12 @@ test('Immersive: choose a course, race the robots, pause, crash, try again and f
     await expect(page.locator('.im-course')).toContainText(/Record : \d+ %/);
 });
 
-test('Immersive: a chosen name goes to the ranking with the score, and stays', async ({ page }) => {
+test('Immersive: the chosen name is there at the next visit', async ({ page }) => {
     await page.goto('/immersive');
     const name = page.getByRole('textbox');
     await name.fill('Testeur');
     await name.press('Tab');
-    await page.waitForLoadState('networkidle');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('immersive-name'))).toBe('Testeur');
     await page.reload();
     await expect(name).toHaveValue('Testeur');
 });

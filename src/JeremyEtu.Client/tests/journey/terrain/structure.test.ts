@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SeededLevel, TerrainLayout, Surface } from './helpers.ts';
 import {
-    W,
     IDS,
     ORIGINAL,
     num,
@@ -24,6 +23,8 @@ import {
     landingRoute,
     skywayEntrance,
     tierAt,
+    approachOf,
+    widthOf,
 } from './helpers.ts';
 import { RELEASE_EARLY } from '../../../Scripts/journey/terrain/constants.ts';
 
@@ -32,21 +33,20 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
         const level = seededLevel(rawLevel(id), 3);
         let previous = -1;
         for (let act = 0; act < ACTS; act++) {
-            const d = actLayout(level, act).difficulty;
-            assert.ok(d >= previous - 1e-12 && d <= 1, `${id} act ${act}: ${d}`);
-            previous = d;
+            const { tier } = actLayout(level, act);
+            assert.ok(tier >= previous && tier <= 4, `${id} act ${act}: ${tier}`);
+            previous = tier;
         }
         assert.equal(tierAt(level, 100), 0);
         assert.equal(tierAt(level, 390), 0);
         assert.ok(tierAt(level, 600) >= 1);
         assert.equal(tierAt(level, 6000), 4);
-        assert.equal(W.actLayout(level, Math.floor(8000 / W.ACT_LENGTH))?.difficulty, 1, 'plateau');
     }
-    assert.ok(
-        actLayout(seededLevel(rawLevel('arches-de-lune'), 3), 2).difficulty >
-            actLayout(seededLevel(rawLevel('aube-des-dunes'), 3), 2).difficulty,
-        'difficulty 4 starts ahead of difficulty 1'
-    );
+    const expertFrom = (id: string) => {
+        const level = seededLevel(rawLevel(id), 3);
+        return Array.from({ length: ACTS }, (_, act) => actLayout(level, act).tier).indexOf(4);
+    };
+    assert.ok(expertFrom('arches-de-lune') < expertFrom('aube-des-dunes'), 'difficulty 4 starts ahead of difficulty 1');
     // Density and relief grow with distance (averaged over seeds).
     for (const id of ORIGINAL) {
         const early = { hazards: 0, width: 0, gaps: 0, acts: 0 },
@@ -60,7 +60,7 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
                 bucket.acts++;
                 bucket.hazards += layout.gaps.length + layout.rocks.length + (layout.fork?.gaps.length ?? 0);
                 bucket.gaps += layout.gaps.length;
-                bucket.width += layout.gaps.reduce((sum, gap) => sum + gap.width, 0);
+                bucket.width += layout.gaps.reduce((sum, gap) => sum + widthOf(gap), 0);
             }
         }
         assert.ok(
@@ -77,7 +77,7 @@ void test('difficulty: calm first 400 m, monotonic ramp to expert over ~5 km, le
     const voyage = seededLevel(rawLevel('les-falaises-roses'), 3, 'voyage'),
         zen = seededLevel(rawLevel('les-falaises-roses'), 3, 'zen');
     for (let act = 0; act < 30; act++) {
-        assert.ok(actLayout(voyage, act).tier <= 2 && actLayout(voyage, act).difficulty <= 0.4);
+        assert.ok(actLayout(voyage, act).tier <= 2);
         assert.equal(actLayout(zen, act).tier, 0);
     }
 });
@@ -158,10 +158,9 @@ function checkRiddenRelic(level: SeededLevel, layout: TerrainLayout, relic: Reli
     assert.ok(lift > 1.25 + 0.4, `${label}: riding misses it (${lift.toFixed(2)})`);
     // On the guaranteed line: the gap's, or the kicker / table's release before it.
     let launch;
-    if (relic.kind === 'gap') {
-        const gap = layout.gaps.find((g) => relic.x > g.x0 && relic.x < g.x1);
-        assert.ok(gap, label);
-        launch = guaranteedLine(level, gap.start, gap.x0 - RELEASE_EARLY);
+    const gap = layout.gaps.find((g) => relic.x > g.x0 && relic.x < g.x1);
+    if (gap) {
+        launch = guaranteedLine(level, approachOf(layout, gap), gap.x0 - RELEASE_EARLY);
     } else {
         const phrase = layout.phrases
             .filter((p) => (p.type === 'kicker' || p.type === 'table') && p.lip < relic.x)
@@ -193,12 +192,13 @@ void test('relics follow the generated line: crests ridden, arcs and gaps jumped
                 const ids = new Set(layout.relics.map((relic) => relic.id));
                 assert.equal(ids.size, layout.relics.length);
                 for (const relic of layout.relics) {
-                    const label = `${id} ${seed} act ${act} ${relic.kind} ${relic.x}`;
+                    const label = `${id} ${seed} act ${act} relic of ${relic.points} at ${relic.x}`;
                     const lift = relic.y - (ground(relic.x) + FOOT);
                     assert.ok(!layout.rocks.some((rock) => Math.abs(rock.x - relic.x) < 5), `${label}: rock`);
                     const underDeck = layout.fork && relic.x >= layout.fork.start && relic.x < layout.fork.end;
                     assert.equal(relic.route, underDeck ? 'ground' : null, label);
-                    if (relic.kind === 'crest' || relic.kind === 'ground') {
+                    // The points tell the line that takes it: 100 while riding, more in a jump.
+                    if (relic.points === 100) {
                         assert.ok(lift >= 0 && lift <= 1.25, `${label}: grounded collection (${lift.toFixed(2)})`);
                         grounded++;
                         continue;

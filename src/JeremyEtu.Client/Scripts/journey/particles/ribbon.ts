@@ -1,5 +1,5 @@
+import * as THREE from 'three/webgpu';
 import { uniform, length, vec2, smoothstep, attribute, mix, float } from 'three/tsl';
-import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 
 // ---------------------------------------------------------------------------
@@ -12,7 +12,7 @@ export const RIBBON = Object.freeze({ spacing: 0.28, life: 0.5, z: 0.45, auraZ: 
 const AURA_X = Object.freeze([-1, 1, 1, -1]),
     AURA_Y = Object.freeze([-1, -1, 1, 1]);
 
-export function createFlowRibbon(three: ThreeLib, capacity = 40) {
+export function createFlowRibbon(capacity: number) {
     const cap = Math.max(3, Math.floor(capacity));
     const vertexCount = 4 + cap * 2;
     const positions = new Float32Array(vertexCount * 3);
@@ -39,29 +39,29 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
         rib[(4 + p * 2) * 4 + 2] = -1;
         rib[(5 + p * 2) * 4 + 2] = 1;
     }
-    const geometry = new three.BufferGeometry();
-    const positionAttribute = new three.BufferAttribute(positions, 3);
-    const ribAttribute = new three.BufferAttribute(rib, 4);
-    positionAttribute.setUsage(three.DynamicDrawUsage);
-    ribAttribute.setUsage(three.DynamicDrawUsage);
+    const geometry = new THREE.BufferGeometry();
+    const positionAttribute = new THREE.BufferAttribute(positions, 3);
+    const ribAttribute = new THREE.BufferAttribute(rib, 4);
+    positionAttribute.setUsage(THREE.DynamicDrawUsage);
+    ribAttribute.setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('position', positionAttribute);
     geometry.setAttribute('rib', ribAttribute);
-    geometry.setIndex(new three.BufferAttribute(indices, 1));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     geometry.setDrawRange(0, 0);
-    const tint = uniform(new three.Color(1.25, 0.78, 0.36));
+    const tint = uniform(new THREE.Color(1.25, 0.78, 0.36));
     const data = attribute('rib', 'vec4');
     const across = float(1).sub(data.z.mul(data.z));
     const disc = smoothstep(1, 0, length(vec2(data.y, data.z)));
-    const material = new three.MeshBasicNodeMaterial({
+    const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
         fog: false,
-        side: three.DoubleSide,
-        blending: three.AdditiveBlending,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
     });
     material.colorNode = tint;
     material.opacityNode = data.x.mul(mix(across, disc.mul(disc), data.w));
-    const mesh = new three.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'JourneyFlowRibbon';
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -73,7 +73,6 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
     const live = new Float64Array(2);
     const state = new Int32Array(3); // [head (newest slot), count, limit]
     state[2] = cap;
-    let disposed = false;
 
     function setLimit(count: number) {
         state[2] = count >= 3 ? Math.min(cap, Math.floor(count)) : cap;
@@ -165,7 +164,6 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
         halfWidth: number,
         auraAlpha: number
     ) {
-        if (disposed) return 0;
         live[0] = riderX;
         live[1] = riderY;
         const x = required(live[0], 'live[0]'),
@@ -206,28 +204,14 @@ export function createFlowRibbon(three: ThreeLib, capacity = 40) {
         geometry.setDrawRange(0, 0);
     }
 
-    function dispose() {
-        if (disposed) return;
-        clear();
-        disposed = true;
-        mesh.parent?.remove(mesh);
-        mesh.dispatchEvent({ type: 'dispose' });
-        geometry.dispose();
-        material.dispose();
-    }
-
     return {
         mesh,
         tint,
         update,
         clear,
         setLimit,
-        dispose,
         get points() {
             return required(state[1], 'state[1]');
-        },
-        get capacity() {
-            return cap;
         },
     };
 }

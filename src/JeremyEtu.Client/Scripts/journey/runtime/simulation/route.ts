@@ -27,10 +27,9 @@ export function routeEvents(state: JourneyState, via: RouteEntry) {
     }
 }
 
-// Difficulty of the act under the rider (hooks for the storm / HUD waves).
+/** The storm runs faster in the harder acts. */
 export function updateDifficulty(state: JourneyState) {
     const layout = state.level ? actLayout(course(state), Math.max(0, Math.floor(state.x / ACT_LENGTH))) : null;
-    state.difficulty = layout?.difficulty ?? 0;
     state.difficultyTier = layout?.tier ?? 0;
 }
 

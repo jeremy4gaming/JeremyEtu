@@ -4,8 +4,6 @@
 import { smoothstep } from '../shared/math.ts';
 
 export interface DayClock {
-    t: number;
-    cycle: number;
     sunset: number;
     night: number;
     dawn: number;
@@ -55,21 +53,19 @@ export function timeOfDay(distance: number) {
     return t < 0 ? t + 1 : t;
 }
 
+export const createDayClock = (): DayClock => ({ sunset: 0, night: 0, dawn: 0 });
+
 // Written into `out`, so that a frame allocates nothing. The caps are those of the biome: the ruins have less sunset and
 // less night, and the dawn follows the cap of the sunset.
-export function dayCycle(distance: number, sunsetCap = 1, nightCap = 1, out = {} as DayClock): DayClock {
+export function dayCycle(distance: number, sunsetCap = 1, nightCap = 1, out = createDayClock()): DayClock {
     const t = timeOfDay(distance);
-    const cycle = Math.floor(distance / DAY_LENGTH);
     const sunset = smoothstep(t, 0.32, 0.56) * (1 - smoothstep(t, 0.67, 0.82));
     const night = smoothstep(t, 0.62, 0.85) * (1 - smoothstep(t, 0.93, 1));
     // Signed distance to the wrap, in cycles: s in [-.5, .5).
     const s = t >= 0.5 ? t - 1 : t;
     // Rises while night lifts (t .93 -> .99), holds across the wrap, fades by
-    // t = .08 of the next cycle. The very start of a run (cycle 0, s >= 0) has
-    // no preceding night, so no dawn: a run still opens in plain daylight.
-    const dawn = cycle <= 0 && s >= 0 ? 0 : smoothstep(s, -0.07, -0.01) * (1 - smoothstep(s, 0.01, 0.08));
-    out.t = t;
-    out.cycle = cycle;
+    // t = .08 of the next cycle. The very start of a run has no preceding night, so no dawn: a run opens in plain daylight.
+    const dawn = distance < DAY_LENGTH && s >= 0 ? 0 : smoothstep(s, -0.07, -0.01) * (1 - smoothstep(s, 0.01, 0.08));
     out.sunset = Math.min(sunsetCap, sunset);
     out.night = Math.min(nightCap, night);
     out.dawn = Math.min(sunsetCap, dawn);
@@ -161,8 +157,8 @@ export const TIME_PRESETS: Readonly<Record<string, Readonly<TimePreset>>> = Obje
     'aube retrouvée': Object.freeze({ sunset: 0.3, night: 0, dawn: 1 }),
 });
 
-export function timePreset(name: unknown): Readonly<TimePreset> | null {
-    if (typeof name !== 'string') return null;
+export function timePreset(name: string | null | undefined): Readonly<TimePreset> | null {
+    if (!name) return null;
     const key = name.normalize('NFC').trim().toLowerCase();
     return Object.hasOwn(TIME_PRESETS, key) ? (TIME_PRESETS[key] ?? null) : null;
 }
@@ -187,7 +183,7 @@ export function createTimeOverride(): TimeOverride {
 }
 
 // Returns true when the target changed. `immediate` snaps (run start).
-export function setTimeTarget(state: TimeOverride, name: unknown, immediate = false) {
+export function setTimeTarget(state: TimeOverride, name: string | null | undefined, immediate = false) {
     const preset = timePreset(name);
     if (preset === state.target && !immediate) return false;
     if (preset && state.mix === 0) {

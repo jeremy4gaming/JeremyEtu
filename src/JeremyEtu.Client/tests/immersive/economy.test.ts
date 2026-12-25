@@ -33,7 +33,7 @@ void test('the economy view marks the selected, owned and affordable shop entrie
     const view = economyView(
         { totalBigCoins: 3, bigCoinsByLevel: { x: ['1'] }, ownedColors: new Set(['#22d3ee']) },
         'x',
-        '#22D3EE'
+        '#22d3ee'
     );
     assert.equal(view.currentLevelBigCoins, 1);
     assert.equal(view.balance, 3);

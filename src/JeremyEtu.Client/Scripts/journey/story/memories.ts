@@ -83,8 +83,6 @@ export function placeMemories(chapter: Chapter, start: number, world: StoryWorld
             chapterId: chapter.id,
             index,
             slot: slotBase + index,
-            act: firstAct + placedAct,
-            local: placed.x - start - placedAct * ACT_LENGTH,
         });
     }
     return memories.sort((a, b) => a.x - b.x);

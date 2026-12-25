@@ -11,10 +11,10 @@ import type { WildlifeSystem } from './types.ts';
 
 export function readConditions(state: JourneyState, wildlife: WildlifeSystem, act: number) {
     const c = wildlife.conditions,
-        weather = state.weather ?? null;
+        { weather } = state;
     readSky(state, c);
     c.weather = dominantWeather(weather);
-    c.visibility = weather && Number.isFinite(weather.visibility) ? weather.visibility : 1;
+    c.visibility = weather?.visibility ?? 1;
     const slot = (act - 1) & 7;
     c.previous =
         act > 0 && wildlife.memoryTag[slot] === act - 1 ? required(wildlife.memory[slot], 'memory[slot]') : 'clear';

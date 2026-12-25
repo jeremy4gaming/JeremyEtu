@@ -105,7 +105,7 @@ export class Bench {
         if (!this.#level || !this.#search) return;
         const { jumps } = this.#search;
         const change = EXAMPLES[button.dataset['example'] ?? '']?.(jumps);
-        this.#request.value = writeRequest({ levelId: this.#level.metadata.id, jumps, ...change });
+        this.#request.value = writeRequest({ levelId: this.#level.id, jumps, ...change });
         this.#press(button);
         this.#preview();
     }
@@ -116,7 +116,7 @@ export class Bench {
 
     /** What a request gives in this browser. */
     #play(request: string) {
-        const jumps = this.#level && readJumps(request, this.#level.metadata.id);
+        const jumps = this.#level && readJumps(request, this.#level.id);
         return jumps && this.#search ? replay(this.#search.course, jumps) : null;
     }
 

@@ -18,21 +18,16 @@ export interface Memory {
     route: TrackRoute | null;
     x: number;
     y: number;
-    railId?: number;
-    thermalId?: number;
 }
 export interface PlacedMemory extends Memory {
     id: string;
     chapterId: string;
     index: number;
     slot: number;
-    act: number;
-    local: number;
 }
 export interface BeatPosition {
     chapterId: string;
     beat: string;
-    kind: string;
     x: number;
 }
 /** A chapter where the Voyage has it, in world x. */
@@ -43,15 +38,11 @@ export interface VoyageEntry {
 }
 export interface StoryChapter {
     id: string;
-    start: number;
     end: number;
     memories: PlacedMemory[];
-    beats: BeatPosition[];
 }
 export interface Story {
     chapters: StoryChapter[];
     beats: BeatPosition[];
-    memories: PlacedMemory[];
     slots: number;
-    length: number;
 }

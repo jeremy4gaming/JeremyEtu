@@ -1,7 +1,7 @@
 // A course of Immersive, drawn like a section. One unit of the plan is one unit of the game; as in every SVG, y goes
 // down.
 import type { LevelData, LevelObjectData } from '../../immersive/course.ts';
-import { parsePayload } from '../../immersive/util.ts';
+import type { ObjectType } from '../../immersive/gameplay.ts';
 import { n, shape } from './shapes.ts';
 import type { Shape } from './shapes.ts';
 
@@ -17,7 +17,7 @@ export const HEIGHT = 12.4;
 const MARGIN = 4;
 const BAND_WIDTH = 46;
 
-export const wholeCourse = ({ metadata: { length } }: LevelData): View => ({ from: -MARGIN, to: length + MARGIN });
+export const wholeCourse = ({ length }: LevelData): View => ({ from: -MARGIN, to: length + MARGIN });
 
 /** A course is far too long for one line: it is cut into bands, an even number of them to fill two columns. */
 export function bandsOf(level: LevelData): View[] {
@@ -56,19 +56,18 @@ function ring(item: LevelObjectData) {
     return oval(x, y, item.width / 2) + oval(x, y, item.width * 0.28);
 }
 
-const PORTAL_SIGNS: Record<string, string> = {
-    Speed: 'm-0.45 -0.45l0.45 0.45l-0.45 0.45m0.45 -0.9l0.45 0.45l-0.45 0.45',
-    Size: 'm-0.3 -0.3h0.6v0.6h-0.6z',
+const PORTAL_SIGNS: Partial<Record<ObjectType, string>> = {
+    SpeedPortal: 'm-0.45 -0.45l0.45 0.45l-0.45 0.45m0.45 -0.9l0.45 0.45l-0.45 0.45',
+    SizePortal: 'm-0.3 -0.3h0.6v0.6h-0.6z',
+    GravityPortal: 'm-0.35 -0.35l0.35 -0.4l0.35 0.4m0 0.7l-0.35 0.4l-0.35 -0.4',
 };
-const GRAVITY_SIGN = 'm-0.35 -0.35l0.35 -0.4l0.35 0.4m0 0.7l-0.35 0.4l-0.35 -0.4';
 
 function portal(item: LevelObjectData) {
     const [x, y] = middleOf(item);
-    const sign = PORTAL_SIGNS[String(parsePayload(item.payload)['portalType'])] ?? GRAVITY_SIGN;
-    return `${oval(x, y, item.width / 2, item.height / 2)}M${n(x)} ${n(-y)}${sign}`;
+    return `${oval(x, y, item.width / 2, item.height / 2)}M${n(x)} ${n(-y)}${PORTAL_SIGNS[item.type]}`;
 }
 
-/** Coins and decorations change nothing to a run: the plan leaves them out. */
+/** Coins, signs and gems change nothing to a run: the plan leaves them out. */
 const INKS: Record<string, (item: LevelObjectData) => string> = {
     ground: box,
     block: box,
@@ -79,8 +78,10 @@ const INKS: Record<string, (item: LevelObjectData) => string> = {
     portal,
 };
 
-const kindOf = ({ type, y, height }: LevelObjectData) =>
-    type === 'Block' && y + height <= 1 ? 'ground' : type.toLowerCase();
+function kindOf({ type, y, height }: LevelObjectData) {
+    if (type in PORTAL_SIGNS) return 'portal';
+    return type === 'Block' && y + height <= 1 ? 'ground' : type.toLowerCase();
+}
 
 /** The slabs of the ground touch each other: drawn as one, they leave no line between them. */
 function joinGround(objects: readonly LevelObjectData[]) {
@@ -93,7 +94,7 @@ function joinGround(objects: readonly LevelObjectData[]) {
     return joined;
 }
 
-export function drawCourse({ objects, metadata: { length } }: LevelData, { from, to }: View): Shape[] {
+export function drawCourse({ objects, length }: LevelData, { from, to }: View): Shape[] {
     const pieces = [...joinGround(objects), ...objects.filter((item) => kindOf(item) !== 'ground')];
     const shown = pieces.filter((item) => item.x + item.width > from && item.x < to);
     const inks = Object.entries(INKS).flatMap(([kind, draw]) => {

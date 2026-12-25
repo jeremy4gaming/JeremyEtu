@@ -102,8 +102,8 @@ function railSurface(state: JourneyState, rail: { route: string }, x: number) {
 export function fillRails(state: JourneyState, first: number, last: number) {
     const features = state.featureMeshes;
     if (!features || !state.level) return;
-    const from = Number.isFinite(first) ? first * CHUNK_SIZE : state.x - 2 * CHUNK_SIZE;
-    const to = Number.isFinite(last) ? (last + 1) * CHUNK_SIZE : state.x + 3 * CHUNK_SIZE;
+    const from = first * CHUNK_SIZE;
+    const to = (last + 1) * CHUNK_SIZE;
     const list = railsInRange(course(state), from, to, features.railList);
     const mesh = features.rails,
         matrices = mesh.instanceMatrix.array;

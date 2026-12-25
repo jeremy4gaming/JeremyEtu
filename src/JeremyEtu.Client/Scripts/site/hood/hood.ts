@@ -4,7 +4,7 @@ import { toCourse } from '../../immersive/course.ts';
 import type { LevelData } from '../../immersive/course.ts';
 import { find } from '../find.ts';
 import { startVitals } from '../vitals.ts';
-import type { Vital } from '../vitals.ts';
+import type { Report } from '../vitals.ts';
 import { Bench } from './bench.ts';
 import { ScreensView } from './lane-view.ts';
 import { PlanView } from './plan-view.ts';
@@ -89,16 +89,15 @@ export function startHood() {
 }
 
 const seconds = (value: number) => `${(value / 1000).toFixed(2).replace('.', ',')} s`;
-const WRITERS: Record<string, (value: number) => string> = {
+const WRITERS: Record<Parameters<Report>[0], (value: number) => string> = {
     lcp: seconds,
     cls: (value) => value.toFixed(3).replace('.', ','),
     inp: (value) => `${Math.round(value)} ms`,
 };
 
 export function showVitals() {
-    startVitals((name, vital: Vital | null) => {
-        const row = find(document, `[data-vital="${name}"]`);
-        row.textContent = vital ? (WRITERS[name]?.(vital.value) ?? '') : 'pas mesuré par ce navigateur';
-        row.classList.toggle('is-good', vital?.good ?? false);
+    startVitals((name, value) => {
+        find(document, `[data-vital="${name}"]`).textContent =
+            value === null ? 'pas mesuré par ce navigateur' : WRITERS[name](value);
     });
 }

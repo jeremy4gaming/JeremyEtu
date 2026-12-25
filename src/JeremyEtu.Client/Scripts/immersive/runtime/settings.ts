@@ -3,7 +3,7 @@ import { isRaceRunning } from '../race-phase.ts';
 import { applyVolumes } from '../sound.ts';
 import { parseGameSettings } from '../storage.ts';
 import type { GameSettings, Quality } from '../storage.ts';
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { startMusicForLevel, stopMusic } from './audio.ts';
 import { state } from './context.ts';
 import { rebuildLevel } from './level.ts';

@@ -31,11 +31,12 @@ public sealed class GameApiFixture : IDisposable
         File.WriteAllText(Path.Combine(landscapes, "broken-level.json"), "not JSON");
         var courses = CopyLevels(projectRoot, "immersive");
         // Files that would stop the site from starting if they reached the database.
-        const string BrokenMetadata = """{"id":"broken-name","name":null,"author":"T","version":"1","difficulty":1,"length":1,"theme":"T","isPublished":true,"updatedAtUtc":"2026-01-01T00:00:00Z"}""";
-        File.WriteAllText(Path.Combine(courses, "broken-name.json"), $$"""{"metadata":{{BrokenMetadata}},"objects":[]}""");
-        File.WriteAllText(Path.Combine(courses, "broken-object.json"),
-            $$"""{"metadata":{{BrokenMetadata.Replace("broken-name", "broken-object", StringComparison.Ordinal).Replace("null", "\"N\"", StringComparison.Ordinal)}},"objects":[null]}""");
-        File.WriteAllText(Path.Combine(courses, "broken-missing.json"), """{"metadata":{"id":"broken-missing"}}""");
+        void WriteBroken(string id, string name, string objects) => File.WriteAllText(Path.Combine(courses, $"{id}.json"),
+            $$"""{"id":"{{id}}","name":{{name}},"difficulty":1,"length":1,"theme":"T","objects":[{{objects}}]}""");
+        WriteBroken("broken-name", "null", "");
+        WriteBroken("broken-object", "\"N\"", "null");
+        WriteBroken("broken-value", "\"N\"", """{"type":"Pad","x":1,"y":1,"width":1,"height":1,"color":"#fff"}""");
+        File.WriteAllText(Path.Combine(courses, "broken-missing.json"), """{"id":"broken-missing"}""");
 
         _baseFactory = new WebApplicationFactory<App>();
         Factory = _baseFactory.WithWebHostBuilder(builder =>

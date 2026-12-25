@@ -2,17 +2,14 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import { applySettings } from '../../../Scripts/journey/runtime/settings.ts';
 import { readSettings } from '../../../Scripts/journey/runtime/settings/stored.ts';
+import { togglePress, jumpToggles, TOGGLE_OWNER, resetInput } from '../../../Scripts/journey/runtime/input.ts';
+import type { InputOwner } from '../../../Scripts/journey/runtime/input.ts';
 import {
     beginTitleHold,
-    cancelTitleHold,
-    titleHoldAvailable,
+    endTitleHold,
+    moveTitleHold,
     TITLE_HOLD_MS,
-    togglePress,
-    jumpToggles,
-    TOGGLE_OWNER,
-    resetInput,
-} from '../../../Scripts/journey/runtime/input.ts';
-import type { InputOwner } from '../../../Scripts/journey/runtime/input.ts';
+} from '../../../Scripts/journey/runtime/input/title-hold.ts';
 import type { Hud } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { showControls, storyEnterChapter } from '../../../Scripts/journey/runtime/hud-view.ts';
 import { CHAPTERS } from '../../../Scripts/journey/meta/catalog.ts';
@@ -38,7 +35,6 @@ function titleState(screen = 'title') {
             stage: { parentElement: host },
             playing: false,
             levelReady: true,
-            disposed: false,
             titleHold: null,
             dotnet: {
                 invokeMethodAsync(name: string) {
@@ -62,16 +58,23 @@ void test('Title hold: 0.6 s hold invokes OnTitleHold once; early release or ano
         mock.timers.tick(1);
         assert.deepEqual(calls, ['OnTitleHold']);
         assert.equal(host.dataset['hold'], 'done');
-        assert.equal(cancelTitleHold(state, 'Space'), false, 'release after completion is not a cancel');
+        endTitleHold(state, 'Space');
         assert.equal(host.dataset['hold'], undefined);
 
         const early = titleState();
         beginTitleHold(early.state, 3);
         mock.timers.tick(300);
-        assert.equal(cancelTitleHold(early.state, 99), false, 'another pointer does not cancel');
-        assert.equal(cancelTitleHold(early.state, 3), true);
+        endTitleHold(early.state, 99);
+        assert.equal(early.host.dataset['hold'], 'on', 'another finger has let go');
+        endTitleHold(early.state, 3);
         mock.timers.tick(1000);
-        assert.deepEqual(early.calls, []);
+        assert.deepEqual([early.calls, early.host.dataset['hold']], [[], undefined]);
+
+        beginTitleHold(early.state, 4, 100, 100);
+        moveTitleHold(early.state, 4, 105, 105);
+        assert.equal(early.host.dataset['hold'], 'on', 'a finger is never quite still');
+        moveTitleHold(early.state, 4, 100, 140);
+        assert.equal(early.host.dataset['hold'], undefined, 'it scrolls');
 
         const blocked: [string, Partial<JourneyState>][] = [
             ['modes', {}],
@@ -81,7 +84,6 @@ void test('Title hold: 0.6 s hold invokes OnTitleHold once; early release or ano
         for (const [screen, patch] of blocked) {
             const other = titleState(screen);
             Object.assign(other.state, patch);
-            assert.equal(titleHoldAvailable(other.state), false);
             assert.equal(beginTitleHold(other.state, 'Space'), false);
         }
         const busy = titleState();

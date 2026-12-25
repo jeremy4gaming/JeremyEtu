@@ -18,6 +18,13 @@
     text-align: center;
     margin: auto;
 }
+.journey-card h1 {
+    margin: 10px 0 8px;
+    font-family: var(--hz-display);
+    font-weight: 400;
+    font-size: clamp(48px, 10vw, 76px);
+    line-height: 1.02;
+}
 .journey-card p {
     margin: 0 auto 22px;
     max-width: 560px;
@@ -39,7 +46,6 @@
     font-weight: 800;
     text-transform: uppercase;
 }
-
 /* Pause tip: key hints on keyboards, a touch sentence on coarse pointers. */
 .journey-tip-touch {
     display: none;

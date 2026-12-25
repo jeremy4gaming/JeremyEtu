@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     PARAMS,
-    audioRig,
     built,
     defined,
     eventTime,
@@ -11,14 +10,17 @@ import {
     itemAt,
     lastEvent,
     midiPitch,
-    seeded,
     sfxOn,
+    heard,
 } from './helpers.ts';
-import type { AudioRig, RigNode, Sfx } from './helpers.ts';
+import { audioRig } from '../support/fake-audio.ts';
+import type { Sfx } from './helpers.ts';
+import type { AudioRig, RigNode } from '../support/fake-audio.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { SPIN_STEPS, rootOf, type SfxName } from '../../../Scripts/journey/sfx/tables.ts';
 import type { SfxArgs } from '../../../Scripts/journey/sfx/types.ts';
 import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { rng } from '../../../Scripts/shared/random.ts';
 
 void test('Cues: the notes of Flow, of the chains and of the storm stay in the key of every theme', () => {
     const cues: ((sfx: Sfx) => boolean)[] = [
@@ -38,10 +40,10 @@ void test('Cues: the notes of Flow, of the chains and of the storm stay in the k
             [false, true].map((back) => (sfx: Sfx) => sfx.play('spin', { turn, back }))
         ),
     ];
-    for (const [id, theme] of Object.entries(THEMES)) {
-        const key = new Set(theme.chords.flat().map((note) => note % 12));
+    for (const { id, chords } of THEMES) {
+        const key = new Set(chords.flat().map((note) => note % 12));
         const rig = audioRig();
-        const sfx = sfxOn(rig, seeded(21));
+        const sfx = sfxOn(rig, rng(21));
         sfx.setBiome(id);
         let time = 10;
         for (const [index, play] of cues.entries()) {
@@ -109,14 +111,14 @@ void test('Spin whirr: one chord tone higher per turn, a distinct back-flip timb
     rig.tick(rig.context.currentTime + 2);
     let count = 0;
     for (let index = 0; index < 10; index++) if (sfx.play('spin', { turn: 2, back: false })) count++;
-    assert.ok(count <= 2 && sfx.stats().active <= 2);
+    assert.ok(count <= 2 && heard(rig) <= 2);
     sfx.dispose();
 });
 
 void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, the storm catch is not a wipeout', () => {
     const shape = <K extends SfxName>(seed: number, name: K, ...params: SfxArgs<K>) => {
         const rig = audioRig();
-        const sfx = sfxOn(rig, seeded(seed));
+        const sfx = sfxOn(rig, rng(seed));
         const { played, created } = built(rig, sfx, name, ...params);
         assert.equal(played, true, name);
         sfx.dispose();
@@ -153,7 +155,7 @@ void test('Impacts: rock hits thud and scatter debris, chasm falls drop away, th
 
 void test('Chains, near misses, chasms, perfect launches: climbing, rotated and rate-limited', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(50));
+    const sfx = sfxOn(rig, rng(50));
     const firstPitch = <K extends SfxName>(name: K, ...params: SfxArgs<K>) => {
         rig.tick(rig.context.currentTime + 1);
         const { played, created } = built(rig, sfx, name, ...params);
@@ -276,8 +278,8 @@ function playPeriodicCues(sfx: Sfx, frame: number, random: () => number) {
 
 void test('Mix: a ten-minute trick-heavy Flow run keeps the voice cap, leaks nothing and never repeats a cue exactly', () => {
     const rig = audioRig();
-    const random = seeded(77);
-    const sfx = sfxOn(rig, seeded(78));
+    const random = rng(77);
+    const sfx = sfxOn(rig, rng(78));
     const carve = { speed: 20, pump: false };
     let peak = 0;
     const mix: MixState = { turns: 0, repeats: 0, firstNodes: new Map() };
@@ -301,14 +303,13 @@ void test('Mix: a ten-minute trick-heavy Flow run keeps the voice cap, leaks not
         }
         if (cycle < 1 / 60) playLandingCluster(rig, sfx, random, mix);
         playPeriodicCues(sfx, frame, random);
-        const active = sfx.stats().active;
+        const active = heard(rig);
         assert.ok(active <= 10, `voice cap at ${time.toFixed(2)} s: ${active}`);
         peak = Math.max(peak, active);
     }
     assert.ok(peak >= 4, `the run is busy (${peak} voices)`);
     assert.equal(mix.repeats, 0, 'no two consecutive identical landing-cluster cues');
     rig.tick(rig.context.currentTime + 5);
-    assert.equal(sfx.stats().pending, 0, 'every voice ended');
     assert.ok(
         rig.nodes
             .filter((item) => item.kind !== 'destination')

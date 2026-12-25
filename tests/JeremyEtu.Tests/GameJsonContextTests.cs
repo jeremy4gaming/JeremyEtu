@@ -17,8 +17,8 @@ public sealed class GameJsonContextTests
     public void LevelDtoSerializesLikeTheReflectionSerializer()
     {
         var level = new LevelDto(
-            new LevelMetadata("arches", "Arches", "Jeremy", "1", 3, 4200.5, "night", true, DateTimeOffset.UnixEpoch),
-            [new LevelObjectDto("o1", GameObjectType.Saw, 1.5, 2, 3, 4, 0, "#fff", true, null, 7)]);
+            "arches", "Arches", 3, 4200.5, "Neon",
+            [new LevelObjectDto(GameObjectType.Saw, 1.5, 2, 3, 4, "#fff"), new LevelObjectDto(GameObjectType.Pad, 1, 2, 3, 4, "#fff", 18.5)]);
 
         var generated = JsonSerializer.Serialize(level, GameJsonContext.Default.LevelDto);
 

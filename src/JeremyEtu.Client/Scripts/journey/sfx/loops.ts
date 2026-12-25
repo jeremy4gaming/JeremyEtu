@@ -265,7 +265,5 @@ export function createLoops(synth: SfxSynth, p: SfxPrimitives) {
         forget,
         hushGlide: (now: number) => fadeGlide(now, 0.08, 0.5),
         hushCarve,
-        gliding: () => glide.live !== null,
-        carving: () => carve.live !== null,
     };
 }

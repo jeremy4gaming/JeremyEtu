@@ -19,11 +19,7 @@ public class RaceBenchmarks
     public void Setup()
     {
         var level = JsonSerializer.Deserialize(Read($"src/JeremyEtu/App_Data/levels/immersive/{LongestCourse}.json"), GameJsonContext.Default.LevelDto)!;
-        _course = new Course(
-            level.Metadata.Name,
-            level.Metadata.Difficulty,
-            level.Metadata.Length,
-            [.. level.Objects.Select(ToEntity).Select(CourseObject.From).OfType<CourseObject>()]);
+        _course = Course.From(level);
         _jumps = JsonElement.Parse(Read("tests/shared/races.json")).GetProperty("races").EnumerateArray()
             .First(race => race.GetProperty("course").ValueEquals(LongestCourse) && race.GetProperty("finished").GetBoolean())
             .GetProperty("jumps").Deserialize<int[]>()!;
@@ -34,17 +30,4 @@ public class RaceBenchmarks
     public int Replay() => RaceReplay.Play(_course, _jumps).Percentage;
 
     private static string Read(string path) => File.ReadAllText(Path.Combine(Repository, path));
-
-    private static LevelObject ToEntity(LevelObjectDto item) => new()
-    {
-        LevelId = LongestCourse,
-        ObjectId = item.Id,
-        Type = item.Type,
-        X = item.X,
-        Y = item.Y,
-        Width = item.Width,
-        Height = item.Height,
-        Solid = item.Solid,
-        Payload = item.Payload
-    };
 }

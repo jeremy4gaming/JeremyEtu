@@ -6,7 +6,6 @@ import type { StormQuad } from '../storm-fx.ts';
 // layers with the two plume quads slotted in by depth. Plume quads are
 // rewritten every frame (positions, stormA.x = edge, stormC).
 const PLUME_BACK = Object.freeze({
-    name: 'plumeBack',
     plume: true,
     kind: 0,
     z: STORM_PLUME.backZ,
@@ -14,7 +13,6 @@ const PLUME_BACK = Object.freeze({
     scroll: 0.8,
 });
 const PLUME_FRONT = Object.freeze({
-    name: 'plumeFront',
     plume: true,
     kind: 1,
     z: STORM_PLUME.frontZ,

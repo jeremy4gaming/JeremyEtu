@@ -6,18 +6,23 @@ import type { AxeResults } from 'axe-core';
 
 export { expect };
 
-/** What Firefox writes by itself: a page left with its socket open, and a transition between two pages it does not show. */
+/**
+ * What Firefox writes by itself about a page that is left: its socket closes, the .NET files that it was fetching for the
+ * next visit stop there, and a transition is not shown. A file that does not exist is still seen, by its answer.
+ */
 const NOISE =
-    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|Skipped ViewTransition/;
+    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|\.wasm failed 0 TypeError: NetworkError|Skipped ViewTransition/;
 
 export const test = base.extend<{ complaints: string[] }>({
     complaints: [
         async ({ page }, use) => {
             const complaints: string[] = [];
-            page.on('pageerror', (error) => complaints.push(`threw: ${error.message}`));
+            const complain = (from: string, text: string) => {
+                if (!NOISE.test(text)) complaints.push(`${from}: ${text}`);
+            };
+            page.on('pageerror', (error) => complain('threw', error.message));
             page.on('console', (message) => {
-                const text = message.text();
-                if (message.type() === 'error' && !NOISE.test(text)) complaints.push(`console: ${text}`);
+                if (message.type() === 'error') complain('console', message.text());
             });
             page.on('response', (response) => {
                 if (response.status() >= 400) complaints.push(`${response.status()}: ${response.url()}`);

@@ -5,7 +5,7 @@ test('the workshop: draw a part, set a length, undo, find it again and export it
     page,
 }) => {
     await page.goto('/draw');
-    await page.locator('.draw-sheet-shell.ready').waitFor();
+    await page.locator('.draw-zoom').waitFor();
     await page.getByRole('button', { name: 'Nouvelle pièce' }).click();
     const sheet = page.getByRole('application', { name: 'Feuille de dessin' });
     const box = (await sheet.boundingBox())!;

@@ -1,5 +1,6 @@
 /* Reduced motion: « Système » follows the device, « Réduites » forces it (data-motion='on'), « Complètes » opts out
-   ('off'). The camera reads the same setting. */
+   ('off'). The camera reads the same setting. The two blocks say the same thing: a media query and an attribute cannot
+   share a rule. */
 @media (prefers-reduced-motion: reduce) {
     .journey:not([data-motion='off'])
         :is(
@@ -10,18 +11,38 @@
             .journey-level,
             .journey-start,
             .journey-touch,
-            .hz-grace i,
-            .hz-combo,
-            .hz-combo strong,
-            .hz-notice,
+            .journey-credits-roll,
             .hz-card,
             .hz-caption,
             .hz-memory,
             .hz-beat,
-            .journey-credits-roll
-        ) {
+            .hz-zone-a,
+            .hz-grace i,
+            .hz-combo,
+            .hz-combo strong,
+            .hz-notice,
+            .hz-controls,
+            .hz-flow-bar i,
+            .hz-storm,
+            .hz-storm-bar i,
+            .hz-storm-read,
+            .hz-storm-edge,
+            .hz-trick,
+            .hz-trick *,
+            .hz-hazard,
+            .hz-challenges *
+        ),
+    .journey:not([data-motion='off']) .hz-flow-bar::after,
+    .journey:not([data-motion='off']) .hz-storm-read::after {
         animation: none !important;
         transition: none !important;
+    }
+    /* Without its movement, a shine goes and an alarm stays lit. */
+    .journey:not([data-motion='off']) .hz-flow[data-active='on'] .hz-flow-bar::after {
+        display: none;
+    }
+    .journey:not([data-motion='off']) .hz-storm[data-warn='3'] .hz-storm-read::after {
+        opacity: 0.8;
     }
     .journey:not([data-motion='off']) .journey-credits {
         height: auto;
@@ -38,66 +59,26 @@
         .journey-level,
         .journey-start,
         .journey-touch,
-        .hz-grace i,
-        .hz-combo,
-        .hz-combo strong,
-        .hz-notice,
+        .journey-credits-roll,
         .hz-card,
         .hz-caption,
         .hz-memory,
         .hz-beat,
-        .journey-credits-roll
-    ) {
-    animation: none !important;
-    transition: none !important;
-}
-.journey[data-motion='on'] .journey-credits {
-    height: auto;
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-
-/* The HUD keeps its fades, and nothing else. */
-@media (prefers-reduced-motion: reduce) {
-    .journey:not([data-motion='off'])
-        :is(
-            .hz-storm,
-            .hz-flow-bar i,
-            .hz-storm-bar i,
-            .hz-storm-read,
-            .hz-storm-edge,
-            .hz-trick,
-            .hz-trick *,
-            .hz-hazard,
-            .hz-challenges *,
-            .hz-zone-a,
-            .hz-controls
-        ),
-    .journey:not([data-motion='off']) .hz-flow-bar::after,
-    .journey:not([data-motion='off']) .hz-storm-read::after {
-        animation: none !important;
-        transition: none !important;
-    }
-    .journey:not([data-motion='off']) .hz-flow[data-active='on'] .hz-flow-bar::after {
-        display: none;
-    }
-    .journey:not([data-motion='off']) .hz-storm[data-warn='3'] .hz-storm-read::after {
-        opacity: 0.8;
-    }
-}
-.journey[data-motion='on']
-    :is(
-        .hz-storm,
+        .hz-zone-a,
+        .hz-grace i,
+        .hz-combo,
+        .hz-combo strong,
+        .hz-notice,
+        .hz-controls,
         .hz-flow-bar i,
+        .hz-storm,
         .hz-storm-bar i,
         .hz-storm-read,
         .hz-storm-edge,
         .hz-trick,
         .hz-trick *,
         .hz-hazard,
-        .hz-challenges *,
-        .hz-zone-a,
-        .hz-controls
+        .hz-challenges *
     ),
 .journey[data-motion='on'] .hz-flow-bar::after,
 .journey[data-motion='on'] .hz-storm-read::after {
@@ -109,4 +90,9 @@
 }
 .journey[data-motion='on'] .hz-storm[data-warn='3'] .hz-storm-read::after {
     opacity: 0.8;
+}
+.journey[data-motion='on'] .journey-credits {
+    height: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
 }

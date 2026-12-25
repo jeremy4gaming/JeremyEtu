@@ -1,4 +1,4 @@
-<section class="journey-sheet journey-modes-screen" aria-labelledby="journey-modes-title">
+<section class="journey-sheet" aria-labelledby="journey-modes-title">
     <SheetHead Id="journey-modes-title" Title="Choisir un mode" OnBack="OnBack" />
     <div class="journey-modes" role="radiogroup" aria-label="Mode de voyage" @onkeydown="OnKeyDownAsync">
         @foreach (var mode in Order)
@@ -40,7 +40,7 @@
             @if (Mode == JourneyMode.Libre && Record is { } record)
             {
                 @* The seed of the record gives the same terrain, with its ghost and flag. *@
-                <button type="button" class="journey-secondary journey-challenge-record" disabled="@(!Ready)" @onclick="() => OnReplay.InvokeAsync(record.Seed)">
+                <button type="button" class="journey-secondary" disabled="@(!Ready)" @onclick="() => OnReplay.InvokeAsync(record.Seed)">
                     <HzIcon Name="flag" />Défier mon record · @Format(record.Score) pts@(record.Ghost ? " · fantôme" : "")
                 </button>
             }

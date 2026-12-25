@@ -3,63 +3,10 @@ import { createSfx } from '../../../Scripts/journey/sfx.ts';
 import { EVENTS, type SfxName } from '../../../Scripts/journey/sfx/tables.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import type { SfxArgs } from '../../../Scripts/journey/sfx/types.ts';
-
-// A minimal audio rig (it records nodes, parameters and sources), shared by the sound effect tests.
+import type { AudioRig, ParamEvent, RigNode, RigParam } from '../support/fake-audio.ts';
 
 export const SFX_EVENTS = Object.keys(EVENTS) as SfxName[];
 
-export type ParamEvent = [kind: string, ...values: number[]];
-export interface RigParam {
-    value: number;
-    events: ParamEvent[];
-    setValueAtTime(value: number, time: number): void;
-    linearRampToValueAtTime(value: number, time: number): void;
-    exponentialRampToValueAtTime(value: number, time: number): void;
-    setTargetAtTime(value: number, time: number): void;
-    cancelScheduledValues(time: number): void;
-}
-export interface RigNode {
-    kind: string;
-    outputs: RigNode[];
-    disconnected: boolean;
-    connect(next: RigNode): RigNode;
-    disconnect(): void;
-    gain: RigParam;
-    frequency: RigParam;
-    Q: RigParam;
-    pan: RigParam;
-    playbackRate: RigParam;
-    type?: string;
-    start?: (time: number, offset?: number) => void;
-    stop?: (time?: number) => void;
-    started?: number;
-    offset?: number | undefined;
-    stopped?: number;
-    ended?: boolean;
-    onended?: () => void;
-}
-interface RigContext {
-    state: string;
-    currentTime: number;
-    sampleRate: number;
-    destination: RigNode;
-    createGain(): RigNode;
-    createBiquadFilter(): RigNode;
-    createOscillator(): RigNode;
-    createBufferSource(): RigNode;
-    createBuffer(channels: number, length: number, rate: number): { duration: number; getChannelData(): Float32Array };
-    createStereoPanner(): RigNode;
-}
-export interface AudioRig {
-    context: RigContext;
-    nodes: RigNode[];
-    sources: StartedNode[];
-    buffers: number;
-    tick(time: number): void;
-}
-interface StartedNode extends RigNode {
-    started: number;
-}
 export type Sfx = ReturnType<typeof createSfx>;
 export type Built = { played: boolean; created: RigNode[] };
 
@@ -68,7 +15,6 @@ export function defined<T>(value: T | null | undefined): T {
     return value;
 }
 
-// Deterministic PRNG (mulberry32) to inject as the variation source.
 export function sfxOn(
     rig: AudioRig,
     random?: () => number,
@@ -83,112 +29,18 @@ export function sfxOn(
     );
 }
 
-export function seeded(seed: number) {
-    let value = seed >>> 0;
-    return () => {
-        value = (value + 0x6d2b79f5) >>> 0;
-        let t = value;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-export function audioRig(state = 'running'): AudioRig {
-    const nodes: RigNode[] = [];
-    const sources: StartedNode[] = [];
-    const param = (initial: number): RigParam => ({
-        value: initial,
-        events: [],
-        setValueAtTime(value, time) {
-            this.events.push(['set', value, time]);
-            this.value = value;
-        },
-        linearRampToValueAtTime(value, time) {
-            this.events.push(['linear', value, time]);
-            this.value = value;
-        },
-        exponentialRampToValueAtTime(value, time) {
-            assert.ok(value > 0, 'exponential ramps must never target zero');
-            this.events.push(['exponential', value, time]);
-            this.value = value;
-        },
-        setTargetAtTime(value, time) {
-            this.events.push(['target', value, time]);
-            this.value = value;
-        },
-        cancelScheduledValues(time) {
-            this.events.push(['cancel', time]);
-        },
-    });
-    const node = (kind: string): RigNode => {
-        const result: RigNode = {
-            kind,
-            outputs: [],
-            disconnected: false,
-            connect(next) {
-                this.outputs.push(next);
-                return next;
-            },
-            disconnect() {
-                this.disconnected = true;
-            },
-            gain: param(1),
-            frequency: param(350),
-            Q: param(1),
-            pan: param(0),
-            playbackRate: param(1),
-        };
-        nodes.push(result);
-        return result;
-    };
-    const source = (kind: string) => {
-        const result = node(kind);
-        result.start = (time, offset) => {
-            assert.equal(result.started, undefined, 'a source may start only once');
-            result.started = time;
-            result.offset = offset;
-            sources.push(result as StartedNode);
-        };
-        result.stop = (time?: number) => {
-            assert.notEqual(result.started, undefined, 'stop before start throws in browsers');
-            result.stopped = time ?? context.currentTime;
-        };
-        return result;
-    };
-    const context: RigContext = {
-        state,
-        currentTime: 10,
-        sampleRate: 100,
-        destination: node('destination'),
-        createGain: () => node('gain'),
-        createBiquadFilter: () => node('filter'),
-        createStereoPanner: () => node('panner'),
-        createOscillator: () => source('oscillator'),
-        createBufferSource: () => source('buffer'),
-        createBuffer: (_channels: number, length: number, rate: number) => {
-            rig.buffers++;
-            const data = new Float32Array(length);
-            return { duration: length / rate, getChannelData: () => data };
-        },
-    };
-    const rig: AudioRig = {
-        context,
-        nodes,
-        sources,
-        buffers: 0,
-        // Advance the audio clock and fire onended for every source that has stopped.
-        tick(time: number) {
-            context.currentTime = time;
-            for (const item of sources) {
-                if (!item.ended && item.stopped !== undefined && item.stopped <= time) {
-                    item.ended = true;
-                    item.onended?.();
-                }
-            }
-        },
-    };
-    return rig;
-}
+const isCut = ({ gain }: RigNode) => gain.events.some(([kind]) => kind === 'cancel');
+
+/** The way out of each voice: a gain, then a panner into the bus, which is the first node after the destination. */
+const outputsOf = ({ nodes }: AudioRig) =>
+    nodes.filter(
+        ({ kind, outputs: [next] }) =>
+            kind === 'gain' && next?.kind === 'panner' && required(nodes[1], 'bus') === next.outputs[0]
+    );
+/** How many voices are heard. The one whose place is taken fades at once. */
+export const heard = (rig: AudioRig) => outputsOf(rig).filter((out) => !out.disconnected && !isCut(out)).length;
+export const replaced = (rig: AudioRig) => outputsOf(rig).filter(isCut).length;
+
 /** An ordinary call of each sound. */
 export const PARAMS: { [K in SfxName]: SfxArgs<K> } = {
     jump: [{ charge: 0.7 }],

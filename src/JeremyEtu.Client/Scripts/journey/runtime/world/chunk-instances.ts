@@ -71,16 +71,3 @@ export function cullChunkInstances(state: JourneyState) {
     fillRails(state, first, last);
     fillHazards(state, first, last);
 }
-
-export function disposeChunkInstances(state: JourneyState) {
-    const pools = state.chunkInstances;
-    if (!pools) return;
-    for (const pool of [pools.pebbles, pools.piers]) {
-        if (!pool) continue;
-        pool.mesh.parent?.remove(pool.mesh);
-        // Frees the RenderObjects (and their instance uniform buffer); the
-        // geometry and material are shared GLB assets.
-        pool.mesh.dispose();
-    }
-    state.chunkInstances = null;
-}

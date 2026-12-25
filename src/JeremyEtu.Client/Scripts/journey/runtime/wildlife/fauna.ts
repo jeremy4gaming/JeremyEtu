@@ -1,6 +1,6 @@
 // Birds: a far flock on the mid-ridge layer, and a perched group on the backdrop
 // that bursts up and away when the rider nears.
-import { Z, TAU, jitter } from './constants.ts';
+import { jitter, PALETTE, TAU, Z } from './constants.ts';
 import type { JourneyState } from '../state.ts';
 import { shade } from './ink.ts';
 import { put } from './pool.ts';
@@ -25,8 +25,14 @@ export function drawFlock(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: I
     const cx = frame.camX + (plan.flockAnchor - frame.camX) * FLOCK_PARALLAX;
     if (!onScreen(frame, cx, 5)) return;
     const cy = skyY(frame, cx, 0.3 + plan.flockHeight * 0.3, Z.flock);
-    const p = wildlife.palette;
-    const bird = shade(wildlife.inks.bird, fog, p.bird, p.birdNight, wildlife.conditions.night, 0.3 + wildlife.haze);
+    const bird = shade(
+        wildlife.inks.bird,
+        fog,
+        PALETTE.bird,
+        PALETTE.birdNight,
+        wildlife.conditions.night,
+        0.3 + wildlife.haze
+    );
     const rate = FLAP_RATE[plan.biome] ?? 10;
     const span = plan.biome === 'canyon' ? 0.46 : plan.biome === 'ruins' ? 0.56 : 0.5;
     const count = Math.ceil(live);
@@ -58,9 +64,15 @@ export function drawFlock(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: I
 export function drawPerch(state: JourneyState, wildlife: WildlifeSystem, frame: WildlifeFrame, fog: Ink, x: number) {
     const plan = wildlife.plan,
         flush = wildlife.flush,
-        t = wildlife.time,
-        p = wildlife.palette;
-    const bird = shade(wildlife.inks.temp, fog, p.bird, p.birdNight, wildlife.conditions.night, 0.12 + wildlife.haze);
+        t = wildlife.time;
+    const bird = shade(
+        wildlife.inks.temp,
+        fog,
+        PALETTE.bird,
+        PALETTE.birdNight,
+        wildlife.conditions.night,
+        0.12 + wildlife.haze
+    );
     const perch = scaled(plan.perch, wildlife.density);
     if (perch > 0 && flush.act !== plan.act && wildlife.dayW > 0.3 && wildlife.stormW < 0.3) {
         if (state.playing && x > plan.perchX - 12) {

@@ -15,7 +15,7 @@ import {
 } from '../catalog.ts';
 import type { RunEvent } from '../events.ts';
 import { createGoalState, stepGoal, type Leg } from '../goals.ts';
-import { hash32 } from '../hash.ts';
+import { hash32 } from '../../../shared/random.ts';
 import type { ActiveMission, Save } from '../save/shape.ts';
 import type { RunMode } from '../../run-mode.ts';
 import { earn, type Effect, type Model, type Run, type RunMission } from './model.ts';

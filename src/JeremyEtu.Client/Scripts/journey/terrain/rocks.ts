@@ -80,7 +80,6 @@ export function placeRocks(s: ActState, heightAt: HeightFn): readonly Rock[] {
             width: round2(width),
             height: rockHeight,
             top: ground + rockHeight,
-            ground: heightAt(spot.x),
         });
     }
     chosen.sort((a, b) => a.x - b.x);

@@ -1,10 +1,9 @@
 // Types shared by the world/ modules and re-exported by world.ts.
 import type { TrackRoute } from '../../run-mode.ts';
-import type { Object3D, Group, Mesh, InstancedMesh, Material, BufferGeometry, Color } from 'three/webgpu';
+import type { Object3D, InstancedMesh, Material, BufferGeometry, Color } from 'three/webgpu';
 import type { Rail, Thermal } from '../../features.ts';
 import type { createChunkInstancePool } from '../../scenery.ts';
 
-export type MeshLike = Object3D & { geometry?: BufferGeometry; material?: Material | Material[] };
 export type KeeperSource = {
     isMesh?: boolean;
     isInstancedMesh?: boolean;
@@ -32,7 +31,6 @@ export type ChunkInstances = {
     last: number;
     dirty: boolean;
 };
-export type PipelineWarmup = { keepers?: Group | null; keeperMeshes?: Mesh[] };
 export type ChunkPickup = {
     mesh: Object3D;
     x: number;

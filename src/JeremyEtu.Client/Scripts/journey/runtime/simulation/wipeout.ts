@@ -2,7 +2,7 @@ import { wipeoutSpeed, WIPEOUT_DURATION, tumbleSpan, loseCombo, type FallCause }
 import { flowBreak } from '../../flow-mode.ts';
 import { travelProfile } from '../../world-sequence.ts';
 import { landingFeedback, announce } from '../feedback.ts';
-import { musicSting, playSfx } from '../audio.ts';
+import { playSfx } from '../audio.ts';
 import { resetInput } from '../input.ts';
 import { isZen } from './common.ts';
 import { emit } from './events.ts';
@@ -37,7 +37,7 @@ export function startWipeout(
     announce(state, lost.links ? `${label} · COMBO PERDU · ON SE RELÈVE` : `${label} · ON SE RELÈVE`, 2);
     // The wipeout cue already carries the loss; no separate comboLost on this step.
     playSfx(state, 'wipeout', { cause });
-    musicSting(state, 'wipeout');
+    state.scoreMusic?.sting('wipeout');
     state.fallX = state.x;
     emit(state, { type: 'wipeout', cause });
     if (lost.links) emit(state, { type: 'combo:lost', ...lost, cause: 'wipeout' });

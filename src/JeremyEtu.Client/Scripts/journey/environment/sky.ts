@@ -160,5 +160,5 @@ export function createSkyDome(
     const skyMesh = new THREE.Mesh(skyTemplate.geometry, skyMaterial);
     skyMesh.position.z = -130;
     skyMesh.renderOrder = -100;
-    return { skyMaterial, skyMesh, aspect };
+    return { skyMesh, aspect };
 }

@@ -42,7 +42,7 @@ function cadenceCandidate(
     const underDeck = rail.route === 'ground' && deck !== null;
     if (underDeck && y + 0.6 > deck) return null;
     const rank = rail.route === 'skyway' ? 0 : underDeck ? 2 : 1;
-    return { memory: { kind: 'cadence', route: rail.route, x, y, railId: rail.id }, rank };
+    return { memory: { kind: 'cadence', route: rail.route, x, y }, rank };
 }
 
 function placeCadence(world: StoryWorld, base: number, act: number, maxLocal: number): Memory | null {
@@ -71,7 +71,7 @@ function placeThermal(world: StoryWorld, base: number, act: number, maxLocal: nu
         const y = Math.min(line - 0.25, thermal.top - 1);
         // Above a tap jump's apex plus the window: the wing (or a full charge) is needed.
         if (y < world.ground(x) + RIDER_FOOT + THERMAL_MEMORY_MIN_LIFT) continue;
-        return { kind: 'thermal', route: null, x, y, thermalId: thermal.id };
+        return { kind: 'thermal', route: null, x, y };
     }
     return null;
 }

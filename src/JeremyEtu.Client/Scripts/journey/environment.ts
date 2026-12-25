@@ -3,6 +3,7 @@
 // matters.
 import * as THREE from 'three/webgpu';
 import type { JourneyAssets } from './assets.ts';
+import { share } from './dispose.ts';
 import { createBiomeMaterials } from './environment/biome.ts';
 import { createFrame } from './environment/frame.ts';
 import { createGroundSurfaces } from './environment/ground.ts';
@@ -42,7 +43,7 @@ export function createEnvironment(level: EnvLevel, textureSize: number, assets: 
     const lookA = writeLook(createLook(), level, baseStone);
     const lookB = writeLook(createLook(), level, baseStone);
     const skyLook = createSkyLookUniforms(lookA, lookB);
-    const { skyMaterial, skyMesh, aspect } = createSkyDome(assets.sky, shared, weatherLook, skyLook);
+    const { skyMesh, aspect } = createSkyDome(assets.sky, shared, weatherLook, skyLook);
     const ground = createGroundSurfaces(textureSize, lookA, shared, weatherLook);
     const landscape = createLandscape(textureSize, lookA, shared, weatherLook, ground, assets);
     const { hemisphere, sunlight } = createLights(lookA);
@@ -87,24 +88,16 @@ export function createEnvironment(level: EnvLevel, textureSize: number, assets: 
         ground,
     });
 
+    // All the chunks wear them.
+    const materials = [ground.sandMaterial, ground.sandWallMaterial, ground.skywayMaterial, landscape.rockMaterial];
+    share(...materials);
+
+    /** After the scene, which frees its own objects: the sky and the far layers are among them. */
     function dispose() {
-        // Shared GLB materials outlive the environment: restore before leaving.
+        // The materials of the models stay: they get their colours back.
         biome.resetBiomeMaterials();
-        skyMesh.parent?.remove(skyMesh);
-        skyMaterial.dispose();
-        ground.sandMaterial.dispose();
-        ground.sandWallMaterial.dispose();
-        ground.skywayMaterial.dispose();
-        landscape.rockMaterial.dispose();
-        for (const mesh of landscape.parallax) {
-            mesh.parent?.remove(mesh);
-            // Frees the instance buffers; geometry (GLB) and material (below) are owned elsewhere.
-            mesh.dispose();
-        }
-        for (const material of landscape.ridgeMaterials) material.dispose();
-        ground.sandBump.dispose();
-        landscape.rockBump.dispose();
-        sunlight.shadow.dispose();
+        skyMesh.removeFromParent();
+        for (const resource of [...materials, ground.sandBump, landscape.rockBump, sunlight.shadow]) resource.dispose();
     }
 
     return {

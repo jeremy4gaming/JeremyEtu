@@ -14,7 +14,8 @@ import {
     paintVolcanoes,
 } from './backdrop/landscapes.ts';
 import type { LayerPainter } from './backdrop/landscapes.ts';
-import { Painter, PERIOD, randomFrom } from './backdrop/painter.ts';
+import { Painter, PERIOD } from './backdrop/painter.ts';
+import { rand } from '../shared/random.ts';
 import type { Theme, ThemeKind } from './themes.ts';
 
 interface Landscape {
@@ -108,9 +109,11 @@ function createLight(theme: Theme, { x, y, radius }: Landscape['light']) {
     return layerMesh(paint.geometry(), FAR_Z + 1, THREE.AdditiveBlending);
 }
 
+/** The same seed always gives the same landscape. */
 export function createBackdrop(theme: Theme, seed: number): Backdrop {
     const landscape = LANDSCAPES[theme.kind];
-    const random = randomFrom(seed);
+    const source = { seed };
+    const random = () => rand(source);
     const { haze } = skyColors(theme);
     const shadow = new THREE.Color(theme.sky).multiplyScalar(0.35);
     const layers = landscape.layers.map((paintLayer, depth) => {
@@ -133,7 +136,6 @@ export function createBackdrop(theme: Theme, seed: number): Backdrop {
 
     const group = new THREE.Group();
     group.add(createSky(theme, landscape.stars, random), createLight(theme, landscape.light), ...layers);
-    group.userData = { type: 'Backdrop' };
     scrollBackdrop({ group, layers }, 0, 0);
     return { group, layers };
 }

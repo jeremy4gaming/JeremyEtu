@@ -1,7 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { ColorRepresentation } from 'three/webgpu';
 import { uniform, uv, length, vec2, smoothstep } from 'three/tsl';
-import type { ThreeLib } from './types.ts';
 import { required } from '../../shared/required.ts';
 
 // The dust of the rider: soft discs behind the board, in one draw call. The matrices are written straight into the
@@ -9,21 +7,21 @@ import { required } from '../../shared/required.ts';
 export const DUST_COUNT = 72;
 const DUST_SWAY = Float64Array.from({ length: DUST_COUNT }, (_, index) => Math.sin(index * 12.1));
 
-export function createParticles(level: { accentColor: ColorRepresentation }, three: ThreeLib = THREE) {
+export function createParticles(level: { accentColor: THREE.ColorRepresentation }) {
     const count = DUST_COUNT;
-    const geometry = new three.PlaneGeometry(1, 1);
-    const material = new three.MeshBasicNodeMaterial({
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
-        side: three.DoubleSide,
+        side: THREE.DoubleSide,
         fog: false,
     });
     const opacity = uniform(0.55);
-    material.colorNode = uniform(new three.Color(level.accentColor));
+    material.colorNode = uniform(new THREE.Color(level.accentColor));
     material.opacityNode = smoothstep(0.5, 0.12, length(uv().sub(vec2(0.5)))).mul(opacity);
-    const points = new three.InstancedMesh(geometry, material, count);
+    const points = new THREE.InstancedMesh(geometry, material, count);
     points.frustumCulled = false;
-    points.instanceMatrix.setUsage(three.DynamicDrawUsage);
+    points.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const matrices = points.instanceMatrix.array;
     matrices.fill(0);
     for (let index = 0; index < count; index++) matrices[index * 16 + 15] = 1;
@@ -48,9 +46,5 @@ export function createParticles(level: { accentColor: ColorRepresentation }, thr
         points.instanceMatrix.needsUpdate = true;
         opacity.value = (airborne ? 0.24 : 0.55) * (1 - nightFactor * 0.42);
     }
-    function dispose() {
-        geometry.dispose();
-        material.dispose();
-    }
-    return { points, update, dispose };
+    return { points, update };
 }

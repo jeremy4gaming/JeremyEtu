@@ -1,5 +1,5 @@
 import { advance } from '../clock.ts';
-import { STEP, jump, stepRun } from '../gameplay.ts';
+import { STEP, jump, stepRun, type ObjectType } from '../gameplay.ts';
 import { API_BASE } from '../config.ts';
 import { jumped, wantsJump } from '../input.ts';
 import { nextPlayerRotation } from '../motion.ts';
@@ -7,7 +7,8 @@ import { isRaceRunning } from '../race-phase.ts';
 import { completeRace, crashRace } from '../race-transitions.ts';
 import { progressPercent } from '../progress.ts';
 import type { LevelObject } from '../state.ts';
-import { getBigCoinIndex, isBigCoin, parsePayload, reportIgnoredError } from '../util.ts';
+import type { SfxKind } from '../sound.ts';
+import { reportIgnoredError } from '../report.ts';
 import type { ColorRepresentation, Vector3 } from 'three/webgpu';
 import { playSound, stopMusic } from './audio.ts';
 import { courseLength, state } from './context.ts';
@@ -47,23 +48,24 @@ function playStep(step: number) {
 
 const playerPosition = () => state.view.player?.group.position.clone();
 
-const TOUCH = {
-    Pad: { sound: 'pad', color: '#22c55e' },
-    Ring: { sound: 'ring', color: '#fde047' },
-    Portal: { sound: 'portal', color: '#38bdf8' },
-    Coin: { sound: 'coin', color: '#facc15' },
-} as const;
+const SOUNDS: Partial<Record<ObjectType, SfxKind>> = {
+    Pad: 'pad',
+    Ring: 'ring',
+    SpeedPortal: 'portal',
+    SizePortal: 'portal',
+    GravityPortal: 'portal',
+    Coin: 'coin',
+    BigCoin: 'bigCoin',
+};
 
 /** The rules have already moved the cube: this only shows it. */
 function touched({ data, mesh }: LevelObject) {
-    const { sound, color } = TOUCH[data.type as keyof typeof TOUCH];
-    if (data.type === 'Coin') mesh.visible = false;
-    if (isBigCoin(data)) collectBigCoin(getBigCoinIndex(data));
-    playSound(isBigCoin(data) ? 'bigCoin' : sound);
-    spawnPulse(mesh.position, data.color || PORTAL_COLOR[parsePayload(data.payload)['portalType'] as string] || color);
+    if (data.type === 'Coin' || data.type === 'BigCoin') mesh.visible = false;
+    if (data.type === 'BigCoin') collectBigCoin(String(data.value));
+    const sound = SOUNDS[data.type];
+    if (sound) playSound(sound);
+    spawnPulse(mesh.position, data.color);
 }
-
-const PORTAL_COLOR: Record<string, string> = { Speed: '#a78bfa', Size: '#f472b6' };
 
 function collectBigCoin(index: string) {
     const { level, economy } = state;

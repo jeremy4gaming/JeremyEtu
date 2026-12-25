@@ -1,9 +1,10 @@
 import { expect, test } from './site.ts';
 
 test('« Sous le capot »: the server plays the course again and only believes the jumps', async ({ page }) => {
-    await page.goto('/sous-le-capot');
     // The course comes just after the page.
-    await page.waitForLoadState('networkidle');
+    const course = page.waitForResponse(/\/api\/immersive\/levels\//);
+    await page.goto('/sous-le-capot');
+    await course;
     const send = page.getByRole('button', { name: 'Envoyer au serveur' });
     const verdict = page.locator('[data-verdict]');
     await send.click();

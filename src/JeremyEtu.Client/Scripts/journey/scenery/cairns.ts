@@ -1,6 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import { requiredNode } from '../../shared/meshes.ts';
-import { ACT_LENGTH, actLayout, hash } from '../world-sequence.ts';
+import { ACT_LENGTH, actLayout } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import type { LayoutSource } from '../world-sequence.ts';
 import type { JourneyLevel } from '../runtime/state.ts';
 import type { HeightFn } from '../terrain.ts';

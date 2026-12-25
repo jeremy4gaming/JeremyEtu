@@ -2,7 +2,7 @@
 // 2.4 s (never closer than 2.5 u on screen), then dives behind a dune.
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
-import { TAU, Z } from './constants.ts';
+import { PALETTE, TAU, Z } from './constants.ts';
 import { shade } from './ink.ts';
 import { put, putPart } from './pool.ts';
 import { onScreen } from './view.ts';
@@ -26,13 +26,12 @@ export function drawFennec(
     if (!advanceFennec(fennec, x, t)) return;
     if (fennec.phase >= 2) moveFennec(fennec, state.speed, x, dt);
     if (!onScreen(frame, fennec.x, 2)) return;
-    const c = wildlife.conditions,
-        p = wildlife.palette;
+    const c = wildlife.conditions;
     const fur = shade(
         wildlife.inks.fur,
         fog,
-        p.fur,
-        p.furDusk,
+        PALETTE.fur,
+        PALETTE.furDusk,
         c.sunset * 0.5 + c.night * 0.8 + c.dawn * 0.3,
         0.1 + wildlife.haze
     );

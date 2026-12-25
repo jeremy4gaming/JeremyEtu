@@ -66,11 +66,6 @@ export function chasm(s: ActState, room: number) {
         x1: g1,
         lipY0: lipY,
         lipY1: farY,
-        depth: PIT_DEPTH,
-        width,
-        reach,
-        release: run.x,
-        start: x,
     });
     const phrase = { type: 'chasm', lip: round2(g0), land: round2(g1 + L3 + 8) };
     return commit(s, list, phrase, () => {

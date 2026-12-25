@@ -2,6 +2,7 @@
 // last like a dune. Every excerpt is its own file, so replacing one leaves the others alone.
 import { required } from '../shared/required.ts';
 import { find } from './find.ts';
+import { moveWhileSeen } from './seen-loop.ts';
 import { smooth } from '../shared/math.ts';
 
 /** How long a dune takes to rise, in seconds. */
@@ -48,22 +49,17 @@ export function startReel(root: HTMLElement) {
         shown: 0,
     }));
     const crest = find(root, '[data-reel-crest]');
-    const button = find<HTMLButtonElement>(root, '[data-reel-pause]');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
 
     let current = required(clips[0], 'first clip');
-    let paused = calm.matches || connection?.saveData === true;
-    let visible = false;
     let sweeping = false;
-    let frame = 0;
-    let previous = 0;
 
     const after = (clip: Clip) => required(clips[(clips.indexOf(clip) + 1) % clips.length], 'next clip');
 
     const play = ({ picture }: Clip) => {
         // Refused by a battery saver: the picture stays, with its play button.
-        if (picture instanceof HTMLVideoElement) picture.play().catch(() => setPaused(true));
+        if (picture instanceof HTMLVideoElement) picture.play().catch(() => film.setPaused(true));
     };
     const stop = ({ picture }: Clip) => {
         if (picture instanceof HTMLVideoElement) picture.pause();
@@ -96,22 +92,15 @@ export function startReel(root: HTMLElement) {
         prepare(after(next));
     };
 
-    const tick = (now: number) => {
-        frame = requestAnimationFrame(tick);
-        current.shown += previous === 0 ? 0 : (now - previous) / 1000;
-        previous = now;
+    const tick = (elapsed: number) => {
+        current.shown += elapsed;
         const length = duration(current);
         current.name.style.setProperty('--at', String(Math.min(1, position(current) / length)));
         // Not there yet: the excerpt starts again, and the next one comes at the end of this new turn.
         if (!sweeping && position(current) > length - SWEEP && isReady(after(current))) void show(after(current));
     };
 
-    const refresh = () => {
-        const running = visible && !paused && !document.hidden;
-        if (running === frame > 0) return;
-        cancelAnimationFrame(frame);
-        previous = 0;
-        frame = running ? requestAnimationFrame(tick) : 0;
+    const turn = (running: boolean) => {
         root.classList.toggle('is-playing', running);
         if (running) {
             play(current);
@@ -121,17 +110,6 @@ export function startReel(root: HTMLElement) {
         }
     };
 
-    function setPaused(value: boolean) {
-        paused = value;
-        button.setAttribute('aria-pressed', String(paused));
-        refresh();
-    }
-
-    button.addEventListener('click', () => setPaused(!paused));
-    document.addEventListener('visibilitychange', refresh);
-    new IntersectionObserver(([entry]) => {
-        visible = entry?.isIntersecting ?? false;
-        refresh();
-    }).observe(root);
-    setPaused(paused);
+    const film = moveWhileSeen(root, { button: find<HTMLButtonElement>(root, '[data-reel-pause]'), tick, turn });
+    film.setPaused(calm.matches || connection?.saveData === true);
 }

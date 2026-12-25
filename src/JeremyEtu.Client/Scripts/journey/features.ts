@@ -49,7 +49,7 @@ import {
     WING_SINK_MAX,
     WING_SINK_RECOVERY,
 } from './features/tuning.ts';
-import type { ActFeatures, FeatureSource, Rail, SequenceSource, Thermal } from './features/types.ts';
+import type { ActFeatures, FeatureSource, Rail, Thermal } from './features/types.ts';
 import { DIFFICULT_ALIGNMENT } from './combo/landing.ts';
 
 export type { Rail, Thermal } from './features/types.ts';
@@ -66,10 +66,6 @@ export {
 
 const CACHE_SIZE = 64;
 const caches = new WeakMap<object, ({ act: number; features: ActFeatures } | undefined)[]>();
-
-function isSequenceSource(source: FeatureSource): source is SequenceSource {
-    return Boolean('segmentAt' in source && source.segmentAt);
-}
 
 // Frozen { rails, thermals } for one act; bounded direct-mapped cache per level
 // (or per sequence).
@@ -90,8 +86,8 @@ export function actFeatures(level: FeatureSource | null, actIndex: number): ActF
 }
 
 function buildAct(source: FeatureSource, globalAct: number): ActFeatures {
-    const level = isSequenceSource(source) ? source.levelOfAct(globalAct) : source;
-    const act = isSequenceSource(source) ? source.localAct(globalAct) : globalAct;
+    const [level, act] =
+        'levelOfAct' in source ? [source.levelOfAct(globalAct), source.localAct(globalAct)] : [source, globalAct];
     if (!(act >= 1)) return EMPTY;
     if (level.plan) return buildFlowAct(source, globalAct, level, act);
     return buildPlainAct(createActContext(source, level, globalAct, act));

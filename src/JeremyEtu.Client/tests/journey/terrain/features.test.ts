@@ -50,15 +50,16 @@ function checkRail(level: SeededLevel, layout: TerrainLayout, rail: Rail, base: 
     checkRailClearance(level, rail, prefix);
 }
 
+const gapUnder = ({ gaps }: TerrainLayout, { center }: Thermal) =>
+    gaps.find(({ x0, x1 }) => center > x0 && center < x1);
+
 // An updraft: its joints, never under the deck, and above the chasm when it carries one.
 function checkThermal(layout: TerrainLayout, thermal: Thermal, base: number) {
     assert.ok(thermal.x0 - base >= 8 && thermal.x1 - base <= 232);
     if (layout.fork)
         assert.ok(thermal.x1 < layout.fork.start || thermal.x0 > layout.fork.end, 'no deck above a thermal');
-    if (thermal.gap) {
-        const gap = layout.gaps.find((g) => thermal.center > g.x0 && thermal.center < g.x1);
-        assert.ok(gap && Math.abs(thermal.top - Math.max(gap.lipY0, gap.lipY1) - THERMAL_HEIGHT) < 1e-9);
-    }
+    const gap = gapUnder(layout, thermal);
+    if (gap) assert.ok(Math.abs(thermal.top - Math.max(gap.lipY0, gap.lipY1) - THERMAL_HEIGHT) < 1e-9);
 }
 
 // Two asks of the same act (a rail or an updraft) are at least 40 units apart.
@@ -92,7 +93,7 @@ void test('features on seeded terrain: rails on compatible ground clear of hazar
                 }
                 for (const thermal of features.thermals) {
                     thermals++;
-                    if (thermal.gap) gapThermals++;
+                    if (gapUnder(layout, thermal)) gapThermals++;
                     checkThermal(layout, thermal, base);
                     demands.push(thermal.x0);
                 }

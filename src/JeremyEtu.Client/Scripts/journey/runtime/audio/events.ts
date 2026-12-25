@@ -1,5 +1,5 @@
 // What is heard of the events of a run, besides the cues that the simulation plays itself.
-import { musicSting, playSfx } from './cues.ts';
+import { playSfx } from './cues.ts';
 import type { JourneyState } from '../state.ts';
 
 /** Returns what stops it. */
@@ -8,7 +8,7 @@ export const followRun = (state: JourneyState) =>
         switch (event.type) {
             case 'flow:start':
                 playSfx(state, 'flowStart');
-                musicSting(state, 'flow');
+                state.scoreMusic?.sting('flow');
                 break;
             case 'flow:end':
                 // After a fall, the sound of the fall is enough.

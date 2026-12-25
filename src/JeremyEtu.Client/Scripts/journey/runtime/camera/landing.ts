@@ -95,7 +95,6 @@ function flowEndOf(state: JourneyState, capBonus: number) {
 function glidingLanding(state: JourneyState, source: NonNullable<CourseSource>, out: Landing) {
     out.x = state.x + Math.max(0, state.speed);
     out.ground = groundUnder(state, source, out.x, state.y);
-    out.y = out.ground + RIDER_FOOT;
     out.t = Infinity;
     out.valid = true;
     return out;
@@ -127,7 +126,6 @@ function refineLanding(
         out.x = sim.x;
         out.t = (i + k + 1) * STEP;
         out.ground = surface;
-        out.y = surface + RIDER_FOOT;
         out.valid = true;
         return true;
     }
@@ -138,7 +136,6 @@ function fallbackLanding(state: JourneyState, out: Landing) {
     out.x = sim.x;
     out.t = LAND_STEPS * STEP;
     out.ground = terrainHeight(state, sim.x);
-    out.y = out.ground + RIDER_FOOT;
     out.valid = true;
     return out;
 }
@@ -158,7 +155,7 @@ function fallbackLanding(state: JourneyState, out: Landing) {
 // probe near or past a surface re-runs those steps with the exact per-step
 // contact test. ≤ 7 s of air (LAND_STEPS).
 // Writes { valid, x, y (rider y at touchdown), ground (surface y), t (s) }.
-export function predictLanding(state: JourneyState, out: Landing = { valid: false, x: 0, y: 0, t: 0, ground: 0 }) {
+export function predictLanding(state: JourneyState, out: Landing = { valid: false, x: 0, t: 0, ground: 0 }) {
     const source = course(state);
     out.valid = false;
     if (!source) return out;

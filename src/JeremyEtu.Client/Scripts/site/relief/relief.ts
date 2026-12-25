@@ -3,6 +3,7 @@
 import { captureBeforeStep, createInterpolation, blendPose, restorePose } from '../../shared/interpolation.ts';
 import { createFramePacer, paceFrame } from '../../shared/frame-pacer.ts';
 import { find } from '../find.ts';
+import { moveWhileSeen } from '../seen-loop.ts';
 import { createAutopilot, decide } from './autopilot.ts';
 import { STEP, cancel, press, release } from './ride.ts';
 import { openScene, play } from './scene.ts';
@@ -16,23 +17,15 @@ export function startRelief(root: HTMLElement) {
     const scene = openScene();
     const view = new ReliefView(find<SVGSVGElement>(root, 'svg'), scene);
     const jumpButton = find<HTMLButtonElement>(root, '[data-relief-jump]');
-    const pauseButton = find<HTMLButtonElement>(root, '[data-relief-pause]');
     const { ride, pilot } = scene;
     const interpolation = createInterpolation();
     const pacer = createFramePacer();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-    let paused = calm.matches;
-    let visible = true;
     let idle = Number.POSITIVE_INFINITY;
-    let frame = 0;
-    let previous = 0;
     let owed = 0;
 
-    const tick = (now: number) => {
-        frame = requestAnimationFrame(tick);
-        const elapsed = previous === 0 ? 0 : (now - previous) / 1000;
-        previous = now;
+    const tick = (elapsed: number) => {
         owed = Math.min(owed + paceFrame(pacer, elapsed), LONGEST_FRAME);
         for (; owed >= STEP; owed -= STEP) {
             captureBeforeStep(interpolation, ride);
@@ -45,23 +38,10 @@ export function startRelief(root: HTMLElement) {
         restorePose(interpolation, ride);
     };
 
-    const refresh = () => {
-        const running = visible && !paused && !document.hidden;
-        if (running === frame > 0) return;
-        cancelAnimationFrame(frame);
-        previous = 0;
-        frame = running ? requestAnimationFrame(tick) : 0;
-    };
-
-    const setPaused = (value: boolean) => {
-        paused = value;
-        pauseButton.setAttribute('aria-pressed', String(paused));
-        root.classList.toggle('is-paused', paused);
-        refresh();
-    };
+    const drawing = moveWhileSeen(root, { button: find<HTMLButtonElement>(root, '[data-relief-pause]'), tick });
 
     const hold = () => {
-        if (paused) setPaused(false);
+        if (drawing.isPaused()) drawing.setPaused(false);
         if (idle > IDLE) Object.assign(pilot, createAutopilot());
         idle = 0;
         root.classList.add('is-held');
@@ -88,7 +68,9 @@ export function startRelief(root: HTMLElement) {
     // Space plays while the drawing moves and nothing else has the focus, as its label says. The arrows, Page Down
     // and a paused drawing still scroll the page.
     const plays = ({ key, target }: KeyboardEvent) =>
-        target === jumpButton ? key === ' ' || key === 'Enter' : key === ' ' && target === document.body && frame > 0;
+        target === jumpButton
+            ? key === ' ' || key === 'Enter'
+            : key === ' ' && target === document.body && drawing.isRunning();
     addEventListener('keydown', (event) => {
         if (!plays(event)) return;
         event.preventDefault();
@@ -99,13 +81,7 @@ export function startRelief(root: HTMLElement) {
     });
     addEventListener('blur', () => letGo(false));
 
-    pauseButton.addEventListener('click', () => setPaused(!paused));
-    calm.addEventListener('change', () => setPaused(calm.matches));
-    document.addEventListener('visibilitychange', refresh);
+    calm.addEventListener('change', () => drawing.setPaused(calm.matches));
     new ResizeObserver(() => view.resize()).observe(root);
-    new IntersectionObserver(([entry]) => {
-        visible = entry?.isIntersecting ?? true;
-        refresh();
-    }).observe(root);
-    setPaused(paused);
+    drawing.setPaused(calm.matches);
 }

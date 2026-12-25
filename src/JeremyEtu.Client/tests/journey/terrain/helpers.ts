@@ -1,12 +1,12 @@
 // Fixtures shared by the tests of the generated terrain.
 import assert from 'node:assert/strict';
 import type {
+    Chasm,
     Layout,
     LayoutSource,
     Relic as WorldRelic,
     TerrainPhrase,
 } from '../../../Scripts/journey/world-sequence.ts';
-import type { ChasmGap } from '../../../Scripts/journey/terrain.ts';
 import { RUN_MODES, type RunMode } from '../../../Scripts/journey/run-mode.ts';
 import type { JourneyLevel, JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { required } from '../../../Scripts/shared/required.ts';
@@ -53,8 +53,7 @@ export const ORIGINAL = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-cie
 type LevelId = (typeof IDS)[number];
 export type Phrase = TerrainPhrase & { lip: number; edge: number; land: number };
 export type SeededLevel = JourneyLevel & { seed: number; mode: string; plan: TerrainPlan };
-export type TerrainLayout = Omit<Layout, 'gaps' | 'relics' | 'phrases'> & {
-    gaps: readonly ChasmGap[];
+export type TerrainLayout = Omit<Layout, 'relics' | 'phrases'> & {
     relics: readonly WorldRelic[];
     phrases: readonly Phrase[];
 };
@@ -68,6 +67,13 @@ export const actLayout = (source: LayoutSource, act: number) => {
     assert.ok(layout);
     return layout as TerrainLayout;
 };
+export const widthOf = ({ x0, x1 }: Chasm) => x1 - x0;
+/** Where the push towards a chasm starts. */
+export const approachOf = ({ phrases }: TerrainLayout, gap: Chasm) =>
+    required(
+        phrases.find(({ type, lip }) => type === 'chasm' && lip === gap.x0),
+        'chasm phrase'
+    ).x0;
 /** From 0, calm, to 4, for experts. */
 export const tierAt = (source: LayoutSource, x: number) => actLayout(source, Math.floor(x / ACT_LENGTH)).tier;
 export const seededLevel = (level: JourneyLevel, seed: number, mode?: RunMode) => {

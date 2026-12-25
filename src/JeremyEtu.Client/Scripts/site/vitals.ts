@@ -1,12 +1,8 @@
 // The three measures that Google ranks a page with, taken during this visit. The library that everyone uses
 // (web-vitals) also follows the pages kept in memory; one visit is enough here.
-export interface Vital {
-    /** Milliseconds, or a score without unit for the layout. */
-    value: number;
-    good: boolean;
-}
 
-export type Report = (name: 'lcp' | 'cls' | 'inp', vital: Vital | null) => void;
+/** In milliseconds, or a score without unit for the layout. Null when the browser does not measure it. */
+export type Report = (name: 'lcp' | 'cls' | 'inp', value: number | null) => void;
 
 interface LayoutShift extends PerformanceEntry {
     value: number;
@@ -51,25 +47,23 @@ function shownAt() {
 
 export function startVitals(report: Report) {
     const paint = observe('largest-contentful-paint', (entries) => {
-        const value = Math.max(0, (entries.at(-1)?.startTime ?? 0) - shownAt());
-        report('lcp', { value, good: value <= 2500 });
+        report('lcp', Math.max(0, (entries.at(-1)?.startTime ?? 0) - shownAt()));
     });
     if (!paint) report('lcp', null);
 
     const shifts: LayoutShift[] = [];
     const layout = observe('layout-shift', (entries) => {
         shifts.push(...(entries as LayoutShift[]));
-        const value = layoutShift(shifts);
-        report('cls', { value, good: value <= 0.1 });
+        report('cls', layoutShift(shifts));
     });
-    report('cls', layout ? { value: 0, good: true } : null);
+    report('cls', layout ? 0 : null);
 
     let slowest = 0;
     const answers = observe('event', (entries) => {
         for (const entry of entries as PerformanceEventTiming[]) {
             if (entry.interactionId) slowest = Math.max(slowest, entry.duration);
         }
-        if (slowest) report('inp', { value: slowest, good: slowest <= 200 });
+        if (slowest) report('inp', slowest);
     });
     if (!answers) report('inp', null);
 }

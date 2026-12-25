@@ -13,7 +13,9 @@
 // 0). A slot fires with probability EVENT_FILL when at least one event is
 // eligible, and the event starts at act-local EVENT_WINDOW.start, i.e. while the
 // rider is on the skyway deck (62–174), the elevated vista.
-import { ACT_LENGTH, hash } from './world-sequence.ts';
+import { ACT_LENGTH } from './world-sequence.ts';
+import { hash, saltOf } from '../shared/random.ts';
+import type { WeatherState } from './weather.ts';
 import { required } from '../shared/required.ts';
 import { smoothstep } from '../shared/math.ts';
 
@@ -57,12 +59,6 @@ const CHANNEL = Object.freeze({
     eventVariant: 17,
 });
 
-interface WeatherBlend {
-    kind: string;
-    next?: string | null;
-    blend: number;
-    intensity?: number;
-}
 export interface Conditions {
     weather: string;
     previous: string;
@@ -89,14 +85,8 @@ export interface FaunaPlan {
     moteCount: number;
 }
 
-function salt(seed: number, channel: number) {
-    return ((seed >>> 0) ^ Math.imul(channel, 0x27d4eb2d)) | 0;
-}
-
-// Deterministic roll in [0, 1) for (seed, act, channel).
-function roll(seed: number, act: number, channel: number) {
-    return hash(act | 0, salt(seed, channel));
-}
+/** What a run draws in an act, from 0 up to 1, for one of its channels. */
+const roll = (seed: number, act: number, channel: number) => hash(act, saltOf(seed, channel));
 
 // Daylight weight for birds/skinks (1 by day, 0 at deep night).
 export function dayFactor(night: number) {
@@ -104,31 +94,25 @@ export function dayFactor(night: number) {
 }
 
 function eventPhase(seed: number) {
-    return Math.floor(hash((seed >>> 0) | 0, 0x3a7) * EVENT_PERIOD);
+    return Math.floor(hash(seed, 0x3a7) * EVENT_PERIOD);
 }
 
 export function isEventSlot(seed: number, act: number) {
     return Number.isInteger(act) && act >= 1 && (act + eventPhase(seed)) % EVENT_PERIOD === 0;
 }
 
-// Dominant weather kind of the shared state.weather ({ kind, next, blend }).
-export function dominantWeather(weather: WeatherBlend | null | undefined) {
-    if (!weather || typeof weather.kind !== 'string') return 'clear';
-    return weather.next && weather.blend > 0.5 ? weather.next : weather.kind;
+/** The one that is seen most while two weathers mix. */
+export function dominantWeather(weather: WeatherState | null) {
+    if (!weather) return 'clear';
+    return weather.blend > 0.5 ? weather.next : weather.kind;
 }
 
-// Weight (0..1) of `kind` in the current weather blend, times its intensity.
-export function weatherWeight(weather: WeatherBlend | null, kind: string) {
-    if (!weather || typeof weather.kind !== 'string') return 0;
-    const blend =
-        weather.next && weather.next !== weather.kind ? Math.max(0, Math.min(1, Number(weather.blend) || 0)) : 0;
-    const weight =
-        (weather.kind === kind ? 1 - blend : 0) + (weather.next === kind && weather.next !== weather.kind ? blend : 0);
-    const intensity =
-        typeof weather.intensity === 'number' && Number.isFinite(weather.intensity)
-            ? Math.max(0, Math.min(1, weather.intensity))
-            : 1;
-    return weight * (0.4 + 0.6 * intensity);
+/** From 0 to 1: how much of this weather is seen. */
+export function weatherWeight(weather: WeatherState | null, kind: WeatherState['kind']) {
+    if (!weather) return 0;
+    const { blend, intensity } = weather;
+    const share = (weather.kind === kind ? 1 - blend : 0) + (weather.next === kind ? blend : 0);
+    return share * (0.4 + 0.6 * intensity);
 }
 
 export function createConditions(): Conditions {

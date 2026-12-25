@@ -13,7 +13,8 @@
 //   levelAt(x) is the dominant level, the one of the act that holds x.
 import type { Chapter } from './meta/catalog.ts';
 import type { JourneyLevel } from './runtime/state.ts';
-import { ACT_LENGTH, hash, worldAct, seedFromString } from './world-sequence.ts';
+import { ACT_LENGTH, worldAct } from './world-sequence.ts';
+import { hash, seedFromString } from '../shared/random.ts';
 import { terrainHeight as levelTerrainHeight, seededLevel } from './terrain.ts';
 import { required } from '../shared/required.ts';
 import { smooth } from '../shared/math.ts';
@@ -153,22 +154,18 @@ export function createSequence(chapters: readonly Chapter[], levels: ReadonlyMap
         return hash(key, PROP_SALT) < w ? b : a;
     }
 
-    // Visual act (worldAct shape, global index/start) of x, from the segment's own
-    // local act; with a key, from the dithered segment (clamped to its acts).
+    /**
+     * What an act looks like at x: the one of its segment, or of the segment that the dither gives to this key, numbered
+     * along the whole way.
+     */
     function actAt(x: number, key: number | null = null, lead = 0) {
         const segment = key === null ? segmentOfX(x) : pickAt(x, key, lead);
         const span = segment === last ? Infinity : segment.end - segment.start;
-        const local = Math.min(Math.max(x - segment.start, 0), span - 1e-6);
-        const act = worldAct(segment.level.id, local);
-        return {
-            index: act.index + segment.startAct,
-            kind: act.kind,
-            variant: act.variant,
-            name: act.name,
-            start: act.start + segment.start,
-            segment: segment.index,
-            level: segment.level,
-        };
+        const { index, kind, variant, name } = worldAct(
+            segment.level.id,
+            Math.min(Math.max(x - segment.start, 0), span - 1e-6)
+        );
+        return { index: index + segment.startAct, kind, variant, name };
     }
 
     return Object.freeze({

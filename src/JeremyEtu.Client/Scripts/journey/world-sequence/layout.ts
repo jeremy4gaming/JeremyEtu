@@ -1,6 +1,6 @@
 import { ACT_LENGTH, SKYWAY_END, SKYWAY_RAMP, SKYWAY_START } from './constants.ts';
 import { biomeKind } from './biome.ts';
-import type { Chasm, Fork, Layout, LayoutSource } from './types.ts';
+import type { Chasm, Fork, Layout, LayoutLevel, LayoutSource } from './types.ts';
 
 // The layout of an act, in world coordinates. It is frozen and cached, and does not depend on the order of the questions.
 //   fork     the upper route, or null when the act has none
@@ -31,7 +31,7 @@ export function actLayout(source: LayoutSource | null | undefined, act: number):
 }
 
 function buildLayout(source: LayoutSource, act: number): Layout {
-    if (source.segmentAt && source.segmentOfAct) {
+    if ('segmentOfAct' in source) {
         const segment = source.segmentOfAct(act);
         return shiftLayout(actLayout(segment.level, act - segment.startAct) as Layout, segment.start, act);
     }
@@ -40,16 +40,13 @@ function buildLayout(source: LayoutSource, act: number): Layout {
 }
 
 // Act 0 of a seeded level is drawn by hand too.
-export function authoredLayout(level: LayoutSource, act: number, difficulty: number = 0): Layout {
+export function authoredLayout(level: LayoutLevel, act: number): Layout {
     const start = act * ACT_LENGTH;
     return Object.freeze({
         act,
-        start,
         procedural: false,
-        difficulty,
         tier: 0,
         fork: Object.freeze({
-            act,
             start: start + SKYWAY_START,
             end: start + SKYWAY_END,
             ramp: SKYWAY_RAMP,
@@ -66,7 +63,7 @@ export function authoredLayout(level: LayoutSource, act: number, difficulty: num
 
 // Deep copy with world positions shifted (a Voyage segment); ids and act indices
 // follow the global act. Allocates once per act (cached by actLayout).
-const POSITION_KEYS = new Set(['x', 'x0', 'x1', 'start', 'end', 'lip', 'crest', 'edge', 'land', 'release']);
+const POSITION_KEYS = new Set(['x', 'x0', 'x1', 'start', 'end', 'lip', 'edge', 'land']);
 const ID_STRIDE = 16;
 function shiftLayout(layout: Layout, offset: number, act: number): Layout {
     if (offset === 0 && layout.act === act) return layout;

@@ -1,8 +1,10 @@
-import type { BufferGeometry, Mesh } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { uniform, attribute, vec2, vec3, fract, mix, step, abs, float, clamp } from 'three/tsl';
-import type { ThreeLib, WeatherFrame, WeatherFx } from './types.ts';
+import type { WeatherFx } from '../weather.ts';
+import type { WeatherFrame } from './types.ts';
 import { required } from '../../shared/required.ts';
 import { lerp } from '../../shared/math.ts';
+import { hash } from '../../shared/random.ts';
 
 // ---------------------------------------------------------------------------
 // Weather visuals: rain / sand streaks and mist / dust banks.
@@ -16,23 +18,13 @@ import { lerp } from '../../shared/math.ts';
 // every frame, so shader arguments stay small at any distance. Nothing is
 // allocated per frame.
 const WEATHER_PARTICLES = Object.freeze({
-    streaks: 220,
-    banks: 5,
     // Depth classes (seed.z thirds): far / mid / near move x.75 / x1 / x1.3.
     streakClasses: Object.freeze([0.75, 1, 1.3]),
     bankClasses: Object.freeze([0.85, 1]),
 });
 
-// Deterministic per-quad seed in [0, 1).
-function quadSeed(index: number, salt: number) {
-    let value = (Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) >>> 0;
-    value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
-    value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
-    return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
-}
-
-function quadGeometry(three: ThreeLib, count: number, salt: number) {
-    const geometry = new three.BufferGeometry();
+function quadGeometry(count: number, salt: number) {
+    const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 12);
     const corners = new Float32Array(count * 8);
     const seeds = new Float32Array(count * 12);
@@ -40,9 +32,9 @@ function quadGeometry(three: ThreeLib, count: number, salt: number) {
     const cx = [-0.5, 0.5, 0.5, -0.5],
         cy = [-0.5, -0.5, 0.5, 0.5];
     for (let q = 0; q < count; q++) {
-        const a = quadSeed(q, salt),
-            b = quadSeed(q, salt + 1),
-            c = quadSeed(q, salt + 2);
+        const a = hash(q + 1, salt),
+            b = hash(q + 1, salt + 1),
+            c = hash(q + 1, salt + 2);
         for (let v = 0; v < 4; v++) {
             const i = q * 4 + v;
             corners[i * 2] = required(cx[v], 'cx[v]');
@@ -54,59 +46,43 @@ function quadGeometry(three: ThreeLib, count: number, salt: number) {
         indices.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
     }
     // `position` stays zero (the positionNode builds every vertex); kept for three's draw setup.
-    geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
-    geometry.setAttribute('corner', new three.BufferAttribute(corners, 2));
-    geometry.setAttribute('seed', new three.BufferAttribute(seeds, 3));
-    geometry.setIndex(new three.BufferAttribute(indices, 1));
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('corner', new THREE.BufferAttribute(corners, 2));
+    geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 3));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     geometry.setDrawRange(0, 0);
     return geometry;
 }
 
-/**
- * Wrapped scroll phase in [0, 1) of a world-anchored layer (float64 on the CPU).
- */
+/** From 0 to 1, how far a layer has gone through its box: worked out here, where the numbers keep their precision. */
 export function scrollPhase(velocity: number, time: number, camera: number, factor: number, box: number) {
     const phase = ((velocity * time - camera) * factor) / box;
     const wrapped = phase - Math.floor(phase);
     return wrapped >= 1 ? 0 : wrapped;
 }
 
-/**
- * Live quads for an amount 0..1 (rounded, clamped to the capacity).
- */
+/** How many are shown, for an amount that can go over 1. */
 export function weatherCount(capacity: number, amount: number) {
-    if (!(amount > 0)) return 0;
-    return Math.min(capacity, Math.round(capacity * Math.min(1, amount)));
+    return Math.round(capacity * Math.min(1, amount));
 }
 
-/**
- * createWeatherParticles(THREE, { streaks, banks }) -> { streaks, banks, meshes, update(frame), setLimits(streaks, banks), dispose }
- * `streaks` / `banks` are the capacities; setLimits (effects tier, EFFECT_TIERS of effects-tier.ts)
- * lowers the live counts without rebuilding (a limit of 0 or NaN keeps the capacity).
- * Hidden meshes always have visible = false: their draw range is empty.
- * frame (reused by the caller): { camX, camY, viewW, viewH, delta, ground, weather, fx, colors: { rain, dust, haze } }
- * `fx` is createWeatherFx of weather.ts (null hides everything); colours are THREE.Colors
- * from the environment (fog-aware, darkened at night).
- */
-export function createWeatherParticles(three: ThreeLib, options: { streaks?: number; banks?: number } = {}) {
-    const streakCapacity = Math.max(1, Math.floor(options.streaks ?? WEATHER_PARTICLES.streaks));
-    const bankCapacity = Math.max(1, Math.floor(options.banks ?? WEATHER_PARTICLES.banks));
-
+/** Rain or sand in streaks, mist or dust in banks. Nothing is built again when the weather or the limits change. */
+export function createWeatherParticles(capacity: WeatherFrame['limits']) {
     // Streaks: thin quads along the fall direction (rain steep, sand near-horizontal).
-    const streakGeometry = quadGeometry(three, streakCapacity, 11);
-    const streakMaterial = new three.MeshBasicNodeMaterial({
+    const streakGeometry = quadGeometry(capacity.streaks, 11);
+    const streakMaterial = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
         fog: false,
-        side: three.DoubleSide,
+        side: THREE.DoubleSide,
     });
     const seed = attribute('seed', 'vec3');
     const corner = attribute('corner', 'vec2');
-    const streakBox = uniform(new three.Vector3(40, 24, 15));
-    const streakScroll = WEATHER_PARTICLES.streakClasses.map(() => uniform(new three.Vector2()));
-    const streakDir = uniform(new three.Vector2(0, -1));
-    const streakSize = uniform(new three.Vector2(0.85, 0.04));
-    const streakColor = uniform(new three.Color(0xdfe8f2));
+    const streakBox = uniform(new THREE.Vector3(40, 24, 15));
+    const streakScroll = WEATHER_PARTICLES.streakClasses.map(() => uniform(new THREE.Vector2()));
+    const streakDir = uniform(new THREE.Vector2(0, -1));
+    const streakSize = uniform(new THREE.Vector2(0.85, 0.04));
+    const streakColor = uniform(new THREE.Color(0xdfe8f2));
     const streakOpacity = uniform(0);
     const streakPhase = mix(
         mix(
@@ -130,24 +106,24 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         .mul(streakOpacity)
         .mul(seed.x.mul(0.5).add(0.5))
         .mul(seed.z.mul(0.5).add(0.5));
-    const streaks = new three.Mesh(streakGeometry, streakMaterial);
+    const streaks = new THREE.Mesh(streakGeometry, streakMaterial);
     streaks.name = 'Journey_weather_streaks';
     streaks.frustumCulled = false;
     streaks.visible = false;
 
     // Banks: large soft ellipses drifting low over the dunes, behind the playfield.
-    const bankGeometry = quadGeometry(three, bankCapacity, 31);
-    const bankMaterial = new three.MeshBasicNodeMaterial({
+    const bankGeometry = quadGeometry(capacity.banks, 31);
+    const bankMaterial = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
         fog: false,
-        side: three.DoubleSide,
+        side: THREE.DoubleSide,
     });
-    const bankBox = uniform(new three.Vector2(66, 3.5));
+    const bankBox = uniform(new THREE.Vector2(66, 3.5));
     const bankScroll = WEATHER_PARTICLES.bankClasses.map(() => uniform(0));
     const bankY = uniform(-4);
-    const bankSize = uniform(new three.Vector2(16, 3));
-    const bankColor = uniform(new three.Color(0xe8e6ea));
+    const bankSize = uniform(new THREE.Vector2(16, 3));
+    const bankColor = uniform(new THREE.Color(0xe8e6ea));
     const bankOpacity = uniform(0);
     const bankPhase = mix(
         required(bankScroll[0], 'bankScroll[0]'),
@@ -164,23 +140,16 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
     const radius = clamp(float(1).sub(corner.dot(corner).mul(4)), 0, 1);
     bankMaterial.colorNode = bankColor;
     bankMaterial.opacityNode = radius.mul(radius).mul(bankOpacity).mul(seed.y.mul(0.4).add(0.6));
-    const banks = new three.Mesh(bankGeometry, bankMaterial);
+    const banks = new THREE.Mesh(bankGeometry, bankMaterial);
     banks.name = 'Journey_weather_banks';
     banks.frustumCulled = false;
     banks.visible = false;
 
-    let time = 0,
-        bankGround = NaN,
-        disposed = false;
-    let streakLimit = streakCapacity,
-        bankLimit = bankCapacity;
+    let time = 0;
+    /** NaN before the first image. */
+    let bankGround = NaN;
 
-    function setLimits(streakCount: number, bankCount: number) {
-        streakLimit = streakCount >= 1 ? Math.min(streakCapacity, Math.floor(streakCount)) : streakCapacity;
-        bankLimit = bankCount >= 1 ? Math.min(bankCapacity, Math.floor(bankCount)) : bankCapacity;
-    }
-
-    function hide(mesh: Mesh, geometry: BufferGeometry) {
+    function hide(mesh: THREE.Mesh, geometry: THREE.BufferGeometry) {
         if (!mesh.visible) return;
         mesh.visible = false;
         geometry.setDrawRange(0, 0);
@@ -195,7 +164,7 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         // Breeze: a few sand wisps on the gusts, desert and canyon only.
         const wisp = fx.breeze * fx.dusty * gust * 0.25;
         const amount = Math.max(rain, sand, wisp);
-        const count = weatherCount(streakLimit, amount);
+        const count = weatherCount(frame.limits.streaks, amount);
         if (count === 0) {
             hide(streaks, streakGeometry);
             return;
@@ -258,7 +227,7 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
                 boxX
             );
         }
-        const ground = Number.isFinite(frame.ground) ? frame.ground : frame.camY - 4;
+        const { ground } = frame;
         // Low over the dunes, eased so skyway jumps do not drag the banks along.
         bankGround = Number.isFinite(bankGround)
             ? bankGround + (ground - bankGround) * Math.min(1, frame.delta * 1.5)
@@ -266,48 +235,21 @@ export function createWeatherParticles(three: ThreeLib, options: { streaks?: num
         bankY.value = bankGround - frame.camY - 0.6;
         // Object z -10 (vertices -16 .. -5): sorted behind the playfield's transparents.
         banks.position.set(frame.camX, frame.camY, -10);
-        bankGeometry.setDrawRange(0, bankLimit * 6);
+        bankGeometry.setDrawRange(0, frame.limits.banks * 6);
         banks.visible = true;
     }
 
     function update(frame: WeatherFrame) {
-        if (disposed) return;
         const { fx } = frame;
         if (!fx) {
             hide(streaks, streakGeometry);
             hide(banks, bankGeometry);
             return;
         }
-        time += Math.max(0, frame.delta || 0);
+        time += frame.delta;
         updateStreaks(frame, fx);
         updateBanks(frame, fx);
     }
 
-    function dispose() {
-        if (disposed) return;
-        disposed = true;
-        for (const mesh of [streaks, banks]) {
-            mesh.parent?.remove(mesh);
-            mesh.dispatchEvent({ type: 'dispose' });
-        }
-        streakGeometry.dispose();
-        bankGeometry.dispose();
-        streakMaterial.dispose();
-        bankMaterial.dispose();
-    }
-
-    return {
-        streaks,
-        banks,
-        meshes: [banks, streaks],
-        update,
-        setLimits,
-        dispose,
-        get time() {
-            return time;
-        },
-        get limits() {
-            return { streaks: streakLimit, banks: bankLimit };
-        },
-    };
+    return { meshes: [banks, streaks] as const, update };
 }

@@ -23,11 +23,11 @@ import type {
     Rail,
     Thermal,
 } from './types.ts';
-import type { Level as JourneyLevel } from '../terrain.ts';
+import type { Level } from '../terrain.ts';
 import { required } from '../../shared/required.ts';
 
 // The features of a generated act: their places follow its layout (see features.ts).
-export function buildFlowAct(source: FeatureSource, globalAct: number, level: JourneyLevel, act: number): ActFeatures {
+export function buildFlowAct(source: FeatureSource, globalAct: number, level: Level, act: number): ActFeatures {
     const layout = actLayout(source, globalAct);
     if (!layout) return EMPTY;
     const ctx = createActContext(source, level, globalAct, act);

@@ -1,96 +1,122 @@
-import { TONE_OPEN } from './shapes.ts';
+// What the voices play into: a bus with its echo and its room, then a compressor, then a low-pass that the weather and
+// the storm close.
 
-export const BUS_LEVEL = 0.76;
+const LEVEL = 0.76;
+const ECHO = 0.1;
+const FEEDBACK = 0.17;
+/** Without a filter, or with one that lets everything through. */
+export const TONE_OPEN = 20000;
 
-export interface MixGraph {
-    bus: GainNode;
-    compressor: DynamicsCompressorNode;
-    delay: DelayNode;
-    feedback: GainNode;
-    wet: GainNode;
-    room: ConvolverNode;
-    roomWet: GainNode;
-    noiseBuffer: AudioBuffer;
-    hasTone(): boolean;
-    tone(): BiquadFilterNode;
-    dispose(): void;
-}
+const NOISE_SECONDS = 0.25;
+const ROOM_SECONDS = 1.25;
 
-export function createMixGraph(context: AudioContext, destination: AudioNode): MixGraph {
-    const bus = context.createGain();
-    bus.gain.value = BUS_LEVEL;
+// Of a dip: s to go down, s to come back.
+const DIP = 0.035;
+const RETURN = 0.25;
+
+export type MixBus = ReturnType<typeof createMixBus>;
+
+export function createMixBus(context: AudioContext, destination: AudioNode) {
+    const input = context.createGain();
+    input.gain.value = LEVEL;
     const compressor = context.createDynamicsCompressor();
     compressor.threshold.value = -19;
     compressor.knee.value = 16;
     compressor.ratio.value = 2.5;
     compressor.attack.value = 0.015;
     compressor.release.value = 0.25;
-    bus.connect(compressor).connect(destination);
-    // The tone of the weather (brightness of setMood): a gentle low-pass at the end of the chain, made the first time that a
-    // darker mood asks for it.
-    let toneFilter: BiquadFilterNode | null = null;
-    const tone = () => {
-        if (toneFilter) return toneFilter;
-        toneFilter = context.createBiquadFilter();
-        toneFilter.type = 'lowpass';
-        toneFilter.frequency.value = TONE_OPEN;
-        toneFilter.Q.value = -3.01;
-        // Same task: the audio thread applies the re-route atomically.
-        compressor.disconnect();
-        compressor.connect(toneFilter).connect(destination);
-        return toneFilter;
-    };
+    input.connect(compressor).connect(destination);
 
     const delay = context.createDelay(0.8);
     delay.delayTime.value = 0.31;
     const feedback = context.createGain();
-    feedback.gain.value = 0.17;
-    const wet = context.createGain();
-    wet.gain.value = 0.1;
-    bus.connect(delay);
+    feedback.gain.value = FEEDBACK;
+    const echo = context.createGain();
+    echo.gain.value = ECHO;
+    input.connect(delay);
     delay.connect(feedback).connect(delay);
-    delay.connect(wet).connect(compressor);
+    delay.connect(echo).connect(compressor);
 
-    // Short stereo room tail gives sustained instruments depth without samples.
-    const room = context.createConvolver();
-    const roomLength = Math.floor(context.sampleRate * 1.25);
-    const impulse = context.createBuffer(2, roomLength, context.sampleRate);
-    for (let channel = 0; channel < 2; channel++) {
-        const impulseSamples = impulse.getChannelData(channel);
-        for (let index = 0; index < roomLength; index++) {
-            const fade = (1 - index / roomLength) ** 3;
-            impulseSamples[index] = (Math.random() * 2 - 1) * fade * 0.24;
+    const convolver = context.createConvolver();
+    convolver.buffer = noise(2, ROOM_SECONDS, (progress) => (1 - progress) ** 3 * 0.24);
+    const room = context.createGain();
+    room.gain.value = 0.18;
+    input.connect(convolver).connect(room).connect(compressor);
+
+    let toneFilter: BiquadFilterNode | null = null;
+    /** Of the longest dip under way: how deep, and until when. */
+    let dip = { db: 0, end: -Infinity };
+
+    function noise(channels: number, seconds: number, level = (_progress: number) => 1) {
+        const length = Math.floor(context.sampleRate * seconds);
+        const buffer = context.createBuffer(channels, length, context.sampleRate);
+        for (let channel = 0; channel < channels; channel++) {
+            const samples = buffer.getChannelData(channel);
+            for (let index = 0; index < length; index++)
+                samples[index] = (Math.random() * 2 - 1) * level(index / length);
         }
+        return buffer;
     }
-    room.buffer = impulse;
-    const roomWet = context.createGain();
-    roomWet.gain.value = 0.18;
-    bus.connect(room).connect(roomWet).connect(compressor);
 
-    const noiseBuffer = context.createBuffer(1, Math.floor(context.sampleRate * 0.25), context.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+    /** Without a click, and without the echo of what was playing before. */
+    function fadeTo(share: number, roomLevel: number) {
+        const now = context.currentTime;
+        dip = { db: 0, end: -Infinity };
+        for (const [{ gain }, level] of [
+            [input, LEVEL],
+            [echo, ECHO],
+            [room, roomLevel],
+        ] as const) {
+            gain.cancelScheduledValues(now);
+            gain.setTargetAtTime(level * share, now, share ? 0.035 : 0.015);
+        }
+        feedback.gain.cancelScheduledValues(now);
+        feedback.gain.setTargetAtTime(FEEDBACK * share, now, 0.015);
+    }
 
     return {
-        bus,
-        compressor,
-        delay,
-        feedback,
-        wet,
-        room,
-        roomWet,
-        noiseBuffer,
-        hasTone: () => toneFilter !== null,
-        tone,
+        input,
+        noise: noise(1, NOISE_SECONDS),
+        open: (roomLevel: number) => fadeTo(1, roomLevel),
+        close: () => fadeTo(0, 0),
+
+        /** The whole score dips by `db` for `hold` seconds, so that a rare sound stands out. The deepest dip wins. */
+        duck(db: number, hold: number) {
+            const now = context.currentTime;
+            const { gain } = input;
+            const under = now < dip.end + RETURN * 3;
+            dip = { db: under ? Math.min(dip.db, db) : db, end: Math.max(under ? dip.end : now, now + hold) };
+            // From where the level is now. Firefox does not know how to hold it.
+            if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+            else {
+                gain.cancelScheduledValues(now);
+                gain.setValueAtTime(gain.value, now);
+            }
+            gain.setTargetAtTime(LEVEL * 10 ** (dip.db / 20), now, DIP);
+            gain.setTargetAtTime(LEVEL, dip.end, RETURN);
+        },
+
+        setRoom(level: number) {
+            room.gain.setTargetAtTime(level, context.currentTime, 1.2);
+        },
+
+        /** The filter is made the first time that it has something to cut. */
+        setTone(cutoff: number, glide: number) {
+            if (!toneFilter && cutoff >= TONE_OPEN) return;
+            if (!toneFilter) {
+                toneFilter = context.createBiquadFilter();
+                toneFilter.type = 'lowpass';
+                toneFilter.frequency.value = TONE_OPEN;
+                toneFilter.Q.value = -3.01;
+                compressor.disconnect();
+                compressor.connect(toneFilter).connect(destination);
+            }
+            toneFilter.frequency.setTargetAtTime(cutoff, context.currentTime, glide);
+        },
+
         dispose() {
-            bus.disconnect();
-            compressor.disconnect();
-            toneFilter?.disconnect();
-            delay.disconnect();
-            feedback.disconnect();
-            wet.disconnect();
-            room.disconnect();
-            roomWet.disconnect();
+            for (const node of [input, compressor, delay, feedback, echo, convolver, room, toneFilter])
+                node?.disconnect();
         },
     };
 }

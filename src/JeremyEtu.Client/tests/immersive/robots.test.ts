@@ -18,7 +18,7 @@ void test('every course can be finished with the physics of the player', () => {
     assert.ok(levels.length >= 18);
     for (const level of levels) {
         const { finished } = findJumps({ ...toCourse(level), reach: 0.6 });
-        assert.ok(finished, `${level.metadata.id} cannot be finished`);
+        assert.ok(finished, `${level.id} cannot be finished`);
     }
 });
 
@@ -29,8 +29,8 @@ void test('a robot that gives up falls after the announced share of the course, 
             const path = planRobot({ ...course, reach: giveUpAt === 0.7 ? 1.8 : 3, giveUpAt });
             const end = pose();
             assert.equal(robotPose(path, 1e6, end), false);
-            assert.equal(path.finished, false, level.metadata.id);
-            assert.ok(end.x / course.length > giveUpAt - 0.02, `${level.metadata.id}: ${end.x}`);
+            assert.equal(path.finished, false, level.id);
+            assert.ok(end.x / course.length > giveUpAt - 0.02, `${level.id}: ${end.x}`);
         }
     }
 });
@@ -52,7 +52,7 @@ void test('the search tells every try, each one starting where a choice was left
     const tries: { from: number; to: number; crashed: boolean }[] = [];
     const course = toCourse(
         required(
-            levels.find(({ metadata }) => metadata.id === 'storm-rush'),
+            levels.find(({ id }) => id === 'storm-rush'),
             'level'
         )
     );
@@ -78,11 +78,11 @@ void test('the runs shared with the server are up to date', async () => {
     const { races } = JSON.parse(await readFile(shared, 'utf8')) as {
         races: { course: string; jumps: number[]; steps: number; x: number; y: number; percentage: number }[];
     };
-    assert.deepEqual(new Set(races.map(({ course }) => course)), new Set(levels.map(({ metadata }) => metadata.id)));
+    assert.deepEqual(new Set(races.map(({ course }) => course)), new Set(levels.map(({ id }) => id)));
     for (const { course: id, jumps, steps, x, y, percentage } of races) {
         const course = toCourse(
             required(
-                levels.find(({ metadata }) => metadata.id === id),
+                levels.find((level) => level.id === id),
                 id
             )
         );

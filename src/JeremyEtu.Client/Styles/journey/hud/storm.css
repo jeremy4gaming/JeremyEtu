@@ -24,6 +24,14 @@
     border: 1px solid var(--hz-line);
     overflow: hidden;
 }
+.hz-storm-bar i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, var(--hz-danger), var(--hz-risk));
+    transform-origin: center bottom;
+    transform: scaleY(var(--hz-v, 0));
+    transition: transform 0.22s linear;
+}
 .hz-storm-bar i.snap {
     transition: none;
 }
@@ -63,11 +71,15 @@
     display: inline-flex;
     gap: 2px;
 }
+.hz-storm-pips i {
+    width: 6px;
+    height: 9px;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    opacity: 0.25;
+}
 .hz-storm[data-warn='3'] .hz-storm-bar i {
     animation: hz-alarm-fill 0.55s ease-in-out infinite alternate;
-}
-.journey-hud-root[data-beat] .hz-progress i {
-    box-shadow: 0 0 6px var(--journey-accent);
 }
 .hz-storm[data-warn='1'] .hz-storm-read {
     color: var(--hz-risk);

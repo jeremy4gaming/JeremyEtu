@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { share } from './dispose.ts';
 import { biomeKind, type LayoutSource } from './world-sequence.ts';
 import { deckFloor, DECK_CLEARANCE } from './scenery.ts';
 import { isMesh } from '../shared/meshes.ts';
@@ -44,7 +45,7 @@ function tintedMaterial(material: THREE.Mesh['material'], kind: string) {
     if (!byKind[kind]) {
         const copy = source.clone();
         copy.color.setRGB(source.color.r * tint[0], source.color.g * tint[1], source.color.b * tint[2]);
-        copy.userData = { sharedJourneyAsset: true };
+        share(copy);
         byKind[kind] = copy;
     }
     return byKind[kind];

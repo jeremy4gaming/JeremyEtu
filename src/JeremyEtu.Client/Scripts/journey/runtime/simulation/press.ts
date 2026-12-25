@@ -108,7 +108,6 @@ function startGrab(state: JourneyState) {
     state.grabRewind = Math.max(0, dir * (state.rotation - state.pressRotation));
     state.grabRewindRate = state.grabRewind / GRAB_REWIND;
     if (state.airRotation - state.grabRewind < GRAB_LOCK_SPIN) state.spinDir = 0;
-    state.grabHand ^= 1;
     grabFeedback(state);
     playSfx(state, 'grab', { stretch });
 }

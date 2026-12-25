@@ -1,3 +1,4 @@
+import { disposeObject } from '../../dispose.ts';
 import { createFlow, flowRules } from '../../flow-mode.ts';
 import { createStorm } from '../../storm.ts';
 import { resetInput } from '../input.ts';
@@ -6,7 +7,7 @@ import { resetVfx } from '../feedback.ts';
 import { updateRider } from '../rider-pose.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
-import { disposeObject, updateChunks } from '../world.ts';
+import { updateChunks } from '../world.ts';
 import { drawRunChallenges } from './challenges.ts';
 import { LIBRE_START_SPEED } from './constants.ts';
 import { updateDifficulty } from './route.ts';
@@ -39,7 +40,7 @@ function resetVisuals(state: JourneyState) {
     state.rider?.scale.setScalar(1.35);
     state.trailPool?.clear();
     resetVfx(state);
-    for (const chunk of state.chunks.values()) disposeObject(state, chunk);
+    for (const chunk of state.chunks.values()) disposeObject(chunk);
     state.chunks.clear();
     updateChunks(state);
     updateRider(state, 0);

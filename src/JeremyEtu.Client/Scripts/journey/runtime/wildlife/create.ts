@@ -3,11 +3,10 @@ import * as THREE from 'three/webgpu';
 import { length, smoothstep, uv, vec2 } from 'three/tsl';
 import { WILDLIFE_CAPACITY, createConditions, createFaunaPlan } from '../../wildlife.ts';
 import type { JourneyState } from '../state.ts';
-import { FLOWERS, MAX_SKINKS, PALETTE_HEX } from './constants.ts';
-import type { PaletteKey } from './constants.ts';
-import { colour, ink } from './ink.ts';
+import { FLOWERS, MAX_SKINKS } from './constants.ts';
+import { ink } from './ink.ts';
 import { createPool } from './pool.ts';
-import type { Ink, WildlifeSystem } from './types.ts';
+import type { WildlifeSystem } from './types.ts';
 
 // Bird: a thin V (two triangles, 4 vertices) in the XY plane; the instance's
 // y scale flaps it (negative = wings down), so the material is double-sided.
@@ -22,7 +21,6 @@ function createBirdGeometry() {
 }
 
 export function createWildlife(state: JourneyState): WildlifeSystem | null {
-    if (state.wildlife) disposeWildlife(state);
     const scene = state.scene;
     if (!scene) return null;
     const birdGeometry = createBirdGeometry();
@@ -44,8 +42,6 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
     const birds = createPool(birdGeometry, birdMaterial, WILDLIFE_CAPACITY.birds, 'JourneyWildlifeBirds');
     const motes = createPool(moteGeometry, moteMaterial, WILDLIFE_CAPACITY.motes, 'JourneyWildlifeMotes');
     const figures = createPool(figureGeometry, figureMaterial, WILDLIFE_CAPACITY.figures, 'JourneyWildlifeFigures');
-    const palette = {} as Record<PaletteKey, Ink>;
-    for (const [name, hex] of Object.entries(PALETTE_HEX) as [PaletteKey, number][]) palette[name] = colour(hex);
     const moteCells = WILDLIFE_CAPACITY.motes;
     const wildlife: WildlifeSystem = {
         meshes: [birds.mesh, motes.mesh, figures.mesh],
@@ -53,10 +49,6 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
         motes,
         figures,
         pools: [birds, motes, figures],
-        geometries: [birdGeometry, moteGeometry, figureGeometry],
-        materials: [birdMaterial, moteMaterial, figureMaterial],
-        palette,
-        disposed: false,
         time: 0,
         lastX: state.x,
         seed: -1,
@@ -81,7 +73,6 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
         moteGround: new Float32Array(moteCells),
         moteSpacing: 0,
         event: null,
-        eventAct: -1,
         eventAge: 0,
         eventSeconds: 0,
         eventVariant: 0,
@@ -91,8 +82,6 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
         flowerX: new Float32Array(FLOWERS),
         flowerY: new Float32Array(FLOWERS),
         flowerZ: new Float32Array(FLOWERS),
-        instances: 0,
-        draws: 0,
         // Effects tier fauna density (EFFECT_TIERS of effects-tier.ts: 1 full, 0.5 reduced),
         // read every frame from state.effects.tier: flock, perch, skinks, motes.
         density: 1,
@@ -111,17 +100,4 @@ export function createWildlife(state: JourneyState): WildlifeSystem | null {
     for (const pool of wildlife.pools) scene.add(pool.mesh);
     state.wildlife = wildlife;
     return wildlife;
-}
-
-export function disposeWildlife(state: JourneyState) {
-    const wildlife = state.wildlife;
-    if (!wildlife) return;
-    wildlife.disposed = true;
-    for (const pool of wildlife.pools) {
-        pool.mesh.removeFromParent();
-        pool.mesh.dispose();
-    }
-    for (const geometry of wildlife.geometries) geometry.dispose();
-    for (const material of wildlife.materials) material.dispose();
-    state.wildlife = null;
 }

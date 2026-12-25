@@ -1,56 +1,62 @@
+// How the game colours the score. The weather and the storm close its sound and soften its melody; Flow and the storm
+// also bring layers of their own (intensity.ts).
 import type { Engine } from './engine.ts';
-import { FLOW_LEVELS, flowShape, moodShape, stormShape, TONE_OPEN } from './shapes.ts';
-import type { MoodOptions } from './types.ts';
-import { clamp01 } from '../../shared/math.ts';
+import { TONE_OPEN } from './mix-bus.ts';
 
-// The tone low-pass follows the darker of the weather mood and the storm.
-export function applyTone(e: Engine, now: number, tau: number) {
-    const target = Math.min(TONE_OPEN, e.shape.tone, e.stormTarget.tone);
-    if (e.graph.hasTone() || target < TONE_OPEN) e.graph.tone().frequency.setTargetAtTime(target, now, tau);
+const TONE_DARK = 1800;
+const TONE_STORM = 1500;
+
+/** The danger from which the storm is heard in the score. */
+const STORM_FROM = 0.4;
+
+export type Mood = ReturnType<typeof moodOf>;
+export type StormPressure = ReturnType<typeof stormOf>;
+
+/** From the weather, both from 0 to 1. At 0.5, the score is as it is written. */
+export function moodOf(brightness: number, density: number) {
+    const dark = Math.max(0, 0.5 - brightness);
+    const sparse = Math.max(0, 0.5 - density);
+    return {
+        brightness,
+        density,
+        lead: 1 - dark * 1.3,
+        /** Of the voices that the score can do without. */
+        extras: 1 - sparse * 1.2,
+        /** Rain brings the rolling harp, however calm the run is. */
+        arpeggio: Math.max(0, density - 0.5) * 1.2,
+        room: 0.18 + sparse * 0.2,
+        tone: TONE_OPEN * (TONE_DARK / TONE_OPEN) ** (dark * 2),
+    };
 }
 
-// Weather-linked mood. Values are clamped to 0-1;
-// 0.5/0.5 is neutral (the arrangement stays as it is). Cheap and idempotent:
-// safe every frame. See moodShape for what each axis does. Note volumes
-// follow from the next scheduled step; the tone low-pass and the room
-// glide slowly (about a second), never while paused or stopped.
-export function setMood(e: Engine, { brightness = e.mood.brightness, density = e.mood.density }: MoodOptions = {}) {
-    const nextBrightness = Number.isFinite(brightness) ? clamp01(brightness) : e.mood.brightness;
-    const nextDensity = Number.isFinite(density) ? clamp01(density) : e.mood.density;
-    if (nextBrightness === e.mood.brightness && nextDensity === e.mood.density) return;
-    e.mood.brightness = nextBrightness;
-    e.mood.density = nextDensity;
-    moodShape(nextBrightness, nextDensity, e.shape);
-    const now = e.context.currentTime;
-    applyTone(e, now, 0.9);
-    if (e.running && !e.paused) e.graph.roomWet.gain.setTargetAtTime(e.shape.room, now, 1.2);
+/** `tension`: 1 when the front is near, 2 at the last chance. */
+export function stormOf(danger: number, tension: number) {
+    const near = Math.max(0, (danger - STORM_FROM) / (1 - STORM_FROM));
+    return { danger, tension, lead: 1 - 0.35 * near, tone: TONE_OPEN * (TONE_STORM / TONE_OPEN) ** near };
 }
 
-// Flow mode layer, 0 (off) or 1..3 (FLOW_LEVELS), gentle for
-// Voyage. Cheap and idempotent (safe every frame): it only sets targets;
-// the scheduler glides each tier in on the grid and out over a bar.
-export function setFlow(e: Engine, value: number, gentle = false) {
-    const depth = Number.isFinite(value) ? Math.max(0, Math.min(FLOW_LEVELS, Math.floor(value))) : 0;
-    if (depth === e.flowTarget.level && gentle === e.flowTarget.gentle) return;
-    flowShape(depth, gentle, e.flowTarget);
+/** The darker of the two. */
+export function applyTone({ bus, mood, storm }: Engine, glide: number) {
+    bus.setTone(Math.min(mood.tone, storm.tone), glide);
 }
 
-// Storm pressure (danger 0..1, tension 0..2). Idempotent; the
-// tone glides (0.5 s), note volumes follow from the next scheduled step.
-export function setStorm(e: Engine, danger: number, tension = 0) {
-    const d = Number.isFinite(danger) ? Math.max(0, Math.min(1, danger)) : 0;
-    const tensionLevel = Number.isFinite(tension) ? Math.max(0, Math.min(2, Math.floor(tension))) : 0;
-    const { stormTarget } = e;
-    if (d === stormTarget.danger && tensionLevel === stormTarget.ostinato + stormTarget.heartbeat) return;
-    const before = stormTarget.tone;
-    stormShape(d, tensionLevel, stormTarget);
-    if (stormTarget.tone !== before) applyTone(e, e.context.currentTime, 0.5);
+// These three are called on every image: only a change does something.
+
+export function setMood(e: Engine, brightness: number, density: number) {
+    if (brightness === e.mood.brightness && density === e.mood.density) return;
+    e.mood = moodOf(brightness, density);
+    applyTone(e, 0.9);
+    if (e.phase === 'playing') e.bus.setRoom(e.mood.room);
 }
 
-export function getFlow(e: Engine) {
-    return { level: e.flowTarget.level, drums: e.mixDrums, arp: e.mixArp, pad: e.mixPad };
+/** `gentle` in the Voyage: softer, without the low thuds. */
+export function setFlow(e: Engine, level: number, gentle: boolean) {
+    if (level !== e.flow.level || gentle !== e.flow.gentle) e.flow = { level, gentle };
 }
 
-export function getStorm(e: Engine) {
-    return { danger: e.stormTarget.danger, tone: e.stormTarget.tone, ostinato: e.mixOstinato, heartbeat: e.mixHeart };
+export function setStorm(e: Engine, danger: number, tension: number) {
+    const { storm } = e;
+    if (danger === storm.danger && tension === storm.tension) return;
+    e.storm = stormOf(danger, tension);
+    if (e.storm.tone !== storm.tone) applyTone(e, 0.5);
 }

@@ -1,26 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    audioRig,
     cents,
     defined,
     eventValue,
     lastEvent,
-    seeded,
     sfxOn,
     fundamentals,
     firstValue,
     startOf,
+    heard,
+    replaced,
 } from './helpers.ts';
+import { audioRig } from '../support/fake-audio.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { CARVE_LEASE, CARVE_SPEED, GLIDE_LEASE, carveTargets } from '../../../Scripts/journey/sfx/loops.ts';
 import { PICKUP_LADDER, rootOf } from '../../../Scripts/journey/sfx/tables.ts';
 import { pickupStep } from '../../../Scripts/journey/sfx/math.ts';
 import type { CarveTargets } from '../../../Scripts/journey/sfx/types.ts';
+import { rng } from '../../../Scripts/shared/random.ts';
 
 void test('grind joints ring the pickup ladder in the biome key; rate-limited; cadence resolves on the tonic', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(12));
+    const sfx = sfxOn(rig, rng(12));
     sfx.setBiome('les-falaises-roses');
     const root = rootOf('les-falaises-roses');
     const note = (step: number) => required(PICKUP_LADDER[step], `PICKUP_LADDER[${step}]`);
@@ -47,7 +49,7 @@ void test('grind joints ring the pickup ladder in the biome key; rate-limited; c
     assert.equal(played, 1);
     for (let index = 0; index < 12; index++) {
         joint(21 + index * 0.1, index);
-        assert.ok(sfx.stats().active <= 3);
+        assert.ok(heard(rig) <= 3);
     }
     // Cadence: passing ninth first, resolving to the tonic octave last.
     rig.tick(30);
@@ -59,19 +61,19 @@ void test('grind joints ring the pickup ladder in the biome key; rate-limited; c
     const last = oscillators.reduce((a, b) => (startOf(b) > startOf(a) ? b : a));
     assert.ok(cents(firstValue(last.frequency), root + 12) <= 6.01, 'lands on the tonic');
     rig.tick(40);
-    assert.equal(sfx.stats().pending, 0);
+    assert.equal(heard(rig), 0);
     sfx.dispose();
 });
 
 void test('glide loop is one managed voice: renewals allocate no nodes, follow lift, lapse without calls, close cleanly', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(13));
+    const sfx = sfxOn(rig, rng(13));
     assert.equal(sfx.play('glideOpen'), true);
     let before = rig.nodes.length;
     const params = { lift: 0.1 };
     assert.equal(sfx.play('glideLoop', params), true);
     const loop = rig.nodes.slice(before);
-    assert.ok(loop.length > 0 && sfx.stats().gliding);
+    assert.equal(heard(rig), 2);
     assert.ok(!loop.some((item) => item.kind === 'oscillator'), 'atonal: cannot clash with the score');
     const band = defined(loop.find((item) => item.type === 'bandpass'));
     const sources = loop.filter((item) => item.started !== undefined);
@@ -97,19 +99,18 @@ void test('glide loop is one managed voice: renewals allocate no nodes, follow l
     );
     // Calls stop (pause, missed glideClose): the loop fades and frees itself.
     rig.tick(time + GLIDE_LEASE + 1);
-    assert.ok(loop.every((item) => item.disconnected) && !sfx.stats().gliding);
-    assert.equal(sfx.stats().pending, 0);
+    assert.ok(loop.every((item) => item.disconnected));
     // glideClose fades the loop; a glideLoop in the same frame does not reopen it.
     time += 5;
     rig.tick(time);
     sfx.play('glideLoop', { lift: 0.5 });
     assert.equal(sfx.play('glideClose'), true);
-    assert.equal(sfx.stats().gliding, false);
     before = rig.nodes.length;
     assert.equal(sfx.play('glideLoop', { lift: 0.5 }), false);
     assert.equal(rig.nodes.length, before);
     rig.tick(time + 0.3);
-    assert.equal(sfx.play('glideLoop', params), true, 'a new wing opening starts a fresh loop');
+    assert.equal(sfx.play('glideLoop', params), true);
+    assert.ok(rig.nodes.length > before, 'a new wing opening starts a fresh loop');
     // Suspended context: silent no-op; dispose stops and disconnects the live loop.
     rig.context.state = 'suspended';
     before = rig.nodes.length;
@@ -119,12 +120,11 @@ void test('glide loop is one managed voice: renewals allocate no nodes, follow l
     sfx.dispose();
     assert.ok(rig.nodes.filter((item) => item.kind !== 'destination').every((item) => item.disconnected));
     assert.equal(sfx.play('glideLoop', params), false);
-    assert.equal(sfx.stats().gliding, false);
 });
 
 void test('hush fades an open wing loop without a fold cue; a later glide reopens; no-op otherwise', () => {
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(5));
+    const sfx = sfxOn(rig, rng(5));
     assert.doesNotThrow(() => sfx.hush(), 'no loop open');
     assert.equal(sfx.play('glideLoop', { lift: 0.4 }), true);
     const before = rig.nodes.length;
@@ -133,12 +133,11 @@ void test('hush fades an open wing loop without a fold cue; a later glide reopen
     );
     sfx.hush();
     assert.equal(rig.nodes.length, before, 'no cue is built');
-    assert.equal(sfx.stats().gliding, false);
     assert.ok(
         loopGains.every((item) => lastEvent(item.gain)[0] === 'target' && eventValue(lastEvent(item.gain)) < 0.001)
     );
     rig.tick(10.6);
-    assert.equal(sfx.stats().pending, 0, 'the loop ends and disconnects');
+    assert.equal(heard(rig), 0, 'the loop ends and disconnects');
     assert.equal(sfx.play('glideLoop', { lift: 0.4 }), true, 'not blocked like a close');
     sfx.dispose();
 });
@@ -168,10 +167,9 @@ void test('Board carve: one managed loop that follows speed and pumping, renews 
     assert.ok(dive.band < calm.band && dive.body > calm.body && dive.grit > calm.grit && dive.grain > calm.grain);
 
     const rig = audioRig();
-    const sfx = sfxOn(rig, seeded(31));
+    const sfx = sfxOn(rig, rng(31));
     const params = { speed: 12, pump: false };
     assert.equal(sfx.play('carve', params), true);
-    assert.equal(sfx.stats().carving, true);
     const nodes = rig.nodes.length;
     const band = defined(
         rig.nodes.find((item) => item.kind === 'filter' && item.frequency.events.some(([kind]) => kind === 'target'))
@@ -186,18 +184,16 @@ void test('Board carve: one managed loop that follows speed and pumping, renews 
     assert.equal(rig.nodes.length, nodes, 'renewals allocate no nodes');
     const retargets = band.frequency.events.filter(([kind]) => kind === 'target').length;
     assert.ok(retargets > 10 && retargets < 40, `throttled (${retargets})`);
-    assert.ok(sfx.stats().active === 1);
+    assert.equal(heard(rig), 1);
     // Glide and carve are separate loops: leaving the sand keeps the wing.
     sfx.play('glideLoop', { lift: 0.3 });
+    assert.equal(heard(rig), 2);
     sfx.hushCarve();
-    assert.equal(sfx.stats().carving, false);
-    assert.equal(sfx.stats().gliding, true);
     rig.tick(rig.context.currentTime + 0.5);
+    assert.ok(rig.nodes.slice(2, nodes).every((item) => item.disconnected) && heard(rig) === 1);
     assert.equal(sfx.play('carve', params), true, 'a new carve after landing');
     // Lease lapse without renewals frees every node.
     rig.tick(rig.context.currentTime + CARVE_LEASE + 1.5);
-    assert.equal(sfx.stats().pending, 0);
-    assert.equal(sfx.stats().carving, false);
     // [destination, module bus, ...]: everything the loops built is disconnected.
     assert.ok(
         rig.nodes.slice(2).every((item) => item.disconnected),
@@ -205,20 +201,20 @@ void test('Board carve: one managed loop that follows speed and pumping, renews 
     );
     // A full cap of priority-3 cues keeps the bed out, retried at most every 0.25 s.
     const full = audioRig();
-    const busy = sfxOn(full, seeded(32), 2);
+    const busy = sfxOn(full, rng(32), 2);
     busy.play('act');
     busy.play('milestone');
     assert.equal(busy.play('carve', params), false);
-    const dropped = busy.stats().dropped;
-    for (let index = 0; index < 20; index++) busy.play('carve', params);
-    assert.equal(busy.stats().dropped, dropped, 'blocked retries are free (no cap check)');
+    const built = full.nodes.length;
+    for (let index = 0; index < 20; index++) assert.equal(busy.play('carve', params), false);
+    assert.equal(full.nodes.length, built, 'refused before anything is made');
     // The carve is the first to yield when higher cues need the cap.
     const small = audioRig();
-    const bed = sfxOn(small, seeded(33), 2);
+    const bed = sfxOn(small, rng(33), 2);
     assert.equal(bed.play('carve', params), true);
     bed.play('milestone');
     bed.play('act');
-    assert.equal(bed.stats().stolen, 1);
+    assert.equal(replaced(small), 1);
     small.tick(10.3);
     assert.equal(bed.play('carve', params), false, 'still full');
     for (const item of [sfx, busy, bed]) item.dispose();

@@ -20,19 +20,20 @@
         transform 0.2s var(--hz-ease),
         filter 0.2s;
 }
-.journey-pause-actions .journey-start {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-}
 .journey-start:disabled {
     opacity: 0.6;
     cursor: wait;
 }
-.journey-menu-actions .journey-start {
+.journey-menu-actions .journey-start,
+.journey-pause-actions .journey-start {
     width: 100%;
+}
+.journey-pause-actions .journey-start {
+    gap: 10px;
+}
+.journey-start:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
 }
 .journey-secondary {
     display: inline-flex;

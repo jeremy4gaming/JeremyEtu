@@ -1,7 +1,7 @@
 // Skinks: small lizards on the backdrop edge that dart away within 6 u.
 import { required } from '../../../shared/required.ts';
 import type { JourneyState } from '../state.ts';
-import { Z, MAX_SKINKS } from './constants.ts';
+import { MAX_SKINKS, PALETTE, Z } from './constants.ts';
 import { scaled, skinkX } from './conditions.ts';
 import { shade } from './ink.ts';
 import { put } from './pool.ts';
@@ -12,12 +12,11 @@ export function drawSkinks(state: JourneyState, wildlife: WildlifeSystem, frame:
     const plan = wildlife.plan,
         t = wildlife.time;
     if (plan.skinks === 0 || wildlife.dayW < 0.5 || wildlife.stormW > 0.3) return;
-    const p = wildlife.palette;
     const skin = shade(
         wildlife.inks.skink,
         fog,
-        p.skink,
-        p.furDusk,
+        PALETTE.skink,
+        PALETTE.furDusk,
         wildlife.conditions.sunset * 0.4,
         0.08 + wildlife.haze
     );

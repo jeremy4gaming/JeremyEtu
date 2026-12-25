@@ -1,4 +1,4 @@
-import { hash } from '../world-sequence.ts';
+import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
 
 // Family order matters: `act.variant % 4` features families 0-3 (12 numbered

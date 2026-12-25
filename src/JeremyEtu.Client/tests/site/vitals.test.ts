@@ -35,7 +35,7 @@ void test('a page prepared in advance counts from the moment that it is shown', 
     navigation.activationStart = 2300;
     paint({ getEntries: () => [{ startTime: 2380 }] });
 
-    assert.deepEqual(reports.at(-1), ['lcp', { value: 80, good: true }]);
+    assert.deepEqual(reports.at(-1), ['lcp', 80]);
     assert.deepEqual(reports.slice(0, 2), [
         ['cls', null],
         ['inp', null],

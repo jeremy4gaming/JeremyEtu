@@ -6,7 +6,9 @@ import { createFinishGate, createRunway } from '../finish.ts';
 import { API_BASE } from '../config.ts';
 import { buildMeshForObject, disposeMesh } from '../meshes.ts';
 import type { Theme } from '../themes.ts';
-import { computeBounds, hashText, reportIgnoredError } from '../util.ts';
+import { computeBounds } from '../bounds.ts';
+import { reportIgnoredError } from '../report.ts';
+import { seedFromString } from '../../shared/random.ts';
 import { courseLength, courseTheme, state } from './context.ts';
 import { joinRealtimeLevel } from './realtime.ts';
 import { placeRecordFlag } from './records.ts';
@@ -53,7 +55,7 @@ async function openLevel(levelId: string, resetAttempts: boolean, isLatest: () =
     level.opening = null;
     if (loaded) {
         level.current = loaded;
-        level.id = loaded.metadata.id;
+        level.id = loaded.id;
         level.leaderboard = [];
         if (resetAttempts) {
             race.attempts = 0;
@@ -102,19 +104,17 @@ export function rebuildLevel() {
     level.objects = [];
     level.finishGate = null;
 
-    if (!level.current?.objects) {
+    if (!level.current) {
         return;
     }
 
     const theme = courseTheme();
     for (const data of level.current.objects) {
         const mesh = buildMeshForObject(data, theme);
-        if (!mesh) continue;
         addLevelMesh(mesh);
         level.objects.push({ data, mesh, bounds: computeBounds(data) });
     }
-    const runway = createRunway(level.current.objects, theme);
-    if (runway) addLevelMesh(runway);
+    addLevelMesh(createRunway(level.current.objects, theme));
     level.finishGate = createFinishGate(courseLength(), theme.accent);
     addLevelMesh(level.finishGate);
     replaceBackdrop(theme);
@@ -128,7 +128,7 @@ function replaceBackdrop(theme: Theme) {
         view.camera?.remove(view.backdrop.group);
         disposeMesh(view.backdrop.group);
     }
-    view.backdrop = createBackdrop(theme, hashText(level.id ?? ''));
+    view.backdrop = createBackdrop(theme, seedFromString(level.id ?? ''));
     view.camera?.add(view.backdrop.group);
     view.look = null;
 }

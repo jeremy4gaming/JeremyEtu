@@ -29,11 +29,7 @@ export function createCosmetics(
         const [first] = clothes;
         if (!first) return null;
         const material = first.material.clone();
-        material.userData['sharedJourneyAsset'] = false;
-        for (const mesh of clothes) {
-            mesh.material = material;
-            mesh.userData['ownedMaterial'] = true;
-        }
+        for (const mesh of clothes) mesh.material = material;
         return withOriginal(material);
     }
 

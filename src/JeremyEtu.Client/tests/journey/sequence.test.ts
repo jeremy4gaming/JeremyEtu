@@ -13,8 +13,8 @@ import {
     nextTravelSpeed,
     forkOfAct,
     ZEN_FLOW,
-    seedFromString,
 } from '../../Scripts/journey/world-sequence.ts';
+import { seedFromString } from '../../Scripts/shared/random.ts';
 import { actFeatures, railY } from '../../Scripts/journey/features.ts';
 import { CHAPTERS, LEVEL_IDS, chapterById } from '../../Scripts/journey/meta/catalog.ts';
 import type { Rail } from '../../Scripts/journey/features.ts';
@@ -193,7 +193,7 @@ void test('sequence: acts use their own level; chapters are identical whatever t
     assert.equal(kinds.size, 2);
     assert.equal(voyage.pickAt(B - TRANSITION_HALF - 20, 7), voyage.segments[0]);
     assert.equal(
-        biomeKind(voyage.actAt(B + 20).level.id),
+        voyage.actAt(B + 20).kind,
         biomeKind(required(voyage.segments[1], 'segments[1]').level.id),
         'hero gate after the boundary'
     );
@@ -206,7 +206,7 @@ void test('aube-retrouvee: finale level with its own dawn palette, difficulty 5,
     assert.equal(finale.name, 'L’aube retrouvée');
     assert.equal(finale.difficulty, 5);
     assert.equal(biomeKind(finale.id), 'desert');
-    for (const field of ['skyTop', 'skyBottom', 'distantColor', 'midColor', 'groundColor', 'accentColor'] as const)
+    for (const field of ['skyTop', 'skyBottom', 'midColor', 'groundColor', 'accentColor'] as const)
         assert.notEqual(finale[field].toLowerCase(), dunes[field].toLowerCase(), `${field} differs from the dunes`);
     const gaps = finale.terrain.slice(1).map((point, i) => point.x - required(finale.terrain[i], `terrain[${i}]`).x);
     assert.ok(

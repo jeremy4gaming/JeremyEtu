@@ -1,7 +1,7 @@
 import { WORLD } from '../config.ts';
 import { createRecordFlag, disposeMesh } from '../meshes.ts';
 import { improveRecord, parseRecords } from '../records.ts';
-import { reportIgnoredError } from '../util.ts';
+import { reportIgnoredError } from '../report.ts';
 import { courseLength, state } from './context.ts';
 
 const STORAGE_KEY = 'immersive-records-v1';

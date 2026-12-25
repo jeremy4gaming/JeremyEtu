@@ -9,8 +9,6 @@ function ownMaterials(root: THREE.Object3D) {
     root.traverse((object) => {
         if (!isMesh(object)) return;
         object.material = object.material.clone();
-        object.material.userData['sharedJourneyAsset'] = false;
-        object.userData['ownedMaterial'] = true;
         materials.push(object.material);
     });
     return materials;

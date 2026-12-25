@@ -15,14 +15,3 @@ export type DisposableMesh = THREE.Object3D & {
     geometry?: THREE.BufferGeometry;
     material?: DisposableMaterial | DisposableMaterial[];
 };
-export interface MeshObjectData {
-    id?: string;
-    type: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    rotation?: number;
-    color?: string;
-    payload?: string | null;
-}

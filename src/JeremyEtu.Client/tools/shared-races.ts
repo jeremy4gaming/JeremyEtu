@@ -16,7 +16,7 @@ const races = levels.flatMap((level) => {
         const { steps, finished, physics } = playRun(course, tried);
         const { x, y } = physics;
         const percentage = progressPercent(x, course.length);
-        return { course: level.metadata.id, jumps: tried, steps, finished, x, y, percentage };
+        return { course: level.id, jumps: tried, steps, finished, x, y, percentage };
     });
 });
 

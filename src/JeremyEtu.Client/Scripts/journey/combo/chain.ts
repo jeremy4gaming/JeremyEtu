@@ -154,13 +154,13 @@ export function styleCombo(combo: Combo, source: StyleSource, scale = 1) {
 }
 
 // Named callout after a landing's (or hop's) tricks. Returns null, or
-// { name, count, special, bonus, links } where `special` is a CHAIN_NAMES entry
+// { name, count, special, bonus } where `special` is a CHAIN_NAMES entry
 // newly matched (its bonus × scale and one link are added to the stake) and
 // count the tricks in the chain (« Enchaînement ×count » from COMBO_CHAIN_CALLOUT).
 export function chainCallout(
     combo: Combo,
     scale = 1
-): { name: string; count: number; special: ChainName | null; bonus: number; links: number } | null {
+): { name: string; count: number; special: ChainName | null; bonus: number } | null {
     if (!comboActive(combo)) return null;
     const tail = combo.sequence;
     let special: ChainName | null = null;
@@ -170,16 +170,14 @@ export function chainCallout(
         combo.named |= entry.bit;
         break;
     }
-    let bonus = 0,
-        links = 0;
+    let bonus = 0;
     if (special) {
         bonus = Math.round(special.bonus * scale);
-        links = 1;
         combo.pending += bonus;
-        combo.links += links;
+        combo.links++;
     }
     if (!special && combo.tricks < COMBO_CHAIN_CALLOUT) return null;
-    return { name: special ? special.name : 'Enchaînement', count: combo.tricks, special, bonus, links };
+    return { name: special ? special.name : 'Enchaînement', count: combo.tricks, special, bonus };
 }
 
 // Rail hold: while held, grounded time does not drain the grace (the rail is
