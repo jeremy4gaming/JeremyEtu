@@ -4,6 +4,7 @@
 // The browser keeps the one of the best score of each landscape, as text: five bytes a sample, in base64, so 60 KB at
 // most. A run too long for that keeps one sample in two, as many times as it takes.
 import { required } from '../../shared/required.ts';
+import { TURN } from '../../shared/math.ts';
 import type { SaveStorage } from './save.ts';
 
 export interface GhostTrace {
@@ -53,8 +54,6 @@ function keepOneInTwo(trace: GhostTrace) {
     for (const values of [trace.x, trace.y, trace.angle])
         for (let index = 0; index < trace.count; index++) values[index] = at(values, index * 2);
 }
-
-const TURN = Math.PI * 2;
 
 /** Where it is `t` seconds after the start. Null once it has reached its end. */
 export function ghostPoseAt({ interval, count, x, y, angle }: GhostTrace, t: number) {

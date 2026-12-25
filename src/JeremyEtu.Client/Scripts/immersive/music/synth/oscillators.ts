@@ -1,6 +1,7 @@
 // The raw waves of the instruments. Each function adds one wave to both sides of a note, in a loop that does nothing
 // else: a song holds hundreds of millions of these samples.
 import { rand } from '../../../shared/random.ts';
+import { TURN } from '../../../shared/math.ts';
 
 export interface Stereo {
     left: Float32Array<ArrayBuffer>;
@@ -87,8 +88,8 @@ export function addSine({ left, right }: Stereo, wave: Wave, ring?: Ring) {
     const { growth, left: toLeft, right: toRight } = wave;
     const { ratio, depth, fall } = ring ?? { ratio: 1, depth: 0, fall: 1 };
     const less = Math.exp(-1 / fall);
-    let turn = wave.step * Math.PI * 2;
-    let angle = wave.phase * Math.PI * 2;
+    let turn = wave.step * TURN;
+    let angle = wave.phase * TURN;
     let strength = depth;
     for (let index = 0; index < left.length; index += 1) {
         const value = depth === 0 ? Math.sin(angle) : Math.sin(angle + strength * Math.sin(angle * ratio));

@@ -1,7 +1,8 @@
+import { TURN } from '../../../shared/math.ts';
 import { landingRoute, landingSpeed, skywayHeight, speedCap, gapAt, RIDER_FOOT } from '../../world-sequence.ts';
 import {
     classifyLanding,
-    loseCombo,
+    endCombo,
     supportCombo,
     LATE_GRAB_TOLERANCE,
     SKYWAY_LINKS,
@@ -14,7 +15,6 @@ import { playSfx } from '../audio.ts';
 import { farWallHit, fallIntoChasm } from '../hazards.ts';
 import type { TrackRoute } from '../../run-mode.ts';
 import type { JourneyState } from '../state.ts';
-import { TAU } from './constants.ts';
 import { alignmentOf, clearAirTricks, noticePoints } from './common.ts';
 import { emit } from './events.ts';
 import { completeMastery } from './mastery.ts';
@@ -89,7 +89,7 @@ function touchdown(state: JourneyState, landing: TrackRoute, lower: number, fram
     state.grounded = true;
     state.route = landing;
     state.lastLandingRoute = landing;
-    const turns = Math.floor((state.airRotation + 0.5) / TAU);
+    const turns = Math.floor((state.airRotation + 0.5) / TURN);
     const alignment = alignmentOf(state.rotation);
     const grabs = state.grabs,
         grabLeft = state.grabPose;
@@ -145,7 +145,7 @@ function difficultTouchdown(state: JourneyState, touch: Touchdown, frame: StepFr
     const { ground, grabLeft } = touch;
     landingFeedback(state, 'difficult', ground);
     const late = grabLeft > LATE_GRAB_TOLERANCE;
-    const lost = frame.zen ? null : loseCombo(state.combo);
+    const lost = frame.zen ? null : endCombo(state.combo);
     if (!frame.zen) state.speed = Math.max(frame.profile.floor, state.speed - 3);
     const label = late ? 'SAISIE TROP TARD' : 'RÉCEPTION DIFFICILE';
     announce(state, lost?.links ? `${label} · COMBO PERDU` : label, 2);

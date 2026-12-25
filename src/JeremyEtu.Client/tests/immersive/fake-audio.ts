@@ -18,7 +18,7 @@ class Param {
     }
 }
 
-export interface Played {
+interface Played {
     from: number;
     /** Seconds of the sound that were skipped. */
     skipped: number;

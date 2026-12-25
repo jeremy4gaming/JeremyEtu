@@ -1,12 +1,11 @@
 // What moves on a course, or leaves it once taken: each one has its own mesh, and moves in time with the song.
 import * as THREE from 'three/webgpu';
+import { TURN } from '../../shared/math.ts';
 import type { LevelObjectData } from '../course.ts';
 import type { ObjectType } from '../gameplay.ts';
 import { GOLD, SPRING, colorOf } from './devices.ts';
 import { DANGER } from './walls.ts';
 import { INK, WHITE, ellipse, extruded, glow, halo, painted, plain, polygon, shade, shining, tint } from './shapes.ts';
-
-const TURN = Math.PI * 2;
 
 function blade(radius: number) {
     const teeth = Math.round(8 + radius * 6);

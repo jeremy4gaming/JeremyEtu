@@ -1,4 +1,5 @@
 // How the weather is heard: the share of each bed of the ambience, and the mood of the score.
+import { hundredth } from '../../../shared/math.ts';
 import { createWeatherState, type WeatherState } from '../../weather.ts';
 
 type WeatherKind = WeatherState['kind'];
@@ -14,9 +15,6 @@ const MOODS: Readonly<Record<WeatherKind, Readonly<{ brightness: number; density
     heat: { brightness: 0.62, density: 0.38 },
 };
 
-/** In hundredths, so that a slow change does not slide the score on every call. */
-const hundredths = (value: number) => Math.round(value * 100) / 100;
-
 /** Without weather, before a run, the sky is clear. */
 export function weatherMix(weather: WeatherState | null) {
     const { kind, next, blend, intensity, gust, front, visibility } = weather ?? createWeatherState();
@@ -31,5 +29,6 @@ export function weatherMix(weather: WeatherState | null) {
         brightness += share * (MOODS[name].brightness - NEUTRAL);
         density += share * (MOODS[name].density - NEUTRAL);
     }
-    return { ...shares, gust, front, visibility, brightness: hundredths(brightness), density: hundredths(density) };
+    // Rounded, so that a slow change does not slide the score on every call.
+    return { ...shares, gust, front, visibility, brightness: hundredth(brightness), density: hundredth(density) };
 }

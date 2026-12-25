@@ -1,11 +1,11 @@
 // Kinds of landings, and what a fall needs (wipeouts, refused jump).
+import { TURN } from '../../shared/math.ts';
 import { VOYAGE_FLOW } from '../world-sequence.ts';
 import { LATE_GRAB_TOLERANCE } from './tuning.ts';
 import type { LandingKind } from './types.ts';
 
 export const DIFFICULT_ALIGNMENT = 1.3;
 export const WIPEOUT_DURATION = 0.8; // seconds of tumble / refused jump input
-export const SPEED_FLOOR = VOYAGE_FLOW.floor; // even after a fall
 const CLEAN_ALIGNMENT = 1.05; // rad from upright
 const WIPEOUT_ALIGNMENT = 2.2;
 const WIPEOUT_SPEED_FACTOR = 0.55;
@@ -21,10 +21,10 @@ export function classifyLanding(turns: number, alignment: number, grabs = 0, gra
 }
 
 export function wipeoutSpeed(speed: number) {
-    return Math.max(SPEED_FLOOR, speed * WIPEOUT_SPEED_FACTOR);
+    return Math.max(VOYAGE_FLOW.floor, speed * WIPEOUT_SPEED_FACTOR);
 }
 
 // Forward (negative) roll from a normalized angle in (-π, π] to the next upright pose.
 export function tumbleSpan(angle: number) {
-    return angle < 0 ? angle + Math.PI * 2 : angle;
+    return angle < 0 ? angle + TURN : angle;
 }

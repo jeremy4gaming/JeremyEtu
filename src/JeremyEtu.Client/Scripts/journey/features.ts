@@ -16,7 +16,7 @@
 //
 // The parts are in ./features/: `plain` places them in a level drawn by hand, `flow` in a generated act.
 import { required } from '../shared/required.ts';
-import { ACT_LENGTH, RIDER_FOOT } from './world-sequence.ts';
+import { ACT_LENGTH, GRAVITY, RIDER_FOOT, SPEED_CAP, VOYAGE_FLOW } from './world-sequence.ts';
 import { EMPTY, createActContext } from './features/parts.ts';
 import { buildFlowAct } from './features/flow.ts';
 import { buildPlainAct } from './features/plain.ts';
@@ -28,7 +28,6 @@ import {
     GRAB_MIN_AIR,
     GRAB_POSE,
     GRAB_TAP,
-    GRAVITY,
     NOTE_CONTOUR,
     RAIL_ENTRY_MARGIN,
     RAIL_EXIT_MARGIN,
@@ -36,8 +35,6 @@ import {
     RAIL_JOINT,
     RAIL_LATCH_TOLERANCE,
     RAIL_PLINTH_LEAD,
-    SPEED_CAP,
-    SPEED_FLOOR,
     THERMAL_FADE,
     THERMAL_TELEGRAPH_MIN,
     THERMAL_TELEGRAPH_TIME,
@@ -54,7 +51,6 @@ import { DIFFICULT_ALIGNMENT } from './combo/landing.ts';
 
 export type { Rail, Thermal } from './features/types.ts';
 export {
-    GRAVITY,
     RAIL_JOINT,
     GRAB_TAP,
     GRAB_POSE,
@@ -65,6 +61,8 @@ export {
 } from './features/tuning.ts';
 
 const CACHE_SIZE = 64;
+/** A rail and the wing keep this speed, and never push a slower rider up to it. */
+const { floor: SPEED_FLOOR } = VOYAGE_FLOW;
 const caches = new WeakMap<object, ({ act: number; features: ActFeatures } | undefined)[]>();
 
 // Frozen { rails, thermals } for one act; bounded direct-mapped cache per level

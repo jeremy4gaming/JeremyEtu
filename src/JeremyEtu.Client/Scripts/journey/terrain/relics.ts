@@ -1,6 +1,7 @@
 // Relics of an act: crests and lines on the ground, arcs of a release, pickups in the middle of a chasm.
+import { hundredth } from '../../shared/math.ts';
 import { flyArc, holderLaunch, holderRun } from './guarantee.ts';
-import { round2, freezeList } from './math.ts';
+import { freezeList } from './math.ts';
 import type { Relic } from '../world-sequence.ts';
 import type { ActState, HeightFn, Launch, Rock } from './types.ts';
 import { RIDER_FOOT } from '../world-sequence.ts';
@@ -19,7 +20,7 @@ export function placeRelics(s: ActState, rocks: readonly Rock[], heightAt: Heigh
         if (rocks.some((rock) => Math.abs(rock.x - x) < 5)) return;
         if (out.some((relic) => Math.abs(relic.x - x) < 4)) return;
         const underDeck = fork && x >= fork.start && x < fork.end;
-        out.push({ x: round2(x), y, route: underDeck ? 'ground' : null, points });
+        out.push({ x: hundredth(x), y, route: underDeck ? 'ground' : null, points });
     };
     const arcRelic = (launch: Launch, fraction: number, points: number) => {
         let land = null as number | null;

@@ -5,7 +5,7 @@ import {
     comboActive,
     comboMultiplier,
     collectComboRelic,
-    bankCombo,
+    endCombo,
     FLIP_POINTS,
     tickCombo,
     COMBO_GRACE,
@@ -203,7 +203,7 @@ void test('Named chains: « Enchaînement ×N » from 4 tricks; named sequences 
     assert.equal(present(chainCallout(combo)).name, 'Palette complète', 'five distinct kinds');
     assert.equal(CHAIN_NAMES.length, 3);
     // A new chain can call the names again.
-    bankCombo(combo);
+    endCombo(combo);
     assert.equal(combo.named, 0);
     assert.equal(combo.sequence.length, 0);
 });

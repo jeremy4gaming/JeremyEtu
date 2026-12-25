@@ -1,6 +1,7 @@
 // Shared geometries: rounded blocks, colours on the vertices and merging, so that a detailed object costs one or two draw
 // calls.
 import * as THREE from 'three/webgpu';
+import { TURN } from '../../shared/math.ts';
 
 export const WHITE = new THREE.Color('#ffffff');
 export const INK = new THREE.Color('#080b16');
@@ -48,8 +49,8 @@ export function roundedBox(width: number, height: number, depth: number, radius:
 
 /** An upright ring as thick at its top as on its sides. */
 export function ellipse(width: number, height: number, thickness: number) {
-    const shape = new THREE.Shape().absellipse(0, 0, width / 2, height / 2, 0, Math.PI * 2);
-    const hole = new THREE.Path().absellipse(0, 0, width / 2 - thickness, height / 2 - thickness, 0, Math.PI * 2);
+    const shape = new THREE.Shape().absellipse(0, 0, width / 2, height / 2, 0, TURN);
+    const hole = new THREE.Path().absellipse(0, 0, width / 2 - thickness, height / 2 - thickness, 0, TURN);
     shape.holes.push(hole);
     return extruded(shape, 0.2, 0, 24);
 }

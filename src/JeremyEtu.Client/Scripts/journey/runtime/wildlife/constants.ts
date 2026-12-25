@@ -4,7 +4,6 @@ import { Color } from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
 import { hash } from '../../../shared/random.ts';
 
-export const TAU = Math.PI * 2;
 // Depths (world z). The rider is at z 1, the playfield band ends at -3.6.
 export const Z = Object.freeze({
     skink: -4.9,

@@ -1,5 +1,7 @@
 // A drawing as data. The server needs it as text, to write it in the page; the browser needs it as elements, because
 // the page refuses HTML made from text (Trusted Types).
+import { hundredth } from '../../shared/math.ts';
+
 export interface Shape {
     readonly tag: string;
     readonly attributes: Readonly<Record<string, string | number>>;
@@ -29,4 +31,4 @@ export function toElement({ tag, attributes, children }: Shape, inside = false):
 }
 
 /** Two decimals: a tenth of a pixel. */
-export const n = (value: number) => String(Math.round(value * 100) / 100 || 0);
+export const n = (value: number) => String(hundredth(value) || 0);

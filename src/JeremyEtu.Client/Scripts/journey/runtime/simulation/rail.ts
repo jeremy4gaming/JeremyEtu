@@ -1,3 +1,4 @@
+import { TURN } from '../../../shared/math.ts';
 import { ACT_LENGTH, RIDER_FOOT } from '../../world-sequence.ts';
 import {
     actFeatures,
@@ -15,7 +16,7 @@ import {
     comboActive,
     comboMultiplier,
     comboTrick,
-    loseCombo,
+    endCombo,
     pauseGrace,
     railAccrue,
     resumeGrace,
@@ -28,7 +29,6 @@ import { playSfx } from '../audio.ts';
 import { ONBOARD, teachCadence } from '../onboarding.ts';
 import { course } from '../track.ts';
 import type { JourneyState } from '../state.ts';
-import { TAU } from './constants.ts';
 import { alignmentOf, clearAirTricks, isZen, liveCap, noticePoints } from './common.ts';
 import { emit } from './events.ts';
 import { completeMastery } from './mastery.ts';
@@ -53,7 +53,7 @@ export function latchRail(state: JourneyState, previousX: number, previousY: num
 
 function enterRail(state: JourneyState, rail: Rail, alignment: number) {
     const zen = isZen(state);
-    const turns = Math.floor((state.airRotation + 0.5) / TAU);
+    const turns = Math.floor((state.airRotation + 0.5) / TURN);
     const grabs = state.grabs,
         grabLeft = state.grabPose;
     const winged = state.wing;
@@ -65,7 +65,7 @@ function enterRail(state: JourneyState, rail: Rail, alignment: number) {
     const glide = winged ? closeWing(state) : null;
     attachRail(state, rail, passive);
     // A late grab loses the chain first; the grind then opens a new one.
-    const lost = kind === 'difficult' && !zen ? loseCombo(state.combo) : null;
+    const lost = kind === 'difficult' && !zen ? endCombo(state.combo) : null;
     const summary = kind === 'clean' ? cleanRailArrival(state, turns, grabs) : null;
     let grind = null;
     if (passive) supportPassiveRail(state, zen);
@@ -125,7 +125,7 @@ function announceRailEntry(
     kind: LandingKind,
     summary: ReturnType<typeof scoreAirTricks> | null,
     grind: ReturnType<typeof comboTrick>,
-    lost: ReturnType<typeof loseCombo> | null
+    lost: ReturnType<typeof endCombo> | null
 ) {
     if (summary) {
         const zen = isZen(state);

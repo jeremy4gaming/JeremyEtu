@@ -10,11 +10,10 @@ import {
     PIT_DEPTH,
     RELEASE_EARLY,
 } from './constants.ts';
-import { round2 } from './math.ts';
 import { commit } from './phrases.ts';
 import type { ActState, Knots } from './types.ts';
 import { RIDER_FOOT } from '../world-sequence.ts';
-import { clamp } from '../../shared/math.ts';
+import { clamp, hundredth } from '../../shared/math.ts';
 
 // Width = min(target(difficulty), GAP_SAFETY × what the guaranteed line crosses). False when the phrase does not fit,
 // or when the chasm would be too narrow.
@@ -31,7 +30,7 @@ export function chasm(s: ActState, room: number) {
     const lipDrop = 0.4 + 0.8 * random();
     const bottomX = x + L1,
         bottomY = y - D,
-        g0 = round2(bottomX + L2),
+        g0 = hundredth(bottomX + L2),
         lipY = bottomY + h,
         farY = lipY - lipDrop;
     // Guaranteed line over the final approach (knots after g0 never change it).
@@ -67,7 +66,7 @@ export function chasm(s: ActState, room: number) {
         lipY0: lipY,
         lipY1: farY,
     });
-    const phrase = { type: 'chasm', lip: round2(g0), land: round2(g1 + L3 + 8) };
+    const phrase = { type: 'chasm', lip: hundredth(g0), land: hundredth(g1 + L3 + 8) };
     return commit(s, list, phrase, () => {
         s.gaps.push(gap);
         s.lands.push([gap.x0 - 40, gap.x1 + 30]);

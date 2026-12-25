@@ -1,4 +1,5 @@
 // The workshop ties the SVG sheet (mouse, fingers, keyboard) to the model, and tells the page about each change.
+import { hundredth } from '../shared/math.ts';
 import { required } from '../shared/required.ts';
 import { History } from './history.ts';
 import {
@@ -62,7 +63,6 @@ interface Press {
     moved: boolean;
 }
 
-const hundredth = (value: number) => Math.round(value * 100) / 100;
 const middleOf = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 export class Workshop {

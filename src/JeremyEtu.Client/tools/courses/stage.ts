@@ -5,6 +5,7 @@ import { WORLD } from '../../Scripts/immersive/config.ts';
 import {
     STEPS_PER_BEAT,
     boundsOf,
+    copyPhysics,
     createPhysics,
     moveButton,
     stepRun,
@@ -29,7 +30,7 @@ export interface Moment {
     step: number;
 }
 
-export interface Point {
+interface Point {
     x: number;
     y: number;
 }
@@ -50,10 +51,7 @@ const SMALL_LEEWAY = 0.7;
 /** Steps after a press that show what it changes. */
 const AFTERMATH = 5 * STEPS_PER_BEAT;
 
-const copyOf = ({ physics, step }: Moment): Moment => ({
-    physics: { ...physics, used: new Set(physics.used) },
-    step,
-});
+const copyOf = ({ physics, step }: Moment): Moment => ({ physics: copyPhysics(physics), step });
 
 const sideOf = (gravityDirection: number): Side => (gravityDirection === 1 ? 1 : -1);
 

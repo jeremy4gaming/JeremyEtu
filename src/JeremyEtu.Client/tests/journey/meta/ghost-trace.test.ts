@@ -15,8 +15,7 @@ import {
 import { required } from '../../../Scripts/shared/required.ts';
 import { memoryStorage } from '../support/memory-storage.ts';
 import { CANYON, DUNES } from './helpers.ts';
-
-const TURN = Math.PI * 2;
+import { TURN } from '../../../Scripts/shared/math.ts';
 
 /** A rider seen sixty times a second, who goes straight on, waves, and spins. */
 function traceOf(seconds: number, speed = 30) {

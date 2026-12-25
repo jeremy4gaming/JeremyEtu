@@ -16,12 +16,7 @@ import {
 } from '../../../Scripts/journey/world-sequence.ts';
 import { lowerLineRun } from './helpers.ts';
 import { levelIds, readLevel } from '../support/level-files.ts';
-import {
-    VOYAGE_FLOW,
-    FLOAT_SPEED,
-    FLOAT_GRAVITY,
-    SPEED_FLOOR as FLOW_FLOOR,
-} from '../../../Scripts/journey/world-sequence/travel.ts';
+import { VOYAGE_FLOW, FLOAT_SPEED, FLOAT_GRAVITY } from '../../../Scripts/journey/world-sequence/travel.ts';
 import {
     LAUNCH_VY_MAX,
     PERFECT_LIFT,
@@ -61,7 +56,7 @@ void test('gravity keeps momentum, holding pumps descents, costs a little on cli
 });
 
 void test('floor and cap per mode, the Flow cap bonus hook and a gentle ease back under the cap', () => {
-    assert.equal(FLOW_FLOOR, 5);
+    assert.equal(FLOW.floor, 5);
     assert.equal(SPEED_CAP, 40);
     assert.equal(travelProfile('libre'), FLOW);
     assert.equal(travelProfile('voyage'), VOYAGE_FLOW);

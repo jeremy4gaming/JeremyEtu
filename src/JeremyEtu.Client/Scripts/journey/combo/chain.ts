@@ -210,15 +210,8 @@ export function railAccrue(combo: Combo, delta: number) {
     return added;
 }
 
-// Commits the chain; returns what was earned (points already multiplied).
-export function bankCombo(combo: Combo): ComboBank {
-    const result = { points: comboValue(combo), multiplier: comboMultiplier(combo), links: combo.links };
-    clearCombo(combo);
-    return result;
-}
-
-// Drops the chain; returns what was at stake.
-export function loseCombo(combo: Combo): ComboBank {
+// Ends the chain, and says what it was worth, already multiplied: the runtime credits it, or shows what a fall has cost.
+export function endCombo(combo: Combo): ComboBank {
     const result = { points: comboValue(combo), multiplier: comboMultiplier(combo), links: combo.links };
     clearCombo(combo);
     return result;
@@ -235,5 +228,5 @@ export function tickCombo(combo: Combo, delta: number, grounded: boolean): Combo
         resumeGrace(combo);
     }
     combo.grace = Math.max(0, combo.grace - delta);
-    return combo.grace > 0 ? null : bankCombo(combo);
+    return combo.grace > 0 ? null : endCombo(combo);
 }

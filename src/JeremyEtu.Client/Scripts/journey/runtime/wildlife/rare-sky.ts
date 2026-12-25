@@ -1,12 +1,12 @@
 // Sky and sea rare events: the sand whales, the crane migration, the fogbow, the
 // moon veil and the constellation. Drawn into the shared pools, far behind the dunes.
 import { required } from '../../../shared/required.ts';
-import { jitter, PALETTE, TAU, Z } from './constants.ts';
+import { jitter, PALETTE, Z } from './constants.ts';
 import { shade } from './ink.ts';
 import { put, putPart } from './pool.ts';
 import { onScreen, skyY } from './view.ts';
 import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
-import { smoothstep } from '../../../shared/math.ts';
+import { smoothstep, TURN } from '../../../shared/math.ts';
 
 const WHALE_PARALLAX = 0.08;
 // Constellation: star positions (x, y pairs, unit radius) and the lines between them.
@@ -101,7 +101,7 @@ export function drawLeviathans(wildlife: WildlifeSystem, frame: WildlifeFrame, f
             angle,
             -2.55 * size,
             0.12 * size,
-            0.5 * Math.sin(phase * TAU),
+            0.5 * Math.sin(phase * TURN),
             1.2 * size,
             0.32 * size,
             0.9 * size

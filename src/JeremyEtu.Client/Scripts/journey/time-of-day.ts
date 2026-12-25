@@ -1,7 +1,7 @@
 // The clock of the day: a pure function of the distance, so that any place can be asked for in any order. environment.ts
 // turns it into sky, light and fog. Night fades out at the end of the cycle while a rose dawn rises across the wrap.
 
-import { smoothstep } from '../shared/math.ts';
+import { smoothstep, TURN } from '../shared/math.ts';
 
 export interface DayClock {
     sunset: number;
@@ -108,15 +108,14 @@ export function horizonColor<T extends RgbLike>(
 // (f * origin) mod 2pi computed here in float64. Keeps GPU sin() arguments
 // small at any distance (float32 precision) with no visible seam.
 export const PATTERN_WRAP = 2048;
-const TAU = Math.PI * 2;
 
 export function patternOrigin(x: number, wrap = PATTERN_WRAP) {
     return Math.floor(x / wrap) * wrap;
 }
 
 export function patternPhase(frequency: number, origin: number) {
-    const phase = (frequency * origin) % TAU;
-    return phase < 0 ? phase + TAU : phase;
+    const phase = (frequency * origin) % TURN;
+    return phase < 0 ? phase + TURN : phase;
 }
 
 // ---------------------------------------------------------------------------

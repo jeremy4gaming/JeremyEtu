@@ -1,5 +1,5 @@
 // An instrument plays a note: its waves, then a filter that opens and closes, then its envelope.
-import { hz } from '../../../shared/math.ts';
+import { hz, TURN } from '../../../shared/math.ts';
 import { rand } from '../../../shared/random.ts';
 import { Filter } from './filter.ts';
 import { addNoise, addPulse, addSaw, addSine, addTriangle } from './oscillators.ts';
@@ -43,7 +43,7 @@ export interface Patch {
     room: number;
 }
 
-export interface Note {
+interface Note {
     midi: number;
     /** Sample of the bus. */
     start: number;
@@ -181,7 +181,7 @@ export class Synth {
     }
 
     #cutoff({ cutoff, sweep, sweepFall }: Patch, { brightness, wobble }: Note, seconds: number) {
-        const closed = wobble ? (0.5 + 0.5 * Math.cos(Math.PI * 2 * wobble * seconds)) * WOBBLE_OCTAVES : 0;
+        const closed = wobble ? (0.5 + 0.5 * Math.cos(TURN * wobble * seconds)) * WOBBLE_OCTAVES : 0;
         return Math.max(30, cutoff * 2 ** (brightness + sweep * Math.exp(-seconds / sweepFall) - closed));
     }
 }

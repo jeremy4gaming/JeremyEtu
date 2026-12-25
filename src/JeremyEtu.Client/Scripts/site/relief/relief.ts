@@ -2,10 +2,11 @@
 // presses takes over. Without this script, the page keeps the drawing as the server sent it.
 import { captureBeforeStep, createInterpolation, blendPose, restorePose } from '../../shared/interpolation.ts';
 import { createFramePacer, paceFrame } from '../../shared/frame-pacer.ts';
+import { STEP } from '../../journey/world-sequence.ts';
 import { find } from '../find.ts';
 import { moveWhileSeen } from '../seen-loop.ts';
 import { createAutopilot, decide } from './autopilot.ts';
-import { STEP, cancel, press, release } from './ride.ts';
+import { cancel, press, release } from './ride.ts';
 import { openScene, play } from './scene.ts';
 import { ReliefView } from './view.ts';
 

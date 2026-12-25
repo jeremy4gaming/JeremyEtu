@@ -2,11 +2,10 @@
 // current state, and only commits them when they stay within the cone of the act. A rejected candidate draws the same
 // random numbers as an accepted one, so what follows does not change.
 import { ROLL_UP_SHARE, RECOVER_GRADE } from './constants.ts';
-import { round2 } from './math.ts';
 import { required } from '../../shared/required.ts';
 import type { TerrainPhrase } from '../world-sequence.ts';
 import type { ActState, Knots } from './types.ts';
-import { clamp, lerp } from '../../shared/math.ts';
+import { clamp, hundredth, lerp } from '../../shared/math.ts';
 
 export function pushKnot(s: ActState, x: number, y: number, m: number) {
     s.knots.push(x, y, m);
@@ -25,7 +24,7 @@ export function commit(s: ActState, list: Knots, phrase: Omit<TerrainPhrase, 'x0
     const [lastX, lastY] = knotParts(required(list.at(-1), 'list.at(-1)'));
     if (!cone(s, lastX, lastY)) return false;
     for (const knot of list) pushKnot(s, ...knotParts(knot));
-    s.phrases.push({ ...phrase, x0: round2(s.x) });
+    s.phrases.push({ ...phrase, x0: hundredth(s.x) });
     s.x = lastX;
     s.y = lastY;
     extra?.();
@@ -64,7 +63,7 @@ export function roll(s: ActState, room: number, gentle?: boolean) {
     for (let i = 0; i < n; i++) {
         const crestX = x + lambda * (i + up + (random() - 0.5) * 0.06);
         list.push([crestX, trough + a, 0]);
-        crests.push({ x: round2(crestX), a });
+        crests.push({ x: hundredth(crestX), a });
         trough += drift;
         list.push([x + lambda * (i + 1), trough, 0]);
     }
@@ -99,7 +98,7 @@ export function kicker(s: ActState, room: number) {
         [lip + 2, lipY + lipSlope, 0],
         [lip + 2 + L3, lipY + lipSlope - D2, 0],
     ];
-    const phrase = { type: 'kicker', lip: round2(lip), land: round2(lip + 2 + L3 + 6) };
+    const phrase = { type: 'kicker', lip: hundredth(lip), land: hundredth(lip + 2 + L3 + 6) };
     const from = x;
     return commit(s, list, phrase, () => {
         s.lands.push([lip, lip + 2 + L3 + 6]);
@@ -145,7 +144,7 @@ export function step(s: ActState, room: number) {
         [x + L1 + w + L2, valleyY - 0.04 * L2, 0],
     ];
     const edge = x + L1;
-    return commit(s, list, { type: 'step', edge: round2(edge), land: round2(edge + w + L2 + 2) }, () =>
+    return commit(s, list, { type: 'step', edge: hundredth(edge), land: hundredth(edge + w + L2 + 2) }, () =>
         s.lands.push([edge, edge + w + L2 + 2])
     );
 }
@@ -167,7 +166,7 @@ export function table(s: ActState, room: number) {
         [lip + T, y + h - 0.03 * T, 0],
         [lip + T + Ld, y - 0.03 * T - e, 0],
     ];
-    return commit(s, list, { type: 'table', lip: round2(lip), land: round2(lip + T + Ld + 6) }, () => {
+    return commit(s, list, { type: 'table', lip: hundredth(lip), land: hundredth(lip + T + Ld + 6) }, () => {
         s.lands.push([lip, lip + T + Ld + 6]);
         s.relicSpots.push({ kind: 'arc', from, lip });
     });
@@ -181,7 +180,7 @@ export function recover(s: ActState, room: number) {
     const grade = clamp((line(x + L) - y) / L, -0.12, -RECOVER_GRADE);
     const from = x;
     pushKnot(s, x + L, y + grade * L, 0);
-    s.phrases.push({ type: 'recover', x0: round2(x) });
+    s.phrases.push({ type: 'recover', x0: hundredth(x) });
     s.x += L;
     s.y += grade * L;
     if (L >= 14) s.rockSpots.push({ x: from + L / 2, kind: ctx.libre && s.d >= 0.3 ? 'pillar' : 'rock' });

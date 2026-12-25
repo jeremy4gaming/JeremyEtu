@@ -11,7 +11,7 @@ import * as THREE from 'three/webgpu';
 import { WIPEOUT_DURATION } from '../combo.ts';
 import { grabAmount, GRAB_POSE } from '../features.ts';
 import { RIDER_Z, easeToward, trickPoseTargets } from '../vfx-rules.ts';
-import { pathHeight } from './track.ts';
+import { pathSlope } from './track.ts';
 import type { JourneyState } from './state.ts';
 
 const RIDER_SCALE = 1.35;
@@ -103,17 +103,12 @@ function riderTime(state: JourneyState): number {
     return state.environment?.shared.time.value ?? 0;
 }
 
-// Slope of the sand path under the rider (rise over the 0.6 u run around x).
-function pathSlope(state: JourneyState): number {
-    return (pathHeight(state, state.x + 0.3) - pathHeight(state, state.x - 0.3)) / 0.6;
-}
-
 // Wipeout: the existing transform finishes the over-rotation as a forward
 // roll to upright, low and squashed, rising as control returns.
 function wipeoutPose(state: JourneyState, rider: Rider) {
     const progress = 1 - state.wipeout / WIPEOUT_DURATION;
     const ease = 1 - (1 - progress) ** 3;
-    rider.rotation.z = Math.atan(pathSlope(state)) * 0.75 + state.wipeoutAngle - state.wipeoutSpan * ease;
+    rider.rotation.z = Math.atan(pathSlope(state, state.x)) * 0.75 + state.wipeoutAngle - state.wipeoutSpan * ease;
     rider.position.y += Math.sin(Math.min(1, progress * 1.6) * Math.PI) * 0.22;
     rider.scale.x = RIDER_SCALE * (1.14 - 0.14 * ease);
     rider.scale.y = RIDER_SCALE * (0.76 + 0.24 * ease);
@@ -125,7 +120,7 @@ function applyTilt(state: JourneyState, rider: Rider, rail: JourneyState['rail']
         rider.rotation.z = state.rotation;
         return;
     }
-    const tilt = (rail ? Math.atan(rail.slope) : Math.atan(pathSlope(state)) * 0.75) + windLean;
+    const tilt = (rail ? Math.atan(rail.slope) : Math.atan(pathSlope(state, state.x)) * 0.75) + windLean;
     // A finished full turn is equivalent to a near-zero angle; interpolate
     // along the short arc instead of visibly unwinding a flip on the ground.
     const difference = Math.atan2(Math.sin(tilt - rider.rotation.z), Math.cos(tilt - rider.rotation.z));

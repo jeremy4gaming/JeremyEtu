@@ -5,11 +5,11 @@ import { required } from '../../../shared/required.ts';
 import { hash } from '../../../shared/random.ts';
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
-import { PALETTE, TAU, Z } from './constants.ts';
+import { PALETTE, Z } from './constants.ts';
 import { scaled } from './conditions.ts';
 import { put } from './pool.ts';
 import type { Ink, WildlifeFrame, WildlifeSystem } from './types.ts';
-import { smoothstep } from '../../../shared/math.ts';
+import { smoothstep, TURN } from '../../../shared/math.ts';
 
 export function drawMotes(state: JourneyState, wildlife: WildlifeSystem, frame: WildlifeFrame, x: number) {
     const plan = wildlife.plan,
@@ -63,13 +63,16 @@ function drawMote(
     const h0 = hash(cell, 311),
         h1 = hash(cell, 312),
         h2 = hash(cell, 313);
-    let mx = (cell + h0) * spacing + Math.sin(t * 0.37 + h1 * TAU) * 0.6;
+    let mx = (cell + h0) * spacing + Math.sin(t * 0.37 + h1 * TURN) * 0.6;
     let my =
-        required(wildlife.moteGround[slot], 'moteGround[slot]') + 0.45 + h1 * 2.2 + Math.sin(t * 0.53 + h2 * TAU) * 0.3;
+        required(wildlife.moteGround[slot], 'moteGround[slot]') +
+        0.45 +
+        h1 * 2.2 +
+        Math.sin(t * 0.53 + h2 * TURN) * 0.3;
     let mz = Z.motes - h2 * 4;
     if (!fireflies) {
-        mx += Math.cos(t * 1.3 + h0 * TAU) * 0.6;
-        my += Math.sin(t * 2.1 + h0 * TAU) * 0.4;
+        mx += Math.cos(t * 1.3 + h0 * TURN) * 0.6;
+        my += Math.sin(t * 2.1 + h0 * TURN) * 0.4;
     }
     // Drift away from the rider.
     const dx = Math.abs(mx - x);
@@ -79,9 +82,9 @@ function drawMote(
         mz -= push * 1.5;
     }
     const blink = fireflies
-        ? Math.pow(Math.max(0, Math.sin(t * (1.1 + h0 * 1.3) + h2 * TAU)), 3) * 0.85 + 0.12
-        : 0.55 + 0.25 * Math.sin(t * 2 + h0 * TAU);
+        ? Math.pow(Math.max(0, Math.sin(t * (1.1 + h0 * 1.3) + h2 * TURN)), 3) * 0.85 + 0.12
+        : 0.55 + 0.25 * Math.sin(t * 2 + h0 * TURN);
     const k = gate * blink * peak;
-    const sx = fireflies ? 0.16 : 0.2 * (1 + 0.35 * Math.sin(t * 19 + h1 * TAU));
+    const sx = fireflies ? 0.16 : 0.2 * (1 + 0.35 * Math.sin(t * 19 + h1 * TURN));
     put(wildlife.motes, mx, my, mz, 0, sx, fireflies ? 0.16 : 0.13, 1, tone.r * k, tone.g * k, tone.b * k);
 }

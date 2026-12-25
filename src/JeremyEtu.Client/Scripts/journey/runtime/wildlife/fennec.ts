@@ -2,12 +2,12 @@
 // 2.4 s (never closer than 2.5 u on screen), then dives behind a dune.
 import type { JourneyState } from '../state.ts';
 import { terrainHeight } from '../track.ts';
-import { PALETTE, TAU, Z } from './constants.ts';
+import { PALETTE, Z } from './constants.ts';
 import { shade } from './ink.ts';
 import { put, putPart } from './pool.ts';
 import { onScreen } from './view.ts';
 import type { Ink, WildlifeFrame, WildlifePool, WildlifeSystem } from './types.ts';
-import { smoothstep } from '../../../shared/math.ts';
+import { smoothstep, TURN } from '../../../shared/math.ts';
 
 const FENNEC_SIZE = 1.15;
 
@@ -117,7 +117,7 @@ function drawSitting(figures: WildlifePool, fur: Ink, bx: number, by: number, z:
 
 function drawTrotting(figures: WildlifePool, fur: Ink, x: number, ground: number, z: number, stride: number) {
     const size = FENNEC_SIZE;
-    const cycle = stride * (TAU / 0.9);
+    const cycle = stride * (TURN / 0.9);
     const bob = Math.abs(Math.sin(cycle)) * 0.04 * size;
     const by = ground + bob;
     putPart(figures, fur, x, by, z, 1, 0, 0, 0, 0.32 * size, 0, 0.62 * size, 0.22 * size, 0.2 * size);

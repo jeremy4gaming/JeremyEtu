@@ -19,17 +19,19 @@ export { skywayEntrance } from '../../../Scripts/journey/world-sequence/route.ts
 
 stubPresentation();
 
-export const T = await import('../../../Scripts/journey/terrain.ts');
+const T = await import('../../../Scripts/journey/terrain.ts');
 export const W = await import('../../../Scripts/journey/world-sequence.ts');
 export const F = await import('../../../Scripts/journey/features.ts');
 export const S = await import('../../../Scripts/journey/story.ts');
 export const { createSequence, TRANSITION_HALF } = await import('../../../Scripts/journey/sequence.ts');
-export const { CHAPTERS, LEVEL_IDS } = await import('../../../Scripts/journey/meta/catalog.ts');
-export const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
-export const { resetPlayer, step } = await import('../../../Scripts/journey/runtime/simulation.ts');
+const Catalog = await import('../../../Scripts/journey/meta/catalog.ts');
+const { createState } = await import('../../../Scripts/journey/runtime/state.ts');
+const Simulation = await import('../../../Scripts/journey/runtime/simulation.ts');
 export const { HAZARD } = await import('../../../Scripts/journey/runtime/hazards.ts');
 export const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
+export const { CHAPTERS } = Catalog;
+export const { step } = Simulation;
 export const { terrainHeight, terrainSlope } = T;
 export const {
     ACT_LENGTH,
@@ -39,16 +41,14 @@ export const {
     skywayHeight,
     skywayProfileHeight,
     landingRoute,
-    nextTravelSpeed,
     launchVelocity,
     launchSpeed,
     launchAheadSlope,
-    airGravity,
-    FACE_LOOKBACK,
     FLOW,
 } = W;
+const { nextTravelSpeed, airGravity, FACE_LOOKBACK } = W;
 
-export const IDS = Object.values(LEVEL_IDS);
+export const IDS = Object.values(Catalog.LEVEL_IDS);
 export const ORIGINAL = ['aube-des-dunes', 'les-falaises-roses', 'jardins-du-ciel', 'arches-de-lune'] as const;
 type LevelId = (typeof IDS)[number];
 export type Phrase = TerrainPhrase & { lip: number; edge: number; land: number };
@@ -141,7 +141,7 @@ export function makeRun(level: JourneyLevel, mode: RunMode = 'libre', sequence: 
     state.sequence = sequence;
     state.mode = mode;
     const recorded = eventsOf(state);
-    resetPlayer(state);
+    Simulation.resetPlayer(state);
     state.playing = true;
     return Object.assign(state, { recorded });
 }

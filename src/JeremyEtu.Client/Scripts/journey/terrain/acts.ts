@@ -6,13 +6,13 @@ import { required } from '../../shared/required.ts';
 import { CALM_DISTANCE, FORK_APPROACH, LAUNCH_LENGTH, NO_FORK, RAMP_DISTANCE } from './constants.ts';
 import { chasm } from './chasm.ts';
 import { evalKnots } from './heights.ts';
-import { freezeList, round2 } from './math.ts';
+import { freezeList } from './math.ts';
 import { rng } from '../../shared/random.ts';
 import { descent, kicker, pushKnot, recover, roll, step, table } from './phrases.ts';
 import { placeRelics } from './relics.ts';
 import { placeRocks } from './rocks.ts';
 import type { ActRecord, ActState, PlanContext } from './types.ts';
-import { clamp } from '../../shared/math.ts';
+import { clamp, hundredth } from '../../shared/math.ts';
 
 function difficultyOf(ctx: PlanContext, act: number) {
     if (ctx.zen) return 0.1;
@@ -118,7 +118,7 @@ function planFork(s: ActState): Fork {
         for (let i = 0; i < count; i++) {
             const width = 3.2 + 4 * d * (0.7 + 0.3 * random());
             const center = from + part * (i + 0.5) + (random() - 0.5) * (part - width - 8) * 0.5;
-            deckGaps.push(Object.freeze({ x0: round2(center - width / 2), x1: round2(center + width / 2) }));
+            deckGaps.push(Object.freeze({ x0: hundredth(center - width / 2), x1: hundredth(center + width / 2) }));
         }
     }
     return Object.freeze({
@@ -197,7 +197,7 @@ function closeAct(s: ActState) {
     const rise = s.yEnd - s.y;
     const climb = clamp((1.55 * Math.abs(rise)) / (0.8 * s.maxSlope), 10, s.E - s.x - 8);
     const dip = Math.min(1.5 * s.ctx.style.amp, 0.15 * (s.E - climb - s.x));
-    s.phrases.push({ type: 'launch', x0: round2(s.x) });
+    s.phrases.push({ type: 'launch', x0: hundredth(s.x) });
     pushKnot(s, s.E - climb, s.y - dip, 0);
     pushKnot(s, s.E, s.yEnd, 0);
 }

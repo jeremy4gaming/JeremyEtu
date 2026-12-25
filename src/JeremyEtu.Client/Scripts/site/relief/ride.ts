@@ -9,7 +9,6 @@ import {
     COYOTE_TIME,
     DIVE_GRAVITY,
     DIVE_WINDOW,
-    TAU,
 } from '../../journey/runtime/simulation/constants.ts';
 import { terrainHeight, terrainSlope } from '../../journey/terrain.ts';
 import type { Level } from '../../journey/terrain.ts';
@@ -27,10 +26,11 @@ import {
     launchVelocity,
     nextTravelSpeed,
     RIDER_FOOT,
+    STEP,
 } from '../../journey/world-sequence.ts';
 import type { TravelProfile } from '../../journey/world-sequence.ts';
+import { TURN } from '../../shared/math.ts';
 
-export const STEP = 1 / 120;
 const START_SPEED = 8;
 /** The Zen mode of the game, slower at most: a jump at its full 32 m/s would be longer than the drawing. */
 export const SHEET_FLOW: Readonly<TravelProfile> = Object.freeze({ ...ZEN_FLOW, cap: 18 });
@@ -166,7 +166,7 @@ function fly(ride: Ride) {
 }
 
 function land(ride: Ride, ground: number) {
-    const turns = Math.floor((ride.turned + 0.5) / TAU);
+    const turns = Math.floor((ride.turned + 0.5) / TURN);
     const alignment = Math.abs(Math.atan2(Math.sin(ride.rotation), Math.cos(ride.rotation)));
     const fall = ride.vy;
     ride.landing = classifyLanding(turns, alignment);

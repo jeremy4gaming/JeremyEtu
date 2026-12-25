@@ -1,6 +1,7 @@
 // Geometry of the workshop: a part is a list of points in millimetres (y goes down), open or closed. Pure functions:
 // each operation returns a new part.
 import { required } from '../shared/required.ts';
+import { TURN } from '../shared/math.ts';
 
 export interface Point {
     readonly x: number;
@@ -124,7 +125,7 @@ export function corners(sketch: Sketch): Corner[] {
         const before = pointAt(sketch, (index - 1 + points.length) % points.length);
         const after = pointAt(sketch, (index + 1) % points.length);
         const turn = Math.abs(direction(point, after) - direction(point, before));
-        list.push({ index, degrees: ((turn > Math.PI ? 2 * Math.PI - turn : turn) * 180) / Math.PI });
+        list.push({ index, degrees: ((turn > Math.PI ? TURN - turn : turn) * 180) / Math.PI });
     }
     return list;
 }

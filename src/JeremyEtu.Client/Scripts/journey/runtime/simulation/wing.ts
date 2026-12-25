@@ -1,3 +1,4 @@
+import { TURN } from '../../../shared/math.ts';
 import { ACT_LENGTH } from '../../world-sequence.ts';
 import {
     actFeatures,
@@ -15,7 +16,6 @@ import { ONBOARD, ONBOARD_TEXT, teach } from '../onboarding.ts';
 import { course } from '../track.ts';
 import { isZen } from './common.ts';
 import { emit } from './events.ts';
-import { TAU } from './constants.ts';
 import type { JourneyState } from '../state.ts';
 
 const GLIDE_LOOP_INTERVAL = 0.6;
@@ -38,9 +38,9 @@ export function openWing(state: JourneyState, thermal: Thermal) {
     state.glideLoopAt = state.runSeconds + GLIDE_LOOP_INTERVAL;
     // Completed turns stay; the partial rotation is discarded (not scored) and
     // the rider eases to the nearest upright pose.
-    const turns = Math.max(0, Math.floor((state.airRotation + 0.5) / TAU));
-    state.airRotation = turns * TAU;
-    state.wingTarget = Math.round(state.rotation / TAU) * TAU;
+    const turns = Math.max(0, Math.floor((state.airRotation + 0.5) / TURN));
+    state.airRotation = turns * TURN;
+    state.wingTarget = Math.round(state.rotation / TURN) * TURN;
     state.grabPose = 0;
     state.grabRewind = 0;
     // Support only (never opens a chain); the wing itself earns nothing.

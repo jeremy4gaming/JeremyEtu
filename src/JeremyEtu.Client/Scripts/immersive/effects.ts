@@ -1,5 +1,6 @@
 // What a blow gives off: sparks that fly away, and waves that widen. Each kind is drawn at once, however many there are.
 import * as THREE from 'three/webgpu';
+import { TURN } from '../shared/math.ts';
 import type { Pose } from './motion.ts';
 import { DANGER } from './meshes/walls.ts';
 import { glow } from './meshes/shapes.ts';
@@ -92,7 +93,7 @@ export class Effects {
     /** `speed`: units per second, at most. */
     burst({ x, y }: Place, color: THREE.Color, count: number, speed: number) {
         for (let index = 0; index < count; index += 1) {
-            const angle = Math.random() * Math.PI * 2;
+            const angle = Math.random() * TURN;
             const pace = between(speed / 4, speed);
             const life = between(0.3, 0.8);
             this.#sparks.add({

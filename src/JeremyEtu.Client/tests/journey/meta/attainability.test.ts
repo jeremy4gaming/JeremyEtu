@@ -13,6 +13,7 @@ import { assertStepOrder, only } from '../support/events.ts';
 import { presented } from '../support/stub-modules.ts';
 import { challengesOf } from './challenge-helpers.ts';
 import { CANYON, DUNES, OASIS, RUINS, end, giveMissions, playerAt } from './helpers.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 const { jump } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
 const press = (state: BotState) => {
@@ -75,7 +76,7 @@ void describe('The challenges of a run', () => {
         Sim.release(state, 'Space');
         until(() => state.vy < -0.5 && state.grabPose <= 0);
         press(state);
-        until(() => state.airRotation >= Math.PI * 2 - 0.3);
+        until(() => state.airRotation >= TURN - 0.3);
         Sim.release(state, 'Space');
         until(() => state.grounded);
         assert.deepEqual(

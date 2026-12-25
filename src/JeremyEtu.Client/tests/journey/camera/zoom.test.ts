@@ -27,6 +27,7 @@ import {
     lookAheadViewHeight,
     speedFraction,
 } from '../../../Scripts/journey/runtime/camera/framing.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 
 void test('zoom bounds: base / max per layout, readability floor, frustum and sky base agree', () => {
     assert.deepEqual({ ...boundsOf(...DESKTOP) }, { base: 18, max: 26 });
@@ -100,7 +101,7 @@ void test('damping: speed wobble and bumps never make the frame breathe; the fol
         rideScripted(
             state,
             30,
-            (t) => 24 + 3 * Math.sin(2 * Math.PI * t) + 1.5 * Math.sin(2 * Math.PI * 2.7 * t),
+            (t) => 24 + 3 * Math.sin(TURN * t) + 1.5 * Math.sin(TURN * 2.7 * t),
             (s, t) => {
                 const height = s.cameraFrame!.viewHeight;
                 step = Math.max(step, Math.abs(height - last));

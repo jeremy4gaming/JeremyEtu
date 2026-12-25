@@ -1,5 +1,4 @@
 import {
-    GRAVITY,
     railY,
     railHopVelocity,
     railExitVelocity,
@@ -12,7 +11,7 @@ import {
 import type { Rail as StoryRail, Thermal as StoryThermal } from '../features.ts';
 import { CANONICAL_SPEED } from './constants.ts';
 import type { StoryWorld } from './types.ts';
-import { RIDER_FOOT, STEP } from '../world-sequence.ts';
+import { GRAVITY, RIDER_FOOT, STEP } from '../world-sequence.ts';
 
 // Height of the canonical cadence hop (tap, in the middle of the window) at `x`.
 export function cadenceArc(rail: StoryRail, x: number, speed = CANONICAL_SPEED) {

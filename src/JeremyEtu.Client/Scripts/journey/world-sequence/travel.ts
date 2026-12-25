@@ -6,10 +6,9 @@ import type { TravelProfile } from './types.ts';
 // little: a real cost would tax the very gesture that the game teaches, and an average player would crawl.
 // A passive rider slowly loses speed, down to a floor that feels slow. Speeds are in world units per second, slopes in
 // rise per horizontal unit. Zen is gentler: less friction, no cost on a climb nor at a landing.
-export const SPEED_FLOOR = 5;
 export const SPEED_CAP = 40;
 export const FLOW: Readonly<TravelProfile> = Object.freeze({
-    floor: SPEED_FLOOR,
+    floor: 5,
     cap: SPEED_CAP,
     slopeGravity: 11, // u/s² per unit of slope, both ways
     friction: 0.3, // u/s² lost on the ground

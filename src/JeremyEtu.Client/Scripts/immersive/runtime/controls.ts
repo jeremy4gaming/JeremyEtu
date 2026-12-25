@@ -1,4 +1,5 @@
 // The one button of the game, a few keys, and what the page can ask of a run.
+import { isField } from '../../shared/touch-guards.ts';
 import { stepAt } from '../clock.ts';
 import { reportIgnoredError } from '../report.ts';
 import { stopSong, wakeSound } from './audio.ts';
@@ -7,10 +8,6 @@ import { broadcastLocalPresence } from './realtime.ts';
 import { resetRun } from './run.ts';
 import { pushState } from './sync.ts';
 import { handleResize } from './view.ts';
-
-const isField = (target: EventTarget | null) =>
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
 
 /** They go when the page is left (`state.leaving`). */
 export function registerEvents(container: HTMLElement) {

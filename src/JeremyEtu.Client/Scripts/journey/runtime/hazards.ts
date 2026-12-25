@@ -1,7 +1,8 @@
 // Chasms and obstacles: hazard rules, telegraphs and the clear / fall / hit outcomes.
 // Split out of simulation.ts (which re-exports HAZARD and calls these from step()).
+import { hundredth } from '../../shared/math.ts';
 import { ACT_LENGTH, actLayout, gapAt, travelProfile, RIDER_FOOT } from '../world-sequence.ts';
-import { loseCombo, STYLE } from '../combo.ts';
+import { endCombo, STYLE } from '../combo.ts';
 import { flowBreak } from '../flow-mode.ts';
 import { CHUNK_SIZE } from './state.ts';
 import { course, terrainHeight } from './track.ts';
@@ -113,7 +114,7 @@ function passObstacle(state: JourneyState, rock: Obstacle) {
     state.obstacleCursor = rock.id;
     if (state.obstacleOver === rock.id && state.obstacleHit !== rock.id) {
         const close = state.obstacleMargin < CLOSE_ROCK;
-        const margin = Math.round(state.obstacleMargin * 100) / 100;
+        const margin = hundredth(state.obstacleMargin);
         emit(state, { type: 'obstacle:clear', kind: rock.kind, method: state.wing ? 'glide' : 'jump', close, margin });
         clearedHazard(state, close, rock.kind === 'pillar' ? 'COLONNE' : 'ROCHER');
     }
@@ -142,7 +143,7 @@ function hitObstacle(state: JourneyState, rock: Obstacle) {
         // Libre rock (softHazard) also stumbles, but the chain is lost and the
         // storm surges like a hard landing.
         const soft = state.mode !== 'voyage';
-        const lost = soft ? loseCombo(state.combo) : null;
+        const lost = soft ? endCombo(state.combo) : null;
         state.speed = Math.max(
             travelProfile(state.mode).floor,
             state.speed * (soft ? HAZARD.softKeep : HAZARD.stumbleKeep)
@@ -209,7 +210,7 @@ export function clearGap(state: JourneyState) {
         gapId: gap.id,
         width: Math.round((gap.x1 - gap.x0) * 10) / 10,
         close,
-        margin: Math.round(margin * 100) / 100,
+        margin: hundredth(margin),
     });
     clearedHazard(state, close, 'RAVIN');
 }

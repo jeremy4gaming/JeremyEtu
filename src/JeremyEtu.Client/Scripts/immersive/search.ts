@@ -1,6 +1,6 @@
 // How a robot learns a course: it plays it, with the physics of the player, until a run reaches the end. It only moves
 // the button on a quarter of a beat: a course that it finishes can be played in rhythm.
-import { STEPS_PER_BEAT, createPhysics, moveButton, stepRun } from './gameplay.ts';
+import { STEPS_PER_BEAT, copyPhysics, createPhysics, moveButton, stepRun } from './gameplay.ts';
 import type { Course, ObjectType, Physics, RaceObject } from './gameplay.ts';
 
 export interface RobotPlan {
@@ -35,7 +35,7 @@ const MAX_TRIES = 10_000;
 
 const startRun = (): Run => ({ physics: createPhysics(), step: 0, button: [], alive: true });
 const copyOf = ({ physics, step, button, alive }: Run): Run => ({
-    physics: { ...physics, used: new Set(physics.used) },
+    physics: copyPhysics(physics),
     step,
     button: [...button],
     alive,

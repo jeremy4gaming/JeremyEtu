@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { required } from '../../shared/required.ts';
 
 /** The flecks that the board leaves behind it, in units and seconds. */
-export const TRAIL = Object.freeze({
+const TRAIL = Object.freeze({
     interval: 0.055,
     life: 0.5,
     rise: 0.8,

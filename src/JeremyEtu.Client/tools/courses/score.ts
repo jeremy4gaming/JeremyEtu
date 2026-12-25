@@ -43,7 +43,7 @@ export interface Part {
     bars: string;
 }
 
-export const SIGNS_PER_BAR = 8;
+const SIGNS_PER_BAR = 8;
 
 /** A sign, and the time until the next one. */
 export interface Figure {

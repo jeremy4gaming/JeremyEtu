@@ -3,6 +3,7 @@ import { computeBounds } from '../../Scripts/immersive/bounds.ts';
 import type { Bounds } from '../../Scripts/immersive/bounds.ts';
 import type { LevelObjectData } from '../../Scripts/immersive/course.ts';
 import type { ObjectData, RaceObject } from '../../Scripts/immersive/gameplay.ts';
+import { hundredth } from '../../Scripts/shared/math.ts';
 
 export interface Box {
     x: number;
@@ -40,9 +41,9 @@ const THINNEST = 0.4;
 /** Ground before the start line and after the finish line. */
 export const RUNWAY = 40;
 
-export const tidy = (value: number) => Math.round(value * 100) / 100 || 0;
+export const tidy = (value: number) => hundredth(value) || 0;
 
-export interface Placed extends RaceObject {
+interface Placed extends RaceObject {
     data: LevelObjectData;
 }
 

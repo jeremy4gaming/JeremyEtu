@@ -1,5 +1,6 @@
 // The DOM of the HUD (one string, written once into `.journey-hud-root`), and the choice of the jump hint that goes
 // with it.
+import { icon } from '../icon.ts';
 import type { Settings } from '../settings/stored.ts';
 
 /** There are two hints, one for each way of jumping. Hidden in the document: they do not wait for the stylesheet. */
@@ -7,9 +8,6 @@ export function setJumpHint(controls: HTMLElement | undefined, mode: Settings['j
     for (const hint of controls?.querySelectorAll<HTMLElement>(':scope > *') ?? [])
         hint.hidden = hint.classList.contains('hz-hint-toggle') !== (mode === 'toggle');
 }
-
-const ICON = (name: string) =>
-    `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
 
 // Icons used only by the HUD (the Razor sprite holds the shared ones).
 const SPRITE = `<svg class="journey-icon-sprite" aria-hidden="true" focusable="false">
@@ -39,12 +37,12 @@ export const TEMPLATE = `${SPRITE}
   <div class="hz-zone-a">
     <div class="hz-biome" data-ref="biome"></div>
     <div class="hz-extra">
-      <span class="hz-online" title="Voyageurs en route">${ICON('person')}<b data-ref="online">1</b></span>
+      <span class="hz-online" title="Voyageurs en route">${icon('person')}<b data-ref="online">1</b></span>
     </div>
     <div class="hz-score" id="hz-score" title="Points"><b data-ref="score">0</b><small>points</small></div>
     <div class="hz-status">
       <span class="hz-distance"><b data-ref="distance">0</b><small>m</small></span>
-      <span class="hz-stat" title="Éclats">${ICON('shard')}<b data-ref="coins">0</b><small>éclats</small></span>
+      <span class="hz-stat" title="Éclats">${icon('shard')}<b data-ref="coins">0</b><small>éclats</small></span>
       <span class="hz-speed" title="Vitesse"><b data-ref="speed">0</b><small>m/s</small></span>
     </div>
     <div class="hz-combo" id="hz-combo" data-ref="combo" data-live="off">
@@ -53,7 +51,7 @@ export const TEMPLATE = `${SPRITE}
       <span class="hz-grace"><i data-ref="grace"></i></span>
     </div>
     <div class="hz-flow" id="hz-flow" data-ref="flow" data-active="off" data-level="0" hidden>
-      <span class="hz-flow-label">${ICON('flow')}<span data-ref="flowLabel">Flow</span></span>
+      <span class="hz-flow-label">${icon('flow')}<span data-ref="flowLabel">Flow</span></span>
       <span class="hz-flow-bar"><i data-ref="flowFill"></i></span>
       <span class="hz-flow-time" data-ref="flowTime"></span>
     </div>
@@ -72,7 +70,7 @@ export const TEMPLATE = `${SPRITE}
     <span class="hz-storm-bar"><i data-ref="stormFill"></i></span>
     <span class="hz-storm-read">
       <span class="hz-storm-pips" aria-hidden="true"><i></i><i></i><i></i></span>
-      ${ICON('storm')}<span class="hz-storm-label" data-ref="stormLabel">Tempête</span>
+      ${icon('storm')}<span class="hz-storm-label" data-ref="stormLabel">Tempête</span>
       <span class="hz-storm-text" data-ref="stormText"></span>
     </span>
   </div>
@@ -85,9 +83,9 @@ export const TEMPLATE = `${SPRITE}
       <small data-ref="cardTime"></small>
     </div>
     <p class="hz-caption" data-ref="caption" hidden></p>
-    <div class="hz-memory" data-ref="memory" hidden>${ICON('shard')}<span data-ref="memoryText"></span></div>
+    <div class="hz-memory" data-ref="memory" hidden>${icon('shard')}<span data-ref="memoryText"></span></div>
     <div class="hz-notice" data-ref="notice" hidden></div>
-    <div class="hz-route" data-ref="route" hidden>${ICON('fork')}<span data-ref="routeText"></span></div>
+    <div class="hz-route" data-ref="route" hidden>${icon('fork')}<span data-ref="routeText"></span></div>
   </div>
   <div class="hz-trick" id="hz-trick" data-ref="trick" data-on="off">
     <span class="hz-trick-badge" data-ref="badge" hidden><b data-ref="badgeText"></b><small data-ref="badgeDetail"></small></span>
@@ -104,4 +102,4 @@ export const TEMPLATE = `${SPRITE}
 </div>
 <div class="visually-hidden" data-ref="live" role="status" aria-live="polite" aria-atomic="true"></div>
 <button type="button" class="journey-touch" data-ref="touch" tabindex="-1"
-  aria-label="Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner">${ICON('jump')}<span class="hz-touch-word"><span class="hz-touch-idle">Sauter</span><span class="hz-touch-hold">Plonger</span><span class="hz-touch-air">Figure</span></span></button>`;
+  aria-label="Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner">${icon('jump')}<span class="hz-touch-word"><span class="hz-touch-idle">Sauter</span><span class="hz-touch-hold">Plonger</span><span class="hz-touch-air">Figure</span></span></button>`;

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { required } from '../../../shared/required.ts';
+import { TURN } from '../../../shared/math.ts';
 import { ACT_LENGTH, SKYWAY_START, SPEED_CAP, forkAt, STEP } from '../../world-sequence.ts';
 import {
     AIR_FRAME_CLEARANCE,
@@ -40,8 +41,8 @@ export function forkLook(x: number, source: CourseSource = null) {
 
 // Drift offset (world units) at time t (seconds); pure, for tests and tuning.
 export function titleDrift(t: number, out: Vec2 = { x: 0, y: 0 }) {
-    out.x = TITLE_DRIFT.ax * Math.sin((2 * Math.PI * t) / TITLE_DRIFT.periodX);
-    out.y = TITLE_DRIFT.ay * Math.sin((2 * Math.PI * t) / TITLE_DRIFT.periodY + 1.3);
+    out.x = TITLE_DRIFT.ax * Math.sin((TURN * t) / TITLE_DRIFT.periodX);
+    out.y = TITLE_DRIFT.ay * Math.sin((TURN * t) / TITLE_DRIFT.periodY + 1.3);
     return out;
 }
 
@@ -135,9 +136,8 @@ export function stepViewHeight(
 
 // Shake offset (u) at time t for amplitude a: two incommensurate sines per axis.
 export function shakeOffset(t: number, amplitude: number, out: Vec2 = { x: 0, y: 0 }) {
-    const tau = 2 * Math.PI;
-    out.x = amplitude * (0.6 * Math.sin(tau * 7.3 * t) + 0.4 * Math.sin(tau * 11.9 * t + 1.7));
-    out.y = amplitude * (0.6 * Math.sin(tau * 9.1 * t + 0.5) + 0.4 * Math.sin(tau * 13.7 * t + 2.9));
+    out.x = amplitude * (0.6 * Math.sin(TURN * 7.3 * t) + 0.4 * Math.sin(TURN * 11.9 * t + 1.7));
+    out.y = amplitude * (0.6 * Math.sin(TURN * 9.1 * t + 0.5) + 0.4 * Math.sin(TURN * 13.7 * t + 2.9));
     return out;
 }
 

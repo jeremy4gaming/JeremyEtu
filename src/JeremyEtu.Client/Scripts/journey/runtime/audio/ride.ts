@@ -1,8 +1,8 @@
 // The board on the sand, and in the air a whirr for each turn.
+import { TURN } from '../../../shared/math.ts';
 import { playSfx } from './cues.ts';
 import type { JourneyState } from '../state.ts';
 
-const TURN = Math.PI * 2;
 /** In radians: the whirr starts that much before the end of a turn, to peak as the board comes round. */
 const SPIN_LEAD = 0.3;
 

@@ -49,7 +49,7 @@ export function lowerLineRun(
 export const FLIGHT_DT = 1 / 120;
 const PENETRATION_EPSILON = 1e-9;
 
-export interface FlightOptions {
+interface FlightOptions {
     x: number;
     y?: number;
     speed: number;
@@ -57,7 +57,7 @@ export interface FlightOptions {
     route?: string;
     vy?: number;
 }
-export interface Landed {
+interface Landed {
     landing: 'skyway' | 'ground';
     airTime: number;
     correction: number;
@@ -67,7 +67,7 @@ export interface Landed {
     x: number;
     speed: number;
 }
-export interface Missed {
+interface Missed {
     landing: null;
     airTime: number;
     maxPenetration: number;

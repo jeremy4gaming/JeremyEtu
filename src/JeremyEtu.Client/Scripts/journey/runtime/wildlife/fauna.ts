@@ -1,6 +1,7 @@
 // Birds: a far flock on the mid-ridge layer, and a perched group on the backdrop
 // that bursts up and away when the rider nears.
-import { jitter, PALETTE, TAU, Z } from './constants.ts';
+import { TURN } from '../../../shared/math.ts';
+import { jitter, PALETTE, Z } from './constants.ts';
 import type { JourneyState } from '../state.ts';
 import { shade } from './ink.ts';
 import { put } from './pool.ts';
@@ -38,7 +39,7 @@ export function drawFlock(wildlife: WildlifeSystem, frame: WildlifeFrame, fog: I
     const count = Math.ceil(live);
     for (let index = 0; index < count; index++) {
         const show = Math.min(1, live - index);
-        const phase = jitter(index, 2) * TAU;
+        const phase = jitter(index, 2) * TURN;
         const bx = cx + (jitter(index, 0) - 0.5) * 5 + Math.sin(t * 0.45 + phase) * 0.7;
         const by = cy + (jitter(index, 1) - 0.5) * 1.6 + Math.sin(t * 0.7 + phase * 1.3) * 0.35;
         // Glide now and then: the flap amplitude breathes per bird.
@@ -84,7 +85,7 @@ export function drawPerch(state: JourneyState, wildlife: WildlifeSystem, frame: 
             flush.start = t;
         } else if (onScreen(frame, plan.perchX, 2)) {
             for (let index = 0; index < perch; index++) {
-                const phase = jitter(index + 8, 2) * TAU;
+                const phase = jitter(index + 8, 2) * TURN;
                 const hop = Math.pow(Math.max(0, Math.sin(t * 2.3 + phase * 7)), 8) * 0.08;
                 put(
                     wildlife.birds,
@@ -109,7 +110,7 @@ export function drawPerch(state: JourneyState, wildlife: WildlifeSystem, frame: 
         return;
     }
     for (let index = 0; index < flush.count; index++) {
-        const phase = jitter(index + 8, 2) * TAU,
+        const phase = jitter(index + 8, 2) * TURN,
             delay = jitter(index + 8, 3) * 0.18;
         const a = Math.max(0, age - delay);
         const vx = 3 + jitter(index + 8, 1) * 3,

@@ -1,5 +1,6 @@
 // Brush of the background: coloured triangles that pile up, drawn as one mesh for each plane.
 import * as THREE from 'three/webgpu';
+import { TURN } from '../../shared/math.ts';
 
 /** One layer repeats every PERIOD units; it is drawn twice so that the seam never shows. */
 export const PERIOD = 64;
@@ -28,8 +29,8 @@ export class Painter {
 
     disc([x, y]: Point, radius: number, center: THREE.Color, edge = center, segments = 36) {
         for (let index = 0; index < segments; index += 1) {
-            const from = (index / segments) * Math.PI * 2;
-            const to = ((index + 1) / segments) * Math.PI * 2;
+            const from = (index / segments) * TURN;
+            const to = ((index + 1) / segments) * TURN;
             this.triangle(
                 [x, y],
                 [x + Math.cos(from) * radius, y + Math.sin(from) * radius],
@@ -49,8 +50,8 @@ export class Painter {
             return [x + px * Math.cos(tilt) - py * Math.sin(tilt), y + px * Math.sin(tilt) + py * Math.cos(tilt)];
         };
         for (let index = 0; index < segments; index += 1) {
-            const from = (index / segments) * Math.PI * 2;
-            const to = ((index + 1) / segments) * Math.PI * 2;
+            const from = (index / segments) * TURN;
+            const to = ((index + 1) / segments) * TURN;
             this.triangle(at(from, 0), at(from, thickness), at(to, thickness), color);
             this.triangle(at(from, 0), at(to, thickness), at(to, 0), color);
         }
@@ -93,8 +94,7 @@ export class Painter {
 export function waves(base: number, ...parts: [turns: number, amplitude: number, phase: number][]) {
     return (x: number) =>
         parts.reduce(
-            (height, [turns, amplitude, phase]) =>
-                height + Math.sin((x / PERIOD) * Math.PI * 2 * turns + phase) * amplitude,
+            (height, [turns, amplitude, phase]) => height + Math.sin((x / PERIOD) * TURN * turns + phase) * amplitude,
             base
         );
 }

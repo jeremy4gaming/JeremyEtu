@@ -4,7 +4,7 @@
 const BLOCKED = ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange'];
 const FIELDS = 'input, textarea, select, [contenteditable="true"]';
 
-const isField = (target: EventTarget | null) => target instanceof Element && target.closest(FIELDS) !== null;
+export const isField = (target: EventTarget | null) => target instanceof Element && target.closest(FIELDS) !== null;
 
 export function guardTouch(root: HTMLElement, signal: AbortSignal) {
     const block = (event: Event) => {

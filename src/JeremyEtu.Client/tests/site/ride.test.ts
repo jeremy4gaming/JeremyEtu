@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, makeRun } from '../journey/bots/runtime.ts';
 import type { BotState } from '../journey/bots/runtime.ts';
-import { ZEN_FLOW } from '../../Scripts/journey/world-sequence.ts';
-import { SHEET_FLOW, STEP, advance, createRide, forecast, press, release } from '../../Scripts/site/relief/ride.ts';
+import { STEP, ZEN_FLOW } from '../../Scripts/journey/world-sequence.ts';
+import { SHEET_FLOW, advance, createRide, forecast, press, release } from '../../Scripts/site/relief/ride.ts';
 import type { Ride } from '../../Scripts/site/relief/ride.ts';
 
 /** Metres before the first fork of the game: until there, only the sand matters. */

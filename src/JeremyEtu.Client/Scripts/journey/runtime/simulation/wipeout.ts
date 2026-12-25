@@ -1,4 +1,4 @@
-import { wipeoutSpeed, WIPEOUT_DURATION, tumbleSpan, loseCombo, type FallCause } from '../../combo.ts';
+import { wipeoutSpeed, WIPEOUT_DURATION, tumbleSpan, endCombo, type FallCause } from '../../combo.ts';
 import { flowBreak } from '../../flow-mode.ts';
 import { travelProfile } from '../../world-sequence.ts';
 import { landingFeedback, announce } from '../feedback.ts';
@@ -22,7 +22,7 @@ export function startWipeout(
     cause: FallCause | null = null
 ) {
     const zen = isZen(state);
-    const lost = zen ? { points: 0, multiplier: 1, links: 0 } : loseCombo(state.combo);
+    const lost = zen ? { points: 0, multiplier: 1, links: 0 } : endCombo(state.combo);
     landingFeedback(state, 'wipeout', ground);
     if (!zen)
         state.speed =

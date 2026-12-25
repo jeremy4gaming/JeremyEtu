@@ -1,8 +1,9 @@
 // Obstacles of an act: on a readable ground, never in a landing zone.
+import { hundredth } from '../../shared/math.ts';
 import { EMPTY, ROCK_MAX_SLOPE } from './constants.ts';
 import { required } from '../../shared/required.ts';
 import { slopeOf } from './heights.ts';
-import { freezeList, round2 } from './math.ts';
+import { freezeList } from './math.ts';
 import type { ActState, HeightFn, Rock, RockSpot } from './types.ts';
 
 function rockTarget(s: ActState) {
@@ -74,10 +75,10 @@ export function placeRocks(s: ActState, heightAt: HeightFn): readonly Rock[] {
         if (underDeck) lower++;
         chosen.push({
             kind: spot.kind,
-            x: round2(spot.x),
-            x0: round2(x0),
-            x1: round2(x1),
-            width: round2(width),
+            x: hundredth(spot.x),
+            x0: hundredth(x0),
+            x1: hundredth(x1),
+            width: hundredth(width),
             height: rockHeight,
             top: ground + rockHeight,
         });

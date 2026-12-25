@@ -1,8 +1,9 @@
 // The rider of the drawing while nobody plays: small hops down the dunes, longer jumps off the crests and now
 // and then a turn in the air. It only presses and lets go, like a visitor.
-import { TAU } from '../../journey/runtime/simulation/constants.ts';
 import { terrainSlope } from '../../journey/terrain.ts';
-import { STEP, forecast, onCrest, press, release } from './ride.ts';
+import { STEP } from '../../journey/world-sequence.ts';
+import { TURN } from '../../shared/math.ts';
+import { forecast, onCrest, press, release } from './ride.ts';
 import type { Ride } from './ride.ts';
 
 /** Above this speed it stops pushing, so that the jumps stay inside the drawing. */
@@ -44,6 +45,6 @@ function leap(pilot: Autopilot, ride: Ride) {
     pilot.rolled = 0;
     pilot.jumps++;
     const seconds = forecast(ride).points.length / 30;
-    pilot.turn = pilot.jumps % 3 === 0 && seconds > 1.4 ? TAU * 0.96 : 0;
+    pilot.turn = pilot.jumps % 3 === 0 && seconds > 1.4 ? TURN * 0.96 : 0;
     if (pilot.turn > 0) press(ride);
 }

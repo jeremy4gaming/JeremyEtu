@@ -1,5 +1,5 @@
 // What the page shows of a course. The server writes the first state of these drawings in the page
-// (tools/draw-hood.ts); the browser draws the next ones with the same functions.
+// (tools/draw.ts); the browser draws the next ones with the same functions.
 import type { LevelData } from '../../immersive/course.ts';
 import type { Pose } from '../../immersive/motion.ts';
 import { progressPercent } from '../../immersive/progress.ts';

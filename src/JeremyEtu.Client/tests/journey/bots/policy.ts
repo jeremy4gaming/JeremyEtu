@@ -1,8 +1,9 @@
 // Bots that follow a policy (a helper, not a test file): only *when to press* is decided here, like the thumb of a
 // player. bots.ts describes the policies.
 import { rideHuman } from './human.ts';
-import { DT, FOOT, newTally, noteCatch, Sim, summarize, T, tallyStep, TAU, W } from './runtime.ts';
+import { DT, FOOT, newTally, noteCatch, Sim, summarize, T, tallyStep, W } from './runtime.ts';
 import type { BotState, Policy, RideOptions, RideSummary } from './runtime.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 const { AIR_SPIN_DELAY, AIR_SPIN_RATE } = await import('../../../Scripts/journey/runtime/simulation/constants.ts');
 const { crestWindow } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
 
@@ -98,7 +99,7 @@ function decideGround(state: BotState, plan: BotPlan) {
 function planAir(state: BotState, policy: Policy, plan: BotPlan): AirPlan {
     if (plan.air) return plan.air;
     const { air, apex } = predictAir(state);
-    const spinTime = (n: number) => (n * TAU - 0.3) / AIR_SPIN_RATE;
+    const spinTime = (n: number) => (n * TURN - 0.3) / AIR_SPIN_RATE;
     let turns = 0;
     while (AIR_SPIN_DELAY + spinTime(turns + 1) <= air - 0.08) turns++;
     turns = Math.min(turns, policy === 'singles' ? 1 : 4);
@@ -125,7 +126,7 @@ function decideAir(state: BotState, p: AirPlan) {
         if (p.tapping === 0) release(state);
         return;
     }
-    if (p.turns > 0 && state.airRotation < p.turns * TAU - 0.3) {
+    if (p.turns > 0 && state.airRotation < p.turns * TURN - 0.3) {
         if (t >= p.start) {
             if (!state.pressed) hold(state);
         }

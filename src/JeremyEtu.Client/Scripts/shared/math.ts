@@ -1,6 +1,10 @@
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 export const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
 export const lerp = (from: number, to: number, share: number) => from + (to - from) * share;
+export const hundredth = (value: number) => Math.round(value * 100) / 100;
+
+/** A whole turn, in radians. */
+export const TURN = Math.PI * 2;
 
 /** From 0 to 1, slow at both ends. */
 export function smooth(progress: number) {

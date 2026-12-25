@@ -8,7 +8,7 @@ import type { AudioRig, ParamEvent, RigNode, RigParam } from '../support/fake-au
 export const SFX_EVENTS = Object.keys(EVENTS) as SfxName[];
 
 export type Sfx = ReturnType<typeof createSfx>;
-export type Built = { played: boolean; created: RigNode[] };
+type Built = { played: boolean; created: RigNode[] };
 
 export function defined<T>(value: T | null | undefined): T {
     assert.ok(value !== null && value !== undefined);

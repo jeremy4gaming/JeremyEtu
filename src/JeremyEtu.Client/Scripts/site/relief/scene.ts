@@ -1,15 +1,15 @@
 // The ride, plus what a picture of it needs: the camera, the pose and the trail. The opening is the same for
 // everybody: the page holds it already drawn (tools/draw.ts), and the script goes on from this very step.
 import aube from '../../../../JeremyEtu/App_Data/levels/journey/aube-des-dunes.json' with { type: 'json' };
-import { TAU } from '../../journey/runtime/simulation/constants.ts';
 import { seededLevel, terrainHeight, terrainSlope } from '../../journey/terrain.ts';
 import type { Level } from '../../journey/terrain.ts';
+import { RIDER_FOOT, STEP } from '../../journey/world-sequence.ts';
+import { TURN } from '../../shared/math.ts';
 import { createAutopilot, decide } from './autopilot.ts';
 import type { Autopilot } from './autopilot.ts';
 import { trailScarf } from './figure.ts';
-import { STEP, advance, createRide, forecast } from './ride.ts';
+import { advance, createRide, forecast } from './ride.ts';
 import type { Flight, Ride } from './ride.ts';
-import { RIDER_FOOT } from '../../journey/world-sequence.ts';
 
 const SEED = 2027;
 /** After the hand-drawn introduction of the level, where the generated dunes begin. */
@@ -105,4 +105,4 @@ function focus({ level, x, y }: Ride) {
 }
 
 /** Angle of the figure on the page, in degrees, clockwise. */
-export const figureAngle = ({ tilt, tumble, ride }: Scene) => (-(tilt + tumble + (ride.rotation % TAU)) * 360) / TAU;
+export const figureAngle = ({ tilt, tumble, ride }: Scene) => (-(tilt + tumble + (ride.rotation % TURN)) * 360) / TURN;

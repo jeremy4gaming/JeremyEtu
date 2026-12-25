@@ -1,11 +1,9 @@
 // The drums: each sound is made once for a song, then laid down at each hit.
-import { hz } from '../../../shared/math.ts';
+import { hz, TURN } from '../../../shared/math.ts';
 import { rand } from '../../../shared/random.ts';
 import { Filter } from './filter.ts';
 import type { Stereo } from './oscillators.ts';
 import { soften, stereo } from './voice.ts';
-
-const TURN = Math.PI * 2;
 
 export interface KickShape {
     /** MIDI note on which the kick ends. */

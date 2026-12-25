@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT, makeRun, Sim, T } from '../bots/bots.ts';
-import { air, land, press, TAU, tricksOf, unpress, X0 } from './helpers.ts';
+import { air, land, press, tricksOf, unpress, X0 } from './helpers.ts';
 import { required } from '../../../Scripts/shared/required.ts';
 import { presented } from '../support/stub-modules.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 
 const F = await import('../../../Scripts/journey/flow-mode.ts');
 const { comboActive, STYLE } = await import('../../../Scripts/journey/combo.ts');
@@ -32,8 +33,8 @@ void test('one-button spin direction: a spin started rising turns forward, one s
     press(falling);
     Sim.step(falling, DT);
     assert.equal(falling.spinDir, 1);
-    for (let t = 0; t < 2 && falling.airRotation < TAU - 0.3; t += DT) Sim.step(falling, DT);
-    assert.ok(falling.rotation > TAU - 0.4, `back: rotation ${falling.rotation}`);
+    for (let t = 0; t < 2 && falling.airRotation < TURN - 0.3; t += DT) Sim.step(falling, DT);
+    assert.ok(falling.rotation > TURN - 0.4, `back: rotation ${falling.rotation}`);
     unpress(falling);
     land(falling);
     const flip = required(tricksOf(falling)[0], 'tricks[0]');
@@ -79,7 +80,7 @@ void test('grabs: a tap at the apex is a « saisie tendue » (longer pose); a ta
     while (mixed.vy > 0) Sim.step(mixed, DT);
     for (let i = 0; i < 60; i++) Sim.step(mixed, DT); // let the grab pose end
     press(mixed);
-    for (let t = 0; t < 2 && mixed.airRotation < TAU - 0.3; t += DT) Sim.step(mixed, DT);
+    for (let t = 0; t < 2 && mixed.airRotation < TURN - 0.3; t += DT) Sim.step(mixed, DT);
     assert.equal(mixed.spinDir, 1);
     unpress(mixed);
     land(mixed);

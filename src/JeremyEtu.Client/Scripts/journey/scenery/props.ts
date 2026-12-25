@@ -1,4 +1,5 @@
 import { requiredNode } from '../../shared/meshes.ts';
+import { TURN } from '../../shared/math.ts';
 import { worldAct } from '../world-sequence.ts';
 import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
@@ -47,11 +48,11 @@ function addProp(build: SceneryBuild, index: number, x: number) {
     const depth = small ? -4.7 - hash(index, 4) * 2.8 : -8 - hash(index, 4) * 6;
     model.position.set(x, base, depth);
     model.scale.set(size * (0.85 + hash(index, 5) * 0.35), size, size);
-    model.rotation.y = hash(index, 6) * Math.PI * 2;
+    model.rotation.y = hash(index, 6) * TURN;
     if (isSwaying(name)) {
         animated.push(model);
         model.userData['sway'] = 0.015 + hash(index, 8) * 0.025;
-        model.userData['phase'] = hash(index, 9) * Math.PI * 2;
+        model.userData['phase'] = hash(index, 9) * TURN;
     }
     group.add(model);
 }

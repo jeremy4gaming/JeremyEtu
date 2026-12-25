@@ -1,13 +1,6 @@
-import { GRAVITY as BASE_GRAVITY, SPEED_CAP as FLOW_SPEED_CAP, VOYAGE_FLOW } from '../world-sequence.ts';
 import type { BiomeKind } from '../world-sequence.ts';
 
-// --- Tolerances and numbers (explicit, testable; favour the player) ---
-// Airborne gravity at 7.2–20 m/s (airGravity of world-sequence.ts floats faster riders;
-// the wing keeps this value). Rails and the wing keep the 7.2 floor (a slower
-// rider is never pushed up to it) and share the Flow cap.
-export const GRAVITY = BASE_GRAVITY;
-export const SPEED_FLOOR = VOYAGE_FLOW.floor;
-export const SPEED_CAP = FLOW_SPEED_CAP;
+// Tolerances and numbers of the rails, the grabs and the thermals. They favour the player.
 export const RAIL_JOINT = 4; // u between singing joints
 export const RAIL_LATCH_TOLERANCE = 0.35; // u above the rail top that still latches
 export const RAIL_ENTRY_MARGIN = 0.3; // latch window starts x0 + margin

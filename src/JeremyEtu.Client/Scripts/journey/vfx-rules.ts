@@ -11,7 +11,7 @@
 //   (gap > 0) until caught, so a front layer never covers the rider before the catch.
 //   At the catch, the screen overlay engulfs everything anyway.
 
-import { clamp01, smooth, smoothstep } from '../shared/math.ts';
+import { clamp01, smooth, smoothstep, TURN } from '../shared/math.ts';
 import type { LayoutClass } from './runtime/camera/types.ts';
 
 export const RIDER_Z = 1;
@@ -151,7 +151,7 @@ export const STORM_PULSE_HZ = 1.2;
 export function stormPulse(time: number, lastChance: boolean, reducedMotion = false) {
     if (!lastChance) return 0;
     if (reducedMotion) return 0.5;
-    return 0.5 + 0.5 * Math.sin(time * Math.PI * 2 * STORM_PULSE_HZ);
+    return 0.5 + 0.5 * Math.sin(time * TURN * STORM_PULSE_HZ);
 }
 
 // Live storm streaks for a tier capacity (none at or below the run-start danger 0.5).

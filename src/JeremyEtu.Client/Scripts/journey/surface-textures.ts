@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { required } from '../shared/required.ts';
+import { TURN } from '../shared/math.ts';
 
 // The bump map of a kind of surface: deterministic, seamless, made once per level and shared by every chunk.
 //
@@ -19,7 +20,7 @@ export function surfaceHeights(
     const waveX = new Float32Array(size);
     const waveY = new Float32Array(size);
     for (let i = 0; i < size; i++) {
-        const angle = (i * Math.PI * 2) / size;
+        const angle = (i * TURN) / size;
         waveX[i] = Math.sin(angle * (rock ? 7 : 12)) * 16 + Math.sin(angle * (rock ? 23 : 37)) * 9;
         waveY[i] = Math.sin(angle * (rock ? 15 : 22)) * 18 + Math.cos(angle * (rock ? 31 : 41)) * 7;
     }

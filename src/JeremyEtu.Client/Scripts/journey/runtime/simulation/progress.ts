@@ -1,5 +1,5 @@
 import { actLayout, worldAct } from '../../world-sequence.ts';
-import { bankCombo, comboActive, tickCombo, type ComboBank } from '../../combo.ts';
+import { endCombo, comboActive, tickCombo, type ComboBank } from '../../combo.ts';
 import { playSfx } from '../audio.ts';
 import { announce } from '../feedback.ts';
 import { keepDistance } from '../best.ts';
@@ -30,7 +30,7 @@ export function settleCombo(state: JourneyState, delta: number) {
 export function bankLiveCombo(state: JourneyState) {
     if (!comboActive(state.combo)) return;
     const { tricks } = state.combo;
-    const banked = bankCombo(state.combo);
+    const banked = endCombo(state.combo);
     if (banked.points === 0) return;
     state.finalCombo = banked;
     bank(state, banked, tricks);

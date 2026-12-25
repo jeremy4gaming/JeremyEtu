@@ -1,6 +1,6 @@
 // The ambience: the wind, which follows the speed, the weather, and the storm of a Libre run. Three loops of one buffer
 // of noise are heard through a few filters, the beds.
-import { clamp01, hz } from '../../../shared/math.ts';
+import { clamp01, hz, TURN } from '../../../shared/math.ts';
 import { required } from '../../../shared/required.ts';
 import { rootOf } from '../../sfx.ts';
 import type { JourneyState } from '../state.ts';
@@ -36,7 +36,7 @@ function createNoise(context: AudioContext) {
     while (position < end) {
         let level = 0.12 + 0.88 * Math.random() ** 2;
         const decay = Math.exp(-1 / (rate * (0.0012 + Math.random() * 0.004)));
-        const pitch = (2 * Math.PI * (1400 + Math.random() * 2800)) / rate;
+        const pitch = (TURN * (1400 + Math.random() * 2800)) / rate;
         for (let index = position; index < end && level > 0.002; index++, level *= decay)
             data[index] =
                 required(data[index], 'noise') +

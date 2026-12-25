@@ -35,7 +35,6 @@ const { createState } = await import('../../../Scripts/journey/runtime/state.ts'
 const { ONBOARD_ALL } = await import('../../../Scripts/journey/runtime/onboarding.ts');
 
 export const DT = W.STEP;
-export const TAU = Math.PI * 2;
 export const FOOT = W.RIDER_FOOT;
 export const IDS = levelIds;
 export const RAW = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, await readLevel(id)])));

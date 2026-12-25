@@ -75,6 +75,9 @@ export const createPhysics = (): Physics => ({
     used: new Set(),
 });
 
+/** To try something else from the same place. */
+export const copyPhysics = (physics: Physics): Physics => ({ ...physics, used: new Set(physics.used) });
+
 export function moveButton(physics: Physics) {
     physics.held = !physics.held;
     if (physics.held) physics.asked = PATIENCE;

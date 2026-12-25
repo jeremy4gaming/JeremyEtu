@@ -22,6 +22,7 @@ import {
     terrainSlope,
 } from '../features/helpers.ts';
 import { LAUNCH_VY_MAX, PERFECT_LIFT } from '../../../Scripts/journey/world-sequence/launch.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 const W = await import('../../../Scripts/journey/world-sequence.ts');
 const { AIR_SPIN_DELAY, AIR_SPIN_RATE } = await import('../../../Scripts/journey/runtime/simulation/constants.ts');
 const { crestWindow } = await import('../../../Scripts/journey/runtime/simulation/launch.ts');
@@ -157,7 +158,7 @@ void test('a release in the crest window is perfect and carries the up-face; ear
 });
 
 void test('at the cap a perfect charged release hangs long enough for a triple flip and lands honestly', () => {
-    const tripleAir = AIR_SPIN_DELAY + (3 * Math.PI * 2 - 0.5) / AIR_SPIN_RATE;
+    const tripleAir = AIR_SPIN_DELAY + (3 * TURN - 0.5) / AIR_SPIN_RATE;
     let best = 0,
         flights = 0;
     for (const id of ['aube-des-dunes', 'les-falaises-roses', 'arches-de-lune']) {

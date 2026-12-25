@@ -6,8 +6,7 @@ import {
     comboMultiplier,
     comboValue,
     extendCombo,
-    bankCombo,
-    loseCombo,
+    endCombo,
     tickCombo,
     classifyLanding,
     wipeoutSpeed,
@@ -18,8 +17,8 @@ import {
     FLIP_POINTS,
     PICKUP_LINKS,
     SKYWAY_LINKS,
-    SPEED_FLOOR,
 } from '../../../Scripts/journey/combo.ts';
+import { VOYAGE_FLOW } from '../../../Scripts/journey/world-sequence.ts';
 
 void test('combo chain: flips and relics build a capped multiplier, grounded grace banks pending × multiplier', () => {
     const combo = createCombo();
@@ -50,13 +49,13 @@ void test('combo chain: flips and relics build a capped multiplier, grounded gra
         extendCombo(combo, FLIP_LINKS, FLIP_POINTS);
     }
     assert.equal(comboMultiplier(combo), COMBO_MAX_MULTIPLIER);
-    assert.equal(bankCombo(combo).points, 20 * FLIP_POINTS * COMBO_MAX_MULTIPLIER);
+    assert.equal(endCombo(combo).points, 20 * FLIP_POINTS * COMBO_MAX_MULTIPLIER);
 });
 
 void test('combo loss clears pending points; landing bands keep clean, difficult and wipeout distinct', () => {
     const combo = createCombo();
     extendCombo(combo, FLIP_LINKS * 2, FLIP_POINTS * 2);
-    const lost = loseCombo(combo);
+    const lost = endCombo(combo);
     assert.equal(lost.points, FLIP_POINTS * 2 * 2);
     assert.equal(comboActive(combo), false);
     assert.equal(tickCombo(combo, 10, true), null);
@@ -68,7 +67,7 @@ void test('combo loss clears pending points; landing bands keep clean, difficult
     assert.equal(classifyLanding(0, 2.4), 'wipeout');
     assert.equal(classifyLanding(2, Math.PI), 'wipeout');
     assert.equal(wipeoutSpeed(20), 11);
-    assert.equal(wipeoutSpeed(9), SPEED_FLOOR);
+    assert.equal(wipeoutSpeed(9), VOYAGE_FLOW.floor);
     // The tumble always continues forward to an upright multiple of 2π.
     for (const angle of [-3.1, -2.3, 2.3, Math.PI]) {
         const end = angle - tumbleSpan(angle);

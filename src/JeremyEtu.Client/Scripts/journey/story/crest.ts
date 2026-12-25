@@ -1,5 +1,4 @@
-import { JUMP_LOOKAHEAD, launchSpeed, launchVelocity, RIDER_FOOT } from '../world-sequence.ts';
-import { GRAVITY } from '../features.ts';
+import { GRAVITY, JUMP_LOOKAHEAD, launchSpeed, launchVelocity, RIDER_FOOT } from '../world-sequence.ts';
 import { MAX_LOCAL, MEMORY_REACH_X, MEMORY_REACH_Y } from './constants.ts';
 import { memoryReach } from './reach.ts';
 import type { GroundFn, Memory, StoryWorld } from './types.ts';

@@ -5,8 +5,8 @@ import { DT, Sim, T } from '../bots/bots.ts';
 import type { BotState } from '../bots/bots.ts';
 import { flowGain } from '../../../Scripts/journey/flow-mode.ts';
 import { only } from '../support/events.ts';
+import { TURN } from '../../../Scripts/shared/math.ts';
 
-export const TAU = Math.PI * 2;
 export const FOOT = 0.45;
 export const X0 = 180; // authored intro (act 0) past its fork (62–174): no hazards, no deck overhead
 
@@ -25,8 +25,8 @@ export function air(
         grounded: false,
         coyote: 0,
         airTime,
-        rotation: dir * turns * TAU,
-        airRotation: turns * TAU,
+        rotation: dir * turns * TURN,
+        airRotation: turns * TURN,
         spinDir: turns ? dir : 0,
         route: 'ground',
         wipeout: 0,

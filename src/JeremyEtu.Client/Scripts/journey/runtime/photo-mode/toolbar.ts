@@ -1,11 +1,9 @@
 // The commands of the photo mode: at the top right, or along the top of a phone held upright, away from the rider. They fade
 // while the view is dragged. The rows of options fold; the first ones always stay.
 import { required } from '../../../shared/required.ts';
+import { icon } from '../icon.ts';
 import { PHOTO_GRADES } from './grade.ts';
 import type { PhotoSession } from './session.ts';
-
-const icon = (name: string) =>
-    `<svg class="hz-icon" aria-hidden="true" focusable="false"><use href="#hz-i-${name}"></use></svg>`;
 
 const MARKUP = `
     <div class="hz-photo-guides" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

@@ -1,12 +1,12 @@
 // What the drawing shows, as SVG path data. Pure functions: the browser moves the same shapes that
 // tools/draw.ts writes into the page, so the sheet is complete before any script runs.
-import { TAU } from '../../journey/runtime/simulation/constants.ts';
 import { terrainHeight, terrainSlope } from '../../journey/terrain.ts';
 import type { Level } from '../../journey/terrain.ts';
+import { RIDER_FOOT } from '../../journey/world-sequence.ts';
+import { hundredth, TURN } from '../../shared/math.ts';
 import { at, n } from './figure.ts';
 import type { Vec } from './figure.ts';
 import type { Flight, Ride } from './ride.ts';
-import { RIDER_FOOT } from '../../journey/world-sequence.ts';
 
 /** Pixels per metre, before the scale that the style sheet gives to small screens. */
 export const PX = 20;
@@ -33,7 +33,7 @@ const Y = (metres: number) => -metres * PX;
 export const board = ([x, y]: Vec): Vec => [X(x), Y(y - RIDER_FOOT)];
 export const drawTrail = (points: readonly Vec[]) => `M${points.map((point) => at(board(point))).join('L')}`;
 
-const fine = (value: number) => String(Math.round(value * 100) / 100);
+const fine = (value: number) => String(hundredth(value));
 /** A smooth line through evenly spaced points: T bends it from one middle to the next, for one point a sample. */
 function smooth(points: readonly Vec[]) {
     const [first, second, ...rest] = points as readonly [Vec, Vec, ...Vec[]];
@@ -126,7 +126,10 @@ export function drawJump(level: Level, { points, top }: Flight): JumpDrawing {
             `M${at([x0, y0 - 8])}V${n(line - 8)}M${at([x1, y1 - 8])}V${n(line - 8)}` +
             `M${at([x0, line])}H${n(x1)}M${at([xt, yt])}V${n(sand)}`,
         arrows:
-            arrow([x0, line], Math.PI) + arrow([x1, line], 0) + arrow([xt, yt], -TAU / 4) + arrow([xt, sand], TAU / 4),
+            arrow([x0, line], Math.PI) +
+            arrow([x1, line], 0) +
+            arrow([xt, yt], -TURN / 4) +
+            arrow([xt, sand], TURN / 4),
         length: { x: (x0 + x1) / 2, y: line, text: formatMetres(end[0] - start[0]) },
         height: { x: xt, y: (yt + sand) / 2, text: formatMetres((sand - yt) / PX) },
     };
@@ -154,7 +157,7 @@ export function drawSpeed(ride: Ride) {
 export function drawRidge(height: number, seed: number) {
     const points: Vec[] = [];
     for (let x = -RIDGE_PERIOD; x <= RIDGE_PERIOD * 3; x += 60) {
-        const turn = (x / RIDGE_PERIOD) * TAU;
+        const turn = (x / RIDGE_PERIOD) * TURN;
         const wave =
             Math.sin(turn * 2 + seed) +
             Math.sin(turn * 5 + seed * 2.3) * 0.42 +

@@ -8,8 +8,7 @@ import {
     extendCombo,
     supportCombo,
     collectComboRelic,
-    bankCombo,
-    loseCombo,
+    endCombo,
     tickCombo,
     COMBO_GRACE,
     COMBO_MAX_MULTIPLIER,
@@ -75,7 +74,7 @@ void test('comboTrick: first kind in a chain earns a variety link; repeats decay
     assert.equal(double.links, 2 * FLIP_LINKS + 1 + COMBO_VARIETY_LINKS + SKYWAY_LINKS);
     assert.equal(fresh.grace, COMBO_GRACE);
     // Decay and variety restart with a new chain.
-    bankCombo(fresh);
+    endCombo(fresh);
     assert.equal(fresh.kinds['flip'], 0);
     assert.equal(present(comboTrick(fresh, 'flip', { turns: 1 })).points, FLIP_POINTS);
 });
@@ -105,7 +104,7 @@ void test('comboTrick: a full line (flip onto a rail, accrual, cadence, grab) re
     assert.equal(comboMultiplier(combo), 4);
     assert.equal(combo.pending, 250 + 100 + 120 + 150 + 120);
     assert.equal(combo.variety, 4);
-    assert.deepEqual(bankCombo(combo), { points: 740 * 4, multiplier: 4, links: 9 });
+    assert.deepEqual(endCombo(combo), { points: 740 * 4, multiplier: 4, links: 9 });
     assert.equal(combo.rails.length, 0);
     assert.equal(combo.cadences.length, 0);
 });
@@ -186,7 +185,7 @@ void test('rail hold pauses grounded grace until resumed, expires as a safety ne
     assert.ok(Math.abs(combo.grace - (COMBO_GRACE - 0.2)) < 1e-9);
     // Losing (or banking) the chain clears the hold and the rail memory.
     comboTrick(combo, 'grind', { railId: 'z' });
-    loseCombo(combo);
+    endCombo(combo);
     assert.equal(combo.hold, false);
     assert.equal(combo.rails.length, 0);
     comboTrick(combo, 'flip', { turns: 1 });
@@ -218,8 +217,8 @@ void test('grab spam: every grab is a trick, but points decay to the 10 floor an
     assert.equal(banked.points, 460 * 5);
 });
 
-// Balance: 30 s chains at the cycle times measured on the real step()
-// (gameplay.md): tap jump 0.95 s (1 grab; 2 at <= 12 m/s), half-charged flip
+// Balance: 30 s chains at the cycle times measured on the real step():
+// tap jump 0.95 s (1 grab; 2 at <= 12 m/s), half-charged flip
 // 1.4 s, full charge 1.95 s (flip + grab), one rail line (grind, 3 s accrual,
 // cadence) per 20 s. Passive riding never opens a chain; mixed lines lead, and
 // the cheapest trick (grab spam) trails the riskier flip.

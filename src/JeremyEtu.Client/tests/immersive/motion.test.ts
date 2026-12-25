@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { createPhysics } from '../../Scripts/immersive/gameplay.ts';
 import { between, follow, nextRotation, poseOf, viewSize } from '../../Scripts/immersive/motion.ts';
 import type { Look, Pose } from '../../Scripts/immersive/motion.ts';
+import { TURN } from '../../Scripts/shared/math.ts';
 
-const TURN = Math.PI * 2;
 const cube = (changes: Partial<Pose> = {}): Pose => ({ ...poseOf(createPhysics(), 0), ...changes });
 const view = viewSize(1920, 1080);
 

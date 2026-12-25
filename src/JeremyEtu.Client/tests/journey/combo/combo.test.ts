@@ -8,8 +8,7 @@ import {
     extendCombo,
     supportCombo,
     collectComboRelic,
-    bankCombo,
-    loseCombo,
+    endCombo,
     tickCombo,
     COMBO_GRACE,
     COMBO_MAX_MULTIPLIER,
@@ -157,11 +156,11 @@ void test('relic chainIndex is 0-based within the live chain and resets on bank 
         [0, 1, 2].map(() => present(collectComboRelic(combo, 100)).chainIndex),
         [0, 1, 2]
     );
-    assert.deepEqual(bankCombo(combo), { points: (FLIP_POINTS + 300) * 2, multiplier: 2, links: 4 });
+    assert.deepEqual(endCombo(combo), { points: (FLIP_POINTS + 300) * 2, multiplier: 2, links: 4 });
     assert.equal(collectComboRelic(combo, 100), null);
     extendCombo(combo, FLIP_LINKS, FLIP_POINTS);
     assert.equal(present(collectComboRelic(combo, 100)).chainIndex, 0);
-    loseCombo(combo);
+    endCombo(combo);
     assert.equal(combo.relics, 0);
     assert.equal(combo.tricks, 0);
     extendCombo(combo, FLIP_LINKS, FLIP_POINTS);

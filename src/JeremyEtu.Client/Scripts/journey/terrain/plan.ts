@@ -7,7 +7,7 @@ import { INTRO_SLOPE_H, TERRAIN_STYLES } from './constants.ts';
 import { buildAct } from './acts.ts';
 import { evalKnots, introHeight } from './heights.ts';
 import type { ActRecord, Level, PlanContext, TerrainPlan } from './types.ts';
-import { clamp } from '../../shared/math.ts';
+import { clamp, TURN } from '../../shared/math.ts';
 
 // Original level + seed + mode → plan. An act only depends on the seed, its index, the biome and the mode; 64 of them
 // are kept in a ring.
@@ -16,8 +16,8 @@ export function createPlan(base: Level, seed: number, mode: RunMode): TerrainPla
     const style = TERRAIN_STYLES[kind] ?? required(TERRAIN_STYLES['desert'], 'TERRAIN_STYLES.desert');
     const profile = travelProfile(mode);
     const offset = clamp(((base.difficulty ?? 1) - 1) * 0.07, 0, 0.3);
-    const phaseA = hash(7, seed) * Math.PI * 2,
-        phaseB = hash(11, seed) * Math.PI * 2;
+    const phaseA = hash(7, seed) * TURN,
+        phaseB = hash(11, seed) * TURN;
     const introEnd = introHeight(base, ACT_LENGTH);
     const introSlope =
         (introHeight(base, ACT_LENGTH + INTRO_SLOPE_H) - introHeight(base, ACT_LENGTH - INTRO_SLOPE_H)) /

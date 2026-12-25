@@ -1,3 +1,4 @@
+import { TURN } from '../../shared/math.ts';
 import { ACT_LENGTH } from './constants.ts';
 import { hash } from '../../shared/random.ts';
 import { required } from '../../shared/required.ts';
@@ -108,7 +109,7 @@ export function journeyRelief(levelId: string, x: number) {
     const act = worldAct(levelId, x);
     const t = (x - act.start) / ACT_LENGTH;
     const envelope = Math.sin(Math.PI * t) ** 2;
-    const seed = hash(act.index, 18) * Math.PI * 2;
+    const seed = hash(act.index, 18) * TURN;
     const amplitude = RELIEF_AMPLITUDES[act.kind];
     return envelope * amplitude * (Math.sin(t * Math.PI * 6 + seed) * 0.63 + Math.sin(t * Math.PI * 12 - seed) * 0.24);
 }

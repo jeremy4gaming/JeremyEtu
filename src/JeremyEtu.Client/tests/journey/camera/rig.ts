@@ -9,8 +9,8 @@ import { PITCH_COS, PITCH_SHIFT } from '../../../Scripts/journey/runtime/camera/
 
 export type ReducedMotion = Settings['reducedMotion'];
 export type ScreenSpec = readonly [name: string, width: number, height: number];
-export type FrameObserver<S = JourneyState> = ((state: S) => void) | null;
-export interface ViewRect {
+type FrameObserver<S = JourneyState> = ((state: S) => void) | null;
+interface ViewRect {
     left: number;
     right: number;
     height: number;
@@ -23,16 +23,16 @@ interface SyntheticHazard {
     x1: number;
     kind?: string;
 }
-export interface SyntheticOptions {
+interface SyntheticOptions {
     height?: (x: number) => number;
     rocks?: SyntheticHazard[];
     gaps?: SyntheticHazard[];
 }
-export interface SyntheticLevel {
+interface SyntheticLevel {
     id: string;
     plan: { height: (x: number) => number; actPlan: (act: number) => object };
 }
-export interface BotRunOptions {
+interface BotRunOptions {
     mode?: RunMode;
     storm?: boolean;
     reducedMotion?: ReducedMotion;

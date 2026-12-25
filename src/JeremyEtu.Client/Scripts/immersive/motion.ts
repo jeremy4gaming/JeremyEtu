@@ -2,7 +2,7 @@
 import { WORLD } from './config.ts';
 import { STEPS_PER_BEAT, playRun } from './gameplay.ts';
 import type { Course, Physics } from './gameplay.ts';
-import { clamp, clamp01, lerp } from '../shared/math.ts';
+import { clamp, clamp01, lerp, TURN } from '../shared/math.ts';
 
 /** What the screen shows of a runner. */
 export type Pose = Pick<Physics, 'x' | 'y' | 'size' | 'mode' | 'gravityDirection' | 'grounded'> & { rotation: number };
@@ -27,7 +27,6 @@ export const between = (from: Pose, to: Pose, share: number): Pose => ({
     rotation: lerp(from.rotation, to.rotation, clamp01(share)),
 });
 
-const FULL_TURN = Math.PI * 2;
 /** Share of the way to its new angle that a vehicle covers in a beat, at the start. */
 const LANDING = 9;
 const STEERING = { Ship: 12, Dart: 30 };
@@ -43,14 +42,14 @@ function ease(from: number, to: number, share: number) {
  */
 export function nextRotation(rotation: number, physics: Physics, beats: number) {
     const { mode, size, speed, velocityY, grounded, gravityDirection } = physics;
-    const upright = Math.round(rotation / FULL_TURN) * FULL_TURN;
+    const upright = Math.round(rotation / TURN) * TURN;
     switch (mode) {
         case 'Ball':
             return rotation - ((2 * speed * beats) / size) * gravityDirection;
         case 'Cube':
             return grounded
                 ? ease(rotation, upright, beats * LANDING)
-                : rotation - ((FULL_TURN * beats) / size) * gravityDirection;
+                : rotation - ((TURN * beats) / size) * gravityDirection;
         default:
             return ease(rotation, upright + Math.atan2(velocityY, speed), beats * STEERING[mode]);
     }
