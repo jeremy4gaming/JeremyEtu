@@ -28,6 +28,8 @@ void test('Cues: the notes of Flow, of the chains and of the storm stay in the k
         (sfx) => sfx.play('perfect'),
         (sfx) => sfx.play('perfect'),
         (sfx) => sfx.play('perfect'),
+        // « Aller-retour » is told from the second trick on.
+        (sfx) => sfx.play('chain', { count: 2, special: true }),
         (sfx) => sfx.play('chain', { count: 4, special: false }),
         (sfx) => sfx.play('chain', { count: 9, special: true }),
         (sfx) => sfx.play('closeCall'),

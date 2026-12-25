@@ -1,5 +1,6 @@
 import type { SfxBuilds, SfxSynth } from './types.ts';
 import { SPIN_STEPS, PICKUP_LADDER } from './tables.ts';
+import { COMBO_CHAIN_CALLOUT } from '../combo/tuning.ts';
 import { hz } from '../../shared/math.ts';
 import { pickupStep } from './math.ts';
 import type { SfxPrimitives } from './primitives.ts';
@@ -81,10 +82,10 @@ export function createFlowBuilds(synth: SfxSynth, p: SfxPrimitives) {
         },
         // « Enchaînement ×N »: a climbing plucked arpeggio after the landing
         // strum. Each chain callout starts one ladder step higher; named chains
-        // end on a held chord bloom.
+        // end on a held chord bloom, and are told from their second trick on.
         chain(voice, at, { count, special }) {
-            const start = Math.min(count - 4, 4);
-            const notes = Math.min(3 + (count - 4), 5);
+            const start = clamp(count - COMBO_CHAIN_CALLOUT, 0, 4);
+            const notes = Math.min(3 + start, 5);
             const spacing = 0.055 + random() * 0.01;
             const first = at + 0.15;
             for (let index = 0; index < notes; index++) {
