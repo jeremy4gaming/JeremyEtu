@@ -1,4 +1,5 @@
-// Every browser test also fails when a page throws, complains in the console or asks for a file that does not exist.
+// Every browser test also fails when a page throws, complains in the console, asks for a file that does not exist or
+// quietly does without something (Scripts/immersive/report.ts).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test as base, expect, type Page } from '@playwright/test';
@@ -23,7 +24,8 @@ export const test = base.extend<{ complaints: string[] }>({
             };
             page.on('pageerror', (error) => complain('threw', error.message));
             page.on('console', (message) => {
-                if (message.type() === 'error') complain('console', message.text());
+                const text = message.text();
+                if (message.type() === 'error' || text.startsWith('[immersive]')) complain('console', text);
             });
             page.on('response', (response) => {
                 if (response.status() >= 400) complaints.push(`${response.status()}: ${response.url()}`);

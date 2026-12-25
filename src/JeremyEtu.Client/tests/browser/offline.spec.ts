@@ -33,7 +33,7 @@ test('a game opened once is played again without the server, on a course never o
     await expect(page.locator('.im-run strong')).toHaveText(/[1-9]/);
     await page.goto(`${site.url}/jamais-vue`);
     await expect(page.getByRole('main')).toContainText('réseau');
-    const network = /network|fetch|load|connect|socket/i;
+    const network = /network|fetch|load|connect|socket|realtime/i;
     expect(complaints.filter((text) => !network.test(text))).toEqual([]);
     complaints.length = 0;
 });

@@ -68,7 +68,9 @@ public sealed partial class HostingTests(GameApiFixture fixture) : IClassFixture
     {
         var html = await ReadAsync("/immersive");
         Assert.Contains("<h2>Nebula Run</h2>", html, StringComparison.Ordinal);
-        Assert.EndsWith(" /api/immersive/levels", NextVisitPattern().Match(html).Groups["files"].Value, StringComparison.Ordinal);
+        var files = NextVisitPattern().Match(html).Groups["files"].Value.Split(' ');
+        Assert.Equal("/api/immersive/levels", files[^1]);
+        Assert.EndsWith(".js", Assert.Single(files, file => file.StartsWith("/dist/", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
     /// <summary>Without these elements, Blazor would write its own messages, in English and over the whole game.</summary>
