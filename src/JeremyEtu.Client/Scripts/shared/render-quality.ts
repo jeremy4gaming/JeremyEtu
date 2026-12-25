@@ -5,7 +5,7 @@
 // The simulations have their own clock: a game stays the same at any quality.
 import { required } from './required.ts';
 
-/** A measurement, in seconds. Nothing changes before two in a row say the same: one alone may be a landscape that arrives. */
+/** A measurement, in seconds. Nothing changes before two in a row say the same: one may be a landscape that arrives. */
 const MEASURE_SECONDS = 2;
 const IN_A_ROW = 2;
 /** Alone, an image as long as this is a hitch and does not count: a slow machine draws them one after the other. */
@@ -90,8 +90,8 @@ export function restartMeasurement(quality: RenderQuality) {
 }
 
 /**
- * Counts an image. True when the picture has to change: `pixelRatio`, or what goes with `strain`. Out of a run, only a picture that crawls counts: a menu must
- * answer too, but the downloads of the first seconds say nothing of the machine.
+ * Counts an image. True when the picture has to change: `pixelRatio`, or what goes with `strain`. Out of a run, only a
+ * picture that crawls counts: a menu must answer too, but the downloads of the first seconds say nothing of the machine.
  */
 export function measureRenderQuality(quality: RenderQuality, deltaTime: number, riding: boolean): boolean {
     if (!countFrame(quality, deltaTime)) return false;

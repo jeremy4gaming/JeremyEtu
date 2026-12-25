@@ -78,7 +78,7 @@ export interface JourneyState extends Run {
     /** Aborted when the page is left: the listeners go with it. */
     leaving: AbortController;
     stage: HTMLElement | null;
-    /** Of the stage, in CSS pixels, read when it changes: asked for in every image, the page would be laid out each time. */
+    /** Of the stage, in CSS pixels, read when it changes: at every image, it would lay the page out again. */
     size: { width: number; height: number };
     dotnet: DotNetRef | null;
     scene: Scene | null;

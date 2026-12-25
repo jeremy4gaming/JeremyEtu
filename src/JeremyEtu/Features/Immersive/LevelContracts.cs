@@ -4,18 +4,23 @@ namespace JeremyEtu.Features.Immersive;
 
 internal enum GameObjectType
 {
+    Ground,
+    Ceiling,
     Block,
     Spike,
+    Stalactite,
     Saw,
     Pad,
     Ring,
+    CubePortal,
+    ShipPortal,
+    BallPortal,
+    DartPortal,
     SpeedPortal,
     SizePortal,
     GravityPortal,
     Coin,
-    BigCoin,
-    Sign,
-    Gem
+    BigCoin
 }
 
 /// <summary>An object of a course, in units of the game.</summary>
@@ -24,21 +29,19 @@ internal enum GameObjectType
 /// <param name="Y">Its underside.</param>
 /// <param name="Width">From left to right.</param>
 /// <param name="Height">From bottom to top.</param>
-/// <param name="Color">In hexadecimal.</param>
-/// <param name="Value">Speed that a pad or a ring throws at, speed or size that a portal gives, number of a big coin.</param>
+/// <param name="Value">Speed that a pad or a ring throws at; speed, size or direction of gravity that a portal gives; number of a big coin.</param>
 internal sealed record LevelObjectDto(
     GameObjectType Type,
     double X,
     double Y,
     double Width,
     double Height,
-    string Color,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Value = null)
 {
     /// <summary>False when the object says too little, or too much: it could not be played.</summary>
     [JsonIgnore]
     public bool IsComplete => Value is not null == Type is
-        GameObjectType.Pad or GameObjectType.Ring or GameObjectType.SpeedPortal or GameObjectType.SizePortal or GameObjectType.BigCoin;
+        GameObjectType.Pad or GameObjectType.Ring or GameObjectType.SpeedPortal or GameObjectType.SizePortal or GameObjectType.GravityPortal or GameObjectType.BigCoin;
 }
 
 /// <summary>A course, as its file has it and as the API sends it.</summary>

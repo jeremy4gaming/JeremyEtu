@@ -3,9 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import type { BuildEnvironmentOptions } from 'vite';
 
-export const GAMES = ['journey', 'immersive'] as const;
-export const PAGES = ['site', 'home', 'hood', 'worker', 'draw'] as const;
-export const STYLES = ['site', 'home', 'hood', 'draw', ...GAMES] as const;
+const GAMES = ['journey', 'immersive'] as const;
+const PAGES = ['site', 'home', 'hood', 'worker', 'draw'] as const;
+const STYLES = ['site', 'home', 'hood', 'draw', ...GAMES] as const;
 
 const source = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const scripts = (names: readonly string[]) =>

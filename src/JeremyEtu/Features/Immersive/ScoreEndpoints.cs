@@ -57,7 +57,7 @@ internal static class ScoreEndpoints
             PlayerName = PlayerName.Normalize(request.PlayerName),
             LevelId = request.LevelId,
             Attempts = request.Attempts,
-            Percentage = RaceReplay.Play(course, request.Jumps).Percentage,
+            Percentage = RaceReplay.Play(course, request.Button).Percentage,
             CompletedAtUtc = now
         };
 

@@ -43,7 +43,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Prendre le passage haut 2 fois',
         goal: { on: 'route:enter', where: { route: 'skyway' }, eval: 'count', target: 2 },
-        hint: 'Laisse rouler sans appuyer : la rampe te monte d’elle-même.',
+        hint: 'Laisse rouler sans appuyer : la rampe te monte d’elle-même.',
     },
     {
         id: 'M03',
@@ -51,7 +51,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Ramasser 20 éclats',
         goal: { on: 'pickup', eval: 'count', target: 20 },
-        hint: 'Suis les lignes d’éclats : elles dessinent la bonne trajectoire.',
+        hint: 'Suis les lignes d’éclats : elles dessinent la bonne trajectoire.',
     },
     {
         id: 'M04',
@@ -59,7 +59,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Encaisser un combo ×2',
         goal: { on: 'combo:bank', where: { multiplier: { min: 2 } }, eval: 'count', target: 1 },
-        hint: 'Une figure propre ouvre la chaîne : laisse-la s’encaisser au sol.',
+        hint: 'Une figure propre ouvre la chaîne : laisse-la s’encaisser au sol.',
     },
     {
         id: 'M05',
@@ -67,7 +67,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Filer 2 fois par le passage bas',
         goal: { on: 'route:enter', where: { route: 'ground', via: 'keptLow' }, eval: 'count', target: 2 },
-        hint: 'Saute juste avant la rampe, ou garde l’appui : tu passes dessous.',
+        hint: 'Saute juste avant la rampe, ou garde l’appui : tu passes dessous.',
     },
     // Told at 16, 20 and 24 m/s: only a rider who dives gets to the last one.
     {
@@ -76,16 +76,16 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Atteindre 24 m/s',
         goal: { on: 'speed:peak', eval: 'max', field: 'speed', target: 24 },
-        hint: 'Garde l’appui dans les descentes : la planche plonge et prend de la vitesse.',
+        hint: 'Garde l’appui dans les descentes : la planche plonge et prend de la vitesse.',
     },
     {
         id: 'M07',
         tier: 1,
         scope: 'run',
-        text: 'L’aube des dunes : parcourir 1\u202F000 m',
+        text: 'L’aube des dunes : parcourir 1\u202F000 m',
         biome: LEVEL_IDS.dunes,
         goal: { on: 'distance', eval: 'max', field: 'meters', target: 1000 },
-        hint: 'Une descente tranquille suffit : laisse-toi porter.',
+        hint: 'Une descente tranquille suffit : laisse-toi porter.',
     },
     // Tier II — one line per mechanic.
     {
@@ -95,7 +95,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Les 3 défis de course en une descente',
         reward: 'S5',
         goal: { on: 'challenge:complete', eval: 'count', target: 3 },
-        hint: 'En Libre, les trois défis tirés au départ : lis-les avant de partir.',
+        hint: 'En Libre, les trois défis tirés au départ : lis-les avant de partir.',
     },
     {
         id: 'M09',
@@ -126,35 +126,35 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         id: 'M12',
         tier: 2,
         scope: 'run',
-        text: 'Les falaises roses : 3 figures sur le passage haut',
+        text: 'Les falaises roses : 3 figures sur le passage haut',
         biome: LEVEL_IDS.canyon,
         goal: { on: 'trick', where: { route: 'skyway' }, eval: 'count', target: 3 },
-        hint: 'Le passage est long : deux sauts y tiennent.',
+        hint: 'Le passage est long : deux sauts y tiennent.',
     },
     {
         id: 'M13',
         tier: 2,
         scope: 'run',
-        text: 'Les jardins du ciel : 8 éclats du passage bas',
+        text: 'Les jardins du ciel : 8 éclats du passage bas',
         biome: LEVEL_IDS.oasis,
         goal: { on: 'pickup', where: { kind: 'low' }, eval: 'count', target: 8 },
-        hint: 'Saute avant la rampe : les éclats bas t’attendent dessous.',
+        hint: 'Saute avant la rampe : les éclats bas t’attendent dessous.',
     },
     {
         id: 'M14',
         tier: 2,
         scope: 'run',
-        text: 'Les arches de lune : 1\u202F500 m sans chute',
+        text: 'Les arches de lune : 1\u202F500 m sans chute',
         biome: LEVEL_IDS.ruins,
         reward: 'B3',
         goal: { eval: 'cleanDistance', faults: [FALL], target: 1500 },
-        hint: 'Ne force pas le dernier tour : une réception sûre vaut mieux.',
+        hint: 'Ne force pas le dernier tour : une réception sûre vaut mieux.',
     },
     {
         id: 'M15',
         tier: 2,
         scope: 'cumul',
-        text: 'Voyage : retrouver 4 souvenirs',
+        text: 'Voyage : retrouver 4 souvenirs',
         goal: { on: 'memory:found', eval: 'distinct', field: 'memoryId', target: 4 },
         hint: 'Les souvenirs se cachent sur les lignes risquées.',
     },
@@ -166,7 +166,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Glisser sur 3 pierres différentes',
         mechanic: true,
         goal: { on: 'grind:start', eval: 'distinct', field: 'railId', target: 3 },
-        hint: 'Retombe à plat sur une pierre : la glisse est automatique.',
+        hint: 'Retombe à plat sur une pierre : la glisse est automatique.',
     },
     // Thermals from act 3 (~720 m); one glide lasts ~4–7 s, so 10 s ≈ two souffles.
     {
@@ -185,7 +185,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Franchir 6 obstacles sans les toucher',
         mechanic: true,
         goal: { on: 'obstacle:clear', eval: 'count', target: 6 },
-        hint: 'Un petit saut suffit : saute tôt, la montée te protège.',
+        hint: 'Un petit saut suffit : saute tôt, la montée te protège.',
     },
     {
         id: 'M19',
@@ -194,7 +194,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Réussir 3 types de figures',
         mechanic: true,
         goal: { on: 'trick', eval: 'distinct', field: 'kind', target: 3 },
-        hint: 'Salto, saisie, glisse : varie, la chaîne grandit plus vite.',
+        hint: 'Salto, saisie, glisse : varie, la chaîne grandit plus vite.',
     },
     // Tier III — combine two verbs.
     // ×4 = 9 links: the full line salto → glisse → cadence → saisie.
@@ -205,7 +205,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Encaisser un combo ×4',
         reward: 'T3',
         goal: { on: 'combo:bank', where: { multiplier: { min: 4 } }, eval: 'count', target: 1 },
-        hint: 'Salto, glisse, cadence, saisie : varie sans laisser la chaîne retomber.',
+        hint: 'Salto, glisse, cadence, saisie : varie sans laisser la chaîne retomber.',
     },
     // Deck to deck: ~10–17 % of charged launches from the deck give 1.86 s of air, in every act.
     {
@@ -214,7 +214,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Poser un double tour sur le passage haut',
         goal: { on: 'trick', where: { kind: 'flip', turns: { min: 2 }, route: 'skyway' }, eval: 'count', target: 1 },
-        hint: 'Charge à fond au début du passage : il reste de la place pour s’y reposer.',
+        hint: 'Charge à fond au début du passage : il reste de la place pour s’y reposer.',
     },
     {
         id: 'M22',
@@ -222,7 +222,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: '2\u202F500 m sans réception difficile ni chute',
         goal: { eval: 'cleanDistance', faults: [FALL, HARD_LANDING], target: 2500 },
-        hint: 'Relâche tôt : une planche bien à plat ne ment jamais.',
+        hint: 'Relâche tôt : une planche bien à plat ne ment jamais.',
     },
     {
         id: 'M23',
@@ -273,10 +273,10 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         id: 'M27',
         tier: 3,
         scope: 'run',
-        text: 'Les jardins du ciel : encaisser ×3 deux fois',
+        text: 'Les jardins du ciel : encaisser ×3 deux fois',
         biome: LEVEL_IDS.oasis,
         goal: { on: 'combo:bank', where: { multiplier: { min: 3 } }, eval: 'count', target: 2 },
-        hint: 'Les jardins sont doux : prends le temps de relancer la chaîne.',
+        hint: 'Les jardins sont doux : prends le temps de relancer la chaîne.',
     },
     // Tier IV — mastery.
     {
@@ -286,7 +286,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Encaisser un combo ×5',
         reward: 'B5',
         goal: { on: 'combo:bank', where: { multiplier: { min: 5 } }, eval: 'count', target: 1 },
-        hint: 'Chaque nouveau type de figure ajoute un maillon : varie.',
+        hint: 'Chaque nouveau type de figure ajoute un maillon : varie.',
     },
     // The wing keeps completed turns: a double through a thermal (turn, wing, fold past the column, turn) exists in
     // most thermal acts.
@@ -312,7 +312,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Encaisser ×3 dans chaque horizon',
         reward: 'T4',
         goal: { on: 'combo:bank', where: { multiplier: { min: 3 } }, eval: 'perBiome', target: 4 },
-        hint: 'Un ×3 par horizon : dunes, falaises, jardins, arches.',
+        hint: 'Un ×3 par horizon : dunes, falaises, jardins, arches.',
     },
     // The verbs of Flow (multi-flips, back flip, Flow, chasms, « au ras », the storm).
     {
@@ -322,16 +322,16 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Réussir un salto arrière',
         mechanic: true,
         goal: { on: 'trick', where: { kind: 'flip', direction: 'back' }, eval: 'count', target: 1 },
-        hint: 'Saute, attends le sommet, puis maintiens : la planche tourne vers l’arrière.',
+        hint: 'Saute, attends le sommet, puis maintiens : la planche tourne vers l’arrière.',
     },
     {
         id: 'M32',
         tier: 1,
         scope: 'run',
-        text: 'Libre : tenir 3 minutes face à la tempête',
+        text: 'Libre : tenir 3 minutes face à la tempête',
         mode: 'libre',
         goal: { eval: 'time', target: 180 },
-        hint: 'Plonge dans les descentes, saute aux crêtes : la vitesse garde la tempête à distance.',
+        hint: 'Plonge dans les descentes, saute aux crêtes : la vitesse garde la tempête à distance.',
     },
     {
         id: 'M33',
@@ -339,7 +339,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Entrer 2 fois en Flow',
         goal: { on: 'flow:start', eval: 'count', target: 2 },
-        hint: 'Figures variées et réceptions propres remplissent la jauge : à ras bord, le Flow part.',
+        hint: 'Figures variées et réceptions propres remplissent la jauge : à ras bord, le Flow part.',
     },
     {
         id: 'M34',
@@ -347,7 +347,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Franchir 5 ravins',
         goal: { on: 'gap:clear', eval: 'count', target: 5 },
-        hint: 'Garde l’appui dans la pente et relâche au bord : le ravin passe dessous.',
+        hint: 'Garde l’appui dans la pente et relâche au bord : le ravin passe dessous.',
     },
     {
         id: 'M35',
@@ -364,13 +364,13 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         text: 'Réussir un double salto arrière',
         mechanic: true,
         goal: { on: 'trick', where: { kind: 'flip', direction: 'back', turns: { min: 2 } }, eval: 'count', target: 1 },
-        hint: 'Il faut un grand saut : lance la rotation juste après le sommet.',
+        hint: 'Il faut un grand saut : lance la rotation juste après le sommet.',
     },
     {
         id: 'M37',
         tier: 3,
         scope: 'run',
-        text: 'Deux passages « au ras » en une course',
+        text: 'Deux passages « au ras » en une course',
         mechanic: true,
         goal: { eval: 'closeCalls', target: 2 },
         hint: 'Frôle un rocher, ou pose-toi juste après la lèvre d’un ravin.',
@@ -381,7 +381,7 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Rester 30 s en Flow en une course',
         goal: { on: 'flow:end', eval: 'count', sum: 'seconds', target: 30 },
-        hint: 'En Flow, chaque figure le prolonge : ne relâche pas la cadence.',
+        hint: 'En Flow, chaque figure le prolonge : ne relâche pas la cadence.',
     },
     {
         id: 'M39',
@@ -397,13 +397,13 @@ export const MISSIONS: readonly Mission[] = deepFreeze<Mission[]>([
         scope: 'run',
         text: 'Réussir un quadruple salto',
         goal: { on: 'trick', where: { kind: 'flip', turns: { min: 4 } }, eval: 'count', target: 1 },
-        hint: 'En Flow, la vitesse porte plus haut : un tremplin parfait, et tourne tout du long.',
+        hint: 'En Flow, la vitesse porte plus haut : un tremplin parfait, et tourne tout du long.',
     },
     {
         id: 'M41',
         tier: 4,
         scope: 'run',
-        text: 'Libre : tenir 10 minutes face à la tempête',
+        text: 'Libre : tenir 10 minutes face à la tempête',
         mode: 'libre',
         goal: { eval: 'time', target: 600 },
         hint: 'Le Flow repousse la tempête bien plus loin qu’une figure seule.',

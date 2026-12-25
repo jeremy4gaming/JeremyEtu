@@ -1,5 +1,5 @@
-// A photo is the image on the screen, saved as a PNG file. The browser keeps the pixels of a canvas only until it shows them:
-// they are read in the same turn as the loop draws them.
+// A photo is the image on the screen, saved as a PNG file. The browser only keeps the pixels of a canvas until it shows
+// them: they are read in the same turn as the loop draws them.
 import type { JourneyState } from '../state.ts';
 import type { PhotoSession } from './session.ts';
 import { announce, renderToolbar } from './toolbar.ts';
@@ -25,7 +25,7 @@ export async function capturePhoto(state: JourneyState, photo: PhotoSession) {
         const fileName = photoFileName(landscapeOf(state), new Date());
         download(await toPng(canvas), fileName);
         flash(photo.toolbar.flash);
-        announce(photo, `Photo enregistrée : ${fileName}`);
+        announce(photo, `Photo enregistrée : ${fileName}`);
     } catch (error) {
         announce(photo, 'La capture a échoué. Réessaie.');
         console.warn('[horizons] photo:', error);

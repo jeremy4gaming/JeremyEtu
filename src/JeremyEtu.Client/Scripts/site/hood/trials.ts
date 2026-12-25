@@ -1,8 +1,8 @@
 // The search of a robot, kept try by try so that it can be shown again.
 import type { Course } from '../../immersive/gameplay.ts';
-import { STEP, playRun } from '../../immersive/gameplay.ts';
-import { nextPlayerRotation } from '../../immersive/motion.ts';
-import { findJumps } from '../../immersive/search.ts';
+import { posesOf } from '../../immersive/motion.ts';
+import type { Pose } from '../../immersive/motion.ts';
+import { findRun } from '../../immersive/search.ts';
 import type { Point } from '../../immersive/search.ts';
 import { cut } from './trace.ts';
 
@@ -11,8 +11,8 @@ export interface Trial {
     way: readonly Point[];
     nodes: readonly number[];
     crashed: boolean;
-    /** Jumps of the whole run, and its step when this try starts. */
-    jumps: readonly number[];
+    /** Button of the whole run, and its step when this try starts. */
+    button: readonly number[];
     firstStep: number;
     /** Steps played by the tries before this one. */
     before: number;
@@ -23,57 +23,51 @@ export interface Search {
     trials: readonly Trial[];
     /** Steps played by all the tries. */
     steps: number;
-    jumps: readonly number[];
+    button: readonly number[];
 }
 
-/** The most careful robot of the game: it jumps at the last moment. */
+/** The most careful robot of the game: it moves at the last moment. */
 const REACH = 0.6;
 
 export function search(course: Course): Search {
     const trials: Trial[] = [];
     let steps = 0;
-    const { jumps } = findJumps({
-        ...course,
+    const { button } = findRun({
+        course,
         reach: REACH,
-        onTry(way, { alive, jumps: made, step }) {
+        onTry(way, run) {
             const played = way.length - 1;
             trials.push({
                 way,
                 nodes: cut(way),
-                crashed: !alive,
-                jumps: [...made],
-                firstStep: step - played,
+                crashed: !run.alive,
+                button: [...run.button],
+                firstStep: run.step - played,
                 before: steps,
             });
             steps += played;
         },
     });
-    return { course, trials, steps, jumps };
+    return { course, trials, steps, button };
 }
 
 /** Milliseconds that this device takes to find the way. */
 export function time(course: Course) {
     const start = performance.now();
-    findJumps({ ...course, reach: REACH });
+    findRun({ course, reach: REACH });
     return performance.now() - start;
 }
 
 export interface Path {
     points: readonly Point[];
     nodes: readonly number[];
-    /** Rotation of the cube at each step, in radians. */
-    turns: readonly number[];
+    /** The vehicle at each step. */
+    poses: readonly Pose[];
 }
 
 /** A whole run, from the start line. */
-export function pathOf(course: Course, jumps: readonly number[]): Path {
-    const points: Point[] = [];
-    const turns: number[] = [];
-    let turn = 0;
-    playRun(course, jumps, ({ x, y, grounded }) => {
-        turn = nextPlayerRotation(turn, grounded, STEP);
-        points.push([x, y]);
-        turns.push(turn);
-    });
-    return { points, nodes: cut(points), turns };
+export function pathOf(course: Course, button: readonly number[]): Path {
+    const poses = posesOf(course, button);
+    const points = poses.map(({ x, y }): Point => [x, y]);
+    return { points, nodes: cut(points), poses };
 }

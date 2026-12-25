@@ -1,7 +1,12 @@
-import { expect, expectUsable, test, WIDTHS } from './site.ts';
+import { test } from './own-site.ts';
+import { expect, expectUsable, WIDTHS } from './site.ts';
 
-test('Immersive: choose a course, race the robots, pause, crash, try again and find the record', async ({ page }) => {
-    await page.goto('/immersive');
+test('Immersive: choose a course, race the robots, pause, crash, try again and find the record', async ({
+    page,
+    site,
+}) => {
+    // Alone there: the robots stay at home when another browser plays the same course.
+    await page.goto(`${site.url}/immersive`);
     await page.locator('.im-level', { hasText: 'Sunrise Hop' }).click();
     await expect(page.locator('.im-course h2')).toHaveText('Sunrise Hop');
     await expect(page.locator('.im-level')).toHaveCount(6);
@@ -39,7 +44,7 @@ test('Immersive: choose a course, race the robots, pause, crash, try again and f
     await expect(page.locator('.im-attempt')).toHaveText('Essai 3');
     await expect(crash).toBeVisible({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Changer de course' }).click();
-    await expect(page.locator('.im-course')).toContainText(/Record : \d+ %/);
+    await expect(page.locator('.im-course')).toContainText(/Record\s:\s\d+\s%/);
 });
 
 test('Immersive: the chosen name is there at the next visit', async ({ page }) => {
@@ -48,6 +53,8 @@ test('Immersive: the chosen name is there at the next visit', async ({ page }) =
     await name.fill('Testeur');
     await name.press('Tab');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('immersive-name'))).toBe('Testeur');
+    // .NET is still arriving in the background, and Firefox complains when it is cut.
+    await page.waitForFunction(() => localStorage.getItem('blazor-resource-hash'));
     await page.reload();
     await expect(name).toHaveValue('Testeur');
 });

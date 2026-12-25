@@ -21,7 +21,7 @@ internal static class RaceEndpoints
         }
 
         var start = Stopwatch.GetTimestamp();
-        var (percentage, finished, steps, x, y) = RaceReplay.Play(course, request.Jumps);
+        var (percentage, finished, steps, x, y) = RaceReplay.Play(course, request.Button);
         var elapsed = Stopwatch.GetElapsedTime(start);
         return TypedResults.Ok(new ReplayDto(percentage, finished, steps, x, y, Math.Round(elapsed.TotalMilliseconds, 3)));
     }

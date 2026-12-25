@@ -1,6 +1,21 @@
-// One audio context, a bus for the music, one for the effects, and a compressor behind them.
+// One audio context, with a bus for the music and one for the effects. A song is already mixed: only the effects go
+// through a compressor.
 import { reportIgnoredError } from '../report.ts';
-import type { AudioSettings, Bus } from './types.ts';
+
+/** Samples per second, whatever the device: a song is rendered before anything can be played. */
+export const SAMPLE_RATE = 48_000;
+
+interface AudioSettings {
+    soundEnabled: boolean;
+    musicVolume: number;
+    sfxVolume: number;
+}
+
+/** Where a sound plays. */
+export interface Bus {
+    context: AudioContext;
+    output: GainNode;
+}
 
 interface Graph {
     context: AudioContext;
@@ -11,35 +26,31 @@ interface Graph {
 let graph: Graph | null = null;
 
 function createGraph(): Graph {
-    const context = new AudioContext();
+    const context = new AudioContext({ sampleRate: SAMPLE_RATE });
+    const music = context.createGain();
+    music.connect(context.destination);
+    const sfx = context.createGain();
     const compressor = context.createDynamicsCompressor();
     compressor.threshold.value = -14;
-    compressor.knee.value = 16;
     compressor.ratio.value = 5;
-    compressor.attack.value = 0.006;
-    compressor.release.value = 0.2;
-    compressor.connect(context.destination);
-    const master = context.createGain();
-    master.gain.value = 0.82;
-    master.connect(compressor);
-    const music = context.createGain();
-    const sfx = context.createGain();
-    music.connect(master);
-    sfx.connect(master);
+    compressor.attack.value = 0.004;
+    compressor.release.value = 0.15;
+    sfx.connect(compressor).connect(context.destination);
     return { context, music, sfx };
 }
 
-/** Null when the player has turned the sound off. The browser may have put the context to sleep: this wakes it up. */
-export function openBus(settings: AudioSettings, name: 'music' | 'sfx'): Bus | null {
-    if (!settings.soundEnabled) return null;
+/** For a gesture of the player: until the first one, a browser lets nothing be heard. It may also put the sound to sleep. */
+export function wakeAudio(settings: AudioSettings) {
+    if (!settings.soundEnabled) return;
     graph ??= createGraph();
-    const { context } = graph;
-    if (context.state === 'suspended') {
-        void context.resume().catch((error) => reportIgnoredError('audio.resume', error));
-    }
     applyVolumes(settings);
-    return { context, output: graph[name] };
+    if (graph.context.state === 'running') return;
+    graph.context.resume().catch((error) => reportIgnoredError('audio.resume', error));
 }
+
+/** Null as long as nothing can be heard. */
+export const openBus = ({ soundEnabled }: AudioSettings, name: 'music' | 'sfx'): Bus | null =>
+    soundEnabled && graph?.context.state === 'running' ? { context: graph.context, output: graph[name] } : null;
 
 export function applyVolumes({ soundEnabled, musicVolume, sfxVolume }: AudioSettings) {
     if (!graph) return;

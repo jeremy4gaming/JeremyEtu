@@ -9,7 +9,7 @@
     {
         <StartMenu Ready="_ready" State="_state" Economy="Economy" @bind-World="_world" LevelId="@_levelId" LevelComplete="_levelComplete" Error="@_loadError" Color="@_color"
                    PlayerName="@_playerName" PlayerNameChanged="SetPlayerNameAsync" OnSelectLevel="SelectLevelAsync" OnStart="StartAsync"
-                   OnOptions="OpenOptionsFromMenuAsync" OnRetry="InitializeAsync" />
+                   OnOptions="OpenOptionsFromMenu" OnRetry="InitializeAsync" />
     }
 
     <div class="im-hud" inert="@(_menuOpen ? "" : null)" aria-hidden="@Aria(_menuOpen)">
@@ -18,7 +18,7 @@
         </div>
         <div class="im-hud-row">
             <div class="im-hud-left">
-                <span class="im-percent">@Hud.Progress %</span>
+                <span class="im-percent">@Hud.Progress %</span>
                 <span class="im-attempt">Essai @Hud.Attempts</span>
             </div>
             <div class="im-hud-right">
@@ -28,7 +28,7 @@
                 }
                 <span class="im-chip im-coins" title="Grosses pièces"><i class="im-coin"></i><b>@Economy.Balance</b></span>
                 <button type="button" class="im-round" @onclick="RestartAsync" aria-label="Recommencer" title="Recommencer (R)"><Icon Shape="Icons.Restart" /></button>
-                <button type="button" class="im-round" @onclick="TogglePauseAsync" disabled="@_crashed" aria-label="@(Paused ? "Reprendre" : "Pause")" title="@(Paused ? "Reprendre (P)" : "Pause (P)")"><Icon Shape="@(Paused ? Icons.Play : Icons.Pause)" /></button>
+                <button type="button" class="im-round" @onclick="TogglePauseAsync" disabled="@_crashed" aria-label="@(Hud.IsPaused ? "Reprendre" : "Pause")" title="@(Hud.IsPaused ? "Reprendre (P)" : "Pause (P)")"><Icon Shape="@(Hud.IsPaused ? Icons.Play : Icons.Pause)" /></button>
                 <button type="button" class="im-round" @onclick="ToggleOptionsAsync" aria-label="Options" title="Options" aria-expanded="@Aria(_optionsOpen)" aria-controls="immersive-settings"><Icon Shape="Icons.Settings" /></button>
             </div>
         </div>
@@ -39,13 +39,13 @@
         @if (_crashed)
         {
             <div class="im-crash" role="alertdialog" aria-labelledby="im-crash-title">
-                <span class="im-crash-percent">@Hud.Progress %</span>
-                <strong id="im-crash-title">Raté !</strong>
+                <span class="im-crash-percent">@Hud.Progress %</span>
+                <strong id="im-crash-title">Raté !</strong>
                 <button type="button" class="im-play" @onclick="StartAsync"><Icon Shape="Icons.Restart" /><span><b>Réessayer</b><small>Espace</small></span></button>
                 <button type="button" class="im-link" @onclick="ReturnToMenuAsync">Changer de course</button>
             </div>
         }
-        else if (Paused && !_optionsOpen)
+        else if (Hud.IsPaused && !_optionsOpen)
         {
             <div class="im-pause" role="status">
                 <strong>Pause</strong>
@@ -62,11 +62,8 @@
                    OnClose="ToggleOptionsAsync" OnSound="SetSoundAsync" OnMusicVolume="SetMusicVolumeAsync" OnSfxVolume="SetSfxVolumeAsync"
                    OnQuality="SetQualityAsync" OnReducedEffects="SetReducedEffectsAsync" OnFullscreen="ToggleFullscreenAsync" OnColor="BuyColorAsync" />
 
-    @if (!_menuOpen && !_crashed && Hud is { IsPaused: false, Progress: < 3, Attempts: <= 1 })
+    @if (!_menuOpen && !_crashed && !Hud.IsPaused && _tip == (Hud.Vehicle, Hud.Attempts))
     {
-        <p class="im-tip" role="status">
-            <span class="is-keys">Appuie sur <kbd>Espace</kbd> pour sauter</span>
-            <span class="is-touch">Touche l’écran pour sauter</span>
-        </p>
+        <ButtonTip @key="Hud.Vehicle" Vehicle="Hud.Vehicle" />
     }
 </div>

@@ -104,4 +104,4 @@ export const TEMPLATE = `${SPRITE}
 </div>
 <div class="visually-hidden" data-ref="live" role="status" aria-live="polite" aria-atomic="true"></div>
 <button type="button" class="journey-touch" data-ref="touch" tabindex="-1"
-  aria-label="Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner">${ICON('jump')}<span class="hz-touch-word"><span class="hz-touch-idle">Sauter</span><span class="hz-touch-hold">Plonger</span><span class="hz-touch-air">Figure</span></span></button>`;
+  aria-label="Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner">${ICON('jump')}<span class="hz-touch-word"><span class="hz-touch-idle">Sauter</span><span class="hz-touch-hold">Plonger</span><span class="hz-touch-air">Figure</span></span></button>`;

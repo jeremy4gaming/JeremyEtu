@@ -3,6 +3,7 @@
 // of a drawing or of the rules of a game: tests/site/drawings.test.ts fails when a file is out of date.
 import { writeFileSync } from 'node:fs';
 import { toCourse } from '../Scripts/immersive/course.ts';
+import { songOf } from '../Scripts/immersive/music/songs.ts';
 import { writeRequest } from '../Scripts/site/hood/bench.ts';
 import { drawLane, drawPlan, drawScreens, percent } from '../Scripts/site/hood/drawings.ts';
 import { SCREENS, playOnScreen, replay } from '../Scripts/site/hood/screens.ts';
@@ -11,17 +12,18 @@ import { search } from '../Scripts/site/hood/trials.ts';
 import { sceneMarkup } from '../Scripts/site/relief/markup.ts';
 import { openScene } from '../Scripts/site/relief/scene.ts';
 import { required } from '../Scripts/shared/required.ts';
-import { levels } from './courses.ts';
+import { readLevels } from './courses/files.ts';
 
 /** Neither the easiest nor the hardest: enough tries to see the robot think, and a different end on each screen. */
-const FIRST_COURSE = 'metro-pulse';
+const FIRST_COURSE = 'comet-coast';
 
 const folder = new URL('../../JeremyEtu/Components/Drawings/', import.meta.url);
 const count = new Intl.NumberFormat('fr-FR');
+const levels = await readLevels();
 const lines = (parts: readonly string[]) => parts.join('\n');
 
 function relief() {
-    return `<svg class="relief" role="img" aria-label="Coupe des dunes d’Horizons : un glisseur en plein saut, avec la longueur et la hauteur du saut" width="100%" height="100%">
+    return `<svg class="relief" role="img" aria-label="Coupe des dunes d’Horizons : un glisseur en plein saut, avec la longueur et la hauteur du saut" width="100%" height="100%">
 ${sceneMarkup(openScene())}
 </svg>`;
 }
@@ -32,9 +34,10 @@ function hood() {
         FIRST_COURSE
     );
     const found = search(toCourse(level));
-    const { course, jumps, trials, steps } = found;
-    const runs = SCREENS.map((hertz) => playOnScreen(course, jumps, hertz, 'image'));
-    const run = replay(course, jumps);
+    const { trials, steps, button } = found;
+    const attempt = { ...found, tempo: required(songOf(FIRST_COURSE), 'song').tempo };
+    const runs = SCREENS.map((hertz) => playOnScreen(attempt, hertz, 'image'));
+    const run = replay(attempt);
     return {
         CourseChoices: lines(
             levels
@@ -44,7 +47,7 @@ function hood() {
                     return `<option value="${id}"${chosen}>${name}</option>`;
                 })
         ),
-        CoursePlan: `<div class="plan" data-plan role="img" aria-label="Plan de la course ${level.name} : les essais ratés du robot, et le chemin qu’il a trouvé">
+        CoursePlan: `<div class="plan" data-plan role="img" aria-label="Plan de la course ${level.name} : les essais ratés du robot, et le chemin qu’il a trouvé">
 ${lines(drawPlan(level, found).map(toMarkup))}
 </div>
 <dl class="counts">
@@ -57,7 +60,7 @@ ${lines(drawPlan(level, found).map(toMarkup))}
 ${lines(drawScreens(level, runs).map(toMarkup))}
 </ul>`,
         CourseRequest: `<textarea id="demande" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off">
-${writeRequest({ levelId: FIRST_COURSE, jumps })}</textarea>`,
+${writeRequest({ levelId: FIRST_COURSE, button })}</textarea>`,
         CourseReplay: `<div class="own-lane" data-lane>
 <span>La même demande, rejouée par ton navigateur</span>${toMarkup(drawLane(level, run))}<strong>${percent(run.percentage)}</strong>
 </div>`,

@@ -17,7 +17,7 @@ internal sealed class LevelCatalog(GameDbContext db)
             .Where(level => level.Id == id)
             .Select(level => new LevelDto(level.Id, level.Name, level.Difficulty, level.Length, level.Theme,
                 level.Objects.OrderBy(item => item.Position)
-                    .Select(item => new LevelObjectDto(item.Type, item.X, item.Y, item.Width, item.Height, item.Color, item.Value))
+                    .Select(item => new LevelObjectDto(item.Type, item.X, item.Y, item.Width, item.Height, item.Value))
                     .ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 }

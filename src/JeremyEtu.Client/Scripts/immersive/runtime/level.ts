@@ -1,139 +1,83 @@
-import type { Object3D } from 'three/webgpu';
+import { seedFromString } from '../../shared/random.ts';
 import { restartMeasurement } from '../../shared/render-quality.ts';
 import { createBackdrop } from '../backdrop.ts';
 import type { LevelData } from '../course.ts';
-import { createFinishGate, createRunway } from '../finish.ts';
-import { API_BASE } from '../config.ts';
-import { buildMeshForObject, disposeMesh } from '../meshes.ts';
-import type { Theme } from '../themes.ts';
-import { computeBounds } from '../bounds.ts';
+import { openCourse } from '../gameplay.ts';
+import { disposeMesh } from '../meshes/dispose.ts';
+import { buildStage } from '../meshes/stage.ts';
+import { songOf } from '../music/songs.ts';
 import { reportIgnoredError } from '../report.ts';
-import { seedFromString } from '../../shared/random.ts';
-import { courseLength, courseTheme, state } from './context.ts';
+import { themeOf } from '../themes.ts';
+import { getJson } from './api.ts';
+import { openSong } from './audio.ts';
+import { state } from './context.ts';
 import { joinRealtimeLevel } from './realtime.ts';
-import { placeRecordFlag } from './records.ts';
 import { prepareRobots } from './robots.ts';
 import { resetRun } from './run.ts';
+import { loadLeaderboard } from './scores.ts';
 import { sendState } from './sync.ts';
 
-async function getJson<T>(path: string): Promise<T> {
-    const response = await fetch(`${API_BASE}/${path}`);
-    if (!response.ok) {
-        throw new Error(`${path} : ${response.status}`);
-    }
-    return response.json() as Promise<T>;
-}
-
 /** The last course asked wins, whatever the order of the answers. */
-export async function loadLevel(levelId: string | undefined, resetAttempts: boolean = true) {
-    if (!levelId) {
-        return;
-    }
-
-    const opening = openLevel(levelId, resetAttempts, () => state.level.opening === opening);
+export async function loadLevel(id: string) {
+    const opening = openLevel(id, () => state.level.opening === opening);
     state.level.opening = opening;
-    if (!(await opening)) {
-        return;
-    }
+    if (!(await opening)) return;
     await Promise.all([joinRealtimeLevel(), loadLeaderboard()]);
     await sendState();
 }
 
 /** False when the course could not be opened, or when another one was asked in the meantime. */
-async function openLevel(levelId: string, resetAttempts: boolean, isLatest: () => boolean) {
-    const { level, race } = state;
-    let loaded: LevelData | null = null;
+async function openLevel(id: string, isLatest: () => boolean) {
+    const { level } = state;
+    let opened = false;
     try {
-        loaded = await getJson<LevelData>(`levels/${levelId}`);
+        const data = await getJson<LevelData>(`levels/${id}`);
+        if (!isLatest()) return false;
+        showLevel(data);
+        opened = true;
     } catch (error) {
+        if (!isLatest()) return false;
         reportIgnoredError('level.load', error);
-    }
-    if (!isLatest()) {
-        return false;
-    }
-
-    level.opening = null;
-    if (loaded) {
-        level.current = loaded;
-        level.id = loaded.id;
-        level.leaderboard = [];
-        if (resetAttempts) {
-            race.attempts = 0;
-        }
-        rebuildLevel();
-        resetRun(false, false);
-        if (state.notice === 'course') state.notice = null;
-    } else {
         level.startWhenOpen = false;
         state.notice = 'course';
     }
+    level.opening = null;
     await sendState();
-    return loaded !== null;
+    return opened;
 }
 
-export async function loadLeaderboard() {
-    const { level } = state;
-    const levelId = level.id;
-    if (!levelId) {
-        return;
-    }
+function showLevel(data: LevelData) {
+    const { level, view, race } = state;
+    const song = songOf(data.id);
+    // A course is played on its song: without one, there is no pace.
+    if (!song) throw new Error(`${data.id} has no song`);
 
-    try {
-        const scores = await getJson<unknown[]>(`scores/level/${levelId}`);
-        if (level.id === levelId) level.leaderboard = scores;
-    } catch (error) {
-        reportIgnoredError('scores.load', error);
-    }
-}
+    closeLevel();
+    const { id, name, length } = data;
+    const theme = themeOf(data.theme);
+    const stage = buildStage(data, theme);
+    const backdrop = createBackdrop(theme, seedFromString(id));
+    level.open = { id, name, theme, song, stage, backdrop, course: openCourse(stage.objects, length) };
+    level.leaderboard = [];
+    race.attempts = 0;
+    if (state.notice === 'course') state.notice = null;
 
-export function rebuildLevel() {
-    const { level, view } = state;
-    const scene = view.scene;
-    if (!scene) {
-        return;
-    }
-
+    view.picture?.scene.add(stage.group);
+    view.picture?.camera.add(backdrop.group);
     // Another course does not cost the same.
     restartMeasurement(view.rendering);
-    for (const mesh of level.meshes) {
-        scene.remove(mesh);
-        disposeMesh(mesh);
-    }
-
-    level.meshes = [];
-    level.objects = [];
-    level.finishGate = null;
-
-    if (!level.current) {
-        return;
-    }
-
-    const theme = courseTheme();
-    for (const data of level.current.objects) {
-        const mesh = buildMeshForObject(data, theme);
-        addLevelMesh(mesh);
-        level.objects.push({ data, mesh, bounds: computeBounds(data) });
-    }
-    addLevelMesh(createRunway(level.current.objects, theme));
-    level.finishGate = createFinishGate(courseLength(), theme.accent);
-    addLevelMesh(level.finishGate);
-    replaceBackdrop(theme);
     prepareRobots();
-    placeRecordFlag();
+    openSong();
+    resetRun(false);
 }
 
-function replaceBackdrop(theme: Theme) {
-    const { view, level } = state;
-    if (view.backdrop) {
-        view.camera?.remove(view.backdrop.group);
-        disposeMesh(view.backdrop.group);
+/** What was on screen makes room for what comes. */
+export function closeLevel() {
+    const { open } = state.level;
+    if (!open) return;
+    for (const group of [open.stage.group, open.backdrop.group]) {
+        group.removeFromParent();
+        disposeMesh(group);
     }
-    view.backdrop = createBackdrop(theme, seedFromString(level.id ?? ''));
-    view.camera?.add(view.backdrop.group);
-    view.look = null;
-}
-
-function addLevelMesh(group: Object3D) {
-    state.view.scene?.add(group);
-    state.level.meshes.push(group);
+    state.level.open = null;
 }

@@ -36,7 +36,7 @@ public sealed class JourneyStory(IReadOnlyList<Chapter> chapters)
 
     /// <summary>Line of the mode card.</summary>
     public string Progress => Next is { } next
-        ? $"Prochain : chapitre {next.Numeral} · {next.Title}"
+        ? $"Prochain : chapitre {next.Numeral} · {next.Title}"
         : $"Voyage accompli · souvenirs {Memories}/{MemoryTotal}";
 
     public Chapter Find(string id) => chapters.Single(chapter => chapter.Id == id);

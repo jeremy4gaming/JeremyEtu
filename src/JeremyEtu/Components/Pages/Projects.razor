@@ -1,7 +1,7 @@
 @page "/projets"
 
 <PageHead Title="Projets"
-          Description="Les projets de Jérémy Boulet et leur technique : Echo avec Unity, Horizons avec WebGPU, Immersive avec SignalR et l’Atelier dessin." />
+          Description="Les projets de Jérémy Boulet et leur technique : Echo avec Unity, Horizons avec WebGPU, Immersive avec SignalR et l’Atelier dessin." />
 
 <header class="page-head">
     <h1>Projets</h1>
@@ -9,23 +9,23 @@
 </header>
 
 <Project Id="echo" Title="Echo" Href="/echo" Action="Découvrir Echo" Image="echo/arrivee" ImageHeight="1080" Eager="true" Facts="EchoFacts"
-         ImageAlt="Image de concept d’Echo : un pont de bois mène à un village à toits rouges, au pied d’un grand moulin">
+         ImageAlt="Image de concept d’Echo : un pont de bois mène à un village à toits rouges, au pied d’un grand moulin">
     <p>Un monde lumineux est devenu muet. Brin, un petit écho, lui rend sa musique. Mon prochain jeu, un jeu de plateforme 3D.</p>
 </Project>
 
 <Project Id="horizons" Title="Horizons" Href="/journey" Action="Jouer" Image="horizons" Facts="HorizonsFacts"
          ImageAlt="Un glisseur descend une dune rose, devant deux colonnes de pierre">
-    <p>Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au sommet, enchaîner les figures à travers cinq paysages.</p>
+    <p>Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au sommet, enchaîner les figures à travers cinq paysages.</p>
 </Project>
 
 <Project Id="immersive" Title="Immersive" Href="/immersive" Action="Jouer" Image="immersive" Facts="ImmersiveFacts"
-         ImageAlt="Un cube et trois robots en course devant une ville, la nuit">
-    <p>Une course à un seul bouton, contre les autres joueurs en direct ou contre trois robots.</p>
+         ImageAlt="Un cube bondit par-dessus une tour de pics, devant une ville, la nuit">
+    <p>Une course à un seul bouton, au rythme de la musique, contre les autres joueurs en direct ou contre trois robots.</p>
 </Project>
 
 <Project Id="atelier" Title="Atelier dessin" Href="/draw" Action="Ouvrir" Image="atelier" Facts="WorkshopFacts"
          ImageAlt="Une pièce dessinée avec ses longueurs et ses angles">
-    <p>Un outil de dessin technique : tracer une pièce, régler ses longueurs et ses angles au millimètre près, puis l’exporter.</p>
+    <p>Un outil de dessin technique : tracer une pièce, régler ses longueurs et ses angles au millimètre près, puis l’exporter.</p>
 </Project>
 
 @code {
@@ -34,7 +34,7 @@
         ("État", "En développement, premier niveau en cours"),
         ("Fait avec", "Unity et C#, Blender"),
         ("Sur", "PC et Mac"),
-        ("Image", "De concept, faite dans Blender : ce n’est pas encore le jeu")
+        ("Image", "De concept, faite dans Blender : ce n’est pas encore le jeu")
     ];
 
     private static readonly (string, string)[] HorizonsFacts =
@@ -49,6 +49,7 @@
     [
         ("Fait avec", "Blazor, SignalR, Three.js"),
         ("Courses", "18, chacune jouée jusqu’au bout par un test"),
+        ("Musique", "Une chanson par course, calculée dans le navigateur, sans fichier audio"),
         ("Robots", "Ils cherchent leur chemin avec la physique du joueur"),
         ("Scores", "Recalculés et contrôlés par le serveur")
     ];

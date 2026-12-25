@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { RemotePlayer } from '../../Scripts/immersive/meshes.ts';
+import type { RemotePlayer } from '../../Scripts/immersive/meshes/remote.ts';
 
 Object.assign(globalThis, {
     window: Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }) }),
 });
 const { state } = await import('../../Scripts/immersive/runtime/context.ts');
 const { holdSync, pushState, syncRace } = await import('../../Scripts/immersive/runtime/sync.ts');
-const { crashRace, completeRace, resetRace, togglePauseRace } =
-    await import('../../Scripts/immersive/race-transitions.ts');
 
 interface Message {
     hud: { progress: number; isGameOver: boolean };
@@ -41,7 +39,7 @@ void test('in the lobby, the page hears of nothing by itself', () => {
 });
 
 void test('in a race, it hears of each percent at once', () => {
-    resetRace(state.race, true);
+    state.race.phase = 'running';
     messagesDuring(1000);
     state.race.progress = 7;
     assert.deepEqual(
@@ -51,7 +49,7 @@ void test('in a race, it hears of each percent at once', () => {
 });
 
 void test('in a pause, it hears of the others only when they move on', () => {
-    togglePauseRace(state.race);
+    state.race.phase = 'paused';
     pushState();
     assert.equal(messagesDuring(5000).length, 0, 'nobody else');
     rivalAt(10);
@@ -64,13 +62,13 @@ void test('in a pause, it hears of the others only when they move on', () => {
         [Math.floor(progress)],
         'where they stopped'
     );
-    togglePauseRace(state.race);
+    state.race.phase = 'running';
 });
 
 void test('a crash is seen before the page covers it, then the others go on', () => {
     messagesDuring(1000);
     state.race.progress = 8;
-    crashRace(state.race);
+    state.race.phase = 'crashed';
     holdSync();
     assert.equal(messagesDuring(500).length, 0);
     assert.deepEqual(
@@ -82,15 +80,14 @@ void test('a crash is seen before the page covers it, then the others go on', ()
 });
 
 void test('the menu covers a finished race', () => {
-    resetRace(state.race, true);
-    completeRace(state.race);
+    state.race.phase = 'finished';
     rivalAt(90);
     assert.equal(messagesDuring(3000).length, 0);
 });
 
 void test('a message that was lost is sent again', async () => {
     const { dotNet } = state.bridge;
-    resetRace(state.race, true);
+    state.race.phase = 'running';
     messagesDuring(1000);
     state.bridge.dotNet = { invokeMethodAsync: () => Promise.reject(new Error('offline')) };
     pushState();

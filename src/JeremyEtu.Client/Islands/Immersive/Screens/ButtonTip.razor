@@ -1,0 +1,18 @@
+@* What the one button does, told when a vehicle comes for the first time. *@
+<p class="im-tip" role="status">
+    <span class="is-keys">@(Holds ? "Maintiens" : "Appuie sur") <kbd>Espace</kbd> @Effect</span>
+    <span class="is-touch">@(Holds ? "Garde le doigt posé" : "Touche l’écran") @Effect</span>
+</p>
+
+@code {
+    [Parameter, EditorRequired] public Vehicle Vehicle { get; set; }
+
+    private bool Holds => Vehicle is Vehicle.Ship or Vehicle.Dart;
+
+    private string Effect => Vehicle switch
+    {
+        Vehicle.Cube => "pour sauter",
+        Vehicle.Ball => "pour changer de côté",
+        _ => "pour monter"
+    };
+}

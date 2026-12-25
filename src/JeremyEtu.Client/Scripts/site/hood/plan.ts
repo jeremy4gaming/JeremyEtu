@@ -1,36 +1,65 @@
 // A course of Immersive, drawn like a section. One unit of the plan is one unit of the game; as in every SVG, y goes
 // down.
+import { hangs } from '../../immersive/course.ts';
 import type { LevelData, LevelObjectData } from '../../immersive/course.ts';
-import type { ObjectType } from '../../immersive/gameplay.ts';
+import { MODES } from '../../immersive/gameplay.ts';
+import type { Mode, ObjectType } from '../../immersive/gameplay.ts';
+import { OUTLINES } from '../../immersive/outlines.ts';
 import { n, shape } from './shapes.ts';
 import type { Shape } from './shapes.ts';
 
-/** A part of the course, seen from the ground to above the highest jump. */
+/** A part of the course, as wide and as high as a drawing shows it. */
 export interface View {
     from: number;
     to: number;
+    bottom: number;
+    top: number;
 }
 
-export const TOP = 11;
-export const HEIGHT = 12.4;
 /** Room before the start line and after the finish line. */
 const MARGIN = 4;
-const BAND_WIDTH = 46;
+const BAND_WIDTH = 62;
+/** Room under the lowest surface and above the highest one. */
+const BELOW = 1.4;
+const ABOVE = 1.8;
 
-export const wholeCourse = ({ length }: LevelData): View => ({ from: -MARGIN, to: length + MARGIN });
+/** What a runner lands on, or crashes on. */
+const SOLID: readonly ObjectType[] = ['Ground', 'Ceiling', 'Block', 'Spike', 'Stalactite', 'Saw', 'Ring'];
+
+/** Lowest and highest surfaces of a part of the course. */
+function heightsOf(objects: readonly LevelObjectData[], from: number, to: number) {
+    const seen = objects.filter(({ type, x, width }) => SOLID.includes(type) && x + width > from && x < to);
+    return {
+        bottom: Math.min(...seen.map(({ type, y, height }) => (type === 'Ground' ? y + height : y))),
+        top: Math.max(...seen.map(({ type, y, height }) => (type === 'Ceiling' ? y : y + height))),
+    };
+}
+
+export function wholeCourse({ objects, length }: LevelData): View {
+    const [from, to] = [-MARGIN, length + MARGIN];
+    const { bottom, top } = heightsOf(objects, from, to);
+    return { from, to, bottom: bottom - BELOW, top: top + ABOVE };
+}
 
 /** A course is far too long for one line: it is cut into bands, an even number of them to fill two columns. */
 export function bandsOf(level: LevelData): View[] {
     const { from, to } = wholeCourse(level);
     const count = 2 * Math.max(1, Math.round((to - from) / BAND_WIDTH / 2));
     const width = (to - from) / count;
-    return Array.from({ length: count }, (_, index) => ({
-        from: from + index * width,
-        to: from + (index + 1) * width,
-    }));
+    const parts = Array.from({ length: count }, (_, index) => {
+        const [left, right] = [from + index * width, from + (index + 1) * width];
+        return { from: left, to: right, ...heightsOf(level.objects, left, right) };
+    });
+    // All of the same height: the course goes up and down, each band follows it.
+    const height = Math.max(...parts.map(({ bottom, top }) => top - bottom)) + BELOW + ABOVE;
+    return parts.map(({ bottom, ...part }) => ({ ...part, bottom: bottom - BELOW, top: bottom - BELOW + height }));
 }
 
-export const viewBox = ({ from, to }: View) => `${n(from)} ${-TOP} ${n(to - from)} ${HEIGHT}`;
+export const viewBox = ({ from, to, bottom, top }: View) => `${n(from)} ${n(-top)} ${n(to - from)} ${n(top - bottom)}`;
+
+/** The side of a vehicle around this point. */
+export const outlineOf = (mode: Mode, size: number, x = 0, y = 0) =>
+    `M${OUTLINES[mode].map(([dx, dy]) => `${n(x + dx * size)} ${n(-y - dy * size)}`).join('L')}z`;
 
 const box = ({ x, y, width, height }: LevelObjectData) =>
     `M${n(x)} ${n(-y - height)}h${n(width)}v${n(height)}h${n(-width)}z`;
@@ -38,8 +67,13 @@ const oval = (x: number, y: number, rx: number, ry = rx) =>
     `M${n(x - rx)} ${n(-y)}a${n(rx)} ${n(ry)} 0 1 0 ${n(2 * rx)} 0a${n(rx)} ${n(ry)} 0 1 0 ${n(-2 * rx)} 0z`;
 const middleOf = ({ x, y, width, height }: LevelObjectData) => [x + width / 2, y + height / 2] as const;
 
-const spike = ({ x, y, width, height }: LevelObjectData) =>
-    `M${n(x)} ${n(-y)}l${n(width / 2)} ${n(-height)}l${n(width / 2)} ${n(height)}z`;
+/** A row of spikes is as wide as it has spikes. */
+function spikes({ type, x, y, width, height }: LevelObjectData) {
+    const count = Math.max(1, Math.round(width / height));
+    const half = n(width / count / 2);
+    const [foot, tip] = type === 'Spike' ? [y, height] : [y + height, -height];
+    return `M${n(x)} ${n(-foot)}${`l${half} ${n(-tip)}l${half} ${n(tip)}`.repeat(count)}z`;
+}
 
 function saw(item: LevelObjectData) {
     const [x, y] = middleOf(item);
@@ -48,8 +82,12 @@ function saw(item: LevelObjectData) {
 }
 
 /** A pad, and an arrow that says which way it throws. */
-const pad = (item: LevelObjectData) =>
-    `${box(item)}M${n(item.x + item.width * 0.22)} ${n(-item.y - item.height - 0.45)}l${n(item.width * 0.28)} -0.6l${n(item.width * 0.28)} 0.6`;
+function pad(item: LevelObjectData, objects: readonly LevelObjectData[]) {
+    const { x, y, width, height } = item;
+    const [foot, side] = hangs(item, objects) ? [y - 0.45, -1] : [y + height + 0.45, 1];
+    const arm = n(width * 0.28);
+    return `${box(item)}M${n(x + width * 0.22)} ${n(-foot)}l${arm} ${n(-0.6 * side)}l${arm} ${n(0.6 * side)}`;
+}
 
 function ring(item: LevelObjectData) {
     const [x, y] = middleOf(item);
@@ -62,48 +100,57 @@ const PORTAL_SIGNS: Partial<Record<ObjectType, string>> = {
     GravityPortal: 'm-0.35 -0.35l0.35 -0.4l0.35 0.4m0 0.7l-0.35 0.4l-0.35 -0.4',
 };
 
+/** What a portal changes is drawn in it: the speed, the size, the way down, or the vehicle. */
 function portal(item: LevelObjectData) {
     const [x, y] = middleOf(item);
-    return `${oval(x, y, item.width / 2, item.height / 2)}M${n(x)} ${n(-y)}${PORTAL_SIGNS[item.type]}`;
+    const sign = PORTAL_SIGNS[item.type];
+    const inside = sign ? `M${n(x)} ${n(-y)}${sign}` : outlineOf(MODES[item.type as keyof typeof MODES], 0.8, x, y);
+    return oval(x, y, item.width / 2, item.height / 2) + inside;
 }
 
-/** Coins, signs and gems change nothing to a run: the plan leaves them out. */
-const INKS: Record<string, (item: LevelObjectData) => string> = {
-    ground: box,
-    block: box,
-    spike,
-    saw,
-    pad,
-    ring,
-    portal,
-};
-
-function kindOf({ type, y, height }: LevelObjectData) {
-    if (type in PORTAL_SIGNS) return 'portal';
-    return type === 'Block' && y + height <= 1 ? 'ground' : type.toLowerCase();
-}
-
-/** The slabs of the ground touch each other: drawn as one, they leave no line between them. */
-function joinGround(objects: readonly LevelObjectData[]) {
-    const joined: LevelObjectData[] = [];
-    for (const slab of objects.filter((item) => kindOf(item) === 'ground').toSorted((a, b) => a.x - b.x)) {
-        const last = joined.at(-1);
-        if (last && slab.x - last.x - last.width < 0.01) last.width = slab.x + slab.width - last.x;
-        else joined.push({ ...slab });
+/** The slabs of the ground touch each other: drawn as one, they leave no line between them. So does a ceiling. */
+function drawWalls(objects: readonly LevelObjectData[], type: 'Ground' | 'Ceiling') {
+    const slabs = objects.filter((item) => item.type === type).toSorted((a, b) => a.x - b.x);
+    let d = '';
+    let close = '';
+    let end = Number.NEGATIVE_INFINITY;
+    for (const { x, y, width, height } of slabs) {
+        const [surface, far] = type === 'Ground' ? [y + height, y] : [y, y + height];
+        if (x - end > 0.01) d += `${close}M${n(x)} ${n(-far)}`;
+        d += `V${n(-surface)}H${n(x + width)}`;
+        close = `V${n(-far)}z`;
+        end = x + width;
     }
-    return joined;
+    return d + close;
 }
 
-export function drawCourse({ objects, length }: LevelData, { from, to }: View): Shape[] {
-    const pieces = [...joinGround(objects), ...objects.filter((item) => kindOf(item) !== 'ground')];
-    const shown = pieces.filter((item) => item.x + item.width > from && item.x < to);
-    const inks = Object.entries(INKS).flatMap(([kind, draw]) => {
-        const d = shown
-            .filter((item) => kindOf(item) === kind)
-            .map(draw)
-            .join('');
-        return d ? [shape('path', { class: `p-${kind}`, d })] : [];
-    });
-    if (length < to) inks.push(shape('path', { class: 'p-finish', d: `M${n(length)} -1V${-TOP}` }));
+/** Coins change nothing to a run: the plan leaves them out. */
+const INKS: readonly [kind: string, types: readonly ObjectType[], draw: typeof pad][] = [
+    ['block', ['Block'], box],
+    ['spike', ['Spike', 'Stalactite'], spikes],
+    ['saw', ['Saw'], saw],
+    ['pad', ['Pad'], pad],
+    ['ring', ['Ring'], ring],
+    [
+        'portal',
+        ['SpeedPortal', 'SizePortal', 'GravityPortal', 'CubePortal', 'ShipPortal', 'BallPortal', 'DartPortal'],
+        portal,
+    ],
+];
+
+export function drawCourse({ objects, length }: LevelData, { from, to, bottom, top }: View): Shape[] {
+    const shown = objects.filter(({ x, width }) => x + width > from && x < to);
+    const drawings = [
+        ['ground', drawWalls(shown, 'Ground') + drawWalls(shown, 'Ceiling')],
+        ...INKS.map(([kind, types, draw]) => [
+            kind,
+            shown
+                .filter(({ type }) => types.includes(type))
+                .map((item) => draw(item, objects))
+                .join(''),
+        ]),
+    ];
+    const inks = drawings.flatMap(([kind, d]) => (d ? [shape('path', { class: `p-${kind}`, d })] : []));
+    if (length < to) inks.push(shape('path', { class: 'p-finish', d: `M${n(length)} ${n(-bottom)}V${n(-top)}` }));
     return inks;
 }

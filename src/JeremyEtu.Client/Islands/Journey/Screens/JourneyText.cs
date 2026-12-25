@@ -18,5 +18,5 @@ internal static class JourneyText
 
     /// <summary>The best of Libre in the chosen landscape, on one line.</summary>
     public static string Describe(LevelRecord record) =>
-        $"Record ici : {Format(record.Score)} pts · {Format(record.Distance)} m{(record.Medal is { } medal ? $" · {medal.Name}" : "")}";
+        $"Record ici : {Format(record.Score)} pts · {Format(record.Distance)} m{(record.Medal is { } medal ? $" · {medal.Name}" : "")}";
 }

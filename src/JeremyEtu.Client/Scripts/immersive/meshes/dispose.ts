@@ -1,4 +1,10 @@
-import type { DisposableMesh } from './types.ts';
+import type * as THREE from 'three/webgpu';
+
+type DisposableMaterial = THREE.Material & { map?: THREE.Texture | null };
+type DisposableMesh = THREE.Object3D & {
+    geometry?: THREE.BufferGeometry;
+    material?: DisposableMaterial | DisposableMaterial[];
+};
 
 export function disposeMesh(mesh: DisposableMesh) {
     if (mesh.children.length) {

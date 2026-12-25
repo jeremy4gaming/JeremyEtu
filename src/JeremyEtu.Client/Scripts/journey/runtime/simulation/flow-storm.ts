@@ -9,7 +9,7 @@ import type { JourneyState } from '../state.ts';
 const STORM_TEXT: readonly [string, string, string] = Object.freeze([
     '',
     'LA TEMPÊTE APPROCHE',
-    'LA TEMPÊTE GAGNE DU TERRAIN · FIGURES !',
+    'LA TEMPÊTE GAGNE DU TERRAIN · FIGURES !',
 ]);
 
 /** The gauge, then what starts, deepens or ends Flow. */
@@ -59,7 +59,7 @@ export function stormStep(state: JourneyState, delta: number) {
     const last = code === STORM_EVENT.lastChance;
     announce(
         state,
-        last ? 'DERNIÈRE CHANCE · FILE, TENTE UNE FIGURE !' : (STORM_TEXT[storm.warn] ?? STORM_TEXT[2]),
+        last ? 'DERNIÈRE CHANCE · FILE, TENTE UNE FIGURE !' : (STORM_TEXT[storm.warn] ?? STORM_TEXT[2]),
         last || storm.warn >= 2 ? 2 : 1
     );
     emit(state, { type: 'storm:warn', level: storm.warn, lastChance: last });

@@ -557,6 +557,7 @@
 .immersive-root .im-percent {
     font: 400 calc(var(--u) * 2.3) / 1 var(--display);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     -webkit-text-stroke: calc(var(--u) * 0.18) var(--ink);
     paint-order: stroke fill;
 }
@@ -643,9 +644,10 @@
 }
 
 /* live race */
+/* On the ground, in the corner where the course has already passed: never on the runner, which can be at the top. */
 .immersive-root .im-race {
     position: absolute;
-    top: calc(var(--u) * 5.6);
+    bottom: max(calc(var(--u) * 1.2), env(safe-area-inset-bottom));
     left: max(calc(var(--u) * 1.2), env(safe-area-inset-left));
     z-index: 18;
     width: calc(var(--u) * 12);
@@ -983,6 +985,17 @@
         grid-auto-rows: calc(var(--u) * 5);
     }
     .immersive-root .im-hud-right .im-chip:not(.im-coins) {
+        display: none;
+    }
+    /* In the sky: below, it would hide what the player has to jump over. */
+    .immersive-root .im-tip {
+        top: calc(var(--u) * 7);
+        bottom: auto;
+    }
+}
+/* The smallest phones have no room for the coins next to the progress; the menu shows them. */
+@media (max-width: 360px) {
+    .immersive-root .im-hud .im-coins {
         display: none;
     }
 }

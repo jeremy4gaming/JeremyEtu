@@ -1,11 +1,21 @@
-// The rules of a run. It is played by steps of the same length, so it only depends on the steps at which the cube
-// jumps: same course and same jumps, same end on every screen. The server plays it again before it keeps a score
-// (Features/Immersive/RaceReplay.cs), with the same operations in the same order: change both together.
+// The rules of a run. They count in beats, never in seconds: a jump lasts one beat, whatever the tempo of the song. A run
+// is played by steps of the same length, so it only depends on the steps at which the button moves: same course and same
+// button, same end on every screen. The server plays it again before it keeps a score (Features/Immersive/RaceReplay.cs),
+// with the same operations in the same order: change both together.
 import { WORLD } from './config.ts';
 import { intersects, type Bounds } from './bounds.ts';
 
-/** Seconds. A screen shows what lies between two steps (runtime/gameplay.ts). */
-export const STEP = 1 / 120;
+export const STEPS_PER_BEAT = 60;
+/** Beats. A screen shows what lies between two steps (motion.ts). */
+const STEP = 1 / STEPS_PER_BEAT;
+
+/**
+ * - `Cube`: jumps from the ground, and in the air on a ring.
+ * - `Ship`: climbs as long as the button is held.
+ * - `Ball`: goes from the floor to the ceiling and back.
+ * - `Dart`: always flies at an angle, up while the button is held.
+ */
+export type Mode = 'Cube' | 'Ship' | 'Ball' | 'Dart';
 
 export interface Physics {
     x: number;
@@ -13,20 +23,26 @@ export interface Physics {
     size: number;
     speed: number;
     velocityY: number;
-    /** 1, or -1 after a portal that turns the world over. */
+    /** 1, or -1 once the world is upside down. */
     gravityDirection: number;
     grounded: boolean;
-    /** Pads, rings, portals and coins already touched: each one works once. */
+    mode: Mode;
+    /** The button is down. */
+    held: boolean;
+    /** Steps during which the last press still waits for something to do; 0 = nothing left to answer. */
+    asked: number;
+    /** Pads, rings, portals and coins already used: each one works once. */
     used: Set<RaceObject>;
 }
 
 /**
- * What is on a course. `value` is the speed that a pad or a ring throws at, the speed or the size that a portal gives, or
- * the number of a big coin.
+ * What is on a course. `value` is the speed that a pad or a ring throws at, the speed, the size or the direction of
+ * gravity that a portal gives, or the number of a big coin.
  */
 export type ObjectData =
-    | { type: 'Block' | 'Spike' | 'Saw' | 'GravityPortal' | 'Coin' | 'Sign' | 'Gem' }
-    | { type: 'Pad' | 'Ring' | 'SpeedPortal' | 'SizePortal' | 'BigCoin'; value: number };
+    | { type: 'Ground' | 'Ceiling' | 'Block' | 'Spike' | 'Stalactite' | 'Saw' | 'Coin' }
+    | { type: `${Mode}Portal` }
+    | { type: 'Pad' | 'Ring' | 'SpeedPortal' | 'SizePortal' | 'GravityPortal' | 'BigCoin'; value: number };
 export type ObjectType = ObjectData['type'];
 
 /** An object of the course, as the rules see it. */
@@ -35,84 +51,151 @@ export interface RaceObject {
     bounds: Bounds;
 }
 
-// A cube that clips the edge of a block by less than this still lands on it.
+/** Share of its size that a vehicle can be hit on. */
+const BODY: Readonly<Record<Mode, number>> = { Cube: 1, Ship: 0.8, Ball: 1, Dart: 0.4 };
+/** A press a little too early still counts: a quarter of a beat. */
+const PATIENCE = STEPS_PER_BEAT / 4;
+// A vehicle that clips the edge of a block by less than this slides over it.
 const CORNER_FORGIVENESS = 0.3;
-// Outside of these heights, the cube fell in a pit or flew away.
-const LOWEST = -15;
-const HIGHEST = 20;
+// Outside of these heights, the vehicle has left the course.
+const LOWEST = -12;
+const HIGHEST = 40;
 
 export const createPhysics = (): Physics => ({
-    x: WORLD.startX,
-    y: WORLD.groundTop + WORLD.playerSize / 2,
-    size: WORLD.playerSize,
-    speed: WORLD.runSpeed,
+    x: 0,
+    y: WORLD.cube / 2,
+    size: WORLD.cube,
+    speed: WORLD.speed,
     velocityY: 0,
     gravityDirection: 1,
     grounded: true,
+    mode: 'Cube',
+    held: false,
+    asked: 0,
     used: new Set(),
 });
 
-/** Only from the ground. */
-export function jump(physics: Physics) {
-    if (!physics.grounded) return false;
-    physics.velocityY = WORLD.baseJump * physics.gravityDirection;
-    physics.grounded = false;
-    return true;
+export function moveButton(physics: Physics) {
+    physics.held = !physics.held;
+    if (physics.held) physics.asked = PATIENCE;
 }
 
-/** Plays one step: gravity, movement, blocks, then what the cube touches. False when it crashes. */
+/** Plays one step: the button, the movement, the blocks, then what the vehicle touches. False when it crashes. */
 export function stepRun<T extends RaceObject>(
     physics: Physics,
     objects: readonly T[],
     touched?: (object: T) => void,
-    seconds = STEP
+    beats = STEP
 ): boolean {
+    steer(physics, objects, beats, touched);
+    if (!physics.held && physics.asked > 0) physics.asked -= 1;
     const previousY = physics.y;
-    physics.velocityY += WORLD.gravity * physics.gravityDirection * seconds;
-    physics.x += physics.speed * seconds;
-    physics.y += physics.velocityY * seconds;
+    physics.x += physics.speed * beats;
+    physics.y += physics.velocityY * beats;
     physics.grounded = false;
     if (!collide(physics, objects, previousY)) return false;
     touch(physics, objects, touched);
     return physics.y > LOWEST && physics.y < HIGHEST;
 }
 
-const boundsOf = ({ x, y, size }: Physics): Bounds => ({
-    left: x - size / 2,
-    right: x + size / 2,
-    bottom: y - size / 2,
-    top: y + size / 2,
-});
+/** What the button and gravity do to the speed. Half the size is twice the gravity: everything goes twice as fast. */
+function steer<T extends RaceObject>(
+    physics: Physics,
+    objects: readonly T[],
+    beats: number,
+    touched?: (object: T) => void
+) {
+    const { size, held, mode } = physics;
+    const weight = (WORLD.gravity / size) * beats;
+    switch (mode) {
+        case 'Ship': {
+            const push = (held ? weight : -weight) * WORLD.wings;
+            const speed = physics.velocityY + push * physics.gravityDirection;
+            physics.velocityY = Math.min(WORLD.shipSpeed, Math.max(-WORLD.shipSpeed, speed));
+            physics.asked = 0;
+            return;
+        }
+        case 'Dart':
+            physics.velocityY = (held ? physics.speed : -physics.speed) * physics.gravityDirection;
+            physics.asked = 0;
+            return;
+        case 'Ball':
+            if (physics.grounded && physics.asked > 0) {
+                physics.gravityDirection *= -1;
+                physics.asked = 0;
+            }
+            break;
+        case 'Cube':
+            if (physics.grounded && (held || physics.asked > 0)) {
+                physics.velocityY = WORLD.jump * physics.gravityDirection;
+                physics.asked = 0;
+            }
+            break;
+    }
+    if (!physics.grounded && physics.asked > 0) takeRing(physics, objects, touched);
+    physics.velocityY -= weight * physics.gravityDirection;
+}
+
+/** What can be hit of the vehicle. */
+export function boundsOf({ x, y, size, mode }: Physics): Bounds {
+    const half = (size * BODY[mode]) / 2;
+    return { left: x - half, right: x + half, bottom: y - half, top: y + half };
+}
+
+/** A press in the air throws the cube off the ring that it is on. */
+function takeRing<T extends RaceObject>(physics: Physics, objects: readonly T[], touched?: (object: T) => void) {
+    const cube = boundsOf(physics);
+    for (const object of objects) {
+        const { data, bounds } = object;
+        if (data.type !== 'Ring' || physics.used.has(object) || !intersects(cube, bounds)) continue;
+        physics.velocityY = data.value * physics.gravityDirection;
+        physics.asked = 0;
+        physics.used.add(object);
+        touched?.(object);
+        return;
+    }
+}
 
 function collide(physics: Physics, objects: readonly RaceObject[], previousY: number) {
-    const cube = boundsOf(physics);
+    const body = boundsOf(physics);
     for (const { data, bounds } of objects) {
-        if (!intersects(cube, bounds)) continue;
-        if (data.type === 'Spike' || data.type === 'Saw') return false;
-        if (data.type === 'Block' && !meetBlock(physics, cube, bounds, previousY)) return false;
+        if (!intersects(body, bounds)) continue;
+        switch (data.type) {
+            case 'Spike':
+            case 'Stalactite':
+            case 'Saw':
+                return false;
+            case 'Ground':
+            case 'Ceiling':
+            case 'Block':
+                if (!meetBlock(physics, body, bounds, previousY)) return false;
+        }
     }
     return true;
 }
 
-/** Lands on the block or bumps its head against it. False when the cube hits its side. */
-function meetBlock(physics: Physics, cube: Bounds, block: Bounds, previousY: number) {
-    const half = physics.size / 2;
+/** Lands on the block or bumps its head against it. False when the vehicle hits its side. */
+function meetBlock(physics: Physics, body: Bounds, block: Bounds, previousY: number) {
+    const half = (body.top - body.bottom) / 2;
     const upright = physics.gravityDirection === 1;
-    const overlap = Math.min(cube.right, block.right) - Math.max(cube.left, block.left);
+    const flies = physics.mode === 'Ship' || physics.mode === 'Dart';
+    const overlap = Math.min(body.right, block.right) - Math.max(body.left, block.left);
     // How deep the feet are in the block, and how deep the head is.
-    const feetDepth = upright ? block.top - cube.bottom : cube.top - block.bottom;
-    const headDepth = upright ? cube.top - block.bottom : block.top - cube.bottom;
+    const feetDepth = upright ? block.top - body.bottom : body.top - block.bottom;
+    const headDepth = upright ? body.top - block.bottom : block.top - body.bottom;
     const cameFromAbove = upright ? previousY - half >= block.top - 0.15 : previousY + half <= block.bottom + 0.15;
     const falling = physics.velocityY * physics.gravityDirection <= 0;
 
-    if (falling && (cameFromAbove || feetDepth <= CORNER_FORGIVENESS)) {
+    if (cameFromAbove || feetDepth <= CORNER_FORGIVENESS) {
+        // A cube that is still climbing goes past the edge without a stop.
+        if (!falling && !flies) return true;
         physics.y = upright ? block.top + half : block.bottom - half;
         physics.velocityY = 0;
         physics.grounded = true;
         return true;
     }
-    if (!falling && headDepth < overlap) {
-        // The head touches the underside: the jump stops there, the run goes on below.
+    if ((!falling && headDepth < overlap) || (flies && headDepth <= CORNER_FORGIVENESS)) {
+        // The head touches the underside: the climb stops there, the run goes on below.
         physics.y = upright ? block.bottom - half : block.top + half;
         physics.velocityY = 0;
         return true;
@@ -120,55 +203,93 @@ function meetBlock(physics: Physics, cube: Bounds, block: Bounds, previousY: num
     return false;
 }
 
-function touch<T extends RaceObject>(physics: Physics, objects: readonly T[], touched?: (object: T) => void) {
-    const cube = boundsOf(physics);
+/** What the vehicle is on changes it. */
+export function touch<T extends RaceObject>(physics: Physics, objects: readonly T[], touched?: (object: T) => void) {
+    const body = boundsOf(physics);
     for (const object of objects) {
-        if (physics.used.has(object) || !intersects(cube, object.bounds) || !act(physics, object.data)) continue;
+        if (physics.used.has(object) || !intersects(body, object.bounds) || !act(physics, object.data)) continue;
         physics.used.add(object);
         touched?.(object);
     }
 }
 
-/** False for the objects that do nothing when the cube touches them. */
+/** False for the objects that do nothing when the vehicle touches them. */
 function act(physics: Physics, data: ObjectData) {
     switch (data.type) {
         case 'Pad':
-        case 'Ring':
             physics.velocityY = data.value * physics.gravityDirection;
+            physics.grounded = false;
             return true;
         case 'SpeedPortal':
             physics.speed = data.value;
             return true;
         case 'SizePortal':
+            // The feet stay where they are.
+            physics.y += ((data.value - physics.size) / 2) * physics.gravityDirection;
             physics.size = data.value;
             return true;
         case 'GravityPortal':
-            physics.gravityDirection *= -1;
-            physics.velocityY = 0;
+            if (physics.gravityDirection === data.value) return true;
+            physics.gravityDirection = data.value;
+            physics.velocityY /= 2;
+            physics.grounded = false;
+            return true;
+        case 'CubePortal':
+        case 'ShipPortal':
+        case 'BallPortal':
+        case 'DartPortal':
+            if (physics.mode === MODES[data.type]) return true;
+            physics.mode = MODES[data.type];
+            physics.velocityY /= 2;
             return true;
         default:
             return data.type === 'Coin' || data.type === 'BigCoin';
     }
 }
 
+/** What each portal turns the vehicle into. */
+export const MODES: Readonly<Record<`${Mode}Portal`, Mode>> = {
+    CubePortal: 'Cube',
+    ShipPortal: 'Ship',
+    BallPortal: 'Ball',
+    DartPortal: 'Dart',
+};
+
 export interface Course<T extends RaceObject = RaceObject> {
     objects: readonly T[];
+    /** Where the finish line is. */
     length: number;
+    /** The objects that a vehicle at this distance can touch, in the order of the course. */
+    around: (x: number) => readonly T[];
 }
 
-/** A whole run from its jumps only: `each` sees the cube at every step. */
-export function playRun({ objects, length }: Course, jumps: readonly number[], each?: (physics: Physics) => void) {
+/** A course is looked at by stretches of this length. */
+const STRETCH = 8;
+/** Beyond each end of a stretch: more than half a vehicle and one step. */
+const MARGIN = 2;
+
+export function openCourse<T extends RaceObject>(objects: readonly T[], length: number): Course<T> {
+    const stretches = Array.from({ length: Math.ceil(length / STRETCH) + 1 }, (_, index) => {
+        const left = index * STRETCH - MARGIN;
+        const right = (index + 1) * STRETCH + MARGIN;
+        return objects.filter(({ bounds }) => bounds.right > left && bounds.left < right);
+    });
+    return { objects, length, around: (x) => stretches[Math.floor(x / STRETCH)] ?? [] };
+}
+
+/**
+ * A whole run from its button only: `button` holds the steps at which it goes down, then up, in turn. `each` sees the
+ * vehicle at every step.
+ */
+export function playRun({ around, length }: Course, button: readonly number[], each?: (physics: Physics) => void) {
     const physics = createPhysics();
     let next = 0;
     let step = 0;
     let alive = true;
     each?.(physics);
     for (; alive && physics.x < length; step += 1) {
-        if (jumps[next] === step) {
-            jump(physics);
-            next += 1;
-        }
-        alive = stepRun(physics, objects);
+        for (; button[next] === step; next += 1) moveButton(physics);
+        alive = stepRun(physics, around(physics.x));
         each?.(physics);
     }
     return { physics, steps: step, finished: alive };

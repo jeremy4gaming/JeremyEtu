@@ -8,8 +8,8 @@
     <section class="im-section">
         <h3>Audio</h3>
         <label class="im-switch"><input type="checkbox" checked="@Settings.SoundEnabled" @onchange="args => OnSound.InvokeAsync(args.Value is true)" /><span>Musique et effets</span></label>
-        <label class="im-slider"><span>Musique</span><output>@Settings.MusicVolume %</output><input type="range" min="0" max="100" value="@Settings.MusicVolume" @oninput="args => SendVolumeAsync(args, OnMusicVolume)" disabled="@(!Settings.SoundEnabled)" /></label>
-        <label class="im-slider"><span>Effets</span><output>@Settings.SfxVolume %</output><input type="range" min="0" max="100" value="@Settings.SfxVolume" @oninput="args => SendVolumeAsync(args, OnSfxVolume)" disabled="@(!Settings.SoundEnabled)" /></label>
+        <label class="im-slider"><span>Musique</span><output>@Settings.MusicVolume %</output><input type="range" min="0" max="100" value="@Settings.MusicVolume" @oninput="args => SendVolumeAsync(args, OnMusicVolume)" disabled="@(!Settings.SoundEnabled)" /></label>
+        <label class="im-slider"><span>Effets</span><output>@Settings.SfxVolume %</output><input type="range" min="0" max="100" value="@Settings.SfxVolume" @oninput="args => SendVolumeAsync(args, OnSfxVolume)" disabled="@(!Settings.SoundEnabled)" /></label>
     </section>
 
     <section class="im-section">
@@ -51,7 +51,7 @@
             <ul class="im-list">
                 @foreach (var player in Rivals.Take(8))
                 {
-                    <li><span class="im-swatch" style="background:@player.Color"></span><strong>@player.DisplayName</strong><span>@player.Status</span><b>@player.Progress %</b></li>
+                    <li><span class="im-swatch" style="background:@player.Color"></span><strong>@player.DisplayName</strong><span>@player.Status</span><b>@player.Progress %</b></li>
                 }
             </ul>
         }
@@ -68,7 +68,7 @@
             <ol class="im-list is-ranked">
                 @foreach (var score in Leaderboard.Take(6))
                 {
-                    <li><strong>@score.PlayerName</strong><span>@Tries.Count(score.Attempts)</span><b>@score.Percentage %</b></li>
+                    <li><strong>@score.PlayerName</strong><span>@Tries.Count(score.Attempts)</span><b>@score.Percentage %</b></li>
                 }
             </ol>
         }

@@ -1,4 +1,4 @@
-import { acceptsInput, isAlive, isFinished } from '../race-phase.ts';
+import { vehicleAt } from '../course.ts';
 import { reportIgnoredError } from '../report.ts';
 import { getOnlinePlayers } from './players.ts';
 import { getCollectedBigCoinSet, getEconomyState } from './economy-store.ts';
@@ -53,17 +53,25 @@ export function holdSync() {
     state.race.sync = { lastProgress: state.race.progress, lastSyncAt: performance.now() };
 }
 
+/** The page explains the button of a new vehicle: two beats before its portal, there is still time to read. */
+function vehicleSoon() {
+    const { race, level } = state;
+    const { x, speed, mode } = race.physics;
+    return level.open ? vehicleAt(level.open.course, x + 2 * speed).mode : mode;
+}
+
 function describe() {
     const { race, level } = state;
     return JSON.stringify({
         hud: {
-            levelId: level.current?.id ?? '',
-            levelName: level.current?.name ?? 'Aucun niveau',
+            levelId: level.open?.id ?? '',
+            levelName: level.open?.name ?? 'Aucun niveau',
             progress: race.progress,
             attempts: race.attempts,
-            isPaused: !acceptsInput(race),
-            isGameOver: !isAlive(race),
-            isLevelComplete: isFinished(race),
+            vehicle: vehicleSoon(),
+            isPaused: race.phase === 'paused',
+            isGameOver: race.phase === 'crashed',
+            isLevelComplete: race.phase === 'finished',
         },
         levels: level.catalog.map((entry) => ({
             id: entry.id,

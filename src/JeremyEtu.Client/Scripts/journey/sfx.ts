@@ -114,7 +114,7 @@ export function createSfx(
         return true;
     }
 
-    /** Null when the last one of the same name is too close. Nothing is built before this: a sound asked too often is cheap. */
+    /** Null when the last one of the same name is too close. Nothing is built before: a sound asked too often is cheap. */
     function startTime(name: SfxName, spec: SfxSpec, now: number) {
         const at = now + 0.004 + random() * 0.006;
         const earliest = (lastStart.get(name) ?? -Infinity) + spec.gap;

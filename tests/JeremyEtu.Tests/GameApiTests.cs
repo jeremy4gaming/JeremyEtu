@@ -35,7 +35,7 @@ public sealed class GameApiFixture : IDisposable
             $$"""{"id":"{{id}}","name":{{name}},"difficulty":1,"length":1,"theme":"T","objects":[{{objects}}]}""");
         WriteBroken("broken-name", "null", "");
         WriteBroken("broken-object", "\"N\"", "null");
-        WriteBroken("broken-value", "\"N\"", """{"type":"Pad","x":1,"y":1,"width":1,"height":1,"color":"#fff"}""");
+        WriteBroken("broken-value", "\"N\"", """{"type":"Pad","x":1,"y":1,"width":1,"height":1}""");
         File.WriteAllText(Path.Combine(courses, "broken-missing.json"), """{"id":"broken-missing"}""");
 
         _baseFactory = new WebApplicationFactory<App>();
@@ -129,7 +129,7 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     [Fact]
     public async Task TheServerPlaysARunAgainToFindItsScore()
     {
-        var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", 1, SharedRace.ToTheEnd("nebula-run").Jumps);
+        var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", 1, SharedRace.ToTheEnd("nebula-run").Button);
         using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var score = await response.Content.ReadFromJsonAsync<ScoreDto>(TestContext.Current.CancellationToken);
@@ -139,10 +139,10 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     }
 
     [Fact]
-    public async Task OnlyTheJumpsDecideTheResultOfAScore()
+    public async Task OnlyTheButtonDecidesTheResultOfAScore()
     {
         // What a forger would add to the request is ignored, and the invisible characters of the name are removed.
-        var forged = new { playerName = "Vo\u200Bya\u0007geur", levelId = "nebula-run", attempts = 3, jumps = Array.Empty<int>(), percentage = 100, finished = true };
+        var forged = new { playerName = "Vo\u200Bya\u0007geur", levelId = "nebula-run", attempts = 3, button = Array.Empty<int>(), percentage = 100, finished = true };
         using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", forged, TestContext.Current.CancellationToken);
         var score = await response.Content.ReadFromJsonAsync<ScoreDto>(TestContext.Current.CancellationToken);
         Assert.Equal(("Voyageur", 3), (score!.PlayerName, score.Attempts));
@@ -163,10 +163,10 @@ public sealed class GameApiTests(GameApiFixture fixture) : IClassFixture<GameApi
     [Theory]
     [InlineData(0, 0)]
     [InlineData(10001, 0)]
-    [InlineData(1, ReplayRequestDto.MaxJumps + 1)]
-    public async Task ScoresOutOfRangeAreRejected(int attempts, int jumps)
+    [InlineData(1, ReplayRequestDto.MaxMoves + 1)]
+    public async Task ScoresOutOfRangeAreRejected(int attempts, int moves)
     {
-        var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", attempts, [.. Enumerable.Range(0, jumps)]);
+        var request = new SubmitScoreRequestDto("Voyageur", "nebula-run", attempts, [.. Enumerable.Range(0, moves)]);
         using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores", request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

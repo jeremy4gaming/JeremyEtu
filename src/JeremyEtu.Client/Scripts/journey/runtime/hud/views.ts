@@ -30,7 +30,7 @@ export function flowView(flow: Flow, mode: RunMode) {
 }
 
 // Each state has its word and its number of pips: the colour never says it alone.
-export const STORM_LABELS = ['Tempête', 'Tempête proche', 'Elle gagne !', 'Dernière chance'];
+export const STORM_LABELS = ['Tempête', 'Tempête proche', 'Elle gagne !', 'Dernière chance'];
 export const STORM_RISE_LABEL = 'La tempête se lève';
 export const STORM_RISE_S = 2.6;
 
@@ -76,7 +76,7 @@ export function routeHintText(phase: keyof typeof ROUTE_HINTS, quiet: boolean, p
 
 const CALLOUT_S = 1.6;
 const BADGE_S = 0.9;
-const CLOSE_CALL = 'AU RAS !';
+const CLOSE_CALL = 'AU RAS !';
 
 // « SALTO · +1300 ×3 » after « SALTO » → « +1300 ×3 ».
 const after = (notice: string, start: string) => notice.slice(start.length).replace(/^\s*·\s*/, '');
@@ -103,7 +103,7 @@ export function calloutView(
 /** « Parfait » after a perfect launch, or « Au ras ! » after a close call, which wins and takes the place of its notice. */
 export function badgeView(launch: Run['lastLaunch'], seconds: number, notice: string | null, noticeUntil: number) {
     if (notice?.startsWith(CLOSE_CALL))
-        return { kind: 'close', text: 'Au ras !', detail: after(notice, CLOSE_CALL), key: `c${noticeUntil}` };
+        return { kind: 'close', text: 'Au ras !', detail: after(notice, CLOSE_CALL), key: `c${noticeUntil}` };
     if (!launch.perfect || seconds - launch.t >= BADGE_S) return null;
     return { kind: 'perfect', text: 'Parfait', detail: '', key: `p${launch.t}` };
 }

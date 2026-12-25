@@ -76,7 +76,7 @@ public sealed partial class JourneyIsland(IJSRuntime js)
     private async Task<string?> LoadEngineAsync()
     {
         var engine = await _engine.LoadAsync();
-        if (engine.Failed) return $"Chargement impossible : {engine.Error}";
+        if (engine.Failed) return $"Chargement impossible : {engine.Error}";
         if (!engine.Ok) return null;
 
         _settings = await _engine.GetSettingsAsync() ?? new();
@@ -85,7 +85,7 @@ public sealed partial class JourneyIsland(IJSRuntime js)
 
         _callbacks ??= DotNetObjectReference.Create(this);
         var start = await _engine.InitializeAsync(_stage, _callbacks, _hudRoot);
-        if (start.Failed) return $"Chargement impossible : {start.Error}";
+        if (start.Failed) return $"Chargement impossible : {start.Error}";
         if (start.Value is not { } menus) return null;
         if (menus.Levels.Count == 0) return "Aucun voyage disponible pour le moment.";
 
@@ -129,7 +129,7 @@ public sealed partial class JourneyIsland(IJSRuntime js)
 
         var scene = await _engine.SelectLevelAsync(levelId);
         _loadingScene = false;
-        if (scene.Failed) _failure = new($"Voyage indisponible : {scene.Error}", retry);
+        if (scene.Failed) _failure = new($"Voyage indisponible : {scene.Error}", retry);
         if (!scene.Ok) return false;
 
         var level = _levels.Single(level => level.Id == levelId);

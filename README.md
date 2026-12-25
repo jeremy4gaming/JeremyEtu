@@ -26,7 +26,7 @@
 <table>
   <tr>
     <td width="50%"><img src="docs/images/horizons.jpg" alt="Un glisseur dans un désert de dunes" /><br /><sub><b>Horizons</b> : un jeu de glisse en 3D, avec Three.js et WebGPU</sub></td>
-    <td width="50%"><img src="docs/images/immersive.jpg" alt="Un cube et trois robots en course" /><br /><sub><b>Immersive</b> : une course à un bouton, en direct contre les autres joueurs (SignalR) ou contre trois robots</sub></td>
+    <td width="50%"><img src="docs/images/immersive.jpg" alt="Un cube bondit par-dessus une tour de pics, devant deux robots" /><br /><sub><b>Immersive</b> : une course à un bouton, au rythme de la musique, en direct contre les autres joueurs (SignalR) ou contre trois robots</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/atelier.jpg" alt="Une pièce cotée" /><br /><sub><b>Atelier dessin</b> : tracer une pièce, régler ses longueurs et ses angles, l’exporter à l’échelle réelle</sub></td>
@@ -41,10 +41,12 @@ un robot la cherche, six écrans la jouent, le serveur la vérifie.
 
 - **Du HTML pour lire, Blazor pour jouer.** Le serveur écrit les pages de contenu, sans Blazor ni WebAssembly dans le navigateur. Les deux jeux et
   l’Atelier sont trois îlots `InteractiveAuto` : la première visite tourne sur le serveur, les suivantes en WebAssembly.
-- **Le serveur rejoue les courses.** Pour classer un score, le navigateur envoie les pas des sauts, jamais le résultat. Le serveur rejoue la course en C#,
-  avec les mêmes calculs que le jeu en TypeScript. Un test compare les deux au dernier chiffre près.
-- **Un pas de temps fixe.** Les deux jeux avancent de 1/120 de seconde, quel que soit l’écran. Dans Immersive, un appui compte aussi au moment exact où
+- **Le serveur rejoue les courses.** Pour classer un score, le navigateur envoie les moments où le bouton a bougé, jamais le résultat. Le serveur rejoue la
+  course en C#, avec les mêmes calculs que le jeu en TypeScript. Un test compare les deux au dernier chiffre près.
+- **Des pas toujours égaux.** Les deux jeux avancent par pas de même durée, quel que soit l’écran. Dans Immersive, un appui compte aussi au moment exact où
   il a eu lieu : les mêmes appuis donnent la même partie, de 30 à 240 Hz.
+- **Une course s’écrit comme une chanson.** Une partition par course, un signe par demi-temps, qui suit sa musique mesure pour mesure. Les 18 chansons sont du
+  code elles aussi : le navigateur les calcule, sans aucun fichier audio.
 - **Un robot teste les niveaux.** Il cherche un chemin avec la physique du joueur : une course impossible à finir fait échouer les tests.
 - **Le site s’ouvre sans réseau.** Un service worker garde les pages déjà vues. Un jeu ouvert une seule fois se rejoue sans réseau, avec toutes ses courses.
 - **Rien d’inutile à charger.** Pas de bibliothèque de composants, aucune ressource d’un autre site, une CSP stricte et Trusted Types sur les pages de contenu.
@@ -83,7 +85,7 @@ src/
     ├── Scripts/            Le TypeScript : journey/, immersive/, draw/, site/, et une entrée par page dans entries/
     ├── Styles/             Une feuille par page, celle d’Horizons par écran dans journey/, et les polices
     ├── tests/              Les tests des scripts (node --test), et du site dans trois navigateurs (Playwright)
-    └── tools/              Construction, dessins des pages et modèles 3D
+    └── tools/              Construction, partitions des courses, dessins des pages et modèles 3D
 tests/                      Les tests du serveur et des îlots (xUnit, bUnit)
 benchmarks/                 Les mesures du serveur (BenchmarkDotNet)
 docs/                       Jeux, déploiement, maintenance

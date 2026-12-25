@@ -147,9 +147,10 @@ function applyGrace(combo: Combo, spec: Readonly<TrickSpec>) {
 //   railId  (grind/cadence, required) stable rail id from features.ts
 //   skyway  (optional) the trick landing enters the skyway: +SKYWAY_LINKS, uncapped
 //   points / links (optional) override the table's base values (tuning hooks)
-// Returns { trick, points, links, variety, multiplier }, where points/links are what was added, trick=false marks a demoted repeat
-// (grind on a known rail = support; cadence on a known rail = no-op), and
-// multiplier is 0 when no chain is live. Returns null for a flip/reverse with
+// Returns { trick, points, links, variety, multiplier }, where points/links are
+// what was added, trick=false marks a demoted repeat (grind on a known rail =
+// support; cadence on a known rail = no-op), and multiplier is 0 when no chain
+// is live. Returns null for a flip/reverse with
 // turns < 1, and for a bonus kind (flipGrab) without a live chain. Throws on a rail kind without railId.
 export function comboTrick(combo: Combo, kind: ComboKind, params?: TrickParams): TrickResult | null {
     const spec = TRICKS[kind];

@@ -1,19 +1,19 @@
 import type { LocalPresence, PlayerPresence } from '../../shared/presence-hub.ts';
-import { isAlive, isFinished, isRaceRunning } from '../race-phase.ts';
 import { clearRemotes, removeRemote, updateRemotes, upsertRemote } from '../presence.ts';
-import { state } from './context.ts';
+import { courseId, state } from './context.ts';
 
 export function localPresence(): LocalPresence {
-    const { race, level, presence } = state;
+    const { race, presence } = state;
+    const { x, y, rotation } = race.now;
     return {
         playerName: getPlayerName(),
-        levelId: level.id ?? '',
-        x: race.physics.x,
-        y: race.physics.y,
-        rotation: race.rotationZ,
-        isAlive: isAlive(race),
-        isPaused: !isRaceRunning(race),
-        isLevelComplete: isFinished(race),
+        levelId: courseId() ?? '',
+        x,
+        y,
+        rotation,
+        isAlive: race.phase !== 'crashed',
+        isPaused: race.phase !== 'running',
+        isLevelComplete: race.phase === 'finished',
         progress: race.progress,
         attempts: race.attempts,
         color: presence.color,
@@ -29,11 +29,13 @@ export const getOnlinePlayers = () => [
 ];
 
 export const upsertRemotePlayer = (player: PlayerPresence) =>
-    upsertRemote(state.presence.remotePlayers, state.view.scene, player);
+    upsertRemote(state.presence.remotePlayers, state.view.picture?.scene, player);
 
-export const updateRemotePlayers = (delta: number) => updateRemotes(state.presence.remotePlayers, delta);
+export function updateRemotePlayers(delta: number) {
+    const { open } = state.level;
+    if (open) updateRemotes(state.presence.remotePlayers, open.course, delta);
+}
 
-export const removeRemotePlayer = (connectionId: string) =>
-    removeRemote(state.presence.remotePlayers, state.view.scene, connectionId);
+export const removeRemotePlayer = (connectionId: string) => removeRemote(state.presence.remotePlayers, connectionId);
 
-export const clearRemotePlayers = () => clearRemotes(state.presence.remotePlayers, state.view.scene);
+export const clearRemotePlayers = () => clearRemotes(state.presence.remotePlayers);

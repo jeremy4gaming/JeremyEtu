@@ -1,24 +1,23 @@
 // Immersive, seen from its page: start, stop, and what the page can ask for. The systems are in ./immersive/, around
 // the state of ./immersive/runtime/context.ts.
-import { createJumpInput } from '../immersive/input.ts';
-import { disposeMesh } from '../immersive/meshes.ts';
-import { guardTouch } from '../shared/touch-guards.ts';
-import { closeAudio } from '../immersive/sound.ts';
-import type { DotNetRef, LevelCatalogEntry } from '../immersive/state.ts';
-import { stopMusic } from '../immersive/runtime/audio.ts';
+import { closeSong } from '../immersive/runtime/audio.ts';
 import { state } from '../immersive/runtime/context.ts';
-import { restoreEconomy } from '../immersive/runtime/economy-store.ts';
-import { loadLevel } from '../immersive/runtime/level.ts';
-import { sendState } from '../immersive/runtime/sync.ts';
-import { reportIgnoredError } from '../immersive/report.ts';
 import { registerEvents } from '../immersive/runtime/controls.ts';
+import { restoreEconomy } from '../immersive/runtime/economy-store.ts';
+import { closeLevel, loadLevel } from '../immersive/runtime/level.ts';
 import { animate } from '../immersive/runtime/loop.ts';
 import { restorePlayerName } from '../immersive/runtime/player-name.ts';
 import { initializeRealtime, stopRealtime } from '../immersive/runtime/realtime.ts';
 import { restoreRecords } from '../immersive/runtime/records.ts';
 import { clearRobots } from '../immersive/runtime/robots.ts';
 import { restoreGameSettings } from '../immersive/runtime/settings.ts';
-import { initializeScene } from '../immersive/runtime/view.ts';
+import { sendState } from '../immersive/runtime/sync.ts';
+import { openPicture } from '../immersive/runtime/view.ts';
+import { reportIgnoredError } from '../immersive/report.ts';
+import { disposePicture } from '../immersive/scene.ts';
+import { closeAudio } from '../immersive/sound/engine.ts';
+import type { DotNetRef, LevelCatalogEntry } from '../immersive/state.ts';
+import { guardTouch } from '../shared/touch-guards.ts';
 
 export { loadLevel } from '../immersive/runtime/level.ts';
 export { restartLevel, returnToLobby, togglePause } from '../immersive/runtime/controls.ts';
@@ -36,29 +35,31 @@ export {
 
 export async function initializeImmersiveGame(dotNetRef: DotNetRef, courses: LevelCatalogEntry[]) {
     await disposeImmersiveGame();
-    const lifecycleVersion = state.bridge.lifecycleVersion;
-    state.bridge.dotNet = dotNetRef;
-    state.level.catalog = courses;
+    const { bridge, view, level, leaving } = state;
+    const { lifecycleVersion } = bridge;
+    bridge.dotNet = dotNetRef;
+    level.catalog = courses;
     const container = document.getElementById('threejs-container');
-    state.view.container = container;
+    view.container = container;
     if (!container) return;
 
     restoreGameSettings();
     restoreRecords();
     restoreEconomy();
     restorePlayerName();
-    initializeScene(container);
+    openPicture(container);
     // WebGPURenderer must be initialised (device request) before its first render.
-    await state.view.renderer?.init();
-    if (lifecycleVersion !== state.bridge.lifecycleVersion) return;
+    await view.picture?.renderer.init();
+    if (lifecycleVersion !== bridge.lifecycleVersion) return;
     registerEvents(container);
-    guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container, state.leaving.signal);
+    guardTouch(container.closest<HTMLElement>('.immersive-root') ?? container, leaving.signal);
     // The menu first, then the course behind it; the other players join when they can.
-    const course = loadLevel(state.level.id ?? state.level.catalog[0]?.id, false);
+    const [first] = courses;
+    const course = first ? loadLevel(first.id) : Promise.resolve();
     await sendState();
-    await state.view.renderer?.setAnimationLoop(animate);
+    await view.picture?.renderer.setAnimationLoop(animate);
     void course
-        .then(() => (lifecycleVersion === state.bridge.lifecycleVersion ? initializeRealtime() : undefined))
+        .then(() => (lifecycleVersion === bridge.lifecycleVersion ? initializeRealtime() : undefined))
         .catch((error) => reportIgnoredError('course.open', error));
 }
 
@@ -69,52 +70,20 @@ export async function disposeImmersiveGame() {
     state.notice = null;
     level.opening = null;
     level.startWhenOpen = false;
+    race.phase = 'lobby';
+    race.pointerId = null;
     stopRealtime();
-    stopMusic();
     state.leaving.abort();
     state.leaving = new AbortController();
 
-    race.input = createJumpInput();
-    race.activePointerId = null;
-
-    for (const mesh of level.meshes) {
-        disposeMesh(mesh);
-    }
-    level.meshes = [];
-    level.objects = [];
-    level.finishGate = null;
-
-    view.particles?.clear();
-    view.particles = null;
-
+    closeSong();
     clearRobots();
-    if (view.backdrop) {
-        disposeMesh(view.backdrop.group);
-        view.backdrop = null;
-    }
-    if (view.recordFlag) {
-        disposeMesh(view.recordFlag);
-        view.recordFlag = null;
-    }
-
-    if (view.player) {
-        disposeMesh(view.player.group);
-        view.scene?.remove(view.player.group);
-        view.player = null;
-    }
-
-    if (view.renderer) {
-        await view.renderer.dispose();
-        view.renderer.domElement.remove();
-        view.renderer = null;
-    }
-
-    await closeAudio();
-
-    view.scene = null;
-    view.camera = null;
-    view.sun = null;
+    closeLevel();
+    const { picture } = view;
+    view.picture = null;
+    view.recordFlag = null;
     view.look = null;
-    view.timer = null;
     view.container = null;
+    if (picture) await disposePicture(picture);
+    await closeAudio();
 }

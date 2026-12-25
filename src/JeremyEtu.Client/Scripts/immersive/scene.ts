@@ -1,46 +1,44 @@
-// three.js scene: orthographic camera, renderer, lights and player. This module creates and updates the objects; the
-// game decides when.
-
+// What stays on screen as long as the page is open: the camera, the lamps, the player and what they leave behind. The
+// runtime decides when.
+import { WebGPURenderer } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { watchGpuLoss } from '../shared/gpu-loss.ts';
 import { fitRatio, maximumPixelRatio } from '../shared/render-quality.ts';
 import type { RenderQuality } from '../shared/render-quality.ts';
-import { WebGPURenderer } from 'three/webgpu';
-import * as THREE from 'three/webgpu';
-import { createCharacter, paintCharacter } from './meshes/character.ts';
-import type { CharacterBody } from './meshes/character.ts';
+import { Effects } from './effects.ts';
+import { disposeMesh } from './meshes/dispose.ts';
+import { createFigure } from './meshes/figure.ts';
+import type { Figure } from './meshes/figure.ts';
 import { viewSize } from './motion.ts';
-import type { ViewSize } from './motion.ts';
+import type { Look, ViewSize } from './motion.ts';
 import type { Quality } from './storage.ts';
+import { Trail } from './trail.ts';
 
-interface SceneView {
+export interface Picture {
     scene: THREE.Scene;
-    timer: THREE.Timer;
     camera: THREE.OrthographicCamera;
     renderer: WebGPURenderer;
     sun: THREE.DirectionalLight;
-}
-export interface PlayerRig {
-    group: THREE.Group;
-    body: CharacterBody;
+    /** What the camera shows. */
+    size: ViewSize;
+    player: Figure;
+    trail: Trail;
+    effects: Effects;
 }
 
-// The camera looks slightly down: the blocks show their top, and the ground stays level.
-const CAMERA_OFFSET = new THREE.Vector3(0, 7, 32);
+const DISTANCE = 32;
+/** How high the camera goes to look down on the ground, or how low to look up at a ceiling. */
+const TILT = 3.8;
 const SUN_OFFSET = new THREE.Vector3(-6, 15, 14);
+const EXPOSURE = 1.1;
+/** Share of light that a beat adds. More than a tenth would be a flash, for those who cannot stand them. */
+const BEAT = 0.08;
 
 function containerSize(container: HTMLElement) {
     return {
         width: container.clientWidth || window.innerWidth,
         height: container.clientHeight || window.innerHeight,
     };
-}
-
-function frame(camera: THREE.OrthographicCamera, { width, height }: ViewSize) {
-    camera.left = -width / 2;
-    camera.right = width / 2;
-    camera.top = height / 2;
-    camera.bottom = -height / 2;
-    camera.updateProjectionMatrix();
 }
 
 /** The finest picture of each setting; the machine may ask for less (`rendering`). */
@@ -51,21 +49,21 @@ export function finestPixelRatio(container: HTMLElement, quality: Quality) {
     return maximumPixelRatio(width, height, window.devicePixelRatio, FINEST[quality]);
 }
 
-export function applyRendererQuality(renderer: WebGPURenderer, quality: Quality, rendering: RenderQuality) {
-    renderer.setPixelRatio(rendering.pixelRatio);
-    renderer.shadowMap.enabled = quality !== 'performance' && rendering.strain !== 'overwhelmed';
+export function applyRendererQuality(
+    { renderer }: Pick<Picture, 'renderer'>,
+    quality: Quality,
+    { pixelRatio, strain }: RenderQuality
+) {
+    renderer.setPixelRatio(pixelRatio);
+    renderer.shadowMap.enabled = quality !== 'performance' && strain !== 'overwhelmed';
 }
 
-export function createScene(container: HTMLElement, quality: Quality, rendering: RenderQuality): SceneView {
-    const scene = new THREE.Scene();
-    const timer = new THREE.Timer();
-
-    const { width, height } = containerSize(container);
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-    frame(camera, viewSize(width, height));
-    // The backdrop is attached to the camera.
-    scene.add(camera);
-
+export function createPicture(
+    container: HTMLElement,
+    quality: Quality,
+    rendering: RenderQuality,
+    color: string
+): Picture {
     const renderer = new WebGPURenderer({
         antialias: quality !== 'performance',
         alpha: true,
@@ -73,20 +71,25 @@ export function createScene(container: HTMLElement, quality: Quality, rendering:
     });
     watchGpuLoss(renderer, container);
     fitRatio(rendering, finestPixelRatio(container, quality));
-    applyRendererQuality(renderer, quality, rendering);
-    renderer.setSize(width, height);
+    applyRendererQuality({ renderer }, quality, rendering);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     container.replaceChildren(renderer.domElement);
 
-    const view = { scene, timer, camera, renderer, sun: addLights(scene) };
-    aimCamera(view, 0, 0);
-    return view;
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const player = createFigure(color);
+    const trail = new Trail();
+    const effects = new Effects();
+    // The landscape goes with the camera.
+    scene.add(camera, player.group, trail.mesh, effects.group);
+    const picture = { scene, camera, renderer, sun: addLamps(scene), size: viewSize(1, 1), player, trail, effects };
+    fitWindow(picture, container);
+    return picture;
 }
 
-function addLights(scene: THREE.Scene) {
+function addLamps(scene: THREE.Scene) {
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3b3357, 1.25));
     const sun = new THREE.DirectionalLight(0xfff4e0, 2);
     sun.castShadow = true;
@@ -100,31 +103,36 @@ function addLights(scene: THREE.Scene) {
     return sun;
 }
 
-/** Looks at a point of the run; the light follows, so that shadows exist all along the level. */
-export function aimCamera({ camera, sun }: Pick<SceneView, 'camera' | 'sun'>, x: number, y: number) {
-    camera.position.set(x + CAMERA_OFFSET.x, y + CAMERA_OFFSET.y, CAMERA_OFFSET.z);
+export function fitWindow(picture: Picture, container: HTMLElement) {
+    const { width, height } = containerSize(container);
+    const { camera, renderer } = picture;
+    const size = viewSize(width, height);
+    camera.left = -size.width / 2;
+    camera.right = size.width / 2;
+    camera.top = size.height / 2;
+    camera.bottom = -size.height / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+    picture.size = size;
+}
+
+/** Looks at a point of the course; the sun follows, so that there are shadows all along it. */
+export function aimCamera({ camera, sun }: Picture, { x, y, tilt }: Omit<Look, 'aim'>) {
+    camera.position.set(x, y + tilt * TILT, DISTANCE);
     camera.lookAt(x, y, 0);
     // Whole units only: the edges of the shadows do not shimmer.
-    const step = Math.round(x);
-    sun.position.set(step + SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z);
-    sun.target.position.set(step, 0, 0);
+    const [atX, atY] = [Math.round(x), Math.round(y)];
+    sun.position.set(atX + SUN_OFFSET.x, atY + SUN_OFFSET.y, SUN_OFFSET.z);
+    sun.target.position.set(atX, atY, 0);
 }
 
-export function resizeScene({ camera, renderer }: Pick<SceneView, 'camera' | 'renderer'>, container: HTMLElement) {
-    const { width, height } = containerSize(container);
-    frame(camera, viewSize(width, height));
-    renderer.setSize(width, height);
+export function drawPicture({ renderer, scene, camera }: Picture, flash: number) {
+    renderer.toneMappingExposure = EXPOSURE * (1 + BEAT * flash);
+    renderer.render(scene, camera);
 }
 
-export function createPlayerRig(scene: THREE.Scene, color: THREE.ColorRepresentation, x: number, y: number): PlayerRig {
-    const rig = createCharacter(color);
-    rig.group.position.set(x, y, 0);
-    scene.add(rig.group);
-    return rig;
-}
-
-export function paintPlayerRig(rig: PlayerRig | null, color: THREE.ColorRepresentation) {
-    if (rig) {
-        paintCharacter(rig.body, color);
-    }
+export async function disposePicture({ renderer, player, trail, effects }: Picture) {
+    for (const root of [player.group, trail.mesh, effects.group]) disposeMesh(root);
+    await renderer.dispose();
+    renderer.domElement.remove();
 }

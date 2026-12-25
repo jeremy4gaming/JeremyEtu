@@ -1,13 +1,15 @@
-// How a robot learns a course: it plays it, with the physics of the player, until a run reaches the end.
-import { createPhysics, jump, stepRun } from './gameplay.ts';
+// How a robot learns a course: it plays it, with the physics of the player, until a run reaches the end. It only moves
+// the button on a quarter of a beat: a course that it finishes can be played in rhythm.
+import { STEPS_PER_BEAT, createPhysics, moveButton, stepRun } from './gameplay.ts';
 import type { Course, ObjectType, Physics, RaceObject } from './gameplay.ts';
 
-export interface RobotPlan extends Course {
-    /** Distance at which the robot starts to jump over an obstacle: a careful robot jumps early. */
+export interface RobotPlan {
+    course: Course;
+    /** Beats: how long before an obstacle the robot moves. A careful one moves early. */
     reach: number;
-    /** Share of the level after which the robot stops jumping and crashes; 1 = it tries to finish. */
+    /** Share of the course after which the robot lets go of the button and crashes; 1 = it tries to finish. */
     giveUpAt?: number;
-    /** Every try, the last one included: the way of the cube since the choice that started it. */
+    /** Every try, the last one included: the way of the vehicle since the choice that started it. */
     onTry?: (way: readonly Point[], run: Readonly<Run>) => void;
 }
 
@@ -17,100 +19,142 @@ export type Point = readonly [x: number, y: number];
 interface Run {
     physics: Physics;
     step: number;
-    jumps: number[];
+    button: number[];
     alive: boolean;
 }
 
-// The hardest course takes about 1,400 tries. After this many, the robot keeps the best run found so far.
-const MAX_TRIES = 10_000;
-const BUCKET = 8;
-const BUCKET_MARGIN = 3;
+/** A place to go on from, and what the button does first. */
+interface Choice {
+    run: Run;
+    held: boolean;
+}
 
-const copyOf = ({ physics, step, jumps, alive }: Run): Run => ({
+const STEPS_PER_CHOICE = STEPS_PER_BEAT / 4;
+// After this many tries, the robot keeps the best run found so far.
+const MAX_TRIES = 10_000;
+
+const startRun = (): Run => ({ physics: createPhysics(), step: 0, button: [], alive: true });
+const copyOf = ({ physics, step, button, alive }: Run): Run => ({
     physics: { ...physics, used: new Set(physics.used) },
     step,
-    jumps: [...jumps],
+    button: [...button],
     alive,
 });
 
 /** Two runs at the same place on the same step have the same future. */
-const placeOf = ({ physics: { x, y, gravityDirection }, step }: Run) =>
-    `${step}|${Math.round(y * 20)}|${gravityDirection}|${Math.round(x * 4)}`;
+const placeOf = ({ physics: { x, y, velocityY, gravityDirection }, step }: Run) =>
+    [step, Math.round(x * 4), Math.round(y * 10), Math.round(velocityY * 2), gravityDirection].join('|');
 
-const WITHOUT_EFFECT: readonly ObjectType[] = ['Coin', 'BigCoin', 'Sign', 'Gem'];
+const SOLID: readonly ObjectType[] = ['Ground', 'Ceiling', 'Block'];
+const HURTS: readonly ObjectType[] = ['Spike', 'Stalactite', 'Saw'];
+const flies = ({ mode }: Physics) => mode === 'Ship' || mode === 'Dart';
 
-/** Only the objects around the robot are tested, and those that can change its way. */
-function nearbyObjects(objects: readonly RaceObject[]) {
-    const relevant = objects.filter(({ data }) => !WITHOUT_EFFECT.includes(data.type));
-    const buckets = new Map<number, RaceObject[]>();
-    return (x: number) => {
-        const index = Math.floor(x / BUCKET);
-        let bucket = buckets.get(index);
-        if (!bucket) {
-            const left = index * BUCKET - BUCKET_MARGIN;
-            const right = (index + 1) * BUCKET + BUCKET_MARGIN;
-            bucket = relevant.filter(({ bounds }) => bounds.right > left && bounds.left < right);
-            buckets.set(index, bucket);
-        }
-        return bucket;
-    };
-}
-
-const OBSTACLES: readonly ObjectType[] = ['Block', 'Spike', 'Saw'];
-
-function obstacleAhead({ x, y, size }: Physics, objects: readonly RaceObject[], reach: number) {
+/** Whether something is to be jumped over: an obstacle, a wall or the edge of a hole. */
+function isStopped({ x, y, size, speed, gravityDirection }: Physics, objects: readonly RaceObject[], reach: number) {
     const front = x + size / 2;
-    return objects.some(
-        ({ data, bounds }) =>
-            OBSTACLES.includes(data.type) &&
-            bounds.left > front &&
-            bounds.left < front + reach &&
-            bounds.bottom < y + size / 2 - 0.1 &&
-            bounds.top > y - size / 2 + 0.1
-    );
+    const feet = y - (size / 2) * gravityDirection;
+    let supported = false;
+    for (const { data, bounds } of objects) {
+        const solid = SOLID.includes(data.type);
+        if (!solid && !HURTS.includes(data.type)) continue;
+        const inTheWay = bounds.bottom < y + size * 0.15 && bounds.top > y - size * 0.15;
+        if (inTheWay && bounds.left > front && bounds.left < front + reach * speed) return true;
+        const surface = gravityDirection === 1 ? bounds.top : bounds.bottom;
+        const next = front + speed / 10;
+        if (solid && Math.abs(surface - feet) < 0.4 && bounds.left < next && bounds.right > next) supported = true;
+    }
+    return !supported;
 }
 
-/** On the ground, the robot jumps or runs on. When it crashes, it goes back to its last choice and tries the other one. */
-export function findJumps({ objects, length, reach, giveUpAt = 1, onTry }: RobotPlan) {
-    const near = nearbyObjects(objects);
-    const giveUpX = giveUpAt >= 1 ? Number.POSITIVE_INFINITY : length * giveUpAt;
-    const start: Run = { physics: createPhysics(), step: 0, jumps: [], alive: true };
-    const aside = [start];
-    const seen = new Set<string>();
-    let best = start;
+/** The middle of the opening ahead that is the closest to a ship or a dart. */
+function openingAhead({ x, y, speed }: Physics, objects: readonly RaceObject[], reach: number) {
+    const walls = objects
+        .filter(({ data }) => SOLID.includes(data.type) || HURTS.includes(data.type))
+        .map(({ bounds }) => bounds)
+        .filter(({ left, right }) => right > x && left < x + reach * speed)
+        .toSorted((a, b) => a.bottom - b.bottom);
+    let opening = y;
+    let nearest = Number.POSITIVE_INFINITY;
+    let floor = Number.NEGATIVE_INFINITY;
+    for (const { bottom, top } of [...walls, { bottom: Number.POSITIVE_INFINITY, top: 0 }]) {
+        const distance = Math.max(floor - y, y - bottom, 0);
+        if (bottom - floor > 1 && distance < nearest) {
+            nearest = distance;
+            opening = (Math.max(floor, y - 3) + Math.min(bottom, y + 3)) / 2;
+        }
+        floor = Math.max(floor, top);
+    }
+    return opening;
+}
 
-    const play = (run: Run, jumpNow: boolean) => {
-        if (jumpNow && jump(run.physics)) run.jumps.push(run.step);
-        run.alive = stepRun(run.physics, near(run.physics.x));
-        run.step += 1;
-    };
-    /** Follows one choice and leaves the other aside. False where a run has already been. */
+const isOnRing = ({ x, y, size, used }: Physics, objects: readonly RaceObject[]) =>
+    objects.some((object) => {
+        const { left, right, bottom, top } = object.bounds;
+        const [away, above] = [(left + right) / 2 - x, (bottom + top) / 2 - y];
+        return object.data.type === 'Ring' && !used.has(object) && Math.hypot(away, above) < size;
+    });
+
+/** What the robot would do with the button; null where it changes nothing. */
+function wish(physics: Physics, objects: readonly RaceObject[], reach: number) {
+    if (flies(physics)) return physics.y + physics.velocityY * 0.15 < openingAhead(physics, objects, reach);
+    if (physics.grounded) return isStopped(physics, objects, reach);
+    return isOnRing(physics, objects) ? true : null;
+}
+
+function moveTo(run: Run, held: boolean) {
+    if (run.physics.held === held) return;
+    moveButton(run.physics);
+    run.button.push(run.step);
+}
+
+export function findRun({ course: { around, length }, reach, giveUpAt = 1, onTry }: RobotPlan) {
+    const giveUpX = giveUpAt >= 1 ? Number.POSITIVE_INFINITY : length * giveUpAt;
+    const aside: Choice[] = [
+        { run: startRun(), held: true },
+        { run: startRun(), held: false },
+    ];
+    const seen = new Set<string>();
+    let best = startRun();
+
+    /** Follows one choice and leaves the other aside. */
     const choose = (run: Run) => {
-        const place = placeOf(run);
-        if (seen.has(place)) return false;
-        seen.add(place);
-        const jumpNow = obstacleAhead(run.physics, near(run.physics.x), reach);
-        const other = copyOf(run);
-        play(other, !jumpNow);
-        aside.push(other);
-        play(run, jumpNow);
-        return true;
+        const held = wish(run.physics, around(run.physics.x), reach);
+        if (held === null) return false;
+        aside.push({ run: copyOf(run), held: !held });
+        return held;
+    };
+    /** A quarter of a beat. */
+    const play = (run: Run, held: boolean, way: Point[]) => {
+        const { physics } = run;
+        // A cube only answers a new press: the one before has to be over.
+        if (!flies(physics)) moveTo(run, false);
+        moveTo(run, held);
+        for (let count = 0; count < STEPS_PER_CHOICE && run.alive && physics.x < length; count += 1) {
+            run.alive = stepRun(physics, around(physics.x));
+            run.step += 1;
+            way.push([physics.x, physics.y]);
+        }
     };
 
     for (let tries = 0; tries < MAX_TRIES; tries += 1) {
-        const run = aside.pop();
-        if (!run) break;
+        const choice = aside.pop();
+        if (!choice) break;
+        const { run } = choice;
         const { physics } = run;
         const way: Point[] = [[physics.x, physics.y]];
+        let { held } = choice;
         while (run.alive && physics.x < length) {
-            if (!physics.grounded || physics.x >= giveUpX) play(run, false);
-            else if (!choose(run)) break;
-            way.push([physics.x, physics.y]);
+            play(run, held, way);
+            const place = placeOf(run);
+            // A robot does not walk twice in its own steps.
+            if (seen.has(place)) break;
+            seen.add(place);
+            held = physics.x < giveUpX && choose(run);
         }
         onTry?.(way, run);
-        if (run.alive && physics.x >= length) return { jumps: run.jumps, finished: true };
+        if (run.alive && physics.x >= length) return { button: run.button, finished: true };
         if (physics.x > best.physics.x) best = run;
         if (physics.x >= giveUpX) break;
     }
-    return { jumps: best.jumps, finished: false };
+    return { button: best.button, finished: false };
 }

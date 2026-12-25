@@ -21,7 +21,7 @@ const MARKUP = `
             <button type="button" data-command="exit" aria-keyshortcuts="Escape">${icon('back')}Quitter <kbd aria-hidden="true">Échap</kbd></button>
         </div>
         <div class="hz-photo-more" id="hz-photo-more">
-            <p id="hz-photo-help" class="hz-photo-help">Cadrer : glisser ou ← ↑ → ↓ · zoom : molette, pincer ou + − · 0 pour recentrer</p>
+            <p id="hz-photo-help" class="hz-photo-help">Cadrer : glisser ou ← ↑ → ↓ · zoom : molette, pincer ou + − · 0 pour recentrer</p>
             <div class="hz-photo-row hz-photo-grades" role="group" aria-label="Ambiance">
                 <span class="hz-photo-label" aria-hidden="true">Ambiance</span>
                 ${PHOTO_GRADES.map(({ id, label }) => `<button type="button" data-grade="${id}">${label}</button>`).join('')}

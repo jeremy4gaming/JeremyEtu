@@ -58,7 +58,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Les 3 défis de course en une descente »"
+            "hint": "Mission : « Les 3 défis de course en une descente »"
         },
         {
             "id": "S6",
@@ -88,7 +88,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Poser un double tour en repliant l’aile en vol »"
+            "hint": "Mission : « Poser un double tour en repliant l’aile en vol »"
         },
         {
             "id": "S9",
@@ -148,7 +148,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Les arches de lune : 1 500 m sans chute »"
+            "hint": "Mission : « Les arches de lune : 1 500 m sans chute »"
         },
         {
             "id": "B4",
@@ -168,7 +168,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Encaisser un combo ×5 »"
+            "hint": "Mission : « Encaisser un combo ×5 »"
         },
         {
             "id": "B6",
@@ -218,7 +218,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Encaisser un combo ×4 »"
+            "hint": "Mission : « Encaisser un combo ×4 »"
         },
         {
             "id": "T4",
@@ -228,7 +228,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Encaisser ×3 dans chaque horizon »"
+            "hint": "Mission : « Encaisser ×3 dans chaque horizon »"
         },
         {
             "id": "T5",
@@ -248,7 +248,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Succès « Voyageur accompli »."
+            "hint": "Succès « Voyageur accompli »."
         },
         {
             "id": "O0",
@@ -288,7 +288,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Mission : « Enchaîner glisse, figure et réception propre »"
+            "hint": "Mission : « Enchaîner glisse, figure et réception propre »"
         },
         {
             "id": "O4",
@@ -318,7 +318,7 @@
             "owned": false,
             "equipped": false,
             "unseen": false,
-            "hint": "Succès « Répertoire »."
+            "hint": "Succès « Répertoire »."
         },
         {
             "id": "T7",
@@ -541,7 +541,7 @@
         {
             "id": "A19",
             "name": "Répertoire",
-            "text": "Réussir chaque type de figure : salto, salto arrière, saisie, glisse, cadence.",
+            "text": "Réussir chaque type de figure : salto, salto arrière, saisie, glisse, cadence.",
             "xp": 100,
             "unlocked": false
         },
@@ -583,14 +583,14 @@
         {
             "id": "A25",
             "name": "L’œil du cyclone",
-            "text": "Libre : tenir 10 minutes face à la tempête.",
+            "text": "Libre : tenir 10 minutes face à la tempête.",
             "xp": 100,
             "unlocked": false
         },
         {
             "id": "A26",
             "name": "Au ras du monde",
-            "text": "Trois passages « au ras » en une course.",
+            "text": "Trois passages « au ras » en une course.",
             "xp": 100,
             "unlocked": false
         },

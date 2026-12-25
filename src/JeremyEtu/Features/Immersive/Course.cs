@@ -4,29 +4,41 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace JeremyEtu.Features.Immersive;
 
-/// <summary>What the rules need of a level: coins, signs and gems never change a run.</summary>
-internal sealed record Course(double Length, ImmutableArray<CourseObject> Objects)
+/// <summary>What the rules need of a level: coins never change a run.</summary>
+internal sealed class Course
 {
-    public static Course From(LevelDto level) => new(level.Length, [.. level.Objects.Select(CourseObject.From).OfType<CourseObject>()]);
-}
+    /// <summary>A course is looked at by stretches of this length.</summary>
+    private const double Stretch = 8;
+    /// <summary>Beyond each end of a stretch: more than half a vehicle and one step.</summary>
+    private const double Margin = 2;
 
-internal enum CourseObjectKind
-{
-    Block,
-    Hazard,
-    Trigger
-}
+    private readonly ImmutableArray<CourseObject>[] _stretches;
 
-internal enum EffectKind
-{
-    Bounce,
-    Speed,
-    Size,
-    GravityFlip
-}
+    private Course(double length, ImmutableArray<CourseObject> objects)
+    {
+        (Length, ObjectCount) = (length, objects.Length);
+        _stretches = [.. Enumerable.Range(0, (int)Math.Ceiling(length / Stretch) + 1).Select(index =>
+        {
+            var left = (index * Stretch) - Margin;
+            var right = ((index + 1) * Stretch) + Margin;
+            return objects.Where(item => item.Bounds.Right > left && item.Bounds.Left < right).ToImmutableArray();
+        })];
+    }
 
-[StructLayout(LayoutKind.Auto)]
-internal readonly record struct Effect(EffectKind Kind, double Value);
+    public double Length { get; }
+
+    public int ObjectCount { get; }
+
+    public static Course From(LevelDto level) => new(level.Length,
+        [.. level.Objects.Where(item => item.Type is not (GameObjectType.Coin or GameObjectType.BigCoin)).Select(CourseObject.From)]);
+
+    /// <summary>The objects that a vehicle at this distance can touch, in the order of the course.</summary>
+    public ImmutableArray<CourseObject> Around(double x)
+    {
+        var index = (int)Math.Floor(x / Stretch);
+        return index >= 0 && index < _stretches.Length ? _stretches[index] : [];
+    }
+}
 
 [StructLayout(LayoutKind.Auto)]
 internal readonly record struct Bounds(double Left, double Right, double Bottom, double Top)
@@ -34,29 +46,40 @@ internal readonly record struct Bounds(double Left, double Right, double Bottom,
     public bool Meets(in Bounds other) => Left < other.Right && Right > other.Left && Bottom < other.Top && Top > other.Bottom;
 }
 
-internal sealed record CourseObject(CourseObjectKind Kind, Bounds Bounds, Effect? Effect)
+/// <summary>An object of the course, as the rules see it.</summary>
+internal sealed record CourseObject(int Index, GameObjectType Type, Bounds Bounds, double Value)
 {
-    /// <summary>Null for an object without any effect on a run.</summary>
-    public static CourseObject? From(LevelObjectDto item) => item.Type switch
+    public static CourseObject From(LevelObjectDto item, int index) => new(index, item.Type, BoundsOf(item), item.Value ?? 0);
+
+    /// <summary>What hurts is smaller than it looks: a cube that brushes it goes on.</summary>
+    private static Bounds BoundsOf(LevelObjectDto item)
     {
-        GameObjectType.Block => new(CourseObjectKind.Block, Box(item), Effect: null),
-        GameObjectType.Spike => new(CourseObjectKind.Hazard, Inset(Box(item), side: item.Width * 0.18, bottom: 0, top: item.Height * 0.08), Effect: null),
-        GameObjectType.Saw => new(CourseObjectKind.Hazard, Inset(Box(item), item.Width * 0.1, item.Width * 0.1, item.Width * 0.1), Effect: null),
-        GameObjectType.Pad or GameObjectType.Ring => Trigger(item, EffectKind.Bounce),
-        GameObjectType.SpeedPortal => Trigger(item, EffectKind.Speed),
-        GameObjectType.SizePortal => Trigger(item, EffectKind.Size),
-        GameObjectType.GravityPortal => Trigger(item, EffectKind.GravityFlip),
-        _ => null
-    };
-
-    private static Bounds Box(LevelObjectDto item) => new(item.X, item.X + item.Width, item.Y, item.Y + item.Height);
-
-    /// <summary>Spikes and saws are smaller than they look: a cube that brushes them goes on.</summary>
-    private static Bounds Inset(Bounds box, double side, double bottom, double top) =>
-        new(box.Left + side, box.Right - side, box.Bottom + bottom, box.Top - top);
-
-    private static CourseObject Trigger(LevelObjectDto item, EffectKind effect) =>
-        new(CourseObjectKind.Trigger, Box(item), new(effect, item.Value ?? 0));
+        var box = new Bounds(item.X, item.X + item.Width, item.Y, item.Y + item.Height);
+        switch (item.Type)
+        {
+            case GameObjectType.Spike:
+            case GameObjectType.Stalactite:
+                // A row of spikes is as wide as it has spikes.
+                var inset = item.Height * 0.3;
+                box = box with { Left = box.Left + inset, Right = box.Right - inset };
+                return item.Type is GameObjectType.Spike ? box with { Top = box.Top - inset } : box with { Bottom = box.Bottom + inset };
+            case GameObjectType.Saw:
+                var edge = item.Width * 0.15;
+                return new(box.Left + edge, box.Right - edge, box.Bottom + edge, box.Top - edge);
+            case GameObjectType.SpeedPortal:
+            case GameObjectType.SizePortal:
+            case GameObjectType.GravityPortal:
+            case GameObjectType.CubePortal:
+            case GameObjectType.ShipPortal:
+            case GameObjectType.BallPortal:
+            case GameObjectType.DartPortal:
+                // Nobody goes over a portal, or under it: past its middle, a run is what the course says.
+                var middle = item.X + (item.Width / 2);
+                return new(middle, middle, double.NegativeInfinity, double.PositiveInfinity);
+            default:
+                return box;
+        }
+    }
 }
 
 /// <summary>Courses ready to be played, read once from the database: they only change when the site starts.</summary>

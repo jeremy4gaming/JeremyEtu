@@ -23,7 +23,7 @@
         }
         else if (LevelComplete)
         {
-            <div class="im-banner" role="status"><strong>Niveau terminé !</strong><span>@LevelName · @Economy.CurrentLevelBigCoins/@Economy.MaxBigCoinsPerLevel pièces · @Tries.Count(State.Hud.Attempts)</span></div>
+            <div class="im-banner" role="status"><strong>Niveau terminé !</strong><span>@LevelName · @Economy.CurrentLevelBigCoins/@Economy.MaxBigCoinsPerLevel pièces · @Tries.Count(State.Hud.Attempts)</span></div>
         }
         else if (Selected is { } level)
         {
@@ -31,7 +31,7 @@
                 <h2>@level.Name</h2>
                 <p>
                     <DifficultyMeter Level="level" />
-                    <span class="im-record">@(level.Best switch { 0 => "Jamais courue", 100 => "Terminée", _ => $"Record : {level.Best} %" })</span>
+                    <span class="im-record">@(level.Best switch { 0 => "Jamais courue", 100 => "Terminée", _ => $"Record : {level.Best} %" })</span>
                     <span class="im-course-coins"><i class="im-coin"></i>@level.Coins/@Economy.MaxBigCoinsPerLevel</span>
                 </p>
                 <p role="status">@(Notice ?? Opponents(State.OthersOn(level.Id)))</p>
@@ -68,7 +68,7 @@
                         }
                         else if (level.Best > 0)
                         {
-                            <span class="im-best">@if (level.Best == 100) { <text>Terminée</text> } else { <span class="visually-hidden">Record : </span>@level.Best<text> %</text> }</span>
+                            <span class="im-best">@if (level.Best == 100) { <text>Terminée</text> } else { <span class="visually-hidden">Record : </span>@level.Best<text> %</text> }</span>
                         }
                     </span>
                     <i class="im-level-best" style="width:@level.Best%"></i>
@@ -86,7 +86,7 @@
                 <Icon Shape="Icons.Play" />
                 <span><b>@(!Ready && Error is null ? "Chargement" : LevelComplete ? "Rejouer" : "Jouer")</b></span>
             </button>
-            <p class="im-hint"><kbd>Espace</kbd><span>Maintiens pour sauter</span></p>
+            <p class="im-hint"><kbd>Espace</kbd><span>Une seule touche, en rythme</span></p>
         </footer>
     </fieldset>
 </section>
@@ -132,13 +132,13 @@
     private string? Notice => State.Notice switch
     {
         "course" => "Cette course n’a pas pu être chargée. Choisis-la de nouveau pour réessayer.",
-        "multiplayer" => "Multijoueur indisponible : tu cours avec les robots.",
+        "multiplayer" => "Multijoueur indisponible : tu cours avec les robots.",
         _ => null
     };
 
     private static string Opponents(int others) => others switch
     {
-        0 => "Personne d’autre ici pour l’instant : trois robots courent avec toi.",
+        0 => "Personne d’autre ici pour l’instant : trois robots courent avec toi.",
         1 => "Un autre joueur est sur cette course.",
         _ => $"{others} autres joueurs sont sur cette course."
     };

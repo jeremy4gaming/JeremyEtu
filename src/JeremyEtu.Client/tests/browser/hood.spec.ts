@@ -1,6 +1,6 @@
 import { expect, test } from './site.ts';
 
-test('« Sous le capot »: the server plays the course again and only believes the jumps', async ({ page }) => {
+test('« Sous le capot »: the server plays the course again and only believes the button', async ({ page }) => {
     // The course comes just after the page.
     const course = page.waitForResponse(/\/api\/immersive\/levels\//);
     await page.goto('/sous-le-capot');
@@ -13,5 +13,5 @@ test('« Sous le capot »: the server plays the course again and only believes t
 
     await page.getByRole('button', { name: 'Annoncer 100 %' }).click();
     await send.click();
-    await expect(verdict).toContainText('Le cube s’écrase');
+    await expect(verdict).toContainText('La course s’arrête à');
 });

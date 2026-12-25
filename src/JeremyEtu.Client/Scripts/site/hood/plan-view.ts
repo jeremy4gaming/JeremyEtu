@@ -2,7 +2,7 @@
 import type { LevelData } from '../../immersive/course.ts';
 import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
-import { cubeAt, drawPlan, within } from './drawings.ts';
+import { drawPlan, vehicleOf, within } from './drawings.ts';
 import { bandsOf } from './plan.ts';
 import type { View } from './plan.ts';
 import { toElement } from './shapes.ts';
@@ -13,7 +13,7 @@ import type { Path, Search } from './trials.ts';
 interface Band {
     view: View;
     way: Element;
-    cube: Element;
+    runner: Element;
 }
 
 export class PlanView {
@@ -30,12 +30,12 @@ export class PlanView {
         root.replaceChildren(...drawn);
         this.#search = search;
         this.#failed = search.trials.length - 1;
-        this.#path = pathOf(search.course, search.jumps);
+        this.#path = pathOf(search.course, search.button);
         const views = bandsOf(level);
         this.#bands = drawn.map((band, index) => ({
             view: required(views[index], 'band'),
             way: find<Element>(band, '.p-way'),
-            cube: find<Element>(band, '.p-cube'),
+            runner: find<Element>(band, '.p-runner'),
         }));
         this.#trials = search.trials.map(() => []);
         for (const drawing of root.querySelectorAll<SVGElement>('.p-trial')) {
@@ -55,12 +55,14 @@ export class PlanView {
         );
         const { firstStep, before } = required(trials[this.#failed], 'trial');
         const until = firstStep + step - before;
-        const { points, nodes, turns } = this.#path;
-        const [x, y] = required(points[until], 'point');
-        for (const { view, way, cube } of this.#bands) {
+        const { points, nodes, poses } = this.#path;
+        const pose = required(poses[until], 'step');
+        const { d, transform } = vehicleOf(pose);
+        for (const { view, way, runner } of this.#bands) {
             way.setAttribute('d', trace(points, nodes, { ...view, until }));
-            cube.toggleAttribute('hidden', !within(view, x));
-            cube.setAttribute('transform', cubeAt([x, y], required(turns[until], 'turn')));
+            runner.toggleAttribute('hidden', !within(view, pose.x));
+            runner.setAttribute('d', d);
+            runner.setAttribute('transform', transform);
         }
         return `Essai ${this.#failed + 1} sur ${trials.length}${at < 1 ? '' : ' : arrivé'}`;
     }
@@ -72,6 +74,6 @@ export class PlanView {
             drawing.toggleAttribute('hidden', failed < this.#failed);
         }
         this.#failed = failed;
-        this.#path = pathOf(this.#search.course, required(this.#search.trials[failed], 'trial').jumps);
+        this.#path = pathOf(this.#search.course, required(this.#search.trials[failed], 'trial').button);
     }
 }

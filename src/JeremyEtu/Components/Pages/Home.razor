@@ -1,7 +1,7 @@
 @page "/"
 
 <PageHead Title="Jérémy Boulet, développeur .NET et jeux"
-          Description="Jérémy Boulet, développeur .NET : applications web, jeux dans le navigateur et Echo, un jeu de plateforme 3D en développement avec Unity.">
+          Description="Jérémy Boulet, développeur .NET : applications web, jeux dans le navigateur et Echo, un jeu de plateforme 3D en développement avec Unity.">
     <link rel="stylesheet" href="@Assets.Url("dist/styles/home.css")" />
     <script type="module" src="@Assets.Url("dist/home.js")"></script>
 </PageHead>
@@ -18,19 +18,19 @@
     <figure class="reel" data-reel aria-label="Un extrait de chaque jeu">
         <div class="reel-screen">
             <video class="is-shown" data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/horizons.avif")"
-                   aria-label="Horizons : le glisseur prend de la vitesse, saute au-dessus d’une vallée et fait un tour en l’air">
+                   aria-label="Horizons : le glisseur prend de la vitesse, saute au-dessus d’une vallée et fait un tour en l’air">
                 <source src="@Assets.Url("video/horizons-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
                 <source src="@Assets.Url("video/horizons.mp4")" type="video/mp4" />
             </video>
             <video data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/immersive.avif")"
-                   aria-label="Immersive : un cube et trois robots sautent par-dessus des pièges, dans une forêt la nuit">
-                <source src="@Assets.Url("video/immersive-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
+                   aria-label="Immersive : un cube bondit par-dessus une tour de pics, puis devient un vaisseau, dans une ville la nuit">
+                <source src="@Assets.Url("video/immersive-av1.mp4")" type="video/mp4; codecs=av01.0.08M.10" />
                 <source src="@Assets.Url("video/immersive.mp4")" type="video/mp4" />
             </video>
             <span class="reel-crest" data-reel-crest></span>
             @* The day the game has pictures of its own, a video takes the place of this one. *@
             <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/arrivee-1280.avif")" width="1280" height="720" fetchpriority="low"
-                 alt="Echo, image de concept : un village à toits rouges au pied d’un grand moulin" />
+                 alt="Echo, image de concept : un village à toits rouges au pied d’un grand moulin" />
         </div>
         <figcaption class="reel-scale">
             <a class="is-current" data-reel-name href="/journey">Horizons</a>
@@ -74,7 +74,7 @@
     </header>
     <div class="works">
         <Work Href="/journey" Title="Horizons" Image="horizons" ImageAlt="Un glisseur descend une dune rose, devant deux colonnes de pierre" Stack="Three.js, WebGPU">Prends de la vitesse dans les descentes, saute au sommet et enchaîne les figures.</Work>
-        <Work Href="/immersive" Title="Immersive" Image="immersive" ImageAlt="Un cube et trois robots en course devant une ville, la nuit" Stack="SignalR, Three.js">Saute par-dessus les pièges et arrive au bout avant les autres. Tout seul ? Trois robots prennent le départ.</Work>
+        <Work Href="/immersive" Title="Immersive" Image="immersive" ImageAlt="Un cube bondit par-dessus une tour de pics, devant une ville, la nuit" Stack="SignalR, Three.js">Un seul bouton, au rythme de la musique. Personne en face ? Trois robots prennent le départ.</Work>
         <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles" Stack="TypeScript, SVG">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
     </div>
 </section>
@@ -90,11 +90,11 @@
 <section class="section is-ruled closing" aria-labelledby="suite">
     <div>
         <h2 id="suite">Regarde sous le capot</h2>
-        <p class="lead">Un robot qui cherche son chemin, une même partie sur six écrans, un faux score que le serveur corrige : tout s’essaie sur une page.</p>
+        <p class="lead">Un robot qui cherche son chemin, une même partie sur six écrans, un faux score que le serveur corrige : tout s’essaie sur une page.</p>
         <p class="actions"><a class="button" href="/sous-le-capot">Ouvrir le capot</a></p>
     </div>
     <div>
-        <h2>Un projet, un poste, une question ?</h2>
+        <h2>Un projet, un poste, une question ?</h2>
         <p class="lead">Le plus direct est de m’écrire sur LinkedIn.</p>
         <p class="actions"><a class="button is-line" href="/a-propos#contact">Me contacter</a></p>
     </div>

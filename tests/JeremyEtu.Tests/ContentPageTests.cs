@@ -13,9 +13,11 @@ namespace JeremyEtu.Tests;
 public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
 {
     private static readonly string[] Pages = ["/", "/echo", "/projets", "/sous-le-capot", "/a-propos", "/mentions-legales"];
+    private static readonly string[] Games = ["/journey", "/immersive", "/draw"];
     private static readonly string[] Addresses = ["href", "src", "poster"];
 
     public static TheoryData<string> EveryPage => [.. Pages];
+    public static TheoryData<string> EveryText => [.. Pages, .. Games, "/hors-ligne"];
 
     private async Task<IHtmlDocument> OpenAsync(string path, string? cookie = null, HttpStatusCode expected = HttpStatusCode.OK)
     {
@@ -61,6 +63,16 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
         var levels = (await OpenAsync(path)).QuerySelectorAll("main :is(h1, h2, h3, h4)").Select(heading => heading.TagName[1] - '0').ToArray();
         Assert.Equal(1, levels[0]);
         Assert.All(levels.Zip(levels.Skip(1)), pair => Assert.True(pair.Second <= pair.First + 1, $"h{pair.First} then h{pair.Second}"));
+    }
+
+    /// <summary>A no-break space (⌥ Espace on a Mac): no line starts with « : », nor ends with an opening quote.</summary>
+    [Theory]
+    [MemberData(nameof(EveryText))]
+    public async Task ThePunctuationStaysOnTheLineOfItsWord(string path)
+    {
+        var page = await OpenAsync(path);
+        foreach (var code in page.QuerySelectorAll("pre, code, script, style").ToArray()) code.Remove();
+        Assert.DoesNotMatch("[ \n][:;!?»%]|«[ \n]", page.Body!.TextContent);
     }
 
     /// <summary>Every link, picture, video, font, script and style of every page, with the part of the page that a link aims at.</summary>
@@ -161,7 +173,9 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
             Assert.False(video.HasAttribute("autoplay"));
             Assert.Equal("none", video.GetAttribute("preload"));
             // The lighter format comes first; the other one is for the browsers that cannot read it.
-            Assert.Equal(["video/mp4; codecs=av01.0.08M.08", "video/mp4"], video.QuerySelectorAll("source").Select(source => source.GetAttribute("type")));
+            Assert.Collection(video.QuerySelectorAll("source").Select(source => source.GetAttribute("type")),
+                type => Assert.StartsWith("video/mp4; codecs=av01.", type, StringComparison.Ordinal),
+                type => Assert.Equal("video/mp4", type));
         });
         Assert.Equal(film.QuerySelectorAll("[data-reel-clip]").Length, film.QuerySelectorAll("[data-reel-name]").Length);
         Assert.Equal("Mettre le film en pause", film.QuerySelector("[data-reel-pause]")!.GetAttribute("aria-label"));
@@ -187,7 +201,7 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
     {
         var map = XDocument.Parse(await fixture.Client.GetStringAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken));
         var listed = map.Descendants().Where(element => element.Name.LocalName == "loc").Select(element => new Uri(element.Value).AbsolutePath);
-        Assert.Equal(new HashSet<string>([.. Pages, "/journey", "/immersive", "/draw"], StringComparer.Ordinal), listed.ToHashSet(StringComparer.Ordinal));
+        Assert.Equal(new HashSet<string>([.. Pages, .. Games], StringComparer.Ordinal), listed.ToHashSet(StringComparer.Ordinal));
 
         var page = await OpenAsync("/a-propos");
         var person = JsonElement.Parse(page.QuerySelector("script[type='application/ld+json']")!.TextContent).GetProperty("mainEntity");

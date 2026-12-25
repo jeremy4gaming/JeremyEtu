@@ -84,7 +84,7 @@
                     "echo": false,
                     "xp": 60,
                     "rewardName": null,
-                    "hint": "Laisse rouler sans appuyer : la rampe te monte d’elle-même."
+                    "hint": "Laisse rouler sans appuyer : la rampe te monte d’elle-même."
                 },
                 {
                     "id": "M03",
@@ -96,7 +96,7 @@
                     "echo": false,
                     "xp": 60,
                     "rewardName": null,
-                    "hint": "Suis les lignes d’éclats : elles dessinent la bonne trajectoire."
+                    "hint": "Suis les lignes d’éclats : elles dessinent la bonne trajectoire."
                 }
             ],
             "biomes": [

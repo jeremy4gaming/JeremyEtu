@@ -5,8 +5,8 @@ import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
 import { drawLane, percent } from './drawings.ts';
 import { replay } from './screens.ts';
+import type { Attempt } from './screens.ts';
 import { toElement } from './shapes.ts';
-import type { Search } from './trials.ts';
 
 interface Answer {
     percentage: number;
@@ -18,32 +18,33 @@ interface Answer {
 
 interface Request {
     levelId: string;
-    jumps: readonly number[];
+    button: readonly number[];
     percentage?: number;
 }
 
 /** What each example changes in a true run. */
-const EXAMPLES: Record<string, (jumps: readonly number[]) => Partial<Request>> = {
+const EXAMPLES: Record<string, (button: readonly number[]) => Partial<Request>> = {
     run: () => ({}),
-    claim: () => ({ jumps: [], percentage: 100 }),
-    missing: (jumps) => ({ jumps: jumps.toSpliced(Math.floor(jumps.length / 2), 1) }),
-    // The cube only lands about a hundred steps after a jump.
-    air: (jumps) => ({ jumps: [...jumps, (jumps[0] ?? 0) + 20].toSorted((a, b) => a - b) }),
+    claim: () => ({ button: [], percentage: 100 }),
+    // A press in the middle of the run, and its release.
+    missing: (button) => ({ button: button.toSpliced(2 * Math.floor(button.length / 4), 2) }),
+    // The robot lets go fifteen steps after its first press: the cube, which jumps for sixty steps, is still in the air.
+    air: ([down = 0, up = 0, ...others]) => ({ button: [down, up, up + 5, up + 8, ...others] }),
     unknown: () => ({ levelId: 'course-inventee' }),
 };
 
-export const writeRequest = ({ levelId, jumps, ...others }: Request) =>
+export const writeRequest = ({ levelId, button, ...others }: Request) =>
     [
-        `{\n  "levelId": "${levelId}",\n  "jumps": [${jumps.join(', ')}]`,
+        `{\n  "levelId": "${levelId}",\n  "button": [${button.join(', ')}]`,
         ...Object.entries(others).map(([name, value]) => `,\n  "${name}": ${value}`),
         '\n}',
     ].join('');
 
-/** The jumps of a request for this course, or null when it holds none. */
-function readJumps(text: string, courseId: string): number[] | null {
+/** The button of a request for this course, or null when it holds none. */
+function readButton(text: string, courseId: string): number[] | null {
     try {
-        const { levelId, jumps } = JSON.parse(text) as { levelId?: unknown; jumps?: unknown };
-        return levelId === courseId && Array.isArray(jumps) && jumps.every(Number.isInteger) ? jumps : null;
+        const { levelId, button } = JSON.parse(text) as { levelId?: unknown; button?: unknown };
+        return levelId === courseId && Array.isArray(button) && button.every(Number.isInteger) ? button : null;
     } catch {
         return null;
     }
@@ -51,21 +52,21 @@ function readJumps(text: string, courseId: string): number[] | null {
 
 function judge(answer: Answer, here: { x: number } | null) {
     const end = answer.finished
-        ? 'Course terminée. Le serveur vient de la rejouer : il enregistrerait 100 %.'
-        : `Le cube s’écrase à ${percent(answer.percentage)}. C’est ce que le serveur enregistrerait, quoi qu’annonce le navigateur.`;
+        ? 'Course terminée. Le serveur vient de la rejouer : il enregistrerait 100 %.'
+        : `La course s’arrête à ${percent(answer.percentage)}. C’est ce que le serveur enregistrerait, quoi qu’annonce le navigateur.`;
     if (!here) return end;
     return here.x === answer.x
-        ? `${end} Ton navigateur arrive au même endroit, au dernier chiffre : x\u00a0=\u00a0${here.x}.`
+        ? `${end} Ton navigateur arrive au même endroit, au dernier chiffre : x\u00a0=\u00a0${here.x}.`
         : `${end} Ton navigateur, lui, arrive à x\u00a0=\u00a0${here.x}.`;
 }
 
 function refuse(response: Response) {
     if (response.status === 429) {
         const wait = response.headers.get('Retry-After');
-        return `Doucement : 30 envois par minute au plus.${wait ? ` Réessaie dans ${wait} s.` : ''}`;
+        return `Doucement : 30 envois par minute au plus.${wait ? ` Réessaie dans ${wait} s.` : ''}`;
     }
     return response.status === 400
-        ? 'Refusé : le serveur ne connaît pas cette course, ou ne sait pas lire la demande.'
+        ? 'Refusé : le serveur ne connaît pas cette course, ou ne sait pas lire la demande.'
         : 'Le serveur n’a pas pu répondre. Réessaie dans un instant.';
 }
 
@@ -75,7 +76,7 @@ export class Bench {
     readonly #examples: readonly HTMLButtonElement[];
     readonly #send: HTMLButtonElement;
     #level: LevelData | null = null;
-    #search: Search | null = null;
+    #attempt: Attempt | null = null;
 
     constructor(root: HTMLElement) {
         this.#root = root;
@@ -90,10 +91,10 @@ export class Bench {
         this.#send.addEventListener('click', () => void this.#ask());
     }
 
-    open(level: LevelData, search: Search) {
+    open(level: LevelData, attempt: Attempt) {
         const first = !this.#level;
         this.#level = level;
-        this.#search = search;
+        this.#attempt = attempt;
         this.#preview();
         // The page came with the first course: what the visitor has already written or asked stays.
         if (first) return;
@@ -101,12 +102,12 @@ export class Bench {
         this.#say('', '', '');
     }
 
-    #pick(button: HTMLButtonElement) {
-        if (!this.#level || !this.#search) return;
-        const { jumps } = this.#search;
-        const change = EXAMPLES[button.dataset['example'] ?? '']?.(jumps);
-        this.#request.value = writeRequest({ levelId: this.#level.id, jumps, ...change });
-        this.#press(button);
+    #pick(example: HTMLButtonElement) {
+        if (!this.#level || !this.#attempt) return;
+        const { button } = this.#attempt;
+        const change = EXAMPLES[example.dataset['example'] ?? '']?.(button);
+        this.#request.value = writeRequest({ levelId: this.#level.id, button, ...change });
+        this.#press(example);
         this.#preview();
     }
 
@@ -116,8 +117,8 @@ export class Bench {
 
     /** What a request gives in this browser. */
     #play(request: string) {
-        const jumps = this.#level && readJumps(request, this.#level.id);
-        return jumps && this.#search ? replay(this.#search.course, jumps) : null;
+        const button = this.#level && readButton(request, this.#level.id);
+        return button && this.#attempt ? replay({ ...this.#attempt, button }) : null;
     }
 
     #preview() {
@@ -142,7 +143,7 @@ export class Bench {
             const verdict = response.ok ? judge(JSON.parse(text) as Answer, this.#play(request)) : refuse(response);
             this.#say(`${response.status} ${response.statusText}`.trim(), text, verdict);
         } catch {
-            this.#say('', '', 'Pas de réponse : vérifie ta connexion, puis réessaie.');
+            this.#say('', '', 'Pas de réponse : vérifie ta connexion, puis réessaie.');
         } finally {
             this.#send.disabled = false;
         }

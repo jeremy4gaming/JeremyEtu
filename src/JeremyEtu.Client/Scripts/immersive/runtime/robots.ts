@@ -1,108 +1,96 @@
 // Robots take the start when no other player is running at that moment.
-import * as THREE from 'three/webgpu';
-import { createCharacter, createNameLabel, disposeMesh } from '../meshes.ts';
+import { Color } from 'three/webgpu';
+import { timeOf } from '../clock.ts';
+import { STEPS_PER_BEAT } from '../gameplay.ts';
+import { disposeMesh } from '../meshes/dispose.ts';
+import { createFigure, poseFigure } from '../meshes/figure.ts';
+import { createNameLabel } from '../meshes/label.ts';
 import { hasActiveRival } from '../presence.ts';
 import { progressPercent } from '../progress.ts';
-import { isRaceRunning } from '../race-phase.ts';
-import { planRobot, robotPose } from '../robots.ts';
-import type { RobotPose, RobotRunner } from '../robots.ts';
-import { courseLength, state } from './context.ts';
+import { isOver, planRobot, robotPose } from '../robots.ts';
+import type { RobotRunner } from '../robots.ts';
+import { state } from './context.ts';
 
-// Two robots start ahead and fall on the way; the last one starts behind and finishes: a player who
-// finishes the level wins the race.
+/**
+ * Two robots start ahead and fall on the way; the last one starts behind and finishes: a player who finishes the course
+ * wins the race. `ahead` is in beats, and whole, so that all of them jump with the song.
+ */
 const LINE_UP = [
-    { name: 'Pixo', color: '#f472b6', headStart: 0.9, reach: 3, giveUpAt: 0.38 },
-    { name: 'Nox', color: '#a3e635', headStart: 0.45, reach: 1.8, giveUpAt: 0.7 },
-    { name: 'Vega', color: '#c084fc', headStart: -0.4, reach: 0.6, giveUpAt: 1 },
+    { name: 'Pixo', color: '#f472b6', ahead: 2, reach: 0.9, giveUpAt: 0.38 },
+    { name: 'Nox', color: '#a3e635', ahead: 1, reach: 0.75, giveUpAt: 0.7 },
+    { name: 'Vega', color: '#c084fc', ahead: -1, reach: 0.6, giveUpAt: 1 },
 ];
-const RACE_Z = -0.6;
+/** Behind the player. */
+const RACE_Z = -0.3;
 
 export function clearRobots() {
-    for (const { group } of state.robots.runners) {
-        state.view.scene?.remove(group);
-        disposeMesh(group);
+    for (const { figure } of state.robots.runners) {
+        figure.group.removeFromParent();
+        disposeMesh(figure.group);
     }
     state.robots.runners = [];
 }
 
 export function prepareRobots() {
     clearRobots();
-    const { level, view } = state;
-    if (!level.current || !view.scene) {
-        return;
-    }
-
-    for (const { name, color, headStart, reach, giveUpAt } of LINE_UP) {
-        const path = planRobot({ objects: level.objects, length: courseLength(), reach, giveUpAt });
-        const { group: character } = createCharacter(color, { robot: true, opacity: 0.72 });
-        const group = new THREE.Group();
-        group.add(character, createNameLabel(name, new THREE.Color(color)));
-        group.visible = false;
-        view.scene.add(group);
-        state.robots.runners.push({
-            name,
-            color,
-            headStart,
-            path,
-            group,
-            character,
-            pose: { x: 0, y: 0, rotation: 0, gravityDirection: 1 },
-            running: true,
-        });
-    }
-    resetRobots();
+    const { level, view, robots } = state;
+    const { open } = level;
+    const { picture } = view;
+    if (!open || !picture) return;
+    robots.runners = LINE_UP.map(({ name, color, ahead, reach, giveUpAt }) => {
+        const path = planRobot({ course: open.course, reach, giveUpAt });
+        const figure = createFigure(color, { robot: true, opacity: 0.72 });
+        figure.group.add(createNameLabel(name, color));
+        figure.group.position.z = RACE_Z;
+        figure.group.visible = false;
+        picture.scene.add(figure.group);
+        return { name, color, ahead: ahead * STEPS_PER_BEAT, path, figure, step: 0 };
+    });
 }
 
+/** Decided once per try: the robots neither appear nor vanish in the middle of a run. */
 export function resetRobots() {
-    state.robots.clock = 0;
-    // Decided once per attempt: the robots neither appear nor vanish in the middle of a run.
+    state.robots.time = timeOf(state.race.clock);
     state.robots.entered = !hasActiveRival(state.presence.remotePlayers);
-    for (const robot of state.robots.runners) {
-        robot.running = robotPose(robot.path, robot.headStart, robot.pose);
-    }
+    for (const robot of state.robots.runners) robot.step = stepOf(robot);
 }
 
-function robotsRace() {
-    return state.robots.entered && state.race.phase !== 'lobby';
-}
+const robotsRace = () => state.robots.entered && state.race.phase !== 'lobby';
+
+const stepOf = ({ ahead }: RobotRunner) => state.robots.time / state.race.clock.stepLength + ahead;
 
 export function updateRobots(delta: number) {
-    const { robots, race } = state;
+    const { robots, race, view, settings } = state;
     const racing = robotsRace();
     // The others go on after a crash or a finish; only a pause stops them.
-    if (racing && race.phase !== 'paused') {
-        robots.clock += delta;
-    }
+    if (racing && race.phase !== 'paused') robots.time += delta;
 
     for (const robot of robots.runners) {
-        const wasRunning = robot.running;
-        robot.running = robotPose(robot.path, robots.clock + robot.headStart, robot.pose);
-        robot.group.visible = racing && (robot.running || robot.path.finished);
-        placeCharacter(robot.group, robot.character, robot.pose);
-        if (racing && wasRunning && !robot.running && !robot.path.finished && isRaceRunning(race)) {
-            state.view.particles?.burst(robot.group.position.clone(), robot.color);
+        const { path, figure, color } = robot;
+        const before = robot.step;
+        robot.step = stepOf(robot);
+        const out = isOver(path, robot.step);
+        figure.group.visible = racing && (!out || path.finished);
+        if (!racing) continue;
+        const pose = robotPose(path, robot.step);
+        poseFigure(figure, pose);
+        const falls = out && !isOver(path, before) && !path.finished;
+        if (falls && race.phase === 'running' && !settings.reducedEffects) {
+            view.picture?.effects.burst(pose, new Color(color), 20, 8);
         }
     }
 }
 
-function placeCharacter(group: THREE.Object3D, character: THREE.Object3D, pose: RobotPose) {
-    group.position.set(pose.x, pose.y, RACE_Z);
-    character.rotation.z = pose.rotation;
-    character.scale.y = pose.gravityDirection;
-}
-
 /** The robots as the race board shows them. */
 export function robotStandings() {
-    if (!robotsRace() || !state.level.current) {
-        return [];
-    }
-
-    return state.robots.runners.map((robot: RobotRunner) => ({
-        playerName: robot.name,
-        color: robot.color,
-        progress: progressPercent(Math.max(0, robot.pose.x), courseLength()),
-        isAlive: robot.running || robot.path.finished,
-        isLevelComplete: !robot.running && robot.path.finished,
+    const { open } = state.level;
+    if (!open || !robotsRace()) return [];
+    return state.robots.runners.map(({ name, color, path, step }) => ({
+        playerName: name,
+        color,
+        progress: progressPercent(Math.max(0, robotPose(path, step).x), open.course.length),
+        isAlive: !isOver(path, step) || path.finished,
+        isLevelComplete: isOver(path, step) && path.finished,
         isRobot: true,
     }));
 }

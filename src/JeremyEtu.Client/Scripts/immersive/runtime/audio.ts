@@ -1,42 +1,37 @@
-import { isRaceRunning } from '../race-phase.ts';
-import { openBus, playSfx, scheduleMusicBeat } from '../sound.ts';
-import type { SfxKind } from '../sound.ts';
-import { courseTheme, state } from './context.ts';
+// The sound of a run: its song, which follows it second for second, and a note for each thing that happens.
+import { timeOf } from '../clock.ts';
+import { SongPlayer } from '../music/player.ts';
+import { openBus, wakeAudio } from '../sound/engine.ts';
+import { playSfx } from '../sound/sfx.ts';
+import type { SfxKind } from '../sound/sfx.ts';
+import { state } from './context.ts';
 
-/** Seconds of music written ahead: a late timer leaves no hole in it. */
-const AHEAD = 0.18;
-
-export function stopMusic() {
-    clearInterval(state.music.timer);
-    state.music.timer = 0;
+/** Renders the song of the course while the player looks at the menu. */
+export function openSong() {
+    closeSong();
+    const { settings, level } = state;
+    if (settings.soundEnabled && level.open) state.song = new SongPlayer(level.open.song);
 }
 
-/** From its first beat, or as it goes when it already plays for this course. */
-export function startMusicForLevel(force = false) {
-    const { music, level, settings } = state;
-    const bus = openBus(settings, 'music');
-    if (!bus || !level.id || (!force && music.timer && music.levelId === level.id)) {
-        return;
-    }
-
-    stopMusic();
-    music.levelId = level.id;
-    music.beat = 0;
-    music.nextBeatTime = bus.context.currentTime + 0.06;
-    writeMusic();
-    music.timer = window.setInterval(() => {
-        if (isRaceRunning(state.race)) writeMusic();
-    }, 50);
+export function closeSong() {
+    state.song?.dispose();
+    state.song = null;
 }
 
-function writeMusic() {
+/** To be called from a gesture of the player. */
+export const wakeSound = () => wakeAudio(state.settings);
+
+/** Asked at every image of a run. */
+export function followSong() {
+    const { clock } = state.race;
     const bus = openBus(state.settings, 'music');
-    if (!bus) return;
-    while (state.music.nextBeatTime < bus.context.currentTime + AHEAD) {
-        scheduleMusicBeat(bus, state.music, courseTheme().music);
-    }
+    if (bus) state.song?.follow(bus, timeOf(clock), clock.shownAt);
 }
+
+export const stopSong = () => state.song?.stop();
+export const crashSong = () => state.song?.crash();
 
 export function playSound(kind: SfxKind) {
-    playSfx(state.settings, kind, courseTheme().music);
+    const bus = openBus(state.settings, 'sfx');
+    if (bus && state.level.open) playSfx(bus, kind, state.level.open.song);
 }

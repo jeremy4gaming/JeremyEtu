@@ -67,8 +67,8 @@ Presque tous ces oublis font échouer un test ; mieux vaut les connaître avant.
 
 | Ce qui change | Ce qu’il faut faire avec |
 | --- | --- |
-| Une règle d’Immersive | `gameplay.ts` et `RaceReplay.cs`, dans le même ordre d’opérations, puis `npm run races:write` et `npm run draw` |
-| Une course d’Immersive | `npm run races:write`, puis `npm run draw` |
+| Une règle d’Immersive | `gameplay.ts` et `RaceReplay.cs`, dans le même ordre d’opérations, puis `npm run courses:write`, `races:write` et `draw` |
+| Une course ou une chanson d’Immersive | `scores.ts` et `songs.ts`, mesure pour mesure, puis les trois mêmes commandes |
 | Un dessin de l’accueil ou de « Sous le capot » | `npm run draw` : il écrit `Components/Drawings/`, que les pages montrent avant tout script |
 | Une page en plus | `sitemap.xml`, `SiteLinks.razor` et la liste de `ContentPageTests` |
 | Un code cité par « Sous le capot » | le début de l’extrait dans `Hood.razor`, et le fichier dans le projet serveur s’il change de place |
@@ -95,11 +95,11 @@ Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main 
 
 Toujours sur une version publiée, avec `ASPNETCORE_ENVIRONMENT=Production` : en développement, rien n’est compressé ni gardé en cache.
 
-Poids d’une première visite, mesuré le 24 décembre 2026, fichiers compressés :
+Poids d’une première visite, mesuré le 25 décembre 2026, fichiers compressés :
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 839 Ko | 299 Ko | 162 Ko | 1 321 Ko | 1 576 Ko | 3 472 Ko |
+| 892 Ko | 299 Ko | 172 Ko | 1 313 Ko | 1 525 Ko | 3 390 Ko |
 
 En quittant un jeu ou l’Atelier pour la première fois, le navigateur prend encore 560 Ko : le moteur .NET, que Blazor laisse sinon pour la deuxième visite
 (`NextVisit` dans `AssetUrls.cs`). La deuxième visite ne télécharge alors plus rien.

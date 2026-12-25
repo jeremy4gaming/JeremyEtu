@@ -87,7 +87,7 @@ function survey(level: Level, x: number) {
         y: Y(altitude),
         distance: String(x),
         altitude: two.format(altitude),
-        slope: `${signed.format(terrainSlope(level, x) * 100)} %`,
+        slope: `${signed.format(terrainSlope(level, x) * 100)} %`,
     };
 }
 

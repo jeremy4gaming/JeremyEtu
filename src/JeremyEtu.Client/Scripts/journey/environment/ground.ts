@@ -41,9 +41,9 @@ export function createGroundSurfaces(
     const sandBase = uniform(lookA.sandBase.clone());
     const sandLight = uniform(lookA.sandLight.clone());
     const sandHighlight = uniform(lookA.accent.clone());
-    // Far from the start, `sin(x * 33)` loses its precision in float32, and the grain shimmers as the camera moves. World x
-    // is therefore counted from an origin kept on the CPU (a multiple of PATTERN_WRAP), and each frequency has a phase of its
-    // own in float64: the arguments stay small at any distance, and nothing shows when the origin moves.
+    // Far from the start, `sin(x * 33)` loses its precision in float32, and the grain shimmers as the camera moves. So
+    // world x is counted from an origin kept on the CPU (a multiple of PATTERN_WRAP), and each frequency has its own phase
+    // in float64: the arguments stay small at any distance, and nothing shows when the origin moves.
     const patternBase = uniform(0);
     const patternX = positionWorld.x.sub(patternBase).toVarying('v_journeyPatternX');
     const patternPhases: Array<{ frequency: number; phase: ReturnType<typeof uniform> }> = [];

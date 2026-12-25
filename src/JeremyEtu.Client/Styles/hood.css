@@ -232,7 +232,7 @@
             stroke-width: 2.6;
         }
 
-        & .p-cube {
+        & .p-runner {
             fill: var(--sun);
             stroke: var(--paper);
             stroke-width: 1.5;
@@ -322,6 +322,7 @@
             color: var(--ink-soft);
             font-family: var(--lettering);
             letter-spacing: 0.02em;
+            white-space: nowrap;
         }
     }
 
@@ -505,8 +506,18 @@
         }
 
         .lanes li {
-            grid-template-columns: 3.75rem minmax(0, 1fr) 3rem;
-            gap: 0.6rem;
+            grid-template-columns: 4.1rem minmax(0, 1fr) 3rem;
+            gap: 0.5rem;
+        }
+
+        /* The two sides of a hole would touch. */
+        .lanes,
+        .own-lane {
+            & .p-ground,
+            & .p-block,
+            & .p-spike {
+                stroke-width: 0.6;
+            }
         }
     }
 }

@@ -39,7 +39,7 @@ public sealed partial class JourneyIsland
         _starting = true;
         var start = await _engine.StartAsync(_mode, PlayerName, seed);
         _starting = false;
-        if (start.Failed) _failure = new($"Démarrage impossible : {start.Error}", InitializeAsync);
+        if (start.Failed) _failure = new($"Démarrage impossible : {start.Error}", InitializeAsync);
         if (!start.Value) return;
 
         await BeginRunAsync(_mode);
@@ -67,7 +67,7 @@ public sealed partial class JourneyIsland
         _starting = false;
         if (!start.Value)
         {
-            _voyageNote = start.Failed ? $"Le voyage n’a pas pu partir : {start.Error}" : "Le voyage n’a pas pu partir. Réessaie dans un instant.";
+            _voyageNote = start.Failed ? $"Le voyage n’a pas pu partir : {start.Error}" : "Le voyage n’a pas pu partir. Réessaie dans un instant.";
             // The prologue has no room for the note: the list of chapters shows it.
             if (_screen == JourneyScreen.Premise) ShowModes();
             return;

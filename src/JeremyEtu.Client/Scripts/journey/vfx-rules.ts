@@ -209,7 +209,7 @@ export interface StormPlume extends PlumeEdge {
     front: PlumeEdge;
 }
 
-/** In units from the left edge of the view, where `riderOffset` is the rider. Written into `out`: a frame allocates nothing. */
+/** In units from the left edge of the view, with the rider at `riderOffset`. Written in `out`: nothing is allocated. */
 export function stormPlume(
     danger: number,
     layout: LayoutClass,

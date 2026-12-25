@@ -15,7 +15,7 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224164907_TypedLevelObjects";
+    public override string LastMigrationId => "20261225024815_CoursesWithoutColors";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -59,11 +59,6 @@ partial class GameDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Position")
                     .HasColumnType("INTEGER");
-
-                b.Property<string>("Color")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("TEXT");
 
                 b.Property<double>("Height")
                     .HasColumnType("REAL");

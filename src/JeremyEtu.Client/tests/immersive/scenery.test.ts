@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Mesh, Object3D } from 'three/webgpu';
 import { createBackdrop, scrollBackdrop } from '../../Scripts/immersive/backdrop.ts';
-import { buildMeshForObject } from '../../Scripts/immersive/meshes/object.ts';
+import { CALM_LIGHT, lightAt } from '../../Scripts/immersive/light.ts';
+import { animateStage, buildStage } from '../../Scripts/immersive/meshes/stage.ts';
+import { BEATS_PER_BAR, barsOf } from '../../Scripts/immersive/music/song.ts';
+import { SONGS } from '../../Scripts/immersive/music/songs.ts';
 import { improveRecord, parseRecords } from '../../Scripts/immersive/records.ts';
 import { themeOf } from '../../Scripts/immersive/themes.ts';
 import { isMesh } from '../../Scripts/shared/meshes.ts';
-import { levels } from '../../tools/courses.ts';
+import { readLevels } from '../../tools/courses/files.ts';
 
+const levels = await readLevels();
 const themes = [...new Set(levels.map(({ theme }) => theme))];
 
 function meshesOf(root: Object3D) {
@@ -18,9 +22,9 @@ function meshesOf(root: Object3D) {
     return meshes;
 }
 
-function assertDrawable(mesh: Mesh, name: string) {
-    const position = mesh.geometry.getAttribute('position');
-    const color = mesh.geometry.getAttribute('color');
+function assertDrawable({ geometry }: Mesh, name: string) {
+    const [position, color] = [geometry.getAttribute('position'), geometry.getAttribute('color')];
+    assert.ok(position.count > 0, `${name}: nothing to draw`);
     assert.equal(color.count, position.count, name);
     for (const attribute of [position, color]) {
         assert.ok(Array.from(attribute.array).every(Number.isFinite), `${name}: invalid vertex`);
@@ -28,9 +32,8 @@ function assertDrawable(mesh: Mesh, name: string) {
 }
 
 void test('every course names a theme of the game', () => {
-    for (const name of themes) assert.equal(themeOf(name).kind, name.toLowerCase());
-    assert.equal(themeOf('Unknown').kind, 'neon');
-    assert.equal(themeOf(undefined).kind, 'neon');
+    for (const name of themes) assert.equal(themeOf(name).kind, name);
+    assert.equal(themeOf('unknown').kind, 'neon');
 });
 
 void test('each theme has a landscape that always covers the widest screen', () => {
@@ -56,17 +59,47 @@ void test('each theme has a landscape that always covers the widest screen', () 
     }
 });
 
-void test('objects are drawn where they collide, with few draw calls', () => {
-    const theme = themeOf('Neon');
-    const kinds = new Map(levels.flatMap(({ objects }) => objects).map((object) => [object.type, object]));
-    assert.equal(kinds.size, 12);
-    for (const [type, object] of kinds) {
-        const built = buildMeshForObject({ ...object, x: 4, y: 2, width: 1.5, height: 1.5 }, theme);
-        assert.equal(built.position.x, 4.75, type);
-        assert.equal(built.position.y, 2.75, type);
-        const meshes = meshesOf(built);
-        assert.ok(meshes.length <= 3, type);
-        for (const mesh of meshes) assertDrawable(mesh, type);
+void test('a course is drawn with a few meshes for each screen, and what is taken has its own', () => {
+    for (const level of levels) {
+        const { group, objects } = buildStage(level, themeOf(level.theme));
+        const moving = new Set(objects.flatMap(({ mesh }) => mesh ?? []));
+        const still = meshesOf(group).filter((mesh) => !moving.has(mesh) && !moving.has(mesh.parent as Object3D));
+        // Three materials for each stretch of 32 units, and the arch of the finish.
+        assert.ok(still.length <= 3 * Math.ceil(level.length / 32 + 3) + 3, `${level.id}: ${still.length} meshes`);
+        for (const mesh of still) assertDrawable(mesh, level.id);
+        for (const { data, mesh } of objects) {
+            if (data.type === 'Coin' || data.type === 'BigCoin') assert.ok(mesh, `${level.id}: a coin cannot go away`);
+            if (mesh)
+                assert.deepEqual(
+                    [mesh.position.x, mesh.position.y],
+                    [data.x + data.width / 2, data.y + data.height / 2]
+                );
+        }
+    }
+});
+
+void test('the objects move with the song, and only those that are on screen', () => {
+    const [level] = levels.filter(({ objects }) => objects.filter(({ type }) => type === 'Coin').length > 8);
+    assert.ok(level);
+    const stage = buildStage(level, themeOf(level.theme));
+    const coins = stage.objects.flatMap(({ data, mesh }) => (data.type === 'Coin' && mesh ? [mesh] : []));
+    const [first, last] = [coins[0]!, coins.at(-1)!];
+    animateStage(stage, first.position.x, 3.2, CALM_LIGHT);
+    assert.notEqual(first.rotation.y, 0);
+    assert.equal(last.rotation.y, 0);
+});
+
+void test('the light beats with the song, never more than three times a second', () => {
+    for (const [id, song] of Object.entries(SONGS)) {
+        assert.ok(song.tempo <= 180, `${id}: some people cannot stand faster flashes`);
+        const beats = barsOf(song) * BEATS_PER_BAR;
+        for (let beat = 0; beat < beats; beat += 1) {
+            const [on, off] = [lightAt(song, beat), lightAt(song, beat + 0.95)];
+            assert.ok(on.flash > off.flash && on.flash <= 1.8, `${id}, beat ${beat}`);
+            assert.ok(on.landscape >= 0.5 && on.landscape <= 1.4, `${id}, beat ${beat}`);
+        }
+        assert.equal(lightAt(song, -1), CALM_LIGHT);
+        assert.equal(lightAt(song, beats), CALM_LIGHT);
     }
 });
 

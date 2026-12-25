@@ -93,7 +93,6 @@ internal sealed partial class GameContentSeeder(GameStoragePaths paths, ILogger<
                     Y = item.Y,
                     Width = item.Width,
                     Height = item.Height,
-                    Color = item.Color,
                     Value = item.Value
                 });
             }

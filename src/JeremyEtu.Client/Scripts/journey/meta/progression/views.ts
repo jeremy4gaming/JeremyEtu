@@ -103,9 +103,9 @@ function hintFor(feat: CosmeticFeat): string {
             return `Une médaille ${medal}${feat.tier < MEDALS.length ? ' (ou mieux)' : ''} en Libre.`;
         }
         case 'mission':
-            return `Mission : « ${missionById(feat.id).text} »`;
+            return `Mission : « ${missionById(feat.id).text} »`;
         case 'achievement':
-            return `Succès « ${achievementById(feat.id).name} ».`;
+            return `Succès « ${achievementById(feat.id).name} ».`;
         case 'chapter': {
             const { numeral, title } = chapterById(feat.id);
             return `Terminer le chapitre ${numeral} — ${title}.`;

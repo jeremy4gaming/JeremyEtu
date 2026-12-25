@@ -1,9 +1,7 @@
-import { acceptsInput, isRaceRunning } from '../race-phase.ts';
+// The one button of the game, a few keys, and what the page can ask of a run.
 import { stepAt } from '../clock.ts';
-import { press, release } from '../input.ts';
-import { resumeRace, startRace, togglePauseRace } from '../race-transitions.ts';
 import { reportIgnoredError } from '../report.ts';
-import { playSound, startMusicForLevel } from './audio.ts';
+import { stopSong, wakeSound } from './audio.ts';
 import { state } from './context.ts';
 import { broadcastLocalPresence } from './realtime.ts';
 import { resetRun } from './run.ts';
@@ -24,59 +22,45 @@ export function registerEvents(container: HTMLElement) {
     window.addEventListener('pointercancel', onPointerUp, { signal });
     container.addEventListener('pointerdown', onPointerDown, { signal, passive: false });
     document.addEventListener('fullscreenchange', tellFullscreen, { signal });
+    document.addEventListener('visibilitychange', onVisibilityChange, { signal });
+    // A browser only lets a page be heard once it has been touched, whatever is touched.
+    for (const gesture of ['pointerdown', 'pointerup', 'keydown']) {
+        window.addEventListener(gesture, wakeSound, { signal, capture: true });
+    }
 }
 
 function onPointerDown(event: PointerEvent) {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
-        return;
-    }
-
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
-    state.race.activePointerId = event.pointerId;
-    performPrimaryAction(event.timeStamp);
+    state.race.pointerId = event.pointerId;
+    press(event.timeStamp);
 }
 
 function onPointerUp(event: PointerEvent) {
     const { race } = state;
-    if (race.activePointerId !== null && event.pointerId !== race.activePointerId) {
-        return;
-    }
-
-    race.activePointerId = null;
-    release(race.input, stepAt(race.clock, event.timeStamp));
+    if (race.pointerId !== null && event.pointerId !== race.pointerId) return;
+    race.pointerId = null;
+    release(event.timeStamp);
 }
 
-const JUMP_CODES = ['Space', 'ArrowUp', 'KeyW'];
+const BUTTON_CODES = ['Space', 'ArrowUp', 'KeyW'];
 
 function onKeyDown(event: KeyboardEvent) {
     // With a modifier, the key belongs to the browser: Ctrl+R, Ctrl+P.
-    if (isField(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-    }
-
-    const jumps = JUMP_CODES.includes(event.code);
-    if (jumps) {
-        event.preventDefault();
-    }
+    if (isField(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const isButton = BUTTON_CODES.includes(event.code);
+    if (isButton) event.preventDefault();
     // A key held down asks only once.
-    if (event.repeat) {
-        return;
-    }
-
-    if (jumps) {
-        performPrimaryAction(event.timeStamp);
-    } else if (event.code === 'KeyP') {
-        togglePause();
-    } else if (event.code === 'KeyR') {
-        restartLevel();
-    }
+    if (event.repeat) return;
+    if (isButton) press(event.timeStamp);
+    else if (event.code === 'KeyP') togglePause();
+    else if (event.code === 'KeyR') restartLevel();
 }
 
 function onKeyUp(event: KeyboardEvent) {
-    if (JUMP_CODES.includes(event.code) && !isField(event.target)) {
-        event.preventDefault();
-        release(state.race.input, stepAt(state.race.clock, event.timeStamp));
-    }
+    if (!BUTTON_CODES.includes(event.code) || isField(event.target)) return;
+    event.preventDefault();
+    release(event.timeStamp);
 }
 
 function tellFullscreen() {
@@ -85,36 +69,37 @@ function tellFullscreen() {
         .catch((error) => reportIgnoredError('fullscreen.notify', error));
 }
 
-// After a crash, a fresh press retries at once (no menu in between). The short delay keeps a jump that was
-// still held when the cube hit from retrying by itself.
+/** Nobody plays a page that they do not see. */
+function onVisibilityChange() {
+    if (document.hidden && state.race.phase === 'running') togglePause();
+}
+
+/** After a crash, a press tries again at once; not the one that was meant for the obstacle. */
 const RETRY_DELAY_MS = 450;
 
-/** The one button of the game, pressed at `time` (the clock of the events). */
-export function performPrimaryAction(time: number) {
-    const { race } = state;
-    if (race.phase === 'crashed') {
-        if (performance.now() - race.crashedAt >= RETRY_DELAY_MS) {
-            restartLevel();
-            state.bridge.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
-        }
+/** The button goes down at `time` (the clock of the events). The press that starts a run is not a move of this run. */
+export function press(time: number) {
+    const { race, level } = state;
+    if (race.phase === 'running') {
+        moveButton(true, time);
         return;
     }
-    if (!acceptsInput(race)) {
-        return;
-    }
+    const tooEarly = race.phase === 'crashed' && performance.now() - race.crashedAt < RETRY_DELAY_MS;
+    if (tooEarly || race.phase === 'paused' || race.phase === 'finished' || level.opening) return;
+    // The menu closes before the page hears of the new run.
+    state.bridge.dotNet
+        ?.invokeMethodAsync('OnGameStartedByInput')
+        .catch((error) => reportIgnoredError('start.notify', error));
+    restartLevel();
+}
 
-    if (state.level.opening) {
-        return;
-    }
-    if (race.phase === 'lobby') {
-        startMusicForLevel(true);
-        playSound('start');
-        startRace(race);
-        state.notice = null;
-        state.bridge.dotNet?.invokeMethodAsync('OnGameStartedByInput').catch(() => {});
-    }
+export const release = (time: number) => moveButton(false, time);
 
-    press(race.input, stepAt(race.clock, time));
+/** Kept with its step: the rules play it when they get there (run.ts). */
+function moveButton(down: boolean, time: number) {
+    const { button, clock } = state.race;
+    const isDown = button.length % 2 === 1;
+    if (down !== isDown) button.push(Math.max(stepAt(clock, time), button.at(-1) ?? 0));
 }
 
 export function restartLevel() {
@@ -127,28 +112,27 @@ export function restartLevel() {
         });
         return;
     }
+    if (!level.open) return;
 
     level.startWhenOpen = false;
     state.notice = null;
-    resetRun(true, true);
-    resumeRace(state.race);
-    broadcastLocalPresence(true);
+    resetRun(true);
     pushState();
 }
 
-// Back to the course picker: the run is reset and waits in the lobby.
+/** Back to the choice of a course. */
 export function returnToLobby() {
     state.level.startWhenOpen = false;
-    resetRun(false, false);
-    broadcastLocalPresence(true);
+    resetRun(false);
     pushState();
 }
 
 export function togglePause() {
-    togglePauseRace(state.race);
-    if (isRaceRunning(state.race)) {
-        startMusicForLevel();
-    }
+    const { race } = state;
+    if (race.phase !== 'running' && race.phase !== 'paused') return;
+    race.phase = race.phase === 'running' ? 'paused' : 'running';
+    // The song starts again with the next image of the run, at the right place.
+    if (race.phase === 'paused') stopSong();
     broadcastLocalPresence(true);
     pushState();
 }

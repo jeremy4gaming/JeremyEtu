@@ -18,7 +18,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Flat ground with a spike every ten units: a run crosses as many of them as it has <see cref="Jumps"/>.</summary>
+    /// <summary>Flat ground with a spike every ten units: a run crosses as many of them as it has <see cref="Presses"/>.</summary>
     private async Task AddLevelAsync(string id, string name, int difficulty, int spikes = 0)
     {
         using var scope = fixture.Factory.Services.CreateScope();
@@ -31,18 +31,22 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
             Length = 100,
             Theme = "Coast"
         };
-        level.Objects.Add(new LevelObject { LevelId = id, Position = 0, Type = GameObjectType.Block, X = -10, Width = 200, Height = 2, Y = -1, Color = "#fff" });
+        level.Objects.Add(new LevelObject { LevelId = id, Position = 0, Type = GameObjectType.Ground, X = -10, Width = 200, Height = 2, Y = -2 });
         for (var rank = 1; rank <= spikes; rank++)
         {
-            level.Objects.Add(new LevelObject { LevelId = id, Position = rank, Type = GameObjectType.Spike, X = 10 * rank, Y = 1, Width = 1, Height = 1, Color = "#fff" });
+            level.Objects.Add(new LevelObject { LevelId = id, Position = rank, Type = GameObjectType.Spike, X = 10 * rank, Y = 0, Width = 1, Height = 1 });
         }
 
         db.Levels.Add(level);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
     }
 
-    /// <summary>Jumps over the first spikes, three units before each one. The run ends on the next: at 10, 20, 30 %…</summary>
-    private static int[] Jumps(int spikes) => [.. Enumerable.Range(1, spikes).Select(rank => (int)Math.Round(((10 * rank) - 3) * 120 / 8.5))];
+    /// <summary>
+    /// Presses to jump over the first spikes. A jump is four units long, a step a fifteenth of a unit: each spike is under the
+    /// middle of its jump. The run ends on the next one: at 10, 20, 30 %…
+    /// </summary>
+    private static int[] Presses(int spikes) =>
+        [.. Enumerable.Range(1, spikes).Select(rank => ((20 * rank) - 3) * 15 / 2).SelectMany(down => new[] { down, down + 5 })];
 
     [Fact]
     public async Task LevelCatalogListsLevelsByDifficultyThenNameAndServesThemById()
@@ -58,7 +62,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         var level = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/immersive/levels/alpha", TestContext.Current.CancellationToken);
         Assert.Equal("Alpha", level.GetProperty("name").GetString());
         Assert.Equal(1, level.GetProperty("objects").GetArrayLength());
-        Assert.Equal("Block", level.GetProperty("objects")[0].GetProperty("type").GetString());
+        Assert.Equal("Ground", level.GetProperty("objects")[0].GetProperty("type").GetString());
 
         using var missing = await fixture.Client.GetAsync(new Uri("/api/immersive/levels/does-not-exist", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -98,7 +102,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         for (var index = 0; index < 5; index++)
         {
             using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores",
-                new SubmitScoreRequestDto($"Pager {index}", "paging-level", index + 1, Jumps(index)), ct);
+                new SubmitScoreRequestDto($"Pager {index}", "paging-level", index + 1, Presses(index)), ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
@@ -117,7 +121,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         foreach (var (name, attempts, spikes) in new[] { ("Ranker", 5, 4), ("Ranker", 2, 8), ("Ranker", 2, 8), ("Autre", 1, 8), ("Dernier", 5, 4) })
         {
             using var response = await fixture.Client.PostAsJsonAsync("/api/immersive/scores",
-                new SubmitScoreRequestDto(name, levelId, attempts, Jumps(spikes)), ct);
+                new SubmitScoreRequestDto(name, levelId, attempts, Presses(spikes)), ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 

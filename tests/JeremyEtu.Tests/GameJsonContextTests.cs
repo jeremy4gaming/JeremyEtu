@@ -18,7 +18,7 @@ public sealed class GameJsonContextTests
     {
         var level = new LevelDto(
             "arches", "Arches", 3, 4200.5, "Neon",
-            [new LevelObjectDto(GameObjectType.Saw, 1.5, 2, 3, 4, "#fff"), new LevelObjectDto(GameObjectType.Pad, 1, 2, 3, 4, "#fff", 18.5)]);
+            [new LevelObjectDto(GameObjectType.Saw, 1.5, 2, 3, 4), new LevelObjectDto(GameObjectType.Pad, 1, 2, 3, 4, 18.5)]);
 
         var generated = JsonSerializer.Serialize(level, GameJsonContext.Default.LevelDto);
 

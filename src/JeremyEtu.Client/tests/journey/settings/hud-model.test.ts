@@ -70,7 +70,7 @@ void test('HUD: each state of the storm has its own word; the meter comes with t
     const view = (patch: Partial<Storm>, seconds = 60) => stormView(storm(patch), seconds);
     assert.deepEqual([view({}).label, view({}).warn, view({}).gap], ['Tempête', 0, 42]);
     assert.equal(view({ warn: 1 }).label, 'Tempête proche');
-    assert.equal(view({ warn: 2 }).label, 'Elle gagne !');
+    assert.equal(view({ warn: 2 }).label, 'Elle gagne !');
     const last = view({ warn: 2, lastChance: true });
     assert.deepEqual([last.label, last.warn], ['Dernière chance', 3]);
     assert.equal(new Set(STORM_LABELS).size, 4);
@@ -112,15 +112,15 @@ void test('HUD: a trick shows once, with the points of its notice and its tags',
     assert.equal(calloutView({ text: 'SALTO · A · B · C · D', t: 0, points: 0 }, 0, null, true)?.tags.length, 3);
 });
 
-void test('HUD: « Parfait » after a perfect launch, « Au ras ! » in place of its notice', () => {
+void test('HUD: « Parfait » after a perfect launch, « Au ras ! » in place of its notice', () => {
     const launch = { ...createState().lastLaunch, perfect: true, t: 20 };
     const perfect = { kind: 'perfect', text: 'Parfait', detail: '', key: 'p20' };
     assert.deepEqual(badgeView(launch, 20.3, null, 0), perfect);
     assert.equal(badgeView(launch, 21, null, 0), null);
     assert.equal(badgeView({ ...launch, perfect: false }, 20.1, null, 0), null);
-    const close = badgeView(launch, 20.3, 'AU RAS ! · RAVIN · +120 ×2', 5000);
-    assert.deepEqual(close, { kind: 'close', text: 'Au ras !', detail: 'RAVIN · +120 ×2', key: 'c5000' });
-    assert.notEqual(badgeView(launch, 20.3, 'AU RAS ! · ROCHER', 6000)?.key, close.key, 'the next one plays again');
+    const close = badgeView(launch, 20.3, 'AU RAS ! · RAVIN · +120 ×2', 5000);
+    assert.deepEqual(close, { kind: 'close', text: 'Au ras !', detail: 'RAVIN · +120 ×2', key: 'c5000' });
+    assert.notEqual(badgeView(launch, 20.3, 'AU RAS ! · ROCHER', 6000)?.key, close.key, 'the next one plays again');
 });
 
 void test('HUD: the challenges drawn for the run, or else the three goals of the Voyage', () => {

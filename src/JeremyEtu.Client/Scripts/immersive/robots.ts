@@ -1,66 +1,43 @@
-// Robots: opponents when nobody else is online. A robot really plays the level, with the physics of the player
-// (gameplay.ts): its jumps are searched once when the level loads, then its run is played again.
-import type { Object3D } from 'three/webgpu';
-import { WORLD } from './config.ts';
-import { STEP, playRun } from './gameplay.ts';
-import { nextPlayerRotation } from './motion.ts';
-import { findJumps } from './search.ts';
+// Robots: opponents when nobody else is online. A robot really plays the course, with the rules of the player
+// (gameplay.ts): its run is searched once, when the course opens, then shown again.
+import { clamp } from '../shared/math.ts';
+import { required } from '../shared/required.ts';
+import { between, posesOf } from './motion.ts';
+import type { Figure } from './meshes/figure.ts';
+import type { Pose } from './motion.ts';
+import { findRun } from './search.ts';
 import type { RobotPlan } from './search.ts';
 
 export interface RobotPath {
-    /** x, y, rotation and gravity direction at every step. */
-    frames: Float32Array;
+    /** The robot at every step. */
+    poses: readonly Pose[];
     finished: boolean;
 }
 
-export interface RobotPose {
-    x: number;
-    y: number;
-    rotation: number;
-    gravityDirection: number;
-}
-
+/** A robot on the course. */
 export interface RobotRunner {
     name: string;
     color: string;
-    /** Seconds of advance on the player; negative = starts behind. */
-    headStart: number;
     path: RobotPath;
-    group: Object3D;
-    character: Object3D;
-    pose: RobotPose;
-    running: boolean;
+    figure: Figure;
+    /** Steps by which it leads the player at the start. */
+    ahead: number;
+    /** Where it is in its own run. */
+    step: number;
 }
-
-const FIELDS = 4;
 
 /** The run of a robot, from the start line to its end. */
 export function planRobot(plan: RobotPlan): RobotPath {
-    const { jumps, finished } = findJumps(plan);
-    const frames: number[] = [];
-    let rotation = 0;
-    playRun(plan, jumps, ({ x, y, gravityDirection, grounded }) => {
-        rotation = nextPlayerRotation(rotation, grounded, STEP);
-        frames.push(x, y, rotation, gravityDirection);
-    });
-    return { frames: Float32Array.from(frames), finished };
+    const { button, finished } = findRun(plan);
+    return { poses: posesOf(plan.course, button), finished };
 }
 
-/** Pose `time` seconds after the robot's own start; false once its run is over. */
-export function robotPose(path: RobotPath, time: number, pose: RobotPose): boolean {
-    const last = path.frames.length / FIELDS - 1;
-    // Before its start, a robot runs up behind the line.
-    const cursor = Math.max(0, time / STEP);
-    const index = Math.min(Math.floor(cursor), last);
-    const next = Math.min(index + 1, last);
-    const blend = Math.min(cursor - index, 1);
-    const at = (field: number) => {
-        const from = path.frames[index * FIELDS + field] ?? 0;
-        return from + ((path.frames[next * FIELDS + field] ?? from) - from) * blend;
-    };
-    pose.x = at(0) + Math.min(0, time) * WORLD.runSpeed;
-    pose.y = at(1);
-    pose.rotation = at(2);
-    pose.gravityDirection = path.frames[index * FIELDS + 3] ?? 1;
-    return cursor < last;
+/** The robot at this step of its own run; before its start, it comes from behind the line. */
+export function robotPose({ poses }: RobotPath, step: number): Pose {
+    const last = poses.length - 1;
+    const index = clamp(Math.floor(step), 0, last);
+    const at = (place: number) => required(poses[Math.min(place, last)], 'step of a robot');
+    return between(at(index), at(index + 1), step - index);
 }
+
+export const isOver = ({ poses }: RobotPath, step: number) => step >= poses.length - 1;

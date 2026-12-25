@@ -17,7 +17,7 @@
                 {
                     <small class="journey-mission-hint">Indice · @mission.Hint</small>
                 }
-                <button type="button" class="journey-link-button" disabled="@Busy" @onclick="() => OnSwap.InvokeAsync(mission.Id)" aria-label="Changer la mission « @mission.Text »">
+                <button type="button" class="journey-link-button" disabled="@Busy" @onclick="() => OnSwap.InvokeAsync(mission.Id)" aria-label="Changer la mission « @mission.Text »">
                     <HzIcon Name="swap" />Changer
                 </button>
             </li>
@@ -25,7 +25,7 @@
     </ol>
     <p class="journey-tip">Changer une mission est gratuit, entre deux courses. Rien n’expire.</p>
     <h2 class="journey-subhead">Défis de course</h2>
-    <p class="journey-note">En Libre, chaque course tire trois défis nouveaux (saltos, Flow, ravins, « au ras », tempête…), selon ton niveau et le paysage. Chacun rapporte des points dans la course et de l’expérience ; les trois ensemble, un bonus.</p>
+    <p class="journey-note">En Libre, chaque course tire trois défis nouveaux (saltos, Flow, ravins, « au ras », tempête…), selon ton niveau et le paysage. Chacun rapporte des points dans la course et de l’expérience ; les trois ensemble, un bonus.</p>
     <button type="button" class="journey-secondary" @onclick="OnOpenAchievements">
         <HzIcon Name="star" />Succès @Progress.Achievements.Unlocked / @Progress.Achievements.Total
     </button>

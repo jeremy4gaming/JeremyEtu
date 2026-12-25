@@ -79,7 +79,7 @@ void describe('Challenges during a run', () => {
         assert.deepEqual(reads({ clean: 10 }), [], 'after a fall');
         assert.equal(clean?.progress, 898, 'the best so far stays');
         assert.deepEqual(reads({ clean: 1000 }), ['C44']);
-        assert.equal(challengeText(challenges), 'Défis 2/3 · 2 AU RAS ! en une course · 1/2');
+        assert.equal(challengeText(challenges), 'Défis 2/3 · 2 AU RAS ! en une course · 1/2');
         assert.deepEqual(told(happened('gap:clear', { close: true })), ['C35']);
         assert.equal(challengeText(challenges), 'Défis 3/3 · tous réussis');
     });

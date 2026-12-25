@@ -39,7 +39,7 @@ function observe(type: string, seen: (entries: PerformanceEntry[]) => void) {
     return true;
 }
 
-/** A page prepared in advance only counts from the moment that it is shown, which this script does not know when it starts. */
+/** A page prepared in advance only counts from the moment that it is shown, which this script does not know at first. */
 function shownAt() {
     const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
     return navigation?.activationStart ?? 0;

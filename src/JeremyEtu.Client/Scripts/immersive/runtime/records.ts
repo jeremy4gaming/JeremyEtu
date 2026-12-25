@@ -1,10 +1,14 @@
-import { WORLD } from '../config.ts';
-import { createRecordFlag, disposeMesh } from '../meshes.ts';
+import { floorAt } from '../course.ts';
+import { disposeMesh } from '../meshes/dispose.ts';
+import { createRecordFlag } from '../meshes/finish.ts';
 import { improveRecord, parseRecords } from '../records.ts';
 import { reportIgnoredError } from '../report.ts';
-import { courseLength, state } from './context.ts';
+import { courseId, state } from './context.ts';
 
-const STORAGE_KEY = 'immersive-records-v1';
+/** The second version: the first one was about other courses, under the same names. */
+const STORAGE_KEY = 'immersive-records-v2';
+/** Under this, a flag would only mark the start line. */
+const WORTH_A_FLAG = 3;
 
 export function restoreRecords() {
     try {
@@ -16,9 +20,7 @@ export function restoreRecords() {
 }
 
 export function saveRecord() {
-    if (!improveRecord(state.records, state.level.id, state.race.progress)) {
-        return;
-    }
+    if (!improveRecord(state.records, courseId(), state.race.progress)) return;
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
     } catch (error) {
@@ -26,20 +28,23 @@ export function saveRecord() {
     }
 }
 
-/** Shows where the best attempt ended; nothing to beat once the level is finished. */
+/** Shows where the best try ended; nothing to beat once the course is finished. */
 export function placeRecordFlag() {
-    const { view, level } = state;
+    const { view, level, records } = state;
     if (view.recordFlag) {
-        view.scene?.remove(view.recordFlag);
+        view.recordFlag.removeFromParent();
         disposeMesh(view.recordFlag);
         view.recordFlag = null;
     }
 
-    const percent = state.records[level.id ?? ''] ?? 0;
-    if (!view.scene || !level.current || percent < 3 || percent >= 100) {
-        return;
-    }
-    const x = WORLD.startX + (courseLength() * percent) / 100;
-    view.recordFlag = createRecordFlag(x, percent);
-    view.scene.add(view.recordFlag);
+    const { open } = level;
+    const percent = records[open?.id ?? ''] ?? 0;
+    if (!view.picture || !open || percent < WORTH_A_FLAG || percent >= 100) return;
+    const x = (open.course.length * percent) / 100;
+    const floor = floorAt(
+        open.stage.objects.map(({ data }) => data),
+        x
+    );
+    view.recordFlag = createRecordFlag(x, floor, percent);
+    view.picture.scene.add(view.recordFlag);
 }

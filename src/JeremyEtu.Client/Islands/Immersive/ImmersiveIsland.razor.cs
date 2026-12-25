@@ -34,6 +34,10 @@ public sealed partial class ImmersiveIsland(IJSRuntime js)
     private bool _optionsFromMenu;
     private bool _resumeAfterOptions;
 
+    // The button is explained once for each vehicle, during the try in which it first comes.
+    private readonly HashSet<Vehicle> _explained = [];
+    private (Vehicle Vehicle, int Attempt) _tip;
+
     /// <summary>The courses, known by the server: the menu shows them without waiting for the engine.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<GameLevel> Levels { get; set; } = [];
@@ -126,6 +130,7 @@ public sealed partial class ImmersiveIsland(IJSRuntime js)
         }
         // A crash is a one-tap retry, never a trip through the menu; only a finished level returns to it.
         _crashed = Hud.IsGameOver && !_levelComplete && !_menuOpen;
+        if (!_menuOpen && _explained.Add(Hud.Vehicle)) _tip = (Hud.Vehicle, Hud.Attempts);
     }
 
     // The tab only follows when the level changes: a state received while the player browses must not move it.
@@ -158,9 +163,6 @@ public sealed partial class ImmersiveIsland(IJSRuntime js)
 
     private Task RestartAsync() => _game.SendAsync("restartLevel");
 
-    /// <summary>The engine also reports a crashed run as paused.</summary>
-    private bool Paused => Hud.IsPaused && !_crashed;
-
     private Task TogglePauseAsync() => _game.SendAsync("togglePause");
 
     private Task ReturnToMenuAsync()
@@ -178,13 +180,12 @@ public sealed partial class ImmersiveIsland(IJSRuntime js)
     }
 
     // ------------------------------------------------------------------ options
-    private Task OpenOptionsFromMenuAsync()
+    private void OpenOptionsFromMenu()
     {
         _optionsFromMenu = true;
         _resumeAfterOptions = false;
         _menuOpen = false;
         _optionsOpen = true;
-        return Hud.IsPaused ? Task.CompletedTask : TogglePauseAsync();
     }
 
     private Task ToggleOptionsAsync()

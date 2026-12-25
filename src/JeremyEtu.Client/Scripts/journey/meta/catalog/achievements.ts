@@ -171,7 +171,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = deepFreeze<Achievement[]>([
     {
         id: 'A19',
         name: 'Répertoire',
-        text: 'Réussir chaque type de figure : salto, salto arrière, saisie, glisse, cadence.',
+        text: 'Réussir chaque type de figure : salto, salto arrière, saisie, glisse, cadence.',
         xp: 100,
         feat: { kind: 'trickKinds' },
     },
@@ -213,7 +213,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = deepFreeze<Achievement[]>([
     {
         id: 'A25',
         name: 'L’œil du cyclone',
-        text: 'Libre : tenir 10 minutes face à la tempête.',
+        text: 'Libre : tenir 10 minutes face à la tempête.',
         xp: 100,
         mode: 'libre',
         goal: { eval: 'time', target: 600 },
@@ -221,7 +221,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = deepFreeze<Achievement[]>([
     {
         id: 'A26',
         name: 'Au ras du monde',
-        text: 'Trois passages « au ras » en une course.',
+        text: 'Trois passages « au ras » en une course.',
         xp: 100,
         goal: { eval: 'closeCalls', target: 3 },
     },

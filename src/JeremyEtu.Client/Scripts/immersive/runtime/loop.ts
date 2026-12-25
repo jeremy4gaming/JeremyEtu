@@ -1,109 +1,102 @@
-import { scrollBackdrop } from '../backdrop.ts';
-import { LONGEST_FRAME } from '../clock.ts';
-import { animateDecorations } from '../decor.ts';
-import { lookTarget, smoothCameraAxis } from '../motion.ts';
-import { isRaceRunning } from '../race-phase.ts';
-import { robotPose } from '../robots.ts';
-import type { RobotPath, RobotPose } from '../robots.ts';
-import { aimCamera } from '../scene.ts';
-import { createFramePacer, paceFrame } from '../../shared/frame-pacer.ts';
+// What an image is made of: the run first, then its song, and what both of them change on screen.
+import { Color } from 'three/webgpu';
+import { lightBackdrop, scrollBackdrop } from '../backdrop.ts';
+import { createStopwatch, timeOf } from '../clock.ts';
+import { CALM_LIGHT, lightAt } from '../light.ts';
+import type { Light } from '../light.ts';
+import { poseFigure } from '../meshes/figure.ts';
+import { animateStage } from '../meshes/stage.ts';
+import { follow } from '../motion.ts';
+import type { Pose } from '../motion.ts';
+import { isOver, robotPose } from '../robots.ts';
+import type { RobotPath } from '../robots.ts';
+import { aimCamera, drawPicture } from '../scene.ts';
+import type { Picture } from '../scene.ts';
+import type { OpenLevel } from '../state.ts';
 import { state } from './context.ts';
-import { updateGameplay } from './gameplay.ts';
 import { updateRemotePlayers } from './players.ts';
 import { updateRobots } from './robots.ts';
-import { syncPlayerTransform } from './run.ts';
+import { playImage, playerPose } from './run.ts';
 import { syncRace } from './sync.ts';
 import { adaptPicture } from './view.ts';
 
-const pacer = createFramePacer();
+/** Share of the screen by which the course goes up behind the menu: the list of courses covers what is below. */
+const MENU_SHIFT = 0.26;
+
+const lengthOf = createStopwatch();
 
 export function animate(timestamp: number) {
-    const { view, race } = state;
-    if (!view.renderer || !view.scene || !view.camera) {
-        return;
-    }
-
-    adaptPicture(timestamp);
-    view.timer?.update(timestamp);
+    const { view, race, level } = state;
+    const elapsed = view.drawnAt ? (timestamp - view.drawnAt) / 1000 : 0;
+    view.drawnAt = timestamp;
+    adaptPicture(elapsed);
+    const delta = lengthOf(elapsed);
     race.clock.shownAt = timestamp;
-    const delta = Math.min(paceFrame(pacer, view.timer?.getDelta() ?? 0), LONGEST_FRAME);
 
-    if (isRaceRunning(race) && state.level.current) {
-        updateGameplay(delta);
+    const { picture } = view;
+    const { open } = level;
+    if (!picture) return;
+    let light = CALM_LIGHT;
+    if (open) {
+        if (race.phase === 'running') playImage(open, delta);
+        updateRobots(delta);
+        updateRemotePlayers(delta);
+        syncRace();
+        light = lightOf(open);
+        showRun(picture, open, light, delta);
+    }
+    picture.effects.update(delta);
+    drawPicture(picture, light.flash);
+}
+
+/** Beats since the start of the song. */
+const beatOf = ({ song }: OpenLevel, seconds: number) => (seconds * song.tempo) / 60;
+
+/** The menu has no song, and nothing flashes for those who ask for fewer effects. */
+function lightOf(open: OpenLevel) {
+    const { race, settings } = state;
+    if (race.phase === 'lobby' || settings.reducedEffects) return CALM_LIGHT;
+    const light = lightAt(open.song, beatOf(open, timeOf(race.clock)));
+    return race.phase === 'running' ? light : { ...light, flash: 0 };
+}
+
+function showRun(picture: Picture, open: OpenLevel, light: Light, delta: number) {
+    const { view, race, settings, presence } = state;
+    const { player, trail, effects, size } = picture;
+    const lobby = race.phase === 'lobby';
+    const seconds = lobby ? advanceDemo(delta) : timeOf(race.clock);
+    const pose = (lobby && demoPose()) || playerPose();
+    poseFigure(player, pose);
+    player.group.visible = race.phase !== 'crashed';
+    if ((lobby || race.phase === 'running') && !settings.reducedEffects) {
+        trail.follow(pose, race.thrown);
+        effects.run(pose, new Color(presence.color), delta);
     }
 
-    updateRobots(delta);
-    updateCamera(updateDemo(delta) ?? race.physics, delta);
-    updateRemotePlayers(delta);
-    syncRace();
-    animateDecorations(
-        { finishGate: state.level.finishGate, objects: state.level.objects, center: view.look?.x ?? 0 },
-        delta
-    );
-    view.particles?.update(delta);
-    view.renderer.render(view.scene, view.camera);
+    const look = follow(view.look, pose, size, delta);
+    view.look = look;
+    aimCamera(picture, lobby ? { ...look, y: look.y - size.height * MENU_SHIFT } : look);
+    scrollBackdrop(open.backdrop, look.x, look.y);
+    lightBackdrop(open.backdrop, light);
+    animateStage(open.stage, pose.x, beatOf(open, seconds), light);
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const demo: RobotPose & { time: number; path: RobotPath | null } = {
-    x: 0,
-    y: 0,
-    rotation: 0,
-    gravityDirection: 1,
-    time: 0,
-    path: null,
-};
+/** Behind the menu, the last robot shows the chosen course, on the vehicle of the player. */
+const demo: { path: RobotPath | undefined; seconds: number } = { path: undefined, seconds: 0 };
 
-// Behind the menu, the player's cube runs the selected course by itself.
-function updateDemo(delta: number): RobotPose | null {
-    const { race, robots, view, settings } = state;
-    const path = robots.runners.at(-1)?.path;
-    const playing = race.phase === 'lobby' && !settings.reducedEffects && !reducedMotion.matches;
-    if (!path || !playing || !view.player) {
-        if (demo.path) {
-            demo.path = null;
-            view.look = null;
-            syncPlayerTransform();
-        }
-        return null;
-    }
+const demoStep = () => demo.seconds / state.race.clock.stepLength;
+const demoPose = (): Pose | undefined => demo.path && robotPose(demo.path, demoStep());
 
-    if (demo.path !== path) {
+function advanceDemo(delta: number) {
+    const { robots, settings, view } = state;
+    const path = settings.reducedEffects || reducedMotion.matches ? undefined : robots.runners.at(-1)?.path;
+    if (demo.path !== path || (path && isOver(path, demoStep()))) {
         demo.path = path;
-        demo.time = 0;
+        demo.seconds = 0;
         view.look = null;
+        view.picture?.trail.clear();
     }
-    demo.time += delta;
-    if (!robotPose(path, demo.time, demo)) {
-        demo.time = 0;
-        view.look = null;
-    }
-    view.player.group.position.set(demo.x, demo.y, 0);
-    view.player.group.rotation.z = demo.rotation;
-    view.player.group.scale.set(1, demo.gravityDirection, 1);
-    return demo;
-}
-
-// In the menu, the ground goes up: the lower part of the screen holds the list of courses.
-const MENU_LIFT = -0.04;
-
-function updateCamera(body: { x: number; y: number; gravityDirection: number }, delta: number) {
-    const { view, race } = state;
-    const { camera, sun } = view;
-    if (!camera || !sun) {
-        return;
-    }
-
-    const size = { width: camera.right - camera.left, height: camera.top - camera.bottom };
-    const target = lookTarget(body, size, race.phase === 'lobby' ? MENU_LIFT : undefined);
-    view.look = view.look
-        ? {
-              x: smoothCameraAxis(view.look.x, target.x, delta),
-              y: smoothCameraAxis(view.look.y, target.y, delta),
-          }
-        : target;
-    aimCamera({ camera, sun }, view.look.x, view.look.y);
-    if (view.backdrop) {
-        scrollBackdrop(view.backdrop, view.look.x, 1 - view.look.y);
-    }
+    demo.seconds += delta;
+    return demo.seconds;
 }

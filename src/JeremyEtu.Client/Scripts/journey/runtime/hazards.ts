@@ -220,5 +220,5 @@ function clearedHazard(state: JourneyState, close: boolean, what: string) {
     if (!close) return;
     // Words only in Voyage / Zen (the points ride on the chain or score directly).
     const points = Math.round(STYLE.close.points * flowScale(state));
-    announce(state, `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
+    announce(state, `AU RAS ! · ${what}${noticePoints(state.mode, points, multiplier)}`, 1);
 }

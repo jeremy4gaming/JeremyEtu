@@ -12,7 +12,7 @@ export function initDrawing(sheet: SVGSVGElement, page: PageCallbacks) {
     disposeDrawing();
     workshop = new Workshop(sheet, (state) => {
         page.invokeMethodAsync('OnSketchChanged', JSON.stringify(state)).catch((error: unknown) =>
-            console.warn('La page ne reçoit plus le dessin :', error)
+            console.warn('The page no longer hears of the drawing:', error)
         );
     });
 }

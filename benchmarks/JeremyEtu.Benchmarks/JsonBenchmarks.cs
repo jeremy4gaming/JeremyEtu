@@ -26,10 +26,10 @@ public class JsonBenchmarks
         var items = new LevelObjectDto[Objects];
         for (var i = 0; i < items.Length; i++)
         {
-            items[i] = new LevelObjectDto(GameObjectType.Pad, i * 3, 10, 2, 2, "#ffffff", 19);
+            items[i] = new LevelObjectDto(GameObjectType.Pad, i * 3, 10, 2, 2, 19);
         }
 
-        _level = new LevelDto("arches-de-lune", "Arches de lune", 3, 4200, "Neon", items);
+        _level = new LevelDto("arches-de-lune", "Arches de lune", 3, 4200, "neon", items);
         _json = JsonSerializer.Serialize(_level, Reflection);
     }
 

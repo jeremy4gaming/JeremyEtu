@@ -27,26 +27,43 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
 
 ## Immersive (`/immersive`)
 
-Une course à un bouton, en 18 niveaux et trois difficultés. Le cube court tout seul ; `Espace`, un clic ou un doigt le fait sauter, et l’appui maintenu
-enchaîne les sauts.
+Une course à un bouton, au rythme de la musique : 18 courses, chacune sur sa chanson, en trois difficultés. Tout avance seul ; `Espace`, un clic ou un
+doigt fait le reste, et l’appui change de sens avec le véhicule :
 
-- **Règles** (`Scripts/immersive/gameplay.ts`) : des fonctions pures, à 120 pas par seconde. `clock.ts` découpe le temps de chaque image en pas, et `input.ts`
-  place chaque appui au pas où il a eu lieu.
-- **Rejeu par le serveur** (`Features/Immersive/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas des sauts et
-  le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
+| Véhicule | L’appui |
+| --- | --- |
+| Cube | saute ; maintenu, il enchaîne les sauts ; en l’air, il prend un anneau |
+| Vaisseau | monte tant qu’on le maintient |
+| Balle | passe du sol au plafond, et retour |
+| Flèche | monte en diagonale ; elle redescend dès qu’on relâche |
+
+- **Règles** (`Scripts/immersive/gameplay.ts`) : des fonctions pures, qui comptent en temps de la chanson et jamais en secondes. Un temps vaut 60 pas, un
+  saut dure un temps : chaque atterrissage tombe donc sur la musique. `clock.ts` découpe le temps de chaque image en pas, et place chaque appui au pas où
+  il a eu lieu.
+- **Musique** (`Scripts/immersive/music/`) : aucun fichier audio. Une chanson est une partition (`songs.ts`), jouée par un style (`bands.ts`) et ses
+  instruments (`patches.ts`, `synth/`). Un worker la calcule, mesure par mesure, pendant que le joueur choisit sa course ; `player.ts` la garde calée sur
+  ce que l’écran montre.
+- **Courses** (`tools/courses/`) : elles s’écrivent comme leur chanson, un signe par demi-temps, et suivent sa forme mesure pour mesure (`scores.ts`).
+  L’outil joue d’abord la partie en rythme, puis pose les pièges autour. Chacun laisse à l’appui la marge de sa difficulté, de 210 ms pour la plus facile à
+  85 ms pour la plus dure.
+- **Rejeu par le serveur** (`Features/Immersive/RaceReplay.cs`) : les mêmes règles en C#, dans le même ordre d’opérations. Le navigateur envoie les pas où
+  le bouton a bougé et le serveur calcule le pourcentage. Il vérifie qu’une course est possible, pas qui l’a jouée.
 - **Adversaires** : les joueurs de la même course apparaissent en direct. Quand personne d’autre ne court, trois robots prennent le départ : Pixo tombe
-  vers 38 %, Nox vers 70 %, Vega part derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
-- **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course.
-- **Décor** (`backdrop/`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image.
-- **Rendu** (`runtime/view.ts`) : le réglage du joueur donne l’image la plus fine. L’appareil qui peine en dessine une plus simple, puis sans ombres.
+  vers 38 %, Nox vers 70 %, Vega part un temps derrière et va au bout. Ils sont nommés « robot » et ne comptent jamais comme joueurs.
+- **Robots** (`search.ts`, `robots.ts`) : leur chemin est cherché avec la physique du joueur, une fois, au chargement de la course. Dans le menu, l’un
+  d’eux la montre.
+- **Décor** (`backdrop/`, `light.ts`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image. La chanson les éclaire ; l’éclat des temps
+  reste sous trois par seconde, et disparaît avec les effets réduits.
+- **Rendu** (`meshes/stage.ts`, `runtime/view.ts`) : tout ce qui ne bouge pas est fusionné par tronçons de 32 unités. Le réglage du joueur donne l’image la
+  plus fine ; l’appareil qui peine en dessine une plus simple, puis sans ombres.
 - **Record** : le meilleur pourcentage de chaque course reste dans le navigateur, et se voit sur la piste.
 
-**Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run races:write`. Les deux langages rejouent
-`tests/shared/races.json`, et un écart fait échouer les tests.
+**Changer une règle** : modifier `gameplay.ts` et `RaceReplay.cs` ensemble, puis lancer `npm run courses:write` et `npm run races:write`. Les deux langages
+rejouent `tests/shared/races.json`, et un écart fait échouer les tests.
 
-**Ajouter une course** : poser son fichier dans `App_Data/levels/immersive/`, un objet par ligne avec son type, sa place et sa couleur. `value` s’y ajoute pour un
-tremplin ou un anneau (la vitesse du rebond), un portail (la vitesse ou la taille donnée au cube) et une grande pièce (son numéro). Lancer ensuite
-`npm run races:write` : `robots.test.ts` échoue si la course ne peut pas être finie.
+**Changer ou ajouter une course** : écrire sa chanson dans `songs.ts` et sa partition dans `scores.ts`, sous le même identifiant. Les signes sont expliqués
+dans `tools/courses/score.ts`. Lancer ensuite `npm run courses:write`, qui écrit `App_Data/levels/immersive/`, puis `npm run races:write`. L’outil refuse
+une course que sa propre partie ne finit pas, et dit à quelle mesure.
 
 ## Echo
 

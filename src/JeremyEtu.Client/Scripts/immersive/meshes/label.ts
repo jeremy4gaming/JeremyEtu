@@ -1,3 +1,4 @@
+// A name, or a few words, that hang in the scene.
 import * as THREE from 'three/webgpu';
 
 export function createLabel(text: string, color: THREE.Color) {
@@ -29,18 +30,9 @@ export function createLabel(text: string, color: THREE.Color) {
     return sprite;
 }
 
-/** Flag planted where the best attempt on this level ended. */
-export function createRecordFlag(x: number, percent: number) {
-    const color = new THREE.Color('#ffbf69');
-    const group = new THREE.Group();
-    const pole = new THREE.Mesh(
-        new THREE.BoxGeometry(0.07, 5, 0.07),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6 })
-    );
-    pole.position.y = 2.5;
-    const label = createLabel(`Record ${percent} %`, color);
-    label.position.y = 5.3;
-    group.add(pole, label);
-    group.position.set(x, 1, -1.1);
-    return group;
+/** The name of a runner, over its head. */
+export function createNameLabel(name: string, color: THREE.ColorRepresentation) {
+    const label = createLabel(name, new THREE.Color(color));
+    label.position.y = 1.15;
+    return label;
 }

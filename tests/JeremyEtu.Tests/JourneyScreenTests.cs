@@ -189,7 +189,7 @@ public sealed class JourneyScreenTests : BunitContext
         Assert.Equal("40", cut.Find("input[type=range]").GetAttribute("value"));
         var pressed = cut.FindAll("button[aria-pressed=true]").Select(b => b.TextContent.Trim()).ToArray();
         Assert.Contains("Appui pour basculer", pressed);
-        Assert.Contains("125 %", pressed);
+        Assert.Contains("125 %", pressed);
         Assert.Contains("Un appui plonge", cut.Markup, StringComparison.Ordinal);
 
         cut.FindAll("button").Single(b => b.TextContent.Trim() == "Renforcé").Click();
@@ -210,7 +210,7 @@ public sealed class JourneyScreenTests : BunitContext
     {
         var cut = Render<SettingsFields>(p => p.Add(c => c.Settings, new()).Add(c => c.Running, true));
         Assert.Empty(cut.FindAll("input[maxlength='24']"));
-        Assert.Contains("Auto : réduits", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Auto : réduits", cut.Markup, StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------------ collection

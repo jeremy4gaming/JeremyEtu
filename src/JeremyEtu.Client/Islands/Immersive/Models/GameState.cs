@@ -56,11 +56,24 @@ public sealed record HudState
 
     public int Attempts { get; set; }
 
+    /// <summary>What the player rides, or will ride after the next portal.</summary>
+    public Vehicle Vehicle { get; set; }
+
     public bool IsPaused { get; set; }
 
     public bool IsGameOver { get; set; }
 
     public bool IsLevelComplete { get; set; }
+}
+
+/// <summary>What the button drives: the <c>Mode</c> of <c>Scripts/immersive/gameplay.ts</c>.</summary>
+[JsonConverter(typeof(WireEnumConverter<Vehicle>))]
+public enum Vehicle
+{
+    Cube,
+    Ship,
+    Ball,
+    Dart
 }
 
 public sealed record GameLevel

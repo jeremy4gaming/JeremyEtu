@@ -1,7 +1,7 @@
 @page "/sous-le-capot"
 
 <PageHead Title="Sous le capot" Image="capot"
-          Description="Un robot qui cherche son chemin, une même partie sur six écrans, un score que le serveur rejoue : comment les jeux de Jeremy Lab sont faits, à essayer sur place.">
+          Description="Un robot qui cherche son chemin, une même partie sur six écrans, un score que le serveur rejoue : comment les jeux de Jeremy Lab sont faits, à essayer sur place.">
     <link rel="stylesheet" href="@Assets.Url("dist/styles/hood.css")" />
     <script type="module" src="@Assets.Url("dist/hood.js")"></script>
 </PageHead>
@@ -9,7 +9,7 @@
 <header class="page-head hood-head">
     <div>
         <h1>Sous le capot</h1>
-        <p class="lead">Une course d’Immersive, suivie de bout en bout : un robot la cherche, six écrans la jouent, le serveur la vérifie. Tout tourne ici, avec le vrai code du jeu.</p>
+        <p class="lead">Une course d’Immersive, suivie de bout en bout : un robot la cherche, six écrans la jouent, le serveur la vérifie. Tout tourne ici, avec le vrai code du jeu.</p>
     </div>
     <div class="picker">
         <label for="course">La course suivie</label>
@@ -25,7 +25,7 @@
 <section class="section is-ruled" aria-labelledby="robot" data-search>
     <header class="split">
         <h2 id="robot">Un robot cherche son chemin</h2>
-        <p>Quand personne d’autre ne court, trois robots prennent le départ. Personne ne leur a montré la course : ils la jouent, avec la même physique que toi, jusqu’à trouver une partie qui arrive au bout.</p>
+        <p>Quand personne d’autre ne court, trois robots prennent le départ. Personne ne leur a montré la course : ils la jouent, avec la même physique que toi, jusqu’à trouver une partie qui arrive au bout.</p>
     </header>
     <div class="player">
         <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la recherche en pause"></button>
@@ -35,8 +35,8 @@
     <CoursePlan />
     <div class="split">
         <div class="prose">
-            <p>À chaque pas au sol, deux choix : sauter ou continuer. Le robot en suit un et met l’autre de côté. S’il s’écrase, il reprend au dernier choix mis de côté.</p>
-            <p>Un même endroit, au même pas, mène toujours à la même suite : le robot n’y passe jamais deux fois. C’est ce qui rend la recherche si courte.</p>
+            <p>À chaque quart de temps de la musique, deux choix : appuyer ou non. Le robot en suit un et met l’autre de côté. S’il s’écrase, il reprend au dernier choix mis de côté.</p>
+            <p>Un même endroit, au même pas, mène toujours à la même suite : le robot n’y passe jamais deux fois. C’est ce qui rend la recherche si courte.</p>
             <p class="caption">En trait fin, un essai raté, jusqu’à sa croix. En corail, le chemin trouvé.</p>
         </div>
         <Excerpt Path="Scripts/immersive/search.ts" Start="/** Follows one choice" />
@@ -46,7 +46,7 @@
 <section class="section is-ruled" aria-labelledby="ecrans" data-screens>
     <header class="split">
         <h2 id="ecrans">La même partie, sur six écrans</h2>
-        <p>Un écran à 60 Hz montre 60 images par seconde, un autre 144. Jusqu’en décembre 2026, Immersive avançait d’un pas à chaque image : les mêmes appuis, au même moment, finissaient à un endroit différent sur chaque écran. C’était un vrai défaut. Le voici, puis sa correction.</p>
+        <p>Un écran à 60 Hz montre 60 images par seconde, un autre 144. Jusqu’en décembre 2026, Immersive avançait d’un pas à chaque image : les mêmes appuis, au même moment, finissaient à un endroit différent sur chaque écran. C’était un vrai défaut. Le voici, puis sa correction.</p>
     </header>
     <div class="player">
         <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la course en pause"></button>
@@ -61,8 +61,8 @@
     <CourseScreens />
     <div class="split">
         <div class="prose">
-            <p>Le temps est maintenant découpé en pas de 1/120 de seconde. Selon l’écran, une image en joue quatre, deux ou aucun, et le dessin se place entre les deux derniers.</p>
-            <p>Un appui garde aussi son vrai moment : s’il tombe entre deux images, il compte au pas où il a eu lieu, pas à l’image suivante.</p>
+            <p>Chaque temps de la musique est maintenant découpé en soixante pas, tous égaux. Selon l’écran, une image en joue quatre, deux ou aucun, et le dessin se place entre les deux derniers.</p>
+            <p>Un appui garde aussi son vrai moment : s’il tombe entre deux images, il compte au pas où il a eu lieu, pas à l’image suivante.</p>
         </div>
         <Excerpt Path="Scripts/immersive/clock.ts" Start="/** Plays the steps" />
     </div>
@@ -70,15 +70,15 @@
 
 <section class="section is-ruled" aria-labelledby="serveur" data-bench>
     <header class="split">
-        <h2 id="serveur">Le serveur ne croit que les sauts</h2>
-        <p>Pour classer un score, le serveur ne demande pas le pourcentage : il demande les pas où le cube a sauté, rejoue la course et lit le résultat lui-même. Change la demande et envoie-la, c’est le vrai serveur qui répond.</p>
+        <h2 id="serveur">Le serveur ne croit que les appuis</h2>
+        <p>Pour classer un score, le serveur ne demande pas le pourcentage : il demande à quels pas le bouton a bougé, rejoue la course et lit le résultat lui-même. Change la demande et envoie-la, c’est le vrai serveur qui répond.</p>
     </header>
     <div class="bench">
         <div class="chips" role="group" aria-label="Exemples de demandes">
             <button type="button" data-example="run" aria-pressed="true">Une vraie partie</button>
-            <button type="button" data-example="claim" aria-pressed="false">Annoncer 100 %</button>
-            <button type="button" data-example="missing" aria-pressed="false">Oublier un saut</button>
-            <button type="button" data-example="air" aria-pressed="false">Sauter en l’air</button>
+            <button type="button" data-example="claim" aria-pressed="false">Annoncer 100 %</button>
+            <button type="button" data-example="missing" aria-pressed="false">Oublier un appui</button>
+            <button type="button" data-example="air" aria-pressed="false">Appuyer en l’air</button>
             <button type="button" data-example="unknown" aria-pressed="false">Inventer une course</button>
         </div>
         <div class="bench-request">
@@ -95,8 +95,8 @@
     </div>
     <div class="split">
         <div class="prose">
-            <p>Le jeu est écrit en TypeScript, le serveur en C#. Les mêmes calculs, sur les mêmes nombres, dans le même ordre : les deux arrivent au même endroit, au dernier chiffre près. Un test le vérifie sur 54 parties.</p>
-            <p>Ce contrôle dit qu’une course est possible, pas qui l’a jouée : un robot patient passerait aussi.</p>
+            <p>Le jeu est écrit en TypeScript, le serveur en C#. Les mêmes calculs, sur les mêmes nombres, dans le même ordre : les deux arrivent au même endroit, au dernier chiffre près. Un test le vérifie sur 54 parties.</p>
+            <p>Ce contrôle dit qu’une course est possible, pas qui l’a jouée : un robot patient passerait aussi.</p>
         </div>
         <Excerpt Path="Features/Immersive/RaceReplay.cs" Start="public static RaceResult Play(" />
     </div>
@@ -105,11 +105,11 @@
 <section class="section is-ruled" aria-labelledby="poids">
     <header class="split">
         <h2 id="poids">Ce que pèse le site</h2>
-        <p>Les pages que tu lis sont du HTML écrit par le serveur. Blazor ne se charge que là où il sert : dans les jeux et l’Atelier. Avant décembre 2026, chaque page l’emportait avec elle.</p>
+        <p>Les pages que tu lis sont du HTML écrit par le serveur. Blazor ne se charge que là où il sert : dans les jeux et l’Atelier. Avant décembre 2026, chaque page l’emportait avec elle.</p>
     </header>
     <div class="split">
         <table class="parts weights">
-            <caption class="caption">Première visite, fichiers compressés, mesurée le 24 décembre 2026.</caption>
+            <caption class="caption">Première visite, fichiers compressés, mesurée le 25 décembre 2026.</caption>
             <thead>
                 <tr><th scope="col">Page</th><th scope="col">Avant</th><th scope="col">Aujourd’hui</th></tr>
             </thead>
@@ -164,9 +164,9 @@
     /// <summary>Kilobytes of a first visit, on the version put online on 23 December 2026 and on this one.</summary>
     private static readonly (string Name, string Before, string Now)[] Weights =
     [
-        ("Accueil", "3 084", "839"),
+        ("Accueil", "3 084", "892"),
         ("Echo", "2 834", "299"),
-        ("Projets", "2 526", "162"),
-        ("Atelier", "2 403", "1 321")
+        ("Projets", "2 526", "172"),
+        ("Atelier", "2 403", "1 313")
     ];
 }

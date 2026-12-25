@@ -1,13 +1,16 @@
 import { required } from '../shared/required.ts';
 
-export const API_BASE = '/api/immersive';
+/** Lengths in units of the game, times in beats of the song. The server has the same ones (RaceReplay.cs). */
 export const WORLD = {
-    gravity: -34,
-    baseJump: 15.25,
-    runSpeed: 8.5,
-    startX: 0,
-    playerSize: 1.2,
-    groundTop: 1,
+    /** Side of the cube. The ground is at 0. */
+    cube: 1,
+    speed: 4,
+    gravity: 18,
+    /** A jump lands one beat after it left. */
+    jump: 9.075,
+    /** Share of its weight that a ship climbs with, and sinks with. */
+    wings: 0.5,
+    shipSpeed: 4.5,
 };
 
 export const BIG_COIN_COUNT_PER_LEVEL = 3;

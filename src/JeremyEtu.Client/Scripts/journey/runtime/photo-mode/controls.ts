@@ -90,7 +90,7 @@ function onClick(controls: Controls, { target }: MouseEvent) {
     photo.grade = grade;
     applyGrade(state, photo, grade);
     renderToolbar(photo);
-    announce(photo, `Ambiance : ${grade.label}.`);
+    announce(photo, `Ambiance : ${grade.label}.`);
 }
 
 function onKeyDown(controls: Controls, event: KeyboardEvent) {

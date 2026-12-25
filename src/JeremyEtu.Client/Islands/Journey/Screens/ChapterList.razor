@@ -37,7 +37,7 @@
         </li>
     }
 </ol>
-<p class="journey-tip">@(Story.Next is null ? "Voyage accompli · chaque chapitre se rejoue, ses souvenirs aussi." : "Le voyage est une seule descente : il continue de chapitre en chapitre. Fais halte quand tu veux, tu reprendras là.")</p>
+<p class="journey-tip">@(Story.Next is null ? "Voyage accompli · chaque chapitre se rejoue, ses souvenirs aussi." : "Le voyage est une seule descente : il continue de chapitre en chapitre. Fais halte quand tu veux, tu reprendras là.")</p>
 
 @code {
     [Parameter, EditorRequired] public JourneyStory Story { get; set; } = default!;

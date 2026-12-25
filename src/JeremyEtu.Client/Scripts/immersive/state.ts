@@ -1,34 +1,40 @@
 import type { HubConnection } from '@microsoft/signalr';
-import type { DirectionalLight, Object3D, OrthographicCamera, Scene, Timer, WebGPURenderer } from 'three/webgpu';
-import type { Economy } from './economy.ts';
-import { createClock } from './clock.ts';
-import type { RunClock } from './clock.ts';
-import type { LevelData, LevelObjectData } from './course.ts';
-import { createPhysics } from './gameplay.ts';
-import type { Physics, RaceObject } from './gameplay.ts';
-import { createJumpInput } from './input.ts';
-import type { JumpInput } from './input.ts';
-import type { RemotePlayers } from './presence.ts';
-import type { createParticles } from './effects.ts';
-import type { PlayerRig } from './scene.ts';
-import type { Backdrop } from './backdrop.ts';
-import type { RaceState } from './race-phase.ts';
-import type { RobotRunner } from './robots.ts';
-import type { Records } from './records.ts';
-import type { MusicCursor } from './sound.ts';
-import { parseGameSettings } from './storage.ts';
-import type { GameSettings } from './storage.ts';
+import type { Object3D } from 'three/webgpu';
 import { createRenderQuality } from '../shared/render-quality.ts';
 import type { RenderQuality } from '../shared/render-quality.ts';
+import type { Backdrop } from './backdrop.ts';
+import { createClock } from './clock.ts';
+import type { RunClock } from './clock.ts';
 import { DEFAULT_CUBE_COLOR } from './config.ts';
-
-/** An object of the course and its mesh. */
-export interface LevelObject extends RaceObject {
-    data: LevelObjectData;
-    mesh: Object3D;
-}
+import type { LevelData } from './course.ts';
+import type { Economy } from './economy.ts';
+import { createPhysics } from './gameplay.ts';
+import type { Course, Physics } from './gameplay.ts';
+import type { Stage, StageObject } from './meshes/stage.ts';
+import { poseOf } from './motion.ts';
+import type { Look, Pose } from './motion.ts';
+import type { SongPlayer } from './music/player.ts';
+import type { Song } from './music/song.ts';
+import type { RemotePlayers } from './presence.ts';
+import type { Records } from './records.ts';
+import type { RobotRunner } from './robots.ts';
+import type { Picture } from './scene.ts';
+import { parseGameSettings } from './storage.ts';
+import type { GameSettings } from './storage.ts';
+import type { Theme } from './themes.ts';
 
 export type LevelCatalogEntry = Pick<LevelData, 'id' | 'name' | 'difficulty'>;
+
+/** The course on screen. */
+export interface OpenLevel {
+    id: string;
+    name: string;
+    theme: Theme;
+    song: Song;
+    course: Course<StageObject>;
+    stage: Stage;
+    backdrop: Backdrop;
+}
 
 export interface DotNetRef {
     invokeMethodAsync: (method: string, ...args: unknown[]) => Promise<unknown>;
@@ -41,17 +47,10 @@ interface ImmersiveState {
     leaving: AbortController;
     view: {
         container: HTMLElement | null;
-        scene: Scene | null;
-        camera: OrthographicCamera | null;
-        renderer: WebGPURenderer | null;
-        timer: Timer | null;
-        sun: DirectionalLight | null;
-        backdrop: Backdrop | null;
+        picture: Picture | null;
+        /** Null: the camera goes to the runner at once. */
+        look: Look | null;
         recordFlag: Object3D | null;
-        /** Point of the run at the centre of the screen; null = jump there at the next image. */
-        look: { x: number; y: number } | null;
-        player: PlayerRig | null;
-        particles: ReturnType<typeof createParticles> | null;
         /** What the machine can draw, as its images have shown it. */
         rendering: RenderQuality;
         /** The time of the last image, and the density of the display that it was drawn for. */
@@ -59,33 +58,34 @@ interface ImmersiveState {
         density: number;
     };
     level: {
-        current: LevelData | null;
-        id: string | null;
+        open: OpenLevel | null;
         /** Course being downloaded; true once it is on screen. */
         opening: Promise<boolean> | null;
         /** The player pressed Play before the end of the download. */
         startWhenOpen: boolean;
         catalog: LevelCatalogEntry[];
         leaderboard: unknown[];
-        meshes: Object3D[];
-        objects: LevelObject[];
-        finishGate: Object3D | null;
         presence: Record<string, number>;
     };
-    race: RaceState & {
+    race: {
+        phase: 'lobby' | 'running' | 'paused' | 'crashed' | 'finished';
         attempts: number;
         progress: number;
-        /** performance.now() of the last crash: a held jump must not retry by itself. */
+        /** performance.now() of the last crash: a button still held must not retry by itself. */
         crashedAt: number;
-        rotationZ: number;
-        physics: Physics;
         clock: RunClock;
-        /** Pose before the last step. */
-        before: { x: number; y: number; rotation: number };
-        /** Steps at which the cube jumped: with the course, all it takes to play the run again. */
-        jumps: number[];
-        input: JumpInput;
-        activePointerId: number | null;
+        physics: Physics;
+        /** The steps at which the button goes down, then up, in turn: all it takes, with the course, to play it again. */
+        button: number[];
+        /** How many of them have been played. */
+        moved: number;
+        /** The player before and after the last step: the screen shows what lies between the two. */
+        before: Pose;
+        now: Pose;
+        /** A pad or a ring has sent the cube up, and it has not landed yet. */
+        thrown: boolean;
+        /** The finger that holds the button. */
+        pointerId: number | null;
         sync: { lastProgress: number; lastSyncAt: number };
     };
     /** Why something of the game is missing; the page writes the sentence. */
@@ -97,50 +97,43 @@ interface ImmersiveState {
         broadcastIntervalMs: number;
         remotePlayers: RemotePlayers;
     };
-    robots: { runners: RobotRunner[]; clock: number; entered: boolean };
+    /** `time`: seconds since the first beat; it goes on when the player is out. */
+    robots: { runners: RobotRunner[]; time: number; entered: boolean };
     records: Records;
     /** Empty until the player chooses one. */
     playerName: string;
-    /** `levelId`: the course that it plays for. */
-    music: MusicCursor & { timer: number; levelId: string | null };
+    /** The song of the course; null without any sound. */
+    song: SongPlayer | null;
     settings: GameSettings;
     economy: Economy;
 }
 
+/** A run that has not started. */
+export function createRun() {
+    const physics = createPhysics();
+    const start = poseOf(physics, 0);
+    return { physics, button: [], moved: 0, before: start, now: start, thrown: false };
+}
+
 export function createImmersiveState(): ImmersiveState {
     return {
-        bridge: {
-            dotNet: null,
-            lifecycleVersion: 0,
-            sent: '',
-        },
+        bridge: { dotNet: null, lifecycleVersion: 0, sent: '' },
         leaving: new AbortController(),
         view: {
             container: null,
-            scene: null,
-            camera: null,
-            renderer: null,
-            timer: null,
-            sun: null,
-            backdrop: null,
-            recordFlag: null,
+            picture: null,
             look: null,
-            player: null,
-            particles: null,
+            recordFlag: null,
             rendering: createRenderQuality(),
             drawnAt: 0,
             density: 1,
         },
         level: {
-            current: null,
-            id: null,
+            open: null,
             opening: null,
             startWhenOpen: false,
             catalog: [],
             leaderboard: [],
-            meshes: [],
-            objects: [],
-            finishGate: null,
             presence: {},
         },
         race: {
@@ -148,30 +141,23 @@ export function createImmersiveState(): ImmersiveState {
             attempts: 0,
             progress: 0,
             crashedAt: 0,
-            rotationZ: 0,
-            physics: createPhysics(),
-            clock: createClock(),
-            before: { x: 0, y: 0, rotation: 0 },
-            jumps: [],
-            input: createJumpInput(),
-            activePointerId: null,
-            sync: {
-                lastProgress: -1,
-                lastSyncAt: 0,
-            },
+            clock: createClock(120),
+            ...createRun(),
+            pointerId: null,
+            sync: { lastProgress: -1, lastSyncAt: 0 },
         },
         notice: null,
         presence: {
             connection: null,
-            color: '#22d3ee',
+            color: DEFAULT_CUBE_COLOR,
             lastBroadcastAt: 0,
             broadcastIntervalMs: 80,
             remotePlayers: new Map(),
         },
-        robots: { runners: [], clock: 0, entered: false },
+        robots: { runners: [], time: 0, entered: false },
         records: {},
         playerName: '',
-        music: { timer: 0, levelId: null, beat: 0, nextBeatTime: 0 },
+        song: null,
         settings: parseGameSettings(null),
         economy: {
             bigCoinsByLevel: {},

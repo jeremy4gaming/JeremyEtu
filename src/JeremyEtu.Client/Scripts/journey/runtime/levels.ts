@@ -27,7 +27,7 @@ const isCompleteLevel = (level: Partial<JourneyLevel> | null): level is JourneyL
 export async function loadLevel(id: string): Promise<JourneyLevel> {
     const level = (await fetchJson(`/api/journey/levels/${encodeURIComponent(id)}`)) as Partial<JourneyLevel> | null;
     if (!isCompleteLevel(level) || level.id !== id)
-        throw new Error(`Les données du paysage « ${id} » sont incomplètes.`);
+        throw new Error(`les données du paysage « ${id} » sont incomplètes.`);
     return level;
 }
 

@@ -6,12 +6,12 @@ namespace JeremyEtu.Client.Islands.Journey.Screens;
 /// <summary>The results in one sentence, read by screen readers when the run ends.</summary>
 internal static class RunSummaryText
 {
-    public static string Zen(JourneyRunSummary summary) => $"Course terminée : {Format(summary.Distance)} mètres, en mode Zen.";
+    public static string Zen(JourneyRunSummary summary) => $"Course terminée : {Format(summary.Distance)} mètres, en mode Zen.";
 
     public static string Voyage(JourneyRunSummary summary, VoyageReport report, Chapter halt)
     {
         var chapters = report.Chapters.Count;
-        return $"Halte du voyage au chapitre {halt.Numeral}, {halt.Title} : {chapters} chapitre{Plural(chapters)} achevé{Plural(chapters)}, "
+        return $"Halte du voyage au chapitre {halt.Numeral}, {halt.Title} : {chapters} chapitre{Plural(chapters)} achevé{Plural(chapters)}, "
             + $"{report.Memories} souvenir{Plural(report.Memories)}, {Format(summary.Coins)} éclat{Plural(summary.Coins)} de lumière.";
     }
 
@@ -20,7 +20,7 @@ internal static class RunSummaryText
 
     private static IEnumerable<string> LibreFacts(JourneyRunSummary summary, RunReport report, LibreResult result)
     {
-        yield return $"Course terminée : {Format(summary.Distance)} mètres en {FormatTime(summary.Seconds)}";
+        yield return $"Course terminée : {Format(summary.Distance)} mètres en {FormatTime(summary.Seconds)}";
         yield return $"{Format(summary.Score)} points";
         yield return $"{summary.GoalsDone} défi{Plural(summary.GoalsDone)} sur 3";
         if (result.Medal is { } medal) yield return $"médaille {medal.Name}{(result.IsMedalNew ? " (nouvelle)" : "")}";

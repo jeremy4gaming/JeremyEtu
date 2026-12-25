@@ -19,20 +19,36 @@ interface Placed {
     height: number;
 }
 
-/** Spikes and saws are smaller than they look: a cube that brushes them goes on. */
+/** What hurts is smaller than it looks: a cube that brushes it goes on. */
 export function computeBounds({ type, x, y, width, height }: Placed): Bounds {
     const bounds = { left: x, right: x + width, bottom: y, top: y + height };
-    if (type === 'Spike') {
-        const inset = width * 0.18;
-        bounds.left += inset;
-        bounds.right -= inset;
-        bounds.top -= height * 0.08;
-    } else if (type === 'Saw') {
-        const inset = width * 0.1;
-        bounds.left += inset;
-        bounds.right -= inset;
-        bounds.bottom += inset;
-        bounds.top -= inset;
+    switch (type) {
+        case 'Spike':
+        case 'Stalactite':
+            // A row of spikes is as wide as it has spikes.
+            bounds.left += height * 0.3;
+            bounds.right -= height * 0.3;
+            if (type === 'Spike') bounds.top -= height * 0.3;
+            else bounds.bottom += height * 0.3;
+            break;
+        case 'Saw':
+            bounds.left += width * 0.15;
+            bounds.right -= width * 0.15;
+            bounds.bottom += width * 0.15;
+            bounds.top -= width * 0.15;
+            break;
+        case 'SpeedPortal':
+        case 'SizePortal':
+        case 'GravityPortal':
+        case 'CubePortal':
+        case 'ShipPortal':
+        case 'BallPortal':
+        case 'DartPortal':
+            // Nobody goes over a portal, or under it: past its middle, a run is what the course says.
+            bounds.left = bounds.right = x + width / 2;
+            bounds.bottom = Number.NEGATIVE_INFINITY;
+            bounds.top = Number.POSITIVE_INFINITY;
+            break;
     }
     return bounds;
 }

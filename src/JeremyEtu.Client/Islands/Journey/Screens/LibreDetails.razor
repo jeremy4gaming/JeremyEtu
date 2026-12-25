@@ -18,7 +18,7 @@
         <JourneyBar Ratio="(double)Summary.Score / next.Score" />
     </p>
 }
-<ul class="journey-results-challenges hz-stage" style="--stage:4" aria-label="Défis de course : @Summary.GoalsDone sur @Challenges.Count réussis">
+<ul class="journey-results-challenges hz-stage" style="--stage:4" aria-label="Défis de course : @Summary.GoalsDone sur @Challenges.Count réussis">
     @foreach (var challenge in Challenges)
     {
         <li class="@(challenge.Done ? "complete" : "remaining")">

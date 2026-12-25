@@ -12,17 +12,15 @@ Object.assign(globalThis, {
 const { state } = await import('../../Scripts/immersive/runtime/context.ts');
 const { adaptPicture, fitPicture } = await import('../../Scripts/immersive/runtime/view.ts');
 
-let time = 1;
 /** Draws at this pace, on a renderer that only notes what it is asked for. */
 function draw(imagesPerSecond: number, seconds: number) {
-    for (const end = time + seconds * 1000; time < end; time += 1000 / imagesPerSecond) adaptPicture(time);
+    for (let image = 0; image < seconds * imagesPerSecond; image += 1) adaptPicture(1 / imagesPerSecond);
 }
 const drawn = { pixelRatio: 0, shadowMap: { enabled: true } };
 state.view.container = { clientWidth: 1440, clientHeight: 900 } as HTMLElement;
-state.view.renderer = {
-    shadowMap: drawn.shadowMap,
-    setPixelRatio: (ratio: number) => (drawn.pixelRatio = ratio),
-} as unknown as typeof state.view.renderer;
+state.view.picture = {
+    renderer: { shadowMap: drawn.shadowMap, setPixelRatio: (ratio: number) => (drawn.pixelRatio = ratio) },
+} as unknown as typeof state.view.picture;
 
 void test('the setting gives the finest picture', () => {
     for (const [quality, ratio, shadows] of [

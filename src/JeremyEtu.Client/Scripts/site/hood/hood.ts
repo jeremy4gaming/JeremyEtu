@@ -2,6 +2,8 @@
 // page already holds the drawings of the first one; this script plays them with the code of the game.
 import { toCourse } from '../../immersive/course.ts';
 import type { LevelData } from '../../immersive/course.ts';
+import { songOf } from '../../immersive/music/songs.ts';
+import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
 import { startVitals } from '../vitals.ts';
 import type { Report } from '../vitals.ts';
@@ -9,10 +11,9 @@ import { Bench } from './bench.ts';
 import { ScreensView } from './lane-view.ts';
 import { PlanView } from './plan-view.ts';
 import { Player, calm, playWhenSeen } from './player.ts';
-import { SCREENS, playOnScreen } from './screens.ts';
-import type { Timing } from './screens.ts';
+import { SCREENS, playOnScreen, stepsPerSecond } from './screens.ts';
+import type { Attempt, Timing } from './screens.ts';
 import { search, time } from './trials.ts';
-import type { Search } from './trials.ts';
 
 /** Seconds: a search or a run lasts longer, so it is played faster than in the game. */
 const SEARCH_SHOW = 14;
@@ -37,27 +38,29 @@ export function startHood() {
     const timing = () => find<HTMLInputElement>(screensPart, '[name="timing"]:checked').value as Timing;
     const say = (name: string, text: string) => (find(document, `[data-${name}]`).textContent = text);
 
-    let shown: { level: LevelData; found: Search } | null = null;
+    let shown: { level: LevelData; found: Attempt } | null = null;
 
     const openScreens = () => {
         if (!shown) return;
         const { level, found } = shown;
-        const runs = SCREENS.map((hertz) => playOnScreen(found.course, found.jumps, hertz, timing()));
+        const runs = SCREENS.map((hertz) => playOnScreen(found, hertz, timing()));
         screensPlayer.open(new ScreensView(find(screensPart, '[data-lanes]'), level, runs));
     };
 
     const open = (level: LevelData) => {
+        const { tempo } = required(songOf(level.id), 'song');
         const course = toCourse(level);
         const milliseconds = time(course);
-        const found = search(course);
+        const { button, trials, steps } = search(course);
+        const found = { course, tempo, button };
         shown = { level, found };
-        searchPlayer.open(new PlanView(find(searchPart, '[data-plan]'), level, found));
+        searchPlayer.open(new PlanView(find(searchPart, '[data-plan]'), level, { course, button, trials, steps }));
         openScreens();
         bench.open(level, found);
-        say('tries', count.format(found.trials.length));
-        say('steps', count.format(found.steps));
+        say('tries', count.format(trials.length));
+        say('steps', count.format(steps));
         say('time', milliseconds < 1 ? 'moins d’une ms' : `${decimal.format(milliseconds)} ms`);
-        say('speed', `${decimal.format(found.steps / 120 / SEARCH_SHOW)} fois`);
+        say('speed', `${decimal.format(steps / stepsPerSecond(tempo) / SEARCH_SHOW)} fois`);
     };
 
     /** Only the last choice counts, whatever the order of the answers. */

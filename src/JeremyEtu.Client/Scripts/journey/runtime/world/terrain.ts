@@ -28,7 +28,10 @@ function rowsOf(position: Points) {
 // The imported tiles before they are bent: prepared once, not for every chunk.
 const flatTiles = new WeakMap<BufferGeometry, BufferGeometry>();
 
-/** The two ends of a tile do not have the same height: closed on itself, it follows its copy without a step nor a change of light. */
+/**
+ * The two ends of a tile do not have the same height: closed on itself, it follows its copy without a step nor a change
+ * of light.
+ */
 function flatTile(template: BufferGeometry) {
     const known = flatTiles.get(template);
     if (known) return known;

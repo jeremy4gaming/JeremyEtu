@@ -1,14 +1,15 @@
 // Landscapes of the themes: each function paints a plane (far, middle, near) with its palette.
-import * as THREE from 'three/webgpu';
+import type { Color } from 'three/webgpu';
+import { shade, tint } from '../meshes/shapes.ts';
 import { PERIOD, waves } from './painter.ts';
 import type { Painter, Point } from './painter.ts';
 
 interface LayerPalette {
     /** Colour at the foot of the layer, close to the haze. */
-    low: THREE.Color;
-    high: THREE.Color;
-    accent: THREE.Color;
-    secondary: THREE.Color;
+    low: Color;
+    high: Color;
+    accent: Color;
+    secondary: Color;
 }
 
 interface LayerFrame {
@@ -22,15 +23,6 @@ interface LayerFrame {
 export type LayerPainter = (frame: LayerFrame) => void;
 
 const BASE = -16;
-const WHITE = new THREE.Color('#ffffff');
-
-function lighter(color: THREE.Color, amount: number) {
-    return color.clone().lerp(WHITE, amount);
-}
-
-function darker(color: THREE.Color, amount: number) {
-    return color.clone().multiplyScalar(1 - amount);
-}
 
 // Evenly spread positions with some disorder, kept away from the seam of the period.
 function spread(random: () => number, count: number) {
@@ -57,13 +49,13 @@ export function paintConifers(frame: LayerFrame) {
     for (const x of spread(random, 26 - depth * 4)) {
         const size = (0.9 + random() * 0.8) * (0.8 + depth * 0.35);
         const foot = crest(x) - 0.15;
-        paint.quad(x - 0.07 * size, foot, x + 0.07 * size, foot + 0.5 * size, darker(colors.high, 0.4));
+        paint.quad(x - 0.07 * size, foot, x + 0.07 * size, foot + 0.5 * size, shade(colors.high, 0.6));
         for (let stage = 0; stage < 3; stage += 1) {
             const y = foot + (0.35 + stage * 0.55) * size;
             const half = (0.62 - stage * 0.15) * size;
             const top: Point = [x, y + 0.95 * size];
-            paint.triangle([x - half, y], [x, y], top, colors.high, colors.high, lighter(colors.high, 0.05));
-            paint.triangle([x, y], [x + half, y], top, darker(colors.high, 0.22));
+            paint.triangle([x - half, y], [x, y], top, colors.high, colors.high, tint(colors.high, 0.05));
+            paint.triangle([x, y], [x + half, y], top, shade(colors.high, 0.78));
         }
     }
 }
@@ -77,14 +69,14 @@ export function paintRoundTrees(frame: LayerFrame) {
         const foot = crest(x) - 0.15;
         const flowering = random() > 0.62;
         const leaf = flowering ? colors.high.clone().lerp(colors.secondary, 0.45) : colors.high;
-        paint.quad(x - 0.09 * size, foot, x + 0.09 * size, foot + 1.3 * size, darker(colors.high, 0.45));
+        paint.quad(x - 0.09 * size, foot, x + 0.09 * size, foot + 1.3 * size, shade(colors.high, 0.55));
         const crown: [dx: number, dy: number, radius: number][] = [
             [-0.45, 1.4, 0.55],
             [0.45, 1.45, 0.55],
             [0, 1.85, 0.7],
         ];
         for (const [dx, dy, radius] of crown) {
-            paint.disc([x + dx * size, foot + dy * size], radius * size, lighter(leaf, 0.04), leaf, 20);
+            paint.disc([x + dx * size, foot + dy * size], radius * size, tint(leaf, 0.04), leaf, 20);
         }
     }
 }
@@ -111,7 +103,7 @@ function paintWindows(
     { paint, colors, random, depth }: LayerFrame,
     { x, width, top, ground }: { x: number; width: number; top: number; ground: number }
 ) {
-    const lit = [colors.accent, colors.secondary, lighter(colors.secondary, 0.5)];
+    const lit = [colors.accent, colors.secondary, tint(colors.secondary, 0.5)];
     const strength = 0.45 + depth * 0.2;
     for (let wy = top - 0.45; wy > ground - 1.5; wy -= 0.42) {
         for (let wx = x + 0.22; wx < x + width - 0.3; wx += 0.4) {
@@ -123,36 +115,23 @@ function paintWindows(
     }
 }
 
-function paintPeaks({ paint, colors, random, depth }: LayerFrame, count: number, height: number, slope: number) {
+export function paintMountains({ paint, colors, random, depth }: LayerFrame) {
     const ground = [0.8, -0.4, -1.6][depth] ?? 0;
-    const peaks = spread(random, count).map((x): { x: number; top: number } => ({
-        x,
-        top: ground + height * (0.55 + random() * 0.6) * (1 - depth * 0.18),
-    }));
-    for (const { x, top } of peaks) {
-        const half = (top - BASE) * slope;
+    const snow = tint(colors.high, 0.6);
+    for (const x of spread(random, 7 + depth * 2)) {
+        const top = ground + 5.4 * (0.55 + random() * 0.6) * (1 - depth * 0.18);
+        const half = (top - BASE) * 0.3;
         const ridge: Point = [x - half * 0.08, BASE];
-        paint.triangle([x - half, BASE], ridge, [x, top], colors.low, colors.low, lighter(colors.high, 0.14));
-        paint.triangle(ridge, [x + half, BASE], [x, top], colors.low, colors.low, darker(colors.high, 0.18));
-    }
-    return peaks;
-}
-
-export function paintMountains(frame: LayerFrame) {
-    const peaks = paintPeaks(frame, 7 + frame.depth * 2, 5.4, 0.3);
-    if (frame.depth < 2) {
-        const snow = lighter(frame.colors.high, 0.6);
-        for (const { x, top } of peaks) {
-            const cap = 1.1;
-            paintSnow(frame.paint, x, top, cap, snow);
-        }
+        paint.triangle([x - half, BASE], ridge, [x, top], colors.low, colors.low, tint(colors.high, 0.14));
+        paint.triangle(ridge, [x + half, BASE], [x, top], colors.low, colors.low, shade(colors.high, 0.82));
+        if (depth < 2) paintSnow(paint, x, top, 1.1, snow);
     }
 }
 
-function paintSnow(paint: Painter, x: number, top: number, cap: number, snow: THREE.Color) {
+function paintSnow(paint: Painter, x: number, top: number, cap: number, snow: Color) {
     const half = cap * 0.3;
     paint.triangle([x - half, top - cap], [x - half * 0.1, top - cap * 0.7], [x, top], snow);
-    paint.triangle([x - half * 0.1, top - cap * 0.7], [x + half, top - cap], [x, top], darker(snow, 0.18));
+    paint.triangle([x - half * 0.1, top - cap * 0.7], [x + half, top - cap], [x, top], shade(snow, 0.82));
 }
 
 export function paintCrystals(frame: LayerFrame) {
@@ -172,12 +151,12 @@ export function paintCrystals(frame: LayerFrame) {
             const right: Point = [root + half + lean * shoulder, foot + length * shoulder];
             const middle: Point = [root + lean * shoulder, foot + length * shoulder * 0.94];
             const light = colors.high.clone().lerp(colors.accent, 0.42);
-            const dark = darker(light, 0.35);
+            const dark = shade(light, 0.65);
             paint.triangle([root - half, foot], [root, foot], middle, colors.high, colors.high, light);
             paint.triangle([root - half, foot], middle, left, colors.high, light, light);
             paint.triangle([root, foot], [root + half, foot], right, colors.high, colors.high, dark);
             paint.triangle([root, foot], right, middle, colors.high, dark, dark);
-            paint.triangle(left, middle, tip, light, light, lighter(light, 0.5));
+            paint.triangle(left, middle, tip, light, light, tint(light, 0.5));
             paint.triangle(middle, right, tip, dark, dark, light);
         }
     }
@@ -186,7 +165,7 @@ export function paintCrystals(frame: LayerFrame) {
 export function paintVolcanoes(frame: LayerFrame) {
     const { paint, colors, random, depth } = frame;
     if (depth === 2) {
-        paintPeaks(frame, 15, 2.6, 0.2);
+        paintHills(frame);
         return;
     }
     const lava = colors.accent;
@@ -202,9 +181,9 @@ export function paintVolcanoes(frame: LayerFrame) {
             [x + crater, top],
             colors.low,
             colors.low,
-            darker(colors.high, 0.25)
+            shade(colors.high, 0.75)
         );
-        paint.quad(x - crater, top - 0.12, x + crater, top + 0.05, lava, lighter(lava, 0.4));
+        paint.quad(x - crater, top - 0.12, x + crater, top + 0.05, lava, tint(lava, 0.4));
         let y = top - 0.1;
         let drift = x - 0.1;
         for (let index = 0; index < 5; index += 1) {
@@ -217,7 +196,7 @@ export function paintVolcanoes(frame: LayerFrame) {
             drift = next;
         }
     }
-    paint.ridge(waves(-0.4 - depth, [4, 0.4, 0], [9, 0.16, 1]), BASE, colors.low, darker(colors.high, 0.15));
+    paint.ridge(waves(-0.4 - depth, [4, 0.4, 0], [9, 0.16, 1]), BASE, colors.low, shade(colors.high, 0.85));
 }
 
 export function paintIslands(frame: LayerFrame) {
@@ -236,7 +215,7 @@ export function paintIslands(frame: LayerFrame) {
                 [x, level - 0.4],
                 [x + width * 1.5, level - 0.4],
                 [x + width * 0.6, level + 1],
-                darker(colors.high, 0.15)
+                shade(colors.high, 0.85)
             );
         }
     }
@@ -261,8 +240,8 @@ export function paintPlanets(frame: LayerFrame) {
         for (const [index, [x, y, radius]] of planets.entries()) {
             const tone = index % 2 === 0 ? colors.accent : colors.secondary;
             const body = colors.high.clone().lerp(tone, 0.4);
-            paint.disc([x, y], radius, lighter(body, 0.12), darker(body, 0.35));
-            paint.ellipseRing([x, y], [radius * 1.5, radius * 0.38], radius * 0.2, 0.32, lighter(body, 0.3));
+            paint.disc([x, y], radius, tint(body, 0.12), shade(body, 0.65));
+            paint.ellipseRing([x, y], [radius * 1.5, radius * 0.38], radius * 0.2, 0.32, tint(body, 0.3));
         }
     }
     const crest = waves([1.6, 0.4, -1.1][depth] ?? 0, [3, 0.5, 1], [8, 0.18, 0]);
@@ -270,6 +249,6 @@ export function paintPlanets(frame: LayerFrame) {
     for (const x of spread(random, 9)) {
         const radius = 0.35 + random() * 0.5;
         const y = crest(x) - 0.6 - random() * 1.2;
-        paint.ellipseRing([x, y], [radius, radius * 0.3], 0.09, 0, lighter(colors.high, 0.1));
+        paint.ellipseRing([x, y], [radius, radius * 0.3], 0.09, 0, tint(colors.high, 0.1));
     }
 }

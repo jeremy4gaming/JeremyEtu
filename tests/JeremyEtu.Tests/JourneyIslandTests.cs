@@ -48,7 +48,7 @@ public sealed class JourneyIslandTests : BunitContext
         _engine.Reply("getSettings", new JourneySettings { PremiseSeen = true, LastLevel = "aube-retrouvee" });
         var cut = RenderPage();
         Assert.Equal(["selectLevel(\"aube-des-dunes\")"], _engine.CallsTo("selectLevel"));
-        Assert.Equal("Record ici : 8\u202F640 pts · 2\u202F100 m · Argent", Text(cut, ".journey-title-record"));
+        Assert.Equal("Record ici : 8\u202F640 pts · 2\u202F100 m · Argent", Text(cut, ".journey-title-record"));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class JourneyIslandTests : BunitContext
         _engine.Fail("initialize", new JSException("WebGPU absent\n   at x"));
         var cut = RenderPage();
         Assert.Equal("error", Screen(cut));
-        Assert.Equal("Chargement impossible : WebGPU absent", Text(cut, "[role=alert]"));
+        Assert.Equal("Chargement impossible : WebGPU absent", Text(cut, "[role=alert]"));
         Assert.True(HasFocus(cut, ".journey-state .journey-start"));
 
         _engine.Reply("initialize", JourneyMessages.LaterVisit);
@@ -70,7 +70,7 @@ public sealed class JourneyIslandTests : BunitContext
     {
         _engine.Fail("selectLevel", new JSException("404"));
         var cut = RenderPage();
-        Assert.Equal("Voyage indisponible : 404", Text(cut, "[role=alert]"));
+        Assert.Equal("Voyage indisponible : 404", Text(cut, "[role=alert]"));
 
         _engine.Reply("selectLevel", null);
         await cut.Find(".journey-state .journey-start").ClickAsync();
@@ -100,7 +100,7 @@ public sealed class JourneyIslandTests : BunitContext
     {
         _engine.Fail("initialize", new TaskCanceledException());
         var cut = RenderPage();
-        Assert.Equal("Chargement impossible : le moteur ne répond pas.", Text(cut, "[role=alert]"));
+        Assert.Equal("Chargement impossible : le moteur ne répond pas.", Text(cut, "[role=alert]"));
 
         _engine.Reply("initialize", "pas ce qui est attendu");
         await cut.Find(".journey-state .journey-start").ClickAsync();
@@ -158,7 +158,7 @@ public sealed class JourneyIslandTests : BunitContext
         await cut.Find(".journey-premise .journey-start").ClickAsync();
         Assert.Equal("modes", Screen(cut));
         Assert.Equal("voyage", SelectedMode(cut));
-        Assert.Equal("Le voyage n’a pas pu partir : réseau", Text(cut, "[role=alert]"));
+        Assert.Equal("Le voyage n’a pas pu partir : réseau", Text(cut, "[role=alert]"));
     }
 
     // ------------------------------------------------------------------ modes
@@ -246,7 +246,7 @@ public sealed class JourneyIslandTests : BunitContext
     }
 
     [Theory]
-    [InlineData("réseau", "Le voyage n’a pas pu partir : réseau")]
+    [InlineData("réseau", "Le voyage n’a pas pu partir : réseau")]
     [InlineData(null, "Le voyage n’a pas pu partir. Réessaie dans un instant.")]
     public async Task AVoyageThatCannotStartLeavesANoteAndTheOtherModes(string? failure, string note)
     {
@@ -273,7 +273,7 @@ public sealed class JourneyIslandTests : BunitContext
         _engine.Fail("start", new JSException("audio"));
         var cut = RenderPage();
         await cut.Find(".journey-start").ClickAsync();
-        Assert.Equal("Démarrage impossible : audio", Text(cut, "[role=alert]"));
+        Assert.Equal("Démarrage impossible : audio", Text(cut, "[role=alert]"));
     }
 
     [Fact]
@@ -365,7 +365,7 @@ public sealed class JourneyIslandTests : BunitContext
         var cut = await StartRunAsync();
         await SummaryAsync(cut, "end-libre-first");
         Assert.Equal("Encore un horizon.", Text(cut, "#journey-results-title"));
-        Assert.Equal("Course terminée : 900 mètres en 0:58, 1\u202F450 points, 0 défi sur 3.", Text(cut, ".journey-results [role=status]"));
+        Assert.Equal("Course terminée : 900 mètres en 0:58, 1\u202F450 points, 0 défi sur 3.", Text(cut, ".journey-results [role=status]"));
         Assert.Equal("Premier record", Text(cut, ".journey-results-badges"));
         Assert.Contains("Survis 5 min 0:00/5:00", Text(cut, ".journey-results-challenges"), StringComparison.Ordinal);
         Assert.Contains("Réussis un double salto à faire", Text(cut, ".journey-results-challenges"), StringComparison.Ordinal);
@@ -384,13 +384,13 @@ public sealed class JourneyIslandTests : BunitContext
 
         Assert.Equal("results", Screen(cut));
         Assert.Equal("La tempête t’a rattrapée.", Text(cut, "#journey-results-title"));
-        Assert.Equal("La tempête t’a rattrapée. Course terminée : 2\u202F100 mètres en 2:11, 8\u202F640 points, 2 défis sur 3, médaille Argent (nouvelle), nouveau record de points, plus 7\u202F190, "
+        Assert.Equal("La tempête t’a rattrapée. Course terminée : 2\u202F100 mètres en 2:11, 8\u202F640 points, 2 défis sur 3, médaille Argent (nouvelle), nouveau record de points, plus 7\u202F190, "
             + "meilleure figure Double salto arrière, 2 flows, 4 passages au ras, nouveau record de distance, niveau 3 atteint, 1 mission réussie.", Text(cut, ".journey-results [role=status]"));
         Assert.Contains("×4", Text(cut, ".journey-results-stats"), StringComparison.Ordinal);
         Assert.Contains("final ×3 · +360", Text(cut, ".journey-results-stats"), StringComparison.Ordinal);
         Assert.Contains("encore 41\u202F360", Text(cut, ".journey-medal-next"), StringComparison.Ordinal);
         Assert.Equal(["complete", "complete", "remaining"], cut.FindAll(".journey-results-challenges li").Select(li => li.ClassName));
-        foreach (var reward in new[] { "Mission réussie · « Réussir 3 figures propres »", "Succès · Premier envol", "Débloqué · Cèdre clair", "Paysage ouvert · Les falaises roses" })
+        foreach (var reward in new[] { "Mission réussie · « Réussir 3 figures propres »", "Succès · Premier envol", "Débloqué · Cèdre clair", "Paysage ouvert · Les falaises roses" })
         {
             Assert.Contains(reward, Text(cut, ".journey-rewards"), StringComparison.Ordinal);
         }
@@ -418,7 +418,7 @@ public sealed class JourneyIslandTests : BunitContext
         var cut = await StartRunAsync(JourneyMode.Voyage);
         await SummaryAsync(cut, "end-voyage-halt");
         Assert.Equal("Halte · chapitre II, Le vent", Text(cut, "#journey-results-title"));
-        Assert.Equal("Halte du voyage au chapitre II, Le vent : 1 chapitre achevé, 3 souvenirs, 40 éclats de lumière.", Text(cut, ".journey-results [role=status]"));
+        Assert.Equal("Halte du voyage au chapitre II, Le vent : 1 chapitre achevé, 3 souvenirs, 40 éclats de lumière.", Text(cut, ".journey-results [role=status]"));
         Assert.Contains("Le premier feu répond.", Text(cut, ".journey-arrivals"), StringComparison.Ordinal);
         Assert.EndsWith("souvenirs 2/3 · 2:10", Text(cut, ".journey-arrivals"), StringComparison.Ordinal);
 
@@ -526,7 +526,7 @@ public sealed class JourneyIslandTests : BunitContext
 
         foreach (var (label, patch) in new[]
         {
-            ("Appui pour basculer", "{\"jumpMode\":\"toggle\"}"), ("Gauche", "{\"touchButton\":\"left\"}"), ("150 %", "{\"textSize\":150}"),
+            ("Appui pour basculer", "{\"jumpMode\":\"toggle\"}"), ("Gauche", "{\"touchButton\":\"left\"}"), ("150 %", "{\"textSize\":150}"),
             ("Renforcé", "{\"hudContrast\":\"high\"}"), ("Adaptées au daltonisme", "{\"palette\":\"colorblind\"}"), ("Grands", "{\"subtitleSize\":\"l\"}"),
             ("Réduites", "{\"reducedMotion\":\"on\"}"), ("Réduits", "{\"graphics\":\"reduced\"}")
         })

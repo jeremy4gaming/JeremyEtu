@@ -1,13 +1,10 @@
 import { SETTINGS_STORAGE_KEY } from '../config.ts';
-import { isRaceRunning } from '../race-phase.ts';
-import { applyVolumes } from '../sound.ts';
+import { reportIgnoredError } from '../report.ts';
+import { applyVolumes } from '../sound/engine.ts';
 import { parseGameSettings } from '../storage.ts';
 import type { GameSettings, Quality } from '../storage.ts';
-import { reportIgnoredError } from '../report.ts';
-import { startMusicForLevel, stopMusic } from './audio.ts';
+import { closeSong, openSong, wakeSound } from './audio.ts';
 import { state } from './context.ts';
-import { rebuildLevel } from './level.ts';
-import { resetRun } from './run.ts';
 import { fitPicture } from './view.ts';
 
 export function restoreGameSettings() {
@@ -41,10 +38,11 @@ export function getGameSettings() {
 export function setSoundEnabled(soundEnabled: boolean) {
     change({ soundEnabled });
     applyVolumes(state.settings);
-    if (!soundEnabled) {
-        stopMusic();
-    } else if (isRaceRunning(state.race)) {
-        startMusicForLevel(true);
+    if (soundEnabled) {
+        wakeSound();
+        openSong();
+    } else {
+        closeSong();
     }
 }
 
@@ -61,10 +59,6 @@ export function setSfxVolume(sfxVolume: number) {
 export function setQuality(quality: Quality) {
     change({ quality });
     fitPicture();
-    if (state.level.current) {
-        rebuildLevel();
-        resetRun(false, false);
-    }
 }
 
 export function setReducedEffects(reducedEffects: boolean) {

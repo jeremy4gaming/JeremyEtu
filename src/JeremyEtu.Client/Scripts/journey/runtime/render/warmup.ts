@@ -128,7 +128,7 @@ function systemMeshes(state: JourneyState): THREE.Object3D[] {
     return [
         ...(state.wildlife?.meshes ?? []),
         ...(state.weatherParticles?.meshes ?? []),
-        // Parked ghost rider + record flag (prepareGhostWarmup of ghost.ts), so the first record-seed run does not compile them.
+        // The ghost and its flag (prepareGhostWarmup of ghost.ts), so that the first run with a record compiles nothing.
         ...(state.ghostWarm ?? []),
         ...state.speedStreaks,
     ];

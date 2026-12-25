@@ -24,7 +24,6 @@ internal sealed class LevelObject
     public double Y { get; set; }
     public double Width { get; set; }
     public double Height { get; set; }
-    public required string Color { get; set; }
     public double? Value { get; set; }
 }
 
@@ -48,6 +47,5 @@ internal sealed class LevelObjectConfiguration : IEntityTypeConfiguration<LevelO
         builder.HasKey(item => new { item.LevelId, item.Position });
         builder.Property(item => item.LevelId).HasMaxLength(GameId.MaxLength);
         builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(16);
-        builder.Property(item => item.Color).IsRequired().HasMaxLength(32);
     }
 }

@@ -38,7 +38,7 @@ internal static class JourneyModes
         {
             JourneyMode.Zen => "Sans score ni chute. Juste le vent.",
             JourneyMode.Voyage => "Un récit en cinq chapitres, de l’aube à l’aube retrouvée.",
-            _ => "Course sans fin : score, combos et défis de course."
+            _ => "Course sans fin : score, combos et défis de course."
         };
     }
 }

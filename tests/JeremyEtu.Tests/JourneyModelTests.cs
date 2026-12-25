@@ -37,7 +37,7 @@ public sealed class JourneyModelTests
         Assert.Equal("ch2", story.Next?.Id);
         Assert.Equal("ch2", story.Pick("ch1").Id);
         Assert.Equal("Voyage · chapitre II — Le vent", story.Context);
-        Assert.Equal("Prochain : chapitre II · Le vent", story.Progress);
+        Assert.Equal("Prochain : chapitre II · Le vent", story.Progress);
         Assert.Equal("Continuer le voyage", story.StartLabel("ch2"));
         Assert.Equal((3, 15), (story.Memories, story.MemoryTotal));
     }

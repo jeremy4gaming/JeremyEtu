@@ -1,7 +1,7 @@
 // The other players of the course. Without them, the robots race: nothing here ever holds the game back.
 import { isClosed, isConnected, presenceHub } from '../../shared/presence-hub.ts';
 import { reportIgnoredError } from '../report.ts';
-import { state } from './context.ts';
+import { courseId, state } from './context.ts';
 import { clearRemotePlayers, getPlayerName, localPresence, removeRemotePlayer, upsertRemotePlayer } from './players.ts';
 import { pushState } from './sync.ts';
 
@@ -32,7 +32,7 @@ export function initializeRealtime() {
 /** Meets the players of the course on screen, after connecting if need be. */
 export async function joinRealtimeLevel() {
     const { connection } = state.presence;
-    const levelId = state.level.id;
+    const levelId = courseId();
     if (!connection || !levelId) return;
 
     try {
@@ -61,7 +61,7 @@ function loseTheOthers() {
 export function broadcastLocalPresence(force = false) {
     const { connection, lastBroadcastAt, broadcastIntervalMs } = state.presence;
     const now = performance.now();
-    if (!isConnected(connection) || !state.level.id || (!force && now - lastBroadcastAt < broadcastIntervalMs)) return;
+    if (!isConnected(connection) || !courseId() || (!force && now - lastBroadcastAt < broadcastIntervalMs)) return;
     state.presence.lastBroadcastAt = now;
     // A lost message is replaced by the next one; a lost connection has its own event.
     connection.send('UpdatePlayer', localPresence()).catch((error) => reportIgnoredError('realtime.send', error));

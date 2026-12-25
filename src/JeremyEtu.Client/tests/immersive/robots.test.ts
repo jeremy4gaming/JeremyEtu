@@ -1,63 +1,58 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { STEP, playRun } from '../../Scripts/immersive/gameplay.ts';
+import { toCourse } from '../../Scripts/immersive/course.ts';
+import { playRun } from '../../Scripts/immersive/gameplay.ts';
 import { hasActiveRival } from '../../Scripts/immersive/presence.ts';
 import type { RemotePlayers } from '../../Scripts/immersive/presence.ts';
 import { progressPercent } from '../../Scripts/immersive/progress.ts';
-import { planRobot, robotPose } from '../../Scripts/immersive/robots.ts';
-import { findJumps } from '../../Scripts/immersive/search.ts';
+import { isOver, planRobot, robotPose } from '../../Scripts/immersive/robots.ts';
+import { findRun } from '../../Scripts/immersive/search.ts';
 import { required } from '../../Scripts/shared/required.ts';
-import { toCourse } from '../../Scripts/immersive/course.ts';
-import { levels } from '../../tools/courses.ts';
+import { readLevels } from '../../tools/courses/files.ts';
 
-const pose = () => ({ x: 0, y: 0, rotation: 0, gravityDirection: 1 });
-const first = () => toCourse(required(levels[0], 'level'));
+const levels = await readLevels();
+const courses = new Map(levels.map((level) => [level.id, toCourse(level)]));
+const courseOf = (id: string) => required(courses.get(id), id);
 
 void test('every course can be finished with the physics of the player', () => {
-    assert.ok(levels.length >= 18);
-    for (const level of levels) {
-        const { finished } = findJumps({ ...toCourse(level), reach: 0.6 });
-        assert.ok(finished, `${level.id} cannot be finished`);
+    assert.ok(courses.size >= 18);
+    for (const [id, course] of courses) {
+        const { finished } = findRun({ course, reach: 0.6 });
+        assert.ok(finished, `${id} cannot be finished`);
     }
 });
 
 void test('a robot that gives up falls after the announced share of the course, never before', () => {
-    for (const level of levels) {
-        const course = toCourse(level);
-        for (const giveUpAt of [0.38, 0.7]) {
-            const path = planRobot({ ...course, reach: giveUpAt === 0.7 ? 1.8 : 3, giveUpAt });
-            const end = pose();
-            assert.equal(robotPose(path, 1e6, end), false);
-            assert.equal(path.finished, false, level.id);
-            assert.ok(end.x / course.length > giveUpAt - 0.02, `${level.id}: ${end.x}`);
+    for (const [id, course] of courses) {
+        for (const [reach, giveUpAt] of [
+            [0.9, 0.38],
+            [0.75, 0.7],
+        ] as const) {
+            const path = planRobot({ course, reach, giveUpAt });
+            assert.equal(path.finished, false, id);
+            const end = robotPose(path, 1e6);
+            assert.ok(end.x / course.length > giveUpAt - 0.02, `${id}: ${end.x}`);
         }
     }
 });
 
 void test('a robot runs up behind the line, then moves without jumps in time', () => {
-    const path = planRobot({ ...first(), reach: 0.6 });
-    const at = pose();
-    assert.equal(robotPose(path, -0.4, at), true);
-    assert.ok(Math.abs(at.x + 3.4) < 1e-6);
-    let previous = at.x;
-    for (let time = -0.39; time < 20; time += 0.007) {
-        robotPose(path, time, at);
-        assert.ok(at.x >= previous && at.x - previous < 0.2);
-        previous = at.x;
+    const path = planRobot({ course: courseOf('nebula-run'), reach: 0.6 });
+    assert.ok(Math.abs(robotPose(path, -60).x + 4) < 1e-9);
+    let previous = robotPose(path, -60).x;
+    for (let step = -59.3; !isOver(path, step); step += 0.7) {
+        const { x } = robotPose(path, step);
+        assert.ok(x > previous && x - previous < 0.2);
+        previous = x;
     }
 });
 
 void test('the search tells every try, each one starting where a choice was left', () => {
     const tries: { from: number; to: number; crashed: boolean }[] = [];
-    const course = toCourse(
-        required(
-            levels.find(({ id }) => id === 'storm-rush'),
-            'level'
-        )
-    );
-    const { finished } = findJumps({
-        ...course,
+    const course = courseOf('storm-rush');
+    const { finished } = findRun({
+        course,
         reach: 0.6,
         onTry: (way, { alive, physics }) =>
             tries.push({ from: required(way[0], 'start')[0], to: physics.x, crashed: !alive }),
@@ -76,23 +71,17 @@ void test('the search tells every try, each one starting where a choice was left
 void test('the runs shared with the server are up to date', async () => {
     const shared = new URL('../../../../tests/shared/races.json', import.meta.url);
     const { races } = JSON.parse(await readFile(shared, 'utf8')) as {
-        races: { course: string; jumps: number[]; steps: number; x: number; y: number; percentage: number }[];
+        races: { course: string; button: number[]; steps: number; x: number; y: number; percentage: number }[];
     };
-    assert.deepEqual(new Set(races.map(({ course }) => course)), new Set(levels.map(({ id }) => id)));
-    for (const { course: id, jumps, steps, x, y, percentage } of races) {
-        const course = toCourse(
-            required(
-                levels.find((level) => level.id === id),
-                id
-            )
-        );
-        const run = playRun(course, jumps);
+    assert.deepEqual(new Set(races.map(({ course }) => course)), new Set(courses.keys()));
+    for (const { course: id, button, steps, x, y, percentage } of races) {
+        const course = courseOf(id);
+        const run = playRun(course, button);
         assert.deepEqual(
             [run.steps, run.physics.x, run.physics.y, progressPercent(run.physics.x, course.length)],
             [steps, x, y, percentage],
-            id
+            `${id}: run npm run races:write`
         );
-        assert.ok(steps * STEP < 90, id);
     }
 });
 

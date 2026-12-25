@@ -58,7 +58,7 @@ public sealed class ImmersiveIslandTests : BunitContext
         await cut.Find(".im-play").ClickAsync();
 
         await cut.InvokeAsync(() => cut.Instance.OnGameStateChanged(State("\"isGameOver\":true,\"progress\":42")));
-        Assert.Equal("42 %", cut.Find(".im-crash-percent").TextContent);
+        Assert.Equal("42 %", cut.Find(".im-crash-percent").TextContent);
         Assert.True(cut.Find(".im-hud button[aria-label=Pause]").HasAttribute("disabled"));
         await cut.Find(".im-crash .im-play").ClickAsync();
         Assert.False(cut.Find(".im-hud button[aria-label=Pause]").HasAttribute("disabled"));
@@ -66,6 +66,28 @@ public sealed class ImmersiveIslandTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Instance.OnGameStateChanged(State("\"isLevelComplete\":true,\"progress\":100")));
         Assert.Contains("Niveau terminé", cut.Find(".im-banner").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheButtonIsExplainedOnceForEachVehicle()
+    {
+        var cut = await RenderWithStateAsync(State());
+        Assert.Empty(cut.FindAll(".im-tip"));
+        await cut.Find(".im-play").ClickAsync();
+
+        foreach (var (vehicle, tip) in new[] { ("Cube", "sauter"), ("Ship", "monter"), ("Ball", "changer de côté"), ("Dart", "monter") })
+        {
+            await Ride(vehicle, attempt: 1);
+            Assert.Contains(tip, cut.Find(".im-tip").TextContent, StringComparison.Ordinal);
+        }
+
+        await Ride("Ship", attempt: 1);
+        Assert.Empty(cut.FindAll(".im-tip"));
+        await Ride("Dart", attempt: 2);
+        Assert.Empty(cut.FindAll(".im-tip"));
+
+        Task Ride(string vehicle, int attempt) => cut.InvokeAsync(() => cut.Instance.OnGameStateChanged(
+            State($"\"vehicle\":\"{vehicle}\"").Replace("\"attempts\": 1,", $"\"attempts\": {attempt},", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -216,7 +238,7 @@ public sealed class ImmersiveIslandTests : BunitContext
     private async Task<IRenderedComponent<ImmersiveIsland>> RenderWithStateAsync(string state)
     {
         var cut = Render<ImmersiveIsland>();
-        cut.WaitForAssertion(() => Assert.Contains("40 %", cut.Find(".im-slider output").TextContent, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("40 %", cut.Find(".im-slider output").TextContent, StringComparison.Ordinal));
         await cut.InvokeAsync(() => cut.Instance.OnGameStateChanged(state)).ConfigureAwait(true);
         return cut;
     }

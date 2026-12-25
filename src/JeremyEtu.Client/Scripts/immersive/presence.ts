@@ -1,12 +1,16 @@
-// The other players of the course, as cubes in the scene.
+// The other players of the course, in the scene.
 import * as THREE from 'three/webgpu';
 import type { PlayerPresence } from '../shared/presence-hub.ts';
-import { createRemotePlayer, disposeMesh, showPresence } from './meshes.ts';
-import type { RemotePlayer } from './meshes.ts';
+import { vehicleAt } from './course.ts';
+import type { Course } from './gameplay.ts';
+import { disposeMesh } from './meshes/dispose.ts';
+import { poseFigure } from './meshes/figure.ts';
+import { createRemotePlayer, showPresence } from './meshes/remote.ts';
+import type { RemotePlayer } from './meshes/remote.ts';
 
 export type RemotePlayers = Map<string, RemotePlayer>;
 
-export function upsertRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | null, player: PlayerPresence) {
+export function upsertRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | undefined, player: PlayerPresence) {
     let remote = remotePlayers.get(player.connectionId);
     if (!remote) {
         remote = createRemotePlayer(player);
@@ -16,24 +20,30 @@ export function upsertRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | 
     showPresence(remote, player);
 }
 
-export function removeRemote(remotePlayers: RemotePlayers, scene: THREE.Scene | null, connectionId: string) {
+export function removeRemote(remotePlayers: RemotePlayers, connectionId: string) {
     const remote = remotePlayers.get(connectionId);
     if (!remote) return;
-    scene?.remove(remote.group);
+    remote.group.removeFromParent();
     disposeMesh(remote.group);
     remotePlayers.delete(connectionId);
 }
 
-export function clearRemotes(remotePlayers: RemotePlayers, scene: THREE.Scene | null) {
-    for (const connectionId of remotePlayers.keys()) removeRemote(remotePlayers, scene, connectionId);
+export function clearRemotes(remotePlayers: RemotePlayers) {
+    for (const connectionId of remotePlayers.keys()) removeRemote(remotePlayers, connectionId);
 }
 
-export function updateRemotes(remotePlayers: RemotePlayers, delta: number) {
-    const { damp } = THREE.MathUtils;
-    for (const { group, character, presence } of remotePlayers.values()) {
-        group.position.x = damp(group.position.x, presence.x, 14, delta);
-        group.position.y = damp(group.position.y, presence.y, 14, delta);
-        character.rotation.z = damp(character.rotation.z, presence.rotation, 14, delta);
+/** How fast they join the last place received, per second. */
+const CATCH_UP = 14;
+
+/** The others only say where they are: the course tells what they ride there. */
+export function updateRemotes(remotePlayers: RemotePlayers, course: Course, delta: number) {
+    const ease = (from: number, to: number) => THREE.MathUtils.damp(from, to, CATCH_UP, delta);
+    for (const remote of remotePlayers.values()) {
+        const { group, body, presence } = remote;
+        const x = ease(group.position.x, presence.x);
+        const y = ease(group.position.y, presence.y);
+        const rotation = ease(body.rotation.z, presence.rotation);
+        poseFigure(remote, { x, y, rotation, grounded: false, ...vehicleAt(course, x) });
     }
 }
 

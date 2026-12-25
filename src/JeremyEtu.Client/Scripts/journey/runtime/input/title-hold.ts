@@ -1,5 +1,5 @@
 // « Maintenir pour commencer » : on the title screen, the gesture of the first jump starts the run. What was held does not
-// jump, as `press` refuses until the run is on. The script has the whole gesture, for its feedback not to wait for the page.
+// jump, as `press` refuses until the run is on. The script has the whole gesture: its feedback does not wait for the page.
 import type { InputOwner } from '../input.ts';
 import type { JourneyState } from '../state.ts';
 
