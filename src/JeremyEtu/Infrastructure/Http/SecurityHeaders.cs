@@ -49,7 +49,9 @@ internal static class SecurityHeaders
         headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+        // Nothing here comes from another site: the pages are isolated from all of them, and the games get a finer clock.
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Embedder-Policy"] = "require-corp";
         // Other sites show the picture of a shared link, and nothing else.
         headers["Cross-Origin-Resource-Policy"] = context.Request.Path.StartsWithSegments("/share", StringComparison.OrdinalIgnoreCase) ? "cross-origin" : "same-origin";
 

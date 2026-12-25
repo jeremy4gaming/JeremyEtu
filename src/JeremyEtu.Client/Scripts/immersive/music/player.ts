@@ -53,7 +53,7 @@ function heardAt(context: AudioContext, moment: number) {
 const onSample = (seconds: number) => Math.round(seconds * SAMPLE_RATE) / SAMPLE_RATE;
 
 export class SongPlayer {
-    readonly #worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    readonly #worker = new Worker(new URL('./song-worker.ts', import.meta.url), { type: 'module' });
     readonly #bars: Bar[] = [];
     #take: Take | null = null;
 
