@@ -28,7 +28,7 @@ import type { Rider } from '../rider.ts';
 import type { createEnvironment } from '../environment.ts';
 import type { createParticles, createTrailPool } from '../particles.ts';
 import type { AudioGraph } from './audio.ts';
-import type { Music } from '../music.ts';
+import type { BankLoading, Music } from '../music.ts';
 import type { createSfx } from '../sfx.ts';
 import type { loadJourneyAssets } from '../assets.ts';
 import type { MetaBridge } from './meta-bridge.ts';
@@ -102,6 +102,8 @@ export interface JourneyState extends Run {
     lastHud: number;
     sound: boolean;
     audio: AudioGraph | null;
+    /** The recordings of the score, kept from one run to the next. */
+    orchestra: BankLoading | null;
     scoreMusic: Music | null;
     volumes: { master: number; music: number; sfx: number; ambient: number };
     disposed: boolean;
@@ -206,6 +208,7 @@ export function createState(): JourneyState {
         lastHud: 0,
         sound: true,
         audio: null,
+        orchestra: null,
         scoreMusic: null,
         volumes: { master: 1, music: 1, sfx: 1, ambient: 0.35 },
         disposed: false,

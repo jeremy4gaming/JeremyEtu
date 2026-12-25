@@ -1,6 +1,7 @@
 package-lock.json
 packages.lock.json
 wwwroot/dist
+Scripts/journey/music/bank
 bin
 obj
 node_modules

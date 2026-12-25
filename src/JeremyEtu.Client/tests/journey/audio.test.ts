@@ -4,8 +4,9 @@ import type { EventType } from '../../Scripts/journey/meta/events.ts';
 import {
     disposeAudio,
     initAudio,
+    LEVELS,
     LIMITER_GAIN_DB,
-    MASTER_LEVEL,
+    loadOrchestra,
     playSfx,
     setSound,
     setVolume,
@@ -16,7 +17,7 @@ import { windIntensity } from '../../Scripts/journey/runtime/audio/ambience.ts';
 import { MUSIC_DUCKS } from '../../Scripts/journey/runtime/audio/cues.ts';
 import { stormBed, stormTension } from '../../Scripts/journey/runtime/audio/storm.ts';
 import { weatherMix } from '../../Scripts/journey/runtime/audio/weather.ts';
-import { createState, type JourneyLevel, type JourneySequence } from '../../Scripts/journey/runtime/state.ts';
+import { createState, type JourneyLevel } from '../../Scripts/journey/runtime/state.ts';
 import { createStorm } from '../../Scripts/journey/storm.ts';
 import { createWeatherState, type WeatherState } from '../../Scripts/journey/weather.ts';
 import { required } from '../../Scripts/shared/required.ts';
@@ -73,21 +74,20 @@ void test('every sound goes through its volume, the master, then a limiter that 
     assert.equal(outputOf(limiter), rig.context.destination);
     // The gain that Web Audio adds to such a compressor, in dB.
     assert.equal(LIMITER_GAIN_DB, 6);
-    assert.ok(Math.abs(MASTER_LEVEL * 10 ** (LIMITER_GAIN_DB / 20) - 0.24) < 1e-9);
 
     setSound(state, false);
     assert.equal(master.gain.value, 0);
     setVolume(state, 'master', 0.5);
     assert.equal(master.gain.value, 0, 'a volume does not break the silence');
     setSound(state, true);
-    assert.equal(master.gain.value, MASTER_LEVEL * 0.5);
+    assert.equal(master.gain.value, LEVELS.master * 0.5);
     setVolume(state, 'music', 0.3);
-    assert.equal(music.gain.value, 0.3);
+    assert.equal(music.gain.value, LEVELS.music * 0.3);
 
     initAudio(state);
     assert.equal(state.audio, audio, 'the next run keeps it');
     await disposeAudio(state);
-    assert.deepEqual([state.audio, state.scoreMusic, state.sfx], [null, null, null]);
+    assert.deepEqual([state.audio, state.orchestra, state.scoreMusic, state.sfx], [null, null, null, null]);
     updateAmbient(state);
     updateMusic(state);
     playSfx(state, 'milestone');
@@ -126,12 +126,12 @@ void test('the ambience plays the weather of the run, and hushes with it', () =>
     const moods = spyOn(score, 'setMood');
     updateAmbient(state);
     assert.deepEqual(audibleBeds(run), ['wind']);
-    assert.deepEqual(moods.at(-1), [0.5, 0.5]);
+    assert.deepEqual(moods.at(-1), [0.5]);
 
     state.weather = weatherOf({ kind: 'drizzle' });
     updateAmbient(state);
     assert.deepEqual(audibleBeds(run), ['wind', 'patter', 'drizzle']);
-    assert.deepEqual(moods.at(-1), [0.44, 0.74]);
+    assert.deepEqual(moods.at(-1), [0.44]);
 
     state.weather = weatherOf({ kind: 'sandstorm', gust: 1 });
     state.storm.danger = 0.8;
@@ -165,53 +165,36 @@ void test('three horns when a sandstorm clears, once', () => {
     assert.equal(accents.length, 1);
 });
 
-void test('the score follows the run: its speed, its chain, Flow, the storm and the landscape', () => {
-    const { state, score } = startRun();
-    const spies = {
-        intensity: spyOn(score, 'setIntensity'),
-        flow: spyOn(score, 'setFlow'),
-        storm: spyOn(score, 'setStorm'),
-        update: spyOn(score, 'update'),
-        biome: spyOn(score, 'setBiome'),
-    };
-    const last = () => Object.fromEntries(Object.entries(spies).map(([name, calls]) => [name, calls.at(-1)]));
-    Object.assign(state, { mode: 'libre', speed: 24, grounded: true });
-    updateMusic(state);
-    assert.deepEqual(last(), {
-        intensity: [24, 0],
-        flow: [0, false],
-        storm: [0, 0],
-        update: [24, false, false],
-        biome: undefined,
-    });
+void test('nothing is downloaded for a player who does not hear the music', () => {
+    using _audio = fakeAudio(audioRig());
+    const state = createState();
+    for (const [sound, music, loads] of [
+        [false, 1, false],
+        [true, 0, false],
+        [true, 0.5, true],
+    ] as const) {
+        state.sound = sound;
+        state.volumes.music = music;
+        loadOrchestra(state);
+        assert.equal(state.orchestra !== null, loads);
+    }
+    const { orchestra } = state;
+    loadOrchestra(state);
+    assert.equal(state.orchestra, orchestra, 'once');
+});
 
-    Object.assign(state.flow, { active: true, level: 2 });
+void test('the score sees the storm, the silence and the road of the run', () => {
+    const { state, score } = startRun();
+    const storms = spyOn(score, 'setStorm');
+    const updates = spyOn(score, 'update');
+    Object.assign(state, { grounded: true });
     Object.assign(state.storm, { danger: 0.537, warn: 2 });
     updateMusic(state);
-    assert.deepEqual(
-        [last()['intensity'], last()['flow'], last()['storm']],
-        [
-            [24, 2],
-            [2, false],
-            [0.54, 1],
-        ]
-    );
-
-    state.wipeout = 0.4;
-    state.sound = false;
+    assert.deepEqual(storms, [[0.54, 1]]);
+    assert.equal(updates.at(-1)![1], false);
+    state.volumes.music = 0;
     updateMusic(state);
-    assert.deepEqual(
-        [last()['intensity'], last()['update']],
-        [
-            [0, 0],
-            [24, false, true],
-        ]
-    );
-
-    state.mode = 'voyage';
-    state.sequence = { levelAt: () => ({ id: 'arches-de-lune' }) } as unknown as JourneySequence;
-    updateMusic(state);
-    assert.deepEqual([last()['flow'], last()['biome']], [[2, true], ['arches-de-lune']]);
+    assert.equal(updates.at(-1)![1], true, 'muted');
 });
 
 void test('the board is heard on the sand, and a whirr for each turn in the air', () => {

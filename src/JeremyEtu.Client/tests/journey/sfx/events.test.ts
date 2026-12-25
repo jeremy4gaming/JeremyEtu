@@ -12,6 +12,7 @@ import {
     startOf,
     heard,
     replaced,
+    outOfKey,
 } from './helpers.ts';
 import { audioRig } from '../support/fake-audio.ts';
 import { required } from '../../../Scripts/shared/required.ts';
@@ -170,7 +171,7 @@ void test('pickup ladder rises within the pentatonic scale, then resets after a 
     sfx.dispose();
 });
 
-void test('biome roots stay in the key of each music.ts theme', () => {
+void test('the tonal sounds of a landscape stay in the key of its theme', () => {
     // Cues are built from major intervals: a major theme uses its tonic and a
     // minor theme uses its relative major (same key signature, same pentatonic).
     const TONAL = [
@@ -189,13 +190,9 @@ void test('biome roots stay in the key of each music.ts theme', () => {
         'glideClose',
         'thermalNear',
     ] as const;
-    for (const { id, chords } of THEMES) {
-        const first = itemAt(chords, 0);
-        const minor = itemAt(first, 3) - itemAt(first, 2) === 3;
-        assert.equal(rootOf(id), itemAt(first, 0) + 12 + (minor ? 3 : 0), id);
-        // The union of the theme's chord tones is its key (including the
-        // harmonic-minor G# of 'arches-de-lune').
-        const key = new Set(chords.flat().map((note) => note % 12));
+    for (const { id, home, scale } of THEMES) {
+        const minor = scale.includes((home + 3) % 12);
+        assert.equal(rootOf(id) % 12, (home + (minor ? 3 : 0)) % 12, id);
         const rig = audioRig();
         const sfx = sfxOn(rig, rng(9));
         sfx.setBiome(id);
@@ -213,16 +210,7 @@ void test('biome roots stay in the key of each music.ts theme', () => {
             }
         for (let index = 0; index < PICKUP_LADDER.length; index++) cue('pickup', { chainIndex: index });
         for (let index = 0; index < PICKUP_LADDER.length + 2; index++) cue('grindJoint', { index, noteIndex: index });
-        // Fundamentals only: a detune of at most 20 cents is allowed, and the
-        // inharmonic x2.76 bell partials (about 43 cents off) are skipped.
-        const pitches = rig.sources
-            .filter((item) => item.kind === 'oscillator')
-            .map((item) => 69 + 12 * Math.log2(firstValue(item.frequency) / 440))
-            .filter((pitch) => Math.abs(pitch - Math.round(pitch)) < 0.25)
-            .map(Math.round);
-        assert.ok(pitches.length > 30);
-        const outside = pitches.filter((pitch) => !key.has(pitch % 12));
-        assert.deepEqual(outside, [], `${id}: tonal cues outside the score's key`);
+        assert.deepEqual(outOfKey(rig, scale), [], `${id}: tonal cues outside the score's key`);
         sfx.dispose();
     }
 });

@@ -1,7 +1,7 @@
 import type { SfxSpec } from './types.ts';
 
-// Tonic (MIDI) per biome, one octave above each theme's first chord root in
-// music.ts (D, Bb and E major), so tonal cues stay in the key of the score.
+// Tonic (MIDI) of each landscape, that of its theme in music/themes/: tonal cues
+// stay in the key of the score.
 // Every cue is built from major intervals (ladder, 16 = major tenth), so the
 // A-minor 'arches-de-lune' uses its relative major C (60). C major pentatonic
 // has the same notes as A minor pentatonic, so there is no C# or F# clash.

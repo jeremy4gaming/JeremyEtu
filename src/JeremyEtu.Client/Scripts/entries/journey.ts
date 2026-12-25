@@ -5,7 +5,14 @@ import { disposeJourneyAssets, loadJourneyAssets } from '../journey/assets.ts';
 import { CHAPTERS } from '../journey/meta/catalog.ts';
 import { restartMeasurement } from '../shared/render-quality.ts';
 import type { RunMode } from '../journey/run-mode.ts';
-import { disposeAudio, initAudio, playSfx, setAudioBiome, updateAmbient } from '../journey/runtime/audio.ts';
+import {
+    disposeAudio,
+    initAudio,
+    loadOrchestra,
+    playSfx,
+    setAudioBiome,
+    updateAmbient,
+} from '../journey/runtime/audio.ts';
 import { snapCameraToSpawn } from '../journey/runtime/camera.ts';
 import { applyCosmetics } from '../journey/runtime/cosmetics.ts';
 import { setupGhost } from '../journey/runtime/ghost.ts';
@@ -101,6 +108,8 @@ async function buildStage(stage: HTMLElement) {
         enterPhoto: () => enterPhotoMode(state),
     });
     resize(state);
+    // After the models, that the first scene waits for.
+    loadOrchestra(state);
     await startRenderLoop(state);
     // The first image, still empty, builds the shaders of the glow.
     await nextFrame();
@@ -252,7 +261,7 @@ function begin(level: JourneyLevel, name: string) {
     metaBridge.startRun(level.id);
     setupGhost(state, state.mode === 'libre' ? metaBridge.ghostPlan(level.id, state.runSeed) : null);
     initAudio(state);
-    state.scoreMusic?.start();
+    state.scoreMusic?.start(state.mode === 'zen');
     if (state.paused) state.scoreMusic?.pause();
     updateAmbient(state);
     broadcast(state);

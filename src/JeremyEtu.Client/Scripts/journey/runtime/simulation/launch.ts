@@ -128,7 +128,6 @@ export function jump(state: JourneyState) {
     state.rotation = 0;
     state.rollOff = false;
     clearAirTricks(state);
-    state.scoreMusic?.accent();
     playSfx(state, 'jump', { charge });
     if (perfect) playSfx(state, 'perfect');
     launchHints(state);

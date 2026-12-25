@@ -120,7 +120,7 @@ export function updateAmbient(state: JourneyState) {
         state.sfx?.hush();
         if (!playing) ambience.stormed = false;
     }
-    scoreMusic?.setMood(mix.brightness, mix.density);
+    scoreMusic?.setMood(mix.brightness);
 }
 
 /** A steady value adds nothing to the timeline of its parameter. */

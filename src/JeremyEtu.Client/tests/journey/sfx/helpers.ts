@@ -126,6 +126,16 @@ export function itemAt<T>(items: readonly T[], index: number): T {
     return required(items[index], `items[${index}] of ${items.length}`);
 }
 export const midiPitch = (frequency: number) => 69 + 12 * Math.log2(frequency / 440);
+/** The notes that clash with the score. The partials of a bell do not: they ring between two notes, or above C7. */
+export function outOfKey({ sources }: AudioRig, scale: readonly number[]) {
+    const notes = sources
+        .filter(({ kind }) => kind === 'oscillator')
+        .map(({ frequency }) => midiPitch(firstValue(frequency)))
+        .filter((pitch) => pitch < 96 && Math.abs(pitch - Math.round(pitch)) < 0.25)
+        .map(Math.round);
+    assert.ok(notes.length > 30);
+    return notes.filter((note) => !scale.includes(note % 12));
+}
 export function built<K extends SfxName>(rig: AudioRig, sfx: Sfx, name: K, ...params: SfxArgs<K>): Built {
     const before = rig.nodes.length;
     const played = sfx.play(name, ...params);

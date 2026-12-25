@@ -15,9 +15,14 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
 - **Rendu** (`Scripts/journey/runtime/render.ts`) : WebGPU, ou WebGL 2 quand le navigateur ne l’a pas. Le jeu suit la fréquence de l’écran. Quand
   l’appareil peine, il baisse la résolution, puis les effets (`effects-tier.ts`). La mesure (`Scripts/shared/render-quality.ts`) sert aux deux jeux.
 - **Décor** (`Scripts/journey/runtime/scene.ts`) : construit par morceaux, entre lesquels la page répond. Rien n’est dessiné tant qu’il n’est pas complet.
-- **Musique** (`Scripts/journey/music/`) : une partition jouée note par note, qui suit la vitesse, le paysage et la tempête.
-- **Modèles et sons** : dans `Scripts/journey/models/` et `Scripts/journey/music/samples/`, avec leurs crédits. Les modèles sont écrits par
-  `tools/build_journey_assets.py`.
+- **Musique** (`Scripts/journey/music/`) : un orchestre joué note par note, un thème par paysage. La partition regarde la route devant la planche (`road.ts`) :
+  elle s’allège pendant un saut, retombe sur un temps quand la planche touche le sable, monte avec les dunes et change de partie à chaque horizon. La
+  vitesse et les enchaînements font entrer les instruments, la tempête ajoute les siens.
+- **Thèmes** (`music/themes/`) : une partition écrite en texte, les accords, la mélodie et son contrechant, puis qui joue quoi et à partir de quand. Un test
+  refuse une note hors de la gamme, ou trop loin d’un enregistrement.
+- **Instruments** (`music/bank/`) : 40 pupitres tirés de VSCO 2 Community Edition, dans le domaine public. Leurs auteurs demandent un crédit : il est dans les
+  mentions légales et à la fin du Voyage. La page ne les charge que si le son est activé, derrière ses menus.
+- **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`.
 - **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
   écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
 - **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer. Rien ne passe de l’un à l’autre pendant

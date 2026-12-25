@@ -78,6 +78,7 @@ Presque tous ces oublis font échouer un test ; mieux vaut les connaître avant.
 | Une page qui a besoin de Blazor | l’attribut `[Island(...)]` : sans lui, ni Blazor ni la CSP qui l’autorise |
 | Les images de partage, `wwwroot/share/` | 1 200 × 630 pixels, un nom par page (`Image` de `PageHead`) |
 | Les modèles 3D | `tools/build_journey_assets.py`, puis `npm run optimize:models` |
+| Un instrument d’Horizons | `tools/bank/desks.ts`, puis `npm run bank:write -- <dossier>` : il télécharge les originaux dans ce dossier (700 Mo) et réécrit `music/bank/`, avec ffmpeg |
 
 Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main : le remesurer sur une version publiée après un gros changement.
 
@@ -100,7 +101,9 @@ Poids d’une première visite, mesuré le 25 décembre 2026, fichiers compress�
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 892 Ko | 299 Ko | 172 Ko | 1 313 Ko | 1 525 Ko | 3 390 Ko |
+| 892 Ko | 299 Ko | 172 Ko | 1 313 Ko | 1 525 Ko | 6 672 Ko |
+
+La moitié d’Horizons, 3 270 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
 
 En quittant un jeu ou l’Atelier pour la première fois, le navigateur prend encore 560 Ko : le moteur .NET, que Blazor laisse sinon pour la deuxième visite
 (`NextVisit` dans `AssetUrls.cs`). La deuxième visite ne télécharge alors plus rien.

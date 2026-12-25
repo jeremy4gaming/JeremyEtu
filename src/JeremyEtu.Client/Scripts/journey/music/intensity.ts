@@ -1,92 +1,49 @@
-// The layers over the score. A run asks for a level: the first adds a rolling harp, the second a high violin and short
-// answers to the melody. A rise comes on the next beat; a fall waits until it has been asked for during a whole bar, then
-// for a bar line. Flow and the storm have their own layers. Each one comes and goes note by note, in the volume of its
-// notes: nothing starts again and nothing is cut.
+// How much of the orchestra plays. The run asks for a level: a rise comes on the next beat, a fall waits until it has been
+// asked for during a whole bar, then for a bar line. A single number goes from one level to the next, and each part comes
+// and goes with it, in the volume of its notes: nothing is cut.
+import { clamp01, lerp } from '../../shared/math.ts';
 import type { Engine } from './engine.ts';
-import { STEPS_PER_BAR } from './score.ts';
+import type { Level, Part } from './parts.ts';
+import type { Road } from './road.ts';
 
-export type Level = 0 | 1 | 2;
+/** In metres per second: what brings the second and the third level, and under what they leave. */
+export const SPEEDS = { 2: { enter: 14, leave: 12 }, 3: { enter: 24, leave: 21 } } as const;
+/** In beats per level on the way up, in bars on the way down. */
+const RISE = 1;
+const FALL = 1;
+/** What each level adds to the whole orchestra, in dB: it does not come in at full force. */
+const FORCES = [-1, -2, 0, 0.5] as const;
 
-/** The volume of each layer, from 0 to 1. */
-export interface Layers {
-    arpeggio: number;
-    descant: number;
-    kit: number;
-    pluck: number;
-    pad: number;
-    ostinato: number;
-    heartbeat: number;
-}
-export const NO_LAYERS: Readonly<Layers> = {
-    arpeggio: 0,
-    descant: 0,
-    kit: 0,
-    pluck: 0,
-    pad: 0,
-    ostinato: 0,
-    heartbeat: 0,
-};
-
-// Per step: in over half a bar, out over a whole one.
-const RISE = 0.25;
-const FALL = 0.125;
-
-/** Between two changes of level, and before a fall is believed. */
-export const PATIENCE = STEPS_PER_BAR;
-
-/** In u/s. A steady dive keeps the first layer; whoever only lets go, at about 9, never has it. */
-export const INTENSITY_SPEED = Object.freeze({ enter: 21, leave: 17.5 });
-
-/** `previous` is the last answer: around a threshold, the layer does not flicker. */
-export function intensityLevel(speed: number, multiplier: number, previous: Level): Level {
-    if (multiplier >= 2) return 2;
-    return speed >= (previous >= 1 ? INTENSITY_SPEED.leave : INTENSITY_SPEED.enter) ? 1 : 0;
-}
-
-export function setIntensity(e: Engine, speed: number, multiplier: number) {
-    const level = intensityLevel(speed, multiplier, e.request.level);
-    if (level !== e.request.level) e.request = { level, step: e.cursor.step, urgent: false };
-}
-
-/** A fall calms the score on the next beat. */
-export function calm(e: Engine) {
-    e.request = { level: 0, step: e.cursor.step, urgent: true };
+/** `now` is the last answer: around a threshold, the level does not flicker. */
+export function levelFor({ speed, chain, flow, fallen }: Road, now: Level, calm: boolean): Level {
+    if (fallen) return 1;
+    if (!calm && (flow || chain >= 4)) return 4;
+    if (chain >= 2 || speed >= SPEEDS[3][now >= 3 ? 'leave' : 'enter']) return 3;
+    return speed >= SPEEDS[2][now >= 2 ? 'leave' : 'enter'] ? 2 : 1;
 }
 
 /** Once per step, before its notes. */
-export function advanceIntensity(e: Engine) {
-    const { cursor, request } = e;
-    const { step, level, levelStep } = cursor;
-    const rises = request.level > level;
-    const soon = rises || request.urgent;
-    const onTime = step % (soon ? 2 : STEPS_PER_BAR) === 0;
-    const settled = request.urgent || (rises && cursor.rising) || step - levelStep >= PATIENCE;
-    if (request.level !== level && onTime && settled && (soon || step - request.step >= PATIENCE)) {
-        cursor.level = request.level;
-        cursor.levelStep = step;
-        cursor.rising = rises;
-    }
-    cursor.layers = glide(cursor.layers, layersOf(e));
+export function advanceLevel({ cursor, storm, calm }: Engine, road: Road) {
+    const { step, theme, level } = cursor;
+    const { bar, beat } = theme.meter;
+    const asked = levelFor(road, level, calm);
+    cursor.patience = asked < level ? cursor.patience + 1 : 0;
+    const falls = road.fallen || (cursor.patience > bar && step % bar === 0);
+    if (step % beat === 0 && (asked > level || (asked < level && falls))) cursor.level = asked;
+    cursor.intensity = glide(cursor.intensity, cursor.level, RISE / beat, FALL / (road.fallen ? beat : bar));
+    cursor.menace = glide(cursor.menace, storm.tension, 1 / beat, 1 / bar);
 }
 
-/** Where the layers are going. */
-function layersOf({ cursor: { level }, flow, storm: { tension } }: Engine): Layers {
-    const flowing = flow.gentle ? 0.6 : 1;
-    return {
-        arpeggio: level >= 1 ? 1 : 0,
-        descant: level >= 2 ? 1 : 0,
-        kit: flow.level >= 1 ? flowing : 0,
-        pluck: flow.level >= 2 ? flowing : 0,
-        pad: flow.level >= 3 ? flowing : 0,
-        ostinato: tension >= 1 ? 1 : 0,
-        heartbeat: tension >= 2 ? 1 : 0,
-    };
+const glide = (from: number, to: number, up: number, down: number) =>
+    to > from ? Math.min(to, from + up) : Math.max(to, from - down);
+
+/** In dB. */
+export function forceOf(intensity: number) {
+    const level = Math.floor(intensity);
+    const [from = 0, to = from] = FORCES.slice(level - 1);
+    return lerp(from, to, intensity - level);
 }
 
-function glide(from: Readonly<Layers>, to: Readonly<Layers>): Layers {
-    const next = { ...from };
-    for (const name of Object.keys(next) as (keyof Layers)[])
-        next[name] =
-            to[name] > from[name] ? Math.min(to[name], from[name] + RISE) : Math.max(to[name], from[name] - FALL);
-    return next;
-}
+/** From 0 to 1: how much of a part is heard at this intensity. */
+export const shareOf = ({ from = 1, to = 4 }: Pick<Part, 'from' | 'to'>, intensity: number) =>
+    Math.min(clamp01(intensity - from + 1), clamp01(to + 1 - intensity));

@@ -1,66 +1,64 @@
 // The score of Horizons on a fake audio graph, with the list of all that it has been asked to play.
 import { controls } from '../../../Scripts/journey/music.ts';
+import { DESK_NAMES } from '../../../Scripts/journey/music/bank.ts';
+import type { Desk } from '../../../Scripts/journey/music/desks.ts';
 import { createEngine } from '../../../Scripts/journey/music/engine.ts';
-import type { Percussion } from '../../../Scripts/journey/music/instruments.ts';
-import { pulseOf } from '../../../Scripts/journey/music/score.ts';
-import { themeOf } from '../../../Scripts/journey/music/themes.ts';
-import type { Note, Voices } from '../../../Scripts/journey/music/voices.ts';
+import type { Road } from '../../../Scripts/journey/music/road.ts';
+import type { Note } from '../../../Scripts/journey/music/voices.ts';
 import { audioRig, fakeAudio } from '../support/fake-audio.ts';
 
-interface Hit {
-    kind: Percussion | 'thump';
-    at: number;
-    volume: number;
-}
+/** The clock starts at 10 s, and the first step of a run is heard 0.1 s later. */
+export const START = 10;
+export const FIRST = 10.1;
 
-/** The clock starts at 10 s, and the first step of a run is heard 0.05 s later. */
-export const FIRST = 10.05;
-const START = 10;
+const BANK = new Map(DESK_NAMES.map((desk) => [desk, { duration: 60 } as AudioBuffer]));
 
-export function musicRig(biome = 'aube-des-dunes', recordings = false) {
+export function musicRig(biome = 'aube-des-dunes') {
     const rig = audioRig();
-    using _audio = fakeAudio(rig, recordings);
+    using _audio = fakeAudio(rig);
     const context = new AudioContext();
     const switches: string[] = [];
-    const engine = createEngine(context, context.destination, (id) => switches.push(id));
+    const recordings: { bank: typeof BANK | null } = { bank: BANK };
+    const engine = createEngine(
+        context,
+        context.destination,
+        (id) => switches.push(id),
+        () => recordings.bank
+    );
     const music = controls(engine);
     music.setBiome(biome);
 
     const notes: Note[] = [];
-    const hits: Hit[] = [];
-    const { play, percussion, thump } = engine.voices;
-    const spies: Partial<Voices> = {
-        play(note) {
-            notes.push(note);
-            play(note);
-        },
-        percussion(kind, at, volume) {
-            hits.push({ kind, at, volume });
-            percussion(kind, at, volume);
-        },
-        thump(at, volume, from) {
-            hits.push({ kind: 'thump', at, volume });
-            thump(at, volume, from);
-        },
+    const { play } = engine.voices;
+    engine.voices.play = (note) => {
+        notes.push(note);
+        play(note);
     };
-    Object.assign(engine.voices, spies);
 
-    /** Until this time, at sixty images a second; `each` runs before the music of every image. */
-    function run(until: number, each?: () => void, { speed = 7, airborne = false, muted = false } = {}) {
+    /** On the sand, at the second level, far from any crest. */
+    const flat: Road = {
+        speed: 18,
+        chain: 0,
+        flow: false,
+        fallen: false,
+        flight: null,
+        height: 0.4,
+        crest: Infinity,
+        beyond: biome,
+    };
+    /** Until this time, at sixty images a second. `road` is what the run changes, from one step to the next. */
+    function run(until: number, road: (now: number) => Partial<Road> = () => ({}), muted = false) {
         while (rig.context.currentTime < until) {
             rig.tick(Math.min(until, rig.context.currentTime + 1 / 60));
-            each?.();
-            music.update(speed, airborne, muted);
+            music.update(() => ({ ...flat, ...road(rig.context.currentTime) }), muted);
         }
     }
-    const pulse = pulseOf(themeOf(biome).tempo, 0);
-    return { ...rig, engine, music, notes, hits, switches, run, pulse, stepAt: (step: number) => FIRST + step * pulse };
+    const heardOn = (...desks: Desk[]) => notes.filter(({ desk }) => desks.includes(desk));
+    return { ...rig, engine, music, notes, recordings, switches, run, heardOn };
 }
 
 export type MusicRig = ReturnType<typeof musicRig>;
 
-/** Under a millisecond apart. */
-export const near = (a: number, b: number) => Math.abs(a - b) < 0.001;
-export const pitch = (note: number) => note % 12;
+export const near = (a: number, b: number, gap = 0.001) => Math.abs(a - b) < gap;
 /** In milliseconds: the sums of the clock are never exact. */
 export const heard = ({ at, ...note }: Note, from = START) => ({ ...note, at: Math.round((at - from) * 1000) });

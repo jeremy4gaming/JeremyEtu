@@ -1,113 +1,133 @@
 // The score of a run, from its start to its end. The audio clock plays the notes: scheduler.ts hands them over a moment
 // ahead, so that a slow image is never heard.
-import { NO_LAYERS, PATIENCE, type Layers, type Level } from './intensity.ts';
+import type { Bank } from './bank.ts';
+import type { Climb } from './form.ts';
+import type { Jump } from './jump.ts';
 import { createMixBus, type MixBus } from './mix-bus.ts';
-import { applyTone, moodOf, stormOf, type Mood, type StormPressure } from './mood.ts';
-import { loadSamples } from './samples.ts';
-import { pulseOf } from './score.ts';
-import { THEMES, type Theme } from './themes.ts';
-import type { Transition } from './transition.ts';
+import { applyTone, stormOf, type Storm } from './mood.ts';
+import type { Chord } from './notation.ts';
+import type { Level } from './parts.ts';
+import type { Theme } from './theme.ts';
+import { THEMES } from './themes.ts';
 import { createVoices, type HeldNote, type Voices } from './voices.ts';
 
 /** Where the score is, with all that has been decided on the way. */
-interface Cursor {
-    step: number;
-    /** Of the step, on the audio clock. */
+export interface Cursor {
+    /** Of the next step, on the audio clock. */
     time: number;
     theme: Theme;
-    /** The step on which the theme began. */
-    origin: number;
-    transition: Transition | null;
+    section: number;
+    /** How many times the theme has gone through its sections. */
+    pass: number;
+    /** In the section, and the one that it has been opened at. */
+    step: number;
+    first: number;
+    climb: Climb | null;
+    /** Null on the sand. */
+    jump: Jump | null;
+    /** The speed that the tempo follows. Null before the first step. */
+    speed: number | null;
     level: Level;
-    /** The step of its last change, and whether it was a rise. */
-    levelStep: number;
-    rising: boolean;
-    layers: Readonly<Layers>;
+    /** Steps since a lower level has been asked for. */
+    patience: number;
+    /** On its way to the level, and to the tension of the storm. */
+    intensity: number;
+    menace: number;
+    /** When the big drums last struck, for a landing or a crest. */
+    struck: number;
 }
 
 /** A step handed over to the audio clock. */
-interface QueuedStep {
+export interface Step {
     /** Where the score was: a pause goes back there, as long as the step has not been heard. */
-    before: Cursor;
-    theme: Theme;
-    bar: number;
+    readonly before: Readonly<Cursor>;
+    readonly chord: Chord;
+    readonly pulse: number;
 }
 
 /** What each run starts from. */
 interface Run {
     phase: 'stopped' | 'playing' | 'paused';
+    /** Of a Zen run: never the whole orchestra, and softer drums. */
+    calm: boolean;
     muted: boolean;
     cursor: Cursor;
-    queue: QueuedStep[];
-    /** The length of the last step. */
-    pulse: number;
+    queue: Step[];
     /** Of a pause: the time left before the next step, and the notes that go on after it. */
     remaining: number;
     held: HeldNote[];
-    /** The level asked for, and since which step. */
-    request: { level: Level; step: number; urgent: boolean };
-    flow: { level: number; gentle: boolean };
-    storm: StormPressure;
+    storm: Storm;
 }
 
 export interface Engine extends Run {
     readonly context: AudioContext;
-    readonly samples: ReturnType<typeof loadSamples>;
+    /** Null until all the recordings have come. */
+    readonly bank: () => Bank | null;
     readonly bus: MixBus;
     readonly voices: Voices;
     /** Told the landscape whose theme takes over, a moment before it is heard. After a pause, it can be told again. */
     readonly onSwitch: (biome: string) => void;
-    /** The theme asked for: at once for the next run, with a transition for the one under way. */
+    /** Of the next run. During one, the road tells what comes. */
     wanted: Theme;
-    mood: Mood;
+    /** Of the weather. */
+    brightness: number;
     lastSting: number;
 }
 
-const freshRun = (theme: Theme, time: number): Run => ({
+/** In seconds. A run that ends lets its last notes go. */
+export const FADE = { pause: 0.04, end: 0.9 };
+
+const freshRun = (theme: Theme, time: number, calm: boolean): Run => ({
     phase: 'stopped',
+    calm,
     muted: false,
     cursor: {
-        step: 0,
         time,
         theme,
-        origin: 0,
-        transition: null,
-        level: 0,
-        levelStep: -PATIENCE,
-        rising: false,
-        layers: NO_LAYERS,
+        section: 0,
+        pass: 0,
+        step: 0,
+        first: 0,
+        climb: null,
+        jump: null,
+        speed: null,
+        level: 1,
+        patience: 0,
+        intensity: 1,
+        menace: 0,
+        struck: -Infinity,
     },
     queue: [],
-    pulse: pulseOf(theme.tempo, 0),
     remaining: 0,
     held: [],
-    request: { level: 0, step: 0, urgent: false },
-    flow: { level: 0, gentle: false },
     storm: stormOf(0, 0),
 });
 
-export function createEngine(context: AudioContext, destination: AudioNode, onSwitch: Engine['onSwitch']): Engine {
-    const samples = loadSamples(context);
+export function createEngine(
+    context: AudioContext,
+    destination: AudioNode,
+    onSwitch: Engine['onSwitch'],
+    bank: Engine['bank']
+): Engine {
     const bus = createMixBus(context, destination);
     const [theme] = THEMES;
     return {
-        ...freshRun(theme, 0),
+        ...freshRun(theme, 0, false),
         context,
-        samples,
+        bank,
         bus,
-        voices: createVoices(context, bus, samples.bank),
+        voices: createVoices(context, bus, bank),
         onSwitch,
         wanted: theme,
-        mood: moodOf(0.5, 0.5),
+        brightness: 0.5,
         lastSting: -Infinity,
     };
 }
 
-export function start(e: Engine) {
-    e.voices.silence();
-    Object.assign(e, freshRun(e.wanted, e.context.currentTime + 0.05));
+export function start(e: Engine, calm: boolean) {
+    e.voices.silence(FADE.pause);
+    Object.assign(e, freshRun(e.wanted, e.context.currentTime + 0.1, calm));
     e.phase = 'playing';
-    e.bus.open(e.mood.room);
     applyTone(e, 0.3);
 }
 
@@ -120,27 +140,23 @@ export function pause(e: Engine) {
     e.queue = [];
     e.remaining = Math.max(0, e.cursor.time - e.context.currentTime);
     e.held = e.voices.sounding();
-    e.voices.silence();
-    e.bus.close();
+    e.voices.silence(FADE.pause);
 }
 
 export function resume(e: Engine) {
     if (e.phase !== 'paused') return;
     e.phase = 'playing';
-    e.cursor.time = e.context.currentTime + e.remaining;
-    e.bus.open(e.mood.room);
+    e.cursor = { ...e.cursor, time: e.context.currentTime + e.remaining, struck: -Infinity };
     for (const note of e.held) e.voices.pickUp(note);
 }
 
 export function stop(e: Engine) {
     e.phase = 'stopped';
-    e.voices.silence();
-    e.bus.close();
+    e.voices.silence(FADE.end);
 }
 
 export function dispose(e: Engine) {
     stop(e);
-    e.samples.dispose();
     e.bus.dispose();
 }
 

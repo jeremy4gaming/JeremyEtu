@@ -1,32 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StingKind } from '../../../Scripts/journey/music/cues.ts';
-import { chordAt } from '../../../Scripts/journey/music/score.ts';
-import { themeOf, THEMES } from '../../../Scripts/journey/music/themes.ts';
-import { musicRig, near, pitch } from './rig.ts';
+import { THEMES } from '../../../Scripts/journey/music/themes.ts';
+import { musicRig, near } from './rig.ts';
 
-const STINGS: Readonly<Record<StingKind, number>> = { comboBank: 5, wipeout: 5, flow: 9 };
-
-void test('a sting starts on the next step, in the chord of its bar', () => {
-    for (const [kind, count] of Object.entries(STINGS) as [StingKind, number][]) {
-        const { music, notes, run, pulse, stepAt, context } = musicRig();
-        music.start();
+void test('a sting starts on a step that has not been heard, in its chord', () => {
+    for (const kind of ['comboBank', 'wipeout', 'flow'] satisfies StingKind[]) {
+        const { music, engine, notes, run, context } = musicRig();
+        music.start(false);
         run(13.3);
         const played = notes.length;
         music.sting(kind);
         const sting = notes.slice(played);
-        assert.equal(sting.length, count, kind);
+        assert.ok(sting.length > 4, kind);
         const at = Math.min(...sting.map((note) => note.at));
-        const step = Math.round((at - stepAt(0)) / pulse);
-        assert.ok(near(at, stepAt(step)) && at > context.currentTime && at - context.currentTime < pulse + 0.02, kind);
-        const tones = chordAt(themeOf('aube-des-dunes'), Math.floor(step / 8)).map(pitch);
+        const step = engine.queue.find(({ before }) => near(before.time, at));
+        assert.ok(step && at > context.currentTime + 0.1, kind);
         assert.ok(
-            sting.every(({ note }) => tones.includes(pitch(note))),
+            sting.every(({ note }) => note === null || step.chord.tones.includes(note % 12)),
             kind
         );
 
+        const count = notes.length;
         music.sting(kind);
-        assert.equal(notes.length, played + count, 'never one over the other');
+        assert.equal(notes.length, count, 'never one over the other');
     }
 });
 
@@ -36,54 +33,31 @@ void test('nothing answers on the menu, during a pause or once muted', () => {
         const played = notes.length;
         music.sting('comboBank');
         music.accent();
+        music.resolve();
         assert.equal(notes.length, played);
     };
     silent();
-    music.start();
+    music.start(false);
     run(11);
     music.pause();
     silent();
     music.resume();
-    run(12, undefined, { muted: true });
+    run(12, () => ({}), true);
     silent();
 });
 
-void test('three horns mark a great moment at once', () => {
-    const { music, notes, run, context } = musicRig();
-    music.start();
-    run(12);
-    const played = notes.length;
-    music.accent();
-    const horns = notes.slice(played);
-    assert.deepEqual(
-        horns.map(({ timbre }) => timbre),
-        ['horn', 'horn', 'horn']
-    );
-    assert.ok(horns[0]!.at - context.currentTime < 0.02);
-});
-
-void test('the Voyage ends on the tonic of its landscape, then nothing more is heard', () => {
-    for (const { id, chords } of THEMES) {
-        const { music, notes, sources, run, tick, pulse } = musicRig(id);
-        music.start();
+void test('the Voyage ends on the tonic of its landscape, whenever it is asked to', () => {
+    for (const { id, home } of THEMES) {
+        const { music, notes, engine, run } = musicRig(id);
+        music.start(false);
         run(14);
         const played = notes.length;
         music.resolve();
-        const coda = notes.slice(played);
-        assert.equal(coda.length, 10);
-        assert.ok(coda[0]!.at - 14 < pulse + 0.02, 'on the next step');
-        const tonic = chords[0]!.map(pitch);
-        assert.ok(coda.every(({ note }) => tonic.includes(pitch(note))));
-        assert.ok(
-            sources.some(({ stopped }) => stopped! > 16),
-            'its last chord rings'
+        const basses = notes.slice(played).filter(({ desk }) => desk === 'basses.short');
+        assert.deepEqual(
+            basses.map(({ note }) => note! % 12),
+            [home, home]
         );
-
-        run(18);
-        assert.equal(notes.length, played + coda.length);
-        tick(30);
-        assert.ok(sources.every(({ ended }) => ended));
-        music.resolve();
-        assert.equal(notes.length, played + coda.length, 'once');
+        assert.equal(engine.phase, 'stopped');
     }
 });

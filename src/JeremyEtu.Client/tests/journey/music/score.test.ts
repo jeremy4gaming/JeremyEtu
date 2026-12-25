@@ -1,66 +1,86 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fanfareLift } from '../../../Scripts/journey/music/cues.ts';
-import type { Timbre } from '../../../Scripts/journey/music/instruments.ts';
-import { isRecorded, nearestSample, SAMPLE_NOTES } from '../../../Scripts/journey/music/samples.ts';
-import { chordAt, driveOf, notesAt, pulseOf } from '../../../Scripts/journey/music/score.ts';
+import { DESK_NAMES, reaches, SHEETS, takesFor } from '../../../Scripts/journey/music/bank.ts';
+import { groupOf } from '../../../Scripts/journey/music/form.ts';
+import { chordOf, FOUR_FOUR, melodyOf, rhythmOf, TWELVE_EIGHT } from '../../../Scripts/journey/music/notation.ts';
+import type { Part, Section } from '../../../Scripts/journey/music/parts.ts';
+import type { Theme } from '../../../Scripts/journey/music/theme.ts';
 import { themeOf, THEMES } from '../../../Scripts/journey/music/themes.ts';
-import { required } from '../../../Scripts/shared/required.ts';
-import { pitch } from './rig.ts';
 
-void test('every landscape has a score of its own: a melody in its key, a harp and answers in the chord of the bar', () => {
-    const phrases = new Set<string>();
-    for (const theme of THEMES) {
-        assert.deepEqual([theme.chords.length, theme.melody.length, theme.answer.length], [8, 32, 32], theme.id);
-        const key = new Set(theme.chords.flat().map(pitch));
-        for (let step = 0; step < 64; step++) {
-            const { chord, lead, offbeat, arpeggio, descant, fill } = notesAt(theme, step);
-            if (lead !== null) {
-                assert.ok(key.has(pitch(lead)), `${theme.id}, step ${step}: ${lead} is out of key`);
-                assert.ok(
-                    isRecorded(theme.lead, lead),
-                    `${theme.id}, step ${step}: the timbre would change on ${lead}`
-                );
-            }
-            const tones = new Set(chord.map(pitch));
-            for (const note of [offbeat, arpeggio, descant, fill])
-                assert.ok(note === null || tones.has(pitch(note)), `${theme.id}, step ${step}: ${note}`);
-            assert.ok(fill === null || lead === null, 'an answer never covers the melody');
-        }
-        phrases.add(theme.melody.join(' ')).add(theme.answer.join(' '));
-    }
-    assert.equal(phrases.size, THEMES.length * 2);
-});
-
-void test('each recording that the score asks for is there', async () => {
-    const files = await readdir(new URL('../../../Scripts/journey/music/samples', import.meta.url));
-    const names = Object.entries(SAMPLE_NOTES).flatMap(([instrument, notes]) =>
-        Object.keys(notes).map((name) => `${instrument}-${name}.mp3`)
+/** All that a part plays in a section, wherever the rider is. */
+const playedBy = ({ play }: Part, section: Section, { meter }: Theme) =>
+    section.chords.flatMap((chord, step) =>
+        [0, 0.5, 1].flatMap((height) =>
+            play({ section, meter, step, height }).map(({ note, length }) => ({ note, length, step, chord }))
+        )
     );
-    assert.deepEqual(files.filter((file) => file.endsWith('.mp3')).sort(), names.sort());
-});
 
-void test('a note plays the nearest recording that is loaded, or none when they are all too far', () => {
-    const buffer = {} as AudioBuffer;
-    const bank = new Map(['violin-C4', 'violin-C5', 'harp-C5'].map((name) => [name, buffer]));
-    assert.equal(nearestSample('strings', 65, bank)?.root, 60);
-    assert.equal(nearestSample('strings', 75, bank)?.root, 72, 'E5 is nearer, but not loaded yet');
-    assert.equal(nearestSample('harp', 60, bank), null);
-    assert.equal(nearestSample('pluck', 60, bank), null, 'never recorded');
-});
-
-void test('the fanfare of a combo goes up an octave only when its instrument would miss some notes', () => {
-    const lifts = (id: string, timbre: Timbre) => themeOf(id).chords.map((chord) => fanfareLift(timbre, chord));
-    assert.deepEqual(lifts('arches-de-lune', 'flute'), [12, 24, 12, 12, 12, 24, 24, 24]);
-    assert.ok(lifts('les-falaises-roses', 'trumpet').every((lift) => lift === 12));
-});
-
-void test('the speed drives the tempo, and an unknown landscape has the first score', () => {
-    assert.deepEqual([0, 7, 12, 17, 52].map(driveOf), [0, 0, 0.5, 1, 1]);
-    assert.equal(pulseOf(120, 0), 0.25);
-    assert.ok(pulseOf(120, 1) < pulseOf(120, 0.5));
+void test('every landscape has three sections of its own, in its key', () => {
+    const melodies = new Set<string>();
+    for (const { id, sections, scale, meter } of THEMES)
+        for (const { chords, melody, counter } of sections) {
+            assert.equal(chords.length, 8 * meter.bar, id);
+            for (const line of [melody, counter])
+                for (const [step, written] of line.entries())
+                    if (written)
+                        assert.ok(
+                            [...scale, ...chords[step]!.tones].includes(written.note % 12),
+                            `${id}, step ${step}: ${written.note} is out of key`
+                        );
+            melodies.add(JSON.stringify(melody));
+        }
+    assert.equal(melodies.size, THEMES.length * 3);
     assert.equal(themeOf('nowhere'), THEMES[0]);
-    const theme = required(THEMES[0], 'theme');
-    assert.equal(chordAt(theme, 8), theme.chords[0], 'the phrase loops');
+});
+
+void test('each instrument keeps its timbre on all that it plays', () => {
+    for (const theme of THEMES)
+        for (const part of theme.parts)
+            for (const [index, section] of theme.sections.entries()) {
+                if (part.in && !part.in.includes('ABC'.charAt(index))) continue;
+                for (const { note, length, step } of playedBy(part, section, theme)) {
+                    assert.ok(length > 0);
+                    assert.ok(
+                        note === null || reaches(part.desk, note),
+                        `${theme.id}, ${part.desk}, section ${index}, step ${step}: ${note} is too far from a recording`
+                    );
+                }
+            }
+});
+
+void test('each recording is there, and each one serves', async () => {
+    const files = await readdir(new URL('../../../Scripts/journey/music/bank', import.meta.url));
+    assert.deepEqual(files.sort(), [...DESK_NAMES.map((desk) => `${desk}.ogg`), 'bank.json'].sort());
+    assert.deepEqual(Object.keys(SHEETS).sort(), [...DESK_NAMES].sort());
+});
+
+void test('players of the same desk have a take of their own, and a drum never repeats itself', () => {
+    const [first, second] = [0, 1].map((player) => takesFor('horns', 53, player));
+    assert.ok(first!.length > 0 && second!.length > 0);
+    assert.ok(second!.every((take) => !first!.includes(take)));
+    assert.equal(takesFor('snare', null, 0).length, SHEETS.snare.takes.length);
+});
+
+void test('a score that is badly written is refused', () => {
+    assert.deepEqual(chordOf('F#m7b5'), { tones: [6, 9, 0, 4], bass: 6 });
+    assert.deepEqual(chordOf('Bb/D'), { tones: [10, 2, 5], bass: 2 });
+    assert.equal(melodyOf('A4:3 _:5', FOUR_FOUR)[0]?.note, 69);
+    for (const wrong of [
+        () => chordOf('H'),
+        () => chordOf('Cmaj9'),
+        () => melodyOf('A4:3', FOUR_FOUR),
+        () => rhythmOf('X..?'),
+    ])
+        assert.throws(wrong);
+});
+
+void test('a climb is counted in groups that end on the crest', () => {
+    const groups = (eighths: number, meter: typeof FOUR_FOUR) => {
+        const found: number[] = [];
+        for (let left = eighths; left > 0; left -= found.at(-1)!) found.push(groupOf(left, meter));
+        return found;
+    };
+    assert.deepEqual(groups(9, FOUR_FOUR), [3, 2, 2, 2]);
+    assert.deepEqual(groups(8, TWELVE_EIGHT), [2, 3, 3]);
 });

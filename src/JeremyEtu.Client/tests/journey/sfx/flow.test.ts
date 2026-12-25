@@ -12,6 +12,7 @@ import {
     midiPitch,
     sfxOn,
     heard,
+    outOfKey,
 } from './helpers.ts';
 import { audioRig } from '../support/fake-audio.ts';
 import type { Sfx } from './helpers.ts';
@@ -40,8 +41,7 @@ void test('Cues: the notes of Flow, of the chains and of the storm stay in the k
             [false, true].map((back) => (sfx: Sfx) => sfx.play('spin', { turn, back }))
         ),
     ];
-    for (const { id, chords } of THEMES) {
-        const key = new Set(chords.flat().map((note) => note % 12));
+    for (const { id, scale } of THEMES) {
         const rig = audioRig();
         const sfx = sfxOn(rig, rng(21));
         sfx.setBiome(id);
@@ -51,17 +51,7 @@ void test('Cues: the notes of Flow, of the chains and of the storm stay in the k
             rig.tick(time);
             assert.equal(play(sfx), true, `${id}: cue ${index}`);
         }
-        const pitches = rig.sources
-            .filter((item) => item.kind === 'oscillator')
-            .map((item) => midiPitch(firstValue(item.frequency)))
-            .filter((pitch) => Math.abs(pitch - Math.round(pitch)) < 0.25)
-            .map(Math.round);
-        assert.ok(pitches.length > 40);
-        assert.deepEqual(
-            pitches.filter((pitch) => !key.has(pitch % 12)),
-            [],
-            `${id}: cues outside the key`
-        );
+        assert.deepEqual(outOfKey(rig, scale), [], `${id}: cues outside the key`);
         sfx.dispose();
     }
 });

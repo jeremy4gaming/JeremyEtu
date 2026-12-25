@@ -96,7 +96,6 @@ export function actEvents(state: JourneyState, level: JourneyLevel) {
         updateDifficulty(state);
         if (state.highPickupAct !== act.index) state.highPickups = 0;
         announce(state, `NOUVEL HORIZON · ${act.name.toUpperCase()}`);
-        state.scoreMusic?.accent();
         playSfx(state, 'act');
         emit(state, { type: 'act:enter', index: act.index, name: act.name });
     }

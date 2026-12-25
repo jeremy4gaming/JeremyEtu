@@ -6,13 +6,14 @@ type WeatherKind = WeatherState['kind'];
 type Shares = Record<WeatherKind, number>;
 
 const NEUTRAL = 0.5;
-const MOODS: Readonly<Record<WeatherKind, Readonly<{ brightness: number; density: number }>>> = {
-    clear: { brightness: NEUTRAL, density: NEUTRAL },
-    breeze: { brightness: 0.56, density: NEUTRAL },
-    mist: { brightness: 0.4, density: 0.28 },
-    drizzle: { brightness: 0.44, density: 0.74 },
-    sandstorm: { brightness: 0.12, density: 0.34 },
-    heat: { brightness: 0.62, density: 0.38 },
+/** How bright the score is under each of them. */
+const BRIGHTNESS: Readonly<Record<WeatherKind, number>> = {
+    clear: NEUTRAL,
+    breeze: 0.56,
+    mist: 0.4,
+    drizzle: 0.44,
+    sandstorm: 0.12,
+    heat: 0.62,
 };
 
 /** Without weather, before a run, the sky is clear. */
@@ -20,15 +21,13 @@ export function weatherMix(weather: WeatherState | null) {
     const { kind, next, blend, intensity, gust, front, visibility } = weather ?? createWeatherState();
     const shares: Shares = { clear: 0, breeze: 0, mist: 0, drizzle: 0, sandstorm: 0, heat: 0 };
     let brightness = NEUTRAL;
-    let density = NEUTRAL;
     for (const [name, share] of [
         [kind, (1 - blend) * intensity],
         [next, blend * intensity],
     ] as const) {
         shares[name] += share;
-        brightness += share * (MOODS[name].brightness - NEUTRAL);
-        density += share * (MOODS[name].density - NEUTRAL);
+        brightness += share * (BRIGHTNESS[name] - NEUTRAL);
     }
     // Rounded, so that a slow change does not slide the score on every call.
-    return { ...shares, gust, front, visibility, brightness: hundredth(brightness), density: hundredth(density) };
+    return { ...shares, gust, front, visibility, brightness: hundredth(brightness) };
 }

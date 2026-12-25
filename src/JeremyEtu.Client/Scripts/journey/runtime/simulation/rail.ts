@@ -200,7 +200,6 @@ export function hopOffRail(state: JourneyState) {
     else if (!zen) resumeGrace(state.combo);
     const length = Math.max(0, state.x - state.railStartX);
     emit(state, { type: 'grind:end', railId: rail.id, length, cadence, exit: 'hop' });
-    state.scoreMusic?.accent();
     playSfx(state, 'jump', { charge });
 }
 

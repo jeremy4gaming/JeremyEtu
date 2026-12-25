@@ -117,7 +117,6 @@ export function audioRig(state = 'running') {
             const data = new Float32Array(length);
             return { duration: length / rate, getChannelData: () => data };
         },
-        decodeAudioData: async () => ({ duration: 2.5 }),
         resume: async () => {},
         close: async () => {},
     };
@@ -140,21 +139,22 @@ export function audioRig(state = 'running') {
     return rig;
 }
 
-/** Until the end of the scope, `new AudioContext()` gives this one, and the recordings are found or not. */
-export function fakeAudio({ context }: AudioRig, recordings = false): Disposable {
-    const { AudioContext, fetch } = globalThis;
+/** Until the end of the scope, a new context gives this one, and no recording is found. */
+export function fakeAudio({ context }: AudioRig): Disposable {
+    const { AudioContext, OfflineAudioContext, fetch } = globalThis;
+    const contextOf = function () {
+        return context;
+    };
     Object.assign(globalThis, {
-        AudioContext: function () {
-            return context;
-        },
+        AudioContext: contextOf,
+        OfflineAudioContext: contextOf,
         fetch: async () => {
-            if (!recordings) throw new Error('offline');
-            return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) };
+            throw new Error('offline');
         },
     });
     return {
         [Symbol.dispose]() {
-            Object.assign(globalThis, { AudioContext, fetch });
+            Object.assign(globalThis, { AudioContext, OfflineAudioContext, fetch });
         },
     };
 }
