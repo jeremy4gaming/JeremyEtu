@@ -285,6 +285,9 @@ button.round:active {
     justify-content: center;
     gap: calc(var(--u) * 0.4) calc(var(--u) * 1.2);
 }
+.im-turn {
+    font-size: calc(var(--u) * 0.95);
+}
 .im-controls {
     display: flex;
     align-items: center;
@@ -816,6 +819,12 @@ button.round:active {
         font-size: calc(var(--u) * 3);
     }
     .im-finish :is(.im-ranking, .im-empty) {
+        display: none;
+    }
+}
+/* A phone shows 12 units of what is coming when it is upright, and 21 on its side. */
+@media not ((orientation: portrait) and (pointer: coarse)) {
+    .im-turn {
         display: none;
     }
 }

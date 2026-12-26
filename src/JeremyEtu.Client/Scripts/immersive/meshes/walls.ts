@@ -22,7 +22,7 @@ const GROUND_DEPTH = 2.4;
 const BLOCK_DEPTH = 1.8;
 /** Thickness of a line of light. */
 const LINE = 0.1;
-/** How far the light of an edge goes down a wall, where the wall is lost in the dark, and where it ends: off screen. */
+/** How far the light of an edge goes down a wall, where the wall is at its darkest, and where it ends: off any screen. */
 const SHEEN = 1.5;
 const DARK = 9;
 const DEEP = 24;
@@ -34,9 +34,11 @@ const AIR = 1.6;
 export function paletteOf(theme: Theme): Palette {
     const horizon = new THREE.Color(theme.horizon);
     const accent = new THREE.Color(theme.accent);
+    const near = horizon.clone().lerp(accent, 0.16);
     return {
-        near: horizon.clone().lerp(accent, 0.16),
-        far: shade(horizon, 0.1),
+        near,
+        // Not black: a phone held upright shows more of the walls than of the course.
+        far: shade(near, 0.3),
         block: horizon.clone().lerp(accent, 0.32),
         edge: tint(accent, 0.12),
     };
@@ -80,10 +82,10 @@ export function drawGround(
     const wall = new THREE.BoxGeometry(width, depth, GROUND_DEPTH, 1, rows);
     wall.translate(middle, surface - (side * depth) / 2, 0);
     const front = GROUND_DEPTH / 2 + 0.01;
-    const [low, high] = side === 1 ? [surface - DARK, surface] : [surface, surface + DARK];
+    const [low, high] = side === 1 ? [surface - DEEP, surface] : [surface, surface + DEEP];
     const joints = [
         ...jointsBetween(x, x + width).map((place) =>
-            new THREE.PlaneGeometry(0.06, DARK, 1, 6).translate(place, (low + high) / 2, front)
+            new THREE.PlaneGeometry(0.06, DEEP, 1, DEEP / SHEEN).translate(place, (low + high) / 2, front)
         ),
         ...jointsBetween(low, high).map((place) =>
             new THREE.PlaneGeometry(width, 0.06).translate(middle, place, front)
