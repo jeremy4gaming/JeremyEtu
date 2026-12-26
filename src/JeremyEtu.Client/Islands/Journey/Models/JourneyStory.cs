@@ -11,7 +11,7 @@ public sealed class JourneyStory(IReadOnlyList<Chapter> chapters)
     public static IReadOnlyList<string> Premise { get; } =
     [
         "Au village d’Ysé, le vent qui portait les caravanes de sable s’est tu la saison où sa grand-mère est partie.",
-        "On raconte que la lumière s’est brisée en éclats le long des anciennes routes, et que les Veilleurs — des guetteurs de pierre qui éclairaient le chemin — se sont endormis.",
+        "On raconte que la lumière s’est brisée en éclats le long des anciennes routes, et que les Veilleurs, ces guetteurs de pierre qui éclairaient le chemin, se sont endormis.",
         "Ysé prend la vieille planche de sa grand-mère et une clochette de laiton qui ne sonne qu’auprès de la lumière. Elle part vers l’horizon."
     ];
 
