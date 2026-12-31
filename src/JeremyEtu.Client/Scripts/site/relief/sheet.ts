@@ -92,7 +92,7 @@ function survey(level: Level, x: number) {
 }
 
 /** Closed arrow head, long and thin as on a workshop drawing. */
-function arrow([x, y]: Vec, angle: number, size = 11) {
+export function arrow([x, y]: Vec, angle: number, size = 11) {
     const wing = (turn: number) => at([x - Math.cos(angle + turn) * size, y - Math.sin(angle + turn) * size]);
     return `M${at([x, y])}L${wing(0.19)}L${wing(-0.19)}Z`;
 }

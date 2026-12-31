@@ -9,7 +9,7 @@ interface Pose {
     scarf: readonly number[];
 }
 
-interface Figure {
+export interface Figure {
     legs: string;
     tunic: string;
     arms: string;

@@ -1,5 +1,5 @@
-// Writes the drawings that the pages hold before any script runs (npm run draw): the dunes of the home page, and the
-// course that « Sous le capot » follows. The scripts go on from there with the same functions. Run it after a change
+// Writes the drawings that the pages hold before any script runs (npm run draw): the dunes of the home page, the fall of
+// the page that does not exist, and the course that « Sous le capot » follows. The scripts go on from there with the same functions. Run it after a change
 // of a drawing or of the rules of a game: tests/site/drawings.test.ts fails when a file is out of date.
 import { writeFileSync } from 'node:fs';
 import { toCourse } from '../Scripts/immersive/course.ts';
@@ -9,6 +9,7 @@ import { drawLane, drawPlan, drawScreens, percent } from '../Scripts/site/hood/d
 import { SCREENS, playOnScreen, replay } from '../Scripts/site/hood/screens.ts';
 import { toMarkup } from '../Scripts/site/hood/shapes.ts';
 import { search } from '../Scripts/site/hood/trials.ts';
+import { fallMarkup } from '../Scripts/site/relief/fall.ts';
 import { sceneMarkup } from '../Scripts/site/relief/markup.ts';
 import { openScene } from '../Scripts/site/relief/scene.ts';
 import { required } from '../Scripts/shared/required.ts';
@@ -27,6 +28,11 @@ function relief() {
 ${sceneMarkup(openScene())}
 </svg>`;
 }
+
+const fall =
+    () => `<svg class="relief" role="img" aria-label="Un glisseur tombe du bord du plan : une chute de 404 mètres" width="100%" height="100%">
+${fallMarkup()}
+</svg>`;
 
 function hood() {
     const level = required(
@@ -69,7 +75,7 @@ ${writeRequest({ levelId: FIRST_COURSE, button })}</textarea>`,
 
 export const drawings = (): Record<string, string> =>
     Object.fromEntries(
-        Object.entries({ Relief: relief(), ...hood() }).map(([name, markup]) => [
+        Object.entries({ Relief: relief(), Fall: fall(), ...hood() }).map(([name, markup]) => [
             name,
             `@* Written by tools/draw.ts. *@\n${markup}\n`,
         ])

@@ -1,12 +1,16 @@
 @page "/not-found"
 
-<PageHead Title="Page introuvable" />
+<PageHead Title="Page introuvable">
+    <link rel="stylesheet" href="@Assets.Url("dist/styles/home.css")" />
+</PageHead>
 
 <header class="page-head">
     <h1>Page introuvable</h1>
-    <p class="lead">Cette adresse ne figure pas sur le plan (erreur 404).</p>
+    <p class="lead">Cette adresse ne figure pas sur le plan, et tu viens d’en tomber (erreur 404).</p>
     <p class="actions">
         <a class="button" href="/">Retour à l’accueil</a>
         <a class="link" href="/projets">Voir les projets</a>
     </p>
 </header>
+
+<div class="fall"><Fall /></div>

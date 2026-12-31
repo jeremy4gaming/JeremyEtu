@@ -227,6 +227,7 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
     {
         var page = await OpenAsync("/unknown-page", expected: HttpStatusCode.NotFound);
         Assert.Equal("Page introuvable", page.QuerySelector("h1")!.TextContent);
+        Assert.Contains("404 m", page.QuerySelector("main svg[role=img]")!.TextContent, StringComparison.Ordinal);
         AssertLeadsTo(page.QuerySelector("main")!, "/", "/projets");
         Assert.Equal("noindex", page.QuerySelector("meta[name=robots]")!.GetAttribute("content"));
     }

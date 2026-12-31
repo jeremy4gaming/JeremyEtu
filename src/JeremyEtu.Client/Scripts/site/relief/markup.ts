@@ -2,6 +2,7 @@
 import { drawFigure, n } from './figure.ts';
 import { figureAngle } from './scene.ts';
 import type { Scene } from './scene.ts';
+import type { Figure } from './figure.ts';
 import {
     LENGTH,
     PX,
@@ -39,6 +40,22 @@ const jump = ({ arc, lines, arrows, length, height }: JumpDrawing) =>
     label('r-length', length) +
     label('r-height', height);
 
+/** The rider and the board, which move together. */
+export const figureMarkup = (attributes: string, figure: Figure) =>
+    group(
+        `class="r-figure" ${attributes}`,
+        `<path class="r-limb" data-part="legs" d="${figure.legs}"/><path class="r-limb" data-part="arms" d="${figure.arms}"/>` +
+            `<path class="r-body" data-part="tunic" d="${figure.tunic}"/>` +
+            `<circle class="r-body" data-part="hair" r="2.7" cx="${n(figure.hair[0])}" cy="${n(figure.hair[1])}"/>` +
+            `<circle class="r-body" data-part="head" r="4.4" cx="${n(figure.head[0])}" cy="${n(figure.head[1])}"/>` +
+            `<path class="r-scarf" data-part="scarf" d="${figure.scarf}"/>` +
+            `<path class="r-board" d="M-21 -3.6Q-19 -1.4 -14 -1.4H13Q20 -1.4 23.5 -7"/>`
+    );
+
+/** The loose sand, dotted as on a geological section. */
+export const DOTS =
+    '<defs><pattern id="r-dots" width="46" height="38" patternUnits="userSpaceOnUse"><path class="r-dot" d="M3 5h0M14 2h0M25 8h0M37 4h0M9 14h0M20 17h0M31 13h0M43 16h0M4 24h0M15 27h0M27 23h0M38 26h0M10 34h0M22 35h0M33 33h0M44 32h0"/></pattern></defs>';
+
 export function sceneMarkup(scene: Scene) {
     const { ride, flight, trail, camera } = scene;
     const here = Math.floor(ride.x / LENGTH);
@@ -53,17 +70,9 @@ export function sceneMarkup(scene: Scene) {
     const rider =
         `<path class="r-dim" data-part="speed" d="${speed.line}"/><path class="r-arrow" data-part="speed-head" d="${speed.head}"/>` +
         `<text class="r-value" data-part="speed-text" x="${n(speed.text[0])}" y="${n(speed.text[1])}">${formatSpeed(ride.speed)}</text>` +
-        group(
-            `class="r-figure" data-part="figure" transform="rotate(${n(figureAngle(scene))} 0 -14)"`,
-            `<path class="r-limb" data-part="legs" d="${figure.legs}"/><path class="r-limb" data-part="arms" d="${figure.arms}"/>` +
-                `<path class="r-body" data-part="tunic" d="${figure.tunic}"/>` +
-                `<circle class="r-body" data-part="hair" r="2.7" cx="${n(figure.hair[0])}" cy="${n(figure.hair[1])}"/>` +
-                `<circle class="r-body" data-part="head" r="4.4" cx="${n(figure.head[0])}" cy="${n(figure.head[1])}"/>` +
-                `<path class="r-scarf" data-part="scarf" d="${figure.scarf}"/>` +
-                `<path class="r-board" d="M-21 -3.6Q-19 -1.4 -14 -1.4H13Q20 -1.4 23.5 -7"/>`
-        );
+        figureMarkup(`data-part="figure" transform="rotate(${n(figureAngle(scene))} 0 -14)"`, figure);
     return [
-        '<defs><pattern id="r-dots" width="46" height="38" patternUnits="userSpaceOnUse"><path class="r-dot" d="M3 5h0M14 2h0M25 8h0M37 4h0M9 14h0M20 17h0M31 13h0M43 16h0M4 24h0M15 27h0M27 23h0M38 26h0M10 34h0M22 35h0M33 33h0M44 32h0"/></pattern></defs>',
+        DOTS,
         '<g class="r-sky"><g class="r-sun"><path class="r-disc" d="M-1 0A1 1 0 0 1 1 0Z"/><path class="r-axis" d="M0 -1.35V.3"/></g><path class="r-horizon" d="M-6000 0H6000"/></g>',
         group('class="r-back"', ridges.join('')),
         group(

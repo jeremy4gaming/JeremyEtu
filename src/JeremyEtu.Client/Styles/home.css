@@ -403,6 +403,39 @@
         }
     }
 
+    /* ------------------------------------------------------------ the page that does not exist
+       The same drawing, stopped at the edge of the sheet. The rider falls once, then stays there. */
+    .fall {
+        --k: 1;
+        --rider-x: 58%;
+        --rider-y: 4.5rem;
+
+        /* Down behind the dune of the footer. */
+        height: 31rem;
+        margin-bottom: -5rem;
+        overflow: clip;
+
+        @media (width < 40rem) {
+            --rider-x: 33%;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .r-falling {
+            animation: fall 1.6s cubic-bezier(0.3, 0, 0.35, 1.25);
+        }
+    }
+
+    @keyframes fall {
+        from {
+            transform: translate(-150px, -200px) rotate(-152deg);
+        }
+
+        35% {
+            transform: translate(-40px, -215px) rotate(-120deg);
+        }
+    }
+
     /* ------------------------------------------------------------ commands */
     .relief-bar {
         position: absolute;
