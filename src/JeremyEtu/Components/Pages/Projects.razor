@@ -1,7 +1,7 @@
 @page "/projets"
 
 <PageHead Title="Projets"
-          Description="Les projets de Jérémy Boulet et leur technique : Echo avec Unity, Horizons avec WebGPU, Immersive avec SignalR et l’Atelier dessin." />
+          Description="Les projets de Jérémy Boulet et leur technique : Echo avec Unity, Horizons avec WebGPU, Immersive avec SignalR, l’Atelier dessin et ce site." />
 
 <header class="page-head">
     <h1>Projets</h1>
@@ -14,7 +14,7 @@
 </Project>
 
 <Project Id="horizons" Title="Horizons" Href="/journey" Action="Jouer" Image="horizons" Facts="HorizonsFacts"
-         ImageAlt="Un glisseur descend une dune rose, devant deux colonnes de pierre">
+         ImageAlt="Ysé saute au-dessus des dunes, l’écharpe au vent, dans la lumière du matin">
     <p>Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au sommet, enchaîner les figures à travers cinq paysages.</p>
 </Project>
 
@@ -26,6 +26,11 @@
 <Project Id="atelier" Title="Atelier dessin" Href="/draw" Action="Ouvrir" Image="atelier" Facts="WorkshopFacts"
          ImageAlt="Une pièce dessinée avec ses longueurs et ses angles">
     <p>Un outil de dessin technique : tracer une pièce, régler ses longueurs et ses angles au millimètre près, puis l’exporter.</p>
+</Project>
+
+<Project Id="site" Title="Ce site" Href="/sous-le-capot" Action="Regarder sous le capot" Image="capot" Facts="SiteFacts"
+         ImageAlt="Le plan d’une course, avec le chemin trouvé par le robot en corail">
+    <p>L’application web qui porte tout le reste : les pages, l’API, la base de données, le direct entre joueurs et la mise en ligne.</p>
 </Project>
 
 @code {
@@ -59,5 +64,14 @@
         ("Fait avec", "TypeScript et SVG, sans bibliothèque"),
         ("Commandes", "Souris, doigts ou clavier seul"),
         ("Export", "SVG et PNG, à l’échelle réelle")
+    ];
+
+    private static readonly (string, string)[] SiteFacts =
+    [
+        ("Fait avec", "ASP.NET Core 11, Blazor, SignalR, EF Core et SQLite"),
+        ("Contrainte", "Un hébergement gratuit : une seule machine, peu de mémoire, un envoi limité par jour"),
+        ("Choix", "Du HTML écrit par le serveur, et Blazor seulement là où l’on joue"),
+        ("Résultat", "La page Projets passe de 2 526 à 182 Ko, sans rien perdre"),
+        ("Contrôles", "Plus de 800 tests à chaque envoi, dans trois navigateurs")
     ];
 }

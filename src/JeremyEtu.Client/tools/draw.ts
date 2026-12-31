@@ -1,6 +1,7 @@
 // Writes the drawings that the pages hold before any script runs (npm run draw): the dunes of the home page, the fall of
-// the page that does not exist, and the course that « Sous le capot » follows. The scripts go on from there with the same functions. Run it after a change
-// of a drawing or of the rules of a game: tests/site/drawings.test.ts fails when a file is out of date.
+// the page that does not exist, and the course that « Sous le capot » follows. The scripts go on from there with the same
+// functions. Run it after a change of a drawing or of the rules of a game: tests/site/drawings.test.ts fails when a file
+// is out of date.
 import { writeFileSync } from 'node:fs';
 import { toCourse } from '../Scripts/immersive/course.ts';
 import { songOf } from '../Scripts/immersive/music/songs.ts';

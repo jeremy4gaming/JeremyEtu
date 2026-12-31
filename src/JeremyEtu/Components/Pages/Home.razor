@@ -12,7 +12,7 @@
         <p class="lead">Jérémy Boulet, développeur .NET. Deux jeux et un outil s’essaient ici, dans le navigateur. Un troisième jeu, Echo, se télécharge.</p>
         <p class="actions">
             <a class="button" href="/projets">Voir mes projets</a>
-            <a class="link" href="/echo">Découvrir Echo</a>
+            <a class="link" href="/sous-le-capot">Regarder sous le capot</a>
         </p>
     </div>
     <figure class="reel" data-reel aria-label="Un extrait de chaque jeu">
@@ -57,23 +57,34 @@
     </div>
 </section>
 
-<section class="project is-first" aria-labelledby="echo">
-    <Picture Name="echo/heros" Height="1080" Alt="Les six héros d’Echo, du squelette chef d’orchestre au dragon rouge, devant une roue à eau" Sizes="(width < 62rem) 92vw, 54vw" />
-    <div>
-        <h2 id="echo">Echo, une arène à six</h2>
-        <p>Six héros drôles et bruyants, une arène posée sur l’eau, et le décor qui se mêle de tout. Seul, à quatre sur le même écran ou à six en ligne.</p>
-        <p>Fait avec Unity, gratuit, pour Windows, Mac et Linux. L’aventure viendra ensuite.</p>
-        <p class="actions"><a class="button" href="/echo">Découvrir Echo</a></p>
+<section class="section" aria-labelledby="preuves">
+    <header class="section-head">
+        <h2 id="preuves">Vérifié, pas promis</h2>
+        <a class="link" href="/sous-le-capot">Tout essayer sous le capot</a>
+    </header>
+    <div class="columns">
+        <div>
+            <h3>Un faux score ne passe pas</h3>
+            <p>Le navigateur n’envoie que les appuis. Le serveur rejoue la course en C# et tombe sur le même résultat que le jeu en TypeScript, au dernier chiffre près.</p>
+        </div>
+        <div>
+            <h3>Un robot finit chaque course</h3>
+            <p>Il cherche son chemin avec la physique du joueur. Si une des 18 courses devient impossible, le code ne passe pas.</p>
+        </div>
+        <div>
+            <h3>Des pages quatorze fois plus légères</h3>
+            <p>Ma page Projets pesait 2 526 Ko, elle en pèse 182. Le serveur écrit du HTML, et Blazor ne se charge que dans les jeux et l’Atelier.</p>
+        </div>
     </div>
 </section>
 
-<section class="section is-ruled" aria-labelledby="essayer">
+<section class="section is-ruled" aria-labelledby="projets">
     <header class="section-head">
-        <h2 id="essayer">À essayer maintenant</h2>
+        <h2 id="projets">Mes autres projets</h2>
         <a class="link" href="/projets">Tous mes projets</a>
     </header>
     <div class="works">
-        <Work Href="/journey" Title="Horizons" Image="horizons" ImageAlt="Un glisseur descend une dune rose, devant deux colonnes de pierre" Stack="Three.js, WebGPU">Prends de la vitesse dans les descentes, saute au sommet et enchaîne les figures.</Work>
+        <Work Href="/echo" Title="Echo" Image="echo/heros" ImageAlt="Les six héros d’Echo, du squelette chef d’orchestre au dragon rouge, devant une roue à eau" Stack="Unity, C#">Six héros drôles et bruyants dans une arène. Seul, à quatre sur le même écran ou à six en ligne. À télécharger gratuitement.</Work>
         <Work Href="/immersive" Title="Immersive" Image="immersive" ImageAlt="Un cube bondit par-dessus une tour de pics, devant une ville, la nuit" Stack="SignalR, Three.js">Un seul bouton, au rythme de la musique. Personne en face ? Trois robots prennent le départ.</Work>
         <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles" Stack="TypeScript, SVG">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
     </div>
@@ -89,13 +100,13 @@
 
 <section class="section is-ruled closing" aria-labelledby="suite">
     <div>
-        <h2 id="suite">Regarde sous le capot</h2>
-        <p class="lead">Un robot qui cherche son chemin, une même partie sur six écrans, un faux score que le serveur corrige : tout s’essaie sur une page.</p>
-        <p class="actions"><a class="button" href="/sous-le-capot">Ouvrir le capot</a></p>
+        <h2 id="suite">Un projet, un poste, une question ?</h2>
+        <p class="lead">Le plus direct est de m’écrire sur LinkedIn.</p>
+        <p class="actions"><a class="button" href="/a-propos#contact">Me contacter</a></p>
     </div>
     <div>
-        <h2>Un projet, un poste, une question ?</h2>
-        <p class="lead">Le plus direct est de m’écrire sur LinkedIn.</p>
-        <p class="actions"><a class="button is-line" href="/a-propos#contact">Me contacter</a></p>
+        <h2>Le code est ouvert</h2>
+        <p class="lead">Tout ce site est sur GitHub : les pages, les jeux, les tests et l’historique.</p>
+        <p class="actions"><a class="button is-line" href="https://github.com/jeremy4gaming/JeremyEtu" target="_blank" rel="noreferrer">Lire le code</a></p>
     </div>
 </section>

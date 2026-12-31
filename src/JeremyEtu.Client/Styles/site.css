@@ -527,10 +527,6 @@
         box-shadow: 0 0 0 1px var(--line);
     }
 
-    .project.is-first {
-        padding-top: var(--section);
-    }
-
     /* A picture across the whole sheet. */
     .plate {
         display: grid;

@@ -102,9 +102,9 @@ Poids d’une première visite, mesuré fin décembre 2026, fichiers compressés
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 1 157 Ko | 292 Ko | 170 Ko | 1 291 Ko | 1 507 Ko | 7 278 Ko |
+| 1 092 Ko | 299 Ko | 182 Ko | 1 324 Ko | 1 546 Ko | 2 044 Ko |
 
-Plus de la moitié d’Horizons, 3 900 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
+L’orchestre d’Horizons, 4 000 Ko de plus, ne se charge qu’au premier appui, et seulement si le son est activé.
 
 En quittant un jeu ou l’Atelier pour la première fois, le navigateur prend encore 560 Ko : le moteur .NET, que Blazor laisse sinon pour la deuxième visite
 (`NextVisit` dans `AssetUrls.cs`). La deuxième visite ne télécharge alors plus rien.

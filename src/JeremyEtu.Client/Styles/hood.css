@@ -62,10 +62,20 @@
         }
     }
 
+    /* ------------------------------------------------------------ what the page holds */
+    .contents {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 2rem;
+        margin: 0 var(--margin) clamp(1.5rem, 3vw, 2.5rem);
+        list-style: none;
+    }
+
     /* ------------------------------------------------------------ code */
     .excerpts {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
         gap: var(--gap);
     }
 
@@ -74,9 +84,9 @@
         background: var(--sheet);
         box-shadow: inset 0 0 0 1px var(--line);
 
-        & figcaption {
+        & summary {
             padding: 0.7rem 1.1rem;
-            border-bottom: 1px solid var(--line);
+            cursor: pointer;
             color: var(--ink-soft);
             font-family: var(--lettering);
             letter-spacing: 0.02em;
@@ -85,6 +95,7 @@
         & pre {
             overflow-x: auto;
             padding: 1rem 1.1rem 1.1rem;
+            border-top: 1px solid var(--line);
             font-family: var(--code);
             font-size: 0.8125rem;
             line-height: 1.65;
