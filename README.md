@@ -1,31 +1,33 @@
 <div align="center">
 
-<img src="src/JeremyEtu/wwwroot/favicon.svg" alt="" width="84" height="84" />
-
-# Jeremy Lab
-
-**Le site de Jérémy Boulet, développeur .NET : deux jeux et un outil qui s’essaient dans le navigateur, et Echo, un jeu Unity à télécharger.**
+<a href="https://jeremyetu.azurewebsites.net/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banniere-sombre.svg" />
+    <img src="docs/images/banniere-clair.svg" alt="Jeremy Lab. Une coupe de dunes, avec un glisseur en plein saut" width="100%" />
+  </picture>
+</a>
 
 [![CI](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
-![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![Blazor](https://img.shields.io/badge/Blazor-SSR%20et%20%C3%AElots-512BD4?style=flat-square&logo=blazor&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Three.js](https://img.shields.io/badge/Three.js-WebGPU-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-WebGPU-000000?logo=threedotjs&logoColor=white)
 
 [**Voir le site**](https://jeremyetu.azurewebsites.net/) ·
+[**Sous le capot**](https://jeremyetu.azurewebsites.net/sous-le-capot) ·
 [Jeux](docs/jeux.md) ·
 [Déploiement](docs/deploiement.md) ·
 [Maintenance](docs/maintenance.md)
 
-<a href="https://jeremyetu.azurewebsites.net/"><img src="docs/images/accueil.jpg" alt="La page d’accueil : le film des jeux, puis une coupe des dunes d’Horizons qui se joue" width="880" /></a>
-
 </div>
+
+Le site de Jérémy Boulet, développeur .NET. Deux jeux et un outil de dessin s’essaient dans le navigateur, et un serveur ASP.NET Core tient le classement,
+le direct entre joueurs et les pages. Un troisième jeu, Echo, est fait avec Unity et se télécharge.
 
 ## Ce qu’il y a dedans
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/horizons.jpg" alt="Un glisseur dans un désert de dunes" /><br /><sub><b>Horizons</b> : un jeu de glisse en 3D, avec Three.js et WebGPU</sub></td>
+    <td width="50%"><img src="docs/images/horizons.jpg" alt="Ysé saute au-dessus des dunes, l’écharpe au vent" /><br /><sub><b>Horizons</b> : un jeu de glisse en 3D, avec Three.js et WebGPU</sub></td>
     <td width="50%"><img src="docs/images/immersive.jpg" alt="Un cube bondit par-dessus une tour de pics, devant deux robots" /><br /><sub><b>Immersive</b> : une course à un bouton, au rythme de la musique, en direct contre les autres joueurs (SignalR) ou contre trois robots</sub></td>
   </tr>
   <tr>
@@ -34,8 +36,47 @@
   </tr>
 </table>
 
-La page [`/sous-le-capot`](https://jeremyetu.azurewebsites.net/sous-le-capot) suit une course d’Immersive de bout en bout, avec le vrai code du jeu :
-un robot la cherche, six écrans la jouent, le serveur la vérifie.
+## Si tu n’as que cinq minutes
+
+| À lire | Pourquoi |
+| --- | --- |
+| [`RaceReplay.cs`](src/JeremyEtu/Features/Immersive/RaceReplay.cs) | Le serveur rejoue une course en C#, avec le même résultat que le jeu en TypeScript |
+| [`search.ts`](src/JeremyEtu.Client/Scripts/immersive/search.ts) | Le robot qui cherche un chemin, et qui prouve que chaque course est faisable |
+| [`clock.ts`](src/JeremyEtu.Client/Scripts/immersive/clock.ts) | Le pas fixe : les mêmes appuis donnent la même partie, de 30 à 240 Hz |
+| [`model-surfaces.ts`](src/JeremyEtu.Client/Scripts/journey/model-surfaces.ts) | Les matières des modèles 3D, calculées au lieu d’être téléchargées |
+| [`ContentPageTests.cs`](tests/JeremyEtu.Tests/ContentPageTests.cs) | Le test qui ouvre chaque page et suit chaque lien |
+| [`deploy.cs`](tools/deploy.cs) | La mise en ligne en une commande, qui copie la base avant de toucher à quoi que ce soit |
+
+Pour voir ces idées tourner plutôt que les lire, la page [Sous le capot](https://jeremyetu.azurewebsites.net/sous-le-capot) les fait essayer sur place.
+
+## Comment un score est vérifié
+
+```mermaid
+sequenceDiagram
+    participant J as Le jeu (TypeScript)
+    participant S as Le serveur (C#)
+    participant B as SQLite
+    J->>J: Joue la course par pas égaux
+    J->>S: Les moments où le bouton a bougé
+    S->>S: Rejoue la course avec les mêmes calculs
+    S->>B: Garde le résultat qu’il a trouvé lui-même
+    S-->>J: Le vrai pourcentage
+```
+
+Le navigateur n’annonce jamais son score. Un test rejoue 54 parties dans les deux langages et compare les résultats au dernier chiffre près. La limite est
+connue : le serveur sait qu’une course est possible, pas qui l’a jouée.
+
+## Ce qui se mesure
+
+| Première visite | Avant | Aujourd’hui |
+| --- | --- | --- |
+| La page Projets | 2 526 Ko | **182 Ko** |
+| L’accueil, avec son film | 3 084 Ko | **1 092 Ko** |
+| Horizons, le jeu en 3D | 7 450 Ko | **2 044 Ko** |
+
+- Plus de 800 tests à chaque envoi de code, dans Chrome, Firefox et le moteur de Safari, avec les règles d’accessibilité d’axe.
+- Au moins 90 % du code du serveur et 88 % des scripts sont couverts, sinon la CI refuse.
+- Le site tourne sur l’offre gratuite d’Azure. C’est une contrainte utile : une seule machine, peu de mémoire, un envoi limité par jour.
 
 ## Les choix techniques
 
@@ -56,10 +97,13 @@ un robot la cherche, six écrans la jouent, le serveur la vérifie.
 Il faut le **SDK .NET** de [`global.json`](global.json) et **Node.js 26** ou plus. La construction de .NET installe et empaquette elle-même les scripts.
 
 ```sh
+git clone --filter=blob:none https://github.com/jeremy4gaming/JeremyEtu.git
+cd JeremyEtu
 dotnet run --project src/JeremyEtu/JeremyEtu.csproj
 ```
 
-Le site répond sur http://localhost:5191, et la description de son API sur http://localhost:5191/scalar.
+Le site répond sur http://localhost:5191, et la description de son API sur http://localhost:5191/scalar. L’option `--filter` évite de télécharger les
+anciennes textures, qui pèsent 800 Mo dans l’historique.
 
 Les tests :
 
@@ -95,10 +139,17 @@ AGENTS.md                   Les règles du dépôt, pour les assistants de code
 
 Horizons s’appelle `journey` dans le code et dans son adresse, l’Atelier `draw`.
 
+## À savoir
+
+- **L’IA m’aide à écrire le code.** Je choisis ce qui se fait, j’essaie le résultat, et rien ne part en ligne sans passer les contrôles.
+  [`AGENTS.md`](AGENTS.md) donne les règles que les assistants suivent ici.
+- **Le code se lit et s’étudie librement.** Pour le réutiliser, écris-moi d’abord. Les polices et les instruments gardent leur propre licence, citée dans les
+  [mentions légales](https://jeremyetu.azurewebsites.net/mentions-legales).
+
 ---
 
 <div align="center">
 
-© 2026 [Jérémy Boulet](https://fr.linkedin.com/in/jeremy-boulet) · [GitHub](https://github.com/jeremy4gaming)
+© 2026 Jérémy Boulet · [LinkedIn](https://fr.linkedin.com/in/jeremy-boulet) · [itch.io](https://jeremy4gaming.itch.io)
 
 </div>
