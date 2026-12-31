@@ -16,9 +16,9 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="$(EntityFrameworkCoreVersion)" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.362" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.367" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
