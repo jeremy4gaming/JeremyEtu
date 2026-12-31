@@ -55,7 +55,7 @@ npm --prefix $CLIENT run test:browser
 `test:coverage` lance tous les tests des scripts. Une partie seulement, depuis le projet Client : `npm test -- "tests/journey/**/*.test.ts"`.
 
 `test:browser` publie le site, puis l’ouvre dans Chrome, Firefox et le moteur de Safari : chaque page à 320 et 1 440 pixels, en clair et en sombre, avec les
-règles d’accessibilité d’axe ; une partie de chaque jeu, seul puis à deux ; un dessin dans l’Atelier ; une course sans réseau. Une erreur dans la console
+règles d’accessibilité d’axe. Il joue aussi à chaque jeu, seul puis à deux, dessine dans l’Atelier et fait une course sans réseau. Une erreur dans la console
 suffit à le faire échouer. La première fois, installer les deux autres navigateurs : `npx playwright install firefox webkit`, dans le projet Client. La CI n’a
 pas de carte graphique : seul Chrome y joue aux jeux.
 
@@ -64,7 +64,7 @@ script de mise en ligne qui ne compile plus.
 
 ## Ce qui se modifie ensemble
 
-Presque tous ces oublis font échouer un test ; mieux vaut les connaître avant.
+Presque tous ces oublis font échouer un test, mais mieux vaut les connaître avant.
 
 | Ce qui change | Ce qu’il faut faire avec |
 | --- | --- |
@@ -85,7 +85,7 @@ Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main 
 
 ## Ce qui peut surprendre
 
-- **Les styles et les scripts en ligne sont refusés**, comme toute ressource d’un autre site. Les règles sont dans `Infrastructure/Http/SecurityHeaders.cs` ;
+- **Les styles et les scripts en ligne sont refusés**, comme toute ressource d’un autre site. Les règles sont dans `Infrastructure/Http/SecurityHeaders.cs`, et
   la console du navigateur dit ce qui a été bloqué.
 - **Le client n’a pas de culture française en Release.** Les données de langue pèsent 150 Ko : les nombres s’écrivent avec `FrenchNumbers`.
 - **Le TypeScript n’a ni `enum` ni `namespace`.** Les tests exécutent les fichiers `.ts` tels quels, avec Node, qui ne sait que retirer les types.

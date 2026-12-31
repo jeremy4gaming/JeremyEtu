@@ -6,7 +6,8 @@ the choices and the structure, `docs/maintenance.md` for the checks and for what
 ## Language
 
 - Code, comments and this file are in English. Pages, documentation and commit messages are in French: « tu », short sentences, French typography.
-- On the site, a no-break space (⌥ Space on a Mac) comes before `: ; ! ? » %` and after `«`: no line may start with a colon.
+- No semicolon in a French text, nor a long dash: they read as written by a machine. Make two sentences, or join them with a word.
+- On the site, a no-break space (⌥ Space on a Mac) comes before `: ! ? » %` and after `«`: no line may start with a colon.
 - A comment says why the code is that way. No ticket, no author, no history: Git has them.
 
 ## Code

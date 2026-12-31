@@ -1,7 +1,7 @@
 # Jeux
 
 Retour au [README](../README.md). Deux jeux se jouent dans le navigateur, Horizons et Immersive. Echo se fait avec Unity, dans son propre
-dépôt ; le site ne fait que le présenter.
+dépôt. Le site ne fait que le présenter.
 
 ## Horizons (`/journey`)
 
@@ -22,32 +22,32 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
   s’effacent à chaque coup (`breathe` dans `mix-bus.ts`). Un saut coupe la grosse caisse, la réception la ramène.
 - **Thèmes** (`music/themes/`) : une partition écrite en texte, les accords, la mélodie et son contrechant, puis qui joue quoi et à partir de quand. Un test
   refuse une note hors de la gamme, ou trop loin d’un enregistrement.
-- **Instruments** (`music/bank/`) : 47 pupitres. 40 viennent de VSCO 2 Community Edition, dans le domaine public ; leurs auteurs demandent un crédit, il
+- **Instruments** (`music/bank/`) : 47 pupitres. 40 viennent de VSCO 2 Community Edition, dans le domaine public. Leurs auteurs demandent un crédit, il
   est dans les mentions légales et à la fin du Voyage. Les 7 autres, guitare, synthés et percussions de danse, sont ceux d’Immersive, enregistrés par
   l’outil. La page ne les charge que si le son est activé, derrière ses menus.
 - **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`.
-- **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`) ; missions, défis et succès
-  écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
+- **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`), et les missions, les
+  défis et les succès écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
 - **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer, à la pause et à la fin. L’écran titre
-  présente un lieu à la fois, avec son paysage derrière ; un lieu fermé dit ce qui l’ouvre.
+  présente un lieu à la fois, avec son paysage derrière. Un lieu fermé dit ce qui l’ouvre.
 - **Touches** (`runtime/input/shortcuts.ts`) : la page n’en écoute aucune. Un bouton déclare la sienne (`aria-keyshortcuts`) et le script le presse : ce
   qu’annonce un lecteur d’écran est ce qui marche.
 - **En course** (`runtime/hud.ts`) : un nombre, la route qui reste, une ligne de message et la dernière figure. Le script écrit tout lui-même, et .NET
   n’entend parler de rien.
-- **Paysages** : un fichier par paysage dans `App_Data/levels/journey/`. Les points `terrain` donnent le profil du sol ; il se répète au-delà de `length`, son
-  début et sa fin doivent donc se rejoindre.
+- **Paysages** : un fichier par paysage dans `App_Data/levels/journey/`. Les points `terrain` donnent le profil du sol. Il se répète au-delà de `length`, donc
+  son début et sa fin doivent se rejoindre.
 
 ## Immersive (`/immersive`)
 
-Une course à un bouton, au rythme de la musique : 18 courses, chacune sur sa chanson, en trois difficultés. Tout avance seul ; `Espace`, un clic ou un
+Une course à un bouton, au rythme de la musique : 18 courses, chacune sur sa chanson, en trois difficultés. Tout avance seul. `Espace`, un clic ou un
 doigt fait le reste, et l’appui change de sens avec le véhicule :
 
 | Véhicule | L’appui |
 | --- | --- |
-| Cube | saute ; maintenu, il enchaîne les sauts ; en l’air, il prend un anneau |
+| Cube | saute, enchaîne les sauts si on maintient, et prend un anneau en l’air |
 | Vaisseau | monte tant qu’on le maintient |
 | Balle | passe du sol au plafond, et retour |
-| Flèche | monte en diagonale ; elle redescend dès qu’on relâche |
+| Flèche | monte en diagonale, et redescend dès qu’on relâche |
 | Soucoupe | rebondit en l’air, autant de fois qu’on veut |
 | Éclair | passe d’un coup sur la surface d’en face |
 
@@ -58,7 +58,7 @@ lancer. Un portail donne un véhicule, une vitesse, une taille ou un sens de gra
   saut dure un temps : chaque atterrissage tombe donc sur la musique. `clock.ts` découpe le temps de chaque image en pas, et place chaque appui au pas où
   il a eu lieu.
 - **Musique** (`Scripts/immersive/music/`) : aucun fichier audio. Une chanson est une partition (`songs.ts`), jouée par un style (`bands.ts`) et ses
-  instruments (`patches.ts`, `synth/`). Un worker la calcule, mesure par mesure, pendant que le joueur choisit sa course ; `player.ts` la garde calée sur
+  instruments (`patches.ts`, `synth/`). Un worker la calcule, mesure par mesure, pendant que le joueur choisit sa course. `player.ts` la garde calée sur
   ce que l’écran montre.
 - **Courses** (`tools/courses/`) : elles s’écrivent comme leur chanson, un signe par demi-temps, et suivent sa forme mesure pour mesure (`scores.ts`).
   Chacune amène sa nouveauté. L’outil joue d’abord la partie en rythme, puis pose autour les pièges, les tours, les plateformes et les tunnels. Chacun
@@ -74,14 +74,14 @@ lancer. Un portail donne un véhicule, une vitesse, une taille ou un sens de gra
 - **Menu** (`Islands/Immersive/`) : une course à la fois, que le dernier robot joue derrière, sur sa chanson. La page ne garde rien : elle montre l’état
   que le moteur lui envoie (`runtime/sync.ts`) à chaque départ, arrêt et fin.
 - **En course** (`runtime/hud.ts`) : la piste du haut porte le joueur, ses adversaires et son record. Le script l’écrit lui-même, image par image, et .NET
-  n’entend parler de rien. Après un raté, l’essai suivant part seul ; si le joueur n’a touché à rien, le jeu l’attend.
-- **Décor** (`backdrop/`, `light.ts`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image. La chanson les éclaire ; l’éclat des temps
+  n’entend parler de rien. Après un raté, l’essai suivant part seul. Si le joueur n’a touché à rien, le jeu l’attend.
+- **Décor** (`backdrop/`, `light.ts`) : trois plans dessinés par le code pour chacun des 12 thèmes, sans image. La chanson les éclaire. L’éclat des temps
   reste sous trois par seconde, et disparaît avec les effets réduits.
 - **Couleurs** (`themes.ts`, `meshes/paint.ts`) : la teinte tourne à chaque partie de la chanson, d’un coup quand elle éclate. Le paysage, les murs et les
-  lampes la suivent ; les dangers, les tremplins, les anneaux et les portails gardent la leur, pour se lire d’un coup d’œil.
+  lampes la suivent. Les dangers, les tremplins, les anneaux et les portails gardent la leur, pour se lire d’un coup d’œil.
 - **Rendu** (`meshes/stage.ts`, `runtime/view.ts`) : tout ce qui ne bouge pas est fusionné par tronçons de 32 unités, en trois matières au plus. Ce qui
   arrive monte à sa place au bord droit de l’écran et la quitte au bord gauche, sauf pour qui demande moins de mouvement. Le réglage du joueur donne
-  l’image la plus fine ; l’appareil qui peine en dessine une plus simple, puis sans ombres.
+  l’image la plus fine. L’appareil qui peine en dessine une plus simple, puis sans ombres.
 - **Record** : le meilleur pourcentage de chaque course reste dans le navigateur. Il remplit la case de la course dans le menu, et un drapeau le marque
   sur la piste.
 

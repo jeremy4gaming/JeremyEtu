@@ -16,12 +16,12 @@ bouton : on plonge, on s’envole, on chante sur la pierre, on plane dans les so
 | Mode | Ce qu’il est |
 | --- | --- |
 | Voyage | Des chapitres et un récit. Des dangers doux, jamais de fin de course, pas de tempête. |
-| Libre | Une tempête de sable poursuit le joueur ; figures, belles réceptions et vitesse la repoussent. La course finit quand elle le rattrape. Score, records, médailles, défis, et le fantôme du meilleur passage. |
+| Libre | Une tempête de sable poursuit le joueur. Les figures, les belles réceptions et la vitesse la repoussent. La course finit quand elle le rattrape. Score, records, médailles, défis, et le fantôme du meilleur passage. |
 | Zen | Ni score, ni objectif, ni perte. La météo ne change que l’image. |
 
 ## Ce qui est décidé
 
-- **Un seul bouton.** Au sol, maintenir plonge et charge, relâcher fait sauter ; plus haut au sommet d’une bosse. En l’air, maintenir tourne, un appui bref
+- **Un seul bouton.** Au sol, maintenir plonge et charge, relâcher fait sauter, plus haut au sommet d’une bosse. En l’air, maintenir tourne, un appui bref
   saisit la planche, un souffle ouvre l’aile. Un appui interrompu (fenêtre quittée, doigt annulé) ne fait jamais sauter.
 - **Une figure est un geste.** Salto propre, saisie, pierre abordée en l’air. Glisser sans rien faire n’ouvre jamais d’enchaînement.
 - **Une chute se rattrape.** Elle coûte de l’élan et l’enchaînement, jamais la course.

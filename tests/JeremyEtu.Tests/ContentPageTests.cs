@@ -65,14 +65,15 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
         Assert.All(levels.Zip(levels.Skip(1)), pair => Assert.True(pair.Second <= pair.First + 1, $"h{pair.First} then h{pair.Second}"));
     }
 
-    /// <summary>A no-break space (⌥ Espace on a Mac): no line starts with « : », nor ends with an opening quote.</summary>
+    /// <summary>A no-break space (⌥ Espace on a Mac): no line starts with « : », nor ends with an opening quote.
+    /// And no semicolon: nobody talks with one.</summary>
     [Theory]
     [MemberData(nameof(EveryText))]
-    public async Task ThePunctuationStaysOnTheLineOfItsWord(string path)
+    public async Task ThePunctuationReadsWell(string path)
     {
         var page = await OpenAsync(path);
         foreach (var code in page.QuerySelectorAll("pre, code, script, style").ToArray()) code.Remove();
-        Assert.DoesNotMatch("[ \n][:;!?»%]|«[ \n]", page.Body!.TextContent);
+        Assert.DoesNotMatch("[ \n][:!?»%]|«[ \n]|;", page.Body!.TextContent);
     }
 
     /// <summary>Every link, picture, video, font, script and style of every page, with the part of the page that a link aims at.</summary>

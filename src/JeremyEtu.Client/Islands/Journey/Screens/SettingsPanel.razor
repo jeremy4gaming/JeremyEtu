@@ -11,7 +11,7 @@
 <section>
     <h3>Commandes</h3>
     <ChoiceGroup Legend="Saut" Options="JumpModes" Current="Settings.JumpMode" OnApply="(JumpMode value) => ApplyAsync(new() { JumpMode = value })"
-                 Note='@(Settings.JumpMode == JumpMode.Toggle ? "Un appui pour plonger, un autre pour sauter ; en l’air, un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s’envoler.")' />
+                 Note='@(Settings.JumpMode == JumpMode.Toggle ? "Un appui pour plonger, un autre pour sauter. En l’air, un appui pour tourner, un autre pour arrêter." : "Maintenir dans les descentes pour prendre de la vitesse, relâcher au sommet pour s’envoler.")' />
     <div class="is-touch">
         <ChoiceGroup Legend="Bouton Sauter" Options="TouchSides" Current="Settings.TouchButton" OnApply="(TouchButtonSide value) => ApplyAsync(new() { TouchButton = value })" />
     </div>

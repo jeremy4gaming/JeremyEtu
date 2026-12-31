@@ -10,7 +10,7 @@ Remplacer `<app>` par son nom dans le portail Azure, et ne jamais l’écrire da
 Une seule fois, sur la machine qui publie :
 
 - `sudo dotnet workload install wasm-tools` : le moteur .NET envoyé aux navigateurs passe de 1 004 à 473 Ko. Sans lui, la publication marche aussi, en plus
-  lourd ; c’est le cas de la CI.
+  lourd. C’est ce que fait la CI.
 - `az login` : le compte doit avoir accès au site.
 
 Ensuite, passer tous les [contrôles](maintenance.md#contrôles), enregistrer le travail dans un commit, et lancer, depuis la racine :
@@ -28,8 +28,8 @@ Le script fait tout, dans cet ordre :
 5. Il retire `app_offline.htm`, même après un échec, et attend que `/health` réponde `Healthy`. Le site est resté fermé une trentaine de secondes.
 6. Il avance `main` sur GitHub jusqu’au commit publié : le travail se fait sur `develop`, et `main` est ce qui est en ligne.
 
-**Revenir en arrière** : `git switch --detach <commit>`, puis la même commande. Si une migration sépare les deux versions, remettre aussi la base copiée, avec la
-console Kudu, pendant que le site est arrêté. `main` ne recule pas toute seule : elle rejoint le site à la mise en ligne suivante.
+**Revenir en arrière** : `git switch --detach <commit>`, puis la même commande. Si une migration sépare les deux versions, remettre aussi la base copiée, avec
+la console Kudu, pendant que le site est arrêté. `main` ne recule pas toute seule : elle rejoint le site à la mise en ligne suivante.
 
 ## Vérifier
 

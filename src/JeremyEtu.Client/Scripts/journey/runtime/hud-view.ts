@@ -11,7 +11,7 @@ export { renderHud } from './hud-view/render.ts';
 
 const JUMP_LABELS = {
     hold: 'Sauter : maintenir pour plonger dans les descentes, relâcher au sommet pour s’envoler, maintenir en l’air pour tourner',
-    toggle: 'Sauter : toucher pour plonger dans les descentes, toucher encore pour sauter au sommet ; en l’air, toucher pour tourner, toucher encore pour arrêter',
+    toggle: 'Sauter : toucher pour plonger dans les descentes, toucher encore pour sauter au sommet. En l’air, toucher pour tourner, toucher encore pour arrêter',
 };
 
 /** Where the button that jumps is, and how it works. */

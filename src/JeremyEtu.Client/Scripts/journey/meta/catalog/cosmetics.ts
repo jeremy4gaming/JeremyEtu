@@ -97,7 +97,7 @@ export const COSMETICS: readonly Cosmetic[] = deepFreeze<Cosmetic[]>([
     {
         id: 'O4',
         slot: 'outfit',
-        name: 'Ysé — la clochette',
+        name: 'Ysé à la clochette',
         color: '#d8a95b',
         feat: { kind: 'chapter', id: 'ch5' },
     },
