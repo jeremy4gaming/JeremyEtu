@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isMesh } from '../shared/meshes.ts';
 import { shareModel } from './dispose.ts';
+import { dressModels } from './model-surfaces.ts';
 
 export type JourneyAssets = {
     rider: THREE.Group;
@@ -28,6 +29,7 @@ export async function loadJourneyAssets(): Promise<JourneyAssets> {
         load(new URL('./models/scenery.glb', import.meta.url)),
         load(new URL('./models/sky.glb', import.meta.url)),
     ]);
+    await dressModels([rider, sandstone, scenery]);
     return { rider, sandstone, landscape, scenery, sky };
 }
 

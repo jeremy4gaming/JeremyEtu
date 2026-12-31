@@ -19,7 +19,6 @@
     "courses:write": "node tools/courses/write.ts",
     "races:write": "node tools/shared-races.ts",
     "messages:write": "npm test -- --test-update-snapshots tests/journey/meta/page-messages.test.ts",
-    "optimize:models": "node tools/optimize-models.ts",
     "bank:write": "node tools/bank/write.ts"
   },
   "dependencies": {

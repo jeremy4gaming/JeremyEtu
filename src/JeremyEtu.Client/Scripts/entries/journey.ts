@@ -45,6 +45,8 @@ export { toggleFullscreen } from '../shared/fullscreen.ts';
 const state = createState();
 
 let stageOpening: Promise<void> | null = null;
+/** The first press of a visit: who only looks at the title does not download the orchestra, heavier than all the rest. */
+let firstPress = Promise.resolve();
 
 // ------------------------------------------------------------------ visit
 
@@ -74,6 +76,10 @@ function listenToPlayer(stage: HTMLElement, hudRoot: HTMLElement) {
     mountHud(state, hudRoot);
     attachInput(state, stage, { release: (owner) => release(state, owner), togglePause });
     guardTouch(page, signal);
+    firstPress = new Promise((resolve) => {
+        for (const press of ['pointerdown', 'keydown'])
+            window.addEventListener(press, () => resolve(), { signal, once: true });
+    });
     openPanels(page, signal);
 }
 
@@ -114,7 +120,9 @@ async function buildStage(stage: HTMLElement) {
     document.addEventListener('visibilitychange', onVisibilityChange, { signal });
     resize(state);
     // After the models, that the first scene waits for.
-    loadOrchestra(state);
+    void firstPress.then(() => {
+        if (!left()) loadOrchestra(state);
+    });
     await startRenderLoop(state);
     // The first image, still empty, builds the shaders of the glow.
     await nextFrame();

@@ -24,8 +24,10 @@ Un jeu de glisse en 3D : prendre de la vitesse dans les descentes, sauter au som
   refuse une note hors de la gamme, ou trop loin d’un enregistrement.
 - **Instruments** (`music/bank/`) : 47 pupitres. 40 viennent de VSCO 2 Community Edition, dans le domaine public. Leurs auteurs demandent un crédit, il
   est dans les mentions légales et à la fin du Voyage. Les 7 autres, guitare, synthés et percussions de danse, sont ceux d’Immersive, enregistrés par
-  l’outil. La page ne les charge que si le son est activé, derrière ses menus.
-- **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`.
+  l’outil. La page ne les charge que si le son est activé, au premier appui : ils font les deux tiers du poids du jeu, et un simple curieux ne les
+  entendra pas.
+- **Modèles** (`Scripts/journey/models/`) : écrits par `tools/build_journey_assets.py`. Leur matière, laine ou pierre, est calculée par le navigateur
+  (`model-surfaces.ts`) : c’est surtout du bruit, qu’aucun format d’image ne sait réduire.
 - **Progression** (`Scripts/journey/meta/`) : dans le navigateur, sans compte. La course annonce ce qui s’y passe (`events.ts`), et les missions, les
   défis et les succès écoutent. Des robots vérifient que chaque mission et chaque défi peut être réussi.
 - **Page** (`Islands/Journey/`) : le moteur calcule tout et envoie des messages à Blazor, qui ne fait que les montrer, à la pause et à la fin. L’écran titre

@@ -1,106 +1,29 @@
 """Build original, self-contained glTF 2.0 assets for Journey (stdlib only).
 
 Run from anywhere: python3 tools/build_journey_assets.py [--sky-only | --scenery-only | --rider-only]
-The meshes and PNG material maps (except the texture-free sky) are authored here;
-no third-party downloads.
+The meshes are authored here, no third-party downloads. A material only names its
+surface: Scripts/journey/model-surfaces.ts computes it in the browser. The landscape has
+none, because the game gives it materials of its own.
 """
 import argparse
 import json
 import math
 import random
 import struct
-import zlib
 from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[1] / 'Scripts/journey/models'
 
 
-def png_texture(kind, size=1024):
-    rng = random.Random(1729 if kind == 'cloth' else 916)
-    pixels = bytearray()
-    for y in range(size):
-        pixels.append(0)  # PNG filter: none
-        for x in range(size):
-            noise = rng.randrange(-17, 18)
-            if kind == 'cloth':
-                weave = (12 if x % 12 < 6 else -12) + (9 if y % 12 < 6 else -9)
-                c = max(0, min(255, 192 + weave + noise))
-                pixels.extend((c, c - 8, c - 5, 255))
-            else:
-                grain = (math.sin(y * .024 + math.sin(x * .011) * 1.2) * 9
-                         + math.sin(y * .085 + x * .015) * 4)
-                c = max(0, min(255, int(175 + grain + noise * .55)))
-                pixels.extend((c, int(c * .81), int(c * .67), 255))
-
-    def chunk(tag, data):
-        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
-
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(bytes(pixels), 7)) + chunk(b'IEND', b''))
-
-
-def detail_texture(kind, channel, size=512):
-    pixels = bytearray()
-    for y in range(size):
-        pixels.append(0)
-        for x in range(size):
-            # Seamless woven threads or worn horizontal sandstone strata.
-            if kind == 'cloth':
-                dx = math.cos(x * math.tau / 12) * .27
-                dy = math.cos(y * math.tau / 12) * .27
-            else:
-                dx = math.cos(x * math.tau / size * 9) * .12
-                dy = math.cos(y * math.tau / size * 20 + math.sin(x * math.tau / size * 4)) * .35
-            if channel == 'normal':
-                nx, ny, nz = -dx, -dy, 1
-                magnitude = math.sqrt(nx * nx + ny * ny + nz * nz)
-                pixels.extend(tuple(round((v / magnitude * .5 + .5) * 255) for v in (nx, ny, nz)) + (255,))
-            else:
-                roughness = round(215 + (dx + dy) * 18)
-                pixels.extend((0, roughness, 0, 255))
-    def chunk(tag, data):
-        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(bytes(pixels), 7)) + chunk(b'IEND', b''))
-
-
-def landscape_texture(kind, size=1024):
-    rng = random.Random(415 if kind == 'sand' else 819)
-    pixels = bytearray()
-    for y in range(size):
-        pixels.append(0)
-        for x in range(size):
-            bands = math.sin(y * .085 + 2 * math.sin(x * .013)) * 8
-            detail = rng.randrange(-12, 13)
-            value = max(0, min(255, round(195 + bands + detail)))
-            pixels.extend((value, round(value * (.86 if kind == 'sand' else .92)),
-                           round(value * (.7 if kind == 'sand' else .83)), 255))
-    return pack_png(pixels, size)
-
-
-def pack_png(pixels, size):
-    def chunk(tag, data):
-        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data))
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(bytes(pixels), 7)) + chunk(b'IEND', b''))
-
-
 class Asset:
-    def __init__(self, name, kind, color_texture=None, include_textures=True):
+    def __init__(self, name, surface=None):
         self.name = name
+        self.surface = surface
         self.binary = bytearray()
         self.doc = {'asset': {'version': '2.0', 'generator': 'Journey original asset builder'},
                     'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [],
-                    'materials': [], 'buffers': [], 'bufferViews': [], 'accessors': [],
-                    'images': [], 'textures': [], 'samplers': ([{'wrapS': 10497, 'wrapT': 10497,
-                                                                'magFilter': 9729, 'minFilter': 9987}]
-                                                               if include_textures else [])}
+                    'materials': [], 'buffers': [], 'bufferViews': [], 'accessors': []}
         self.pending = {}
-        if include_textures:
-            for source in (color_texture or png_texture(kind), detail_texture(kind, 'normal'), detail_texture(kind, 'roughness')):
-                view = self.view(source)
-                self.doc['images'].append({'bufferView': view, 'mimeType': 'image/png'})
-                self.doc['textures'].append({'sampler': 0, 'source': len(self.doc['images']) - 1})
 
     def view(self, data, target=None):
         while len(self.binary) % 4:
@@ -113,25 +36,28 @@ class Asset:
         self.doc['bufferViews'].append(entry)
         return len(self.doc['bufferViews']) - 1
 
-    def accessor(self, values, components, component_type=5126, target=34962):
-        fmt = 'f' if component_type == 5126 else 'I'
-        raw = struct.pack('<' + fmt * len(values), *values)
-        accessor = {'bufferView': self.view(raw, target), 'componentType': component_type,
-                    'count': len(values) // components, 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3'}[components]}
-        if components == 3 and component_type == 5126:
+    def accessor(self, values, components, grid):
+        """Numbers on a fine grid end with zeros, which the compression of the server likes."""
+        values = [round(v * grid) / grid for v in values]
+        accessor = {'bufferView': self.view(struct.pack(f'<{len(values)}f', *values), 34962), 'componentType': 5126,
+                    'count': len(values) // components, 'type': {2: 'VEC2', 3: 'VEC3'}[components]}
+        if components == 3:
             accessor['min'] = [min(values[i::3]) for i in range(3)]
             accessor['max'] = [max(values[i::3]) for i in range(3)]
         self.doc['accessors'].append(accessor)
         return len(self.doc['accessors']) - 1
 
+    def indices(self, values):
+        code, component_type = ('H', 5123) if max(values) < 65535 else ('I', 5125)
+        self.doc['accessors'].append({'bufferView': self.view(struct.pack(f'<{len(values)}{code}', *values), 34963),
+                                      'componentType': component_type, 'count': len(values), 'type': 'SCALAR'})
+        return len(self.doc['accessors']) - 1
+
     def material(self, name, color, textured=False, metallic=0, roughness=.86):
         pbr = {'baseColorFactor': [*color, 1], 'metallicFactor': metallic, 'roughnessFactor': roughness}
-        if textured:
-            pbr['baseColorTexture'] = {'index': 0}
-            pbr['metallicRoughnessTexture'] = {'index': 2}
         material = {'name': name, 'pbrMetallicRoughness': pbr, 'doubleSided': True}
         if textured:
-            material['normalTexture'] = {'index': 1, 'scale': .45}
+            material['extras'] = {'surface': self.surface}
         self.doc['materials'].append(material)
         return len(self.doc['materials']) - 1
 
@@ -164,10 +90,10 @@ class Asset:
                     normals[index][axis] += n[axis]
         normals = [[v / (math.sqrt(sum(t * t for t in n)) or 1) for v in n] for n in normals]
         flat = lambda items: [value for item in items for value in item]
-        primitive = {'attributes': {'POSITION': self.accessor(flat(vertices), 3),
-                                    'NORMAL': self.accessor(flat(normals), 3),
-                                    'TEXCOORD_0': self.accessor(flat(uvs), 2)},
-                     'indices': self.accessor(flat(faces), 1, 5125, 34963), 'material': material}
+        primitive = {'attributes': {'POSITION': self.accessor(flat(vertices), 3, 8192),
+                                    'NORMAL': self.accessor(flat(normals), 3, 1024),
+                                    'TEXCOORD_0': self.accessor(flat(uvs), 2, 4096)},
+                     'indices': self.indices(flat(faces)), 'material': material}
         self.doc['meshes'].append({'name': name, 'primitives': [primitive]})
         child = self.node(name, parent)
         self.doc['nodes'][child]['mesh'] = len(self.doc['meshes']) - 1
@@ -176,6 +102,9 @@ class Asset:
         for (parent, material, _), (name, vertices, uvs, faces) in self.pending.items():
             self.emit_mesh(name, vertices, uvs, faces, material, parent)
         self.pending.clear()
+        for node in self.doc['nodes']:
+            if not node['children']:
+                del node['children']
         while len(self.binary) % 4:
             self.binary.append(0)
         self.doc['buffers'] = [{'byteLength': len(self.binary)}]
@@ -435,7 +364,7 @@ def hand_wing(a, right_arm, cloth, leather, metal):
 
 
 def rocks():
-    a = Asset('sandstone', 'rock')
+    a = Asset('sandstone', 'strata')
     sand = a.material('layered sandstone', (.77, .55, .43), True)
     dark = a.material('iron-rich strata', (.58, .34, .28), True)
     root = a.node('Sandstone formation')
@@ -455,9 +384,9 @@ def plane(asset, name, points, material, parent):
 
 
 def landscape():
-    a = Asset('landscape', 'rock', landscape_texture('sand'))
-    sand = a.material('Wind carved sand', (.92, .74, .58), True)
-    cliff = a.material('Buried sandstone', (.68, .52, .46), True)
+    a = Asset('landscape')
+    sand = a.material('Wind carved sand', (.92, .74, .58))
+    cliff = a.material('Buried sandstone', (.68, .52, .46))
     root = a.node('Landscape templates')
     for label, rows, material in (
         ('Track', [(0, 0), (-.12, -.55), (-.5, -1.4), (-1.5, -3.1), (-4, -5.9), (-8, -8.4)], sand),
@@ -495,7 +424,7 @@ def landscape():
 
 
 def scenery():
-    a = Asset('scenery', 'rock', landscape_texture('rock'))
+    a = Asset('scenery', 'stone')
     stone = a.material('Sculpted stone', (.72, .55, .44), True)
     bark = a.material('Palm bark', (.43, .33, .23), True)
     foliage = a.material('Palm fronds', (.25, .52, .4), True)
@@ -760,9 +689,8 @@ def scenery():
 
 
 def sky():
-    # Environment.js borrows only Sky_gradient.geometry and supplies its own
-    # procedural MeshBasicNodeMaterial; embedding PNG maps wastes download/parse time.
-    a = Asset('sky', 'rock', include_textures=False)
+    # environment/ only borrows the geometry, and gives it a material of its own.
+    a = Asset('sky')
     surface = a.material('Painted atmosphere', (1, 1, 1), roughness=1)
     a.doc['materials'][surface]['extensions'] = {'KHR_materials_unlit': {}}
     a.doc['extensionsUsed'] = ['KHR_materials_unlit']

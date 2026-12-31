@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three/webgpu';
 import { required } from '../../../Scripts/shared/required.ts';
@@ -8,49 +7,9 @@ import type { JourneyState } from '../../../Scripts/journey/runtime/state.ts';
 import { terrainHeight } from '../../../Scripts/journey/runtime/track.ts';
 import { addSkyways, terrainTiles } from '../../../Scripts/journey/runtime/world/terrain.ts';
 import { readLevel } from '../support/level-files.ts';
+import { readModel } from '../support/models.ts';
 
-interface Model {
-    accessors: { bufferView: number; byteOffset?: number; count: number }[];
-    bufferViews: { byteOffset?: number; byteStride?: number }[];
-    meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[];
-    nodes: { name: string; mesh?: number }[];
-}
-
-/** The landscape that the game downloads, without its pictures: all its numbers take four bytes. */
-function readLandscape() {
-    const file = readFileSync(new URL('../../../Scripts/journey/models/landscape.glb', import.meta.url));
-    const header = 20 + file.readUInt32LE(12);
-    const model = JSON.parse(file.toString('utf8', 20, header)) as Model;
-    const numbers = (index: number, size: number, read: (offset: number) => number) => {
-        const { bufferView, byteOffset = 0, count } = required(model.accessors[index], 'accessor');
-        const { byteOffset: view = 0, byteStride = size * 4 } = required(model.bufferViews[bufferView], 'view');
-        const first = header + 8 + view + byteOffset;
-        return Array.from({ length: count * size }, (_, i) =>
-            read(first + Math.floor(i / size) * byteStride + (i % size) * 4)
-        );
-    };
-    const landscape = new THREE.Group();
-    for (const { name, mesh } of model.nodes) {
-        if (mesh === undefined) continue;
-        const { attributes, indices } = required(model.meshes[mesh]?.primitives[0], 'primitive');
-        const read = (attribute: string, size: number) =>
-            new THREE.Float32BufferAttribute(
-                numbers(required(attributes[attribute], attribute), size, (offset) => file.readFloatLE(offset)),
-                size
-            );
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', read('POSITION', 3));
-        geometry.setAttribute('normal', read('NORMAL', 3));
-        geometry.setAttribute('uv', read('TEXCOORD_0', 2));
-        geometry.setIndex(numbers(indices, 1, (offset) => file.readUInt32LE(offset)));
-        const object = new THREE.Mesh(geometry);
-        object.name = name.replaceAll(' ', '_');
-        landscape.add(object);
-    }
-    return landscape;
-}
-
-const landscape = readLandscape();
+const landscape = await readModel('landscape');
 const level = await readLevel('aube-des-dunes');
 
 function world(): JourneyState {

@@ -48,7 +48,7 @@ function createLimiter(context: AudioContext) {
     return limiter;
 }
 
-/** Needs no gesture: the page asks for it behind its menus. Nothing is downloaded for a player who does not hear it. */
+/** Before the first run, the page asks for it behind its menus. Nothing is downloaded for a player who does not hear it. */
 export function loadOrchestra(state: JourneyState) {
     if (state.sound && state.volumes.music > 0) state.orchestra ??= loadBank();
 }
