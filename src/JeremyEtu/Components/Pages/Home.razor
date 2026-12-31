@@ -6,61 +6,92 @@
     <script type="module" src="@Assets.Url("dist/home.js")"></script>
 </PageHead>
 
-<section class="sheet" data-relief aria-labelledby="accueil">
-    <div class="sheet-text">
-        <h1 id="accueil">Je crée des applications web et des jeux.</h1>
-        <p class="lead">Jérémy Boulet, développeur .NET. Ce dessin se joue, avec la vraie physique d’<a class="link" href="/journey">Horizons</a>.</p>
-        <p class="sheet-best" data-relief-best role="status">Saut à battre : 34 m</p>
-    </div>
-    <Relief />
-    <div class="relief-bar">
-        <button type="button" class="relief-jump" data-relief-jump>
-            <kbd>Espace</kbd>
-            <span class="is-keys">Maintiens, puis relâche au sommet</span>
-            <span class="is-touch">Appuie, puis relâche au sommet</span>
-        </button>
-        <button type="button" class="round play-pause" data-relief-pause aria-pressed="false" aria-label="Mettre le dessin en pause"></button>
-    </div>
-</section>
-
-<section class="section" aria-labelledby="jeux">
-    <header class="section-head">
-        <h2 id="jeux">Trois jeux</h2>
-        <a class="link" href="/projets">Tous mes projets</a>
-    </header>
-    <figure class="reel" data-reel aria-label="Un extrait de chaque jeu">
-        <div class="reel-screen">
-            <video class="is-shown" data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/horizons.avif")"
-                   aria-label="Horizons : le glisseur prend de la vitesse, saute au-dessus d’une vallée et fait un tour en l’air">
-                <source src="@Assets.Url("video/horizons-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
-                <source src="@Assets.Url("video/horizons.mp4")" type="video/mp4" />
-            </video>
-            <video data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/immersive.avif")"
-                   aria-label="Immersive : un cube bondit par-dessus une tour de pics, devient un vaisseau, puis toute la ville change de couleur avec la musique">
-                <source src="@Assets.Url("video/immersive-av1.mp4")" type="video/mp4; codecs=av01.0.08M.10" />
-                <source src="@Assets.Url("video/immersive.mp4")" type="video/mp4" />
-            </video>
-            <span class="reel-crest" data-reel-crest></span>
-            @* Still, as long as the game changes from one week to the next: a film of it would soon be out of date. *@
-            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/combat-1280.avif")" width="1280" height="720" loading="lazy"
-                 alt="Echo : six héros se battent sur un cercle de pierre entouré d’eau, sous des éclairs" />
+@* One way down: the drawing stays behind the page and follows its scroll (Scripts/site/relief/). *@
+<div class="way" data-relief>
+    <div class="sheet">
+        <Relief />
+        <canvas aria-hidden="true"></canvas>
+        <div class="relief-bar">
+            <button type="button" class="relief-jump" data-relief-jump>
+                <kbd>Espace</kbd>
+                <span class="is-keys">Maintiens, puis relâche au sommet</span>
+                <span class="is-touch">Appuie, puis relâche au sommet</span>
+            </button>
+            <button type="button" class="round play-pause" data-relief-pause aria-pressed="false" aria-label="Mettre le dessin en pause"></button>
         </div>
-        <figcaption class="reel-scale">
-            <a class="is-current" data-reel-name href="/journey">Horizons <small>De la glisse, sur cinq paysages</small></a>
-            <a data-reel-name href="/immersive">Immersive <small>Un seul bouton, en rythme</small></a>
-            <a data-reel-name href="/echo">Echo <small>Six héros bruyants, une arène</small></a>
-            <button type="button" class="round play-pause" data-reel-pause aria-pressed="false" aria-label="Mettre le film en pause"></button>
-        </figcaption>
-    </figure>
-</section>
-
-<section class="section is-ruled" aria-labelledby="aussi">
-    <h2 id="aussi">Et pour les curieux</h2>
-    <div class="works">
-        <Work Href="/sous-le-capot" Title="Sous le capot" Image="capot" ImageAlt="Le plan d’une course, avec le chemin trouvé par le robot en corail">Regarde un robot apprendre une course, puis essaie de tromper le serveur.</Work>
-        <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
     </div>
-</section>
+
+    <section class="place is-first" aria-labelledby="accueil">
+        <div class="sheet-text">
+            <h1 id="accueil">Je crée des applications web et des jeux.</h1>
+            <p class="lead">Jérémy Boulet, développeur .NET. Joue avec ce dessin, ou <a class="link" href="/#echo">descends</a> voir mes projets.</p>
+            <p class="sheet-best" data-relief-best role="status">Saut à battre : 34 m</p>
+        </div>
+    </section>
+
+    <section class="place" data-stop aria-labelledby="echo">
+        <div class="print">
+            <Picture Name="echo/heros" Height="1080" Alt="Les six héros d’Echo, du squelette chef d’orchestre au dragon rouge, devant une roue à eau" Sizes="(width < 48rem) 92vw, 36rem" />
+            <h2 id="echo">Echo</h2>
+            <p>Six héros bruyants dans une arène où le décor se mêle de tout. Seul, à quatre sur le même écran ou à six en ligne.</p>
+            <p class="stack">Unity, C#, Blender</p>
+            <p class="actions"><a class="button" href="/echo">Découvrir Echo</a></p>
+        </div>
+    </section>
+
+    <section class="place" data-stop aria-labelledby="immersive">
+        <div class="print">
+            <div class="print-film" data-clip>
+                <video muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/immersive.avif")" aria-label="Immersive : un cube bondit par-dessus une tour de pics, devient un vaisseau, puis toute la ville change de couleur avec la musique">
+                    <source src="@Assets.Url("video/immersive-av1.mp4")" type="video/mp4; codecs=av01.0.08M.10" />
+                    <source src="@Assets.Url("video/immersive.mp4")" type="video/mp4" />
+                </video>
+                <button type="button" class="round play-pause" aria-pressed="false" aria-label="Mettre le film en pause"></button>
+            </div>
+            <h2 id="immersive">Immersive</h2>
+            <p>Un seul bouton, au rythme de la musique. Personne en face ? Trois robots prennent le départ.</p>
+            <p class="stack">Blazor, SignalR, Three.js</p>
+            <p class="actions"><a class="button" href="/immersive">Jouer</a></p>
+        </div>
+    </section>
+
+    <section class="place" data-stop aria-labelledby="atelier">
+        <div class="print">
+            <Picture Name="atelier" Alt="Une pièce dessinée avec ses longueurs et ses angles" Sizes="(width < 48rem) 92vw, 36rem" />
+            <h2 id="atelier">Atelier dessin</h2>
+            <p>Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</p>
+            <p class="stack">TypeScript, SVG</p>
+            <p class="actions"><a class="button" href="/draw">Dessiner</a></p>
+        </div>
+    </section>
+
+    <section class="place" data-stop aria-labelledby="capot">
+        <div class="print">
+            <Picture Name="capot" Alt="Le plan d’une course, avec le chemin trouvé par le robot en corail" Sizes="(width < 48rem) 92vw, 36rem" />
+            <h2 id="capot">Sous le capot</h2>
+            <p>Regarde un robot apprendre une course, puis essaie de tromper le serveur.</p>
+            <p class="stack">ASP.NET Core 11, EF Core, SQLite</p>
+            <p class="actions"><a class="button" href="/sous-le-capot">Ouvrir le capot</a></p>
+        </div>
+    </section>
+
+    <section class="place is-last" data-deep aria-labelledby="horizons">
+        <div class="print">
+            <div class="print-film" data-clip>
+                <video muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/horizons.avif")" aria-label="Horizons : le glisseur prend de la vitesse, saute au-dessus d’une vallée et fait un tour en l’air">
+                    <source src="@Assets.Url("video/horizons-av1.mp4")" type="video/mp4; codecs=av01.0.08M.08" />
+                    <source src="@Assets.Url("video/horizons.mp4")" type="video/mp4" />
+                </video>
+                <button type="button" class="round play-pause" aria-pressed="false" aria-label="Mettre le film en pause"></button>
+            </div>
+            <h2 id="horizons">Horizons</h2>
+            <p>Les mêmes dunes, en vrai relief. Prends de la vitesse, saute au sommet et traverse cinq paysages.</p>
+            <p class="stack">Three.js, WebGPU</p>
+            <p class="actions"><a class="button" href="/journey">Partir</a></p>
+        </div>
+    </section>
+    <svg class="way-end" viewBox="0 0 1600 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M-10 58C120 96 260 104 420 74S740 12 940 30s300 58 440 44 180-34 230-30V120H-10z" /></svg>
+</div>
 
 <section class="section is-ruled" aria-labelledby="suite">
     <h2 id="suite">Un projet, un poste, une question ?</h2>

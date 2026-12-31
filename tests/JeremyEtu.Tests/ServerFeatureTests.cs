@@ -179,7 +179,7 @@ public sealed class ServerFeatureTests(GameApiFixture fixture) : IClassFixture<G
         Assert.DoesNotContain("boom", problem.Detail ?? "", StringComparison.Ordinal);
 
         var page = new DefaultHttpContext { RequestServices = services };
-        page.Request.Path = "/projets";
+        page.Request.Path = "/a-propos";
         Assert.False(await handler.TryHandleAsync(page, new InvalidOperationException(), TestContext.Current.CancellationToken));
     }
 

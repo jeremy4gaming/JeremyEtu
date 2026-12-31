@@ -2,6 +2,7 @@
 
 <PageHead Title="À propos et contact"
           Description="Jérémy Boulet, développeur .NET : son parcours, son savoir-faire et comment le contacter.">
+    <link rel="stylesheet" href="@Assets.Url("dist/styles/home.css")" />
     @Person
 </PageHead>
 
@@ -12,11 +13,12 @@
 
 <section class="section is-ruled" aria-labelledby="parcours">
     <h2 id="parcours">Mon parcours</h2>
+    <Climb />
     <ol class="steps">
-        <li><time datetime="2026-01">Depuis janvier 2026</time><div><h3>Ingénieur logiciel full stack, Catamania</h3><p>Une solution de gestion en agence, avec .NET, C# et Angular.</p></div></li>
-        <li><time datetime="2025-11">Novembre 2025 à janvier 2026</time><div><h3>Développeur .NET, Yperia</h3><p>Un projet de service à la personne, en C#.</p></div></li>
-        <li><time datetime="2024-10">Octobre 2024 à octobre 2025</time><div><h3>Développeur .NET et pilotage de projet, Yperia</h3><p>Un logiciel pour une machine industrielle, avec WinForms et SQLite. En alternance.</p></div></li>
-        <li><time datetime="2023-10">Octobre 2023 à octobre 2024</time><div><h3>Concepteur développeur d’applications, Yperia</h3><p>Les débuts du projet de machine industrielle. En alternance.</p></div></li>
+        <li><time datetime="2023-10">Octobre 2023</time><h3>Concepteur développeur d’applications, Yperia</h3><p>Les débuts d’un logiciel pour une machine industrielle. En alternance.</p></li>
+        <li><time datetime="2024-10">Octobre 2024</time><h3>Développeur .NET et pilotage de projet, Yperia</h3><p>Le même logiciel, avec WinForms et SQLite. En alternance.</p></li>
+        <li><time datetime="2025-11">Novembre 2025</time><h3>Développeur .NET, Yperia</h3><p>Un projet de service à la personne, en C#.</p></li>
+        <li><time datetime="2026-01">Depuis janvier 2026</time><h3>Ingénieur logiciel full stack, Catamania</h3><p>Une solution de gestion en agence, avec .NET, C# et Angular.</p></li>
     </ol>
 </section>
 

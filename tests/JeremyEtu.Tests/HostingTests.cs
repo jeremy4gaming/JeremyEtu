@@ -97,7 +97,7 @@ public sealed partial class HostingTests(GameApiFixture fixture) : IClassFixture
 
     [Theory]
     [InlineData("/", "accueil")]
-    [InlineData("/projets", "accueil")]
+    [InlineData("/a-propos", "accueil")]
     [InlineData("/echo", "echo")]
     [InlineData("/sous-le-capot", "capot")]
     [InlineData("/journey", "horizons")]
@@ -127,7 +127,8 @@ public sealed partial class HostingTests(GameApiFixture fixture) : IClassFixture
 
     [Theory]
     [InlineData("/home", "/")]
-    [InlineData("/jeux", "/projets")]
+    [InlineData("/jeux", "/")]
+    [InlineData("/projets", "/")]
     [InlineData("/contact", "/a-propos#contact")]
     [InlineData("/demo", "/sous-le-capot")]
     public async Task AnOldAddressLeadsToTheNewOneForGood(string from, string to)

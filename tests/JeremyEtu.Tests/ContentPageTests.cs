@@ -12,7 +12,7 @@ namespace JeremyEtu.Tests;
 /// <summary>The pages without Blazor, as a browser receives them.</summary>
 public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<GameApiFixture>
 {
-    private static readonly string[] Pages = ["/", "/echo", "/projets", "/sous-le-capot", "/a-propos", "/mentions-legales"];
+    private static readonly string[] Pages = ["/", "/echo", "/sous-le-capot", "/a-propos", "/mentions-legales"];
     private static readonly string[] Games = ["/journey", "/immersive", "/draw"];
     private static readonly string[] Addresses = ["href", "src", "poster"];
 
@@ -136,7 +136,6 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
 
     [Theory]
     [InlineData("/echo", "Echo")]
-    [InlineData("/projets", "Projets")]
     [InlineData("/sous-le-capot", "Sous le capot")]
     [InlineData("/a-propos", "À propos")]
     public async Task TheMenusMarkThePageOnScreen(string path, string name)
@@ -160,15 +159,17 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
     public async Task TheHomePageLeadsToEveryGameAndTool()
     {
         var page = await OpenAsync("/");
-        AssertLeadsTo(page.QuerySelector("main")!, "/echo", "/projets", "/journey", "/immersive", "/draw", "/a-propos", "/sous-le-capot");
+        AssertLeadsTo(page.QuerySelector("main")!, "/echo", "/journey", "/immersive", "/draw", "/a-propos", "/sous-le-capot");
     }
 
     [Fact]
-    public async Task TheFilmIsSilentAndOnlyStartsWithItsScript()
+    public async Task TheFilmsAreSilentAndOnlyStartWithTheirScript()
     {
-        var film = (await OpenAsync("/")).QuerySelector("[data-reel]")!;
-        Assert.All(film.QuerySelectorAll("video"), video =>
+        var films = (await OpenAsync("/")).QuerySelectorAll("[data-clip]");
+        Assert.NotEmpty(films);
+        Assert.All(films, film =>
         {
+            var video = film.QuerySelector("video")!;
             Assert.True(video.HasAttribute("muted"));
             Assert.True(video.HasAttribute("playsinline"));
             Assert.False(video.HasAttribute("autoplay"));
@@ -177,9 +178,8 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
             Assert.Collection(video.QuerySelectorAll("source").Select(source => source.GetAttribute("type")),
                 type => Assert.StartsWith("video/mp4; codecs=av01.", type, StringComparison.Ordinal),
                 type => Assert.Equal("video/mp4", type));
+            Assert.Equal("Mettre le film en pause", film.QuerySelector("button")!.GetAttribute("aria-label"));
         });
-        Assert.Equal(film.QuerySelectorAll("[data-reel-clip]").Length, film.QuerySelectorAll("[data-reel-name]").Length);
-        Assert.Equal("Mettre le film en pause", film.QuerySelector("[data-reel-pause]")!.GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
         var page = await OpenAsync("/unknown-page", expected: HttpStatusCode.NotFound);
         Assert.Equal("Page introuvable", page.QuerySelector("h1")!.TextContent);
         Assert.Contains("404 m", page.QuerySelector("main svg[role=img]")!.TextContent, StringComparison.Ordinal);
-        AssertLeadsTo(page.QuerySelector("main")!, "/", "/projets");
+        AssertLeadsTo(page.QuerySelector("main")!, "/");
         Assert.Equal("noindex", page.QuerySelector("meta[name=robots]")!.GetAttribute("content"));
     }
 }

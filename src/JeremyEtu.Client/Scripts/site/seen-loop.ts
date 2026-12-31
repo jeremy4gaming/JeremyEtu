@@ -4,7 +4,7 @@ interface Moving {
     /** Paused, or not, by its button. */
     readonly button: HTMLButtonElement;
     /** Called before each image, with the seconds since the last one. */
-    readonly tick: (elapsed: number) => void;
+    readonly tick?: (elapsed: number) => void;
     /** Called when it starts and when it stops. */
     readonly turn?: (running: boolean) => void;
 }
@@ -19,7 +19,7 @@ export function moveWhileSeen(root: Element, { button, tick, turn }: Moving) {
         frame = requestAnimationFrame(step);
         const elapsed = previous === 0 ? 0 : (now - previous) / 1000;
         previous = now;
-        tick(elapsed);
+        tick?.(elapsed);
     };
     const refresh = () => {
         const running = visible && !paused && !document.hidden;

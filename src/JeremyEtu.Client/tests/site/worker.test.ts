@@ -102,7 +102,7 @@ void test('the offline page is ready with its files as soon as the worker is ins
     const { send, open, ask, network } = browser(context);
     await send('install');
     network.online = false;
-    assert.match(await textOf(open('/projets')), /site\.1\.css/);
+    assert.match(await textOf(open('/a-propos')), /site\.1\.css/);
     assert.equal(await textOf(ask('/dist/site.1.css')), 'css');
 });
 

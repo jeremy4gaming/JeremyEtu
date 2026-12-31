@@ -2,7 +2,9 @@
 // new jump is a copy of a shape that is there, so the page can forbid HTML built by scripts.
 import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
+import type { Frame } from './depth.ts';
 import { drawFigure, n } from './figure.ts';
+import { LANDMARKS, standAt } from './landmarks.ts';
 import { RIDGES } from './markup.ts';
 import { figureAngle } from './scene.ts';
 import type { Scene } from './scene.ts';
@@ -27,6 +29,11 @@ export class ReliefView {
     #from = 0;
     #to = 0;
     #speedShown = -1;
+    readonly #wheels: readonly SVGElement[];
+    /** Where the way down starts, in metres. */
+    #start = 0;
+    /** What a drawing in depth has to match. */
+    frame: Frame = { width: 0, height: 0, x: 0, y: 0, scale: PX };
 
     constructor(svg: SVGSVGElement, scene: Scene) {
         this.#svg = svg;
@@ -36,20 +43,32 @@ export class ReliefView {
         for (const [offset, relief] of [...this.#part('stretches').children].entries()) {
             this.#slots.push({ index: here + offset, relief, surveys: required(surveys[offset], 'surveys') });
         }
+        this.#wheels = [...svg.querySelectorAll<SVGElement>('[data-turn]')];
         this.resize();
+    }
+
+    /** Moves the landmarks along: the way down starts wherever the game was left. */
+    startAt(x: number) {
+        this.#start = x;
+        for (const { id, distance } of LANDMARKS) {
+            const landmark = find<SVGElement>(this.#svg, `[data-landmark="${id}"]`);
+            set(landmark, { transform: standAt(this.#scene.ride.level, x, distance) });
+        }
     }
 
     /** How far the sheet shows, in metres on each side of the rider: both come from the style sheet. */
     resize() {
-        const { width, left } = this.#svg.getBoundingClientRect();
+        const { width, height, left, top } = this.#svg.getBoundingClientRect();
         const origin = find<SVGGElement>(this.#svg, '.r-origin').getScreenCTM();
         const metre = PX * (origin?.a ?? 1);
+        this.frame = { width, height, x: (origin?.e ?? 0) - left, y: (origin?.f ?? 0) - top, scale: metre };
         this.#from = ((origin?.e ?? 0) - left) / metre;
         this.#to = (left + width - (origin?.e ?? 0)) / metre;
         while (this.#slots.length < (this.#from + this.#to) / LENGTH + 2) this.#addSlot();
     }
 
-    draw() {
+    /** `down` is the way down the page: no jump to measure there. */
+    draw(down = false) {
         const { ride, camera } = this.#scene;
         const [x, y] = board([ride.x, ride.y]);
         this.#fill();
@@ -63,8 +82,12 @@ export class ReliefView {
         this.#drawSpeed();
         const trail = this.#part('trail');
         // Once landed, the jump and its dimensions leave the sheet: the style sheet fades them out.
-        for (const drawn of [trail, this.#part('jumps')]) drawn.classList.toggle('is-over', ride.grounded);
-        if (!ride.grounded) set(trail, { d: drawTrail(this.#scene.trail) });
+        for (const drawn of [trail, this.#part('jumps')]) drawn.classList.toggle('is-over', down || ride.grounded);
+        for (const part of ['speed', 'speed-head', 'speed-text']) {
+            this.#part(part).classList.toggle('is-over', down && ride.speed < 6);
+        }
+        if (down) this.#turnWheels(ride.x - this.#start);
+        else if (!ride.grounded) set(trail, { d: drawTrail(this.#scene.trail) });
     }
 
     /** The arc and the dimensions of the jump that starts: all known from its first step. */
@@ -83,7 +106,14 @@ export class ReliefView {
         for (const [name, d] of Object.entries({ legs, arms, tunic, scarf })) set(this.#part(name), { d });
         set(this.#part('head'), { cx: n(head[0]), cy: n(head[1]) });
         set(this.#part('hair'), { cx: n(hair[0]), cy: n(hair[1]) });
-        this.#move('figure', `rotate(${n(figureAngle(this.#scene))} 0 -14)`);
+        const turn = `rotate(${n(figureAngle(this.#scene))} 0 -14)`;
+        this.#move('figure', this.#scene.facing > 0 ? turn : `${turn} scale(-1 1)`);
+    }
+
+    #turnWheels(distance: number) {
+        for (const wheel of this.#wheels) {
+            set(wheel, { transform: `rotate(${n((distance * Number(wheel.dataset['turn'])) % 360)})` });
+        }
     }
 
     #drawSpeed() {

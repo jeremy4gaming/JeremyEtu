@@ -33,6 +33,8 @@ export interface Scene {
     reach: number;
     readonly scarf: number[];
     time: number;
+    /** Which way the rider looks: back, on the way up the page. */
+    facing: 1 | -1;
 }
 
 export function openScene(): Scene {
@@ -50,6 +52,7 @@ export function openScene(): Scene {
         reach: 0,
         scarf: [0.1, 0.1, 0.1, 0.1, 0.1],
         time: 0,
+        facing: 1,
     };
     while (scene.pilot.jumps < OPENING_JUMP || ride.vy > 7) {
         decide(scene.pilot, ride);
@@ -72,7 +75,7 @@ export function play(scene: Scene) {
     scene.time += STEP;
     if (airborne) scene.trail.push([ride.x, ride.y]);
     if (airborne && ride.grounded) land(scene, turned);
-    settle(scene);
+    settle(scene, ride.grounded ? terrainSlope(ride.level, ride.x) : (ride.vy / ride.speed) * 0.5);
     return leaving;
 }
 
@@ -82,10 +85,9 @@ function land(scene: Scene, rotation: number) {
 }
 
 /** Everything that eases: at a fixed step, so that it is as smooth at 60 Hz as at 144. */
-function settle(scene: Scene) {
+export function settle(scene: Scene, slope: number) {
     const { ride } = scene;
     const ease = (from: number, to: number, rate: number) => from + (to - from) * (1 - Math.exp(-STEP * rate));
-    const slope = ride.grounded ? terrainSlope(ride.level, ride.x) : (ride.vy / ride.speed) * 0.5;
     scene.camera = ease(scene.camera, focus(ride), 2.4);
     scene.tilt = ease(scene.tilt, Math.atan(slope), ride.grounded ? 22 : 5);
     scene.tumble = ease(scene.tumble, 0, ride.recovery > 0 ? 5 : 14);

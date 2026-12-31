@@ -70,14 +70,15 @@ Presque tous ces oublis font échouer un test, mais mieux vaut les connaître av
 | --- | --- |
 | Une règle d’Immersive | `gameplay.ts` et `RaceReplay.cs`, dans le même ordre d’opérations, puis `npm run courses:write`, `races:write` et `draw` |
 | Une course ou une chanson d’Immersive | `scores.ts` et `songs.ts`, mesure pour mesure, puis les trois mêmes commandes |
-| Un dessin de l’accueil ou de « Sous le capot » | `npm run draw` : il écrit `Components/Drawings/`, que les pages montrent avant tout script |
+| Un dessin de l’accueil, d’À propos ou de « Sous le capot » | `npm run draw` : il écrit `Components/Drawings/`, que les pages montrent avant tout script |
 | Une page en plus | `sitemap.xml`, `SiteLinks.razor` et la liste de `ContentPageTests` |
 | Un code cité par « Sous le capot » | le début de l’extrait dans `Hood.razor`, et le fichier dans le projet serveur s’il change de place |
 | Un message entre Horizons et sa page | les types de `Islands/Journey/Models/`, puis `npm run messages:write` : `tests/shared/journey/` a un exemple de chacun |
 | Un message du multijoueur | `Features/Presence/` et `Scripts/shared/presence-hub.ts`, nom pour nom, et `GameJsonContext`, qui n’accepte que les types déclarés |
 | Une page qui a besoin de Blazor | l’attribut `[Island(...)]` : sans lui, ni Blazor ni la CSP qui l’autorise |
 | Les images de partage, `wwwroot/share/` | 1 200 × 630 pixels, un nom par page (`Image` de `PageHead`) |
-| L’allure d’un jeu | son extrait dans le film de l’accueil (`wwwroot/video/`), ses images (`wwwroot/img/`), celle du partage et celle du README |
+| L’allure d’un jeu | son film sur l’accueil (`wwwroot/video/`), ses images (`wwwroot/img/`), celle du partage et celle du README |
+| Un projet sur l’accueil | sa carte dans `Home.razor` et son repère dans `relief/landmarks.ts`, dans le même ordre, puis `npm run draw` |
 | Les modèles 3D | `tools/build_journey_assets.py` |
 | Un instrument d’Horizons | `music/desks.ts` et `tools/bank/desks.ts`, puis `npm run bank:write -- <dossier>` : il télécharge les originaux dans ce dossier (300 Mo) et réécrit `music/bank/`, avec ffmpeg |
 
@@ -98,9 +99,9 @@ Toujours sur une version publiée, avec `ASPNETCORE_ENVIRONMENT=Production` : en
 
 Poids d’une première visite, mesuré fin décembre 2026, fichiers compressés :
 
-| Accueil | Echo | Projets | Atelier | Immersive | Horizons |
-| --- | --- | --- | --- | --- | --- |
-| 1 092 Ko | 299 Ko | 182 Ko | 1 324 Ko | 1 546 Ko | 2 044 Ko |
+| Accueil | Echo | Sous le capot | À propos | Atelier | Immersive | Horizons |
+| --- | --- | --- | --- | --- | --- | --- |
+| 153 Ko, 1 138 Ko avec les deux films | 292 Ko | 103 Ko | 72 Ko | 1 324 Ko | 1 546 Ko | 2 044 Ko |
 
 L’orchestre d’Horizons, 4 000 Ko de plus, ne se charge qu’au premier appui, et seulement si le son est activé.
 

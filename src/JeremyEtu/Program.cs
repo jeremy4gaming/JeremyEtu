@@ -62,7 +62,7 @@ app.MapSpeculationRules();
 app.MapServiceWorker();
 
 // Pages that moved into others.
-foreach (var (from, to) in new[] { ("/home", "/"), ("/jeux", "/projets"), ("/contact", "/a-propos#contact"), ("/demo", "/sous-le-capot") })
+foreach (var (from, to) in new[] { ("/home", "/"), ("/jeux", "/"), ("/projets", "/"), ("/contact", "/a-propos#contact"), ("/demo", "/sous-le-capot") })
 {
     app.MapGet(from, () => TypedResults.LocalRedirect(to, permanent: true)).ExcludeFromDescription();
 }

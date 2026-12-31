@@ -137,7 +137,7 @@ export function drawJump(level: Level, { points, top }: Flight): JumpDrawing {
 
 /** Speed as an arrow: its length and its direction are those of the ride. */
 export function drawSpeed(ride: Ride) {
-    const slope = ride.grounded ? terrainSlope(ride.level, ride.x) : ride.vy / ride.speed;
+    const slope = ride.grounded ? terrainSlope(ride.level, ride.x) : ride.vy / Math.max(ride.speed, 1);
     const angle = -Math.atan(slope);
     const point = (length: number): Vec => [Math.cos(angle) * length, Math.sin(angle) * length];
     const length = 26 + ride.speed * 3;

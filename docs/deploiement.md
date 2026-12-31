@@ -33,7 +33,7 @@ la console Kudu, pendant que le site est arrêté. `main` ne recule pas toute se
 
 ## Vérifier
 
-- Les pages `/`, `/echo`, `/projets`, `/sous-le-capot`, `/a-propos`, `/journey`, `/immersive` et `/draw` s’ouvrent, avec une console vide.
+- Les pages `/`, `/echo`, `/sous-le-capot`, `/a-propos`, `/journey`, `/immersive` et `/draw` s’ouvrent, avec une console vide.
 - Dans `/sous-le-capot`, « Envoyer au serveur » donne 100 % : la base, les courses et le rejeu marchent.
 
 ## Réglages d’Azure

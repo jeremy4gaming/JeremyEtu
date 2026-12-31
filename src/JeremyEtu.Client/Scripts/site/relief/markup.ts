@@ -1,5 +1,6 @@
 // The first state of the drawing, as markup. The script finds its shapes by their data-part and moves them.
 import { drawFigure, n } from './figure.ts';
+import { LANDMARKS, standAt } from './landmarks.ts';
 import { figureAngle } from './scene.ts';
 import type { Scene } from './scene.ts';
 import type { Figure } from './figure.ts';
@@ -79,7 +80,10 @@ export function sceneMarkup(scene: Scene) {
             'class="r-origin"',
             group(
                 `data-part="world" transform="translate(${n(-x)} ${n(camera * PX)})"`,
-                group('data-part="stretches"', stretches.map((item) => group('', stretch(item))).join('')) +
+                LANDMARKS.map(({ id, distance, draw }) =>
+                    group(`data-landmark="${id}" transform="${standAt(ride.level, ride.x, distance)}"`, draw())
+                ).join('') +
+                    group('data-part="stretches"', stretches.map((item) => group('', stretch(item))).join('')) +
                     group('data-part="jumps"', jump(drawJump(ride.level, flight))) +
                     `<path class="r-trail" data-part="trail" d="${drawTrail(trail)}"/>` +
                     group(`data-part="rider" transform="translate(${n(x)} ${n(y)})"`, rider)

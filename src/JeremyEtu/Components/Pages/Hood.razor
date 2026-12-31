@@ -1,7 +1,7 @@
 @page "/sous-le-capot"
 
 <PageHead Title="Sous le capot" Image="capot"
-          Description="Un robot qui cherche son chemin, une même partie sur six écrans, un score que le serveur rejoue : comment les jeux de Jeremy Lab sont faits, à essayer sur place.">
+          Description="Essaie de tricher, regarde un robot se tromper et compare six écrans : le code des jeux de Jeremy Lab, à prendre en défaut sur place.">
     <link rel="stylesheet" href="@Assets.Url("dist/styles/hood.css")" />
     <script type="module" src="@Assets.Url("dist/hood.js")"></script>
 </PageHead>
@@ -9,7 +9,7 @@
 <header class="page-head hood-head">
     <div>
         <h1>Sous le capot</h1>
-        <p class="lead">Une course d’Immersive : un robot la cherche, six écrans la jouent, le serveur la vérifie. Tout tourne ici, avec le vrai code du jeu.</p>
+        <p class="lead">Mens au serveur, regarde un robot se tromper, trouve l’écran qui a raison. C’est le vrai code d’Immersive qui répond.</p>
     </div>
     <div class="picker">
         <label for="course">La course suivie</label>
@@ -22,54 +22,10 @@
     </div>
 </header>
 
-<section class="section is-ruled" aria-labelledby="robot" data-search>
-    <header class="split">
-        <h2 id="robot">Un robot cherche son chemin</h2>
-        <p>Personne ne lui a montré la course. Il essaie, s’écrase et recommence, jusqu’à arriver au bout.</p>
-    </header>
-    <div class="player">
-        <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la recherche en pause"></button>
-        <input type="range" min="0" max="1000" value="1000" step="any" data-cursor aria-label="Avancement de la recherche" autocomplete="off" />
-        <span class="player-said" data-said></span>
-    </div>
-    <CoursePlan />
-    <div class="split">
-        <div class="prose">
-            <p>À chaque quart de temps de la musique, deux choix : appuyer ou non. Il en suit un et met l’autre de côté, pour y revenir s’il s’écrase.</p>
-            <p class="caption">En trait fin, un essai raté, jusqu’à sa croix. En corail, le chemin trouvé.</p>
-        </div>
-        <Excerpt Path="Scripts/immersive/search.ts" Start="/** Follows one choice" />
-    </div>
-</section>
-
-<section class="section is-ruled" aria-labelledby="ecrans" data-screens>
-    <header class="split">
-        <h2 id="ecrans">La même partie, sur six écrans</h2>
-        <p>Un écran montre 60 images par seconde, un autre 144. Quand le jeu avance d’un pas par image, les mêmes appuis ne finissent pas au même endroit. Passe au pas fixe, et tout le monde se retrouve.</p>
-    </header>
-    <div class="player">
-        <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la course en pause"></button>
-        <input type="range" min="0" max="1000" value="1000" step="any" data-cursor aria-label="Avancement de la course" autocomplete="off" />
-        <span class="player-said" data-said></span>
-        <fieldset class="choice">
-            <legend class="visually-hidden">Comment le jeu avance</legend>
-            <label><input type="radio" name="timing" value="image" checked autocomplete="off" />Un pas par image</label>
-            <label><input type="radio" name="timing" value="fixed" autocomplete="off" />Pas fixe</label>
-        </fieldset>
-    </div>
-    <CourseScreens />
-    <div class="split">
-        <div class="prose">
-            <p>Avec le pas fixe, chaque temps de la musique compte soixante pas, quel que soit l’écran. C’est ainsi que le jeu tourne aujourd’hui.</p>
-        </div>
-        <Excerpt Path="Scripts/immersive/clock.ts" Start="/** Plays the steps" />
-    </div>
-</section>
-
 <section class="section is-ruled" aria-labelledby="serveur" data-bench>
     <header class="split">
-        <h2 id="serveur">Le serveur ne croit que les appuis</h2>
-        <p>Il ne demande pas ton score, seulement quand tu as appuyé. Puis il rejoue la course et lit le résultat lui-même. Essaie de tricher : c’est le vrai serveur qui répond.</p>
+        <h2 id="serveur">Fais croire au serveur que tu as gagné</h2>
+        <p>Il ne demande pas ton score, seulement quand tu as appuyé. Puis il rejoue la course et juge lui-même. Choisis ton mensonge.</p>
     </header>
     <div class="bench">
         <div class="chips" role="group" aria-label="Exemples de demandes">
@@ -93,8 +49,52 @@
     </div>
     <div class="split">
         <div class="prose">
-            <p>Le jeu est en TypeScript, le serveur en C#, et les deux tombent sur le même résultat, au dernier chiffre près. Un robot patient, lui, passerait quand même.</p>
+            <p>Le jeu est en TypeScript, le serveur en C#, et les deux tombent sur le même résultat, au dernier chiffre près.</p>
         </div>
         <Excerpt Path="Features/Immersive/RaceReplay.cs" Start="public static RaceResult Play(" />
+    </div>
+</section>
+
+<section class="section is-ruled" aria-labelledby="robot" data-search>
+    <header class="split">
+        <h2 id="robot">Regarde-le se tromper</h2>
+        <p>Personne n’a montré la course à ce robot. Il s’écrase et recommence, jusqu’à arriver au bout.</p>
+    </header>
+    <div class="player">
+        <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la recherche en pause"></button>
+        <input type="range" min="0" max="1000" value="1000" step="any" data-cursor aria-label="Avancement de la recherche" autocomplete="off" />
+        <span class="player-said" data-said></span>
+    </div>
+    <CoursePlan />
+    <div class="split">
+        <div class="prose">
+            <p>À chaque quart de temps de la musique, deux choix : appuyer ou non. Il en suit un et met l’autre de côté, pour y revenir s’il s’écrase.</p>
+            <p class="caption">En trait fin, un essai raté, jusqu’à sa croix. En corail, le chemin trouvé.</p>
+        </div>
+        <Excerpt Path="Scripts/immersive/search.ts" Start="/** Follows one choice" />
+    </div>
+</section>
+
+<section class="section is-ruled" aria-labelledby="ecrans" data-screens>
+    <header class="split">
+        <h2 id="ecrans">Trouve l’écran qui a raison</h2>
+        <p>Mêmes appuis, six écrans, et chacun finit ailleurs : le jeu avance d’un pas par image, et ils n’en montrent pas autant. Passe au pas fixe.</p>
+    </header>
+    <div class="player">
+        <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la course en pause"></button>
+        <input type="range" min="0" max="1000" value="1000" step="any" data-cursor aria-label="Avancement de la course" autocomplete="off" />
+        <span class="player-said" data-said></span>
+        <fieldset class="choice">
+            <legend class="visually-hidden">Comment le jeu avance</legend>
+            <label><input type="radio" name="timing" value="image" checked autocomplete="off" />Un pas par image</label>
+            <label><input type="radio" name="timing" value="fixed" autocomplete="off" />Pas fixe</label>
+        </fieldset>
+    </div>
+    <CourseScreens />
+    <div class="split">
+        <div class="prose">
+            <p>Avec le pas fixe, chaque temps de la musique compte soixante pas, quel que soit l’écran. C’est ainsi que le jeu tourne aujourd’hui.</p>
+        </div>
+        <Excerpt Path="Scripts/immersive/clock.ts" Start="/** Plays the steps" />
     </div>
 </section>

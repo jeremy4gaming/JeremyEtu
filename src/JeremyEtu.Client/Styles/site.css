@@ -481,68 +481,10 @@
         letter-spacing: 0.02em;
     }
 
-    /* ------------------------------------------------------------ projects */
-    .works {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: var(--gap);
-    }
-
-    .work {
-        display: grid;
-        align-content: start;
-        gap: 0.35rem;
-    }
-
-    .work img {
-        width: 100%;
-        margin-bottom: 0.65rem;
-        aspect-ratio: 16 / 10;
-        object-fit: cover;
-        box-shadow: 0 0 0 1px var(--line);
-    }
-
-    .work h3 {
-        width: fit-content;
-        text-decoration: underline 2px transparent;
-        text-underline-offset: 0.25em;
-        transition: text-decoration-color 0.15s;
-    }
-
-    .work:hover h3 {
-        text-decoration-color: var(--accent);
-    }
-
-    .work p {
-        max-width: 34rem;
-    }
-
     .stack {
         color: var(--ink-soft);
         font-family: var(--lettering);
         letter-spacing: 0.02em;
-    }
-
-    @media (width < 40rem) {
-        .works {
-            grid-template-columns: 1fr;
-            gap: 2.5rem;
-        }
-    }
-
-    /* A project told on its own row: the picture, then what it is made of. */
-    .project {
-        display: grid;
-        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        gap: clamp(1.5rem, 4vw, 4.5rem);
-        align-items: center;
-        margin-inline: var(--margin);
-        padding-bottom: var(--section);
-    }
-
-    .project img {
-        width: 100%;
-        box-shadow: 0 0 0 1px var(--line);
     }
 
     /* The same picture on two pages: it moves from one place to the other. */
@@ -559,17 +501,6 @@
         & img {
             width: 100%;
             box-shadow: 0 0 0 1px var(--line);
-        }
-    }
-
-    .project > div {
-        display: grid;
-        gap: 1.1rem;
-    }
-
-    @media (width < 62rem) {
-        .project {
-            grid-template-columns: 1fr;
         }
     }
 
@@ -669,32 +600,6 @@
         .is-told tbody tr > * {
             padding: 0.15rem 0;
             border: 0;
-        }
-    }
-
-    /* ------------------------------------------------------------ steps of a career */
-    .steps {
-        display: grid;
-        list-style: none;
-    }
-
-    .steps li {
-        display: grid;
-        grid-template-columns: minmax(9rem, 0.35fr) 1fr;
-        gap: 0.35rem 1.5rem;
-        padding-block: 1.1rem;
-        border-top: 1px solid var(--line);
-    }
-
-    .steps time {
-        color: var(--ink-soft);
-        font-family: var(--lettering);
-        letter-spacing: 0.02em;
-    }
-
-    @media (width < 40rem) {
-        .steps li {
-            grid-template-columns: 1fr;
         }
     }
 

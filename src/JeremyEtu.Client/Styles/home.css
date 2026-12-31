@@ -1,136 +1,101 @@
 @layer page {
-    /* ------------------------------------------------------------ the film */
-    .reel {
-        display: grid;
-        gap: 0.75rem;
+    /* ------------------------------------------------------------ the way down
+       The drawing stays on the screen, behind the page. Each project comes over it on a print, while the rider passes
+       its landmark. */
+    .top {
+        position: relative;
+        z-index: 2;
     }
 
-    .reel-screen {
-        display: grid;
-        aspect-ratio: 16 / 10;
-        width: 100%;
-        max-height: 82svh;
-        overflow: clip;
-        background: var(--ground);
-        box-shadow: 0 0 0 1px var(--line);
+    .way {
+        --cut: calc(100lvh - 100svh);
 
-        & > * {
-            grid-area: 1 / 1;
+        position: relative;
+        /* Under the header. */
+        margin-top: -4.55rem;
+    }
+
+    .place {
+        position: relative;
+        z-index: 1;
+        min-height: 185svh;
+        /* Two prints never touch. */
+        padding: 0 var(--margin) 18svh;
+        /* What is between two prints is the drawing. */
+        pointer-events: none;
+
+        & a,
+        & button {
+            pointer-events: auto;
+        }
+
+        &.is-first {
+            margin-top: -100lvh;
+            min-height: 115svh;
+        }
+
+        &.is-last {
+            min-height: 290svh;
+            padding-block: 115svh 11rem;
+        }
+    }
+
+    .print {
+        position: sticky;
+        top: max(1rem, 50svh - 19rem);
+        display: grid;
+        gap: 0.7rem;
+        width: min(33rem, 42vw);
+        padding: 1rem 1rem 1.25rem;
+        border: 1.5px solid var(--ink);
+        background: var(--sheet);
+        pointer-events: auto;
+
+        & > :first-child {
+            margin-bottom: 0.4rem;
+        }
+
+        & img,
+        & video {
             width: 100%;
-            height: 100%;
+            aspect-ratio: 16 / 9.5;
             object-fit: cover;
         }
 
-        & > :not(.is-shown) {
-            visibility: hidden;
+        & .actions {
+            margin-top: 0.5rem;
         }
 
-        & > .is-rising {
-            z-index: 2;
+        @media (width < 48rem) {
+            top: 0.75rem;
+            width: 100%;
+            gap: 0.45rem;
+            padding: 0.75rem 0.75rem 1rem;
+
+            & img,
+            & video {
+                aspect-ratio: 2 / 1;
+            }
         }
 
-        /* A picture stands still: the camera moves closer to the fight. */
-        & > img.is-shown {
-            animation: approach 7s linear both;
-            transform-origin: 54% 45%;
+        /* A phone on its side: the words, and the drawing beside them. */
+        @media (height < 34rem) and (width >= 40rem) {
+            top: 1rem;
+
+            & > :first-child {
+                display: none;
+            }
         }
     }
 
-    .reel:not(.is-playing) img {
-        animation-play-state: paused;
-    }
-
-    /* The lit crest of the dune that rises. */
-    .reel-screen > .reel-crest {
-        visibility: visible;
-        z-index: 1;
-        background: var(--sun);
-        clip-path: inset(100% 0 0);
-    }
-
-    @keyframes approach {
-        to {
-            scale: 1.09;
-        }
-    }
-
-    /* A chain of dimensions, one for each excerpt: it fills while the excerpt plays. */
-    .reel-scale {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr) auto;
-
-        & a {
-            --at: 0;
-
-            position: relative;
-            display: block;
-            min-height: 2.75rem;
-            padding: 0.7rem 0.75rem 0 0;
-            color: var(--ink-soft);
-            line-height: 1.3;
-            text-decoration: underline 1px transparent;
-            text-underline-offset: 0.3em;
-
-            &:hover {
-                text-decoration-color: currentColor;
-            }
-
-            /* What the game is, where there is room to say it. */
-            & small {
-                font-size: 1rem;
-                display: block;
-                font-weight: 400;
-                color: var(--ink-soft);
-
-                @media (width < 62rem) {
-                    display: none;
-                }
-            }
-
-            &::before {
-                content: '';
-                position: absolute;
-                inset: 0 0 auto;
-                height: 0.5rem;
-                background:
-                    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 0 / 1px 100%,
-                    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 50% / 100% 1px;
-                background-repeat: no-repeat;
-            }
-
-            &::after {
-                content: '';
-                position: absolute;
-                top: calc(0.25rem - 1px);
-                left: 0;
-                width: 100%;
-                height: 3px;
-                background: var(--sun);
-                scale: 0 1;
-                transform-origin: 0 50%;
-            }
-
-            &.is-current {
-                color: var(--ink);
-                font-weight: 600;
-
-                &::after {
-                    scale: var(--at) 1;
-                }
-            }
-        }
+    .print-film {
+        position: relative;
 
         & button {
-            margin-left: 0.5rem;
-        }
-
-        /* On a small phone, each name takes the width that it needs. */
-        @media (width < 25rem) {
-            grid-template-columns: auto auto minmax(0, 1fr) auto;
-
-            & a {
-                padding-right: 0.6rem;
-            }
+            position: absolute;
+            right: 0.5rem;
+            bottom: 0.5rem;
+            background: var(--sheet);
         }
     }
 
@@ -147,9 +112,9 @@
         --sky: 7.5rem;
         --table-head: calc(var(--margin) + 7rem);
 
-        position: relative;
-        /* The whole first screen, under the header. */
-        height: clamp(36rem, 100svh - 4.6rem, 72rem);
+        position: sticky;
+        top: 0;
+        height: 100lvh;
         overflow: clip;
         touch-action: pan-y;
         user-select: none;
@@ -159,7 +124,7 @@
     .sheet-text {
         position: absolute;
         z-index: 1;
-        inset: clamp(0.5rem, 3svh, 2.5rem) auto auto var(--margin);
+        inset: calc(4.55rem + clamp(0.5rem, 3svh, 2.5rem)) auto auto var(--margin);
         display: grid;
         gap: 1.25rem;
         max-width: min(46rem, 54vw);
@@ -251,7 +216,7 @@
     }
 
     .r-table {
-        transform: translate(0, calc(100% - 75px));
+        transform: translate(0, calc(100% - 75px - var(--cut)));
     }
 
     .r-table-origin {
@@ -289,6 +254,69 @@
     /* ------------------------------------------------------------ inks */
     .r-disc {
         fill: var(--sun);
+    }
+
+    /* ------------------------------------------------------------ landmarks */
+    /* The game has the first screen for itself. */
+    .sheet:not(.is-down) [data-landmark] {
+        visibility: hidden;
+    }
+
+    [data-landmark] {
+        & :is(path, circle) {
+            fill: none;
+            stroke: var(--ink);
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        & .l-shape {
+            fill: var(--sheet);
+        }
+
+        & .l-paper-line {
+            fill: var(--paper);
+        }
+
+        & .l-thin {
+            stroke: var(--ink-soft);
+            stroke-width: 1;
+        }
+
+        & .l-ink {
+            fill: var(--ink);
+        }
+
+        & .l-window {
+            stroke: var(--ink-soft);
+            stroke-width: 3.4;
+            stroke-linecap: butt;
+        }
+
+        & .l-sun {
+            fill: var(--sun);
+        }
+
+        & .l-paper {
+            fill: var(--paper);
+            stroke: none;
+        }
+
+        & .l-dot {
+            fill: var(--paper);
+            stroke: var(--accent);
+        }
+
+        & .l-jump {
+            stroke: var(--accent);
+            stroke-dasharray: 7 5;
+        }
+
+        & .l-note {
+            fill: var(--ink);
+            text-anchor: middle;
+        }
     }
 
     .r-axis {
@@ -414,6 +442,10 @@
         stroke-width: 1.2;
     }
 
+    [data-part^='speed'].is-over {
+        opacity: 0;
+    }
+
     [data-part='trail'],
     [data-part='jumps'] {
         transition: opacity 0.15s;
@@ -460,14 +492,54 @@
     /* ------------------------------------------------------------ commands */
     .relief-bar {
         position: absolute;
-        inset: auto var(--margin) 5.6rem;
+        inset: auto var(--margin) calc(5.6rem + var(--cut));
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
     }
 
+    /* The drawing in depth takes the place of the section, line for line. */
+    .sheet canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        visibility: hidden;
+    }
+
+    .sheet.is-deep {
+        & canvas {
+            visibility: visible;
+        }
+
+        & .relief {
+            visibility: hidden;
+        }
+    }
+
+    /* The desert ends where the paper starts again. */
+    .way-end {
+        position: absolute;
+        z-index: 1;
+        bottom: -1px;
+        width: 100%;
+        height: clamp(3.5rem, 7vw, 7rem);
+        fill: var(--paper);
+        stroke: var(--ink);
+        stroke-width: 2.4;
+    }
+
     .relief-jump {
+        transition:
+            opacity 0.3s,
+            visibility 0.3s;
+
+        .is-down & {
+            opacity: 0;
+            visibility: hidden;
+        }
+
         gap: 0.75rem;
         min-height: 2.75rem;
         color: var(--ink-soft);
@@ -553,9 +625,7 @@
             --sky: 5.4rem;
             --table-head: calc(var(--margin) + 6.6rem);
 
-            --rider-y: 76%;
-
-            height: clamp(37rem, 100svh - 4.6rem, 48rem);
+            --rider-y: 77%;
         }
 
         .sheet-text {
@@ -569,10 +639,14 @@
         }
     }
 
-    /* The title takes one more line: the sun waits below it. */
-    @media (width < 24rem) {
-        .sheet {
-            height: 45rem;
+    /* A small phone: the title leaves room for the sun. */
+    @media (width < 24rem) and (height < 44rem) {
+        .sheet-text {
+            gap: 0.9rem;
+
+            & h1 {
+                font-size: 2rem;
+            }
         }
     }
 
@@ -581,17 +655,29 @@
         .sheet {
             --k: 0.62;
             --rider-x: 60%;
-            --rider-y: 58%;
+            --rider-y: 66%;
             --sun-size: 46;
             --sun-x: 88%;
             --sky: 4.4rem;
+        }
 
-            height: max(20rem, 100svh);
+        /* No room for the measurements. */
+        .r-table {
+            display: none;
+        }
+
+        .relief-bar {
+            bottom: calc(0.75rem + var(--cut));
         }
 
         .sheet-text {
-            gap: 0.8rem;
+            gap: 0.5rem;
+            inset-block-start: 4rem;
             max-width: 44%;
+
+            &::before {
+                bottom: 0;
+            }
 
             & h1 {
                 font-size: 1.9rem;
@@ -599,6 +685,50 @@
 
             & .lead {
                 font-size: 1rem;
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------ a career: a dune for each job, and its column */
+    .climb {
+        width: 100%;
+        height: auto;
+    }
+
+    .climb-flag {
+        fill: var(--accent);
+        stroke: var(--ink);
+        stroke-width: 2;
+        stroke-linejoin: round;
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        list-style: none;
+
+        & li {
+            display: grid;
+            align-content: start;
+            gap: 0.4rem;
+            padding: 1.1rem 1rem 0;
+            border-top: 1px solid var(--line);
+            text-align: center;
+        }
+
+        & time {
+            color: var(--ink-soft);
+            font-family: var(--lettering);
+            letter-spacing: 0.02em;
+        }
+
+        @media (width < 60rem) {
+            grid-template-columns: 1fr;
+            gap: 1.1rem;
+
+            & li {
+                padding-inline: 0;
+                text-align: left;
             }
         }
     }

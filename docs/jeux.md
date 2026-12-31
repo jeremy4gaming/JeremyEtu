@@ -99,6 +99,6 @@ une course que sa propre partie ne finit pas, et dit à quelle mesure.
 La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu et mène à sa [page itch.io](https://jeremy4gaming.itch.io/echo), où il se télécharge.
 Ses images (`wwwroot/img/echo/`) viennent du jeu.
 
-- **La page itch.io fait foi** : le dépôt d’Echo l’écrit dans `Tools/Publication/page.html`. Quand elle change, relire Echo, l’accueil, Projets et À propos.
+- **La page itch.io fait foi** : le dépôt d’Echo l’écrit dans `Tools/Publication/page.html`. Quand elle change, relire Echo, l’accueil et À propos.
 - Ni numéro de version ni nombre de tests sur le site : ils changent plus vite que lui.
-- Le film de l’accueil montre une image fixe d’Echo. Le jour où le jeu bouge moins, une vidéo peut la remplacer (`Home.razor`).
+- L’accueil montre une image fixe d’Echo. Le jour où le jeu bouge moins, une vidéo peut la remplacer (`Home.razor`).
