@@ -273,20 +273,6 @@
         min-height: 2.75rem;
         margin-right: auto;
         font-weight: 700;
-        view-transition-name: brand;
-    }
-
-    .brand svg {
-        width: 2.1rem;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2.2;
-        stroke-linecap: round;
-    }
-
-    .brand .is-sun {
-        fill: var(--sun);
-        stroke: none;
     }
 
     .top-nav {

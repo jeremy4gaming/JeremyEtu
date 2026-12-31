@@ -76,6 +76,25 @@
         stroke: none;
     }
 
+    .site-mark {
+        width: 2.1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        view-transition-name: site-mark;
+
+        & .is-sun {
+            /* The games do not have the colours of the site. */
+            fill: var(--sun, #ff7463);
+            stroke: none;
+        }
+
+        .round > & {
+            width: 74%;
+        }
+    }
+
     /* What Blazor has to say, on the pages of the three islands. A run goes on behind it: it never covers the screen. */
     .notice {
         position: fixed;

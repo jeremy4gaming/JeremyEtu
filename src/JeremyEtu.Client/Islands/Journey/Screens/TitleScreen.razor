@@ -2,7 +2,7 @@
    place, Enter to leave, or Space held as for the first jump (runtime/input/). *@
 <section class="journey-screen journey-title" aria-labelledby="journey-wordmark">
     <header class="journey-bar">
-        <a href="/" class="round" aria-label="Quitter Horizons" title="Quitter"><Icon Shape="Icons.Back" /></a>
+        <a href="/" class="round" aria-label="Quitter Horizons" title="Retour à Jeremy Lab"><SiteMark /></a>
         <button type="button" class="journey-link" command="show-modal" commandfor="journey-notebook" disabled="@(Place is null)" @onclick="OnNotebook" title="Missions, objets, succès et records">
             <Icon Shape="Icons.Notebook" />Carnet
             @if (Unseen > 0) { <b class="journey-new">@Unseen<span class="visually-hidden"> nouveau@(Plural(Unseen, "x"))</span></b> }
