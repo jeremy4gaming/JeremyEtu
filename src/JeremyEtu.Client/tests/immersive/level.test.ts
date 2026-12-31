@@ -12,6 +12,7 @@ Object.assign(globalThis, {
     location: { protocol: 'http:', host: 'localhost' },
     localStorage: { getItem: () => null, setItem: () => undefined },
     document: { fullscreenElement: null },
+    requestAnimationFrame: (next: () => void) => setTimeout(next),
 });
 let time = 0;
 performance.now = () => time;

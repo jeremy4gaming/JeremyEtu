@@ -1,3 +1,4 @@
+import { nextFrame } from '../../shared/next-frame.ts';
 import { seedFromString } from '../../shared/random.ts';
 import { restartMeasurement } from '../../shared/render-quality.ts';
 import { createBackdrop } from '../backdrop.ts';
@@ -7,6 +8,8 @@ import { disposeMesh } from '../meshes/dispose.ts';
 import { buildStage } from '../meshes/stage.ts';
 import { songOf } from '../music/songs.ts';
 import { reportIgnoredError } from '../report.ts';
+import { compilePart } from '../scene.ts';
+import type { OpenLevel } from '../state.ts';
 import { themeOf } from '../themes.ts';
 import { getJson } from './api.ts';
 import { openSong } from './audio.ts';
@@ -46,7 +49,12 @@ async function openLevel(id: string, isLatest: () => boolean) {
     try {
         const data = await getJson<LevelData>(`levels/${id}`);
         if (!isLatest()) return false;
-        showLevel(data);
+        const built = await buildLevel(data);
+        if (!isLatest()) {
+            disposeLevel(built);
+            return false;
+        }
+        showLevel(built);
         keepCourse(id);
         opened = true;
     } catch (error) {
@@ -61,18 +69,28 @@ async function openLevel(id: string, isLatest: () => boolean) {
     return opened;
 }
 
-function showLevel(data: LevelData) {
-    const { level, view, race } = state;
+/** In pieces, between which the menu answers and draws: all in one go, it would freeze. */
+async function buildLevel(data: LevelData): Promise<OpenLevel> {
     const song = songOf(data.id);
     // A course is played on its song: without one, there is no pace.
     if (!song) throw new Error(`${data.id} has no song`);
 
-    closeLevel();
     const { id, name, length } = data;
     const theme = themeOf(data.theme);
+    await nextFrame();
     const stage = buildStage(data, theme);
+    await nextFrame();
     const backdrop = createBackdrop(theme, seedFromString(id));
-    level.open = { id, name, theme, song, stage, backdrop, course: openCourse(stage.objects, length) };
+    const { picture } = state.view;
+    if (picture) for (const { group } of [backdrop, stage]) await compilePart(picture, group);
+    return { id, name, theme, song, stage, backdrop, course: openCourse(stage.objects, length) };
+}
+
+function showLevel(built: OpenLevel) {
+    const { level, view, race } = state;
+    const { stage, backdrop } = built;
+    closeLevel();
+    level.open = built;
     race.attempts = 0;
     if (state.notice === 'course') state.notice = null;
 
@@ -88,9 +106,13 @@ function showLevel(data: LevelData) {
 export function closeLevel() {
     const { open } = state.level;
     if (!open) return;
-    for (const group of [open.stage.group, open.backdrop.group]) {
+    disposeLevel(open);
+    state.level.open = null;
+}
+
+function disposeLevel({ stage, backdrop }: OpenLevel) {
+    for (const { group } of [stage, backdrop]) {
         group.removeFromParent();
         disposeMesh(group);
     }
-    state.level.open = null;
 }

@@ -33,7 +33,7 @@ async function visit(level: JourneyLevel) {
     const state = Object.assign(createState(), {
         scene: new Scene(),
         camera: createCamera(),
-        renderer: { compileAsync: async () => {} } as never,
+        renderer: { initTexture() {}, compileAsync: async () => {} } as never,
         size: { width: 1280, height: 720 },
         level,
         assets,

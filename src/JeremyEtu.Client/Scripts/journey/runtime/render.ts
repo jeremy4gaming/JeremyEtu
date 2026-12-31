@@ -5,6 +5,8 @@ import { createFramePacer, paceFrame } from '../../shared/frame-pacer.ts';
 import { watchGpuLoss } from '../../shared/gpu-loss.ts';
 import { blendPose, captureBeforeStep, restorePose } from '../../shared/interpolation.ts';
 import { createRenderQuality, fitRatio, maximumPixelRatio, measureRenderQuality } from '../../shared/render-quality.ts';
+import { isMesh } from '../../shared/meshes.ts';
+import { nextFrame } from '../../shared/next-frame.ts';
 import { required } from '../../shared/required.ts';
 import * as THREE from 'three/webgpu';
 import { pass, saturation, vec4 } from 'three/tsl';
@@ -109,10 +111,25 @@ function adjustRenderingQuality(state: JourneyState, deltaTime: number) {
         required(state.renderer, 'renderer').setPixelRatio(quality.pixelRatio);
 }
 
+/** Sends the textures of a scene to the graphics card, one for each image: together, they would freeze the menus. */
+async function uploadTextures(renderer: THREE.WebGPURenderer, scene: THREE.Scene) {
+    const textures = new Set<THREE.Texture>();
+    scene.traverse((node) => {
+        if (!isMesh(node)) return;
+        for (const material of [node.material].flat())
+            for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value);
+    });
+    for (const texture of textures) {
+        await nextFrame();
+        renderer.initTexture(texture);
+    }
+}
+
 /** Builds the shaders of a scene before its first image, a few at a time. */
 export async function compileScene(state: JourneyState) {
     try {
         const renderer = required(state.renderer, 'renderer');
+        await uploadTextures(renderer, required(state.scene, 'scene'));
         await renderer.compileAsync(required(state.scene, 'scene'), required(state.camera, 'camera'));
     } catch (error) {
         // The first image builds what is missing. A page that is left takes the renderer away.

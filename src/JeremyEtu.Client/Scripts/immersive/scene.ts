@@ -12,6 +12,7 @@ import type { Figure } from './meshes/figure.ts';
 import { viewSize } from './motion.ts';
 import type { Look, ViewSize } from './motion.ts';
 import type { Quality } from './storage.ts';
+import { reportIgnoredError } from './report.ts';
 import { Trail } from './trail.ts';
 
 export interface Picture {
@@ -129,6 +130,16 @@ export function aimCamera({ camera, sun }: Picture, { x, y, tilt }: Omit<Look, '
 export function drawPicture({ renderer, scene, camera }: Picture, flash: number) {
     renderer.toneMappingExposure = EXPOSURE * (1 + BEAT * flash);
     renderer.render(scene, camera);
+}
+
+/** Builds the shaders of what comes on screen before its first image, a few at a time. */
+export async function compilePart({ renderer, scene, camera }: Picture, part: THREE.Object3D) {
+    try {
+        await renderer.compileAsync(part, camera, scene);
+    } catch (error) {
+        // The first image builds what is missing. A page that is left takes the renderer away.
+        reportIgnoredError('scene.compile', error);
+    }
 }
 
 export async function disposePicture({ renderer, player, trail, effects }: Picture) {
