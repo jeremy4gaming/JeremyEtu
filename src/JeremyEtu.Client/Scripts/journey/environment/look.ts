@@ -66,9 +66,9 @@ export function writeLook(look: Look, level: EnvLevel, baseStone: THREE.Color) {
     look.sandDark.copy(look.ground).multiplyScalar(0.65);
     look.sandBase.copy(look.ground);
     look.sandLight.copy(look.mid);
-    // Far is closest to the horizon; the near silhouette is the darkest.
-    ridgeAt(look.ridgeDays, 0).copy(look.bottom).lerp(look.mid, 0.23);
-    ridgeAt(look.ridgeDays, 1).copy(look.bottom).lerp(look.mid, 0.55);
+    // The air between: the farther a ridge, the more it takes from the sky. The near silhouette is the darkest.
+    ridgeAt(look.ridgeDays, 0).copy(look.bottom).lerp(look.mid, 0.35).lerp(look.top, 0.3);
+    ridgeAt(look.ridgeDays, 1).copy(look.bottom).lerp(look.mid, 0.6).lerp(look.top, 0.14);
     ridgeAt(look.ridgeDays, 2).copy(look.mid).lerp(look.ground, 0.46);
     ridgeAt(look.ridgeNights, 0).copy(look.top).lerp(look.bottom, 0.35).multiplyScalar(0.16);
     ridgeAt(look.ridgeNights, 1).copy(look.top).lerp(look.mid, 0.25).multiplyScalar(0.12);

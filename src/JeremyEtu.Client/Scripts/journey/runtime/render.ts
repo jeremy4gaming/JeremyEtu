@@ -24,6 +24,9 @@ import type { JourneyState } from './state.ts';
 import { beginWarmupFrame, endWarmupFrame, isWarmFrame, startPipelineWarmup, warmupDue } from './render/warmup.ts';
 import { STEP } from '../world-sequence.ts';
 
+const MIDDLE_GREY = 0.18;
+const CONTRAST = 1.35;
+
 export async function createRenderer(state: JourneyState, stage: HTMLElement) {
     state.scene = new THREE.Scene();
     state.camera = createCamera();
@@ -54,8 +57,10 @@ function compose(state: JourneyState, finish: boolean) {
     // Only luminous highlights bloom; the landscape retains its texture and contrast.
     const glow = finish ? bloom(scene, 0.28, 0.35, 1.15) : null;
     // three's typings declare saturation() as vec3, but it returns the vec4 it is given.
-    const color = saturation(glow ? scene.add(glow) : scene, 1.08) as unknown as THREE.Node<'vec4'>;
-    pipeline.outputNode = vec4(saturation(color.rgb, grade.saturation).mul(grade.tint), color.a);
+    const color = saturation(glow ? scene.add(glow) : scene, 1.12) as unknown as THREE.Node<'vec4'>;
+    // AgX flattens what it maps: the contrast is given back before it, around the grey that it keeps in place.
+    const contrasted = color.rgb.max(0).div(MIDDLE_GREY).pow(CONTRAST).mul(MIDDLE_GREY);
+    pipeline.outputNode = vec4(saturation(contrasted, grade.saturation).mul(grade.tint), color.a);
     pipeline.needsUpdate = true;
     state.composition?.dispose();
     state.composition = {

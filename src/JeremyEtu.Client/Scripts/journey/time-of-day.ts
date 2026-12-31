@@ -236,8 +236,12 @@ export function applyTimeOverride<T extends { sunset: number; night: number; daw
 // Parallax far layers (orthographic camera: depth gives no parallax). The three
 // GLB ridges are camera-scrolled strips, one InstancedMesh each (1 draw per layer
 // instead of one per live chunk): apparent scroll = factor x camera motion.
-// Far (ridge 0, z -48) to near (ridge 2, z -19). Vertically still world-locked.
+// Far (ridge 0, z -48) to near (ridge 2, z -19). They go up and down with the camera too, by the same factor, so that a
+// valley or a big air never empties the horizon.
 export const PARALLAX_FACTORS = Object.freeze([0.2, 0.4, 0.65]);
+/** Height of the camera, in metres, from which the ridges stand where the model has them. */
+const PARALLAX_REST = 6.5;
+export const parallaxLift = (cameraY: number, factor: number) => (cameraY - PARALLAX_REST) * (1 - factor);
 export const PARALLAX_TILE = 48;
 export const PARALLAX_TILES = 6;
 

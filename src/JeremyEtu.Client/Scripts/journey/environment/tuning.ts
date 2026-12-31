@@ -1,7 +1,7 @@
 // Tuning of the biomes and the weather: weights of the looks, light, weather terms.
 
-/** In clear weather. */
-export const FOG_DENSITY = 0.012;
+/** In clear weather: the far ridges sink into the air, the rider does not. */
+export const FOG_DENSITY = 0.0065;
 /** How much the patches, the grain and the slopes change the colour of the sand. */
 export const SAND = Object.freeze({ noise: 0.18, detail: 0.017, slope: 0.09 });
 

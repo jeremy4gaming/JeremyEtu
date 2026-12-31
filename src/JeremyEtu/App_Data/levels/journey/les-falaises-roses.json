@@ -1,7 +1,7 @@
 {
   "id": "les-falaises-roses", "name": "Les falaises roses", "subtitle": "Les vents dessinent des chemins entre les roches.",
-  "biome": "Canyon de grès", "skyTop": "#384579", "skyBottom": "#f3a2a1",
-  "midColor": "#d4858b", "groundColor": "#80465f", "accentColor": "#ffd4ba", "difficulty": 2, "length": 215,
+  "biome": "Canyon de grès", "skyTop": "#3a3f86", "skyBottom": "#ffb3a0",
+  "midColor": "#d8697a", "groundColor": "#8a2f56", "accentColor": "#ffd4ba", "difficulty": 2, "length": 215,
   "terrain": [{"x":0,"y":0},{"x":12,"y":-1.6},{"x":24,"y":-3.9},{"x":34,"y":0.5},{"x":46,"y":3.3},{"x":57,"y":-1.9},{"x":67,"y":-4.2},{"x":80,"y":0.8},{"x":91,"y":3.6},{"x":101,"y":-2.4},{"x":114,"y":-4.1},{"x":125,"y":1.2},{"x":137,"y":3.9},{"x":149,"y":-2.8},{"x":161,"y":-4.4},{"x":173,"y":1.4},{"x":185,"y":3.2},{"x":197,"y":-2.5},{"x":207,"y":-0.7},{"x":221,"y":0}],
   "pickups": [{"x":32,"y":1.8},{"x":56,"y":2.1},{"x":70,"y":3.5},{"x":82,"y":4.5},{"x":91,"y":3.5},{"x":100,"y":2.4},{"x":126,"y":4.3},{"x":137,"y":3.5},{"x":147,"y":3.8},{"x":175,"y":4.4},{"x":202,"y":2.6}]
 }

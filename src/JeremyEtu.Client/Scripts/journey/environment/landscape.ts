@@ -1,8 +1,19 @@
 // Landscape: the rock material, the three layers of distant ridges, and the parallax layers.
 import * as THREE from 'three/webgpu';
-import { float, instanceColor, positionLocal, positionWorld, cos, sin, mix, uniform, vec3 } from 'three/tsl';
+import {
+    float,
+    instanceColor,
+    positionLocal,
+    positionWorld,
+    cos,
+    sin,
+    mix,
+    smoothstep,
+    uniform,
+    vec3,
+} from 'three/tsl';
 import { createSurfaceTextures } from '../surface-textures.ts';
-import { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout } from '../time-of-day.ts';
+import { PARALLAX_FACTORS, PARALLAX_TILE, PARALLAX_TILES, parallaxLayout, parallaxLift } from '../time-of-day.ts';
 import type { JourneyAssets } from '../assets.ts';
 import type { GroundSurfaces } from './ground.ts';
 import type { Look } from './types.ts';
@@ -44,10 +55,12 @@ export function createLandscape(
     const ridgeDays = lookA.ridgeDays.map((color) => uniform(color.clone()));
     const ridgeNights = lookA.ridgeNights.map((color) => uniform(color.clone()));
     const ridgeMaterials = ridgeDays.map((day, index) => {
-        const material = new THREE.MeshBasicNodeMaterial({ fog: true, toneMapped: true });
+        const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+        // Mist lies at the foot of the ridges.
+        const mist = smoothstep(5, -5, positionLocal.y).mul(0.45).add(0.9);
         // The veil of the haze and of the front of a storm.
         material.colorNode = mix(
-            mix(day, required(ridgeNights[index], 'ridgeNights[index]'), shared.nightFactor),
+            mix(day, required(ridgeNights[index], 'ridgeNights[index]'), shared.nightFactor).mul(mist),
             weatherLook.ridgeVeilColor,
             required(weatherLook.ridgeVeil[index], 'ridgeVeil[index]')
         );
@@ -81,14 +94,10 @@ export function createLandscape(
 
     function updateParallax(camera: THREE.OrthographicCamera) {
         for (const [layer, mesh] of parallax.entries()) {
-            parallaxLayout(
-                camera.position.x,
-                camera.left / camera.zoom,
-                camera.right / camera.zoom,
-                required(PARALLAX_FACTORS[layer], 'PARALLAX_FACTORS[layer]'),
-                parallaxScratch
-            );
-            mesh.position.x = parallaxScratch.offset;
+            const factor = required(PARALLAX_FACTORS[layer], 'PARALLAX_FACTORS[layer]');
+            const { left, right, zoom, position } = camera;
+            parallaxLayout(position.x, left / zoom, right / zoom, factor, parallaxScratch);
+            mesh.position.set(parallaxScratch.offset, parallaxLift(position.y, factor), 0);
             mesh.count = parallaxScratch.count;
         }
     }
