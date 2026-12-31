@@ -443,6 +443,13 @@
             color: var(--paper);
             translate: 0 2.5px;
         }
+
+        /* On a small phone, a third line of text would cover the ground. */
+        @media (width < 25rem) {
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            line-height: 1.25;
+        }
     }
 
     .is-touch {
