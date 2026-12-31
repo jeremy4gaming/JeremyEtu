@@ -5,8 +5,6 @@ import type { LevelData } from '../../immersive/course.ts';
 import { songOf } from '../../immersive/music/songs.ts';
 import { required } from '../../shared/required.ts';
 import { find } from '../find.ts';
-import { startVitals } from '../vitals.ts';
-import type { Report } from '../vitals.ts';
 import { Bench } from './bench.ts';
 import { ScreensView } from './lane-view.ts';
 import { PlanView } from './plan-view.ts';
@@ -88,19 +86,5 @@ export function startHood() {
     void choose(picker.value).then(() => {
         playWhenSeen(find(searchPart, '[data-plan]'), searchPlayer);
         playWhenSeen(find(screensPart, '[data-lanes]'), screensPlayer);
-    });
-}
-
-const seconds = (value: number) => `${(value / 1000).toFixed(2).replace('.', ',')} s`;
-const WRITERS: Record<Parameters<Report>[0], (value: number) => string> = {
-    lcp: seconds,
-    cls: (value) => value.toFixed(3).replace('.', ','),
-    inp: (value) => `${Math.round(value)} ms`,
-};
-
-export function showVitals() {
-    startVitals((name, value) => {
-        find(document, `[data-vital="${name}"]`).textContent =
-            value === null ? 'pas mesuré par ce navigateur' : WRITERS[name](value);
     });
 }

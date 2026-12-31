@@ -1,62 +1,23 @@
 @page "/a-propos"
 
 <PageHead Title="À propos et contact"
-          Description="Jérémy Boulet, développeur .NET : son parcours, sa façon de travailler, son savoir-faire et comment le contacter.">
+          Description="Jérémy Boulet, développeur .NET : son parcours, son savoir-faire et comment le contacter.">
     @Person
 </PageHead>
 
 <header class="page-head">
     <h1>Jérémy Boulet</h1>
-    <p class="lead">Ingénieur logiciel full stack .NET et Angular chez Catamania, à Tours. Ce site est mon terrain d’essai : j’y construis des jeux et des outils de bout en bout, du rendu 3D au serveur et à la mise en ligne.</p>
+    <p class="lead">Ingénieur logiciel full stack .NET et Angular chez Catamania, à Tours. Le reste du temps, je fabrique des jeux et de la 3D.</p>
 </header>
 
 <section class="section is-ruled" aria-labelledby="parcours">
     <h2 id="parcours">Mon parcours</h2>
     <ol class="steps">
-        <li><time datetime="2026-01">Depuis janvier 2026</time><div><h3>Ingénieur logiciel full stack, Catamania</h3><p>En CDI, avec .NET, C# et Angular. Je suis responsable de l’intégration d’une solution de gestion en agence.</p></div></li>
-        <li><time datetime="2025-11">Novembre 2025 à janvier 2026</time><div><h3>Développeur .NET, Yperia</h3><p>En C#, pour un projet de service à la personne.</p></div></li>
-        <li><time datetime="2024-10">Octobre 2024 à octobre 2025</time><div><h3>Développeur .NET et pilotage de projet, Yperia</h3><p>En alternance. Un logiciel pour une machine industrielle, avec WinForms et SQLite, et l’animation des réunions du projet.</p></div></li>
-        <li><time datetime="2023-10">Octobre 2023 à octobre 2024</time><div><h3>Concepteur développeur d’applications, Yperia</h3><p>En alternance, sur un projet de machine industrielle, en C# et WinForms.</p></div></li>
+        <li><time datetime="2026-01">Depuis janvier 2026</time><div><h3>Ingénieur logiciel full stack, Catamania</h3><p>Une solution de gestion en agence, avec .NET, C# et Angular.</p></div></li>
+        <li><time datetime="2025-11">Novembre 2025 à janvier 2026</time><div><h3>Développeur .NET, Yperia</h3><p>Un projet de service à la personne, en C#.</p></div></li>
+        <li><time datetime="2024-10">Octobre 2024 à octobre 2025</time><div><h3>Développeur .NET et pilotage de projet, Yperia</h3><p>Un logiciel pour une machine industrielle, avec WinForms et SQLite. En alternance.</p></div></li>
+        <li><time datetime="2023-10">Octobre 2023 à octobre 2024</time><div><h3>Concepteur développeur d’applications, Yperia</h3><p>Les débuts du projet de machine industrielle. En alternance.</p></div></li>
     </ol>
-</section>
-
-<section class="section is-ruled" aria-labelledby="facon">
-    <h2 id="facon">Ma façon de travailler</h2>
-    <div class="columns">
-        <div>
-            <h3>Je mesure avant de changer</h3>
-            <p>Horizons pesait 7,5 Mo. La mesure a montré que ses images étaient surtout du hasard : le navigateur les calcule maintenant, et le jeu s’ouvre avec 2 Mo.</p>
-        </div>
-        <div>
-            <h3>Je montre mes défauts</h3>
-            <p>Immersive ne finissait pas au même endroit selon l’écran. La page <a class="link" href="/sous-le-capot#ecrans">Sous le capot</a> rejoue ce défaut, puis sa correction.</p>
-        </div>
-        <div>
-            <h3>Je ne livre que ce qui est vérifié</h3>
-            <p>Plus de 800 tests tournent à chaque envoi de code, dans Chrome, Firefox et le moteur de Safari. L’IA m’aide à écrire, les tests ne lui font pas de cadeau.</p>
-        </div>
-    </div>
-</section>
-
-<section class="section is-ruled" aria-labelledby="contact">
-    <h2 id="contact">Contact</h2>
-    <div class="columns">
-        <div>
-            <h3>LinkedIn</h3>
-            <p>Pour un projet, un poste ou une question, c’est le plus direct.</p>
-            <p class="actions"><a class="button" href="https://fr.linkedin.com/in/jeremy-boulet" target="_blank" rel="noreferrer">M’écrire sur LinkedIn</a></p>
-        </div>
-        <div>
-            <h3>GitHub</h3>
-            <p>Le code de ce site, avec ses jeux et ses tests.</p>
-            <p class="actions"><a class="button is-line" href="https://github.com/jeremy4gaming" target="_blank" rel="noreferrer">Voir mon GitHub</a></p>
-        </div>
-        <div>
-            <h3>itch.io</h3>
-            <p>Mes jeux à télécharger.</p>
-            <p class="actions"><a class="button is-line" href="https://jeremy4gaming.itch.io" target="_blank" rel="noreferrer">Voir ma page itch.io</a></p>
-        </div>
-    </div>
 </section>
 
 <section class="section is-ruled" aria-labelledby="savoir-faire">
@@ -64,17 +25,13 @@
     <SkillsTable />
 </section>
 
-<section class="section is-ruled" aria-labelledby="etapes">
-    <h2 id="etapes">Les étapes du site</h2>
-    <ol class="steps">
-        <li><time datetime="2024-12">Décembre 2024</time><div><h3>Une première scène 3D</h3><p>Le site démarre avec Blazor et quelques formes en Three.js.</p></div></li>
-        <li><time datetime="2025-06">Juin 2025</time><div><h3>L’Atelier dessin</h3><p>Un outil pour tracer une pièce cotée et l’exporter à l’échelle réelle.</p></div></li>
-        <li><time datetime="2026-06">Juin 2026</time><div><h3>Immersive</h3><p>Les courses deviennent jouables au téléphone, avec les autres joueurs en direct.</p></div></li>
-        <li><time datetime="2026-10">Octobre 2026</time><div><h3>Horizons</h3><p>Un jeu de glisse en 3D, avec cinq paysages.</p></div></li>
-        <li><time datetime="2026-11">Novembre 2026</time><div><h3>Echo</h3><p>Je commence un jeu en 3D avec Unity, pour ordinateur.</p></div></li>
-        <li><time datetime="2026-12">Décembre 2026</time><div><h3>Le site repart de zéro</h3><p>Des pages en HTML simple, sans framework dans le navigateur, et un <a class="link" href="/sous-le-capot">capot qui s’ouvre</a>.</p></div></li>
-        <li><time datetime="2026-12">Décembre 2026</time><div><h3>Echo se joue</h3><p>Un premier mode à <a class="link" href="/echo">télécharger</a> : six héros dans une arène, jusqu’à six joueurs en ligne.</p></div></li>
-    </ol>
+<section class="section is-ruled" aria-labelledby="contact">
+    <h2 id="contact">Contact</h2>
+    <p class="actions">
+        <a class="button" href="https://fr.linkedin.com/in/jeremy-boulet" target="_blank" rel="noreferrer">M’écrire sur LinkedIn</a>
+        <a class="button is-line" href="https://github.com/jeremy4gaming" target="_blank" rel="noreferrer">GitHub</a>
+        <a class="button is-line" href="https://jeremy4gaming.itch.io" target="_blank" rel="noreferrer">itch.io</a>
+    </p>
 </section>
 
 @code {

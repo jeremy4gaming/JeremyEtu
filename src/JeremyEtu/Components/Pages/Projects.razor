@@ -5,7 +5,6 @@
 
 <header class="page-head">
     <h1>Projets</h1>
-    <p class="lead">Ce que je conçois et développe, et comment c’est fait.</p>
 </header>
 
 <Project Id="echo" Title="Echo" Href="/echo" Action="Découvrir Echo" Image="echo/heros" ImageHeight="1080" Eager="true" Facts="EchoFacts"
@@ -30,48 +29,37 @@
 
 <Project Id="site" Title="Ce site" Href="/sous-le-capot" Action="Regarder sous le capot" Image="capot" Facts="SiteFacts"
          ImageAlt="Le plan d’une course, avec le chemin trouvé par le robot en corail">
-    <p>L’application web qui porte tout le reste : les pages, l’API, la base de données, le direct entre joueurs et la mise en ligne.</p>
+    <p>Les pages, le classement et le direct entre joueurs. Le capot s’ouvre : tu peux même essayer de tricher.</p>
 </Project>
 
 @code {
     private static readonly (string, string)[] EchoFacts =
     [
-        ("État", "Mode Arène complet, aventure à venir"),
         ("Fait avec", "Unity et C#, Blender"),
-        ("Sur", "Windows, Mac (puce Apple) et Linux"),
         ("À plusieurs", "Quatre sur le même écran, six en ligne")
     ];
 
     private static readonly (string, string)[] HorizonsFacts =
     [
-        ("Fait avec", "Three.js et WebGPU, WebGL 2 si besoin"),
-        ("Relief", "Calculé pendant la course, par tronçons de 48 mètres"),
-        ("Physique", "120 pas par seconde, quel que soit l’écran"),
-        ("Image", "S’allège d’elle-même si l’appareil peine")
+        ("Fait avec", "Three.js et WebGPU"),
+        ("Relief", "Calculé pendant que tu glisses")
     ];
 
     private static readonly (string, string)[] ImmersiveFacts =
     [
         ("Fait avec", "Blazor, SignalR, Three.js"),
-        ("Courses", "18, chacune jouée jusqu’au bout par un test"),
-        ("Musique", "Une chanson par course, calculée dans le navigateur, sans fichier audio"),
-        ("Robots", "Ils cherchent leur chemin avec la physique du joueur"),
-        ("Scores", "Recalculés et contrôlés par le serveur")
+        ("Musique", "18 chansons calculées par le navigateur, sans un seul fichier audio"),
+        ("Robots", "Ils trouvent leur chemin tout seuls")
     ];
 
     private static readonly (string, string)[] WorkshopFacts =
     [
         ("Fait avec", "TypeScript et SVG, sans bibliothèque"),
-        ("Commandes", "Souris, doigts ou clavier seul"),
         ("Export", "SVG et PNG, à l’échelle réelle")
     ];
 
     private static readonly (string, string)[] SiteFacts =
     [
-        ("Fait avec", "ASP.NET Core 11, Blazor, SignalR, EF Core et SQLite"),
-        ("Contrainte", "Un hébergement gratuit : une seule machine, peu de mémoire, un envoi limité par jour"),
-        ("Choix", "Du HTML écrit par le serveur, et Blazor seulement là où l’on joue"),
-        ("Résultat", "La page Projets passe de 2 526 à 182 Ko, sans rien perdre"),
-        ("Contrôles", "Plus de 800 tests à chaque envoi, dans trois navigateurs")
+        ("Fait avec", "ASP.NET Core 11, Blazor, SignalR, EF Core et SQLite")
     ];
 }

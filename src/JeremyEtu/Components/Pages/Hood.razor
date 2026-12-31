@@ -9,7 +9,7 @@
 <header class="page-head hood-head">
     <div>
         <h1>Sous le capot</h1>
-        <p class="lead">Une course d’Immersive, suivie de bout en bout : un robot la cherche, six écrans la jouent, le serveur la vérifie. Tout tourne ici, avec le vrai code du jeu.</p>
+        <p class="lead">Une course d’Immersive : un robot la cherche, six écrans la jouent, le serveur la vérifie. Tout tourne ici, avec le vrai code du jeu.</p>
     </div>
     <div class="picker">
         <label for="course">La course suivie</label>
@@ -22,20 +22,10 @@
     </div>
 </header>
 
-<nav aria-label="Sur cette page">
-    <ol class="contents">
-        <li><a class="link" href="/sous-le-capot#robot">Le robot</a></li>
-        <li><a class="link" href="/sous-le-capot#ecrans">Les six écrans</a></li>
-        <li><a class="link" href="/sous-le-capot#serveur">Le faux score</a></li>
-        <li><a class="link" href="/sous-le-capot#poids">Le poids</a></li>
-        <li><a class="link" href="/sous-le-capot#tests">Les tests</a></li>
-    </ol>
-</nav>
-
 <section class="section is-ruled" aria-labelledby="robot" data-search>
     <header class="split">
         <h2 id="robot">Un robot cherche son chemin</h2>
-        <p>Quand personne d’autre ne court, trois robots prennent le départ. Personne ne leur a montré la course : ils la jouent, avec la même physique que toi, jusqu’à trouver une partie qui arrive au bout.</p>
+        <p>Personne ne lui a montré la course. Il essaie, s’écrase et recommence, jusqu’à arriver au bout.</p>
     </header>
     <div class="player">
         <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la recherche en pause"></button>
@@ -45,8 +35,7 @@
     <CoursePlan />
     <div class="split">
         <div class="prose">
-            <p>À chaque quart de temps de la musique, deux choix : appuyer ou non. Le robot en suit un et met l’autre de côté. S’il s’écrase, il reprend au dernier choix mis de côté.</p>
-            <p>Un même endroit, au même pas, mène toujours à la même suite : le robot n’y passe jamais deux fois. C’est ce qui rend la recherche si courte.</p>
+            <p>À chaque quart de temps de la musique, deux choix : appuyer ou non. Il en suit un et met l’autre de côté, pour y revenir s’il s’écrase.</p>
             <p class="caption">En trait fin, un essai raté, jusqu’à sa croix. En corail, le chemin trouvé.</p>
         </div>
         <Excerpt Path="Scripts/immersive/search.ts" Start="/** Follows one choice" />
@@ -56,7 +45,7 @@
 <section class="section is-ruled" aria-labelledby="ecrans" data-screens>
     <header class="split">
         <h2 id="ecrans">La même partie, sur six écrans</h2>
-        <p>Un écran à 60 Hz montre 60 images par seconde, un autre 144. Jusqu’en décembre 2026, Immersive avançait d’un pas à chaque image : les mêmes appuis, au même moment, finissaient à un endroit différent sur chaque écran. C’était un vrai défaut. Le voici, puis sa correction.</p>
+        <p>Un écran montre 60 images par seconde, un autre 144. Quand le jeu avance d’un pas par image, les mêmes appuis ne finissent pas au même endroit. Passe au pas fixe, et tout le monde se retrouve.</p>
     </header>
     <div class="player">
         <button type="button" class="round play-pause" data-play aria-pressed="true" aria-label="Mettre la course en pause"></button>
@@ -71,8 +60,7 @@
     <CourseScreens />
     <div class="split">
         <div class="prose">
-            <p>Chaque temps de la musique est maintenant découpé en soixante pas, tous égaux. Selon l’écran, une image en joue quatre, deux ou aucun, et le dessin se place entre les deux derniers.</p>
-            <p>Un appui garde aussi son vrai moment : s’il tombe entre deux images, il compte au pas où il a eu lieu, pas à l’image suivante.</p>
+            <p>Avec le pas fixe, chaque temps de la musique compte soixante pas, quel que soit l’écran. C’est ainsi que le jeu tourne aujourd’hui.</p>
         </div>
         <Excerpt Path="Scripts/immersive/clock.ts" Start="/** Plays the steps" />
     </div>
@@ -81,7 +69,7 @@
 <section class="section is-ruled" aria-labelledby="serveur" data-bench>
     <header class="split">
         <h2 id="serveur">Le serveur ne croit que les appuis</h2>
-        <p>Pour classer un score, le serveur ne demande pas le pourcentage : il demande à quels pas le bouton a bougé, rejoue la course et lit le résultat lui-même. Change la demande et envoie-la, c’est le vrai serveur qui répond.</p>
+        <p>Il ne demande pas ton score, seulement quand tu as appuyé. Puis il rejoue la course et lit le résultat lui-même. Essaie de tricher : c’est le vrai serveur qui répond.</p>
     </header>
     <div class="bench">
         <div class="chips" role="group" aria-label="Exemples de demandes">
@@ -105,79 +93,8 @@
     </div>
     <div class="split">
         <div class="prose">
-            <p>Le jeu est écrit en TypeScript, le serveur en C#. Les mêmes calculs, sur les mêmes nombres, dans le même ordre : les deux arrivent au même endroit, au dernier chiffre près. Un test le vérifie sur 54 parties.</p>
-            <p>Ce contrôle dit qu’une course est possible, pas qui l’a jouée : un robot patient passerait aussi.</p>
+            <p>Le jeu est en TypeScript, le serveur en C#, et les deux tombent sur le même résultat, au dernier chiffre près. Un robot patient, lui, passerait quand même.</p>
         </div>
         <Excerpt Path="Features/Immersive/RaceReplay.cs" Start="public static RaceResult Play(" />
     </div>
 </section>
-
-<section class="section is-ruled" aria-labelledby="poids">
-    <header class="split">
-        <h2 id="poids">Ce que pèse le site</h2>
-        <p>Les pages que tu lis sont du HTML écrit par le serveur. Blazor ne se charge que là où il sert : dans les jeux et l’Atelier. Avant décembre 2026, chaque page l’emportait avec elle.</p>
-    </header>
-    <div class="split">
-        <table class="parts weights">
-            <caption class="caption">Première visite, fichiers compressés, mesurée fin décembre 2026.</caption>
-            <thead>
-                <tr><th scope="col">Page</th><th scope="col">Avant</th><th scope="col">Aujourd’hui</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var (name, before, now) in Weights)
-                {
-                    <tr><th scope="row">@name</th><td>@before Ko</td><td>@now Ko</td></tr>
-                }
-            </tbody>
-        </table>
-        <div>
-            <h3>Ta visite, mesurée par ton navigateur</h3>
-            <dl class="facts vitals">
-                <div><dt>Affichage</dt><dd><strong data-vital="lcp">—</strong> pour le plus grand élément. Bon sous 2,5 s.</dd></div>
-                <div><dt>Stabilité</dt><dd><strong data-vital="cls">—</strong> de décalage. Bon sous 0,1.</dd></div>
-                <div><dt>Réponse</dt><dd><strong data-vital="inp">—</strong> pour ton appui le plus lent. Bon sous 200 ms.</dd></div>
-            </dl>
-        </div>
-    </div>
-</section>
-
-<section class="section is-ruled" aria-labelledby="tests">
-    <header class="split">
-        <h2 id="tests">Des tests qui surveillent le jeu</h2>
-        <p>Ils tournent tous à chaque envoi de code. En voici quatre, et le texte de deux d’entre eux.</p>
-    </header>
-    <div class="columns">
-        <div>
-            <h3>Les 18 courses sont faisables</h3>
-            <p>Le robot doit finir chacune d’elles. Un piège mal placé, et le test échoue.</p>
-        </div>
-        <div>
-            <h3>Deux langages, un résultat</h3>
-            <p>54 parties rejouées en TypeScript et en C# doivent finir au même endroit, au dernier chiffre près.</p>
-        </div>
-        <div>
-            <h3>Aucun lien mort</h3>
-            <p>Le test ouvre chaque page et suit chaque lien, image, vidéo et police.</p>
-        </div>
-        <div>
-            <h3>La musique suit la planche</h3>
-            <p>Dans Horizons, l’orchestre s’allège pendant un saut. Quand la planche retombe, les tambours doivent frapper au même instant, sur un temps.</p>
-        </div>
-    </div>
-    <div class="excerpts">
-        <Excerpt Path="tests/immersive/robots.test.ts" Start="every course can be finished" />
-        <Excerpt Path="tests/ContentPageTests.cs" Start="public async Task NothingLeadsNowhere" />
-    </div>
-</section>
-
-@code {
-    /// <summary>Kilobytes of a first visit, on the version put online on 23 December 2026 and on this one.</summary>
-    private static readonly (string Name, string Before, string Now)[] Weights =
-    [
-        ("Accueil", "3 084", "1 092"),
-        ("Echo", "2 834", "299"),
-        ("Projets", "2 526", "182"),
-        ("Atelier", "2 403", "1 324"),
-        ("Horizons", "7 450", "2 044")
-    ];
-}

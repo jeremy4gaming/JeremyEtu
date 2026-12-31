@@ -81,8 +81,6 @@ Presque tous ces oublis font échouer un test, mais mieux vaut les connaître av
 | Les modèles 3D | `tools/build_journey_assets.py` |
 | Un instrument d’Horizons | `music/desks.ts` et `tools/bank/desks.ts`, puis `npm run bank:write -- <dossier>` : il télécharge les originaux dans ce dossier (300 Mo) et réécrit `music/bank/`, avec ffmpeg |
 
-Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main : le remesurer sur une version publiée après un gros changement.
-
 ## Ce qui peut surprendre
 
 - **Les styles et les scripts en ligne sont refusés**, comme toute ressource d’un autre site. Les règles sont dans `Infrastructure/Http/SecurityHeaders.cs`, et

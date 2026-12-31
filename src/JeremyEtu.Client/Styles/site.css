@@ -539,18 +539,6 @@
         }
     }
 
-    /* The last lines of the home page: two ways to go on. */
-    .closing {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-        gap: 3rem var(--gap);
-
-        & > div {
-            display: grid;
-            align-content: start;
-            gap: 1.1rem;
-        }
-    }
-
     .project > div {
         display: grid;
         gap: 1.1rem;
@@ -590,10 +578,6 @@
 
     .columns p {
         max-width: 34rem;
-    }
-
-    .columns .actions {
-        margin-top: 0.75rem;
     }
 
     /* ------------------------------------------------------------ parts list */
@@ -665,7 +649,7 @@
         }
     }
 
-    /* ------------------------------------------------------------ steps of the site */
+    /* ------------------------------------------------------------ steps of a career */
     .steps {
         display: grid;
         list-style: none;

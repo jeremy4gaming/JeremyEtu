@@ -22,7 +22,7 @@
   </ItemGroup>
   <!-- Files that « Sous le capot » quotes (Components/Excerpt.razor). -->
   <ItemGroup>
-    <EmbeddedResource Include="Features/Immersive/RaceReplay.cs;../JeremyEtu.Client/Scripts/immersive/search.ts;../JeremyEtu.Client/Scripts/immersive/clock.ts;../JeremyEtu.Client/tests/immersive/robots.test.ts;../../tests/JeremyEtu.Tests/ContentPageTests.cs"
+    <EmbeddedResource Include="Features/Immersive/RaceReplay.cs;../JeremyEtu.Client/Scripts/immersive/search.ts;../JeremyEtu.Client/Scripts/immersive/clock.ts"
                       LogicalName="excerpts/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
