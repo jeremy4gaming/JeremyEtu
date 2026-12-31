@@ -6,7 +6,7 @@ namespace JeremyEtu.Components;
 internal static class PageTransition
 {
     /// <summary>
-    /// One page melts into the next, games included, unless the visitor asks for less motion. Written in the page itself:
+    /// A dune rises from one page to the next (<c>Styles/shared.css</c>), games included, unless the visitor asks for less motion. Written in the page itself:
     /// Chrome looks for this rule before the style sheets of a first visit are there, and reports an error without it.
     /// </summary>
     public const string Css = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";

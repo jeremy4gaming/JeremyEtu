@@ -1,22 +1,5 @@
 @layer page {
-    /* ------------------------------------------------------------ opening: who, and the film */
-    .opening {
-        display: grid;
-        grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-        align-items: center;
-        gap: clamp(1.5rem, 4vw, 5rem);
-        padding: clamp(0.75rem, 4svh, 3.5rem) var(--margin) clamp(2rem, 7svh, 5rem);
-    }
-
-    .opening-text {
-        display: grid;
-        gap: 1.4rem;
-
-        & h1 {
-            font-size: clamp(2.4rem, 4.4vw, 5rem);
-        }
-    }
-
+    /* ------------------------------------------------------------ the film */
     .reel {
         display: grid;
         gap: 0.75rem;
@@ -25,6 +8,8 @@
     .reel-screen {
         display: grid;
         aspect-ratio: 16 / 10;
+        width: 100%;
+        max-height: 82svh;
         overflow: clip;
         background: var(--ground);
         box-shadow: 0 0 0 1px var(--line);
@@ -90,6 +75,18 @@
                 text-decoration-color: currentColor;
             }
 
+            /* What the game is, where there is room to say it. */
+            & small {
+                font-size: 1rem;
+                display: block;
+                font-weight: 400;
+                color: var(--ink-soft);
+
+                @media (width < 62rem) {
+                    display: none;
+                }
+            }
+
             &::before {
                 content: '';
                 position: absolute;
@@ -143,15 +140,16 @@
     .sheet {
         /* Scale of the drawing; the labels keep their size. */
         --k: 1;
-        --rider-x: 50%;
-        --rider-y: 70%;
-        --sun-size: 112;
-        --sun-x: 80%;
+        --rider-x: 62%;
+        --rider-y: 74%;
+        --sun-size: 128;
+        --sun-x: 84%;
         --sky: 7.5rem;
         --table-head: calc(var(--margin) + 7rem);
 
         position: relative;
-        height: clamp(34rem, 86svh, 60rem);
+        /* The whole first screen, under the header. */
+        height: clamp(36rem, 100svh - 4.6rem, 72rem);
         overflow: clip;
         touch-action: pan-y;
         user-select: none;
@@ -161,18 +159,26 @@
     .sheet-text {
         position: absolute;
         z-index: 1;
-        inset: 1.5rem auto auto var(--margin);
+        inset: clamp(0.5rem, 3svh, 2.5rem) auto auto var(--margin);
         display: grid;
-        gap: 0.75rem;
-        max-width: 26rem;
+        gap: 1.25rem;
+        max-width: min(46rem, 54vw);
         pointer-events: none;
+
+        & h1 {
+            font-size: clamp(2.4rem, min(5.4vw, 10svh), 6.5rem);
+        }
+
+        & .lead {
+            max-width: 32rem;
+        }
 
         /* The dimensions of the drawing stop before the text. */
         &::before {
             content: '';
             position: absolute;
             z-index: -1;
-            inset: -1.5rem -6rem -2rem calc(-1 * var(--margin));
+            inset: -3rem -6rem -2rem calc(-1 * var(--margin));
             background: linear-gradient(90deg, var(--paper) 78%, transparent);
             mask: linear-gradient(#000 calc(100% - 2rem), transparent);
         }
@@ -180,6 +186,21 @@
         & a {
             pointer-events: auto;
         }
+    }
+
+    /* Lettered like a dimension, with its arrow. */
+    .sheet-best {
+        width: fit-content;
+        padding-bottom: 0.45rem;
+        background:
+            linear-gradient(var(--accent), var(--accent)) 0 100% / 100% 1px,
+            linear-gradient(var(--accent), var(--accent)) 0 100% / 1px 0.6rem,
+            linear-gradient(var(--accent), var(--accent)) 100% 100% / 1px 0.6rem;
+        background-repeat: no-repeat;
+        padding-inline: 0.6rem;
+        font-family: var(--lettering);
+        font-size: 1.1875rem;
+        letter-spacing: 0.02em;
     }
 
     .relief {
@@ -510,8 +531,8 @@
     /* ------------------------------------------------------------ sizes */
     @media (width > 137rem) {
         .sheet {
-            --k: 1.35;
-            --sun-size: 150;
+            --k: 1.6;
+            --sun-size: 200;
         }
     }
 
@@ -520,13 +541,6 @@
             --k: 0.8;
             --sun-size: 80;
             --rider-x: 44%;
-        }
-    }
-
-    @media (width < 48rem) {
-        .opening {
-            grid-template-columns: minmax(0, 1fr);
-            padding-top: 0.5rem;
         }
     }
 
@@ -539,11 +553,14 @@
             --sky: 5.4rem;
             --table-head: calc(var(--margin) + 6.6rem);
 
-            height: clamp(32rem, 80svh, 44rem);
+            --rider-y: 76%;
+
+            height: clamp(37rem, 100svh - 4.6rem, 48rem);
         }
 
         .sheet-text {
             right: var(--margin);
+            max-width: none;
 
             &::before {
                 right: calc(-1 * var(--margin));
@@ -552,20 +569,15 @@
         }
     }
 
+    /* The title takes one more line: the sun waits below it. */
+    @media (width < 24rem) {
+        .sheet {
+            height: 45rem;
+        }
+    }
+
     /* A phone on its side. */
     @media (height < 34rem) and (width >= 40rem) {
-        .opening-text {
-            gap: 0.8rem;
-
-            & h1 {
-                font-size: 1.9rem;
-            }
-
-            & .lead {
-                font-size: 1rem;
-            }
-        }
-
         .sheet {
             --k: 0.62;
             --rider-x: 60%;
@@ -578,7 +590,16 @@
         }
 
         .sheet-text {
-            max-width: 40%;
+            gap: 0.8rem;
+            max-width: 44%;
+
+            & h1 {
+                font-size: 1.9rem;
+            }
+
+            & .lead {
+                font-size: 1rem;
+            }
         }
     }
 }

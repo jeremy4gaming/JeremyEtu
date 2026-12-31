@@ -409,6 +409,30 @@
         background-repeat: no-repeat;
     }
 
+    /* The dimension is taken while the page scrolls: its end stroke pulls the line across the sheet. */
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            .section.is-ruled {
+                animation: measure linear both;
+                animation-timeline: view();
+                animation-range: cover 2rem cover 22rem;
+            }
+        }
+    }
+
+    @keyframes measure {
+        from {
+            background-position:
+                0 0,
+                0% 0,
+                0 0.4rem;
+            background-size:
+                1px 0.8rem,
+                1px 0.8rem,
+                0% 1px;
+        }
+    }
+
     .section-head {
         display: flex;
         flex-wrap: wrap;
@@ -460,7 +484,7 @@
     /* ------------------------------------------------------------ projects */
     .works {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: var(--gap);
     }
 
@@ -499,12 +523,6 @@
         letter-spacing: 0.02em;
     }
 
-    @media (width < 62rem) {
-        .works {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-
     @media (width < 40rem) {
         .works {
             grid-template-columns: 1fr;
@@ -525,6 +543,11 @@
     .project img {
         width: 100%;
         box-shadow: 0 0 0 1px var(--line);
+    }
+
+    /* The same picture on two pages: it moves from one place to the other. */
+    .is-echo-heros {
+        view-transition-name: echo-heros;
     }
 
     /* A picture across the whole sheet. */
@@ -677,7 +700,38 @@
 
     /* ------------------------------------------------------------ footer: the title block, in the ground */
     .foot {
+        position: relative;
+        isolation: isolate;
         margin-top: auto;
+
+        /* Behind the last dune, the sun rises for who reaches the end. */
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            top: -1.6rem;
+            right: 16%;
+            width: clamp(4.5rem, 9vw, 8rem);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--sun);
+        }
+    }
+
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            .foot::before {
+                animation: sunrise linear both;
+                animation-timeline: view();
+                animation-range: cover 5rem cover 17rem;
+            }
+        }
+    }
+
+    @keyframes sunrise {
+        from {
+            translate: 0 100%;
+        }
     }
 
     .foot-sand {

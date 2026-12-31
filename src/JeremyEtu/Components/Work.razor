@@ -1,8 +1,7 @@
 <a class="work" href="@Href">
-    <Picture Name="@Image" Alt="@ImageAlt" Sizes="(width < 40rem) 92vw, (width < 62rem) 46vw, 30vw" />
+    <Picture Name="@Image" Alt="@ImageAlt" Sizes="(width < 40rem) 92vw, 46vw" />
     <h3>@Title</h3>
     <p>@ChildContent</p>
-    <p class="stack">@Stack</p>
 </a>
 
 @code {
@@ -17,10 +16,6 @@
 
     [Parameter, EditorRequired]
     public string ImageAlt { get; set; } = "";
-
-    /// <summary>What it is made with.</summary>
-    [Parameter, EditorRequired]
-    public string Stack { get; set; } = "";
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

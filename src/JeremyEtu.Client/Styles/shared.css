@@ -133,4 +133,99 @@
             }
         }
     }
+
+    /* From one page to the next, and from day to night, a dune rises over what was there, its crest lit. Which pages do
+       so is said in Components/PageTransition.cs. */
+    @media (prefers-reduced-motion: no-preference) {
+        ::view-transition {
+            background: #ee5c4a;
+            /* The page can already be used while the dune rises. */
+            pointer-events: none;
+        }
+
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            mix-blend-mode: normal;
+            animation: 0.65s linear both dune-over;
+        }
+
+        ::view-transition-old(root) {
+            animation-name: dune-under;
+        }
+    }
+
+    @keyframes dune-over {
+        from {
+            clip-path: shape(
+                from 0% 104%,
+                curve to 50% 104% with 17% 104% / 33% 104%,
+                curve to 100% 104% with 67% 104% / 83% 104%,
+                line to 100% 110%,
+                line to 0% 110%,
+                close
+            );
+            animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+        }
+
+        50% {
+            clip-path: shape(
+                from 0% 66%,
+                curve to 50% 50% with 17% 34% / 33% 32%,
+                curve to 100% 38% with 67% 68% / 83% 64%,
+                line to 100% 110%,
+                line to 0% 110%,
+                close
+            );
+            animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
+        }
+
+        to {
+            clip-path: shape(
+                from 0% -6%,
+                curve to 50% -6% with 17% -6% / 33% -6%,
+                curve to 100% -6% with 67% -6% / 83% -6%,
+                line to 100% 110%,
+                line to 0% 110%,
+                close
+            );
+        }
+    }
+
+    /* The other side of the same line, a little higher: between the two, the crest. */
+    @keyframes dune-under {
+        from {
+            clip-path: shape(
+                from 0% 104%,
+                curve to 50% 104% with 17% 104% / 33% 104%,
+                curve to 100% 104% with 67% 104% / 83% 104%,
+                line to 100% -20%,
+                line to 0% -20%,
+                close
+            );
+            animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+        }
+
+        50% {
+            clip-path: shape(
+                from 0% 65%,
+                curve to 50% 48.8% with 17% 32.5% / 33% 30.5%,
+                curve to 100% 37% with 67% 66.8% / 83% 62.8%,
+                line to 100% -20%,
+                line to 0% -20%,
+                close
+            );
+            animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
+        }
+
+        to {
+            clip-path: shape(
+                from 0% -7%,
+                curve to 50% -7% with 17% -7% / 33% -7%,
+                curve to 100% -7% with 67% -7% / 83% -7%,
+                line to 100% -20%,
+                line to 0% -20%,
+                close
+            );
+        }
+    }
 }

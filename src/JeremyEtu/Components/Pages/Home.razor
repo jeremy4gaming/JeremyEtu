@@ -6,15 +6,28 @@
     <script type="module" src="@Assets.Url("dist/home.js")"></script>
 </PageHead>
 
-<section class="opening">
-    <div class="opening-text">
-        <h1>Je crée des applications web et des jeux.</h1>
-        <p class="lead">Jérémy Boulet, développeur .NET. Deux jeux et un outil s’essaient ici, dans le navigateur. Un troisième jeu, Echo, se télécharge.</p>
-        <p class="actions">
-            <a class="button" href="/projets">Voir mes projets</a>
-            <a class="link" href="/sous-le-capot">Regarder sous le capot</a>
-        </p>
+<section class="sheet" data-relief aria-labelledby="accueil">
+    <div class="sheet-text">
+        <h1 id="accueil">Je crée des applications web et des jeux.</h1>
+        <p class="lead">Jérémy Boulet, développeur .NET. Ce dessin se joue, avec la vraie physique d’<a class="link" href="/journey">Horizons</a>.</p>
+        <p class="sheet-best" data-relief-best role="status">Saut à battre : 34 m</p>
     </div>
+    <Relief />
+    <div class="relief-bar">
+        <button type="button" class="relief-jump" data-relief-jump>
+            <kbd>Espace</kbd>
+            <span class="is-keys">Maintiens, puis relâche au sommet</span>
+            <span class="is-touch">Appuie, puis relâche au sommet</span>
+        </button>
+        <button type="button" class="round play-pause" data-relief-pause aria-pressed="false" aria-label="Mettre le dessin en pause"></button>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="jeux">
+    <header class="section-head">
+        <h2 id="jeux">Trois jeux</h2>
+        <a class="link" href="/projets">Tous mes projets</a>
+    </header>
     <figure class="reel" data-reel aria-label="Un extrait de chaque jeu">
         <div class="reel-screen">
             <video class="is-shown" data-reel-clip muted loop playsinline preload="none" width="1280" height="800" poster="@Assets.Url("video/horizons.avif")"
@@ -29,43 +42,23 @@
             </video>
             <span class="reel-crest" data-reel-crest></span>
             @* Still, as long as the game changes from one week to the next: a film of it would soon be out of date. *@
-            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/combat-1280.avif")" width="1280" height="720" fetchpriority="low"
+            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/combat-1280.avif")" width="1280" height="720" loading="lazy"
                  alt="Echo : six héros se battent sur un cercle de pierre entouré d’eau, sous des éclairs" />
         </div>
         <figcaption class="reel-scale">
-            <a class="is-current" data-reel-name href="/journey">Horizons</a>
-            <a data-reel-name href="/immersive">Immersive</a>
-            <a data-reel-name href="/echo">Echo</a>
+            <a class="is-current" data-reel-name href="/journey">Horizons <small>De la glisse, sur cinq paysages</small></a>
+            <a data-reel-name href="/immersive">Immersive <small>Un seul bouton, en rythme</small></a>
+            <a data-reel-name href="/echo">Echo <small>Six héros bruyants, une arène</small></a>
             <button type="button" class="round play-pause" data-reel-pause aria-pressed="false" aria-label="Mettre le film en pause"></button>
         </figcaption>
     </figure>
 </section>
 
-<section class="sheet" data-relief aria-labelledby="dessin">
-    <div class="sheet-text">
-        <h2 id="dessin">Ce dessin se joue</h2>
-        <p>Une coupe des dunes d’Horizons, avec la vraie physique du jeu. <a class="link" href="/journey">Jouer au jeu complet</a></p>
-    </div>
-    <Relief />
-    <div class="relief-bar">
-        <button type="button" class="relief-jump" data-relief-jump>
-            <kbd>Espace</kbd>
-            <span class="is-keys">Maintiens, puis relâche au sommet</span>
-            <span class="is-touch">Appuie, puis relâche au sommet</span>
-        </button>
-        <button type="button" class="round play-pause" data-relief-pause aria-pressed="false" aria-label="Mettre le dessin en pause"></button>
-    </div>
-</section>
-
-<section class="section" aria-labelledby="projets">
-    <header class="section-head">
-        <h2 id="projets">Mes autres projets</h2>
-        <a class="link" href="/projets">Tous mes projets</a>
-    </header>
+<section class="section is-ruled" aria-labelledby="aussi">
+    <h2 id="aussi">Et pour les curieux</h2>
     <div class="works">
-        <Work Href="/echo" Title="Echo" Image="echo/heros" ImageAlt="Les six héros d’Echo, du squelette chef d’orchestre au dragon rouge, devant une roue à eau" Stack="Unity, C#">Six héros drôles et bruyants dans une arène. Seul, à quatre sur le même écran ou à six en ligne. À télécharger gratuitement.</Work>
-        <Work Href="/immersive" Title="Immersive" Image="immersive" ImageAlt="Un cube bondit par-dessus une tour de pics, devant une ville, la nuit" Stack="SignalR, Three.js">Un seul bouton, au rythme de la musique. Personne en face ? Trois robots prennent le départ.</Work>
-        <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles" Stack="TypeScript, SVG">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
+        <Work Href="/sous-le-capot" Title="Sous le capot" Image="capot" ImageAlt="Le plan d’une course, avec le chemin trouvé par le robot en corail">Regarde un robot apprendre une course, puis essaie de tromper le serveur.</Work>
+        <Work Href="/draw" Title="Atelier dessin" Image="atelier" ImageAlt="Une pièce dessinée avec ses longueurs et ses angles">Trace une pièce, règle ses longueurs et ses angles, puis exporte-la à l’échelle réelle.</Work>
     </div>
 </section>
 

@@ -6,6 +6,7 @@ import { STEP } from '../../journey/world-sequence.ts';
 import { find } from '../find.ts';
 import { moveWhileSeen } from '../seen-loop.ts';
 import { createAutopilot, decide } from './autopilot.ts';
+import { keepBest, readBest, tellBest } from './best.ts';
 import { cancel, press, release } from './ride.ts';
 import { openScene, play } from './scene.ts';
 import { ReliefView } from './view.ts';
@@ -23,8 +24,25 @@ export function startRelief(root: HTMLElement) {
     const pacer = createFramePacer();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+    const record = find(root, '[data-relief-best]');
+    const sun = find<SVGPathElement>(root, '.r-disc');
+
     let idle = Number.POSITIVE_INFINITY;
     let owed = 0;
+    let best = readBest();
+    /** Whose jump it is: the ones of the drawing itself do not count. */
+    let mine = false;
+
+    const measure = () => {
+        const length = ride.x - (scene.trail[0]?.[0] ?? ride.x);
+        if (!mine || ride.landing === 'wipeout' || length <= best) return;
+        best = length;
+        keepBest(best);
+        record.textContent = tellBest(best);
+        // The sun beats once.
+        if (!calm.matches)
+            sun.animate({ transform: ['none', 'scale(1.35)', 'none'] }, { duration: 900, easing: 'ease-out' });
+    };
 
     const tick = (elapsed: number) => {
         owed = Math.min(owed + paceFrame(pacer, elapsed), LONGEST_FRAME);
@@ -32,7 +50,12 @@ export function startRelief(root: HTMLElement) {
             captureBeforeStep(interpolation, ride);
             idle += STEP;
             if (idle > IDLE) decide(pilot, ride);
-            if (play(scene)) view.drawJump();
+            const flying = !ride.grounded;
+            if (play(scene)) {
+                mine = idle <= IDLE;
+                view.drawJump();
+            }
+            if (flying && ride.grounded) measure();
         }
         blendPose(interpolation, ride, owed / STEP);
         view.draw();
@@ -82,6 +105,7 @@ export function startRelief(root: HTMLElement) {
     });
     addEventListener('blur', () => letGo(false));
 
+    record.textContent = tellBest(best);
     calm.addEventListener('change', () => drawing.setPaused(calm.matches));
     new ResizeObserver(() => view.resize()).observe(root);
     drawing.setPaused(calm.matches);
