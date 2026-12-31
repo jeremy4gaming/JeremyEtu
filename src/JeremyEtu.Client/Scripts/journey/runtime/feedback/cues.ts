@@ -1,6 +1,7 @@
 // Cues of the mechanics: grind sparks, cadence and grab rings, the glide ellipse, the landing ring (with the squash
 // of the rider) and the pickup ring. The objects are reused.
 import { BURST } from '../../particles.ts';
+import { squashRider } from '../rider-pose.ts';
 import type { JourneyState } from '../state.ts';
 
 // Sparks and dust off the stone of a rail.
@@ -27,7 +28,7 @@ export function spawnSparks(state: JourneyState, count: number, spread: number, 
 export function grindFeedback(state: JourneyState, kind: 'start' | 'joint') {
     if (kind === 'start') {
         spawnSparks(state, 8, 3.2, 2.6);
-        if (state.rider) state.rider.scale.set(1.44, 1.2, 1.35);
+        squashRider(state, 1.07, 0.89);
     } else {
         spawnSparks(state, 3, 2.2, 1.8);
     }
@@ -94,7 +95,7 @@ export function landingFeedback(
         state.pulseGrowth = 2.7;
         state.pulseFade = 2.2;
         state.pulseEllipse = true;
-        state.rider?.scale.set(1.46, 1.19, 1.35);
+        squashRider(state, 1.08, 0.88);
     } else if (kind === 'difficult') {
         pulse.material.color.setHex(0xc99478);
         pulse.scale.setScalar(0.34);
@@ -102,7 +103,7 @@ export function landingFeedback(
         state.pulseGrowth = 1.1;
         state.pulseFade = 2.8;
         state.pulseEllipse = false;
-        state.rider?.scale.set(1.54, 1.08, 1.35);
+        squashRider(state, 1.14, 0.8);
     } else if (kind === 'wipeout') {
         // Wider, slower, muted ring; the tumble itself lives in updateRider.
         pulse.material.color.setHex(0xa77c6c);
@@ -118,7 +119,7 @@ export function landingFeedback(
         state.pulseGrowth = 1.3;
         state.pulseFade = 2.8;
         state.pulseEllipse = false;
-        state.rider?.scale.set(1.38, 1.28, 1.35);
+        squashRider(state, 1.02, 0.95);
     }
 }
 

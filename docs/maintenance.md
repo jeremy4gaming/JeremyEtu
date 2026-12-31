@@ -101,7 +101,7 @@ Poids d’une première visite, mesuré fin décembre 2026, fichiers compressés
 
 | Accueil | Echo | Sous le capot | À propos | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- | --- |
-| 153 Ko, 1 138 Ko avec les deux films | 292 Ko | 103 Ko | 72 Ko | 1 324 Ko | 1 546 Ko | 2 044 Ko |
+| 149 Ko, 1 150 Ko avec les deux films | 292 Ko | 103 Ko | 72 Ko | 1 324 Ko | 1 510 Ko | 2 021 Ko |
 
 L’orchestre d’Horizons, 4 000 Ko de plus, ne se charge qu’au premier appui, et seulement si le son est activé.
 

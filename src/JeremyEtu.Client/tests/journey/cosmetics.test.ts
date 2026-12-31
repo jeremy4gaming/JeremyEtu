@@ -37,7 +37,7 @@ void test('the player wears what is equipped, and the trail takes its colour, or
     const level = await readLevel('aube-des-dunes');
     const state = Object.assign(createState(), {
         level,
-        rider: createRider(level.accentColor, await readModel('rider')),
+        rider: createRider(await readModel('rider')),
         trailPool: createTrailPool(new THREE.Scene(), '#ffffff'),
     });
     applyCosmetics(state);

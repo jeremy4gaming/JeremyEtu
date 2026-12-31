@@ -1,14 +1,22 @@
 // Rig constants mirrored from tools/build_journey_assets.py (rider()).
-export const SHOULDER_X = 0.35;
-export const SHOULDER_Y = 0.76;
+export const SHOULDER_X = 0.225;
+export const SHOULDER_Y = 0.79;
 export const GRIP_X = 0.1225; // glove centre relative to the RightArm pivot (mirror for LeftArm)
 export const GRIP_Y = -0.6;
 export const GRIP_LENGTH = Math.hypot(GRIP_X, GRIP_Y);
 export const GRIP_ANGLE_RIGHT = Math.atan2(GRIP_Y, GRIP_X);
 export const GRIP_ANGLE_LEFT = Math.atan2(GRIP_Y, -GRIP_X);
-export const WING_SPAN = 1.43; // authored grip-to-grip distance of HandWing
+export const WING_SPAN = 1.18; // authored grip-to-grip distance of HandWing
 export const WING_RAISE = 2.3; // arm angle (rad) holding the wing overhead
 export const WING_FOLD_TILT = 0.5; // furled bundle leans back while unfolding
+/** Of the model, once in the game. */
+export const RIDER_SCALE = 1.6;
+/** Turned towards the road, between its profile and the player. */
+export const BODY_TURN = 0.5;
+/** The legs go from the hip to the board: folded or stretched by what is between them. */
+export const HIP_Y = 0.3;
+export const FOOT_Y = -0.4;
+export const LEG_RANGE = [0.42, 1.12] as const;
 // Grab: tuck the board up, crouch, the grabbing glove reaches the board edge and
 // the board tilts ~20 deg toward it; the free arm balances. Hands alternate.
 export const GRAB_TILT = 0.35;
@@ -44,7 +52,5 @@ export const STRETCH_TILT = 1.1,
 
 export const BOARD_SHADE = 0.78; // darker deck separates the rider from the sand
 export const OUTFIT_MATERIAL = 'woven coat'; // coat + hood, sleeves, trousers (not the wing canopy)
-// The scarf is the rider's signature line: a faint self-glow in its own colour
-// keeps it legible at night, in mist and against dusk haze (captures: oasis
-// night, ruins), while the daylight look barely moves. Follows cosmetics.
-export const SCARF_GLOW = 0.16;
+// The scarf is the line one follows: a glow of its own colour keeps it legible at night, in mist and at dusk.
+export const SCARF_GLOW = 0.22;

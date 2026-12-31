@@ -21,10 +21,10 @@ export function shadeDeck(group: THREE.Object3D) {
     return materials;
 }
 
-export function tintScarf(scarf: THREE.Object3D, accent: THREE.Color) {
+export function tintScarf(scarf: THREE.Object3D, chosen?: THREE.ColorRepresentation) {
     const materials = ownMaterials(scarf);
     for (const { color, emissive } of materials) {
-        color.multiply(accent);
+        if (chosen !== undefined) color.set(chosen);
         emissive.copy(color).multiplyScalar(SCARF_GLOW);
     }
     return materials;

@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { requiredNode } from '../../shared/meshes.ts';
+import { createScarf } from './scarf.ts';
 import { wrap } from './shared.ts';
 import {
+    BODY_TURN,
+    FOOT_Y,
     GRAB_CROUCH,
     GRAB_EDGE_X,
     GRAB_EDGE_Y,
@@ -15,10 +18,12 @@ import {
     GRIP_LENGTH,
     GRIP_X,
     GRIP_Y,
+    HIP_Y,
     LAYOUT_ARM,
     LAYOUT_BOARD,
     LAYOUT_LEAN,
     LAYOUT_RISE,
+    LEG_RANGE,
     SHOULDER_X,
     SHOULDER_Y,
     STRETCH_DROP,
@@ -48,28 +53,29 @@ export const findRigParts = (group: THREE.Object3D) => ({
     wing: requiredNode(group, 'HandWing'),
 });
 
-const readRestPose = ({ torso, legs, board, scarf }: RigParts) => ({
+const readRestPose = ({ torso, board }: RigParts) => ({
     torsoY: torso.position.y,
     torsoRot: torso.rotation.z,
-    legsY: legs.position.y,
-    legsRot: legs.rotation.z,
     boardY: board.position.y,
     boardRot: board.rotation.z,
-    leftRot: -0.12,
-    rightRot: 0.12,
-    scarfRot: scarf.rotation.z,
+    leftRot: -0.6,
+    rightRot: 0.5,
     elapsed: 0,
 });
 
 // Procedural pose, grab / wing / trick overlays and the animate hook of one rider.
 // Base (procedural) pose written by animate(); overlays are blended on top
 // so lerped state never accumulates the grab/wing offsets.
-export function createRigPose(parts: RigParts) {
+export function createRigPose(group: THREE.Object3D, parts: RigParts) {
     const { torso, legs, board, scarf, leftArm, rightArm, wing } = parts;
     const folded = wing.scale.clone();
     const base = readRestPose(parts);
-    const restLegsY = base.legsY;
-    const restBoardY = base.boardY;
+    const bendScarf = createScarf(scarf);
+    // The lean stays in the plane of the picture, whatever the turn.
+    torso.rotation.order = 'ZYX';
+    torso.rotation.y = BODY_TURN;
+    const across = SHOULDER_X * Math.cos(BODY_TURN),
+        deep = SHOULDER_X * Math.sin(BODY_TURN);
     const pose = { grab: 0, grabSide: -1, wing: 0, tuck: 0, layout: 0, stretch: 0 };
 
     const applyPose = () => {
@@ -90,24 +96,27 @@ export function createRigPose(parts: RigParts) {
             base.torsoY - GRAB_CROUCH * g * (1 - st) + 0.03 * w - TUCK_CROUCH * tk + LAYOUT_RISE * lo + 0.03 * st;
         torso.rotation.z = torsoRot;
         torso.position.y = torsoY;
-        legs.rotation.z = lerp(lerp(base.legsRot, side * 0.16 * (1 + st), g), -0.22, w) * (1 - 0.6 * lo);
-        legs.position.y = base.legsY + pull;
         const boardRot =
             lerp(base.boardRot + side * GRAB_TILT * g * (1 + STRETCH_TILT * st), -0.14, w) + LAYOUT_BOARD * lo;
         const boardY = base.boardY + pull;
         board.rotation.z = boardRot;
         board.position.y = boardY;
-        scarf.rotation.z = base.scarfRot - 0.1 * w;
+        const leg = THREE.MathUtils.clamp((HIP_Y + torsoY - FOOT_Y - boardY) / (HIP_Y - FOOT_Y), ...LEG_RANGE);
+        legs.rotation.z = boardRot * 0.9;
+        legs.scale.y = leg;
+        legs.position.y = boardY + FOOT_Y * (1 - leg);
+        scarf.rotation.z = torsoRot;
+        scarf.position.y = torsoY;
 
         // Shoulders ride on the torso (it pivots at the rider origin).
         const cos = Math.cos(torsoRot),
             sin = Math.sin(torsoRot);
-        const lx = -SHOULDER_X * cos - SHOULDER_Y * sin,
-            ly = -SHOULDER_X * sin + SHOULDER_Y * cos + torsoY;
-        const rx = SHOULDER_X * cos - SHOULDER_Y * sin,
-            ry = SHOULDER_X * sin + SHOULDER_Y * cos + torsoY;
-        leftArm.position.set(lx, ly, 0);
-        rightArm.position.set(rx, ry, 0);
+        const lx = -across * cos - SHOULDER_Y * sin,
+            ly = -across * sin + SHOULDER_Y * cos + torsoY;
+        const rx = across * cos - SHOULDER_Y * sin,
+            ry = across * sin + SHOULDER_Y * cos + torsoY;
+        leftArm.position.set(lx, ly, deep);
+        rightArm.position.set(rx, ry, -deep);
 
         let leftRot = base.leftRot,
             rightRot = base.rightRot,
@@ -173,20 +182,23 @@ export function createRigPose(parts: RigParts) {
         const response = Math.min(1, delta * 10);
         const bounce = grounded ? Math.sin(elapsed * (5 + speed * 0.3)) * 0.022 : 0;
         base.elapsed = elapsed;
-        base.torsoY = THREE.MathUtils.lerp(base.torsoY, bounce - charge * 0.13, response);
+        base.torsoY = THREE.MathUtils.lerp(base.torsoY, bounce - charge * 0.24 - (grounded ? 0.05 : 0), response);
         base.torsoRot = THREE.MathUtils.lerp(
             base.torsoRot,
             grounded ? -0.12 - charge * 0.23 : THREE.MathUtils.clamp(-verticalVelocity * 0.024, -0.36, 0.36),
             response
         );
-        base.legsRot = THREE.MathUtils.lerp(base.legsRot, grounded ? charge * 0.18 : -0.13, response);
-        base.leftRot = -0.12 + Math.sin(elapsed * 5.2) * (grounded ? 0.04 : 0.2);
-        base.rightRot = 0.12 + Math.cos(elapsed * 4.7) * (grounded ? 0.04 : 0.2);
+        // The arms find the balance: low and back for the push, wide open in the air.
+        const open = grounded
+            ? 0.75 - charge * 0.5
+            : 1.25 - THREE.MathUtils.clamp(verticalVelocity * 0.03, -0.35, 0.35);
+        const sway = grounded ? 0.05 : 0.13;
+        base.leftRot = lerp(base.leftRot, -open - charge * 0.35 + Math.sin(elapsed * 5.2) * sway, response);
+        base.rightRot = lerp(base.rightRot, open * 0.85 - charge * 0.3 + Math.cos(elapsed * 4.7) * sway, response);
         base.boardRot = THREE.MathUtils.lerp(base.boardRot, grounded ? 0 : Math.PI / 18, response);
-        base.scarfRot = Math.sin(elapsed * 7.4) * 0.11 + (grounded ? -0.06 : -0.19);
-        base.legsY = restLegsY;
-        base.boardY = restBoardY;
         applyPose();
+        const heading = grounded ? group.rotation.z : Math.atan2(verticalVelocity, Math.max(speed, 1));
+        bendScarf({ elapsed, delta, speed, heading }, group.rotation.z + scarf.rotation.z);
     };
 
     // From 0 to 1, eased by the caller. They are drawn by `animate`, which always comes after them.

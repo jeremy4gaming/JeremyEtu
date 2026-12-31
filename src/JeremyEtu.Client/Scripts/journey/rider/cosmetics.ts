@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { OUTFIT_MATERIAL, SCARF_GLOW } from './rig.ts';
 import { isMesh, type OwnedMesh } from './shared.ts';
 
-/** Null keeps the look of the game: the colours of the model, and for the scarf the accent of the landscape. */
+/** Null keeps the look of the game: the colours of the model. */
 interface WornColors {
     outfit: THREE.Color | null;
     board: THREE.Color | null;

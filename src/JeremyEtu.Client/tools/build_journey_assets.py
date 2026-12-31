@@ -315,50 +315,49 @@ def limb(asset, name, joints, material, parent, sides=10, steps=3):
 def rider():
     """Ysé, seen from +Z and riding towards +X: a hooded coat, a scarf in the wind, and the bell of her grandmother."""
     a = Asset('rider', 'cloth', (1024, 128, 256))
-    cloth = a.material('woven coat', (.075, .235, .42), True)
-    trim = a.material('embroidered hem', (.86, .47, .17), True)
+    cloth = a.material('woven coat', (.03, .13, .4), True)
+    trim = a.material('embroidered hem', (.95, .74, .42), True)
+    wool = a.material('windblown scarf', (.84, .055, .03), True)
     leather = a.material('weathered leather', (.3, .16, .11), True)
     skin = a.material('face', (.72, .44, .3), roughness=.78)
     metal = a.material('brass', (.8, .56, .22), metallic=.72, roughness=.29)
     glass = a.material('goggle glass', (.1, .38, .42), metallic=.28, roughness=.17)
     deck = a.material('carved sandboard', (.72, .48, .25), True, roughness=.48)
     root = a.node('Traveler')
-    sandboard(a, deck, trim, leather, a.node('Board', root))
+    board = a.node('Board', root)
+    sandboard(a, deck, trim, leather, board)
 
     legs = a.node('Legs', root)
     for side in (-1, 1):
-        limb(a, 'Tailored trouser', [(side * .1, .26, 0, .1), (side * .16, .14, 0, .12), (side * .28, -.05, .05, .11),
-                                     (side * .33, -.2, .04, .085), (side * .33, -.26, .03, .08)], cloth, legs)
+        limb(a, 'Tailored trouser', [(side * .07, .3, 0, .09), (side * .13, .16, .02, .105), (side * .26, -.03, .07, .095),
+                                     (side * .33, -.19, .045, .078), (side * .33, -.28, .03, .072)], cloth, legs)
         limb(a, 'Boot', [(side * .33, -.13, .055, .05), (side * .33, -.14, .055, .108), (side * .33, -.2, .04, .102),
                          (side * .335, -.3, .035, .09), (side * .34, -.36, .06, .085), (side * .34, -.4, .06, .001)],
-             leather, legs)
+             leather, board)
         limb(a, 'Boot', [(side * .34, -.345, -.07, .001), (side * .34, -.345, -.04, .06), (side * .345, -.34, .08, .08),
-                         (side * .35, -.35, .17, .072), (side * .35, -.355, .225, .045), (side * .35, -.355, .245, .001)], leather, legs)
+                         (side * .35, -.35, .17, .072), (side * .35, -.355, .225, .045), (side * .35, -.355, .245, .001)], leather, board)
         limb(a, 'Boot cuff', [(side * .33, -.115, .06, .095), (side * .33, -.14, .055, .118),
-                              (side * .33, -.165, .05, .1)], trim, legs, steps=2)
+                              (side * .33, -.165, .05, .1)], trim, board, steps=2)
 
     torso = a.node('Torso', root)
     # The wind of the ride pushes the skirt of the coat back.
-    skirt = lambda y, out=0: (-.16 * (.4 - y) ** 1.4, y, 0, .25 + (.36 - y) * .44 + out, .2 + (.36 - y) * .31 + out,
-                              .01 + (.36 - y) * .15)
-    sewn(a, 'Fitted travel coat', [(.01, .97, 0, .08, .08, 0), (0, .9, 0, .2, .15, 0), (0, .8, 0, .29, .19, 0),
-                                   (0, .64, 0, .285, .2, 0), (0, .47, 0, .235, .18, 0), skirt(.36),
-                                   skirt(.2), skirt(.06), skirt(-.05)],
+    skirt = lambda y, out=0: (-.3 * (.42 - y) ** 1.5, y, 0, .185 + (.38 - y) * .5 + out, .165 + (.38 - y) * .4 + out,
+                              .01 + (.38 - y) * .2)
+    sewn(a, 'Fitted travel coat', [(.01, .97, 0, .07, .07, 0), (0, .9, 0, .15, .13, 0), (0, .8, 0, .2, .16, 0),
+                                   (0, .64, 0, .2, .165, 0), (0, .49, 0, .172, .15, 0), skirt(.36),
+                                   skirt(.2), skirt(.04), skirt(-.1)],
          cloth, torso, 36, folds=(9, .4))
-    sewn(a, 'Coat border', [skirt(.015, .002), skirt(.01, .012), skirt(-.055, .012), skirt(-.06, -.03)],
+    sewn(a, 'Coat border', [skirt(-.03, .002), skirt(-.035, .012), skirt(-.105, .012), skirt(-.11, -.03)],
          trim, torso, 36, 1, (9, .4))
-    sewn(a, 'Belt', [(0, .455, 0, .23, .175, 0), (0, .45, 0, .255, .2, 0), (0, .39, 0, .262, .208, 0),
-                     (0, .385, 0, .24, .19, 0)], leather, torso, 24, 1)
-    # A short cape over the shoulders.
-    sewn(a, 'Fitted travel coat', [(0, .99, 0, .13, .12, 0), (-.005, .92, 0, .24, .19, 0),
-                                   (-.02, .83, 0, .37, .25, .015), (-.04, .7, 0, .43, .29, .04)],
+    sewn(a, 'Belt', [(0, .475, 0, .165, .145, 0), (0, .47, 0, .19, .168, 0), (0, .41, 0, .194, .172, 0),
+                     (0, .405, 0, .17, .15, 0)], leather, torso, 24, 1)
+    # A cape over the shoulders, which hides where the arms start.
+    sewn(a, 'Fitted travel coat', [(0, 1., 0, .1, .1, 0), (-.005, .94, 0, .19, .165, 0),
+                                   (-.025, .83, 0, .285, .225, .015), (-.06, .66, 0, .36, .285, .05)],
          cloth, torso, 32, folds=(7, 1))
-    sewn(a, 'Coat border', [(-.036, .725, 0, .425, .287, .037), (-.04, .7, 0, .442, .3, .04),
-                            (-.041, .685, 0, .44, .298, .042), (-.041, .69, 0, .41, .27, .042)],
+    sewn(a, 'Coat border', [(-.054, .69, 0, .352, .279, .045), (-.06, .665, 0, .372, .296, .05),
+                            (-.062, .645, 0, .372, .296, .052), (-.062, .65, 0, .335, .26, .052)],
          trim, torso, 32, 1, (7, 1))
-    for lift, radius in ((.965, .175), (1.035, .165)):
-        limb(a, 'Neck wrap', [(.02 + radius * math.cos(t), lift + .02 * math.cos(t), .02 + radius * .9 * math.sin(t), .06)
-                              for t in (math.tau * k / 12 - math.pi / 2 for k in range(14))], trim, torso, 8, 2)
     bell(a, metal, leather, torso)
     head(a, cloth, trim, skin, metal, glass, torso)
 
@@ -366,29 +365,32 @@ def rider():
     for label, side in (('LeftArm', -1), ('RightArm', 1)):
         # The node turns at the shoulder, and its glove is at GRIP: the poses of pose.ts count on both.
         arm = arms[label] = a.node(label, root)
-        a.doc['nodes'][arm]['translation'] = [side * .35, SHOULDER_Y, 0]
+        a.doc['nodes'][arm]['translation'] = [side * SHOULDER_X, SHOULDER_Y, 0]
         x, y, z = GRIP
-        limb(a, 'Coat sleeve', [(-.05 * side, .06, 0, .03), (-.03 * side, .045, 0, .1), (.05 * side, -.05, -.01, .125),
-                                (.15 * side, -.27, -.05, .1), (.145 * side, -.43, .02, .1), (.13 * side, -.5, .05, .112),
-                                (.13 * side, -.505, .05, .06)], cloth, arm)
-        limb(a, 'Sleeve border', [(.135 * side, -.465, .04, .1), (.132 * side, -.485, .045, .121),
-                                  (.13 * side, -.512, .053, .118), (.13 * side, -.515, .055, .08)], trim, arm, steps=2)
-        limb(a, 'Glove', [(.13 * side, -.47, .04, .05), (.128 * side, -.53, .06, .066), (x * side, y, z, .08),
-                          (x * side * .95, y - .065, z + .01, .06), (x * side * .93, y - .09, z + .01, .015)], leather, arm)
+        limb(a, 'Coat sleeve', [(-.05 * side, .05, 0, .03), (-.03 * side, .035, 0, .075), (.03 * side, -.05, -.01, .09),
+                                (.1 * side, -.27, -.04, .07), (.12 * side, -.42, .02, .078), (.125 * side, -.5, .05, .1),
+                                (.125 * side, -.505, .05, .05)], cloth, arm)
+        limb(a, 'Sleeve border', [(.126 * side, -.465, .04, .09), (.126 * side, -.485, .045, .108),
+                                  (.125 * side, -.512, .053, .107), (.125 * side, -.515, .055, .07)], trim, arm, steps=2)
+        limb(a, 'Glove', [(.125 * side, -.47, .04, .045), (.125 * side, -.53, .06, .056), (x * side, y, z, .068),
+                          (x * side * .95, y - .06, z + .01, .05), (x * side * .93, y - .09, z + .01, .015)], leather, arm)
         limb(a, 'Glove', [(x * side * .8, y + .03, z + .04, .02), (x * side * .55, y - .01, z + .07, .032),
                           (x * side * .45, y - .05, z + .075, .012)], leather, arm, 8, 3)
 
     scarf = a.node('Scarf', root)
-    for reach, lift, depth, width in ((1.42, .3, .06, .19), (1.02, .08, -.05, .16)):
+    # Two straight ends, along SCARF_KNOT and SCARF_RISE: rider/scarf.ts bends them in the wind.
+    for reach, depth, width in ((1.75, .13, .21), (1.15, .05, .17)):
         rows = []
-        for step in range(17):
-            t = step / 16
-            wave = math.sin(t * 7.5 + depth * 30) * .075 * t
-            x, y = -.1 - reach * t, .96 + lift * t + wave
-            half = width / 2 * (.62 + .5 * math.sin(math.pi * min(1, t * 1.15)) - .22 * t)
-            rows.append([(x + .03 * k, y + half * k, depth + .1 + .05 * math.sin(t * 9 + k * 1.4) * t)
-                         for k in (-1, 0, 1)])
-        sheet(a, 'Windblown scarf', rows, trim, scarf, (.5, 3))
+        for step in range(25):
+            t = step / 24
+            half = width / 2 * (.55 + .6 * math.sin(math.pi * min(1, t * 1.1)) ** .8 - .2 * t)
+            x, y = SCARF_KNOT[0] - reach * t, SCARF_KNOT[1] + SCARF_RISE * reach * t
+            rows.append([(x, y + half * k, depth + .03 * math.sin(t * 9 + k * 1.4) * t) for k in (-1, 0, 1)])
+        sheet(a, 'Windblown scarf', rows, wool, scarf, (.5, 3))
+    neck = a.node('Neck', scarf)
+    for lift, radius in ((.975, .15), (1.05, .15)):
+        limb(a, 'Neck wrap', [(.02 + radius * math.cos(t), lift + .025 * math.cos(t), .02 + radius * .95 * math.sin(t), .062)
+                              for t in (math.tau * k / 12 - math.pi / 2 for k in range(14))], wool, neck, 8, 2)
     hand_wing(a, arms['RightArm'], cloth, leather, metal)
     a.save()
 
@@ -415,8 +417,8 @@ def sandboard(a, deck, trim, leather, parent):
 
 def bell(a, metal, leather, parent):
     """Hung from the belt, where the player sees it."""
-    x, y, z = .1, .23, .27
-    limb(a, 'Bell cord', [(x, .42, .2, .012), (x + .01, .36, .245, .012), (x, y + .07, z, .012)], leather, parent, 6, 2)
+    x, y, z = .08, .24, .25
+    limb(a, 'Bell cord', [(x, .43, .165, .012), (x + .01, .36, .22, .012), (x, y + .07, z, .012)], leather, parent, 6, 2)
     sewn(a, 'Bell', [(x, y + .075, z, .008, .008, 0), (x, y + .07, z, .03, .03, 0), (x, y + .03, z, .046, .046, 0),
                      (x, y - .02, z, .056, .056, 0), (x, y - .045, z, .078, .078, 0), (x, y - .05, z, .062, .062, 0)],
          metal, parent, 14, 1)
@@ -426,9 +428,9 @@ def bell(a, metal, leather, parent):
 
 def head(a, cloth, trim, skin, metal, glass, parent):
     """Turned towards the road, three quarters from the player. Built facing +Z, then turned."""
-    turn, center = math.radians(52), (.03, 1.24, .02)
-    c, s = math.cos(turn), math.sin(turn)
-    place = lambda x, y, z: (center[0] + x * c + z * s, center[1] + y, center[2] - x * s + z * c)
+    turn, center, big = math.radians(12), (.03, 1.29, .02), 1.16
+    c, s = math.cos(turn) * big, math.sin(turn) * big
+    place = lambda x, y, z: (center[0] + x * c + z * s, center[1] + y * big, center[2] - x * s + z * c)
     # `sewn` stacks its rings upwards: here they go from the back of the head to its front.
     forward = lambda point: place(point[0], point[2], point[1])
     sewn(a, 'Hood', [(0, -.5, .015, .005, .005, 0), (0, -.42, .03, .035, .03, 0), (0, -.3, .035, .1, .09, 0),
@@ -457,11 +459,15 @@ def head(a, cloth, trim, skin, metal, glass, parent):
     patch('Goggle lens', glass, .161, math.radians(59), math.radians(5), math.radians(32), .003)
 
 
-# Shoulder pivot height and the glove centre relative to the RightArm pivot
+# Where the ends of the scarf leave the neck, and how much they rise for a unit of length (rider/scarf.ts has the same).
+SCARF_KNOT = (-.08, 1.0)
+SCARF_RISE = .12
+# Shoulder pivot and the glove centre relative to the RightArm pivot
 # (mirror x for LeftArm). Rider.js keeps matching constants for the poses.
-SHOULDER_Y = .76
+SHOULDER_X = .225
+SHOULDER_Y = .79
 GRIP = (.1225, -.6, .08)
-WING_SPAN = 1.43  # grip-to-grip distance with both arms raised (Rider.js WING_RAISE)
+WING_SPAN = 1.18  # grip-to-grip distance with both arms raised (rider/rig.ts, WING_RAISE)
 
 
 def tube(asset, name, path, radius, material, parent, sides=5):
@@ -554,18 +560,18 @@ def landscape():
     plane(a, 'Oasis water', [(0, 0, 0), (11, 0, 0), (0, .6, 0), (11, .6, 0)], sand, root)
     for layer, depth, height in ((0, -48, 5.4), (1, -32, 3.8), (2, -19, 2.9)):
         vertices, uvs, faces = [], [], []
-        for col in range(65):
-            x = 48 * col / 64
+        # Its crest is the skyline of the game: fine enough to stay a curve. Under it, nothing to see.
+        columns = 192
+        for col in range(columns + 1):
+            x = 48 * col / columns
             phase = x * math.tau / 48
             crest = (math.sin(phase + layer * 1.9) * .38 +
                      max(0, math.cos(phase * 2 + layer * 1.3)) ** 5) * height
-            for row in range(6):
-                vertices.append((x, crest + 1.2 - row * 9, depth - row * .2))
-                uvs.append((x / 30, row / 5))
-        for col in range(64):
-            for row in range(5):
-                i = col * 6 + row
-                faces.extend(((i, i + 6, i + 1), (i + 6, i + 7, i + 1)))
+            for row in range(2):
+                vertices.append((x, crest + 1.2 - row * 45, depth - row))
+                uvs.append((x / 30, row))
+        for i in range(0, 2 * columns, 2):
+            faces.extend(((i, i + 1, i + 2), (i + 2, i + 1, i + 3)))
         a.mesh(f'Distant ridge {layer}', vertices, uvs, faces, cliff, root)
     a.save()
 
@@ -774,8 +780,13 @@ def scenery():
     # Rare, immediately recognizable silhouettes for each stage of the journey.
     balloon = a.node('DesertBalloon', root)
     loft(a, 'Balloon basket', [(0, .3, 0, .33, .27), (0, .65, 0, .43, .33)], bark, balloon, 16)
-    loft(a, 'Sail balloon', [(0, 1.5, 0, .08, .08), (0, 2.2, 0, .72, .67),
-        (0, 3.25, 0, .86, .82), (0, 4.15, 0, .28, .28), (0, 4.3, 0, .01, .01)], glow, balloon, 20)
+    for x, z in ((-.36, -.2), (-.36, .2), (.36, -.2), (.36, .2)):
+        limb(a, 'Balloon basket', [(x, .6, z, .014), (x * 1.25, 1.1, z * 1.2, .014), (x * 1.5, 1.62, z * 1.5, .014)],
+             bark, balloon, 5, 1)
+    # Its gores swell between the seams.
+    sewn(a, 'Sail balloon', [(0, 1.5, 0, .3, .28, .02), (0, 1.75, 0, .5, .47, .04), (0, 2.3, 0, .93, .88, .05),
+        (0, 2.95, 0, 1.16, 1.1, .05), (0, 3.55, 0, 1.06, 1., .05), (0, 4.05, 0, .66, .62, .04),
+        (0, 4.26, 0, .28, .26, .02), (0, 4.3, 0, .01, .01, 0)], glow, balloon, 48, 3, (12, 0))
     gate = a.node('CanyonGate', root)
     for side in (-1, 1):
         loft(a, 'Canyon gate tower', [(side * 1.45, -.4, 0, .69, .55),

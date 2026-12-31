@@ -40,7 +40,7 @@ function buildWorld(state: JourneyState, level: JourneyLevel) {
     scene.add(...environment.parallaxMeshes);
     createChunkInstances(state, level);
     createFeatureMeshes(state, level);
-    const rider = createRider(level.accentColor, required(state.assets, 'assets').rider);
+    const rider = createRider(required(state.assets, 'assets').rider);
     state.rider = rider;
     rider.traverse((child) => {
         if (isMesh(child)) child.castShadow = true;

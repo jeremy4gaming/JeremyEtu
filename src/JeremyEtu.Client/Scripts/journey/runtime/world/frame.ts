@@ -3,6 +3,8 @@
 import { required } from '../../../shared/required.ts';
 import { animateScenery } from '../../scenery.ts';
 import { biomeKind } from '../../world-sequence.ts';
+import { breathe } from '../rider-pose.ts';
+import { prefersReducedMotion } from '../settings.ts';
 import type { JourneyLevel, JourneyState } from '../state.ts';
 import { cullChunkInstances } from './chunk-instances.ts';
 import { THERMAL_DUST, animateThermals } from './features.ts';
@@ -10,6 +12,7 @@ import { stormWeather, updateWeather, updateWeatherParticles } from './weather.t
 
 // Per rendered frame, after the camera has moved.
 export function animateWorld(state: JourneyState, delta: number) {
+    if (!state.playing && !prefersReducedMotion(state.settings)) breathe(state, delta);
     cullChunkInstances(state);
     animateThermals(state);
     // The camera keeps the dunes balloon in its sky band (not in photo mode).

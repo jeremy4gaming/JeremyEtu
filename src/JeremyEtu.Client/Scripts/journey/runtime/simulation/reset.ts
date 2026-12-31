@@ -1,6 +1,7 @@
 import { disposeObject } from '../../dispose.ts';
 import { createFlow, flowRules } from '../../flow-mode.ts';
 import { createStorm } from '../../storm.ts';
+import { RIDER_SCALE } from '../../rider/rig.ts';
 import { resetInput } from '../input.ts';
 import { onboardingFlowMask, onboardingMask } from '../onboarding.ts';
 import { resetVfx } from '../feedback.ts';
@@ -37,7 +38,7 @@ function resetVisuals(state: JourneyState) {
         ring.material.opacity = 0;
         ring.visible = false;
     }
-    state.rider?.scale.setScalar(1.35);
+    state.rider?.scale.setScalar(RIDER_SCALE);
     state.trailPool?.clear();
     resetVfx(state);
     for (const chunk of state.chunks.values()) disposeObject(chunk);

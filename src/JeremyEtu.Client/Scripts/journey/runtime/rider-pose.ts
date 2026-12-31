@@ -12,9 +12,11 @@ import { WIPEOUT_DURATION } from '../combo.ts';
 import { grabAmount, GRAB_POSE } from '../features.ts';
 import { RIDER_Z, easeToward, trickPoseTargets } from '../vfx-rules.ts';
 import { pathSlope } from './track.ts';
+import { RIDER_SCALE } from '../rider/rig.ts';
 import type { JourneyState } from './state.ts';
 
-const RIDER_SCALE = 1.35;
+/** Speed that the scarf believes in when nothing moves. */
+const IDLE_WIND = 12;
 const RAIL_CROUCH = 0.45; // charge-equivalent crouch while riding stone
 const WING_EASE = 6; // 1/s towards open/closed
 const GUST_LEAN_HEAD = 0.085; // rad forward at a full headwind gust
@@ -135,6 +137,16 @@ function applyScale(state: JourneyState, rider: Rider, crouch: number, delta: nu
         rider.scale.x = THREE.MathUtils.lerp(rider.scale.x, RIDER_SCALE, Math.min(1, delta * 12));
         rider.scale.y = THREE.MathUtils.lerp(rider.scale.y, RIDER_SCALE, Math.min(1, delta * 12));
     }
+}
+
+/** On the menus, no run moves the rider: the wind does. */
+export function breathe(state: JourneyState, delta: number) {
+    state.rider?.userData.animate(riderTime(state), IDLE_WIND, true, 0, 0, delta);
+}
+
+/** A blow, that `updateRider` lets go of. */
+export function squashRider({ rider }: JourneyState, across: number, up: number) {
+    rider?.scale.set(RIDER_SCALE * across, RIDER_SCALE * up, RIDER_SCALE);
 }
 
 export function updateRider(state: JourneyState, delta: number) {

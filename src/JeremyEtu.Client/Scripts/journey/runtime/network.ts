@@ -5,6 +5,7 @@ import { disposeObject } from '../dispose.ts';
 import { isClosed, isConnected, presenceHub } from '../../shared/presence-hub.ts';
 import type { LocalPresence, PlayerPresence } from '../../shared/presence-hub.ts';
 import { createRider, type Rider } from '../rider.ts';
+import { RIDER_SCALE } from '../rider/rig.ts';
 import type { JourneyState } from './state.ts';
 import { terrainHeight } from './track.ts';
 
@@ -16,6 +17,8 @@ export interface RemoteRider {
 }
 
 const SCARF = '#ffe6b6';
+/** The others, next to the coral one of the player. */
+const THEIR_SCARF = '#2f9fc0';
 /** Below this height, a rider is on the sand. */
 const ON_THE_GROUND = 0.3;
 
@@ -81,8 +84,8 @@ function upsertRemote(state: JourneyState, presence: PlayerPresence) {
     if (!state.scene || !state.level || !state.assets || presence.levelId !== room(state.level.id)) return;
     let remote = state.remote.get(presence.connectionId);
     if (!remote) {
-        const group = createRider('#c6eff7', state.assets.rider);
-        group.scale.setScalar(1.24);
+        const group = createRider(state.assets.rider, THEIR_SCARF);
+        group.scale.setScalar(RIDER_SCALE * 0.92);
         group.position.set(presence.x, 0, 1.1);
         state.scene.add(group);
         remote = { group, presence, height: presence.y };
@@ -115,7 +118,7 @@ export function updateRemotes(state: JourneyState, delta: number) {
         const { group, presence } = remote;
         remote.height = damp(remote.height, presence.y, 9, delta);
         group.position.x = damp(group.position.x, presence.x, 9, delta);
-        group.position.y = terrainHeight(state, group.position.x) + remote.height + 0.12;
+        group.position.y = terrainHeight(state, group.position.x) + remote.height + 0.2;
         group.rotation.z = damp(group.rotation.z, presence.rotation, 8, delta);
         group.userData.animate(time, state.speed, remote.height < ON_THE_GROUND, 0, 0, delta);
     }

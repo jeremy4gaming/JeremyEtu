@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { createTrace, ghostPoseAt, recordPose } from '../meta/ghost-trace.ts';
 import { disposeObject } from '../dispose.ts';
+import { RIDER_SCALE } from '../rider/rig.ts';
 import { announce } from './feedback.ts';
 import { bakeGhostRider, type GhostBake } from './ghost/bake.ts';
 import type { GhostPlan } from './meta-bridge/ghosts.ts';
@@ -64,7 +65,7 @@ function ghostRider(state: JourneyState): THREE.Group | null {
     const group = new THREE.Group();
     group.name = 'Ghost';
     group.add(mesh);
-    group.scale.setScalar(state.rider?.scale.x ?? 1.35);
+    group.scale.setScalar(RIDER_SCALE);
     group.visible = false;
     return group;
 }

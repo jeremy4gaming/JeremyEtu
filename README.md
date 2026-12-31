@@ -70,8 +70,8 @@ connue : le serveur sait qu’une course est possible, pas qui l’a jouée.
 
 | Première visite | Avant | Aujourd’hui |
 | --- | --- | --- |
-| L’accueil, à l’ouverture | 3 084 Ko | **153 Ko** |
-| Horizons, le jeu en 3D | 7 450 Ko | **2 044 Ko** |
+| L’accueil, à l’ouverture | 3 084 Ko | **149 Ko** |
+| Horizons, le jeu en 3D | 7 450 Ko | **2 021 Ko** |
 
 - Plus de 800 tests à chaque envoi de code, dans Chrome, Firefox et le moteur de Safari, avec les règles d’accessibilité d’axe.
 - Au moins 90 % du code du serveur et 88 % des scripts sont couverts, sinon la CI refuse.
