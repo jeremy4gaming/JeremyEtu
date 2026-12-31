@@ -1,7 +1,7 @@
 @page "/"
 
 <PageHead Title="Jérémy Boulet, développeur .NET et jeux"
-          Description="Jérémy Boulet, développeur .NET : applications web, jeux dans le navigateur et Echo, un jeu de plateforme 3D en développement avec Unity.">
+          Description="Jérémy Boulet, développeur .NET : applications web, jeux dans le navigateur et Echo, un jeu d’arène fait avec Unity, à télécharger gratuitement.">
     <link rel="stylesheet" href="@Assets.Url("dist/styles/home.css")" />
     <script type="module" src="@Assets.Url("dist/home.js")"></script>
 </PageHead>
@@ -9,7 +9,7 @@
 <section class="opening">
     <div class="opening-text">
         <h1>Je crée des applications web et des jeux.</h1>
-        <p class="lead">Jérémy Boulet, développeur .NET. Deux jeux et un outil s’essaient ici, dans le navigateur. Le prochain, Echo, se prépare avec Unity.</p>
+        <p class="lead">Jérémy Boulet, développeur .NET. Deux jeux et un outil s’essaient ici, dans le navigateur. Un troisième jeu, Echo, se télécharge.</p>
         <p class="actions">
             <a class="button" href="/projets">Voir mes projets</a>
             <a class="link" href="/echo">Découvrir Echo</a>
@@ -28,14 +28,14 @@
                 <source src="@Assets.Url("video/immersive.mp4")" type="video/mp4" />
             </video>
             <span class="reel-crest" data-reel-crest></span>
-            @* The day the game has pictures of its own, a video takes the place of this one. *@
-            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/arrivee-1280.avif")" width="1280" height="720" fetchpriority="low"
-                 alt="Echo, image de concept : un village à toits rouges au pied d’un grand moulin" />
+            @* Still, as long as the game changes from one week to the next: a film of it would soon be out of date. *@
+            <img data-reel-clip data-seconds="6" src="@Assets.Url("img/echo/combat-1280.avif")" width="1280" height="720" fetchpriority="low"
+                 alt="Echo : six héros se battent sur un cercle de pierre entouré d’eau, sous des éclairs" />
         </div>
         <figcaption class="reel-scale">
             <a class="is-current" data-reel-name href="/journey">Horizons</a>
             <a data-reel-name href="/immersive">Immersive</a>
-            <a data-reel-name href="/echo">Echo <small>image de concept</small></a>
+            <a data-reel-name href="/echo">Echo</a>
             <button type="button" class="round play-pause" data-reel-pause aria-pressed="false" aria-label="Mettre le film en pause"></button>
         </figcaption>
     </figure>
@@ -58,12 +58,12 @@
 </section>
 
 <section class="project is-first" aria-labelledby="echo">
-    <Picture Name="echo/arrivee" Height="1080" Alt="Un pont de bois mène à un village à toits rouges, au pied d’un grand moulin" Sizes="(width < 62rem) 92vw, 54vw" />
+    <Picture Name="echo/heros" Height="1080" Alt="Les six héros d’Echo, du squelette chef d’orchestre au dragon rouge, devant une roue à eau" Sizes="(width < 62rem) 92vw, 54vw" />
     <div>
-        <h2 id="echo">Echo, mon prochain jeu</h2>
-        <p>Un monde lumineux est devenu muet. Brin, un petit écho, lui rend sa musique. Un jeu de plateforme 3D fait avec Unity, en développement, pour PC et Mac.</p>
+        <h2 id="echo">Echo, une arène à six</h2>
+        <p>Six héros drôles et bruyants, une arène posée sur l’eau, et le décor qui se mêle de tout. Seul, à quatre sur le même écran ou à six en ligne.</p>
+        <p>Fait avec Unity, gratuit, pour Windows, Mac et Linux. L’aventure viendra ensuite.</p>
         <p class="actions"><a class="button" href="/echo">Découvrir Echo</a></p>
-        <p class="caption">Image de concept, faite dans Blender.</p>
     </div>
 </section>
 

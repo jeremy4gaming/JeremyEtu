@@ -98,11 +98,11 @@ Le tableau « Ce que pèse le site », dans `Hood.razor`, est écrit à la main 
 
 Toujours sur une version publiée, avec `ASPNETCORE_ENVIRONMENT=Production` : en développement, rien n’est compressé ni gardé en cache.
 
-Poids d’une première visite, mesuré le 25 décembre 2026, fichiers compressés :
+Poids d’une première visite, mesuré fin décembre 2026, fichiers compressés :
 
 | Accueil | Echo | Projets | Atelier | Immersive | Horizons |
 | --- | --- | --- | --- | --- | --- |
-| 1 069 Ko | 299 Ko | 169 Ko | 1 291 Ko | 1 507 Ko | 7 278 Ko |
+| 1 157 Ko | 292 Ko | 170 Ko | 1 291 Ko | 1 507 Ko | 7 278 Ko |
 
 Plus de la moitié d’Horizons, 3 900 Ko, est son orchestre : il se charge derrière le menu, et seulement si le son est activé.
 

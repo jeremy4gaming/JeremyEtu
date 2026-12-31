@@ -1,6 +1,6 @@
 # Jeux
 
-Retour au [README](../README.md). Deux jeux se jouent dans le navigateur, Horizons et Immersive. Echo est en développement avec Unity, dans son propre
+Retour au [README](../README.md). Deux jeux se jouent dans le navigateur, Horizons et Immersive. Echo se fait avec Unity, dans son propre
 dépôt ; le site ne fait que le présenter.
 
 ## Horizons (`/journey`)
@@ -94,9 +94,9 @@ une course que sa propre partie ne finit pas, et dit à quelle mesure.
 
 ## Echo
 
-La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu. Ses images (`wwwroot/img/echo/`) sont des rendus de concept faits dans Blender, et annoncés comme
-tels partout où elles paraissent.
+La page `/echo` (`Components/Pages/EchoPage.razor`) présente le jeu et mène à sa [page itch.io](https://jeremy4gaming.itch.io/echo), où il se télécharge.
+Ses images (`wwwroot/img/echo/`) viennent du jeu.
 
-- Dès que le jeu a ses propres images : les remplacer là, retirer « image de concept » (accueil, Echo, Projets), et mettre une vidéo dans le film de
-  l’accueil (`Home.razor`).
-- Le jour de la sortie sur itch.io : le bouton « Suivre sur itch.io » devient le lien de téléchargement, et « En développement » disparaît des mêmes pages.
+- **La page itch.io fait foi** : le dépôt d’Echo l’écrit dans `Tools/Publication/page.html`. Quand elle change, relire Echo, l’accueil, Projets et À propos.
+- Ni numéro de version ni nombre de tests sur le site : ils changent plus vite que lui.
+- Le film de l’accueil montre une image fixe d’Echo. Le jour où le jeu bouge moins, une vidéo peut la remplacer (`Home.razor`).

@@ -4,7 +4,7 @@
 
 # Jeremy Lab
 
-**Le site de Jérémy Boulet, développeur .NET : deux jeux et un outil qui s’essaient dans le navigateur, et Echo, un jeu Unity en développement.**
+**Le site de Jérémy Boulet, développeur .NET : deux jeux et un outil qui s’essaient dans le navigateur, et Echo, un jeu Unity à télécharger.**
 
 [![CI](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/jeremy4gaming/JeremyEtu/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet&logoColor=white)
@@ -30,7 +30,7 @@
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/atelier.jpg" alt="Une pièce cotée" /><br /><sub><b>Atelier dessin</b> : tracer une pièce, régler ses longueurs et ses angles, l’exporter à l’échelle réelle</sub></td>
-    <td width="50%"><img src="docs/images/echo.jpg" alt="Un village au pied d’un moulin" /><br /><sub><b>Echo</b> : un jeu de plateforme 3D en développement avec Unity, pour PC et Mac (image de concept)</sub></td>
+    <td width="50%"><img src="docs/images/echo.jpg" alt="Six héros, du squelette au dragon, devant une roue à eau" /><br /><sub><b>Echo</b> : un jeu de combat en arène fait avec Unity, seul ou jusqu’à six, à télécharger sur <a href="https://jeremy4gaming.itch.io/echo">itch.io</a></sub></td>
   </tr>
 </table>
 

@@ -182,13 +182,11 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
     }
 
     [Fact]
-    public async Task EchoSaysThatItIsNotOutYetAndThatItsPicturesAreConcepts()
+    public async Task EchoIsDownloadedFromItsPageAndSaysWhatIsStillMissing()
     {
         var page = await OpenAsync("/echo");
-        Assert.Contains("En développement", page.QuerySelector(".page-head")!.TextContent, StringComparison.Ordinal);
-        Assert.StartsWith("https://jeremy4gaming.itch.io", page.QuerySelector(".page-head a.button")!.GetAttribute("href"), StringComparison.Ordinal);
-        Assert.All(page.QuerySelectorAll("figure"), figure => Assert.Contains("mage de concept", figure.QuerySelector("figcaption")!.TextContent, StringComparison.Ordinal));
-        Assert.DoesNotContain("gratuit", page.Body!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("https://jeremy4gaming.itch.io/echo", page.QuerySelector(".page-head a.button")!.GetAttribute("href"));
+        Assert.Contains("en développement", page.QuerySelector("[aria-labelledby=etat]")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,8 +205,7 @@ public sealed class ContentPageTests(GameApiFixture fixture) : IClassFixture<Gam
         var person = JsonElement.Parse(page.QuerySelector("script[type='application/ld+json']")!.TextContent).GetProperty("mainEntity");
         Assert.Equal(page.QuerySelector("h1")!.TextContent, person.GetProperty("name").GetString());
         var accounts = person.GetProperty("sameAs").EnumerateArray().Select(account => account.GetString()!).ToArray();
-        var echo = await OpenAsync("/echo");
-        Assert.All(accounts, account => Assert.NotNull(page.QuerySelector($"a[href='{account}']") ?? echo.QuerySelector($"a[href='{account}']")));
+        Assert.All(accounts, account => Assert.NotNull(page.QuerySelector($"main a[href='{account}']")));
     }
 
     [Fact]

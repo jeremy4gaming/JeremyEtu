@@ -44,10 +44,10 @@
             z-index: 2;
         }
 
-        /* A concept picture stands still: the camera moves closer to the mill. */
+        /* A picture stands still: the camera moves closer to the fight. */
         & > img.is-shown {
             animation: approach 7s linear both;
-            transform-origin: 62% 42%;
+            transform-origin: 54% 45%;
         }
     }
 
@@ -123,14 +123,6 @@
             }
         }
 
-        & small {
-            color: var(--ink-soft);
-            font-family: var(--lettering);
-            font-size: 0.9375rem;
-            font-weight: 400;
-            white-space: nowrap;
-        }
-
         & button {
             margin-left: 0.5rem;
         }
@@ -141,12 +133,6 @@
 
             & a {
                 padding-right: 0.6rem;
-            }
-
-            & small {
-                display: block;
-                line-height: 1.15;
-                white-space: normal;
             }
         }
     }

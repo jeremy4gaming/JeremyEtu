@@ -634,36 +634,36 @@
         padding-right: 0;
     }
 
-    /* The columns of the skills need room: on a phone, each row becomes a block. */
+    /* Columns of sentences need room: on a phone, each row becomes a block. */
     @media (width >= 48rem) {
-        .skills tbody th {
+        .is-told tbody th {
             width: 26%;
         }
 
-        .skills td:last-child {
+        .is-told td:last-child {
             width: 18%;
         }
     }
 
     @media (width < 48rem) {
-        .skills,
-        .skills tbody,
-        .skills tr,
-        .skills th,
-        .skills td {
+        .is-told,
+        .is-told tbody,
+        .is-told tr,
+        .is-told th,
+        .is-told td {
             display: block;
         }
 
-        .skills thead {
+        .is-told thead {
             display: none;
         }
 
-        .skills tr {
+        .is-told tr {
             padding-block: 1rem;
             border-top: 1px solid var(--line);
         }
 
-        .skills tbody tr > * {
+        .is-told tbody tr > * {
             padding: 0.15rem 0;
             border: 0;
         }
