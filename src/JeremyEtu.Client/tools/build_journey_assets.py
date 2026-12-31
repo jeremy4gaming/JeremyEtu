@@ -16,9 +16,11 @@ OUTPUT = Path(__file__).resolve().parents[1] / 'Scripts/journey/models'
 
 
 class Asset:
-    def __init__(self, name, surface=None):
+    def __init__(self, name, surface=None, grids=(8192, 1024, 4096)):
+        """`grids` is how finely a unit is cut, for the positions, the normals and the textures."""
         self.name = name
         self.surface = surface
+        self.grids = grids
         self.binary = bytearray()
         self.doc = {'asset': {'version': '2.0', 'generator': 'Journey original asset builder'},
                     'scene': 0, 'scenes': [{'nodes': []}], 'nodes': [], 'meshes': [],
@@ -90,9 +92,9 @@ class Asset:
                     normals[index][axis] += n[axis]
         normals = [[v / (math.sqrt(sum(t * t for t in n)) or 1) for v in n] for n in normals]
         flat = lambda items: [value for item in items for value in item]
-        primitive = {'attributes': {'POSITION': self.accessor(flat(vertices), 3, 8192),
-                                    'NORMAL': self.accessor(flat(normals), 3, 1024),
-                                    'TEXCOORD_0': self.accessor(flat(uvs), 2, 4096)},
+        primitive = {'attributes': {'POSITION': self.accessor(flat(vertices), 3, self.grids[0]),
+                                    'NORMAL': self.accessor(flat(normals), 3, self.grids[1]),
+                                    'TEXCOORD_0': self.accessor(flat(uvs), 2, self.grids[2])},
                      'indices': self.indices(flat(faces)), 'material': material}
         self.doc['meshes'].append({'name': name, 'primitives': [primitive]})
         child = self.node(name, parent)
@@ -245,69 +247,214 @@ def voussoir(vertices, uvs, faces, center, start, end, inner, outer, half_depth,
                 [(0, 0), (outer - inner, 0), (outer - inner, half_depth), (0, half_depth)], outward)
 
 
+def cross(p, q):
+    return p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]
+
+
+def unit(p):
+    length = math.sqrt(sum(v * v for v in p)) or 1
+    return tuple(v / length for v in p)
+
+
+def smoothed(rows, steps):
+    """A Catmull-Rom curve through rows of numbers, whatever they measure."""
+    result = []
+    for i in range(len(rows) - 1):
+        p, q, r, t = (rows[min(max(j, 0), len(rows) - 1)] for j in range(i - 1, i + 3))
+        for step in range(steps):
+            u = step / steps
+            result.append(tuple(.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u
+                                      + (3 * b - a - 3 * c + d) * u ** 3) for a, b, c, d in zip(p, q, r, t)))
+    return [*result, tuple(rows[-1])]
+
+
+def sheet(asset, name, rows, material, parent, tiles=(2, 2)):
+    """Rows of as many points each, sewn into one smooth cloth."""
+    width = len(rows[0])
+    vertices = [point for row in rows for point in row]
+    uvs = [(col / (width - 1) * tiles[0], row / (len(rows) - 1) * tiles[1])
+           for row in range(len(rows)) for col in range(width)]
+    faces = [face for row in range(len(rows) - 1) for a in range(row * width, row * width + width - 1)
+             for face in ((a, a + width, a + 1), (a + 1, a + width, a + width + 1))]
+    asset.mesh(name, vertices, uvs, faces, material, parent)
+
+
+def sewn(asset, name, rings, material, parent, sides=24, steps=2, folds=(0, 0), shape=None):
+    """A smooth shell from (x, y, z, radius-x, radius-z, fold) rings, closed behind the rider, where nobody sees the seam.
+    `folds` is how many pleats turn around it, and their phase. The last number of a ring says how deep they are there."""
+    count, phase = folds
+    rows = []
+    for cx, cy, cz, rx, rz, depth in smoothed(rings, steps):
+        row = []
+        for col in range(sides + 1):
+            angle = math.tau * col / sides - math.pi / 2
+            fold = 1 + depth * math.sin(angle * count + phase)
+            point = (cx + rx * math.cos(angle) * fold, cy, cz + rz * math.sin(angle) * fold)
+            row.append(shape(point) if shape else point)
+        rows.append(row)
+    sheet(asset, name, rows, material, parent)
+
+
+def limb(asset, name, joints, material, parent, sides=10, steps=3):
+    """A round sleeve along (x, y, z, radius) joints, bent as an elbow is."""
+    path = smoothed(joints, steps)
+    # Two directions across the limb, from the axis that it follows the least.
+    spread = [max(point[i] for point in path) - min(point[i] for point in path) for i in range(3)]
+    axis = (0, 0, 1) if spread[1] > spread[2] else (0, 1, 0)
+    rows = []
+    for index, (*center, radius) in enumerate(path):
+        before, after = path[max(0, index - 1)], path[min(len(path) - 1, index + 1)]
+        along = unit([after[i] - before[i] for i in range(3)])
+        u = unit(cross(axis, along))
+        w = cross(along, u)
+        rows.append([tuple(center[i] + radius * (u[i] * math.cos(t) + w[i] * math.sin(t)) for i in range(3))
+                     for t in (math.tau * col / sides - math.pi / 2 for col in range(sides + 1))])
+    sheet(asset, name, rows, material, parent, (1, 2))
+
+
 def rider():
-    a = Asset('rider', 'cloth')
-    cloth = a.material('woven coat', (.18, .26, .32), True)
-    trim = a.material('embroidered hem', (.7, .43, .22), True)
-    leather = a.material('weathered leather', (.35, .21, .16), True)
-    skin = a.material('face', (.83, .57, .42), roughness=.78)
-    metal = a.material('brass', (.69, .49, .21), metallic=.72, roughness=.29)
-    glass = a.material('goggle glass', (.18, .49, .5), metallic=.28, roughness=.17)
+    """Ysé, seen from +Z and riding towards +X: a hooded coat, a scarf in the wind, and the bell of her grandmother."""
+    a = Asset('rider', 'cloth', (1024, 128, 256))
+    cloth = a.material('woven coat', (.075, .235, .42), True)
+    trim = a.material('embroidered hem', (.86, .47, .17), True)
+    leather = a.material('weathered leather', (.3, .16, .11), True)
+    skin = a.material('face', (.72, .44, .3), roughness=.78)
+    metal = a.material('brass', (.8, .56, .22), metallic=.72, roughness=.29)
+    glass = a.material('goggle glass', (.1, .38, .42), metallic=.28, roughness=.17)
     deck = a.material('carved sandboard', (.72, .48, .25), True, roughness=.48)
     root = a.node('Traveler')
-    board = a.node('Board', root)
-    loft(a, 'Sandboard', [(-.04, -.52, 0, .02, .05), (0, -.48, 0, .82, .27),
-                          (0, -.43, 0, .88, .29), (0, -.38, 0, .8, .26), (0, -.35, 0, .02, .05)], deck, board, 32)
-    ribbon(a, 'Sandboard upper deck', [(-.94, -.23, .31), (-.65, -.3, .34),
-                                       (0, -.31, .34), (.65, -.3, .34), (.94, -.23, .31)],
-           [(-.94, -.23, .79), (-.65, -.3, .82), (0, -.31, .82),
-            (.65, -.3, .82), (.94, -.23, .79)], deck, board)
-    for x in (-.48, .48):
-        loft(a, 'Board inlay', [(x, -.35, .16, .08, .02), (x, -.33, .16, .11, .035),
-                                (x, -.31, .16, .08, .02)], metal, board, 16)
+    sandboard(a, deck, trim, leather, a.node('Board', root))
+
     legs = a.node('Legs', root)
-    for x, dx in ((-.18, -.06), (.18, .07)):
-        loft(a, 'Tailored trouser', [(x + dx, -.34, 0, .105, .12), (x, -.16, 0, .13, .14),
-                                    (x, .15, -.02, .16, .15), (x, .25, -.02, .11, .11)], cloth, legs)
-        loft(a, 'Boot', [(x + dx + .05, -.46, .1, .13, .12), (x + dx + .06, -.39, .1, .24, .15),
-                         (x + dx, -.3, .07, .16, .13), (x + dx, -.25, .05, .09, .09)], leather, legs)
+    for side in (-1, 1):
+        limb(a, 'Tailored trouser', [(side * .1, .26, 0, .1), (side * .16, .14, 0, .12), (side * .28, -.05, .05, .11),
+                                     (side * .33, -.2, .04, .085), (side * .33, -.26, .03, .08)], cloth, legs)
+        limb(a, 'Boot', [(side * .33, -.13, .055, .05), (side * .33, -.14, .055, .108), (side * .33, -.2, .04, .102),
+                         (side * .335, -.3, .035, .09), (side * .34, -.36, .06, .085), (side * .34, -.4, .06, .001)],
+             leather, legs)
+        limb(a, 'Boot', [(side * .34, -.345, -.07, .001), (side * .34, -.345, -.04, .06), (side * .345, -.34, .08, .08),
+                         (side * .35, -.35, .17, .072), (side * .35, -.355, .225, .045), (side * .35, -.355, .245, .001)], leather, legs)
+        limb(a, 'Boot cuff', [(side * .33, -.115, .06, .095), (side * .33, -.14, .055, .118),
+                              (side * .33, -.165, .05, .1)], trim, legs, steps=2)
+
     torso = a.node('Torso', root)
-    loft(a, 'Fitted travel coat', [(0, .05, 0, .32, .23), (0, .12, 0, .37, .26),
-                                  (.015, .36, 0, .29, .23), (0, .66, 0, .26, .22),
-                                  (0, .91, 0, .22, .18), (0, .96, 0, .08, .08)], cloth, torso, 40)
-    loft(a, 'Coat border', [(0, .06, 0, .34, .245), (0, .1, 0, .36, .26),
-                            (0, .14, 0, .35, .25)], trim, torso, 40)
-    loft(a, 'Leather satchel', [(-.18, .24, -.2, .12, .07), (-.18, .5, -.25, .24, .14),
-                                (-.18, .73, -.22, .19, .13), (-.18, .79, -.21, .04, .04)], leather, torso)
-    loft(a, 'Neck wrap', [(0, .84, .02, .22, .2), (0, .96, .02, .25, .21),
-                          (0, 1.02, .02, .21, .18)], trim, torso, 32)
-    loft(a, 'Face', [(.07, 1.02, .07, .09, .12), (.07, 1.13, .07, .19, .19),
-                      (.07, 1.3, .06, .2, .19), (.07, 1.39, .04, .12, .12),
-                      (.07, 1.41, .04, .015, .015)], skin, torso, 32)
-    loft(a, 'Hood', [(.03, 1.07, -.04, .22, .19), (.04, 1.23, -.05, .27, .23),
-                      (.05, 1.38, -.05, .25, .22), (.06, 1.48, -.04, .13, .13),
-                      (.06, 1.5, -.04, .01, .01)], cloth, torso, 32)
-    for x in (-.055, .17):
-        loft(a, 'Goggle rim', [(x, 1.26, .219, .09, .015), (x, 1.26, .235, .105, .02),
-                              (x, 1.26, .25, .09, .012)], metal, torso, 24)
-        loft(a, 'Goggle lens', [(x, 1.25, .251, .075, .012), (x, 1.27, .255, .075, .012)], glass, torso, 24)
+    # The wind of the ride pushes the skirt of the coat back.
+    skirt = lambda y, out=0: (-.16 * (.4 - y) ** 1.4, y, 0, .25 + (.36 - y) * .44 + out, .2 + (.36 - y) * .31 + out,
+                              .01 + (.36 - y) * .15)
+    sewn(a, 'Fitted travel coat', [(.01, .97, 0, .08, .08, 0), (0, .9, 0, .2, .15, 0), (0, .8, 0, .29, .19, 0),
+                                   (0, .64, 0, .285, .2, 0), (0, .47, 0, .235, .18, 0), skirt(.36),
+                                   skirt(.2), skirt(.06), skirt(-.05)],
+         cloth, torso, 36, folds=(9, .4))
+    sewn(a, 'Coat border', [skirt(.015, .002), skirt(.01, .012), skirt(-.055, .012), skirt(-.06, -.03)],
+         trim, torso, 36, 1, (9, .4))
+    sewn(a, 'Belt', [(0, .455, 0, .23, .175, 0), (0, .45, 0, .255, .2, 0), (0, .39, 0, .262, .208, 0),
+                     (0, .385, 0, .24, .19, 0)], leather, torso, 24, 1)
+    # A short cape over the shoulders.
+    sewn(a, 'Fitted travel coat', [(0, .99, 0, .13, .12, 0), (-.005, .92, 0, .24, .19, 0),
+                                   (-.02, .83, 0, .37, .25, .015), (-.04, .7, 0, .43, .29, .04)],
+         cloth, torso, 32, folds=(7, 1))
+    sewn(a, 'Coat border', [(-.036, .725, 0, .425, .287, .037), (-.04, .7, 0, .442, .3, .04),
+                            (-.041, .685, 0, .44, .298, .042), (-.041, .69, 0, .41, .27, .042)],
+         trim, torso, 32, 1, (7, 1))
+    for lift, radius in ((.965, .175), (1.035, .165)):
+        limb(a, 'Neck wrap', [(.02 + radius * math.cos(t), lift + .02 * math.cos(t), .02 + radius * .9 * math.sin(t), .06)
+                              for t in (math.tau * k / 12 - math.pi / 2 for k in range(14))], trim, torso, 8, 2)
+    bell(a, metal, leather, torso)
+    head(a, cloth, trim, skin, metal, glass, torso)
+
     arms = {}
-    for label, x in (('LeftArm', -.35), ('RightArm', .35)):
-        # Pivot at the shoulder (GAME R2 grab/wing poses): the node carries the
-        # shoulder translation and the sleeve/glove are authored relative to it,
-        # so the rest silhouette is unchanged while rotation.z now swings the arm.
+    for label, side in (('LeftArm', -1), ('RightArm', 1)):
+        # The node turns at the shoulder, and its glove is at GRIP: the poses of pose.ts count on both.
         arm = arms[label] = a.node(label, root)
-        a.doc['nodes'][arm]['translation'] = [x, SHOULDER_Y, 0]
-        local = lambda rings: [(px - x, py - SHOULDER_Y, pz, rx, rz) for px, py, pz, rx, rz in rings]
-        loft(a, 'Coat sleeve', local([(x * 1.35, .16, .08, .085, .09), (x * 1.3, .35, .06, .11, .12),
-                                      (x, .67, 0, .14, .14), (x, .8, 0, .12, .12)]), cloth, arm)
-        loft(a, 'Glove', local([(x * 1.35, .08, .1, .03, .03), (x * 1.35, .16, .08, .105, .105),
-                                (x * 1.35, .25, .07, .09, .09)]), leather, arm)
+        a.doc['nodes'][arm]['translation'] = [side * .35, SHOULDER_Y, 0]
+        x, y, z = GRIP
+        limb(a, 'Coat sleeve', [(-.05 * side, .06, 0, .03), (-.03 * side, .045, 0, .1), (.05 * side, -.05, -.01, .125),
+                                (.15 * side, -.27, -.05, .1), (.145 * side, -.43, .02, .1), (.13 * side, -.5, .05, .112),
+                                (.13 * side, -.505, .05, .06)], cloth, arm)
+        limb(a, 'Sleeve border', [(.135 * side, -.465, .04, .1), (.132 * side, -.485, .045, .121),
+                                  (.13 * side, -.512, .053, .118), (.13 * side, -.515, .055, .08)], trim, arm, steps=2)
+        limb(a, 'Glove', [(.13 * side, -.47, .04, .05), (.128 * side, -.53, .06, .066), (x * side, y, z, .08),
+                          (x * side * .95, y - .065, z + .01, .06), (x * side * .93, y - .09, z + .01, .015)], leather, arm)
+        limb(a, 'Glove', [(x * side * .8, y + .03, z + .04, .02), (x * side * .55, y - .01, z + .07, .032),
+                          (x * side * .45, y - .05, z + .075, .012)], leather, arm, 8, 3)
+
     scarf = a.node('Scarf', root)
-    ribbon(a, 'Windblown scarf', [(-.08, .91, .2), (-.35, .92, .23), (-.8, 1.02, .23), (-1.3, 1.11, .24)],
-           [(-.08, .75, .2), (-.35, .77, .23), (-.8, .86, .23), (-1.3, .98, .24)], trim, scarf)
+    for reach, lift, depth, width in ((1.42, .3, .06, .19), (1.02, .08, -.05, .16)):
+        rows = []
+        for step in range(17):
+            t = step / 16
+            wave = math.sin(t * 7.5 + depth * 30) * .075 * t
+            x, y = -.1 - reach * t, .96 + lift * t + wave
+            half = width / 2 * (.62 + .5 * math.sin(math.pi * min(1, t * 1.15)) - .22 * t)
+            rows.append([(x + .03 * k, y + half * k, depth + .1 + .05 * math.sin(t * 9 + k * 1.4) * t)
+                         for k in (-1, 0, 1)])
+        sheet(a, 'Windblown scarf', rows, trim, scarf, (.5, 3))
     hand_wing(a, arms['RightArm'], cloth, leather, metal)
     a.save()
+
+
+def sandboard(a, deck, trim, leather, parent):
+    """A plank with its two ends raised, a painted line along it, and two straps."""
+    length, half, thick = 1., .24, .055
+    width = lambda u: half * math.sqrt(max(0., 1 - abs(u) ** 5)) * (1 - .1 * (1 - u * u))
+    height = lambda u: -.4 + .26 * max(0., abs(u) - .5) ** 1.8 * 2
+    # Closer near the ends, which are round.
+    along = [math.sin(math.pi / 2 * k / 11) for k in range(-11, 12)]
+    ring = [(-1, 0), (-.97, .35), (-.8, .5), (0, .5), (.8, .5), (.97, .35), (1, 0), (.97, -.35), (.8, -.5), (0, -.5),
+            (-.8, -.5), (-.97, -.35), (-1, 0)]
+    sheet(a, 'Sandboard', [[(u * length, height(u) + thick * (v - .5), .02 + width(u) * w) for w, v in ring]
+                           for u in along], deck, parent, (1, 4))
+    for z in (-.075, .075):
+        line = [u * .86 for u in along]
+        sheet(a, 'Board inlay', [[(u, height(u) + .003, .02 + z + s * .014) for s in (-1, 1)] for u in line], trim, parent)
+    for x in (-.345, .345):
+        rows = [[(x + s * .05, -.4 + .13 * math.sin(t), .1 - .115 * math.cos(t)) for s in (-1, 1)]
+                for t in (math.pi * k / 6 for k in range(7))]
+        sheet(a, 'Board strap', rows, leather, parent)
+
+
+def bell(a, metal, leather, parent):
+    """Hung from the belt, where the player sees it."""
+    x, y, z = .1, .23, .27
+    limb(a, 'Bell cord', [(x, .42, .2, .012), (x + .01, .36, .245, .012), (x, y + .07, z, .012)], leather, parent, 6, 2)
+    sewn(a, 'Bell', [(x, y + .075, z, .008, .008, 0), (x, y + .07, z, .03, .03, 0), (x, y + .03, z, .046, .046, 0),
+                     (x, y - .02, z, .056, .056, 0), (x, y - .045, z, .078, .078, 0), (x, y - .05, z, .062, .062, 0)],
+         metal, parent, 14, 1)
+    sewn(a, 'Bell', [(x, y - .035, z, .005, .005, 0), (x, y - .055, z, .02, .02, 0), (x, y - .075, z, .004, .004, 0)],
+         metal, parent, 8, 1)
+
+
+def head(a, cloth, trim, skin, metal, glass, parent):
+    """Turned towards the road, three quarters from the player. Built facing +Z, then turned."""
+    turn, center = math.radians(52), (.03, 1.24, .02)
+    c, s = math.cos(turn), math.sin(turn)
+    place = lambda x, y, z: (center[0] + x * c + z * s, center[1] + y, center[2] - x * s + z * c)
+    # `sewn` stacks its rings upwards: here they go from the back of the head to its front.
+    forward = lambda point: place(point[0], point[2], point[1])
+    sewn(a, 'Hood', [(0, -.5, .015, .005, .005, 0), (0, -.42, .03, .035, .03, 0), (0, -.3, .035, .1, .09, 0),
+                     (0, -.17, .02, .185, .185, 0), (0, -.03, .01, .222, .235, 0), (0, .09, .01, .21, .232, 0),
+                     (0, .165, .012, .178, .205, 0), (0, .15, .01, .158, .182, 0), (0, .02, 0, .155, .175, 0)],
+         cloth, parent, 24, shape=forward)
+    sewn(a, 'Hood border', [(0, .13, .012, .196, .22, 0), (0, .165, .012, .19, .216, 0), (0, .182, .012, .174, .2, 0),
+                            (0, .165, .012, .158, .182, 0)], trim, parent, 24, 1, shape=forward)
+
+    def patch(name, material, radius, azimuth, low, high, depth, columns=12, lines=6):
+        """A piece of the round of the face."""
+        rows = []
+        for line in range(lines + 1):
+            up = low + (high - low) * line / lines
+            # Rounded corners.
+            narrow = azimuth * math.sqrt(1 - .75 * abs(2 * line / lines - 1) ** 4)
+            rows.append([place(radius * math.cos(up) * math.sin(t), radius * 1.12 * math.sin(up),
+                               depth + radius * math.cos(up) * math.cos(t))
+                         for t in (narrow * (2 * col / columns - 1) for col in range(columns + 1))])
+        sheet(a, name, rows, material, parent)
+
+    patch('Face', skin, .148, math.radians(100), math.radians(-80), math.radians(80), 0, 16, 10)
+    sewn(a, 'Face', [(0, .13, -.03, .024, .03, 0), (0, .155, -.034, .02, .022, 0), (0, .17, -.04, .006, .008, 0)],
+         skin, parent, 8, shape=forward)
+    patch('Goggle rim', metal, .156, math.radians(66), math.radians(0), math.radians(37), .002)
+    patch('Goggle lens', glass, .161, math.radians(59), math.radians(5), math.radians(32), .003)
 
 
 # Shoulder pivot height and the glove centre relative to the RightArm pivot
