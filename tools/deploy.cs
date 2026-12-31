@@ -30,6 +30,8 @@ if (await Read("git", "status", "--porcelain") is not "")
     return Refuse("Commit first: the site online must be a commit of the repository.");
 }
 
+var commit = await Read("git", "rev-parse", "HEAD");
+
 // Azure can ask for TLS 1.3, which .NET only speaks on a Mac when it is told to.
 AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", isEnabled: true);
 using var azure = new HttpClient { BaseAddress = new Uri($"https://{app}.scm.azurewebsites.net/api/"), Timeout = TimeSpan.FromMinutes(4) };
@@ -107,6 +109,9 @@ while (closed.Elapsed < TimeSpan.FromMinutes(5))
         if (await visitor.GetStringAsync(new Uri($"https://{app}.azurewebsites.net/health")) is "Healthy")
         {
             Console.WriteLine($"Online, after {closed.Elapsed.TotalSeconds:F0} s without the site. The database is in {copy}.");
+            // The branch main is what is online. Going back to an older version leaves it alone: git refuses that push.
+            var pushed = await Process.RunAsync("git", ["push", "origin", $"{commit}:refs/heads/main"]);
+            Console.WriteLine(pushed.ExitCode == 0 ? "main is at this version." : "main has not moved.");
             return 0;
         }
     }

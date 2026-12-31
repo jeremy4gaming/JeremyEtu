@@ -26,9 +26,10 @@ Le script fait tout, dans cet ordre :
 3. Il pose `app_offline.htm`, qui arrête le site : Windows garde les DLL ouvertes tant qu’il tourne. Les visiteurs lisent qu’il revient dans une minute.
 4. Il copie la base dans le dossier donné, envoie le paquet et retire les fichiers de la version d’avant. Il ne touche jamais aux données.
 5. Il retire `app_offline.htm`, même après un échec, et attend que `/health` réponde `Healthy`. Le site est resté fermé une trentaine de secondes.
+6. Il avance `main` sur GitHub jusqu’au commit publié : le travail se fait sur `develop`, et `main` est ce qui est en ligne.
 
 **Revenir en arrière** : `git switch --detach <commit>`, puis la même commande. Si une migration sépare les deux versions, remettre aussi la base copiée, avec la
-console Kudu, pendant que le site est arrêté.
+console Kudu, pendant que le site est arrêté. `main` ne recule pas toute seule : elle rejoint le site à la mise en ligne suivante.
 
 ## Vérifier
 
