@@ -54,7 +54,7 @@ Pour voir ces idées tourner plutôt que les lire, la page [Sous le capot](https
 ```mermaid
 sequenceDiagram
     participant J as Le jeu (TypeScript)
-    participant S as Le serveur (C#)
+    participant S as Le serveur (C#35;)
     participant B as SQLite
     J->>J: Joue la course par pas égaux
     J->>S: Les moments où le bouton a bougé
