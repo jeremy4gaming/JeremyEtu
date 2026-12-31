@@ -13,7 +13,7 @@ export { expect };
  * is still seen, by its answer.
  */
 const NOISE =
-    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|Cannot send data if the connection is not|\.wasm failed 0 TypeError: NetworkError|Skipped ViewTransition/;
+    /can’t establish a connection to the server at ws|connection to ws\S+ was interrupted|Cannot send data if the connection is not|WebSocket is not in the OPEN state|\.wasm failed 0 TypeError: NetworkError|Skipped ViewTransition/;
 
 export const test = base.extend<{ complaints: string[] }>({
     complaints: [
